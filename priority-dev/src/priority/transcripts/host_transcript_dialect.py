@@ -12,7 +12,7 @@ class SessionFileError(ValueError):
     """A session file that holds no record to name a dialect."""
 
 
-def _records(path: Path) -> Iterator[dict]:
+def json_lines(path: Path) -> Iterator[dict]:
     """The JSON object lines of a file, in order. A blank or non-JSON line is skipped."""
     for line in path.read_text(errors="replace").splitlines():
         text = line.strip()
@@ -28,7 +28,7 @@ def _records(path: Path) -> Iterator[dict]:
 
 def _header(path: Path) -> dict:
     """The first record that is not a leading `type: "title"` line."""
-    for record in _records(path):
+    for record in json_lines(path):
         if record.get("type") != "title":
             return record
     raise SessionFileError(f"{path} holds no session record")
@@ -43,5 +43,5 @@ def host_name(path: Path, dialect: Dialect) -> Literal["claude-code", "pi", "omp
     """Name the host program: `"omp"` when a `title` line leads a `"pi"` file."""
     if dialect != "pi":
         return "claude-code"
-    first = next(_records(path), None)
+    first = next(json_lines(path), None)
     return "omp" if first is not None and first.get("type") == "title" else "pi"
