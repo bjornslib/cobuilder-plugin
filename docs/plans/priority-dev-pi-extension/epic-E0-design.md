@@ -112,15 +112,15 @@ Slice 1:
   test files as before (25 files).
 - `uv run pytest tests -q` passes. `tests/test_plugin_manifests.py` no longer
   names the plugin.
-- `uv run pytest priority-dev/tests/install -q` passes the moved settings tests under the new key.
+- `uv run --project priority-dev pytest priority-dev/tests/install -q` passes the moved settings tests under the new key.
 - `claude plugin validate priority-dev` passes (marketplace and plugin).
 - A blind pass on the changed setup skill and the new install command, per
   `SKILL.md` Gate 4c special case. The transcript goes to the slice evidence.
 
 Slice 2:
 
-- Test count before and after, from `uv run pytest priority-dev/tests -q --co -q | tail -1`, is equal.
-- `uv run pytest priority-dev/tests -q` passes.
+- Test count before and after is equal. Count with `uv run --project priority-dev pytest priority-dev/tests -q --co -q`, then add up the per-file counts: the last line is one file's count, not the total.
+- `uv run --project priority-dev pytest priority-dev/tests -q` passes.
 - The saved D1 program (`probes/programs/gepa-armC3s-seeded-budget5-seed7.json`)
   loads into `Interpreter`.
 - `priority interpret` on a stored fixture with a fixed stub model prints the same JSON before and after.

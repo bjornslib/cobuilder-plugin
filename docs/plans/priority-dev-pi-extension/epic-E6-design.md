@@ -247,7 +247,7 @@ so it does not wait on 13.
 Rules from `03-program-design.md` hold: no test reaches a live model, no
 test asserts prose wording, the golden files are the source of expected
 text. Run `cd priority-dev && npm test --workspace hosts/pi`. Slice 14 adds
-`uv run pytest priority-dev/tests -q`.
+`uv run --project priority-dev pytest priority-dev/tests -q`.
 
 | Slice | File | Assertions (value, count, call order, field) |
 |---|---|---|

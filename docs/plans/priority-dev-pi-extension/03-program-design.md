@@ -50,7 +50,8 @@ Move only. No change of behaviour. `priority.config` becomes
 | `evaluation/judge_check_store.py` | `evaluation/judge/agreement_checkpoint.py` | Resume file of judge-check |
 | `evaluation/judge_probe.py` | `evaluation/judge/probe_copies.py` | Code-made copies of the closed-field probe |
 | `replay/runner.py` | `replay/replay_folder.py` | Last stop of each transcript of a folder |
-| `cli.py`, `brief/builder.py`, `brief/redact.py`, `brief/__init__.py`, `interpreter/digest.py`, `interpreter/__init__.py`, `evaluation/{check,compact,demos,eval_report,labels,metric,payload_rules,split}.py`, `replay/{drills,figures,gate,options,report,store}.py` | unchanged path | Only their imports change |
+| `cli.py`, `brief/builder.py`, `brief/redact.py`, `brief/__init__.py`, `interpreter/digest.py`, `interpreter/__init__.py`, `evaluation/{check,compact,demos,eval_report,labels,metric,payload_rules,split}.py`, `replay/{drills,figures,gate,options,store}.py` | unchanged path | Only their imports change |
+| `replay/report.py` | `replay/replay_report.py` | The Markdown report of a replay. Renamed in slice 2 attempt 2: the twin-name finding with `shared/structure/report.py` |
 
 `__init__.py` files follow their folder. New: `optimiser/__init__.py`,
 `reading/__init__.py`, `evaluation/judge/__init__.py`. The module docstrings
@@ -510,14 +511,14 @@ Rules that RED must honour:
 1. No test reaches a live model. `tests/conftest.py` stubs the key; a TypeScript test uses a fake `ProcessPort`. No test needs `priority-dev/.env`.
 2. A test with a real `bd` carries the `slow` marker. This program adds none.
 3. No test asserts the wording of prose. Assert a value, a count, a hash, a field, or a call order.
-4. Claude Code plugin tests run with `claude plugin test priority-dev/hosts/claude-code`. Core and Pi tests run with `npm test --workspaces` in `priority-dev/`. Python tests run with `uv run pytest priority-dev/tests -q`.
+4. Claude Code plugin tests run with `claude plugin test priority-dev/hosts/claude-code`. Core and Pi tests run with `npm test --workspaces` in `priority-dev/`. Python tests run with `uv run --project priority-dev pytest priority-dev/tests -q`.
 5. A test that needs `fixtures/real/` (Git-ignored) skips when the folder is absent. The slice evidence names the run that had it.
 6. Slice evidence stays local (`.cobuilder/rubrics/*/evidence/`).
 
 | Slice | Files | Assertions |
 |---|---|---|
 | 1 | `tests/test_plugin_manifests.py`, `priority-dev/tests/install/test_install_priority_settings.py`, plugin tests | Marketplace lists `cobuilder-priority` with `source ./hosts/claude-code`; the root marketplace does not; `priority_settings.py` writes `cobuilder-priority@priority-dev`; plugin tests pass |
-| 2 | every moved test file | Same collected count after the move; `from priority import model_settings` in `conftest.py`; saved D1 loads; `priority interpret` prints the same JSON for a stored transcript; the structure record finds no twin name under `priority-dev/src` |
+| 2 | every moved test file | Same collected count after the move (`uv run --project priority-dev pytest priority-dev/tests -q --co -q`, summed over the per-file lines; the last line is one file's count); `from priority import model_settings` in `conftest.py`; saved D1 loads; `priority interpret` prints the same JSON for a stored transcript; the structure record finds no twin name under `priority-dev/src` |
 | 3 | `probes/host-probe/tests/*.test.ts` | Each fake event writes one `probe.jsonl` line; the hold resolves on a fake answer |
 | 4 | `probe-record.md` | Not a test: a record with quoted lines; the validator reads it |
 | 5 | `tests/transcripts/test_brief_hashes.py`, `test_from_claude_code.py`, `test_priority_dev_transcript_writer.py` | The sha256 of each of the 56 briefs equals `brief-hashes-56.json`; a Bash `priority read` call and its result are absent; all `tests/brief/` snapshots pass |

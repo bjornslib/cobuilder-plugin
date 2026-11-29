@@ -7,7 +7,7 @@ whether they start in this program.
 
 Test commands:
 
-- Python: `uv run pytest priority-dev/tests -q`
+- Python: `uv run --project priority-dev pytest priority-dev/tests -q`
 - Claude Code plugin: `claude plugin test priority-dev/hosts/claude-code`
 - TypeScript core and Pi package: `npm test --workspaces` in `priority-dev/`
 - Repo: `uv run pytest tests -q`
@@ -19,8 +19,8 @@ Rubrics path: `.cobuilder/rubrics/priority-dev-pi-extension/`.
 | # | Epic | Slice | Ends with | Score | State |
 |---|---|---|---|---|---|
 | | **`priority-dev-pi-extension/E0` — Layout.** Move the priority reader into priority-dev, rename files by their result, and give priority-dev its own marketplace. | | | | |
-| 1 | `priority-dev-pi-extension/E0` | **Plugin from the priority-dev marketplace** | `/plugin marketplace add ./priority-dev` lists `cobuilder-priority`, and `/plugin install cobuilder-priority@priority-dev` installs it from `priority-dev/hosts/claude-code`. `/cobuilder-priority:install` writes the reader settings under the new key. The cobuilder-plugin marketplace and the umbrella install no longer name the plugin. `claude plugin test priority-dev/hosts/claude-code` and `uv run pytest tests -q` pass | — | pending |
-| 2 | `priority-dev-pi-extension/E0` | **Python files named by their result** | Every file of `priority-dev/src/priority` and `priority-dev/tests` sits at its path in the layout of `02-architecture.md`. `uv run pytest priority-dev/tests -q` passes with the same test count as before. The saved D1 program loads, and `priority interpret` prints the same reading for a stored transcript. The structure record shows no twin-name finding under `priority-dev/src` | — | pending |
+| 1 | `priority-dev-pi-extension/E0` | **Plugin from the priority-dev marketplace** | `/plugin marketplace add ./priority-dev` lists `cobuilder-priority`, and `/plugin install cobuilder-priority@priority-dev` installs it from `priority-dev/hosts/claude-code`. `/cobuilder-priority:install` writes the reader settings under the new key. The cobuilder-plugin marketplace and the umbrella install no longer name the plugin. `claude plugin test priority-dev/hosts/claude-code` and `uv run pytest tests -q` pass | 1 (attempt 1) | done |
+| 2 | `priority-dev-pi-extension/E0` | **Python files named by their result** | Every file of `priority-dev/src/priority` and `priority-dev/tests` sits at its path in the layout of `02-architecture.md`. `uv run --project priority-dev pytest priority-dev/tests -q` passes with the same test count as before. The saved D1 program loads, and `priority interpret` prints the same reading for a stored transcript. The structure record shows no twin-name finding under `priority-dev/src` | 1 (attempt 3) | done |
 | | **`priority-dev-pi-extension/E1` — Host probe.** The stop events, the pane, the question hold, and the session header in Pi and OMP. | | | | |
 | 3 | `priority-dev-pi-extension/E1` | **Probe extension** | `priority-dev/probes/host-probe` loads in Pi with `pi install` and in OMP with `omp plugin link`. It writes one line to `probe.jsonl` for each stop event, pane draw, key, and question call, and it can hold a question call. Its tests pass | — | pending |
 | 4 | `priority-dev-pi-extension/E1` | **Probe record** | `probe-record.md` answers, from a live run in each host and quoting its `probe.jsonl` lines: how many stop events fire per turn, whether the overlay pane draws and takes `alt+p`, whether the OMP `ask` call can be held and answered, and the first line of an OMP session file | — | pending |
