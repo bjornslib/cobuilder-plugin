@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "shared"))
 
 from structure.config import Config  # noqa: E402
 from structure.names import generic_name, in_test_folder  # noqa: E402
-from structure.repo_groups import twin_names  # noqa: E402
+from structure.repo.groups import twin_names  # noqa: E402
 
 
 def test_a_folder_name_that_holds_test_marks_test_code():

@@ -26,10 +26,10 @@ from structure.duplicates import duplicate_blocks  # noqa: E402
 from structure.locality import consumer_locality  # noqa: E402
 from structure.names import stem_cluster  # noqa: E402
 from structure.repo import repo_findings  # noqa: E402
-from structure.repo_folders import folder_table  # noqa: E402
-from structure.repo_groups import co_change_groups, twin_names  # noqa: E402
+from structure.repo.folders import folder_table  # noqa: E402
+from structure.repo.groups import co_change_groups, twin_names  # noqa: E402
 from structure.boundary import import_groups  # noqa: E402
-from structure.slice_drift import callers_untouched  # noqa: E402
+from structure.slice.drift import callers_untouched  # noqa: E402
 
 DEFAULTS: dict[str, Any] = {
     "examples_max": 5,

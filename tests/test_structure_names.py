@@ -444,7 +444,7 @@ def test_files_that_hold_no_code_give_no_name_stem_cluster(tmp_path):
 
 def test_the_whole_repo_view_gives_no_name_stem_cluster_for_documents(tmp_path):
     signals = _load_structure_signals()
-    from structure.repo_signals import stem_findings
+    from structure.repo.signals import stem_findings
 
     files = _names("src/pkg", "prd", 4, ".md") + _names("src/pkg", "beads", 3)
     found = stem_findings(files, signals.Config())

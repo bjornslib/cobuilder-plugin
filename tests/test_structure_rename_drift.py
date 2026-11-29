@@ -123,7 +123,7 @@ def test_the_whole_repo_view_compares_a_rename_since_the_base(tmp_path):
     _load_evidence()
     sys.path.insert(0, str(SHARED))
     from structure.config import Config
-    from structure.repo_signals import drift_findings
+    from structure.repo.signals import drift_findings
 
     notes: list[str] = []
     found = drift_findings(repo, base, Config(), notes)
