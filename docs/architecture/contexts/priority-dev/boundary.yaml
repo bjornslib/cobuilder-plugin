@@ -11,9 +11,9 @@ public_interface:
   - "console script: priority = priority.cli:main (the only entry point other contexts use, as a process; see the cli_contract block)"
   - "priority.brief.StopBrief, priority.brief.build_brief"
   - "priority.interpreter.Interpreter, priority.interpreter.DigestRun, priority.interpreter.RunDigest"
-  - "priority.optimise (optimiser run; imported lazily by cli.py)"
-  - "priority.replay.options, priority.replay.runner"
-  - "priority.evaluation.check, priority.evaluation.runner, priority.evaluation.judge_check"
+  - "priority.optimiser.compile_program (optimiser run; imported lazily by cli.py)"
+  - "priority.replay.options, priority.replay.replay_folder"
+  - "priority.evaluation.check, priority.evaluation.score_split, priority.evaluation.judge.agreement_bar"
 
 # The CLI is the contract with priority-dev/hosts/claude-code, which starts it as a process
 # (`uv run priority ...` in priority-dev, hooks/cli.ts) and parses stdout as JSON. It never imports priority.*.
@@ -40,31 +40,31 @@ forbidden_dependencies:
     why: "Grep of every .py file in priority-dev/src, tools, tests, and probes finds no plugins/ or shared/ path. The package imports only priority.* and third-party packages."
 
   - target: "priority-dev/.env and fixtures/real as a read at import time"
-    why: "config.py names ENV_PATH = priority-dev/.env and cli.py defaults --labels to fixtures/real. Both are read only when a command runs, never at import."
+    why: "model_settings.py names ENV_PATH = priority-dev/.env and cli.py defaults --labels to fixtures/real. Both are read only when a command runs, never at import."
 
   - target: "other repo contexts importing priority.* (inbound)"
     why: "Zero Python imports of priority.* from outside priority-dev/. priority-dev/hosts/claude-code/hooks/*.ts reaches the context only through the CLI process."
 
-  - target: "priority.brief importing priority.config, priority.evaluation, priority.replay, or any optimiser module"
-    why: "brief imports only its own files and priority.interpreter (brief/shrink.py takes CallRecorder, Abstain, and shorten). Checked with the AST import graph."
+  - target: "priority.brief importing priority.model_settings, priority.evaluation, priority.replay, or any optimiser module"
+    why: "brief imports only its own files and priority.interpreter (brief/fit_budget.py takes CallRecorder, Abstain, and shorten). Checked with the AST import graph."
 
   - target: "priority.interpreter importing priority.brief, priority.evaluation, priority.replay, or any optimiser module"
-    why: "interpreter imports only config, run_folder, and its own files. Its Interpreter takes brief text as a string, so brief depends on interpreter and never the reverse."
+    why: "interpreter imports only model_settings, call_log_folder, and its own files. Its Interpreter takes brief text as a string, so brief depends on interpreter and never the reverse."
 
   - target: "priority.evaluation importing priority.replay or any optimiser module"
     why: "The optimiser modules import evaluation. A reverse import would make a cycle."
 
 modules:
   - id: config
-    path: priority-dev/src/priority/config.py
-    public_interface: ["priority.config (model, base_url, judge_*, reflection_*, load_key)"]
-    allowed_inbound: [interpreter, evaluation/judge.py, optimiser]
+    path: priority-dev/src/priority/model_settings.py
+    public_interface: ["priority.model_settings (model, base_url, judge_*, reflection_*, load_key)"]
+    allowed_inbound: [interpreter, evaluation/judge/grade_payload.py, optimiser]
     allowed_outbound: []
-    rule: "Reads environment and .env at call time. interpreter/module.py, interpreter/digest.py, evaluation/judge.py, gepa_log.py, optimise.py, and optimise_report.py import it. brief and replay do not."
+    rule: "Reads environment and .env at call time. interpreter/interpret_stop.py, interpreter/digest.py, evaluation/judge/grade_payload.py, optimiser/gepa_evidence.py, optimiser/compile_program.py, and optimiser/compare_report.py import it. brief and replay do not."
 
   - id: shared-leaves
     path: priority-dev/src/priority
-    members: [run_folder.py, brief/models.py, brief/redact.py, brief/questions.py, interpreter/models.py, evaluation/labels.py, evaluation/split.py, evaluation/payload_rules.py, evaluation/judge_probe.py, evaluation/judge_check_store.py, replay/store.py, replay/figures.py, replay/options.py]
+    members: [call_log_folder.py, brief/stop_brief.py, brief/redact.py, brief/open_questions.py, interpreter/steps.py, evaluation/labels.py, evaluation/split.py, evaluation/payload_rules.py, evaluation/judge/probe_copies.py, evaluation/judge/agreement_checkpoint.py, replay/store.py, replay/figures.py, replay/options.py]
     allowed_inbound: [all modules]
     allowed_outbound: []
     rule: "Leaves: no import of another priority module (checked in the AST graph)."
@@ -72,45 +72,45 @@ modules:
   - id: brief
     path: priority-dev/src/priority/brief
     public_interface: ["priority.brief.StopBrief", "priority.brief.build_brief"]
-    allowed_inbound: [cli, evaluation, replay, trainset]
+    allowed_inbound: [cli, evaluation, replay, train_set]
     allowed_outbound: [interpreter]
-    rule: "Builds the stop brief from a coding transcript. transcript.py is the only reader of the Claude Code JSONL shape (cli_contract.transcript_shape). shrink.py imports interpreter.calls, interpreter.models, and interpreter.shrink."
+    rule: "Builds the stop brief from a coding transcript. transcript.py is the only reader of the Claude Code JSONL shape (cli_contract.transcript_shape). fit_budget.py imports interpreter.call_log, interpreter.steps, and interpreter.shrink_item."
 
   - id: interpreter
     path: priority-dev/src/priority/interpreter
     public_interface: ["priority.interpreter.Interpreter", "priority.interpreter.DigestRun", "priority.interpreter.RunDigest"]
-    allowed_inbound: [cli, brief, evaluation, replay, optimiser, digest_store]
-    allowed_outbound: [config, run_folder]
-    rule: "Imports dspy. Its digest and module files read config. It never imports brief."
+    allowed_inbound: [cli, brief, evaluation, replay, optimiser, digest-store]
+    allowed_outbound: [config, call_log_folder]
+    rule: "Imports dspy. Its digest.py and interpret_stop.py files read model_settings. It never imports brief."
 
   - id: digest-store
-    path: priority-dev/src/priority/digest_store.py
-    public_interface: ["priority.digest_store (digest_path, load_digest, save_digest)"]
+    path: priority-dev/src/priority/reading/digest_store.py
+    public_interface: ["priority.reading.digest_store (digest_path, load_digest, save_digest)"]
     allowed_inbound: [cli, replay]
     allowed_outbound: [interpreter]
     rule: "Keeps one RunDigest file for each transcript stem in <log-dir>/digests/."
 
   - id: evaluation
     path: priority-dev/src/priority/evaluation
-    public_interface: ["priority.evaluation.check", "priority.evaluation.runner", "priority.evaluation.judge_check"]
+    public_interface: ["priority.evaluation.check", "priority.evaluation.score_split", "priority.evaluation.judge.agreement_bar"]
     allowed_inbound: [cli, optimiser]
     allowed_outbound: [config, interpreter, brief]
     rule: "Scores interpreter output against labels."
 
   - id: replay
     path: priority-dev/src/priority/replay
-    public_interface: ["priority.replay.options", "priority.replay.runner"]
+    public_interface: ["priority.replay.options", "priority.replay.replay_folder"]
     allowed_inbound: [cli]
-    allowed_outbound: [brief, interpreter, digest_store]
-    rule: "replay/drills.py imports litellm. Only replay/runner.py and the cli import the package, and no other module imports replay."
+    allowed_outbound: [brief, interpreter, digest-store]
+    rule: "replay/drills.py imports litellm. Only replay/replay_folder.py and the cli import the package, and no other module imports replay."
 
   - id: optimiser
-    path: priority-dev/src/priority/optimise*.py
-    members: [optimise.py, optimise_report.py, gepa_log.py, gepa_proposer.py, proposer_reference.py, trainset.py, valset.py, valset_mix.py, structure_diff.py]
-    public_interface: ["priority.optimise"]
+    path: priority-dev/src/priority/optimiser
+    members: [compile_program.py, compare_report.py, gepa_evidence.py, gepa_proposer.py, proposer_reference.py, train_set.py, val_set.py, set_mix.py, payload_diff.py]
+    public_interface: ["priority.optimiser.compile_program"]
     allowed_inbound: [cli]
-    allowed_outbound: [config, evaluation, brief, interpreter, run_folder]
-    rule: "Runs the GEPA search for one optimiser run. cli.py imports valset at module level (METHODS, ValsetSize) and imports optimise lazily. optimise_report.py probes optuna with find_spec only."
+    allowed_outbound: [config, evaluation, brief, interpreter, call_log_folder]
+    rule: "Runs the GEPA search for one optimiser run. cli.py imports optimiser.val_set at module level (METHODS, ValsetSize) and imports optimiser.compile_program lazily. compare_report.py probes optuna with find_spec only."
 
 verifies:
   - tests

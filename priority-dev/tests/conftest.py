@@ -12,7 +12,7 @@ def _stub_model_key(monkeypatch, tmp_path_factory):
     always wins over the ambient file; a test that sets a key itself with
     monkeypatch.setenv still overrides the stub."""
     try:
-        from priority import config
+        from priority import model_settings as config
     except Exception:  # noqa: BLE001 (a collection-time import fault fails loudly below)
         return
     for name in ("LLM_API_KEY", "OPENROUTER_API_KEY", "NVIDIA_API_KEY",

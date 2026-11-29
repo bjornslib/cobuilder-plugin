@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from priority.brief.models import (
+from priority.brief.stop_brief import (
     BUDGET_CHARS,
     Abstain,
     Ask,
@@ -18,7 +18,7 @@ from priority.brief.models import (
     ToolItem,
 )
 from priority.brief.redact import redact_with_count
-from priority.brief.shrink import shrink_brief
+from priority.brief.fit_budget import shrink_brief
 from priority.brief.transcript import (
     classify_records,
     collect_after_stop,

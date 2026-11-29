@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from priority.brief.models import AfterLine
+from priority.brief.stop_brief import AfterLine
 from priority.brief.redact import redact_with_count
 
 

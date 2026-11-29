@@ -1,6 +1,6 @@
 """The stop brief builder."""
 from priority.brief.builder import build_brief
-from priority.brief.models import (
+from priority.brief.stop_brief import (
     BUDGET_CHARS,
     Abstain,
     AfterLine,

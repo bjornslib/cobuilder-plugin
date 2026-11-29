@@ -47,7 +47,7 @@ def _clamp(value: float) -> float:
 
 def _judged(example: object, predicted: dict, reference: dict) -> tuple[float, str]:
     """The judge score and joined notes. A judge stub note scores 0."""
-    from priority.evaluation import judge as judge_module
+    import priority.evaluation.judge.grade_payload as judge_module
 
     raw, notes = judge_module.judge(get_field(example, "brief_text", ""), predicted, reference)
     text = " ".join(str(note) for note in notes or [])

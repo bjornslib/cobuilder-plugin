@@ -30,7 +30,7 @@ if __name__ == "__main__":  # the root env has no priority or dspy, so re-run un
         os.execvp("uv", ["uv", "run", "--project", str(here.parents[1]), "python", str(here), *sys.argv[1:]])
 
 from priority.brief import Abstain, build_brief
-from priority import config
+from priority import model_settings as config
 
 INTERPRETER_MODEL = config.model()
 DIGEST_MODEL = config.model()

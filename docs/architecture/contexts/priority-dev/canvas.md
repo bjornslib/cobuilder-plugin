@@ -21,7 +21,7 @@ related:
 ## 2. Strategic classification
 
 - **Support domain.** It supports the design work of the family. It does not decide a design.
-- **Model trait:** a Python package with one console script, `priority`. The package has 50 modules and 4924 lines.
+- **Model trait:** a Python package with one console script, `priority`. The package has 53 modules and 4927 lines.
 
 ## 3. Ubiquitous language
 
@@ -30,7 +30,7 @@ related:
 | [**Stop brief**](../../../../DDD-VOCABULARY.md#stop-brief) | The summary of one coding turn, built by `priority.brief`. |
 | [**Interpreter**](../../../../DDD-VOCABULARY.md#interpreter) | The dspy module that turns a stop brief into a reading. |
 | [**Label**](../../../../DDD-VOCABULARY.md#label) | The reference answer that `evaluation` scores against. |
-| [**Optimiser run**](../../../../DDD-VOCABULARY.md#optimiser-run) | One GEPA search, run by `priority.optimise`. |
+| [**Optimiser run**](../../../../DDD-VOCABULARY.md#optimiser-run) | One GEPA search, run by `priority.optimiser.compile_program`. |
 
 ## 4. Inbound and outbound
 
@@ -40,12 +40,12 @@ related:
 ## 5. Boundary facts (checked in code)
 
 - **Zero path references.** A grep of every `.py` file in `src`, `tools`, and `tests` finds no `plugins/` or `shared/` path.
-- **Config is read at call time.** `config.py` names `priority-dev/.env`. Many modules call `config` at import time for model names, so `.env` loads on first import, not on each call.
+- **Config is read at call time.** `model_settings.py` names `priority-dev/.env`. Many modules call `model_settings` at import time for model names, so `.env` loads on first import, not on each call.
 - **Fixtures.** `cli.py` defaults `--labels` to `fixtures/real`. The context never reads that folder in this review.
-- **Leaves.** `run_folder`, `brief/models`, `brief/redact`, `brief/questions`, `interpreter/models`, `evaluation/labels`, `evaluation/split`, `evaluation/payload_rules`, `evaluation/judge_probe`, `evaluation/judge_check_store`, `replay/store`, `replay/figures`, `replay/options` import no other priority module.
-- **Layer order.** `brief` imports `interpreter` (`brief/shrink.py` takes `CallRecorder`, `Abstain`, and `shorten`). `interpreter` never imports `brief`. `evaluation` imports `brief`, `interpreter`, and `config`. The optimiser modules import `evaluation`, `brief`, `interpreter`, `config`, and `run_folder`. `replay` imports `brief`, `interpreter`, and `digest_store`. `digest_store` imports `interpreter`. No cycle was found.
-- **Config readers.** `interpreter/module.py`, `interpreter/digest.py`, `evaluation/judge.py`, `gepa_log.py`, `optimise.py`, and `optimise_report.py` import `config`. `brief` and `replay` do not.
-- **Eager and lazy imports.** `cli.py` imports `brief`, `brief.questions`, `digest_store` (so `interpreter` and dspy), `replay.options`, and `valset` at module level. It imports `interpreter`, `evaluation`, `optimise`, and `replay.runner` inside each command.
+- **Leaves.** `call_log_folder`, `brief/stop_brief`, `brief/redact`, `brief/open_questions`, `interpreter/steps`, `evaluation/labels`, `evaluation/split`, `evaluation/payload_rules`, `evaluation/judge/probe_copies`, `evaluation/judge/agreement_checkpoint`, `replay/store`, `replay/figures`, `replay/options` import no other priority module.
+- **Layer order.** `brief` imports `interpreter` (`brief/fit_budget.py` takes `CallRecorder`, `Abstain`, and `shorten`). `interpreter` never imports `brief`. `evaluation` imports `brief`, `interpreter`, and `model_settings`. The optimiser modules import `evaluation`, `brief`, `interpreter`, `model_settings`, and `call_log_folder`. `replay` imports `brief`, `interpreter`, and `reading/digest_store`. `reading/digest_store` imports `interpreter`. No cycle was found.
+- **Config readers.** `interpreter/interpret_stop.py`, `interpreter/digest.py`, `evaluation/judge/grade_payload.py`, `optimiser/gepa_evidence.py`, `optimiser/compile_program.py`, and `optimiser/compare_report.py` import `model_settings`. `brief` and `replay` do not.
+- **Eager and lazy imports.** `cli.py` imports `brief`, `brief.open_questions`, `reading.digest_store` (so `interpreter` and dspy), `replay.options`, and `optimiser.val_set` at module level. It imports `interpreter`, `evaluation`, `optimiser.compile_program`, and `replay.replay_folder` inside each command.
 
 ## 5a. Transcript input contract
 
@@ -72,8 +72,8 @@ Failures. A missing `--program` file, a program file that fails to load, or a ba
 
 ## 6. Open items
 
-- `replay/drills.py` imports `litellm`. `replay/runner.py` imports `drills`, and `cli.py` imports `replay.runner` lazily. No other module imports `replay`.
+- `replay/drills.py` imports `litellm`. `replay/replay_folder.py` imports `drills`, and `cli.py` imports `replay.replay_folder` lazily. No other module imports `replay`.
 - The transcript reader is tied to the Claude Code shape. A later design that feeds it transcripts from another harness must add a converter or a second reader (section 5a).
-- `digest_store.py` sits beside the optimiser modules in `src/priority`, but only `cli.py` and `replay/runner.py` import it. Earlier versions of this record listed it in the optimiser.
-- `optimise_report.py` probes `optuna` with `find_spec`. It does not import it.
+- `reading/digest_store.py` sits outside the optimiser package, and only `cli.py` and `replay/replay_folder.py` import it.
+- `optimiser/compare_report.py` probes `optuna` with `find_spec`. It does not import it.
 - The `pyproject.toml` declares no `litellm` or `pydantic`. Both arrive through dspy `[INFERENCE]`.

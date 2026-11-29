@@ -9,10 +9,10 @@ import time
 from pathlib import Path
 
 from priority.brief import StopBrief, build_brief
-from priority.brief.questions import QuestionFileError, load_open_questions
-from priority.digest_store import load_digest, save_digest
+from priority.brief.open_questions import QuestionFileError, load_open_questions
+from priority.reading.digest_store import load_digest, save_digest
 from priority.replay import options
-from priority.valset import METHODS, ValsetSize
+from priority.optimiser.val_set import METHODS, ValsetSize
 
 PREDICTION_FIELDS = ("status", "needs_human", "priority", "steps", "abstain")
 
@@ -93,7 +93,7 @@ def fixtures_check(args: argparse.Namespace) -> int:
 
 def eval_split(args: argparse.Namespace) -> int:
     """Score one split of the labelled set against the interpreter."""
-    from priority.evaluation import runner  # a lazy import: only this command needs dspy and the key
+    from priority.evaluation import score_split as runner  # a lazy import: only this command needs dspy and the key
 
     threads = getattr(args, "threads", None)
     if threads is not None:
@@ -110,7 +110,7 @@ def eval_split(args: argparse.Namespace) -> int:
 
 def optimise_run(args: argparse.Namespace) -> int:
     """Compile the interpreter with one optimiser, or give it labelled demos, on train sessions only."""
-    from priority import optimise  # a lazy import: only this command needs dspy
+    from priority.optimiser import compile_program as optimise  # a lazy import: only this command needs dspy
 
     return optimise.run(args.manifest, args.labels, args.real_dir,
                         args.optimiser, args.budget, args.seed,
@@ -127,7 +127,7 @@ def optimise_run(args: argparse.Namespace) -> int:
 
 def judge_check(args: argparse.Namespace) -> int:
     """Measure the judge against the human picks, the closed-field probe, and repeat flips."""
-    from priority.evaluation import judge_check as check  # a lazy import: only this command needs dspy
+    import priority.evaluation.judge.agreement_bar as check  # a lazy import: only this command needs dspy
     from priority.evaluation.metric import JudgeFailure
 
     try:
@@ -139,7 +139,7 @@ def judge_check(args: argparse.Namespace) -> int:
 
 def replay(args: argparse.Namespace) -> int:
     """Replay each transcript of a folder, and write the report. Each model error ends as an Abstain."""
-    from priority.replay import runner  # a lazy import: only this command needs dspy and the key
+    from priority.replay import replay_folder as runner  # a lazy import: only this command needs dspy and the key
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     return runner.run(args.fixtures, args.out, args.log_dir or args.out, args.adapters, args.concurrency, args.goal)

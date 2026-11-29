@@ -6,10 +6,10 @@ from pathlib import Path
 import dspy
 from pydantic import Field, field_validator
 
-from priority import config
-from priority.interpreter.calls import CallRecorder, guarded
-from priority.interpreter.models import Abstain, Strict
-from priority.interpreter.module import MAX_TOKENS
+from priority import model_settings as config
+from priority.interpreter.call_log import CallRecorder, guarded
+from priority.interpreter.steps import Abstain, Strict
+from priority.interpreter.interpret_stop import MAX_TOKENS
 
 DIGEST_MODEL = config.model()
 

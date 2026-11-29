@@ -1,0 +1,1 @@
+"""Stored reading state."""
