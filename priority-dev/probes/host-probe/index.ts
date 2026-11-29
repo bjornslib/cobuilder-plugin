@@ -69,7 +69,7 @@ function openProbePane(ctx: ExtensionContext): Promise<unknown> {
         return ['host-probe']
       },
       handleInput(key) {
-        logLine({ kind: 'pane', event: 'input', detail: { key } })
+        logLine({ kind: 'key', event: key })
         if (key === 'a') done('a')
       },
       dispose() {

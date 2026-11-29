@@ -1,0 +1,72 @@
+Host probe load check
+Date: 2026-11-29
+Working directory: /Users/theb/Documents/Windsurf/cobuilder-plugin/.claude/worktrees/priority-dev-spike
+Pi version: 1.6.0
+OMP version: omp/19.1.0
+
+The shell printed each exit code immediately after its command.
+
+$ pi install ./priority-dev/probes/host-probe
+Installing ./priority-dev/probes/host-probe...
+Installed ./priority-dev/probes/host-probe
+exit code: 0
+
+$ pi list
+User packages:
+  npm:@ollama/pi-web-search
+    /Users/theb/.pi/agent/npm/node_modules/@ollama/pi-web-search
+  npm:@qhn/pi-goal
+    /Users/theb/.pi/agent/npm/node_modules/@qhn/pi-goal
+  npm:@tintinweb/pi-subagents
+    /Users/theb/.pi/agent/npm/node_modules/@tintinweb/pi-subagents
+  npm:pi-mcp-adapter (filtered)
+    /Users/theb/.pi/agent/npm/node_modules/pi-mcp-adapter
+  npm:pi-extensible-workflows
+    /Users/theb/.pi/agent/npm/node_modules/pi-extensible-workflows
+  npm:pi-claude-marketplace
+    /Users/theb/.pi/agent/npm/node_modules/pi-claude-marketplace
+  ../../Documents/Windsurf/cobuilder-plugin/.claude/worktrees/priority-dev-spike/priority-dev/probes/host-probe
+    /Windsurf/cobuilder-plugin/.claude/worktrees/priority-dev-spike/priority-dev/probes/host-probe
+exit code: 0
+
+$ omp plugin link ./priority-dev/probes/host-probe
+✔ Linked host-probe from ./priority-dev/probes/host-probe
+exit code: 0
+
+$ omp plugin list
+npm Plugins:
+
+● @ollama/pi-web-search@0.0.5
+● host-probe@0.0.0
+exit code: 0
+
+$ pi remove ./priority-dev/probes/host-probe
+Removing ./priority-dev/probes/host-probe...
+Removed ./priority-dev/probes/host-probe
+exit code: 0
+
+$ omp plugin uninstall host-probe
+✔ Uninstalled host-probe
+exit code: 0
+
+$ pi list
+User packages:
+  npm:@ollama/pi-web-search
+    /Users/theb/.pi/agent/npm/node_modules/@ollama/pi-web-search
+  npm:@qhn/pi-goal
+    /Users/theb/.pi/agent/npm/node_modules/@qhn/pi-goal
+  npm:@tintinweb/pi-subagents
+    /Users/theb/.pi/agent/npm/node_modules/@tintinweb/pi-subagents
+  npm:pi-mcp-adapter (filtered)
+    /Users/theb/.pi/agent/npm/node_modules/pi-mcp-adapter
+  npm:pi-extensible-workflows
+    /Users/theb/.pi/agent/npm/node_modules/pi-extensible-workflows
+  npm:pi-claude-marketplace
+    /Users/theb/.pi/agent/npm/node_modules/pi-claude-marketplace
+exit code: 0
+
+$ omp plugin list
+npm Plugins:
+
+● @ollama/pi-web-search@0.0.5
+exit code: 0

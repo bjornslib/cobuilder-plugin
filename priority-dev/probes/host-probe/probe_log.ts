@@ -2,7 +2,7 @@ import { appendFileSync, mkdirSync } from 'node:fs'
 import os from 'node:os'
 import { join } from 'node:path'
 
-export type ProbeKind = 'stop' | 'pane' | 'key' | 'ask' | 'session'
+export type ProbeKind = 'stop' | 'pane' | 'key' | 'question' | 'session'
 
 export type ProbeLine = {
   at: string
