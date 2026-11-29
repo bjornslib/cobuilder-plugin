@@ -44,3 +44,21 @@ slices:
 - id: 13
   name: 'The structure gate takes an open tidy slice as a route'
   weight: 0.0769
+- id: 14
+  name: 'Tidy mode covers a module move'
+  weight: 0.0526
+- id: 15
+  name: 'Regenerate updates a slice row that holds a pipe'
+  weight: 0.0526
+- id: 16
+  name: 'A standing-program epic has no blocker'
+  weight: 0.0526
+- id: 17
+  name: 'add-findings-epic refuses a key given twice'
+  weight: 0.0526
+- id: 18
+  name: 'The gate tests cover the two untested rules'
+  weight: 0.0526
+- id: 19
+  name: 'Split boundary.py, and fix one stale word'
+  weight: 0.0526
