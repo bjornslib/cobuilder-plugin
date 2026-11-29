@@ -5,8 +5,8 @@
 - Gate 2 — Architecture: APPROVED 2026-11-29
   view: http://127.0.0.1:62584/active/viewer/index.html#/priority-dev-pi-extension/build/plan/architecture
 - Gate 2b — Interaction design: APPROVED 2026-11-29
-- Gate 3 — Program Design: in progress
-- Gate 4 — Slice plan, epic designs, and rubrics: in progress
+- Gate 3 — Program Design: APPROVED 2026-11-29
+- Gate 4 — Slice plan, epic designs, and rubrics: APPROVED 2026-11-29
   - 4a Slice plan: pending
   - 4b Epic technical solution designs: pending
   - 4c Blind rubrics: pending
