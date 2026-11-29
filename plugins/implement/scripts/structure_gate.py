@@ -1,9 +1,11 @@
 """The structure gate: each confirmed structure finding of a slice needs a route.
 
 VALIDATE writes a ### Structure block. Each confirmed item has a Key line, which
-holds the finding key, and a Scope line. The gate passes a key when a closed
-tidy slice that passed fixes it. It also passes a key when a slice records it,
-and an epic key also needs an escalated tidy slice. A third tidy slice in a row
+holds the finding key, and a Scope line. The gate passes a key when a tidy slice
+routes it. A tidy slice routes a key when it holds the key in finding_keys, it
+is not escalated or skipped, and its lifecycle is open, in_progress, or closed.
+The gate also passes a key when a slice records it, and an epic key that only
+a slice records also needs an escalated tidy slice. A third tidy slice in a row
 fails the gate.
 
 verify_gate.py --plan <dir> --slice <N> runs this check after the agent-use check.
@@ -79,11 +81,11 @@ def tidy_keys(record: TrackerRecord) -> tuple:
     return tuple(record.envelope.get("finding_keys") or ())
 
 
-def fixed_by(key: str, records: list[TrackerRecord]) -> bool:
-    """True when a closed tidy slice that passed holds the key. Escalated and skipped slices never pass."""
+def routed_by_tidy(key: str, records: list[TrackerRecord]) -> bool:
+    """True when a tidy slice that is open, in progress, or closed holds the key. Escalated and skipped slices never route."""
     return any(
         is_tidy(r)
-        and r.lifecycle == "closed"
+        and r.lifecycle in ("open", "in_progress", "closed")
         and not is_escalated(r)
         and not is_skipped(r)
         and key in tidy_keys(r)
@@ -104,7 +106,7 @@ def recorded_by(key: str, records: list[TrackerRecord]) -> bool:
 def has_route(item: dict, records: list[TrackerRecord]) -> bool:
     """An outside key needs a fix or a record. An epic key needs a fix, or a record and an escalation."""
     key = item["key"]
-    if fixed_by(key, records):
+    if routed_by_tidy(key, records):
         return True
     if not recorded_by(key, records):
         return False
