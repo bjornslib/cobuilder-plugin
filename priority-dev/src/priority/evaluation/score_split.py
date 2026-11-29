@@ -14,7 +14,7 @@ import logging
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from priority.brief import StopBrief, build_brief
+from priority.brief import Abstain, StopBrief, build_brief
 from priority.evaluation.check import stop_key
 from priority.evaluation.compact import CompactBrief, CompactDigests
 from priority.evaluation.demos import demo_briefs
@@ -23,6 +23,8 @@ from priority.evaluation.judge.grade_payload import reset_usage, usage_line
 from priority.evaluation.labels import load_labels, match_session_key
 from priority.evaluation.metric import score_checked
 from priority.evaluation.split import parts_of
+from priority.transcripts import read_transcript
+from priority.transcripts.host_transcript_dialect import SessionFileError
 
 MAX_THREADS = 6  # the most stops that one eval scores in flight at once
 
@@ -99,6 +101,14 @@ def _stops(entries: list, labels_by_session: dict, wanted: set):
             yield session_id, key, number, labels_by_session[matched_key][key]
 
 
+def _brief_or_abstain(path: Path, number: int):
+    """The brief of one stop, or an abstain when the file names no dialect and so holds no reply."""
+    try:
+        return build_brief(read_transcript(path), stop=number)
+    except SessionFileError as exc:
+        return Abstain(reason="no_agent_reply", detail=str(exc))
+
+
 def _score_split(model: object, entries: list, labels_by_session: dict, wanted: set,
                  real_dir: Path, threads: int = 1, compact: CompactDigests | None = None) -> tuple[list, int, int]:
     """Score each stop of the wanted sessions. Return the rows, the count of stops excluded for no
@@ -111,7 +121,7 @@ def _score_split(model: object, entries: list, labels_by_session: dict, wanted: 
         if "payloads" not in label:
             excluded += 1
             continue
-        brief = build_brief(Path(real_dir) / f"{session_id}.jsonl", stop=number)
+        brief = _brief_or_abstain(Path(real_dir) / f"{session_id}.jsonl", number)
         if isinstance(brief, StopBrief) and brief.for_model() in briefs:
             demos += 1
             continue

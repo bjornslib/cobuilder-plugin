@@ -13,6 +13,7 @@ from priority.brief.open_questions import QuestionFileError, load_open_questions
 from priority.reading.digest_store import load_digest, save_digest
 from priority.replay import options
 from priority.optimiser.val_set import METHODS, ValsetSize
+from priority.transcripts import read_transcript
 
 PREDICTION_FIELDS = ("status", "needs_human", "priority", "steps", "abstain")
 
@@ -42,10 +43,11 @@ def interpret(transcript: Path, stop: int | None, log_dir: Path | None, program:
             return 1
     from priority import interpreter  # a lazy import: only this command needs dspy and the key
 
-    brief = build_brief(transcript, stop=stop, previous=load_digest(log_dir, transcript.stem),
+    found = read_transcript(transcript)
+    brief = build_brief(found, stop=stop, previous=load_digest(log_dir, found.session_id),
                         digest_label=DIGEST_LABELS[digest], open_questions=questions)
     if isinstance(brief, StopBrief):
-        model = interpreter.Interpreter(interpreter.interpreter_lm(), log_dir=log_dir, session_id=transcript.stem)
+        model = interpreter.Interpreter(interpreter.interpreter_lm(), log_dir=log_dir, session_id=found.session_id)
         if program is not None:
             try:
                 model.load(str(program))
@@ -67,8 +69,9 @@ def digest(transcript: Path, stop: int | None, log_dir: Path | None) -> int:
     from priority import interpreter  # a lazy import: only this command needs dspy and the key
 
     lm = interpreter.digest_lm()
-    brief = build_brief(transcript, stop=stop, shrink_lm=lm, log_dir=log_dir,
-                        previous=load_digest(log_dir, transcript.stem))
+    found = read_transcript(transcript)
+    brief = build_brief(found, stop=stop, shrink_lm=lm, log_dir=log_dir,
+                        previous=load_digest(log_dir, found.session_id))
     if isinstance(brief, StopBrief):
         for attempt in range(DIGEST_ATTEMPTS):
             if attempt:
@@ -77,7 +80,7 @@ def digest(transcript: Path, stop: int | None, log_dir: Path | None) -> int:
             if getattr(result, "reason", None) not in RETRY_REASONS:
                 break
         if log_dir is not None and isinstance(result, interpreter.RunDigest):
-            save_digest(log_dir, transcript.stem, result)
+            save_digest(log_dir, found.session_id, result)
     else:
         result = interpreter.Abstain(reason=brief.reason, detail=brief.detail)
     print(result.model_dump_json(indent=2))
@@ -253,7 +256,7 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
     if args.command == "brief":
-        res = build_brief(args.transcript, stop=args.stop)
+        res = build_brief(read_transcript(args.transcript), stop=args.stop)
         if isinstance(res, StopBrief):
             print(res.for_model())
         else:

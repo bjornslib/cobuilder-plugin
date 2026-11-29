@@ -59,8 +59,9 @@ RENAME_MAP = {
 OLD_MODULES = {"priority." + old.removesuffix(".py").replace("/", ".") for old in RENAME_MAP}
 
 # Recorded before the move, after adding this slice's 29 tests. The 911 tests
-# collected after slice 1 plus these 29 make 940.
-PRE_MOVE_TEST_COUNT = 940
+# collected after slice 1 plus these 29 make 940. Slice 5 adds 101 tests under
+# tests/transcripts/ and tests/brief/, so the count is 1041.
+PRE_MOVE_TEST_COUNT = 1041
 
 
 def _module_name(path: str) -> str:

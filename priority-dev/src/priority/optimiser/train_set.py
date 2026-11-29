@@ -7,6 +7,7 @@ from pathlib import Path
 from priority.evaluation.payload_rules import get_field
 from priority.optimiser.val_set import ValsetSize, pick_ids
 from priority.optimiser.set_mix import repo_name, stop_tags
+from priority.transcripts import read_transcript
 
 
 def assert_train_only(examples: list, holdout_ids: list[str]) -> None:
@@ -24,7 +25,7 @@ def _train_example(session_id: str, key: str, label: dict, transcript: Path, rep
 
     from priority.brief import StopBrief, build_brief
 
-    brief = build_brief(transcript, stop=int(key))
+    brief = build_brief(read_transcript(transcript), stop=int(key))
     text = brief.for_model() if isinstance(brief, StopBrief) else ""
     return dspy.Example(session_id=session_id, stop=key, brief_text=text, status=label["status"],
                         needs_human=label["needs_human"], priority=label.get("priority"),

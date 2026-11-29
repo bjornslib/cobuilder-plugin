@@ -32,6 +32,7 @@ from priority.evaluation.judge.probe_copies import probe_copies
 from priority.evaluation.labels import load_labels, match_session_key
 from priority.evaluation.metric import score
 from priority.evaluation.payload_rules import as_steps
+from priority.transcripts import read_transcript
 
 AGREEMENT_BAR = 0.75
 MIN_PAIRS = 6
@@ -50,7 +51,7 @@ def _transcript(real_dir: Path, session_id: str) -> Path:
 
 def _example(real_dir: Path, session_id: str, number: int, label: dict) -> dict:
     """The metric example of one stop: the built brief text and the reference of the label."""
-    brief = build_brief(_transcript(real_dir, session_id), stop=number)
+    brief = build_brief(read_transcript(_transcript(real_dir, session_id)), stop=number)
     text = brief.for_model() if isinstance(brief, StopBrief) else ""
     return {"brief_text": text, "priority": label.get("priority"), "expected_payloads": label["payloads"]}
 

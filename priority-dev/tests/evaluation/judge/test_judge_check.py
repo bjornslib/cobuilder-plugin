@@ -57,7 +57,8 @@ def test_each_payload_side_is_judged_twice_against_the_reference_object(monkeypa
     judge = GradingJudge()
     pairs = agreeing(6)
     run_check(monkeypatch, tmp_path, pairs, judge)
-    brief = require("priority.brief").build_brief(TRANSCRIPT, stop=1).for_model()
+    transcript = require("priority.transcripts").read_transcript(TRANSCRIPT)
+    brief = require("priority.brief").build_brief(transcript, stop=1).for_model()
     reference = {"priority": PAIR_PRIORITY, "steps": PAIR_STEPS}
     for entry in pairs:
         for side in ("a", "b"):

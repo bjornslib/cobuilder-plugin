@@ -3,8 +3,8 @@
 The contract that these tests pin for the package `priority.brief` and the module `priority.cli`:
 
 - `priority.brief` exports `build_brief`, `StopBrief`, `Abstain`, and `BUDGET_CHARS` (160_000).
-- `build_brief(transcript: Path, stop: int | None = None) -> StopBrief | Abstain`. It has no other
-  parameter, and it makes no model call. `stop` is the 1-based number of the stop, and None is the last.
+- `build_brief(transcript: PriorityTranscript, stop: int | None = None) -> StopBrief | Abstain`. It has no
+  other parameter, and it makes no model call. `stop` is the 1-based number of the stop, and None is the last.
 - A stop is the last non-`<synthetic>` assistant message of each stretch of records between two human or
   client records. Records that share a message id are one message. A repeat of a record of the same message
   (same message id, same block) counts once. Sidechain records and `isMeta` records are not read.
@@ -70,8 +70,13 @@ def brief_api():
     return require("priority.brief")
 
 
+def read_transcript(path: Path):
+    """The priority transcript of a session file."""
+    return require("priority.transcripts").read_transcript(path)
+
+
 def build(path: Path, stop: int | None = None):
-    return brief_api().build_brief(path, stop)
+    return brief_api().build_brief(read_transcript(path), stop)
 
 
 def filler(n: int, tag: str) -> str:

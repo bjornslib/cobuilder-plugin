@@ -1,9 +1,9 @@
-"""Builds a StopBrief from a Claude Code JSONL transcript."""
+"""Builds a StopBrief from a priority transcript."""
 from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, Sequence
 
 from priority.brief.stop_brief import (
     BUDGET_CHARS,
@@ -19,18 +19,27 @@ from priority.brief.stop_brief import (
 )
 from priority.brief.redact import redact_with_count
 from priority.brief.fit_budget import shrink_brief
-from priority.brief.transcript import (
-    classify_records,
-    collect_after_stop,
-    collect_tool_results,
-    find_ask,
-    find_stops,
-    read_records,
+from priority.brief.find_stop import collect_after_stop, find_ask, find_stops
+from priority.transcripts.priority_dev_transcript_writer import (
+    AgentRecord,
+    HumanRecord,
+    PriorityTranscript,
+    ToolResultsRecord,
+    TranscriptRecord,
 )
 
 
+def _tool_results(records: Sequence[TranscriptRecord]) -> dict[str, tuple[str, bool]]:
+    """Merge the tool results of every record in order, so a later result wins."""
+    merged: dict[str, tuple[str, bool]] = {}
+    for record in records:
+        if isinstance(record, ToolResultsRecord):
+            merged.update(record.results)
+    return merged
+
+
 def _build_items_and_final(
-    classified: list[dict[str, Any]],
+    records: Sequence[TranscriptRecord],
     ask_idx: int | None,
     target_idx: int,
     tool_results: dict[str, tuple[str, bool]],
@@ -39,7 +48,7 @@ def _build_items_and_final(
     redactions = 0
     run_start = ask_idx + 1 if ask_idx is not None else 0
     final_text_blocks: list[str] = []
-    target_mid = classified[target_idx].get("mid")
+    target_mid = records[target_idx].mid
 
     def clean(text: str) -> str:
         nonlocal redactions
@@ -48,12 +57,12 @@ def _build_items_and_final(
         return result
 
     for j in range(run_start, target_idx + 1):
-        record = classified[j]
-        if record["kind"] == "human":
-            items.append(HumanItem(text=clean(record["text"])))
-        elif record["kind"] == "agent":
-            is_target = j == target_idx or record.get("mid") == target_mid
-            for block in record["blocks"]:
+        record = records[j]
+        if isinstance(record, HumanRecord):
+            items.append(HumanItem(text=clean(record.text)))
+        elif isinstance(record, AgentRecord):
+            is_target = j == target_idx or record.mid == target_mid
+            for block in record.blocks:
                 block_type = block.get("type")
                 if block_type == "text":
                     if is_target:
@@ -125,20 +134,19 @@ def _open_questions(raw: list[dict[str, Any]] | None) -> tuple[tuple[OpenQuestio
     return questions, redactions
 
 
-def build_brief(transcript: Path, stop: int | None = None, previous: Any = None, *,
+def build_brief(transcript: PriorityTranscript, stop: int | None = None, previous: Any = None, *,
                 shrink_lm: Any = None, log_dir: Path | str | None = None,
                 digest_label: str = "PREVIOUS RUN",
                 open_questions: list[dict[str, Any]] | None = None) -> StopBrief | Abstain:
-    """Build a StopBrief from a transcript path and optional 1-based stop index.
+    """Build a StopBrief from a priority transcript and optional 1-based stop index.
 
     `previous` is the RunDigest of the run before. With `shrink_lm`, an over-budget brief shrinks its largest
     older inputs and results, one call at a time, until it fits. `open_questions` is a list in the
     AskUserQuestion input shape, checked by the caller. With it, the stop is a question stop.
     """
-    records = read_records(transcript)
-    tool_results = collect_tool_results(records)
-    classified = classify_records(records)
-    stop_indices = find_stops(classified)
+    records = transcript.records
+    tool_results = _tool_results(records)
+    stop_indices = find_stops(records)
 
     if not stop_indices:
         return Abstain(reason="no_agent_reply")
@@ -151,12 +159,12 @@ def build_brief(transcript: Path, stop: int | None = None, previous: Any = None,
 
     is_last = target_idx == stop_indices[-1]
 
-    after_stop, after_redactions = collect_after_stop(classified, target_idx, is_last)
+    after_stop, after_redactions = collect_after_stop(records, target_idx, is_last)
     client_messages = tuple(line.text for line in after_stop if line.source == "client")
     stop_source = "client_error" if client_messages else "agent"
 
-    ask_idx, ask_text, ask_redactions = find_ask(classified, target_idx)
-    items, final_str, item_redactions = _build_items_and_final(classified, ask_idx, target_idx, tool_results)
+    ask_idx, ask_text, ask_redactions = find_ask(records, target_idx)
+    items, final_str, item_redactions = _build_items_and_final(records, ask_idx, target_idx, tool_results)
     questions, question_redactions = _open_questions(open_questions)
 
     brief = StopBrief(
@@ -169,7 +177,7 @@ def build_brief(transcript: Path, stop: int | None = None, previous: Any = None,
         redactions=after_redactions + ask_redactions + item_redactions + question_redactions,
         previous=previous,
         digest_label=digest_label,
-        session_id=transcript.stem,
+        session_id=transcript.session_id,
         stop=f"{stop:03d}",
         open_questions=questions,
     )

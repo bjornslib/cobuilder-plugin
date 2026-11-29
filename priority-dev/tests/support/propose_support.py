@@ -11,7 +11,7 @@ import io
 import json
 import re
 
-from brief_support import simple
+from brief_support import read_transcript, simple
 from fixtures_support import CONFIRMED_BY, CONFIRMED_ON, make_label, require
 from interpret_support import Always, dspy, propose
 from judge_ref_support import JudgeRecorder, ask_step, install_judge, reply_step
@@ -46,7 +46,7 @@ class World:
                                                 "sessions": {s: {"stops": {"001": label}}
                                                              for s, label in self.labels.items()}}, indent=2))
         self.parts = split(list(SESSIONS))
-        self.briefs = {s: require("priority.brief").build_brief(self.real_dir / f"{s}.jsonl", stop=1).for_model()
+        self.briefs = {s: require("priority.brief").build_brief(read_transcript(self.real_dir / f"{s}.jsonl"), stop=1).for_model()
                        for s in SESSIONS}
 
     def args(self) -> list[str]:

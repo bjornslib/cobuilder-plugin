@@ -11,6 +11,7 @@ from priority.brief import Abstain, StopBrief, build_brief
 from priority.reading.digest_store import digest_path, save_digest
 from priority.replay import drills, gate, replay_report
 from priority.replay.store import FOLDERS, Measured, log, log_abstain, read_rows
+from priority.transcripts import read_transcript
 
 REAL = "real"
 
@@ -74,7 +75,8 @@ def run(root: Path, out: Path, log_dir: Path, adapters: tuple[str, ...], size: i
     clean(out, log_dir, paths)
     out.mkdir(parents=True, exist_ok=True)
     digest_model, interpreter_model = interpreter.digest_lm(), interpreter.interpreter_lm()
-    built = {path: build_brief(path, shrink_lm=digest_model, log_dir=log_dir / "digest") for path in paths}
+    built = {path: build_brief(read_transcript(path), shrink_lm=digest_model, log_dir=log_dir / "digest")
+             for path in paths}
     briefs = {path: found for path, found in built.items() if isinstance(found, StopBrief)}
     stored = digest_all(briefs, digest_model, log_dir, size)
     results = [result_line(name, path.stem, REAL in path.relative_to(root).parts[:-1], found)

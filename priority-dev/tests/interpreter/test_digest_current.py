@@ -48,5 +48,6 @@ def test_an_unknown_digest_value_is_refused(monkeypatch, capsys, tmp_path):
 
 def test_the_compact_brief_keeps_its_own_label():
     builder = require("priority.brief")
-    brief = builder.build_brief(WAITING, previous=make_digest())
+    transcript = require("priority.transcripts").read_transcript(WAITING)
+    brief = builder.build_brief(transcript, previous=make_digest())
     assert "RUN DIGEST:" in brief.for_model_compact(make_digest())

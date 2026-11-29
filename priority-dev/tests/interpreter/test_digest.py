@@ -204,7 +204,8 @@ def test_previous_adds_to_the_plain_brief_and_changes_none_of_it():
 
 
 def test_previous_is_the_third_parameter_of_build_brief():
-    brief = expect_brief(require("priority.brief").build_brief(WAITING, 1, make_digest()))
+    transcript = require("priority.transcripts").read_transcript(WAITING)
+    brief = expect_brief(require("priority.brief").build_brief(transcript, 1, make_digest()))
     assert brief.previous == make_digest()
 
 

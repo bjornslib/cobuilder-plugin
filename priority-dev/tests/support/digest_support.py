@@ -45,7 +45,7 @@ import inspect
 import json
 from pathlib import Path
 
-from brief_support import BUDGET, Transcript, brief_api, filler, simple  # noqa: F401  (re-exported)
+from brief_support import BUDGET, Transcript, brief_api, filler, read_transcript, simple  # noqa: F401  (re-exported)
 from interpret_support import (FailingLM, RateLimited, dspy, dummy, interpreter_api, log_reasons,  # noqa: F401
                                make_brief, no_live_call, read_calls, stages)
 from probe_support import DIGEST_MODEL  # noqa: F401
@@ -94,7 +94,7 @@ def build_with(path: Path, stop: int | None = None, **kwargs):
     build = brief_api().build_brief
     missing = [k for k in kwargs if k not in inspect.signature(build).parameters]
     assert not missing, f"build_brief has no parameter {missing}"
-    return build(path, stop, **kwargs)
+    return build(read_transcript(path), stop, **kwargs)
 
 
 def expect_brief(result):

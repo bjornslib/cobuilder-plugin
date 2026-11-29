@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from brief_support import FIXTURES, SNAPSHOTS, brief_api, build, require
+from brief_support import FIXTURES, SNAPSHOTS, brief_api, build, read_transcript, require
 from interpret_support import dummy, interpreter_api, no_live_call, propose, step  # noqa: F401
 
 TRANSCRIPT = FIXTURES / "brief-plain.jsonl"  # the transcript of the stored snapshot
@@ -58,7 +58,7 @@ def build_with_questions(path: Path, questions):
     build_brief = brief_api().build_brief
     assert "open_questions" in inspect.signature(build_brief).parameters, \
         "build_brief takes no open_questions argument yet"
-    return build_brief(path, open_questions=questions)
+    return build_brief(read_transcript(path), open_questions=questions)
 
 
 def run_cli(cli, argv, capsys):

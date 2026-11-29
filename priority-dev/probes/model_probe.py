@@ -30,6 +30,7 @@ if __name__ == "__main__":  # the root env has no priority or dspy, so re-run un
         os.execvp("uv", ["uv", "run", "--project", str(here.parents[1]), "python", str(here), *sys.argv[1:]])
 
 from priority.brief import Abstain, build_brief
+from priority.transcripts import read_transcript
 from priority import model_settings as config
 
 INTERPRETER_MODEL = config.model()
@@ -68,7 +69,7 @@ STOP BRIEF
 
 def brief_text(transcript: Path) -> str:
     """Return the complete redacted stop brief, or raise when the brief must abstain."""
-    brief = build_brief(transcript)
+    brief = build_brief(read_transcript(transcript))
     if isinstance(brief, Abstain):
         raise ValueError(f"cannot build stop brief: {brief.reason}: {brief.detail}")
     return brief.for_model()
@@ -209,7 +210,7 @@ def _describe(exc: Exception) -> str:
 def run(transcript: Path, *, model: str = INTERPRETER_MODEL, log_dir: Path | None = None) -> ProbeResult:
     """One model call. Any failure ends as a ProbeResult with an abstain reason."""
     transcript, log_dir = Path(transcript), Path(log_dir) if log_dir else LOG_DIR
-    built = build_brief(transcript)
+    built = build_brief(read_transcript(transcript))
     if isinstance(built, Abstain):
         return ProbeResult(abstain_reason=built.reason, abstain_detail=built.detail)
     brief = built.for_model()
