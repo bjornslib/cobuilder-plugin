@@ -171,6 +171,34 @@ Branch on the exit code only, and never parse the message. [shared/tracker-usage
 
 The agent-use check reads the newest attempt file of VALIDATE for the slice. It cannot see a main agent that wrote the code and then spawned only VALIDATE. It also cannot see a skipped RED or GREEN while VALIDATE still runs. This known gap means the check does not replace the rule that the main agent spawns all three agents.
 
+## Tidy route after a PASS
+
+Run the tidy route after a PASS, before the next planned slice starts. It reads the confirmed items of the Structure block in the newest attempt file of slice N. Each confirmed item has a `Key:` line and a `Scope:` line, as section 1 of [structure-judgment.md](structure-judgment.md) sets. An item with `Scope: epic` gets a tidy slice. An item with `Scope: outside` goes to the standing program. Accepted and dismissed items get no route.
+
+### Epic findings get a tidy slice
+
+1. Write one tidy row in `04-slices.md` after the row of slice N. Use the next free slice number, T. Copy the column layout of the rows above it.
+2. Write the tidy rubric by the template in [tidy-rubric.md](tidy-rubric.md). Record the baseline test count and assertion count before RED starts.
+3. Run `tracker.py insert-slice <slug>/<T> --plans-dir docs/plans --finding-key <key>` for the finding keys. Repeat `--finding-key` for each key. The row of slice T must exist first.
+4. Spawn RED with `subagent_type: "implement:red"`, then GREEN with `subagent_type: "implement:green"`. Each spawn message says `tidy mode`, and it names the finding keys and the finding paths.
+5. Spawn VALIDATE as in Role 3. Its rubric is the tidy rubric of slice T.
+6. Before you close slice T, run `uv run "${CLAUDE_PLUGIN_ROOT}/scripts/verify_gate.py" --plan docs/plans/<slug> --slice <T>`. The check holds the structure gate, so it applies to a tidy slice too.
+
+### Outside findings go to the standing program
+
+The standing program is `codebase-quality-and-cohesion`. It stays at stage `backlog`. An outside item needs no tidy slice, so the loop continues with the next planned slice.
+
+1. Run `tracker.py set-program-stage codebase-quality-and-cohesion backlog --plans-dir docs/plans`. A repeat call changes nothing. On the first use, the design record `docs/architecture/designs/codebase-quality-and-cohesion/goal.json` also needs to exist (ADR-0051, decision 7).
+2. Write one epic header row and one slice row for each finding in `docs/plans/codebase-quality-and-cohesion/04-slices.md`. Give the epic the next free id, `E<k>`. The number of each slice row is its finding number.
+3. Run `tracker.py add-findings-epic codebase-quality-and-cohesion/E<k> --plans-dir docs/plans --finding <n>=<key>`. Repeat `--finding` for each finding.
+4. At the end of the work, list each epic that you added to the engineer.
+
+### Cap and escalation
+
+- After two tidy slices in a row, escalate to the engineer. Do not start a third tidy slice. The gate fails at the third.
+- An epic finding goes to the standing program only after its tidy slice ended escalated. Run `tracker.py skip-slice <slug>/<T> --reason <text> --outcome escalated`. Then the engineer chooses the backlog, and you use the outside route for that finding.
+- The scripted loop has no tidy mode. Run a tidy slice in manual mode.
+
 ## Handling suggestions
 
 RED and GREEN can add items to `suggestions`: a spec change, a test change, or
