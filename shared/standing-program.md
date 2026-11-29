@@ -44,6 +44,8 @@ A repeat call changes nothing. The call exits 4 when `goal.json` is missing, so 
 
 ## Add one set of findings
 
+A set is one of two kinds. It is the out-of-scope findings of one slice, or the debt findings of one architect review run. Each set becomes one epic, never more. Each finding in the set becomes one slice of that epic.
+
 Run these steps for each set. Read the table of `04-slices.md` before you write a row.
 
 1. Pick the next epic id, `E<k>`. Take the highest epic number in the header rows, and add one. The first set gets `E1`.

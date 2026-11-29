@@ -102,15 +102,15 @@ A record with no finding and no `not_analysed` line holds no finding. The sectio
 
 Architect review mode sends its `debt` findings to the standing program. The program is the design `codebase-quality-and-cohesion`. The steps for the program are in [standing-program.md](../../../shared/standing-program.md). This step starts no build. Design mode decides which new epics the engineer builds, as ADR-0035 sets.
 
-Group the `debt` findings by one reason to change. Findings that one change would fix share a group. Each group becomes one epic. Leave out each finding that holds `accepted` or `false`.
+The `debt` findings of one review run make one set. The set becomes one epic of the standing program. Each `debt` finding becomes one slice of that epic. Leave out each finding that holds `accepted` or `false`.
 
 When no finding holds `debt`, write nothing. Tell the engineer so.
 
-Ask the engineer with `AskUserQuestion`. Show each group and the findings of each group. The engineer confirms the judgments and the groups, or changes them. Wait for the answer.
+Ask the engineer with `AskUserQuestion`. Show the one epic of the set, and each `debt` finding in it. The engineer confirms the judgments, or changes them. Wait for the answer.
 
 When the engineer declines, write nothing. The step ends there.
 
-Otherwise, run the first-use steps in standing-program.md. Skip each step that already holds. Then, for each group in order, write its epic and slice rows as standing-program.md sets. Use the `key` of each finding in the record as its finding key. Run this call for the group, and repeat `--finding` for each finding:
+Otherwise, run the first-use steps in standing-program.md. Skip each step that already holds. Then write the epic and its slice rows as standing-program.md sets. Use the `key` of each `debt` finding in the record as its finding key. Run one call for the set, and repeat `--finding` for each finding:
 
 ```bash
 uv run "${CLAUDE_PLUGIN_ROOT}/shared/tracker.py" add-findings-epic codebase-quality-and-cohesion/E<k> --plans-dir docs/plans --finding <n>=<key>
@@ -120,7 +120,7 @@ On exit 4 for a held key, follow standing-program.md. It drops that row and runs
 
 When a call fails, stop and tell the engineer the error message.
 
-At the end of the work, list each epic that you added to the engineer. Name `/architect:design` as the next step for the engineer. Design mode decides which epics the engineer builds.
+At the end of the work, name the epic that you added to the engineer. Name `/architect:design` as the next step for the engineer. Design mode decides which epics the engineer builds.
 
 ## The advice rule
 
