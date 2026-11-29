@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-11-29T05:19:13Z",
+  "built_at": "2026-11-29T05:52:48Z",
   "sources": {
-    "git_head": "6ee3afca2ec0bec9dff33db08c5d8ea3b39c9b1d",
+    "git_head": "dbfed44f9a952511ec14a4b2491d401e7aaca191",
     "trees": {
       "docs/architecture/adr": "sha256:68348d57a3758561c7b920e0ed0916c7c39d820be22733e3cff116372ad9bb1c",
       "docs/architecture/designs": "sha256:2fcc99f6e0e3ef2867468206eabc6e40a4ce3aed2c033ccc2e3f381610e5ac95",
       "docs/architecture/contexts": "sha256:3236c6e0bdf7b4acc0e9dee9bc24c2b4baff169bb870fdede5fa89b1e6f3386c",
-      "docs/plans": "sha256:3ea22948c9577a3d5b21e0fd5b3157a60f1dda50752fdcfeda7497fce4b64a7b",
-      ".cobuilder/rubrics": "sha256:b92380fa8ae911db18845d64d65fb80db8fee346dbff16a16494ef1e3eaac7be"
+      "docs/plans": "sha256:4881f7d4dc0a630325b229089050ef7181d1cee20acf46e7022240713a573e11",
+      ".cobuilder/rubrics": "sha256:80a4d4343ca85d3a8d6f57e6a540811a7b25fa80f71b0a449919870f10c811f6"
     }
   },
   "entities": {
@@ -5951,9 +5951,9 @@
         "n": 3,
         "title": "Probe extension",
         "ends_with": "`priority-dev/probes/host-probe` loads in Pi with `pi install` and in OMP with `omp plugin link`. It writes one line to `probe.jsonl` for each stop event, pane draw, key, and question call, and it can hold a question call. Its tests pass",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
       },
       {
         "id": "priority-dev-pi-extension/4",
