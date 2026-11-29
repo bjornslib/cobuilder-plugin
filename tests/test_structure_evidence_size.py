@@ -25,7 +25,7 @@ GUIDE_LINES = 200
 # repo.py holds 201 lines before slice 19, and slice 19 does not touch it. The check gives
 # the file a ceiling of its current size, so it cannot grow. Every other module, including
 # a module that slice 19 adds, must keep to GUIDE_LINES.
-LEGACY_CEILING = {"repo.py": 201}
+LEGACY_CEILING = {}
 
 # Names that the other tests read from the entry script.
 PINNED_NAMES = ("build_packet", "main", "slice_files", "added_lines", "callers_untouched")

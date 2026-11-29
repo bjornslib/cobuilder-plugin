@@ -18,7 +18,7 @@ from typing import Any
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SHARED = REPO_ROOT / "shared"
 EVIDENCE_PATH = SHARED / "structure_evidence.py"
-REPO_PATH = SHARED / "structure" / "repo.py"
+REPO_PATH = SHARED / "structure" / "repo" / "__init__.py"
 COMMIT_OPTIONS = ("-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false")
 DAY = 86400
 RECORD_KEYS = ("schema", "commit", "since", "window_days", "findings", "folders", "not_analysed")
@@ -189,10 +189,10 @@ def make_finding(key: str, count: int) -> dict[str, Any]:
 
 
 def load_compare_findings() -> Any:
-    """Return compare_findings from shared/structure/repo.py. Assert that the module exists."""
+    """Return compare_findings from shared/structure/repo/__init__.py. Assert that the module exists."""
     assert REPO_PATH.is_file(), f"missing {REPO_PATH}: slice 13 creates this module"
     if str(SHARED) not in sys.path:
         sys.path.insert(0, str(SHARED))
     module = importlib.import_module("structure.repo")
-    assert hasattr(module, "compare_findings"), "structure/repo.py has no compare_findings yet"
+    assert hasattr(module, "compare_findings"), "structure/repo/__init__.py has no compare_findings yet"
     return module.compare_findings

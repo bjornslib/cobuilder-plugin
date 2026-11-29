@@ -17,7 +17,7 @@ SHARED = REPO_ROOT / "shared"
 RECORD_KEYS = {"schema", "commit", "since", "window_days", "findings", "folders", "not_analysed"}
 
 
-@pytest.mark.parametrize("broken", ["config.py", "repo.py"])
+@pytest.mark.parametrize("broken", ["config.py", "repo/__init__.py"])
 def test_a_broken_structure_module_gives_a_record_with_one_not_analysed_line(tmp_path, broken):
     scripts = tmp_path / "shared"
     scripts.mkdir()
