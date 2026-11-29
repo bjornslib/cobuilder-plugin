@@ -33,6 +33,9 @@ type Handler = (event: Record<string, unknown>, ctx: ExtensionContext) => unknow
 
 interface ProbeTool {
   name: string
+  label: string
+  description: string
+  parameters: { type: 'object'; properties: Record<string, unknown>; additionalProperties: boolean }
   execute(
     id: string,
     params: unknown,
@@ -79,7 +82,7 @@ function openProbePane(ctx: ExtensionContext): Promise<unknown> {
     {
       overlay: true,
       overlayOptions: { anchor: 'right-center', nonCapturing: true },
-      onHandle(handle) { handle.focus() },
+      onHandle(handle) { handle.focus?.() },
     },
   )
 }
@@ -118,6 +121,15 @@ export default function hostProbe(pi: ExtensionAPI): void {
   })
   pi.registerTool({
     name: 'AskUserQuestion',
+    label: 'Ask the user a question',
+    description: 'Ask the user one question with a list of options, and return the chosen answer.',
+    parameters: {
+      type: 'object',
+      properties: {
+        questions: { type: 'array', items: { type: 'object' } },
+      },
+      additionalProperties: true,
+    },
     async execute(_id, params, _signal, _update, ctx) {
       const outcome = await holdCall(
         { toolName: 'AskUserQuestion', input: params },
