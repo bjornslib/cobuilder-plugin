@@ -41,3 +41,6 @@ slices:
 - id: 12
   name: 'Tidy: split shared/structure into slice and repo packages'
   weight: 0.0909
+- id: 13
+  name: 'The structure gate takes an open tidy slice as a route'
+  weight: 0.0769
