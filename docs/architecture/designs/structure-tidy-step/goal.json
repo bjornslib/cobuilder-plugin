@@ -44,6 +44,12 @@
       "changed": true,
       "feedback_class": "material",
       "review_score": 0.63
+    },
+    {
+      "n": 2,
+      "changed": true,
+      "feedback_class": "material",
+      "review_score": 0.69
     }
   ]
 }
