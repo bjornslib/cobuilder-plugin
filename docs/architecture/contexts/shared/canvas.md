@@ -12,7 +12,7 @@ related:
 
 # Bounded Context Canvas — shared
 
-> Documents `shared/` to the [Architecture Documentation Standard](../../standard.md). Grounded in code as of 2026-11-29 (commit `4a1604a`). Full treatment. 17 top-level Python files, 40 Python files in `tracker_port/`, 27 Python files in `structure/`, four reference documents, and two shared skills. Six symlinks (`plugins/<name>/shared`) point here.
+> Documents `shared/` to the [Architecture Documentation Standard](../../standard.md). Grounded in code as of 2026-11-29 (commit `3aabeaa`). Full treatment. 17 top-level Python files, 40 Python files in `tracker_port/`, 27 Python files in `structure/`, four reference documents, and two shared skills. Six symlinks (`plugins/<name>/shared`) point here.
 
 ## 1. Name & purpose
 

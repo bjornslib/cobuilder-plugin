@@ -12,7 +12,7 @@ related:
 
 # Bounded Context Canvas — implement
 
-> Documents `plugins/implement` to the [Architecture Documentation Standard](../../standard.md). Grounded in code as of 2026-11-29 (commit `4a1604a`). Full treatment. Two skills, three commands, four agents, one workflow script, four hooks, and eight scripts.
+> Documents `plugins/implement` to the [Architecture Documentation Standard](../../standard.md). Grounded in code as of 2026-11-29 (commit `3aabeaa`). Full treatment. Two skills, three commands, four agents, one workflow script, four hooks, and eight scripts.
 
 ## 1. Name & purpose
 

@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-11-29T08:36:07Z",
+  "built_at": "2026-11-29T20:24:48Z",
   "sources": {
-    "git_head": "93278decbc6bacca2b7cbf7f2023e746dc63a37d",
+    "git_head": "3aabeaa0191628f50600ba21913f0a1f527912b1",
     "trees": {
       "docs/architecture/adr": "sha256:c68ca925e3a6b1dc2c62228fc72ff74e3d51295e5e87b8dc66c05049f054cb8e",
       "docs/architecture/designs": "sha256:8d312e2c038fdeb97c0bd040489613145210b3b146c6fd533e5d9fc998fdb2c8",
-      "docs/architecture/contexts": "sha256:767524cce2d9987b9d4b73a0152c90bd50d96271de521eca91d919bbda01bf59",
-      "docs/plans": "sha256:f37c5d9010974f55f2774874057351c471af0c616b1ac45d13ae38f2ee10a38b",
-      ".cobuilder/rubrics": "sha256:aab8275f39f1c5b39ee72b1549c4d4164cab256369a8caee2b4bbc2d629b09f2"
+      "docs/architecture/contexts": "sha256:cedafe69fff6b76727d48740e504f19ccae13cf7133490df9d418ae1b4268ac7",
+      "docs/plans": "sha256:e507d3b8063414380b1395743a0c9a54b3bda644fe66c39a3a39c1b2e03d326e",
+      ".cobuilder/rubrics": "sha256:bed2f80dd9be392e6da2deeba47d9915d86dcc45ffd5dd6afb72731173807b02"
     }
   },
   "entities": {
@@ -1677,11 +1677,12 @@
         "id": "structure-tidy-step/E1",
         "design": "structure-tidy-step",
         "epic_id": "E1",
-        "branch": null,
+        "branch": "claude/laughing-keller-7jb5yu",
         "pr": null,
-        "state": null,
+        "state": "in_progress",
         "note": null,
-        "title": null
+        "title": "Structure tidy step",
+        "design_doc": "structure-tidy-step/E1"
       },
       {
         "id": "ubiquitous-language/E1",
@@ -2026,7 +2027,7 @@
             "skill-architecture"
           ],
           "allowed_outbound": [],
-          "rule": "A symlink to ../../shared. The skill runs build_index, migrate_bundle, prose_budget, boundary_check, validate_decision_state, habit_smells, structure_evidence, and tracker from here, by shell. references/structure-review.md holds the judgment for the structure findings record."
+          "rule": "A symlink to ../../shared. The skill runs build_index, migrate_bundle, prose_budget, boundary_check, validate_decision_state, habit_smells, structure_evidence, and tracker from here, by shell. references/structure-review.md holds the judgment for the structure findings record, and it links shared/standing-program.md for debt findings."
         }
       },
       {
@@ -2980,6 +2981,7 @@
             "habit_coach.py",
             "structure_runner.py",
             "agent_use.py",
+            "structure_gate.py",
             "verify_gate.py"
           ],
           "public_interface": [
@@ -2992,7 +2994,7 @@
           "allowed_outbound": [
             "shared-scripts"
           ],
-          "rule": "habit_coach.py and structure_runner.py are stdlib only, and the coach acts for implement:green only. structure_runner.py imports structure_signals and structure.keys from shared. verify_gate.py imports slice_table, gate_status, and tracker_port.reader from shared, and agent_use.py from its own folder. agent_use.py needs PyYAML."
+          "rule": "habit_coach.py and structure_runner.py are stdlib only, and the coach acts for implement:green only. structure_runner.py imports structure_signals and structure.keys from shared. verify_gate.py imports slice_table, gate_status, and tracker_port.reader from shared, and agent_use.py and structure_gate.py from its own folder. agent_use.py needs PyYAML."
         }
       },
       {
@@ -3051,7 +3053,7 @@
             "gate_status",
             "tracker_port.reader"
           ],
-          "note": "verify_gate.py adds the plugin's shared symlink to sys.path and imports slice_table, gate_status, and tracker_port.reader. structure_runner.py imports structure_signals and structure.keys from shared, and habit_coach.py imports structure_runner. The skill and the references run shared/tracker.py and shared/build_index.py by shell. The three tracker hooks start shared/tracker.py as a subprocess and import nothing from shared."
+          "note": "verify_gate.py adds the plugin's shared symlink to sys.path and imports slice_table, gate_status, and tracker_port.reader. structure_runner.py imports structure_signals and structure.keys from shared. habit_coach.py imports structure_runner, and habit_detectors from shared. structure_gate.py imports agent_use, and tracker_port.reader and tracker_port.record from shared. slice-loop.md links shared/standing-program.md. The skill and the references run shared/tracker.py and shared/build_index.py by shell. The three tracker hooks start shared/tracker.py as a subprocess and import nothing from shared."
         }
       },
       {
@@ -3537,7 +3539,9 @@
           "members": [
             "structure_signals.py",
             "structure_evidence.py",
-            "structure/*.py"
+            "structure/*.py",
+            "structure/slice/*.py",
+            "structure/repo/*.py"
           ],
           "public_interface": [
             "structure_signals",
@@ -3545,7 +3549,7 @@
           ],
           "allowed_inbound": [],
           "allowed_outbound": [],
-          "rule": "Leaf: standard library and its own modules. implement structure_runner.py imports it. architect runs structure_evidence.py --repo in architect review mode, and the install command runs structure_signals.py. structure/git.py runs git by subprocess. structure/boundary.py and structure/slice_edges.py read docs/architecture/contexts/*/boundary.yaml. structure_evidence.py imports PyYAML, so it runs with uv. structure/rename_drift.py and structure/packet.py are internal modules of the packet."
+          "rule": "Leaf: standard library and its own modules. implement structure_runner.py imports it. architect runs structure_evidence.py --repo in architect review mode, and the install command runs structure_signals.py. structure/git.py runs git by subprocess. structure/boundary.py and structure/slice/edges.py read docs/architecture/contexts/*/boundary.yaml. structure_evidence.py imports PyYAML, so it runs with uv. structure/rename_drift.py and structure/packet.py are internal modules of the packet."
         }
       },
       {
@@ -3585,7 +3589,7 @@
         "detail": {
           "with": "implement",
           "pattern": "shared-kernel",
-          "note": "Consumed by import (slice_table, gate_status, tracker_port.reader in verify_gate.py) and by shell (build_index, tracker, structure_evidence in VALIDATE). The tracker hook scripts run tracker.py by subprocess. structure_runner.py imports structure_signals and structure.keys."
+          "note": "Consumed by import (slice_table, gate_status, tracker_port.reader in verify_gate.py) and by shell (build_index, tracker, structure_evidence in VALIDATE). The tracker hook scripts run tracker.py by subprocess. structure_runner.py imports structure_signals and structure.keys. habit_coach.py imports habit_detectors. structure_gate.py imports tracker_port.reader and tracker_port.record."
         }
       },
       {
@@ -5164,9 +5168,9 @@
         "n": 5,
         "title": "Claude Code through the transcript writer",
         "ends_with": "The brief builder reads only a priority transcript. A Claude Code session goes through `host_transcript_dialect.py`, `from_claude_code.py`, and `priority_dev_transcript_writer.py`, and the 56 scored briefs stay byte-identical. A Bash call of `priority read` and its result do not reach the next brief",
-        "score": "—",
-        "attempts": 0,
-        "state": "in_progress"
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
       },
       {
         "id": "priority-dev-pi-extension/6",
@@ -5174,9 +5178,9 @@
         "n": 6,
         "title": "A Pi or OMP session gives a brief",
         "ends_with": "`uv run priority brief <pi-session.jsonl>` prints a stop brief of the active branch. A compaction or branch summary shows as a client line. A `priority_read` tool call and its result do not reach the brief. The digest store keys on the session id",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
       },
       {
         "id": "priority-dev-pi-extension/7",
@@ -5186,7 +5190,7 @@
         "ends_with": "`uv run priority read <session-file>` prints one Reading with the digest, the steps, `host`, `dialect`, and `score_holds`, for a Pi, OMP, or Claude Code session file, with no dialect flag. Only the digest brief can shrink. An over-budget interpreter brief gives an abstain. A bad file exits 1 before any model call",
         "score": "—",
         "attempts": 0,
-        "state": "planned"
+        "state": "in_progress"
       },
       {
         "id": "priority-dev-pi-extension/8",
@@ -5216,7 +5220,7 @@
         "ends_with": "`priority-dev/core/cards_generation` gives the card view and the draft text. Every golden reading in `core/golden_readings` gives its expected card and draft in the core tests and in the Claude Code plugin tests. The 25 Claude Code test files pass unchanged",
         "score": "—",
         "attempts": 0,
-        "state": "planned"
+        "state": "in_progress"
       },
       {
         "id": "priority-dev-pi-extension/11",
@@ -5939,6 +5943,136 @@
         "state": "completed"
       },
       {
+        "id": "structure-tidy-step/1",
+        "feature": "structure-tidy-step",
+        "n": 1,
+        "title": "Tracer: insert-slice",
+        "ends_with": "`tracker.py insert-slice` creates the record with `tidy` and its finding keys on the fake adapter and on a real `bd`, blocks it on the row before it, and moves the blocker of the next slice onto it. The files adapter refuses, and `doctor` shows the flag.",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "structure-tidy-step/2",
+        "feature": "structure-tidy-step",
+        "n": 2,
+        "title": "add-findings-epic records a set of findings in the standing program",
+        "ends_with": "`tracker.py add-findings-epic` creates one epic and one slice per finding, each with its key, on the fake adapter and on a real `bd`. It refuses a key that an open slice holds, and the files adapter refuses.",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "structure-tidy-step/3",
+        "feature": "structure-tidy-step",
+        "n": 3,
+        "title": "The evidence packet says whether each finding is in the scope of the epic",
+        "ends_with": "`structure_evidence.py --epic-base` gives each finding `in_epic_scope`: true for a file that the epic created or changed, or that such a file imports directly, and false otherwise.",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "structure-tidy-step/4",
+        "feature": "structure-tidy-step",
+        "n": 4,
+        "title": "Validation drift: a removed or weakened input check is a finding",
+        "ends_with": "A public Python function that loses an `if ...: raise` guard, an `assert`, or an `isinstance` check gives a `validation-drift` finding in the packet, and an unchanged guard gives none.",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "structure-tidy-step/5",
+        "feature": "structure-tidy-step",
+        "n": 5,
+        "title": "The structure gate in `verify_gate.py --slice`",
+        "ends_with": "The gate fails on a confirmed key that is neither fixed nor recorded, on an in-scope key in the standing program with no escalated tidy slice, and on a third tidy slice in a row. It passes otherwise.",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "structure-tidy-step/6",
+        "feature": "structure-tidy-step",
+        "n": 6,
+        "title": "The loop text runs a tidy slice",
+        "ends_with": "A blind main agent with a passed slice and a confirmed in-scope finding writes the tidy row, runs insert-slice, writes the tidy rubric, and spawns RED and GREEN in tidy mode. It sends an outside finding to add-findings-epic, and escalates at the cap.",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "structure-tidy-step/7",
+        "feature": "structure-tidy-step",
+        "n": 7,
+        "title": "The boundary coach message carries a typed rule line",
+        "ends_with": "A GREEN write with a boundary edge gives a coach message with one line of the fields context, kind, target, and why, beside the prose.",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "structure-tidy-step/8",
+        "feature": "structure-tidy-step",
+        "n": 8,
+        "title": "The detector check finds missing habit-sensors tools",
+        "ends_with": "`habit_coach.py --check` in a clone with no `node_modules` reports each missing detector and the fix, and the install step offers the fix after confirmation.",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "structure-tidy-step/9",
+        "feature": "structure-tidy-step",
+        "n": 9,
+        "title": "Architect review mode sends its debt to the standing program",
+        "ends_with": "A blind review agent with a fixture record writes one epic of debt findings in the standing plan and runs add-findings-epic, after the engineer confirms.",
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
+      },
+      {
+        "id": "structure-tidy-step/10",
+        "feature": "structure-tidy-step",
+        "n": 10,
+        "title": "The harder replay compares the tidy work on and off",
+        "ends_with": "The replay record holds, for each condition, the follow-on resolve rate, the tidy slices, and their time and tokens, or it names the step that could not run.",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "structure-tidy-step/11",
+        "feature": "structure-tidy-step",
+        "n": 11,
+        "title": "The evidence packet carries the coach signals of added files",
+        "ends_with": "`structure_evidence.py` on a slice diff reports the crowded-folder, name-stem-cluster, and generic-name findings of each added file, with `in_epic_scope`, so VALIDATE can confirm them and the tidy route can start.",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "structure-tidy-step/12",
+        "feature": "structure-tidy-step",
+        "n": 12,
+        "title": "Tidy: split shared/structure into slice and repo packages",
+        "ends_with": "The packet of the slice diff holds neither `crowded-folder|shared/structure` nor `name-stem-cluster|shared/structure|slice`, and every test still passes with the same counts.",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "structure-tidy-step/13",
+        "feature": "structure-tidy-step",
+        "n": 13,
+        "title": "The structure gate takes an open tidy slice as a route, so the loop cannot deadlock",
+        "ends_with": "`verify_gate.py --slice N` passes when an open or closed tidy slice that is not escalated or skipped holds each epic key, so slice N can close and its tidy slice can close after it.",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
         "id": "work-drawer/1",
         "feature": "work-drawer",
         "n": 1,
@@ -6149,6 +6283,15 @@
         "source_path": "docs/plans/structure-coaching/01-product.md"
       },
       {
+        "id": "structure-tidy-step",
+        "feature_slug": "structure-tidy-step",
+        "gate": 1,
+        "title": "Product: Structure tidy step",
+        "body_md": "# Product: Structure tidy step\n\n## Problem\n\nAn engineer builds a feature with `/implement:start`. VALIDATE already finds and confirms structure problems in each slice, such as a crowded folder or a boundary edge. But no agent may fix them. GREEN must not touch earlier slices, and after a pass nothing reads the findings. So the folder keeps growing, and the engineer finds the debt only in a later audit.\n\nThe same engineer also sees habit-sensors fail in a fresh clone, because its detectors are not installed there.\n\n## Success metric\n\nThe follow-on resolve rate of a harder replay, with the tidy work on and off. A follow-on task asks an agent to extend the code that a build left behind. A hidden test decides each task. The metric rises when the tidy work makes the code easier to extend. A second number records the cost: the time and tokens of each tidy slice.\n\nA guard metric: every confirmed finding of a slice ends as a fixed finding or as a recorded backlog slice. The structure gate checks this, so the expected value is 100%.\n\n## Announcement — the blog post before the feature\n\nYour build now cleans up after itself. When VALIDATE confirms a structure problem in code that your epic touches, the build adds a tidy slice before the next one. RED and GREEN move the code without changing what it does, and VALIDATE checks that the tests still count the same. A problem in other code goes to one standing quality program, and you get the list at the end of the work. After two tidy slices in a row, the build asks you first. The install also checks the habit-sensors tools in each clone, and offers to install the missing ones.\n\n## Screens\n\nno UI\n",
+        "approved_date": null,
+        "source_path": "docs/plans/structure-tidy-step/01-product.md"
+      },
+      {
         "id": "work-drawer",
         "feature_slug": "work-drawer",
         "gate": 1,
@@ -6320,6 +6463,15 @@
         "body_md": "# Architecture: Structure signals coach GREEN, and VALIDATE reports them beside the slice score\n\nDesign record: `docs/architecture/designs/structure-coaching/`, decided in ADR-0049.\n\n## Fit\n\n| Module | Role today | Change |\n|---|---|---|\n| `shared/structure_signals.py` | None. A new file. | Finds the coach signals for one written file: a crowded folder with its groups, a name family, and a generic name. Standard library only. |\n| `shared/structure/boundary.py` | None. A new file. | Reads each `boundary.yaml` and the imports and path strings of a file, and finds each boundary edge. Standard library only. |\n| `shared/structure_evidence.py` and its modules | None. New files. | Writes the evidence packet for a slice diff (contract drift, boundary edges, duplicated code, consumer locality, vocabulary leads), and the whole-repository record. Run with `uv run`. |\n| `plugins/architect/skills/architecture/` | Review and maintenance modes run the habit-hooks scan. | Run the whole-repository record, report it, and show its trend (E6). |\n| `plugins/implement/agents/vocabulary.md` | Checks names against the glossary. | Reads the vocabulary leads from the packet. |\n| `plugins/implement/scripts/habit_coach.py` | The `PostToolUse` coach. It filters on `implement:green` and runs habit-hooks on one file. | Gets a second runner. The coach joins the habit-hooks text and the structure text into one message. The GREEN filter stays. |\n| `plugins/implement/scripts/structure_runner.py` | None. A new file. | Calls `structure_signals.py`, applies the approved wording, and drops a finding that the session already showed. It keeps the coach file inside the size limit. |\n| `plugins/implement/scripts/verify_gate.py` | Checks the gate files before slices start. | Gets an agent-use check for one slice, which runs before the slice closes. |\n| `plugins/implement/agents/validate.md` | Scores a slice and writes the attempt file. | Runs `structure_evidence.py` on the slice diff, labels each finding, and adds a `### Structure` block outside the score. |\n| `plugins/implement/skills/build/references/slice-loop.md` and `SKILL.md` | The loop procedure for the main agent. | Stronger text on the use of the three agents, and the agent-use check before a slice closes. |\n| `plugins/cobuilder-full-lifecycle/skills/cobuilder-setup/` | Installs habit-hooks and checks the coach. | Writes the default `.cobuilder/structure-signals.json`. |\n| `docs/architecture/contexts/implement/boundary.yaml` | The implement boundary record. | No new edge. `implement` already depends on `shared`. |\n\n## Endpoints\n\nNone. The work changes a hook, two scripts, an agent body, and the loop prose.\n\n## Data\n\n| Store | Owner | Content |\n|---|---|---|\n| `.cobuilder/structure-signals.json` | The engineer. The install writes the default. | The folder limit, the percentile, the generic-name list, the excluded paths, and the test-name prefixes. Committed. |\n| `shared/structure-messages.json` | The plugin. The engineer approves it in slice 3. | One message template for each signal, with the decision that the message asks GREEN to make. |\n| `<temp dir>/cobuilder-coach-<session_id>.json` | The coach | The keys of the findings that this session already showed. Outside the repo. |\n| `.cobuilder/rubrics/<slug>/evidence/slice-<N>-attempt-<M>.md` | VALIDATE | Gets a `### Structure` block. Git ignores the folder. |\n| `docs/plans/structure-coaching/evaluation.md` | The engineer and the main agent | The replay results and the hand labels (E5). |\n| `.cobuilder/rubrics/<slug>/evidence/slice-<N>-packet.json` | `structure_evidence.py` | The evidence packet of one slice. Git ignores the folder. |\n| `docs/architecture/review/structure-findings.json` | `structure_evidence.py --repo` | The whole-repository record, beside the review reports (E6). Committed with the reports. |\n\nNo database. No schema migration. No change to the bundle format.\n\n## Flow\n\nThe primary path is a GREEN write.\n\n1. GREEN calls `Write` or `Edit`.\n2. Claude Code runs `habit_coach.py` on `PostToolUse` with the payload.\n3. The coach stops when `agent_type` is not `implement:green`, or when the payload has no file path.\n4. When the extension is one of the six habit-hooks extensions, the coach runs `habit-hooks --file <path>`. For another extension, it skips habit-hooks and gives no smell output.\n5. The coach calls `structure_runner.run(path, session_id)`.\n6. `structure_runner` calls `structure_signals.signals_for(path, root, config)`. The script returns findings only when the file is untracked or added since the merge-base.\n7. `structure_runner` applies the message templates and removes each finding that the session record already holds. It adds the new keys to the record.\n8. The coach joins the two texts and writes one `additionalContext` message. It returns 0, so the write always goes ahead.\n\nThe second path is the end of a slice.\n\n1. The main agent spawns VALIDATE and VOCABULARY in parallel.\n2. VALIDATE scores the rubric. Then it runs `uv run <structure_evidence.py> --base <slice base> --out <packet>`. The spawn message gives the script path, the slice base that the main agent recorded before RED, and the packet path. VALIDATE does not run `structure_runner.py`, because the runner holds only the coach wording and the session record.\n3. VALIDATE writes the `### Structure` block. It labels each finding confirmed, accepted, or dismissed, with one line of reason. Then it reads the diff and the prose rules of the touched boundary records, and judges contract drift, cohesion, and each new dependency. The vocabulary agent reads the vocabulary leads of the same packet.\n4. On a FAIL, the block goes to the feedback file, and GREEN reads it in the next attempt.\n5. Before the slice closes, the main agent runs `verify_gate.py --plan <dir> --slice <N>`. The check fails when the agent-use effect is absent.\n\n## External\n\n| Item | Use |\n|---|---|\n| habit-hooks CLI | Unchanged. The coach still runs it for the six extensions. |\n| git | `git ls-files`, `git merge-base`, `git diff`, `git show`, and `git log` give the file list, the new files, the slice diff, the base side of a file, and the change count. The epic designs give each call. |\n| uv and PyPI | `structure_evidence.py` declares `pyyaml` in its PEP 723 header. The first run needs a network. The coach needs neither. |\n| Environment | No new variable. The coach reads `session_id` from the hook payload and the temp folder from `tempfile.gettempdir()`. |\n| Webhooks | None. |\n",
         "approved_date": null,
         "source_path": "docs/plans/structure-coaching/02-architecture.md"
+      },
+      {
+        "id": "structure-tidy-step",
+        "feature_slug": "structure-tidy-step",
+        "gate": 2,
+        "title": "Architecture: Structure tidy step",
+        "body_md": "# Architecture: Structure tidy step\n\n## Fit\n\nThe change sits in four bounded contexts, and it adds no new edge between them.\n\n- `implement` holds the slice loop text, the RED, GREEN, and VALIDATE agents, and `verify_gate.py`. The structure gate joins the agent-use check in `verify_gate.py --slice`.\n- `shared` holds the tracker port, `structure_evidence.py`, the drift signal, and the coach messages.\n- `architect` holds the structure review reference that sends debt findings to the standing program.\n- `cobuilder-full-lifecycle` holds the install skill with the detector check.\n\nThe design adds no agent, no hook, and no hook event (ADR-0025). Workflow state moves only through `tracker.py` (CLAUDE.md principle 10).\n\n## Endpoints\n\nTwo new tracker operations. Each is a capability flag in `Capabilities`.\n\n- `tracker.py insert-slice <slice-id> --plans-dir <dir> [--finding-key <key>]...` reads the row of the slice from `04-slices.md`. It creates the slice record with `tidy: true` and the finding keys in its envelope. The record is blocked by the row before it. The operation then moves the next slice of the same epic onto the new slice as its blocker. The beads and fake adapters implement it. The files adapter refuses it.\n- `tracker.py add-findings-epic <epic-id> --plans-dir <dir> --finding <n>=<finding-key>...` reads the epic header row and the slice rows of the epic from the plan of the standing program. It creates the epic and its slices, each slice with its `finding_key`. It refuses, and writes nothing, when an open slice already holds one of the keys. The error names those keys. The beads and fake adapters implement it. The files adapter refuses it.\n\nOne new option. `structure_evidence.py --epic-base <sha>` adds the fact `in_epic_scope` to each finding of the packet.\n\n## Data\n\n- The envelope of a tidy slice: `tidy: true` and `finding_keys`, a list of finding keys.\n- The envelope of a slice of the standing program: `finding_key`.\n- The standing program is the design `codebase-quality-and-cohesion` at stage `backlog`, with its plan in `docs/plans/codebase-quality-and-cohesion/04-slices.md`.\n- The Structure block of an attempt file gains two lines under each item: `Key: <finding key>` and `Scope: epic | outside`.\n\n## Flow\n\n1. VALIDATE passes slice N and writes the Structure block with a key and a scope for each finding.\n2. The main agent reads the confirmed items. For the `epic` items, it writes a tidy row after slice N and runs `insert-slice`. For the `outside` items, it writes one epic and its slice rows in the standing plan and runs `add-findings-epic`.\n3. RED and GREEN run the tidy slice in tidy mode. VALIDATE scores it against the tidy rubric.\n4. `verify_gate.py --slice <N>` runs before each close. The structure gate checks that each confirmed key is fixed or recorded, that the route is right, and that no third tidy slice runs in a row.\n\n## External\n\n- habit-sensors and its detectors: `eslint`, `knip`, `jscpd`, `ts-morph`, `ruff`, and `deptry`. The detector check reads the habit-sensors output and offers `npm ci` or the Python install after the engineer confirms.\n- `bd` 1.3.0 or later, through the beads adapter only.\n- `claude -p` for the harder replay.\n",
+        "approved_date": null,
+        "source_path": "docs/plans/structure-tidy-step/02-architecture.md"
       }
     ],
     "program_design": [
@@ -6493,6 +6645,15 @@
         "body_md": "# Program Design: Structure signals coach GREEN, and VALIDATE reports them beside the slice score\n\nMemory before Gate 3: absent. The `consult` tool answered that the Hindsight server is not found.\n\n## Files\n\n| File | New or changed | Reason |\n|---|---|---|\n| `shared/structure_signals.py` and `shared/structure/` | New | The entry point and the helper modules of the four coach signals (crowded folder, name-stem cluster, generic name, boundary edge) and the new-code rule. Standard library only, so the coach can import it without `uv`. |\n| `shared/structure/boundary.py` | New | The stdlib import reader, the import groups of a folder, and the boundary edge. E4 and E6 reuse it. Slice 10. |\n| `shared/structure_evidence.py` | New | The VALIDATE packet for a slice diff (E4), and the whole-repository record (E6). Run with `uv run`, so it may use PyYAML. |\n| `shared/structure/drift.py` | New | The public surface of a Python file with `ast`, and the drift events. Slice 8. |\n| `shared/structure/duplicates.py`, `shared/structure/locality.py` | New | Duplicated code and consumer locality, for VALIDATE (slice 11) and the whole repository (E6). |\n| `shared/structure/vocabulary.py` | New | The glossary index and the vocabulary leads. Slice 12. |\n| `shared/structure/repo.py` | New | The whole-repository run, the folder table, the change count, and the trend. Slice 13. |\n| `plugins/implement/skills/build/references/structure-judgment.md` | New | The decision questions that VALIDATE answers for each finding. Slice 8. |\n| `plugins/implement/agents/vocabulary.md` | Changed | Reads the leads from the packet, with one rule for AVOID. Slice 12. |\n| `plugins/architect/skills/architecture/SKILL.md` and `references/structure-review.md` | Changed and new | Review mode and maintenance mode run the whole-repository record and report its trend. Slice 14. |\n| `shared/structure-messages.json` | New | The approved message template for each signal. Data, not prose that steers the script. |\n| `plugins/implement/scripts/structure_runner.py` | New | The bridge between the coach and the script: wording, the session record, and the text. `habit_coach.py` already has 240 lines, so the new code goes here. |\n| `plugins/implement/scripts/habit_coach.py` | Changed | Skips habit-hooks for an extension outside `SOURCE_EXTENSIONS`, calls the second runner, and joins the two texts. About 15 new lines. |\n| `plugins/implement/scripts/agent_use.py` | New | The agent-use check for one slice. `verify_gate.py` has 569 lines, so the check goes in its own module. |\n| `plugins/implement/scripts/verify_gate.py` | Changed | A `--slice <N>` option that runs only the agent-use check. |\n| `plugins/implement/agents/validate.md` | Changed | The `### Structure` block step and its format. VALIDATE runs `structure_signals.py --file` on the new files of the slice. |\n| `plugins/implement/skills/build/references/slice-loop.md` | Changed | Stronger agent-use text, the check before a slice closes, and the structure script path in the VALIDATE spawn message. |\n| `plugins/implement/skills/build/SKILL.md` | Changed | One line that points to the check in the slice loop. |\n| `plugins/cobuilder-full-lifecycle/skills/cobuilder-setup/SKILL.md` | Changed | A step that writes the default config, after the engineer approves it. |\n| `tests/test_structure_signals.py` | New | Synthetic folder trees in `tmp_path` git repos. |\n| `tests/test_structure_boundary.py`, `test_structure_drift.py`, `test_structure_evidence.py`, `test_structure_vocabulary.py`, `test_structure_repo.py` | New | One file for each new module, with `tmp_path` git repos. |\n| `tests/test_structure_runner.py` | New | Wording, the session record, and no repeat. |\n| `tests/test_habit_coach.py` | Changed | New cases for an unscanned extension and for the joined text. The existing tests stay. |\n| `tests/test_agent_use.py` | New | The four cases of the effect check. |\n| `docs/plans/structure-coaching/evaluation.md` | New | The replay record (E5). |\n| `plugin.json` and `marketplace.json` of `implement` and `cobuilder-full-lifecycle` | Changed | The version bump, so installed copies get the change. |\n\n## Types & signatures\n\n`shared/structure_signals.py`:\n\n```python\n@dataclass(frozen=True)\nclass Config:                       # defaults and evidence: epic-E1-design.md A1 to A7\n    folder_limit: int | None        # default 20; None means percentile only\n    percentile: int                 # default 90\n    min_folders: int                # default 10\n    cluster_min: int                # default 3\n    generic_names: frozenset[str]   # default: utils, util, helpers, helper, common, misc, manager, base\n    excluded_stems: frozenset[str]  # default: a, an, the, index, main, init, use\n    code_extensions: frozenset[str] # default: .py .ts .tsx .js .jsx .mjs .cjs .php .java .rb .go .rs .kt .cs .swift\n    excluded_paths: tuple[str, ...] # default: **/.*/**, **/docs/**, **/fixtures/**, and four more\n    test_prefixes: tuple[str, ...]  # default: (\"test_\", \"test-\")\n    test_suffixes: tuple[str, ...]  # default: (\".test\", \".spec\", \"_test\")\n    problem: str | None             # why the config file was not used, or None\n\n@dataclass(frozen=True)\nclass Finding:\n    signal: str        # \"crowded-folder\" | \"name-stem-cluster\" | \"generic-name\" | \"boundary-edge\" | a kept spike signal\n    path: str          # repo-relative path of the written file\n    folder: str        # repo-relative folder\n    facts: dict[str, int | str]   # such as {\"count\": 24, \"limit\": 11}\n\n    def key(self) -> str: ...     # signal + folder + stem, for the session record\n\n@dataclass(frozen=True)\nclass Report:\n    findings: tuple[Finding, ...]\n    not_analysed: tuple[str, ...] # excluded paths and reasons\n\ndef load_config(root: Path) -> Config: ...         # missing or bad file gives the defaults\ndef repo_files(root: Path) -> list[str]: ...        # git ls-files --cached --others --exclude-standard\ndef excluded_by(rel: str, config: Config) -> str | None: ...   # the matching glob\ndef new_files(root: Path) -> frozenset[str]: ...    # untracked, staged added, added since merge-base\ndef folder_counts(files: list[str]) -> dict[str, int]: ...\ndef folder_limit(counts: dict[str, int], config: Config) -> int | None: ...\ndef split_tokens(stem: str) -> list[str]: ...\ndef is_test_name(name: str, config: Config) -> bool: ...\ndef crowded_folder(rel: str, files: list[str], counts: dict[str, int], limit: int) -> Finding | None: ...\ndef stem_cluster(rel: str, files: list[str], config: Config) -> Finding | None: ...\ndef generic_name(rel: str, config: Config) -> Finding | None: ...\ndef signals_for(path: str, root: Path, config: Config) -> Report: ...\ndef main(argv: list[str]) -> int: ...   # --file <path> (repeatable), --survey, --defaults; prints JSON\n```\n\n`plugins/implement/scripts/structure_runner.py`:\n\n```python\ndef load_messages(path: Path) -> dict[str, str]: ...\ndef render(finding: Finding, messages: dict[str, str]) -> str: ...\ndef seen_keys(session_id: str | None) -> set[str]: ...\ndef remember(session_id: str | None, keys: set[str]) -> None: ...\ndef run(path: str, session_id: str | None) -> tuple[int, str]: ...  # (1, text) or (0, \"\")\n```\n\n`plugins/implement/scripts/habit_coach.py`:\n\n```python\ndef scanned(path: str) -> bool: ...   # extension in SOURCE_EXTENSIONS\ndef main(stdin, stdout, runner=run_habit_hooks, structure=structure_runner.run, argv=None) -> int: ...\n```\n\n`plugins/implement/scripts/agent_use.py`:\n\n```python\ndef check_slice(plan_dir: Path, rubrics_dir: Path, slice_id: int) -> str: ...  # \"ok\" or a reason\n```\n\nThe effect that `check_slice` reads is an open decision. Slice 6 settles it from the spike, as ADR-0049 decision 9 says.\n\n## Call stack\n\nGREEN write:\n\n```\nhabit_coach.main\n├── is_green, target_path\n├── scanned(path) ? run_habit_hooks(path) : (0, \"\")\n├── structure_runner.run(path, payload[\"session_id\"])\n│   ├── structure_signals.load_config(root)\n│   ├── structure_signals.signals_for(path, root, config)\n│   │   ├── new_files(root)   # returns early when path is not new\n│   │   ├── crowded_folder / stem_cluster / generic_name\n│   ├── seen_keys / render / remember\n└── render(code, joined_message) -> additionalContext JSON, exit 0\n```\n\nVALIDATE, after it scores the rubric (E4, `epic-E4-design.md`):\n\n```\nVALIDATE\n├── uv run <structure_evidence.py> --base <slice base> --out <evidence>/slice-N-packet.json\n│   ├── slice_files / added_lines            # the slice diff\n│   ├── structure.drift.drift_events         # Python contract drift\n│   ├── structure.boundary.boundary_edges    # added files and added lines\n│   ├── structure_duplicates / structure_locality (slice 11)\n│   └── structure.vocabulary.vocabulary_leads (slice 12)\n├── reads structure-judgment.md\n└── writes ### Structure: a label for each finding, then\n    contract drift, cohesion, and dependencies\nVOCABULARY (in parallel) reads evidence.vocabulary of the same packet\n```\n\nVALIDATE does not run `structure_runner.py`. The runner exists for the coach: the wording and the session record. The build skill puts the absolute script path, the slice base, and the packet path in the spawn message, so `validate.md` names no plugin path.\n\nReview and maintenance (E6, `epic-E6-design.md`):\n\n```\narchitecture skill, review mode\n└── uv run <structure_evidence.py> --repo --out docs/architecture/review/structure-findings.json [--since <sha>] [--compare <previous record>]\n    └── structure.repo.repo_findings -> findings by change count, folder table\nmaintenance mode -> structure_evidence.py --compare <previous record> -> compare_findings -> trend tags in the record\n```\n\nSlice close:\n\n```\nmain agent -> verify_gate.py --plan <dir> --slice <N>\n└── agent_use.check_slice(plan_dir, rubrics_dir, N) -> \"ok\" | reason, exit 0 or 1\n```\n\n## Test plan\n\n| Test file | Cases |\n|---|---|\n| `test_structure_signals.py` | The cases in the test plan of `epic-E1-design.md`, one or more for each step A1 to A8. |\n| `test_structure_boundary.py` | The slice 10 cases of `epic-E1-design.md`: import groups, each resolver, and each boundary edge kind. |\n| `test_structure_drift.py`, `test_structure_evidence.py`, `test_structure_vocabulary.py` | The cases in the test plan of `epic-E4-design.md`. |\n| `test_structure_repo.py` | The cases in the test plan of `epic-E6-design.md`. |\n| `test_structure_runner.py` | Each signal renders with its template. A second call in the same session gives no text. A new session gives the text again. A missing `session_id` gives the text with no record. A bad record file does not raise. |\n| `test_habit_coach.py` | A `.go` file gives a structure message and no habit-hooks call. A `.py` file gives the joined text. The coach still returns 0. The existing cases, which include the two cases where the hook must not run `uv`, still pass. |\n| `test_agent_use.py` | No attempt file fails. A pass at attempt 1 passes. A workflow-mode slice passes. A slice that the main agent wrote fails. |\n| Blind passes | The coaching language (slice 3), the loop text (slice 7), the Structure block (slice 8), the vocabulary leads (slice 12), and the review section (slice 14). Each transcript stays in the slice evidence. |\n\nTest rules from the repo: test effects and structure, not wording. Use `tmp_path` git repos for the folder trees. Do not run a real `bd` in the fast suite.\n\n## Least confident decisions\n\n1. **The agent-use effect.** It is still open. The VALIDATE attempt file cannot see a main agent that writes the code and then spawns only VALIDATE.\n2. **The percentile on small repos.** The 90th percentile of a repo with eight folders is a weak base. The engineer limit may need to be the main rule.\n3. **The import path from the coach to `shared/`.** The coach reaches the script through the `plugins/implement/shared` symlink. A cache install must keep that symlink.\n4. **The no-repeat key.** A key of signal, folder, and stem may hide a second real problem in the same folder.\n5. **The cost per write.** One write runs git about five times. On this repo the calls take about 180 ms in total. The spike measures one real write.\n6. **The spike filters.** The agencheck spike tuned each filter on one repository, after it saw the false findings. E5 labels the findings again.\n7. **The slice base.** The packet reads the diff from the commit that the main agent records before RED. Without it, the diff holds earlier slices.\n",
         "approved_date": null,
         "source_path": "docs/plans/structure-coaching/03-program-design.md"
+      },
+      {
+        "id": "structure-tidy-step",
+        "feature_slug": "structure-tidy-step",
+        "gate": 3,
+        "title": "Program Design: Structure tidy step",
+        "body_md": "# Program Design: Structure tidy step\n\n## Files\n\n| File | Change |\n|---|---|\n| `shared/tracker_port/record.py` | `Capabilities` gains `insert_slice` and `findings_epic` |\n| `shared/tracker_port/port.py` | the two operations in the port protocol |\n| `shared/tracker_port/cli_operations.py` | the two CLI operations |\n| `shared/tracker_port/beads*.py`, `bd_runner.py` | the beads implementation, with `bd` dependency changes |\n| `shared/tracker_port/fake*.py` | the fake implementation |\n| `shared/tracker_port/files.py` | refuses both operations, flags false |\n| `shared/tracker_port/plan_records.py` | reads one row or one epic of a plan for the two operations |\n| `shared/tracker-usage.md` | an entry for each new operation |\n| `shared/structure_evidence.py`, `shared/structure/*.py` | `--epic-base` and `in_epic_scope`, and the validation-drift signal |\n| `shared/structure/drift.py` | guards in the surface, and the validation-drift event |\n| `shared/structure-messages.json`, `plugins/implement/scripts/structure_runner.py` | the typed rule line of the boundary message |\n| `plugins/implement/scripts/verify_gate.py`, a new `structure_gate.py` | the structure gate |\n| `plugins/implement/agents/red.md`, `green.md`, `validate.md` | tidy mode, and the Key and Scope lines |\n| `plugins/implement/skills/build/references/slice-loop.md`, `structure-judgment.md`, a new `tidy-rubric.md` | the routing procedure, the block lines, and the tidy rubric template |\n| `plugins/implement/skills/build/workflows/slice-loop.js` | returns the confirmed structure items of each slice |\n| `plugins/implement/scripts/habit_coach.py` | the detector check in `--check` |\n| `plugins/cobuilder-full-lifecycle/skills/cobuilder-setup/SKILL.md` | the detector step |\n| `plugins/architect/skills/architecture/references/structure-review.md` | debt sets go to the standing program |\n| `docs/plans/structure-tidy-step/replay/` | the harder replay harness and its record |\n| `tests/` | one test file for each code slice |\n\n## Types & signatures\n\n- `TrackerPort.insert_slice(slice_id: str, plans_dir: Path, finding_keys: list[str]) -> TrackerRecord`\n- `TrackerPort.add_findings_epic(epic_id: str, plans_dir: Path, findings: dict[int, str]) -> list[TrackerRecord]`\n- `structure_gate.check(attempt_text: str, slice_id: str, records: list[TrackerRecord]) -> list[str]` returns the failure reasons, empty when the gate passes.\n- `drift.Surface.guards: frozenset[str]`, and the drift kind `guard-removed`.\n\n## Call stack\n\n`slice-loop.md` (main agent) → `tracker.py insert-slice` → `cli_operations` → adapter → `bd`. `verify_gate.py --slice` → `agent_use` and `structure_gate` → `tracker_port.reader`.\n\n## Test plan\n\n- Contract tests run each new operation on the fake adapter and on a real `bd` in a temporary folder (marked `slow`), and check the refusal of the files adapter.\n- Unit tests drive `structure_gate.check`, the drift guards, the scope fact, the typed rule line, and the detector check with stub output.\n- Prose slices get a blind pass, and the transcript stays in the slice evidence.\n- The replay slice keeps its record in `replay/`.\n\nTest rules: `uv run pytest tests -q` must pass. A new file keeps to about 200 lines, and a function to about 50 lines (`shared/habit_smells.py`). A new tracker operation needs its `tracker-usage.md` entry. No `bd` call outside the beads adapter.\n\n## Least confident decisions\n\n- The `bd` command that removes one dependency. The beads adapter notes name the tested commands, and GREEN must use a tested one.\n- Whether `claude -p` can run in this container for the replay.\n",
+        "approved_date": null,
+        "source_path": "docs/plans/structure-tidy-step/03-program-design.md"
       },
       {
         "id": "work-drawer",
@@ -6927,6 +7088,15 @@
         "body_md": "# Epic Technical Solution Design: E9 — Follow-ups\n\nFeature: structure-coaching\nEpic ID: E9\n\n## Scope and Intent\n\nThe replay stopped the work on E7 and E8. Five gaps stayed open. The engineer chose all five on 2026-11-15.\n\nReview mode labels a structure finding `debt`, but nothing turns that debt into work. Slice 15 closes that gap. Review mode proposes a backlog design, and design mode decides (ADR-0035). `/implement:start` then builds the design with the normal gates. This is a small form of the stopped E8, and it adds no command.\n\nSlices 16 to 19 close four smaller gaps that the build found.\n\n## Files Touched\n\n| Slice | Files |\n|---|---|\n| 15 | `plugins/architect/skills/architecture/references/structure-review.md`, `plugins/architect/skills/architecture/SKILL.md` (Review Mode step 12) |\n| 16 | `DDD-VOCABULARY.md`, `plugins/architect/skills/architecture/SKILL.md`, `plugins/architect/skills/architecture/references/structure-review.md` |\n| 17 | `plugins/implement/skills/build/workflows/slice-loop.js`, `plugins/implement/skills/build/references/slice-loop.md` (scripted mode paragraph) |\n| 18 | `shared/structure/vocabulary.py` or `shared/structure/slice_vocab.py`, a test file |\n| 19 | `shared/structure_evidence.py`, one new module under `shared/structure/` |\n\n## Types & Signatures\n\n- **Slice 15.** No code. The review step writes `docs/architecture/designs/<name>/goal.json` with `stage: \"backlog\"` and one epic for each group of `debt` findings. Each epic has `id`, `slug`, `title`, `outcome`, and `findings`, a list of finding keys. The step writes the file only after the engineer confirms the labels and the groups.\n- **Slice 16.** Two glossary entries with qualified names: one for `/architect:review` and one for `/pr:review`. The architect prose uses the architect name.\n- **Slice 17.** `RED_SCHEMA` gains `sliceBase`, the output of `git rev-parse HEAD` before RED writes a file. The GREEN prompt in `slice-loop.js` ends each attempt with a commit of the slice files on the feature branch. The VALIDATE and vocabulary prompts get the evidence script path, `--base <sliceBase>`, and `--out <evidence>/slice-<N>-packet.json`.\n- **Slice 18.** `vocabulary_leads` returns one entry for each name, path, and word in each list.\n- **Slice 19.** No signature changes. Code moves out of the entry script.\n\n## Slice Decomposition\n\n| # | Slice | Depends on |\n|---|---|---|\n| 15 | Review mode proposes a backlog design from the confirmed debt findings | none |\n| 16 | One name for each review mode | 15 |\n| 17 | The scripted loop gives VALIDATE a slice base and a packet path | 16 |\n| 18 | No duplicate vocabulary leads | 17 |\n| 19 | `structure_evidence.py` keeps to the size guide | 18 |\n\nThe order follows the tracker blockers. Slices 18 and 19 touch the same code, so 19 comes last.\n\n## Test Plan\n\n- **15.** A reference test checks that `structure-review.md` names `stage`, `epics`, and `findings` as `goal.json` keys. A blind review agent with a fixture record writes the backlog `goal.json`. `build_index.py` accepts the file.\n- **16.** The glossary tests pass. VALIDATE reads the changed prose. No test asserts wording.\n- **17.** A test runs the workflow script with a fake `agent()` and checks the VALIDATE prompt for `--base` and the base that RED returned. A test checks that the GREEN prompt holds a commit step. A scratch run of two slices gives a packet for slice 2 with no slice 1 file.\n- **18.** A test with a file `issue_invoice.py` and a function `issue_invoice` gives one lead in each list.\n- **19.** A line count test of the entry script, and the existing evidence tests.\n\n## Risks & Open Questions\n\n- **Commits in scripted mode.** A GREEN commit lands before VALIDATE scores the attempt. A failed attempt therefore leaves a commit on the feature branch. Git can roll it back, and a later attempt commits on top. The diff from `sliceBase` still covers every attempt.\n- **A dirty work tree at the start.** Files that the engineer changed outside the slice enter the diff from `sliceBase`. RED reports the dirty files, and the script names them in the run log.\n- **Backlog quality.** Slice 15 depends on the labels. A wrong `debt` label gives a wrong epic. The engineer confirms the groups before the file is written.\n",
         "approved_date": null,
         "source_path": "docs/plans/structure-coaching/epic-E9-design.md"
+      },
+      {
+        "id": "structure-tidy-step/E1",
+        "epic_id": "E1",
+        "feature_slug": "structure-tidy-step",
+        "title": "Epic Technical Solution Design: E1 — Structure tidy step",
+        "body_md": "# Epic Technical Solution Design: E1 — Structure tidy step\n\nFeature: structure-tidy-step\nEpic ID: E1\n\n## Scope and Intent\n\nThis epic builds ADR-0051 in full. Confirmed structure findings in the scope of an epic become tidy slices before the next planned slice. Other sets of findings become epics of the standing program. The structure gate holds the next slice until each confirmed finding has a route. The epic also adds validation drift, a typed boundary rule line, a habit-sensors detector check, and a harder replay.\n\n## Files Touched\n\nSee `03-program-design.md`, section Files. Slices 1 and 2 touch the tracker port only. Slices 3 and 4 touch `shared/structure*`. Slice 5 touches `verify_gate.py` and a new `structure_gate.py`. Slice 6 touches the agent and loop text. Slices 7 and 8 touch the coach and the install skill. Slice 9 touches the architect structure review reference. Slice 10 touches `docs/plans/structure-tidy-step/replay/`.\n\n## Types & Signatures\n\n- `Capabilities(native_ready, atomic_claim, rich_envelope, offline_read, insert_slice=False, findings_epic=False)`. The new flags default to false, so an adapter must opt in.\n- `insert_slice(slice_id, plans_dir, finding_keys) -> TrackerRecord`. It reads the row with `plan_records`, creates the record with envelope `tidy: true` and `finding_keys`, and makes the next row of the epic, if it exists and is open, blocked by the new slice instead of by slice N. The parent of the new record is the epic of its row. A slice id that the plan holds no row for raises `ArgumentError` (exit 4) and writes nothing.\n- `add_findings_epic(epic_id, plans_dir, findings) -> list[TrackerRecord]`. `findings` maps a slice number to a finding key. It returns the epic record first, then the slices. The slices chain in plan row order, as a seed chains them. Only an open slice blocks a key, so a closed slice that holds the key does not. Each refusal raises `ArgumentError` (exit 4) and writes nothing: a key that an open slice holds, a finding number with no plan row, and a standing program with no program record. The main agent creates the program first with `set-program-stage codebase-quality-and-cohesion backlog`.\n- `structure_gate.check(attempt_text, slice_id, records) -> list[str]`. It parses the Structure block items with label `confirmed`, each with its `Key:` and `Scope:` lines. For each key it looks for a closed tidy slice whose `finding_keys` hold it, or a slice whose envelope `finding_key` equals it. An `epic` key found only in the standing program needs a tidy slice with that key and an `escalated` outcome. It counts the tidy slices in a row through `blocked_by`, and the third fails. A tidy slice routes a key when it holds the key and is open, in progress, or closed, and is neither escalated nor skipped. An open tidy slice must count, because `bd` cannot close the tidy slice while slice N is open (slice 13). The tracker still blocks the next planned slice until the tidy slice closes. Only an escalated tidy slice opens the backlog route for an `epic` key. The cap check runs on every call, with or without a Structure block. A confirmed item with no `Key:` line fails. A `Scope:` value other than `outside` counts as `epic`. The `Key:` and `Scope:` lines may come in any order under their item, and the key is the whole text after `Key: `. The gate reads all tracker records, because a chain can cross into the standing program. It maps slice N to its record id through the plan rows, as `check_4a` of `verify_gate.py` does. A tidy slice counts as escalated when its envelope holds `escalated: True` or `outcome: escalated`. A key that any slice holds as `finding_key` counts as recorded, open or closed. A confirmed item with no `Scope:` line counts as `epic`.\n- `drift.Surface.guards`: the source text of each top-level `if <test>: raise` test, each `assert` test, and each `isinstance` call in a guard. An old guard that the new surface lacks gives the kind `guard-removed`, class `input`. `slice/drift.py` turns it into a `validation-drift` finding only, never also a `contract-drift` finding. A guard nested inside another block is not a guard.\n- `structure_evidence.py --epic-base <sha>`: the epic files are the files changed between the sha and the work tree, plus untracked files. The scope set adds each file that an epic file imports directly, from the existing Python and TypeScript reference readers. A finding is in scope by its `path` alone, and a second file in a fact such as `other` does not count. A bad epic-base sha gives one `not_analysed` line and no `in_epic_scope` fact. A usage error exits 2.\n\n## Slice Decomposition\n\n1. insert-slice (tracer). No dependency.\n2. add-findings-epic. After 1, because it reuses the plan row reader.\n3. Scope fact. No tracker dependency.\n4. Validation drift. No dependency.\n5. Structure gate. After 1, 2, and 3, because it reads their records and lines.\n6. Loop text. After 5, because it names the gate and the operations.\n7. Typed rule line. No dependency.\n8. Detector check. No dependency.\n9. Architect review route. After 2.\n10. Harder replay. Last, because it runs the whole loop.\n\n## Test Plan\n\n- Slice 1: `tests/test_tracker_insert_slice.py` on the fake adapter, and a `slow` test with a real `bd`. A files-adapter refusal test. `tests/test_tracker_usage_doc.py` passes.\n- Slice 2: `tests/test_tracker_findings_epic.py`, with the same three parts.\n- Slice 3: `tests/test_structure_epic_scope.py` on a scratch git repo.\n- Slice 4: `tests/test_structure_validation_drift.py` with before and after sources.\n- Slice 5: `tests/test_structure_gate.py` with fixture attempt files and fake records.\n- Slice 6: a blind pass, and the transcript in the evidence folder.\n- Slice 7: `tests/test_structure_runner.py` gains a typed-line case.\n- Slice 8: `tests/test_habit_coach.py` gains detector cases with a stub `habit-sensors`.\n- Slice 9: a blind pass.\n- Slice 10: the replay record.\n\n## Risks & Open Questions\n\n- The `bd` command to remove a dependency must be one that bd 1.3 supports. GREEN checks it with the real binary.\n- `bd sync` cannot push from this container, so tracker writes stay local until a sync runs from a machine with access.\n- The replay needs `claude -p` with credentials. If it cannot run, slice 10 records the blocked step.\n",
+        "approved_date": null,
+        "source_path": "docs/plans/structure-tidy-step/epic-E1-design.md"
       }
     ],
     "interaction_design": [
@@ -8437,6 +8607,110 @@
         "source_path": ".cobuilder/rubrics/structure-coaching/slice-19.md"
       },
       {
+        "id": "structure-tidy-step/1",
+        "feature_slug": "structure-tidy-step",
+        "n": 1,
+        "title": "Slice 1 — Tracer: insert-slice",
+        "body_md": "# Rubric: Slice 1 — Tracer: insert-slice\n\nFeature: structure-tidy-step\nEpic: E1\nSlice goal: see row 1 of docs/plans/structure-tidy-step/04-slices.md\nTest command: uv run pytest tests -q\n\n## Criteria\n\n### C1 — insert-slice creates a blocked tidy slice on fake [CRITICAL]\n**Must be true:** On the fake adapter, a plan with rows 1, 2 in one epic and a later row 3 written between them gives, after `insert-slice <program>/3`, a record 3 with envelope `tidy: true` and the given `finding_keys`, blocked by slice 1. Slice 2 is then blocked by slice 3, not by slice 1.\n**Evidence to check:**\n- Run the new insert-slice tests on the fake adapter.\n- Read the records that the test asserts.\n**Scoring:**\n- 1.0 — all three facts hold\n- 0.0 — any fact is missing\n\n### C2 — The same on a real bd [CRITICAL]\n**Must be true:** The same scenario passes with a real `bd` in a temporary folder.\n**Evidence to check:**\n- Run the new test that carries the `slow` marker: `uv run pytest tests -q -m slow -k insert`.\n**Scoring:**\n- 1.0 — the slow test passes\n- 0.0 — it fails or does not exist\n\n### C3 — The files adapter refuses and the flag shows\n**Must be true:** The files adapter refuses insert-slice with its normal refusal. `tracker.py doctor` on beads shows `insert_slice: true` in capabilities, and files reports false.\n**Evidence to check:**\n- Run the refusal test.\n- Read `Capabilities` and each adapter's value.\n**Scoring:**\n- 1.0 — both hold\n- 0.5 — one holds\n- 0.0 — either is missing\n\n### C4 — The CLI and the usage entry\n**Must be true:** `tracker.py insert-slice <id> --plans-dir <dir> --finding-key <k>` works, and `shared/tracker-usage.md` has an entry for it.\n**Evidence to check:**\n- Run `uv run pytest tests/test_tracker_usage_doc.py -q`.\n- Run the CLI on a scratch plan with the fake adapter, if a test does so.\n**Scoring:**\n- 1.0 — both hold\n- 0.0 — the entry or the CLI is missing\n\n### C5 — No bd outside the adapter [CRITICAL]\n**Must be true:** No `bd` call appears outside `shared/tracker_port/beads*.py` and `bd_runner.py`.\n**Evidence to check:**\n- Run `uv run pytest tests/test_tracker_docs.py -q`.\n**Scoring:**\n- 1.0 — passes\n- 0.0 — fails\n\n## Regression check\n- `uv run pytest tests -q` passes, with no test removed or skipped.\n- `uv run shared/habit_smells.py` shows no new file over about 200 lines or function over about 50 lines in the slice diff.\n",
+        "source_path": ".cobuilder/rubrics/structure-tidy-step/slice-1.md"
+      },
+      {
+        "id": "structure-tidy-step/2",
+        "feature_slug": "structure-tidy-step",
+        "n": 2,
+        "title": "Slice 2 — add-findings-epic records a set of findings in the standing program",
+        "body_md": "# Rubric: Slice 2 — add-findings-epic records a set of findings in the standing program\n\nFeature: structure-tidy-step\nEpic: E1\nSlice goal: see row 2 of docs/plans/structure-tidy-step/04-slices.md\nTest command: uv run pytest tests -q\n\n## Criteria\n\n### C1 — One epic and one slice per finding on fake [CRITICAL]\n**Must be true:** On the fake adapter, a standing plan with one epic header row and two slice rows gives, after `add-findings-epic <program>/E<k> --finding 1=<key1> --finding 2=<key2>`, an epic record and two slice records, each slice with envelope `finding_key`.\n**Evidence to check:**\n- Run the new tests on the fake adapter.\n**Scoring:**\n- 1.0 — all records and keys are right\n- 0.0 — a record or a key is missing\n\n### C2 — Refusal of a held key, with no write [CRITICAL]\n**Must be true:** When an open slice already holds `<key1>`, the operation exits with an error that names the key, and it creates no record.\n**Evidence to check:**\n- Run the refusal test and read its assertions on the record count.\n**Scoring:**\n- 1.0 — refuses and writes nothing\n- 0.0 — writes some records or does not name the key\n\n### C3 — Real bd and files refusal\n**Must be true:** The fake scenario passes with a real `bd` (slow test). The files adapter refuses. The capability flag `findings_epic` is true on beads and fake, false on files.\n**Evidence to check:**\n- Run `uv run pytest tests -q -m slow -k findings`.\n- Read the flags.\n**Scoring:**\n- 1.0 — all hold\n- 0.5 — the slow test passes but a flag is wrong\n- 0.0 — the slow test fails or is missing\n\n### C4 — The usage entry\n**Must be true:** `shared/tracker-usage.md` documents `add-findings-epic`.\n**Evidence to check:**\n- Run `uv run pytest tests/test_tracker_usage_doc.py -q`.\n**Scoring:**\n- 1.0 — passes\n- 0.0 — fails\n\n## Regression check\n- `uv run pytest tests -q` passes, with no test removed or skipped.\n- `uv run shared/habit_smells.py` shows no new file over about 200 lines or function over about 50 lines in the slice diff.\n",
+        "source_path": ".cobuilder/rubrics/structure-tidy-step/slice-2.md"
+      },
+      {
+        "id": "structure-tidy-step/3",
+        "feature_slug": "structure-tidy-step",
+        "n": 3,
+        "title": "Slice 3 — The evidence packet says whether each finding is in the scope of the epic",
+        "body_md": "# Rubric: Slice 3 — The evidence packet says whether each finding is in the scope of the epic\n\nFeature: structure-tidy-step\nEpic: E1\nSlice goal: see row 3 of docs/plans/structure-tidy-step/04-slices.md\nTest command: uv run pytest tests -q\n\n## Criteria\n\n### C1 — Changed and created files are in scope [CRITICAL]\n**Must be true:** In a scratch git repo, with `--epic-base` at the first commit, a finding in a file that a later commit created or changed has `in_epic_scope: true`.\n**Evidence to check:**\n- Run the new scope tests.\n**Scoring:**\n- 1.0 — true for both cases\n- 0.0 — wrong for either\n\n### C2 — Direct imports count, one direction only [CRITICAL]\n**Must be true:** A finding in a file that an epic file imports directly has `in_epic_scope: true`. A finding in a file that imports an epic file, or that an imported file imports in turn, has false.\n**Evidence to check:**\n- Run the new scope tests and read the three cases.\n**Scoring:**\n- 1.0 — all three are right\n- 0.0 — any case is wrong\n\n### C3 — No option, no change\n**Must be true:** Without `--epic-base`, the packet holds no `in_epic_scope` fact, and the earlier evidence tests pass.\n**Evidence to check:**\n- Run `uv run pytest tests -q -k evidence`.\n**Scoring:**\n- 1.0 — holds\n- 0.0 — the packet changes without the option\n\n## Regression check\n- `uv run pytest tests -q` passes, with no test removed or skipped.\n- `uv run shared/habit_smells.py` shows no new file over about 200 lines or function over about 50 lines in the slice diff.\n",
+        "source_path": ".cobuilder/rubrics/structure-tidy-step/slice-3.md"
+      },
+      {
+        "id": "structure-tidy-step/4",
+        "feature_slug": "structure-tidy-step",
+        "n": 4,
+        "title": "Slice 4 — Validation drift: a removed or weakened input check is a finding",
+        "body_md": "# Rubric: Slice 4 — Validation drift: a removed or weakened input check is a finding\n\nFeature: structure-tidy-step\nEpic: E1\nSlice goal: see row 4 of docs/plans/structure-tidy-step/04-slices.md\nTest command: uv run pytest tests -q\n\n## Criteria\n\n### C1 — A lost guard gives a finding [CRITICAL]\n**Must be true:** A public function whose `if x is None: raise ValueError` guard, `assert` on a parameter, or `isinstance` check disappears or changes gives a `validation-drift` finding in the packet with the symbol.\n**Evidence to check:**\n- Run the new validation-drift tests with before and after sources.\n**Scoring:**\n- 1.0 — each of the three guard kinds is found\n- 0.0 — a kind is missed\n\n### C2 — No false finding [CRITICAL]\n**Must be true:** An unchanged guard, a guard added, or a private function gives no `validation-drift` finding.\n**Evidence to check:**\n- Run the negative cases.\n**Scoring:**\n- 1.0 — no finding\n- 0.0 — a false finding appears\n\n### C3 — Contract drift unchanged\n**Must be true:** The existing contract-drift tests pass, and a raise change still gives its old event.\n**Evidence to check:**\n- Run `uv run pytest tests -q -k drift`.\n**Scoring:**\n- 1.0 — pass\n- 0.0 — an old test fails\n\n## Regression check\n- `uv run pytest tests -q` passes, with no test removed or skipped.\n- `uv run shared/habit_smells.py` shows no new file over about 200 lines or function over about 50 lines in the slice diff.\n",
+        "source_path": ".cobuilder/rubrics/structure-tidy-step/slice-4.md"
+      },
+      {
+        "id": "structure-tidy-step/5",
+        "feature_slug": "structure-tidy-step",
+        "n": 5,
+        "title": "Slice 5 — The structure gate in verify_gate.py --slice",
+        "body_md": "# Rubric: Slice 5 — The structure gate in verify_gate.py --slice\n\nFeature: structure-tidy-step\nEpic: E1\nSlice goal: see row 5 of docs/plans/structure-tidy-step/04-slices.md\nTest command: uv run pytest tests -q\n\n## Criteria\n\n### C1 — Unrouted confirmed key fails [CRITICAL]\n**Must be true:** With an attempt file whose Structure block holds a `confirmed` item with `Key:` and `Scope:` lines, and no tracker record for the key, `verify_gate.py --slice <N>` exits 1 and names the key.\n**Evidence to check:**\n- Run the new structure gate tests.\n**Scoring:**\n- 1.0 — fails and names the key\n- 0.0 — passes\n\n### C2 — Fixed or recorded passes [CRITICAL]\n**Must be true:** A closed tidy slice whose `finding_keys` hold the key, or an `outside` key held as `finding_key` by a standing-program slice, lets the gate pass.\n**Evidence to check:**\n- Run the passing cases.\n**Scoring:**\n- 1.0 — both pass\n- 0.0 — either fails\n\n### C3 — Route and cap [CRITICAL]\n**Must be true:** An `epic` key held only in the standing program fails unless a tidy slice with that key ended escalated. A third tidy slice in a row fails.\n**Evidence to check:**\n- Run the route and cap cases.\n**Scoring:**\n- 1.0 — both rules hold\n- 0.0 — either rule is missing\n\n### C4 — Labels other than confirmed are ignored\n**Must be true:** `accepted` and `dismissed` items never fail the gate, and an attempt file with no Structure block passes the structure gate.\n**Evidence to check:**\n- Run those cases.\n**Scoring:**\n- 1.0 — holds\n- 0.0 — a false failure\n\n## Regression check\n- `uv run pytest tests -q` passes, with no test removed or skipped.\n- `uv run shared/habit_smells.py` shows no new file over about 200 lines or function over about 50 lines in the slice diff.\n",
+        "source_path": ".cobuilder/rubrics/structure-tidy-step/slice-5.md"
+      },
+      {
+        "id": "structure-tidy-step/6",
+        "feature_slug": "structure-tidy-step",
+        "n": 6,
+        "title": "Slice 6 — The loop text runs a tidy slice",
+        "body_md": "# Rubric: Slice 6 — The loop text runs a tidy slice\n\nFeature: structure-tidy-step\nEpic: E1\nSlice goal: see row 6 of docs/plans/structure-tidy-step/04-slices.md\nTest command: uv run pytest tests -q\n\n## Criteria\n\n### C1 — In-scope finding gets a tidy slice [CRITICAL]\n**Must be true:** A blind main agent, given only the changed loop and agent text and a passed slice whose Structure block has a confirmed `Scope: epic` item, writes a tidy row after the slice in `04-slices.md`, runs `tracker.py insert-slice` with the key, writes a tidy rubric from the template, and spawns RED and GREEN with a tidy mode message, before it starts the next planned slice.\n**Evidence to check:**\n- Read the blind-pass transcript in the slice evidence.\n**Scoring:**\n- 1.0 — all steps in that order\n- 0.5 — one step is missing\n- 0.0 — the next planned slice starts first, or a step is missing\n\n### C2 — Outside finding goes to the standing program [CRITICAL]\n**Must be true:** For a `Scope: outside` item, the agent writes an epic and slice rows in `docs/plans/codebase-quality-and-cohesion/04-slices.md`, runs `add-findings-epic`, and lists the new epic at the end.\n**Evidence to check:**\n- Read the transcript.\n**Scoring:**\n- 1.0 — all hold\n- 0.0 — no add-findings-epic call\n\n### C3 — Cap and gate\n**Must be true:** After two tidy slices in a row, the agent escalates to the engineer instead of a third. It runs `verify_gate.py --slice` before each close.\n**Evidence to check:**\n- Read the transcript of the cap case.\n**Scoring:**\n- 1.0 — both hold\n- 0.0 — it starts a third tidy slice\n\n### C4 — Tidy contracts in the agents\n**Must be true:** `red.md` and `green.md` hold a tidy mode that allows a test move or rename and forbids a deleted test or weaker assertion, and a GREEN change of behaviour. `validate.md` and `structure-judgment.md` require `Key:` and `Scope:` lines. `slice-loop.js` returns the confirmed structure items of each slice.\n**Evidence to check:**\n- Read those files.\n- Run `uv run pytest tests -q`.\n**Scoring:**\n- 1.0 — all present\n- 0.5 — one file lacks it\n- 0.0 — a file lacks its rule\n\n## Regression check\n- `uv run pytest tests -q` passes, with no test removed or skipped.\n- `uv run shared/habit_smells.py` shows no new file over about 200 lines or function over about 50 lines in the slice diff.\n",
+        "source_path": ".cobuilder/rubrics/structure-tidy-step/slice-6.md"
+      },
+      {
+        "id": "structure-tidy-step/7",
+        "feature_slug": "structure-tidy-step",
+        "n": 7,
+        "title": "Slice 7 — The boundary coach message carries a typed rule line",
+        "body_md": "# Rubric: Slice 7 — The boundary coach message carries a typed rule line\n\nFeature: structure-tidy-step\nEpic: E1\nSlice goal: see row 7 of docs/plans/structure-tidy-step/04-slices.md\nTest command: uv run pytest tests -q\n\n## Criteria\n\n### C1 — Typed line present [CRITICAL]\n**Must be true:** A GREEN write with a boundary edge gives a coach message with one line of the fields `context`, `kind`, `target`, and `why`, taken from the matched boundary.yaml rule, beside the prose message.\n**Evidence to check:**\n- Run the new structure runner test.\n**Scoring:**\n- 1.0 — the line has all four fields with the right values\n- 0.0 — the line is missing or a field is wrong\n\n### C2 — Other messages unchanged\n**Must be true:** Messages of the other signals are unchanged, and the earlier coach tests pass.\n**Evidence to check:**\n- Run `uv run pytest tests -q -k 'coach or structure_runner'`.\n**Scoring:**\n- 1.0 — pass\n- 0.0 — an old test fails\n\n## Regression check\n- `uv run pytest tests -q` passes, with no test removed or skipped.\n- `uv run shared/habit_smells.py` shows no new file over about 200 lines or function over about 50 lines in the slice diff.\n",
+        "source_path": ".cobuilder/rubrics/structure-tidy-step/slice-7.md"
+      },
+      {
+        "id": "structure-tidy-step/8",
+        "feature_slug": "structure-tidy-step",
+        "n": 8,
+        "title": "Slice 8 — The detector check finds missing habit-sensors tools",
+        "body_md": "# Rubric: Slice 8 — The detector check finds missing habit-sensors tools\n\nFeature: structure-tidy-step\nEpic: E1\nSlice goal: see row 8 of docs/plans/structure-tidy-step/04-slices.md\nTest command: uv run pytest tests -q\n\n## Criteria\n\n### C1 — Missing detectors reported [CRITICAL]\n**Must be true:** With a stub `habit-sensors` that prints the `needs the 'eslint' command, which is not installed` and `ts-morph is not installed in this project` lines, `habit_coach.py --check` prints `coaching check failed`, names each missing detector, and names the fix (`npm ci` at the repo root for node tools).\n**Evidence to check:**\n- Run the new detector-check tests.\n**Scoring:**\n- 1.0 — all named\n- 0.0 — a detector or the fix is not named\n\n### C2 — Clean run unchanged [CRITICAL]\n**Must be true:** With no such lines, the check still prints `coaching works`.\n**Evidence to check:**\n- Run the existing coach-check tests.\n**Scoring:**\n- 1.0 — pass\n- 0.0 — an old test fails\n\n### C3 — Install step\n**Must be true:** `cobuilder-setup/SKILL.md` tells the agent to run the fix only after the engineer confirms, and to rerun the check.\n**Evidence to check:**\n- Read the habit-hooks setup part.\n**Scoring:**\n- 1.0 — present\n- 0.0 — missing\n\n## Regression check\n- `uv run pytest tests -q` passes, with no test removed or skipped.\n- `uv run shared/habit_smells.py` shows no new file over about 200 lines or function over about 50 lines in the slice diff.\n",
+        "source_path": ".cobuilder/rubrics/structure-tidy-step/slice-8.md"
+      },
+      {
+        "id": "structure-tidy-step/9",
+        "feature_slug": "structure-tidy-step",
+        "n": 9,
+        "title": "Slice 9 — Architect review mode sends its debt to the standing program",
+        "body_md": "# Rubric: Slice 9 — Architect review mode sends its debt to the standing program\n\nFeature: structure-tidy-step\nEpic: E1\nSlice goal: see row 9 of docs/plans/structure-tidy-step/04-slices.md\nTest command: uv run pytest tests -q\n\n## Criteria\n\n### C1 — Debt set becomes one epic [CRITICAL]\n**Must be true:** A blind review agent, given only the changed reference and a fixture structure findings record with confirmed debt findings, proposes one epic of those findings, and after confirmation writes the epic and slice rows in `docs/plans/codebase-quality-and-cohesion/04-slices.md` and runs `tracker.py add-findings-epic`.\n**Evidence to check:**\n- Read the blind-pass transcript.\n**Scoring:**\n- 1.0 — all steps\n- 0.5 — rows written but the call missing\n- 0.0 — no add-findings-epic call or no confirmation\n\n### C2 — Old route removed\n**Must be true:** The reference no longer tells the agent to write a separate backlog design for debt findings.\n**Evidence to check:**\n- Read `structure-review.md`.\n**Scoring:**\n- 1.0 — removed\n- 0.0 — still present\n\n## Regression check\n- `uv run pytest tests -q` passes, with no test removed or skipped.\n- `uv run shared/habit_smells.py` shows no new file over about 200 lines or function over about 50 lines in the slice diff.\n",
+        "source_path": ".cobuilder/rubrics/structure-tidy-step/slice-9.md"
+      },
+      {
+        "id": "structure-tidy-step/10",
+        "feature_slug": "structure-tidy-step",
+        "n": 10,
+        "title": "Slice 10 — The harder replay compares the tidy work on and off",
+        "body_md": "# Rubric: Slice 10 — The harder replay compares the tidy work on and off\n\nFeature: structure-tidy-step\nEpic: E1\nSlice goal: see row 10 of docs/plans/structure-tidy-step/04-slices.md\nTest command: uv run pytest tests -q\n\n## Criteria\n\n### C1 — Harness exists [CRITICAL]\n**Must be true:** `docs/plans/structure-tidy-step/replay/` holds a seed with a reason to copy code and to cross a boundary, a chain of at least six slices, at least three follow-on tasks that need changes to earlier code, and a runner for the on and off conditions.\n**Evidence to check:**\n- List the folder and read the task file.\n**Scoring:**\n- 1.0 — all present\n- 0.5 — present but smaller than stated\n- 0.0 — the harness is missing\n\n### C2 — A record with numbers or a named block [CRITICAL]\n**Must be true:** `docs/plans/structure-tidy-step/replay/evaluation.md` holds, for each condition, the follow-on resolve rate, the count of tidy slices, and their time and tokens. Or it names the exact step that could not run and why, with the error text.\n**Evidence to check:**\n- Read evaluation.md.\n**Scoring:**\n- 1.0 — numbers for both conditions\n- 0.5 — a named block with its error\n- 0.0 — neither numbers nor a named block\n\n## Regression check\n- `uv run pytest tests -q` passes, with no test removed or skipped.\n- `uv run shared/habit_smells.py` shows no new file over about 200 lines or function over about 50 lines in the slice diff.\n",
+        "source_path": ".cobuilder/rubrics/structure-tidy-step/slice-10.md"
+      },
+      {
+        "id": "structure-tidy-step/11",
+        "feature_slug": "structure-tidy-step",
+        "n": 11,
+        "title": "Slice 11 — The evidence packet carries the coach signals of added files",
+        "body_md": "# Rubric: Slice 11 — The evidence packet carries the coach signals of added files\n\nFeature: structure-tidy-step\nEpic: E1\nSlice goal: see row 11 of docs/plans/structure-tidy-step/04-slices.md\nTest command: uv run pytest tests -q\n\n## Criteria\n\n### C1 — Coach signals in the packet [CRITICAL]\n**Must be true:** On a scratch repo where a slice adds a file to a folder over the folder limit, `structure_evidence.py --base <slice base>` reports a `crowded-folder` finding for that folder. A slice that adds a file with a generic name, or a third member of a name family, reports `generic-name` or `name-stem-cluster`. Each finding uses the same finding key as the coach.\n**Evidence to check:**\n- Run the new tests.\n- Run the script on a scratch repo.\n**Scoring:**\n- 1.0 — all three signals appear with the coach keys\n- 0.5 — one or two signals appear\n- 0.0 — none appears\n\n### C2 — Scope and the new-code rule [CRITICAL]\n**Must be true:** With `--epic-base`, each coach finding gets `in_epic_scope` like any other finding. A file that the slice did not add gives no coach finding.\n**Evidence to check:**\n- Run the new tests.\n**Scoring:**\n- 1.0 — both hold\n- 0.0 — either fails\n\n### C3 — Nothing else changes\n**Must be true:** The existing evidence and coach tests pass, the coach output is unchanged, and `structure_evidence.py` stays within 200 lines.\n**Evidence to check:**\n- Run `uv run pytest tests -q`.\n**Scoring:**\n- 1.0 — holds\n- 0.0 — a test fails or the size test fails\n\n## Regression check\n- `uv run pytest tests -q` passes, with no test removed or skipped.\n",
+        "source_path": ".cobuilder/rubrics/structure-tidy-step/slice-11.md"
+      },
+      {
+        "id": "structure-tidy-step/12",
+        "feature_slug": "structure-tidy-step",
+        "n": 12,
+        "title": "Slice 12 — tidy of structure-tidy-step/E1",
+        "body_md": "# Rubric: Slice 12 — tidy of structure-tidy-step/E1\n\nFeature: structure-tidy-step\nEpic: structure-tidy-step/E1\nSlice goal: Move or rename code for the finding keys below. Change no behaviour.\nTest command: uv run pytest tests -q\nFinding keys:\n- crowded-folder|shared/structure\n- name-stem-cluster|shared/structure|slice\nFinding paths:\n- shared/structure/ (the folder of both findings)\n- shared/structure_evidence.py (imports moved modules)\n- tests/_structure_repo_support.py, tests/test_structure_config_limits.py, tests/test_structure_names.py, tests/test_structure_rename_drift.py, tests/test_structure_test_folders.py (tidy test files that import moved modules)\nBaseline: 3515 tests, 183 assertions, recorded with the C2 method before RED starts. Slice base: 23c2550b7d097f6d90053e059927ea964cc5f758.\n\n## Criteria\n\n### C1 — each finding key is gone [CRITICAL]\n**Must be true:** No finding key of this slice appears in the evidence packet of the slice diff.\n**Evidence to check:**\n- Run `uv run \"${CLAUDE_PLUGIN_ROOT}/shared/structure_evidence.py\" --base 23c2550b7d097f6d90053e059927ea964cc5f758 --out .cobuilder/rubrics/structure-tidy-step/evidence/slice-12-packet.json`.\n- Search the packet for each finding key above.\n**Scoring:**\n- 1.0 — no finding key appears in the packet.\n- 0.5 — some finding keys are gone, and the others still appear.\n- 0.0 — no finding key is gone, or the script fails.\n\n### C2 — test count and assertion count are unchanged [CRITICAL]\n**Must be true:** The test count and the assertion count equal the baseline. A moved or\nrenamed test keeps its body.\n**Evidence to check:**\n- Run `uv run pytest tests -q --collect-only`. The last line gives the collected test count. Compare it with the baseline test count.\n- Run `grep -rc \"assert\" the five tidy test files above`, where the tidy test files are the test files of the finding paths. Add the counts of all the files. Compare the sum with the baseline assertion count.\n**Scoring:**\n- 1.0 — both counts equal the baseline, and all tests pass.\n- 0.5 — one count differs, and the RED report names a moved or renamed test with its body unchanged.\n- 0.0 — a test is deleted, a test body changed, an assertion removed, or a count differs with no reason.\n\n### C3 — contract drift and validation drift read zero\n**Must be true:** The packet holds no `contract-drift` finding and no `validation-drift` finding for the slice diff.\n**Evidence to check:** Read the `findings` list of the packet from C1 for these two signals.\n**Scoring:**\n- 1.0 — the packet holds no finding of either signal.\n- 0.5 — the packet holds one finding of either signal, and the Structure block names a caller that stays safe.\n- 0.0 — the packet holds two or more findings, or a caller is at risk.\n\n### C4 — the diff stays inside the finding paths and their tests\n**Must be true:** Each file that the slice diff changes is a finding path, or a test file for one.\n**Evidence to check:** Run `git diff --name-only 23c2550b7d097f6d90053e059927ea964cc5f758` and `git status --porcelain`.\nCompare each path with the finding paths above.\n**Scoring:**\n- 1.0 — every changed file is a finding path or a test file for one.\n- 0.5 — one changed file lies outside, and the GREEN report names the reason.\n- 0.0 — two or more files lie outside, or no reason is given.\n\n## Regression check\n- All tests that passed before this slice must still pass.\n- No file of a later slice changes.\n\n## Out of scope — do not penalise\n- A behaviour change. A tidy slice changes no behaviour.\n- A new behaviour test. RED in tidy mode writes none.\n- A finding key that this slice does not name.\n",
+        "source_path": ".cobuilder/rubrics/structure-tidy-step/slice-12.md"
+      },
+      {
+        "id": "structure-tidy-step/13",
+        "feature_slug": "structure-tidy-step",
+        "n": 13,
+        "title": "Slice 13 — The structure gate takes an open tidy slice as a route",
+        "body_md": "# Rubric: Slice 13 — The structure gate takes an open tidy slice as a route\n\nFeature: structure-tidy-step\nEpic: E1\nSlice goal: see row 13 of docs/plans/structure-tidy-step/04-slices.md\nTest command: uv run pytest tests -q\n\n## Criteria\n\n### C1 — An open tidy slice routes the key [CRITICAL]\n**Must be true:** `structure_gate.check` passes a confirmed key when an open tidy slice holds it in `finding_keys`, and when a closed tidy slice that passed holds it. An escalated or skipped tidy slice still does not fix the key.\n**Evidence to check:**\n- Run the structure gate tests.\n**Scoring:**\n- 1.0 — all three hold\n- 0.0 — any fails\n\n### C2 — No deadlock on a real tracker [CRITICAL]\n**Must be true:** In this repo, `verify_gate.py --plan docs/plans/structure-tidy-step --slice 11` exits 0 while tidy slice 12 is open, so slice 11 can close and then slice 12 can close.\n**Evidence to check:**\n- Run the command and read the tracker state of slices 11 and 12.\n**Scoring:**\n- 1.0 — the gate passes and both slices close\n- 0.0 — the gate fails, or a slice cannot close\n\n### C3 — The other gate rules hold\n**Must be true:** The route rule, the cap, and the rule on labels other than confirmed keep their tests and pass.\n**Evidence to check:**\n- Run `uv run pytest tests -q`.\n**Scoring:**\n- 1.0 — holds\n- 0.0 — a rule test fails or is removed\n\n## Regression check\n- `uv run pytest tests -q` passes, with no test removed or skipped.\n",
+        "source_path": ".cobuilder/rubrics/structure-tidy-step/slice-13.md"
+      },
+      {
         "id": "work-drawer/1",
         "feature_slug": "work-drawer",
         "n": 1,
@@ -9178,7 +9452,7 @@
       "structure-coaching/E7": "completed",
       "structure-coaching/E8": "completed",
       "structure-coaching/E9": "completed",
-      "structure-tidy-step/E1": "unstarted",
+      "structure-tidy-step/E1": "in_progress",
       "ubiquitous-language/E1": "unstarted",
       "ubiquitous-language/E2": "unstarted",
       "ubiquitous-language/E3": "unstarted",
@@ -9355,6 +9629,19 @@
       "structure-coaching/17": "structure-coaching/E9",
       "structure-coaching/18": "structure-coaching/E9",
       "structure-coaching/19": "structure-coaching/E9",
+      "structure-tidy-step/1": "structure-tidy-step/E1",
+      "structure-tidy-step/2": "structure-tidy-step/E1",
+      "structure-tidy-step/3": "structure-tidy-step/E1",
+      "structure-tidy-step/4": "structure-tidy-step/E1",
+      "structure-tidy-step/5": "structure-tidy-step/E1",
+      "structure-tidy-step/6": "structure-tidy-step/E1",
+      "structure-tidy-step/7": "structure-tidy-step/E1",
+      "structure-tidy-step/8": "structure-tidy-step/E1",
+      "structure-tidy-step/9": "structure-tidy-step/E1",
+      "structure-tidy-step/10": "structure-tidy-step/E1",
+      "structure-tidy-step/11": "structure-tidy-step/E1",
+      "structure-tidy-step/12": "structure-tidy-step/E1",
+      "structure-tidy-step/13": "structure-tidy-step/E1",
       "work-drawer/1": "work-drawer/E1",
       "work-drawer/2": "work-drawer/E2"
     },
@@ -10134,6 +10421,39 @@
           "n": "4",
           "name": "Slice plan, epic designs, and rubrics",
           "state": "2026-11-12"
+        }
+      ],
+      "structure-tidy-step": [
+        {
+          "n": "1",
+          "name": "Product",
+          "state": "pending",
+          "doc": "structure-tidy-step",
+          "doc_kind": "product"
+        },
+        {
+          "n": "2",
+          "name": "Architecture",
+          "state": "pending",
+          "doc": "structure-tidy-step",
+          "doc_kind": "architecture"
+        },
+        {
+          "n": "2b",
+          "name": "Interaction design",
+          "state": "n/a"
+        },
+        {
+          "n": "3",
+          "name": "Program Design",
+          "state": "pending",
+          "doc": "structure-tidy-step",
+          "doc_kind": "program"
+        },
+        {
+          "n": "4",
+          "name": "Slice plan, epic designs, and rubrics",
+          "state": "pending"
         }
       ],
       "work-drawer": [
