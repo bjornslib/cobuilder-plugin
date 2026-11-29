@@ -26,11 +26,12 @@ from .fake_activity import _FakeActivityMixin
 from .fake_pull_requests import _PullRequestMixin
 from .fake_repair import _FakeRepairMixin
 from .fake_insert import _FakeInsertMixin
+from .fake_findings import _FakeFindingsMixin
 from .skip_slice import _FakeSkipMixin
 from .regenerate import regenerate
 
 
-class FakeAdapter(_PullRequestMixin, _FakeSkipMixin, _FakeActivityMixin, _FakeRepairMixin, _FakeInsertMixin):
+class FakeAdapter(_PullRequestMixin, _FakeSkipMixin, _FakeActivityMixin, _FakeRepairMixin, _FakeInsertMixin, _FakeFindingsMixin):
     name = "fake"
     capabilities = Capabilities(
         native_ready=False,
@@ -38,6 +39,7 @@ class FakeAdapter(_PullRequestMixin, _FakeSkipMixin, _FakeActivityMixin, _FakeRe
         rich_envelope=True,
         offline_read=True,
         insert_slice=True,
+        findings_epic=True,
     )
 
     def __init__(self, corpus_dir: Path, state_file: Path | None = None) -> None:

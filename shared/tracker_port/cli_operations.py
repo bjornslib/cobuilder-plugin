@@ -10,6 +10,7 @@ from typing import Any
 from _bundle_meta import DESIGN_STAGES
 
 from . import sync_worker
+from .findings_epic import parse_findings
 from .port import ArgumentError
 from .sync_state import sync_once
 
@@ -113,6 +114,12 @@ def _insert_slice_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--finding-key", dest="finding_keys", action="append", default=[])
 
 
+def _add_findings_epic_args(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("epic_id")
+    parser.add_argument("--plans-dir", type=Path, required=True, help="the plans tree that holds the epic's rows")
+    parser.add_argument("--finding", dest="findings", action="append", required=True, metavar="<n>=<key>")
+
+
 def _seed_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("plans_dir", type=Path)
     parser.add_argument("--dry-run", action="store_true", help="print the planned creates and write nothing")
@@ -183,6 +190,10 @@ OPERATIONS: dict[str, tuple[Callable[[argparse.ArgumentParser], None], Callable[
     "escalate": (_escalate_args, lambda a, n: a.escalate(n.id, n.score, n.reason)),
     "skip-slice": (_skip_slice_args, lambda a, n: a.skip_slice(n.id, n.reason, n.outcome)),
     "insert-slice": (_insert_slice_args, lambda a, n: a.insert_slice(n.slice_id, n.plans_dir, n.finding_keys)),
+    "add-findings-epic": (
+        _add_findings_epic_args,
+        lambda a, n: a.add_findings_epic(n.epic_id, n.plans_dir, parse_findings(n.findings)),
+    ),
     "open-pull-request": (_open_pull_request_args, lambda a, n: a.open_pull_request(n.ref, n.epic_ids)),
     "set-pull-request-state": (
         _set_pull_request_state_args,

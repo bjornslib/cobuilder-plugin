@@ -179,13 +179,27 @@ def _epic_and_slice_records(
     return records
 
 
-def program_slice_records(plans_dir: Path, slice_id: str) -> list[TrackerRecord]:
-    """The slice records of the plan that holds slice_id. It reads the plan files, and no tracker."""
-    program = slice_id.rpartition("/")[0]
+def _program_plan_records(plans_dir: Path, program: str) -> list[TrackerRecord] | None:
+    # The epic and slice records of one program plan. None when the plan holds no slice table.
     slices_path = plans_dir / program / SLICES_FILE
     if not program or not slices_path.is_file():
-        raise ArgumentError(f"the plan holds no row for slice {slice_id}")
+        return None
     status_path = plans_dir / program / STATUS_FILE
     status_text = status_path.read_text(encoding="utf-8") if status_path.is_file() else ""
-    records = _epic_and_slice_records(program, slices_path.read_text(encoding="utf-8"), status_text, plans_dir)
+    return _epic_and_slice_records(program, slices_path.read_text(encoding="utf-8"), status_text, plans_dir)
+
+
+def program_slice_records(plans_dir: Path, slice_id: str) -> list[TrackerRecord]:
+    """The slice records of the plan that holds slice_id. It reads the plan files, and no tracker."""
+    records = _program_plan_records(plans_dir, slice_id.rpartition("/")[0])
+    if records is None:
+        raise ArgumentError(f"the plan holds no row for slice {slice_id}")
     return [record for record in records if record.kind == "slice"]
+
+
+def program_epic_records(plans_dir: Path, epic_id: str) -> list[TrackerRecord]:
+    """The epic and slice records of the plan that holds epic_id. It reads the plan files, and no tracker."""
+    records = _program_plan_records(plans_dir, epic_id.rpartition("/")[0])
+    if records is None:
+        raise ArgumentError(f"the plan holds no epic {epic_id}")
+    return records

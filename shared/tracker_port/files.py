@@ -117,6 +117,7 @@ class FilesAdapter:
     escalate = _refuse
     skip_slice = _refuse
     insert_slice = _refuse
+    add_findings_epic = _refuse
     open_pull_request = _refuse
     set_pull_request_state = _refuse
     regenerate_status_files = _refuse
