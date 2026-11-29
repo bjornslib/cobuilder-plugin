@@ -661,6 +661,11 @@ _Avoid_: session adapter (the wider priority-dev part that also sends commands),
 The format of a session file: `claude-code` or `pi`. `transcripts/host_transcript_dialect.py` names it from the session header, after any leading `title` line that OMP writes, so no command takes a dialect flag.
 _Avoid_: format, harness (a harness is the program that writes the file, and Pi and OMP share one dialect)
 
+<a id="host-name"></a>
+**Host name** (`priority-dev`):
+The program that wrote a session file: `claude-code`, `pi`, or `omp`. `host_name` in `transcripts/host_transcript_dialect.py` reports it, and a leading `title` line marks `omp`. Two programs can share one dialect, so a host name is not a dialect.
+_Avoid_: harness (the Dialect entry rejects it), dialect (Pi and OMP share the `pi` dialect)
+
 <a id="score-holds"></a>
 **Score holds** (`priority-dev`):
 The `score_holds` field of a Reading, true when the program has a passing score on the session's dialect: the interval of the difference from the Claude Code score of D1, 0.654, reaches zero or above. A group under 5 sessions gives no interval and does not pass; when the field is false the pane shows `score unproven` and `evaluate` never allows an answer without a press (ADR-0053).

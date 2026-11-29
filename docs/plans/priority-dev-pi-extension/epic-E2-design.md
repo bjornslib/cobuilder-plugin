@@ -66,11 +66,12 @@ Record shapes follow `contracts.md`. `AgentRecord.blocks` hold the Claude Code b
 1. RED records the byte baseline before any E2 code exists (see Test Plan). It stores the hashes and the base commit.
 2. `from_claude_code.py` takes `read_records`, `collect_tool_results`, `_extract_blocks`, and `classify_records`. It emits priority records:
    - `human`, `client`, and `agent` as `classify_records` gives them today, in the same order. It computes `mid` as today.
-   - One `tool_results` record for each user record that holds a `tool_result` block. This includes a mixed user record (text plus tool results). Today `collect_tool_results` indexes such a record, although `classify_records` calls it `human`. The adapter emits its `tool_results` record before its `human` record. Neither `find_stops`, `collect_after_stop`, nor `find_ask` reads a `tool_results` record, so no stop moves.
-   - It drops each Bash `tool_use` whose `command` starts with `priority read` or `uv run priority read` (after stripping), and the `tool_result` of that `tool_use_id`.
+   - One `tool_results` record for each user record that holds a `tool_result` block. This includes a mixed user record (text plus tool results). Today `collect_tool_results` indexes such a record, although `classify_records` calls it `human`. The adapter emits its `tool_results` record before its `human` record. Neither `find_stops`, `collect_after_stop`, nor `find_ask` reads a `tool_results` record, so no stop moves. `collect_tool_results` takes one user record, not the whole list, so the adapter emits one ordered record per user record.
+   - It drops each Bash `tool_use` whose `command` starts with `priority read` or `uv run priority read` (after stripping), and the `tool_result` of that `tool_use_id`. Only the prefix forms drop: `cd … && uv run priority read` stays. A user record whose only result was dropped emits no `tool_results` record.
 3. `priority_dev_transcript_writer.write` builds the `PriorityTranscript` in memory. `session_id` is the file stem.
 4. `find_stop.py` takes the stop functions. `builder.py` merges the `tool_results` records in order into one id map (a later result wins, as today), then builds the brief as today.
 5. Callers migrate, and `brief/transcript.py` is deleted.
+6. `evaluation/score_split.py` treats a session file that the dialect read rejects (`SessionFileError`, for example an empty file) as an `Abstain(no_agent_reply)` row, as the old path-based builder did.
 
 ### Slice 6: A Pi or OMP session gives a brief
 
