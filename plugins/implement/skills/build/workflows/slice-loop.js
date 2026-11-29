@@ -37,6 +37,9 @@ export const meta = {
 //                 every browser-related criterion 0.0 if that file is
 //                 missing or records a console error. Opt in per slice —
 //                 most slices have no UI surface to evidence.
+//   epicBase:     optional, per slice. The slice base of the first slice of the slice's epic.
+//                 VALIDATE passes it as --epic-base, so the packet holds in_epic_scope.
+//                 Without it, every finding reads Scope: epic (the gate's default).
 //   accept:       optional, default 0.90
 //   maxAttempts:  optional, default 3
 //   model:        optional model override applied to every RED and GREEN
@@ -348,7 +351,7 @@ this is attempt ${attempt} of ${MAX_ATTEMPTS}
 accept threshold: ${ACCEPT}
 GREEN commits each attempt, so a diff from HEAD is empty. Read the slice diff with the diff command below.
 diff command: ${diffCommand}
-structure evidence: uv run \${CLAUDE_PLUGIN_ROOT}/shared/structure_evidence.py --base ${red.sliceBase} --out ${packet}
+structure evidence: uv run \${CLAUDE_PLUGIN_ROOT}/shared/structure_evidence.py --base ${red.sliceBase} --out ${packet}${s.epicBase ? ` --epic-base ${s.epicBase}` : ''}
 structure judgment: \${CLAUDE_PLUGIN_ROOT}/skills/build/references/structure-judgment.md
 Return each item of the Structure block in the structure field, with its label, key, and scope.
 ${s.browserEvidence ? `\nThis slice requires browser evidence. Read

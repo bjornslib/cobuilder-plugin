@@ -37,7 +37,7 @@ Finding keys:
 - <finding key>
 Finding paths:
 - <file or folder path of each finding>
-Baseline: <test count> tests, <assertion count> assertions, recorded before RED starts.
+Baseline: <test count> tests, <assertion count> assertions, recorded with the C2 method before RED starts.
 
 ## Criteria
 
@@ -55,9 +55,8 @@ Baseline: <test count> tests, <assertion count> assertions, recorded before RED 
 **Must be true:** The test count and the assertion count equal the baseline. A moved or
 renamed test keeps its body.
 **Evidence to check:**
-- Run the test command. Compare its pass count with the baseline test count.
-- Count the assertions in the test files of the finding paths and their tests. Use the
-  same method that recorded the baseline. Compare the count with the baseline assertion count.
+- Run `uv run pytest tests -q --collect-only`. The last line gives the collected test count. Compare it with the baseline test count.
+- Run `grep -rc "assert" <tidy test files>`, where the tidy test files are the test files of the finding paths. Add the counts of all the files. Compare the sum with the baseline assertion count.
 **Scoring:**
 - 1.0 — both counts equal the baseline, and all tests pass.
 - 0.5 — one count differs, and the RED report names a moved or renamed test with its body unchanged.
@@ -94,5 +93,5 @@ Compare each path with the finding paths above.
 
 1. Copy the template to `.cobuilder/rubrics/<slug>/slice-<T>.md`.
 2. Fill the feature, the epic, the test command, the finding keys, and the finding paths.
-3. Count the baseline tests and assertions before RED starts. Use the method of C2.
+3. Record the baseline test count and assertion count before RED starts. Use the two commands of C2.
 4. Leave the criteria and their scoring as written.

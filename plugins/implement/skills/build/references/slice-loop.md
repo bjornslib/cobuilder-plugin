@@ -57,6 +57,8 @@ accepted. The header count in this file determines the attempt number.
 
 Before RED starts, record the slice base. Run `git rev-parse HEAD` in the repo. Keep the full sha for the VALIDATE spawn message. Without this base, the script uses the merge-base with the default branch, and that diff holds the earlier slices too.
 
+Record the epic base once for each epic. It is the slice base of the first slice of the epic. Record it before RED of that slice. Give it to VALIDATE in the spawn message of every slice of the epic.
+
 ---
 
 ## Role 1 — RED
@@ -119,6 +121,7 @@ The VALIDATE spawn message also carries these structure values:
 
 - the script path, `${CLAUDE_PLUGIN_ROOT}/shared/structure_evidence.py`,
 - the slice base, as `--base <slice base>`,
+- the epic base, as `--epic-base <epic base>`, when the epic base is recorded,
 - the packet path, as `--out .cobuilder/rubrics/<slug>/evidence/slice-<N>-packet.json`,
 - the path of `${CLAUDE_PLUGIN_ROOT}/skills/build/references/structure-judgment.md`.
 

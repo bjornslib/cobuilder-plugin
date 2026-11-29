@@ -54,7 +54,7 @@ Steps:
    Read the evidence packet that the script writes. Read structure-judgment.md at the path
    that the spawn message gives. Answer its decision questions for each finding of the packet.
 
-   Each item of the block has a `Key:` line and a `Scope:` line, as section 1 of structure-judgment.md sets. Copy each finding key from the packet. Set `Scope:` to `epic` only when the packet fact `in_epic_scope` is true for that finding. Otherwise, set it to `outside`.
+   Each item of the block has a `Key:` line and a `Scope:` line, as section 1 of structure-judgment.md sets. Copy each finding key from the packet. Set `Scope:` to `outside` only when the packet fact `in_epic_scope` is false for that finding. Set it to `epic` when the fact is true. When the packet has no `in_epic_scope` fact, set `Scope:` to `epic`.
 
    The block stays outside overall_score. It never changes the score or the verdict. When
    `uv run` fails, write the block from the diff alone. Name the failure on the `Script:` line.

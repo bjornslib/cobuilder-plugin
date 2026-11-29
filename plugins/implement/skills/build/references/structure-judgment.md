@@ -42,9 +42,10 @@ Each structure finding gets one list item, with one label.
 Each item also has a `Key:` line and a `Scope:` line, under its label line. The tidy route in slice-loop.md reads them.
 
 - `Key:` holds the finding key from the evidence packet. Copy it exactly.
-- `Scope:` holds `epic` when the packet fact `in_epic_scope` is true for the finding. Otherwise it holds `outside`.
+- `Scope:` holds `epic` when the packet fact `in_epic_scope` is true for the finding. It holds `outside` when the fact is false.
+- When the packet has no `in_epic_scope` fact, `Scope:` holds `epic`. The gate treats a missing or unknown scope as `epic`.
 
-To get `in_epic_scope`, run `structure_evidence.py` with `--epic-base <first slice base of the epic>`. Without that option, the fact is absent, so every item reads `outside`.
+To get `in_epic_scope`, run `structure_evidence.py` with `--epic-base <first slice base of the epic>`.
 
 ## 3. The Script line and the three judgments
 
