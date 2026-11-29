@@ -69,7 +69,8 @@ Exit 0 iff every key above is "ok" or "n/a" (slices.count and rubrics.count
 pass when they are a positive integer, not literally the word "ok").
 
 With --slice <N>, the script runs only the agent-use check of slice N
-(agent_use.py). It prints ok or the reason, and it exits 0 or 1.
+(agent_use.py), then the structure gate (structure_gate.py). It prints ok or
+the reasons, and it exits 0 or 1.
 
 Usage:
     uv run verify_gate.py --plan docs/plans/<slug>
@@ -91,6 +92,7 @@ import slice_table  # noqa: E402
 from tracker_port import reader  # noqa: E402
 import agent_use  # noqa: E402
 import gate_status  # noqa: E402
+import structure_gate  # noqa: E402
 
 # The 04-slices.md table format (see plugins/implement/skills/
 # implement/SKILL.md, Gate 4a):
@@ -521,10 +523,12 @@ def print_remediation(results: dict[str, dict]) -> None:
 
 
 def run_slice_option(slice_id: int | None, plan_dir: Path, rubrics_dir: Path) -> None:
-    """Print the agent-use result for --slice and exit 0 or 1. Return when --slice is absent."""
+    """Print the agent-use and structure gate result for --slice and exit 0 or 1. Return when --slice is absent."""
     if slice_id is None:
         return
     reason = agent_use.check_slice(plan_dir, rubrics_dir, slice_id)
+    if reason == "ok":
+        reason = "\n".join(structure_gate.check_slice(plan_dir, rubrics_dir, slice_id)) or "ok"
     print(reason)
     sys.exit(0 if reason == "ok" else 1)
 
