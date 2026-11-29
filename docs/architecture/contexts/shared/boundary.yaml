@@ -7,7 +7,7 @@
 id: shared
 path: shared
 name: "Shared kernel vendored into each plugin by symlink"
-verified_at: 037c7e864f19ec02fb84ddb3ed52613c29e9062c
+verified_at: 4a1604a297f34413a3a2b5018ad7dd6f93e86f50
 
 public_interface:
   - _bundle_meta.SCHEMA_VERSION
@@ -27,6 +27,9 @@ public_interface:
   - "scripts run by shell: build_index.py, migrate_bundle.py, verify_bundle.py, boundary_check.py, prose_budget.py, validate_decision_state.py, migrate_png_assets_to_webp.py, tracker.py, habit_smells.py, strip_goal_stage.py"
   - "structure_signals.py and structure_evidence.py, run by shell"
   - structure.keys.finding_key
+  - habit_detectors.missing_detectors
+  - habit_detectors.failure_line
+  - "standing-program.md, read by the slice loop and architect review mode"
   - "skills/mermaid and skills/ste-writing"
 
 # Shared is the base layer. It depends on no other context.
@@ -44,7 +47,7 @@ context_map:
     note: "Consumed by import (_bundle_meta, ledger, gate_status, slice_table, tracker_port.reader) and by shell (build_index, migrate_bundle, tracker)."
   - with: implement
     pattern: shared-kernel
-    note: "Consumed by import (slice_table, gate_status, tracker_port.reader in verify_gate.py) and by shell (build_index, tracker, structure_evidence in VALIDATE). The tracker hook scripts run tracker.py by subprocess. structure_runner.py imports structure_signals and structure.keys."
+    note: "Consumed by import (slice_table, gate_status, tracker_port.reader in verify_gate.py) and by shell (build_index, tracker, structure_evidence in VALIDATE). The tracker hook scripts run tracker.py by subprocess. structure_runner.py imports structure_signals and structure.keys. habit_coach.py imports habit_detectors. structure_gate.py imports tracker_port.reader and tracker_port.record."
   - with: cobuilder-packaging
     pattern: shared-kernel
     note: "The umbrella plugin cobuilder-full-lifecycle imports ledger in watch_feedback.py. Its install command and setup skill run tracker.py and structure_signals by shell."

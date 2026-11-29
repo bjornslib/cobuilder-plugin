@@ -7,7 +7,7 @@
 id: architect
 path: plugins/architect
 name: "Architect plugin: design, review, maintenance, decisions, describe, debug, options"
-verified_at: c4071c1f26d807e584c0404748273ab8d74dcad2
+verified_at: 4a1604a297f34413a3a2b5018ad7dd6f93e86f50
 
 # What other contexts may use. Modes are reached by Skill call and by command.
 public_interface:
@@ -99,7 +99,7 @@ modules:
     public_interface: []
     allowed_inbound: [skill-architecture]
     allowed_outbound: []
-    rule: "A symlink to ../../shared. The skill runs build_index, migrate_bundle, prose_budget, boundary_check, validate_decision_state, habit_smells, structure_evidence, and tracker from here, by shell. references/structure-review.md holds the judgment for the structure findings record."
+    rule: "A symlink to ../../shared. The skill runs build_index, migrate_bundle, prose_budget, boundary_check, validate_decision_state, habit_smells, structure_evidence, and tracker from here, by shell. references/structure-review.md holds the judgment for the structure findings record, and it links shared/standing-program.md for debt findings."
 
 verifies:
   - skills

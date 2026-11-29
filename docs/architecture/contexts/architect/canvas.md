@@ -12,7 +12,7 @@ related:
 
 # Bounded Context Canvas — architect
 
-> Documents `plugins/architect` to the [Architecture Documentation Standard](../../standard.md). Grounded in code as of 2026-11-29 (commit `c4071c1`). Full treatment. The plugin holds one skill, five commands, and four scripts.
+> Documents `plugins/architect` to the [Architecture Documentation Standard](../../standard.md). Grounded in code as of 2026-11-29 (commit `4a1604a`). Full treatment. The plugin holds one skill, five commands, and four scripts.
 
 ## 1. Name & purpose
 

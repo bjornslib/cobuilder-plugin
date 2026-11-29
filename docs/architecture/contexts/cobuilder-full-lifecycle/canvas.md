@@ -12,7 +12,7 @@ related:
 
 # Bounded Context Canvas — cobuilder-full-lifecycle
 
-> Documents `plugins/cobuilder-full-lifecycle` to the [Architecture Documentation Standard](../standard.md). Grounded in code as of 2026-11-29 (commit `c4071c1`). Light treatment: one command, two skills, one script, and a manifest.
+> Documents `plugins/cobuilder-full-lifecycle` to the [Architecture Documentation Standard](../standard.md). Grounded in code as of 2026-11-29 (commit `4a1604a`). Light treatment: one command, two skills, one script, and a manifest.
 
 ## 1. Name & purpose
 
