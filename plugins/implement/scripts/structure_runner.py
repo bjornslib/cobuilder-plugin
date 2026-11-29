@@ -64,12 +64,14 @@ def _rule_line(finding: structure_signals.Finding) -> str:
 
 
 def render(finding: structure_signals.Finding, messages: dict[str, str]) -> str:
-    """Return the text of one finding, filled from the template of its signal.
-
-    A boundary-edge finding adds its rule line under the prose.
-    """
+    """Return the text of one finding, filled from the template of its signal."""
     names = {**finding.facts, "path": finding.path, "folder": finding.folder}
-    text = _fill(messages[finding.signal], names)
+    return _fill(messages[finding.signal], names)
+
+
+def _message(finding: structure_signals.Finding, messages: dict[str, str]) -> str:
+    """Return the prose of one finding, with its rule line under it when it has one."""
+    text = render(finding, messages)
     line = _rule_line(finding)
     return f"{text}\n{line}" if line else text
 
@@ -146,7 +148,7 @@ def _text_for(path: str, session_id: str | None) -> tuple[int, str]:
     if not unseen:
         return 0, ""
     parts = [_fill(messages["header"], {"path": unseen[0].path})]
-    parts.extend(render(item, messages) for item in unseen)
+    parts.extend(_message(item, messages) for item in unseen)
     remember(session_id, seen | {finding_key(item) for item in unseen})
     return 1, "\n\n".join(parts)
 

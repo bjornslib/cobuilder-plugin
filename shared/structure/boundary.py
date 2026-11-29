@@ -163,11 +163,7 @@ def boundary_edges(
 def _breaks(
     ref: Reference, source: Boundary, boundaries: Sequence[Boundary]
 ) -> list[tuple[str, str | None, str, str, str]]:
-    """Return each rule that one reference breaks, as (kind, to context, rule, glob, why).
-
-    The glob is the matched forbidden glob, and the why text is the rule's why. An allowed
-    miss has neither, so both are empty.
-    """
+    """Return each rule that one reference breaks, as (kind, to context, rule, glob, why)."""
     target = context_of(ref.target, boundaries)
     to_name = None if target is None else target.id
     breaks: list[tuple[str, str | None, str, str, str]] = []
