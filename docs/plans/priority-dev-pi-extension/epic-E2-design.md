@@ -75,14 +75,15 @@ Record shapes follow `contracts.md`. `AgentRecord.blocks` hold the Claude Code b
 
 ### Slice 6: A Pi or OMP session gives a brief
 
-1. `from_pi.py` reads the entries, indexes them by `id`, and finds the leaf: the last entry of type `message`, `compaction`, or `branch_summary` in file order. It walks `parentId` from the leaf to the root, over every entry type, and reverses the path.
+1. `from_pi.py` reads the entries, indexes them by `id`, and finds the leaf: the last entry of type `message` (any role), `compaction`, or `branch_summary` in file order. It walks `parentId` from the leaf to the root, over every entry type, and reverses the path. Role and content sit under `entry["message"]`.
 2. On that path it maps:
    - `message` with role `user` to `human` (text blocks, or a string).
    - role `assistant` to `agent` (`mid` is the entry id; blocks `text` and `toolCall`).
-   - role `toolResult` to `tool_results` (`toolCallId`, text content joined, `isError`).
+   - role `toolResult` to `tool_results` (`toolCallId`, text blocks joined with `\n`, `isError`).
    - `compaction` and `branch_summary` to `client` with the `summary` text.
    - It drops role `system` and `custom`, every `custom` and `custom_message` entry, every `priority.*` entry, and every other type (`model_change`, `title`, `model_usage`, and the like).
-   - It drops each `toolCall` with `name == "priority_read"` and the `toolResult` with that `toolName` or `toolCallId`.
+   - It drops each `toolCall` with `name == "priority_read"` and the `toolResult` with that `toolName` or `toolCallId`. An assistant entry left with no text and no kept call emits no `agent` record, as in `from_claude_code.py`.
+   - Open for E3: `build_brief` marks a stop `client_error` when any client line follows it, so a summary after a stop reads as a client error. Slice 6 keeps the builder as it is.
 3. `host_name` says `omp` when the first line of the file is `type: "title"`, else `pi`.
 4. `read_transcript` picks the adapter by `host_transcript_dialect`. `session_id` is the `id` of the `type: "session"` line, and `leaf_id` is the leaf.
 5. `cli.py` passes `transcript.session_id` to `load_digest` and `save_digest`, in place of `transcript.stem`.

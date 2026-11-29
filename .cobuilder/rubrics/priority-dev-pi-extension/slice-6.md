@@ -2,44 +2,44 @@
 
 Feature: priority-dev-pi-extension
 Epic: priority-dev-pi-extension/E2
-Slice goal: `uv run priority brief <pi-session.jsonl>` prints a stop brief of the active branch. A compaction or branch summary shows as a client line. A `priority_read` tool call and its result do not reach the brief. The digest store keys on the session id
+Slice goal: `uv run priority brief <file>` on a Pi or OMP session prints a stop brief of the active branch only. Summaries become client lines, the `priority_read` trace is gone, and digests key on the session id.
 Test command: `uv run --project priority-dev pytest priority-dev/tests -q`
 
-The committed Pi and OMP fixtures sit in `priority-dev/fixtures/made-up/pi/` and `priority-dev/fixtures/made-up/omp/`. Each host has a made-up file and a redacted copy of a real session. Fixtures never hold a key, a real path, or real text.
+Rewritten 2026-11-29 before VALIDATE: GREEN of slice 3 saw excerpts of the first version. Find the slice-6 tests and fixtures from the slice diff (`git diff <sliceBase>..HEAD --name-only`), not from names in this file.
 
 ## Criteria
 
-### C1 — The brief holds only the active branch [CRITICAL]
-**Must be true:** for a Pi file with a fork, `uv run priority brief` prints a brief of the branch that holds the leaf. The leaf is the last `message`, `compaction`, or `branch_summary` entry in file order. Text that only the other branch holds is absent. A `custom` entry, a `custom_message` entry, a system message, a `thinking` block, and a `priority.*` entry are absent. Tool calls (`toolCall`) show as tool items with their results.
-**Evidence to check:** `uv run priority brief priority-dev/fixtures/made-up/pi/branched-session.jsonl`; `uv run --project priority-dev pytest priority-dev/tests/transcripts/test_from_pi.py priority-dev/tests/brief/test_pi_brief.py -q`; read the fixture to find the marker text of the dead branch and grep the output for it (must be absent) and for the marker of the live branch (must be present).
-**Scoring:** 1.0 — only the live branch, and each dropped kind absent. 0.5 — the branch is right but one dropped kind leaks. 0.0 — text of the dead branch is in the brief.
+### C1 — Only the active branch reaches the brief [CRITICAL]
+**Must be true:** in a forked Pi session, the brief follows `parentId` from the leaf (the last `message`, `compaction`, or `branch_summary` entry in file order) back to the root. Text that only the abandoned fork holds never appears. System and custom messages, `custom` and `custom_message` entries, `priority.*` entries, and bookkeeping types (`model_change`, `title`, `model_usage`) never appear. An assistant `toolCall` shows as a tool item with its `toolResult` text and error flag.
+**Evidence to check:** find the forked fixture in the diff. Run `uv run --project priority-dev priority brief <it>`. Pick one marker string unique to each fork from the fixture, and grep the output: the dead-fork marker is absent, the live-fork marker is present. Run the slice's adapter and brief tests.
+**Scoring:** 1.0 — live fork only, every dropped kind tested absent, tool item with result shown. 0.5 — fork right, one dropped kind untested or leaking. 0.0 — dead-fork text in the brief, or the walk ignores `parentId`.
 
-### C2 — A compaction or branch summary is a client line [CRITICAL]
-**Must be true:** a `compaction` entry and a `branch_summary` entry on the active branch give `client` records that hold their `summary` text. The brief shows that text where a client line shows today (`client_messages` and the stop boundary rules of `find_stops`).
-**Evidence to check:** the test case in `test_from_pi.py` that builds the records and reads `kind == "client"`; the printed brief of the fixture.
-**Scoring:** 1.0 — both entries tested and shown. 0.5 — one of the two. 0.0 — neither is a client line.
+### C2 — Summaries are client lines [CRITICAL]
+**Must be true:** a `compaction` and a `branch_summary` on the active path each become a `client` record that carries the `summary` text. The brief treats them as it treats a Claude Code client line today (stop finding and the after-stop rules).
+**Evidence to check:** a test that reads the adapter's records and asserts `client` with the summary text for both types; the printed brief of a fixture with a summary.
+**Scoring:** 1.0 — both types tested and shown. 0.5 — one type. 0.0 — neither.
 
-### C3 — A `priority_read` call and its result do not reach the brief [CRITICAL]
-**Must be true:** a `toolCall` with `name == "priority_read"` and the `toolResult` of its `toolCallId` are absent from the brief. A call of another tool and its result stay. The next brief of a session that holds the call equals the brief of the same session without it.
-**Evidence to check:** `uv run --project priority-dev pytest priority-dev/tests/brief/test_read_call_dropped.py -q`; the case that compares two fixtures, or one fixture before and after removing the two entries.
-**Scoring:** 1.0 — dropped and the equality tested. 0.5 — dropped but no equality check. 0.0 — the call or its result is in the brief.
+### C3 — The `priority_read` trace is dropped [CRITICAL]
+**Must be true:** an assistant `toolCall` named `priority_read`, and the `toolResult` that answers it, never reach the brief. Another tool's call and result stay. A brief of a session that holds the trace is byte-equal to the brief of the same session with the two entries removed.
+**Evidence to check:** a test asserting the absence and the kept neighbour; a test asserting the byte equality.
+**Scoring:** 1.0 — absence and equality tested. 0.5 — absence only. 0.0 — call or result in the brief.
 
-### C4 — The digest store keys on the session id
-**Must be true:** `load_digest` and `save_digest` get the session id of the transcript: the header id of a Pi or OMP file, and the file stem of a Claude Code file. Two Pi files with the same file stem and different header ids keep two digests. The command line passes `transcript.session_id`, not `transcript.stem`.
-**Evidence to check:** `uv run --project priority-dev pytest priority-dev/tests/reading/test_digest_store_session_id.py -q`; `grep -n "\.stem" priority-dev/src/priority/cli.py` finds no digest key.
-**Scoring:** 1.0 — tested with equal stems. 0.5 — keyed on the id but not tested with equal stems. 0.0 — still the file stem.
+### C4 — Digests key on the session id
+**Must be true:** `cli.py` passes `transcript.session_id` to `load_digest` and `save_digest`. For a Pi or OMP file the id is the `session` line's `id`; for Claude Code it is the file stem. Two Pi files that share a stem but differ in header id keep separate digests.
+**Evidence to check:** `rg -n "stem" priority-dev/src/priority/cli.py` shows no digest key on a stem; a test with two equal-stem files and two ids.
+**Scoring:** 1.0 — id-keyed and the equal-stem case tested. 0.5 — id-keyed, equal-stem case untested. 0.0 — still keyed on the stem.
 
-### C5 — OMP and Pi files both read, and the fixtures are safe
-**Must be true:** an OMP file (first line `type: "title"`, second line `type: "session"`) is named `pi` by `host_transcript_dialect` and `omp` by `host_name`. A Pi file is `pi` for both. Both give a brief. The committed fixtures hold no key and no real path.
-**Evidence to check:** `uv run --project priority-dev pytest priority-dev/tests/transcripts -q`; `uv run priority brief priority-dev/fixtures/made-up/omp/session.jsonl`; `grep -rEn "sk-|ghp_|AKIA|/Users/" priority-dev/fixtures/made-up/pi priority-dev/fixtures/made-up/omp` prints nothing.
-**Scoring:** 1.0 — both hosts read, and the grep is clean. 0.5 — one host reads. 0.0 — a fixture holds a key or real path, or the OMP file reads as `claude-code`.
+### C5 — Both hosts read, fixtures are safe
+**Must be true:** a file whose first line is `type: "title"` and second is `type: "session"` gives dialect `pi` and host name `omp`; a Pi file gives `pi` for both. Each gives a brief through `read_transcript`. Committed slice-6 fixtures hold no key, no home path, and no real conversation text.
+**Evidence to check:** dialect and host-name tests; `priority brief` on one OMP and one Pi fixture; `rg -n "sk-|ghp_|AKIA|/Users/|/home/" <slice-6 fixture paths>` prints nothing.
+**Scoring:** 1.0 — both hosts tested and briefed, grep clean. 0.5 — one host. 0.0 — a fixture leaks a key or path, or OMP reads as `claude-code`.
 
 ## Regression check
-`uv run --project priority-dev pytest priority-dev/tests -q` passes. `priority-dev/tests/transcripts/test_brief_hashes.py` still passes: the 56 scored briefs and the committed fixtures stay byte-identical (slice 5). `uv run priority brief` on a Claude Code fixture prints the same text as before.
+The full suite passes. The slice-5 hash tests still pass, so the 56 scored briefs and committed Claude Code briefs stay byte-identical.
 
 ## Out of scope
-- `priority read`, the Reading fields, and the one-parse flow (slice 7).
-- `score_holds` and `program-scores.json` (slices 8 and 9).
+- `priority read`, Reading fields, the one-parse flow (slice 7).
+- `score_holds`, `program-scores.json` (slices 8, 9).
 - Labelling Pi stops and scoring D1 on them (slice 9).
-- The `priority_read` tool itself (slice 14). This slice only drops its trace from the brief.
+- The `priority_read` tool itself (slice 14).
 - A client line for an assistant entry with `stopReason: "error"`.
