@@ -476,12 +476,14 @@ VALIDATE names the mirage in the cohesion line of the Structure block.
 
 <a id="tidy-slice"></a>
 **Tidy slice** (`implement`):
-A slice that fixes confirmed structure findings in the scope of the current epic, and changes no behaviour. The scope is each file that the epic created or changed, and each file that such a file imports directly. The main agent inserts the slice after the slice that passed, and the next planned slice waits on it (ADR-0051).
+A slice that fixes confirmed structure findings in the scope of the current epic, and changes no behaviour. The main agent inserts it after the slice that passed, and the next planned slice waits on it (ADR-0051).
 _Avoid_: refactor slice (a refactor can change behaviour, and a tidy slice cannot), cleanup task
+
+The scope is each file that the epic created or changed, and each file that such a file imports directly.
 
 <a id="tidy-mode"></a>
 **Tidy mode** (`implement`):
-The mode in which the spawn message runs RED and GREEN for a tidy slice. RED may move or rename a test, but it keeps the test body, the test count, and the assertion count. GREEN moves code only for the named findings.
+The mode in which the spawn message runs RED and GREEN for a tidy slice. RED may move or rename a test but keeps its body and the counts, and GREEN moves code only for the named findings.
 _Avoid_: refactor mode
 
 <a id="tidy-rubric"></a>
@@ -495,10 +497,10 @@ _Avoid_: agent-use check (a different check of the same command)
 
 <a id="standing-program"></a>
 **Standing program** (`implement`):
-The design `codebase-quality-and-cohesion`, which stays at stage `backlog`. Each set of confirmed structure findings outside the current work becomes one of its epics, with one slice for each finding. The build and architect review mode add epics, and design mode decides on the epics that the engineer picks.
+The design `codebase-quality-and-cohesion`, which stays at stage `backlog`. Each set of confirmed structure findings outside the current work becomes one of its epics, with one slice for each finding.
 _Avoid_: backlog item (each finding is a slice, and each set of findings is an epic)
 
-It is a backlog design that never leaves stage `backlog`. Its plan file `docs/plans/codebase-quality-and-cohesion/04-slices.md` holds a row for each epic and slice.
+The build and architect review mode add epics, and design mode decides on the epics that the engineer picks. It is a backlog design that never leaves stage `backlog`. Its plan file `docs/plans/codebase-quality-and-cohesion/04-slices.md` holds a row for each epic and slice.
 
 ## cobuilder-memory
 
