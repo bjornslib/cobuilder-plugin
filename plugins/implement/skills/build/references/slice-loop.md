@@ -191,7 +191,7 @@ Run the tidy route after a PASS, before the next planned slice starts. It reads 
 
 The standing program is `codebase-quality-and-cohesion`. It stays at stage `backlog`. An outside item needs no tidy slice, so the loop continues with the next planned slice.
 
-1. Run `tracker.py set-program-stage codebase-quality-and-cohesion backlog --plans-dir docs/plans`. A repeat call changes nothing. On the first use, the design record `docs/architecture/designs/codebase-quality-and-cohesion/goal.json` also needs to exist (ADR-0051, decision 7).
+1. Run `tracker.py set-program-stage codebase-quality-and-cohesion backlog --plans-dir docs/plans`. A repeat call changes nothing. On the first use, run the first-use steps in [standing-program.md](../../../shared/standing-program.md) (ADR-0051, decision 7).
 2. Write one epic header row and one slice row for each finding in `docs/plans/codebase-quality-and-cohesion/04-slices.md`. Give the epic the next free id, `E<k>`. The number of each slice row is its finding number.
 3. Run `tracker.py add-findings-epic codebase-quality-and-cohesion/E<k> --plans-dir docs/plans --finding <n>=<key>`. Repeat `--finding` for each finding.
 4. At the end of the work, list each epic that you added to the engineer.
