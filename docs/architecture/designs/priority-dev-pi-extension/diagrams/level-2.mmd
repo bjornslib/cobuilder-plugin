@@ -1,23 +1,42 @@
 sequenceDiagram
     participant Person as Developer
-    participant Host as Host adapter (pi/cobuilder-priority)
-    participant Queue as priority-core reader queue
-    participant CLI as priority read (cli.py)
-    participant TA as transcript adapter (pi)
-    participant Brief as priority/brief
-    participant View as priority-core card view
+    participant Host as Host adapter (priority-dev/hosts/pi)
+    participant Queue as core reader queue
+    participant CLI as priority read (cli.py, arguments only)
+    participant Pipe as reading/pipeline.py
+    participant TA as transcript/ (detect.py, pi.py)
+    participant Brief as brief/builder.py (plain Python)
+    participant DigestRun as DSPy module DigestRun
+    participant Interp as DSPy module Interpreter (D1 program)
+    participant LM as Model service (dspy.LM)
+    participant View as core card view
     participant Pane as Pane (plain object)
 
     Note over Host,Pane: Built now - one main-loop stop in OMP or Pi
     Host->>Host: Stop event (agent_settled in Pi, session_stop in OMP)
     Host->>Queue: Enqueue stop, dedupe by leaf id
     Queue->>CLI: uv run priority read <session-file>
-    CLI->>TA: Read session file
-    TA-->>CLI: Priority transcript (session id, leaf id, dialect)
-    CLI->>Brief: Build brief from priority transcript
-    Brief-->>CLI: Brief
-    CLI->>CLI: Digest, then interpret (two model calls)
-    CLI-->>Queue: Reading JSON (calibrated false for Pi and OMP)
+    CLI->>Pipe: run(session file, program)
+    Pipe->>TA: Detect dialect from line 1, read session file
+    TA-->>Pipe: Priority transcript (session id, leaf id, dialect)
+    Pipe->>Brief: build_brief(transcript, stored digest)
+    opt Brief over its token budget
+        Brief->>LM: dspy.Predict(Shrink) on one older tool item
+        LM-->>Brief: Shorter item
+    end
+    Brief-->>Pipe: StopBrief, redacted
+    Pipe->>DigestRun: forward(brief)
+    DigestRun->>LM: dspy.Predict(Digest), brief_text
+    LM-->>DigestRun: RunDigest
+    DigestRun-->>Pipe: RunDigest (stored by session id)
+    Pipe->>Brief: Render again, digest as the current run
+    Brief-->>Pipe: brief_text
+    Pipe->>Interp: forward(brief_text)
+    Interp->>LM: dspy.Predict(ProposeStop), brief_text
+    LM-->>Interp: status, needs_human, steps, priority
+    Interp-->>Pipe: Proposal or Abstain
+    Pipe-->>CLI: Reading (calibrated false for Pi and OMP)
+    CLI-->>Queue: Reading JSON on stdout
     Queue->>View: Reading
     View-->>Pane: Card text and draft
     Pane-->>Person: Show card
@@ -25,11 +44,11 @@ sequenceDiagram
     Pane->>Host: Draft accepted
     Host->>Host: sendUserMessage(draft)
 
-    Note over Host,Pane: PLANNED (epics E8 to E10) - Pi Durable orchestrator. Candidate 1: container child runs pi/cobuilder-priority, its stop hook runs priority read locally, then child.reading over DO RPC. Candidate 2: native extension afterRun
+    Note over Host,Pane: PLANNED (epics E8 to E10) - Pi Durable orchestrator in priority-dev/orchestrator. Candidate 1: container child runs priority-dev/hosts/pi, its stop hook runs priority read locally, then child.reading over DO RPC. Candidate 2: native extension afterRun
     participant Child as child agent, form chosen by E8 (planned)
     participant Orch as Orchestrator (planned)
     participant Adv as advisor (planned)
-    participant Eval as evaluate (priority-core)
+    participant Eval as evaluate (core)
     participant Act as actuator (planned)
     participant Att as attention + notifier (planned)
 

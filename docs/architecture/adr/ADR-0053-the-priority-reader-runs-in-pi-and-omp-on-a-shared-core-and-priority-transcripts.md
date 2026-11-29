@@ -12,7 +12,7 @@ state: decided
 groups: [workflow, packaging]
 approved_by: ""
 problem: "Many coding agents run in parallel, and nothing ranks what they need. The priority reader works only in Claude Code. priority-dev reads only Claude Code transcripts, and the plugin runs on the Claude Code mod engine. The fleet moves to Pi, OMP, and later Pi Durable."
-decision: "priority-dev reads each harness through one transcript adapter for each dialect, which writes a priority transcript. priority read prints one Reading as JSON for any agent. A shared TypeScript core holds the reading contract and a pure evaluate. The Claude Code plugin and a new Pi package for Pi and OMP use the core. A Pi Durable orchestrator may answer for the person only when evaluate allows the action. This amends ADR-0051, ADR-0052, and ADR-0016."
+decision: "priority-dev reads each harness through one transcript adapter for each dialect, which writes a priority transcript. priority read detects the dialect and prints one Reading as JSON for any agent. A TypeScript core holds the reading contract and a pure evaluate. The Claude Code plugin and a new Pi package for Pi and OMP use the core. All of them live in priority-dev, which ships apart from cobuilder-plugin with its own marketplace. A Pi Durable orchestrator may answer for the person only when evaluate allows the action. This amends ADR-0051, ADR-0052, and ADR-0016."
 alternatives:
   - option: "A separate Pi extension with no code from the Claude Code plugin"
     rejected_because: "Two hand copies of the card and draft logic drift apart. The engineer chose one shared core for Claude Code, Pi, and OMP."
@@ -38,8 +38,10 @@ alternatives:
     rejected_because: "ADR-0052 already reads question stops in Claude Code, so Pi and OMP would fall behind."
   - option: "The Pi package as a sub-folder of plugins/cobuilder-priority"
     rejected_because: "Each Claude Code install would carry a Pi package that it cannot load."
-  - option: "The Pi package inside priority-dev"
-    rejected_because: "It adds a second runtime to priority-dev, which ADR-0045 keeps as a Python leaf."
+  - option: "A top-level pi/ folder for the Pi package, and the core in shared/priority-core"
+    rejected_because: "priority-dev ships apart from cobuilder-plugin. The reader parts must sit in one folder that ships alone. The engineer chose priority-dev/core and priority-dev/hosts."
+  - option: "A --dialect flag on priority read"
+    rejected_because: "The first line of a session file names its dialect. The engineer chose detection, so an agent passes only the file."
   - option: "Build the core and the Pi package before D1 is scored on Pi stops"
     rejected_because: "Abort gate 3 would fire after the build is spent. The engineer took the reviewer's survivor to score D1 first, in E4."
   - option: "A deny list stricter than schemas.md section 4"
@@ -52,7 +54,7 @@ forces:
   - "Pi has no question tool. OMP has a built-in ask tool, and its tool_call handlers fail closed after 30 seconds."
   - "OMP bundles its own pi-tui, so a pi-tui component class would force a fork."
   - "Pi Durable 1.6 is experimental. Its extensions are a separate model, a Worker runs no Python, and no push from a child to its parent is documented."
-  - "tests/test_plugin_manifests.py requires a Claude Code manifest in each folder under plugins/."
+  - "priority-dev ships apart from cobuilder-plugin. Today the Claude Code plugin sits in plugins/ and the umbrella install writes its settings."
   - "priority-dev/docs/design/components.md section 2: the interpreter proposes, a pure evaluate decides, and the actuator executes and checks again."
 related_decisions:
   - { type: is-related-to, target: ADR-0051 }
@@ -66,9 +68,10 @@ history:
   - { state: decided, date: 2026-11-25, note: "Drafted by design mode for the priority-dev-pi-extension design. The engineer chose transcript adapters, split parity, a shared TypeScript core, propose and gate with evaluate in the core, a question hook for each host, and a top-level pi/ folder." }
   - { state: decided, date: 2026-11-25, note: "Review round 1 (draft review 0.68). The engineer took the survivor that scores D1 first (E4), named a container child the first E8 route, and set the starting policy to schemas.md section 4 with two guards." }
   - { state: decided, date: 2026-11-25, note: "Gate 2b feedback. If probe E1 shows that OMP cannot hold its ask call, OMP question stops are not supported. The engineer rejected a read-only card beside the OMP dialog." }
+  - { state: decided, date: 2026-11-29, note: "Gates 1 and 2 feedback. priority-dev ships apart from cobuilder-plugin, with its own marketplace. The core, both host adapters, and the planned orchestrator move into priority-dev. priority read detects the dialect. This replaces the top-level pi/ folder." }
 maps_to:
   context: cobuilder-priority
-  modules: [shared/priority-core, plugins/cobuilder-priority, pi/cobuilder-priority, priority-dev/src/priority/brief, priority-dev/src/priority/cli.py]
+  modules: [priority-dev/core, priority-dev/hosts/claude-code, priority-dev/hosts/pi, priority-dev/src/priority/transcript, priority-dev/src/priority/brief, priority-dev/src/priority/reading, priority-dev/src/priority/cli.py]
   rule: "A host adapter calls priority-dev only as a process, and it gives cards only through the shared core. Only evaluate may allow an answer that no person pressed."
 delivers:
   capability: "The priority reader works in Claude Code, Pi, and OMP from one contract. Any coding agent can read a session and get the cards as JSON."
@@ -124,34 +127,38 @@ result records, plus the session id, the leaf id, and the dialect. The brief
 builder reads only the priority transcript. The `claude-code` adapter must
 give byte-identical briefs on the 56 scored stops.
 
-**Agent mode.** The new command `priority read <session-file>` runs the
-digest, then the interpretation, and prints one Reading as JSON. The Reading
-holds the digest and the cards. Any coding agent, any host adapter, and the
+**Agent mode.** The new command `priority read <session-file>` detects the
+dialect from the file, runs the digest, then the interpretation, and prints
+one Reading as JSON. A first line with `type: "session"` is `pi`, and any
+other file is `claude-code`. No flag sets the dialect. The Reading holds the
+digest and the cards. Any coding agent, any host adapter, and the
 orchestrator use this command. Redaction runs inside the brief builder, as
 today. The reader switch gates only the host hooks. A call of `priority read`
 is an explicit choice, so the call is the opt-in. The next brief leaves out
 each earlier reading: a `priority_read` tool result in the `pi` dialect, and
 a Bash call of `priority read` in the `claude-code` dialect.
 
-**Shared core.** `shared/priority-core/` holds the Reading types, the plain
-names, the answer labels, the card view model, the draft text, the reader
-queue, the pending record, and `evaluate`. The core imports no host engine.
-It reaches the process, the store, and the clock through ports. The core
-reaches each plugin through the `shared` symlink of ADR-0017.
+**Core.** `priority-dev/core/` holds the Reading types, the plain names, the
+answer labels, the card view model, the draft text, the reader queue, the
+pending record, and `evaluate`. The core imports no host engine. It reaches
+the process, the store, and the clock through ports. Each host adapter
+reaches the core through a `core` symlink to `../../core`. The install cache
+stores the real files, as ADR-0017 describes for `shared/`.
 
-**Host adapters.** `plugins/cobuilder-priority` moves onto the core and keeps
-each behaviour of ADR-0051 and ADR-0052. A new Pi package,
-`pi/cobuilder-priority`, loads in Pi and OMP with no fork. It catches a stop
+**Host adapters.** The Claude Code plugin moves from `plugins/cobuilder-priority`
+to `priority-dev/hosts/claude-code`, moves onto the core, and keeps each
+behaviour of ADR-0051 and ADR-0052. A new Pi package, `priority-dev/hosts/pi`,
+loads in Pi and OMP with no fork. It catches a stop
 on `agent_settled` (Pi) and `session_stop` (OMP), and it dedupes by leaf id.
 It draws the pane with a plain-object component that imports no pi-tui.
 It registers the `priority_read` tool, which returns the Reading in
 `details`. Probe E1 confirms each host fact before the slices that depend on
 it. The Pi package has its own install contract: a `pi` manifest key, the
 install command of each host, and one settings file for `priority_dev_dir`,
-`program`, and `timeout_seconds`. In the repo it reaches the core through a
-`shared` symlink. A published copy carries a vendored copy of the core,
-because npm does not pack a symlink. This amends the `cobuilder-priority`
-boundary record, which today allows only the Claude Code engine.
+`program`, and `timeout_seconds`. A published copy carries a vendored copy
+of the core, because npm does not pack a symlink. This amends the
+`cobuilder-priority` boundary record, which today allows only the Claude
+Code engine.
 
 **Parity.** Parity is exact from a Reading to its card and draft text. One
 set of golden Readings runs in the tests of both host adapters. Parity from
@@ -187,8 +194,15 @@ actuator writes the intent, runs `evaluate` again, sends with `submit`,
 action hash. ASK and DENY open an attention item, which a notifier sends at
 the level that `schemas.md` section 7 sets.
 
-**Layout.** A new top-level `pi/` folder holds Pi packages. `plugins/` stays
-for Claude Code plugins only. This amends ADR-0016.
+**Layout.** priority-dev ships apart from cobuilder-plugin. Every part of the
+reader lives in `priority-dev/`: the Python package in `src/priority`, the
+core in `core/`, the host adapters in `hosts/claude-code` and `hosts/pi`, and
+the planned orchestrator in `orchestrator/`. `priority-dev/.claude-plugin/marketplace.json`
+lists the Claude Code plugin, and the cobuilder-plugin marketplace drops it.
+The plugin gets its own install command for the reader settings, and the
+umbrella install drops that step. Epic E0 makes these moves before any new
+code. The Python package stays a leaf that imports no TypeScript, as
+ADR-0045 requires. This amends ADR-0016.
 
 **Out of scope.** The build of the orchestrator, a change to D1 or to the
 optimiser, a hosted reader service, subagent stops, and permission prompts in
@@ -203,22 +217,28 @@ Pi and OMP.
   process, and it gives cards only through the shared core. Only `evaluate`
   may allow an answer that no person pressed.
 - **Negative / accepted:**
-  - The approved Claude Code plugin moves onto the core. Its 25 test files
-    must pass unchanged.
-  - `shared/` carries TypeScript for the first time, and each plugin gets it
-    through the symlink.
+  - The approved Claude Code plugin moves to a new folder and onto the core.
+    Its 25 test files must pass unchanged.
+  - priority-dev holds two runtimes, Python and TypeScript. The Python
+    package stays a leaf.
+  - The install key changes from `cobuilder-priority@cobuilder-plugin` to
+    `cobuilder-priority@priority-dev`. Each engineer installs the plugin
+    again and runs `/cobuilder-priority:install`.
   - Pi Durable is experimental. The orchestrator epics pin its minor version
     and open with a probe.
   - Readings in Pi and OMP stay uncalibrated until epic E4 scores them.
 - This record amends ADR-0051: an answer may reach a session with no press
   when `evaluate` allows it. An authorization record then names the actor,
   the rule id, the policy hash, the action hash, the state digest, and the
-  draft hash. It amends ADR-0052: the question hook targets the question tool
-  of each host. It amends ADR-0016: a top-level `pi/` folder holds Pi
-  packages. It amends the `cobuilder-priority` boundary record: the host
-  adapters may import `shared/priority-core`.
-- The build updates `CLAUDE.md`, `README.md`, and the layout, because the
-  repo gains a second install surface.
+  draft hash. It also moves the settings step of ADR-0051 from the umbrella
+  install to the plugin. It amends ADR-0052: the question hook targets the
+  question tool of each host. It amends ADR-0016: `cobuilder-priority` leaves
+  the cobuilder-plugin marketplace for the priority-dev marketplace. It amends
+  the `cobuilder-priority` boundary record: the record covers
+  `priority-dev/core` and `priority-dev/hosts`, and the host adapters may
+  import the core.
+- The build updates `CLAUDE.md` and `README.md`, because cobuilder-plugin
+  loses a plugin and priority-dev gains a marketplace.
 
 ## Value delivered
 
@@ -230,8 +250,9 @@ Pi and OMP.
 
 ## Maps to
 
-Context `cobuilder-priority`, modules `shared/priority-core`,
-`plugins/cobuilder-priority`, and `pi/cobuilder-priority`. Context
-`priority-dev`, modules `priority-dev/src/priority/brief` and
+Context `cobuilder-priority`, modules `priority-dev/core`,
+`priority-dev/hosts/claude-code`, and `priority-dev/hosts/pi`. Context
+`priority-dev`, modules `priority-dev/src/priority/transcript`,
+`priority-dev/src/priority/brief`, `priority-dev/src/priority/reading`, and
 `priority-dev/src/priority/cli.py`. See the boundary records of both
 contexts.

@@ -5,27 +5,74 @@ Grounded in `docs/architecture/designs/priority-dev-pi-extension/contracts.md`,
 `priority-dev/docs/design/components.md` sections 2 and 3.2 and to
 `schemas.md` sections 4 to 8, and does not replace them.
 
+## Layout
+
+priority-dev is distributed apart from cobuilder-plugin. Every part of the
+priority reader lives in `priority-dev/`. The Python project stays at the
+root of `priority-dev/`, so `priority_dev_dir` and `uv run priority` do not
+change. The product name stays `cobuilder-priority`. Epic E0 makes the
+moves, with no change of behaviour.
+
+```
+priority-dev/
+├── pyproject.toml            Python project "priority" (unchanged)
+├── package.json              npm workspaces: core, hosts/*, orchestrator
+├── .claude-plugin/
+│   └── marketplace.json      the priority-dev marketplace: cobuilder-priority → ./hosts/claude-code
+├── src/priority/
+│   ├── cli.py, config.py, run_folder.py
+│   ├── transcript/           detect.py, claude_code.py, pi.py, records.py
+│   ├── brief/                builder.py, redact.py, questions.py, models.py
+│   ├── interpreter/          the DSPy layer: signatures.py, digest.py, shrink.py,
+│   │                         module.py, calls.py, models.py
+│   ├── reading/              pipeline.py, calibration.py, digest_store.py
+│   ├── optimiser/            optimise.py, report.py, gepa_log.py, gepa_proposer.py,
+│   │                         proposer_reference.py, structure_diff.py, trainset.py,
+│   │                         valset.py, valset_mix.py
+│   ├── evaluation/           judge/ (judge, check, check_store, probe), the rest unchanged
+│   └── replay/               unchanged
+├── tests/                    one folder for each package of src/priority, plus install/
+├── core/                     TypeScript: Reading types, names, labels, card view, draft,
+│                             reader queue, pending record, ports, golden readings, evaluate
+├── hosts/
+│   ├── claude-code/          the Claude Code plugin; core → ../../core
+│   └── pi/                   the Pi package for Pi and OMP; core → ../../core
+├── orchestrator/             planned (E8–E10): Pi Durable app
+└── probes/ tools/ fixtures/ reports/ docs/   unchanged
+```
+
+The structure findings record gave the reasons for the Python moves.
+`tests/` holds 76 files, and the folder limit is 20. The root of
+`src/priority` holds the `optimise`, `gepa`, and `valset` name families.
+The four `judge` files form a name-stem cluster.
+
 ## Fit
 
 | Module | Status | Role | Epic |
 |---|---|---|---|
-| `priority-dev/src/priority/brief/transcript.py` | changed | Becomes the `claude-code` transcript adapter. It must give byte-identical briefs on the 56 scored stops | E2 |
-| `priority-dev/src/priority/brief/` (new `pi` adapter module) | new | The `pi` transcript adapter. It reads Pi and OMP session trees and walks the active branch | E2 |
+| `plugins/cobuilder-priority/` | moved | Becomes `priority-dev/hosts/claude-code/`. Its unused `shared` symlink goes | E0 |
+| `priority-dev/.claude-plugin/marketplace.json` | new | The priority-dev marketplace. Install key `cobuilder-priority@priority-dev` | E0 |
+| `.claude-plugin/marketplace.json` (cobuilder-plugin) | changed | Drops the `cobuilder-priority` entry | E0 |
+| `plugins/cobuilder-full-lifecycle/scripts/priority_settings.py` | moved | Becomes the install command of the Claude Code plugin, `/cobuilder-priority:install`. The umbrella install drops its reader settings step | E0 |
+| `tests/test_plugin_manifests.py`, `tests/test_install_priority_settings.py` | changed | The manifest test drops `cobuilder-priority` from the hooks allow list. The settings test moves to `priority-dev/tests/install/` and uses the new key | E0 |
+| `priority-dev/src/priority/` and `priority-dev/tests/` | moved | The `optimiser/`, `reading/`, and `evaluation/judge/` folders, and one test folder for each package | E0 |
+| `CLAUDE.md`, `README.md`, ADR-0016, ADR-0051 | changed | Drop `cobuilder-priority` from the plugin list of cobuilder-plugin. Name the priority-dev marketplace | E0 |
+| `priority-dev/src/priority/transcript/` | new | `detect.py` picks the dialect from the first line. `claude_code.py` takes the read part of `brief/transcript.py` and must give byte-identical briefs on the 56 scored stops. `pi.py` reads Pi and OMP session trees and walks the active branch | E2 |
 | `priority-dev/src/priority/brief/builder.py` | changed | Reads only the priority transcript. Drops earlier `priority read` output from the next brief | E2 |
-| `priority-dev/src/priority/digest_store.py` | changed | Keys digests on the session id, not the file stem | E2 |
-| `priority-dev/src/priority/cli.py` | changed | Adds `priority read`, which prints one Reading as JSON. `digest` and `interpret` keep their flags | E3 |
-| `priority-dev/calibration.json` | new | D1 score per program and dialect. `priority read` copies it into `calibrated` | E4 |
-| `shared/priority-core/` | new | TypeScript: Reading types, plain names, answer labels, card view model, draft, reader queue, pending record, ports, golden readings, later `evaluate` | E5, E9 |
-| `plugins/cobuilder-priority/hooks/` | changed | Moves onto the core. Keeps every behaviour of ADR-0051 and ADR-0052. Its 25 test files stay unchanged | E5 |
-| `pi/cobuilder-priority/` | new | The Pi package for Pi and OMP: stop hook, pane component, commands, `priority_read` tool, question hook, settings, install manifest | E6, E7 |
-| `docs/architecture/contexts/{cobuilder-priority,shared}/boundary.yaml` | changed | Allow the host adapters to import the core. Add `pi/cobuilder-priority` | E5, E6 |
-| `tests/test_plugin_manifests.py` | unchanged | Keeps `plugins/` for Claude Code plugins only. `pi/` sits outside it | E6 |
-| `CLAUDE.md`, `README.md` | changed | Name the `pi/` layout and the second install surface | E6 |
-| Pi Durable orchestrator | planned | Child hook, advisor, `evaluate`, actuator, notifiers. Probe E8 picks its route | E8–E10 |
+| `priority-dev/src/priority/reading/digest_store.py` | changed | Keys digests on the session id, not the file stem | E2 |
+| `priority-dev/src/priority/reading/pipeline.py` | new | `priority read`: one parse, then `DigestRun`, then `Interpreter`, then one Reading | E3 |
+| `priority-dev/src/priority/cli.py` | changed | Adds the `read` command, which calls `reading/pipeline.py`. `digest` and `interpret` keep their flags | E3 |
+| `priority-dev/calibration.json` | new | D1 score per program and dialect. `reading/calibration.py` copies it into `calibrated` | E4 |
+| `priority-dev/core/` | new | TypeScript: Reading types, plain names, answer labels, card view model, draft, reader queue, pending record, ports, golden readings, later `evaluate` | E5, E9 |
+| `priority-dev/hosts/claude-code/hooks/` | changed | Moves onto the core. Keeps every behaviour of ADR-0051 and ADR-0052. Its 25 test files stay unchanged | E5 |
+| `priority-dev/hosts/pi/` | new | The Pi package for Pi and OMP: stop hook, pane component, commands, `priority_read` tool, question hook, settings, install manifest | E6, E7 |
+| `docs/architecture/contexts/{cobuilder-priority,priority-dev}/boundary.yaml` | changed | `cobuilder-priority` covers `priority-dev/core` and `priority-dev/hosts`. `priority-dev` covers `priority-dev/src`. The host adapters may import the core | E0, E5, E6 |
+| `priority-dev/orchestrator/` | planned | Child hook, advisor, actuator, notifiers. `evaluate` stays in the core. Probe E8 picks its route | E8–E10 |
 
-Boundaries that hold: nothing imports priority-dev, and each host calls it as a
-process (ADR-0045). The core imports no host engine (stack card `generic`,
-rule 1). Only `evaluate` may allow an answer that no person pressed (ADR-0053).
+Boundaries that hold: nothing imports the Python package, and each host calls
+it as a process (ADR-0045). The core imports no host engine (stack card
+`generic`, rule 1). Only `evaluate` may allow an answer that no person
+pressed (ADR-0053).
 
 ## Endpoints
 
@@ -33,7 +80,7 @@ No network endpoint. The interfaces are a command, a tool, and host events.
 
 | Interface | Form | Purpose |
 |---|---|---|
-| `uv run priority read <session-file> [--program] [--log-dir] [--open-question] [--stop]` | CLI, JSON on stdout | Agent mode. One Reading for a Claude Code or Pi/OMP session |
+| `uv run priority read <session-file> [--program] [--log-dir] [--open-question] [--stop]` | CLI, JSON on stdout | Agent mode. One Reading for one session file. The command detects the dialect from the file: a first line with `type: "session"` is `pi` (Pi and OMP), and any other file is `claude-code`. No flag sets the dialect |
 | `priority_read` tool | Pi and OMP tool, `{ session_file?, open_question? }` → `details: Reading` | Agent mode inside a Pi or OMP session |
 | `/priority-on`, `/priority-off`, `/priority-pane` | Pi and OMP commands | The switch and the pane |
 | `alt+p` | Pi shortcut (probe E1 checks OMP) | Focus the pane |
@@ -73,10 +120,22 @@ The primary path, one turn end in Pi or OMP with the reader on:
    pending record first.
 3. The queue calls `uv run priority read <session-file>` through the
    process port, in the `priority_dev_dir` checkout.
-4. In priority-dev, the `pi` transcript adapter reads the session tree and
-   writes the priority transcript. The brief builder builds the brief, and
-   it redacts secrets. The digest runs, then the interpretation with D1.
-   `priority read` adds `calibrated` and prints one Reading.
+4. In priority-dev, `cli.py` only parses the arguments and calls
+   `reading/pipeline.py`. The pipeline runs these steps:
+   - `transcript/detect.py` picks the dialect. The `pi` adapter reads the
+     session tree and gives the priority transcript.
+   - `brief/builder.py` builds the stop brief in plain Python: it finds the
+     stop, redacts secrets, keeps the items in order, and adds the stored
+     digest. When the brief is over its token budget, it calls the DSPy
+     predictor of the `Shrink` signature on older tool items.
+   - The DSPy module `DigestRun` runs `dspy.Predict(Digest)` on the brief and
+     gives a `RunDigest`. The pipeline stores it.
+   - The pipeline renders the brief again, with the new digest as the
+     current run. The DSPy module `Interpreter`, with the saved D1 program
+     loaded, runs `dspy.Predict(ProposeStop)` and gives the status, the
+     steps, and the priority.
+   - `reading/calibration.py` adds `calibrated`, and the command prints one
+     Reading.
 5. The queue saves the Reading through the store port and clears the
    pending record.
 6. The package sets the status line, shows notify steps above the editor,
@@ -99,9 +158,10 @@ item that a notifier sends.
 | External | Use | Configuration |
 |---|---|---|
 | priority-dev checkout and `uv` | The reader runs `priority read` there | settings file `~/.config/cobuilder-priority/settings.json`: `priority_dev_dir`, `program`, `timeout_seconds`, optional `llm_api_key` |
-| The model service of priority-dev (OpenRouter) | Two model calls per reading, as today | `LLM_API_KEY` from the settings key, else `priority-dev/.env` |
-| Pi (`@earendil-works/pi-coding-agent` 1.6) | Host. Peer dependency of the Pi package | `pi install ./pi/cobuilder-priority` |
-| OMP (`omp` 19.1) | Host. Loads the Pi package unchanged | `omp plugin link ./pi/cobuilder-priority`, or `extensions:` in `~/.omp/agent/config.yml` |
+| The model service of priority-dev (OpenRouter) | Two model calls per reading, `Digest` and `ProposeStop`, as today. A `Shrink` call runs only for an over-budget brief | `LLM_API_KEY` from the settings key, else `priority-dev/.env` |
+| Pi (`@earendil-works/pi-coding-agent` 1.6) | Host. Peer dependency of the Pi package | `pi install ./priority-dev/hosts/pi` |
+| OMP (`omp` 19.1) | Host. Loads the Pi package unchanged | `omp plugin link ./priority-dev/hosts/pi`, or `extensions:` in `~/.omp/agent/config.yml` |
+| Claude Code | Host of the Claude Code plugin | `/plugin marketplace add ./priority-dev`, then `/plugin install cobuilder-priority@priority-dev`, then `/cobuilder-priority:install` |
 | Pi Durable 1.6 and Cloudflare `agents` 0.34 `PiHarness` (planned) | Orchestrator runtime | pinned minor version; route chosen by probe E8 |
 | Notifier channels (planned) | Web Push, Slack, or email from the orchestrator | chosen in E10 |
 

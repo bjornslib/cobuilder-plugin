@@ -31,14 +31,15 @@ See `intent.alternatives` and ADR-0053. In short: a separate extension with no s
 ## How this was tested
 
 - `uv run pytest` in `priority-dev`, with byte-identical briefs on the 56 scored stops
-- `claude plugin test plugins/cobuilder-priority`, with no test file changed
+- `claude plugin test priority-dev/hosts/claude-code`, with no test file changed except for its paths
 - The Pi package tests over the golden readings
 - The probe record of E1 for Pi and OMP
 
 ## Where to focus
 
 - The Claude Code transcript adapter and the 56 scored briefs
-- The move of `plugins/cobuilder-priority` onto `shared/priority-core`
+- The move of the Claude Code plugin to `priority-dev/hosts/claude-code` and onto `priority-dev/core`
+- The priority-dev marketplace and the new install key `cobuilder-priority@priority-dev`
 - Only the host adapter branches on the host
 
 The author flagged these parts as not fully understood:

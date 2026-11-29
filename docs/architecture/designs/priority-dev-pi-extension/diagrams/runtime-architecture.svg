@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 860" font-family="ui-monospace, Menlo, Monaco, monospace" font-size="12" aria-labelledby="doc-title">
-  <title id="doc-title">Runtime architecture of the priority-dev-pi-extension design (a prediction): host sessions and host adapters, the shared priority core, the priority-dev reader with transcript adapters, session files and stores, the planned Pi Durable orchestrator, and outside services</title>
+  <title id="doc-title">Runtime architecture of the priority-dev-pi-extension design (a prediction): host sessions and host adapters, the priority-dev core, the priority-dev reader with transcript adapters and its DSPy modules, session files and stores, the planned Pi Durable orchestrator, and outside services</title>
   <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3D3D3A"/></marker></defs>
   <g id="bound-client">
     <title>client boundary: the person and any coding agent</title>
@@ -25,44 +25,44 @@
     </g>
   </g>
   <g id="bound-hosts">
-    <title>hosts boundary: harness sessions and their host adapters</title>
+    <title>hosts boundary: harness sessions and their host adapters in priority-dev/hosts</title>
     <rect x="280" y="40" width="260" height="560" fill="none" stroke="#3D3D3A" stroke-width="1.5" rx="8"/>
-    <text x="292" y="60" fill="#87867F">hosts</text>
+    <text x="292" y="60" fill="#87867F">hosts (priority-dev/hosts)</text>
     <g id="n-cc">
-      <title>Claude Code session with plugins/cobuilder-priority, moved onto the core</title>
+      <title>Claude Code session with the plugin in priority-dev/hosts/claude-code, moved onto the core</title>
       <rect x="300" y="90" width="230" height="52" rx="10" fill="#F0EEE6" stroke="#3D3D3A" stroke-width="1.5"/>
       <text x="310" y="110" fill="#141413">Claude Code + plugin</text>
-      <text x="310" y="124" fill="#87867F" font-size="10">plugins/cobuilder-priority</text>
+      <text x="310" y="124" fill="#87867F" font-size="10">hosts/claude-code</text>
     </g>
     <g id="n-pi">
-      <title>Pi session (pi coding agent 1.6) with the pi/cobuilder-priority package</title>
+      <title>Pi session (pi coding agent 1.6) with the priority-dev/hosts/pi package</title>
       <rect x="300" y="200" width="230" height="52" rx="10" fill="#F0EEE6" stroke="#3D3D3A" stroke-width="1.5"/>
       <text x="310" y="220" fill="#141413">Pi session</text>
       <text x="310" y="234" fill="#87867F" font-size="10">agent_settled</text>
     </g>
     <g id="n-omp">
-      <title>OMP session (oh-my-pi 19.1) with the same pi/cobuilder-priority package</title>
+      <title>OMP session (oh-my-pi 19.1) with the same priority-dev/hosts/pi package</title>
       <rect x="300" y="290" width="230" height="52" rx="10" fill="#F0EEE6" stroke="#3D3D3A" stroke-width="1.5"/>
       <text x="310" y="310" fill="#141413">OMP session</text>
       <text x="310" y="324" fill="#87867F" font-size="10">session_stop</text>
     </g>
     <g id="n-pipkg">
-      <title>pi/cobuilder-priority: stop hook, pane component, question hook, priority_read tool</title>
+      <title>priority-dev/hosts/pi: stop hook, pane component, question hook, priority_read tool</title>
       <rect x="300" y="400" width="230" height="52" rx="10" fill="#F0EEE6" stroke="#3D3D3A" stroke-width="1.5"/>
-      <text x="310" y="420" fill="#141413">pi/cobuilder-priority</text>
+      <text x="310" y="420" fill="#141413">hosts/pi</text>
       <text x="310" y="434" fill="#87867F" font-size="10">one package, no fork</text>
       <rect x="472" y="391" width="54" height="16" rx="8" fill="#D97757"/>
       <text x="478" y="403" fill="#FFFFFF" font-size="10">pending</text>
     </g>
   </g>
   <g id="bound-core">
-    <title>core boundary: the shared TypeScript core under shared/, no host engine import</title>
+    <title>core boundary: the TypeScript core in priority-dev/core, no host engine import</title>
     <rect x="580" y="40" width="250" height="560" fill="none" stroke="#3D3D3A" stroke-width="1.5" rx="8"/>
-    <text x="592" y="60" fill="#87867F">core (shared/)</text>
+    <text x="592" y="60" fill="#87867F">core (priority-dev/core)</text>
     <g id="n-core">
-      <title>shared/priority-core: Reading types, card view, draft, reader queue, ports</title>
+      <title>priority-dev/core: Reading types, card view, draft, reader queue, ports</title>
       <rect x="595" y="150" width="220" height="52" fill="#F0EEE6" stroke="#3D3D3A" stroke-width="1.5"/>
-      <text x="605" y="170" fill="#141413">shared/priority-core</text>
+      <text x="605" y="170" fill="#141413">core</text>
       <text x="605" y="184" fill="#87867F" font-size="10">contract + ports</text>
       <rect x="757" y="141" width="54" height="16" rx="8" fill="#D97757"/>
       <text x="763" y="153" fill="#FFFFFF" font-size="10">pending</text>
@@ -86,43 +86,68 @@
     </g>
   </g>
   <g id="bound-reader">
-    <title>reader boundary: priority-dev, Python, called only as a process (ADR-0045)</title>
+    <title>reader boundary: the priority-dev Python package, one uv process for each reading, called only as a process (ADR-0045)</title>
     <rect x="870" y="40" width="280" height="560" fill="none" stroke="#3D3D3A" stroke-width="1.5" rx="8"/>
-    <text x="882" y="60" fill="#87867F">reader (priority-dev)</text>
+    <text x="882" y="60" fill="#87867F">reader (priority-dev/src, uv)</text>
     <g id="n-read">
-      <title>priority read: digest then interpret, prints one Reading as JSON</title>
-      <rect x="890" y="90" width="240" height="52" rx="10" fill="#F0EEE6" stroke="#3D3D3A" stroke-width="1.5"/>
-      <text x="900" y="110" fill="#141413">priority read</text>
-      <text x="900" y="124" fill="#87867F" font-size="10">uv run, JSON out</text>
-      <rect x="1072" y="81" width="54" height="16" rx="8" fill="#D97757"/>
-      <text x="1078" y="93" fill="#FFFFFF" font-size="10">pending</text>
+      <title>priority read in cli.py: the entry point only. It parses the arguments, calls the pipeline, and prints one Reading as JSON</title>
+      <rect x="890" y="80" width="240" height="44" rx="10" fill="#F0EEE6" stroke="#3D3D3A" stroke-width="1.5"/>
+      <text x="900" y="98" fill="#141413">priority read</text>
+      <text x="900" y="112" fill="#87867F" font-size="10">cli.py, arguments only</text>
+      <rect x="1072" y="71" width="54" height="16" rx="8" fill="#D97757"/>
+      <text x="1078" y="83" fill="#FFFFFF" font-size="10">pending</text>
+    </g>
+    <g id="n-pipeline">
+      <title>reading/pipeline.py: one parse, the brief, DigestRun, the brief again with the current digest, Interpreter, calibrated</title>
+      <rect x="890" y="150" width="240" height="44" rx="10" fill="#F0EEE6" stroke="#3D3D3A" stroke-width="1.5"/>
+      <text x="900" y="168" fill="#141413">reading pipeline</text>
+      <text x="900" y="182" fill="#87867F" font-size="10">reading/pipeline.py</text>
+      <rect x="1072" y="141" width="54" height="16" rx="8" fill="#D97757"/>
+      <text x="1078" y="153" fill="#FFFFFF" font-size="10">pending</text>
     </g>
     <g id="n-adapters">
-      <title>Transcript adapters: claude-code and pi dialects to a priority transcript</title>
-      <rect x="890" y="200" width="240" height="52" rx="10" fill="#F0EEE6" stroke="#3D3D3A" stroke-width="1.5"/>
-      <text x="900" y="220" fill="#141413">transcript adapters</text>
-      <text x="900" y="234" fill="#87867F" font-size="10">claude-code, pi</text>
-      <rect x="1072" y="191" width="54" height="16" rx="8" fill="#D97757"/>
-      <text x="1078" y="203" fill="#FFFFFF" font-size="10">pending</text>
+      <title>Transcript adapters: detect.py picks the dialect from line 1; claude_code.py and pi.py write a priority transcript</title>
+      <rect x="890" y="220" width="240" height="44" rx="10" fill="#F0EEE6" stroke="#3D3D3A" stroke-width="1.5"/>
+      <text x="900" y="238" fill="#141413">transcript adapters</text>
+      <text x="900" y="252" fill="#87867F" font-size="10">transcript/, detects dialect</text>
+      <rect x="1072" y="211" width="54" height="16" rx="8" fill="#D97757"/>
+      <text x="1078" y="223" fill="#FFFFFF" font-size="10">pending</text>
     </g>
     <g id="n-brief">
-      <title>brief builder: reads only the priority transcript</title>
-      <rect x="890" y="310" width="240" height="52" rx="10" fill="#F0EEE6" stroke="#3D3D3A" stroke-width="1.5"/>
-      <text x="900" y="330" fill="#141413">brief builder</text>
-      <text x="900" y="344" fill="#87867F" font-size="10">priority/brief</text>
+      <title>Brief builder, plain Python with no model call: finds the stop, redacts, orders the items, adds the stored digest, keeps the token budget</title>
+      <rect x="890" y="290" width="240" height="44" rx="10" fill="#F0EEE6" stroke="#3D3D3A" stroke-width="1.5"/>
+      <text x="900" y="308" fill="#141413">brief builder</text>
+      <text x="900" y="322" fill="#87867F" font-size="10">brief/, plain Python</text>
     </g>
-    <g id="n-interp">
-      <title>Digest and Interpreter (DSPy, program D1)</title>
-      <rect x="890" y="420" width="240" height="52" rx="10" fill="#F0EEE6" stroke="#3D3D3A" stroke-width="1.5"/>
-      <text x="900" y="440" fill="#141413">digest + interpret</text>
-      <text x="900" y="454" fill="#87867F" font-size="10">DSPy, D1</text>
+    <g id="bound-dspy">
+      <title>DSPy runtime inside the same uv process: the modules and signatures that call the model</title>
+      <rect x="882" y="356" width="256" height="166" fill="none" stroke="#3D3D3A" stroke-width="1.2" rx="6" stroke-dasharray="4 3"/>
+      <text x="890" y="371" fill="#87867F" font-size="10">DSPy (interpreter/)</text>
+      <g id="n-digestrun">
+        <title>DigestRun, a dspy.Module: dspy.Predict(Digest) gives a RunDigest</title>
+        <rect x="890" y="378" width="240" height="40" rx="8" fill="#F0EEE6" stroke="#3D3D3A" stroke-width="1.5"/>
+        <text x="900" y="394" fill="#141413">DigestRun</text>
+        <text x="900" y="408" fill="#87867F" font-size="10">Predict(Digest)</text>
+      </g>
+      <g id="n-interp">
+        <title>Interpreter, a dspy.Module with the D1 program loaded: dspy.Predict(ProposeStop) gives status, steps, and priority</title>
+        <rect x="890" y="426" width="240" height="40" rx="8" fill="#F0EEE6" stroke="#3D3D3A" stroke-width="1.5"/>
+        <text x="900" y="442" fill="#141413">Interpreter + D1</text>
+        <text x="900" y="456" fill="#87867F" font-size="10">Predict(ProposeStop)</text>
+      </g>
+      <g id="n-shrink">
+        <title>Shrink signature: the brief builder calls dspy.Predict(Shrink) only when the brief is over its token budget</title>
+        <rect x="890" y="474" width="240" height="40" rx="8" fill="#F0EEE6" stroke="#3D3D3A" stroke-width="1.5"/>
+        <text x="900" y="490" fill="#141413">Shrink</text>
+        <text x="900" y="504" fill="#87867F" font-size="10">Predict(Shrink), over budget</text>
+      </g>
     </g>
     <g id="n-dstore">
       <title>Digest store: keyed by session id</title>
-      <path d="M890 528 Q1010.0 514 1130 528 L1130 572 L890 572 Z" fill="#F0EEE6" stroke="#3D3D3A" stroke-width="1.5"/>
-      <path d="M890 528 Q1010.0 542 1130 528" fill="none" stroke="#3D3D3A" stroke-width="1"/>
-      <text x="900" y="544" fill="#141413">digest store</text>
-      <text x="900" y="558" fill="#87867F" font-size="10">log dir</text>
+      <path d="M890 548 Q1010.0 534 1130 548 L1130 588 L890 588 Z" fill="#F0EEE6" stroke="#3D3D3A" stroke-width="1.5"/>
+      <path d="M890 548 Q1010.0 562 1130 548" fill="none" stroke="#3D3D3A" stroke-width="1"/>
+      <text x="900" y="564" fill="#141413">digest store</text>
+      <text x="900" y="578" fill="#87867F" font-size="10">log dir</text>
     </g>
   </g>
   <g id="bound-data">
@@ -156,7 +181,7 @@
     <rect x="1190" y="40" width="390" height="560" fill="none" stroke="#3D3D3A" stroke-width="1.5" rx="8" stroke-dasharray="6 4"/>
     <text x="1202" y="60" fill="#87867F">durable (planned)</text>
     <g id="n-child">
-      <title>Child agent started by the orchestrator. Probe E8 picks its form: first candidate a container that runs the Pi agent with pi/cobuilder-priority, second a native Pi Durable extension with afterRun</title>
+      <title>Child agent started by the orchestrator. Probe E8 picks its form: first candidate a container that runs the Pi agent with priority-dev/hosts/pi, second a native Pi Durable extension with afterRun</title>
       <rect x="1210" y="90" width="350" height="52" rx="10" fill="#F0EEE6" stroke="#3D3D3A" stroke-width="1.5"/>
       <text x="1220" y="110" fill="#141413">child agent (form by E8)</text>
       <text x="1220" y="124" fill="#87867F" font-size="10">1: container + Pi package</text>
@@ -193,15 +218,15 @@
     <rect x="1190" y="630" width="390" height="200" fill="none" stroke="#3D3D3A" stroke-width="1.5" rx="8"/>
     <text x="1202" y="650" fill="#87867F">external</text>
     <g id="n-model">
-      <title>Model service of the priority-dev CLI (OpenRouter)</title>
+      <title>Model service of the priority-dev CLI (OpenRouter), reached through dspy.LM</title>
       <rect x="1210" y="700" width="350" height="52" rx="10" fill="none" stroke="#3D3D3A" stroke-width="1.5" stroke-dasharray="5 4"/>
       <text x="1220" y="720" fill="#141413">model service</text>
-      <text x="1220" y="734" fill="#87867F" font-size="10">two calls per reading</text>
+      <text x="1220" y="734" fill="#87867F" font-size="10">Digest + ProposeStop (+ Shrink)</text>
     </g>
   </g>
   <line x1="230" y1="116.0" x2="300" y2="116.0" stroke="#3D3D3A" stroke-width="1.2" marker-end="url(#arrow)"/>
   <text x="234" y="109" fill="#5E5D59" font-size="10">keys, Send</text>
-  <line x1="130.0" y1="220" x2="890" y2="116.0" stroke="#3D3D3A" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <line x1="130.0" y1="220" x2="890" y2="102.0" stroke="#3D3D3A" stroke-width="1.2" marker-end="url(#arrow)"/>
   <text x="250" y="190" fill="#5E5D59" font-size="10">uv run priority read</text>
   <polyline points="300,226 288,226 288,426 300,426" fill="none" stroke="#3D3D3A" stroke-width="1.2" marker-end="url(#arrow)"/>
   <text x="250" y="330" fill="#5E5D59" font-size="10" transform="rotate(-90 284 330)">jiti load</text>
@@ -211,24 +236,29 @@
   <text x="566.5" y="296.0" fill="#5E5D59" font-size="10">import</text>
   <line x1="530" y1="116.0" x2="595" y2="176.0" stroke="#3D3D3A" stroke-width="1.2" marker-end="url(#arrow)"/>
   <text x="566.5" y="141.0" fill="#5E5D59" font-size="10">import</text>
-  <line x1="815" y1="176.0" x2="890" y2="116.0" stroke="#3D3D3A" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <line x1="815" y1="176.0" x2="890" y2="102.0" stroke="#3D3D3A" stroke-width="1.2" marker-end="url(#arrow)"/>
   <text x="856.5" y="141.0" fill="#5E5D59" font-size="10">subprocess spawn</text>
   <line x1="415.0" y1="452" x2="670.0" y2="700" stroke="#3D3D3A" stroke-width="1.2" marker-end="url(#arrow)"/>
   <text x="430" y="670" fill="#5E5D59" font-size="10">fs read path</text>
-  <line x1="1010.0" y1="142" x2="1010.0" y2="200" stroke="#3D3D3A" stroke-width="1.2" marker-end="url(#arrow)"/>
-  <text x="1015" y="190" fill="#5E5D59" font-size="10">call</text>
-  <line x1="890" y1="226.0" x2="410.0" y2="700" stroke="#3D3D3A" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <line x1="1010.0" y1="124" x2="1010.0" y2="150" stroke="#3D3D3A" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <text x="1015" y="141" fill="#5E5D59" font-size="10">call</text>
+  <line x1="1010.0" y1="194" x2="1010.0" y2="220" stroke="#3D3D3A" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <text x="1015" y="211" fill="#5E5D59" font-size="10">session file</text>
+  <line x1="890" y1="250.0" x2="410.0" y2="700" stroke="#3D3D3A" stroke-width="1.2" marker-end="url(#arrow)"/>
   <text x="600" y="600" fill="#5E5D59" font-size="10">fs read</text>
-  <line x1="1010.0" y1="252" x2="670.0" y2="700" stroke="#3D3D3A" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <line x1="950.0" y1="264" x2="670.0" y2="700" stroke="#3D3D3A" stroke-width="1.2" marker-end="url(#arrow)"/>
   <text x="830" y="650" fill="#5E5D59" font-size="10">fs read</text>
-  <line x1="1010.0" y1="252" x2="1010.0" y2="310" stroke="#3D3D3A" stroke-width="1.2" marker-end="url(#arrow)"/>
-  <text x="1015" y="300" fill="#5E5D59" font-size="10">priority transcript</text>
-  <line x1="1010.0" y1="362" x2="1010.0" y2="420" stroke="#3D3D3A" stroke-width="1.2" marker-end="url(#arrow)"/>
-  <text x="1015" y="410" fill="#5E5D59" font-size="10">brief</text>
-  <line x1="1010.0" y1="472" x2="1010.0" y2="520" stroke="#3D3D3A" stroke-width="1.2" marker-end="url(#arrow)"/>
-  <text x="1015" y="512" fill="#5E5D59" font-size="10">fs write</text>
-  <line x1="1130" y1="446.0" x2="1385.0" y2="700" stroke="#3D3D3A" stroke-width="1.2" marker-end="url(#arrow)"/>
-  <text x="1160" y="690" fill="#5E5D59" font-size="10">HTTPS</text>
+  <line x1="1010.0" y1="264" x2="1010.0" y2="290" stroke="#3D3D3A" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <text x="1015" y="281" fill="#5E5D59" font-size="10">priority transcript</text>
+  <polyline points="890,320 878,320 878,494 890,494" fill="none" stroke="#3D3D3A" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <text x="874" y="440" fill="#5E5D59" font-size="10" transform="rotate(-90 874 440)">over budget</text>
+  <polyline points="1130,172 1144,172 1144,398 1130,398" fill="none" stroke="#3D3D3A" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <polyline points="1144,398 1144,446 1130,446" fill="none" stroke="#3D3D3A" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <text x="1148" y="300" fill="#5E5D59" font-size="10" transform="rotate(90 1148 300)">brief, then brief + digest</text>
+  <line x1="1010.0" y1="522" x2="1010.0" y2="540" stroke="#3D3D3A" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <text x="1015" y="535" fill="#5E5D59" font-size="10">fs write</text>
+  <line x1="1138" y1="470.0" x2="1385.0" y2="700" stroke="#3D3D3A" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <text x="1160" y="690" fill="#5E5D59" font-size="10">HTTPS via dspy.LM</text>
   <line x1="705.0" y1="202" x2="930.0" y2="700" stroke="#3D3D3A" stroke-width="1.2" marker-end="url(#arrow)"/>
   <text x="830" y="660" fill="#5E5D59" font-size="10">store port</text>
   <line x1="1385.0" y1="142" x2="1385.0" y2="210" stroke="#3D3D3A" stroke-width="1.2" marker-end="url(#arrow)"/>
@@ -241,7 +271,7 @@
   <text x="1565" y="230" fill="#5E5D59" font-size="10">submit / signal</text>
   <line x1="1210" y1="116.0" x2="1210" y2="466.0" stroke="#3D3D3A" stroke-width="1.2" marker-end="url(#arrow)"/>
   <text x="1135" y="380" fill="#5E5D59" font-size="10">process (E8)</text>
-  <line x1="1210" y1="466.0" x2="1130" y2="116.0" stroke="#3D3D3A" stroke-width="1.2" marker-end="url(#arrow)"/>
+  <line x1="1210" y1="466.0" x2="1130" y2="102.0" stroke="#3D3D3A" stroke-width="1.2" marker-end="url(#arrow)"/>
   <text x="1160" y="430" fill="#5E5D59" font-size="10">uv run</text>
   <line x1="1210" y1="236.0" x2="230" y2="376.0" stroke="#3D3D3A" stroke-width="1.2" marker-end="url(#arrow)"/>
   <text x="260" y="360" fill="#5E5D59" font-size="10">ASK -> notify (N0-N2)</text>

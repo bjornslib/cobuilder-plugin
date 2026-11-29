@@ -37,8 +37,8 @@ steps, answers questions, marks the reading right or wrong, and sends the
 draft. Nothing reaches the session without a press.
 
 This document fixes how that pane behaves in Pi and in OMP. Both hosts load
-one package, `pi/cobuilder-priority`. The card content, the draft text, and
-the plain names come from `shared/priority-core`, so they are the same as in
+one package, `priority-dev/hosts/pi`. The card content, the draft text, and
+the plain names come from `priority-dev/core`, so they are the same as in
 Claude Code (split parity, ADR-0053). Only the drawing and the input handling
 belong to this host adapter.
 
@@ -50,7 +50,7 @@ Durable orchestrator, which has no terminal surface.
 ### 1.1 Core Design Principles
 
 1. **The card text is the core's, not the host's.** The host adapter draws
-   the card view model from `shared/priority-core`. It never builds step
+   the card view model from `priority-dev/core`. It never builds step
    names, draft lines, or status words itself.
 2. **The keyboard is the contract.** Every action has a key. A mouse click is
    a convenience where the host gives mouse events, and no action needs one.

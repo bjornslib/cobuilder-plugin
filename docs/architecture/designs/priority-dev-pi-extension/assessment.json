@@ -29,19 +29,20 @@
     {"kind": "prediction", "severity": "note", "claim": "A top-level pi/ folder is a new install surface, and no district in inventory.yaml covers pi/ or shared/.", "evidence": "ADR-0016", "district": "docs", "suggestion": "Record the layout in ADR-0053 and CLAUDE.md, and add the district at the next baseline."}
   ],
   "boundary_checks": [
-    {"rule": "Code under priority-dev never imports from plugins/ or shared/, and nothing imports priority-dev", "source": "ADR-0045", "result": "ok", "evidence": "The hosts call priority read as a process. The transcript adapters sit inside priority-dev."},
+    {"rule": "The Python package in priority-dev/src never imports from plugins/, shared/, or the TypeScript folders of priority-dev, and nothing imports it", "source": "ADR-0045", "result": "ok", "evidence": "The hosts call priority read as a process. The transcript adapters sit inside the Python package. The core and the host adapters share the priority-dev folder but not the runtime."},
     {"rule": "The core imports no host engine, and no other layer does", "source": "generic stack card, boundary rule 1", "result": "ok", "evidence": "Host APIs reach the core through ports. Rendering stays in each host adapter."},
     {"rule": "Nothing reaches a session without a press", "source": "ADR-0051", "result": "amended", "evidence": "ADR-0053 lets the orchestrator answer only when evaluate allows the action."},
-    {"rule": "boundary_check --require on the touched paths", "source": "shared/boundary_check.py", "result": "fail", "evidence": "pi/cobuilder-priority is uncovered, because it does not exist yet. shared was stale and is now refreshed to ok. E6 adds pi/cobuilder-priority to the cobuilder-priority boundary record."},
-    {"rule": "cobuilder-priority allowed_dependencies name only the claude-code engine", "source": "docs/architecture/contexts/cobuilder-priority/boundary.yaml", "result": "amended", "evidence": "ADR-0053 adds shared/priority-core. E5 updates the record."}
+    {"rule": "boundary_check --require on the touched paths", "source": "shared/boundary_check.py", "result": "fail", "evidence": "priority-dev/core, priority-dev/hosts/claude-code, and priority-dev/hosts/pi are uncovered, because they do not exist yet. E0 moves the cobuilder-priority boundary record to priority-dev/hosts and narrows the priority-dev record to priority-dev/src."},
+    {"rule": "cobuilder-priority allowed_dependencies name only the claude-code engine", "source": "docs/architecture/contexts/cobuilder-priority/boundary.yaml", "result": "amended", "evidence": "ADR-0053 adds priority-dev/core. E5 updates the record."},
+    {"rule": "Every Claude Code plugin of cobuilder-plugin sits under plugins/ and is listed in its marketplace", "source": "ADR-0016, tests/test_plugin_manifests.py", "result": "amended", "evidence": "cobuilder-priority leaves the cobuilder-plugin marketplace for the priority-dev marketplace. E0 drops it from the hooks allow list."}
   ],
   "delta": {
     "districts_added": [],
     "districts_changed": ["scripts", "docs"],
     "edges_added": [
-      "pi/cobuilder-priority -> shared/priority-core (import)",
-      "plugins/cobuilder-priority -> shared/priority-core (import)",
-      "pi/cobuilder-priority -> priority read (process)",
+      "priority-dev/hosts/pi -> priority-dev/core (import)",
+      "priority-dev/hosts/claude-code -> priority-dev/core (import)",
+      "priority-dev/hosts/pi -> priority read (process)",
       "Pi Durable child -> orchestrator (route chosen by E8, planned)"
     ],
     "edges_removed": []

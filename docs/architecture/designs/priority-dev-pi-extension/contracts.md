@@ -15,11 +15,15 @@ uv run priority read <session-file> [--program FILE] [--log-dir DIR]
                      [--open-question FILE] [--stop N]
 ```
 
-- It detects the dialect of `<session-file>`. A first line with
-  `type: "session"` is `pi` (Pi and OMP; probe E1 confirms the OMP header).
-  Any other file is `claude-code`.
-- It runs the digest, then the interpretation with `--digest current`, the
-  same two model calls as the plugin makes today.
+- It detects the dialect of `<session-file>` in `transcript/detect.py`. A
+  first line with `type: "session"` is `pi` (Pi and OMP; probe E1 confirms
+  the OMP header). Any other file is `claude-code`. No flag sets the dialect.
+- `cli.py` only parses the arguments. `reading/pipeline.py` parses the file
+  once, builds the brief, runs the DSPy module `DigestRun` (signature
+  `Digest`), renders the brief again with that digest as the current run,
+  and runs the DSPy module `Interpreter` (signature `ProposeStop`) with the
+  saved program. These are the same two model calls as the plugin makes
+  today. A `Shrink` call runs only for an over-budget brief.
 - It prints one Reading as JSON on stdout, and exits 0, also on an abstain.
   A bad input file exits 1 with one line on stderr, before any model call.
 - Redaction runs inside `build_brief` (`brief/redact.py`), as today. The call
@@ -44,17 +48,27 @@ uv run priority read <session-file> [--program FILE] [--log-dir DIR]
 
 ### Install contract (Pi package, epic E6)
 
-- `pi/cobuilder-priority/package.json` holds `"pi": { "extensions": ["./index.ts"] }`
+- `priority-dev/hosts/pi/package.json` holds `"pi": { "extensions": ["./index.ts"] }`
   and lists the host packages as `peerDependencies: "*"`.
-- Install from the repo: `pi install ./pi/cobuilder-priority` in Pi, and
-  `omp plugin link ./pi/cobuilder-priority` or `extensions:` in
+- Install from the repo: `pi install ./priority-dev/hosts/pi` in Pi, and
+  `omp plugin link ./priority-dev/hosts/pi` or `extensions:` in
   `~/.omp/agent/config.yml` in OMP. Probe E1 confirms both.
-- In the repo, `pi/cobuilder-priority/shared` is a symlink to `../../shared`,
-  as in ADR-0017. A published package carries a vendored copy of
-  `shared/priority-core`, because npm does not pack a symlink.
+- In the repo, `priority-dev/hosts/pi/core` is a symlink to `../../core`. A
+  published package carries a vendored copy of `priority-dev/core`, because
+  npm does not pack a symlink.
 - Settings: `~/.config/cobuilder-priority/settings.json` with
   `priority_dev_dir`, `program`, `timeout_seconds`, and an optional
   `llm_api_key`, the same names as the `userConfig` of the Claude Code plugin.
+
+### Install contract (Claude Code plugin, epic E0)
+
+- `priority-dev/.claude-plugin/marketplace.json` lists `cobuilder-priority`
+  with `source: "./hosts/claude-code"`. The install key is
+  `cobuilder-priority@priority-dev`.
+- From epic E5, `priority-dev/hosts/claude-code/core` is a symlink to
+  `../../core`. The install cache stores the real files.
+- `/cobuilder-priority:install` writes the reader settings under the new key.
+  It takes over `priority_settings.py` from the umbrella install.
 
 ### Host events (Pi package, epic E6, confirmed by probe E1)
 
@@ -143,7 +157,7 @@ host adapter turns the card view model into its own UI.
 
 ### Golden readings (epic E5)
 
-`shared/priority-core/fixtures/golden/*.json`. Each file holds one Reading, a
+`priority-dev/core/fixtures/golden/*.json`. Each file holds one Reading, a
 selection of steps and answers, the expected card view, and the expected
 draft text. The test suite of each host adapter reads every file.
 

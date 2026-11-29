@@ -56,8 +56,12 @@
       "rejected_because": "Each Claude Code install would carry a Pi package that it cannot load."
     },
     {
-      "option": "The Pi package inside priority-dev",
-      "rejected_because": "It adds a second runtime to priority-dev, which ADR-0045 keeps as a Python leaf."
+      "option": "A top-level pi/ folder for the Pi package, and the core in shared/priority-core",
+      "rejected_because": "priority-dev ships apart from cobuilder-plugin. The reader parts must sit in one folder that ships alone. The engineer chose priority-dev/core and priority-dev/hosts."
+    },
+    {
+      "option": "A --dialect flag on priority read",
+      "rejected_because": "The first line of a session file names its dialect. The engineer chose detection, so an agent passes only the file."
     },
     {
       "option": "Build the core and the Pi package before D1 is scored on Pi stops",

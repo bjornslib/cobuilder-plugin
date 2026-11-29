@@ -1,6 +1,7 @@
 classDiagram
     class TranscriptAdapter {
-        <<priority-dev, dialects claude-code and pi>>
+        <<priority/transcript, dialects claude-code and pi>>
+        +detect(sessionFile) dialect
         +dialect string
         +toPriorityTranscript(sessionFile) PriorityTranscript
     }
@@ -11,15 +12,35 @@ classDiagram
         +records list
     }
     class BriefBuilder {
-        <<priority/brief>>
-        +build(PriorityTranscript) Brief
+        <<priority/brief, plain Python>>
+        +build(PriorityTranscript, storedDigest) StopBrief
+        +for_model() brief_text
     }
     class PriorityReadCommand {
-        <<priority/cli.py>>
+        <<priority/cli.py, arguments only>>
         +read(sessionFile) Reading
     }
+    class ReadingPipeline {
+        <<priority/reading/pipeline.py>>
+        +run(sessionFile, program) Reading
+    }
+    class DigestRun {
+        <<DSPy module, interpreter/digest.py>>
+        +predict dspy.Predict(Digest)
+        +forward(brief) RunDigest
+    }
+    class Interpreter {
+        <<DSPy module, interpreter/module.py>>
+        +propose dspy.Predict(ProposeStop)
+        +load(D1 program)
+        +forward(brief_text) Proposal
+    }
+    class Shrink {
+        <<DSPy signature, interpreter/shrink.py>>
+        +item to shorter item
+    }
     class Reading {
-        <<priority-core type>>
+        <<core type>>
         +digest Digest
         +cards list
         +calibrated bool (from priority-dev calibration.json)
@@ -47,11 +68,11 @@ classDiagram
         +evaluate(action, state) Decision
     }
     class CCHostAdapter {
-        <<plugins/cobuilder-priority>>
+        <<priority-dev/hosts/claude-code>>
         +onStop() void
     }
     class PiHostAdapter {
-        <<pi/cobuilder-priority>>
+        <<priority-dev/hosts/pi>>
         +onAgentSettled() void
         +onSessionStop() void
         +priority_read tool
@@ -74,8 +95,12 @@ classDiagram
 
     TranscriptAdapter --> PriorityTranscript : writes
     BriefBuilder --> PriorityTranscript : reads only
-    PriorityReadCommand --> TranscriptAdapter : selects by dialect
-    PriorityReadCommand --> BriefBuilder : builds brief via
+    PriorityReadCommand --> ReadingPipeline : calls
+    ReadingPipeline --> TranscriptAdapter : detects dialect, reads
+    ReadingPipeline --> BriefBuilder : builds brief via
+    BriefBuilder --> Shrink : over budget only
+    ReadingPipeline --> DigestRun : brief
+    ReadingPipeline --> Interpreter : brief with current digest
     PriorityReadCommand --> Reading : prints as JSON
     ReaderQueue --> Ports : process, store, clock
     ReaderQueue --> PriorityReadCommand : runs as process
