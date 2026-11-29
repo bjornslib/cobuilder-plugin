@@ -1,0 +1,14 @@
+{
+  "name": "priority-dev",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "probes/host-probe"
+  ],
+  "scripts": {
+    "test": "npm test --workspaces --if-present"
+  },
+  "devDependencies": {
+    "vitest": "5.0.1"
+  }
+}

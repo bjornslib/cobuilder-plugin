@@ -75,7 +75,7 @@ A file with a duplicate rule id, an unknown verdict, an unknown kind, or a wrong
 - 0.0 — `evaluate` uses a clock, a process, or an engine.
 
 ## Regression check
-- All tests that passed before this slice pass: `cd priority-dev && npm test --workspaces`, `claude plugin test priority-dev/hosts/claude-code`, and `uv run pytest priority-dev/tests -q`.
+- All tests that passed before this slice pass: `cd priority-dev && npm test --workspaces`, `claude plugin test priority-dev/hosts/claude-code`, and `uv run --project priority-dev pytest priority-dev/tests -q`.
 - No golden file changes. If a golden file must change, the validator reads why, and the card and draft tests of slice 10 still pass.
 - Files outside the slice scope stay unchanged: `priority-dev/src/`, `priority-dev/hosts/`, `priority-dev/probes/`, `plugins/`.
 

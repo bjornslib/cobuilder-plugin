@@ -70,7 +70,7 @@ Design sources: `epic-E6-design.md`, `interaction-design.md` (IxD) sections 3.2,
 ## Regression check
 - Every test that passed after slice 12 still passes: `cd priority-dev && npm test --workspaces`.
 - `claude plugin test priority-dev/hosts/claude-code` passes, 25 test files unchanged.
-- `uv run pytest priority-dev/tests -q` passes with the same count.
+- `uv run --project priority-dev pytest priority-dev/tests -q` passes with the same count.
 - Files outside the slice stay unchanged, except `priority-dev/hosts/pi/**` and `docs/plans/priority-dev-pi-extension/evidence-live/`.
 
 ## Out of scope — do not penalise

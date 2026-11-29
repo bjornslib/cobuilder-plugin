@@ -36,7 +36,7 @@ Evidence files: `priority-dev/probes/orchestrator-probe/probe-record.md` and the
 
 ## Regression check
 
-`git status` shows no change outside `priority-dev/probes/orchestrator-probe/` and the evidence file under `.cobuilder/rubrics/priority-dev-pi-extension/evidence/`. `uv run pytest priority-dev/tests -q` and `cd priority-dev && npm test --workspaces` still pass, if the probe folder was added to the workspaces.
+`git status` shows no change outside `priority-dev/probes/orchestrator-probe/` and the evidence file under `.cobuilder/rubrics/priority-dev-pi-extension/evidence/`. `uv run --project priority-dev pytest priority-dev/tests -q` and `cd priority-dev && npm test --workspaces` still pass, if the probe folder was added to the workspaces.
 
 ## Out of scope
 

@@ -3,7 +3,7 @@
 Feature: priority-dev-pi-extension
 Epic: priority-dev-pi-extension/E6
 Slice goal: A coding agent in Pi or OMP calls `priority_read` and gets one Reading in `details`, with no pane drawn. With no `session_file`, it reads the current session. The next brief of that session leaves the call out
-Test command: cd priority-dev && npm test --workspace hosts/pi && cd .. && uv run pytest priority-dev/tests -q
+Test command: cd priority-dev && npm test --workspace hosts/pi && cd .. && uv run --project priority-dev pytest priority-dev/tests -q
 
 Design sources: `epic-E6-design.md` (slice 14 detail), `contracts.md` "The `priority_read` tool", `02-architecture.md` "Endpoints". The tool has no screen, so the interaction design applies only as "draws nothing" (IxD 1, scope). Live captures go under `docs/plans/priority-dev-pi-extension/evidence-live/`.
 
@@ -41,7 +41,7 @@ Design sources: `epic-E6-design.md` (slice 14 detail), `contracts.md` "The `prio
 ### C4 — The next brief leaves the call out, on both sides of the name [CRITICAL]
 **Must be true:** after a session holds a `priority_read` call and its result, the next stop brief of that session has no item for either. The brief equals the brief of the same session file with those two records removed. The tool name that the package registers is the same string that the Python adapter drops.
 **Evidence to check:**
-- Run `uv run pytest priority-dev/tests/reading/test_priority_read_fixture.py -q` (the Python half). It builds the brief from `priority-dev/fixtures/made-up/pi/priority-read-call.jsonl` and compares it with the brief of the file without the two records.
+- Run `uv run --project priority-dev pytest priority-dev/tests/reading/test_priority_read_fixture.py -q` (the Python half). It builds the brief from `priority-dev/fixtures/made-up/pi/priority-read-call.jsonl` and compares it with the brief of the file without the two records.
 - Read `priority_read_tool.test.ts`: it reads the same fixture file and asserts that the fixture's `toolName` equals the exported `PRIORITY_READ_TOOL`. A rename on either side must fail one test.
 - Check that the fixture has one `toolCall` and one `toolResult` for `priority_read`, and at least one record around them, so the check can fail.
 **Scoring:**
@@ -60,7 +60,7 @@ Design sources: `epic-E6-design.md` (slice 14 detail), `contracts.md` "The `prio
 
 ## Regression check
 - `cd priority-dev && npm test --workspaces` passes.
-- `uv run pytest priority-dev/tests -q` passes, and the test count rises only by the new fixture test.
+- `uv run --project priority-dev pytest priority-dev/tests -q` passes, and the test count rises only by the new fixture test.
 - The 56-brief hash test of slice 5 still passes where `fixtures/real/` exists (it skips elsewhere; the validator must say which).
 - `claude plugin test priority-dev/hosts/claude-code` passes.
 - Files outside the slice stay unchanged, except `priority-dev/hosts/pi/**`, `priority-dev/tests/reading/test_priority_read_fixture.py`, `priority-dev/fixtures/made-up/pi/priority-read-call.jsonl`, and `docs/plans/priority-dev-pi-extension/evidence-live/`.

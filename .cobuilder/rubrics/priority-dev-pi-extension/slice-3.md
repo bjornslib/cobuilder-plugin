@@ -65,7 +65,7 @@ Test command: `cd priority-dev && npm test --workspace probes/host-probe`
 - 0.0 — a marketplace entry, or an import from `plugins/`, `shared/`, or `priority-dev/src`.
 
 ## Regression check
-- `uv run pytest priority-dev/tests -q` and `uv run pytest tests -q` still pass.
+- `uv run --project priority-dev pytest priority-dev/tests -q` and `uv run pytest tests -q` still pass.
 - `claude plugin test priority-dev/hosts/claude-code` still passes.
 - `priority-dev/probes/ask-hold` is unchanged.
 - No file under `priority-dev/src`, `plugins/`, or `shared/` changes.

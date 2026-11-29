@@ -3,7 +3,7 @@
 Feature: priority-dev-pi-extension
 Epic: priority-dev-pi-extension/E4
 Slice goal: A labelled sample of Pi and OMP stops from at least 5 sessions exists. A score report gives D1's score and the interval of its difference from 0.654. `program-scores.json` gets the `pi` entry, and `priority read` on a Pi file prints the matching `score_holds`. When the score is clearly below 0.654, the report says that abort gate 3 fires
-Test command: `uv run pytest priority-dev/tests -q`
+Test command: `uv run --project priority-dev pytest priority-dev/tests -q`
 
 This slice has a live part: the engineer confirms each label, and a live judge model scores the stops. The validator reads the files that the live run left. `priority-dev/fixtures/real/` is Git-ignored, so the labels and the eval output stay on the machine, and the validator reads them there. Abort gate 3 reads, in `docs/architecture/designs/priority-dev-pi-extension/goal.json`: "On a labelled sample of Pi or OMP stops, D1 scores clearly below the Claude Code baseline of 0.654".
 
@@ -21,21 +21,21 @@ This slice has a live part: the engineer confirms each label, and a live judge m
 
 ### C3 — `program-scores.json` has the `pi` entry and the pass rule [CRITICAL]
 **Must be true:** under the D1 hash, a `pi` entry has `baseline: false`, `sessions`, `stops`, `score`, and `diff_interval` (`[lo, hi]`, or null with under 5 sessions). The numbers equal those of the report. `priority read` on a Pi file with D1 prints `score_holds: true` when `hi >= 0` and 5 sessions or more, and `false` otherwise. The `claude-code` entry of slice 8 is unchanged.
-**Evidence to check:** `python3 -c "import json;print(json.load(open('priority-dev/program-scores.json')))"`; `uv run pytest priority-dev/tests/reading/test_program_scores.py priority-dev/tests/reading/test_read_session.py -q` (a Pi case reads the committed file, with a stub model); compare the entry and the report.
+**Evidence to check:** `python3 -c "import json;print(json.load(open('priority-dev/program-scores.json')))"`; `uv run --project priority-dev pytest priority-dev/tests/reading/test_program_scores.py priority-dev/tests/reading/test_read_session.py -q` (a Pi case reads the committed file, with a stub model); compare the entry and the report.
 **Scoring:** 1.0 — entry equals report, the Pi `score_holds` matches the rule, and the `claude-code` entry is unchanged. 0.5 — the entry equals the report but `priority read` on a Pi file is not tested. 0.0 — the entry differs from the report, or `score_holds` disagrees with the rule.
 
 ### C4 — The report states the gate 3 verdict
 **Must be true:** the report has one verdict line. It says "abort gate 3 fires" when the sample has 5 sessions or more and the upper end of the interval is below zero (clearly below 0.654). It says the score holds when that end is zero or above. It says that no interval exists, and the gate is undecided, when there are under 5 sessions. The line names the wording of the gate from `goal.json`.
-**Evidence to check:** read the verdict line against the interval in the report; `uv run pytest priority-dev/tests/reading/test_program_score_report.py -q` has a case for each of the three verdicts, on made-up eval lines.
+**Evidence to check:** read the verdict line against the interval in the report; `uv run --project priority-dev pytest priority-dev/tests/reading/test_program_score_report.py -q` has a case for each of the three verdicts, on made-up eval lines.
 **Scoring:** 1.0 — the verdict agrees with the interval and all three are tested. 0.5 — the verdict agrees but only one case is tested. 0.0 — the verdict contradicts the interval, or gate 3 is not mentioned.
 
 ### C5 — No live call in the tests, and the live run is recorded
 **Must be true:** the tests make no live model call. The live eval run is recorded in the report: its date, the command, and the judge model. Labels and session copies stay Git-ignored; no file of `fixtures/real/` is staged.
-**Evidence to check:** `uv run pytest priority-dev/tests -q`; `git status --short priority-dev/fixtures/real` prints nothing for tracked files; `git check-ignore -v priority-dev/fixtures/real/pi-labels.json` prints the rule.
+**Evidence to check:** `uv run --project priority-dev pytest priority-dev/tests -q`; `git status --short priority-dev/fixtures/real` prints nothing for tracked files; `git check-ignore -v priority-dev/fixtures/real/pi-labels.json` prints the rule.
 **Scoring:** 1.0 — true. 0.5 — the run is not recorded. 0.0 — a test calls a live model, or a real session is staged.
 
 ## Regression check
-`uv run pytest priority-dev/tests -q` passes, including the byte check of slice 5 and the `score_holds` table of slice 8. The `claude-code` entry still reads 0.654.
+`uv run --project priority-dev pytest priority-dev/tests -q` passes, including the byte check of slice 5 and the `score_holds` table of slice 8. The `claude-code` entry still reads 0.654.
 
 ## Out of scope
 - The Claude Code entry, `program_scores.py`, and the first `score_holds` lookup (slice 8).

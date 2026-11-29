@@ -85,7 +85,7 @@ Run every command from the repo root of the worktree. `<base>` is the slice base
 - 0.0 — an uncovered file, a type error, or the record does not state the core rule.
 
 ## Regression check
-- All tests that passed before this slice pass: `uv run pytest priority-dev/tests -q` and `uv run pytest tests -q`, and the golden tests of slice 10.
+- All tests that passed before this slice pass: `uv run --project priority-dev pytest priority-dev/tests -q` and `uv run pytest tests -q`, and the golden tests of slice 10.
 - What a person sees in the Claude Code pane does not change.
 - Files outside the slice scope stay unchanged: `priority-dev/src/`, `priority-dev/probes/`, `plugins/`, and the hook files `ask.ts`, `hold.ts`, and `question.tsx` (except an import path that a moved name forces).
 

@@ -34,7 +34,7 @@ Test command: `cd priority-dev && npm test --workspace orchestrator`
 
 ## Regression check
 
-`cd priority-dev && npm test --workspaces` passes with the same tests as before plus the new orchestrator tests. `uv run pytest priority-dev/tests -q` and `claude plugin test priority-dev/hosts/claude-code` still pass. No file of `priority-dev/core` or `priority-dev/hosts` changes, apart from the `package.json` workspace list.
+`cd priority-dev && npm test --workspaces` passes with the same tests as before plus the new orchestrator tests. `uv run --project priority-dev pytest priority-dev/tests -q` and `claude plugin test priority-dev/hosts/claude-code` still pass. No file of `priority-dev/core` or `priority-dev/hosts` changes, apart from the `package.json` workspace list.
 
 ## Out of scope
 

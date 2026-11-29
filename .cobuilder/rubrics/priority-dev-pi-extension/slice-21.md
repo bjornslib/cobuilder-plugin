@@ -67,7 +67,7 @@ Run every command from the repo root of the worktree. `<base>` is the slice base
 - 0.0 — a golden card or draft changed, or a field is required.
 
 ## Regression check
-- All tests that passed before this slice pass: `cd priority-dev && npm test --workspaces`, `claude plugin test priority-dev/hosts/claude-code`, `uv run pytest priority-dev/tests -q`, and `uv run pytest tests -q`.
+- All tests that passed before this slice pass: `cd priority-dev && npm test --workspaces`, `claude plugin test priority-dev/hosts/claude-code`, `uv run --project priority-dev pytest priority-dev/tests -q`, and `uv run pytest tests -q`.
 - What a person sees in the Claude Code pane does not change.
 - Files outside the slice scope stay unchanged, except `priority-dev/hosts/claude-code/hooks/reader.ts`, the three deleted re-export files, the plugin tests, and `priority-dev/hosts/claude-code/.claude-plugin/plugin.json`.
 

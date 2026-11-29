@@ -74,7 +74,7 @@ Design sources: `docs/plans/priority-dev-pi-extension/epic-E6-design.md`, `inter
 ## Regression check
 - `cd priority-dev && npm test --workspaces` passes: the core tests and the probe tests still pass.
 - `claude plugin test priority-dev/hosts/claude-code` passes with the 25 test files unchanged.
-- `uv run pytest priority-dev/tests -q` passes with the same count as before.
+- `uv run --project priority-dev pytest priority-dev/tests -q` passes with the same count as before.
 - Files outside the slice stay unchanged, except `priority-dev/hosts/pi/**`, `priority-dev/package.json` (the `hosts/pi` workspace entry), `docs/architecture/contexts/cobuilder-priority/boundary.yaml`, and `docs/plans/priority-dev-pi-extension/evidence-live/`.
 - `hosts/pi` imports only `core` and the host API, and nothing from `src/priority`.
 

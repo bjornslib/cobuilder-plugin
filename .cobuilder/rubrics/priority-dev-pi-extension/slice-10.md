@@ -82,7 +82,7 @@ Run every command from the repo root of the worktree unless it says otherwise. `
 - 0.0 — a type error, or a required field that breaks the plugin's own Reading.
 
 ## Regression check
-- All tests that passed at the end of E0 pass: `uv run pytest priority-dev/tests -q` and `uv run pytest tests -q`.
+- All tests that passed at the end of E0 pass: `uv run --project priority-dev pytest priority-dev/tests -q` and `uv run pytest tests -q`.
 - The behaviour of the Claude Code pane does not change for a reading that has no `score_holds`.
 - Files outside the slice scope stay unchanged: `priority-dev/src/`, `priority-dev/probes/`, `plugins/`, and the hook files `ask.ts`, `hold.ts`, `question.tsx` (except an import path that a moved name forces).
 

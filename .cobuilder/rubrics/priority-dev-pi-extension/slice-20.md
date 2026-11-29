@@ -39,7 +39,7 @@ Test command: `cd priority-dev && npm test --workspace orchestrator`
 
 ## Regression check
 
-All tests of slice 19 still pass. `cd priority-dev && npm test --workspaces` and `uv run pytest priority-dev/tests -q` pass. `evaluate` tests of slice 18 pass unchanged, and no file of `priority-dev/core` changes.
+All tests of slice 19 still pass. `cd priority-dev && npm test --workspaces` and `uv run --project priority-dev pytest priority-dev/tests -q` pass. `evaluate` tests of slice 18 pass unchanged, and no file of `priority-dev/core` changes.
 
 ## Out of scope
 
