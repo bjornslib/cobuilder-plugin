@@ -17,7 +17,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from priority.brief import Abstain, build_brief  # noqa: E402
-from priority.brief.transcript import classify_records, find_stops, read_records  # noqa: E402
+from priority.brief.find_stop import find_stops  # noqa: E402
+from priority.transcripts import read_transcript  # noqa: E402
 
 REAL = ROOT / "fixtures" / "real"
 
@@ -31,15 +32,16 @@ def spread(count: int, wanted: int) -> list[int]:
 
 
 def draft(session: Path, wanted: int) -> dict:
-    stops = find_stops(classify_records(read_records(session)))
     target = REAL / session.name
     if not target.exists():
         shutil.copy(session, target)
+    transcript = read_transcript(target)
+    stops = find_stops(transcript.records)
     briefs = REAL / "briefs"
     briefs.mkdir(exist_ok=True)
     kept, skipped = [], []
     for number in spread(len(stops), wanted):
-        brief = build_brief(target, number)
+        brief = build_brief(transcript, number)
         if isinstance(brief, Abstain):
             skipped.append({"stop": number, "reason": brief.reason})
             continue
