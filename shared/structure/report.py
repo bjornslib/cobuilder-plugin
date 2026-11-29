@@ -78,7 +78,7 @@ def _group_facts(
     return facts, notes
 
 
-def _findings(
+def signal_findings(
     rel: str, files: list[str], config: Config, top: Path
 ) -> tuple[tuple[Finding, ...], tuple[str, ...]]:
     """Return the findings of the three name and folder signals, and the notes of the checks."""
@@ -110,7 +110,7 @@ def _report(path: str, root: Path, config: Config, folder_notes: bool) -> Report
         files, dropped = drop_excluded(repo_files(top), config)
     except GitError as error:
         return Report((), (f"not analysed: {error}",))
-    findings, notes = _findings(rel, files, config, top)
+    findings, notes = signal_findings(rel, files, config, top)
     edges, edge_notes = boundary_check(rel, top)
     listed = dropped if folder_notes else ()
     return Report(findings + edges, listed + notes + edge_notes)

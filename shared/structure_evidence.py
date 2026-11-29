@@ -44,6 +44,7 @@ try:
     from structure.slice_drift import callers_untouched
     from structure.slice_edges import edge_part, prose_rules, read_records
     from structure.slice_reuse import copy_part, locality_part
+    from structure.slice_signals import coach_part, with_keys
     from structure.slice_vocab import vocabulary_part
 except (ImportError, SyntaxError) as error:  # the run still writes one packet, see main
     IMPORT_FAILURE: str | None = str(error) or type(error).__name__
@@ -86,13 +87,14 @@ def _analyse(root: Path, base: str, config: Config, notes: list[str]) -> dict[st
     copies, copy_notes = copy_part(root, base, added, modified, config)
     locality, locality_notes = locality_part(root, added, config)
     leads, lead_notes = vocabulary_part(root, base, _files(added, modified), boundaries, config)
+    coach, coach_notes = coach_part(root, added, config)
     rules = prose_rules(sorted(diff), boundaries)
     all_notes = [
         *notes, *dropped_added, *dropped_modified, *record_notes, *drift_notes, *edge_notes,
-        *copy_notes, *locality_notes, *lead_notes,
+        *copy_notes, *locality_notes, *lead_notes, *coach_notes,
     ]
     return _packet(
-        base, _files(added, modified), [*drift, *edges, *copies],
+        base, _files(added, modified), with_keys([*drift, *edges, *copies, *coach]),
         _evidence(rules, moves, locality, leads), all_notes,
     )
 
