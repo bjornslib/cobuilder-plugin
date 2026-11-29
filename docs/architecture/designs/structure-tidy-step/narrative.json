@@ -18,7 +18,7 @@
       },
       {
         "kind": "decision",
-        "text": "RED may move or rename tests in a tidy slice, but it keeps every test name and assertion. VALIDATE checks that, and that contract drift and validation drift read zero."
+        "text": "RED may move or rename tests in a tidy slice, but the test count and the assertion count stay the same. VALIDATE checks that, and that contract drift and validation drift read zero."
       },
       {
         "kind": "decision",

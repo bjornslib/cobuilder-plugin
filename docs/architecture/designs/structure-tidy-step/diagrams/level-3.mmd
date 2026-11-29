@@ -1,10 +1,19 @@
 classDiagram
     class TrackerPort {
         <<interface>>
+        +capabilities() Capabilities
         +claim_next(claimant, under) TrackerRecord
-        +set_slice_state(id, state) TrackerRecord
-        +insert_slice(after, title, ends_with, finding_keys) TrackerRecord
+        +skip_slice(id, reason, outcome) TrackerRecord
+        +insert_slice(after, n, title, ends_with, finding_keys) TrackerRecord
         +add_findings_epic(program, source, findings) TrackerRecord
+    }
+    class Capabilities {
+        +native_ready bool
+        +atomic_claim bool
+        +rich_envelope bool
+        +offline_read bool
+        +insert_slice bool
+        +findings_epic bool
     }
     class TrackerRecord {
         +id str
@@ -15,15 +24,25 @@ classDiagram
         +envelope.tidy bool
         +envelope.finding_keys tuple
     }
-    class TrackerAdapter {
-        <<beads, files, fake>>
-        +insert_slice()
-        +add_findings_epic()
+    class BeadsAdapter {
+        +insert_slice true
+        +findings_epic true
+    }
+    class FakeAdapter {
+        +insert_slice true
+        +findings_epic true
+    }
+    class FilesAdapter {
+        +insert_slice false
+        +findings_epic false
+        +refuses both operations
     }
     class StandingProgram {
         <<new>>
         +name codebase-quality-and-cohesion
         +stage backlog
+        +one epic per set of findings
+        +one slice per finding
     }
     class Surface {
         +name str
@@ -35,29 +54,34 @@ classDiagram
     class TidyRubric {
         <<new>>
         +finding_keys_gone
-        +test_names_kept
-        +assertion_counts_kept
+        +test_count_same
+        +assertion_count_same
+        +moved_test_keeps_its_body
         +contract_and_validation_drift_zero
         +diff_inside_finding_paths
     }
-    class TidyGateCheck {
+    class StructureGate {
         <<new>>
-        +run_slice_option(slice_id, plan_dir, rubrics_dir)
-        +open_confirmed_findings(slice) list
+        +check_fixed_or_recorded(slice) str
+        +check_route(slice) str
+        +check_cap(slice) str
     }
     class StructureBlock {
         +finding_key str
         +label confirmed or accepted or dismissed
     }
 
-    TrackerAdapter ..|> TrackerPort : implements
+    BeadsAdapter ..|> TrackerPort : implements
+    FakeAdapter ..|> TrackerPort : implements
+    FilesAdapter ..|> TrackerPort : implements
+    TrackerPort --> Capabilities : reports
     TrackerPort --> TrackerRecord : returns
     TrackerPort --> StandingProgram : add_findings_epic adds under
-    TidyGateCheck --> StructureBlock : reads confirmed findings
-    TidyGateCheck --> TrackerPort : reads tidy slices and backlog items
+    StructureGate --> StructureBlock : reads confirmed findings
+    StructureGate --> TrackerPort : reads tidy slices and findings epics
     TidyRubric --> Surface : drift reads zero
     TidyRubric --> TrackerRecord : names its finding_keys
 
-    note for TrackerPort "New: insert_slice and add_findings_epic<br>insert_slice blocks the next planned slice"
+    note for TrackerPort "New: insert_slice and add_findings_epic<br>insert_slice moves the blocker of the next planned slice"
     note for Surface "New field guards in drift.py<br>a lost guard is validation drift"
-    note for TidyGateCheck "New check in verify_gate.py --slice<br>amends ADR-0049"
+    note for StructureGate "New check in verify_gate.py --slice<br>amends ADR-0049"

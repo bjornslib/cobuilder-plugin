@@ -69,14 +69,14 @@
     }
   ],
   "out_of_scope": [
-    "A tidy change to code outside the current epic. Such a finding becomes a backlog item only",
+    "A tidy change to code outside the scope of the epic. Such a finding becomes a slice of a standing program epic only",
     "A structure criterion in the score of a behaviour slice",
     "A new agent, a new hook, or a new hook event",
     "Drift signals for languages other than Python",
     "The linear adapter. Its design gets a note that it must implement the new tracker operations"
   ],
   "risks": [
-    "RED changes tests in a tidy slice, so a pass does not prove the tidy is neutral. The tidy rubric checks that test names and assertion counts stay the same",
+    "RED changes tests in a tidy slice, so a pass does not prove the tidy is neutral. The tidy rubric checks that the test and assertion counts stay the same",
     "The gate can hold a build on a weak finding. Only a confirmed label counts, and a backlog item releases the gate",
     "A tidy slice costs a full slice loop. The harder replay records its time and tokens, and the cap of 2 tidy slices in a row limits it",
     "Each tracker adapter must implement the new operations, with a contract test for each",
@@ -89,8 +89,7 @@
     "The tidy contracts of RED and GREEN, and how the tidy rubric proves that no behaviour changed",
     "The gate in verify_gate.py, and the amendment it makes to ADR-0049",
     "The port operations: insert-slice, and add-findings-epic, which creates one epic and one slice per finding",
-    "The detector check: when it runs, what it installs, and when it disables a sensor",
-    "Where the plan files of the standing program live, so that regenerate-status-files and the index can read its epics"
+    "The detector check: when it runs, what it installs, and when it disables a sensor"
   ],
   "unknowns": [
     "The time and tokens that a tidy slice adds, which the harder replay measures",

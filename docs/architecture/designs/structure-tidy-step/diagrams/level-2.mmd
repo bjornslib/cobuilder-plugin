@@ -2,6 +2,8 @@ sequenceDiagram
     participant Main as main agent
     participant Val as VALIDATE agent
     participant Att as attempt file
+    participant Ev as structure_evidence.py
+    participant Plan as 04-slices.md
     participant Trk as tracker.py
     participant Rub as tidy rubric
     participant Red as RED agent
@@ -11,35 +13,38 @@ sequenceDiagram
 
     Note over Main,Val: A behaviour slice N has passed
     Val->>Att: Write the Structure block, outside the score
-    Main->>Att: Read each confirmed finding
-    loop each confirmed finding
-        alt path in a file that the epic created, changed, or imports
-            Main->>Main: Route the finding to the current epic
-        else any other path
-            Main->>Trk: add-findings-epic to codebase-quality-and-cohesion (new)
-            Trk-->>Main: item, no change on a repeat finding key
-        end
+    Main->>Att: Read the confirmed findings
+    Main->>Ev: Ask for the files of the epic and their direct imports
+    Ev-->>Main: Files created or changed by the epic, and the files they import (outgoing only)
+    Main->>Main: Route each finding: in the epic when its file is in that set
+    opt one or more findings outside the epic
+        Main->>Trk: add-findings-epic once for the whole set (new)
+        Trk-->>Main: One epic in codebase-quality-and-cohesion, one slice per finding
     end
-    opt one or more findings in the current epic
-        Main->>Trk: insert-slice after slice N with the finding keys (new)
-        Trk-->>Main: tidy slice, next planned slice now blocked on it
+    opt one or more findings in the epic
+        Main->>Plan: Write the tidy row with the next free number n, after slice N (new)
+        Main->>Trk: insert-slice n after slice N with the finding keys (new)
+        Trk-->>Main: Tidy slice n blocked on N, the next planned slice now blocked on n
         Main->>Rub: Write the tidy rubric from the fixed template (new)
         Main->>Red: Spawn in tidy mode (new)
-        Red-->>Main: Tests moved or renamed, no test deleted
+        Red-->>Main: Tests may move or get a new name, each body kept
         Main->>Green: Spawn in tidy mode (new)
         Green-->>Main: Code moved for the named findings only
         Main->>Val: Spawn for the tidy slice
         Val->>Rub: Read the tidy rubric
-        Val->>Att: Score: finding keys gone, test names and assertions kept, drift zero
+        Val->>Att: Score: finding keys gone, test count and assertion count same, drift zero
     end
-    Main->>Gate: verify_gate.py --slice N (new check)
-    alt each confirmed finding fixed or recorded
+    Main->>Gate: verify_gate.py --slice N (new structure gate)
+    Gate->>Gate: Each confirmed finding fixed by a passed tidy slice or recorded
+    Gate->>Gate: An in-epic finding is recorded only after skip-slice --outcome escalated
+    Gate->>Gate: No third tidy slice in a row
+    alt all three checks pass
         Gate-->>Main: PASS, the next planned slice may start
-    else a confirmed finding is still open
+    else a check fails
         Gate-->>Main: FAIL, the next slice stays held
     end
-    opt 2 tidy slices in a row
+    opt the cap of 2 tidy slices in a row is reached
         Main->>Eng: Escalate, no third tidy slice
     end
     Note over Main,Eng: At the end of the work
-    Main->>Eng: List each new backlog item
+    Main->>Eng: List each new findings epic

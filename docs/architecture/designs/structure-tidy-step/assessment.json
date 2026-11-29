@@ -4,7 +4,7 @@
   "risk_tier": "medium",
   "summary": "The design gives confirmed structure findings a role that may act on them. A tidy slice runs RED and GREEN in a tidy mode. VALIDATE scores it against a fixed tidy rubric, and a gate holds the next slice. Findings outside the current work go to one standing program. The verdict is concerns, because the gate turns advice into a block before the harder replay shows a gain.",
   "regret_risk": "If the design ships as written, each confirmed finding in the current epic costs a slice loop or a backlog item. Both come before the next slice. A label that VALIDATE gives too freely then slows each build, and the cap of 2 tidy slices sends many builds to the engineer. The tidy rubric proves neutrality only as far as the tests pin behaviour. If nobody runs the harder replay, the team carries the cost of the gate with no evidence of a gain.",
-  "constraint_introduced": "Before the next planned slice starts, fix each confirmed structure finding in the code of the current epic in a tidy slice. Or record it as an item of codebase-quality-and-cohesion. A tidy slice changes no behaviour. It may move or rename tests, and it keeps every test name and assertion. The main agent writes no code and inserts a tidy slice only through tracker.py. At most 2 tidy slices run in a row before the main agent escalates.",
+  "constraint_introduced": "Before the next planned slice starts, fix each confirmed structure finding in the code of the current epic in a tidy slice. Or record it as an item of codebase-quality-and-cohesion. A tidy slice changes no behaviour. It may move or rename tests, and it keeps the test count and the assertion count. The main agent writes no code and inserts a tidy slice only through tracker.py. At most 2 tidy slices run in a row before the main agent escalates.",
   "findings": [
     {
       "kind": "prediction",
@@ -69,6 +69,14 @@
       "title": "The gate owns the route and the cap",
       "detail": "A script fact now stops a main agent that sends an in-epic finding to the backlog without a failed tidy, and stops a third tidy slice in a row. Neutrality of tests stays a VALIDATE judgment.",
       "citation": "ADR-0049, context implement"
+    },
+    {
+      "kind": "prediction",
+      "id": "F9",
+      "severity": "medium",
+      "title": "The standing program follows the plan-row rule",
+      "detail": "Each epic and slice of codebase-quality-and-cohesion starts as a row in its own 04-slices.md, and the tracker operation creates records with the same ids. The status files and the index then read it like any other program.",
+      "citation": "ADR-0040, ADR-0047"
     }
   ],
   "boundary_checks": [

@@ -476,27 +476,29 @@ VALIDATE names the mirage in the cohesion line of the Structure block.
 
 <a id="tidy-slice"></a>
 **Tidy slice** (`implement`):
-A slice that fixes confirmed structure findings in code that the current epic created, changed, or imports directly, and changes no behaviour. The main agent inserts it after the slice that passed, and the next planned slice waits on it (ADR-0051).
+A slice that fixes confirmed structure findings in the scope of the current epic, and changes no behaviour. The scope is each file that the epic created or changed, and each file that such a file imports directly. The main agent inserts the slice after the slice that passed, and the next planned slice waits on it (ADR-0051).
 _Avoid_: refactor slice (a refactor can change behaviour, and a tidy slice cannot), cleanup task
 
 <a id="tidy-mode"></a>
 **Tidy mode** (`implement`):
-The mode in which the spawn message runs RED and GREEN for a tidy slice. RED may move or rename a test but keeps every test name and assertion, and GREEN moves code only for the named findings.
+The mode in which the spawn message runs RED and GREEN for a tidy slice. RED may move or rename a test, but it keeps the test body, the test count, and the assertion count. GREEN moves code only for the named findings.
 _Avoid_: refactor mode
 
 <a id="tidy-rubric"></a>
 **Tidy rubric** (`implement`):
-The fixed blind rubric that the main agent writes for each tidy slice from one template. VALIDATE scores the slice against it: the finding keys are gone, the tests keep their names and assertions, and both drift signals read zero.
+The fixed blind rubric that the main agent writes for each tidy slice from one template. VALIDATE scores the slice against it: the finding keys are gone, the test count and the assertion count stay the same, and both drift signals read zero.
 
 <a id="structure-gate"></a>
 **Structure gate** (`implement`):
-The check in `verify_gate.py --slice` that fails while a confirmed finding of the slice is neither fixed by a passed tidy slice nor recorded in the standing program.
+The check in `verify_gate.py --slice` that fails while a confirmed finding of the slice is neither fixed by a passed tidy slice nor recorded in the standing program. It also fails on a wrong route, and at a third tidy slice in a row.
 _Avoid_: agent-use check (a different check of the same command)
 
 <a id="standing-program"></a>
 **Standing program** (`implement`):
 The design `codebase-quality-and-cohesion`, which stays at stage `backlog`. Each set of confirmed structure findings outside the current work becomes one of its epics, with one slice for each finding. The build and architect review mode add epics, and design mode decides on the epics that the engineer picks.
-_Avoid_: backlog design (a design at stage backlog with planned epics)
+_Avoid_: backlog item (each finding is a slice, and each set of findings is an epic)
+
+It is a backlog design that never leaves stage `backlog`. Its plan file `docs/plans/codebase-quality-and-cohesion/04-slices.md` holds a row for each epic and slice.
 
 ## cobuilder-memory
 

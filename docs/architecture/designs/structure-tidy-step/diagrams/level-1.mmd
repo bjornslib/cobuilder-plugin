@@ -1,22 +1,26 @@
 C4Container
-    title Structure tidy step - confirmed findings become tidy slices or backlog items
+    title Structure tidy step - confirmed findings become tidy slices or findings epics
 
-    Person(engineer, "Engineer", "Reviews new backlog items and each escalation")
+    Person(engineer, "Engineer", "Reviews each new findings epic and each escalation")
 
-    Container(main, "main agent", "orchestrating session", "Routes each confirmed finding, writes the tidy rubric, and spawns the agents. Changed")
+    Container(main, "main agent", "orchestrating session", "Routes the confirmed findings, writes the tidy row and the tidy rubric, and spawns the agents. Changed")
+
+    Container_Boundary(arch, "architect plugin") {
+        Container(review, "architect review mode", "/architect:review", "New: records the debt findings of each review run as one findings epic")
+    }
 
     Container_Boundary(impl, "implement plugin") {
-        Container(redgreen, "RED and GREEN agents", "red.md and green.md", "New tidy mode: move code for the named findings only, keep every test name and assertion")
+        Container(redgreen, "RED and GREEN agents", "red.md and green.md", "New tidy mode: move code for the named findings only, keep the test count and the assertion count")
         Container(validate, "VALIDATE agent", "validate.md", "Writes the Structure block, and scores a tidy slice against the tidy rubric. Changed")
         Container(vocab, "vocabulary agent", "implement:vocabulary", "Appends its block to the attempt file. Unchanged")
-        Container(gate, "verify_gate.py", "uv run script", "New check: --slice fails while a confirmed finding is not fixed or recorded")
+        Container(gate, "verify_gate.py", "uv run script", "New structure gate in --slice: findings fixed or recorded, the route, and the cap of 2")
         Container(coach, "coach hook", "habit_coach.py", "Coaches GREEN on each write, and new: a typed boundary rule line")
     }
 
     Container_Boundary(shared, "shared") {
-        Container(evidence, "structure_evidence.py and drift.py", "uv run script", "Evidence packet for a slice diff, and new: the validation-drift signal")
-        Container(tracker, "tracker.py and the tracker port", "beads, files, and fake adapters", "New operations: insert-slice and add-findings-epic")
-        ContainerDb(program, "codebase-quality-and-cohesion", "tracker program, stage backlog", "New standing program. One item for each finding key")
+        Container(evidence, "structure_evidence.py and drift.py", "uv run script", "Evidence packet and the direct import set of the epic files, and new: the validation-drift signal")
+        Container(tracker, "tracker.py and the tracker port", "beads, files, and fake adapters", "New operations insert-slice and add-findings-epic, flagged in Capabilities")
+        ContainerDb(program, "codebase-quality-and-cohesion", "standing program, stage backlog", "New. One epic for each set of findings, one slice for each finding")
     }
 
     Container_Boundary(life, "cobuilder-full-lifecycle plugin") {
@@ -29,13 +33,15 @@ C4Container
     Rel(main, redgreen, "Spawns in tidy mode", "spawn message")
     Rel(main, validate, "Spawns with the tidy rubric")
     Rel(main, vocab, "Spawns for each slice")
-    Rel(main, tracker, "insert-slice or add-findings-epic", "JSON on stdout")
+    Rel(main, evidence, "Gets the import set for routing", "JSON")
+    Rel(main, tracker, "insert-slice, or add-findings-epic once per set", "JSON on stdout")
     Rel(main, gate, "Runs before the next slice", "--slice N")
-    Rel(main, engineer, "Lists new backlog items, or escalates after 2 tidy slices")
+    Rel(main, engineer, "Lists each new findings epic, or escalates")
+    Rel(review, tracker, "add-findings-epic once per review run", "JSON on stdout")
     Rel(validate, evidence, "Reads the evidence packet", "sys.executable")
     Rel(coach, redgreen, "Advice on each GREEN write")
     Rel(coach, sensors, "Runs detectors", "subprocess")
-    Rel(gate, tracker, "Reads tidy slices and backlog items")
-    Rel(tracker, program, "Adds an item, keyed by finding key")
+    Rel(gate, tracker, "Reads tidy slices and findings epics")
+    Rel(tracker, program, "Creates one epic and its finding slices")
     Rel(setup, sensors, "Checks each detector")
     Rel(replay, main, "Runs the slice loop, with the tidy work on and off")
