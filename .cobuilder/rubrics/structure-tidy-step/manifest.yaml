@@ -1,0 +1,37 @@
+feature: structure-tidy-step
+test_command: uv run pytest tests -q
+thresholds:
+  accept: 0.9
+  investigate: 0.7
+max_attempts: 3
+slices:
+- id: 1
+  name: 'Tracer: insert-slice'
+  weight: 0.1
+- id: 2
+  name: 'add-findings-epic records a set of findings in the standing program'
+  weight: 0.1
+- id: 3
+  name: 'The evidence packet says whether each finding is in the scope of the epic'
+  weight: 0.1
+- id: 4
+  name: 'Validation drift: a removed or weakened input check is a finding'
+  weight: 0.1
+- id: 5
+  name: 'The structure gate in verify_gate.py --slice'
+  weight: 0.1
+- id: 6
+  name: 'The loop text runs a tidy slice'
+  weight: 0.1
+- id: 7
+  name: 'The boundary coach message carries a typed rule line'
+  weight: 0.1
+- id: 8
+  name: 'The detector check finds missing habit-sensors tools'
+  weight: 0.1
+- id: 9
+  name: 'Architect review mode sends its debt to the standing program'
+  weight: 0.1
+- id: 10
+  name: 'The harder replay compares the tidy work on and off'
+  weight: 0.1
