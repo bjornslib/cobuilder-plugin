@@ -68,7 +68,7 @@ related:
 | Standard library, PyYAML, optional `ulid`, lazy `PIL` | External packages, resolved by `uv` |
 | The artifact viewer file | **SMELL.** `migrate_bundle.py` finds and copies `plugins/artifact/viewer/index.html`. See Recorded smells. |
 | git | `build_index.py`, `boundary_check.py`, `validate_decision_state.py`, `habit_smells.py`, and `structure/git.py` run `git` through `subprocess` |
-| The `docs/architecture/contexts/*/boundary.yaml` files | `structure/boundary.py` and `structure/slice_edges.py` read them by glob |
+| The `docs/architecture/contexts/*/boundary.yaml` files | `structure/boundary.py` and `structure/slice/edges.py` read them by glob |
 | The `bd` binary | Only `bd_runner.py` runs it. `beads*.py` build the arguments. |
 | The `habit-sensors` tool | `habit_smells.py` runs it by subprocess when it is on the PATH. |
 | `uv` | `sync_state.spawn_worker` starts `uv run tracker.py sync-worker` detached. |

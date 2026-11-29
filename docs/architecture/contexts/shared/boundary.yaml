@@ -149,7 +149,7 @@ modules:
     public_interface: [structure_signals, "structure.keys.finding_key"]
     allowed_inbound: []
     allowed_outbound: []
-    rule: "Leaf: standard library and its own modules. implement structure_runner.py imports it. architect runs structure_evidence.py --repo in architect review mode, and the install command runs structure_signals.py. structure/git.py runs git by subprocess. structure/boundary.py and structure/slice_edges.py read docs/architecture/contexts/*/boundary.yaml. structure_evidence.py imports PyYAML, so it runs with uv. structure/rename_drift.py and structure/packet.py are internal modules of the packet."
+    rule: "Leaf: standard library and its own modules. implement structure_runner.py imports it. architect runs structure_evidence.py --repo in architect review mode, and the install command runs structure_signals.py. structure/git.py runs git by subprocess. structure/boundary.py and structure/slice/edges.py read docs/architecture/contexts/*/boundary.yaml. structure_evidence.py imports PyYAML, so it runs with uv. structure/rename_drift.py and structure/packet.py are internal modules of the packet."
 
 verifies:
   - scripts
