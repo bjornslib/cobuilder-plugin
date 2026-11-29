@@ -7,7 +7,8 @@ reasons, and an empty list when the gate passes.
 
 Rules under test:
 - Only a confirmed item counts. Accepted and dismissed items never fail.
-- A confirmed key is fixed by a closed tidy slice whose finding_keys hold it.
+- A confirmed key is routed by a tidy slice whose finding_keys hold it, when the
+  tidy slice is open, or closed and not escalated or skipped.
 - A confirmed key is recorded by a slice whose finding_key equals it.
 - A key that is neither fixed nor recorded fails, and the reason names it.
 - A Scope: epic key that is only recorded needs an escalated tidy slice.
@@ -132,10 +133,17 @@ def test_confirmed_key_fixed_by_closed_tidy_slice_passes():
     assert run_check(text, records) == []
 
 
-def test_open_tidy_slice_does_not_fix_a_key():
+def test_open_tidy_slice_routes_a_key():
     text = attempt(item("confirmed", KEY, "outside"))
     records = [slice_under_check(), tidy("demo-E1-t1", [KEY], lifecycle="open")]
-    assert_names(run_check(text, records), KEY)
+    assert run_check(text, records) == []
+
+
+def test_open_tidy_slice_that_escalated_or_skipped_does_not_route_a_key():
+    text = attempt(item("confirmed", KEY, "outside"))
+    for outcome in ("escalated", "skipped"):
+        records = [slice_under_check(), tidy("demo-E1-t1", [KEY], lifecycle="open", outcome=outcome)]
+        assert_names(run_check(text, records), KEY)
 
 
 def test_confirmed_key_recorded_outside_scope_passes():
@@ -188,6 +196,12 @@ def test_epic_key_recorded_with_escalated_tidy_slice_passes():
 def test_epic_key_fixed_by_closed_tidy_slice_passes():
     text = attempt(item("confirmed", KEY, "epic"))
     records = [slice_under_check(), tidy("demo-E1-t1", [KEY])]
+    assert run_check(text, records) == []
+
+
+def test_epic_key_routed_by_open_tidy_slice_passes():
+    text = attempt(item("confirmed", KEY, "epic"))
+    records = [slice_under_check(), tidy("demo-E1-t1", [KEY], lifecycle="open")]
     assert run_check(text, records) == []
 
 
