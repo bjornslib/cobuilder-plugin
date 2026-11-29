@@ -9,17 +9,20 @@ from priority.transcripts.priority_dev_transcript_writer import (
     AgentRecord,
     ClientRecord,
     HumanRecord,
+    SummaryRecord,
     ToolResultsRecord,
     TranscriptRecord,
 )
 
 
 def classify(record: TranscriptRecord) -> str:
-    """The kind of one priority record: `human`, `client`, `agent`, or `tool_results`."""
+    """The kind of one priority record: `human`, `client`, `summary`, `agent`, or `tool_results`."""
     if isinstance(record, HumanRecord):
         return "human"
     if isinstance(record, ClientRecord):
         return "client"
+    if isinstance(record, SummaryRecord):
+        return "summary"
     if isinstance(record, AgentRecord):
         return "agent"
     if isinstance(record, ToolResultsRecord):
@@ -36,7 +39,7 @@ def find_stops(records: Sequence[TranscriptRecord]) -> list[int]:
     """Find the indices of the last agent record in each stretch."""
     boundaries = [-1]
     for idx, record in enumerate(records):
-        if classify(record) in ("human", "client"):
+        if classify(record) in ("human", "client", "summary"):
             boundaries.append(idx)
     boundaries.append(len(records))
 
@@ -66,7 +69,7 @@ def collect_after_stop(
             relevant.append(record)
     for record in relevant:
         kind = classify(record)
-        if kind not in ("client", "human"):
+        if kind not in ("client", "summary", "human"):
             continue
         text, count = redact_with_count(record.text)
         after.append(AfterLine(source=kind, text=text))

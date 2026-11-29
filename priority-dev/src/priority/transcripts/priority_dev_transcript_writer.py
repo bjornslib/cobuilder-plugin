@@ -18,6 +18,12 @@ class ClientRecord:
 
 
 @dataclass(frozen=True)
+class SummaryRecord:
+    """A Pi or OMP `compaction` or `branch_summary`: host text that ends a stretch, never a client error."""
+    text: str
+
+
+@dataclass(frozen=True)
 class AgentRecord:
     mid: str
     blocks: tuple[dict, ...]
@@ -28,7 +34,7 @@ class ToolResultsRecord:
     results: dict[str, tuple[str, bool]]
 
 
-TranscriptRecord = HumanRecord | ClientRecord | AgentRecord | ToolResultsRecord
+TranscriptRecord = HumanRecord | ClientRecord | SummaryRecord | AgentRecord | ToolResultsRecord
 
 
 @dataclass(frozen=True)

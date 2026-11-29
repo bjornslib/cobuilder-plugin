@@ -136,8 +136,8 @@ class StopBrief:
                 lines.append(msg)
         lines += self._question_lines()
         for line in self.after_stop:
-            if line.source == "human":
-                lines.append(f"[human] {line.text}")
+            if line.source in ("summary", "human"):
+                lines.append(f"[{line.source}] {line.text}")
         return lines
 
     def _question_lines(self) -> list[str]:

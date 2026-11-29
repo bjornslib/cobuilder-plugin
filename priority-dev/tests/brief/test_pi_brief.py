@@ -30,8 +30,8 @@ def brief_of(path, stop=None):
     return brief
 
 
-def client_lines(brief) -> list[str]:
-    return [line.text for line in brief.after_stop if line.source == "client"]
+def summary_lines(brief) -> list[str]:
+    return [line.text for line in brief.after_stop if line.source == "summary"]
 
 
 def item_types(brief) -> list[str]:
@@ -50,10 +50,13 @@ def test_the_first_stop_of_a_pi_file_is_the_reply_before_the_compaction():
     assert "form.py" in tool.input
 
 
-def test_the_compaction_shows_as_a_client_line_after_the_stop_it_follows():
+def test_the_compaction_shows_as_a_summary_line_and_is_not_a_client_error():
     brief = brief_of(BRANCHED, 1)
-    assert client_lines(brief) == ["COMPACTED-SUMMARY the form got an email check."]
-    assert "COMPACTED-SUMMARY the form got an email check." in brief.for_model()
+    assert summary_lines(brief) == ["COMPACTED-SUMMARY the form got an email check."]
+    assert "[summary] COMPACTED-SUMMARY the form got an email check." in brief.for_model()
+    assert brief.stop_source == "agent"
+    assert brief.client_messages == ()
+    assert "CLIENT MESSAGE:" not in brief.for_model()
 
 
 def test_the_second_stop_runs_from_the_ask_after_the_compaction():
@@ -66,10 +69,11 @@ def test_the_second_stop_runs_from_the_ask_after_the_compaction():
     assert "5 passed" in tool.result and "in 0.2s" in tool.result
 
 
-def test_the_branch_summary_shows_as_a_client_line_after_the_second_stop():
+def test_the_branch_summary_shows_as_a_summary_line_after_the_second_stop():
     brief = brief_of(BRANCHED, 2)
-    assert client_lines(brief) == ["BRANCH-SUMMARY the engineer left a side branch."]
-    assert "BRANCH-SUMMARY the engineer left a side branch." in brief.for_model()
+    assert summary_lines(brief) == ["BRANCH-SUMMARY the engineer left a side branch."]
+    assert "[summary] BRANCH-SUMMARY the engineer left a side branch." in brief.for_model()
+    assert brief.stop_source == "agent"
 
 
 def test_the_last_stop_is_the_reply_after_the_branch_summary():
@@ -77,7 +81,7 @@ def test_the_last_stop_is_the_reply_after_the_branch_summary():
     assert brief.final.strip() == "After the summary: all checks are in place."
     assert brief.ask.text.strip() == "Now add a phone check."
     assert brief_of(BRANCHED, 3).for_model() == brief.for_model()
-    assert client_lines(brief) == []
+    assert summary_lines(brief) == []
 
 
 @pytest.mark.parametrize("stop", [1, 2, 3, None])
@@ -100,7 +104,8 @@ def test_the_first_stop_of_an_omp_file():
     assert item_types(brief) == ["text", "tool"]
     tool = brief.items[1]
     assert (tool.tool, tool.result, tool.is_error) == ("read", "Error: report.csv not found", True)
-    assert client_lines(brief) == ["OMP-COMPACTION the report was read and the totals match."]
+    assert summary_lines(brief) == ["OMP-COMPACTION the report was read and the totals match."]
+    assert brief.stop_source == "agent"
 
 
 def test_the_last_stop_of_an_omp_file_leaves_the_priority_read_call_out():

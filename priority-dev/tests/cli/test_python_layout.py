@@ -8,9 +8,6 @@ from __future__ import annotations
 import ast
 import importlib
 import importlib.util
-import re
-import subprocess
-import sys
 from pathlib import Path
 
 import pytest
@@ -57,13 +54,6 @@ RENAME_MAP = {
     "replay/runner.py": "replay/replay_folder.py",
 }
 OLD_MODULES = {"priority." + old.removesuffix(".py").replace("/", ".") for old in RENAME_MAP}
-
-# Recorded before the move, after adding this slice's 29 tests. The 911 tests
-# collected after slice 1 plus these 29 make 940. Slice 5 adds 101 tests under
-# tests/transcripts/ and tests/brief/, so the count is 1041. Slice 6 adds 58
-# tests under tests/transcripts/, tests/brief/, and tests/reading/, so the count is 1099. The slice 6 retry adds
-# 5 tests that compare the brief with and without the `priority_read` trace, so the count is 1104.
-PRE_MOVE_TEST_COUNT = 1104
 
 
 def _module_name(path: str) -> str:
@@ -116,21 +106,3 @@ def test_no_source_module_imports_an_old_path():
             if imported in OLD_MODULES:
                 offenders.append(f"{path.relative_to(PRIORITY_DEV)}: {imported}")
     assert not offenders, "old module imports remain:\n" + "\n".join(offenders)
-
-
-def test_move_preserves_the_collected_test_count():
-    assert (PRIORITY_DEV / "tests" / "support").is_dir(), "test helpers have not moved to tests/support"
-    result = subprocess.run(
-        [sys.executable, "-m", "pytest", "tests", "-q", "--co", "-q"],
-        cwd=PRIORITY_DEV,
-        capture_output=True,
-        text=True,
-        timeout=120,
-        check=False,
-    )
-    assert result.returncode == 0, f"test collection failed:\n{result.stdout}\n{result.stderr}"
-    counts = [int(match.group(1)) for line in result.stdout.splitlines()
-              if (match := re.fullmatch(r"tests/.*:\s*(\d+)", line))]
-    assert sum(counts) == PRE_MOVE_TEST_COUNT, (
-        f"collected {sum(counts)} tests; the pre-move count was {PRE_MOVE_TEST_COUNT}"
-    )

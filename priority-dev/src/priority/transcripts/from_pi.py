@@ -8,8 +8,8 @@ from priority.transcripts.from_claude_code import Branch
 from priority.transcripts.host_transcript_dialect import SessionFileError, json_lines
 from priority.transcripts.priority_dev_transcript_writer import (
     AgentRecord,
-    ClientRecord,
     HumanRecord,
+    SummaryRecord,
     ToolResultsRecord,
     TranscriptRecord,
 )
@@ -92,7 +92,7 @@ def _records(path: list[dict[str, Any]]) -> list[TranscriptRecord]:
     for entry in path:
         kind = entry.get("type")
         record = (_message_record(entry, dropped) if kind == "message"
-                  else ClientRecord(text=entry.get("summary", "")) if kind in ("compaction", "branch_summary")
+                  else SummaryRecord(text=entry.get("summary", "")) if kind in ("compaction", "branch_summary")
                   else None)
         if record is not None:
             items.append(record)

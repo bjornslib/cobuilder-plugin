@@ -244,10 +244,11 @@ Dialect = Literal["claude-code", "pi"]
 
 @dataclass(frozen=True)
 class HumanRecord:   text: str
-class ClientRecord:  text: str                       # also: compaction, branch summary
+class ClientRecord:  text: str                       # a synthetic client error after a stop
+class SummaryRecord: text: str                       # a Pi/OMP compaction or branch summary; never a client error
 class AgentRecord:   mid: str; blocks: tuple[dict, ...]    # text or tool_use blocks
 class ToolResultsRecord: results: dict[str, tuple[str, bool]]   # id -> (content, is_error)
-TranscriptRecord = HumanRecord | ClientRecord | AgentRecord | ToolResultsRecord
+TranscriptRecord = HumanRecord | ClientRecord | SummaryRecord | AgentRecord | ToolResultsRecord
 
 @dataclass(frozen=True)
 class PriorityTranscript:

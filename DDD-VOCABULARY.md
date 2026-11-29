@@ -696,6 +696,12 @@ The human request before the selected stop. The builder skips a bare `continue` 
 <a id="client-message"></a>
 **Client message** (`priority-dev`):
 A synthetic assistant error record after a real stop. The stop brief shows its text in `CLIENT MESSAGE:` and sets `stop_source` to `client_error`.
+
+<a id="summary-line"></a>
+**Summary line** (`priority-dev`):
+The text of a Pi or OMP `compaction` or `branch_summary` entry on the active branch. The transcript adapter writes a `SummaryRecord`, and the stop brief shows it as `[summary] <text>`. It ends a stretch like a client message, but it never sets `stop_source` to `client_error`.
+_Avoid_: client message (an error record, not host text)
+
 <a id="exchange"></a>
 **Exchange** (`priority-dev`):
 An exchange is a tool call and its matching result in a run. The brief keeps the last three exchanges in full.

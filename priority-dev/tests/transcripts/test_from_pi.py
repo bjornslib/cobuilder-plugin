@@ -55,15 +55,15 @@ def test_a_pi_branch_names_the_header_id_and_the_leaf():
     w = require("priority.transcripts.priority_dev_transcript_writer")
     assert len(branch.items) > 0
     for item in branch.items:
-        assert isinstance(item, (w.HumanRecord, w.ClientRecord, w.AgentRecord, w.ToolResultsRecord)), type(item)
+        assert isinstance(item, (w.HumanRecord, w.SummaryRecord, w.AgentRecord, w.ToolResultsRecord)), type(item)
 
 
 # ---- 2. Only the active branch -------------------------------------------------
 
 def test_only_the_active_branch_reaches_the_records():
     items = pi_adapter().records(BRANCHED).items
-    assert kinds(items) == ["HumanRecord", "AgentRecord", "AgentRecord", "ClientRecord", "HumanRecord",
-                            "AgentRecord", "AgentRecord", "AgentRecord", "ClientRecord", "AgentRecord"]
+    assert kinds(items) == ["HumanRecord", "AgentRecord", "AgentRecord", "SummaryRecord", "HumanRecord",
+                            "AgentRecord", "AgentRecord", "AgentRecord", "SummaryRecord", "AgentRecord"]
     assert [item.mid for item in items if type(item).__name__ == "AgentRecord"] == [
         "e03", "e08", "e12", "e14", "e16", "e18"]
     assert "ABANDONED" not in everything(items), "an entry of the abandoned branch was read"
@@ -107,15 +107,15 @@ def test_a_compaction_or_branch_summary_can_be_the_leaf(tmp_path, closer):
                          user("e1", None, "An ask."), assistant("e2", "e1", text_block("A reply.")), last)
     branch = pi_adapter().records(path)
     assert branch.leaf_id == "e3"
-    assert kinds(branch.items) == ["HumanRecord", "AgentRecord", "ClientRecord"]
-    assert texts_of(branch.items, "ClientRecord") == ["SUMMARY-LEAF the session so far."]
+    assert kinds(branch.items) == ["HumanRecord", "AgentRecord", "SummaryRecord"]
+    assert texts_of(branch.items, "SummaryRecord") == ["SUMMARY-LEAF the session so far."]
 
 
-# ---- 3. Client records -----------------------------------------------------------
+# ---- 3. Summary records ----------------------------------------------------------
 
-def test_a_compaction_and_a_branch_summary_are_client_records_with_the_summary_text():
+def test_a_compaction_and_a_branch_summary_are_summary_records_with_the_summary_text():
     items = pi_adapter().records(BRANCHED).items
-    assert texts_of(items, "ClientRecord") == [
+    assert texts_of(items, "SummaryRecord") == [
         "COMPACTED-SUMMARY the form got an email check.",
         "BRANCH-SUMMARY the engineer left a side branch.",
     ]
@@ -270,9 +270,9 @@ def test_read_transcript_reads_an_omp_file_and_names_the_session_line_not_the_ti
     hosts = require("priority.transcripts.host_transcript_dialect")
     assert hosts.host_name(OMP, "pi") == "omp"
     assert hosts.host_name(BRANCHED, "pi") == "pi"
-    assert kinds(transcript.records) == ["HumanRecord", "AgentRecord", "AgentRecord", "ClientRecord",
+    assert kinds(transcript.records) == ["HumanRecord", "AgentRecord", "AgentRecord", "SummaryRecord",
                                          "HumanRecord", "AgentRecord", "AgentRecord"]
-    assert texts_of(transcript.records, "ClientRecord") == [
+    assert texts_of(transcript.records, "SummaryRecord") == [
         "OMP-COMPACTION the report was read and the totals match."]
 
 
