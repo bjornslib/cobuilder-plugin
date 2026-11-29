@@ -8,12 +8,17 @@ session without your press. ADR-0051 holds the decision.
 
 ## Install
 
+From the repository root:
+
 ```
-claude plugin install cobuilder-priority@cobuilder-plugin
+/plugin marketplace add ./priority-dev
+/plugin install cobuilder-priority@priority-dev
 ```
 
-Claude Code then asks for the settings. You can change them later in
-`/config`.
+If you installed `cobuilder-priority@cobuilder-plugin`, install again under
+this new key. The old installation is not migrated. Then run
+`/cobuilder-priority:install` to set the reader options after a dry run.
+You can change them later in `/config`.
 
 | Setting | Use |
 |---|---|
@@ -77,5 +82,5 @@ the priority-dev CLI, and costs two model calls.
 ## Test
 
 ```
-claude plugin test plugins/cobuilder-priority
+claude plugin test priority-dev/hosts/claude-code
 ```

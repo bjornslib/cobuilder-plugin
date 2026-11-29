@@ -1,9 +1,9 @@
-"""The umbrella install writes the reader settings when cobuilder-priority is installed (slice E1.5).
+"""The cobuilder-priority install writes the reader settings under its marketplace key.
 
-The script runs as a subprocess, the way the install step runs it. Each test works in tmp_path.
+The script runs as a subprocess, the way the install command runs it. Each test works in tmp_path.
 The checks read the JSON that the script prints and the settings file that it writes.
 
-Run with: uv run pytest tests/test_install_priority_settings.py -q
+Run with: uv run pytest priority-dev/tests/install -q
 """
 from __future__ import annotations
 
@@ -13,10 +13,13 @@ from pathlib import Path
 
 import pytest
 
-ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "plugins/cobuilder-full-lifecycle/scripts/priority_settings.py"
-SKILL = ROOT / "plugins/cobuilder-full-lifecycle/skills/cobuilder-setup/SKILL.md"
-KEY = "cobuilder-priority@cobuilder-plugin"
+PRIORITY_DEV = Path(__file__).resolve().parents[2]
+ROOT = PRIORITY_DEV.parent
+SCRIPT = PRIORITY_DEV / "hosts/claude-code/scripts/priority_settings.py"
+COMMAND = PRIORITY_DEV / "hosts/claude-code/commands/install.md"
+SETUP_SKILL = ROOT / "plugins/cobuilder-full-lifecycle/skills/cobuilder-setup/SKILL.md"
+OLD_SCRIPT = ROOT / "plugins/cobuilder-full-lifecycle/scripts/priority_settings.py"
+KEY = "cobuilder-priority@priority-dev"
 PROGRAM = "probes/programs/gepa-armC3s-seeded-budget5-seed7.json"
 OTHER_KEY = "other@cobuilder-plugin"
 
@@ -82,6 +85,25 @@ def run_script(settings: Path, installed: Path, priority_dev: Path | None, *, wr
     if write:
         cmd.append("--write")
     return subprocess.run(cmd, capture_output=True, text=True, cwd=ROOT, timeout=120)
+
+
+def test_old_marketplace_key_does_not_enable_the_install(tmp_path):
+    """The old cobuilder-plugin key is absent, not an install to migrate."""
+    settings = tmp_path / "settings.json"
+    write_json(settings, base_settings())
+    installed = make_installed(tmp_path, with_priority=False)
+    installed_data = json.loads(installed.read_text(encoding="utf-8"))
+    installed_data["plugins"]["cobuilder-priority@cobuilder-plugin"] = [
+        {"scope": "user", "installPath": "/x/priority", "version": "0.4.6"}
+    ]
+    write_json(installed, installed_data)
+    before = settings.read_bytes()
+
+    proc = run_script(settings, installed, None, write=True)
+
+    assert proc.returncode == 0, proc.stderr
+    assert json.loads(proc.stdout) == {"status": "absent", "key": KEY}
+    assert settings.read_bytes() == before
 
 
 def test_absent_plugin_writes_nothing(tmp_path):
@@ -222,11 +244,35 @@ def test_write_creates_missing_settings_file(tmp_path):
     assert data["pluginConfigs"][KEY]["options"] == expected_options(priority_dev)
 
 
-def test_setup_skill_names_the_script():
-    """The setup skill names the install script by its file name."""
-    assert SKILL.is_file(), f"missing {SKILL.relative_to(ROOT)}"
-    text = SKILL.read_text(encoding="utf-8")
-    assert "priority_settings.py" in text, "the setup skill never names priority_settings.py"
+def test_install_command_names_the_script():
+    """The plugin install command holds a runnable reference to its script."""
+    assert COMMAND.is_file(), f"missing {COMMAND.relative_to(ROOT)}"
+    text = COMMAND.read_text(encoding="utf-8")
+    assert 'uv run "${CLAUDE_PLUGIN_ROOT}/scripts/priority_settings.py"' in text, (
+        "the install command never runs priority_settings.py from its own plugin"
+    )
+
+
+def test_priority_settings_script_leaves_the_umbrella_plugin():
+    assert not OLD_SCRIPT.exists(), (
+        "priority_settings.py must move out of cobuilder-full-lifecycle"
+    )
+
+
+def test_umbrella_setup_names_the_priority_install_command():
+    assert SETUP_SKILL.is_file(), f"missing {SETUP_SKILL.relative_to(ROOT)}"
+    text = SETUP_SKILL.read_text(encoding="utf-8")
+    assert "/cobuilder-priority:install" in text, (
+        "the umbrella setup does not hand reader settings to the plugin install"
+    )
+
+
+def test_umbrella_setup_no_longer_references_the_settings_script():
+    assert SETUP_SKILL.is_file(), f"missing {SETUP_SKILL.relative_to(ROOT)}"
+    text = SETUP_SKILL.read_text(encoding="utf-8")
+    assert "priority_settings.py" not in text, (
+        "the umbrella setup still owns the priority settings script"
+    )
 
 
 def test_absent_plugin_needs_no_priority_dev_dir(tmp_path):
@@ -253,7 +299,7 @@ def test_installed_plugin_without_priority_dev_dir_exits_2(tmp_path):
     assert not settings.exists()
 
 
-@pytest.mark.parametrize("content", ["null", '{"pluginConfigs": {"cobuilder-priority@cobuilder-plugin": {"options": null}}}'])
+@pytest.mark.parametrize("content", ["null", '{"pluginConfigs": {"cobuilder-priority@priority-dev": {"options": null}}}'])
 def test_settings_that_are_not_objects_fail_cleanly(tmp_path, content):
     """A settings file that is not a JSON object gives exit 1 and a message, not a traceback."""
     priority_dev = make_priority_dev(tmp_path)

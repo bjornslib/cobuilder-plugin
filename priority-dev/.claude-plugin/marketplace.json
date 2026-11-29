@@ -1,0 +1,15 @@
+{
+  "name": "priority-dev",
+  "description": "Read live coding-session stops with the priority-dev interpreter and keep the engineer in charge of each response.",
+  "owner": {
+    "name": "Bjorn Schliebitz"
+  },
+  "plugins": [
+    {
+      "name": "cobuilder-priority",
+      "source": "./hosts/claude-code",
+      "description": "Read each stop of a live session with the priority-dev interpreter, mark each reading, and send the chosen steps",
+      "version": "0.4.6"
+    }
+  ]
+}

@@ -30,7 +30,7 @@ import sys
 from pathlib import Path
 from typing import Any, NoReturn
 
-KEY = "cobuilder-priority@cobuilder-plugin"
+KEY = "cobuilder-priority@priority-dev"
 PROGRAM = "probes/programs/gepa-armC3s-seeded-budget5-seed7.json"
 TIMEOUT_SECONDS = 180
 

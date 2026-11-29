@@ -16,9 +16,9 @@ How to use this glossary:
 
 <a id="plugin"></a>
 **Plugin** (`cobuilder-packaging`):
-The single installable unit, declared in a `.claude-plugin/plugin.json` manifest. Seven plugins exist today under `plugins/`.
+The single installable unit, declared in a `.claude-plugin/plugin.json` manifest. Six plugins exist today under `plugins/`.
 
-They are `architect`, `pr`, `artifact`, `implement`, the umbrella `cobuilder-full-lifecycle`, and the opt-in mods `cobuilder-memory` and `cobuilder-priority`.
+They are `architect`, `pr`, `artifact`, `implement`, the umbrella `cobuilder-full-lifecycle`, and the opt-in mod `cobuilder-memory`. The separate `priority-dev` marketplace ships `cobuilder-priority`.
 
 <a id="command"></a>
 **Command** (`cobuilder-packaging`):
@@ -604,7 +604,7 @@ The pane slides and fades in the direction of travel. Reduced motion turns the m
 
 ## cobuilder-priority
 
-These terms come from the `priority-dev-cc-plugin` design (ADR-0051). The plugin lives in `plugins/cobuilder-priority/`.
+These terms come from the `priority-dev-cc-plugin` design (ADR-0051). The plugin lives in `priority-dev/hosts/claude-code/` and ships from the `priority-dev` marketplace.
 
 <a id="live-reading"></a>
 **Live reading** (`cobuilder-priority`):

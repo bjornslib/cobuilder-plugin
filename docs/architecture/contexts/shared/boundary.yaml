@@ -51,9 +51,6 @@ context_map:
   - with: cobuilder-packaging
     pattern: shared-kernel
     note: "The umbrella plugin cobuilder-full-lifecycle imports ledger in watch_feedback.py. Its install command and setup skill run tracker.py and structure_signals by shell."
-  - with: cobuilder-priority
-    pattern: shared-kernel
-    note: "plugins/cobuilder-priority holds the shared symlink but imports no shared code today. It is a planned consumer of shared/priority-core (ADR-0053)."
   - with: cobuilder-memory
     pattern: shared-kernel
     note: "plugins/cobuilder-memory holds the shared symlink and imports no shared code. Its TypeScript hooks module sits outside the Python kernel."

@@ -13,7 +13,7 @@ related:
 
 # Bounded Context Canvas — cobuilder-priority
 
-> Documents `plugins/cobuilder-priority/` to the [Architecture Documentation Standard](../../standard.md). Grounded in code as of 2026-11-23, branch `design/priority-dev-spike`.
+> Documents `priority-dev/hosts/claude-code/` to the [Architecture Documentation Standard](../../standard.md). Grounded in code as of 2026-11-23, branch `design/priority-dev-spike`.
 
 ## 1. Name & purpose
 
@@ -35,7 +35,7 @@ related:
 
 ## 4. Inbound and outbound
 
-- **Inbound.** The engine: the `classic.Stop`, `prompt.submit`, `turn.complete`, and `classic.UserPromptSubmit` events, the `AskUserQuestion` tool call, three slash commands, and the `Pane` and `AbovePrompt` renders. The marketplace lists the plugin, and the umbrella install writes its settings.
+- **Inbound.** The engine: the `classic.Stop`, `prompt.submit`, `turn.complete`, and `classic.UserPromptSubmit` events, the `AskUserQuestion` tool call, three slash commands, and the `Pane` and `AbovePrompt` renders. The priority-dev marketplace lists the plugin. `/cobuilder-priority:install` writes its settings after approval.
 - **Outbound.** One process per CLI command: `uv run priority digest`, then `uv run priority interpret`, in the priority-dev folder (`cli.ts` only). A child `sh` process waits for a held question (`hold.ts`). `$.store` holds the readings, the marks, and the pending stops. `$.prompt` sends a chosen step.
 
 ## 5. Boundary facts (checked in code)

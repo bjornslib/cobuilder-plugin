@@ -12,7 +12,7 @@ state: approved
 approved_by: bjornslib
 groups: [workflow, packaging]
 problem: "The priority-dev interpreter improves only on recorded transcripts. The optimiser runs on old sessions no longer give useful feedback. The engineer needs readings of recent sessions that they remember, so they can judge which part of the prompt to improve next."
-decision: "Ship a seventh plugin, cobuilder-priority, as an opt-in mod outside the umbrella. One hooks module reads each main-loop Stop of a session that the person switched on. It runs priority digest, then priority interpret with the D1 program, as a separate process. It stores the reading, and a pane shows it with right, wrong, and note marks. On the newest card the person selects steps, and one press sends the draft to the main session as a user prompt or puts it in the prompt box. The plugin never sends without that press. This amends ADR-0025 and ADR-0039: implement, cobuilder-memory, and cobuilder-priority may ship hooks/."
+decision: "Ship cobuilder-priority as an opt-in mod outside the umbrella and the cobuilder-plugin marketplace. One hooks module reads each main-loop Stop of a session that the person switched on. It runs priority digest, then priority interpret with the D1 program, as a separate process. It stores the reading, and a pane shows it with right, wrong, and note marks. On the newest card the person selects steps, and one press sends the draft to the main session as a user prompt or puts it in the prompt box. The plugin never sends without that press. The priority-dev marketplace permits its hooks module."
 alternatives:
   - option: "A Stop command hook with async true, plus a mod pane that reads its files"
     rejected_because: "Two mechanisms meet through a data folder. One hooks module can start the process and draw the pane, so no file hand-off is necessary."
@@ -66,8 +66,8 @@ history:
   - { state: approved, date: 2026-11-13, note: "Live-run feedback, slices E3.6 to E3.11, not built. The mod also draws in the AbovePrompt slot: notify messages, and a summary row when the pane is closed. A needs_human reading raises a toast. Each reading records the response labels of the agent's answer, so the marks show if the digest depends on them." }
 maps_to:
   context: cobuilder-packaging
-  modules: [plugins/cobuilder-priority, priority-dev/src/priority/cli.py, priority-dev/src/priority/brief, tests/test_plugin_manifests.py, .claude-plugin/marketplace.json]
-  rule: "implement, cobuilder-memory, and cobuilder-priority may ship hooks/. Only implement may ship agents/. No plugin ships an MCP server."
+  modules: [priority-dev/hosts/claude-code, priority-dev/src/priority/cli.py, priority-dev/src/priority/brief, priority-dev/.claude-plugin/marketplace.json]
+  rule: "The priority-dev marketplace permits the cobuilder-priority hooks module. In cobuilder-plugin, implement and cobuilder-memory may ship hooks/. Only implement may ship agents/. No plugin ships an MCP server."
 delivers:
   capability: "Each stop of a live session that the person switched on gets a D1 reading in a pane. The person marks it right or wrong, and sends the steps they choose to the session."
   benefit: "The engineer judges the interpreter on sessions they remember, and the marks show which part of the prompt to improve next."
@@ -190,3 +190,18 @@ The engineer sees a D1 reading of each stop of a session they remember,
 beside that session. They mark each reading, and act on the steps they
 agree with. The marks and the sent steps show which part of the prompt to
 improve next.
+
+## Addendum (2026-11-29) — the priority-dev marketplace owns the plugin
+
+The plugin moves to `priority-dev/hosts/claude-code/`. The
+`priority-dev/.claude-plugin/marketplace.json` manifest lists it. The install
+key becomes `cobuilder-priority@priority-dev`.
+
+The plugin owns `scripts/priority_settings.py` and
+`/cobuilder-priority:install`. The umbrella setup hands the reader settings to
+that command. An old `cobuilder-priority@cobuilder-plugin` installation does
+not migrate. The engineer installs the plugin again.
+
+The cobuilder-plugin marketplace no longer lists the plugin or permits its
+hooks directory. The priority-dev marketplace permits that directory. The
+reader behavior and the consent rules stay unchanged.

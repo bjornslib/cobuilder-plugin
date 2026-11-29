@@ -282,3 +282,13 @@ future plugin rename.
   `.claude/settings.json`, or in `~/.claude/settings.json` — keeps that
   stale entry until they update it by hand. This repository's own rename
   cannot reach a settings file it does not own.
+
+## Addendum (2026-11-29) — the priority reader has its own marketplace
+
+The `cobuilder-priority` reader no longer ships from the root
+`cobuilder-plugin` marketplace. Its Claude Code host lives at
+`priority-dev/hosts/claude-code/`, and
+`priority-dev/.claude-plugin/marketplace.json` lists it under the install key
+`cobuilder-priority@priority-dev`. The root marketplace keeps the five
+sibling plugins and the opt-in `cobuilder-memory` mod. This marketplace move
+does not change the bundle seam or the five-sibling split.

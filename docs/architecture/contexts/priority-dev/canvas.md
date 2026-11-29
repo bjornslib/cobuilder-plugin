@@ -34,7 +34,7 @@ related:
 
 ## 4. Inbound and outbound
 
-- **Inbound.** No Python import. No module outside `priority-dev/` imports `priority.*`. The `priority` command is the only entry point. `plugins/cobuilder-priority` (hooks `cli.ts`, `reader.ts`, `ask.ts`) starts `uv run priority ...` as a process in the folder that its `priority_dev_dir` option names, and parses stdout as JSON. Integration pattern: Open Host Service, with the plugin as a downstream client.
+- **Inbound.** No Python import. No module outside `priority-dev/` imports `priority.*`. The `priority` command is the only entry point. `priority-dev/hosts/claude-code` (hooks `cli.ts`, `reader.ts`, `ask.ts`) starts `uv run priority ...` as a process in the folder that its `priority_dev_dir` option names, and parses stdout as JSON. Integration pattern: Open Host Service, with the plugin as a downstream client.
 - **Outbound.** Third-party packages only: `dspy==3.4.1`, plus `litellm` and `pydantic` through dspy. No plugin, no `shared/` path.
 
 ## 5. Boundary facts (checked in code)
@@ -60,7 +60,7 @@ related:
 
 ## 5b. CLI contract
 
-The `priority` command is the contract that `plugins/cobuilder-priority` uses. Output is JSON on stdout, and the command exits 0 on success, including an Abstain.
+The `priority` command is the contract that `priority-dev/hosts/claude-code` uses. Output is JSON on stdout, and the command exits 0 on success, including an Abstain.
 
 | Command | Input | Output |
 |---------|-------|--------|

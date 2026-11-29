@@ -13,6 +13,9 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 PLUGINS_DIR = REPO_ROOT / "plugins"
+PRIORITY_DEV_DIR = REPO_ROOT / "priority-dev"
+PRIORITY_PLUGIN_DIR = PRIORITY_DEV_DIR / "hosts" / "claude-code"
+PRIORITY_MARKETPLACE = PRIORITY_DEV_DIR / ".claude-plugin" / "marketplace.json"
 
 REQUIRED_FIELDS = {"name", "version", "description"}
 
@@ -20,10 +23,10 @@ FORBIDDEN_DIR_NAMES = {"agents", "hooks"}
 FORBIDDEN_MANIFEST_KEYS = {"agents", "hooks", "mcpServers", "mcp"}
 
 # Only implement may ship agents/ (ADR-0025). Only implement and the
-# cobuilder-memory and cobuilder-priority mods may ship hooks/ (ADR-0039,
-# ADR-0051). MCP servers stay forbidden for every plugin, including these.
+# cobuilder-memory mod may ship hooks/ (ADR-0039). MCP servers stay forbidden
+# for every plugin, including these.
 PLUGINS_ALLOWED_AGENTS = {"implement"}
-PLUGINS_ALLOWED_HOOKS = {"implement", "cobuilder-memory", "cobuilder-priority"}
+PLUGINS_ALLOWED_HOOKS = {"implement", "cobuilder-memory"}
 
 
 def plugin_dirs() -> list[Path]:
@@ -136,7 +139,7 @@ def test_check_install_surface_still_rejects_mcp_server_for_implement(
     assert any("MCP server" in v for v in violations)
 
 
-def test_marketplace_lists_all_seven_plugins() -> None:
+def test_marketplace_lists_all_six_plugins() -> None:
     marketplace = json.loads((REPO_ROOT / ".claude-plugin" / "marketplace.json").read_text())
     listed = [p["name"] for p in marketplace["plugins"]]
     assert len(listed) == len(set(listed)), f"a plugin is listed twice: {listed}"
@@ -148,15 +151,43 @@ def test_marketplace_lists_all_seven_plugins() -> None:
         "implement",
         "cobuilder-full-lifecycle",
         "cobuilder-memory",
-        "cobuilder-priority",
     }
 
 
-def test_cobuilder_priority_with_hooks_passes_install_surface(tmp_path: Path) -> None:
-    fake_plugin = tmp_path / "cobuilder-priority"
-    (fake_plugin / "hooks").mkdir(parents=True)
-    violations = check_install_surface(fake_plugin, {"name": "cobuilder-priority"})
-    assert not violations, f"cobuilder-priority with hooks/ should pass, got: {violations}"
+def test_priority_plugin_moves_to_priority_dev() -> None:
+    manifest = manifest_path(PRIORITY_PLUGIN_DIR)
+    assert manifest.is_file(), f"missing {manifest.relative_to(REPO_ROOT)}"
+    assert not (PLUGINS_DIR / "cobuilder-priority").exists(), (
+        "cobuilder-priority must leave the cobuilder-plugin plugins/ folder"
+    )
+    data = json.loads(manifest.read_text())
+    missing = REQUIRED_FIELDS - set(data)
+    assert not missing, f"cobuilder-priority's manifest is missing fields: {missing}"
+    assert data["name"] == "cobuilder-priority"
+    assert not (PRIORITY_PLUGIN_DIR / "shared").is_symlink(), (
+        "the moved plugin must not keep its unused shared symlink"
+    )
+
+
+def test_priority_dev_marketplace_lists_the_moved_plugin() -> None:
+    assert PRIORITY_MARKETPLACE.is_file(), (
+        f"missing {PRIORITY_MARKETPLACE.relative_to(REPO_ROOT)}"
+    )
+    marketplace = json.loads(PRIORITY_MARKETPLACE.read_text())
+    assert marketplace["name"] == "priority-dev"
+    assert marketplace["owner"] == {"name": "Bjorn Schliebitz"}
+    assert len(marketplace["plugins"]) == 1
+    entry = marketplace["plugins"][0]
+    assert entry["name"] == "cobuilder-priority"
+    assert entry["source"] == "./hosts/claude-code"
+    assert entry["description"]
+
+    plugin_manifest = manifest_path(PRIORITY_PLUGIN_DIR)
+    assert plugin_manifest.is_file(), (
+        f"missing {plugin_manifest.relative_to(REPO_ROOT)}"
+    )
+    declared = json.loads(plugin_manifest.read_text())["version"]
+    assert entry["version"] == declared
 
 
 def test_marketplace_entry_for_cobuilder_memory_matches_its_manifest_version() -> None:
