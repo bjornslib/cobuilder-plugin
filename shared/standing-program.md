@@ -34,6 +34,14 @@ A repeat call changes nothing. The call exits 4 when `goal.json` is missing, so 
 |---|---|---|---|---|---|
 ```
 
+4. Check that `docs/plans/codebase-quality-and-cohesion/00-status.md` exists. The regenerate call in the steps below needs this file. When it is missing, write it with a title line and an empty slices section:
+
+```markdown
+# Status: Codebase quality and cohesion (codebase-quality-and-cohesion)
+
+## Slices
+```
+
 ## Add one set of findings
 
 Run these steps for each set. Read the table of `04-slices.md` before you write a row.
@@ -60,6 +68,11 @@ uv run "${CLAUDE_PLUGIN_ROOT}/shared/tracker.py" add-findings-epic codebase-qual
 
 6. When the call exits 4 and the message names a key that an open slice holds, drop the slice row of that finding. Then run the call again with the other findings. When no finding remains, drop the epic header row too. When the message names no held key, correct the arguments and run the call again.
 7. When the call fails with any other exit code, stop and tell the engineer the error message.
+8. When the add call succeeds, run the regenerate call. It rewrites the status lines from the tracker. When it exits 3 for a missing status file, run the first-use steps first, then run it again.
+
+```bash
+uv run "${CLAUDE_PLUGIN_ROOT}/shared/tracker.py" regenerate-status-files codebase-quality-and-cohesion --plans-dir docs/plans
+```
 
 At the end of the work, list each new epic to the engineer.
 
