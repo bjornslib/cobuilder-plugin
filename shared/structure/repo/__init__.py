@@ -20,12 +20,8 @@ from .folders import folder_table
 from .groups import co_change_groups, duplicate_groups, twin_names
 from .rank import ranked_rows
 from .signals import (
-    boundary_findings,
-    crowded_findings,
-    drift_findings,
-    generic_findings,
-    locality_findings,
-    stem_findings,
+    boundary_findings, crowded_findings, drift_findings,
+    generic_findings, locality_findings, stem_findings,
 )
 from .trend import apply_trend, compare_findings
 from ..slice.edges import Parser, read_records
