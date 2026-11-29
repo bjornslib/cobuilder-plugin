@@ -663,7 +663,7 @@ _Avoid_: format, harness (a harness is the program that writes the file, and Pi 
 
 <a id="score-holds"></a>
 **Score holds** (`priority-dev`):
-The `score_holds` field of a Reading. It is true when `program-scores.json` has a passing score for the program on the dialect of the session: the interval of the difference from the Claude Code score of D1, 0.654, reaches zero or above. A group under 5 sessions gives no interval and does not pass. The pane shows `score unproven` when it is false, and `evaluate` never allows an answer without a press then (ADR-0053).
+The `score_holds` field of a Reading, true when the program has a passing score on the session's dialect: the interval of the difference from the Claude Code score of D1, 0.654, reaches zero or above. A group under 5 sessions gives no interval and does not pass; when the field is false the pane shows `score unproven` and `evaluate` never allows an answer without a press (ADR-0053).
 _Avoid_: calibrated (in machine learning, a confidence that matches the accuracy)
 
 <a id="stop-brief"></a>

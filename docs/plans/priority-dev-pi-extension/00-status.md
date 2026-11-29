@@ -7,9 +7,10 @@
 - Gate 2b — Interaction design: APPROVED 2026-11-29
 - Gate 3 — Program Design: APPROVED 2026-11-29
 - Gate 4 — Slice plan, epic designs, and rubrics: APPROVED 2026-11-29
-  - 4a Slice plan: pending
-  - 4b Epic technical solution designs: pending
-  - 4c Blind rubrics: pending
+  - 4a Slice plan: APPROVED 2026-11-29
+    view: http://127.0.0.1:62584/active/viewer/index.html#/priority-dev-pi-extension/build/epics
+  - 4b Epic technical solution designs: APPROVED 2026-11-29
+  - 4c Blind rubrics: APPROVED 2026-11-29
 
 Design mode: priority-dev-pi-extension
 Memory (Gate 1): absent
