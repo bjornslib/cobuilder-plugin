@@ -96,6 +96,8 @@ This part installs habit-hooks and its per-project detectors, then proves the co
 
 8. **Prove the coach.** Call `Skill("build", args="coach-check")` after every install. The `implement` plugin runs the check, because only that plugin can resolve its own script path. Report success only when that mode reports "coaching works". When it reports "coaching check failed", show the reason to the user, fix it, and call the check again. Do not report success until it reports "coaching works".
 
+9. **Fix a missing detector after confirmation.** For a missing detector in step 8, show the engineer the fix that the line names. Run that fix only after the engineer confirms. Then call `Skill("build", args="coach-check")` again, and repeat until it reports "coaching works". Each clone or worktree has its own `node_modules`, so the check must run again in each fresh clone.
+
 `ste-writing` needs no install step. It ships in every plugin through
 `shared/`, so it is already present once the plugin is installed.
 

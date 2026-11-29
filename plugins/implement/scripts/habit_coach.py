@@ -25,7 +25,9 @@ Run the script with --check to prove the coach works. The check reads the
 git root of the current folder. It runs habit-hooks on the first tracked
 source file that it finds. The habit-hooks typescript plugin scans only
 .ts and .tsx files, so the check skips .js and .jsx files. A .js file
-would give a false failure.
+would give a false failure. After habit-hooks passes, the check runs
+habit-sensors on the same file, and it names each detector that the clone
+lacks.
 
 It prints one line. It exits with 0 when the
 coach reports, and with 1 and a reason when it does not. The check ignores
@@ -43,6 +45,7 @@ import sys
 from typing import IO
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import habit_detectors  # noqa: E402
 import structure_runner  # noqa: E402
 
 GREEN_AGENT_TYPES = frozenset({"implement:green"})
@@ -187,8 +190,8 @@ def check(root: str, runner=run_habit_hooks, stdout=sys.stdout) -> int:
     """Run habit-hooks on one tracked source file and write one result line.
 
     Returns 0 when the coach reports, or when the file scans clean. Returns 1
-    with a reason when no probe file exists, when habit-hooks is missing, or
-    when habit-hooks does not scan the file.
+    with a reason when no probe file exists, when habit-hooks is missing, when
+    habit-hooks does not scan the file, or when habit-sensors names a missing detector.
     """
     probe = pick_probe_file(root)
     if probe is None:
@@ -197,6 +200,10 @@ def check(root: str, runner=run_habit_hooks, stdout=sys.stdout) -> int:
 
     code, text = runner(probe)
     if code == 1 or (code == 0 and not is_unscanned(text)):
+        missing = habit_detectors.missing_detectors(probe, root)
+        if missing:
+            stdout.write(habit_detectors.failure_line(missing) + "\n")
+            return 1
         stdout.write(f"coaching works: habit-hooks ran on {probe}.\n")
         return 0
 
