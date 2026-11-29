@@ -10,12 +10,12 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from .config import Config, drop_excluded
-from .git import repo_files
-from .keys import finding_key
-from .names import folder_of
-from .report import signal_findings
-from .types import Finding
+from ..config import Config, drop_excluded
+from ..git import repo_files
+from ..keys import finding_key
+from ..names import folder_of
+from ..report import signal_findings
+from ..types import Finding
 
 
 def coach_part(

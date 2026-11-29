@@ -5,7 +5,7 @@ passes two filters and holds enough characters. The index hashes each window.
 
 Two files that share windows give one block for each run of shared windows. A run lies
 on one diagonal, the offset between the window starts in the two files. The index holds
-no slice rule. The slice filter in slice_reuse.py picks the blocks that a diff adds.
+no slice rule. The slice filter in slice/reuse.py picks the blocks that a diff adds.
 The module uses the standard library only.
 """
 from __future__ import annotations

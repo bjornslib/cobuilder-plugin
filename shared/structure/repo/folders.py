@@ -10,10 +10,10 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from .boundary import import_groups
-from .config import Config
-from .locality import Graph
-from .names import folder_of, is_code, is_test_name
+from ..boundary import import_groups
+from ..config import Config
+from ..locality import Graph
+from ..names import folder_of, is_code, is_test_name
 
 Edges = tuple[int, int, int]
 

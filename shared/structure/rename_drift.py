@@ -14,7 +14,7 @@ from typing import Any
 from .config import Config, excluded_by
 from .drift import drift_events, public_surface
 from .git import files_with_word, renamed_pairs
-from .slice_drift import _base_text, _is_python_product, _read, _unparsed, drift_part, event_finding
+from .slice.drift import _base_text, _is_python_product, _read, _unparsed, drift_part, event_finding
 
 _FROM = re.compile(r"^\s*from\s+([\w.]+)\s+import\s+(.+)$", re.MULTILINE)
 _IMPORT = re.compile(r"^\s*import\s+([\w.]+)", re.MULTILINE)

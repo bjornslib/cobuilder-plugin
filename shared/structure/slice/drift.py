@@ -11,10 +11,10 @@ import ast
 from pathlib import Path
 from typing import Any
 
-from .config import Config, excluded_by, load_config
-from .drift import drift_events, public_surface
-from .git import GitError, file_at, files_with_word
-from .names import is_test_name
+from ..config import Config, excluded_by, load_config
+from ..drift import drift_events, public_surface
+from ..git import GitError, file_at, files_with_word
+from ..names import is_test_name
 
 
 def file_drift(

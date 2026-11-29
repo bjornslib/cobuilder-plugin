@@ -9,13 +9,13 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from .boundary import context_of
-from .config import Config, excluded_by
-from .git import GitError, repo_files
-from .names import stem_of
-from .slice_drift import added_symbols
-from .types import Boundary
-from .vocabulary import Name, empty_leads, glossary_index, vocabulary_leads
+from ..boundary import context_of
+from ..config import Config, excluded_by
+from ..git import GitError, repo_files
+from ..names import stem_of
+from .drift import added_symbols
+from ..types import Boundary
+from ..vocabulary import Name, empty_leads, glossary_index, vocabulary_leads
 
 NO_GLOSSARY = "vocabulary leads not analysed: no glossary entry in DDD-VOCABULARY.md."
 

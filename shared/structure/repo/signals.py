@@ -9,14 +9,14 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from .config import Config, drop_excluded
-from .folders import crowded_folder, folder_counts, folder_limit
-from .git import slice_files
-from .locality import Graph, consumer_locality
-from .names import first_token, folder_of, generic_name, is_code, is_test_name, stem_cluster
-from .rename_drift import drift_with_renames
-from .slice_edges import edge_findings
-from .types import Boundary, Finding
+from ..config import Config, drop_excluded
+from ..folders import crowded_folder, folder_counts, folder_limit
+from ..git import slice_files
+from ..locality import Graph, consumer_locality
+from ..names import first_token, folder_of, generic_name, is_code, is_test_name, stem_cluster
+from ..rename_drift import drift_with_renames
+from ..slice.edges import edge_findings
+from ..types import Boundary, Finding
 
 
 def crowded_findings(files: list[str], config: Config, notes: list[str]) -> list[Finding]:

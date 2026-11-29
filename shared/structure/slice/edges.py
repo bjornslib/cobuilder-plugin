@@ -15,7 +15,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from .boundary import (
+from ..boundary import (
     CONTEXTS_GLOB,
     boundary_edges,
     context_of,
@@ -23,9 +23,9 @@ from .boundary import (
     read_boundaries,
     scan_file,
 )
-from .git import added_lines
-from .records import parse_record
-from .types import Boundary
+from ..git import added_lines
+from ..records import parse_record
+from ..types import Boundary
 
 Parser = Callable[[str], Any]
 NO_YAML_NOTE = "pyyaml did not load, so the line reader read the boundary records."

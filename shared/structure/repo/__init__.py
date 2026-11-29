@@ -3,7 +3,7 @@
 repo_findings runs each signal on every file that no excluded path holds. It ranks the findings
 by change count, and it adds the folder table. The record has the keys of epic E6, step D5.
 compare_findings tags two records by key. A step that fails gives one not_analysed line, and the
-other steps still run. The signals sit in the repo_* modules beside this one.
+other steps still run. The signals sit in the repo package beside this module.
 """
 from __future__ import annotations
 
@@ -12,14 +12,14 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-from .config import Config, drop_excluded, load_config
-from .git import GitError, commit_file_sets, head_commit, repo_files, repo_top
-from .locality import Graph, import_graph
-from .names import is_code, is_product
-from .repo_folders import folder_table
-from .repo_groups import co_change_groups, duplicate_groups, twin_names
-from .repo_rank import ranked_rows
-from .repo_signals import (
+from ..config import Config, drop_excluded, load_config
+from ..git import GitError, commit_file_sets, head_commit, repo_files, repo_top
+from ..locality import Graph, import_graph
+from ..names import is_code, is_product
+from .folders import folder_table
+from .groups import co_change_groups, duplicate_groups, twin_names
+from .rank import ranked_rows
+from .signals import (
     boundary_findings,
     crowded_findings,
     drift_findings,
@@ -27,9 +27,9 @@ from .repo_signals import (
     locality_findings,
     stem_findings,
 )
-from .repo_trend import apply_trend, compare_findings
-from .slice_edges import Parser, read_records
-from .types import Finding
+from .trend import apply_trend, compare_findings
+from ..slice.edges import Parser, read_records
+from ..types import Finding
 
 __all__ = [
     "change_counts", "compare_findings", "empty_record", "folder_table",

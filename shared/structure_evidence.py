@@ -41,11 +41,11 @@ try:
     from structure.packet import _evidence, _files, _packet
     from structure.repo import record_here
     from structure.rename_drift import drift_with_renames
-    from structure.slice_drift import callers_untouched
-    from structure.slice_edges import edge_part, prose_rules, read_records
-    from structure.slice_reuse import copy_part, locality_part
-    from structure.slice_signals import coach_part, with_keys
-    from structure.slice_vocab import vocabulary_part
+    from structure.slice.drift import callers_untouched
+    from structure.slice.edges import edge_part, prose_rules, read_records
+    from structure.slice.reuse import copy_part, locality_part
+    from structure.slice.signals import coach_part, with_keys
+    from structure.slice.vocab import vocabulary_part
 except (ImportError, SyntaxError) as error:  # the run still writes one packet, see main
     IMPORT_FAILURE: str | None = str(error) or type(error).__name__
 else:

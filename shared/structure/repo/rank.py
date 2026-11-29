@@ -10,9 +10,9 @@ from collections import Counter
 from dataclasses import replace
 from typing import Any
 
-from .keys import finding_key
-from .names import folder_of
-from .types import Finding
+from ..keys import finding_key
+from ..names import folder_of
+from ..types import Finding
 
 FOLDER_SIGNALS = frozenset({"crowded-folder", "name-stem-cluster"})
 

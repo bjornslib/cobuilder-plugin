@@ -10,11 +10,11 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from .config import Config
-from .duplicates import DuplicateBlock, duplicate_blocks
-from .git import GitError, added_lines, repo_files
-from .locality import consumer_locality, import_graph
-from .names import is_product
+from ..config import Config
+from ..duplicates import DuplicateBlock, duplicate_blocks
+from ..git import GitError, added_lines, repo_files
+from ..locality import consumer_locality, import_graph
+from ..names import is_product
 
 SIGNAL = "duplicate-block"
 
