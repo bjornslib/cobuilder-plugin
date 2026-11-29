@@ -163,7 +163,7 @@ item that a notifier sends.
 | External | Use | Configuration |
 |---|---|---|
 | priority-dev checkout and `uv` | The reader runs `priority read` there | settings file `~/.config/cobuilder-priority/settings.json`: `priority_dev_dir`, `program`, `timeout_seconds`, optional `llm_api_key` |
-| The model service of priority-dev (OpenRouter) | Two model calls per reading, `Digest` and `ProposeStop`, as today. A `Shrink` call runs only for an over-budget brief | `LLM_API_KEY` from the settings key, else `priority-dev/.env` |
+| The model service of priority-dev (OpenRouter) | Two model calls per reading, `Digest` and `ProposeStop`, as today. A `Shrink` call runs only for an over-budget digest brief | `LLM_API_KEY` from the settings key, else `priority-dev/.env` |
 | Pi (`@earendil-works/pi-coding-agent` 1.6) | Host. Peer dependency of the Pi package | `pi install ./priority-dev/hosts/pi` |
 | OMP (`omp` 19.1) | Host. Loads the Pi package unchanged | `omp plugin link ./priority-dev/hosts/pi`, or `extensions:` in `~/.omp/agent/config.yml` |
 | Claude Code | Host of the Claude Code plugin | `/plugin marketplace add ./priority-dev`, then `/plugin install cobuilder-priority@priority-dev`, then `/cobuilder-priority:install` |
