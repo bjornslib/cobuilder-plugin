@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { rm } from 'node:fs/promises'
+import { setImmediate } from 'node:timers/promises'
 import { afterEach, beforeEach, test } from 'vitest'
 import { loadHoldCall, loadHostProbe, makeFakePi, makeProbeDir, readProbeLines, trackSettlement, until } from './fake_pi'
 
@@ -23,7 +24,7 @@ test('pass mode returns undefined and logs one passed question call', async () =
   const outcome = await holdCall({ toolName: 'ask', input: { questions: [QUESTION] } }, 'pass')
 
   assert.equal(outcome, undefined)
-  assert.deepEqual((await readProbeLines()).map((line) => [line.kind, line.event]), [['ask', 'passed']])
+  assert.deepEqual((await readProbeLines()).map((line) => [line.kind, line.event]), [['question', 'passed']])
 })
 
 test('off mode returns undefined and writes no log line', async () => {
@@ -53,17 +54,17 @@ test.each(['ask', 'AskUserQuestion'])('%s stays held until the probe answer key,
   const pending = fake.fire('tool_call', { toolName, toolCallId: 'call-1', input: { questions: [QUESTION] } }).then((outcomes) => outcomes[0])
   const settled = trackSettlement(pending)
   assert.equal(await until(() => fake.overlays.length === 1), true, 'the held question opens the probe pane')
-  await Promise.resolve()
+  await setImmediate()
   assert.equal(settled(), false, 'the tool call is still pending before the answer key')
 
   fake.overlays[0].component.handleInput('a')
   const outcome = await pending
   assert.ok(outcome && typeof outcome === 'object' && 'result' in outcome, 'the held call resolves to { result }')
-  assert.notEqual(outcome.result, undefined, 'the answer reaches the caller')
+  assert.equal(outcome.result, 'a', 'the exact probe answer reaches the caller')
 
-  const askLines = (await readProbeLines()).filter((line) => line.kind === 'ask')
-  assert.deepEqual(askLines.filter((line) => ['caught', 'answered'].includes(line.event)).map((line) => line.event), ['caught', 'answered'])
-  const answered = askLines.find((line) => line.event === 'answered')
+  const questionLines = (await readProbeLines()).filter((line) => line.kind === 'question')
+  assert.deepEqual(questionLines.filter((line) => ['caught', 'answered'].includes(line.event)).map((line) => line.event), ['caught', 'answered'])
+  const answered = questionLines.find((line) => line.event === 'answered')
   assert.equal(typeof answered?.detail?.elapsedMs, 'number', 'answered carries elapsedMs')
 })
 
@@ -76,7 +77,7 @@ test('the registered AskUserQuestion tool can hold its own execute call', async 
   const pending = fake.executeTool('AskUserQuestion', { questions: [QUESTION] })
   const settled = trackSettlement(pending)
   assert.equal(await until(() => fake.overlays.length === 1), true, 'the question tool opens the probe pane')
-  await Promise.resolve()
+  await setImmediate()
   assert.equal(settled(), false, 'execute is pending before the answer key')
 
   fake.overlays[0].component.handleInput('a')
@@ -99,7 +100,7 @@ test('a failed hold returns undefined and logs the host-dialog fallback', async 
   const outcomes = await fake.fire('tool_call', { toolName: 'ask', toolCallId: 'call-2', input: { questions: [QUESTION] } })
 
   assert.equal(outcomes[0], undefined, 'the failed hold passes to the host dialog')
-  const failures = (await readProbeLines()).filter((line) => line.kind === 'ask' && ['error', 'cut-off'].includes(line.event))
+  const failures = (await readProbeLines()).filter((line) => line.kind === 'question' && ['error', 'cut-off'].includes(line.event))
   assert.equal(failures.length, 1)
   assert.match(JSON.stringify(failures[0].detail), /overlay unavailable/)
 })

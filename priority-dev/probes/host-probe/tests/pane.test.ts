@@ -52,16 +52,17 @@ test('each render logs render with the supplied terminal columns', async () => {
   await pending
 })
 
-test('component input logs the key carried by the pane input event', async () => {
+test('component input logs one key line carrying the key id', async () => {
   const hostProbe = await loadHostProbe()
   const fake = makeFakePi()
   hostProbe(fake.pi)
   const { pending, overlay } = await openProbePane(fake)
 
   overlay.component.handleInput('x')
-  const inputs = (await readProbeLines()).filter((line) => line.kind === 'pane' && line.event === 'input')
-  assert.equal(inputs.length, 1)
-  assert.equal(inputs[0].detail?.key, 'x')
+  assert.deepEqual(
+    (await readProbeLines()).map((line) => [line.kind, line.event]),
+    [['pane', 'open'], ['key', 'x']],
+  )
 
   overlay.done(undefined)
   await pending
