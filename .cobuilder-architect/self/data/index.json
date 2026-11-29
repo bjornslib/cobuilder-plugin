@@ -1,11 +1,11 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-11-29T07:59:14Z",
+  "built_at": "2026-11-29T08:36:07Z",
   "sources": {
-    "git_head": "0683ff56f15eb30259d8abbb6b687c705db35a7b",
+    "git_head": "93278decbc6bacca2b7cbf7f2023e746dc63a37d",
     "trees": {
-      "docs/architecture/adr": "sha256:668ee4097579b4506eda6f5ff4c99cc4b3be2a651fcc0a06e612991ee91efc97",
-      "docs/architecture/designs": "sha256:9efb2e40844c5c10d7566a2cf6c07be8b97f12dd115cb02b7dc725c74e3928fa",
+      "docs/architecture/adr": "sha256:c68ca925e3a6b1dc2c62228fc72ff74e3d51295e5e87b8dc66c05049f054cb8e",
+      "docs/architecture/designs": "sha256:8d312e2c038fdeb97c0bd040489613145210b3b146c6fd533e5d9fc998fdb2c8",
       "docs/architecture/contexts": "sha256:767524cce2d9987b9d4b73a0152c90bd50d96271de521eca91d919bbda01bf59",
       "docs/plans": "sha256:f37c5d9010974f55f2774874057351c471af0c616b1ac45d13ae38f2ee10a38b",
       ".cobuilder/rubrics": "sha256:aab8275f39f1c5b39ee72b1549c4d4164cab256369a8caee2b4bbc2d629b09f2"
@@ -451,7 +451,7 @@
         "id": "structure-tidy-step",
         "name": "structure-tidy-step",
         "outcome": "Each confirmed structure finding of a slice is fixed in a structure-only commit before the next slice starts, or it goes to a backlog that the engineer reviews. A harder replay shows a higher follow-on resolve rate with this work on than with it off.",
-        "stage": "review",
+        "stage": "approved",
         "stage_source": "tracker"
       },
       {
@@ -1672,6 +1672,16 @@
         "note": null,
         "title": "Follow-ups",
         "design_doc": "structure-coaching/E9"
+      },
+      {
+        "id": "structure-tidy-step/E1",
+        "design": "structure-tidy-step",
+        "epic_id": "E1",
+        "branch": null,
+        "pr": null,
+        "state": null,
+        "note": null,
+        "title": null
       },
       {
         "id": "ubiquitous-language/E1",
@@ -9045,8 +9055,10 @@
       },
       "ADR-0051": {
         "pr": null,
-        "via": "none",
-        "path": []
+        "via": "epic",
+        "path": [
+          "structure-tidy-step/E1"
+        ]
       }
     },
     "epic_to_pull_request": {},
@@ -9166,6 +9178,7 @@
       "structure-coaching/E7": "completed",
       "structure-coaching/E8": "completed",
       "structure-coaching/E9": "completed",
+      "structure-tidy-step/E1": "unstarted",
       "ubiquitous-language/E1": "unstarted",
       "ubiquitous-language/E2": "unstarted",
       "ubiquitous-language/E3": "unstarted",

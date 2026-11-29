@@ -60,6 +60,7 @@ related_concerns: []
 history:
   - { state: decided, date: 2026-11-29, by: engineer, note: "Decided in a cloud session. The engineer chose a new slice with a tracker operation, tidy modes for RED and GREEN, a witness plus a gate, and one standing program. The engineer added the habit-sensors detector check. The draft review is pending." }
   - { state: decided, date: 2026-11-29, by: engineer, note: "Draft review round 1 scored 0.63. The engineer chose one epic of the standing program for each set of findings with one slice for each finding, direct imports in the outgoing direction, and a gate that checks the route and the cap. The umbrella context was described." }
+  - { state: decided, date: 2026-11-29, by: engineer, note: "Draft review round 2 scored 0.69. The session closed its gaps. The engineer approved the design as one pull request on the current branch." }
 maps_to:
   context: implement
   modules: [plugins/implement/skills/build/references/slice-loop.md, plugins/implement/skills/build/workflows/slice-loop.js, plugins/implement/agents/red.md, plugins/implement/agents/green.md, plugins/implement/agents/validate.md, plugins/implement/scripts/verify_gate.py, shared/tracker_port, shared/structure/drift.py, shared/structure-messages.json, plugins/cobuilder-full-lifecycle/skills/cobuilder-setup/SKILL.md, plugins/architect/skills/architecture/references/structure-review.md]

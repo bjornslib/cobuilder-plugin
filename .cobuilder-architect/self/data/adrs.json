@@ -3784,6 +3784,12 @@
         "date": "2026-11-29",
         "by": "engineer",
         "note": "Draft review round 1 scored 0.63. The engineer chose one epic of the standing program for each set of findings with one slice for each finding, direct imports in the outgoing direction, and a gate that checks the route and the cap. The umbrella context was described."
+      },
+      {
+        "state": "decided",
+        "date": "2026-11-29",
+        "by": "engineer",
+        "note": "Draft review round 2 scored 0.69. The session closed its gaps. The engineer approved the design as one pull request on the current branch."
       }
     ],
     "related": [

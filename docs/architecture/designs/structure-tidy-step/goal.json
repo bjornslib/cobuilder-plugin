@@ -20,7 +20,13 @@
     "A tidy slice cannot keep test names and assertion counts while it moves code, in most replay runs",
     "insert-slice cannot block the next planned slice on the beads adapter"
   ],
-  "epics": [],
+  "epics": [
+    {
+      "id": "E1",
+      "slug": "structure-tidy-step",
+      "title": "Tidy slices, the structure gate, the standing program, validation drift, typed boundary rules, the detector check, and the harder replay."
+    }
+  ],
   "adr": "ADR-0051",
   "adrs": [
     "ADR-0051"
@@ -50,6 +56,11 @@
       "changed": true,
       "feedback_class": "material",
       "review_score": 0.69
+    },
+    {
+      "n": 3,
+      "changed": false,
+      "feedback_class": "approved"
     }
   ]
 }
