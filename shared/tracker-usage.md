@@ -22,6 +22,7 @@ $ uv run shared/tracker.py doctor
     "adapter": "fake",
     "capabilities": {
       "atomic_claim": true,
+      "insert_slice": true,
       "native_ready": false,
       "offline_read": true,
       "rich_envelope": true
@@ -679,6 +680,14 @@ $ uv run shared/tracker.py set-pull-request-state pr-101 merged
 
 `set-epic-state` also sets the lifecycle of the epic's program. The program is in progress when any epic is in progress. It is closed when it has epics and all are closed. Otherwise it is open.
 
+`insert-slice` adds a tidy slice to an epic. Use it when a confirmed structure finding needs a fix before the next planned slice. The operation reads the row of the slice from the plan folder that `--plans-dir` names. It creates the slice with `tidy: true` and the finding keys in its envelope, and the slice waits on the row before it. The open row after it in the epic then waits on the tidy slice. A slice id with no plan row exits with code 4 and writes nothing.
+
+```console
+$ uv run shared/tracker.py insert-slice demo/9 --plans-dir plans
+{"error": "the plan holds no row for slice demo/9", "exit": 4, "ok": false}
+exit: 4
+```
+
 ## Failure and refusal
 
 Each call exits with one of four codes. A success writes one JSON object to stdout. A failure writes one JSON line to stdout and one message to stderr. Repeated `set-*` calls are idempotent.
@@ -730,6 +739,7 @@ $ uv run shared/tracker.py capabilities
   "ok": true,
   "result": {
     "atomic_claim": true,
+    "insert_slice": true,
     "native_ready": false,
     "offline_read": true,
     "rich_envelope": true

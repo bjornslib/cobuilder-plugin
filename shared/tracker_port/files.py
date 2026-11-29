@@ -13,12 +13,9 @@ from typing import Any, NoReturn
 
 from .design_records import design_records, plan_stage
 from .plan_program import _program_record
-from .plan_records import PlanError, _epic_and_slice_records
+from .plan_records import SLICES_FILE, STATUS_FILE, PlanError, _epic_and_slice_records
 from .port import AdapterError, ArgumentError, NoAdapterError
 from .record import Capabilities, TrackerRecord
-
-STATUS_FILE = "00-status.md"
-SLICES_FILE = "04-slices.md"
 
 
 def _refuse(self: object, *args: Any, **kwargs: Any) -> NoReturn:
@@ -119,6 +116,7 @@ class FilesAdapter:
     add_note = _refuse
     escalate = _refuse
     skip_slice = _refuse
+    insert_slice = _refuse
     open_pull_request = _refuse
     set_pull_request_state = _refuse
     regenerate_status_files = _refuse

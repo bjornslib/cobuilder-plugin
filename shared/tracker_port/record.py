@@ -35,6 +35,7 @@ class Capabilities:
     atomic_claim: bool
     rich_envelope: bool
     offline_read: bool
+    insert_slice: bool = False
 
 # Envelope keys the file fills only when the held envelope lacks them or holds None.
 # A runtime score, attempt count, or epic branch, pr, or state that is already set is never replaced by the file.

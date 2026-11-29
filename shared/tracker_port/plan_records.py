@@ -11,8 +11,11 @@ from slice_table import parse_header_epic_id, parse_table
 from .design_records import epic_state
 from .plan_epic_rows import _header_epic_titles, _row_epics
 from .plan_texts import clean_name, epic_texts
-from .port import AdapterError
+from .port import AdapterError, ArgumentError
 from .record import TrackerRecord
+
+STATUS_FILE = "00-status.md"
+SLICES_FILE = "04-slices.md"
 
 # The one parser of a slice checkbox line. A slice line that does not match stays open.
 STATUS_SLICE_RE = re.compile(
@@ -174,3 +177,15 @@ def _epic_and_slice_records(
         )
         last_in_epic[epic_id] = slice_id
     return records
+
+
+def program_slice_records(plans_dir: Path, slice_id: str) -> list[TrackerRecord]:
+    """The slice records of the plan that holds slice_id. It reads the plan files, and no tracker."""
+    program = slice_id.rpartition("/")[0]
+    slices_path = plans_dir / program / SLICES_FILE
+    if not program or not slices_path.is_file():
+        raise ArgumentError(f"the plan holds no row for slice {slice_id}")
+    status_path = plans_dir / program / STATUS_FILE
+    status_text = status_path.read_text(encoding="utf-8") if status_path.is_file() else ""
+    records = _epic_and_slice_records(program, slices_path.read_text(encoding="utf-8"), status_text, plans_dir)
+    return [record for record in records if record.kind == "slice"]
