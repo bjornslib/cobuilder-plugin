@@ -83,6 +83,14 @@
         "rejected_because": "The first line of a session file names its dialect. The engineer chose detection, so an agent passes only the file."
       },
       {
+        "option": "A calibrated field on the Reading",
+        "rejected_because": "In machine learning, calibration means that a confidence matches the accuracy. The field says whether the measured score of the program holds for the dialect, so the engineer chose score_holds."
+      },
+      {
+        "option": "Keep the generic Python file names (config, models, runner, pipeline, detect, records)",
+        "rejected_because": "A name must use the ubiquitous language or state the result of the file (Evans, Modules). The structure record also showed twin names."
+      },
+      {
         "option": "Build the core and the Pi package before D1 is scored on Pi stops",
         "rejected_because": "Abort gate 3 would fire after the build is spent. The engineer took the reviewer's survivor to score D1 first, in E4."
       },

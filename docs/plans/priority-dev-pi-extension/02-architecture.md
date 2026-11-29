@@ -11,40 +11,93 @@ priority-dev is distributed apart from cobuilder-plugin. Every part of the
 priority reader lives in `priority-dev/`. The Python project stays at the
 root of `priority-dev/`, so `priority_dev_dir` and `uv run priority` do not
 change. The product name stays `cobuilder-priority`. Epic E0 makes the
-moves, with no change of behaviour.
+moves and the renames, with no change of behaviour.
+
+Naming rule, from the DDD books that architect review mode loads: a folder
+or file name uses a glossary term or states the result of the file, never a
+technical role such as `models`, `runner`, `config`, or `pipeline` (Evans,
+"Modules"; Clean Architecture on generic `core` and utility folders). Each
+line gives the result. "was" names the file today.
 
 ```
 priority-dev/
-├── pyproject.toml            Python project "priority" (unchanged)
-├── package.json              npm workspaces: core, hosts/*, orchestrator
-├── .claude-plugin/
-│   └── marketplace.json      the priority-dev marketplace: cobuilder-priority → ./hosts/claude-code
+├── pyproject.toml   package.json   .claude-plugin/marketplace.json
 ├── src/priority/
-│   ├── cli.py, config.py, run_folder.py
-│   ├── transcript/           detect.py, claude_code.py, pi.py, records.py
-│   ├── brief/                builder.py, redact.py, questions.py, models.py
-│   ├── interpreter/          the DSPy layer: signatures.py, digest.py, shrink.py,
-│   │                         module.py, calls.py, models.py
-│   ├── reading/              pipeline.py, calibration.py, digest_store.py
-│   ├── optimiser/            optimise.py, report.py, gepa_log.py, gepa_proposer.py,
-│   │                         proposer_reference.py, structure_diff.py, trainset.py,
-│   │                         valset.py, valset_mix.py
-│   ├── evaluation/           judge/ (judge, check, check_store, probe), the rest unchanged
-│   └── replay/               unchanged
-├── tests/                    one folder for each package of src/priority, plus install/
-├── core/                     TypeScript: Reading types, names, labels, card view, draft,
-│                             reader queue, pending record, ports, golden readings, evaluate
+│   ├── cli.py                  The `priority` commands: read the arguments, run one job, print JSON
+│   ├── model_settings.py       Which model, endpoint, and key each call uses (was config.py)
+│   ├── call_log_folder.py      The log folder of one run; a stopped run removes it (was run_folder.py)
+│   ├── transcripts/            Turns a session file from any harness into one priority transcript
+│   │   ├── dialect.py              Names the dialect of a session file from its first line
+│   │   ├── priority_transcript.py  The harness-neutral session that the brief builder reads
+│   │   ├── from_claude_code.py     The priority transcript of a Claude Code session
+│   │   └── from_pi.py              The priority transcript of a Pi or OMP session, on its active branch
+│   ├── brief/                  Writes the stop brief that the model reads
+│   │   ├── builder.py              Finds the stop and writes its brief
+│   │   ├── stop_brief.py           The stop brief and its items (was models.py)
+│   │   ├── fit_budget.py           Shortens older tool items until the brief fits (was shrink.py)
+│   │   ├── open_questions.py       Reads and checks the open-question file (was questions.py)
+│   │   └── redact.py               Removes keys, tokens, and secrets
+│   ├── interpreter/            The model calls: the DSPy signatures and modules
+│   │   ├── propose_stop.py         The ProposeStop instruction that GEPA rewrites (was signatures.py)
+│   │   ├── interpret_stop.py       One ProposeStop call; each failure becomes an abstain (was module.py)
+│   │   ├── digest.py               The Digest call that sums up a finished run
+│   │   ├── shrink_item.py          One Shrink call that shortens one older tool item (was shrink.py)
+│   │   ├── steps.py                The 13 step kinds and the question of a proposal (was models.py)
+│   │   └── call_log.py             One JSON line for each model call (was calls.py)
+│   ├── reading/                Gives one Reading for one session file
+│   │   ├── read_session.py         Digest brief, digest, interpreter brief, proposal, Reading
+│   │   ├── program_scores.py       Says whether the program's score holds for this dialect
+│   │   └── digest_store.py         The latest digest of each session (was ../digest_store.py)
+│   ├── optimiser/              Compiles a better interpreter program on the train sessions
+│   │   ├── compile_program.py      One optimiser run (was optimise.py)
+│   │   ├── compare_report.py       The comparison report and the rescore rows (was optimise_report.py)
+│   │   ├── gepa_evidence.py        The evidence of one GEPA run (was gepa_log.py)
+│   │   ├── gepa_proposer.py        The instruction proposer with its schema guard
+│   │   ├── proposer_reference.py   The reference text that the reflection model reads
+│   │   ├── payload_diff.py         The typed diff of a reference and an output (was structure_diff.py)
+│   │   ├── train_set.py            One example for each train stop (was trainset.py)
+│   │   ├── val_set.py              The GEPA validation stops (was valset.py)
+│   │   └── set_mix.py              The repository and kind mix of a set of stops (was valset_mix.py)
+│   ├── evaluation/             Scores the interpreter against the labelled fixture set
+│   │   ├── score_split.py          Scores one split (was runner.py)
+│   │   ├── judge/                  The judge model and its agreement bar
+│   │   │   ├── grade_payload.py        Grades a predicted payload against its reference (was judge.py)
+│   │   │   ├── agreement_bar.py        `priority judge-check` (was judge_check.py)
+│   │   │   ├── agreement_checkpoint.py The resume file of judge-check (was judge_check_store.py)
+│   │   │   └── probe_copies.py         The code-made copies of the closed-field probe (was judge_probe.py)
+│   │   └── check, compact, demos, eval_report, labels, metric, payload_rules, split   (unchanged)
+│   └── replay/                 Replays recorded transcripts and writes the go or no-go report
+│       └── replay_folder.py        The last stop of each transcript of a folder (was runner.py)
+├── tests/                      One folder for each folder of src/priority, plus install/
+├── core/                       Glossary "Priority core": the same cards and drafts in every host
+│   ├── cards/                  Reading types, card view, draft text, plain names, answer labels
+│   ├── queue/                  The reader queue and the pending record: one reading at a time
+│   ├── policy/                 evaluate: may an answer go without a press (E9)
+│   ├── golden/                 Golden readings that every host adapter test reads
+│   └── ports.ts                The process, store, and clock that each host supplies
 ├── hosts/
-│   ├── claude-code/          the Claude Code plugin; core → ../../core
-│   └── pi/                   the Pi package for Pi and OMP; core → ../../core
-├── orchestrator/             planned (E8–E10): Pi Durable app
+│   ├── claude-code/            The Claude Code plugin; core → ../../core
+│   └── pi/                     The Pi package for Pi and OMP; core → ../../core
+├── orchestrator/               Planned (E8–E10): the Pi Durable app that answers or notifies
+├── program-scores.json         The score of each program on each dialect (E4)
 └── probes/ tools/ fixtures/ reports/ docs/   unchanged
 ```
 
-The structure findings record gave the reasons for the Python moves.
-`tests/` holds 76 files, and the folder limit is 20. The root of
-`src/priority` holds the `optimise`, `gepa`, and `valset` name families.
-The four `judge` files form a name-stem cluster.
+The structure findings record gave the reasons. The record cannot resolve
+`priority.*` imports under `src/`, so it was run again on a copy with
+`priority/` at the root:
+
+| Folder | Files | Cohesion | Note |
+|---|---|---|---|
+| `src/priority` (root) | 14 | 0.37 | Lowest. Nine files reach only `optimise` or each other: the optimiser |
+| `brief` | 7 | 0.60 | |
+| `evaluation` | 14 | 0.56 | Four `judge` files form a name-stem cluster |
+| `interpreter` | 7 | 0.56 | |
+| `replay` | 8 | 0.67 | |
+| `tests` | 76 | 0.90 | Over the folder limit of 20 |
+
+The twin-name findings name `config.py`, `models.py` (twice), `runner.py`
+(twice), `report.py`, and `shrink.py` (twice). The renames remove each twin.
 
 ## Fit
 
@@ -55,15 +108,15 @@ The four `judge` files form a name-stem cluster.
 | `.claude-plugin/marketplace.json` (cobuilder-plugin) | changed | Drops the `cobuilder-priority` entry | E0 |
 | `plugins/cobuilder-full-lifecycle/scripts/priority_settings.py` | moved | Becomes the install command of the Claude Code plugin, `/cobuilder-priority:install`. The umbrella install drops its reader settings step | E0 |
 | `tests/test_plugin_manifests.py`, `tests/test_install_priority_settings.py` | changed | The manifest test drops `cobuilder-priority` from the hooks allow list. The settings test moves to `priority-dev/tests/install/` and uses the new key | E0 |
-| `priority-dev/src/priority/` and `priority-dev/tests/` | moved | The `optimiser/`, `reading/`, and `evaluation/judge/` folders, and one test folder for each package | E0 |
+| `priority-dev/src/priority/` and `priority-dev/tests/` | moved | The renames and folders of the layout, and one test folder for each folder | E0 |
 | `CLAUDE.md`, `README.md`, ADR-0016, ADR-0051 | changed | Drop `cobuilder-priority` from the plugin list of cobuilder-plugin. Name the priority-dev marketplace | E0 |
-| `priority-dev/src/priority/transcript/` | new | `detect.py` picks the dialect from the first line. `claude_code.py` takes the read part of `brief/transcript.py` and must give byte-identical briefs on the 56 scored stops. `pi.py` reads Pi and OMP session trees and walks the active branch | E2 |
+| `priority-dev/src/priority/transcripts/` | new | `dialect.py` names the dialect from the first line. `from_claude_code.py` takes the read part of `brief/transcript.py` and must give byte-identical briefs on the 56 scored stops. `from_pi.py` reads Pi and OMP session trees and walks the active branch | E2 |
 | `priority-dev/src/priority/brief/builder.py` | changed | Reads only the priority transcript. Drops earlier `priority read` output from the next brief | E2 |
 | `priority-dev/src/priority/reading/digest_store.py` | changed | Keys digests on the session id, not the file stem | E2 |
-| `priority-dev/src/priority/reading/pipeline.py` | new | `priority read`: one parse, then `DigestRun`, then `Interpreter`, then one Reading | E3 |
-| `priority-dev/src/priority/cli.py` | changed | Adds the `read` command, which calls `reading/pipeline.py`. `digest` and `interpret` keep their flags | E3 |
-| `priority-dev/calibration.json` | new | D1 score per program and dialect. `reading/calibration.py` copies it into `calibrated` | E4 |
-| `priority-dev/core/` | new | TypeScript: Reading types, plain names, answer labels, card view model, draft, reader queue, pending record, ports, golden readings, later `evaluate` | E5, E9 |
+| `priority-dev/src/priority/reading/read_session.py` | new | `priority read`: one parse, the digest brief and `DigestRun`, the interpreter brief and `Interpreter`, then one Reading | E3 |
+| `priority-dev/src/priority/cli.py` | changed | Adds the `read` command, which calls `reading/read_session.py`. `digest` and `interpret` keep their flags | E3 |
+| `priority-dev/program-scores.json`, `reading/program_scores.py` | new | E4 writes the score of each program on each dialect. `program_scores.py` sets `score_holds` on each Reading | E4 |
+| `priority-dev/core/` | new | TypeScript, in `cards/`, `queue/`, `policy/`, and `golden/`: Reading types, plain names, answer labels, card view model, draft, reader queue, pending record, ports, golden readings, later `evaluate` | E5, E9 |
 | `priority-dev/hosts/claude-code/hooks/` | changed | Moves onto the core. Keeps every behaviour of ADR-0051 and ADR-0052. Its 25 test files stay unchanged | E5 |
 | `priority-dev/hosts/pi/` | new | The Pi package for Pi and OMP: stop hook, pane component, commands, `priority_read` tool, question hook, settings, install manifest | E6, E7 |
 | `docs/architecture/contexts/{cobuilder-priority,priority-dev}/boundary.yaml` | changed | `cobuilder-priority` covers `priority-dev/core` and `priority-dev/hosts`. `priority-dev` covers `priority-dev/src`. The host adapters may import the core | E0, E5, E6 |
@@ -99,14 +152,26 @@ No database table. Three stores, all local:
   `marks:<session>`, `pending:…`, `asked:…`. The move onto the core keeps the
   keys.
 - **priority-dev files.** The digest store under `--log-dir`, keyed by
-  session id. `calibration.json` with the D1 score per program and dialect.
-  `reports/logs/live/` for call records and question files, which Git
-  ignores.
+  session id. `program-scores.json` with the score of each program on each
+  dialect. `reports/logs/live/` for call records and question files, which
+  Git ignores.
 
 New data shapes (contracts.md, "Data models"): the priority transcript, the
-three new Reading fields (`host`, `dialect`, `calibrated`), and the golden
-readings. Planned: the policy file `priority-policy.json` and the
-authorization record.
+three new Reading fields (`host`, `dialect`, `score_holds`), the program
+scores, and the golden readings. Planned: the policy file
+`priority-policy.json` and the authorization record.
+
+**Score holds.** D1 scored 0.654 on 56 labelled Claude Code stops. That score
+is the only proof that D1 proposes well, and it covers only the
+`claude-code` dialect. E4 scores D1 on a labelled sample of Pi and OMP stops
+and writes the result to `program-scores.json`, for each pair of program
+hash and dialect. The score holds when its interval for the difference from
+0.654 reaches zero or above, the rule of abort gate 3. A group under 5
+sessions gives no interval, so its score does not hold. E4 also records the
+56-stop score of D1 for `claude-code`, which is the baseline and holds. A
+pair with no entry does not hold. `score_holds` has two uses: the pane shows the tag
+`score unproven`, and `evaluate` never allows an answer without a press on a
+Reading whose score does not hold.
 
 ## Flow
 
@@ -121,17 +186,17 @@ The primary path, one turn end in Pi or OMP with the reader on:
 3. The queue calls `uv run priority read <session-file>` through the
    process port, in the `priority_dev_dir` checkout.
 4. In priority-dev, `cli.py` only parses the arguments and calls
-   `reading/pipeline.py`. The pipeline runs these steps:
-   - `transcript/detect.py` picks the dialect. The `pi` adapter reads the
-     session tree and gives the priority transcript.
+   `reading/read_session.py`, which runs these steps:
+   - `transcripts/dialect.py` names the dialect. `transcripts/from_pi.py`
+     reads the session tree and gives the priority transcript.
    - `brief/builder.py` builds the digest brief in plain Python: it finds
      the stop, redacts secrets, keeps the items in order, and adds the
      stored digest. When this brief is over its token budget, it calls the
      DSPy predictor of the `Shrink` signature on older tool items, as
      `priority digest` does today.
    - The DSPy module `DigestRun` runs `dspy.Predict(Digest)` on the digest
-     brief and gives a `RunDigest`. The pipeline stores it.
-   - The pipeline builds the interpreter brief from the same priority
+     brief and gives a `RunDigest`. `read_session.py` stores it.
+   - `read_session.py` builds the interpreter brief from the same priority
      transcript, with the new digest as the current run and with no shrink
      model, as `priority interpret` and the scoring path do today. An
      over-budget brief therefore gives an abstain, not a shrunk brief, so
@@ -139,8 +204,8 @@ The primary path, one turn end in Pi or OMP with the reader on:
      `Interpreter`, with the saved D1 program loaded, runs
      `dspy.Predict(ProposeStop)` and gives the status, the steps, and the
      priority.
-   - `reading/calibration.py` adds `calibrated`, and the command prints one
-     Reading.
+   - `reading/program_scores.py` sets `score_holds`, and the command prints
+     one Reading.
 5. The queue saves the Reading through the store port and clears the
    pending record.
 6. The package sets the status line, shows notify steps above the editor,

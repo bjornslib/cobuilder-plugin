@@ -15,10 +15,10 @@ uv run priority read <session-file> [--program FILE] [--log-dir DIR]
                      [--open-question FILE] [--stop N]
 ```
 
-- It detects the dialect of `<session-file>` in `transcript/detect.py`. A
+- It names the dialect of `<session-file>` in `transcripts/dialect.py`. A
   first line with `type: "session"` is `pi` (Pi and OMP; probe E1 confirms
   the OMP header). Any other file is `claude-code`. No flag sets the dialect.
-- `cli.py` only parses the arguments. `reading/pipeline.py` parses the file
+- `cli.py` only parses the arguments. `reading/read_session.py` parses the file
   once. It builds the digest brief with the shrink model and runs the DSPy
   module `DigestRun` (signature `Digest`), as `priority digest` does today.
   Then it builds the interpreter brief with that digest as the current run
@@ -31,9 +31,11 @@ uv run priority read <session-file> [--program FILE] [--log-dir DIR]
   A bad input file exits 1 with one line on stderr, before any model call.
 - Redaction runs inside `build_brief` (`brief/redact.py`), as today. The call
   itself is the opt-in. The reader switch gates only the host hooks.
-- It sets `calibrated` from `priority-dev/calibration.json`, keyed by the
-  program hash and the dialect. E4 writes that file. A missing key gives
-  `false`.
+- It sets `score_holds` from `priority-dev/program-scores.json`, keyed by the
+  program hash and the dialect. E4 writes that file. An entry holds when the
+  interval of its difference from 0.654 reaches zero or above, the rule of
+  abort gate 3. A group under 5 sessions gives no interval and does not
+  hold. A missing key gives `false`.
 - `priority digest` and `priority interpret` keep their flags and output.
   Both read the session file through the same transcript adapters.
 
@@ -128,7 +130,8 @@ TranscriptRecord =
   | { kind: "tool_results", results: { tool_use_id: (content: str, is_error: bool) } }
 ```
 
-- The kinds match the classified list that `brief/transcript.py` builds today,
+- The kinds match the classified list that `brief/transcript.py` builds today
+  (from E2, `transcripts/from_claude_code.py`),
   so the brief keeps its shape.
 - The `pi` adapter walks the active branch from the leaf to the root. It maps
   `user` to human, `assistant` to agent, and `toolResult` to tool results. It
@@ -144,7 +147,7 @@ fields:
 ```
 host: "claude-code" | "pi" | "omp"
 dialect: "claude-code" | "pi"
-calibrated: boolean     # from priority-dev/calibration.json, which E4 writes
+score_holds: boolean    # from priority-dev/program-scores.json, which E4 writes
 ```
 
 ### Shared core ports (epic E5)
@@ -182,7 +185,7 @@ Decision = { verdict: "ALLOW" | "DENY" | "ASK", rule_id, policy_hash,
 - The first DENY wins, then ASK, then ALLOW. No match gives ASK. A rule that
   throws gives DENY with its rule id (components.md section 3.2).
 - ADR-0053 adds two guards. An answer to a question stop
-  (`stop_kind: question`) gives ASK. Any ALLOW needs a calibrated Reading,
+  (`stop_kind: question`) gives ASK. Any ALLOW needs a Reading whose score holds,
   the newest Reading of the child, no `needs_human`, and no abstain.
 - An action has `author: "orchestrator"` or `author: "human"`, as in
   `schemas.md` section 5. The action hash covers the kind and the payload,

@@ -104,7 +104,7 @@ selections, and answers.
 
 | Entity | Fields the pane reads | Fields the pane writes |
 |---|---|---|
-| `Reading` (core) | `n`, `at`, `state`, `result.status`, `result.priority`, `result.needs_human`, `result.steps[]`, `result.abstain`, `digest.ran`, `digest.result`, `digest.open_items`, `digest.decisions`, `stop_kind`, `questions`, `calibrated`, `host` | none |
+| `Reading` (core) | `n`, `at`, `state`, `result.status`, `result.priority`, `result.needs_human`, `result.steps[]`, `result.abstain`, `digest.ran`, `digest.result`, `digest.open_items`, `digest.decisions`, `stop_kind`, `questions`, `score_holds`, `host` | none |
 | `Mark` (core) | `verdict`, `note`, `sent`, `answers` | `verdict`, `note`, `sent` |
 | `Act` (core, per reading) | `steps`, `picks`, `other`, `summaryClosed`, `open`, `notice` | all of them |
 | `HeldQuestion` (core) | `questions`, `picks`, `other`, `notice` | `picks`, `other` |
@@ -264,7 +264,7 @@ Other row draws `Other: <text>` or `Other: o to type` dim.
 | Draft block | the shown card is live and has a step that can send | the person opens an older card |
 | Send link and key row Send and Edit | the shown card is live and has a step that can send | the person opens an older card |
 | Question card | a main-loop question call is held | Send, Decline, `esc` on the held call, or the call ends |
-| `calibrated: false` tag `uncalibrated` in the title row | the reading's `calibrated` is false | — (it stays for that reading) |
+| `score_holds: false` tag `score unproven` in the title row | the reading's `score_holds` is false: D1 has no passing score on this dialect yet | — (it stays for that reading) |
 | History label and rows | at least one other reading exists | — |
 | Notify band | the newest reading has `notify` steps and no prompt was sent since, or the pane is closed | the next prompt is submitted, and the pane is open |
 | Fallback widget | the overlay is unavailable (section 7.3) | the overlay becomes available |
@@ -480,7 +480,7 @@ is the terminal height minus 2 rows of margin, with `maxHeight: "100%"`.
 │ │ Decisions                                           │ │
 │ │ · Keep marks in the session file                    │ │
 │ └─────────────────────────────────────────────────────┘ │
-│ #4 14:32  P1 High  Blocked  needs you  uncalibrated     │
+│ #4 14:32  P1 High  Blocked  needs you  score unproven   │
 │ Proposed steps (1–9 to select)                          │
 │ ╭─────────────────────────────────────────────────────╮ │
 │ │ [x] 1. Reply                                        │ │
@@ -647,7 +647,7 @@ reading number, the status, and `needs you` there.
 | Picked option | — | `[•]` or `[x]` |
 | Verdict | success or error | `✓`, `✗`, `-` |
 | Stale | dim | the stale row `Reading stop #<n>…` |
-| Uncalibrated | dim | `uncalibrated` |
+| Score unproven | dim | `score unproven` |
 
 ### 8.4 Focus Management
 

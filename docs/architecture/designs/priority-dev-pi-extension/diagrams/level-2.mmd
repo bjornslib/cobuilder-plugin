@@ -1,10 +1,10 @@
 sequenceDiagram
     participant Person as Developer
     participant Host as Host adapter (priority-dev/hosts/pi)
-    participant Queue as core reader queue
+    participant Queue as core/queue (reader queue)
     participant CLI as priority read (cli.py, arguments only)
-    participant Pipe as reading/pipeline.py
-    participant TA as transcript/ (detect.py, pi.py)
+    participant Pipe as reading/read_session.py
+    participant TA as transcripts/ (dialect.py, from_pi.py)
     participant Brief as brief/builder.py (plain Python)
     participant DigestRun as DSPy module DigestRun
     participant Interp as DSPy module Interpreter (D1 program)
@@ -39,7 +39,7 @@ sequenceDiagram
     else Over budget
         Brief-->>Pipe: Abstain, no ProposeStop call
     end
-    Pipe-->>CLI: Reading (calibrated false for Pi and OMP)
+    Pipe-->>CLI: Reading (score_holds from program_scores.py, false for Pi and OMP before E4)
     CLI-->>Queue: Reading JSON on stdout
     Queue->>View: Reading
     View-->>Pane: Card text and draft
@@ -60,7 +60,7 @@ sequenceDiagram
     Orch->>Adv: Reading
     Adv-->>Orch: Proposed action
     Orch->>Eval: evaluate(action, state)
-    alt ALLOW (schemas.md section 4 rule, plus guards: not a question stop, calibrated newest Reading, no needs_human, no abstain)
+    alt ALLOW (schemas.md section 4 rule, plus guards: not a question stop, newest Reading with score_holds, no needs_human, no abstain)
         Eval-->>Act: ALLOW
         Act->>Eval: evaluate again just before send
         Act->>Child: submit or steer, keyed by action hash

@@ -628,12 +628,12 @@ The next four terms come from the `priority-dev-pi-extension` design (ADR-0053).
 
 <a id="priority-core"></a>
 **Priority core** (`cobuilder-priority`):
-The shared TypeScript library in `shared/priority-core/` that holds the Reading contract, the card view model, the draft text, the reader queue, and `evaluate`. It imports no host engine.
-_Avoid_: shared code (a vague word for any file under `shared/`)
+The TypeScript library in `priority-dev/core/` that gives the same cards and drafts in every host. `cards/` holds the Reading contract, the card view model, and the draft text. `queue/` holds the reader queue and the pending record. `policy/` holds `evaluate`. It imports no host engine.
+_Avoid_: shared code (a vague word for any file under `shared/`), utils, common
 
 <a id="host-adapter"></a>
 **Host adapter** (`cobuilder-priority`):
-The thin code that connects the priority core to one harness: `plugins/cobuilder-priority` for Claude Code, and `pi/cobuilder-priority` for Pi and OMP. It holds the stop hook, the pane, and the question hook of its host.
+The thin code that connects the priority core to one harness: `priority-dev/hosts/claude-code` for Claude Code, and `priority-dev/hosts/pi` for Pi and OMP. It holds the stop hook, the pane, and the question hook of its host.
 _Avoid_: tracker adapter (a `cobuilder-packaging` term), transcript adapter (the `priority-dev` reader of one transcript dialect)
 
 <a id="golden-reading"></a>
@@ -653,8 +653,18 @@ _Avoid_: turn record (a rejected name), session record (an `implement` term for 
 
 <a id="transcript-adapter"></a>
 **Transcript adapter** (`priority-dev`):
-The code in priority-dev that reads one transcript dialect, `claude-code` or `pi`, and writes a priority transcript. The `pi` dialect covers Pi and OMP sessions.
+The code in `priority-dev/src/priority/transcripts/` that reads one dialect, `claude-code` or `pi`, and writes a priority transcript. The `pi` dialect covers Pi and OMP sessions. `from_claude_code.py` and `from_pi.py` are the two adapters.
 _Avoid_: session adapter (the wider priority-dev part that also sends commands), host adapter (a `cobuilder-priority` term)
+
+<a id="dialect"></a>
+**Dialect** (`priority-dev`):
+The format of a session file: `claude-code` or `pi`. `transcripts/dialect.py` names it from the first line of the file, so no command takes a dialect flag.
+_Avoid_: format, harness (a harness is the program that writes the file, and Pi and OMP share one dialect)
+
+<a id="score-holds"></a>
+**Score holds** (`priority-dev`):
+The `score_holds` field of a Reading. It is true when `program-scores.json` has a passing score for the program on the dialect of the session: the interval of the difference from the Claude Code score of D1, 0.654, reaches zero or above. A group under 5 sessions gives no interval and does not pass. The pane shows `score unproven` when it is false, and `evaluate` never allows an answer without a press then (ADR-0053).
+_Avoid_: calibrated (in machine learning, a confidence that matches the accuracy)
 
 <a id="stop-brief"></a>
 **Stop brief** (`priority-dev`):

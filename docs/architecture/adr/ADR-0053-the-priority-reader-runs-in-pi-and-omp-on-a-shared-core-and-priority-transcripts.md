@@ -42,6 +42,10 @@ alternatives:
     rejected_because: "priority-dev ships apart from cobuilder-plugin. The reader parts must sit in one folder that ships alone. The engineer chose priority-dev/core and priority-dev/hosts."
   - option: "A --dialect flag on priority read"
     rejected_because: "The first line of a session file names its dialect. The engineer chose detection, so an agent passes only the file."
+  - option: "A calibrated field on the Reading"
+    rejected_because: "In machine learning, calibration means that a confidence matches the accuracy. The field says whether the measured score of the program holds for the dialect, so the engineer chose score_holds."
+  - option: "Keep the generic Python file names (config, models, runner, pipeline, detect, records)"
+    rejected_because: "A name must use the ubiquitous language or state the result of the file (Evans, Modules). The structure record also showed twin names, such as two models.py and two runner.py files."
   - option: "Build the core and the Pi package before D1 is scored on Pi stops"
     rejected_because: "Abort gate 3 would fire after the build is spent. The engineer took the reviewer's survivor to score D1 first, in E4."
   - option: "A deny list stricter than schemas.md section 4"
@@ -69,9 +73,10 @@ history:
   - { state: decided, date: 2026-11-25, note: "Review round 1 (draft review 0.68). The engineer took the survivor that scores D1 first (E4), named a container child the first E8 route, and set the starting policy to schemas.md section 4 with two guards." }
   - { state: decided, date: 2026-11-25, note: "Gate 2b feedback. If probe E1 shows that OMP cannot hold its ask call, OMP question stops are not supported. The engineer rejected a read-only card beside the OMP dialog." }
   - { state: decided, date: 2026-11-29, note: "Gates 1 and 2 feedback. priority-dev ships apart from cobuilder-plugin, with its own marketplace. The core, both host adapters, and the planned orchestrator move into priority-dev. priority read detects the dialect. This replaces the top-level pi/ folder." }
+  - { state: decided, date: 2026-11-29, note: "Gates 1 and 2 feedback, part 2. Folder and file names state their result in glossary terms, and E0 renames the generic Python files. The calibrated field becomes score_holds, which follows the rule of abort gate 3." }
 maps_to:
   context: cobuilder-priority
-  modules: [priority-dev/core, priority-dev/hosts/claude-code, priority-dev/hosts/pi, priority-dev/src/priority/transcript, priority-dev/src/priority/brief, priority-dev/src/priority/reading, priority-dev/src/priority/cli.py]
+  modules: [priority-dev/core, priority-dev/hosts/claude-code, priority-dev/hosts/pi, priority-dev/src/priority/transcripts, priority-dev/src/priority/brief, priority-dev/src/priority/reading, priority-dev/src/priority/cli.py]
   rule: "A host adapter calls priority-dev only as a process, and it gives cards only through the shared core. Only evaluate may allow an answer that no person pressed."
 delivers:
   capability: "The priority reader works in Claude Code, Pi, and OMP from one contract. Any coding agent can read a session and get the cards as JSON."
@@ -163,9 +168,13 @@ Code engine.
 **Parity.** Parity is exact from a Reading to its card and draft text. One
 set of golden Readings runs in the tests of both host adapters. Parity from
 a transcript to a Reading is a score. Epic E4 scores D1 on a labelled sample
-of Pi and OMP stops before any host code exists. Its result goes into a
-calibration file in priority-dev, keyed by program and dialect, and
-`priority read` copies it into the `calibrated` field of each Reading.
+of Pi and OMP stops before any host code exists. Its result goes into
+`program-scores.json` in priority-dev, keyed by program hash and dialect.
+A score holds when the interval of its difference from the Claude Code
+score of 0.654 reaches zero or above, the rule of abort gate 3. A group of
+fewer than 5 sessions gives no interval and does not hold. `priority read`
+sets the `score_holds` field of each Reading from that file. The pane shows
+`score unproven` when the field is false.
 
 **Questions.** Each host adapter hooks the question tool of its host, in that
 tool's data shape. In Pi, the package supplies an `AskUserQuestion` tool in
@@ -187,8 +196,8 @@ Pi package. A native Pi Durable extension is the second, and its
 proposes an answer or a notification. `evaluate(action, state)` in the core
 decides. The first DENY wins, then ASK, then ALLOW, and no match gives ASK.
 The starting verdicts are the ones in `schemas.md` section 4. ADR-0053 adds
-two guards. An answer to a question stop gives ASK. Any ALLOW needs a
-calibrated, newest Reading with no `needs_human` and no abstain. The
+two guards. An answer to a question stop gives ASK. Any ALLOW needs the
+newest Reading, with `score_holds`, no `needs_human`, and no abstain. The
 actuator writes the intent, runs `evaluate` again, sends with `submit`,
 `steer`, or `signal`, and writes the effect. Its idempotency key is the
 action hash. ASK and DENY open an attention item, which a notifier sends at
@@ -200,9 +209,12 @@ core in `core/`, the host adapters in `hosts/claude-code` and `hosts/pi`, and
 the planned orchestrator in `orchestrator/`. `priority-dev/.claude-plugin/marketplace.json`
 lists the Claude Code plugin, and the cobuilder-plugin marketplace drops it.
 The plugin gets its own install command for the reader settings, and the
-umbrella install drops that step. Epic E0 makes these moves before any new
-code. The Python package stays a leaf that imports no TypeScript, as
-ADR-0045 requires. This amends ADR-0016.
+umbrella install drops that step. Each folder and file name uses a glossary
+term or states the result of the file, not a technical role, so E0 also
+renames the generic Python files (`config.py`, `models.py`, `runner.py`,
+and others). Epic E0 makes these moves before any new code. The Python
+package stays a leaf that imports no TypeScript, as ADR-0045 requires. This
+amends ADR-0016.
 
 **Out of scope.** The build of the orchestrator, a change to D1 or to the
 optimiser, a hosted reader service, subagent stops, and permission prompts in
@@ -226,7 +238,8 @@ Pi and OMP.
     again and runs `/cobuilder-priority:install`.
   - Pi Durable is experimental. The orchestrator epics pin its minor version
     and open with a probe.
-  - Readings in Pi and OMP stay uncalibrated until epic E4 scores them.
+  - In Pi and OMP, no Reading has `score_holds` until epic E4 scores D1.
+  - E0 renames many Python files, and each test import changes with them.
 - This record amends ADR-0051: an answer may reach a session with no press
   when `evaluate` allows it. An authorization record then names the actor,
   the rule id, the policy hash, the action hash, the state digest, and the
@@ -252,7 +265,7 @@ Pi and OMP.
 
 Context `cobuilder-priority`, modules `priority-dev/core`,
 `priority-dev/hosts/claude-code`, and `priority-dev/hosts/pi`. Context
-`priority-dev`, modules `priority-dev/src/priority/transcript`,
+`priority-dev`, modules `priority-dev/src/priority/transcripts`,
 `priority-dev/src/priority/brief`, `priority-dev/src/priority/reading`, and
 `priority-dev/src/priority/cli.py`. See the boundary records of both
 contexts.

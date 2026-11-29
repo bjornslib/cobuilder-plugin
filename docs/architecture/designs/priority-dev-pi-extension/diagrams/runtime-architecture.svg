@@ -90,7 +90,7 @@
     <rect x="870" y="40" width="280" height="560" fill="none" stroke="#3D3D3A" stroke-width="1.5" rx="8"/>
     <text x="882" y="60" fill="#87867F">reader (priority-dev/src, uv)</text>
     <g id="n-read">
-      <title>priority read in cli.py: the entry point only. It parses the arguments, calls the pipeline, and prints one Reading as JSON</title>
+      <title>priority read in cli.py: the entry point only. It parses the arguments, calls read_session, and prints one Reading as JSON</title>
       <rect x="890" y="80" width="240" height="44" rx="10" fill="#F0EEE6" stroke="#3D3D3A" stroke-width="1.5"/>
       <text x="900" y="98" fill="#141413">priority read</text>
       <text x="900" y="112" fill="#87867F" font-size="10">cli.py, arguments only</text>
@@ -98,18 +98,18 @@
       <text x="1078" y="83" fill="#FFFFFF" font-size="10">pending</text>
     </g>
     <g id="n-pipeline">
-      <title>reading/pipeline.py: one parse, the digest brief (may be shrunk), DigestRun, the interpreter brief with the current digest (never shrunk; over budget gives an abstain), Interpreter, calibrated</title>
+      <title>reading/read_session.py gives one Reading for one session file: one parse, the digest brief (may be shrunk), DigestRun, the interpreter brief with the current digest (never shrunk; over budget gives an abstain), Interpreter, and score_holds from program_scores.py</title>
       <rect x="890" y="150" width="240" height="44" rx="10" fill="#F0EEE6" stroke="#3D3D3A" stroke-width="1.5"/>
-      <text x="900" y="168" fill="#141413">reading pipeline</text>
-      <text x="900" y="182" fill="#87867F" font-size="10">reading/pipeline.py</text>
+      <text x="900" y="168" fill="#141413">read session</text>
+      <text x="900" y="182" fill="#87867F" font-size="10">reading/read_session.py</text>
       <rect x="1072" y="141" width="54" height="16" rx="8" fill="#D97757"/>
       <text x="1078" y="153" fill="#FFFFFF" font-size="10">pending</text>
     </g>
     <g id="n-adapters">
-      <title>Transcript adapters: detect.py picks the dialect from line 1; claude_code.py and pi.py write a priority transcript</title>
+      <title>Transcript adapters: dialect.py names the dialect from line 1; from_claude_code.py and from_pi.py give a priority transcript</title>
       <rect x="890" y="220" width="240" height="44" rx="10" fill="#F0EEE6" stroke="#3D3D3A" stroke-width="1.5"/>
       <text x="900" y="238" fill="#141413">transcript adapters</text>
-      <text x="900" y="252" fill="#87867F" font-size="10">transcript/, detects dialect</text>
+      <text x="900" y="252" fill="#87867F" font-size="10">transcripts/, names the dialect</text>
       <rect x="1072" y="211" width="54" height="16" rx="8" fill="#D97757"/>
       <text x="1078" y="223" fill="#FFFFFF" font-size="10">pending</text>
     </g>

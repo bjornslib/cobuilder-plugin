@@ -1,18 +1,21 @@
 classDiagram
     class TranscriptAdapter {
-        <<priority/transcript, dialects claude-code and pi>>
-        +detect(sessionFile) dialect
-        +dialect string
+        <<priority/transcripts: from_claude_code.py, from_pi.py>>
         +toPriorityTranscript(sessionFile) PriorityTranscript
     }
+    class Dialect {
+        <<priority/transcripts/dialect.py>>
+        +of(sessionFile) claude-code or pi
+    }
     class PriorityTranscript {
+        <<priority/transcripts/priority_transcript.py>>
         +sessionId string
         +leafId string
         +dialect string
         +records list
     }
     class BriefBuilder {
-        <<priority/brief, plain Python>>
+        <<priority/brief/builder.py, plain Python>>
         +build(PriorityTranscript, storedDigest) StopBrief
         +for_model() brief_text
     }
@@ -20,9 +23,13 @@ classDiagram
         <<priority/cli.py, arguments only>>
         +read(sessionFile) Reading
     }
-    class ReadingPipeline {
-        <<priority/reading/pipeline.py>>
-        +run(sessionFile, program) Reading
+    class ReadSession {
+        <<priority/reading/read_session.py>>
+        +read(sessionFile, program) Reading
+    }
+    class ProgramScores {
+        <<priority/reading/program_scores.py>>
+        +scoreHolds(programHash, dialect) bool
     }
     class DigestRun {
         <<DSPy module, interpreter/digest.py>>
@@ -30,20 +37,20 @@ classDiagram
         +forward(brief) RunDigest
     }
     class Interpreter {
-        <<DSPy module, interpreter/module.py>>
+        <<DSPy module, interpreter/interpret_stop.py>>
         +propose dspy.Predict(ProposeStop)
         +load(D1 program)
         +forward(brief_text) Proposal
     }
     class Shrink {
-        <<DSPy signature, interpreter/shrink.py>>
+        <<DSPy signature, interpreter/shrink_item.py>>
         +item to shorter item
     }
     class Reading {
         <<core type>>
         +digest Digest
         +cards list
-        +calibrated bool (from priority-dev calibration.json)
+        +score_holds bool (from priority-dev program-scores.json)
     }
     class CardViewModel {
         +fromReading(Reading) Card
@@ -95,12 +102,14 @@ classDiagram
 
     TranscriptAdapter --> PriorityTranscript : writes
     BriefBuilder --> PriorityTranscript : reads only
-    PriorityReadCommand --> ReadingPipeline : calls
-    ReadingPipeline --> TranscriptAdapter : detects dialect, reads
-    ReadingPipeline --> BriefBuilder : builds digest brief, then interpreter brief
+    PriorityReadCommand --> ReadSession : calls
+    ReadSession --> Dialect : names the dialect
+    ReadSession --> TranscriptAdapter : reads with the adapter of the dialect
+    ReadSession --> BriefBuilder : builds digest brief, then interpreter brief
     BriefBuilder --> Shrink : digest brief over budget only
-    ReadingPipeline --> DigestRun : digest brief, may be shrunk
-    ReadingPipeline --> Interpreter : interpreter brief, never shrunk
+    ReadSession --> DigestRun : digest brief, may be shrunk
+    ReadSession --> Interpreter : interpreter brief, never shrunk
+    ReadSession --> ProgramScores : sets score_holds
     PriorityReadCommand --> Reading : prints as JSON
     ReaderQueue --> Ports : process, store, clock
     ReaderQueue --> PriorityReadCommand : runs as process
@@ -118,5 +127,5 @@ classDiagram
     Evaluate --> AttentionNotifier : ASK or DENY
     Actuator --> PendingRecord : writes intent and effect
 
-    note for Evaluate "Verdicts from schemas.md section 4<br>Guards: question stop gives ASK<br>ALLOW needs calibrated newest Reading, no needs_human, no abstain"
+    note for Evaluate "Verdicts from schemas.md section 4<br>Guards: question stop gives ASK<br>ALLOW needs the newest Reading with score_holds, no needs_human, no abstain"
     note for Actuator "Planned: Pi Durable orchestrator, epics E8 to E10<br>Child route chosen by probe E8"

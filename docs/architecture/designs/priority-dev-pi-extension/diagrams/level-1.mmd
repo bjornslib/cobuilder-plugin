@@ -4,13 +4,13 @@ C4Container
     Person(dev, "Developer", "Runs coding agents in Claude Code, Pi and OMP")
 
     Container_Boundary(pd, "priority-dev/src/priority (Python leaf)") {
-        Container(cli, "priority read", "cli.py", "Entry point only: parses the arguments, calls the pipeline, prints one Reading as JSON")
-        Container(pipeline, "reading pipeline", "reading/pipeline.py", "Runs the steps of one reading and adds calibrated")
-        Container(adapters, "transcript adapters", "transcript/", "detect.py picks the dialect from line 1. claude_code.py and pi.py write a priority transcript")
-        Container(brief, "brief builder", "brief/, plain Python", "Finds the stop, redacts, orders the items, adds the stored digest, keeps the token budget")
+        Container(cli, "priority read", "cli.py", "Entry point only: parses the arguments, calls read_session, prints one Reading as JSON")
+        Container(pipeline, "read session", "reading/read_session.py", "Gives one Reading for one session file. program_scores.py sets score_holds")
+        Container(adapters, "transcript adapters", "transcripts/", "dialect.py names the dialect from line 1. from_claude_code.py and from_pi.py give a priority transcript")
+        Container(brief, "brief builder", "brief/builder.py, plain Python", "Finds the stop, redacts, orders the items, adds the stored digest, keeps the token budget")
         Container(digestrun, "DigestRun", "DSPy module, interpreter/digest.py", "dspy.Predict(Digest) gives a RunDigest")
-        Container(interp, "Interpreter", "DSPy module, interpreter/module.py", "Loads the D1 program. dspy.Predict(ProposeStop) gives status, steps and priority")
-        Container(shrink, "Shrink", "DSPy signature, interpreter/shrink.py", "Shortens one older tool item when the digest brief is over budget. The interpreter brief is never shrunk")
+        Container(interp, "Interpreter", "DSPy module, interpreter/interpret_stop.py", "Loads the D1 program. dspy.Predict(ProposeStop) gives status, steps and priority")
+        Container(shrink, "Shrink", "DSPy signature, interpreter/shrink_item.py", "Shortens one older tool item when the digest brief is over budget. The interpreter brief is never shrunk")
     }
 
     Container_Boundary(core, "priority-dev/core (TypeScript)") {
