@@ -38,3 +38,6 @@ slices:
 - id: 11
   name: 'The evidence packet carries the coach signals of added files'
   weight: 0.0909
+- id: 12
+  name: 'Tidy: split shared/structure into slice and repo packages'
+  weight: 0.0909
