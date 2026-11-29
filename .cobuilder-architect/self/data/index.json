@@ -1,12 +1,12 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-11-27T23:45:26Z",
+  "built_at": "2026-11-29T00:24:17Z",
   "sources": {
-    "git_head": "55e59e9f5a84a439273989c5711320a892761e1a",
+    "git_head": "e40c6a8cd42b8c15c329bf526edb2646fdb24ed7",
     "trees": {
       "docs/architecture/adr": "sha256:26beaa6c30167c04382c39555263ea7644e886feca1a93d52ffe13289736e7d1",
       "docs/architecture/designs": "sha256:f8b4129fd2dfb60162499641343e586fd8e9cb7afd8bfc61056a8b2e472b69a8",
-      "docs/architecture/contexts": "sha256:d1442ee5e3eadb1e8eb783148773c9aff0887b4cb3e6e165c3c7ac466fc7f550",
+      "docs/architecture/contexts": "sha256:79e62480b425c8720d1ef8a9ad35c653d982679210cd25c3b4f9cda7b3487255",
       "docs/plans": "sha256:096003216a11a975c404248856182f6500af4c85c9f9df91bef4c775d324be46",
       ".cobuilder/rubrics": "sha256:0fc82ee21b029f2a4af19b84df775f4a2191efa6f20fbd848380e4b50a908962"
     }
@@ -4291,35 +4291,6 @@
         "context": "shared",
         "kind": "module-invariant",
         "detail": {
-          "id": "tracker-port",
-          "path": "shared/tracker_port",
-          "members": [
-            "tracker.py",
-            "tracker_port/*.py"
-          ],
-          "public_interface": [
-            "tracker_port.reader",
-            "tracker_port.projector",
-            "tracker_port.TrackerPort",
-            "tracker_port.TrackerRecord",
-            "tracker_port.FakeAdapter",
-            "tracker.py operations"
-          ],
-          "allowed_inbound": [
-            "index-and-verify"
-          ],
-          "allowed_outbound": [
-            "bundle-meta",
-            "gate-parsers"
-          ],
-          "rule": "ADR-0040. Only the beads adapter (beads*.py, bd_runner.py) names bd. Imports gate_status, slice_table, and _bundle_meta (cli_operations.py) by bare name, and PyYAML (config.py). Imported by build_index.py and, through the symlink, by artifact build_builds_view.py and implement verify_gate.py. Run by shell as tracker.py."
-        }
-      },
-      {
-        "id": "shared/module-invariant/9",
-        "context": "shared",
-        "kind": "module-invariant",
-        "detail": {
           "id": "shared-skills",
           "path": "shared/skills",
           "members": [
@@ -4336,7 +4307,7 @@
         }
       },
       {
-        "id": "shared/module-invariant/10",
+        "id": "shared/module-invariant/9",
         "context": "shared",
         "kind": "module-invariant",
         "detail": {

@@ -3,7 +3,7 @@ title: "Bounded Context Canvas — shared"
 status: draft
 type: architecture
 id: BCC-SHARED-001
-last_verified: 2026-11-14
+last_verified: 2026-11-29
 owner: bjoerns
 related:
   - ../../standard.md
@@ -12,7 +12,7 @@ related:
 
 # Bounded Context Canvas — shared
 
-> Documents `shared/` to the [Architecture Documentation Standard](../../standard.md). Grounded in code as of 2026-11-14 (commit `158ad7c`). Full treatment. 17 top-level Python files, 40 Python files in `tracker_port/`, 27 Python files in `structure/`, four reference documents, and two shared skills. Seven symlinks (`plugins/<name>/shared`) point here.
+> Documents `shared/` to the [Architecture Documentation Standard](../../standard.md). Grounded in code as of 2026-11-29 (commit `e40c6a8c`). Full treatment. 17 top-level Python files, 40 Python files in `tracker_port/`, 29 Python files in `structure/`, four reference documents, and two shared skills. Seven symlinks (`plugins/<name>/shared`) point here.
 
 ## 1. Name & purpose
 
@@ -150,7 +150,7 @@ flowchart LR
 
     subgraph sx["structure/"]
         ss["structure_signals.py,<br/>structure_evidence.py"]
-        sh["27 helpers: boundary, duplicates,<br/>folders, git, keys, locality,<br/>names, repo_*, slice_*, vocabulary"]
+        sh["28 helpers: boundary, duplicates,<br/>folders, git, keys, locality,<br/>names, repo_*, slice_*, vocabulary"]
     end
 
     ss --> sh

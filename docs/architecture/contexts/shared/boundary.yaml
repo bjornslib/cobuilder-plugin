@@ -2,12 +2,12 @@
 # Machine-diffable architecture baseline — ../../standard.md §5.2.
 # Authoring procedure: plugins/architect/skills/architecture/references/architecture-documentation.md.
 # Every edge below was checked against code (grep of imports and path strings).
-# Grounded in code as of 2026-11-14.
+# Grounded in code as of 2026-11-29 (commit e40c6a8c).
 
 id: shared
 path: shared
 name: "Shared kernel vendored into each plugin by symlink"
-verified_at: 158ad7cfc2aeaa8dc72c5e62f2f6126ed42bf25c
+verified_at: e40c6a8cd42b8c15c329bf526edb2646fdb24ed7
 
 public_interface:
   - _bundle_meta.SCHEMA_VERSION
@@ -144,14 +144,6 @@ modules:
     allowed_inbound: [index-and-verify, migration, tracker-cli]
     allowed_outbound: [bundle-meta, gate-parsers]
     rule: "The tracker port, its adapters (beads, files, fake), the projector, and the sync worker. Outside shared it is reached by import only through tracker_port.reader (verify_gate.py, build_builds_view.py). Imports of shared modules are limited to _bundle_meta (DESIGN_STAGES), gate_status, and slice_table. The bd command runs only in bd_runner.py, and bd sync runs only in BeadsAdapter.sync (see forbidden_dependencies for the two wording gaps). config.py is the one factory that builds a BeadsAdapter, a FilesAdapter, or a FakeAdapter."
-
-  - id: tracker-port
-    path: shared/tracker_port
-    members: [tracker.py, "tracker_port/*.py"]
-    public_interface: ["tracker_port.reader", "tracker_port.projector", "tracker_port.TrackerPort", "tracker_port.TrackerRecord", "tracker_port.FakeAdapter", "tracker.py operations"]
-    allowed_inbound: [index-and-verify]
-    allowed_outbound: [bundle-meta, gate-parsers]
-    rule: "ADR-0040. Only the beads adapter (beads*.py, bd_runner.py) names bd. Imports gate_status, slice_table, and _bundle_meta (cli_operations.py) by bare name, and PyYAML (config.py). Imported by build_index.py and, through the symlink, by artifact build_builds_view.py and implement verify_gate.py. Run by shell as tracker.py."
 
   - id: shared-skills
     path: shared/skills
