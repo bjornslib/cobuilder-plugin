@@ -93,12 +93,24 @@ def tokens_of(transcript):
     return sum(int(usage.get(field) or 0) for field in TOKEN_FIELDS)
 
 
-def claude(cwd, prompt, out, timeout, *, plugin=True, agent=None):
+def green_body():
+    """Return the body of the GREEN agent file, without its front matter.
+
+    The print mode of this claude build lists no plugin agents, so --agent fails. The GREEN
+    role text is passed as an appended system prompt instead.
+    """
+    text = (REPO_ROOT / "plugins" / "implement" / "agents" / "green.md").read_text()
+    if text.startswith("---\n"):
+        text = text.split("\n---\n", 1)[1]
+    return text.strip()
+
+
+def claude(cwd, prompt, out, timeout, *, plugin=True, green=False):
     cmd = ["claude", "-p"]
     if plugin:
         cmd += ["--plugin-dir", str(PLUGIN)]
-    if agent:
-        cmd += ["--agent", agent]
+    if green:
+        cmd += ["--append-system-prompt", green_body()]
     cmd += ["--model", "haiku", "--effort", "high", "--permission-mode", "acceptEdits",
             "--output-format", "stream-json", "--verbose", "--allowedTools", *TOOLS]
     start = time.time()
@@ -123,7 +135,7 @@ def run_green(repo, run_dir, index, spec, test):
     (repo / "tests" / f"test_slice_{index}.py").write_text(test)
     commit(repo, f"RED {index}")
     info = claude(repo, GREEN_PROMPT.format(n=index, spec=spec), run_dir / f"green-{index}.jsonl",
-                  TIMEOUT["green"], agent="implement:green")
+                  TIMEOUT["green"], green=True)
     commit(repo, f"GREEN {index}")
     return {**info, "tests_pass": seed_tests_pass(repo)}
 
@@ -132,7 +144,7 @@ def run_tidy(repo, run_dir, index, findings):
     """Run GREEN in tidy mode. Keep its commit when the seed tests pass, and undo it when they fail."""
     lines = "\n".join(f"- {item['signal']} in {item['path']}" for item in findings)
     info = claude(repo, TIDY_PROMPT.format(n=index, findings=lines), run_dir / f"tidy-{index}.jsonl",
-                  TIMEOUT["tidy"], agent="implement:green")
+                  TIMEOUT["tidy"], green=True)
     passed = seed_tests_pass(repo)
     if passed:
         commit(repo, f"TIDY {index}")
@@ -182,6 +194,8 @@ def summarise(condition, run, slices, follow):
         "tidy_slices": len(tidy),
         "tidy_seconds": sum(step["seconds"] for step in tidy),
         "tidy_tokens": sum(step["tokens"] for step in tidy),
+        # The --agent flag fails in print mode with this claude build, so the GREEN body is appended.
+        "green_agent": "appended system prompt",
         "slices": slices,
         "follow_ons": follow,
     }
