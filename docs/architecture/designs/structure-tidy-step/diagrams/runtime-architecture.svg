@@ -59,9 +59,9 @@
     <text x="532" y="60" fill="#87867F">shared</text>
   </g>
   <rect x="540" y="70" width="200" height="52" rx="10" fill="#E3DACC" stroke="#3D3D3A" stroke-width="1.5"/>
-  <title>tracker.py: two new operations, insert-slice and add-backlog-item</title>
+  <title>tracker.py: two new operations, insert-slice and add-findings-epic</title>
   <text x="550" y="91" fill="#141413">tracker.py</text>
-  <text x="550" y="108" fill="#87867F" font-size="11">insert-slice, add-item</text>
+  <text x="550" y="108" fill="#87867F" font-size="11">insert-slice, add-epic</text>
   <rect x="688" y="104" width="46" height="14" fill="none" stroke="#B04A3F" stroke-width="1" rx="4"/>
   <text x="693" y="114" fill="#B04A3F" font-size="9">pending</text>
   <rect x="760" y="70" width="180" height="52" fill="#F0EEE6" stroke="#3D3D3A" stroke-width="1.5"/>

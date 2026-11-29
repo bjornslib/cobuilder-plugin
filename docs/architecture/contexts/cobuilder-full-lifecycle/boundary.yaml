@@ -1,0 +1,109 @@
+# Boundary record for the cobuilder-full-lifecycle bounded context.
+# Machine-diffable architecture baseline — ../../standard.md §5.2.
+# Authoring procedure: plugins/architect/skills/architecture/references/architecture-documentation.md.
+# Every edge below was checked against code (grep of imports, Skill calls, script paths, and tool names).
+# Grounded in code as of 2026-11-29.
+
+id: cobuilder-full-lifecycle
+path: plugins/cobuilder-full-lifecycle
+name: "The umbrella: one install command and a router over the four sibling plugins"
+verified_at: c4071c1f26d807e584c0404748273ab8d74dcad2
+
+public_interface:
+  - commands/install.md
+  - "Skill(\"cobuilder-setup\", args=\"install ...\")"
+  - "Skill(\"cobuilder-full\")"
+  - scripts/watch_feedback.py
+
+allowed_dependencies:
+  - shared
+  - implement
+  - architect
+  - pr
+  - artifact
+
+context_map:
+  - with: shared
+    pattern: shared-kernel
+    shared: [ledger, structure_signals.py, tracker.py]
+    note: "watch_feedback.py imports ledger through the plugin's shared symlink. The cobuilder-setup skill runs shared/structure_signals.py, shared/tracker.py, shared/build_index.py, and shared/strip_goal_stage.py by shell, and reads shared/tracker-backfill.md and shared/tracker-adapter-beads.md."
+  - with: implement
+    pattern: open-host-service
+    note: "The cobuilder-setup skill calls Skill(\"build\", args=\"coach-check\") to prove the coach, because only implement resolves its own script path. implement's install command calls Skill(\"cobuilder-setup\") in the other direction (see the SMELL in the implement record)."
+  - with: architect
+    pattern: conformist
+    note: "plugin.json lists architect as a dependency. The cobuilder-full skill names its commands by mode only."
+  - with: pr
+    pattern: conformist
+    note: "plugin.json lists pr as a dependency. The cobuilder-full skill names its commands by mode only."
+  - with: artifact
+    pattern: conformist
+    note: "plugin.json lists artifact as a dependency. The cobuilder-full skill names its commands by mode only."
+
+forbidden_dependencies:
+  - target: "plugins/architect/**, plugins/pr/**, plugins/artifact/**, plugins/implement/**"
+    why: "ADR-0016: a plugin never names another plugin's path. Grep found no such path string in plugins/cobuilder-full-lifecycle."
+
+  - target: "agents/ or hooks/ in this plugin"
+    why: "ADR-0025 and CLAUDE.md principle 5: only implement ships agents, and only implement and cobuilder-memory ship hooks. Verified: this plugin has neither folder."
+
+  - target: "bd"
+    from: plugins/cobuilder-full-lifecycle
+    why: "CLAUDE.md principle 10: only the beads adapter names bd. Verified: the setup skill runs tracker.py only, and reads the beads notes for the consent question."
+
+  - target: "plugins/cobuilder-full-lifecycle/scripts/watch_feedback.py placed in artifact"
+    why: "KNOWN GAP (CLAUDE.md): the program design put watch_feedback.py in artifact, but it sits here. Do not move it without a decision."
+
+modules:
+  - id: plugin-manifest
+    path: plugins/cobuilder-full-lifecycle/.claude-plugin
+    public_interface: [plugin.json]
+    allowed_inbound: []
+    allowed_outbound: []
+    rule: "Static JSON. Lists architect, pr, artifact, and implement as dependencies. Version 0.6.0 must match marketplace.json."
+
+  - id: commands
+    path: plugins/cobuilder-full-lifecycle/commands
+    members: [install.md]
+    public_interface: ["/cobuilder-full-lifecycle:install"]
+    allowed_inbound: []
+    allowed_outbound: [skill-setup]
+    rule: "A thin command. It calls Skill(\"cobuilder-setup\", args=\"install ...\")."
+
+  - id: skill-setup
+    path: plugins/cobuilder-full-lifecycle/skills/cobuilder-setup
+    public_interface: ["Skill(\"cobuilder-setup\")"]
+    allowed_inbound: [commands]
+    allowed_outbound: [shared-scripts]
+    rule: "Six parts in order: habit-hooks setup, structure config, glossary check, Hindsight allow rules, tracker backfill, and report. Each install and each config write waits for the engineer. It reaches implement only through Skill(\"build\", args=\"coach-check\")."
+
+  - id: skill-router
+    path: plugins/cobuilder-full-lifecycle/skills/cobuilder-full
+    public_interface: ["Skill(\"cobuilder-full\")"]
+    allowed_inbound: []
+    allowed_outbound: []
+    rule: "Routes the user to the command of each plugin by mode name. It runs no procedure."
+
+  - id: scripts
+    path: plugins/cobuilder-full-lifecycle/scripts
+    members: [watch_feedback.py]
+    public_interface: [watch_feedback.py]
+    allowed_inbound: []
+    allowed_outbound: [shared-scripts]
+    rule: "Imports ledger from shared through the symlink, and nothing else outside the standard library."
+
+  - id: shared-scripts
+    path: plugins/cobuilder-full-lifecycle/shared
+    public_interface: []
+    allowed_inbound: [skill-setup, scripts]
+    allowed_outbound: []
+    rule: "A symlink to ../../shared."
+
+verifies:
+  - skills
+  - scripts
+
+governed_by:
+  - ADR-0025
+  - ADR-0039
+  - ADR-0051

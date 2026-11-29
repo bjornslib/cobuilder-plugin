@@ -2,12 +2,12 @@
 # Machine-diffable architecture baseline — ../../standard.md §5.2.
 # Authoring procedure: plugins/architect/skills/architecture/references/architecture-documentation.md.
 # Every edge below was checked against code (grep of imports, Skill calls, and path strings).
-# Grounded in code as of 2026-10-12.
+# Grounded in code as of 2026-11-29.
 
 id: architect
 path: plugins/architect
 name: "Architect plugin: design, review, maintenance, decisions, describe, debug, options"
-verified_at: d397e1317323d1ab64591e808d92382434f930d3
+verified_at: c4071c1f26d807e584c0404748273ab8d74dcad2
 
 # What other contexts may use. Modes are reached by Skill call and by command.
 public_interface:
@@ -29,7 +29,7 @@ allowed_dependencies:
 context_map:
   - with: shared
     pattern: conformist
-    note: "Runs shared/build_index.py, migrate_bundle.py, prose_budget.py, boundary_check.py, validate_decision_state.py, and habit_smells.py by 'uv run' through the plugin's shared symlink. It imports none of them as Python."
+    note: "Runs shared/build_index.py, migrate_bundle.py, prose_budget.py, boundary_check.py, validate_decision_state.py, habit_smells.py, structure_evidence.py, and tracker.py by 'uv run' through the plugin's shared symlink. It imports none of them as Python."
   - with: artifact
     pattern: open-host-service
     note: "Calls Skill(\"cobuilder-artifacts\", args=\"view\") to serve the bundle and to give the engineer a review link. It never opens artifact files."
@@ -99,7 +99,7 @@ modules:
     public_interface: []
     allowed_inbound: [skill-architecture]
     allowed_outbound: []
-    rule: "A symlink to ../../shared. The skill runs build_index, migrate_bundle, prose_budget, boundary_check, validate_decision_state, and habit_smells from here, by shell."
+    rule: "A symlink to ../../shared. The skill runs build_index, migrate_bundle, prose_budget, boundary_check, validate_decision_state, habit_smells, structure_evidence, and tracker from here, by shell. references/structure-review.md holds the judgment for the structure findings record."
 
 verifies:
   - skills

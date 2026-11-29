@@ -14,7 +14,7 @@
       },
       {
         "kind": "decision",
-        "text": "A finding in a file that the epic created, changed, or imports gets a tidy slice. Every other confirmed finding becomes an item of codebase-quality-and-cohesion."
+        "text": "A finding in a file that the epic created, changed, or imports directly gets a tidy slice. Each other set of confirmed findings becomes one epic of codebase-quality-and-cohesion, with one slice per finding."
       },
       {
         "kind": "decision",
@@ -22,7 +22,7 @@
       },
       {
         "kind": "decision",
-        "text": "verify_gate.py holds the next slice while a confirmed finding is neither fixed nor recorded. This amends the advice rule of ADR-0049."
+        "text": "verify_gate.py holds the next slice while a confirmed finding is neither fixed nor recorded. It also checks the route and stops a third tidy slice in a row. This amends the advice rule of ADR-0049."
       },
       {
         "kind": "decision",
@@ -77,15 +77,31 @@
       {
         "option": "Keep the backlog designs of architect review mode apart from the standing program",
         "rejected_because": "It gives two backlogs for one kind of debt. One program, with design mode deciding on chosen items, keeps ADR-0035."
+      },
+      {
+        "option": "One standing epic, with each backlog finding as a slice under it",
+        "rejected_because": "The engineer wants one epic for each full set of findings, so each set stays one unit to pick, with slices as the smallest unit of work."
+      },
+      {
+        "option": "A new record kind for a backlog item",
+        "rejected_because": "The projector, the index, and the board would all need the new kind. Epics and slices already carry the work."
+      },
+      {
+        "option": "Count only imports inside the same bounded context",
+        "rejected_because": "The engineer counts any code that the epic imports directly, in any context. Contract drift guards shared code that others also use."
+      },
+      {
+        "option": "Report test-name and assertion-count changes in the evidence packet",
+        "rejected_because": "The engineer kept this as a VALIDATE judgment. The gate owns only the route and the cap."
       }
     ]
   },
   "architecture": {
-    "narration": "The slice loop, the agents, and the gate sit in implement. The tracker port, the drift signal, and the coach messages sit in shared. The detector check sits in the install skill of the umbrella. The design adds two tracker operations and no agent or hook.",
+    "narration": "The slice loop, the agents, and the gate sit in implement. The tracker port, the drift signal, and the coach messages sit in shared. Architect review mode adds its debt sets to the standing program. The detector check sits in the umbrella's install skill. The design adds two tracker operations and no agent or hook.",
     "beats": [
       {
         "kind": "component",
-        "text": "tracker.py gains insert-slice, which blocks the next planned slice on the tidy slice, and add-backlog-item, keyed by finding key. Each adapter implements both."
+        "text": "tracker.py gains insert-slice, which blocks the next planned slice on the tidy slice, and add-findings-epic, which creates one epic and one slice per finding. Beads and fake implement both, and files refuses them."
       },
       {
         "kind": "component",

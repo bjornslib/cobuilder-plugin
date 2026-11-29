@@ -4,7 +4,7 @@ classDiagram
         +claim_next(claimant, under) TrackerRecord
         +set_slice_state(id, state) TrackerRecord
         +insert_slice(after, title, ends_with, finding_keys) TrackerRecord
-        +add_backlog_item(program, finding_key, path, source) TrackerRecord
+        +add_findings_epic(program, source, findings) TrackerRecord
     }
     class TrackerRecord {
         +id str
@@ -18,7 +18,7 @@ classDiagram
     class TrackerAdapter {
         <<beads, files, fake>>
         +insert_slice()
-        +add_backlog_item()
+        +add_findings_epic()
     }
     class StandingProgram {
         <<new>>
@@ -52,12 +52,12 @@ classDiagram
 
     TrackerAdapter ..|> TrackerPort : implements
     TrackerPort --> TrackerRecord : returns
-    TrackerPort --> StandingProgram : add_backlog_item adds under
+    TrackerPort --> StandingProgram : add_findings_epic adds under
     TidyGateCheck --> StructureBlock : reads confirmed findings
     TidyGateCheck --> TrackerPort : reads tidy slices and backlog items
     TidyRubric --> Surface : drift reads zero
     TidyRubric --> TrackerRecord : names its finding_keys
 
-    note for TrackerPort "New: insert_slice and add_backlog_item<br>insert_slice blocks the next planned slice"
+    note for TrackerPort "New: insert_slice and add_findings_epic<br>insert_slice blocks the next planned slice"
     note for Surface "New field guards in drift.py<br>a lost guard is validation drift"
     note for TidyGateCheck "New check in verify_gate.py --slice<br>amends ADR-0049"

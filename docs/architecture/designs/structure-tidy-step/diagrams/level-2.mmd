@@ -16,7 +16,7 @@ sequenceDiagram
         alt path in a file that the epic created, changed, or imports
             Main->>Main: Route the finding to the current epic
         else any other path
-            Main->>Trk: add-backlog-item to codebase-quality-and-cohesion (new)
+            Main->>Trk: add-findings-epic to codebase-quality-and-cohesion (new)
             Trk-->>Main: item, no change on a repeat finding key
         end
     end

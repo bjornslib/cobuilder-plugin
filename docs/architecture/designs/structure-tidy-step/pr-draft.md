@@ -7,8 +7,8 @@ or imports gets a tidy slice before the next planned slice. A new tracker
 operation inserts the slice and blocks the next one on it. RED and GREEN run
 the slice in a tidy mode, and VALIDATE scores it against a fixed tidy rubric.
 `verify_gate.py` holds the next slice until each confirmed finding is fixed or
-recorded. Every other confirmed finding becomes an item of the standing program
-`codebase-quality-and-cohesion`. The design also adds a harder replay, a
+recorded. Each other set of confirmed findings becomes one epic of the standing
+program `codebase-quality-and-cohesion`, with one slice per finding. The design also adds a harder replay, a
 validation-drift signal, typed boundary rules in the coach, and a detector
 check in the install.
 
@@ -22,12 +22,12 @@ also has no `node_modules`, so habit-sensors reports its detectors as missing.
 ## Scope
 
 - The routing rule, the tidy slice, and the cap of 2 tidy slices in a row.
-- Two tracker operations, `insert-slice` and `add-backlog-item`, on the beads,
-  files, and fake adapters.
+- Two tracker capabilities, `insert-slice` and `add-findings-epic`. Beads and
+  fake implement them, and files refuses them.
 - Tidy modes for RED and GREEN, and the tidy rubric template.
 - The gate in `verify_gate.py --slice`. ADR-0051 amends ADR-0049.
-- The standing program, and the change to architect review mode so that its
-  debt findings go there.
+- The standing program, and the change to architect review mode so that each
+  set of its debt findings becomes one epic there.
 - Validation drift in `shared/structure/drift.py`.
 - The typed rule line in the boundary coach message.
 - The detector check in `cobuilder-setup` and in the coach check.
@@ -49,7 +49,8 @@ See `goal.json` `done_when`.
 - A tidy slice can hide a behaviour change in a moved test. The tidy rubric
   checks test names and assertion counts.
 - The gate can hold a build on a weak finding. Only a confirmed label counts,
-  and a backlog item releases the gate.
+  and an epic of the standing program releases the gate. The gate also checks
+  the route and the cap of 2 tidy slices in a row.
 - Each tidy slice costs a full slice loop. The harder replay measures it.
 
 _Authorship: agent-assisted._

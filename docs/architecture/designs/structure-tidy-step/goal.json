@@ -5,11 +5,11 @@
   "outcome": "Each confirmed structure finding of a slice is fixed in a structure-only commit before the next slice starts, or it goes to a backlog that the engineer reviews. A harder replay shows a higher follow-on resolve rate with this work on than with it off.",
   "done_when": [
     "A confirmed finding in code that the epic created, changed, or imports gets a tidy slice that blocks the next planned slice in the tracker",
-    "Any other confirmed finding becomes an item of codebase-quality-and-cohesion, and the main agent lists each new item at the end of the work",
+    "Each other set of confirmed findings becomes one epic of codebase-quality-and-cohesion with one slice per finding, and the main agent lists the new epics at the end",
     "VALIDATE scores a tidy slice against the fixed tidy rubric, and RED and GREEN follow their tidy contracts",
-    "verify_gate.py --slice fails while a confirmed finding is neither fixed by a passed tidy slice nor recorded",
+    "verify_gate.py --slice fails while a confirmed finding is neither fixed nor recorded, on a wrong route, and at a third tidy slice in a row",
     "The main agent escalates after 2 tidy slices in a row",
-    "The insert-slice and add-backlog-item operations pass the contract test on the beads, files, and fake adapters",
+    "The contract test shows insert-slice and add-findings-epic working on beads and fake, and refused on files",
     "The drift signal reports a removed or weakened input check in a public Python function",
     "The coach message for a boundary edge carries the typed rule line from boundary.yaml",
     "The install and the coach check find a missing habit-sensors detector in a fresh clone and fix it after confirmation",
@@ -18,7 +18,7 @@
   "abort_if": [
     "The harder replay shows no gain in the follow-on resolve rate, and the tidy slices cost more than the engineer accepts",
     "A tidy slice cannot keep test names and assertion counts while it moves code, in most replay runs",
-    "The insert operation cannot block the next planned slice on one of the adapters"
+    "insert-slice cannot block the next planned slice on the beads adapter"
   ],
   "epics": [],
   "adr": "ADR-0051",
@@ -26,8 +26,8 @@
     "ADR-0051"
   ],
   "min_work": {
-    "derived_from": "3 contexts (implement, shared, cobuilder-full-lifecycle), 5 colliding ADRs (ADR-0025, ADR-0035, ADR-0040, ADR-0048, ADR-0049), 3 boundary rules, 6 parts",
-    "alternatives_explored": 11,
+    "derived_from": "4 contexts (implement, shared, architect, cobuilder-full-lifecycle), 5 colliding ADRs (ADR-0025, ADR-0035, ADR-0040, ADR-0048, ADR-0049), 4 boundary rules, 6 parts",
+    "alternatives_explored": 15,
     "boundary_rules_checked": true,
     "challenge_stage_run": true,
     "draft_review_run": true,

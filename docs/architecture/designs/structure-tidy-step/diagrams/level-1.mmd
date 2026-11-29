@@ -15,7 +15,7 @@ C4Container
 
     Container_Boundary(shared, "shared") {
         Container(evidence, "structure_evidence.py and drift.py", "uv run script", "Evidence packet for a slice diff, and new: the validation-drift signal")
-        Container(tracker, "tracker.py and the tracker port", "beads, files, and fake adapters", "New operations: insert-slice and add-backlog-item")
+        Container(tracker, "tracker.py and the tracker port", "beads, files, and fake adapters", "New operations: insert-slice and add-findings-epic")
         ContainerDb(program, "codebase-quality-and-cohesion", "tracker program, stage backlog", "New standing program. One item for each finding key")
     }
 
@@ -29,7 +29,7 @@ C4Container
     Rel(main, redgreen, "Spawns in tidy mode", "spawn message")
     Rel(main, validate, "Spawns with the tidy rubric")
     Rel(main, vocab, "Spawns for each slice")
-    Rel(main, tracker, "insert-slice or add-backlog-item", "JSON on stdout")
+    Rel(main, tracker, "insert-slice or add-findings-epic", "JSON on stdout")
     Rel(main, gate, "Runs before the next slice", "--slice N")
     Rel(main, engineer, "Lists new backlog items, or escalates after 2 tidy slices")
     Rel(validate, evidence, "Reads the evidence packet", "sys.executable")

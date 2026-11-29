@@ -5,7 +5,7 @@
   "authorship": "agent-assisted",
   "problem": "Confirmed structure findings reach the slice agents, but no role may act on them. GREEN may not refactor earlier slices, and on a PASS nothing reads the Structure block. In the replay, GREEN kept the flat folder in 15 of 15 slices. The follow-on tasks were too easy, so the replay could not show a gain either way.",
   "why_now": "The structure signals of ADR-0049 are built and labelled. Beck and Fowler keep structure changes apart from behaviour changes. Agent studies of 2026 show that refactoring needs a stop rule. Habit-sensors also fails in a fresh clone, because its detectors live in node_modules.",
-  "approach": "A confirmed finding in code that the current epic created, changed, or imports gets a tidy slice. A new tracker operation inserts it after the slice that passed and blocks the next planned slice on it. RED and GREEN run in a tidy mode, and VALIDATE scores the slice against a fixed tidy rubric. A gate holds the next slice until each confirmed finding is fixed or recorded. Any other finding becomes an item of the standing program codebase-quality-and-cohesion. A harder replay, a validation-drift signal, typed boundary rules, and a detector check in the install complete the design.",
+  "approach": "A confirmed finding in code that the current epic created, changed, or imports directly gets a tidy slice. A new tracker operation inserts it after the slice that passed and blocks the next planned slice on it. RED and GREEN run in a tidy mode, and VALIDATE scores the slice against a fixed tidy rubric. A gate holds the next slice until each confirmed finding is fixed or recorded. Other findings become an epic of the standing program codebase-quality-and-cohesion, one slice per finding. A harder replay, validation drift, typed boundary rules, and an install detector check complete it.",
   "alternatives": [
     {
       "option": "Run the tidy as a second pass inside the claim of the slice that passed, with no new row",
@@ -50,6 +50,22 @@
     {
       "option": "Keep the backlog designs of architect review mode apart from the standing program",
       "rejected_because": "It gives two backlogs for one kind of debt. One program, with design mode deciding on chosen items, keeps ADR-0035."
+    },
+    {
+      "option": "One standing epic, with each backlog finding as a slice under it",
+      "rejected_because": "The engineer wants one epic for each full set of findings, so each set stays one unit to pick, with slices as the smallest unit of work."
+    },
+    {
+      "option": "A new record kind for a backlog item",
+      "rejected_because": "The projector, the index, and the board would all need the new kind. Epics and slices already carry the work."
+    },
+    {
+      "option": "Count only imports inside the same bounded context",
+      "rejected_because": "The engineer counts any code that the epic imports directly, in any context. Contract drift guards shared code that others also use."
+    },
+    {
+      "option": "Report test-name and assertion-count changes in the evidence packet",
+      "rejected_because": "The engineer kept this as a VALIDATE judgment. The gate owns only the route and the cap."
     }
   ],
   "out_of_scope": [
@@ -72,8 +88,9 @@
     "The rule that decides whether a finding belongs to the current epic or to the standing program",
     "The tidy contracts of RED and GREEN, and how the tidy rubric proves that no behaviour changed",
     "The gate in verify_gate.py, and the amendment it makes to ADR-0049",
-    "The port operations: insert a slice after another, and add a backlog item",
-    "The detector check: when it runs, what it installs, and when it disables a sensor"
+    "The port operations: insert-slice, and add-findings-epic, which creates one epic and one slice per finding",
+    "The detector check: when it runs, what it installs, and when it disables a sensor",
+    "Where the plan files of the standing program live, so that regenerate-status-files and the index can read its epics"
   ],
   "unknowns": [
     "The time and tokens that a tidy slice adds, which the harder replay measures",

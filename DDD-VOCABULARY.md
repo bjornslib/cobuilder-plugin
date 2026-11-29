@@ -476,7 +476,7 @@ VALIDATE names the mirage in the cohesion line of the Structure block.
 
 <a id="tidy-slice"></a>
 **Tidy slice** (`implement`):
-A slice that fixes confirmed structure findings in code that the current epic created, changed, or imports, and changes no behaviour. The main agent inserts it after the slice that passed, and the next planned slice waits on it (ADR-0051).
+A slice that fixes confirmed structure findings in code that the current epic created, changed, or imports directly, and changes no behaviour. The main agent inserts it after the slice that passed, and the next planned slice waits on it (ADR-0051).
 _Avoid_: refactor slice (a refactor can change behaviour, and a tidy slice cannot), cleanup task
 
 <a id="tidy-mode"></a>
@@ -495,7 +495,7 @@ _Avoid_: agent-use check (a different check of the same command)
 
 <a id="standing-program"></a>
 **Standing program** (`implement`):
-The program `codebase-quality-and-cohesion`, which stays at stage `backlog` and holds one item for each confirmed structure finding outside the current work. The build and architect review mode add items, and design mode decides on the items that the engineer picks.
+The design `codebase-quality-and-cohesion`, which stays at stage `backlog`. Each set of confirmed structure findings outside the current work becomes one of its epics, with one slice for each finding. The build and architect review mode add epics, and design mode decides on the epics that the engineer picks.
 _Avoid_: backlog design (a design at stage backlog with planned epics)
 
 ## cobuilder-memory

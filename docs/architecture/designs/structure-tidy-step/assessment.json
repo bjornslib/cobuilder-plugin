@@ -27,7 +27,7 @@
       "id": "F3",
       "severity": "medium",
       "title": "New port operations reach every adapter",
-      "detail": "Insert a slice after another, and add a backlog item, are new port operations. ADR-0040 requires each adapter to pass the contract test, and ADR-0048 designs a linear adapter that must implement them too.",
+      "detail": "insert-slice and add-findings-epic are new port capabilities. The beads and fake adapters implement them, and the files adapter refuses them as it refuses every write. The contract test checks each answer, and the linear design must add them.",
       "citation": "ADR-0040, ADR-0048"
     },
     {
@@ -51,7 +51,7 @@
       "id": "F6",
       "severity": "low",
       "title": "One standing program keeps options proposes, design decides",
-      "detail": "An item of codebase-quality-and-cohesion records a finding, not a decision. Architect review mode adds its debt findings there, and design mode decides on chosen items, as ADR-0035 requires.",
+      "detail": "Each set of confirmed findings becomes one epic of codebase-quality-and-cohesion, with one slice per finding. Architect review mode adds its debt sets there, and design mode decides on chosen epics, as ADR-0035 requires.",
       "citation": "ADR-0035"
     },
     {
@@ -60,7 +60,15 @@
       "severity": "low",
       "title": "The detector check belongs to the install of the umbrella",
       "detail": "The cobuilder-setup skill already installs the detectors once for each repo. A fresh clone or worktree has no node_modules, so habit-sensors reports eslint, knip, jscpd, and ts-morph as missing. A check that the coach check and the install both run closes that gap.",
-      "citation": "ADR-0025, ADR-0039"
+      "citation": "ADR-0025, context cobuilder-full-lifecycle"
+    },
+    {
+      "kind": "prediction",
+      "id": "F8",
+      "severity": "medium",
+      "title": "The gate owns the route and the cap",
+      "detail": "A script fact now stops a main agent that sends an in-epic finding to the backlog without a failed tidy, and stops a third tidy slice in a row. Neutrality of tests stays a VALIDATE judgment.",
+      "citation": "ADR-0049, context implement"
     }
   ],
   "boundary_checks": [
@@ -81,6 +89,12 @@
       "source": "shared boundary.yaml, forbidden_dependencies",
       "result": "pass",
       "evidence": "The new port operations go through tracker.py and the adapters. No script outside the beads adapter calls bd."
+    },
+    {
+      "rule": "Every touched path sits in a bounded context that is not stale (boundary_check.py --require).",
+      "source": "implement, shared, architect, and cobuilder-full-lifecycle boundary.yaml",
+      "result": "pass",
+      "evidence": "Round 1 failed: the umbrella had no context. The session described cobuilder-full-lifecycle and refreshed architect. The check then exited 0 for all four contexts."
     }
   ],
   "drift": []

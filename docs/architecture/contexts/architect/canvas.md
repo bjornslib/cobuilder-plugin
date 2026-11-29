@@ -3,7 +3,7 @@ title: "Bounded Context Canvas — architect"
 status: draft
 type: architecture
 id: BCC-ARCHITECT-001
-last_verified: 2026-10-08
+last_verified: 2026-11-29
 owner: bjoerns
 related:
   - ../../standard.md
@@ -12,7 +12,7 @@ related:
 
 # Bounded Context Canvas — architect
 
-> Documents `plugins/architect` to the [Architecture Documentation Standard](../../standard.md). Grounded in code as of 2026-10-08 (commit `d086be9`). Full treatment. The plugin holds one skill, five commands, and four scripts.
+> Documents `plugins/architect` to the [Architecture Documentation Standard](../../standard.md). Grounded in code as of 2026-11-29 (commit `c4071c1`). Full treatment. The plugin holds one skill, five commands, and four scripts.
 
 ## 1. Name & purpose
 
