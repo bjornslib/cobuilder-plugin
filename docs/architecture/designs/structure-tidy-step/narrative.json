@@ -1,0 +1,108 @@
+{
+  "intent": {
+    "tagline": "A confirmed structure finding becomes a scored tidy slice or a backlog item, before the next slice starts.",
+    "narration": "VALIDATE already labels each structure finding of a slice. No role may act on a confirmed one, so the folder keeps growing. This design gives each confirmed finding one of two routes. Code that the epic touches gets a tidy slice. Other code gets an item in one standing program that the engineer reviews."
+  },
+  "problem_solution": {
+    "problem": "GREEN may not refactor earlier slices, and on a PASS nothing reads the Structure block. In the replay, GREEN kept the flat folder in 15 of 15 slices. The follow-on tasks were too easy to show a gain.",
+    "solution": "The main agent inserts a tidy slice after the slice that passed, and the tracker blocks the next planned slice on it. RED and GREEN run in a tidy mode, and VALIDATE scores against a fixed tidy rubric. A gate holds the next slice until each confirmed finding is fixed or recorded.",
+    "narration": "A tidy slice changes structure and no behaviour, as Beck and Fowler advise. The scripts give the stop rule: the slice is done when its finding keys are gone. A cap of 2 tidy slices in a row sends the rest to the engineer.",
+    "beats": [
+      {
+        "kind": "problem",
+        "text": "The E5 replay showed that advice alone does not move code. GREEN read the advice each time and kept the layout, because its contract forbids a refactor of earlier slices."
+      },
+      {
+        "kind": "decision",
+        "text": "A finding in a file that the epic created, changed, or imports gets a tidy slice. Every other confirmed finding becomes an item of codebase-quality-and-cohesion."
+      },
+      {
+        "kind": "decision",
+        "text": "RED may move or rename tests in a tidy slice, but it keeps every test name and assertion. VALIDATE checks that, and that contract drift and validation drift read zero."
+      },
+      {
+        "kind": "decision",
+        "text": "verify_gate.py holds the next slice while a confirmed finding is neither fixed nor recorded. This amends the advice rule of ADR-0049."
+      },
+      {
+        "kind": "decision",
+        "text": "The install and the coach check find a missing habit-sensors detector in a fresh clone, and run npm ci after the engineer confirms."
+      },
+      {
+        "kind": "risk",
+        "text": "Each tidy slice costs a full slice loop. A harder replay measures that cost and the follow-on resolve rate, with the tidy work on and off."
+      }
+    ],
+    "alternatives": [
+      {
+        "option": "Run the tidy as a second pass inside the claim of the slice that passed, with no new row",
+        "rejected_because": "The engineer wants each tidy as a visible slice with its own score on the Kanban board."
+      },
+      {
+        "option": "Add the tidy row to 04-slices.md and load it with seed-from-files",
+        "rejected_because": "The seed only creates missing records. The next planned slice keeps its old blocker, so claim-next can start it before the tidy slice."
+      },
+      {
+        "option": "GREEN alone in a tidy mode, with every test fixed",
+        "rejected_because": "A move of code often moves or renames tests. The engineer chose tidy modes for both RED and GREEN."
+      },
+      {
+        "option": "A fifth agent, implement:tidy",
+        "rejected_because": "It needs an amendment to ADR-0025, and the coach skips it unless its filter changes. Tidy modes of RED and GREEN reuse both."
+      },
+      {
+        "option": "A Preparer role that fixes only findings in files that the next slice will touch, before its RED",
+        "rejected_because": "It needs a fifth agent, and a slice row lists no files, so the footprint is a guess."
+      },
+      {
+        "option": "RED of the next slice runs first, and its tests pick the findings to fix",
+        "rejected_because": "Tests pin a public surface, not files. A move between RED and GREEN also breaks the RED to GREEN hand-off."
+      },
+      {
+        "option": "A fresh witness checks each tidy, with no gate on the next slice",
+        "rejected_because": "The engineer wants a gate, so that no confirmed finding is dropped in silence."
+      },
+      {
+        "option": "Only the engineer's sign-off on a backlog item releases the gate",
+        "rejected_because": "The build would wait for the engineer on each deferred finding. The engineer reviews the added items at the end of the work instead."
+      },
+      {
+        "option": "A steward role for each bounded context, with a tidy budget that shrinks as its findings age",
+        "rejected_because": "It adds many roles, works only where a boundary record exists, and acts at epic close, not before the next slice."
+      },
+      {
+        "option": "A role that reverts each earlier tidy commit after each later slice, to show how long an undo stays free",
+        "rejected_because": "It measures the safety of a tidy and fixes nothing. It adds a role and many test runs."
+      },
+      {
+        "option": "Keep the backlog designs of architect review mode apart from the standing program",
+        "rejected_because": "It gives two backlogs for one kind of debt. One program, with design mode deciding on chosen items, keeps ADR-0035."
+      }
+    ]
+  },
+  "architecture": {
+    "narration": "The slice loop, the agents, and the gate sit in implement. The tracker port, the drift signal, and the coach messages sit in shared. The detector check sits in the install skill of the umbrella. The design adds two tracker operations and no agent or hook.",
+    "beats": [
+      {
+        "kind": "component",
+        "text": "tracker.py gains insert-slice, which blocks the next planned slice on the tidy slice, and add-backlog-item, keyed by finding key. Each adapter implements both."
+      },
+      {
+        "kind": "component",
+        "text": "verify_gate.py --slice reads the Structure block of the attempt file, and fails while a confirmed finding has no tidy slice and no backlog item."
+      },
+      {
+        "kind": "component",
+        "text": "drift.py reports a public function that lost or weakened an input check, beside the contract drift that it reports today."
+      },
+      {
+        "kind": "component",
+        "text": "The coach message for a boundary edge carries the rule from boundary.yaml as a fixed line of fields."
+      },
+      {
+        "kind": "component",
+        "text": "The cobuilder-setup skill and the coach check test each habit-sensors detector in the clone, and show the fix."
+      }
+    ]
+  }
+}

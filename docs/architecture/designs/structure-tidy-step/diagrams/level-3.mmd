@@ -1,0 +1,63 @@
+classDiagram
+    class TrackerPort {
+        <<interface>>
+        +claim_next(claimant, under) TrackerRecord
+        +set_slice_state(id, state) TrackerRecord
+        +insert_slice(after, title, ends_with, finding_keys) TrackerRecord
+        +add_backlog_item(program, finding_key, path, source) TrackerRecord
+    }
+    class TrackerRecord {
+        +id str
+        +kind str
+        +parent str
+        +blocked_by tuple
+        +envelope map
+        +envelope.tidy bool
+        +envelope.finding_keys tuple
+    }
+    class TrackerAdapter {
+        <<beads, files, fake>>
+        +insert_slice()
+        +add_backlog_item()
+    }
+    class StandingProgram {
+        <<new>>
+        +name codebase-quality-and-cohesion
+        +stage backlog
+    }
+    class Surface {
+        +name str
+        +req tuple
+        +raises frozenset
+        +catches frozenset
+        +guards frozenset
+    }
+    class TidyRubric {
+        <<new>>
+        +finding_keys_gone
+        +test_names_kept
+        +assertion_counts_kept
+        +contract_and_validation_drift_zero
+        +diff_inside_finding_paths
+    }
+    class TidyGateCheck {
+        <<new>>
+        +run_slice_option(slice_id, plan_dir, rubrics_dir)
+        +open_confirmed_findings(slice) list
+    }
+    class StructureBlock {
+        +finding_key str
+        +label confirmed or accepted or dismissed
+    }
+
+    TrackerAdapter ..|> TrackerPort : implements
+    TrackerPort --> TrackerRecord : returns
+    TrackerPort --> StandingProgram : add_backlog_item adds under
+    TidyGateCheck --> StructureBlock : reads confirmed findings
+    TidyGateCheck --> TrackerPort : reads tidy slices and backlog items
+    TidyRubric --> Surface : drift reads zero
+    TidyRubric --> TrackerRecord : names its finding_keys
+
+    note for TrackerPort "New: insert_slice and add_backlog_item<br>insert_slice blocks the next planned slice"
+    note for Surface "New field guards in drift.py<br>a lost guard is validation drift"
+    note for TidyGateCheck "New check in verify_gate.py --slice<br>amends ADR-0049"

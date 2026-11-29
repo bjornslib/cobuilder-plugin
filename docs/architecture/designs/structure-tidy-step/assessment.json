@@ -1,0 +1,87 @@
+{
+  "stage": "design",
+  "verdict": "concerns",
+  "risk_tier": "medium",
+  "summary": "The design gives confirmed structure findings a role that may act on them. A tidy slice runs RED and GREEN in a tidy mode. VALIDATE scores it against a fixed tidy rubric, and a gate holds the next slice. Findings outside the current work go to one standing program. The verdict is concerns, because the gate turns advice into a block before the harder replay shows a gain.",
+  "regret_risk": "If the design ships as written, each confirmed finding in the current epic costs a slice loop or a backlog item. Both come before the next slice. A label that VALIDATE gives too freely then slows each build, and the cap of 2 tidy slices sends many builds to the engineer. The tidy rubric proves neutrality only as far as the tests pin behaviour. If nobody runs the harder replay, the team carries the cost of the gate with no evidence of a gain.",
+  "constraint_introduced": "Before the next planned slice starts, fix each confirmed structure finding in the code of the current epic in a tidy slice. Or record it as an item of codebase-quality-and-cohesion. A tidy slice changes no behaviour. It may move or rename tests, and it keeps every test name and assertion. The main agent writes no code and inserts a tidy slice only through tracker.py. At most 2 tidy slices run in a row before the main agent escalates.",
+  "findings": [
+    {
+      "kind": "prediction",
+      "id": "F1",
+      "severity": "low",
+      "title": "The change belongs in implement and shared",
+      "detail": "The slice loop, the agents, and verify_gate.py sit in the implement context. The tracker port, the drift signal, and the boundary reader sit in shared. The implement boundary record allows shared, so the design adds no new edge.",
+      "citation": "implement boundary.yaml, allowed_dependencies"
+    },
+    {
+      "kind": "prediction",
+      "id": "F2",
+      "severity": "medium",
+      "title": "The gate amends the advice rule of ADR-0049",
+      "detail": "ADR-0049 keeps each structure signal as advice until a replay and an engineer decision. The gate blocks the next slice on a confirmed finding before the harder replay runs. The engineer chose this, so ADR-0051 must amend ADR-0049 in words, and the gate must count only confirmed labels.",
+      "citation": "ADR-0049"
+    },
+    {
+      "kind": "prediction",
+      "id": "F3",
+      "severity": "medium",
+      "title": "New port operations reach every adapter",
+      "detail": "Insert a slice after another, and add a backlog item, are new port operations. ADR-0040 requires each adapter to pass the contract test, and ADR-0048 designs a linear adapter that must implement them too.",
+      "citation": "ADR-0040, ADR-0048"
+    },
+    {
+      "kind": "prediction",
+      "id": "F4",
+      "severity": "low",
+      "title": "Tidy modes keep the four agents of ADR-0025",
+      "detail": "RED and GREEN gain a tidy mode through the spawn message, so the design adds no agent. The coach filter on implement:green still applies to the tidy write.",
+      "citation": "ADR-0025"
+    },
+    {
+      "kind": "prediction",
+      "id": "F5",
+      "severity": "medium",
+      "title": "The tidy rubric is a fixed template, written by the main agent",
+      "detail": "Principle 8 needs a blind rubric for each slice. A fixed tidy template keeps the rule that the main agent writes every rubric before the code, and VALIDATE alone reads it.",
+      "citation": "implement boundary.yaml, module agents rule"
+    },
+    {
+      "kind": "prediction",
+      "id": "F6",
+      "severity": "low",
+      "title": "One standing program keeps options proposes, design decides",
+      "detail": "An item of codebase-quality-and-cohesion records a finding, not a decision. Architect review mode adds its debt findings there, and design mode decides on chosen items, as ADR-0035 requires.",
+      "citation": "ADR-0035"
+    },
+    {
+      "kind": "prediction",
+      "id": "F7",
+      "severity": "low",
+      "title": "The detector check belongs to the install of the umbrella",
+      "detail": "The cobuilder-setup skill already installs the detectors once for each repo. A fresh clone or worktree has no node_modules, so habit-sensors reports eslint, knip, jscpd, and ts-morph as missing. A check that the coach check and the install both run closes that gap.",
+      "citation": "ADR-0025, ADR-0039"
+    }
+  ],
+  "boundary_checks": [
+    {
+      "rule": "implement depends only on shared, architect, and artifact (implement boundary.yaml, allowed_dependencies).",
+      "source": "implement boundary.yaml",
+      "result": "pass",
+      "evidence": "The tidy loop, the gate, and the agents call shared scripts and tracker.py only. boundary_check.py read ok for implement and shared after the 2026-11-29 refresh."
+    },
+    {
+      "rule": "Only implement ships agents, and the coach runs for implement:green only (ADR-0025).",
+      "source": "implement boundary.yaml, forbidden_dependencies",
+      "result": "pass",
+      "evidence": "The design adds no agent and no hook. RED and GREEN gain a tidy mode through the spawn message."
+    },
+    {
+      "rule": "Only the beads adapter and sync_worker.py name bd or run a sync (CLAUDE.md principle 10).",
+      "source": "shared boundary.yaml, forbidden_dependencies",
+      "result": "pass",
+      "evidence": "The new port operations go through tracker.py and the adapters. No script outside the beads adapter calls bd."
+    }
+  ],
+  "drift": []
+}

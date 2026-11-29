@@ -1,0 +1,45 @@
+sequenceDiagram
+    participant Main as main agent
+    participant Val as VALIDATE agent
+    participant Att as attempt file
+    participant Trk as tracker.py
+    participant Rub as tidy rubric
+    participant Red as RED agent
+    participant Green as GREEN agent
+    participant Gate as verify_gate.py
+    actor Eng as engineer
+
+    Note over Main,Val: A behaviour slice N has passed
+    Val->>Att: Write the Structure block, outside the score
+    Main->>Att: Read each confirmed finding
+    loop each confirmed finding
+        alt path in a file that the epic created, changed, or imports
+            Main->>Main: Route the finding to the current epic
+        else any other path
+            Main->>Trk: add-backlog-item to codebase-quality-and-cohesion (new)
+            Trk-->>Main: item, no change on a repeat finding key
+        end
+    end
+    opt one or more findings in the current epic
+        Main->>Trk: insert-slice after slice N with the finding keys (new)
+        Trk-->>Main: tidy slice, next planned slice now blocked on it
+        Main->>Rub: Write the tidy rubric from the fixed template (new)
+        Main->>Red: Spawn in tidy mode (new)
+        Red-->>Main: Tests moved or renamed, no test deleted
+        Main->>Green: Spawn in tidy mode (new)
+        Green-->>Main: Code moved for the named findings only
+        Main->>Val: Spawn for the tidy slice
+        Val->>Rub: Read the tidy rubric
+        Val->>Att: Score: finding keys gone, test names and assertions kept, drift zero
+    end
+    Main->>Gate: verify_gate.py --slice N (new check)
+    alt each confirmed finding fixed or recorded
+        Gate-->>Main: PASS, the next planned slice may start
+    else a confirmed finding is still open
+        Gate-->>Main: FAIL, the next slice stays held
+    end
+    opt 2 tidy slices in a row
+        Main->>Eng: Escalate, no third tidy slice
+    end
+    Note over Main,Eng: At the end of the work
+    Main->>Eng: List each new backlog item

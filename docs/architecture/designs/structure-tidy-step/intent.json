@@ -1,0 +1,85 @@
+{
+  "captured": "2026-11-29",
+  "source": "design",
+  "design_name": "structure-tidy-step",
+  "authorship": "agent-assisted",
+  "problem": "Confirmed structure findings reach the slice agents, but no role may act on them. GREEN may not refactor earlier slices, and on a PASS nothing reads the Structure block. In the replay, GREEN kept the flat folder in 15 of 15 slices. The follow-on tasks were too easy, so the replay could not show a gain either way.",
+  "why_now": "The structure signals of ADR-0049 are built and labelled. Beck and Fowler keep structure changes apart from behaviour changes. Agent studies of 2026 show that refactoring needs a stop rule. Habit-sensors also fails in a fresh clone, because its detectors live in node_modules.",
+  "approach": "A confirmed finding in code that the current epic created, changed, or imports gets a tidy slice. A new tracker operation inserts it after the slice that passed and blocks the next planned slice on it. RED and GREEN run in a tidy mode, and VALIDATE scores the slice against a fixed tidy rubric. A gate holds the next slice until each confirmed finding is fixed or recorded. Any other finding becomes an item of the standing program codebase-quality-and-cohesion. A harder replay, a validation-drift signal, typed boundary rules, and a detector check in the install complete the design.",
+  "alternatives": [
+    {
+      "option": "Run the tidy as a second pass inside the claim of the slice that passed, with no new row",
+      "rejected_because": "The engineer wants each tidy as a visible slice with its own score on the Kanban board."
+    },
+    {
+      "option": "Add the tidy row to 04-slices.md and load it with seed-from-files",
+      "rejected_because": "The seed only creates missing records. The next planned slice keeps its old blocker, so claim-next can start it before the tidy slice."
+    },
+    {
+      "option": "GREEN alone in a tidy mode, with every test fixed",
+      "rejected_because": "A move of code often moves or renames tests. The engineer chose tidy modes for both RED and GREEN."
+    },
+    {
+      "option": "A fifth agent, implement:tidy",
+      "rejected_because": "It needs an amendment to ADR-0025, and the coach skips it unless its filter changes. Tidy modes of RED and GREEN reuse both."
+    },
+    {
+      "option": "A Preparer role that fixes only findings in files that the next slice will touch, before its RED",
+      "rejected_because": "It needs a fifth agent, and a slice row lists no files, so the footprint is a guess."
+    },
+    {
+      "option": "RED of the next slice runs first, and its tests pick the findings to fix",
+      "rejected_because": "Tests pin a public surface, not files. A move between RED and GREEN also breaks the RED to GREEN hand-off."
+    },
+    {
+      "option": "A fresh witness checks each tidy, with no gate on the next slice",
+      "rejected_because": "The engineer wants a gate, so that no confirmed finding is dropped in silence."
+    },
+    {
+      "option": "Only the engineer's sign-off on a backlog item releases the gate",
+      "rejected_because": "The build would wait for the engineer on each deferred finding. The engineer reviews the added items at the end of the work instead."
+    },
+    {
+      "option": "A steward role for each bounded context, with a tidy budget that shrinks as its findings age",
+      "rejected_because": "It adds many roles, works only where a boundary record exists, and acts at epic close, not before the next slice."
+    },
+    {
+      "option": "A role that reverts each earlier tidy commit after each later slice, to show how long an undo stays free",
+      "rejected_because": "It measures the safety of a tidy and fixes nothing. It adds a role and many test runs."
+    },
+    {
+      "option": "Keep the backlog designs of architect review mode apart from the standing program",
+      "rejected_because": "It gives two backlogs for one kind of debt. One program, with design mode deciding on chosen items, keeps ADR-0035."
+    }
+  ],
+  "out_of_scope": [
+    "A tidy change to code outside the current epic. Such a finding becomes a backlog item only",
+    "A structure criterion in the score of a behaviour slice",
+    "A new agent, a new hook, or a new hook event",
+    "Drift signals for languages other than Python",
+    "The linear adapter. Its design gets a note that it must implement the new tracker operations"
+  ],
+  "risks": [
+    "RED changes tests in a tidy slice, so a pass does not prove the tidy is neutral. The tidy rubric checks that test names and assertion counts stay the same",
+    "The gate can hold a build on a weak finding. Only a confirmed label counts, and a backlog item releases the gate",
+    "A tidy slice costs a full slice loop. The harder replay records its time and tokens, and the cap of 2 tidy slices in a row limits it",
+    "Each tracker adapter must implement the new operations, with a contract test for each",
+    "A tidy slice on code of low health can break behaviour that no test pins",
+    "The detector check can install npm packages in a clone without asking. It must ask first, as the install step does today"
+  ],
+  "testing": "Contract tests drive the new tracker operations on each adapter. Unit tests drive the validation-drift signal and the typed rule line. A test drives the gate in verify_gate.py, and a fresh-clone test drives the detector check. A blind pass scores the changed agent text. The harder replay compares the follow-on resolve rate with the tidy work on and off.",
+  "reviewer_focus": [
+    "The rule that decides whether a finding belongs to the current epic or to the standing program",
+    "The tidy contracts of RED and GREEN, and how the tidy rubric proves that no behaviour changed",
+    "The gate in verify_gate.py, and the amendment it makes to ADR-0049",
+    "The port operations: insert a slice after another, and add a backlog item",
+    "The detector check: when it runs, what it installs, and when it disables a sensor"
+  ],
+  "unknowns": [
+    "The time and tokens that a tidy slice adds, which the harder replay measures",
+    "Whether the harder replay shows a gain in the follow-on resolve rate",
+    "Which model the replay uses for GREEN, the Haiku of the first replay or the model of green.md",
+    "How often a confirmed finding falls inside the current epic",
+    "Whether the habit-sensors errors on the engineer's machine come only from a clone or worktree with no node_modules"
+  ]
+}

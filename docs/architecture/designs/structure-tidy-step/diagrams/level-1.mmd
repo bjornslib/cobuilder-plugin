@@ -1,0 +1,41 @@
+C4Container
+    title Structure tidy step - confirmed findings become tidy slices or backlog items
+
+    Person(engineer, "Engineer", "Reviews new backlog items and each escalation")
+
+    Container(main, "main agent", "orchestrating session", "Routes each confirmed finding, writes the tidy rubric, and spawns the agents. Changed")
+
+    Container_Boundary(impl, "implement plugin") {
+        Container(redgreen, "RED and GREEN agents", "red.md and green.md", "New tidy mode: move code for the named findings only, keep every test name and assertion")
+        Container(validate, "VALIDATE agent", "validate.md", "Writes the Structure block, and scores a tidy slice against the tidy rubric. Changed")
+        Container(vocab, "vocabulary agent", "implement:vocabulary", "Appends its block to the attempt file. Unchanged")
+        Container(gate, "verify_gate.py", "uv run script", "New check: --slice fails while a confirmed finding is not fixed or recorded")
+        Container(coach, "coach hook", "habit_coach.py", "Coaches GREEN on each write, and new: a typed boundary rule line")
+    }
+
+    Container_Boundary(shared, "shared") {
+        Container(evidence, "structure_evidence.py and drift.py", "uv run script", "Evidence packet for a slice diff, and new: the validation-drift signal")
+        Container(tracker, "tracker.py and the tracker port", "beads, files, and fake adapters", "New operations: insert-slice and add-backlog-item")
+        ContainerDb(program, "codebase-quality-and-cohesion", "tracker program, stage backlog", "New standing program. One item for each finding key")
+    }
+
+    Container_Boundary(life, "cobuilder-full-lifecycle plugin") {
+        Container(setup, "cobuilder-setup skill", "install skill", "New detector check: tests each habit-sensors detector, and asks before npm ci")
+    }
+
+    Container(replay, "harder replay", "evaluation run", "New: a chain of slices, tidy work on and off, records the follow-on resolve rate")
+    System_Ext(sensors, "habit-sensors", "external CLI, detectors in node_modules")
+
+    Rel(main, redgreen, "Spawns in tidy mode", "spawn message")
+    Rel(main, validate, "Spawns with the tidy rubric")
+    Rel(main, vocab, "Spawns for each slice")
+    Rel(main, tracker, "insert-slice or add-backlog-item", "JSON on stdout")
+    Rel(main, gate, "Runs before the next slice", "--slice N")
+    Rel(main, engineer, "Lists new backlog items, or escalates after 2 tidy slices")
+    Rel(validate, evidence, "Reads the evidence packet", "sys.executable")
+    Rel(coach, redgreen, "Advice on each GREEN write")
+    Rel(coach, sensors, "Runs detectors", "subprocess")
+    Rel(gate, tracker, "Reads tidy slices and backlog items")
+    Rel(tracker, program, "Adds an item, keyed by finding key")
+    Rel(setup, sensors, "Checks each detector")
+    Rel(replay, main, "Runs the slice loop, with the tidy work on and off")

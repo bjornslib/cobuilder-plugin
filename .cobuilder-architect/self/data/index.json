@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-11-22T21:10:18Z",
+  "built_at": "2026-11-29T07:05:39Z",
   "sources": {
-    "git_head": "a8ebb658b08d8dd7de98bd1f6625e7b1df2f7aa2",
+    "git_head": "aa42f8821d2356d5cecf1b30dd456e9330870f47",
     "trees": {
-      "docs/architecture/adr": "sha256:1c4ea6d7ab9064d5474d27c331c20bbc6a2b7717ed18633eae51b683d54d44a1",
-      "docs/architecture/designs": "sha256:924f0d3e9e8d6ff84f99d48d393c4182c80e836115254ad608baf8bbfee38094",
-      "docs/architecture/contexts": "sha256:25b459acc38cdd0114ffbfe7a68c00b8c9724defe9af6a48a236526a58a39b03",
+      "docs/architecture/adr": "sha256:46152b6a546bb60bd4ed249d6d394c6b8784aaedb02215bbc1901cb0d6c2b73e",
+      "docs/architecture/designs": "sha256:f58dff4b2759b7ce2de3e38cdbe91692ef1938308f55ae06795e13dfe0695c2e",
+      "docs/architecture/contexts": "sha256:6dae3154698b79f8ac5a39a5364b46cbe5cabff870b2d6476a05bbdfeb5767b7",
       "docs/plans": "sha256:f37c5d9010974f55f2774874057351c471af0c616b1ac45d13ae38f2ee10a38b",
-      ".cobuilder/rubrics": "sha256:caa39a23e8ae76305e4f0daa828236de4172bd3a24eb3e666e756887e32b554a"
+      ".cobuilder/rubrics": "sha256:aab8275f39f1c5b39ee72b1549c4d4164cab256369a8caee2b4bbc2d629b09f2"
     }
   },
   "entities": {
@@ -257,6 +257,11 @@
         "id": "ADR-0050",
         "title": "the Kanban board is a full page beside the Work drawer",
         "state": "decided"
+      },
+      {
+        "id": "ADR-0051",
+        "title": "confirmed structure findings become tidy slices or backlog items before the next slice",
+        "state": "decided"
       }
     ],
     "design": [
@@ -440,6 +445,13 @@
         "name": "structure-coaching",
         "outcome": "GREEN gets structure coaching when it adds a file, VALIDATE reports structure findings beside the slice score, and the main agent runs each slice through the RED, GREEN, and VALIDATE agents.",
         "stage": "decided",
+        "stage_source": "tracker"
+      },
+      {
+        "id": "structure-tidy-step",
+        "name": "structure-tidy-step",
+        "outcome": "Each confirmed structure finding of a slice is fixed in a structure-only commit before the next slice starts, or it goes to a backlog that the engineer reviews. A harder replay shows a higher follow-on resolve rate with this work on than with it off.",
+        "stage": "backlog",
         "stage_source": "tracker"
       },
       {
@@ -1040,7 +1052,7 @@
         "epic_id": "E1",
         "branch": "design/kanban-board",
         "pr": null,
-        "state": "in_progress",
+        "state": "closed",
         "note": null,
         "title": "The Kanban board",
         "design_doc": "kanban-board/E1"
@@ -1196,7 +1208,7 @@
         "epic_id": "E1",
         "branch": null,
         "pr": null,
-        "state": "open",
+        "state": "closed",
         "note": null,
         "title": "The viewer",
         "design_doc": "mechanical-smells/E1"
@@ -2750,6 +2762,8 @@
           "path": "plugins/implement/scripts",
           "members": [
             "habit_coach.py",
+            "structure_runner.py",
+            "agent_use.py",
             "verify_gate.py"
           ],
           "public_interface": [
@@ -2762,7 +2776,7 @@
           "allowed_outbound": [
             "shared-scripts"
           ],
-          "rule": "habit_coach.py is stdlib only and acts for implement:green only. verify_gate.py imports slice_table, gate_status, and tracker_port.reader from shared and nothing else outside the standard library."
+          "rule": "habit_coach.py and structure_runner.py are stdlib only, and the coach acts for implement:green only. structure_runner.py imports structure_signals and structure.keys from shared. verify_gate.py imports slice_table, gate_status, and tracker_port.reader from shared, and agent_use.py from its own folder. agent_use.py needs PyYAML."
         }
       },
       {
@@ -2821,7 +2835,7 @@
             "gate_status",
             "tracker_port.reader"
           ],
-          "note": "verify_gate.py adds the plugin's shared symlink to sys.path and imports slice_table, gate_status, and tracker_port.reader. The skill and the references run shared/tracker.py and shared/build_index.py by shell. The three tracker hooks start shared/tracker.py as a subprocess and import nothing from shared."
+          "note": "verify_gate.py adds the plugin's shared symlink to sys.path and imports slice_table, gate_status, and tracker_port.reader. structure_runner.py imports structure_signals and structure.keys from shared, and habit_coach.py imports structure_runner. The skill and the references run shared/tracker.py and shared/build_index.py by shell. The three tracker hooks start shared/tracker.py as a subprocess and import nothing from shared."
         }
       },
       {
@@ -3102,7 +3116,7 @@
         "detail": {
           "target": "plugins/cache/ path prefix",
           "from": "shared/structure/boundary.py",
-          "why": "SMELL: CACHE_PREFIX (line 22) names the plugin cache path in code. Line 145 skips any reference that starts with it. It is the same coupling as the artifact viewer smell, and the caller could pass the prefix in."
+          "why": "SMELL: CACHE_PREFIX (line 23) names the plugin cache path in code. Line 145 skips any reference that starts with it. It is the same coupling as the artifact viewer smell, and the caller could pass the prefix in."
         }
       },
       {
@@ -3315,7 +3329,7 @@
           ],
           "allowed_inbound": [],
           "allowed_outbound": [],
-          "rule": "Leaf: standard library and its own modules. implement structure_runner.py imports it. architect runs structure_evidence.py --repo in architect review mode, and the install command runs structure_signals.py. structure/git.py runs git by subprocess. structure/boundary.py and structure/slice_edges.py read docs/architecture/contexts/*/boundary.yaml."
+          "rule": "Leaf: standard library and its own modules. implement structure_runner.py imports it. architect runs structure_evidence.py --repo in architect review mode, and the install command runs structure_signals.py. structure/git.py runs git by subprocess. structure/boundary.py and structure/slice_edges.py read docs/architecture/contexts/*/boundary.yaml. structure_evidence.py imports PyYAML, so it runs with uv. structure/rename_drift.py and structure/packet.py are internal modules of the packet."
         }
       },
       {
@@ -8067,7 +8081,7 @@
         "path": []
       },
       "ADR-0011": {
-        "pr": 11,
+        "pr": null,
         "via": "epic",
         "path": [
           "cobuilder-implement/E1",
@@ -8080,7 +8094,7 @@
         ]
       },
       "ADR-0012": {
-        "pr": 11,
+        "pr": null,
         "via": "epic",
         "path": [
           "cobuilder-implement/E1",
@@ -8097,7 +8111,7 @@
         ]
       },
       "ADR-0013": {
-        "pr": 11,
+        "pr": null,
         "via": "epic",
         "path": [
           "cobuilder-implement/E1",
@@ -8116,14 +8130,14 @@
         ]
       },
       "ADR-0014": {
-        "pr": 11,
+        "pr": null,
         "via": "epic",
         "path": [
           "design-mode/E1"
         ]
       },
       "ADR-0015": {
-        "pr": 11,
+        "pr": null,
         "via": "epic",
         "path": [
           "cobuilder-implement/E1",
@@ -8165,14 +8179,14 @@
         "path": []
       },
       "ADR-0021": {
-        "pr": 16,
+        "pr": null,
         "via": "epic",
         "path": [
           "book-index-tiering/E1"
         ]
       },
       "ADR-0022": {
-        "pr": 19,
+        "pr": null,
         "via": "epic",
         "path": [
           "gate-doc-surfacing/E1",
@@ -8184,7 +8198,7 @@
         ]
       },
       "ADR-0023": {
-        "pr": 21,
+        "pr": null,
         "via": "epic",
         "path": [
           "build-workflow-polish/E1",
@@ -8272,7 +8286,7 @@
         ]
       },
       "ADR-0027": {
-        "pr": 21,
+        "pr": null,
         "via": "epic",
         "path": [
           "cobuilder-viewer/E1",
@@ -8299,7 +8313,7 @@
         ]
       },
       "ADR-0028": {
-        "pr": 21,
+        "pr": null,
         "via": "epic",
         "path": [
           "cobuilder-viewer/E1",
@@ -8324,7 +8338,7 @@
         ]
       },
       "ADR-0029": {
-        "pr": 43,
+        "pr": null,
         "via": "epic",
         "path": [
           "beads-storage/E1",
@@ -8372,7 +8386,7 @@
         ]
       },
       "ADR-0031": {
-        "pr": 43,
+        "pr": null,
         "via": "epic",
         "path": [
           "beads-storage/E1",
@@ -8408,7 +8422,7 @@
         ]
       },
       "ADR-0034": {
-        "pr": 58,
+        "pr": null,
         "via": "epic",
         "path": [
           "kanban-board/E1",
@@ -8417,7 +8431,7 @@
         ]
       },
       "ADR-0035": {
-        "pr": 26,
+        "pr": null,
         "via": "epic",
         "path": [
           "options-mode/E1"
@@ -8459,7 +8473,7 @@
         "path": []
       },
       "ADR-0040": {
-        "pr": 43,
+        "pr": null,
         "via": "epic",
         "path": [
           "beads-storage/E1",
@@ -8506,7 +8520,7 @@
         ]
       },
       "ADR-0043": {
-        "pr": 43,
+        "pr": null,
         "via": "epic",
         "path": [
           "beads-storage/E1",
@@ -8520,7 +8534,7 @@
         ]
       },
       "ADR-0044": {
-        "pr": 43,
+        "pr": null,
         "via": "epic",
         "path": [
           "beads-storage/E1",
@@ -8549,7 +8563,7 @@
         ]
       },
       "ADR-0047": {
-        "pr": 43,
+        "pr": null,
         "via": "epic",
         "path": [
           "beads-storage/E1",
@@ -8571,7 +8585,7 @@
         ]
       },
       "ADR-0048": {
-        "pr": 43,
+        "pr": null,
         "via": "epic",
         "path": [
           "beads-storage/E1",
@@ -8607,63 +8621,19 @@
         ]
       },
       "ADR-0050": {
-        "pr": 58,
+        "pr": null,
         "via": "epic",
         "path": [
           "kanban-board/E1"
         ]
+      },
+      "ADR-0051": {
+        "pr": null,
+        "via": "none",
+        "path": []
       }
     },
-    "epic_to_pull_request": {
-      "beads-storage/E1": 43,
-      "beads-storage/E2": 43,
-      "beads-storage/E3": 43,
-      "beads-storage/E4": 43,
-      "beads-storage/E5": 50,
-      "beads-storage/E7": 51,
-      "beads-storage/E8": 52,
-      "book-index-tiering/E1": 16,
-      "cobuilder-implement/E1": 11,
-      "cobuilder-implement/E2": 12,
-      "cobuilder-memory/E1": 40,
-      "cobuilder-viewer/E1": 21,
-      "cobuilder-viewer/E2": 21,
-      "cobuilder-viewer/E3": 21,
-      "cobuilder-viewer/E4": 21,
-      "cobuilder-viewer/E5": 21,
-      "cobuilder-viewer/E6": 21,
-      "cobuilder-viewer/E7": 21,
-      "cobuilder-viewer/E8": 21,
-      "cobuilder-viewer/E9": 21,
-      "cobuilder-viewer/E10": 21,
-      "cobuilder-viewer/E11": 21,
-      "cobuilder-viewer/E12": 21,
-      "cobuilder-viewer/E13": 21,
-      "cobuilder-viewer/E14": 21,
-      "cobuilder-viewer/E15": 21,
-      "cobuilder-viewer/E16": 21,
-      "cobuilder-viewer/E17": 21,
-      "cobuilder-viewer/E18": 21,
-      "cobuilder-viewer/E19": 21,
-      "design-mode/E1": 11,
-      "gate-doc-surfacing/E1": 19,
-      "gate-doc-surfacing/E2": 19,
-      "kanban-board/E1": 58,
-      "nexus-borrowings/E1": 29,
-      "nexus-borrowings/E2": 29,
-      "nexus-borrowings/E3": 29,
-      "nexus-borrowings/E4": 29,
-      "options-mode/E1": 26,
-      "plugin-split/E1": 11,
-      "plugin-split/E2": 11,
-      "plugin-split/E3": 11,
-      "plugin-split/E4": 11,
-      "plugin-split/E5": 11,
-      "plugin-split/E6": 11,
-      "plugin-split/E8": 18,
-      "work-drawer/E1": 25,
-      "work-drawer/E2": 25
-    },
+    "epic_to_pull_request": {},
     "epic_status": {
       "beads-storage/E1": "completed",
       "beads-storage/E2": "completed",
@@ -8673,38 +8643,38 @@
       "beads-storage/E6": "unstarted",
       "beads-storage/E7": "completed",
       "beads-storage/E8": "completed",
-      "book-index-tiering/E1": "open",
+      "book-index-tiering/E1": "unknown",
       "build-workflow-polish/E1": "completed",
       "build-workflow-polish/E2": "completed",
       "build-workflow-polish/E3": "completed",
       "build-workflow-polish/E4": "completed",
-      "cobuilder-implement/E1": "merged",
-      "cobuilder-implement/E2": "merged",
+      "cobuilder-implement/E1": "unknown",
+      "cobuilder-implement/E2": "unknown",
       "cobuilder-memory/E1": "completed",
       "cobuilder-memory/E2": "completed",
       "cobuilder-memory/E3": "completed",
-      "cobuilder-viewer/E1": "open",
-      "cobuilder-viewer/E2": "open",
-      "cobuilder-viewer/E3": "open",
-      "cobuilder-viewer/E4": "open",
-      "cobuilder-viewer/E5": "open",
-      "cobuilder-viewer/E6": "open",
-      "cobuilder-viewer/E7": "open",
-      "cobuilder-viewer/E8": "open",
-      "cobuilder-viewer/E9": "open",
-      "cobuilder-viewer/E10": "open",
-      "cobuilder-viewer/E11": "open",
-      "cobuilder-viewer/E12": "open",
-      "cobuilder-viewer/E13": "open",
-      "cobuilder-viewer/E14": "open",
-      "cobuilder-viewer/E15": "open",
-      "cobuilder-viewer/E16": "open",
-      "cobuilder-viewer/E17": "open",
-      "cobuilder-viewer/E18": "open",
-      "cobuilder-viewer/E19": "open",
+      "cobuilder-viewer/E1": "unknown",
+      "cobuilder-viewer/E2": "unknown",
+      "cobuilder-viewer/E3": "unknown",
+      "cobuilder-viewer/E4": "unknown",
+      "cobuilder-viewer/E5": "unknown",
+      "cobuilder-viewer/E6": "unknown",
+      "cobuilder-viewer/E7": "unknown",
+      "cobuilder-viewer/E8": "unknown",
+      "cobuilder-viewer/E9": "unknown",
+      "cobuilder-viewer/E10": "unknown",
+      "cobuilder-viewer/E11": "unknown",
+      "cobuilder-viewer/E12": "unknown",
+      "cobuilder-viewer/E13": "unknown",
+      "cobuilder-viewer/E14": "unknown",
+      "cobuilder-viewer/E15": "unknown",
+      "cobuilder-viewer/E16": "unknown",
+      "cobuilder-viewer/E17": "unknown",
+      "cobuilder-viewer/E18": "unknown",
+      "cobuilder-viewer/E19": "unknown",
       "design-mode/E1": "completed",
-      "gate-doc-surfacing/E1": "open",
-      "gate-doc-surfacing/E2": "open",
+      "gate-doc-surfacing/E1": "unknown",
+      "gate-doc-surfacing/E2": "unknown",
       "gate-state-resolution/E1": "unstarted",
       "habit-smells/E1": "unstarted",
       "habit-smells/E2": "unstarted",
@@ -8720,7 +8690,7 @@
       "interaction-design-gate/E1": "unstarted",
       "interaction-design-gate/E2": "unstarted",
       "interaction-design-gate/E3": "unstarted",
-      "kanban-board/E1": "in_progress",
+      "kanban-board/E1": "completed",
       "lean-bundle-diffs/E1": "unstarted",
       "lean-bundle-diffs/E2": "unstarted",
       "lean-bundle-diffs/E3": "completed",
@@ -8735,7 +8705,7 @@
       "maintainable-viewer/E2": "completed",
       "maintainable-viewer/E3": "completed",
       "maintainable-viewer/E4": "completed",
-      "mechanical-smells/E1": "unstarted",
+      "mechanical-smells/E1": "completed",
       "mechanical-smells/E2": "unstarted",
       "nexus-borrowings/E1": "completed",
       "nexus-borrowings/E2": "completed",
@@ -8766,7 +8736,7 @@
       "review-flight-deck/F4": "completed",
       "review-flight-deck/F5": "completed",
       "review-flight-deck/F6": "completed",
-      "review-link/E1": "no-pull-request",
+      "review-link/E1": "unknown",
       "slice-agents-and-vocabulary/E1": "unstarted",
       "slice-agents-and-vocabulary/E2": "unstarted",
       "slice-agents-and-vocabulary/E3": "unstarted",
@@ -8785,8 +8755,8 @@
       "ubiquitous-language/E3": "unstarted",
       "ubiquitous-language/E4": "unstarted",
       "ubiquitous-language/E5": "unstarted",
-      "work-drawer/E1": "open",
-      "work-drawer/E2": "open"
+      "work-drawer/E1": "unknown",
+      "work-drawer/E2": "unknown"
     },
     "slice_to_epic": {
       "beads-storage/1": "beads-storage/E1",
@@ -9036,7 +9006,8 @@
       "ADR-0047": "tracker-port",
       "ADR-0048": "shared",
       "ADR-0049": "implement",
-      "ADR-0050": "artifact"
+      "ADR-0050": "artifact",
+      "ADR-0051": "implement"
     },
     "adr_to_district": {
       "ADR-0001": "scripts",
@@ -9883,7 +9854,7 @@
           {
             "ref": "pr-58",
             "number": 58,
-            "state": "open",
+            "state": "merged",
             "epics": [
               "kanban-board/E1"
             ]
@@ -9912,7 +9883,7 @@
           {
             "ref": "55",
             "number": null,
-            "state": "open",
+            "state": "merged",
             "epics": [
               "mechanical-smells/E1"
             ]
@@ -9961,7 +9932,7 @@
           {
             "ref": "pr-57",
             "number": 57,
-            "state": "open",
+            "state": "merged",
             "epics": [
               "structure-coaching/E2",
               "structure-coaching/E1",
@@ -9973,6 +9944,11 @@
             ]
           }
         ]
+      },
+      "structure-tidy-step": {
+        "stage_source": "tracker",
+        "next_ready": null,
+        "pull_requests": []
       },
       "tracker-slice-edit": {
         "stage_source": "tracker",

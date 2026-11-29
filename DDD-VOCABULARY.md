@@ -474,6 +474,30 @@ _Avoid_: modularization (a split that gives each file its own reason to change)
 
 VALIDATE names the mirage in the cohesion line of the Structure block.
 
+<a id="tidy-slice"></a>
+**Tidy slice** (`implement`):
+A slice that fixes confirmed structure findings in code that the current epic created, changed, or imports, and changes no behaviour. The main agent inserts it after the slice that passed, and the next planned slice waits on it (ADR-0051).
+_Avoid_: refactor slice (a refactor can change behaviour, and a tidy slice cannot), cleanup task
+
+<a id="tidy-mode"></a>
+**Tidy mode** (`implement`):
+The mode in which the spawn message runs RED and GREEN for a tidy slice. RED may move or rename a test but keeps every test name and assertion, and GREEN moves code only for the named findings.
+_Avoid_: refactor mode
+
+<a id="tidy-rubric"></a>
+**Tidy rubric** (`implement`):
+The fixed blind rubric that the main agent writes for each tidy slice from one template. VALIDATE scores the slice against it: the finding keys are gone, the tests keep their names and assertions, and both drift signals read zero.
+
+<a id="structure-gate"></a>
+**Structure gate** (`implement`):
+The check in `verify_gate.py --slice` that fails while a confirmed finding of the slice is neither fixed by a passed tidy slice nor recorded in the standing program.
+_Avoid_: agent-use check (a different check of the same command)
+
+<a id="standing-program"></a>
+**Standing program** (`implement`):
+The program `codebase-quality-and-cohesion`, which stays at stage `backlog` and holds one item for each confirmed structure finding outside the current work. The build and architect review mode add items, and design mode decides on the items that the engineer picks.
+_Avoid_: backlog design (a design at stage backlog with planned epics)
+
 ## cobuilder-memory
 
 These terms come from the `cobuilder-memory` design (ADR-0039). The plugin lives in `plugins/cobuilder-memory/`.

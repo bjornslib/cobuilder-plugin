@@ -3,7 +3,47 @@
   "title": "Structure findings become moves between slices, and a harder replay proves the gain",
   "created": "2026-11-29",
   "outcome": "Each confirmed structure finding of a slice is fixed in a structure-only commit before the next slice starts, or it goes to a backlog that the engineer reviews. A harder replay shows a higher follow-on resolve rate with this work on than with it off.",
-  "done_when": [],
-  "abort_if": [],
-  "epics": []
+  "done_when": [
+    "A confirmed finding in code that the epic created, changed, or imports gets a tidy slice that blocks the next planned slice in the tracker",
+    "Any other confirmed finding becomes an item of codebase-quality-and-cohesion, and the main agent lists each new item at the end of the work",
+    "VALIDATE scores a tidy slice against the fixed tidy rubric, and RED and GREEN follow their tidy contracts",
+    "verify_gate.py --slice fails while a confirmed finding is neither fixed by a passed tidy slice nor recorded",
+    "The main agent escalates after 2 tidy slices in a row",
+    "The insert-slice and add-backlog-item operations pass the contract test on the beads, files, and fake adapters",
+    "The drift signal reports a removed or weakened input check in a public Python function",
+    "The coach message for a boundary edge carries the typed rule line from boundary.yaml",
+    "The install and the coach check find a missing habit-sensors detector in a fresh clone and fix it after confirmation",
+    "A harder replay records the follow-on resolve rate, and the time and tokens of each tidy slice, with the tidy work on and off"
+  ],
+  "abort_if": [
+    "The harder replay shows no gain in the follow-on resolve rate, and the tidy slices cost more than the engineer accepts",
+    "A tidy slice cannot keep test names and assertion counts while it moves code, in most replay runs",
+    "The insert operation cannot block the next planned slice on one of the adapters"
+  ],
+  "epics": [],
+  "adr": "ADR-0051",
+  "adrs": [
+    "ADR-0051"
+  ],
+  "min_work": {
+    "derived_from": "3 contexts (implement, shared, cobuilder-full-lifecycle), 5 colliding ADRs (ADR-0025, ADR-0035, ADR-0040, ADR-0048, ADR-0049), 3 boundary rules, 6 parts",
+    "alternatives_explored": 11,
+    "boundary_rules_checked": true,
+    "challenge_stage_run": true,
+    "draft_review_run": true,
+    "note": "Decided in a cloud session on 2026-11-29. Divergence ran six frames and one critic. The engineer answered four challenges and four risks."
+  },
+  "limits": {
+    "warn_after_rounds": 3,
+    "cutoff_rounds": 6
+  },
+  "supersedes": null,
+  "rounds": [
+    {
+      "n": 1,
+      "changed": true,
+      "feedback_class": "material",
+      "review_score": 0.63
+    }
+  ]
 }
