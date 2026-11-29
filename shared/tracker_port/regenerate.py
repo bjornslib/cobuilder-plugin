@@ -13,6 +13,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from gate_status import GATE_LINE_RE
+from slice_table import parse_row
 
 from .files import SLICES_FILE, STATUS_FILE
 from .port import AdapterError, ArgumentError, NoAdapterError, TrackerPort
@@ -96,12 +97,14 @@ def _status_line(line: str, gates: dict, by_n: dict[int, TrackerRecord]) -> str:
 def _table_row(line: str, by_n: dict[int, TrackerRecord]) -> str:
     if TABLE_ROW_RE.match(line) is None:
         return line
+    row = parse_row(line)
     cells = line.split("|")
     record = by_n.get(int(cells[1]))
-    if record is None or len(cells) != 8:
+    if record is None or row is None or row.score is None:
         return line
-    cells[5] = f" {_table_score(record)} "
-    cells[6] = " skipped " if _skipped(record) else " done " if _closed(record) else " pending "
+    # A pipe in a code span or an escaped pipe adds cells, so count the Score and State cells from the end.
+    cells[-3] = f" {_table_score(record)} "
+    cells[-2] = " skipped " if _skipped(record) else " done " if _closed(record) else " pending "
     return "|".join(cells)
 
 
