@@ -45,6 +45,7 @@ import sys
 from typing import IO
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), os.pardir, "shared"))
 import habit_detectors  # noqa: E402
 import structure_runner  # noqa: E402
 
