@@ -9,10 +9,12 @@ The packet holds facts and no verdict. It lists the added and modified files of 
 Python contract drift with the callers that each change may reach, the boundary edges on the
 diff, the prose rules of each touched context, and the vocabulary leads. VALIDATE judges each fact.
 
-Usage: uv run shared/structure_evidence.py [--base <sha>] --out <packet.json>
+Usage: uv run shared/structure_evidence.py [--base <sha>] [--epic-base <sha>] --out <packet.json>
        uv run shared/structure_evidence.py --repo [--since <sha>] [--compare <file>] --out <record.json>
 
-Without --base, the diff starts at the merge-base with the default branch. The --repo mode
+Without --base, the diff starts at the merge-base with the default branch. With --epic-base,
+each finding gets the fact in_epic_scope, true when its path is an epic file or a file that
+an epic file imports directly. The --repo mode
 writes the whole-repository record, and --compare adds the trend of each finding. A git error
 or a helper that does not import gives one not_analysed line and no finding. A file that does
 not parse gives one not_analysed line. The script exits 0, or 2 for a usage error.
@@ -34,6 +36,7 @@ if _HERE not in sys.path:
 
 try:
     from structure.config import Config, drop_excluded, load_config
+    from structure.epic_scope import add_epic_scope
     from structure.git import GitError, added_lines, merge_base, repo_top, slice_files
     from structure.packet import _evidence, _files, _packet
     from structure.repo import record_here
@@ -122,15 +125,18 @@ def _fallback_packet(base: str | None, failure: str) -> dict[str, Any]:
             "evidence": evidence, "not_analysed": [note]}
 
 
-def _packet_here(base: str | None) -> dict[str, Any]:
-    """Return the packet of the repo that holds the working folder."""
+def _packet_here(base: str | None, epic_base: str | None) -> dict[str, Any]:
+    """Return the packet of the repo that holds the working folder, with the epic scope if asked."""
     if IMPORT_FAILURE is not None:
         return _fallback_packet(base, IMPORT_FAILURE)
     try:
         root = repo_top(Path.cwd())
     except GitError as error:
         return _one_line_packet(base, f"not analysed: {error}")
-    return build_packet(root, base or merge_base(root))
+    packet = build_packet(root, base or merge_base(root))
+    if epic_base is not None:
+        add_epic_scope(root, epic_base, packet)
+    return packet
 
 
 def _record_here(since: str | None, compare: str | None) -> dict[str, Any]:
@@ -151,6 +157,11 @@ def _parser() -> argparse.ArgumentParser:
         metavar="SHA",
         help="the slice base; by default the merge-base with the default branch",
     )
+    parser.add_argument(
+        "--epic-base",
+        metavar="SHA",
+        help="the epic base: each finding gets the fact in_epic_scope",
+    )
     parser.add_argument("--repo", action="store_true", help="write the whole-repository record")
     parser.add_argument("--since", metavar="SHA", help="with --repo: the base of contract drift")
     parser.add_argument("--compare", metavar="PATH", help="with --repo: the previous record")
@@ -166,7 +177,12 @@ def main(argv: list[str]) -> int:
         parser.error("--base is for a slice packet, and --since is for --repo")
     if args.compare is not None and not args.repo:
         parser.error("--compare is for --repo")
-    data = _record_here(args.since, args.compare) if args.repo else _packet_here(args.base)
+    if args.epic_base is not None and args.repo:
+        parser.error("--epic-base is for a slice packet, not for --repo")
+    if args.repo:
+        data = _record_here(args.since, args.compare)
+    else:
+        data = _packet_here(args.base, args.epic_base)
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
