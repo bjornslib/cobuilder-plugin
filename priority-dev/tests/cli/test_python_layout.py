@@ -61,8 +61,9 @@ OLD_MODULES = {"priority." + old.removesuffix(".py").replace("/", ".") for old i
 # Recorded before the move, after adding this slice's 29 tests. The 911 tests
 # collected after slice 1 plus these 29 make 940. Slice 5 adds 101 tests under
 # tests/transcripts/ and tests/brief/, so the count is 1041. Slice 6 adds 58
-# tests under tests/transcripts/, tests/brief/, and tests/reading/, so the count is 1099.
-PRE_MOVE_TEST_COUNT = 1099
+# tests under tests/transcripts/, tests/brief/, and tests/reading/, so the count is 1099. The slice 6 retry adds
+# 5 tests that compare the brief with and without the `priority_read` trace, so the count is 1104.
+PRE_MOVE_TEST_COUNT = 1104
 
 
 def _module_name(path: str) -> str:
