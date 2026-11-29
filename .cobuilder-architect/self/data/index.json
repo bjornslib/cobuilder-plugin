@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-11-29T05:52:48Z",
+  "built_at": "2026-11-29T06:35:03Z",
   "sources": {
-    "git_head": "dbfed44f9a952511ec14a4b2491d401e7aaca191",
+    "git_head": "d8149ae261e969a49f1e8c7ed7d1e2ce5ab0a3c7",
     "trees": {
       "docs/architecture/adr": "sha256:68348d57a3758561c7b920e0ed0916c7c39d820be22733e3cff116372ad9bb1c",
       "docs/architecture/designs": "sha256:2fcc99f6e0e3ef2867468206eabc6e40a4ce3aed2c033ccc2e3f381610e5ac95",
       "docs/architecture/contexts": "sha256:3236c6e0bdf7b4acc0e9dee9bc24c2b4baff169bb870fdede5fa89b1e6f3386c",
-      "docs/plans": "sha256:4881f7d4dc0a630325b229089050ef7181d1cee20acf46e7022240713a573e11",
-      ".cobuilder/rubrics": "sha256:80a4d4343ca85d3a8d6f57e6a540811a7b25fa80f71b0a449919870f10c811f6"
+      "docs/plans": "sha256:9d6ae4effbbe2284b582e4690e6529e4710b2e3f6e9fe7144d0a2175904cc1cd",
+      ".cobuilder/rubrics": "sha256:2a821698762fc1cc45f5f1148f63379bf6dcee2a60ce34544fb46e9c1c08b503"
     }
   },
   "entities": {
@@ -5961,9 +5961,9 @@
         "n": 4,
         "title": "Probe record",
         "ends_with": "`probe-record.md` answers, from a live run in each host and quoting its `probe.jsonl` lines: how many stop events fire per turn, whether the overlay pane draws and takes `alt+p`, whether the OMP `ask` call can be held and answered, and the first line of an OMP session file",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
       },
       {
         "id": "priority-dev-pi-extension/5",
