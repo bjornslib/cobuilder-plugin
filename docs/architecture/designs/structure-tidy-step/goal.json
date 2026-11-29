@@ -1,0 +1,9 @@
+{
+  "name": "structure-tidy-step",
+  "title": "Structure findings become moves between slices, and a harder replay proves the gain",
+  "created": "2026-11-29",
+  "outcome": "Each confirmed structure finding of a slice is fixed in a structure-only commit before the next slice starts, or it goes to a backlog that the engineer reviews. A harder replay shows a higher follow-on resolve rate with this work on than with it off.",
+  "done_when": [],
+  "abort_if": [],
+  "epics": []
+}
