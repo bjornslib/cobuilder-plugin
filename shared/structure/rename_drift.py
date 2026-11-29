@@ -14,7 +14,7 @@ from typing import Any
 from .config import Config, excluded_by
 from .drift import drift_events, public_surface
 from .git import files_with_word, renamed_pairs
-from .slice_drift import _base_text, _finding, _is_python_product, _read, _unparsed, drift_part
+from .slice_drift import _base_text, _is_python_product, _read, _unparsed, drift_part, event_finding
 
 _FROM = re.compile(r"^\s*from\s+([\w.]+)\s+import\s+(.+)$", re.MULTILINE)
 _IMPORT = re.compile(r"^\s*import\s+([\w.]+)", re.MULTILINE)
@@ -45,7 +45,7 @@ def rename_part(
             notes.append(problem)
             continue
         for event in drift_events(public_surface(before), public_surface(after)):
-            finding = _finding(root, new, event, diff | {old}, config)
+            finding = event_finding(root, new, event, diff | {old}, config)
             finding["facts"]["renamed_from"] = old
             findings.append(finding)
         moved = _module_event(root, old, new, diff | {old}, config)

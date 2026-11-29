@@ -1,23 +1,14 @@
-"""The public surface of a Python source, and the drift events between two surfaces.
-Each event names its kind, symbol, and class. The events report facts, and VALIDATE judges them.
-"""
+"""The public surface of a Python source, and the drift events between two surfaces."""
 from __future__ import annotations
 
 import ast
 from dataclasses import dataclass
-from .guards import guard_texts
 
 _FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
 _KIND_CLASS = {
-    "new-required-param": "input",
-    "param-removed": "input",
-    "param-order": "input",
-    "default-changed": "input",
-    "return-changed": "output",
-    "raises-changed": "error",
-    "catches-changed": "error",
-    "removed": "input",
-    "guard-removed": "input",
+    "new-required-param": "input", "param-removed": "input", "param-order": "input",
+    "default-changed": "input", "return-changed": "output", "raises-changed": "error",
+    "catches-changed": "error", "removed": "input", "guard-removed": "input",
 }
 # A parameter name with its default text, or None when the parameter has no default.
 _Param = tuple[str, str | None]
@@ -56,11 +47,7 @@ def public_surface(source: str) -> dict[str, Surface]:
 
 
 def drift_events(before: dict[str, Surface], after: dict[str, Surface]) -> list[dict[str, str]]:
-    """Return the drift events from one surface to another.
-
-    A symbol that only the after surface holds gives no event. Each kind of change gives
-    one event for its symbol, in a fixed order of kinds.
-    """
+    """Return the drift events from one surface to another. A symbol only in after gives none."""
     events: list[dict[str, str]] = []
     for name, old in before.items():
         new = after.get(name)
@@ -91,16 +78,8 @@ def _symbol(name: str, node: ast.FunctionDef | ast.AsyncFunctionDef, method: boo
     kw_req, kw_opt = _split(keyword)
     defaults = tuple(default for _, default in [*positional, *keyword] if default is not None)
     return Surface(
-        name=name,
-        req=req,
-        opt=opt,
-        kw_req=kw_req,
-        kw_opt=kw_opt,
-        defaults=defaults,
-        ret=_text(node.returns),
-        raises=_raises(node),
-        catches=_catches(node),
-        guards=guard_texts(node),
+        name=name, req=req, opt=opt, kw_req=kw_req, kw_opt=kw_opt, defaults=defaults,
+        ret=_text(node.returns), raises=_raises(node), catches=_catches(node), guards=_guards(node),
     )
 
 
@@ -152,6 +131,25 @@ def _catches(node: ast.AST) -> frozenset[str]:
             types = part.type.elts if isinstance(part.type, ast.Tuple) else [part.type]
             names.update(ast.unparse(item) for item in types)
     return frozenset(names)
+
+
+def _guards(node: ast.FunctionDef | ast.AsyncFunctionDef) -> frozenset[str]:
+    """Return the text of each top-level guard test, and of each isinstance call in one."""
+    tests = [test for test in map(_guard_test, node.body) if test is not None]
+    calls = [
+        part for test in tests for part in ast.walk(test)
+        if isinstance(part, ast.Call) and ast.unparse(part.func) == "isinstance"
+    ]
+    return frozenset(ast.unparse(part) for part in [*tests, *calls])
+
+
+def _guard_test(stmt: ast.stmt) -> ast.expr | None:
+    """Return the test of a top-level assert, or of an if with no else whose body is a raise."""
+    if isinstance(stmt, ast.Assert):
+        return stmt.test
+    if isinstance(stmt, ast.If) and not stmt.orelse and len(stmt.body) == 1:
+        return stmt.test if isinstance(stmt.body[0], ast.Raise) else None
+    return None
 
 
 def _changed_kinds(old: Surface, new: Surface) -> list[str]:

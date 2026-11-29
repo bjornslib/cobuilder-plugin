@@ -24,7 +24,7 @@ def finding_key(finding: Finding) -> str:
         return f"twin-name|{facts['stem']}"
     if signal in GROUP_SIGNALS:
         return f"{signal}|{', '.join(sorted(facts['members']))}"
-    if signal == "contract-drift":
-        return f"contract-drift|{path}|{facts['symbol']}|{facts['kind']}"
+    if signal in ("contract-drift", "validation-drift"):
+        return f"{signal}|{path}|{facts['symbol']}|{facts['kind']}"
     # A generic name and a consumer-locality entry key by their path.
     return f"{signal}|{path}"

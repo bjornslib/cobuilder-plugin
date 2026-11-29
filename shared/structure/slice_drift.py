@@ -37,7 +37,7 @@ def file_drift(
     for event in drift_events(public_surface(before), public_surface(after)):
         target = definer(root, event["symbol"], rel, config) if event["kind"] == "removed" else None
         if target is None:
-            findings.append(_finding(root, rel, event, diff_files, config))
+            findings.append(event_finding(root, rel, event, diff_files, config))
         else:
             moves.append({"path": rel, "symbol": event["symbol"], "moved_to": target})
     return findings, moves, []
@@ -118,6 +118,15 @@ def _finding(
         "callers_total": len(callers),
     }
     return {"signal": "contract-drift", "path": rel, "facts": facts}
+
+
+def event_finding(
+    root: Path, rel: str, event: dict[str, str], diff_files: set[str], config: Config
+) -> dict[str, Any]:
+    """Return the finding of one drift event. A guard-removed event gives a validation-drift one."""
+    if event["kind"] == "guard-removed":
+        return {"signal": "validation-drift", "path": rel, "facts": dict(event)}
+    return _finding(root, rel, event, diff_files, config)
 
 
 def _is_python_product(rel: str, config: Config) -> bool:
