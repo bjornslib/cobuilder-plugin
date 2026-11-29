@@ -2,7 +2,7 @@
 
 - Gate 1 — Product: pending
 - Gate 2 — Architecture: pending
-- Gate 2b — Interaction design: n/a (no UI) — Screens: "no UI"
+- Gate 2b — Interaction design: n/a
 - Gate 3 — Program Design: pending
 - Gate 4 — Slice plan, epic designs, and rubrics: pending
   - 4a Slice plan: pending
