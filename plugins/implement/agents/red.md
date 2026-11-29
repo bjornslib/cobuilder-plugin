@@ -38,6 +38,16 @@ kind, the target, the issue, your evidence, and your proposal. If you have a
 question, add it there too, and continue with your best reading. Name that
 reading in the item.
 
+TIDY MODE
+
+This section applies only when the spawn message says tidy mode. Otherwise, skip it.
+In tidy mode, the rule on test files in the scope contract does not apply. RED may move
+or rename a test, or change an import path. Each test keeps its body. Do not delete a
+test. Do not weaken an assertion. Write no new behaviour test. Steps 1 and 2 do not apply.
+Run the test command before the tidy and again after it. Both runs must pass. Report the
+test count and the assertion count for each run.
+
 Report: the test files created (full paths), the number of new failing tests,
 the exact assertion each test fails on, and the pass count for pre-existing
-tests, and your suggestions.
+tests, and your suggestions. In tidy mode, report the counts of each run in place of
+the failing tests.

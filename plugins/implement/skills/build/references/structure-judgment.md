@@ -21,6 +21,8 @@ counts the labels.
 Script: <n> findings, <m> not analysed.
 
 - [confirmed|accepted|dismissed] <signal> <path or symbol>
+  Key: <finding key from the packet>
+  Scope: epic | outside
   Evidence: <file:line or packet fact>
   Reason: <one line>
 
@@ -36,6 +38,13 @@ Each structure finding gets one list item, with one label.
 - `confirmed`: the finding is a real cost, and the slice gives no reason to keep it.
 - `accepted`: the finding is a real cost, and the GREEN report gives a reason to keep it.
 - `dismissed`: the finding is not a real cost for this slice. The `Reason:` line gives the reason.
+
+Each item also has a `Key:` line and a `Scope:` line, under its label line. The tidy route in slice-loop.md reads them.
+
+- `Key:` holds the finding key from the evidence packet. Copy it exactly.
+- `Scope:` holds `epic` when the packet fact `in_epic_scope` is true for the finding. Otherwise it holds `outside`.
+
+To get `in_epic_scope`, run `structure_evidence.py` with `--epic-base <first slice base of the epic>`. Without that option, the fact is absent, so every item reads `outside`.
 
 ## 3. The Script line and the three judgments
 

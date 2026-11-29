@@ -44,5 +44,14 @@ target, the issue, your evidence, and your proposal. If you have a question,
 add it there too, and continue with your best reading. Name that reading in
 the item.
 
+TIDY MODE
+
+This section applies only when the spawn message says tidy mode. Otherwise, skip it.
+In tidy mode, the tests pass before you start. Change code only for the finding keys that
+the spawn message names, and only in the paths of those findings. Change no behaviour.
+For these findings, you may change the code of earlier slices. The rule on refactoring
+earlier slices does not apply to them. The rule on test files still applies. Run the test
+command after your changes, and report the test count and the assertion count.
+
 Report: files created or modified, full test output with pass and fail counts,
 and — if this was a retry — how you addressed each point of the feedback, and your suggestions.

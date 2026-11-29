@@ -146,6 +146,19 @@ const VALIDATE_SCHEMA = {
       },
     },
     guidance: { type: 'string', description: 'actionable, specific next-attempt guidance; mandatory unless PASS' },
+    structure: {
+      type: 'array',
+      description: 'one entry for each finding of the Structure block, with its label, key, and scope',
+      items: {
+        type: 'object',
+        required: ['label', 'key', 'scope'],
+        properties: {
+          label: { type: 'string', enum: ['confirmed', 'accepted', 'dismissed'] },
+          key: { type: 'string', description: 'the finding key from the Key line of the item' },
+          scope: { type: 'string', enum: ['epic', 'outside'], description: 'the value of the Scope line of the item' },
+        },
+      },
+    },
   },
 }
 
@@ -337,6 +350,7 @@ GREEN commits each attempt, so a diff from HEAD is empty. Read the slice diff wi
 diff command: ${diffCommand}
 structure evidence: uv run \${CLAUDE_PLUGIN_ROOT}/shared/structure_evidence.py --base ${red.sliceBase} --out ${packet}
 structure judgment: \${CLAUDE_PLUGIN_ROOT}/skills/build/references/structure-judgment.md
+Return each item of the Structure block in the structure field, with its label, key, and scope.
 ${s.browserEvidence ? `\nThis slice requires browser evidence. Read
 ${green.browserEvidencePath || `${evidence}/slice-${s.id}-browser.md`}. Score
 every browser-related criterion 0.0, with that fact as the cited evidence, if
@@ -405,7 +419,13 @@ if (notRun.length) log(`NOT RUN: ${notRun.map(s => `slice ${s.id}`).join(', ')} 
 return {
   slug,
   threshold: ACCEPT,
-  passed: passed.map(r => ({ id: r.slice.id, name: r.slice.name, score: r.overallScore, attempts: r.attempt })),
+  passed: passed.map(r => ({
+    id: r.slice.id,
+    name: r.slice.name,
+    score: r.overallScore,
+    attempts: r.attempt,
+    structure: (r.structure || []).filter(item => item.label === 'confirmed'),
+  })),
   escalated: escalated.map(r => ({
     id: r.slice.id,
     name: r.slice.name,

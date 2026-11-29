@@ -49,8 +49,12 @@ Steps:
 4a. Write the Structure block after the score. Run structure_evidence.py at the path that the
    spawn message gives. Use the base and the packet path from the spawn message:
    `uv run <script path> --base <base> --out <packet path>`.
+   When the spawn message gives an epic base, add `--epic-base <epic base>`.
 
-   Read the evidence packet that the script writes. Read structure-judgment.md at the path
+   Read the evidence packet that the script writes. Each item of the block has a `Key:` line
+   and a `Scope:` line, as section 1 of structure-judgment.md sets. Copy each finding key from
+   the packet. Set `Scope:` to `epic` only when the packet fact `in_epic_scope` is true for
+   that finding. Otherwise set it to `outside`. Read structure-judgment.md at the path
    that the spawn message gives. Answer its decision questions for each finding of the packet.
 
    The block stays outside overall_score. It never changes the score or the verdict. When
