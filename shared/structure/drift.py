@@ -1,14 +1,11 @@
 """The public surface of a Python source, and the drift events between two surfaces.
-
-The module reads a source with ast, and it uses the standard library only. A name with
-a leading underscore is private, except __init__. A source that does not parse gives an
-empty surface. Each event names its kind, its symbol, and its class: input, output, or
-error. The events report facts. VALIDATE judges them.
+Each event names its kind, symbol, and class. The events report facts, and VALIDATE judges them.
 """
 from __future__ import annotations
 
 import ast
 from dataclasses import dataclass
+from .guards import guard_texts
 
 _FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
 _KIND_CLASS = {
@@ -20,6 +17,7 @@ _KIND_CLASS = {
     "raises-changed": "error",
     "catches-changed": "error",
     "removed": "input",
+    "guard-removed": "input",
 }
 # A parameter name with its default text, or None when the parameter has no default.
 _Param = tuple[str, str | None]
@@ -38,6 +36,7 @@ class Surface:
     ret: str | None
     raises: frozenset[str]
     catches: frozenset[str]
+    guards: frozenset[str]
 
 
 def public_surface(source: str) -> dict[str, Surface]:
@@ -101,6 +100,7 @@ def _symbol(name: str, node: ast.FunctionDef | ast.AsyncFunctionDef, method: boo
         ret=_text(node.returns),
         raises=_raises(node),
         catches=_catches(node),
+        guards=guard_texts(node),
     )
 
 
@@ -164,6 +164,7 @@ def _changed_kinds(old: Surface, new: Surface) -> list[str]:
         ("return-changed", old.ret != new.ret),
         ("raises-changed", old.raises != new.raises),
         ("catches-changed", old.catches != new.catches),
+        ("guard-removed", bool(old.guards - new.guards)),
     ]
     return [kind for kind, flag in changed if flag]
 
