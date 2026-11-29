@@ -55,6 +55,8 @@ Read the facts of each signal before you judge it:
 - `consumer-locality`: `facts.sole_consumer_folder` names the folder that imports the file. Judge `debt` when a move to that folder is cheap.
 - `contract-drift`, which appears only with `--since`: `facts.callers_untouched` lists the files that name the changed symbol. Judge `false` when the list is empty. Judge `debt` when a listed file needs the change.
 
+To name the fix for a `generic-name` or `twin-name` finding, load `references/naming-by-domain.md`.
+
 Write the reported findings as one table with a row for each finding. Use these columns: signal, path, `changes`, judgment, reason, and evidence. Name the record file in the section.
 
 ## Read the folder table

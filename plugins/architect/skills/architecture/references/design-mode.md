@@ -398,6 +398,10 @@ is a conflict, not a silent overwrite. Ask the engineer which meaning
 holds before you write anything, and record the losing usage under
 `_Avoid_` on the entry that wins.
 
+**Names.** Load `references/naming-by-domain.md`. Give each new or changed
+folder and file in the design's layout one line that states its result, and
+name it by a glossary term or that result, never by a technical role.
+
 ## 10. Stage 6 — Review routing
 
 Before the engineer reads the draft, follow Present for review in
