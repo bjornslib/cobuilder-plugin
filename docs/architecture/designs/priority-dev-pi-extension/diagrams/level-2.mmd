@@ -4,7 +4,7 @@ sequenceDiagram
     participant Queue as core/queue (reader queue)
     participant CLI as priority read (cli.py, arguments only)
     participant Pipe as reading/read_session.py
-    participant TA as transcripts/ (dialect.py, from_pi.py)
+    participant TA as transcripts/ (host_transcript_dialect.py, from_pi.py, priority_dev_transcript_writer.py)
     participant Brief as brief/builder.py (plain Python)
     participant DigestRun as DSPy module DigestRun
     participant Interp as DSPy module Interpreter (D1 program)

@@ -27,10 +27,10 @@ priority-dev/
 │   ├── model_settings.py       Which model, endpoint, and key each call uses (was config.py)
 │   ├── call_log_folder.py      The log folder of one run; a stopped run removes it (was run_folder.py)
 │   ├── transcripts/            Turns a session file from any harness into one priority transcript
-│   │   ├── dialect.py              Names the dialect of a session file from its first line
-│   │   ├── priority_transcript.py  The harness-neutral session that the brief builder reads
-│   │   ├── from_claude_code.py     The priority transcript of a Claude Code session
-│   │   └── from_pi.py              The priority transcript of a Pi or OMP session, on its active branch
+│   │   ├── host_transcript_dialect.py       Names the dialect of a session file from its first line
+│   │   ├── priority_dev_transcript_writer.py Writes the priority transcript: session id, leaf id, dialect, records in order
+│   │   ├── from_claude_code.py     Reads a Claude Code session into records for the writer
+│   │   └── from_pi.py              Reads a Pi or OMP session, on its active branch, into records for the writer
 │   ├── brief/                  Writes the stop brief that the model reads
 │   │   ├── builder.py              Finds the stop and writes its brief
 │   │   ├── stop_brief.py           The stop brief and its items (was models.py)
@@ -110,7 +110,7 @@ The twin-name findings name `config.py`, `models.py` (twice), `runner.py`
 | `tests/test_plugin_manifests.py`, `tests/test_install_priority_settings.py` | changed | The manifest test drops `cobuilder-priority` from the hooks allow list. The settings test moves to `priority-dev/tests/install/` and uses the new key | E0 |
 | `priority-dev/src/priority/` and `priority-dev/tests/` | moved | The renames and folders of the layout, and one test folder for each folder | E0 |
 | `CLAUDE.md`, `README.md`, ADR-0016, ADR-0051 | changed | Drop `cobuilder-priority` from the plugin list of cobuilder-plugin. Name the priority-dev marketplace | E0 |
-| `priority-dev/src/priority/transcripts/` | new | `dialect.py` names the dialect from the first line. `from_claude_code.py` takes the read part of `brief/transcript.py` and must give byte-identical briefs on the 56 scored stops. `from_pi.py` reads Pi and OMP session trees and walks the active branch | E2 |
+| `priority-dev/src/priority/transcripts/` | new | `host_transcript_dialect.py` names the dialect from the first line. `from_claude_code.py` takes the read part of `brief/transcript.py`. `from_pi.py` reads Pi and OMP session trees and walks the active branch. `priority_dev_transcript_writer.py` writes the priority transcript from their records. The Claude Code path must give byte-identical briefs on the 56 scored stops | E2 |
 | `priority-dev/src/priority/brief/builder.py` | changed | Reads only the priority transcript. Drops earlier `priority read` output from the next brief | E2 |
 | `priority-dev/src/priority/reading/digest_store.py` | changed | Keys digests on the session id, not the file stem | E2 |
 | `priority-dev/src/priority/reading/read_session.py` | new | `priority read`: one parse, the digest brief and `DigestRun`, the interpreter brief and `Interpreter`, then one Reading | E3 |
@@ -187,8 +187,10 @@ The primary path, one turn end in Pi or OMP with the reader on:
    process port, in the `priority_dev_dir` checkout.
 4. In priority-dev, `cli.py` only parses the arguments and calls
    `reading/read_session.py`, which runs these steps:
-   - `transcripts/dialect.py` names the dialect. `transcripts/from_pi.py`
-     reads the session tree and gives the priority transcript.
+   - `transcripts/host_transcript_dialect.py` names the dialect.
+     `transcripts/from_pi.py` reads the session tree, and
+     `transcripts/priority_dev_transcript_writer.py` writes the priority
+     transcript.
    - `brief/builder.py` builds the digest brief in plain Python: it finds
      the stop, redacts secrets, keeps the items in order, and adds the
      stored digest. When this brief is over its token budget, it calls the

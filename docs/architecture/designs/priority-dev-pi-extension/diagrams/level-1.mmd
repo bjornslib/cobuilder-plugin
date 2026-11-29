@@ -6,7 +6,7 @@ C4Container
     Container_Boundary(pd, "priority-dev/src/priority (Python leaf)") {
         Container(cli, "priority read", "cli.py", "Entry point only: parses the arguments, calls read_session, prints one Reading as JSON")
         Container(pipeline, "read session", "reading/read_session.py", "Gives one Reading for one session file. program_scores.py sets score_holds")
-        Container(adapters, "transcript adapters", "transcripts/", "dialect.py names the dialect from line 1. from_claude_code.py and from_pi.py give a priority transcript")
+        Container(adapters, "transcript adapters", "transcripts/", "host_transcript_dialect.py names the dialect from line 1. from_claude_code.py and from_pi.py read the session, priority_dev_transcript_writer.py writes the priority transcript")
         Container(brief, "brief builder", "brief/builder.py, plain Python", "Finds the stop, redacts, orders the items, adds the stored digest, keeps the token budget")
         Container(digestrun, "DigestRun", "DSPy module, interpreter/digest.py", "dspy.Predict(Digest) gives a RunDigest")
         Container(interp, "Interpreter", "DSPy module, interpreter/interpret_stop.py", "Loads the D1 program. dspy.Predict(ProposeStop) gives status, steps and priority")

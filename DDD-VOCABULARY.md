@@ -648,17 +648,17 @@ The `priority read <session-file>` command, and the `priority_read` tool that wr
 
 <a id="priority-transcript"></a>
 **Priority transcript** (`priority-dev`):
-The harness-neutral form of one session that the brief builder reads: the dialect, the session id, the leaf id, and the active branch as human, client, agent, and tool-result records. A transcript adapter writes it (ADR-0053).
+The harness-neutral form of one session that the brief builder reads: the dialect, the session id, the leaf id, and the active branch as human, client, agent, and tool-result records. `transcripts/priority_dev_transcript_writer.py` writes it from the records of a transcript adapter (ADR-0053).
 _Avoid_: turn record (a rejected name), session record (an `implement` term for the coach's session file)
 
 <a id="transcript-adapter"></a>
 **Transcript adapter** (`priority-dev`):
-The code in `priority-dev/src/priority/transcripts/` that reads one dialect, `claude-code` or `pi`, and writes a priority transcript. The `pi` dialect covers Pi and OMP sessions. `from_claude_code.py` and `from_pi.py` are the two adapters.
+The code in `priority-dev/src/priority/transcripts/` that reads one dialect, `claude-code` or `pi`, into records for the transcript writer. The `pi` dialect covers Pi and OMP sessions. `from_claude_code.py` and `from_pi.py` are the two adapters.
 _Avoid_: session adapter (the wider priority-dev part that also sends commands), host adapter (a `cobuilder-priority` term)
 
 <a id="dialect"></a>
 **Dialect** (`priority-dev`):
-The format of a session file: `claude-code` or `pi`. `transcripts/dialect.py` names it from the first line of the file, so no command takes a dialect flag.
+The format of a session file: `claude-code` or `pi`. `transcripts/host_transcript_dialect.py` names it from the first line of the file, so no command takes a dialect flag.
 _Avoid_: format, harness (a harness is the program that writes the file, and Pi and OMP share one dialect)
 
 <a id="score-holds"></a>

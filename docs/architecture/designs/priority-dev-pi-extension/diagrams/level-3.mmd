@@ -1,14 +1,18 @@
 classDiagram
     class TranscriptAdapter {
         <<priority/transcripts: from_claude_code.py, from_pi.py>>
-        +toPriorityTranscript(sessionFile) PriorityTranscript
+        +records(sessionFile) list
     }
-    class Dialect {
-        <<priority/transcripts/dialect.py>>
-        +of(sessionFile) claude-code or pi
+    class HostTranscriptDialect {
+        <<priority/transcripts/host_transcript_dialect.py>>
+        +of(sessionFile) dialect
+    }
+    class TranscriptWriter {
+        <<priority/transcripts/priority_dev_transcript_writer.py>>
+        +write(records, dialect) PriorityTranscript
     }
     class PriorityTranscript {
-        <<priority/transcripts/priority_transcript.py>>
+        <<written by priority_dev_transcript_writer.py>>
         +sessionId string
         +leafId string
         +dialect string
@@ -100,10 +104,11 @@ classDiagram
         +notify(level) void
     }
 
-    TranscriptAdapter --> PriorityTranscript : writes
+    TranscriptAdapter --> TranscriptWriter : records in order
+    TranscriptWriter --> PriorityTranscript : writes
     BriefBuilder --> PriorityTranscript : reads only
     PriorityReadCommand --> ReadSession : calls
-    ReadSession --> Dialect : names the dialect
+    ReadSession --> HostTranscriptDialect : names the dialect
     ReadSession --> TranscriptAdapter : reads with the adapter of the dialect
     ReadSession --> BriefBuilder : builds digest brief, then interpreter brief
     BriefBuilder --> Shrink : digest brief over budget only

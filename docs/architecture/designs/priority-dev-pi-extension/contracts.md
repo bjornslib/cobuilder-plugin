@@ -15,7 +15,7 @@ uv run priority read <session-file> [--program FILE] [--log-dir DIR]
                      [--open-question FILE] [--stop N]
 ```
 
-- It names the dialect of `<session-file>` in `transcripts/dialect.py`. A
+- It names the dialect of `<session-file>` in `transcripts/host_transcript_dialect.py`. A
   first line with `type: "session"` is `pi` (Pi and OMP; probe E1 confirms
   the OMP header). Any other file is `claude-code`. No flag sets the dialect.
 - `cli.py` only parses the arguments. `reading/read_session.py` parses the file
