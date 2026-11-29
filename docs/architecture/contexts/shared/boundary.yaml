@@ -2,12 +2,12 @@
 # Machine-diffable architecture baseline — ../../standard.md §5.2.
 # Authoring procedure: plugins/architect/skills/architecture/references/architecture-documentation.md.
 # Every edge below was checked against code (grep of imports and path strings).
-# Grounded in code as of 2026-11-14.
+# Grounded in code as of 2026-11-29.
 
 id: shared
 path: shared
 name: "Shared kernel vendored into each plugin by symlink"
-verified_at: 158ad7cfc2aeaa8dc72c5e62f2f6126ed42bf25c
+verified_at: 037c7e864f19ec02fb84ddb3ed52613c29e9062c
 
 public_interface:
   - _bundle_meta.SCHEMA_VERSION
@@ -71,7 +71,7 @@ forbidden_dependencies:
 
   - target: "plugins/cache/ path prefix"
     from: shared/structure/boundary.py
-    why: "SMELL: CACHE_PREFIX (line 22) names the plugin cache path in code. Line 145 skips any reference that starts with it. It is the same coupling as the artifact viewer smell, and the caller could pass the prefix in."
+    why: "SMELL: CACHE_PREFIX (line 23) names the plugin cache path in code. Line 145 skips any reference that starts with it. It is the same coupling as the artifact viewer smell, and the caller could pass the prefix in."
 
   - target: "authored content"
     why: "CLAUDE.md principle 2: a script moves data and never authors judgment. build_index.py is the only writer of data/adrs.json and data/index.json (write_text calls at build_index.py lines 1739 and 1748)."
@@ -146,7 +146,7 @@ modules:
     public_interface: [structure_signals, "structure.keys.finding_key"]
     allowed_inbound: []
     allowed_outbound: []
-    rule: "Leaf: standard library and its own modules. implement structure_runner.py imports it. architect runs structure_evidence.py --repo in architect review mode, and the install command runs structure_signals.py. structure/git.py runs git by subprocess. structure/boundary.py and structure/slice_edges.py read docs/architecture/contexts/*/boundary.yaml."
+    rule: "Leaf: standard library and its own modules. implement structure_runner.py imports it. architect runs structure_evidence.py --repo in architect review mode, and the install command runs structure_signals.py. structure/git.py runs git by subprocess. structure/boundary.py and structure/slice_edges.py read docs/architecture/contexts/*/boundary.yaml. structure_evidence.py imports PyYAML, so it runs with uv. structure/rename_drift.py and structure/packet.py are internal modules of the packet."
 
 verifies:
   - scripts

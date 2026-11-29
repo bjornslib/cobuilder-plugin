@@ -3,7 +3,7 @@ title: "Bounded Context Canvas — implement"
 status: draft
 type: architecture
 id: BCC-IMPLEMENT-001
-last_verified: 2026-11-10
+last_verified: 2026-11-29
 owner: bjoerns
 related:
   - ../../standard.md
@@ -12,7 +12,7 @@ related:
 
 # Bounded Context Canvas — implement
 
-> Documents `plugins/implement` to the [Architecture Documentation Standard](../../standard.md). Grounded in code as of 2026-11-10 (commit `d1e3f10`). Full treatment. Two skills, three commands, four agents, one workflow script, four hooks, and six scripts.
+> Documents `plugins/implement` to the [Architecture Documentation Standard](../../standard.md). Grounded in code as of 2026-11-29 (commit `037c7e8`). Full treatment. Two skills, three commands, four agents, one workflow script, four hooks, and eight scripts.
 
 ## 1. Name & purpose
 

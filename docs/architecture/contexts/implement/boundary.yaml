@@ -2,12 +2,12 @@
 # Machine-diffable architecture baseline — ../../standard.md §5.2.
 # Authoring procedure: plugins/architect/skills/architecture/references/architecture-documentation.md.
 # Every edge below was checked against code (grep of imports, Skill calls, subprocess paths, and path strings).
-# Grounded in code as of 2026-11-10.
+# Grounded in code as of 2026-11-29.
 
 id: implement
 path: plugins/implement
 name: "Implement: four gates and a RED, GREEN, VALIDATE loop per slice"
-verified_at: d1e3f100411d9ce6165b6cfc27e4faa643c898eb
+verified_at: 037c7e864f19ec02fb84ddb3ed52613c29e9062c
 
 public_interface:
   - commands/start.md
@@ -31,7 +31,7 @@ context_map:
   - with: shared
     pattern: shared-kernel
     shared: [slice_table, gate_status, tracker_port.reader]
-    note: "verify_gate.py adds the plugin's shared symlink to sys.path and imports slice_table, gate_status, and tracker_port.reader. The skill and the references run shared/tracker.py and shared/build_index.py by shell. The three tracker hooks start shared/tracker.py as a subprocess and import nothing from shared."
+    note: "verify_gate.py adds the plugin's shared symlink to sys.path and imports slice_table, gate_status, and tracker_port.reader. structure_runner.py imports structure_signals and structure.keys from shared, and habit_coach.py imports structure_runner. The skill and the references run shared/tracker.py and shared/build_index.py by shell. The three tracker hooks start shared/tracker.py as a subprocess and import nothing from shared."
   - with: architect
     pattern: open-host-service
     note: "commands/debug.md calls Skill(\"architecture\", args=\"debug ...\"). The skill reads a design record from docs/ when one exists. It names /architect:design by mode only."
@@ -121,11 +121,11 @@ modules:
 
   - id: scripts
     path: plugins/implement/scripts
-    members: [habit_coach.py, verify_gate.py]
+    members: [habit_coach.py, structure_runner.py, agent_use.py, verify_gate.py]
     public_interface: [verify_gate.py]
     allowed_inbound: [skill-build, hook]
     allowed_outbound: [shared-scripts]
-    rule: "habit_coach.py is stdlib only and acts for implement:green only. verify_gate.py imports slice_table, gate_status, and tracker_port.reader from shared and nothing else outside the standard library."
+    rule: "habit_coach.py and structure_runner.py are stdlib only, and the coach acts for implement:green only. structure_runner.py imports structure_signals and structure.keys from shared. verify_gate.py imports slice_table, gate_status, and tracker_port.reader from shared, and agent_use.py from its own folder. agent_use.py needs PyYAML."
 
   - id: tracker-hooks
     path: plugins/implement/scripts
