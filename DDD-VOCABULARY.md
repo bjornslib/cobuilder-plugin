@@ -628,7 +628,7 @@ The next four terms come from the `priority-dev-pi-extension` design (ADR-0053).
 
 <a id="priority-core"></a>
 **Priority core** (`cobuilder-priority`):
-The TypeScript library in `priority-dev/core/` that gives the same cards and drafts in every host. `cards/` holds the Reading contract, the card view model, and the draft text. `queue/` holds the reader queue and the pending record. `policy/` holds `evaluate`. It imports no host engine.
+The TypeScript library in `priority-dev/core/` that gives the same cards and drafts in every host. `cards_generation/` holds the Reading contract, the card view model, and the draft text. `queue_reader/` holds the reader queue and the pending record. `policy_execution/` holds `evaluate`. `golden_readings/` holds the golden readings. `host_ports.ts` holds the process, store, and clock ports. It imports no host engine.
 _Avoid_: shared code (a vague word for any file under `shared/`), utils, common
 
 <a id="host-adapter"></a>

@@ -1,13 +1,13 @@
 // ui-spec.jsonc for priority-dev-pi-extension (Gate 2b, approved 2026-11-29).
 // Source: docs/plans/priority-dev-pi-extension/interaction-design.md.
 // Terminal surface: Pi and OMP overlay. Card content, draft text, and plain names
-// belong to priority-dev/core/cards. priority-dev/hosts/pi only draws and handles keys.
+// belong to priority-dev/core/cards_generation. priority-dev/hosts/pi only draws and handles keys.
 // Each state row has "applies": false and a reason when the state does not exist in a terminal.
 {
   // Section 1 and 2: scope, ownership, defaults.
   "metadata": {
     "name": "PriorityReaderPane",
-    "description": "The priority reader as a terminal pane in Pi and OMP: reader pane, question card, status line, notify band, toast, fallback widget. Card content, draft text, and plain names come from priority-dev/core/cards. The host adapter priority-dev/hosts/pi draws and handles keys only.",
+    "description": "The priority reader as a terminal pane in Pi and OMP: reader pane, question card, status line, notify band, toast, fallback widget. Card content, draft text, and plain names come from priority-dev/core/cards_generation. The host adapter priority-dev/hosts/pi draws and handles keys only.",
     "route": "not applicable: a terminal overlay, id priority-reader",
     "version": "1.0",
     "source": {
@@ -24,7 +24,7 @@
       "gate2b": "APPROVED 2026-11-29"
     },
     "ownership": {
-      "core": "priority-dev/core/cards (CardView, draft text, plain names, answer labels, HeldQuestion), core/queue (running and stale state), core/ports.ts",
+      "core": "priority-dev/core/cards_generation (CardView, draft text, plain names, answer labels, HeldQuestion), core/queue_reader (running and stale state), core/host_ports.ts",
       "hostAdapter": "priority-dev/hosts/pi (component draw, key handling, scroll offset, focus, overlay options, commands, dialogs)",
       "claudeCodeAdapter": "priority-dev/hosts/claude-code (existing pane, unchanged behaviour, same core)"
     }
@@ -91,7 +91,7 @@
       "name": "ReaderPane",
       "description": "The right-anchored overlay. Plain-object pi-tui component with render(width), handleInput(data), handleMouse, invalidate. Draws the CardView of the core and handles keys.",
       "source": "custom",
-      "owner": "priority-dev/hosts/pi (draw and keys). Content: priority-dev/core/cards",
+      "owner": "priority-dev/hosts/pi (draw and keys). Content: priority-dev/core/cards_generation",
       "install": null,
       "instances": 1,
       "props": {
@@ -231,7 +231,7 @@
       "name": "PaneHeader",
       "description": "Fixed top row one: switch, reading count, running indicator.",
       "source": "custom",
-      "owner": "priority-dev/hosts/pi draws. Text from core/cards",
+      "owner": "priority-dev/hosts/pi draws. Text from core/cards_generation",
       "install": null,
       "instances": 1,
       "props": {
@@ -342,7 +342,7 @@
       "name": "KeyRow",
       "description": "Fixed top row two: s Send, e Edit, r Right, w Wrong, m Hide summary. Words at 56 columns or more, glyphs below (core KEY_LABEL_COLUMNS).",
       "source": "custom",
-      "owner": "priority-dev/hosts/pi draws. Labels from core/cards",
+      "owner": "priority-dev/hosts/pi draws. Labels from core/cards_generation",
       "install": null,
       "instances": 1,
       "props": {
@@ -450,7 +450,7 @@
       "name": "StaleRow",
       "description": "Row 'Reading stop #<n+1>…' above a dim card while a reading runs.",
       "source": "custom",
-      "owner": "priority-dev/hosts/pi draws. Number from core/queue",
+      "owner": "priority-dev/hosts/pi draws. Number from core/queue_reader",
       "install": null,
       "instances": 1,
       "props": {
@@ -556,7 +556,7 @@
       "name": "AgentSummary",
       "description": "The digest: ran, result, decisions, open items. Closes with m.",
       "source": "custom",
-      "owner": "priority-dev/hosts/pi draws. Text from core/cards",
+      "owner": "priority-dev/hosts/pi draws. Text from core/cards_generation",
       "install": null,
       "instances": 1,
       "props": {
@@ -663,7 +663,7 @@
       "name": "ReadingTitleRow",
       "description": "One row: #n time, priority, status, needs you, ScoreUnprovenTag.",
       "source": "custom",
-      "owner": "priority-dev/hosts/pi draws. Words from core/cards plain names",
+      "owner": "priority-dev/hosts/pi draws. Words from core/cards_generation plain names",
       "install": null,
       "instances": 1,
       "props": {
@@ -776,7 +776,7 @@
       "name": "ScoreUnprovenTag",
       "description": "The tag 'score unproven' shown when score_holds is false.",
       "source": "custom",
-      "owner": "priority-dev/hosts/pi draws. Rule and flag: priority-dev/core/cards and reading/program_scores.py",
+      "owner": "priority-dev/hosts/pi draws. Rule and flag: priority-dev/core/cards_generation and reading/program_scores.py",
       "install": null,
       "instances": 1,
       "props": {
@@ -879,7 +879,7 @@
       "name": "StepRow",
       "description": "A selectable step: [ ] n. plain name, dim body, box border when selected. Steps that cannot send draw [-] dim and take no focus.",
       "source": "custom",
-      "owner": "priority-dev/hosts/pi draws. Names and body from core/cards",
+      "owner": "priority-dev/hosts/pi draws. Names and body from core/cards_generation",
       "install": null,
       "instances": "1 to 9 digits, further steps take focus by arrows only",
       "props": {
@@ -994,7 +994,7 @@
       "name": "OptionRow",
       "description": "An option of a decide question or a question card.",
       "source": "custom",
-      "owner": "priority-dev/hosts/pi draws. Labels and answers from core/cards",
+      "owner": "priority-dev/hosts/pi draws. Labels and answers from core/cards_generation",
       "install": null,
       "instances": 1,
       "props": {
@@ -1104,7 +1104,7 @@
       "name": "OpenItems",
       "description": "Open items list above the first decide step.",
       "source": "custom",
-      "owner": "priority-dev/hosts/pi draws. Items from core/cards",
+      "owner": "priority-dev/hosts/pi draws. Items from core/cards_generation",
       "install": null,
       "instances": 1,
       "props": {
@@ -1208,9 +1208,9 @@
     },
     {
       "name": "DraftBlock",
-      "description": "The block '▸ WHAT WILL BE SENT' with the exact draft text and a source footer. The draft text is built in core/cards, never in the host.",
+      "description": "The block '▸ WHAT WILL BE SENT' with the exact draft text and a source footer. The draft text is built in core/cards_generation, never in the host.",
       "source": "custom",
-      "owner": "priority-dev/hosts/pi draws. Draft text and source footer: priority-dev/core/cards",
+      "owner": "priority-dev/hosts/pi draws. Draft text and source footer: priority-dev/core/cards_generation",
       "install": null,
       "instances": 1,
       "props": {
@@ -1324,7 +1324,7 @@
       "name": "QuestionCard",
       "description": "A held question: per question number, header chip, options with descriptions, Other row, draft block, and s Send / d Decline. Replaces the live card.",
       "source": "custom",
-      "owner": "priority-dev/hosts/pi draws. Questions, picks, notice: priority-dev/core/cards (HeldQuestion)",
+      "owner": "priority-dev/hosts/pi draws. Questions, picks, notice: priority-dev/core/cards_generation (HeldQuestion)",
       "install": null,
       "instances": 1,
       "props": {
@@ -1434,7 +1434,7 @@
       "name": "HistoryRow",
       "description": "One row per older reading: #n time, status, priority, verdict mark. Enter opens the older card (marks only).",
       "source": "custom",
-      "owner": "priority-dev/hosts/pi draws. Rows from core/cards",
+      "owner": "priority-dev/hosts/pi draws. Rows from core/cards_generation",
       "install": null,
       "instances": 1,
       "props": {
@@ -1543,7 +1543,7 @@
       "name": "NoteRow",
       "description": "Foot of the body: 'Note: n to write' or the saved note. n opens the host input dialog.",
       "source": "custom",
-      "owner": "priority-dev/hosts/pi draws. Note text from core/cards (Mark.note)",
+      "owner": "priority-dev/hosts/pi draws. Note text from core/cards_generation (Mark.note)",
       "install": null,
       "instances": 1,
       "props": {
@@ -1646,7 +1646,7 @@
       "name": "EmptyHint",
       "description": "Hint rows for off-open and on-empty, and the failed and abstain cards.",
       "source": "custom",
-      "owner": "priority-dev/hosts/pi draws. Words from core/cards",
+      "owner": "priority-dev/hosts/pi draws. Words from core/cards_generation",
       "install": null,
       "instances": 1,
       "props": {
@@ -1755,7 +1755,7 @@
       "name": "StatusLine",
       "description": "ctx.ui.setStatus('priority-reader', text). One line.",
       "source": "custom",
-      "owner": "priority-dev/hosts/pi sets it. Text from core/cards",
+      "owner": "priority-dev/hosts/pi sets it. Text from core/cards_generation",
       "install": null,
       "instances": 1,
       "props": {
@@ -1861,7 +1861,7 @@
       "name": "NotifyBand",
       "description": "Widget 'priority-notify' above the editor: one warning line per notify step, at most 3, then '+<k> more in the pane'. With the pane closed, adds the summary line.",
       "source": "custom",
-      "owner": "priority-dev/hosts/pi sets it. Lines from core/cards",
+      "owner": "priority-dev/hosts/pi sets it. Lines from core/cards_generation",
       "install": null,
       "instances": 1,
       "props": {
@@ -1971,7 +1971,7 @@
       "name": "Toast",
       "description": "ctx.ui.notify('Priority reader · #n needs you', 'warning').",
       "source": "existing",
-      "owner": "host (Pi or OMP) draws. Text from priority-dev/core/cards",
+      "owner": "host (Pi or OMP) draws. Text from priority-dev/core/cards_generation",
       "install": null,
       "instances": 1,
       "props": {
@@ -2077,7 +2077,7 @@
       "name": "FallbackWidget",
       "description": "Widget and dialog surface when the overlay is unavailable. Same readings, marks, and draft.",
       "source": "existing",
-      "owner": "host dialogs (ctx.ui.select, ctx.ui.input). Choice list from priority-dev/core/cards",
+      "owner": "host dialogs (ctx.ui.select, ctx.ui.input). Choice list from priority-dev/core/cards_generation",
       "install": null,
       "instances": 1,
       "props": {
@@ -2888,7 +2888,7 @@
     ]
   },
   "research": {
-    "codebase": "The Claude Code pane hooks in plugins/cobuilder-priority/hooks (card.tsx, pane.tsx, question.tsx, band.tsx, keys.tsx, act.ts, draft.ts, names.ts, labels.ts, hold.ts, pending.ts, reader.ts) hold the behaviours that move to priority-dev/core/cards and core/queue (E5).",
+    "codebase": "The Claude Code pane hooks in plugins/cobuilder-priority/hooks (card.tsx, pane.tsx, question.tsx, band.tsx, keys.tsx, act.ts, draft.ts, names.ts, labels.ts, hold.ts, pending.ts, reader.ts) hold the behaviours that move to priority-dev/core/cards_generation and core/queue_reader (E5).",
     "skipped": "Magic UI, shadcn, and web component lookups. The target is a terminal component with no DOM, so none apply."
   }
 }

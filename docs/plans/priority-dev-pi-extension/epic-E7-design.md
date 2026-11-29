@@ -52,8 +52,8 @@ Under `priority-dev/` unless stated.
 | `hosts/pi/reader_pane.ts` | 15 | Draws `QuestionCard` and takes the keys `s`, `d`, `o`, and the picks |
 | `hosts/pi/session_marks.ts` | 15 | `recordAnswers`: the answers on the mark, now or when the reading lands |
 | `hosts/pi/index.ts` | 15, 16 | Registers the tool. Slice 16 registers the OMP hook, or nothing |
-| `core/cards/held_question.ts` | 15 | **Not in `03-program-design.md`.** Pure: `allAnswered`, `answeredCount`, `typedOr`, `answerOf`, `heldAfter`, and the card view of a held question. Ported from `hosts/claude-code/hooks/hold.ts` and `ask.ts`. See the conflict note below |
-| `core/cards/held_question.test.ts` | 15 | Core tests beside the module |
+| `core/cards_generation/held_question.ts` | 15 | **Not in `03-program-design.md`.** Pure: `allAnswered`, `answeredCount`, `typedOr`, `answerOf`, `heldAfter`, and the card view of a held question. Ported from `hosts/claude-code/hooks/hold.ts` and `ask.ts`. See the conflict note below |
+| `core/cards_generation/held_question.test.ts` | 15 | Core tests beside the module |
 | `hosts/pi/tests/question_hold.test.ts` | 15, 16 | |
 | `hosts/pi/tests/question_file.test.ts` | 15, 16 | |
 | `hosts/pi/tests/reader_pane.test.ts` | 15 | Added cases for the question card |
@@ -61,21 +61,21 @@ Under `priority-dev/` unless stated.
 | `docs/plans/priority-dev-pi-extension/evidence-live/slice-16-omp.txt` | 16 | Live capture of the branch that the probe chose |
 
 **Conflict with 03.** 03 puts `Question` and `HeldQuestion` in
-`core/cards/reading.ts` (E5), but it lists no pure functions for a held
+`core/cards_generation/reading.ts` (E5), but it lists no pure functions for a held
 question in the core. The Claude Code plugin keeps them in
 `hooks/hold.ts`. The split-parity rule (ADR-0053) says the answer shape and
 the card rows must come from the core, so slice 15 adds
-`core/cards/held_question.ts`. The Claude Code plugin keeps its own copy
+`core/cards_generation/held_question.ts`. The Claude Code plugin keeps its own copy
 (its 25 tests stay unchanged), and moving it onto the core is a later
 decision. If the main agent rejects the new file, the same functions go in
 `hosts/pi/question_hold.ts`, and the criteria of slice 15 that name the core
-then name that file. `02-architecture.md` lists `core/cards/` as holding
+then name that file. `02-architecture.md` lists `core/cards_generation/` as holding
 card view and answer labels, so the new file fits its layout.
 
 ## Types & Signatures
 
 ```ts
-// core/cards/held_question.ts
+// core/cards_generation/held_question.ts
 export type AskResult = { questions: Question[]; answers: Record<string, string>; response?: string }
 export const DECLINED = 'The user declined to answer these questions.'
 export function typedOr(h: HeldQuestion, i: number): string[]          // Other text replaces the picks
@@ -179,12 +179,12 @@ branch it covers.
 Run `cd priority-dev && npm test --workspace hosts/pi`. Slice 15 also runs
 `npm test --workspace core` for the core file. No test reaches a live model.
 No test asserts prose wording. Expected card rows come from
-`questionView`, and expected draft text comes from `core/golden` (the
+`questionView`, and expected draft text comes from `core/golden_readings` (the
 `question` file).
 
 | Slice | File | Assertions |
 |---|---|---|
-| 15 | `core/cards/held_question.test.ts` | `answerOf` gives `{ questions, answers }` with the question text as key. A multi-select answer is comma-joined. Other text replaces the picks of that question. `allAnswered` is false until each question has a pick or Other text. `heldAfter` pick on a single choice replaces, on a multi choice toggles. `questionView` markers are `[•]` for one choice and `[x]` for several. The draft is lit only when `allAnswered` |
+| 15 | `core/cards_generation/held_question.test.ts` | `answerOf` gives `{ questions, answers }` with the question text as key. A multi-select answer is comma-joined. Other text replaces the picks of that question. `allAnswered` is false until each question has a pick or Other text. `heldAfter` pick on a single choice replaces, on a multi choice toggles. `questionView` markers are `[•]` for one choice and `[x]` for several. The draft is lit only when `allAnswered` |
 | 15 | `tests/question_file.test.ts` | The file holds the questions as JSON and its path ends `reports/logs/live/ask/<id>.questions.json`. `questionsOf({questions: [...]})` gives the list. An input with no `questions[]` gives `null` |
 | 15 | `tests/question_hold.test.ts` | Reader on, main loop: one `enqueue` with a `question` job, one `openPane(true)`, and the Promise stays pending. `send()` before all answered: pending, notice set. `send()` after: the Promise resolves with `details.answers` equal to `answerOf`, and the card is removed. `send()` resolves while the reading is still pending (Send never waits). The reading that lands later has `stop_kind: 'question'`, and the mark holds the answers (answers first or reading first, both orders). `decline()` resolves with `DECLINED`. An abort signal removes the card and resolves no answer. The reading never changes `picks` or `other`. Switch off, subagent, or settings missing: `ctx.ui.select` called once per question, `enqueue` zero calls, no card. Overlay handle null: dialogs open and the reading is still enqueued. `ctx.hasUI` false: an error result and zero dialogs. Other typed through `ctx.ui.input` writes `other` |
 | 15 | `tests/reader_pane.test.ts` (added cases) | For the golden `question` file, `paneLines` holds the rows of `questionView`. `s` and `d` call the hold. `Edit` is dim. The focused row starts on the first option of question 1 |

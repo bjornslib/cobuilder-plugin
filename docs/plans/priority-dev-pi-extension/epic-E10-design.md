@@ -8,7 +8,7 @@ Epic ID: E10
 E10 builds the planned orchestrator in `priority-dev/orchestrator/`. It is a
 TypeScript Durable Object app. A child agent stops, and its stop hook sends
 `child.reading`. The advisor proposes one action. `evaluate` (E9, in
-`priority-dev/core/policy`) decides. An ASK or DENY opens an attention item,
+`priority-dev/core/policy_execution`) decides. An ASK or DENY opens an attention item,
 and a notifier sends it to the engineer. An ALLOW goes to the actuator. The
 actuator writes the authorization record, runs `evaluate` again, and sends
 with `submit`, `steer`, or `signal`.
@@ -42,8 +42,8 @@ All paths come from `03-program-design.md`, E10 section, unless marked.
 - `docs/architecture/contexts/priority-dev/boundary.yaml`: add the `orchestrator` module, as 03 says.
 
 `evaluate`, `Action`, `State`, and `Decision` come from
-`priority-dev/core/policy/evaluate.ts` (E9). `draftOf` comes from
-`priority-dev/core/cards/draft_text.ts` (E5). E10 imports both and
+`priority-dev/core/policy_execution/evaluate.ts` (E9). `draftOf` comes from
+`priority-dev/core/cards_generation/draft_text.ts` (E5). E10 imports both and
 re-implements neither.
 
 ## Types & Signatures
@@ -61,7 +61,7 @@ export function actuate(rec: AuthorizationRecord, draft: string, again: Decision
 
 `actuate` as written in 03 has no way to send or to write the record. This
 design adds ports. They keep the actuator testable with a fake harness, and
-they follow `core/ports.ts` (the actuator reaches the harness, the store,
+they follow `core/host_ports.ts` (the actuator reaches the harness, the store,
 and the clock only through ports):
 
 ```ts

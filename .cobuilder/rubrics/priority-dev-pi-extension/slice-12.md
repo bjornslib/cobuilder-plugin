@@ -31,7 +31,7 @@ Design sources: `docs/plans/priority-dev-pi-extension/epic-E6-design.md`, `inter
 - 0.0 — a stop reads while off.
 
 ### C3 — The pane draws the card from the core, in the 60-column layout
-**Must be true:** `paneLines` draws the card from the core's `cardView`, not from host-built text. For every file in `priority-dev/core/golden`, the lines hold the rows of the expected card view in order: `PaneHeader`, `KeyRow`, `AgentSummary`, `ReadingTitleRow`, `StepRow`, `DraftBlock` (nothing chosen: dim `Provide your response`), `HistoryRow`, `NoteRow`. Every line is at most 60 columns at width 60, and the pane renders at widths 36 and 100. `ScoreUnprovenTag` shows only when `score_holds` is false. A failed reading, an abstain, and missing settings each draw their card (IxD 3.1, 6.1, 9; ui-spec components with those names).
+**Must be true:** `paneLines` draws the card from the core's `cardView`, not from host-built text. For every file in `priority-dev/core/golden_readings`, the lines hold the rows of the expected card view in order: `PaneHeader`, `KeyRow`, `AgentSummary`, `ReadingTitleRow`, `StepRow`, `DraftBlock` (nothing chosen: dim `Provide your response`), `HistoryRow`, `NoteRow`. Every line is at most 60 columns at width 60, and the pane renders at widths 36 and 100. `ScoreUnprovenTag` shows only when `score_holds` is false. A failed reading, an abstain, and missing settings each draw their card (IxD 3.1, 6.1, 9; ui-spec components with those names).
 **Evidence to check:**
 - `hosts/pi/tests/reader_pane.test.ts` and `tests/golden.test.ts`: the expected rows come from the golden files, not from literals in the test.
 - `grep -rn "statusName\|stepName\|priorityName" priority-dev/hosts/pi/*.ts`: the host calls core names and defines none.

@@ -71,7 +71,7 @@ except as marked.
 | `tests/{stop_reading,reader_pane}.test.ts` | 12 | |
 | `tests/{send_draft,session_marks}.test.ts` | 13 | `tests/reader_pane.test.ts` and `tests/reader_status.test.ts` also gain cases |
 | `tests/priority_read_tool.test.ts` | 14 | |
-| `tests/golden.test.ts` | 12 | Reads every file of `core/golden` and checks the pane lines (the 03 table lists it) |
+| `tests/golden.test.ts` | 12 | Reads every file of `core/golden_readings` and checks the pane lines (the 03 table lists it) |
 | `priority-dev/tests/reading/test_priority_read_fixture.py` | 14 | The Python half of the cross-check |
 | `priority-dev/fixtures/made-up/pi/priority-read-call.jsonl` | 14 | A made-up Pi session that holds a `priority_read` call and its result. Slice 6 owns the folder, and this file is one new fixture |
 | `priority-dev/package.json` | 12 | Already holds the workspace entry from slice 3. Slice 12 only adds `hosts/pi` if it is missing |
@@ -254,7 +254,7 @@ text. Run `cd priority-dev && npm test --workspace hosts/pi`. Slice 14 adds
 | 12 | `tests/stop_reading.test.ts` | Switch off: zero process calls, zero store writes, no status call. Switch on: one process call with argv beginning `read`. Two events with one key (`agent_settled` and `session_stop`, or two `agent_settled`) give one process call. A `session_stop` flagged as a subagent gives none. A second key gives a second reading. An aborted turn gives none |
 | 12 | `tests/reader_pane.test.ts` | For each golden file, `paneLines(model, state, 60)` holds the rows of its `expected.cardView` in order. Every line is at most 60 columns. Off state, empty state, running state (indicator frame advances once each `FRAME_MS` with a fake clock), stale state (stale row, dim flags), failed card, abstain card, `score unproven` tag only when `score_holds` is false, and the settings-missing card. `alt+p` handler calls the overlay handle's `focus()`. `esc` unfocuses. First `esc` unfocuses and second hides. `PgDn` moves `scrollOffset`, and the fixed top stays |
 | 12 | `tests/reader_status.test.ts` | Running event sets the status key `priority-reader`. A saved reading sets `#<n>` done text, with `needs you` when `needs_human`. A failed one sets `failed` text. No toast or notify band yet |
-| 12 | `tests/golden.test.ts` | Every file in `core/golden` renders without throwing at widths 36, 60, and 100 |
+| 12 | `tests/golden.test.ts` | Every file in `core/golden_readings` renders without throwing at widths 36, 60, and 100 |
 | 12 | fallback case in `reader_pane.test.ts` | A fake `ctx.ui.custom` returning no handle: the notify band holds the summary line, and `/priority-pane` calls `ctx.ui.select` once |
 | 13 | `tests/send_draft.test.ts` | Selected steps and `s`: `sendUserMessage` called once with the golden draft text. Selection cleared, mark holds `sent` with `how`, `steps`, `text`, `at`. No steps: notice and zero calls. Stale: zero calls. `e`: `setEditorText` called once with the draft, `sendUserMessage` zero calls, pane unfocused. No editor: notice and nothing else |
 | 13 | `tests/session_marks.test.ts` | `saveReading` and `saveMark` call `appendEntry` with the types `priority.reading` and `priority.mark`. A fake `getBranch()` with entries gives back the same readings and marks. An entry on another branch does not appear. After a fake `session_start`, `lostReadings` gives a failed reading for a pending record |

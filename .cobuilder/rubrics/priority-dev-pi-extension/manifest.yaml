@@ -21,6 +21,7 @@ slices:
   - {id: 9, name: "E4 Pi and OMP score", weight: 0.06}
   - {id: 10, name: "E5 cards and drafts from the core", weight: 0.07, test_command: "cd priority-dev && npm test --workspaces && cd .. && claude plugin test priority-dev/hosts/claude-code"}
   - {id: 11, name: "E5 reader queue from the core", weight: 0.05, test_command: "cd priority-dev && npm test --workspaces && cd .. && claude plugin test priority-dev/hosts/claude-code"}
+  - {id: 21, name: "E5 the Claude Code plugin reads with one command", weight: 0.04, test_command: "cd priority-dev && npm test --workspaces && cd .. && claude plugin test priority-dev/hosts/claude-code"}
   - {id: 12, name: "E6 a stop gives a card in the pane", weight: 0.07, test_command: "cd priority-dev && npm test --workspace hosts/pi"}
   - {id: 13, name: "E6 send the chosen steps", weight: 0.05, test_command: "cd priority-dev && npm test --workspace hosts/pi"}
   - {id: 14, name: "E6 the priority_read tool", weight: 0.04, test_command: "cd priority-dev && npm test --workspace hosts/pi && cd .. && uv run pytest priority-dev/tests -q"}

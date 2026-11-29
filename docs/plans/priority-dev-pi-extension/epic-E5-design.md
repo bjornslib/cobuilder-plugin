@@ -17,11 +17,13 @@ queue, and pending record come from the core. The tests prove it.
 
 In scope:
 
-- Slice 10: `core/cards`, `core/golden`, the `core` workspace, and the plugin's
+- Slice 10: `core/cards_generation`, `core/golden_readings`, the `core` workspace, and the plugin's
   card, draft, names, labels, and selection code on the core.
-- Slice 11: `core/ports.ts`, `core/queue`, `engine_ports.ts`, and the plugin's
+- Slice 11: `core/host_ports.ts`, `core/queue_reader`, `engine_ports.ts`, and the plugin's
   reader on the queue. The boundary records cover `priority-dev/core` and
   `priority-dev/hosts`.
+- Slice 21: the plugin's one-command read through the core's `readWithOneCommand`,
+  and the deletion of the two-command `ReadStop` and the three re-export files.
 
 Out of scope: the Pi package (E6), the question hook of Pi and OMP (E7), the
 policy (E9), `priority read` in the plugin (the plugin keeps its two
@@ -47,6 +49,10 @@ those paths stay valid after E5. Therefore:
 - The paths `hooks/draft`, `hooks/labels`, and `hooks/names` keep exporting
   the same names, as re-exports of the core. This is why the tests need no edit.
 
+Slices 10 and 11 keep this rule. Slice 21 breaks it on purpose: it deletes the
+three re-export files, so the tests import from the core, and it moves each
+stop to one `priority read` call. Risks item 11 lists what may change.
+
 ## Files Touched
 
 Paths are from the repo root. The names follow `03-program-design.md`, section
@@ -58,17 +64,17 @@ Slice 10:
 |---|---|
 | `priority-dev/package.json` | modify: `core` is a workspace (E1 creates the file) |
 | `priority-dev/core/package.json`, `tsconfig.json` | new. No host engine in its dependencies. Script `test` |
-| `priority-dev/core/cards/reading.ts` | new, from `hosts/claude-code/types/index.d.ts` |
-| `priority-dev/core/cards/plain_names.ts` | new, from `hooks/names.ts` |
-| `priority-dev/core/cards/answer_labels.ts` | new, from `hooks/labels.ts` |
-| `priority-dev/core/cards/draft_text.ts` | new, from `hooks/draft.ts` |
-| `priority-dev/core/cards/act_state.ts` | new, the pure part of `hooks/act.ts` |
-| `priority-dev/core/cards/card_view.ts` | new, the data logic of `card.tsx`, `keys.tsx`, and `band.tsx` |
-| `priority-dev/core/cards/*.test.ts` | new, one test file for each module above |
-| `priority-dev/core/golden/*.json` | new, one file for each golden reading |
-| `priority-dev/core/golden/load_golden.ts` | new, reads every `*.json` of its folder |
+| `priority-dev/core/cards_generation/reading.ts` | new, from `hosts/claude-code/types/index.d.ts` |
+| `priority-dev/core/cards_generation/plain_names.ts` | new, from `hooks/names.ts` |
+| `priority-dev/core/cards_generation/answer_labels.ts` | new, from `hooks/labels.ts` |
+| `priority-dev/core/cards_generation/draft_text.ts` | new, from `hooks/draft.ts` |
+| `priority-dev/core/cards_generation/act_state.ts` | new, the pure part of `hooks/act.ts` |
+| `priority-dev/core/cards_generation/card_view.ts` | new, the data logic of `card.tsx`, `keys.tsx`, and `band.tsx` |
+| `priority-dev/core/cards_generation/*.test.ts` | new, one test file for each module above |
+| `priority-dev/core/golden_readings/*.json` | new, one file for each golden reading |
+| `priority-dev/core/golden_readings/load_golden.ts` | new, reads every `*.json` of its folder |
 | `priority-dev/hosts/claude-code/core` | new symlink to `../../core` |
-| `priority-dev/hosts/claude-code/hooks/{draft,labels,names}.ts` | become re-exports of `../core/cards/...` |
+| `priority-dev/hosts/claude-code/hooks/{draft,labels,names}.ts` | become re-exports of `../core/cards_generation/...` |
 | `priority-dev/hosts/claude-code/hooks/{act,card,keys,band}.ts(x)` | modify: call the core |
 | `priority-dev/hosts/claude-code/types/index.d.ts` | modify: re-export the Reading types, keep the `PluginState` entry |
 | `priority-dev/hosts/claude-code/tests/golden.test.ts` | new |
@@ -77,11 +83,11 @@ Slice 11:
 
 | Path | Action |
 |---|---|
-| `priority-dev/core/ports.ts` | new |
-| `priority-dev/core/queue/priority_process.ts` | new, from `hooks/cli.ts` |
-| `priority-dev/core/queue/pending_record.ts` | new, from `hooks/pending.ts` |
-| `priority-dev/core/queue/reader_queue.ts` | new, from `hooks/reader.ts` |
-| `priority-dev/core/queue/*.test.ts` | new, one test file for each module above |
+| `priority-dev/core/host_ports.ts` | new |
+| `priority-dev/core/queue_reader/priority_process.ts` | new, from `hooks/cli.ts` |
+| `priority-dev/core/queue_reader/pending_record.ts` | new, from `hooks/pending.ts` |
+| `priority-dev/core/queue_reader/reader_queue.ts` | new, from `hooks/reader.ts` |
+| `priority-dev/core/queue_reader/*.test.ts` | new, one test file for each module above |
 | `priority-dev/hosts/claude-code/hooks/engine_ports.ts` | new |
 | `priority-dev/hosts/claude-code/hooks/reader.ts` | modify: keeps the two-command `ReadStop` and the UI side; the queue comes from the core |
 | `priority-dev/hosts/claude-code/hooks/{cli,pending}.ts` | delete |
@@ -90,24 +96,33 @@ Slice 11:
 | `docs/architecture/contexts/cobuilder-priority/boundary.yaml` | modify: modules for core and hosts, the edge host → core, no host engine in the core |
 | `docs/architecture/contexts/priority-dev/boundary.yaml` | modify only if the path change of E0 needs it |
 
+Slice 21:
+
+| Path | Action |
+|---|---|
+| `priority-dev/hosts/claude-code/hooks/reader.ts` | modify: each stop runs the core's `readWithOneCommand`, which runs `priority read`; the two-command `ReadStop` goes |
+| `priority-dev/hosts/claude-code/hooks/{draft,labels,names}.ts` | delete: the three one-line re-exports |
+| `priority-dev/hosts/claude-code/tests/*.test.ts(x)` | modify: import lines from `../hooks/{draft,labels,names}` point at `../core/cards_generation/...`, and the process-call counts change from two commands to one (Risks 11) |
+| `priority-dev/hosts/claude-code/.claude-plugin/plugin.json` | modify: version bump |
+
 ## Types & Signatures
 
 Exact signatures are in `03-program-design.md`, "TypeScript core". This
 section lists what E5 adds or fixes.
 
 ```ts
-// cards/reading.ts: the three new fields are optional
+// cards_generation/reading.ts: the three new fields are optional
 export type Host = 'claude-code' | 'pi' | 'omp'
 export type Dialect = 'claude-code' | 'pi'
 export type Reading = ExistingReading & { host?: Host; dialect?: Dialect; score_holds?: boolean }
 // score_holds === false: the card shows the tag. Absent or true: no tag.
 
-// cards/act_state.ts: pure forms of the act.ts changes
+// cards_generation/act_state.ts: pure forms of the act.ts changes
 export function actForReading(act: Act, newest: number): Act     // the old actFor reset rule
 export function actAfter(act: Act, change: ActChange): Act
 export function markAfter(mark: Mark | undefined, change: Partial<Mark>, at: string): Mark
 
-// cards/card_view.ts: as 03, plus the pieces the plugin draws today
+// cards_generation/card_view.ts: as 03, plus the pieces the plugin draws today
 export type CardView = {
   n: number; at: string; state: 'running' | 'done' | 'failed'
   head: { status: string; priority: string | null; needsYou: boolean; scoreTag: 'score unproven' | null; abstain: string | null }
@@ -118,7 +133,7 @@ export type CardView = {
 }
 export function cardView(r: Reading, act: Act, mark: Mark | undefined, live: boolean): CardView
 
-// queue/reader_queue.ts: the queue needs the switch and reports the saved reading
+// queue_reader/reader_queue.ts: the queue needs the switch and reports the saved reading
 export type QueueEvent = { kind: 'running' | 'saved' | 'dropped' | 'skipped'; sessionId: string; reading?: Reading }
 export type ReaderQueue = { enqueue(job: StopJob): Promise<void>; isBusy(): boolean; isQuestionBusy(): boolean }
 export function createReaderQueue(d: {
@@ -146,10 +161,17 @@ golden readings and the core tests; add the symlink and the re-exports; make
 `golden.test.ts`. The queue and the process runner stay in the plugin.
 
 Slice 11: **Reader queue from the core.** Depends on slice 10. Steps: add
-`ports.ts`; move `cli.ts`, `pending.ts`, and the queue part of `reader.ts`
-into `core/queue`; add `engine_ports.ts`; make `reader.ts` a thin layer that
+`host_ports.ts`; move `cli.ts`, `pending.ts`, and the queue part of `reader.ts`
+into `core/queue_reader`; add `engine_ports.ts`; make `reader.ts` a thin layer that
 supplies the two-command `ReadStop`, the switch, and the event handler; write
 the boundary records. Each slice ends with the plugin tests passing unchanged.
+
+Slice 21: **The Claude Code plugin reads with one command.** Depends on slice 11.
+Steps: put the core's `readWithOneCommand` behind the plugin's stop, delete the
+two-command `ReadStop` from `reader.ts`, delete the three re-export files,
+point the test imports at `../core/cards_generation/...`, and update the fake
+`ProcessPort` counts from two calls to one. The pane shows the same card and
+draft, and the Reading now carries `host`, `dialect`, and `score_holds`.
 
 ## Test Plan
 
@@ -159,22 +181,29 @@ model or the real `uv`. A test uses fake ports.
 
 Slice 10:
 
-- `core/cards/draft_text.test.ts`, `plain_names.test.ts`, `answer_labels.test.ts`: the cases of the plugin's `draft.test.ts`, `names.test.ts`, and `labels.test.ts`, as core tests. The old files stay and pass.
-- `core/cards/act_state.test.ts`: a pick on a single-choice question keeps one pick; a pick selects its step; a newer reading resets the selection and keeps `summaryClosed` and `open`; `markAfter` keeps the old fields and sets `at`.
-- `core/cards/card_view.test.ts`: one test over `core/golden/*.json`. For each file, `cardView(reading, selection, mark, live)` equals `expected.card`, and `draftOf` equals `expected.draft`. A file added to the folder adds a case with no test edit.
+- `core/cards_generation/draft_text.test.ts`, `plain_names.test.ts`, `answer_labels.test.ts`: the cases of the plugin's `draft.test.ts`, `names.test.ts`, and `labels.test.ts`, as core tests. The old files stay and pass.
+- `core/cards_generation/act_state.test.ts`: a pick on a single-choice question keeps one pick; a pick selects its step; a newer reading resets the selection and keeps `summaryClosed` and `open`; `markAfter` keeps the old fields and sets `at`.
+- `core/cards_generation/card_view.test.ts`: one test over `core/golden_readings/*.json`. For each file, `cardView(reading, selection, mark, live)` equals `expected.card`, and `draftOf` equals `expected.draft`. A file added to the folder adds a case with no test edit.
 - Golden set, one file each: `turn-end` (a reply, a `continue_until`, and a decide step with a pick), `question-stop`, `abstain`, `notify-only`, `failed`, `score-unproven` (`score_holds: false`), `no-digest`. Expected values are written by hand, and the draft strings are the ones that `contracts.md` "What each step kind gives" and `tests/draft.test.ts` already pin. No script generates them.
 - `hosts/claude-code/tests/golden.test.ts`: reads every golden file, draws the card through the plugin's `card()` with the ui fake of the existing helpers, and asserts that the status text, the priority name, the `needs you` mark, the `score unproven` tag, each step head and number, the open items, and the draft text equal the expected card. It asserts values, not the layout.
 - The 25 existing files pass with no edit.
 
 Slice 11:
 
-- `core/queue/reader_queue.test.ts`: with a fake `readStop` that records its start and end, one reading runs at a time; three stops enqueued while one runs give two readings (the first and the newest) and one `dropped` with its pending record cleared; a switch that reads off skips the stop with `skipped` and clears its pending record; a failed read saves a failed Reading and the next stop still runs; the status events come in order `running`, `saved`.
-- `core/queue/pending_record.test.ts`: the pending record exists before `readStop` starts; it is gone after the save; a store that rejects `set` or `delete` does not stop the reading; `lostReadings` returns a failed Reading for each pending stop of this session and none for another session; with the switch off it clears the records and returns none.
-- `core/queue/priority_process.test.ts`: the argv is `uv run priority <args>`; `cwd` is `priority_dev_dir`; `digest` gets three timeouts and the limit is 600 seconds; the key goes in `LLM_API_KEY` only when set; an exit code other than 0 and a non-JSON output each throw an error that names the command.
-- A test that `core/queue` reads no global clock, process, or file: the fake ports are the only way in (a grep check, see the rubric).
+- `core/queue_reader/reader_queue.test.ts`: with a fake `readStop` that records its start and end, one reading runs at a time; three stops enqueued while one runs give two readings (the first and the newest) and one `dropped` with its pending record cleared; a switch that reads off skips the stop with `skipped` and clears its pending record; a failed read saves a failed Reading and the next stop still runs; the status events come in order `running`, `saved`.
+- `core/queue_reader/pending_record.test.ts`: the pending record exists before `readStop` starts; it is gone after the save; a store that rejects `set` or `delete` does not stop the reading; `lostReadings` returns a failed Reading for each pending stop of this session and none for another session; with the switch off it clears the records and returns none.
+- `core/queue_reader/priority_process.test.ts`: the argv is `uv run priority <args>`; `cwd` is `priority_dev_dir`; `digest` gets three timeouts and the limit is 600 seconds; the key goes in `LLM_API_KEY` only when set; an exit code other than 0 and a non-JSON output each throw an error that names the command.
+- A test that `core/queue_reader` reads no global clock, process, or file: the fake ports are the only way in (a grep check, see the rubric).
 - The plugin's `reader.test.ts`, `reload.test.ts`, `running.test.ts`, `ask*.test.ts` pass with no edit.
 - Installed copy: copy the plugin with links followed (`cp -RL`) to a temporary folder, and run `claude plugin test` there. The copy holds no link, and the tests pass.
 - Boundary: `uv run shared/boundary_check.py --paths <every new file>` prints no `uncovered:` line.
+
+Slice 21:
+
+- `hosts/claude-code/tests/reader.test.ts`: one `priority read` call per stop, with the session file, and no `digest` or `interpret` argv. The fake `ProcessPort` logs the argv.
+- The 25 files keep every assertion of what the pane draws: the card text, the `needs you` mark, the draft, and the `score unproven` tag. Only the import lines and the process-call expectations change.
+- `hosts/claude-code/tests/golden.test.ts` passes with no edit: each golden reading gives the same card and draft, and the Reading carries `host`, `dialect`, and `score_holds`.
+- `claude plugin test priority-dev/hosts/claude-code` passes, and the summed test count is the same as at the end of slice 11.
 
 ## Risks & Open Questions
 
@@ -188,3 +217,4 @@ Slice 11:
 8. **The workspace file comes from E1.** If slice 10 starts before `priority-dev/package.json` lists `core`, GREEN adds the entry.
 9. **The test runner of `core`** is the runner that E1 chose in `priority-dev/package.json`. E5 adds no second runner.
 10. **A size limit.** `reader.ts` is 199 lines today. After the move, each plugin and core file stays near 200 lines or fewer. `card_view.ts` may need two files if it grows.
+11. **Slice 21 changes the plugin tests on purpose.** This is the one slice in E5 where the 25 test files change. What may change: the import lines of `hooks/draft`, `hooks/labels`, and `hooks/names` become `../core/cards_generation/...` imports; the fake `ProcessPort` expectations drop from a `digest` call and an `interpret` call to one `priority read` call with the session file; a test that named the two-command argv names the one-command argv. What may not change: any assertion of what a person sees, so the card text, the mark, the draft, and the tag assertions stay. The test count stays the same, and no test is removed or skipped.

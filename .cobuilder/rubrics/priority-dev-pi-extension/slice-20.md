@@ -13,8 +13,8 @@ Test command: `cd priority-dev && npm test --workspace orchestrator`
 **Scoring:** 1.0 — fields and order tested. 0.5 — fields tested, order not. 0.0 — no test of the write before the send.
 
 ### C2 — `evaluate` runs again before each send [CRITICAL]
-**Must be true:** the actuator calls `evaluate` a second time with fresh state before it sends. A second verdict that is not ALLOW, or an `action_hash` or `policy_hash` that differs from the record, gives `'refused'` and no send. The actuator imports `evaluate` from `core/policy` and does not copy its rules.
-**Evidence to check:** `tests/actuator.test.ts` with a second decision of ASK, of DENY, and of ALLOW with another hash. `grep -n "core/policy" priority-dev/orchestrator/actuator.ts`.
+**Must be true:** the actuator calls `evaluate` a second time with fresh state before it sends. A second verdict that is not ALLOW, or an `action_hash` or `policy_hash` that differs from the record, gives `'refused'` and no send. The actuator imports `evaluate` from `core/policy_execution` and does not copy its rules.
+**Evidence to check:** `tests/actuator.test.ts` with a second decision of ASK, of DENY, and of ALLOW with another hash. `grep -n "core/policy_execution" priority-dev/orchestrator/actuator.ts`.
 **Scoring:** 1.0 — the re-run and each refusal tested. 0.5 — the re-run is tested, but only one refusal. 0.0 — the actuator sends on the first decision alone.
 
 ### C3 — A changed draft refuses [CRITICAL]

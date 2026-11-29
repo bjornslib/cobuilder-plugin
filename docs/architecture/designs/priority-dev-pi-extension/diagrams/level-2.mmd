@@ -1,7 +1,7 @@
 sequenceDiagram
     participant Person as Developer
     participant Host as Host adapter (priority-dev/hosts/pi)
-    participant Queue as core/queue (reader queue)
+    participant Queue as core/queue_reader (reader queue)
     participant CLI as priority read (cli.py, arguments only)
     participant Pipe as reading/read_session.py
     participant TA as transcripts/ (host_transcript_dialect.py, from_pi.py, priority_dev_transcript_writer.py)

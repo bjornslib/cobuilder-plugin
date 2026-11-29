@@ -3,7 +3,7 @@
 Memory (before Gate 3): absent
 
 Grounded in `docs/architecture/designs/priority-dev-pi-extension/contracts.md`,
-ADR-0053, `02-architecture.md` (the layout), and `04-slices.md` (20 slices,
+ADR-0053, `02-architecture.md` (the layout), and `04-slices.md` (21 slices,
 E0 to E10). E8 to E10 are planned: this document lists their files and
 types, and the engineer decides after E7 whether they start.
 
@@ -154,25 +154,25 @@ No folder holds more than 20 files.
 | Path | Action | Rationale |
 |---|---|---|
 | `priority-dev/core/package.json`, `tsconfig.json` | new | Workspace; no host engine in its dependencies |
-| `priority-dev/core/cards/reading.ts` | new, from `types/index.d.ts` | `Reading`, `Mark`, `Act`, `Question`, `HeldQuestion`, `Host`, `Dialect` |
-| `priority-dev/core/cards/plain_names.ts` | from `hooks/names.ts` | Plain names of status, priority, abstain, step |
-| `priority-dev/core/cards/answer_labels.ts` | from `hooks/labels.ts` | Answer labels of the agent message |
-| `priority-dev/core/cards/draft_text.ts` | from `hooks/draft.ts` | The draft of the selected steps |
-| `priority-dev/core/cards/card_view.ts` | new, from the data logic of `card.tsx`, `keys.tsx`, `band.tsx` | The card view model |
-| `priority-dev/core/cards/act_state.ts` | new, from `hooks/act.ts` | Pure selection and mark changes |
-| `priority-dev/core/queue/reader_queue.ts` | from `hooks/reader.ts` | One reading at a time, newest waiting stop |
-| `priority-dev/core/queue/pending_record.ts` | from `hooks/pending.ts` | Pending record in the store port |
-| `priority-dev/core/queue/priority_process.ts` | from `hooks/cli.ts` | Runs `uv run priority ...` through the process port |
-| `priority-dev/core/ports.ts` | new | `ProcessPort`, `StorePort`, `ClockPort` |
-| `priority-dev/core/golden/*.json` | new | Golden readings, one file each: turn end, abstain, notify-only, question, failed, score unproven, no digest |
-| `priority-dev/core/golden/load_golden.ts` | new | Reads every golden file for the host tests |
-| `priority-dev/core/cards/*.test.ts`, `queue/*.test.ts` | new | Core tests, beside their module |
+| `priority-dev/core/cards_generation/reading.ts` | new, from `types/index.d.ts` | `Reading`, `Mark`, `Act`, `Question`, `HeldQuestion`, `Host`, `Dialect` |
+| `priority-dev/core/cards_generation/plain_names.ts` | from `hooks/names.ts` | Plain names of status, priority, abstain, step |
+| `priority-dev/core/cards_generation/answer_labels.ts` | from `hooks/labels.ts` | Answer labels of the agent message |
+| `priority-dev/core/cards_generation/draft_text.ts` | from `hooks/draft.ts` | The draft of the selected steps |
+| `priority-dev/core/cards_generation/card_view.ts` | new, from the data logic of `card.tsx`, `keys.tsx`, `band.tsx` | The card view model |
+| `priority-dev/core/cards_generation/act_state.ts` | new, from `hooks/act.ts` | Pure selection and mark changes |
+| `priority-dev/core/queue_reader/reader_queue.ts` | from `hooks/reader.ts` | One reading at a time, newest waiting stop |
+| `priority-dev/core/queue_reader/pending_record.ts` | from `hooks/pending.ts` | Pending record in the store port |
+| `priority-dev/core/queue_reader/priority_process.ts` | from `hooks/cli.ts` | Runs `uv run priority ...` through the process port |
+| `priority-dev/core/host_ports.ts` | new | `ProcessPort`, `StorePort`, `ClockPort` |
+| `priority-dev/core/golden_readings/*.json` | new | Golden readings, one file each: turn end, abstain, notify-only, question, failed, score unproven, no digest |
+| `priority-dev/core/golden_readings/load_golden.ts` | new | Reads every golden file for the host tests |
+| `priority-dev/core/cards_generation/*.test.ts`, `queue_reader/*.test.ts` | new | Core tests, beside their module |
 | `priority-dev/hosts/claude-code/core` | new symlink to `../../core` | Install cache stores real files |
 | `hosts/claude-code/hooks/{draft,labels,names}.ts` | become one-line re-exports of `../core/...` | 25 tests import these paths and must stay unchanged |
 | `hosts/claude-code/hooks/{act,reader,card,keys,band,answers,ask,pane,question,register}.ts(x)` | modify | Call the core; keep every behaviour |
 | `hosts/claude-code/hooks/{pending,cli}.ts` | delete | Moved to core |
 | `hosts/claude-code/hooks/engine_ports.ts` | new | Turns `$.process`, `$.store`, `$.clock` into the three ports |
-| `hosts/claude-code/tests/golden.test.ts` | new (the only new plugin test file) | Reads `core/golden` |
+| `hosts/claude-code/tests/golden.test.ts` | new (the only new plugin test file) | Reads `core/golden_readings` |
 | `hosts/claude-code/types/index.d.ts` | modify | Re-exports the Reading types from the core; keeps the `PluginState` entry |
 | `docs/architecture/contexts/cobuilder-priority/boundary.yaml` | modify | Add the `core` and `hosts` modules, and the rule that a host may import the core |
 
@@ -213,10 +213,10 @@ No folder holds more than 20 files.
 
 | Path | Rationale |
 |---|---|
-| `priority-dev/core/policy/evaluate.ts` | `evaluate(action, state)` |
-| `priority-dev/core/policy/policy_file.ts` | Loads and hashes `priority-policy.json` |
-| `priority-dev/core/policy/priority-policy.json` | Starting rules from `schemas.md` section 4 |
-| `priority-dev/core/policy/evaluate.test.ts`, `policy_file.test.ts` | Table tests over `core/golden` |
+| `priority-dev/core/policy_execution/evaluate.ts` | `evaluate(action, state)` |
+| `priority-dev/core/policy_execution/policy_file.ts` | Loads and hashes `priority-policy.json` |
+| `priority-dev/core/policy_execution/priority-policy.json` | Starting rules from `schemas.md` section 4 |
+| `priority-dev/core/policy_execution/evaluate.test.ts`, `policy_file.test.ts` | Table tests over `core/golden_readings` |
 
 ### E10 — Orchestrator (slices 19, 20, planned)
 
@@ -316,29 +316,29 @@ call for a missing file, a bad session file, a bad program, or a bad question fi
 ### TypeScript core (`priority-dev/core`)
 
 ```ts
-// cards/reading.ts: Reading of types/index.d.ts, plus three fields
+// cards_generation/reading.ts: Reading of types/index.d.ts, plus three fields
 export type Host = 'claude-code' | 'pi' | 'omp'
 export type Dialect = 'claude-code' | 'pi'
 export type Reading = ExistingReading & { host?: Host; dialect?: Dialect; score_holds?: boolean }  // optional: older stored readings lack them; the pane draws `score unproven` only when score_holds === false
 export type Step = Record<string, any>
 
-// cards/draft_text.ts (as draft.ts today)
+// cards_generation/draft_text.ts (as draft.ts today)
 export function canSend(step: Step): boolean
 export function visibleNo(steps: Step[], i: number): number
 export function draftOf(steps: Step[], selected: number[], picks: Picks, other: Others): { text: string; steps: number[] }
 
-// cards/plain_names.ts, answer_labels.ts (as names.ts, labels.ts today)
+// cards_generation/plain_names.ts, answer_labels.ts (as names.ts, labels.ts today)
 export function statusName(raw: string): string   // priorityName, abstainName, briefName, stepName(step)
 export function answersOf(text: string): { labels: string[]; agentSummary?: string }
 
-// cards/act_state.ts: pure form of act.ts
+// cards_generation/act_state.ts: pure form of act.ts
 export type ActChange =
   | { kind: 'toggle-step'; i: number } | { kind: 'pick'; key: string; label: string; multi: boolean }
   | { kind: 'answer'; key: string; text: string } | { kind: 'toggle-summary' } | { kind: 'open'; n: number | null }
 export function actAfter(act: Act, change: ActChange): Act
 export function markAfter(mark: Mark | undefined, change: Partial<Mark>, at: string): Mark
 
-// cards/card_view.ts
+// cards_generation/card_view.ts
 export type CardView = {
   n: number; at: string; state: 'running' | 'done' | 'failed'
   head: { status: string; priority: string; scoreTag: 'score unproven' | null; abstain: string | null }
@@ -349,22 +349,22 @@ export type CardView = {
 }
 export function cardView(r: Reading, act: Act, mark: Mark | undefined, live: boolean): CardView
 
-// ports.ts
+// host_ports.ts
 export type ProcessPort = { run(argv: string[], o: { cwd: string; env?: Record<string, string>; timeoutMs: number }): Promise<{ exitCode: number; stdout: string; stderr: string }> }
 export type StorePort = { get(key: string): Promise<unknown>; set(key: string, value: unknown): Promise<void>; delete(key: string): Promise<void>; keys(): Promise<string[]> }
 export type ClockPort = { now(): number; every(ms: number, fn: () => void): { cancel(): void } }
 export type Ports = { process: ProcessPort; store: StorePort; clock: ClockPort }
 
-// queue/priority_process.ts
+// queue_reader/priority_process.ts
 export type ReaderSettings = { priority_dev_dir: string; program?: string; timeout_seconds: number; llm_api_key?: string }
 export function runPriority(process: ProcessPort, settings: ReaderSettings, args: string[]): Promise<unknown>
 
-// queue/pending_record.ts (as pending.ts, over StorePort)
+// queue_reader/pending_record.ts (as pending.ts, over StorePort)
 export type PendingStop = { sessionId: string; at: string; repo: string }
 export function markPending(store: StorePort, stop: PendingStop): Promise<void>   // clearPending, listPending
 export function lostReadings(store: StorePort, settings: ReaderSettings, on: boolean): Promise<Omit<Reading, 'n'>[]>
 
-// queue/reader_queue.ts
+// queue_reader/reader_queue.ts
 export type QuestionJob = { toolUseId: string; questions: Question[]; file: string }
 export type StopJob = { sessionId: string; leafId?: string; transcript: string; repo: string; at: string; lastMessage: string; question?: QuestionJob }
 export type ReadStop = (job: StopJob, ports: Ports, settings: ReaderSettings) => Promise<Omit<Reading, 'n'>>
@@ -374,7 +374,7 @@ export function createReaderQueue(d: { ports: Ports; settings: ReaderSettings; r
 export const readWithOneCommand: ReadStop    // `priority read`; the Pi package uses it
 // The Claude Code plugin keeps its own two-command ReadStop (digest, interpret) in E5.
 
-// policy/evaluate.ts (E9)
+// policy_execution/evaluate.ts (E9)
 export type ActionKind = 'continue' | 'continue_until' | 'reply' | 'approve_permission' | 'deny_permission' | 'pick_option' | 'approve_gate' | 'send_feedback' | 'interrupt' | 'ask_human' | 'snooze' | 'dismiss' | 'notify'
 export type Action = { kind: ActionKind; payload: unknown; author: 'orchestrator' | 'human' }
 export type State = { newest: { reading: Reading; readingHash: string } | null; readingHash: string }
@@ -525,17 +525,18 @@ Rules that RED must honour:
 | 7 | `tests/reading/test_read_session.py`, `tests/cli/test_read_cli.py`, `test_host_transcript_dialect.py` | Dialect from the session header (an OMP `title` line first still gives `pi` and host `omp`), no flag; the digest brief gets the shrink model and the interpreter brief gets none; over-budget interpreter brief gives an abstain and no `Interpreter` call; bad file exits 1 before any model call; output holds `host`, `dialect`, `score_holds` |
 | 8 | `tests/reading/test_program_scores.py` | `score_holds` table below |
 | 9 | `test_program_scores.py`, `reports/pi-score-report.md` | `pi` entry read; a clearly lower score gives `False` and the report states abort gate 3 |
-| 10 | `core/cards/*.test.ts`, `hosts/claude-code/tests/golden.test.ts` | Each golden file gives its expected card view and draft in the core and in the plugin; the 25 plugin test files pass unchanged |
-| 11 | `core/queue/*.test.ts` | One reading at a time; only the newest waiting stop; the pending record survives a fake reload; the queue calls only the three ports; 25 plugin test files pass unchanged |
+| 10 | `core/cards_generation/*.test.ts`, `hosts/claude-code/tests/golden.test.ts` | Each golden file gives its expected card view and draft in the core and in the plugin; the 25 plugin test files pass unchanged |
+| 11 | `core/queue_reader/*.test.ts` | One reading at a time; only the newest waiting stop; the pending record survives a fake reload; the queue calls only the three ports; 25 plugin test files pass unchanged |
 | 12 | `hosts/pi/tests/stop_reading.test.ts`, `reader_pane.test.ts` | Switch off: no process call; two events with one key give one reading (dedupe once per turn); status line states; `alt+p` focuses; golden readings give the card view in the pane |
 | 13 | `send_draft.test.ts`, `session_marks.test.ts` | `s` sends the draft text; `e` fills the editor; mark records `sent`; marks and readings return after a fake `session_start` on a branch |
 | 14 | `priority_read_tool.test.ts`, `test_from_pi.py` | `details` is a Reading; no pane call; the current session file is the default; the next brief omits the call |
 | 15 | `question_hold.test.ts`, `question_file.test.ts` | Hold, answer, `stop_kind: question`; a failed hold opens the host dialog |
 | 16 | `question_hold.test.ts` | The branch that probe E1 chose; an HTML-only call gets no reading |
 | 17 | `probe-record.md` | A record from a live run |
-| 18 | `core/policy/evaluate.test.ts` | Table below |
+| 18 | `core/policy_execution/evaluate.test.ts` | Table below |
 | 19 | `orchestrator/tests/{child_hook,advisor,notifiers}.test.ts` | `child.reading` sent per stop; ASK or DENY opens one attention item |
 | 20 | `orchestrator/tests/{actuator,authorization_record}.test.ts` | Record written before send; second `evaluate`; changed draft or repeated action hash sends nothing |
+| 21 | `hosts/claude-code/tests/*.test.ts(x)`, `hosts/claude-code/tests/golden.test.ts` | One `priority read` call per stop, with the session file; no `digest` or `interpret` call; the card functions come from the core; the golden readings give the same card and draft, and each Reading carries `host`, `dialect`, and `score_holds` |
 
 `score_holds` table (`test_program_scores.py`): D1 and `claude-code` → `True`; D1 and `pi` before E4 → `False`; another program hash → `False`; `None` hash → `False`; 4 sessions with an interval → `False`; 5 sessions, interval `[-0.12, 0.03]` → `True`; 5 sessions, interval `[-0.2, -0.01]` → `False`; missing `program-scores.json` entry for the dialect → `False`.
 
@@ -549,7 +550,7 @@ Rules that RED must honour:
 4. **npm workspace and a symlinked core in the install cache.** `hosts/pi/core` and `hosts/claude-code/core` are symlinks. Claude Code's cache stores real files (ADR-0017 pattern), but `pi install ./priority-dev/hosts/pi` and `omp plugin link` may copy the folder without the target. Settles it: slice 12 install in both hosts from a clean directory. Fallback: vendor a copy at publish time, as contracts.md says.
 5. **The Pi session entry API for marks.** `pi.appendEntry` and the rebuild at `session_start` are predictions. A mark may need a custom entry type that branch summaries drop. Settles it: slice 13 reload test on a branched session in Pi and OMP.
 6. **E4 sample size.** Five sessions is the minimum for an interval, but five sessions may give an interval too wide to ever reach a verdict, so `score_holds` stays `false` for Pi. Settles it: slice 9 labels at least 5 sessions and 30 stops, and the report prints the interval width. The engineer decides whether to label more.
-7. **The Claude Code plugin keeps its two-command read.** Its 25 test files pin `digest` then `interpret` calls and the three import paths `hooks/{draft,labels,names}`. E5 therefore leaves a `ReadStop` of two commands in the plugin, and three one-line re-export files. Moving the plugin to `priority read` and deleting the re-exports needs a later slice and a test change. Settles it: the engineer's call after slice 11.
+7. **The Claude Code plugin moves to one command (slice 21).** Its 25 test files pin `digest` then `interpret` calls and the three import paths `hooks/{draft,labels,names}`. Slice 21 moves each stop to the core's `readWithOneCommand`, deletes the two-command `ReadStop` and the three one-line re-export files, and changes the test imports and the process-call counts on purpose. What a person sees stays the same. Settles it: slice 21, with `claude plugin test priority-dev/hosts/claude-code` passing on the same test count.
 8. **`brief/find_stop.py`.** After `transcript.py` moves to `from_claude_code.py`, the stop-finding functions need a home, and `builder.py` has 182 lines. The layout in `02-architecture.md` now holds the file. Settles it: the engineer's final review.
 9. **The 56-brief byte check needs `fixtures/real/`.** It is Git-ignored, so the hashes file proves the check only on a machine that has the folder. Settles it: slice 5 evidence records the run on that machine, and the test skips elsewhere.
 10. **Host API names.** `ExtensionAPI`, `registerTool`, `registerShortcut`, `appendEntry`, and `sendUserMessage` come from the design record, not from a run. Settles it: the E1 probe compiles against the Pi 1.6 and OMP 19.1 types.

@@ -18,8 +18,8 @@ Test command: `cd priority-dev && npm test --workspace orchestrator`
 **Scoring:** 1.0 — all three tested or proven by grep. 0.5 — the proposal is tested, but not the failure. 0.0 — no advisor test.
 
 ### C3 — `evaluate` decides, and ASK or DENY opens one attention item [CRITICAL]
-**Must be true:** the object calls `evaluate` from `core/policy` (it does not re-implement the rules). An ASK or a DENY opens one attention item with the verdict, `rule_id`, `action_hash`, and `readingHash`, and sends it through the channel once. A second decision with the same `action_hash` sends no second item. An ASK or a DENY makes zero calls to `submit` and `signal`.
-**Evidence to check:** `tests/notifiers.test.ts` and `tests/orchestrator_object.test.ts`. `grep -n "from '.*core/policy" priority-dev/orchestrator/*.ts` shows the import. A fake harness counts its calls.
+**Must be true:** the object calls `evaluate` from `core/policy_execution` (it does not re-implement the rules). An ASK or a DENY opens one attention item with the verdict, `rule_id`, `action_hash`, and `readingHash`, and sends it through the channel once. A second decision with the same `action_hash` sends no second item. An ASK or a DENY makes zero calls to `submit` and `signal`.
+**Evidence to check:** `tests/notifiers.test.ts` and `tests/orchestrator_object.test.ts`. `grep -n "from '.*core/policy_execution" priority-dev/orchestrator/*.ts` shows the import. A fake harness counts its calls.
 **Scoring:** 1.0 — all four tested. 0.5 — the item is tested, but not the dedupe or the zero-send check. 0.0 — no test of the item.
 
 ### C4 — The newest Reading is the state

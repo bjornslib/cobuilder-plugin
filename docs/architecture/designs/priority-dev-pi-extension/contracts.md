@@ -165,7 +165,7 @@ host adapter turns the card view model into its own UI.
 
 ### Golden readings (epic E5)
 
-`priority-dev/core/golden/*.json`. Each file holds one Reading, a
+`priority-dev/core/golden_readings/*.json`. Each file holds one Reading, a
 selection of steps and answers, the expected card view, and the expected
 draft text. The test suite of each host adapter reads every file.
 

@@ -69,13 +69,23 @@ priority-dev/
 │   │   └── check, compact, demos, eval_report, labels, metric, payload_rules, split   (unchanged)
 │   └── replay/                 Replays recorded transcripts and writes the go or no-go report
 │       └── replay_folder.py        The last stop of each transcript of a folder (was runner.py)
-├── tests/                      One folder for each folder of src/priority, plus install/
+├── tests/                      The Python tests, one folder for each folder of src/priority
+│   ├── cli/                    The `priority` commands and the root files (model_settings, call_log_folder)
+│   ├── transcripts/            Dialect, the two transcript adapters, the writer; snapshots/ holds the brief hashes
+│   ├── brief/                  The stop brief, find_stop, fit_budget, open_questions, redact
+│   ├── interpreter/            The DSPy calls, with a stub model
+│   ├── reading/                read_session, program_scores, digest_store
+│   ├── optimiser/              The optimiser run and its report
+│   ├── evaluation/             Scoring, labels, split; judge/ for the judge files
+│   ├── replay/                 The replay and its report
+│   ├── install/                /cobuilder-priority:install writes the reader settings
+│   └── support/                Shared test helpers (the *_support.py files)
 ├── core/                       Glossary "Priority core": the same cards and drafts in every host
-│   ├── cards/                  Reading types, card view, draft text, plain names, answer labels
-│   ├── queue/                  The reader queue and the pending record: one reading at a time
-│   ├── policy/                 evaluate: may an answer go without a press (E9)
-│   ├── golden/                 Golden readings that every host adapter test reads
-│   └── ports.ts                The process, store, and clock that each host supplies
+│   ├── cards_generation/       Reading types, card view, draft text, plain names, answer labels
+│   ├── queue_reader/           The reader queue and the pending record: one reading at a time
+│   ├── policy_execution/       evaluate: may an answer go without a press (E9)
+│   ├── golden_readings/        Golden readings that every host adapter test reads
+│   └── host_ports.ts           The process, store, and clock that each host supplies
 ├── hosts/
 │   ├── claude-code/            The Claude Code plugin; core → ../../core
 │   └── pi/                     The Pi package for Pi and OMP; core → ../../core
@@ -117,7 +127,7 @@ The twin-name findings name `config.py`, `models.py` (twice), `runner.py`
 | `priority-dev/src/priority/reading/read_session.py` | new | `priority read`: one parse, the digest brief and `DigestRun`, the interpreter brief and `Interpreter`, then one Reading | E3 |
 | `priority-dev/src/priority/cli.py` | changed | Adds the `read` command, which calls `reading/read_session.py`. `digest` and `interpret` keep their flags | E3 |
 | `priority-dev/program-scores.json`, `reading/program_scores.py` | new | E4 writes the score of each program on each dialect. `program_scores.py` sets `score_holds` on each Reading | E4 |
-| `priority-dev/core/` | new | TypeScript, in `cards/`, `queue/`, `policy/`, and `golden/`: Reading types, plain names, answer labels, card view model, draft, reader queue, pending record, ports, golden readings, later `evaluate` | E5, E9 |
+| `priority-dev/core/` | new | TypeScript, in `cards_generation/`, `queue_reader/`, `policy_execution/`, and `golden_readings/`: Reading types, plain names, answer labels, card view model, draft, reader queue, pending record, ports, golden readings, later `evaluate` | E5, E9 |
 | `priority-dev/hosts/claude-code/hooks/` | changed | Moves onto the core. Keeps every behaviour of ADR-0051 and ADR-0052. Its 25 test files stay unchanged | E5 |
 | `priority-dev/hosts/pi/` | new | The Pi package for Pi and OMP: stop hook, pane component, commands, `priority_read` tool, question hook, settings, install manifest | E6, E7 |
 | `docs/architecture/contexts/{cobuilder-priority,priority-core,priority-dev}/boundary.yaml` | changed, one new | `boundary_check.py` allows one `path` per record. `cobuilder-priority` covers `priority-dev/hosts`. A new `priority-core` record covers `priority-dev/core`. `priority-dev` covers `priority-dev/src`. The host adapters may import the core | E0, E5, E6 |

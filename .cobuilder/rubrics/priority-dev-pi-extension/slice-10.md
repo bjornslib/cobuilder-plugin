@@ -2,7 +2,7 @@
 
 Feature: priority-dev-pi-extension
 Epic: priority-dev-pi-extension/E5
-Slice goal: `priority-dev/core/cards` gives the card view and the draft text. Every golden reading in `core/golden` gives its expected card and draft in the core tests and in the Claude Code plugin tests. The 25 Claude Code test files pass unchanged
+Slice goal: `priority-dev/core/cards_generation` gives the card view and the draft text. Every golden reading in `core/golden_readings` gives its expected card and draft in the core tests and in the Claude Code plugin tests. The 25 Claude Code test files pass unchanged
 Test command: `cd priority-dev && npm test --workspaces && cd .. && claude plugin test priority-dev/hosts/claude-code`
 
 Run every command from the repo root of the worktree unless it says otherwise. `<base>` is the slice base sha that the main agent recorded before RED.
@@ -14,19 +14,19 @@ Run every command from the repo root of the worktree unless it says otherwise. `
 **Evidence to check:**
 - `rg -n "from ['\"](claude-code|react|ink|@earendil-works|@oh-my-pi)" priority-dev/core --glob '!node_modules'` prints nothing.
 - `rg -n "\\$\\.(store|ui|process|clock|prompt|fs|session)" priority-dev/core --glob '!node_modules'` prints nothing.
-- `cd priority-dev && npm test --workspace core` passes with at least one test for each module in `core/cards`.
+- `cd priority-dev && npm test --workspace core` passes with at least one test for each module in `core/cards_generation`.
 **Scoring:**
 - 1.0 — no match, and the core tests pass.
 - 0.5 — one engine type import remains, or a module has no test.
 - 0.0 — an engine call or an engine import in the core, or the core tests fail.
 
 ### C2 — Golden readings drive the card and the draft in both hosts [CRITICAL]
-**Must be true:** `priority-dev/core/golden/` holds one JSON file for each of these cases: a turn end (a reply, a `continue_until`, and a decide step with a pick), a question stop, an abstain, a notify-only reading, a failed reading, a reading with `score_holds: false`, and a reading with no digest. Each file holds a Reading, a selection of steps, picks and text, the expected card view, and the expected draft text. The core test and the plugin test each read every file of the folder by glob, so a new file adds a case. The core test makes `cardView(...)` equal the expected card and `draftOf(...)` equal the expected draft. The plugin test draws each reading with the plugin's own card code and finds the same status text, priority name, `needs you` mark, step numbers and names, open items, and draft text. The card of the `score_holds: false` reading shows the tag `score unproven` in both tests, and a reading without `score_holds` shows no tag. The expected values are written by hand: no script or test writes a golden file.
+**Must be true:** `priority-dev/core/golden_readings/` holds one JSON file for each of these cases: a turn end (a reply, a `continue_until`, and a decide step with a pick), a question stop, an abstain, a notify-only reading, a failed reading, a reading with `score_holds: false`, and a reading with no digest. Each file holds a Reading, a selection of steps, picks and text, the expected card view, and the expected draft text. The core test and the plugin test each read every file of the folder by glob, so a new file adds a case. The core test makes `cardView(...)` equal the expected card and `draftOf(...)` equal the expected draft. The plugin test draws each reading with the plugin's own card code and finds the same status text, priority name, `needs you` mark, step numbers and names, open items, and draft text. The card of the `score_holds: false` reading shows the tag `score unproven` in both tests, and a reading without `score_holds` shows no tag. The expected values are written by hand: no script or test writes a golden file.
 **Evidence to check:**
-- `ls priority-dev/core/golden/*.json` and read each file for the seven cases.
-- `rg -n "golden" priority-dev/core/cards priority-dev/hosts/claude-code/tests/golden.test.ts` shows a glob or directory read, not a fixed list of names.
-- `rg -n "writeFile|writeFileSync" priority-dev/core priority-dev/hosts/claude-code/tests/golden.test.ts` finds no write to `core/golden`.
-- Mutation: change one character of a draft string in `core/cards/draft_text.ts` (for example `Continue.`). The core test and `golden.test.ts` must both fail. Restore the file.
+- `ls priority-dev/core/golden_readings/*.json` and read each file for the seven cases.
+- `rg -n "golden" priority-dev/core/cards_generation priority-dev/hosts/claude-code/tests/golden.test.ts` shows a glob or directory read, not a fixed list of names.
+- `rg -n "writeFile|writeFileSync" priority-dev/core priority-dev/hosts/claude-code/tests/golden.test.ts` finds no write to `core/golden_readings`.
+- Mutation: change one character of a draft string in `core/cards_generation/draft_text.ts` (for example `Continue.`). The core test and `golden.test.ts` must both fail. Restore the file.
 - Mutation: change `expected.draft.text` in one golden file. Both tests must fail. Restore the file.
 - Each draft string of the turn-end file also appears in `priority-dev/hosts/claude-code/tests/draft.test.ts` or in `docs/architecture/designs/priority-dev-pi-extension/contracts.md`, so the golden file was not copied from the code.
 **Scoring:**
@@ -47,9 +47,9 @@ Run every command from the repo root of the worktree unless it says otherwise. `
 - 0.0 — an assertion changed, a test was removed or skipped, or the suite fails.
 
 ### C4 — One source for the moved logic
-**Must be true:** the plain names, the answer labels, the draft text, the selection changes, and the card data come from `priority-dev/core/cards` only. The plugin's `hooks/draft.ts`, `hooks/labels.ts`, and `hooks/names.ts` hold only re-exports of the core. `act.ts`, `card.tsx`, `keys.tsx`, and `band.tsx` call the core for text and state. No second copy of the name tables or the label list remains in the plugin.
+**Must be true:** the plain names, the answer labels, the draft text, the selection changes, and the card data come from `priority-dev/core/cards_generation` only. The plugin's `hooks/draft.ts`, `hooks/labels.ts`, and `hooks/names.ts` hold only re-exports of the core. `act.ts`, `card.tsx`, `keys.tsx`, and `band.tsx` call the core for text and state. No second copy of the name tables or the label list remains in the plugin.
 **Evidence to check:**
-- `wc -l priority-dev/hosts/claude-code/hooks/{draft,labels,names}.ts` and read each: only `export ... from '../core/cards/...'` lines and comments.
+- `wc -l priority-dev/hosts/claude-code/hooks/{draft,labels,names}.ts` and read each: only `export ... from '../core/cards_generation/...'` lines and comments.
 - `rg -n "new Map\\(\\[|const LABELS|const SILENT" priority-dev/hosts/claude-code/hooks` prints nothing.
 - `rg -n "cardView|draftOf|actAfter|markAfter" priority-dev/hosts/claude-code/hooks` shows calls from `card.tsx` or `act.ts`.
 **Scoring:**
@@ -61,7 +61,7 @@ Run every command from the repo root of the worktree unless it says otherwise. `
 **Must be true:** `hosts/claude-code/core` is a symlink to `../../core`. A copy of the plugin made with links followed, which is what the install cache stores, holds real files and passes the plugin tests and the type check.
 **Evidence to check:**
 - `test -L priority-dev/hosts/claude-code/core && readlink priority-dev/hosts/claude-code/core` prints `../../core`.
-- `rm -rf /tmp/cc-installed && cp -RL priority-dev/hosts/claude-code /tmp/cc-installed && find /tmp/cc-installed -type l` prints nothing, and `ls /tmp/cc-installed/core/cards` lists the card files.
+- `rm -rf /tmp/cc-installed && cp -RL priority-dev/hosts/claude-code /tmp/cc-installed && find /tmp/cc-installed -type l` prints nothing, and `ls /tmp/cc-installed/core/cards_generation` lists the card files.
 - `claude plugin test /tmp/cc-installed` passes with the same test count as in C3.
 - `rg -n "from ['\"](\\.\\./){2,}" priority-dev/core --glob '*.ts' --glob '!node_modules'` prints nothing, so no core file reaches above its own folder.
 - If the plugin is installed in the Claude Code cache, `ls ~/.claude/plugins/cache/*/cobuilder-priority/*/core` is an optional second proof.
@@ -73,9 +73,9 @@ Run every command from the repo root of the worktree unless it says otherwise. `
 ### C6 — Types, size, and the optional fields
 **Must be true:** the three Reading fields `host`, `dialect`, and `score_holds` exist and are optional, so older stored readings and the plugin's own readings stay valid. The core and the plugin type-check with no error. Each new or changed file stays near 200 lines or fewer.
 **Evidence to check:**
-- `rg -n "score_holds|host\\?|dialect\\?" priority-dev/core/cards/reading.ts`.
+- `rg -n "score_holds|host\\?|dialect\\?" priority-dev/core/cards_generation/reading.ts`.
 - `cd priority-dev/core && npx tsc --noEmit -p .` and `cd priority-dev/hosts/claude-code && npx tsc --noEmit -p .` pass.
-- `wc -l priority-dev/core/cards/*.ts priority-dev/hosts/claude-code/hooks/*.ts*` shows no file far over 200 lines.
+- `wc -l priority-dev/core/cards_generation/*.ts priority-dev/hosts/claude-code/hooks/*.ts*` shows no file far over 200 lines.
 **Scoring:**
 - 1.0 — all three hold.
 - 0.5 — one gap, such as one file at 230 lines.
@@ -87,8 +87,8 @@ Run every command from the repo root of the worktree unless it says otherwise. `
 - Files outside the slice scope stay unchanged: `priority-dev/src/`, `priority-dev/probes/`, `plugins/`, and the hook files `ask.ts`, `hold.ts`, `question.tsx` (except an import path that a moved name forces).
 
 ## Out of scope — do not penalise
-- The reader queue, the pending record, the process runner, and `core/ports.ts` (slice 11).
+- The reader queue, the pending record, the process runner, and `core/host_ports.ts` (slice 11).
 - `engine_ports.ts`, the boundary records, and the plugin version bump (slice 11).
 - The Pi package and its pane (slices 12 to 14), and the question hook of Pi and OMP (slices 15 and 16).
-- `core/policy` and `evaluate` (slice 18).
+- `core/policy_execution` and `evaluate` (slice 18).
 - The plugin keeps its two commands, `digest` and `interpret`. A move to `priority read` is not part of this slice.

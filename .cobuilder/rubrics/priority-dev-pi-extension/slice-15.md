@@ -13,7 +13,7 @@ Design sources: `epic-E7-design.md`, `interaction-design.md` (IxD) sections 3.3,
 **Must be true:** with the reader on, in the main loop, `execute()` of the package's `AskUserQuestion` tool writes the open-question file, enqueues one question reading, opens the pane focused on the question card, and stays pending. `s` with every question answered resolves the call with `details.answers` keyed by the question text, a multi-select answer comma-joined, and Other text replacing the picks of its question. `s` before every question has an answer leaves the call pending and shows the notice `Answer each question first`. `d` resolves with `The user declined to answer these questions.` and no answers. The card goes after Send and after Decline (IxD 4.1, 5.4; ADR-0052).
 **Evidence to check:**
 - Run `cd priority-dev && npm test --workspace hosts/pi && npm test --workspace core`.
-- Read `hosts/pi/tests/question_hold.test.ts` (pending check, send, early send, decline, card removal) and `core/cards/held_question.test.ts` (`answerOf`, `allAnswered`, comma-join, Other replaces picks).
+- Read `hosts/pi/tests/question_hold.test.ts` (pending check, send, early send, decline, card removal) and `core/cards_generation/held_question.test.ts` (`answerOf`, `allAnswered`, comma-join, Other replaces picks).
 - Read `probe-record.md`: the hold time it shows must cover a long wait, and the test must use the hold mechanism it names.
 **Scoring:**
 - 1.0 — all listed cases tested and pass, and the hold matches the probe record.
@@ -23,7 +23,7 @@ Design sources: `epic-E7-design.md`, `interaction-design.md` (IxD) sections 3.3,
 ### C2 — The question card shows what the design says
 **Must be true:** `paneLines` draws the card from the core's `questionView`, not from host text: each question with its number, header chip, and `(several)` when multi-select; options with `[•]` (one answer) or `[x]` (several) and their descriptions dim; an `Other: o to type` row; the `DraftBlock` lit only when every question has an answer, with `Source: <n> answers`; the key row `s Send   d Decline to answer`. `Edit` is dim on this card. The focus starts on the first option of question 1. `o` opens `ctx.ui.input` once, and a cancel writes nothing. `esc` only unfocuses and declines nothing. The header shows `ready` while the question reading runs, and no stale row shows for it (IxD 3.3, 6.2, 8.4; ui-spec `QuestionCard`).
 **Evidence to check:**
-- The added cases of `tests/reader_pane.test.ts`: expected rows come from `questionView` of the golden `question` file in `priority-dev/core/golden`, not from literals.
+- The added cases of `tests/reader_pane.test.ts`: expected rows come from `questionView` of the golden `question` file in `priority-dev/core/golden_readings`, not from literals.
 - `grep -n "\[•\]\|\[x\]" priority-dev/hosts/pi/*.ts`: no marker string is built in the host.
 **Scoring:**
 - 1.0 — rows, markers, lit rule, dim Edit, start focus, `o`, and `esc` are tested against `questionView`.
@@ -72,7 +72,7 @@ Design sources: `epic-E7-design.md`, `interaction-design.md` (IxD) sections 3.3,
 - `cd priority-dev && npm test --workspaces` passes: the E6 tests and the core tests still pass.
 - `claude plugin test priority-dev/hosts/claude-code` passes with the 25 test files unchanged. This slice does not edit the plugin.
 - `uv run pytest priority-dev/tests -q` passes.
-- Files outside the slice stay unchanged, except `priority-dev/hosts/pi/**`, `priority-dev/core/cards/held_question.ts` and its test, and `docs/plans/priority-dev-pi-extension/evidence-live/`.
+- Files outside the slice stay unchanged, except `priority-dev/hosts/pi/**`, `priority-dev/core/cards_generation/held_question.ts` and its test, and `docs/plans/priority-dev-pi-extension/evidence-live/`.
 
 ## Out of scope — do not penalise
 - The OMP `ask` tool and any OMP hold (slice 16).

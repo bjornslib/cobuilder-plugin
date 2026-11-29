@@ -2,7 +2,7 @@
 
 Feature: priority-dev-pi-extension
 Epic: priority-dev-pi-extension/E5
-Slice goal: The Claude Code plugin runs each stop through `core/queue`: one reading at a time, the newest waiting stop only, and a pending record that a reload restores. It reaches the process, store, and clock only through `core/ports.ts`. The plugin tests pass unchanged, and the boundary records cover `priority-dev/core` and `priority-dev/hosts`
+Slice goal: The Claude Code plugin runs each stop through `core/queue_reader`: one reading at a time, the newest waiting stop only, and a pending record that a reload restores. It reaches the process, store, and clock only through `core/host_ports.ts`. The plugin tests pass unchanged, and the boundary records cover `priority-dev/core` and `priority-dev/hosts`
 Test command: `cd priority-dev && npm test --workspaces && cd .. && claude plugin test priority-dev/hosts/claude-code`
 
 Run every command from the repo root of the worktree. `<base>` is the slice base sha that the main agent recorded before RED. `<s10>` is the sha at the end of slice 10.
@@ -10,9 +10,9 @@ Run every command from the repo root of the worktree. `<base>` is the slice base
 ## Criteria
 
 ### C1 — One reading at a time, newest waiting stop only [CRITICAL]
-**Must be true:** the queue in `core/queue` runs at most one read at once. A stop that arrives while a read runs waits. A newer stop replaces a waiting one, so three stops enqueued during one read give two readings: the first and the newest. The replaced stop gets no reading and its pending record is cleared. A stop that arrives while the reader switch reads off is skipped, and its pending record is cleared. A failed read saves a failed Reading, and the next stop still runs. A question job queues like a turn-end job.
+**Must be true:** the queue in `core/queue_reader` runs at most one read at once. A stop that arrives while a read runs waits. A newer stop replaces a waiting one, so three stops enqueued during one read give two readings: the first and the newest. The replaced stop gets no reading and its pending record is cleared. A stop that arrives while the reader switch reads off is skipped, and its pending record is cleared. A failed read saves a failed Reading, and the next stop still runs. A question job queues like a turn-end job.
 **Evidence to check:**
-- `cd priority-dev && npm test --workspace core` passes, with tests in `core/queue/reader_queue.test.ts` that use fake ports and a fake `readStop` that records its start and end.
+- `cd priority-dev && npm test --workspace core` passes, with tests in `core/queue_reader/reader_queue.test.ts` that use fake ports and a fake `readStop` that records its start and end.
 - A test asserts a maximum concurrency of 1, the dropped stop, the skipped stop, and the order of events `running`, then `saved`.
 - Mutation: let `enqueue` start a second read while one runs. A test must fail. Restore the file.
 - Mutation: keep every waiting stop instead of the newest. A test must fail. Restore the file.
@@ -24,7 +24,7 @@ Run every command from the repo root of the worktree. `<base>` is the slice base
 ### C2 — The pending record survives a reload [CRITICAL]
 **Must be true:** the pending record is written before the read starts, and it is cleared only after the Reading is stored. A store that rejects a write or a delete does not stop the reading. After a reload, each stop of this session that is still pending gives a failed Reading, and a stop of another session gives none. With the switch off, a lost stop gets no Reading and its record is cleared. The store keys stay: `readings:<session>`, `pending:<session>:<at>`, `marks:<session>`, `asked:<session>`, `digested:<session>`. The stored Reading gets `n` equal to the list length plus 1.
 **Evidence to check:**
-- `core/queue/pending_record.test.ts` and `reader_queue.test.ts`: a fake store logs each call, and a test asserts that `set` of the pending key comes before the start of `readStop`, and `delete` comes after the `set` of `readings:<session>`.
+- `core/queue_reader/pending_record.test.ts` and `reader_queue.test.ts`: a fake store logs each call, and a test asserts that `set` of the pending key comes before the start of `readStop`, and `delete` comes after the `set` of `readings:<session>`.
 - A test of `lostReadings` with two sessions and with the switch off.
 - `rg -n "pending:|readings:|marks:|asked:|digested:" priority-dev/core priority-dev/hosts/claude-code/hooks` shows each key string defined once for its use, and the same strings as at `<base>`.
 - `claude plugin test priority-dev/hosts/claude-code` passes, including `reload.test.ts`.
@@ -34,9 +34,9 @@ Run every command from the repo root of the worktree. `<base>` is the slice base
 - 0.0 — the reload case is untested, or a key changed.
 
 ### C3 — The core reaches process, store, and clock only through the ports
-**Must be true:** `core/ports.ts` defines `ProcessPort`, `StorePort`, and `ClockPort`. Nothing in `core/queue` or `core/cards` reads the global clock, starts a process, or touches a file. Time comes from `ClockPort`, including the running indicator timer and the `ms` of a Reading. The process runner is `queue/priority_process.ts`, and it gets a `ProcessPort`. The plugin turns `$.process`, `$.store`, and `$.clock` into the three ports in one file, `hooks/engine_ports.ts`.
+**Must be true:** `core/host_ports.ts` defines `ProcessPort`, `StorePort`, and `ClockPort`. Nothing in `core/queue_reader` or `core/cards_generation` reads the global clock, starts a process, or touches a file. Time comes from `ClockPort`, including the running indicator timer and the `ms` of a Reading. The process runner is `queue_reader/priority_process.ts`, and it gets a `ProcessPort`. The plugin turns `$.process`, `$.store`, and `$.clock` into the three ports in one file, `hooks/engine_ports.ts`.
 **Evidence to check:**
-- `rg -n "Date\\.now|new Date\\(|setInterval|setTimeout|child_process|node:fs|from ['\"]fs|Bun\\.|process\\.env" priority-dev/core --glob '!node_modules' --glob '!*.test.ts'` prints nothing. A match inside `core/golden/load_golden.ts` is allowed only for reading the golden files.
+- `rg -n "Date\\.now|new Date\\(|setInterval|setTimeout|child_process|node:fs|from ['\"]fs|Bun\\.|process\\.env" priority-dev/core --glob '!node_modules' --glob '!*.test.ts'` prints nothing. A match inside `core/golden_readings/load_golden.ts` is allowed only for reading the golden files.
 - `rg -n "\\$\\.process\\.run|\\$\\.clock|\\$\\.store" priority-dev/hosts/claude-code/hooks/engine_ports.ts` shows the mapping.
 - `rg -n "process\\.run" priority-dev/hosts/claude-code/hooks` finds `engine_ports.ts` only.
 - `test ! -e priority-dev/hosts/claude-code/hooks/cli.ts && test ! -e priority-dev/hosts/claude-code/hooks/pending.ts`.
@@ -52,7 +52,7 @@ Run every command from the repo root of the worktree. `<base>` is the slice base
 - The summed test count from `rg -c "^\\s*(test|it)\\(" priority-dev/hosts/claude-code/tests` equals the count at `<s10>`.
 - `claude plugin test priority-dev/hosts/claude-code` passes with 0 failures, including `reader.test.ts`, `running.test.ts`, `reload.test.ts`, and the `ask*.test.ts` files.
 - `rg -n "createReaderQueue" priority-dev/hosts/claude-code/hooks` shows the use in `reader.ts`.
-- `core/queue/priority_process.test.ts`: the argv `uv run priority <args>`, `cwd` is the settings folder, `digest` gets three timeouts within a 600-second limit, and `LLM_API_KEY` is set only when the key is set.
+- `core/queue_reader/priority_process.test.ts`: the argv `uv run priority <args>`, `cwd` is the settings folder, `digest` gets three timeouts within a 600-second limit, and `LLM_API_KEY` is set only when the key is set.
 **Scoring:**
 - 1.0 — the plugin uses the queue, the diff is empty, the suite passes, and the process tests hold.
 - 0.5 — only import lines of existing test files changed, with a stated reason, and the suite passes.
@@ -63,7 +63,7 @@ Run every command from the repo root of the worktree. `<base>` is the slice base
 **Evidence to check:**
 - `test -L priority-dev/hosts/claude-code/core && readlink priority-dev/hosts/claude-code/core` prints `../../core`.
 - `rm -rf /tmp/cc-installed && cp -RL priority-dev/hosts/claude-code /tmp/cc-installed && find /tmp/cc-installed -type l` prints nothing.
-- `ls /tmp/cc-installed/core/queue /tmp/cc-installed/core/ports.ts` lists the files.
+- `ls /tmp/cc-installed/core/queue_reader /tmp/cc-installed/core/host_ports.ts` lists the files.
 - `claude plugin test /tmp/cc-installed` passes with the same count as in C4.
 - Save the output of the last command in `docs/plans/priority-dev-pi-extension/evidence/slice-11-installed-copy.txt` (the GREEN agent writes it, and Git may ignore it), so the validator can read the result.
 **Scoring:**
@@ -77,7 +77,7 @@ Run every command from the repo root of the worktree. `<base>` is the slice base
 - `uv run shared/boundary_check.py --paths $(git ls-files -co --exclude-standard priority-dev/core priority-dev/hosts | grep -v node_modules)` prints no `uncovered:` line. The status of each touched context is `ok` when run before the commit, with `verified_at` set to `<base>`.
 - Read `docs/architecture/contexts/cobuilder-priority/boundary.yaml` (and a `priority-core` record if the GREEN agent adds one): a `forbidden_dependencies` entry for host engines in the core, an allowed edge from the host to the core, and a module entry for each of `reader_queue`, `pending_record`, `priority_process`, `ports`, and `engine_ports`.
 - `cd priority-dev/core && npx tsc --noEmit -p .` and `cd priority-dev/hosts/claude-code && npx tsc --noEmit -p .` pass.
-- `wc -l priority-dev/core/queue/*.ts priority-dev/hosts/claude-code/hooks/*.ts*` shows no file far over 200 lines.
+- `wc -l priority-dev/core/queue_reader/*.ts priority-dev/hosts/claude-code/hooks/*.ts*` shows no file far over 200 lines.
 - `git diff <base> -- priority-dev/hosts/claude-code/.claude-plugin/plugin.json` shows a higher version.
 **Scoring:**
 - 1.0 — all five checks hold.
@@ -93,5 +93,5 @@ Run every command from the repo root of the worktree. `<base>` is the slice base
 - The Pi package, its stop hook, its ports, and its pane (slices 12 to 14).
 - The question hook of Pi and OMP (slices 15 and 16).
 - `priority read` inside the plugin: the plugin keeps `digest` then `interpret`. `readWithOneCommand` may exist in the core for the Pi package, and its tests are not scored here.
-- `core/policy`, `evaluate`, and `priority-policy.json` (slice 18).
+- `core/policy_execution`, `evaluate`, and `priority-policy.json` (slice 18).
 - The orchestrator (slices 19 and 20).

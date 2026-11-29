@@ -13,7 +13,7 @@ Design sources: `epic-E6-design.md`, `interaction-design.md` (IxD) sections 3.2,
 **Must be true:** with steps selected on the live card and no newer reading running, `s` calls `pi.sendUserMessage` once with the draft text that the core builds (`draftOf`). The selection clears, the pane turns stale, and the focus stays in the pane. With no step selected, the notice `Nothing to send yet` shows and nothing is sent. While stale, `s` does nothing. On an older card, `s` does nothing. A decide step sends through its answers (IxD 4.1, 5.2, 8.4; ui-spec `DraftBlock`, `KeyRow`).
 **Evidence to check:**
 - Run `cd priority-dev && npm test --workspace hosts/pi`.
-- Read `hosts/pi/tests/send_draft.test.ts`: the expected text comes from the `expected.draft` of `core/golden` files, and the tests count `sendUserMessage` calls (1, 0, 0, 0).
+- Read `hosts/pi/tests/send_draft.test.ts`: the expected text comes from the `expected.draft` of `core/golden_readings` files, and the tests count `sendUserMessage` calls (1, 0, 0, 0).
 - Read `hosts/pi/send_draft.ts`: it calls the core for the text and builds none.
 **Scoring:**
 - 1.0 — send, empty, stale, and older-card cases are tested with call counts, and the text equals the golden draft.
