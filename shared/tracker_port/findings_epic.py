@@ -33,11 +33,7 @@ def plan_findings_epic(
     plans_dir: Path, epic_id: str, findings: dict[int, str], held: list[TrackerRecord]
 ) -> FindingsPlan:
     # The plan decides the epic and its rows. The held records decide the refusals. Each refusal raises before any write.
-    program = epic_id.rpartition("/")[0]
-    if not any(record.kind == "program" and record.id == program for record in held):
-        raise ArgumentError(f"no program with id {program}")
-    if any(record.id == epic_id for record in held):
-        raise ArgumentError(f"a record with id {epic_id} already exists")
+    _refuse_held_ids(epic_id, held)
     _refuse_held_keys(findings, held)
     records = program_epic_records(plans_dir, epic_id)
     epic = next((record for record in records if record.kind == "epic" and record.id == epic_id), None)
@@ -45,6 +41,15 @@ def plan_findings_epic(
         raise ArgumentError(f"the plan holds no epic {epic_id}")
     rows = [record for record in records if record.kind == "slice" and record.parent == epic_id]
     return FindingsPlan(epic=epic, slices=_chain(_chosen_rows(rows, findings, epic_id), findings))
+
+
+def _refuse_held_ids(epic_id: str, held: list[TrackerRecord]) -> None:
+    # The epic needs its program record, and the epic id must be new.
+    program = epic_id.rpartition("/")[0]
+    if not any(record.kind == "program" and record.id == program for record in held):
+        raise ArgumentError(f"no program with id {program}")
+    if any(record.id == epic_id for record in held):
+        raise ArgumentError(f"a record with id {epic_id} already exists")
 
 
 def _refuse_held_keys(findings: dict[int, str], held: list[TrackerRecord]) -> None:

@@ -22,6 +22,7 @@ $ uv run shared/tracker.py doctor
     "adapter": "fake",
     "capabilities": {
       "atomic_claim": true,
+      "findings_epic": true,
       "insert_slice": true,
       "native_ready": false,
       "offline_read": true,
@@ -688,6 +689,16 @@ $ uv run shared/tracker.py insert-slice demo/9 --plans-dir plans
 exit: 4
 ```
 
+`add-findings-epic` adds an epic to the standing program, with one slice for each finding. Use it when a confirmed structure finding lies outside the scope of the current epic. The operation reads the epic header row and the slice rows of that epic from the plan folder that `--plans-dir` names. It creates the epic, then one slice for each `--finding <n>=<key>`. Each slice holds its finding key in its envelope. The slices wait on each other in row order.
+
+The operation exits with code 4 and writes nothing when an open slice already holds a finding key. It also exits with code 4 when a finding number has no row in the epic, or when the program has no program record.
+
+```console
+$ uv run shared/tracker.py add-findings-epic demo/E9 --plans-dir plans --finding 1=demo-key
+{"error": "the plan holds no epic demo/E9", "exit": 4, "ok": false}
+exit: 4
+```
+
 ## Failure and refusal
 
 Each call exits with one of four codes. A success writes one JSON object to stdout. A failure writes one JSON line to stdout and one message to stderr. Repeated `set-*` calls are idempotent.
@@ -739,6 +750,7 @@ $ uv run shared/tracker.py capabilities
   "ok": true,
   "result": {
     "atomic_claim": true,
+    "findings_epic": true,
     "insert_slice": true,
     "native_ready": false,
     "offline_read": true,
