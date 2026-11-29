@@ -124,16 +124,21 @@ The primary path, one turn end in Pi or OMP with the reader on:
    `reading/pipeline.py`. The pipeline runs these steps:
    - `transcript/detect.py` picks the dialect. The `pi` adapter reads the
      session tree and gives the priority transcript.
-   - `brief/builder.py` builds the stop brief in plain Python: it finds the
-     stop, redacts secrets, keeps the items in order, and adds the stored
-     digest. When the brief is over its token budget, it calls the DSPy
-     predictor of the `Shrink` signature on older tool items.
-   - The DSPy module `DigestRun` runs `dspy.Predict(Digest)` on the brief and
-     gives a `RunDigest`. The pipeline stores it.
-   - The pipeline renders the brief again, with the new digest as the
-     current run. The DSPy module `Interpreter`, with the saved D1 program
-     loaded, runs `dspy.Predict(ProposeStop)` and gives the status, the
-     steps, and the priority.
+   - `brief/builder.py` builds the digest brief in plain Python: it finds
+     the stop, redacts secrets, keeps the items in order, and adds the
+     stored digest. When this brief is over its token budget, it calls the
+     DSPy predictor of the `Shrink` signature on older tool items, as
+     `priority digest` does today.
+   - The DSPy module `DigestRun` runs `dspy.Predict(Digest)` on the digest
+     brief and gives a `RunDigest`. The pipeline stores it.
+   - The pipeline builds the interpreter brief from the same priority
+     transcript, with the new digest as the current run and with no shrink
+     model, as `priority interpret` and the scoring path do today. An
+     over-budget brief therefore gives an abstain, not a shrunk brief, so
+     D1 reads the input behind its 0.654 score. The DSPy module
+     `Interpreter`, with the saved D1 program loaded, runs
+     `dspy.Predict(ProposeStop)` and gives the status, the steps, and the
+     priority.
    - `reading/calibration.py` adds `calibrated`, and the command prints one
      Reading.
 5. The queue saves the Reading through the store port and clears the

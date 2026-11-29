@@ -97,10 +97,10 @@ classDiagram
     BriefBuilder --> PriorityTranscript : reads only
     PriorityReadCommand --> ReadingPipeline : calls
     ReadingPipeline --> TranscriptAdapter : detects dialect, reads
-    ReadingPipeline --> BriefBuilder : builds brief via
-    BriefBuilder --> Shrink : over budget only
-    ReadingPipeline --> DigestRun : brief
-    ReadingPipeline --> Interpreter : brief with current digest
+    ReadingPipeline --> BriefBuilder : builds digest brief, then interpreter brief
+    BriefBuilder --> Shrink : digest brief over budget only
+    ReadingPipeline --> DigestRun : digest brief, may be shrunk
+    ReadingPipeline --> Interpreter : interpreter brief, never shrunk
     PriorityReadCommand --> Reading : prints as JSON
     ReaderQueue --> Ports : process, store, clock
     ReaderQueue --> PriorityReadCommand : runs as process

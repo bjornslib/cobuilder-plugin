@@ -98,7 +98,7 @@
       <text x="1078" y="83" fill="#FFFFFF" font-size="10">pending</text>
     </g>
     <g id="n-pipeline">
-      <title>reading/pipeline.py: one parse, the brief, DigestRun, the brief again with the current digest, Interpreter, calibrated</title>
+      <title>reading/pipeline.py: one parse, the digest brief (may be shrunk), DigestRun, the interpreter brief with the current digest (never shrunk; over budget gives an abstain), Interpreter, calibrated</title>
       <rect x="890" y="150" width="240" height="44" rx="10" fill="#F0EEE6" stroke="#3D3D3A" stroke-width="1.5"/>
       <text x="900" y="168" fill="#141413">reading pipeline</text>
       <text x="900" y="182" fill="#87867F" font-size="10">reading/pipeline.py</text>
@@ -136,10 +136,10 @@
         <text x="900" y="456" fill="#87867F" font-size="10">Predict(ProposeStop)</text>
       </g>
       <g id="n-shrink">
-        <title>Shrink signature: the brief builder calls dspy.Predict(Shrink) only when the brief is over its token budget</title>
+        <title>Shrink signature: the brief builder calls dspy.Predict(Shrink) only when the digest brief is over its token budget. The interpreter brief is built with no shrink model, as today</title>
         <rect x="890" y="474" width="240" height="40" rx="8" fill="#F0EEE6" stroke="#3D3D3A" stroke-width="1.5"/>
         <text x="900" y="490" fill="#141413">Shrink</text>
-        <text x="900" y="504" fill="#87867F" font-size="10">Predict(Shrink), over budget</text>
+        <text x="900" y="504" fill="#87867F" font-size="10">digest brief only, over budget</text>
       </g>
     </g>
     <g id="n-dstore">
@@ -251,10 +251,10 @@
   <line x1="1010.0" y1="264" x2="1010.0" y2="290" stroke="#3D3D3A" stroke-width="1.2" marker-end="url(#arrow)"/>
   <text x="1015" y="281" fill="#5E5D59" font-size="10">priority transcript</text>
   <polyline points="890,320 878,320 878,494 890,494" fill="none" stroke="#3D3D3A" stroke-width="1.2" marker-end="url(#arrow)"/>
-  <text x="874" y="440" fill="#5E5D59" font-size="10" transform="rotate(-90 874 440)">over budget</text>
+  <text x="874" y="460" fill="#5E5D59" font-size="10" transform="rotate(-90 874 460)">digest brief over budget</text>
   <polyline points="1130,172 1144,172 1144,398 1130,398" fill="none" stroke="#3D3D3A" stroke-width="1.2" marker-end="url(#arrow)"/>
   <polyline points="1144,398 1144,446 1130,446" fill="none" stroke="#3D3D3A" stroke-width="1.2" marker-end="url(#arrow)"/>
-  <text x="1148" y="300" fill="#5E5D59" font-size="10" transform="rotate(90 1148 300)">brief, then brief + digest</text>
+  <text x="1148" y="290" fill="#5E5D59" font-size="10" transform="rotate(90 1148 290)">digest brief, then unshrunk brief</text>
   <line x1="1010.0" y1="522" x2="1010.0" y2="540" stroke="#3D3D3A" stroke-width="1.2" marker-end="url(#arrow)"/>
   <text x="1015" y="535" fill="#5E5D59" font-size="10">fs write</text>
   <line x1="1138" y1="470.0" x2="1385.0" y2="700" stroke="#3D3D3A" stroke-width="1.2" marker-end="url(#arrow)"/>

@@ -19,22 +19,26 @@ sequenceDiagram
     CLI->>Pipe: run(session file, program)
     Pipe->>TA: Detect dialect from line 1, read session file
     TA-->>Pipe: Priority transcript (session id, leaf id, dialect)
-    Pipe->>Brief: build_brief(transcript, stored digest)
-    opt Brief over its token budget
+    Pipe->>Brief: Digest brief: build_brief(transcript, stored digest, shrink model)
+    opt Digest brief over its token budget
         Brief->>LM: dspy.Predict(Shrink) on one older tool item
         LM-->>Brief: Shorter item
     end
     Brief-->>Pipe: StopBrief, redacted
-    Pipe->>DigestRun: forward(brief)
+    Pipe->>DigestRun: forward(digest brief)
     DigestRun->>LM: dspy.Predict(Digest), brief_text
     LM-->>DigestRun: RunDigest
     DigestRun-->>Pipe: RunDigest (stored by session id)
-    Pipe->>Brief: Render again, digest as the current run
-    Brief-->>Pipe: brief_text
-    Pipe->>Interp: forward(brief_text)
-    Interp->>LM: dspy.Predict(ProposeStop), brief_text
-    LM-->>Interp: status, needs_human, steps, priority
-    Interp-->>Pipe: Proposal or Abstain
+    Pipe->>Brief: Interpreter brief: build_brief(transcript, digest as current run, no shrink model)
+    alt Interpreter brief within budget (as today)
+        Brief-->>Pipe: brief_text, never shrunk
+        Pipe->>Interp: forward(brief_text)
+        Interp->>LM: dspy.Predict(ProposeStop), brief_text
+        LM-->>Interp: status, needs_human, steps, priority
+        Interp-->>Pipe: Proposal or Abstain
+    else Over budget
+        Brief-->>Pipe: Abstain, no ProposeStop call
+    end
     Pipe-->>CLI: Reading (calibrated false for Pi and OMP)
     CLI-->>Queue: Reading JSON on stdout
     Queue->>View: Reading

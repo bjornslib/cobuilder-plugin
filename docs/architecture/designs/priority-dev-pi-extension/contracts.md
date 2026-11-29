@@ -19,11 +19,14 @@ uv run priority read <session-file> [--program FILE] [--log-dir DIR]
   first line with `type: "session"` is `pi` (Pi and OMP; probe E1 confirms
   the OMP header). Any other file is `claude-code`. No flag sets the dialect.
 - `cli.py` only parses the arguments. `reading/pipeline.py` parses the file
-  once, builds the brief, runs the DSPy module `DigestRun` (signature
-  `Digest`), renders the brief again with that digest as the current run,
-  and runs the DSPy module `Interpreter` (signature `ProposeStop`) with the
-  saved program. These are the same two model calls as the plugin makes
-  today. A `Shrink` call runs only for an over-budget brief.
+  once. It builds the digest brief with the shrink model and runs the DSPy
+  module `DigestRun` (signature `Digest`), as `priority digest` does today.
+  Then it builds the interpreter brief with that digest as the current run
+  and with no shrink model, and runs the DSPy module `Interpreter`
+  (signature `ProposeStop`) with the saved program, as `priority interpret`
+  does today. Only the digest brief can be shrunk. An over-budget
+  interpreter brief gives an abstain, so D1 never reads a shrunk brief.
+  These are the same two model calls as the plugin makes today.
 - It prints one Reading as JSON on stdout, and exits 0, also on an abstain.
   A bad input file exits 1 with one line on stderr, before any model call.
 - Redaction runs inside `build_brief` (`brief/redact.py`), as today. The call

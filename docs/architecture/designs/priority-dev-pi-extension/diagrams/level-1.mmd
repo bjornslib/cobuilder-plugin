@@ -10,7 +10,7 @@ C4Container
         Container(brief, "brief builder", "brief/, plain Python", "Finds the stop, redacts, orders the items, adds the stored digest, keeps the token budget")
         Container(digestrun, "DigestRun", "DSPy module, interpreter/digest.py", "dspy.Predict(Digest) gives a RunDigest")
         Container(interp, "Interpreter", "DSPy module, interpreter/module.py", "Loads the D1 program. dspy.Predict(ProposeStop) gives status, steps and priority")
-        Container(shrink, "Shrink", "DSPy signature, interpreter/shrink.py", "Shortens one older tool item when the brief is over budget")
+        Container(shrink, "Shrink", "DSPy signature, interpreter/shrink.py", "Shortens one older tool item when the digest brief is over budget. The interpreter brief is never shrunk")
     }
 
     Container_Boundary(core, "priority-dev/core (TypeScript)") {
@@ -38,10 +38,10 @@ C4Container
     Rel(coretypes, cli, "Runs as a process", "uv run priority read")
     Rel(cli, pipeline, "Calls")
     Rel(pipeline, adapters, "Reads session file via")
-    Rel(pipeline, brief, "Builds brief from priority transcript")
-    Rel(brief, shrink, "Over budget only")
-    Rel(pipeline, digestrun, "Brief")
-    Rel(pipeline, interp, "Brief with current digest")
+    Rel(pipeline, brief, "Builds the digest brief, then the interpreter brief")
+    Rel(brief, shrink, "Digest brief over budget only")
+    Rel(pipeline, digestrun, "Digest brief, may be shrunk")
+    Rel(pipeline, interp, "Interpreter brief with current digest, never shrunk")
     Rel(digestrun, llm, "Digest call")
     Rel(interp, llm, "ProposeStop call")
     Rel(shrink, llm, "Shrink call")
