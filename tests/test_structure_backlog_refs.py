@@ -1,18 +1,26 @@
-"""Reference tests for slice 15 (structure-coaching/E9): a backlog design from debt.
+"""Reference tests for the debt route of architect review mode (structure-tidy-step/E1, slice 9).
 
-Review Mode step 12 and references/structure-review.md tell the review to
-propose docs/architecture/designs/<name>/goal.json with stage "backlog" and
-one planned epic for each group of debt findings. The structural tests check
-that each named key, value, path, and command is present. No code span may
-name a build operation. They never check the wording of the prose. The blind
-review pass covers the behavior. The effect test runs the design loader of
-shared/build_index.py on a minimal backlog goal.json.
+ADR-0051 decision 7 sends the debt findings of a structure review to the standing
+program, codebase-quality-and-cohesion. Review Mode step 12 and the section
+"Add the debt to the standing program" of references/structure-review.md carry
+that route. The tests check structure and references only:
+
+- the section names the `debt` judgment as its source,
+- the section names AskUserQuestion for the engineer's confirmation,
+- the section starts no build operation, in a code span,
+- the section links ../../../shared/standing-program.md,
+- the section runs tracker.py add-findings-epic,
+- Review Mode step 12 names references/structure-review.md and shared/standing-program.md.
+
+The goal.json keys and the design loader belong to standing-program.md, and
+tests/test_standing_program_refs.py covers them. The tests never check the
+wording of the prose. The blind review pass covers the behavior.
 
 Run with: uv run pytest tests/test_structure_backlog_refs.py -q
 """
 from __future__ import annotations
 
-import json
+import os
 import re
 from pathlib import Path
 
@@ -20,37 +28,13 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 SKILL_MD = REPO_ROOT / "plugins" / "architect" / "skills" / "architecture" / "SKILL.md"
 STRUCTURE_REVIEW = SKILL_MD.parent / "references" / "structure-review.md"
 REFERENCE_NAME = "references/structure-review.md"
-DESIGN_PATH_RE = re.compile(r"docs/architecture/designs/<[\w.-]+>/goal\.json")
+STANDING_PROGRAM_PATH = "shared/standing-program.md"
+STANDING_LINK_TARGET = "../../../shared/standing-program.md"
 HEADING_RE = re.compile(r"^(#{1,6}) (.*)$")
 CODE_SPAN_RE = re.compile(r"`([^`\n]+)`")
-GOAL_TOKENS = ("stage", "epics", "findings", "backlog")
-EPIC_TOKENS = ("id", "slug", "title", "outcome", "findings")
+MD_LINK_RE = re.compile(r"\[[^\]\n]*\]\(([^)\s]+)\)")
+ADD_FINDINGS_CALL_RE = re.compile(r"tracker\.py\"?\s+add-findings-epic\b")
 BUILD_OPERATIONS = ("seed-from-files", "claim-next", "claim-slice")
-BACKLOG_NAME = "debt-follow-up"
-BACKLOG_GOAL = {
-    "name": BACKLOG_NAME,
-    "title": "Follow up the structure debt",
-    "outcome": "Each group of structure debt has one planned epic.",
-    "done_when": [],
-    "abort_if": [],
-    "stage": "backlog",
-    "epics": [
-        {
-            "id": "E1",
-            "slug": "split-billing-folder",
-            "title": "Split the billing folder",
-            "outcome": "Billing code sits in folders with one reason to change each.",
-            "findings": ["crowded-folder|src/billing"],
-        },
-        {
-            "id": "E2",
-            "slug": "replace-generic-utils",
-            "title": "Replace the generic utils module",
-            "outcome": "No module gathers unrelated code under one generic name.",
-            "findings": ["generic-name|src/common|utils"],
-        },
-    ],
-}
 
 
 def _text(path: Path) -> str:
@@ -86,12 +70,10 @@ def _has_code_token(text: str, token: str) -> bool:
     return any(pattern.search(span) for span in CODE_SPAN_RE.findall(text))
 
 
-def _backlog_section() -> str:
-    return _heading_blocks(_text(STRUCTURE_REVIEW), "backlog")
-
-
-def _missing_code_tokens(section: str, tokens: tuple[str, ...]) -> list[str]:
-    return [token for token in tokens if not _has_code_token(section, token)]
+def _standing_section() -> str:
+    section = _heading_blocks(_text(STRUCTURE_REVIEW), "standing program")
+    assert section, "structure-review.md has no heading that names the standing program"
+    return section
 
 
 def _step_block(text: str, number: int) -> str:
@@ -105,76 +87,45 @@ def _step_block(text: str, number: int) -> str:
     return "\n".join(lines[start:end])
 
 
-def test_backlog_section_names_the_goal_keys_and_the_stage_value():
-    missing = _missing_code_tokens(_backlog_section(), GOAL_TOKENS)
-    assert not missing, f"the backlog section does not name these as code tokens: {missing}"
-
-
-def test_backlog_section_names_the_epic_keys():
-    missing = _missing_code_tokens(_backlog_section(), EPIC_TOKENS)
-    assert not missing, f"the backlog section does not name these epic keys as code tokens: {missing}"
-
-
-def test_backlog_section_moves_the_stage_through_the_tracker():
-    paragraphs = [p for p in re.split(r"\n\s*\n", _backlog_section()) if p.strip()]
-    runs_set_stage = any(
-        re.search(r'tracker\.py"?\s+set-program-stage', p) and re.search(r"\bbacklog\b", p)
-        for p in paragraphs
+def test_standing_section_names_the_debt_judgment_as_source():
+    assert _has_code_token(_standing_section(), "debt"), (
+        "the standing-program section does not name the `debt` judgment as the source of the epics"
     )
-    assert runs_set_stage, "the backlog section does not run tracker.py set-program-stage with backlog"
-    names_exit_2 = any(
-        re.search(r"\bexit\w*\b[^\n]{0,40}?\b2\b", p, re.IGNORECASE) and re.search(r"\bstage\b", p)
-        for p in paragraphs
+
+
+def test_standing_section_waits_for_the_engineer_before_it_writes():
+    assert _has_code_token(_standing_section(), "AskUserQuestion"), (
+        "the standing-program section does not name AskUserQuestion for the engineer's confirmation"
     )
-    assert names_exit_2, "the backlog section does not say that exit 2 writes stage into goal.json"
 
 
-def test_review_step_12_names_the_backlog_design_path():
+def test_standing_section_starts_no_build():
+    """A build operation counts only in a code span, so a plain-word mention passes."""
+    section = _standing_section()
+    named = [op for op in BUILD_OPERATIONS if _has_code_token(section, op)]
+    assert not named, f"the standing-program section names build operations: {named}"
+
+
+def test_standing_section_links_the_standing_program():
+    targets = [t for t in MD_LINK_RE.findall(_standing_section()) if Path(t).name == "standing-program.md"]
+    assert STANDING_LINK_TARGET in targets, (
+        f"the standing-program section does not link {STANDING_LINK_TARGET}; its links to it are {targets}"
+    )
+    # The literal target must resolve to the plugin shared file, as the link text says.
+    lexical = Path(os.path.normpath(STRUCTURE_REVIEW.parent / STANDING_LINK_TARGET))
+    expected = REPO_ROOT / "plugins" / "architect" / "shared" / "standing-program.md"
+    assert lexical == expected, f"{STANDING_LINK_TARGET} resolves to {lexical}, not to {expected}"
+
+
+def test_standing_section_runs_add_findings_epic():
+    assert ADD_FINDINGS_CALL_RE.search(_standing_section()), (
+        "the standing-program section does not run tracker.py add-findings-epic"
+    )
+
+
+def test_review_step_12_routes_the_debt_to_the_standing_program():
     step = _step_block(_heading_blocks(_text(SKILL_MD), "architect review mode"), 12)
     assert REFERENCE_NAME in step, f"Review Mode step 12 does not name {REFERENCE_NAME}"
-    assert DESIGN_PATH_RE.search(step), (
-        "Review Mode step 12 does not name docs/architecture/designs/<name>/goal.json"
+    assert STANDING_PROGRAM_PATH in step, (
+        f"Review Mode step 12 does not name or link {STANDING_PROGRAM_PATH}"
     )
-
-
-def test_backlog_section_groups_only_the_debt_findings():
-    assert _has_code_token(_backlog_section(), "debt"), (
-        "the backlog section does not name the `debt` judgment as the source of the epics"
-    )
-
-
-def test_backlog_section_waits_for_the_engineer_before_it_writes():
-    assert _has_code_token(_backlog_section(), "AskUserQuestion"), (
-        "the backlog section does not name AskUserQuestion for the engineer's confirmation"
-    )
-
-
-def test_backlog_section_starts_no_build():
-    """A build operation counts only in a code span, so a plain-word mention passes."""
-    section = _backlog_section()
-    assert section, "structure-review.md has no heading that names the backlog design"
-    named = [op for op in BUILD_OPERATIONS if _has_code_token(section, op)]
-    assert not named, f"the backlog section names build operations: {named}"
-
-
-def test_backlog_goal_passes_the_design_loader_of_build_index(tmp_path: Path) -> None:
-    """Effect test. It may pass before the reference exists, because it checks the loader alone."""
-    import _tracker_port_support  # noqa: F401  (puts shared/ on sys.path)
-    import build_index
-    from tracker_port import reader
-
-    repo = tmp_path / "repo"
-    design = repo / "docs" / "architecture" / "designs" / BACKLOG_NAME
-    design.mkdir(parents=True)
-    (design / "goal.json").write_text(json.dumps(BACKLOG_GOAL), encoding="utf-8")
-
-    designs, epics, viewer, failures = build_index.collect_designs(repo, reader.snapshot(repo), [])
-
-    assert failures == [], failures
-    by_id = {entity["id"]: entity for entity in designs}
-    assert BACKLOG_NAME in by_id, designs
-    assert (by_id[BACKLOG_NAME]["stage"], by_id[BACKLOG_NAME]["stage_source"]) == ("backlog", "goal")
-    assert [epic["id"] for epic in epics] == [f"{BACKLOG_NAME}/E1", f"{BACKLOG_NAME}/E2"], epics
-    record = viewer.get(BACKLOG_NAME, {})
-    cited = [epic.get("findings") for epic in record.get("goal", {}).get("epics", [])]
-    assert cited == [epic["findings"] for epic in BACKLOG_GOAL["epics"]], cited
