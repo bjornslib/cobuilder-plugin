@@ -492,7 +492,7 @@ The fixed blind rubric that the main agent writes for each tidy slice from one t
 
 <a id="structure-gate"></a>
 **Structure gate** (`implement`):
-The check in `verify_gate.py --slice` that fails while a confirmed finding of the slice is neither fixed by a passed tidy slice nor recorded in the standing program. It also fails on a wrong route, and at a third tidy slice in a row.
+The check in `verify_gate.py --slice` that fails while a confirmed finding of the slice is neither routed to a tidy slice nor recorded in the standing program. It also fails on a wrong route, and at a third tidy slice in a row.
 _Avoid_: agent-use check (a different check of the same command)
 
 <a id="standing-program"></a>

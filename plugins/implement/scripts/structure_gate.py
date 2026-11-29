@@ -104,7 +104,7 @@ def recorded_by(key: str, records: list[TrackerRecord]) -> bool:
 
 
 def has_route(item: dict, records: list[TrackerRecord]) -> bool:
-    """An outside key needs a fix or a record. An epic key needs a fix, or a record and an escalation."""
+    """An outside key needs a route or a record. An epic key needs a route, or a record and an escalated tidy slice."""
     key = item["key"]
     if routed_by_tidy(key, records):
         return True
@@ -119,10 +119,14 @@ def item_reasons(item: dict, records: list[TrackerRecord]) -> list[str]:
         return [f"confirmed item has no Key line: {item['head']}"]
     if has_route(item, records):
         return []
-    note = "" if item["scope"] == "outside" else " An epic finding also needs an escalated tidy slice."
+    note = (
+        ""
+        if item["scope"] == "outside"
+        else " An epic finding recorded only in the standing program also needs an escalated tidy slice."
+    )
     return [
         f"confirmed finding {item['key']} has no route. "
-        f"Fix it in a closed tidy slice, or record it in a standing program slice.{note}"
+        f"Route it in a tidy slice, or record it in a standing program slice.{note}"
     ]
 
 
