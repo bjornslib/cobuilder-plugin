@@ -144,7 +144,7 @@ def boundary_edges(
     for ref in refs:
         if ref.target.startswith(CACHE_PREFIX):
             continue
-        for kind, to_name, rule in _breaks(ref, source, boundaries):
+        for kind, to_name, rule, glob, why in _breaks(ref, source, boundaries):
             facts = {
                 "line": ref.line,
                 "text": ref.text,
@@ -153,6 +153,8 @@ def boundary_edges(
                 "kind": kind,
                 "rule": rule,
                 "in_comment": ref.in_comment,
+                "glob": glob,
+                "why": why,
             }
             findings.append(Finding(_SIGNAL, rel, folder_of(rel), facts))
     return findings
@@ -160,18 +162,23 @@ def boundary_edges(
 
 def _breaks(
     ref: Reference, source: Boundary, boundaries: Sequence[Boundary]
-) -> list[tuple[str, str | None, str]]:
-    """Return each rule that one reference breaks, as (kind, to context, rule)."""
+) -> list[tuple[str, str | None, str, str, str]]:
+    """Return each rule that one reference breaks, as (kind, to context, rule, glob, why).
+
+    The glob is the matched forbidden glob, and the why text is the rule's why. An allowed
+    miss has neither, so both are empty.
+    """
     target = context_of(ref.target, boundaries)
     to_name = None if target is None else target.id
-    breaks: list[tuple[str, str | None, str]] = []
+    breaks: list[tuple[str, str | None, str, str, str]] = []
     if target is not None and target.id != source.id and target.id not in source.allowed:
         rule = f"allowed_dependencies of {source.id} does not name {target.id}"
-        breaks.append(("outside-allowed", to_name, rule))
+        breaks.append(("outside-allowed", to_name, rule, "", ""))
     for glob_target, why in source.forbidden:
-        if any(fnmatch.fnmatchcase(ref.target, glob) for glob in path_globs(glob_target)):
+        glob = next((g for g in path_globs(glob_target) if fnmatch.fnmatchcase(ref.target, g)), None)
+        if glob is not None:
             rule = f"forbidden_dependencies names {glob_target}: {why}"
-            breaks.append(("forbidden-glob", to_name, rule))
+            breaks.append(("forbidden-glob", to_name, rule, glob, why))
     return breaks
 
 

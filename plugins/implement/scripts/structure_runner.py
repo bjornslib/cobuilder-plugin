@@ -23,6 +23,7 @@ MESSAGES_PATH = Path(__file__).resolve().parent.parent / "shared" / "structure-m
 RECORD_PREFIX = "cobuilder-coach-"
 RECORD_NAME_MAX = 100
 NONE_TEXT = "none"
+RULE_KINDS = {"forbidden-glob": "forbidden_dependencies", "outside-allowed": "allowed_dependencies"}
 
 
 class _Names(dict):
@@ -47,10 +48,30 @@ def load_messages(path: Path) -> dict[str, str]:
     return json.loads(Path(path).read_text(encoding="utf-8"))
 
 
+def _rule_line(finding: structure_signals.Finding) -> str:
+    """Return the typed rule line of a boundary-edge finding, or an empty string for others.
+
+    The line holds the context, the kind, the target, and the why of the broken rule. A
+    why with no text stays empty, and a newline in it becomes a space.
+    """
+    facts = finding.facts
+    if finding.signal != "boundary-edge" or facts.get("kind") not in RULE_KINDS:
+        return ""
+    kind = RULE_KINDS[facts["kind"]]
+    target = facts["glob"] if kind == "forbidden_dependencies" else facts["to_context"]
+    why = str(facts["why"]).replace("\n", " ")
+    return f"Rule: context={facts['from_context']}; kind={kind}; target={target}; why={why}"
+
+
 def render(finding: structure_signals.Finding, messages: dict[str, str]) -> str:
-    """Return the text of one finding, filled from the template of its signal."""
+    """Return the text of one finding, filled from the template of its signal.
+
+    A boundary-edge finding adds its rule line under the prose.
+    """
     names = {**finding.facts, "path": finding.path, "folder": finding.folder}
-    return _fill(messages[finding.signal], names)
+    text = _fill(messages[finding.signal], names)
+    line = _rule_line(finding)
+    return f"{text}\n{line}" if line else text
 
 
 def _record_path(session_id: str | None) -> Path | None:
