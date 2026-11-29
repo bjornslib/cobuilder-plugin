@@ -63,7 +63,7 @@ def build_trainset(manifest: Path, labels_path: Path, real_dir: Path) -> tuple[l
 
 def split_gepa_valset(examples: list, train_ids: list[str], seed: int, size: ValsetSize,
                       method: str = "stratified") -> tuple[list, list, list[str]]:
-    """Train sessions, picked as the GEPA valset by `method` and sized by `size` (see priority.optimiser.val_set). Holdout is untouched.
+    """Train sessions, picked as the GEPA valset by `method` and sized by `size` (see priority.optimiser.val_set). Test set is untouched.
     Returns the train examples, the valset examples, and the valset session ids. An empty valset means no
     session fits, and the train examples come back whole."""
     val_ids = pick_ids(examples, train_ids, seed, method, size)

@@ -9,7 +9,7 @@ from pathlib import Path
 from priority import interpreter
 from priority.brief import Abstain, StopBrief, build_brief
 from priority.reading.digest_store import digest_path, save_digest
-from priority.replay import drills, gate, report
+from priority.replay import drills, gate, replay_report
 from priority.replay.store import FOLDERS, Measured, log, log_abstain, read_rows
 
 REAL = "real"
@@ -93,6 +93,6 @@ def run(root: Path, out: Path, log_dir: Path, adapters: tuple[str, ...], size: i
         rows={**{name: read_rows(log_dir / name) for name in adapters}, "digest": read_rows(log_dir / "digest")},
         drills=drilled, conditions=conditions, stored=stored)
     (out / "results.jsonl").write_text("".join(json.dumps(line) + "\n" for line in results))
-    (out / "report.md").write_text(report.build(measured))
+    (out / "report.md").write_text(replay_report.build(measured))
     log.info("replayed %d sessions into %s", len(paths), out)
     return 0
