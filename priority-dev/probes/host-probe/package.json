@@ -1,0 +1,17 @@
+{
+  "name": "host-probe",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "keywords": ["pi-package"],
+  "pi": {
+    "extensions": ["./index.ts"]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*",
+    "omp": "*"
+  },
+  "scripts": {
+    "test": "vitest run"
+  }
+}
