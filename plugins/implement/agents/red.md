@@ -44,8 +44,15 @@ This section applies only when the spawn message says tidy mode. Otherwise, skip
 In tidy mode, the rule on test files in the scope contract does not apply. RED may move
 or rename a test, or change an import path. Each test keeps its body. Do not delete a
 test. Do not weaken an assertion. Write no new behaviour test. Steps 1 and 2 do not apply.
-Run the test command before the tidy and again after it. Both runs must pass. Report the
+Run the test command before the tidy and again after it. Both runs must pass when no module moves. Report the
 test count and the assertion count for each run.
+When the named finding needs a module moved or renamed, RED points the test imports and path strings
+at the new path. RED does this before GREEN moves the code. Each test keeps its body and
+assertions. RED writes no new test and deletes no test. In that case, the run after the change may
+fail only on imports of the moved modules. The accepted failures are ImportError,
+ModuleNotFoundError, or a collection error that names the old or new path. Any other failure is a
+fault that RED must report. RED reports the counts of the run before its change, and lists each
+failing import with the old path and the new path.
 
 Report: the test files created (full paths), the number of new failing tests,
 the exact assertion each test fails on, and the pass count for pre-existing
