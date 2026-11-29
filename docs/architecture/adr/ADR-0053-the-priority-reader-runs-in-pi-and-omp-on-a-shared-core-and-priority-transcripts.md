@@ -134,8 +134,9 @@ give byte-identical briefs on the 56 scored stops.
 
 **Agent mode.** The new command `priority read <session-file>` detects the
 dialect from the file, runs the digest, then the interpretation, and prints
-one Reading as JSON. A first line with `type: "session"` is `pi`, and any
-other file is `claude-code`. No flag sets the dialect. The Reading holds the
+one Reading as JSON. After any leading `title` lines, a header line with
+`type: "session"` means `pi`, and any other file is `claude-code`. No flag
+sets the dialect. The Reading holds the
 digest and the cards. Any coding agent, any host adapter, and the
 orchestrator use this command. Redaction runs inside the brief builder, as
 today. The reader switch gates only the host hooks. A call of `priority read`

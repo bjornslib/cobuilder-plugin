@@ -15,9 +15,11 @@ uv run priority read <session-file> [--program FILE] [--log-dir DIR]
                      [--open-question FILE] [--stop N]
 ```
 
-- It names the dialect of `<session-file>` in `transcripts/host_transcript_dialect.py`. A
-  first line with `type: "session"` is `pi` (Pi and OMP; probe E1 confirms
-  the OMP header). Any other file is `claude-code`. No flag sets the dialect.
+- It names the dialect of `<session-file>` in `transcripts/host_transcript_dialect.py`
+  from the session header. After any leading `type: "title"` lines (OMP
+  writes one first), a line with `type: "session"` means `pi`. A leading
+  `title` line also names the host `omp`. Any other file is `claude-code`.
+  Probe E1 confirms the OMP header. No flag sets the dialect.
 - `cli.py` only parses the arguments. `reading/read_session.py` parses the file
   once. It builds the digest brief with the shrink model and runs the DSPy
   module `DigestRun` (signature `Digest`), as `priority digest` does today.
@@ -163,7 +165,7 @@ host adapter turns the card view model into its own UI.
 
 ### Golden readings (epic E5)
 
-`priority-dev/core/fixtures/golden/*.json`. Each file holds one Reading, a
+`priority-dev/core/golden/*.json`. Each file holds one Reading, a
 selection of steps and answers, the expected card view, and the expected
 draft text. The test suite of each host adapter reads every file.
 
@@ -184,9 +186,14 @@ Decision = { verdict: "ALLOW" | "DENY" | "ASK", rule_id, policy_hash,
   file and the rule code.
 - The first DENY wins, then ASK, then ALLOW. No match gives ASK. A rule that
   throws gives DENY with its rule id (components.md section 3.2).
-- ADR-0053 adds two guards. An answer to a question stop
-  (`stop_kind: question`) gives ASK. Any ALLOW needs a Reading whose score holds,
-  the newest Reading of the child, no `needs_human`, and no abstain.
+- ADR-0053 adds two guards. They apply to an action that reaches the child:
+  `reply`, `continue`, `continue_until`, `approve_permission`,
+  `deny_permission`, `pick_option`, `approve_gate`, `send_feedback`, and
+  `interrupt`. An answer to a question stop (`stop_kind: question`) gives
+  ASK. Such an ALLOW needs a Reading whose score holds, the newest Reading of
+  the child, no `needs_human`, and no abstain. An action that reaches only
+  the person (`ask_human`, `notify`, `snooze`, `dismiss`) keeps its verdict.
+  A guard never turns a DENY into an ASK.
 - An action has `author: "orchestrator"` or `author: "human"`, as in
   `schemas.md` section 5. The action hash covers the kind and the payload,
   as in `schemas.md` section 4.

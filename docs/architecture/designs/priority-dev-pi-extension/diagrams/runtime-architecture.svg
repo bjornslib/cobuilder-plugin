@@ -106,7 +106,7 @@
       <text x="1078" y="153" fill="#FFFFFF" font-size="10">pending</text>
     </g>
     <g id="n-adapters">
-      <title>Transcript adapters: host_transcript_dialect.py names the dialect from line 1; from_claude_code.py and from_pi.py read the session; priority_dev_transcript_writer.py writes the priority transcript</title>
+      <title>Transcript adapters: host_transcript_dialect.py names the dialect from the session header; from_claude_code.py and from_pi.py read the session; priority_dev_transcript_writer.py writes the priority transcript</title>
       <rect x="890" y="220" width="240" height="44" rx="10" fill="#F0EEE6" stroke="#3D3D3A" stroke-width="1.5"/>
       <text x="900" y="238" fill="#141413">transcript adapters</text>
       <text x="900" y="252" fill="#87867F" font-size="10">transcripts/, names the dialect</text>

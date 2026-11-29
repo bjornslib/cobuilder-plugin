@@ -17,7 +17,7 @@ sequenceDiagram
     Host->>Queue: Enqueue stop, dedupe by leaf id
     Queue->>CLI: uv run priority read <session-file>
     CLI->>Pipe: run(session file, program)
-    Pipe->>TA: Detect dialect from line 1, read session file
+    Pipe->>TA: Name the dialect from the session header, read session file
     TA-->>Pipe: Priority transcript (session id, leaf id, dialect)
     Pipe->>Brief: Digest brief: build_brief(transcript, stored digest, shrink model)
     opt Digest brief over its token budget

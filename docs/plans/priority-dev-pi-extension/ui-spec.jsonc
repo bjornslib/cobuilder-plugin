@@ -1,0 +1,2894 @@
+// ui-spec.jsonc for priority-dev-pi-extension (Gate 2b, approved 2026-11-29).
+// Source: docs/plans/priority-dev-pi-extension/interaction-design.md.
+// Terminal surface: Pi and OMP overlay. Card content, draft text, and plain names
+// belong to priority-dev/core/cards. priority-dev/hosts/pi only draws and handles keys.
+// Each state row has "applies": false and a reason when the state does not exist in a terminal.
+{
+  // Section 1 and 2: scope, ownership, defaults.
+  "metadata": {
+    "name": "PriorityReaderPane",
+    "description": "The priority reader as a terminal pane in Pi and OMP: reader pane, question card, status line, notify band, toast, fallback widget. Card content, draft text, and plain names come from priority-dev/core/cards. The host adapter priority-dev/hosts/pi draws and handles keys only.",
+    "route": "not applicable: a terminal overlay, id priority-reader",
+    "version": "1.0",
+    "source": {
+      "tool": "Screenshot",
+      "hasHtmlCss": true,
+      "codeFile": "docs/plans/priority-dev-pi-extension/mockups/reader-pane.html",
+      "otherDesigns": [
+        "mockups/question-card.html",
+        "mockups/running-and-closed.html",
+        "the existing Claude Code pane in priority-dev/hosts/claude-code (was plugins/cobuilder-priority)"
+      ]
+    },
+    "approvals": {
+      "gate2b": "APPROVED 2026-11-29"
+    },
+    "ownership": {
+      "core": "priority-dev/core/cards (CardView, draft text, plain names, answer labels, HeldQuestion), core/queue (running and stale state), core/ports.ts",
+      "hostAdapter": "priority-dev/hosts/pi (component draw, key handling, scroll offset, focus, overlay options, commands, dialogs)",
+      "claudeCodeAdapter": "priority-dev/hosts/claude-code (existing pane, unchanged behaviour, same core)"
+    }
+  },
+  "layout": {
+    "type": "modal",
+    "structure": {
+      "container": "overlay anchor right-center, margin 1, nonCapturing, OverlayHandle.focus()",
+      "content": "60 columns, at most 45% of the terminal width, height terminal minus 2, maxHeight 100%",
+      "fixedTop": "PaneHeader, KeyRow",
+      "body": "scrolls: StaleRow, AgentSummary, live card or QuestionCard, History, NoteRow"
+    },
+    "responsive": {
+      "wide": "110 columns or more: overlay at the right, 60 columns",
+      "medium": "80 to 109 columns: right, 45% of width (36 to 49 columns). Glyph key labels below 56 columns. Summary starts closed",
+      "narrow": "under 80 columns: overlay draws only while focused, centred, full width minus 2. Unfocused it is hidden and the notify band carries the summary line"
+    }
+  },
+  "sections": [
+    {
+      "id": "fixed-top",
+      "description": "Header and key row. Never scroll.",
+      "layout": "two rows",
+      // Section 3.2 and 6: every component with its state table.
+  "components": [
+        "PaneHeader",
+        "KeyRow"
+      ]
+    },
+    {
+      "id": "body",
+      "description": "Scrolling body.",
+      "layout": "stacked rows, scrollOffset kept by the component",
+      "components": [
+        "StaleRow",
+        "AgentSummary",
+        "ReadingTitleRow",
+        "ScoreUnprovenTag",
+        "StepRow",
+        "OptionRow",
+        "OpenItems",
+        "DraftBlock",
+        "QuestionCard",
+        "HistoryRow",
+        "NoteRow",
+        "EmptyHint"
+      ]
+    },
+    {
+      "id": "host-surfaces",
+      "description": "Surfaces outside the overlay.",
+      "layout": "host placement",
+      "components": [
+        "StatusLine",
+        "NotifyBand",
+        "Toast",
+        "FallbackWidget",
+        "HostDialog"
+      ]
+    }
+  ],
+  "components": [
+    {
+      "name": "ReaderPane",
+      "description": "The right-anchored overlay. Plain-object pi-tui component with render(width), handleInput(data), handleMouse, invalidate. Draws the CardView of the core and handles keys.",
+      "source": "custom",
+      "owner": "priority-dev/hosts/pi (draw and keys). Content: priority-dev/core/cards",
+      "install": null,
+      "instances": 1,
+      "props": {
+        "cardView": "CardView (core)",
+        "act": "Act (core)",
+        "focused": "boolean",
+        "visible": "() => boolean",
+        "scrollOffset": "number",
+        "focusedRow": "number"
+      },
+      "structure": {
+        "border": "borderMuted when unfocused, borderAccent when focused",
+        "fixedTop": "PaneHeader and KeyRow, never scroll",
+        "body": "scrolls under the fixed top by scrollOffset",
+        "width": "60 columns, at most 45% of the terminal",
+        "rows": "terminal height minus 2 for margin, maxHeight 100%"
+      },
+      "sampleData": [
+        {
+          "mode": "on, populated",
+          "header": "Priority reader  ● on   4 readings"
+        }
+      ],
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "open, unfocused: muted border, no row highlight. Initial when a new reading opens the pane"
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "no hover in a terminal"
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "accent border, focused row drawn inverse. Initial when opened by /priority-on, /priority-pane, alt+p, or a held question"
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "a key press acts at once"
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "not applicable to the pane: rows carry the selection"
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "timerArming": {
+              "starts": "the reader queue starts a job",
+              "resets": "the reading is saved or fails"
+            },
+            "applies": true,
+            "treatment": "header shows the frame indicator and running… in the warning colour"
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "a failed card (FailedCard)"
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "the EmptyHint row"
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          }
+        ]
+      },
+      "initialByRoute": {
+        "default": "a new reading opens the pane",
+        "focus-visible": "/priority-on, /priority-pane, alt+p, or a held question"
+      },
+      "screenStates": [
+        "off-closed",
+        "off-open",
+        "on-empty",
+        "on-running-first",
+        "on-populated",
+        "on-stale",
+        "held-question",
+        "settings-missing",
+        "reading-failed",
+        "abstain",
+        "overlay-unavailable"
+      ],
+      "overlayOptions": {
+        "anchor": "right-center",
+        "margin": 1,
+        "nonCapturing": true,
+        "focusVia": "OverlayHandle.focus()",
+        "capturesViewportInput": true
+      }
+    },
+    {
+      "name": "PaneHeader",
+      "description": "Fixed top row one: switch, reading count, running indicator.",
+      "source": "custom",
+      "owner": "priority-dev/hosts/pi draws. Text from core/cards",
+      "install": null,
+      "instances": 1,
+      "props": {
+        "switch": "'on' | 'off'",
+        "count": "number",
+        "running": "boolean",
+        "indicatorFrame": "number"
+      },
+      "structure": {
+        "row": "┌ Priority reader  <switch>  <n> readings  <indicator> running… ┐"
+      },
+      "sampleData": [
+        {
+          "switch": "on",
+          "count": 4,
+          "running": true
+        }
+      ],
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "● on, or ○ off, with the reading count"
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "no hover in a terminal"
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "a key press acts at once"
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "timerArming": {
+              "starts": "a turn-end reading runs",
+              "resets": "the reading is saved or fails"
+            },
+            "applies": true,
+            "treatment": "moving braille indicator and running… in the warning colour"
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "ready replaces running… for the reading of a held question"
+          }
+        ]
+      }
+    },
+    {
+      "name": "KeyRow",
+      "description": "Fixed top row two: s Send, e Edit, r Right, w Wrong, m Hide summary. Words at 56 columns or more, glyphs below (core KEY_LABEL_COLUMNS).",
+      "source": "custom",
+      "owner": "priority-dev/hosts/pi draws. Labels from core/cards",
+      "install": null,
+      "instances": 1,
+      "props": {
+        "sendEnabled": "boolean",
+        "editEnabled": "boolean",
+        "verdict": "'right' | 'wrong' | null",
+        "summaryClosed": "boolean",
+        "held": "boolean"
+      },
+      "structure": {
+        "row": "s Send  e Edit  r Right  w Wrong  m Hide summary"
+      },
+      "sampleData": [
+        {
+          "sendEnabled": true,
+          "verdict": "right"
+        }
+      ],
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "all five keys at full colour"
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "no hover in a terminal"
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "a key press acts at once"
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "✓ after Right or Wrong when that verdict is set"
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "Send and Edit dim with no selected step or a stale pane. Right and Wrong dim with no reading. Edit always dim on a question card"
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          }
+        ]
+      }
+    },
+    {
+      "name": "StaleRow",
+      "description": "Row 'Reading stop #<n+1>…' above a dim card while a reading runs.",
+      "source": "custom",
+      "owner": "priority-dev/hosts/pi draws. Number from core/queue",
+      "install": null,
+      "instances": 1,
+      "props": {
+        "nextN": "number"
+      },
+      "structure": {
+        "row": "Reading stop #<n+1>…"
+      },
+      "sampleData": [
+        {
+          "nextN": 5
+        }
+      ],
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "no hover in a terminal"
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "a key press acts at once"
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": true,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "absent: no reading runs, or the reading is the held-question reading"
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "timerArming": {
+              "starts": "a stop event starts a reading, or a prompt is submitted",
+              "resets": "the reading is saved or fails, or the turn ends with no reading"
+            },
+            "applies": true,
+            "treatment": "drawn while a reading runs. The card below draws dim"
+          }
+        ]
+      }
+    },
+    {
+      "name": "AgentSummary",
+      "description": "The digest: ran, result, decisions, open items. Closes with m.",
+      "source": "custom",
+      "owner": "priority-dev/hosts/pi draws. Text from core/cards",
+      "install": null,
+      "instances": 1,
+      "props": {
+        "digest": "Digest (core)",
+        "closed": "boolean"
+      },
+      "structure": {
+        "box": "border box, title '▾ Agent completed'"
+      },
+      "sampleData": [
+        {
+          "result": "Ran the full test suite. Found the missing table.",
+          "decisions": [
+            "Keep marks in the session file"
+          ]
+        }
+      ],
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "open. Default value is open (Act.summaryClosed false)"
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "no hover in a terminal"
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "a key press acts at once"
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "closed by m. The choice holds across readings"
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "dim while the pane is stale"
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "absent when digest.ran is false"
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ReadingTitleRow",
+      "description": "One row: #n time, priority, status, needs you, ScoreUnprovenTag.",
+      "source": "custom",
+      "owner": "priority-dev/hosts/pi draws. Words from core/cards plain names",
+      "install": null,
+      "instances": 1,
+      "props": {
+        "n": "number",
+        "at": "string",
+        "priority": "string",
+        "status": "string",
+        "needsHuman": "boolean",
+        "scoreHolds": "boolean"
+      },
+      "structure": {
+        "row": "#4 14:32  P1 High  Blocked  needs you  score unproven"
+      },
+      "sampleData": [
+        {
+          "n": 4,
+          "at": "14:32",
+          "priority": "P1 High",
+          "status": "Blocked",
+          "needsHuman": true,
+          "scoreHolds": false
+        }
+      ],
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "text with the needs you tag in the warning colour"
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "no hover in a terminal"
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "a key press acts at once"
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "dim while stale"
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "failed card title in the error colour"
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          }
+        ]
+      }
+    },
+    {
+      "name": "ScoreUnprovenTag",
+      "description": "The tag 'score unproven' shown when score_holds is false.",
+      "source": "custom",
+      "owner": "priority-dev/hosts/pi draws. Rule and flag: priority-dev/core/cards and reading/program_scores.py",
+      "install": null,
+      "instances": 1,
+      "props": {
+        "scoreHolds": "boolean"
+      },
+      "structure": {
+        "tag": "dim text 'score unproven' in the title row"
+      },
+      "sampleData": [
+        {
+          "scoreHolds": false
+        }
+      ],
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": false,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "dim text. Stays for that reading, with no timer"
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "no hover in a terminal"
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "a key press acts at once"
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": true,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "absent when score_holds is true"
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          }
+        ]
+      }
+    },
+    {
+      "name": "StepRow",
+      "description": "A selectable step: [ ] n. plain name, dim body, box border when selected. Steps that cannot send draw [-] dim and take no focus.",
+      "source": "custom",
+      "owner": "priority-dev/hosts/pi draws. Names and body from core/cards",
+      "install": null,
+      "instances": "1 to 9 digits, further steps take focus by arrows only",
+      "props": {
+        "n": "number",
+        "name": "string",
+        "body": "string",
+        "selected": "boolean",
+        "canSend": "boolean",
+        "note": "'(no target at a stop)' | null"
+      },
+      "structure": {
+        "row": "[ ] <n>. <plain name>",
+        "body": "dim, next line",
+        "selectedBox": "accent border around row and body"
+      },
+      "sampleData": [
+        {
+          "n": 1,
+          "name": "Reply",
+          "body": "\"Run the migration before the tests.\"",
+          "selected": true,
+          "canSend": true
+        }
+      ],
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "[ ] n. plain name, dim body"
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "no hover in a terminal"
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "row drawn inverse while the pane has the focus"
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "a key press acts at once"
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "[x] n. plain name, accent box around row and body"
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "the card dims while stale. The row still toggles and Send does nothing. A step that cannot send draws [-] dim and takes no focus"
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          }
+        ]
+      },
+      "notifyStepsDrawNoRow": true
+    },
+    {
+      "name": "OptionRow",
+      "description": "An option of a decide question or a question card.",
+      "source": "custom",
+      "owner": "priority-dev/hosts/pi draws. Labels and answers from core/cards",
+      "install": null,
+      "instances": 1,
+      "props": {
+        "label": "string",
+        "description": "string",
+        "picked": "boolean",
+        "multi": "boolean"
+      },
+      "structure": {
+        "row": "[ ] <label>",
+        "description": "dim, next line",
+        "other": "Other: <text> or Other: o to type, dim"
+      },
+      "sampleData": [
+        {
+          "label": "session file",
+          "picked": true,
+          "multi": false
+        }
+      ],
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "[ ] label, dim description"
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "no hover in a terminal"
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "inverse row"
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "a key press acts at once"
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "single choice [•] label, multi-select [x] label. Typed text under Other replaces the picks of that question"
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          }
+        ]
+      }
+    },
+    {
+      "name": "OpenItems",
+      "description": "Open items list above the first decide step.",
+      "source": "custom",
+      "owner": "priority-dev/hosts/pi draws. Items from core/cards",
+      "install": null,
+      "instances": 1,
+      "props": {
+        "items": "string[]"
+      },
+      "structure": {
+        "title": "Open items",
+        "rows": "· <item>"
+      },
+      "sampleData": [
+        {
+          "items": [
+            "The migration is not committed"
+          ]
+        }
+      ],
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "list"
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "no hover in a terminal"
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "a key press acts at once"
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "absent when no open_items or no decide step"
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          }
+        ]
+      }
+    },
+    {
+      "name": "DraftBlock",
+      "description": "The block '▸ WHAT WILL BE SENT' with the exact draft text and a source footer. The draft text is built in core/cards, never in the host.",
+      "source": "custom",
+      "owner": "priority-dev/hosts/pi draws. Draft text and source footer: priority-dev/core/cards",
+      "install": null,
+      "instances": 1,
+      "props": {
+        "draft": "string",
+        "source": "string",
+        "notice": "string | null",
+        "stale": "boolean"
+      },
+      "structure": {
+        "border": "rounded border",
+        "title": "▸ WHAT WILL BE SENT",
+        "body": "draft text",
+        "footer": "Source: step <n> <name> | Source: steps 1, 3 | Source: 2 answers",
+        "notice": "red row"
+      },
+      "sampleData": [
+        {
+          "draft": "Run the migration before the tests.",
+          "source": "Source: step 1 Reply"
+        }
+      ],
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "border, body 'Provide your response' dim. Nothing selected"
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "no hover in a terminal"
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "a key press acts at once"
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "exact draft text at full colour with the source footer"
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "dim while the pane is stale"
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "timerArming": {
+              "starts": "an action key fails its guard",
+              "resets": "the next press of any action key. No clock timer"
+            },
+            "applies": true,
+            "treatment": "red notice row: Nothing to send yet, Answer each question first, or The prompt box is not available"
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "absent when the card has no step that can send"
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          }
+        ]
+      }
+    },
+    {
+      "name": "QuestionCard",
+      "description": "A held question: per question number, header chip, options with descriptions, Other row, draft block, and s Send / d Decline. Replaces the live card.",
+      "source": "custom",
+      "owner": "priority-dev/hosts/pi draws. Questions, picks, notice: priority-dev/core/cards (HeldQuestion)",
+      "install": null,
+      "instances": 1,
+      "props": {
+        "questions": "HeldQuestion.questions",
+        "picks": "HeldQuestion.picks",
+        "other": "HeldQuestion.other",
+        "notice": "string | null"
+      },
+      "structure": {
+        "question": "<n>. <text>  <header chip>  (several)",
+        "options": "OptionRow",
+        "other": "Other: o to type",
+        "draft": "DraftBlock",
+        "footer": "s Send   d Decline to answer"
+      },
+      "sampleData": [
+        {
+          "questions": 2
+        }
+      ],
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "questions with no pick. Send dim until each question has an answer"
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "no hover in a terminal"
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "first option of question 1 focused"
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "a key press acts at once"
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "picks lit, draft lit"
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "Edit always dim: a held answer returns as the tool result"
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "the summary fills in under the card when the question reading arrives. It never changes the picks"
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "notice Answer each question first"
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          }
+        ]
+      }
+    },
+    {
+      "name": "HistoryRow",
+      "description": "One row per older reading: #n time, status, priority, verdict mark. Enter opens the older card (marks only).",
+      "source": "custom",
+      "owner": "priority-dev/hosts/pi draws. Rows from core/cards",
+      "install": null,
+      "instances": 1,
+      "props": {
+        "n": "number",
+        "at": "string",
+        "status": "string",
+        "priority": "string",
+        "verdict": "'✓' | '✗' | '-'"
+      },
+      "structure": {
+        "label": "History",
+        "row": "#3 14:20 Still working P3 Low   ✓"
+      },
+      "sampleData": [
+        {
+          "n": 3,
+          "verdict": "✓"
+        }
+      ],
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "row at rest"
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "no hover in a terminal"
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "inverse row after h"
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "a key press acts at once"
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "the row of the card that is open"
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "label and rows absent when no other reading exists"
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          }
+        ]
+      }
+    },
+    {
+      "name": "NoteRow",
+      "description": "Foot of the body: 'Note: n to write' or the saved note. n opens the host input dialog.",
+      "source": "custom",
+      "owner": "priority-dev/hosts/pi draws. Note text from core/cards (Mark.note)",
+      "install": null,
+      "instances": 1,
+      "props": {
+        "note": "string | null"
+      },
+      "structure": {
+        "row": "Note: n to write"
+      },
+      "sampleData": [
+        {
+          "note": null
+        }
+      ],
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "Note: n to write, dim"
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "no hover in a terminal"
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "a key press acts at once"
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "the saved note text"
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          }
+        ]
+      }
+    },
+    {
+      "name": "EmptyHint",
+      "description": "Hint rows for off-open and on-empty, and the failed and abstain cards.",
+      "source": "custom",
+      "owner": "priority-dev/hosts/pi draws. Words from core/cards",
+      "install": null,
+      "instances": 1,
+      "props": {
+        "kind": "'off' | 'empty' | 'failed' | 'abstain'",
+        "text": "string"
+      },
+      "structure": {
+        "row": "text"
+      },
+      "sampleData": [
+        {
+          "kind": "off",
+          "text": "The reader is off. Run /priority-on to read each stop."
+        },
+        {
+          "kind": "empty",
+          "text": "No reading yet. The next stop starts one."
+        }
+      ],
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": false,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "abstain · <plain reason>, no steps"
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "no hover in a terminal"
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "a key press acts at once"
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "failed: <last stderr line> in the error colour, marks still active. Settings missing names ~/.config/cobuilder-priority/settings.json"
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": true,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "hint text, dim"
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          }
+        ]
+      }
+    },
+    {
+      "name": "StatusLine",
+      "description": "ctx.ui.setStatus('priority-reader', text). One line.",
+      "source": "custom",
+      "owner": "priority-dev/hosts/pi sets it. Text from core/cards",
+      "install": null,
+      "instances": 1,
+      "props": {
+        "text": "string | null"
+      },
+      "structure": {
+        "key": "priority-reader"
+      },
+      "sampleData": [
+        {
+          "text": "Priority reader · #1 ready"
+        }
+      ],
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "no hover in a terminal"
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "a key press acts at once"
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": true,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "empty"
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "timerArming": {
+              "starts": "a reading is saved",
+              "resets": "the next submitted prompt clears it. No clock timer"
+            },
+            "applies": true,
+            "treatment": "Priority reader · #n ready, · needs you when needs_human, or #n failed. First reading of a session adds: stop event <name>"
+          }
+        ]
+      }
+    },
+    {
+      "name": "NotifyBand",
+      "description": "Widget 'priority-notify' above the editor: one warning line per notify step, at most 3, then '+<k> more in the pane'. With the pane closed, adds the summary line.",
+      "source": "custom",
+      "owner": "priority-dev/hosts/pi sets it. Lines from core/cards",
+      "install": null,
+      "instances": 1,
+      "props": {
+        "lines": "string[]",
+        "paneClosed": "boolean"
+      },
+      "structure": {
+        "placement": "aboveEditor",
+        "maxLines": 3
+      },
+      "sampleData": [
+        {
+          "lines": [
+            "Notification: tests are green"
+          ]
+        }
+      ],
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": false,
+            "timerArming": {
+              "starts": "a reading is saved",
+              "resets": "the next submitted prompt removes notify lines. The summary line stays until the pane opens"
+            },
+            "applies": true,
+            "treatment": "one line per notify step, plus the summary line with the pane closed"
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "no hover in a terminal"
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "a key press acts at once"
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": true,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "absent"
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Toast",
+      "description": "ctx.ui.notify('Priority reader · #n needs you', 'warning').",
+      "source": "existing",
+      "owner": "host (Pi or OMP) draws. Text from priority-dev/core/cards",
+      "install": null,
+      "instances": 1,
+      "props": {
+        "text": "string"
+      },
+      "structure": {
+        "level": "warning"
+      },
+      "sampleData": [
+        {
+          "text": "Priority reader · #4 needs you"
+        }
+      ],
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "no hover in a terminal"
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "a key press acts at once"
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": true,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "none"
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "timerArming": {
+              "starts": "the reading is saved",
+              "resets": "the host dismisses it"
+            },
+            "applies": true,
+            "treatment": "one toast per reading that is done, not abstained, and needs_human. The host owns its dwell"
+          }
+        ]
+      }
+    },
+    {
+      "name": "FallbackWidget",
+      "description": "Widget and dialog surface when the overlay is unavailable. Same readings, marks, and draft.",
+      "source": "existing",
+      "owner": "host dialogs (ctx.ui.select, ctx.ui.input). Choice list from priority-dev/core/cards",
+      "install": null,
+      "instances": 1,
+      "props": {
+        "items": "string[]"
+      },
+      "structure": {
+        "summary": "NotifyBand summary line",
+        "menu": "ctx.ui.select of steps that can send, then Send, Edit, Right, Wrong, Note",
+        "decide": "ctx.ui.select for options, ctx.ui.input for Other"
+      },
+      "sampleData": [
+        {
+          "items": [
+            "1. Reply",
+            "Send"
+          ]
+        }
+      ],
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": false,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "summary line in the notify band plus /priority-pane select menu"
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "no hover in a terminal"
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "host dialog takes the focus"
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "a key press acts at once"
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "a toggled step"
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": true,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "absent while the overlay is available"
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          }
+        ]
+      }
+    },
+    {
+      "name": "HostDialog",
+      "description": "ctx.ui.input for n (note) and o (Other). Host-owned.",
+      "source": "existing",
+      "owner": "host",
+      "install": null,
+      "instances": 1,
+      "props": {
+        "prompt": "string",
+        "initial": "string"
+      },
+      "structure": {
+        "owner": "host"
+      },
+      "sampleData": [
+        {
+          "prompt": "Note"
+        }
+      ],
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": false,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "open: takes the focus, returns it to the pane on close. Submit writes; cancel writes nothing"
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "no hover in a terminal"
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "a key press acts at once"
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": true,
+            "timerArming": null,
+            "applies": true,
+            "treatment": "closed"
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "timerArming": null,
+            "applies": false,
+            "treatment": "not applicable"
+          }
+        ]
+      }
+    }
+  ],
+  "colors": {
+    "border": {
+      "usage": "pane border at rest",
+      "token": "theme borderMuted"
+    },
+    "borderFocused": {
+      "usage": "pane border with focus",
+      "token": "theme borderAccent"
+    },
+    "accent": {
+      "usage": "selected step box, focused row",
+      "token": "theme accent"
+    },
+    "success": {
+      "usage": "switch on, verdict ✓",
+      "token": "theme success"
+    },
+    "warning": {
+      "usage": "running, needs you, notify lines, toast",
+      "token": "theme warning"
+    },
+    "error": {
+      "usage": "failed card, notice row, verdict ✗",
+      "token": "theme error"
+    },
+    "dim": {
+      "usage": "bodies, descriptions, disabled, stale, score unproven",
+      "token": "theme dim"
+    }
+  },
+  "typography": {
+    "note": "Terminal cells only. The glyph set is fixed by the interaction design.",
+    "glyphs": {
+      "on": "●",
+      "off": "○",
+      "indicator": "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏ (core FRAME_MS)",
+      "unselected": "[ ]",
+      "selected": "[x]",
+      "single": "[•]",
+      "cannotSend": "[-]",
+      "verdictRight": "✓",
+      "verdictWrong": "✗",
+      "draftTitle": "▸ WHAT WILL BE SENT",
+      "summaryOpen": "▾"
+    },
+    "emphasis": {
+      "inverse": "the focused row",
+      "dim": "bodies, stale card, disabled keys"
+    }
+  },
+  // Sections 2.3, 3.3, 4, 11: defaults, gating, transitions, tokens, layers, hit targets, scroll owners.
+  "interactions": {
+    "defaults": {
+      "readerSwitch": "off in each new session",
+      "paneOnPriorityOn": "open and focused",
+      "paneOnNewReading": "unchanged: stays as it is, focus stays where it is",
+      "paneOnHeldQuestion": "open and focused",
+      "overlayAnchor": "right-center (center under 80 columns)",
+      "overlayWidth": "60 columns, never more than 45% of the terminal",
+      "agentSummary": "open",
+      "cardShown": "the newest reading",
+      "focusedRowOnFocus": "the first selectable step of the live card. On a question card, the first option of question 1",
+      "focusShortcut": "alt+p",
+      "keyLabels": "words at 56 columns or more, glyphs below",
+      "theme": "the host theme"
+    },
+    "stateClasses": {
+      "default": "theme text, borderMuted",
+      "hover": "not applicable",
+      "focusVisible": "theme borderAccent, inverse row",
+      "pressed": "not applicable",
+      "selected": "theme accent, [x] or [•]",
+      "disabled": "theme dim",
+      "loading": "theme warning",
+      "error": "theme error",
+      "empty": "theme dim",
+      "transient": "theme warning"
+    },
+    "transitions": [
+      {
+        "trigger": "/priority-on",
+        "from": "off",
+        "to": "on, pane open and focused",
+        "durationToken": "--motion-none",
+        "easing": "none",
+        "guard": "writes the switch to the store",
+        "reset": null
+      },
+      {
+        "trigger": "/priority-off",
+        "from": "on",
+        "to": "off, pane hidden",
+        "durationToken": "--motion-none",
+        "easing": "none",
+        "guard": "a running reading finishes and is saved. A waiting stop is dropped and its pending record cleared",
+        "reset": null
+      },
+      {
+        "trigger": "/priority-pane or alt+p",
+        "from": "pane hidden",
+        "to": "pane open and focused",
+        "durationToken": "--motion-none",
+        "easing": "none",
+        "guard": null,
+        "reset": null
+      },
+      {
+        "trigger": "alt+p",
+        "from": "pane open, unfocused",
+        "to": "pane focused",
+        "durationToken": "--motion-none",
+        "easing": "none",
+        "guard": null,
+        "reset": null
+      },
+      {
+        "trigger": "esc",
+        "from": "pane focused",
+        "to": "pane open and unfocused, focus back in the editor",
+        "durationToken": "--motion-none",
+        "easing": "none",
+        "guard": "on a held question esc declines nothing",
+        "reset": null
+      },
+      {
+        "trigger": "esc",
+        "from": "pane open, unfocused, editor empty",
+        "to": "pane hidden",
+        "durationToken": "--motion-none",
+        "easing": "none",
+        "guard": "the host may keep esc. Probe E1 decides. Otherwise only /priority-pane toggles",
+        "reset": null
+      },
+      {
+        "trigger": "stop event (agent_settled in Pi, session_stop in OMP), switch on",
+        "from": "populated or empty",
+        "to": "running (stale if a card exists)",
+        "durationToken": "--frame",
+        "easing": "linear",
+        "guard": "dedupe by session id plus leaf id",
+        "reset": "the reading is saved or fails"
+      },
+      {
+        "trigger": "prompt submitted (input event), switch on",
+        "from": "populated",
+        "to": "stale",
+        "durationToken": "--motion-none",
+        "easing": "none",
+        "guard": "status line and notify lines clear",
+        "reset": null
+      },
+      {
+        "trigger": "turn ends with no answer (abort or error, no reading)",
+        "from": "stale",
+        "to": "populated, previous card at full colour",
+        "durationToken": "--motion-none",
+        "easing": "none",
+        "guard": null,
+        "reset": null
+      },
+      {
+        "trigger": "reading saved",
+        "from": "running or stale",
+        "to": "populated, new card on top, body scrolled to top",
+        "durationToken": "--motion-none",
+        "easing": "none",
+        "guard": "focus does not move. Selection of the new card starts empty",
+        "reset": null
+      },
+      {
+        "trigger": "reading failed",
+        "from": "running",
+        "to": "populated with a failed card",
+        "durationToken": "--motion-none",
+        "easing": "none",
+        "guard": null,
+        "reset": null
+      },
+      {
+        "trigger": "1-9",
+        "from": "live card",
+        "to": "step toggled",
+        "durationToken": "--motion-none",
+        "easing": "none",
+        "guard": "a decide step selects through its answers, not its digit",
+        "reset": null
+      },
+      {
+        "trigger": "space or enter on a focused row",
+        "from": "live card",
+        "to": "row toggled or option picked",
+        "durationToken": "--motion-none",
+        "easing": "none",
+        "guard": null,
+        "reset": null
+      },
+      {
+        "trigger": "o on a focused question or decide step",
+        "from": "live card or question card",
+        "to": "host input dialog open",
+        "durationToken": "--motion-none",
+        "easing": "none",
+        "guard": "submit writes other. Cancel writes nothing",
+        "reset": null
+      },
+      {
+        "trigger": "n",
+        "from": "any card",
+        "to": "host input dialog for the note",
+        "durationToken": "--motion-none",
+        "easing": "none",
+        "guard": "submit saves the note on the mark",
+        "reset": null
+      },
+      {
+        "trigger": "s",
+        "from": "live card, steps selected, not stale",
+        "to": "draft submitted as a user message, selection cleared, sent on the mark",
+        "durationToken": "--motion-none",
+        "easing": "none",
+        "guard": "no steps: notice Nothing to send yet. Stale: no effect",
+        "reset": null
+      },
+      {
+        "trigger": "e",
+        "from": "live card, steps selected, not stale",
+        "to": "draft in the editor (ctx.ui.setEditorText), pane unfocused",
+        "durationToken": "--motion-none",
+        "easing": "none",
+        "guard": "editor unavailable: notice The prompt box is not available",
+        "reset": null
+      },
+      {
+        "trigger": "r or w",
+        "from": "any card with a reading",
+        "to": "verdict set on the mark",
+        "durationToken": "--motion-none",
+        "easing": "none",
+        "guard": "pressing the set verdict again keeps it",
+        "reset": null
+      },
+      {
+        "trigger": "m",
+        "from": "any",
+        "to": "summary open <-> closed",
+        "durationToken": "--motion-none",
+        "easing": "none",
+        "guard": "the choice holds across readings",
+        "reset": null
+      },
+      {
+        "trigger": "h, then up/down and enter on a History row",
+        "from": "live card",
+        "to": "that older card, marks only",
+        "durationToken": "--motion-none",
+        "easing": "none",
+        "guard": "enter on the newest row returns to the live card",
+        "reset": null
+      },
+      {
+        "trigger": "PgUp / PgDn",
+        "from": "pane focused",
+        "to": "body scrolled one screen",
+        "durationToken": "--motion-none",
+        "easing": "none",
+        "guard": "fixed top never scrolls",
+        "reset": null
+      },
+      {
+        "trigger": "question call held (Pi AskUserQuestion, OMP ask only when probe E1 shows the hold works)",
+        "from": "any",
+        "to": "question card, pane open and focused",
+        "durationToken": "--motion-none",
+        "easing": "none",
+        "guard": "a subagent call, the switch off, or a failed hold passes the call to the host dialog. OMP without the hold: the reader ignores the call",
+        "reset": null
+      },
+      {
+        "trigger": "s on the question card",
+        "from": "every question answered",
+        "to": "call answered with the picks, card removed, answers on the mark",
+        "durationToken": "--motion-none",
+        "easing": "none",
+        "guard": "not every question answered: notice Answer each question first",
+        "reset": null
+      },
+      {
+        "trigger": "d on the question card",
+        "from": "question card",
+        "to": "call answered with 'The user declined to answer these questions.' and card removed",
+        "durationToken": "--motion-none",
+        "easing": "none",
+        "guard": null,
+        "reset": null
+      },
+      {
+        "trigger": "person interrupts the turn during a held question",
+        "from": "question card",
+        "to": "card removed at the next prompt",
+        "durationToken": "--motion-none",
+        "easing": "none",
+        "guard": "core dropHeld",
+        "reset": null
+      },
+      {
+        "trigger": "new reading arrives while an older card is open",
+        "from": "older card open",
+        "to": "older card stays open, header count rises, History gains the row",
+        "durationToken": "--motion-none",
+        "easing": "none",
+        "guard": null,
+        "reset": null
+      },
+      {
+        "trigger": "terminal narrower than 80 columns, pane unfocused",
+        "from": "pane open",
+        "to": "pane hidden by visible() false, summary line in the notify band",
+        "durationToken": "--motion-none",
+        "easing": "none",
+        "guard": null,
+        "reset": null
+      },
+      {
+        "trigger": "settings missing at a stop",
+        "from": "running",
+        "to": "failed card naming ~/.config/cobuilder-priority/settings.json",
+        "durationToken": "--motion-none",
+        "easing": "none",
+        "guard": null,
+        "reset": null
+      },
+      {
+        "trigger": "session_start after a reload during a reading",
+        "from": "any",
+        "to": "failed reading 'Lost to a reload of the extension. The next stop reads again.'",
+        "durationToken": "--motion-none",
+        "easing": "none",
+        "guard": "from the core pending record",
+        "reset": null
+      },
+      {
+        "trigger": "session_start, session_branch, session_tree (OMP)",
+        "from": "any",
+        "to": "readings and marks rebuilt from getBranch(), pane redrawn",
+        "durationToken": "--motion-none",
+        "easing": "none",
+        "guard": "a reading that runs for the old session saves to the old session and does not draw",
+        "reset": null
+      }
+    ],
+    "visibility": [
+      {
+        "control": "ReaderPane",
+        "rendersWhen": "/priority-on, /priority-pane, alt+p, or a held question, in TUI mode and the overlay fits",
+        "removedWhen": "/priority-off, esc twice, or the session ends"
+      },
+      {
+        "control": "StaleRow",
+        "rendersWhen": "a reading runs and it is not the reading of a held question",
+        "removedWhen": "the reading is saved or fails"
+      },
+      {
+        "control": "PaneHeader running indicator",
+        "rendersWhen": "a turn-end reading runs",
+        "removedWhen": "the reading is saved or fails"
+      },
+      {
+        "control": "PaneHeader ready",
+        "rendersWhen": "the reading of a held question runs",
+        "removedWhen": "that reading is saved"
+      },
+      {
+        "control": "AgentSummary body and digest lists",
+        "rendersWhen": "the summary is open",
+        "removedWhen": "m closes it"
+      },
+      {
+        "control": "OpenItems",
+        "rendersWhen": "the reading has a decide step and open_items",
+        "removedWhen": "the reading is replaced"
+      },
+      {
+        "control": "DraftBlock",
+        "rendersWhen": "the shown card is live and has a step that can send",
+        "removedWhen": "the person opens an older card"
+      },
+      {
+        "control": "KeyRow Send and Edit",
+        "rendersWhen": "the shown card is live and has a step that can send",
+        "removedWhen": "the person opens an older card"
+      },
+      {
+        "control": "QuestionCard",
+        "rendersWhen": "a main-loop question call is held",
+        "removedWhen": "Send, Decline, esc on the held call, or the call ends"
+      },
+      {
+        "control": "ScoreUnprovenTag",
+        "rendersWhen": "the reading's score_holds is false",
+        "removedWhen": "never: it stays for that reading"
+      },
+      {
+        "control": "HistoryRow and History label",
+        "rendersWhen": "at least one other reading exists",
+        "removedWhen": "never"
+      },
+      {
+        "control": "NotifyBand",
+        "rendersWhen": "the newest reading has notify steps and no prompt was sent since, or the pane is closed",
+        "removedWhen": "the next prompt is submitted and the pane is open"
+      },
+      {
+        "control": "FallbackWidget",
+        "rendersWhen": "the overlay is unavailable: RPC mode, under 60 columns, or probe E1 shows a host cannot draw it",
+        "removedWhen": "the overlay becomes available"
+      },
+      {
+        "control": "Headless surfaces",
+        "rendersWhen": "never: print and JSON mode (hasUI false) draw nothing. The reader still stores readings. A held question returns an error result",
+        "removedWhen": "not applicable"
+      }
+    ],
+    "timingTokens": {
+      "--motion-none": "0ms",
+      "--frame": "120ms"
+    },
+    "layering": {
+      "base": {
+        "token": "--z-base",
+        "surfaces": [
+          "transcript",
+          "editor",
+          "StatusLine",
+          "NotifyBand"
+        ],
+        "collisionRule": "the pane covers the right part of the transcript. Editor and status line stay visible below"
+      },
+      "panel": {
+        "token": "--z-panel",
+        "surfaces": [
+          "ReaderPane"
+        ],
+        "collisionRule": "one pane per session. A second open call focuses the existing pane"
+      },
+      "dialog": {
+        "token": "--z-dialog",
+        "surfaces": [
+          "HostDialog",
+          "FallbackWidget menu",
+          "OMP ask dialog"
+        ],
+        "collisionRule": "above the pane. Takes the focus while open"
+      },
+      "toast": {
+        "token": "--z-toast",
+        "surfaces": [
+          "Toast"
+        ],
+        "collisionRule": "the host decides. It never takes the focus"
+      }
+    },
+    "hitTargets": [
+      {
+        "control": "every key action",
+        "eventElement": "ReaderPane handleInput while focused",
+        "clickableBounds": "the whole pane",
+        "ancestorPointerEvents": "not applicable: a terminal has no pointer-events",
+        "restorePointerEvents": null,
+        "note": "a key the host keeps for itself never reaches the component. Probe E1 records which pane keys each host keeps"
+      },
+      {
+        "control": "StepRow (mouse, Pi)",
+        "eventElement": "the step row, via handleMouse",
+        "clickableBounds": "full row width, both lines of the step",
+        "ancestorPointerEvents": "not applicable",
+        "restorePointerEvents": null
+      },
+      {
+        "control": "OptionRow (mouse, Pi)",
+        "eventElement": "the option label",
+        "clickableBounds": "label text and its marker",
+        "ancestorPointerEvents": "not applicable",
+        "restorePointerEvents": null
+      },
+      {
+        "control": "HistoryRow (mouse, Pi)",
+        "eventElement": "the History row",
+        "clickableBounds": "full row width",
+        "ancestorPointerEvents": "not applicable",
+        "restorePointerEvents": null
+      },
+      {
+        "control": "focus shortcut alt+p",
+        "eventElement": "the host shortcut registry (pi.registerShortcut)",
+        "clickableBounds": "not applicable",
+        "ancestorPointerEvents": "not applicable",
+        "restorePointerEvents": null
+      }
+    ],
+    "scrollOwnership": [
+      {
+        "region": "ReaderPane focused",
+        "owner": "ReaderPane (capturesViewportInput true): PgUp, PgDn, the wheel",
+        "other": "the transcript does not scroll",
+        "overflow": "clip"
+      },
+      {
+        "region": "ReaderPane unfocused",
+        "owner": "the transcript",
+        "other": "the pane does not scroll",
+        "overflow": "clip"
+      },
+      {
+        "region": "pane body under the fixed top",
+        "owner": "the body (scrollOffset kept by the component)",
+        "other": "the fixed top never scrolls",
+        "overflow": "clip"
+      }
+    ]
+  },
+  // Section 5 flows. Edge cases of each flow and of section 7 follow.
+  "flows": {
+    "5.1": {
+      "interactionDesign": "section 5.1",
+      "goal": "switch on and read a stop"
+    },
+    "5.2": {
+      "interactionDesign": "section 5.2",
+      "goal": "select steps and send the draft"
+    },
+    "5.3": {
+      "interactionDesign": "section 5.3",
+      "goal": "mark a reading"
+    },
+    "5.4": {
+      "interactionDesign": "section 5.4",
+      "goal": "answer a held question (Pi)"
+    },
+    "5.5": {
+      "interactionDesign": "section 5.5",
+      "goal": "answer a question in OMP (probe E1 decides)"
+    },
+    "5.6": {
+      "interactionDesign": "section 5.6",
+      "goal": "open an older reading"
+    }
+  },
+  "edgeCases": {
+    "7.1": "CLI fails or times out: failed card with last stderr line, status line #n failed, no toast",
+    "7.2": "two stop events for one turn: dedupe key drops the second. Liveness line names the first event",
+    "7.3": "overlay unavailable: FallbackWidget keeps every action",
+    "7.4": "headless modes: store readings, draw nothing. Held question returns an error result. Agent mode priority_read is the route",
+    "7.5": "session switch, fork, branch: rebuild from getBranch()",
+    "7.6": "more data than fits: body scrolls, History lists every reading. Steps after the ninth have no digit but take focus with arrows"
+  },
+  "accessibility": {
+    "keyboard": {
+      "focusOrder": "selectable steps, options, Other rows, History rows (after h)",
+      "focus": "alt+p or /priority-pane focuses. esc returns the focus to the editor",
+      "keys": "up/down move. space toggles. enter picks or opens. 1-9 toggle step n. s e r w m n o h d act. PgUp/PgDn scroll",
+      "escapeClose": "esc unfocuses, a second esc hides"
+    },
+    "screenReader": {
+      "note": "A terminal overlay has no accessibility tree. StatusLine and Toast carry each state change as plain text: reading number, status, needs you"
+    },
+    "colourIndependence": {
+      "switch": "● on / ○ off",
+      "running": "running…",
+      "needsHuman": "needs you",
+      "failed": "failed:",
+      "selected": "[x] / [•]",
+      "verdict": "✓ ✗ -",
+      "stale": "stale row 'Reading stop #n…'",
+      "scoreUnproven": "score unproven"
+    },
+    "focusManagement": {
+      "open": "focus to the pane on the row of defaults.focusedRowOnFocus",
+      "newReading": "focus does not move. If the pane has focus the focused row moves to the first selectable step of the new card",
+      "edit": "pane unfocuses, editor takes the draft",
+      "send": "focus stays in the pane",
+      "heldQuestion": "pane takes focus. On Send or Decline focus returns to the editor",
+      "hostDialog": "dialog takes focus, returns it to the pane on close"
+    }
+  },
+  "stateManagement": {
+    "required": false,
+    "note": "No store in the host adapter beyond pane state. Core owns readings, marks, Act, and HeldQuestion through StorePort (pi.appendEntry priority.reading and priority.mark, rebuilt from getBranch()).",
+    "paneState": [
+      "focusedRow",
+      "scrollOffset",
+      "focused",
+      "visible"
+    ],
+    "coreEntities": [
+      "Reading",
+      "Mark",
+      "Act",
+      "HeldQuestion",
+      "CardView"
+    ]
+  },
+  "research": {
+    "codebase": "The Claude Code pane hooks in plugins/cobuilder-priority/hooks (card.tsx, pane.tsx, question.tsx, band.tsx, keys.tsx, act.ts, draft.ts, names.ts, labels.ts, hold.ts, pending.ts, reader.ts) hold the behaviours that move to priority-dev/core/cards and core/queue (E5).",
+    "skipped": "Magic UI, shadcn, and web component lookups. The target is a terminal component with no DOM, so none apply."
+  }
+}

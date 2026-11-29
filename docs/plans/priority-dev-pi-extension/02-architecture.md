@@ -27,12 +27,13 @@ priority-dev/
 │   ├── model_settings.py       Which model, endpoint, and key each call uses (was config.py)
 │   ├── call_log_folder.py      The log folder of one run; a stopped run removes it (was run_folder.py)
 │   ├── transcripts/            Turns a session file from any harness into one priority transcript
-│   │   ├── host_transcript_dialect.py       Names the dialect of a session file from its first line
+│   │   ├── host_transcript_dialect.py       Names the dialect of a session file from its session header
 │   │   ├── priority_dev_transcript_writer.py Writes the priority transcript: session id, leaf id, dialect, records in order
 │   │   ├── from_claude_code.py     Reads a Claude Code session into records for the writer
 │   │   └── from_pi.py              Reads a Pi or OMP session, on its active branch, into records for the writer
 │   ├── brief/                  Writes the stop brief that the model reads
-│   │   ├── builder.py              Finds the stop and writes its brief
+│   │   ├── builder.py              Writes the brief of the stop that find_stop.py picks
+│   │   ├── find_stop.py            Finds the stops, the ask, and what came after the stop (E2, from transcript.py)
 │   │   ├── stop_brief.py           The stop brief and its items (was models.py)
 │   │   ├── fit_budget.py           Shortens older tool items until the brief fits (was shrink.py)
 │   │   ├── open_questions.py       Reads and checks the open-question file (was questions.py)
@@ -110,7 +111,7 @@ The twin-name findings name `config.py`, `models.py` (twice), `runner.py`
 | `tests/test_plugin_manifests.py`, `tests/test_install_priority_settings.py` | changed | The manifest test drops `cobuilder-priority` from the hooks allow list. The settings test moves to `priority-dev/tests/install/` and uses the new key | E0 |
 | `priority-dev/src/priority/` and `priority-dev/tests/` | moved | The renames and folders of the layout, and one test folder for each folder | E0 |
 | `CLAUDE.md`, `README.md`, ADR-0016, ADR-0051 | changed | Drop `cobuilder-priority` from the plugin list of cobuilder-plugin. Name the priority-dev marketplace | E0 |
-| `priority-dev/src/priority/transcripts/` | new | `host_transcript_dialect.py` names the dialect from the first line. `from_claude_code.py` takes the read part of `brief/transcript.py`. `from_pi.py` reads Pi and OMP session trees and walks the active branch. `priority_dev_transcript_writer.py` writes the priority transcript from their records. The Claude Code path must give byte-identical briefs on the 56 scored stops | E2 |
+| `priority-dev/src/priority/transcripts/` | new | `host_transcript_dialect.py` names the dialect from the session header. `from_claude_code.py` takes the read part of `brief/transcript.py`. `from_pi.py` reads Pi and OMP session trees and walks the active branch. `priority_dev_transcript_writer.py` writes the priority transcript from their records. The Claude Code path must give byte-identical briefs on the 56 scored stops | E2 |
 | `priority-dev/src/priority/brief/builder.py` | changed | Reads only the priority transcript. Drops earlier `priority read` output from the next brief | E2 |
 | `priority-dev/src/priority/reading/digest_store.py` | changed | Keys digests on the session id, not the file stem | E2 |
 | `priority-dev/src/priority/reading/read_session.py` | new | `priority read`: one parse, the digest brief and `DigestRun`, the interpreter brief and `Interpreter`, then one Reading | E3 |
@@ -119,7 +120,7 @@ The twin-name findings name `config.py`, `models.py` (twice), `runner.py`
 | `priority-dev/core/` | new | TypeScript, in `cards/`, `queue/`, `policy/`, and `golden/`: Reading types, plain names, answer labels, card view model, draft, reader queue, pending record, ports, golden readings, later `evaluate` | E5, E9 |
 | `priority-dev/hosts/claude-code/hooks/` | changed | Moves onto the core. Keeps every behaviour of ADR-0051 and ADR-0052. Its 25 test files stay unchanged | E5 |
 | `priority-dev/hosts/pi/` | new | The Pi package for Pi and OMP: stop hook, pane component, commands, `priority_read` tool, question hook, settings, install manifest | E6, E7 |
-| `docs/architecture/contexts/{cobuilder-priority,priority-dev}/boundary.yaml` | changed | `cobuilder-priority` covers `priority-dev/core` and `priority-dev/hosts`. `priority-dev` covers `priority-dev/src`. The host adapters may import the core | E0, E5, E6 |
+| `docs/architecture/contexts/{cobuilder-priority,priority-core,priority-dev}/boundary.yaml` | changed, one new | `boundary_check.py` allows one `path` per record. `cobuilder-priority` covers `priority-dev/hosts`. A new `priority-core` record covers `priority-dev/core`. `priority-dev` covers `priority-dev/src`. The host adapters may import the core | E0, E5, E6 |
 | `priority-dev/orchestrator/` | planned | Child hook, advisor, actuator, notifiers. `evaluate` stays in the core. Probe E8 picks its route | E8–E10 |
 
 Boundaries that hold: nothing imports the Python package, and each host calls
@@ -133,7 +134,7 @@ No network endpoint. The interfaces are a command, a tool, and host events.
 
 | Interface | Form | Purpose |
 |---|---|---|
-| `uv run priority read <session-file> [--program] [--log-dir] [--open-question] [--stop]` | CLI, JSON on stdout | Agent mode. One Reading for one session file. The command detects the dialect from the file: a first line with `type: "session"` is `pi` (Pi and OMP), and any other file is `claude-code`. No flag sets the dialect |
+| `uv run priority read <session-file> [--program] [--log-dir] [--open-question] [--stop]` | CLI, JSON on stdout | Agent mode. One Reading for one session file. The command detects the dialect from the file: after any leading `title` lines (OMP writes one), a line with `type: "session"` is `pi` (Pi and OMP), and any other file is `claude-code`. No flag sets the dialect |
 | `priority_read` tool | Pi and OMP tool, `{ session_file?, open_question? }` → `details: Reading` | Agent mode inside a Pi or OMP session |
 | `/priority-on`, `/priority-off`, `/priority-pane` | Pi and OMP commands | The switch and the pane |
 | `alt+p` | Pi shortcut (probe E1 checks OMP) | Focus the pane |

@@ -658,7 +658,7 @@ _Avoid_: session adapter (the wider priority-dev part that also sends commands),
 
 <a id="dialect"></a>
 **Dialect** (`priority-dev`):
-The format of a session file: `claude-code` or `pi`. `transcripts/host_transcript_dialect.py` names it from the first line of the file, so no command takes a dialect flag.
+The format of a session file: `claude-code` or `pi`. `transcripts/host_transcript_dialect.py` names it from the session header, after any leading `title` line that OMP writes, so no command takes a dialect flag.
 _Avoid_: format, harness (a harness is the program that writes the file, and Pi and OMP share one dialect)
 
 <a id="score-holds"></a>
