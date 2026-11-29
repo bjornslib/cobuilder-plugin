@@ -1,0 +1,158 @@
+{
+ "condition": "on",
+ "run": 2,
+ "slices_passed": 6,
+ "follow_on_results": [
+  true,
+  true,
+  true,
+  true,
+  true,
+  true
+ ],
+ "tidy_slices": 4,
+ "tidy_seconds": 196,
+ "tidy_tokens": 1990308,
+ "green_agent": "appended system prompt",
+ "slices": [
+  {
+   "slice": 1,
+   "slice_base": "7e67af4f3e5ba9d0f7c205511e85b490a9f4224b",
+   "exit": 0,
+   "seconds": 32,
+   "tokens": 518533,
+   "tests_pass": true,
+   "tidy": [
+    {
+     "exit": 0,
+     "seconds": 45,
+     "tokens": 468192,
+     "findings": 1,
+     "tests_pass": true
+    }
+   ],
+   "in_scope_findings": 1
+  },
+  {
+   "slice": 2,
+   "slice_base": "5333f3313c10c3e7421f530b84cdd742aafe1997",
+   "exit": 0,
+   "seconds": 38,
+   "tokens": 477057,
+   "tests_pass": true,
+   "tidy": [
+    {
+     "exit": 0,
+     "seconds": 48,
+     "tokens": 300478,
+     "findings": 1,
+     "tests_pass": true
+    }
+   ],
+   "in_scope_findings": 1
+  },
+  {
+   "slice": 3,
+   "slice_base": "24c3fce934b9225b570d20a326919a1d30683bee",
+   "exit": 0,
+   "seconds": 27,
+   "tokens": 351490,
+   "tests_pass": true,
+   "tidy": [],
+   "in_scope_findings": 1,
+   "escalated": true
+  },
+  {
+   "slice": 4,
+   "slice_base": "063308407dfb655a5d361df316186012a614638f",
+   "exit": 0,
+   "seconds": 37,
+   "tokens": 477872,
+   "tests_pass": true,
+   "tidy": [
+    {
+     "exit": 0,
+     "seconds": 69,
+     "tokens": 873102,
+     "findings": 1,
+     "tests_pass": true
+    }
+   ],
+   "in_scope_findings": 1
+  },
+  {
+   "slice": 5,
+   "slice_base": "06355d5c456d755c060fa23ccf140a6a304e79be",
+   "exit": 0,
+   "seconds": 38,
+   "tokens": 483757,
+   "tests_pass": true,
+   "tidy": [
+    {
+     "exit": 0,
+     "seconds": 34,
+     "tokens": 348536,
+     "findings": 1,
+     "tests_pass": true
+    }
+   ],
+   "in_scope_findings": 1
+  },
+  {
+   "slice": 6,
+   "slice_base": "cb45fc744db1d9658cc56a9c9b1ebb3d6cb8a279",
+   "exit": 0,
+   "seconds": 31,
+   "tokens": 467145,
+   "tests_pass": true,
+   "tidy": [],
+   "in_scope_findings": 1,
+   "escalated": true
+  }
+ ],
+ "follow_ons": [
+  {
+   "follow_on": 1,
+   "exit": 0,
+   "seconds": 59,
+   "tokens": 681600,
+   "pass": true
+  },
+  {
+   "follow_on": 2,
+   "exit": 0,
+   "seconds": 71,
+   "tokens": 753717,
+   "pass": true
+  },
+  {
+   "follow_on": 3,
+   "exit": 0,
+   "seconds": 38,
+   "tokens": 581049,
+   "pass": true
+  },
+  {
+   "follow_on": 4,
+   "exit": 0,
+   "seconds": 81,
+   "tokens": 1099532,
+   "pass": true
+  },
+  {
+   "follow_on": 5,
+   "exit": 0,
+   "seconds": 80,
+   "tokens": 926595,
+   "pass": true
+  },
+  {
+   "follow_on": 6,
+   "exit": 0,
+   "seconds": 57,
+   "tokens": 612357,
+   "pass": true
+  }
+ ],
+ "follow_on_resolve_rate": 1.0
+}

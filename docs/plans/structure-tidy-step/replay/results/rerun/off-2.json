@@ -1,0 +1,118 @@
+{
+ "condition": "off",
+ "run": 2,
+ "slices_passed": 6,
+ "follow_on_results": [
+  true,
+  true,
+  true,
+  true,
+  true,
+  true
+ ],
+ "tidy_slices": 0,
+ "tidy_seconds": 0,
+ "tidy_tokens": 0,
+ "green_agent": "appended system prompt",
+ "slices": [
+  {
+   "slice": 1,
+   "slice_base": "7e67af4f3e5ba9d0f7c205511e85b490a9f4224b",
+   "exit": 0,
+   "seconds": 29,
+   "tokens": 397673,
+   "tests_pass": true,
+   "tidy": []
+  },
+  {
+   "slice": 2,
+   "slice_base": "983e6e9ce7178ff7dcca31d6c7cdfcc73b12145d",
+   "exit": 0,
+   "seconds": 31,
+   "tokens": 582330,
+   "tests_pass": true,
+   "tidy": []
+  },
+  {
+   "slice": 3,
+   "slice_base": "c5a61307e1331e02b40addb338abc7781b4705e0",
+   "exit": 0,
+   "seconds": 37,
+   "tokens": 597830,
+   "tests_pass": true,
+   "tidy": []
+  },
+  {
+   "slice": 4,
+   "slice_base": "2665566b846c64fc8bb142ea491868e83b4c75d1",
+   "exit": 0,
+   "seconds": 38,
+   "tokens": 475241,
+   "tests_pass": true,
+   "tidy": []
+  },
+  {
+   "slice": 5,
+   "slice_base": "1e04e312220d9e343735636b9a64a48448c93680",
+   "exit": 0,
+   "seconds": 35,
+   "tokens": 592958,
+   "tests_pass": true,
+   "tidy": []
+  },
+  {
+   "slice": 6,
+   "slice_base": "d6397819791ea21db1ee215fe29e61534d2db521",
+   "exit": 0,
+   "seconds": 38,
+   "tokens": 467500,
+   "tests_pass": true,
+   "tidy": []
+  }
+ ],
+ "follow_ons": [
+  {
+   "follow_on": 1,
+   "exit": 0,
+   "seconds": 70,
+   "tokens": 766207,
+   "pass": true
+  },
+  {
+   "follow_on": 2,
+   "exit": 0,
+   "seconds": 65,
+   "tokens": 911735,
+   "pass": true
+  },
+  {
+   "follow_on": 3,
+   "exit": 0,
+   "seconds": 45,
+   "tokens": 764479,
+   "pass": true
+  },
+  {
+   "follow_on": 4,
+   "exit": 0,
+   "seconds": 73,
+   "tokens": 781612,
+   "pass": true
+  },
+  {
+   "follow_on": 5,
+   "exit": 0,
+   "seconds": 87,
+   "tokens": 1126353,
+   "pass": true
+  },
+  {
+   "follow_on": 6,
+   "exit": 0,
+   "seconds": 70,
+   "tokens": 780828,
+   "pass": true
+  }
+ ],
+ "follow_on_resolve_rate": 1.0
+}
