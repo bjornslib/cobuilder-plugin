@@ -2,12 +2,12 @@
 # Machine-diffable architecture baseline — ../../standard.md §5.2.
 # Authoring procedure: plugins/architect/skills/architecture/references/architecture-documentation.md.
 # Every edge below was checked against code (grep of imports, Skill calls, and path strings).
-# Grounded in code as of 2026-10-12.
+# Grounded in code as of 2026-11-30 (commit aa44b50f).
 
 id: architect
 path: plugins/architect
 name: "Architect plugin: design, review, maintenance, decisions, describe, debug, options"
-verified_at: d397e1317323d1ab64591e808d92382434f930d3
+verified_at: aa44b50fab3390213deb8aa56e230923dbc13919
 
 # What other contexts may use. Modes are reached by Skill call and by command.
 public_interface:
@@ -29,7 +29,7 @@ allowed_dependencies:
 context_map:
   - with: shared
     pattern: conformist
-    note: "Runs shared/build_index.py, migrate_bundle.py, prose_budget.py, boundary_check.py, validate_decision_state.py, and habit_smells.py by 'uv run' through the plugin's shared symlink. It imports none of them as Python."
+    note: "Runs shared/build_index.py, migrate_bundle.py, prose_budget.py, boundary_check.py, validate_decision_state.py, habit_smells.py, structure_evidence.py, and tracker.py by 'uv run' through the plugin's shared symlink. It imports none of them as Python."
   - with: artifact
     pattern: open-host-service
     note: "Calls Skill(\"cobuilder-artifacts\", args=\"view\") to serve the bundle and to give the engineer a review link. It never opens artifact files."
@@ -46,7 +46,7 @@ forbidden_dependencies:
 
   - target: "pr skill odyssey: SKILL.md, references/interview-guide.md, references/review-mode.md, references/pr-description-template.md, references/decision-records-lite.md"
     from: plugins/architect/skills/architecture
-    why: "SMELL: design mode tells Claude to read files inside the odyssey skill of the pr plugin. Grep counts 10 mentions of 'odyssey' in references/design-mode.md, 8 in SKILL.md (Hub resolution at line 85, odyssey PR review mode step 4 at line 163), and 1 in references/decision-records.md. A name in prose is not an import, but the file path inside another plugin's cache cannot resolve when pr is not installed. The pr plugin is not in architect's manifest dependencies. ADR candidate: copy the interview, assessment, and PR-template text into architect or into shared."
+    why: "SMELL: design mode tells Claude to read files inside the odyssey skill of the pr plugin. Grep counts 10 mentions of 'odyssey' in references/design-mode.md, 9 in SKILL.md (Hub resolution at line 89, odyssey PR review mode step 4 at line 169), and 1 in references/decision-records.md. A name in prose is not an import, but the file path inside another plugin's cache cannot resolve when pr is not installed. The pr plugin is not in architect's manifest dependencies. ADR candidate: copy the interview, assessment, and PR-template text into architect or into shared."
 
   - target: "scripts of shared imported as Python"
     from: plugins/architect/scripts
@@ -61,7 +61,7 @@ modules:
     public_interface: [plugin.json]
     allowed_inbound: []
     allowed_outbound: []
-    rule: "Static JSON. Declares dependency artifact@cobuilder-plugin only. Version 0.12.0 must match marketplace.json."
+    rule: "Static JSON. Declares dependency artifact@cobuilder-plugin only. Version 0.15.7 must match marketplace.json. The folder also holds icon.png."
 
   - id: commands
     path: plugins/architect/commands
@@ -76,7 +76,7 @@ modules:
     public_interface: ["Skill(\"architect:architecture\")"]
     allowed_inbound: [commands]
     allowed_outbound: [scripts, shared-skills, shared-scripts]
-    rule: "SMELL: also reads the odyssey skill of pr by name and file (see forbidden_dependencies). Calls Skill(\"cobuilder-artifacts\") by name for the viewer. Judgment lives in references/*.md (19 files)."
+    rule: "SMELL: also reads the odyssey skill of pr by name and file (see forbidden_dependencies). Calls Skill(\"cobuilder-artifacts\") by name for the viewer. Judgment lives in references/*.md (15 top-level files) and five folders: corpus, books, stacks, templates, and reports."
 
   - id: scripts
     path: plugins/architect/scripts
@@ -99,7 +99,7 @@ modules:
     public_interface: []
     allowed_inbound: [skill-architecture]
     allowed_outbound: []
-    rule: "A symlink to ../../shared. The skill runs build_index, migrate_bundle, prose_budget, boundary_check, validate_decision_state, and habit_smells from here, by shell."
+    rule: "A symlink to ../../shared. The skill runs build_index, migrate_bundle, prose_budget, boundary_check, validate_decision_state, habit_smells, structure_evidence, and tracker from here, by shell."
 
 verifies:
   - skills

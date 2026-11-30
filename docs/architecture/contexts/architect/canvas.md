@@ -3,7 +3,7 @@ title: "Bounded Context Canvas — architect"
 status: draft
 type: architecture
 id: BCC-ARCHITECT-001
-last_verified: 2026-10-08
+last_verified: 2026-11-30
 owner: bjoerns
 related:
   - ../../standard.md
@@ -12,7 +12,7 @@ related:
 
 # Bounded Context Canvas — architect
 
-> Documents `plugins/architect` to the [Architecture Documentation Standard](../../standard.md). Grounded in code as of 2026-10-08 (commit `d086be9`). Full treatment. The plugin holds one skill, five commands, and four scripts.
+> Documents `plugins/architect` to the [Architecture Documentation Standard](../../standard.md). Grounded in code as of 2026-11-30 (commit `aa44b50f`). Full treatment. The plugin holds one skill, five commands, and four scripts.
 
 ## 1. Name & purpose
 
@@ -21,7 +21,7 @@ related:
 ## 2. Strategic classification
 
 - **Core domain.** It holds the design judgment of the family: interview, challenge, draft, and review.
-- **Model trait:** a skill with modes. Commands are thin. Judgment lives in 19 reference files. Four scripts only check and score.
+- **Model trait:** a skill with modes. Commands are thin. Judgment lives in 15 top-level reference files and five folders (corpus, books, stacks, templates, reports). Four scripts only check and score.
 
 ## 3. Ubiquitous language
 
@@ -84,7 +84,7 @@ flowchart TB
     harness["Claude Code harness"]
     subgraph arch["architect plugin"]
         cmds["commands: 5 dispatchers"]
-        skill["skills/architecture<br/>7 modes + 19 references"]
+        skill["skills/architecture<br/>7 modes + 15 references"]
         scr["scripts: 4 checkers"]
         link["shared symlink"]
     end
@@ -135,7 +135,7 @@ flowchart LR
 
 ## Recorded smells (→ ADR candidates)
 
-1. **Design mode reads the pr plugin's odyssey skill by file.** `references/design-mode.md` has 10 mentions, `SKILL.md` has 8 (Hub resolution at line 85, PR review mode step 4 at line 163), and `references/decision-records.md` has 1. They name `interview-guide.md`, `review-mode.md`, `pr-description-template.md`, and `decision-records-lite.md`. The pr plugin is not in the architect manifest, so the files may not exist. ADR candidate: move the shared text to `shared/`.
+1. **Design mode reads the pr plugin's odyssey skill by file.** `references/design-mode.md` has 10 mentions, `SKILL.md` has 9 (Hub resolution at line 89, PR review mode step 4 at line 169), and `references/decision-records.md` has 1. They name `interview-guide.md`, `review-mode.md`, `pr-description-template.md`, and `decision-records-lite.md`. The pr plugin is not in the architect manifest, so the files may not exist. ADR candidate: move the shared text to `shared/`.
 2. **Unprefixed cross-plugin Skill names.** architect calls `Skill("cobuilder-artifacts")` with no `artifact:` prefix. The pr plugin prefixes its calls. Low risk, but the form should match.
 
 ## Governing decisions
