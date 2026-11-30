@@ -16,7 +16,7 @@ public_interface:
   - "priority.evaluation.check, priority.evaluation.score_split, priority.evaluation.judge.agreement_bar"
 
 # The CLI is the contract with priority-dev/hosts/claude-code, which starts it as a process
-# (`uv run priority ...` in priority-dev, hooks/cli.ts) and parses stdout as JSON. It never imports priority.*.
+# (`uv run priority ...` in priority-dev, core/queue_reader/priority_process.ts) and parses stdout as JSON. It never imports priority.*.
 cli_contract:
   transcript_shape: "Claude Code JSONL. One JSON object per line. brief/transcript.py read_records keeps type user and assistant, and drops isSidechain and isMeta records and lines that are not JSON. A user record has message.content as a string, or as a list of text and tool_result blocks (tool_use_id, content, is_error). An assistant record has message.id, message.model, and message.content as a list of text and tool_use blocks (id, name, input). A model of <synthetic> or isApiErrorMessage marks a client line. The records carry uuid, and the session id is the transcript file stem."
   commands:

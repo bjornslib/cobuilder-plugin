@@ -3,10 +3,12 @@
   "private": true,
   "type": "module",
   "workspaces": [
+    "core",
     "probes/host-probe"
   ],
   "scripts": {
-    "test": "npm test --workspaces --if-present"
+    "test": "npm test --workspaces --if-present",
+    "sync-core": "node tools/sync_core.mjs"
   },
   "devDependencies": {
     "vitest": "5.0.1"

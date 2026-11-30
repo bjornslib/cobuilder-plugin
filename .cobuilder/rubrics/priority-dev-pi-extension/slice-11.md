@@ -59,17 +59,17 @@ Run every command from the repo root of the worktree. `<base>` is the slice base
 - 0.0 — an assertion changed, a test was removed or skipped, the plugin still has its own queue, or the suite fails.
 
 ### C5 — The installed copy of the plugin works with the queue
-**Must be true:** a copy of the plugin made with links followed holds real files, and its plugin tests pass. This is the form that the Claude Code install cache stores.
+**Must be true:** `hosts/claude-code/core/` is the committed real-file copy of `priority-dev/core/` (engineer decision, epic-E5-design.md Risk 1), in sync after this slice's core changes, and a plugin copy made the way the install cache stores it passes its tests.
 **Evidence to check:**
-- `test -L priority-dev/hosts/claude-code/core && readlink priority-dev/hosts/claude-code/core` prints `../../core`.
-- `rm -rf /tmp/cc-installed && cp -RL priority-dev/hosts/claude-code /tmp/cc-installed && find /tmp/cc-installed -type l` prints nothing.
+- `find priority-dev/hosts/claude-code -type l` prints nothing; `diff -r priority-dev/core priority-dev/hosts/claude-code/core` (ignoring `node_modules`) prints nothing.
+- `rm -rf /tmp/cc-installed && cp -RL priority-dev/hosts/claude-code /tmp/cc-installed`.
 - `ls /tmp/cc-installed/core/queue_reader /tmp/cc-installed/core/host_ports.ts` lists the files.
 - `claude plugin test /tmp/cc-installed` passes with the same count as in C4.
 - Save the output of the last command in `docs/plans/priority-dev-pi-extension/evidence/slice-11-installed-copy.txt` (the GREEN agent writes it, and Git may ignore it), so the validator can read the result.
 **Scoring:**
 - 1.0 — the copy has no link, its tests pass, and the output file exists.
 - 0.5 — the copy passes, but the output file is missing.
-- 0.0 — the copy has a missing `core` or failing tests.
+- 0.0 — a symlink remains, the copy is missing or stale, or its tests fail.
 
 ### C6 — Boundary records, types, size, and version
 **Must be true:** the boundary records cover every file under `priority-dev/core` and `priority-dev/hosts`. The record says that the core imports no host engine and that a host adapter may import the core. It names the new modules of the core and of the plugin. `boundary_check.py` finds no uncovered file. The core and the plugin type-check. Each new or changed file stays near 200 lines or fewer. The plugin version is bumped in `hosts/claude-code/.claude-plugin/plugin.json`, and in the entry of `priority-dev/.claude-plugin/marketplace.json` if that entry has a version.
