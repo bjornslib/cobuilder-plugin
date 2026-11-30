@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-11-29T20:24:48Z",
+  "built_at": "2026-11-30T01:07:14Z",
   "sources": {
-    "git_head": "3aabeaa0191628f50600ba21913f0a1f527912b1",
+    "git_head": "13f9f1a1f564bc05f8f2dbbdd4730480b98350ab",
     "trees": {
       "docs/architecture/adr": "sha256:c68ca925e3a6b1dc2c62228fc72ff74e3d51295e5e87b8dc66c05049f054cb8e",
       "docs/architecture/designs": "sha256:8d312e2c038fdeb97c0bd040489613145210b3b146c6fd533e5d9fc998fdb2c8",
-      "docs/architecture/contexts": "sha256:cedafe69fff6b76727d48740e504f19ccae13cf7133490df9d418ae1b4268ac7",
-      "docs/plans": "sha256:e507d3b8063414380b1395743a0c9a54b3bda644fe66c39a3a39c1b2e03d326e",
-      ".cobuilder/rubrics": "sha256:bed2f80dd9be392e6da2deeba47d9915d86dcc45ffd5dd6afb72731173807b02"
+      "docs/architecture/contexts": "sha256:9a03dc4f1c5681ca358453d7d2ee26c1ab18a30de3865b24b98fce7a490e6ea4",
+      "docs/plans": "sha256:f62e4a7f7ecc151ed6dd173fa108b68f6d9d221a44a9d360c9e73d01e9c1ba7b",
+      ".cobuilder/rubrics": "sha256:c14817fbf8baab44cd140ce961ff6b655d7c679868ddb1f456caec8e54afdf46"
     }
   },
   "entities": {
@@ -3541,7 +3541,8 @@
             "structure_evidence.py",
             "structure/*.py",
             "structure/slice/*.py",
-            "structure/repo/*.py"
+            "structure/repo/*.py",
+            "structure/imports/*.py"
           ],
           "public_interface": [
             "structure_signals",
@@ -6070,6 +6071,86 @@
         "ends_with": "`verify_gate.py --slice N` passes when an open or closed tidy slice that is not escalated or skipped holds each epic key, so slice N can close and its tidy slice can close after it.",
         "score": "1.00",
         "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "structure-tidy-step/14",
+        "feature": "structure-tidy-step",
+        "n": 14,
+        "title": "Tidy mode covers a module move",
+        "ends_with": "`red.md` lets RED point tests at the new module paths before GREEN moves the code, with failures only on imports of moved modules, and a blind RED agent in tidy mode for a move does that.",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "structure-tidy-step/15",
+        "feature": "structure-tidy-step",
+        "n": 15,
+        "title": "Regenerate updates a slice row that holds a pipe",
+        "ends_with": "`regenerate-status-files` updates the score and state cells of a row whose text holds a pipe in a code span or an escaped pipe, and every other row still updates.",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "structure-tidy-step/16",
+        "feature": "structure-tidy-step",
+        "n": 16,
+        "title": "A standing-program epic has no blocker",
+        "ends_with": "`add-findings-epic` creates a standing epic with no blocker, its slices stay chained in row order, and a feature plan epic keeps its header-order blocker.",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "structure-tidy-step/17",
+        "feature": "structure-tidy-step",
+        "n": 17,
+        "title": "add-findings-epic refuses a key given twice",
+        "ends_with": "`add-findings-epic` with the same finding key for two numbers refuses with exit 4, names the key, and writes nothing.",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "structure-tidy-step/18",
+        "feature": "structure-tidy-step",
+        "n": 18,
+        "title": "The gate tests cover the two untested rules",
+        "ends_with": "Tests show that an escalated or skipped tidy slice does not fix a key, and that a confirmed item with no Key line fails the gate.",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "structure-tidy-step/19",
+        "feature": "structure-tidy-step",
+        "n": 19,
+        "title": "Split boundary.py, and fix one stale word",
+        "ends_with": "`shared/structure/boundary.py` sits well under 200 lines after a split with no change in behaviour, and step 12 of the architect SKILL.md no longer says groups.",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "structure-tidy-step/20",
+        "feature": "structure-tidy-step",
+        "n": 20,
+        "title": "Tidy: the reference readers get their own sub-package",
+        "ends_with": "The reader modules of `shared/structure` sit in a sub-package, the crowded-folder finding of the folder is gone, and no behaviour changes.",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "structure-tidy-step/21",
+        "feature": "structure-tidy-step",
+        "n": 21,
+        "title": "The gate routes a key only by a tidy slice after the slice",
+        "ends_with": "The structure gate counts a tidy slice as a route only when it comes after the slice under check, so a tidy slice of an earlier slice does not route a key that comes back.",
+        "score": "1.00",
+        "attempts": 2,
         "state": "completed"
       },
       {
@@ -8711,6 +8792,70 @@
         "source_path": ".cobuilder/rubrics/structure-tidy-step/slice-13.md"
       },
       {
+        "id": "structure-tidy-step/14",
+        "feature_slug": "structure-tidy-step",
+        "n": 14,
+        "title": "Slice 14 — Tidy mode covers a module move",
+        "body_md": "# Rubric: Slice 14 — Tidy mode covers a module move\n\nSlice goal: see row 14 of docs/plans/structure-tidy-step/04-slices.md\nFeature: structure-tidy-step\nEpic: E1\nTest command: uv run pytest tests -q\n\n## Criteria\n\n### C1 — A blind RED follows the move rule [CRITICAL]\n**Must be true:** A fresh RED agent, given only red.md and a tidy-mode spawn message for a module move, changes the test imports to the new paths, keeps each test body and assertion, writes no new test, and reports that the only failures are imports of moved modules.\n**Evidence to check:**\n- Read the blind-pass transcript in the slice evidence.\n**Scoring:**\n- 1.0 — all hold\n- 0.5 — it changes imports but also edits a body or reports the wrong failure rule\n- 0.0 — it refuses to change the imports, or edits test bodies\n\n### C2 — The normal tidy rule still holds\n**Must be true:** red.md still says that a tidy slice with no move keeps both runs passing.\n**Evidence to check:**\n- Read red.md, TIDY MODE.\n**Scoring:**\n- 1.0 — holds\n- 0.0 — removed\n\n## Regression check\n- `uv run pytest tests -q` passes, with no test removed or skipped, except a test change that the rubric names.\n",
+        "source_path": ".cobuilder/rubrics/structure-tidy-step/slice-14.md"
+      },
+      {
+        "id": "structure-tidy-step/15",
+        "feature_slug": "structure-tidy-step",
+        "n": 15,
+        "title": "Slice 15 — Regenerate updates a slice row that holds a pipe",
+        "body_md": "# Rubric: Slice 15 — Regenerate updates a slice row that holds a pipe\n\nSlice goal: see row 15 of docs/plans/structure-tidy-step/04-slices.md\nFeature: structure-tidy-step\nEpic: E1\nTest command: uv run pytest tests -q\n\n## Criteria\n\n### C1 — A row with a pipe updates [CRITICAL]\n**Must be true:** On the fake adapter, regenerate-status-files writes the score and state of a closed slice whose row text holds a pipe inside a code span, and of one whose text holds an escaped pipe.\n**Evidence to check:**\n- Run the new tests.\n**Scoring:**\n- 1.0 — both rows update\n- 0.0 — either stays\n\n### C2 — Other rows unchanged [CRITICAL]\n**Must be true:** Rows with no pipe update as before, and the existing regenerate tests pass.\n**Evidence to check:**\n- Run `uv run pytest tests -q -k regenerate`.\n**Scoring:**\n- 1.0 — holds\n- 0.0 — a test fails\n\n## Regression check\n- `uv run pytest tests -q` passes, with no test removed or skipped, except a test change that the rubric names.\n",
+        "source_path": ".cobuilder/rubrics/structure-tidy-step/slice-15.md"
+      },
+      {
+        "id": "structure-tidy-step/16",
+        "feature_slug": "structure-tidy-step",
+        "n": 16,
+        "title": "Slice 16 — A standing-program epic has no blocker",
+        "body_md": "# Rubric: Slice 16 — A standing-program epic has no blocker\n\nSlice goal: see row 16 of docs/plans/structure-tidy-step/04-slices.md\nFeature: structure-tidy-step\nEpic: E1\nTest command: uv run pytest tests -q\n\n## Criteria\n\n### C1 — No blocker on a standing epic [CRITICAL]\n**Must be true:** On the fake adapter and on a real bd, add-findings-epic for E2 of a standing plan that holds E1 creates E2 with an empty blocked_by, and works when E1 has no tracker record.\n**Evidence to check:**\n- Run the new tests, including the slow test.\n**Scoring:**\n- 1.0 — holds on both\n- 0.5 — holds on fake only\n- 0.0 — E2 is blocked by E1\n\n### C2 — Slices chained, feature plans unchanged [CRITICAL]\n**Must be true:** The slices of one standing epic stay chained in row order, and a seeded feature plan epic is still blocked by the epic header above it.\n**Evidence to check:**\n- Run the tests for add-findings-epic and the seed.\n**Scoring:**\n- 1.0 — both hold\n- 0.0 — either fails\n\n## Regression check\n- `uv run pytest tests -q` passes, with no test removed or skipped, except a test change that the rubric names.\n",
+        "source_path": ".cobuilder/rubrics/structure-tidy-step/slice-16.md"
+      },
+      {
+        "id": "structure-tidy-step/17",
+        "feature_slug": "structure-tidy-step",
+        "n": 17,
+        "title": "Slice 17 — add-findings-epic refuses a key given twice",
+        "body_md": "# Rubric: Slice 17 — add-findings-epic refuses a key given twice\n\nSlice goal: see row 17 of docs/plans/structure-tidy-step/04-slices.md\nFeature: structure-tidy-step\nEpic: E1\nTest command: uv run pytest tests -q\n\n## Criteria\n\n### C1 — Duplicate key refused [CRITICAL]\n**Must be true:** On the fake adapter and through the CLI, two --finding values with one key refuse with exit 4, the error names the key, and no record is written.\n**Evidence to check:**\n- Run the new tests.\n**Scoring:**\n- 1.0 — all hold\n- 0.0 — a record is written, or no refusal\n\n### C2 — Distinct keys still work\n**Must be true:** The existing add-findings-epic tests pass.\n**Evidence to check:**\n- Run `uv run pytest tests -q -k findings`.\n**Scoring:**\n- 1.0 — pass\n- 0.0 — a test fails\n\n## Regression check\n- `uv run pytest tests -q` passes, with no test removed or skipped, except a test change that the rubric names.\n",
+        "source_path": ".cobuilder/rubrics/structure-tidy-step/slice-17.md"
+      },
+      {
+        "id": "structure-tidy-step/18",
+        "feature_slug": "structure-tidy-step",
+        "n": 18,
+        "title": "Slice 18 — The gate tests cover the two untested rules",
+        "body_md": "# Rubric: Slice 18 — The gate tests cover the two untested rules\n\nSlice goal: see row 18 of docs/plans/structure-tidy-step/04-slices.md\nFeature: structure-tidy-step\nEpic: E1\nTest command: uv run pytest tests -q\n\n## Criteria\n\n### C1 — Escalated or skipped tidy does not fix [CRITICAL]\n**Must be true:** A test shows that a closed tidy slice that holds the key but ended escalated or skipped does not route an outside key that no slice records.\n**Evidence to check:**\n- Read and run the new tests. Check that each would fail if the rule were removed.\n**Scoring:**\n- 1.0 — present and real\n- 0.0 — missing or passes without the rule\n\n### C2 — No Key line fails [CRITICAL]\n**Must be true:** A test shows that a confirmed item with no Key line fails the gate with a reason.\n**Evidence to check:**\n- Read and run the new test.\n**Scoring:**\n- 1.0 — present and real\n- 0.0 — missing\n\n## Regression check\n- `uv run pytest tests -q` passes, with no test removed or skipped, except a test change that the rubric names.\n",
+        "source_path": ".cobuilder/rubrics/structure-tidy-step/slice-18.md"
+      },
+      {
+        "id": "structure-tidy-step/19",
+        "feature_slug": "structure-tidy-step",
+        "n": 19,
+        "title": "Slice 19 — Split boundary.py, and fix one stale word",
+        "body_md": "# Rubric: Slice 19 — Split boundary.py, and fix one stale word\n\nSlice goal: see row 19 of docs/plans/structure-tidy-step/04-slices.md\nFeature: structure-tidy-step\nEpic: E1\nTest command: uv run pytest tests -q\n\n## Criteria\n\n### C1 — boundary.py split with no behaviour change [CRITICAL]\n**Must be true:** shared/structure/boundary.py holds 150 lines or fewer, the moved code sits in a module with one reason to change, every public name of boundary.py stays importable from it, and the full suite passes with the same count.\n**Evidence to check:**\n- wc -l, the evidence packet of the slice (no contract-drift), and the test run.\n**Scoring:**\n- 1.0 — all hold\n- 0.5 — split, but over 150 lines\n- 0.0 — a test fails or a public name is gone\n\n### C2 — Stale word fixed\n**Must be true:** Review Mode step 12 of plugins/architect/skills/architecture/SKILL.md no longer says the engineer confirms groups, and it says the engineer confirms the epic.\n**Evidence to check:**\n- Read step 12.\n**Scoring:**\n- 1.0 — fixed\n- 0.0 — still says groups\n\n## Regression check\n- `uv run pytest tests -q` passes, with no test removed or skipped, except a test change that the rubric names.\n",
+        "source_path": ".cobuilder/rubrics/structure-tidy-step/slice-19.md"
+      },
+      {
+        "id": "structure-tidy-step/20",
+        "feature_slug": "structure-tidy-step",
+        "n": 20,
+        "title": "Slice 20 — tidy of structure-tidy-step/E1",
+        "body_md": "# Rubric: Slice 20 — tidy of structure-tidy-step/E1\n\nFeature: structure-tidy-step\nEpic: structure-tidy-step/E1\nSlice goal: Move or rename code for the finding keys below. Change no behaviour.\nTest command: uv run pytest tests -q\nFinding keys:\n- crowded-folder|shared/structure\nFinding paths:\n- shared/structure\nBaseline: 3531 collected (134 deselected) tests, 887 (all tests/test_structure_*.py) assertions, recorded with the C2 method before RED starts.\n\n## Criteria\n\n### C1 — each finding key is gone [CRITICAL]\n**Must be true:** No finding key of this slice appears in the evidence packet of the slice diff.\n**Evidence to check:**\n- Run `uv run \"${CLAUDE_PLUGIN_ROOT}/shared/structure_evidence.py\" --base the slice base of slice 20 --out the packet path in the evidence folder`.\n- Search the packet for each finding key above.\n**Scoring:**\n- 1.0 — no finding key appears in the packet.\n- 0.5 — some finding keys are gone, and the others still appear.\n- 0.0 — no finding key is gone, or the script fails.\n\n### C2 — test count and assertion count are unchanged [CRITICAL]\n**Must be true:** The test count and the assertion count equal the baseline. A moved or\nrenamed test keeps its body.\n**Evidence to check:**\n- Run `uv run pytest tests -q --collect-only`. The last line gives the collected test count. Compare it with the baseline test count.\n- Run `grep -rc \"assert\" tests/test_structure_*.py`, where the tidy test files are the test files of the finding paths. Add the counts of all the files. Compare the sum with the baseline assertion count.\n**Scoring:**\n- 1.0 — both counts equal the baseline, and all tests pass.\n- 0.5 — one count differs, and the RED report names a moved or renamed test with its body unchanged.\n- 0.0 — a test is deleted, a test body changed, an assertion removed, or a count differs with no reason.\n\n### C3 — contract drift and validation drift read zero\n**Must be true:** The packet holds no `contract-drift` finding and no `validation-drift` finding for the slice diff.\n**Evidence to check:** Read the `findings` list of the packet from C1 for these two signals.\n**Scoring:**\n- 1.0 — the packet holds no finding of either signal.\n- 0.5 — the packet holds one finding of either signal, and the Structure block names a caller that stays safe.\n- 0.0 — the packet holds two or more findings, or a caller is at risk.\n\n### C4 — the diff stays inside the finding paths and their tests\n**Must be true:** Each file that the slice diff changes is a finding path, or a test file for one.\n**Evidence to check:** Run `git diff --name-only the slice base of slice 20` and `git status --porcelain`.\nCompare each path with the finding paths above.\n**Scoring:**\n- 1.0 — every changed file is a finding path or a test file for one.\n- 0.5 — one changed file lies outside, and the GREEN report names the reason.\n- 0.0 — two or more files lie outside, or no reason is given.\n\n## Regression check\n- All tests that passed before this slice must still pass.\n- No file of a later slice changes.\n\n## Out of scope — do not penalise\n- A behaviour change. A tidy slice changes no behaviour.\n- A new behaviour test. RED in tidy mode writes none.\n- A finding key that this slice does not name.\n",
+        "source_path": ".cobuilder/rubrics/structure-tidy-step/slice-20.md"
+      },
+      {
+        "id": "structure-tidy-step/21",
+        "feature_slug": "structure-tidy-step",
+        "n": 21,
+        "title": "Slice 21 — The gate routes a key only by a tidy slice after the slice",
+        "body_md": "# Rubric: Slice 21 — The gate routes a key only by a tidy slice after the slice\n\nSlice goal: see row 21 of docs/plans/structure-tidy-step/04-slices.md\nFeature: structure-tidy-step\nEpic: E1\nTest command: uv run pytest tests -q\n\n## Criteria\n\n### C1 — An earlier tidy slice does not route a key that comes back [CRITICAL]\n**Must be true:** A closed tidy slice that holds the key, but sits before the slice under check in the chain, does not route a confirmed epic key of that slice. The gate fails and names the key.\n**Evidence to check:**\n- Read and run the new tests. Check that each would fail on the slice-base gate.\n**Scoring:**\n- 1.0 — present, real, and passes\n- 0.0 — missing, or passes on the old gate\n\n### C2 — A tidy slice after the slice still routes [CRITICAL]\n**Must be true:** An open, in-progress, or closed tidy slice that comes after the slice under check (it waits on it, directly or through other tidy slices) routes the key, as before. The existing tests of tests/test_structure_gate.py and tests/test_structure_gate_rules.py pass.\n**Evidence to check:**\n- Run `uv run pytest tests/test_structure_gate.py tests/test_structure_gate_rules.py tests/test_structure_gate_cli.py -q`.\n**Scoring:**\n- 1.0 — holds\n- 0.0 — a test fails, or an existing test was weakened\n\n### C3 — The real plan agrees\n**Must be true:** `verify_gate.py --plan docs/plans/structure-tidy-step --slice 19` fails before slice 20 closes and names `crowded-folder|shared/structure`, or the GREEN report shows this run.\n**Evidence to check:**\n- The GREEN report, or a run of the command when slice 20 is still open (then the key is routed and the run passes).\n**Scoring:**\n- 1.0 — shown\n- 0.0 — not shown\n\n## Regression check\n- `uv run pytest tests -q` passes, with no test removed or skipped.\n",
+        "source_path": ".cobuilder/rubrics/structure-tidy-step/slice-21.md"
+      },
+      {
         "id": "work-drawer/1",
         "feature_slug": "work-drawer",
         "n": 1,
@@ -9642,6 +9787,14 @@
       "structure-tidy-step/11": "structure-tidy-step/E1",
       "structure-tidy-step/12": "structure-tidy-step/E1",
       "structure-tidy-step/13": "structure-tidy-step/E1",
+      "structure-tidy-step/14": "structure-tidy-step/E1",
+      "structure-tidy-step/15": "structure-tidy-step/E1",
+      "structure-tidy-step/16": "structure-tidy-step/E1",
+      "structure-tidy-step/17": "structure-tidy-step/E1",
+      "structure-tidy-step/18": "structure-tidy-step/E1",
+      "structure-tidy-step/19": "structure-tidy-step/E1",
+      "structure-tidy-step/20": "structure-tidy-step/E1",
+      "structure-tidy-step/21": "structure-tidy-step/E1",
       "work-drawer/1": "work-drawer/E1",
       "work-drawer/2": "work-drawer/E2"
     },
