@@ -1,0 +1,13 @@
+host: pi 1.6.0
+date: 2026-11-30T22:46:26Z
+dir: /tmp/pi-live (fresh git repo)
+command: pi install /Users/theb/Documents/Windsurf/cobuilder-plugin/.claude/worktrees/priority-dev-spike/priority-dev/hosts/pi -l
+output:
+  Installing .../priority-dev/hosts/pi... / Installed .../priority-dev/hosts/pi
+.pi/settings.json:
+{
+  "packages": [
+    "../../../../Users/theb/Documents/Windsurf/cobuilder-plugin/.claude/worktrees/priority-dev-spike/priority-dev/hosts/pi"
+  ]
+}hosts/pi symlinks: 0
+omp: not yet run (Pi-only test requested by the engineer)
