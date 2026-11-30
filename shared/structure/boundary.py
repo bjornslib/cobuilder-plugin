@@ -3,7 +3,7 @@
 The boundary records of docs/architecture/contexts give each context its rules.
 A reference is an import that resolves to a repo file, or a path string that starts
 with a boundary path. E4 and E6 reuse these functions. The import graph lives in
-import_graph.py, and this module re-exports its names.
+imports/import_graph.py, and this module re-exports its names.
 """
 from __future__ import annotations
 
@@ -11,10 +11,10 @@ import fnmatch
 from collections.abc import Sequence
 from pathlib import Path
 
-from .import_graph import connected_groups, import_groups, scan_file
+from .imports.import_graph import connected_groups, import_groups, scan_file
 from .names import folder_of
 from .records import parse_record
-from .source import language_of, relative_path
+from .imports.source import language_of, relative_path
 from .types import Boundary, Finding, Reference
 
 __all__ = [

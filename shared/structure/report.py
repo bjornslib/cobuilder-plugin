@@ -21,7 +21,7 @@ from .names import (
     is_test_name,
     stem_cluster,
 )
-from .source import relative_path
+from .imports.source import relative_path
 from .types import Finding, Report
 
 

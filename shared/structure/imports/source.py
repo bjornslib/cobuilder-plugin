@@ -10,7 +10,7 @@ import posixpath
 import re
 from pathlib import Path
 
-from .types import Reference
+from ..types import Reference
 
 _QUOTED = re.compile(r"""["]([^"\n]*)["]|[']([^'\n]*)[']""")
 _LANGUAGES = {

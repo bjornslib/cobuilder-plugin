@@ -14,7 +14,7 @@ from ..boundary import connected_groups
 from ..config import Config
 from ..duplicates import duplicate_blocks
 from ..names import folder_of, is_product, is_test_name, stem_of
-from ..source import language_of
+from ..imports.source import language_of
 from ..types import Finding
 
 Pairs = dict[tuple[str, str], int]

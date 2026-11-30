@@ -9,12 +9,12 @@ import tokenize
 from collections.abc import Sequence
 from pathlib import Path
 
-from .config import Config
-from .names import folder_of
+from ..config import Config
+from ..names import folder_of
 from .python_refs import python_refs
 from .source import language_of, read_source
 from .ts_refs import ts_refs
-from .types import Scan
+from ..types import Scan
 
 
 def scan_file(rel: str, top: Path, paths: Sequence[str]) -> Scan:

@@ -11,7 +11,7 @@ import re
 from pathlib import Path
 
 from .source import line_text, literal_references, repo_file
-from .types import Reference
+from ..types import Reference
 
 _Aliases = tuple[str, dict[str, list[str]]]
 _TOKEN = re.compile(
