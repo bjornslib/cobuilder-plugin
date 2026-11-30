@@ -62,3 +62,9 @@ slices:
 - id: 19
   name: 'Split boundary.py, and fix one stale word'
   weight: 0.0526
+- id: 20
+  name: 'Tidy: the reference readers get their own sub-package'
+  weight: 0.0476
+- id: 21
+  name: 'The gate routes a key only by a tidy slice after the slice'
+  weight: 0.0476
