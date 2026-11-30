@@ -1,14 +1,15 @@
 # Boundary record for the cobuilder-packaging bounded context.
 # Machine-diffable architecture baseline — ../../standard.md §5.2.
 # Authoring procedure: skills/architecture/references/architecture-documentation.md.
-# Every edge below was checked against code. Re-verified as of 2026-10-13.
+# Every edge below was checked against code.
+# Grounded in code as of 2026-11-30 (commit 42d16602).
 # The 2026-08-21 record described one plugin with commands/, skills/, scripts/, viewer/ at the root.
-# That shape is gone. This record describes the marketplace and its five plugins.
+# That shape is gone. This record describes the marketplace and its seven plugins: five siblings and two opt-in mods.
 
 id: cobuilder-packaging
 path: .claude-plugin
 name: "Plugin packaging and dispatch"
-verified_at: f71aa2f77c1c4adff3dad7ea019e36a2d826c0ae
+verified_at: 42d16602fe9dffec18c54b300f632e2f6d8a0832
 
 # What other contexts and operators may use: the install surface.
 public_interface:
@@ -18,8 +19,12 @@ public_interface:
   - plugins/artifact/.claude-plugin/plugin.json
   - plugins/implement/.claude-plugin/plugin.json
   - plugins/cobuilder-full-lifecycle/.claude-plugin/plugin.json
+  - plugins/cobuilder-memory/.claude-plugin/plugin.json
+  - plugins/cobuilder-priority/.claude-plugin/plugin.json
   - "skills/cobuilder-full (Skill name \"cobuilder-full\", the orientation router)"
   - plugins/cobuilder-full-lifecycle/scripts/watch_feedback.py
+  - plugins/cobuilder-full-lifecycle/commands/install.md (/cobuilder-full-lifecycle:install)
+  - plugins/cobuilder-full-lifecycle/scripts/priority_settings.py
   - scripts/export-agent-skills.sh
 
 # Context-ids this context may depend on. The umbrella plugin depends on the other four in plugin.json.
@@ -28,6 +33,7 @@ allowed_dependencies:
   - pr
   - artifact
   - implement
+  - cobuilder-priority
   - shared
 
 context_map:
@@ -43,6 +49,9 @@ context_map:
   - with: implement
     pattern: open-host-service
     note: "Same as architect."
+  - with: cobuilder-priority
+    pattern: open-host-service
+    note: "Same as architect. The opt-in mod cobuilder-memory is listed the same way, and it has no context of its own."
   - with: shared
     pattern: shared-kernel
     shared: [ledger.LedgerPaths, ledger.watch_feedback]
@@ -61,13 +70,13 @@ forbidden_dependencies:
 
   - target: "stale maps_to anchor in ADRs"
     from: docs/architecture/adr
-    why: "SMELL: ADR-0016 maps_to.modules is [.claude-plugin/, commands/, skills/, scripts/, viewer/]. Those root paths no longer exist after the split, and 20 other ADRs anchor to context cobuilder-packaging instead of the plugin context they changed. ADR candidate: re-anchor ADRs to architect, pr, artifact, implement, or shared."
+    why: "SMELL: ADR-0016 maps_to.modules is [.claude-plugin/, commands/, skills/, scripts/, viewer/]. Those root paths no longer exist after the split, and 27 other ADRs anchor to context cobuilder-packaging instead of the plugin context they changed. ADR candidate: re-anchor ADRs to architect, pr, artifact, implement, or shared."
 
   - target: "shared/ imported as a Python package from the root"
-    why: "Rule holding, not a smell: each plugin reaches shared through its own symlink plugins/<name>/shared -> ../../shared (5 symlinks, verified with ls -la). Scripts use sys.path.insert on parent.parent/shared."
+    why: "Rule holding, not a smell: each plugin reaches shared through its own symlink plugins/<name>/shared -> ../../shared (7 symlinks, verified with ls -la). Scripts use sys.path.insert on parent.parent/shared."
 
-  - target: "agents/ and hooks/ outside plugins/implement"
-    why: "CLAUDE.md principle 5 and ADR-0025. Verified: only plugins/implement has agents/ and hooks/. No plugin ships an MCP server."
+  - target: "agents/ outside plugins/implement, and hooks/ outside plugins/implement and the two opt-in mods"
+    why: "CLAUDE.md principle 5 and ADR-0025, ADR-0039, ADR-0051. Verified: only plugins/implement has agents/. Only plugins/implement, plugins/cobuilder-memory, and plugins/cobuilder-priority have hooks/. No plugin ships an MCP server."
 
 modules:
   - id: marketplace-manifest
@@ -103,23 +112,37 @@ modules:
     public_interface: ["context implement"]
     allowed_inbound: [plugin-cobuilder-full-lifecycle]
     allowed_outbound: [plugin-architect, plugin-artifact, shared-symlinks]
-    rule: "Documented in the implement context. The only plugin with agents and a hook."
+    rule: "Documented in the implement context. The only plugin with agents. It also ships hooks."
+
+  - id: plugin-cobuilder-memory
+    path: plugins/cobuilder-memory
+    public_interface: ["mod cobuilder-memory"]
+    allowed_inbound: []
+    allowed_outbound: [shared-symlinks]
+    rule: "An opt-in mod outside the umbrella (ADR-0039). It has no context of its own. It ships a hooks module and the consult tool, and it imports nothing from shared."
+
+  - id: plugin-cobuilder-priority
+    path: plugins/cobuilder-priority
+    public_interface: ["context cobuilder-priority"]
+    allowed_inbound: []
+    allowed_outbound: [shared-symlinks]
+    rule: "Documented in the cobuilder-priority context. An opt-in mod outside the umbrella (ADR-0051). It ships hooks and imports nothing from shared today."
 
   - id: plugin-cobuilder-full-lifecycle
     path: plugins/cobuilder-full-lifecycle
-    members: [".claude-plugin/plugin.json", "skills/cobuilder-full/SKILL.md", "scripts/watch_feedback.py"]
+    members: [".claude-plugin/plugin.json", "commands/install.md", "skills/cobuilder-full/SKILL.md", "skills/cobuilder-setup/SKILL.md", "scripts/watch_feedback.py", "scripts/priority_settings.py"]
     public_interface: ["Skill(\"cobuilder-full\")", "watch_feedback.py"]
     allowed_inbound: []
     allowed_outbound: [plugin-architect, plugin-pr, plugin-artifact, plugin-implement, shared-symlinks]
-    rule: "The umbrella. Its manifest lists the four other plugins as dependencies. The skill routes by mode name and runs no procedure. watch_feedback.py sits here by decision (CLAUDE.md known gaps)."
+    rule: "The umbrella. Its manifest lists the four other plugins as dependencies. The cobuilder-full skill routes by mode name and runs no procedure. The install command runs the cobuilder-setup skill. watch_feedback.py sits here by decision (CLAUDE.md known gaps)."
 
   - id: shared-symlinks
     path: plugins
-    members: ["architect/shared", "pr/shared", "artifact/shared", "implement/shared", "cobuilder-full-lifecycle/shared"]
+    members: ["architect/shared", "pr/shared", "artifact/shared", "implement/shared", "cobuilder-full-lifecycle/shared", "cobuilder-memory/shared", "cobuilder-priority/shared"]
     public_interface: []
-    allowed_inbound: [plugin-architect, plugin-pr, plugin-artifact, plugin-implement, plugin-cobuilder-full-lifecycle]
+    allowed_inbound: [plugin-architect, plugin-pr, plugin-artifact, plugin-implement, plugin-cobuilder-full-lifecycle, plugin-cobuilder-memory, plugin-cobuilder-priority]
     allowed_outbound: []
-    rule: "Five symlinks to ../../shared (ADR-0017). Code in shared is documented in the shared context."
+    rule: "Seven symlinks to ../../shared (ADR-0017). Code in shared is documented in the shared context."
 
   - id: tests
     path: tests

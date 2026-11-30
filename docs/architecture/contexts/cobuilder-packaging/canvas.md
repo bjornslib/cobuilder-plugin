@@ -3,7 +3,7 @@ title: "Bounded Context Canvas — cobuilder-packaging"
 status: draft
 type: architecture
 id: BCC-COBUILDER-PACKAGING-001
-last_verified: 2026-10-08
+last_verified: 2026-11-30
 owner: bjoerns
 related:
   - ../../standard.md
@@ -12,11 +12,11 @@ related:
 
 # Bounded Context Canvas — cobuilder-packaging
 
-> Documents the install surface of the repository to the [Architecture Documentation Standard](../../standard.md). Re-verified against code on 2026-10-08 (commit `d086be9`). The 2026-08-21 canvas described one plugin with `commands/`, `skills/`, `scripts/`, and `viewer/` at the root. Those directories no longer exist. This canvas describes the marketplace, five plugins, and five symlinks. The content of each plugin has its own context.
+> Documents the install surface of the repository to the [Architecture Documentation Standard](../../standard.md). Grounded in code as of 2026-11-30 (commit `42d16602`). The 2026-08-21 canvas described one plugin with `commands/`, `skills/`, `scripts/`, and `viewer/` at the root. Those directories no longer exist. This canvas describes the marketplace, seven plugins (five siblings and two opt-in mods), and seven symlinks. The content of each plugin has its own context.
 
 ## 1. Name & purpose
 
-**cobuilder-packaging** (`cobuilder-packaging`). It governs how the repo is packaged and installed: the marketplace manifest, the five plugin manifests, the umbrella plugin, the `shared/` symlinks, and the tests that guard them. It does not own what a plugin does.
+**cobuilder-packaging** (`cobuilder-packaging`). It governs how the repo is packaged and installed: the marketplace manifest, the seven plugin manifests, the umbrella plugin, the `shared/` symlinks, and the tests that guard them. It does not own what a plugin does.
 
 ## 2. Strategic classification
 
@@ -39,7 +39,7 @@ related:
 - `.claude-plugin/marketplace.json`, and the match between its versions and each `plugin.json`.
 - The umbrella plugin: its manifest, the `cobuilder-full` routing skill, and `watch_feedback.py`.
 - The rule that plugins meet only at the bundle and through named Skill calls (ADR-0016).
-- The five symlinks (ADR-0017) and the install surface rule (ADR-0025).
+- The seven symlinks (ADR-0017) and the install surface rule (ADR-0025).
 - The pytest suite in `tests/` and `scripts/export-agent-skills.sh`.
 - It does **not** own: plugin behavior, the bundle shape (shared), or authored docs.
 
@@ -60,7 +60,7 @@ related:
 
 ## 7. Public interface (what it publishes)
 
-The marketplace manifest, the five plugin manifests, `Skill("cobuilder-full")`, `watch_feedback.py`, and `scripts/export-agent-skills.sh`.
+The marketplace manifest, the seven plugin manifests, `Skill("cobuilder-full")`, `watch_feedback.py`, and `scripts/export-agent-skills.sh`.
 
 ## 8. Owned data / state
 
@@ -83,8 +83,10 @@ flowchart TB
         art["artifact"]
         imp["implement"]
         umb["cobuilder-full-lifecycle"]
+        mem["cobuilder-memory (mod)"]
+        prio["cobuilder-priority (mod)"]
     end
-    shared["shared/<br/>via 5 symlinks"]
+    shared["shared/<br/>via 7 symlinks"]
     bundle[("bundle directory")]
     tests["tests/"]
 
@@ -104,12 +106,12 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-    mm["marketplace.json<br/>SMELL: artifact listed twice"]
-    pj["5 x plugin.json"]
+    mm["marketplace.json"]
+    pj["7 x plugin.json"]
     skill["cobuilder-full SKILL.md<br/>routes by mode name"]
     wf["watch_feedback.py"]
     led["shared: ledger"]
-    sym["5 shared symlinks"]
+    sym["7 shared symlinks"]
     tst["tests/*.py"]
     dep["declared dependencies"]
 
@@ -122,12 +124,12 @@ flowchart LR
     tst -->|reads| pj
 ```
 
-**Key invariant(s) (encoded in `boundary.yaml`):** A plugin never names another plugin's path. Each plugin reaches shared code only through its own symlink. Only `implement` ships agents and a hook.
+**Key invariant(s) (encoded in `boundary.yaml`):** A plugin never names another plugin's path. Each plugin reaches shared code only through its own symlink. Only `implement` ships agents. Only `implement` and the `cobuilder-memory` and `cobuilder-priority` mods ship hooks.
 
 ## Recorded smells (→ ADR candidates)
 
-1. **`marketplace.json` lists `artifact` twice.** The entries at lines 21-26 and 27-32 are identical. Remove one entry. A version bump must today change both.
-2. **ADRs anchor to a context that no longer has those paths.** ADR-0016 `maps_to.modules` names `.claude-plugin/`, `commands/`, `skills/`, `scripts/`, `viewer/` at the root. 20 more ADRs anchor to this context. ADR candidate: re-anchor each ADR to the context it changed.
+1. **Resolved: `marketplace.json` listed `artifact` twice.** Each of the seven plugins now appears once, and a test checks that each version equals its `plugin.json` version.
+2. **ADRs anchor to a context that no longer has those paths.** ADR-0016 `maps_to.modules` names `.claude-plugin/`, `commands/`, `skills/`, `scripts/`, `viewer/` at the root. 27 more ADRs anchor to this context. ADR candidate: re-anchor each ADR to the context it changed.
 3. **Cross-plugin coupling found in the plugin contexts.** architect reads odyssey files by name. pr cites architect files and omits architect from its manifest. implement and shared name an artifact path in a comment. shared probes the artifact viewer file. Each smell sits in the record of the owning context.
 4. **Resolved since 2026-08-21.** The old record held four smells about `skills/odyssey` and `skills/architecture` paths in scripts. Grep finds none of the script strings now. The ADR-0017 `require_compatible` gate exists at `shared/_bundle_meta.py` line 84.
 
