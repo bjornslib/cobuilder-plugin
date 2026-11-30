@@ -1,12 +1,21 @@
 // The reader: one live reading at a time, from a main-loop Stop to a stored reading.
-// It starts the priority-dev CLI as a process and never imports priority-dev (ADR-0045, ADR-0051).
+// The queue, the pending record, and the process runner come from the core. This file keeps the two-command ReadStop,
+// the reader switch, and the pane side: the status line, the toast, the redraw tick, and the wait.
 import { atom, read as readAtom, update } from 'claude-code'
 import type { PluginOptions } from 'claude-code'
-import type { Digest, DigestAbstain, Question, Reading, ReadingResult } from '../types'
+import type { Ports } from '../core/host_ports'
+import { lostReadings } from '../core/queue_reader/pending_record'
+import { runPriority } from '../core/queue_reader/priority_process'
+import type { ReaderSettings } from '../core/queue_reader/priority_process'
+import { createReaderQueue, readingsKey, saveReading } from '../core/queue_reader/reader_queue'
+import type { QueueEvent, StopJob } from '../core/queue_reader/reader_queue'
+import type { Digest, DigestAbstain, Reading, ReadingResult } from '../types'
 import { takeAnswers } from './answers'
-import { cli } from './cli'
+import { enginePorts } from './engine_ports'
 import { answersOf } from './labels'
-import { clearPending, lostReadings, markPending } from './pending'
+
+export { readingsKey }
+export type { QuestionJob, StopJob } from '../core/queue_reader/reader_queue'
 
 // The pane reads the same tick, so a write here redraws it.
 const tick = atom({ plugin: 'cobuilder-priority', key: 'tick' } as const, 0)
@@ -15,33 +24,50 @@ const switchedOn = atom({ plugin: 'cobuilder-priority', key: 'on' } as const, fa
 
 export const PANE_ID = 'priority-reader'
 
-// A held AskUserQuestion call: its questions file is the --open-question input of the reading.
-export type QuestionJob = { toolUseId: string; questions: Question[]; file: string }
-
-export type StopJob = { sessionId: string; transcript: string; repo: string; at: string; lastMessage: string; question?: QuestionJob }
-
 const LOG_DIR = 'reports/logs/live'
 // The running indicator moves once each 120 ms while a reading runs.
 const FRAME_MS = 120
 
-// Module values: a hot reload starts them over, and a reading in flight then ends on its own.
-let busy = false
-// True while the reading that runs is the one of a held question.
-let onQuestion = false
-let waiting: StopJob | null = null
+// What the queue needs from the engine, made at each enqueue. The engine handle `$` stays inside these closures.
+// A reading may outlive the call that queued it, so the queue reads the newest set. A hot reload starts it over.
+type Engine = { ports: Ports; settings: ReaderSettings; isOn(): Promise<boolean>; onEvent(e: QueueEvent): Promise<void> }
+let engine: Engine | undefined
+const newest = () => engine as Engine
+
+function settingsOf(options: PluginOptions): ReaderSettings {
+  return {
+    priority_dev_dir: String(options.priority_dev_dir ?? ''),
+    program: String(options.program ?? ''),
+    timeout_seconds: Number(options.timeout_seconds ?? 180),
+    llm_api_key: String(options.llm_api_key ?? ''),
+  }
+}
+
+function engineOf($: any, options: PluginOptions): Engine {
+  const ports = enginePorts($)
+  return { ports, settings: settingsOf(options), isOn: async () => Boolean(await readAtom($, switchedOn)), onEvent: (e) => onEvent($, ports, e) }
+}
+
+const queue = createReaderQueue({
+  ports: { get process() { return newest().ports.process }, get store() { return newest().ports.store }, get clock() { return newest().ports.clock } },
+  settings: new Proxy({} as ReaderSettings, { get: (_target, key) => newest().settings[key as keyof ReaderSettings] }),
+  readStop,
+  isOn: () => newest().isOn(),
+  onEvent: (e) => newest().onEvent(e),
+})
+
 // True from a prompt until the next reading is saved. The pane and the band wait for that reading.
 let awaiting = false
-
-export const readingsKey = (sessionId: string) => `readings:${sessionId}`
+let frames: { cancel(): void } | undefined
 
 // True while a reading runs. The pane shows it as running….
-export const isBusy = () => busy
+export const isBusy = () => queue.isBusy()
 
 // True while the running reading is the one of a held question. The pane header shows ready then.
-export const isQuestionBusy = () => busy && onQuestion
+export const isQuestionBusy = () => queue.isQuestionBusy()
 
 // True while a reading runs or the reader waits for the next one. The previous turn dims then.
-export const isQuiet = () => busy || awaiting
+export const isQuiet = () => queue.isBusy() || awaiting
 
 export const isWaiting = () => awaiting
 
@@ -57,80 +83,72 @@ export async function stopWaiting($: any): Promise<void> {
   await update($, tick, (n) => n + 1)
 }
 
-// Puts the stop in the queue and starts a reading when none runs. Only the newest waiting stop is kept.
+// Puts the stop in the queue. The queue starts a reading when none runs and keeps only the newest waiting stop.
 export async function enqueue($: any, job: StopJob, options: PluginOptions): Promise<void> {
-  // The record must exist before the job can run or wait, so a reload cannot lose the job in silence.
-  await markPending($, job)
-  // A newer stop replaces a waiting one. The replaced stop gets no reading, so it is no longer pending.
-  // The swap comes before the await, so a drain in that await takes the new job, not the replaced one.
-  const replaced = waiting
-  waiting = job
-  if (replaced) await clearPending($, replaced.sessionId, replaced.at)
-  // A reading may outlive its session or a module reload. Its $ calls then reject, and the reading is lost.
-  if (!busy) drain($, options).catch(() => {})
+  engine = engineOf($, options)
+  await queue.enqueue(job)
 }
 
-async function drain($: any, options: PluginOptions): Promise<void> {
-  busy = true
-  try {
-    while (waiting) {
-      const job = waiting
-      waiting = null
-      onQuestion = Boolean(job.question)
-      if (!(await readAtom($, switchedOn))) {
-        // The person switched the reader off, so the skipped stop is not lost.
-        await clearPending($, job.sessionId, job.at)
-        await stopWaiting($)
-        continue
-      }
-      await update($, tick, (n) => n + 1)
-      await save($, await withSpinner($, job, options))
-    }
-  } finally {
-    busy = false
-    onQuestion = false
-    // busy is not an atom, so this write redraws the pane without the indicator.
+// The queue does not await its sink, so the sink ends each event in its own way: a failed redraw leaves the reading as it is.
+async function onEvent($: any, ports: Ports, e: QueueEvent): Promise<void> {
+  if (e.kind === 'running') {
+    startFrames($, ports)
+    await update($, tick, (n) => n + 1)
+  } else if (e.kind === 'saved') {
+    stopFrames()
+    await afterSave($, e.reading as Reading)
+  } else if (e.kind === 'skipped') {
+    await stopWaiting($)
+    // The queue is idle by now, so this redraw drops the running indicator.
     await update($, tick, (n) => n + 1)
   }
 }
 
-// Runs one reading while the timer moves the running indicator. The timer stops on every path.
-async function withSpinner($: any, job: StopJob, options: PluginOptions): Promise<Omit<Reading, 'n'>> {
-  const timer = frameTimer($)
-  try {
-    return await read($, job, options)
-  } finally {
-    timer.cancel()
-  }
+// The frame timer stops with the reading. A reading that ends with no event (a store that refuses it) stops it at the next frame.
+function startFrames($: any, ports: Ports): void {
+  stopFrames()
+  frames = ports.clock.every(FRAME_MS, () => {
+    if (!queue.isBusy()) stopFrames()
+    void update($, tick, (n) => n + 1)
+  })
 }
 
-// The indicator is cosmetic. A clock the engine refuses leaves the reading as it is.
-function frameTimer($: any): { cancel: () => void } {
-  try {
-    return $.clock.every(FRAME_MS, () => void update($, tick, (n) => n + 1))
-  } catch {
-    return { cancel: () => undefined }
-  }
+function stopFrames(): void {
+  frames?.cancel()
+  frames = undefined
 }
 
-function missingSettings(options: PluginOptions): string[] {
-  return ['priority_dev_dir', 'program'].filter((name) => !String(options[name] ?? '').trim())
+// What a stored reading does to the pane, the status line, and the toast.
+async function afterSave($: any, reading: Reading): Promise<void> {
+  if (reading.stop_kind === 'question') await takeAnswers($, reading)
+  // At a stop the session waits for the next prompt. The status line says a reading is ready.
+  const what = reading.state === 'failed' ? 'failed' : `ready${reading.result?.needs_human ? ' · needs you' : ''}`
+  $.ui.status(`Priority reader · #${reading.n} ${what}`)
+  if (asksPerson(reading)) $.ui.toast(`Priority reader · #${reading.n} needs you`)
+  awaiting = false
+  await scrollPaneToTop($)
+  await update($, tick, (t) => t + 1)
 }
 
-async function read($: any, job: StopJob, options: PluginOptions): Promise<Omit<Reading, 'n'>> {
-  const started = Date.now()
-  const base = { sessionId: job.sessionId, at: job.at, repo: job.repo, program: String(options.program ?? ''), ...answersOf(job.lastMessage), ...questionFields(job) }
-  const failed = (error: string) => ({ ...base, brief: 'digest-current' as const, state: 'failed' as const, error, ms: Date.now() - started })
-  const missing = missingSettings(options)
+function missingSettings(settings: ReaderSettings): string[] {
+  return (['priority_dev_dir', 'program'] as const).filter((name) => !String(settings[name] ?? '').trim())
+}
+
+// The two-command read of a stop: priority digest, then priority interpret.
+async function readStop(job: StopJob, ports: Ports, settings: ReaderSettings): Promise<Omit<Reading, 'n'>> {
+  const started = ports.clock.now()
+  const base = { sessionId: job.sessionId, at: job.at, repo: job.repo, program: String(settings.program ?? ''), ...answersOf(job.lastMessage), ...questionFields(job) }
+  const failed = (error: string) => ({ ...base, brief: 'digest-current' as const, state: 'failed' as const, error, ms: ports.clock.now() - started })
+  const missing = missingSettings(settings)
   if (missing.length) return failed(`Set ${missing.join(' and ')} in /config for cobuilder-priority.`)
   try {
-    const digest = await cli($, ['digest', job.transcript, '--log-dir', LOG_DIR], options)
-    const brief = await briefShape($, job.sessionId, isAbstain(digest))
+    const digest = await runPriority(ports.process, settings, ['digest', job.transcript, '--log-dir', LOG_DIR])
+    const brief = await briefShape(ports, job.sessionId, isAbstain(digest))
     const label = brief === 'digest-current' ? 'current' : 'previous'
     const args = ['interpret', job.transcript, '--log-dir', LOG_DIR, '--program', base.program, '--digest', label, ...openQuestionArgs(job)]
-    const result = (await cli($, args, options)) as ReadingResult
+    const result = (await runPriority(ports.process, settings, args)) as ReadingResult
     const kept = isAbstain(digest) ? { digestAbstain: abstainOf(digest as DigestAbstain) } : { digest: digest as Digest }
-    return { ...base, brief, state: 'done', result, ...kept, ms: Date.now() - started }
+    return { ...base, brief, state: 'done', result, ...kept, ms: ports.clock.now() - started }
   } catch (err) {
     return failed(String((err as Error)?.message ?? err))
   }
@@ -146,13 +164,13 @@ function openQuestionArgs(job: StopJob): string[] {
 }
 
 // A digest abstain stores nothing: the brief then holds the digest of an earlier stop, or none.
-async function briefShape($: any, sessionId: string, abstained: boolean): Promise<Reading['brief']> {
+async function briefShape({ store }: Ports, sessionId: string, abstained: boolean): Promise<Reading['brief']> {
   const key = `digested:${sessionId}`
   if (!abstained) {
-    await $.store.set(key, true)
+    await store.set(key, true)
     return 'digest-current'
   }
-  return (await $.store.get(key)) ? 'digest-previous' : 'no-digest'
+  return (await store.get(key)) ? 'digest-previous' : 'no-digest'
 }
 
 // The reason always, and the detail when the CLI gave one.
@@ -164,27 +182,11 @@ function isAbstain(digest: unknown): boolean {
   return typeof digest === 'object' && digest !== null && 'reason' in digest
 }
 
-// Called at a session.start. Each lost stop gets a failed reading, found in pending.ts.
+// Called at a session.start. Each stop that a reload lost gets a failed reading, found by the core's pending record.
 export async function failLostStops($: any, options: PluginOptions): Promise<void> {
   const on = await readAtom($, switchedOn)
-  for (const reading of await lostReadings($, options, on)) await save($, reading)
-}
-
-async function save($: any, reading: Omit<Reading, 'n'>): Promise<void> {
-  const key = readingsKey(reading.sessionId)
-  const list = ((await $.store.get(key)) as Reading[] | undefined) ?? []
-  const n = list.length + 1
-  await $.store.set(key, [...list, { ...reading, n }])
-  // Cleared only once the reading is stored: a failed write leaves the stop pending for the next start.
-  await clearPending($, reading.sessionId, reading.at)
-  if (reading.stop_kind === 'question') await takeAnswers($, { ...reading, n })
-  // At a stop the session waits for the next prompt. The status line says a reading is ready.
-  const what = reading.state === 'failed' ? 'failed' : `ready${reading.result?.needs_human ? ' · needs you' : ''}`
-  $.ui.status(`Priority reader · #${n} ${what}`)
-  if (asksPerson(reading)) $.ui.toast(`Priority reader · #${n} needs you`)
-  awaiting = false
-  await scrollPaneToTop($)
-  await update($, tick, (t) => t + 1)
+  const { store } = enginePorts($)
+  for (const lost of await lostReadings(store, settingsOf(options), on, await $.session.id())) await afterSave($, await saveReading(store, lost))
 }
 
 // Moves the pane body to its first row, so a new card opens at the top. The move is cosmetic:

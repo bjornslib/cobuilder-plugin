@@ -1,0 +1,222 @@
+
+tests/act.test.ts:
+(pass) selecting two steps toggles their rows and fills the draft block [165.95ms]
+(pass) an option pick on a decide question selects the step and enters the draft [78.71ms]
+(pass) Send submits the draft as the person, records it on the mark, and clears the selection [51.53ms]
+(pass) Edit puts the draft in the prompt box and submits nothing [53.53ms]
+(pass) with no selection, Send and Edit call nothing [44.89ms]
+(pass) a refused fill writes no mark and says the prompt box is not available [56.25ms]
+(pass) a newer reading clears the selection of the older one [61.46ms]
+
+tests/ask-reading.test.ts:
+(pass) a question job runs priority digest, then priority interpret with an --open-question file of the asked questions [3171.17ms]
+(pass) a reading that never arrives does not hold the answer: Send still returns the result [83.56ms]
+(pass) the stored reading is a question stop with its questions, the picks stay when it arrives, and Send marks the answers [1102.79ms]
+
+tests/ask.test.ts:
+(pass) with the reader on, a main-loop AskUserQuestion opens the pane with focus and holds in process.spawn [3182.51ms]
+(pass) with the reader off, a main-loop call passes to the dialog, with no pane and no process.spawn [32.55ms]
+(pass) a subagent call passes to the dialog with no pane and no spawn, and the next main-loop call holds [3092.66ms]
+(pass) Send writes the answer file, then the done file, and the result is { questions, answers } [4120.57ms]
+(pass) an Other text replaces the picks of its question [4084.16ms]
+(pass) a question with no answer blocks Send: nothing is written, and the draft block says Answer each question first [5132.32ms]
+(pass) a hold that lasts 12 s is not cut at the 10 s hook budget, and Send still answers it [15580.44ms]
+(pass) a child that exits with code 1 passes the call to the dialog, which is called once [31.50ms]
+(pass) a child that prints a valid answer but exits with code 1 still passes the call to the dialog [31.27ms]
+(pass) a child ended by a signal passes the call to the dialog, which is called once [28.16ms]
+
+tests/band.test.tsx:
+(pass) with the pane open, a notify step draws its message above the prompt [108.65ms]
+(pass) each notify step draws its own row [66.68ms]
+(pass) the pane no longer draws the notify step [94.83ms]
+(pass) with the pane closed, the band adds a summary row for the newest reading [42.63ms]
+(pass) the summary row drops needs you when the reading does not need the person [53.80ms]
+(pass) with the pane closed, the notify rows stay and the summary row joins them [38.69ms]
+(pass) with the pane open and no notify step, the band draws nothing of its own [47.60ms]
+(pass) with the pane open and no reading, the band passes the drawing on [40.00ms]
+
+tests/digest-abstain.test.ts:
+(pass) a digest abstain is kept in the reading as digestAbstain [80.40ms]
+(pass) a digest abstain with no detail keeps its reason [49.34ms]
+(pass) the open summary box shows the reason of the digest abstain [64.39ms]
+(pass) each reason of the digest abstain reaches the summary box [74.84ms]
+(pass) a reading with a real digest keeps no digestAbstain and shows the digest body [39.18ms]
+
+tests/draft.test.ts:
+(pass) a reply sends its text, and continue_until names the goal, the proof, and the limits [1.09ms]
+(pass) two selected steps join in step order with one blank line [0.43ms]
+(pass) a decide step sends each answered question with its picks and the free text [0.29ms]
+(pass) permission, option, feedback, and gate steps become short text answers [0.19ms]
+(pass) interrupt, notify, snooze, and dismiss never enter a draft [0.40ms]
+(pass) a do or review request sends Done with the free text [0.15ms]
+
+tests/frame.test.ts:
+(pass) a turn-end draft block has the title row and a Source footer that names the step [126.75ms]
+(pass) with nothing chosen on a turn-end card, the title row is dim and the block says Provide your response [52.53ms]
+(pass) the turn-end key row colours s cyan, r green, and w red [75.27ms]
+(pass) the question key row colours s cyan, r green, and w red [3111.05ms]
+(pass) no drawn text on a turn-end card says READY, Length, or Target [37.49ms]
+(pass) no drawn text on a question card says READY, Length, or Target [3074.72ms]
+
+tests/golden.test.ts:
+(pass) the plugin sees the golden readings through its vendored core [0.88ms]
+(pass) golden abstain: the pane draws the expected card and draft [116.61ms]
+(pass) golden failed: the pane draws the expected card and draft [69.32ms]
+(pass) golden no-digest: the pane draws the expected card and draft [69.80ms]
+(pass) golden notify-only: the pane draws the expected card and draft [47.86ms]
+(pass) golden question-stop: the pane draws the expected card and draft [61.33ms]
+(pass) golden score-unproven: the pane draws the expected card and draft [39.34ms]
+(pass) golden turn-end: the pane draws the expected card and draft [58.16ms]
+(pass) hooks/draft, hooks/labels, and hooks/names re-export the functions of the core [0.56ms]
+
+tests/inline.test.tsx:
+(pass) an inline pane with a reading shows the scroll warning [95.88ms]
+(pass) an inline pane with no reading shows the scroll warning [88.80ms]
+(pass) a docked pane shows no scroll warning [61.88ms]
+
+tests/labels.test.ts:
+(pass) answerLabels finds the four labels of a labelled message, in the order they appear [1.04ms]
+(pass) answerLabels follows the order of appearance, not the order of the list [0.23ms]
+(pass) answerLabels accepts the bold, heading, and plain forms of a label [0.39ms]
+(pass) answerLabels ignores a label word inside a line [0.13ms]
+(pass) answerLabels gives an empty list for a plain message [0.13ms]
+(pass) agentSummary gives the Summary text up to the next label, trimmed [0.15ms]
+(pass) agentSummary gives the Summary text of a labelled message [0.13ms]
+(pass) agentSummary runs to the end of the message when Summary is the last part [0.13ms]
+(pass) agentSummary is undefined without a Summary part, and for a plain message [0.15ms]
+
+tests/live-run.test.ts:
+(pass) a decide step is a heading with no toggle, and its option rows stay Buttons [134.61ms]
+(pass) a press on option 0 fills the draft and lights Send, and the other option switches the answer [89.20ms]
+(pass) Send and Edit with nothing selected call nothing, and the draft block says Nothing to send yet [64.19ms]
+(pass) the Nothing to send yet notice clears after the next selection [53.95ms]
+(pass) visible steps read 1 and 2 past a notify step, and the digit hotkeys sit on those rows [42.07ms]
+(pass) selecting both visible steps stores the reading indexes 1 and 3 on the mark, and the footer names 1 and 2 [60.93ms]
+(pass) the fixed top is the last child, at the engine offset, and holds the header, the keys, and the note [50.60ms]
+(pass) every body block is drawn at both offsets, under a spacer as tall as the fixed top, and the note stays in the fixed top [46.33ms]
+(pass) a card taller than the window keeps its first and last step rows and its draft block in the body [45.07ms]
+(pass) a person scroll of the pane reaches the engine, so no plugin hook answers it [44.06ms]
+(pass) a new reading asks the engine to scroll the pane to its first row [0.42ms]
+
+tests/names.test.ts:
+(pass) statusName names each model status in plain words [1.06ms]
+(pass) priorityName names P0 to P4 in plain words [0.34ms]
+(pass) stepName names each step kind that has one fixed name [0.41ms]
+(pass) stepName puts the fields of continue_until and pick_option into the name [0.17ms]
+(pass) stepName names a permission by its scope [0.17ms]
+(pass) stepName names an ask_human step by its role [0.17ms]
+(pass) stepName names a snooze by the event it waits for [0.14ms]
+(pass) abstainName names each abstain reason in plain words [0.16ms]
+(pass) briefName names each brief shape, and digest-current has no name [0.14ms]
+(pass) an unknown raw value passes through each name unchanged [0.16ms]
+
+tests/open-items.test.tsx:
+(pass) with a decide step, the open items sit in the card above its questions, not in the summary [129.35ms]
+(pass) with no decide step, the open items stay in the summary [85.90ms]
+
+tests/pane.test.ts:
+(pass) with no reading and the switch off, the pane says how to turn it on [86.61ms]
+(pass) the header shows the switch state and the count of readings [81.39ms]
+(pass) the agent summary shows the digest, and m closes it [84.68ms]
+(pass) the draft block has the title row, ▸ WHAT WILL BE SENT [48.87ms]
+(pass) the newest card shows its number, priority, status, needs you, and each step [55.38ms]
+(pass) an abstain and a failed reading show their reason on the card [40.09ms]
+(pass) a failed reading names the unset setting, and offers no draft and no send [42.07ms]
+(pass) the card time is the local time of the stop [44.86ms]
+(pass) right, wrong, and a note are stored per stop [55.70ms]
+(pass) older readings are history rows, and a row opens its card with marks only [48.18ms]
+(pass) the key row sits directly under the header and holds the five keys [38.85ms]
+(pass) Send and Edit are dim with no step selected, and lit once a step is picked [38.33ms]
+(pass) the old action row under the draft is gone, and the note stays in the fixed top [46.43ms]
+(pass) the pane shows plain names, and no raw value with an underscore [34.49ms]
+(pass) an abstain shows its reason in plain words [34.74ms]
+(pass) the pane does not draw the agent Summary, and the reading keeps it [33.83ms]
+(pass) a plain last message draws no agent summary row [31.32ms]
+
+tests/polish.test.tsx:
+(pass) the fixed top names no color, and a cover of spaces spans the body under it [91.14ms]
+(pass) at 30 columns the fixed top stays four rows, and the key row keeps its five hotkeys [47.49ms]
+(pass) at 30 columns Right and Wrong keep their own glyphs [56.15ms]
+(pass) inside the fixed top, the note input sits under the key row with one empty row between [37.86ms]
+(pass) a prompt clears the notify rows of the band, and dims the card until the next reading arrives [69.18ms]
+(pass) while the reader waits for the next reading, Send and Edit are dim and submit nothing [60.52ms]
+(pass) the second question of a decide step has one empty row above it, and the first has none [38.57ms]
+(pass) an open summary lists the open items and the decisions of the digest, as dim rows [39.94ms]
+(pass) a digest with no open items and no decisions draws neither list [39.95ms]
+
+tests/question-fixes.test.tsx:
+(pass) the transcript path of UserPromptSubmit reaches priority digest and priority interpret [2628.44ms]
+(pass) a question reading never draws No digest for this stop in the summary box [40.00ms]
+(pass) the history row of a question reading starts with its number and time, then Question [33.74ms]
+(pass) an option description is its own dim row after the option row, not inside it [3082.23ms]
+(pass) Decline to answer resolves the call with no answers, writes no mark, and removes the card [1054.20ms]
+(pass) the header shows ready, with no spinner, while a held question reads; a turn-end reading shows running… [80.37ms]
+(pass) a turn-end reading in progress still shows running… [36.82ms]
+
+tests/question.test.tsx:
+(pass) the card shows each question with its number and text, and its header chip [3133.45ms]
+(pass) a multi-select question shows (several), and each option shows its label and its description [3087.98ms]
+(pass) the card holds one Other input per question, and Edit is dim while the question is held [3594.85ms]
+(pass) with nothing chosen, the draft block title is dim, the block says Provide your response, and Send is dim [4085.28ms]
+(pass) once both questions are answered, the block is lit and its Source footer reads 2 answers [3076.89ms]
+
+tests/reader.test.ts:
+(pass) a reading keeps the digest that priority digest printed [64.48ms]
+(pass) a stored reading sets the status line, with needs you when the reading needs the person [42.02ms]
+(pass) a failed reading sets the status line to failed, not ready [45.70ms]
+(pass) session start registers the priority-on, priority-off, and priority-pane commands [29.80ms]
+(pass) with the switch off, a stop starts no process [26.68ms]
+(pass) with the switch on, a stop runs digest then interpret, and stores the reading [47.96ms]
+(pass) a first digest abstain is stored as a brief with no digest [29.66ms]
+(pass) a digest abstain after a stored digest makes interpret label it previous [36.25ms]
+(pass) the stop hook returns while the reading still runs [24.33ms]
+(pass) the off command drops a stop that waits [32.60ms]
+(pass) one reading runs at a time, and only the newest waiting stop runs next [32.24ms]
+(pass) missing settings fail the reading before any process starts [24.01ms]
+(pass) a process that cannot run fails the reading with its reason [25.59ms]
+(pass) the off command stops later readings [21.83ms]
+(pass) a reading that needs the person raises one toast with its number [27.04ms]
+(pass) a reading that does not need the person raises no toast [23.20ms]
+(pass) a failed reading raises no toast [20.49ms]
+(pass) an abstain raises no toast [26.29ms]
+(pass) a labelled last message stores its labels and its Summary text [25.85ms]
+(pass) a plain last message stores no labels and no agent summary [28.00ms]
+(pass) the digest and interpret calls keep their argv when the message is labelled [29.42ms]
+
+tests/reload.test.ts:
+(pass) a stop whose reading ran at a reload gets a failed reading that names the reload [65.62ms]
+(pass) a stop that waited in the queue at a reload also gets a failed reading [43.56ms]
+(pass) a reload leaves the pending stop of another session alone [42.15ms]
+(pass) a stop whose reading was saved gets no failed reading at a reload [35.00ms]
+(pass) a second reload does not add a second failed reading [34.16ms]
+(pass) a stop of a reader switched off before the reload gets no reading, and its record goes [34.93ms]
+(pass) the digest command gets three timeouts, and interpret gets one [26.54ms]
+(pass) a queued stop skipped by /priority-off leaves no pending record [32.80ms]
+(pass) a store that refuses the reading keeps its stop pending [29.87ms]
+(pass) a waiting stop that a newer stop replaces gets no reading, even while its record waits to clear [31.11ms]
+
+tests/running.test.ts:
+(pass) while a reading runs, the header draws a moving frame before running… [91.49ms]
+(pass) when a reading resolves, the frame and the running row go, and the pane holds still [55.91ms]
+(pass) when a reading fails, the frame and the running row go, and the pane holds still [56.34ms]
+(pass) while a reading runs, the previous turn dims under a stale row, and the new card lights up when it arrives [65.24ms]
+(pass) while a reading runs, Send and Edit are dim and submit nothing, and Right still marks the previous card [59.78ms]
+
+tests/send-link.test.tsx:
+(pass) on a question card, the Send link sits left of Decline to answer in one row, and it is dim until every question has an answer [3125.98ms]
+(pass) a turn-end card holds a Send link under its draft block [45.94ms]
+(pass) the Send link on a turn-end card submits the same draft as the s key, and is dim until a step is picked [51.21ms]
+(pass) the Send link on a question card answers like the s key [3596.31ms]
+(pass) the summary box draws no brief row, even when the digest is from the previous stop [42.31ms]
+(pass) the summary box draws the digest, and not the agent reply [38.60ms]
+
+tests/waiting.test.tsx:
+(pass) a failed reading ends the wait, and the card lights up [76.91ms]
+(pass) an abstained reading ends the wait, and the card lights up [52.22ms]
+(pass) /priority-off after a prompt ends the wait, and the notify rows come back [46.42ms]
+(pass) a prompt while the reader is off starts no wait [38.55ms]
+(pass) a turn that the person interrupts ends the wait, and the card lights up [41.04ms]
+
+ 174 pass
+ 0 fail
+Ran 174 tests across 22 files. [35.49s]

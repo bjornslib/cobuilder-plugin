@@ -1,0 +1,66 @@
+# Boundary record for the priority-core bounded context.
+# Machine-diffable architecture baseline — ../../standard.md §5.2.
+# Edges checked against code: every import line of priority-dev/core (non-test files), and a grep for a global clock, process, file, or network call. Grounded as of 2026-11-30 (slice 11 of priority-dev-pi-extension).
+# One record has one `path`, so the core and the hosts need two records: this one takes priority-dev/core, and cobuilder-priority takes priority-dev/hosts/claude-code (epic E5, Risks 6).
+
+id: priority-core
+path: priority-dev/core
+name: "priority-core: the engine-free code that every host of the priority reader shares"
+verified_at: 24de876b
+
+public_interface:
+  - "priority-dev/core/host_ports.ts (ProcessPort, StorePort, ClockPort, Ports)"
+  - "priority-dev/core/queue_reader/reader_queue.ts (createReaderQueue, saveReading, readingsKey, StopJob, QuestionJob, ReadStop, QueueEvent, ReaderQueue)"
+  - "priority-dev/core/queue_reader/pending_record.ts (markPending, clearPending, listPending, lostReadings)"
+  - "priority-dev/core/queue_reader/priority_process.ts (runPriority, ReaderSettings)"
+  - "priority-dev/core/cards_generation/ (the Reading types, plain names, answer labels, draft text, act state, card view)"
+
+# The core holds no engine. A host builds the three ports from its engine and hands them in.
+allowed_dependencies:
+  - "no package at run time (types and relative imports inside priority-dev/core only)"
+
+context_map:
+  - with: cobuilder-priority
+    pattern: open-host-service
+    note: "The Claude Code plugin imports the core through hosts/claude-code/core, a committed copy that `npm run sync-core` writes, and builds the ports in hooks/engine_ports.ts. The Pi and OMP packages (E6, E7) take the same core."
+
+forbidden_dependencies:
+  - target: "priority-dev/hosts as an import or a file read"
+    why: "The core never names a host. A host reaches the core, and the core reaches nothing back. A grep of priority-dev/core finds no import of a host path."
+  - target: "a global clock, process, file, or network call in host_ports.ts and queue_reader/*.ts"
+    why: "The ports are the only way in. core/queue_reader/ports_only.test.ts reads the source for Date, a timer, the global process, a spawn, fetch, and a dynamic load."
+
+modules:
+  - id: host_ports
+    path: priority-dev/core/host_ports.ts
+    public_interface: [ProcessPort, StorePort, ClockPort, Ports]
+    allowed_inbound: [priority_process, pending_record, reader_queue]
+    allowed_outbound: []
+    rule: "Leaf. Types only, no runtime code. The three ports of a host."
+  - id: priority_process
+    path: priority-dev/core/queue_reader/priority_process.ts
+    public_interface: [runPriority, ReaderSettings]
+    allowed_inbound: [pending_record, reader_queue]
+    allowed_outbound: [host_ports]
+    rule: "The one place that starts `uv run priority ...`, through the process port. A limit of 600 seconds, three timeouts for digest, and the key in LLM_API_KEY."
+  - id: pending_record
+    path: priority-dev/core/queue_reader/pending_record.ts
+    public_interface: [markPending, clearPending, listPending, lostReadings, PendingStop]
+    allowed_inbound: [reader_queue]
+    allowed_outbound: [host_ports, priority_process, reading]
+    rule: "Keeps the record of a queued stop in the store port, so a reload finds it lost. Store keys: pending:<session>:<at>."
+  - id: reader_queue
+    path: priority-dev/core/queue_reader/reader_queue.ts
+    public_interface: [createReaderQueue, saveReading, readingsKey, StopJob, QuestionJob, ReadStop, QueueEvent, ReaderQueue]
+    allowed_inbound: []
+    allowed_outbound: [host_ports, priority_process, pending_record, reading]
+    rule: "One reading at a time, and only the newest waiting stop. Reaches the world through the ports, the switch, and the event sink."
+  - id: reading
+    path: priority-dev/core/cards_generation/reading.ts
+    public_interface: [Reading, ReadingResult, Digest, DigestAbstain, Mark, Question, Act, Sent, Verdict, Host, Dialect]
+    allowed_inbound: [pending_record, reader_queue]
+    allowed_outbound: []
+    rule: "Leaf. Types only. The shapes of a reading that every host reads."
+
+governed_by:
+  - ADR-0053

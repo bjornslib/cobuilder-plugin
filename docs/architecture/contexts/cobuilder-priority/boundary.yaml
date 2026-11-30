@@ -1,6 +1,7 @@
 # Boundary record for the cobuilder-priority bounded context.
 # Machine-diffable architecture baseline — ../../standard.md §5.2.
-# Edges checked against code: every import line of priority-dev/hosts/claude-code/hooks (17 files), in both directions, and a grep of its path strings. Grounded as of 2026-11-23.
+# Edges checked against code: every import line of priority-dev/hosts/claude-code/hooks (16 files), in both directions, and a grep of its path strings. Grounded as of 2026-11-30 (slice 11 of priority-dev-pi-extension).
+# The core code of the reader (queue, pending record, process runner) sits in the priority-core record. hosts/claude-code/core is a committed copy of priority-dev/core, so this record names the hook files only.
 
 id: cobuilder-priority
 path: priority-dev/hosts/claude-code
@@ -22,7 +23,10 @@ allowed_dependencies:
 context_map:
   - with: priority-dev
     pattern: conformist
-    note: "Runs `uv run priority digest` and `uv run priority interpret --digest` as a process in the priority-dev folder (hooks/cli.ts, the one caller of $.process.run for the CLI), and reads their JSON output. Never imports the package (ADR-0045, ADR-0051)."
+    note: "Runs `uv run priority digest` and `uv run priority interpret --digest` as a process in the priority-dev folder (core/queue_reader/priority_process.ts through the process port that hooks/engine_ports.ts builds), and reads their JSON output. Never imports the package (ADR-0045, ADR-0051)."
+  - with: priority-core
+    pattern: conformist
+    note: "The reader queue, the pending record, and the process runner come from priority-dev/core through hosts/claude-code/core, a copy that `npm run sync-core` writes. hooks/reader.ts supplies the two-command ReadStop, the switch, and the event handler. Only hooks/engine_ports.ts and hooks/reader.ts import the core queue."
   - with: cobuilder-packaging
     pattern: open-host-service
     note: "priority-dev/.claude-plugin/marketplace.json lists the plugin. Its own tests cover the hooks/ folder. /cobuilder-priority:install writes the plugin's userConfig after approval."
@@ -44,8 +48,8 @@ modules:
     path: priority-dev/hosts/claude-code/hooks/reader.ts
     public_interface: [PANE_ID, readingsKey, enqueue, startWaiting, stopWaiting, failLostStops, scrollPaneToTop, isBusy, isQuestionBusy, isQuiet, isWaiting]
     allowed_inbound: [register, ask, band, card, keys, pane, act]
-    allowed_outbound: [answers, cli, labels, pending]
-    rule: "One reading at a time. Runs the priority-dev CLI through cli and stores each reading in $.store. Engine-bound ($, atoms, $.ui, $.clock)."
+    allowed_outbound: [answers, labels, engine_ports, reader_queue, priority_process, pending_record]
+    rule: "The pane side of the reader and the two-command ReadStop. The queue, the pending record, and the CLI runner come from the core, through the ports of engine_ports. Engine-bound ($, atoms, $.ui)."
   - id: ask
     path: priority-dev/hosts/claude-code/hooks/ask.ts
     public_interface: [holdAsk, notePrompt, isHolding, sendAnswers, declineAnswers, pickOption, setOther, dropHeld]
@@ -58,18 +62,12 @@ modules:
     allowed_inbound: [reader, ask]
     allowed_outbound: []
     rule: "Leaf. Stores the answers of a held question on the mark of its reading, in $.store. Engine-bound ($.store only). It repeats the three store key strings of reader and act."
-  - id: cli
-    path: priority-dev/hosts/claude-code/hooks/cli.ts
-    public_interface: [cli]
+  - id: engine_ports
+    path: priority-dev/hosts/claude-code/hooks/engine_ports.ts
+    public_interface: [enginePorts]
     allowed_inbound: [reader]
-    allowed_outbound: []
-    rule: "Leaf. The one place that starts `uv run priority ...` through $.process.run. Engine-bound ($.process)."
-  - id: pending
-    path: priority-dev/hosts/claude-code/hooks/pending.ts
-    public_interface: [markPending, clearPending, listPending, lostReadings]
-    allowed_inbound: [reader]
-    allowed_outbound: []
-    rule: "Leaf. Keeps the record of a queued stop in $.store, so a reload finds it lost. Engine-bound ($.store, $.session)."
+    allowed_outbound: [host_ports]
+    rule: "Leaf. Builds the three ports of the core (process, store, clock) from the engine. The only file that calls $.process.run. Engine-bound ($.process, $.store, $.clock)."
   - id: labels
     path: priority-dev/hosts/claude-code/hooks/labels.ts
     public_interface: [answerLabels, agentSummary, answersOf]

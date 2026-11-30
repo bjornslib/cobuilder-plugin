@@ -36,7 +36,7 @@ related:
 ## 4. Inbound and outbound
 
 - **Inbound.** The engine: the `classic.Stop`, `prompt.submit`, `turn.complete`, and `classic.UserPromptSubmit` events, the `AskUserQuestion` tool call, three slash commands, and the `Pane` and `AbovePrompt` renders. The priority-dev marketplace lists the plugin. `/cobuilder-priority:install` writes its settings after approval.
-- **Outbound.** One process per CLI command: `uv run priority digest`, then `uv run priority interpret`, in the priority-dev folder (`cli.ts` only). A child `sh` process waits for a held question (`hold.ts`). `$.store` holds the readings, the marks, and the pending stops. `$.prompt` sends a chosen step.
+- **Outbound.** One process per CLI command: `uv run priority digest`, then `uv run priority interpret`, in the priority-dev folder (`core/queue_reader/priority_process.ts` only, through the process port of `engine_ports.ts`). A child `sh` process waits for a held question (`hold.ts`). `$.store` holds the readings, the marks, and the pending stops. `$.prompt` sends a chosen step.
 
 ## 5. Boundary facts (checked in code)
 
@@ -54,12 +54,12 @@ A later design ports this plugin to another harness. Every import of `claude-cod
 |-------|-------|------------|
 | Pure (no import) | `names.ts`, `labels.ts`, `draft.ts` | none |
 | Pure parts of an engine file | `hold.ts` (`holdPaths`, `waitArgv`, `typedOr`, `answeredCount`, `allAnswered`, `answerOf`); `card.tsx` (`clock`, `sendableNow`, `firstDecide`); `types/index.d.ts` | none, except the type import in `hold.ts` |
-| Store-bound | `answers.ts`, `pending.ts`, `reader.ts` (queue, `save`, `briefShape`) | `$.store`, `$.session` |
-| Process-bound | `cli.ts`, `hold.ts` (`holdInChild`, `drain`) | `$.process.run`, `$.process.spawn`, `$.fs` |
+| Store-bound | `answers.ts`, `reader.ts` (`briefShape`, `afterSave`), `engine_ports.ts` | `$.store`, `$.session` |
+| Process-bound | `engine_ports.ts`, `hold.ts` (`holdInChild`, `drain`) | `$.process.run`, `$.process.spawn`, `$.fs` |
 | Atom-bound | `act.ts`, `ask.ts`, `reader.ts`, `register.ts`, `band.tsx`, `pane.tsx` | `atom`, `read`, `update` |
 | UI-bound | `card.tsx`, `keys.tsx`, `question.tsx`, `band.tsx`, `pane.tsx`, `act.ts` (`send`), `reader.ts` (`$.ui.status`, `toast`, `scroll`) | `$.ui.*`, `ui.render`, `$.prompt`, `$.clock` |
 
-The reader's queue, busy flag, and held-call flag are module values. They do not survive a reload, so `pending.ts` keeps a record in `$.store`. The store key strings `readings:`, `marks:`, and `asked:` appear in more than one file (`reader.ts`, `act.ts`, `answers.ts`, `pane.tsx`), so a port must keep them equal.
+The reader's queue, busy flag, and held-call flag are module values. They do not survive a reload, so the core's `pending_record.ts` keeps a record in `$.store`. The store key strings `readings:`, `marks:`, and `asked:` appear in more than one file (`reader.ts`, `act.ts`, `answers.ts`, `pane.tsx`), so a port must keep them equal.
 
 ## 7. Open items
 
@@ -82,7 +82,7 @@ flowchart LR
     cli -. "uv run priority (process)" .-> PD[(priority-dev CLI)]
 ```
 
-**Key invariants (encoded in `boundary.yaml`):** `register` is the only root; `answers`, `cli`, `pending`, `labels`, `hold`, `draft`, and `names` are leaves; `cli.ts` is the only door to priority-dev, and it is a process, never an import.
+**Key invariants (encoded in `boundary.yaml`):** `register` is the only root; `answers`, `engine_ports`, `labels`, `hold`, `draft`, and `names` are leaves; the core's `priority_process.ts` is the only door to priority-dev, and it is a process, never an import.
 
 ## Governing decisions
 
