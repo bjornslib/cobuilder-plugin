@@ -1,0 +1,118 @@
+[
+  {
+    "session": "01a21252-7841-7509-bbcc-d37004217e9a",
+    "host": "pi",
+    "stops_in_session": 8,
+    "stops": [
+      1,
+      2,
+      4,
+      5,
+      7,
+      8
+    ],
+    "skipped": []
+  },
+  {
+    "session": "01a0e9f3-1c7b-73cd-b6ad-adcf9a31374d",
+    "host": "pi",
+    "stops_in_session": 13,
+    "stops": [
+      6,
+      8,
+      11,
+      13
+    ],
+    "skipped": [
+      {
+        "stop": 1,
+        "reason": "brief_too_large"
+      },
+      {
+        "stop": 3,
+        "reason": "brief_too_large"
+      }
+    ]
+  },
+  {
+    "session": "01a0e6ec-a32f-70b2-87d4-2127ae0c0db0",
+    "host": "pi",
+    "stops_in_session": 12,
+    "stops": [
+      1,
+      3,
+      10,
+      12
+    ],
+    "skipped": [
+      {
+        "stop": 5,
+        "reason": "brief_too_large"
+      },
+      {
+        "stop": 8,
+        "reason": "brief_too_large"
+      }
+    ]
+  },
+  {
+    "session": "01a0dcaf-551c-7005-9bc1-16eff140d288",
+    "host": "omp",
+    "stops_in_session": 16,
+    "stops": [
+      1,
+      4,
+      7,
+      10,
+      13,
+      16
+    ],
+    "skipped": []
+  },
+  {
+    "session": "01a0dca3-9dc5-75b0-a426-d821903d6e09",
+    "host": "omp",
+    "stops_in_session": 10,
+    "stops": [
+      1,
+      3,
+      5,
+      6,
+      8,
+      10
+    ],
+    "skipped": []
+  },
+  {
+    "session": "01a16c58-0aaf-7603-b2c8-280f5b4940e9",
+    "host": "omp",
+    "stops_in_session": 18,
+    "stops": [
+      1,
+      8,
+      11,
+      15,
+      18
+    ],
+    "skipped": [
+      {
+        "stop": 4,
+        "reason": "brief_too_large"
+      }
+    ]
+  },
+  {
+    "session": "01a08eac-4a10-7473-a3fd-7ca332204087",
+    "host": "pi",
+    "stops_in_session": 34,
+    "stops": [
+      1,
+      8,
+      14,
+      21,
+      27,
+      34
+    ],
+    "skipped": []
+  }
+]
