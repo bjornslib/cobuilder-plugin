@@ -32,7 +32,7 @@
   ],
   "abort_if": [
     "The stop count for a set is not materially lower than the total number of authored files the pull requests change. Measured over 27 pairs of merged pull requests in this bundle, the ratio runs from 0.00 to 0.41, and every pair reduces. This criterion is met for the whole corpus.",
-    "Superseded criterion, kept for the record: the first version of this test compared the stop count against the shared-file list, not against the total changed files. That was the wrong baseline, because a reviewer's alternative is reading both diffs in full, not reading the shared subset. On that wrong baseline only 9 of 27 pairs reduce, and pull requests 11 and 12 give 37 stops against 22 shared files.",
+    "Superseded criterion, kept for the record. The first test compared the stop count with the shared-file list, not with the total changed files. That baseline was wrong, because a reviewer reads both diffs in full, not the shared subset. On it only 9 of 27 pairs reduce, and pull requests 11 and 12 give 37 stops against 22 shared files.",
     "A proposed partition anchors reviewers more than it helps them, measured against a set they also reviewed without one.",
     "A simulation run against the default branch instead of the common ancestor. It inverts the order whenever an open pull request restructures the tree, and it produces a confident wrong answer rather than no answer."
   ],

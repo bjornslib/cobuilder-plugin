@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-11-29T00:24:17Z",
+  "built_at": "2026-11-30T09:34:49Z",
   "sources": {
-    "git_head": "e40c6a8cd42b8c15c329bf526edb2646fdb24ed7",
+    "git_head": "7bda365f939de117b1cd402d37d2ce02b79ef6c1",
     "trees": {
       "docs/architecture/adr": "sha256:26beaa6c30167c04382c39555263ea7644e886feca1a93d52ffe13289736e7d1",
-      "docs/architecture/designs": "sha256:f8b4129fd2dfb60162499641343e586fd8e9cb7afd8bfc61056a8b2e472b69a8",
+      "docs/architecture/designs": "sha256:270e3509620b95bab1e2f740026babdeae194acdfcec7f10baf7ddd418f18475",
       "docs/architecture/contexts": "sha256:79e62480b425c8720d1ef8a9ad35c653d982679210cd25c3b4f9cda7b3487255",
       "docs/plans": "sha256:096003216a11a975c404248856182f6500af4c85c9f9df91bef4c775d324be46",
-      ".cobuilder/rubrics": "sha256:0fc82ee21b029f2a4af19b84df775f4a2191efa6f20fbd848380e4b50a908962"
+      ".cobuilder/rubrics": "sha256:019c6f89977decc946b6c1177c761674d9b7ffe3fbff56a778cb09b8bda48ce4"
     }
   },
   "entities": {
@@ -446,7 +446,7 @@
         "name": "priority-dev-pi-extension",
         "outcome": "The cobuilder-priority digest and action cards run as a Pi extension. It behaves the same as the Claude Code plugin in both Pi and OMP. A coding agent can run the digest and get the action cards back as a structured response. Later, a Pi Durable orchestrator gets the digest and cards each time a hook fires in a harness it started.",
         "stage": "approved",
-        "stage_source": "goal"
+        "stage_source": "tracker"
       },
       {
         "id": "priority-dev-spike",
@@ -507,7 +507,7 @@
       {
         "id": "work-drawer",
         "name": "work-drawer",
-        "outcome": "The Work board stops being a page the reader travels to and becomes a drawer over whatever Build or Review surface they were reading: one press on the Work icon opens a vaul drawer at sixty percent of the viewport, holding the bundle's work on a kanban of five collapsible lanes — needs a decision, ready to build, in review, shipped, superseded — behind a state filter and an incremental search. Decision records and unfinished pull requests are held out of the board by rule. A search that resolves to exactly one work item reads that item's record in the detail pane without a second press, and the arrow keys walk both the rows and the filter strip.",
+        "outcome": "The Work board becomes a drawer over the Build or Review surface that the reader is on. One press on the Work icon opens a vaul drawer at sixty percent of the viewport. It holds a kanban of five collapsible lanes (needs a decision, ready to build, in review, shipped, superseded) behind a state filter and an incremental search. A rule keeps decision records and unfinished pull requests off the board. A search with one hit shows that record in the detail pane without a second press. The arrow keys walk the rows and the filter strip.",
         "stage": "decided",
         "stage_source": "tracker"
       }
@@ -1467,9 +1467,9 @@
         "epic_id": "E1",
         "branch": null,
         "pr": null,
-        "state": null,
+        "state": "open",
         "note": null,
-        "title": null
+        "title": "Host probe"
       },
       {
         "id": "priority-dev-pi-extension/E2",
@@ -1477,9 +1477,9 @@
         "epic_id": "E2",
         "branch": null,
         "pr": null,
-        "state": null,
+        "state": "open",
         "note": null,
-        "title": null
+        "title": "Priority transcript"
       },
       {
         "id": "priority-dev-pi-extension/E3",
@@ -1487,9 +1487,9 @@
         "epic_id": "E3",
         "branch": null,
         "pr": null,
-        "state": null,
+        "state": "open",
         "note": null,
-        "title": null
+        "title": "priority read"
       },
       {
         "id": "priority-dev-pi-extension/E4",
@@ -1497,9 +1497,9 @@
         "epic_id": "E4",
         "branch": null,
         "pr": null,
-        "state": null,
+        "state": "open",
         "note": null,
-        "title": null
+        "title": "Program score"
       },
       {
         "id": "priority-dev-pi-extension/E5",
@@ -1507,9 +1507,9 @@
         "epic_id": "E5",
         "branch": null,
         "pr": null,
-        "state": null,
+        "state": "open",
         "note": null,
-        "title": null
+        "title": "Priority core"
       },
       {
         "id": "priority-dev-pi-extension/E6",
@@ -1517,9 +1517,9 @@
         "epic_id": "E6",
         "branch": null,
         "pr": null,
-        "state": null,
+        "state": "open",
         "note": null,
-        "title": null
+        "title": "Pi reader"
       },
       {
         "id": "priority-dev-pi-extension/E7",
@@ -1527,9 +1527,9 @@
         "epic_id": "E7",
         "branch": null,
         "pr": null,
-        "state": null,
+        "state": "open",
         "note": null,
-        "title": null
+        "title": "Questions"
       },
       {
         "id": "priority-dev-pi-extension/E8",
@@ -1537,9 +1537,9 @@
         "epic_id": "E8",
         "branch": null,
         "pr": null,
-        "state": null,
+        "state": "open",
         "note": null,
-        "title": null
+        "title": "Orchestrator probe"
       },
       {
         "id": "priority-dev-pi-extension/E9",
@@ -1547,9 +1547,9 @@
         "epic_id": "E9",
         "branch": null,
         "pr": null,
-        "state": null,
+        "state": "open",
         "note": null,
-        "title": null
+        "title": "Policy"
       },
       {
         "id": "priority-dev-pi-extension/E10",
@@ -1557,9 +1557,9 @@
         "epic_id": "E10",
         "branch": null,
         "pr": null,
-        "state": null,
+        "state": "open",
         "note": null,
-        "title": null
+        "title": "Orchestrator"
       },
       {
         "id": "priority-dev-spike/E1",
@@ -5916,6 +5916,216 @@
         "score": "0.929",
         "attempts": 1,
         "state": "completed"
+      },
+      {
+        "id": "priority-dev-pi-extension/1",
+        "feature": "priority-dev-pi-extension",
+        "n": 1,
+        "title": "Plugin from the priority-dev marketplace",
+        "ends_with": "`/plugin marketplace add ./priority-dev` lists `cobuilder-priority`, and `/plugin install cobuilder-priority@priority-dev` installs it from `priority-dev/hosts/claude-code`. `/cobuilder-priority:install` writes the reader settings under the new key. The cobuilder-plugin marketplace and the umbrella install no longer name the plugin. `claude plugin test priority-dev/hosts/claude-code` and `uv run pytest tests -q` pass",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-pi-extension/2",
+        "feature": "priority-dev-pi-extension",
+        "n": 2,
+        "title": "Python files named by their result",
+        "ends_with": "Every file of `priority-dev/src/priority` and `priority-dev/tests` sits at its path in the layout of `02-architecture.md`. `uv run pytest priority-dev/tests -q` passes with the same test count as before. The saved D1 program loads, and `priority interpret` prints the same reading for a stored transcript. The structure record shows no twin-name finding under `priority-dev/src`",
+        "score": "1.00",
+        "attempts": 3,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-pi-extension/3",
+        "feature": "priority-dev-pi-extension",
+        "n": 3,
+        "title": "Probe extension",
+        "ends_with": "`priority-dev/probes/host-probe` loads in Pi with `pi install` and in OMP with `omp plugin link`. It writes one line to `probe.jsonl` for each stop event, pane draw, key, and question call, and it can hold a question call. Its tests pass",
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-pi-extension/4",
+        "feature": "priority-dev-pi-extension",
+        "n": 4,
+        "title": "Probe record",
+        "ends_with": "`probe-record.md` answers, from a live run in each host and quoting its `probe.jsonl` lines: how many stop events fire per turn, whether the overlay pane draws and takes `alt+p`, whether the OMP `ask` call can be held and answered, and the first line of an OMP session file",
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-pi-extension/5",
+        "feature": "priority-dev-pi-extension",
+        "n": 5,
+        "title": "Claude Code through the transcript writer",
+        "ends_with": "The brief builder reads only a priority transcript. A Claude Code session goes through `host_transcript_dialect.py`, `from_claude_code.py`, and `priority_dev_transcript_writer.py`, and the 56 scored briefs stay byte-identical. A Bash call of `priority read` and its result do not reach the next brief",
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-pi-extension/6",
+        "feature": "priority-dev-pi-extension",
+        "n": 6,
+        "title": "A Pi or OMP session gives a brief",
+        "ends_with": "`uv run priority brief <pi-session.jsonl>` prints a stop brief of the active branch. A compaction or branch summary shows as a client line. A `priority_read` tool call and its result do not reach the brief. The digest store keys on the session id",
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-pi-extension/7",
+        "feature": "priority-dev-pi-extension",
+        "n": 7,
+        "title": "One Reading for one session file",
+        "ends_with": "`uv run priority read <session-file>` prints one Reading with the digest, the steps, `host`, `dialect`, and `score_holds`, for a Pi, OMP, or Claude Code session file, with no dialect flag. Only the digest brief can shrink. An over-budget interpreter brief gives an abstain. A bad file exits 1 before any model call",
+        "score": "—",
+        "attempts": 0,
+        "state": "in_progress"
+      },
+      {
+        "id": "priority-dev-pi-extension/8",
+        "feature": "priority-dev-pi-extension",
+        "n": 8,
+        "title": "Score holds for Claude Code",
+        "ends_with": "`program-scores.json` holds the 56-stop Claude Code score of D1. `priority read` on a Claude Code file prints `score_holds: true`, on a Pi file `false`, and with another program `false`",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "priority-dev-pi-extension/9",
+        "feature": "priority-dev-pi-extension",
+        "n": 9,
+        "title": "Pi and OMP score",
+        "ends_with": "A labelled sample of Pi and OMP stops from at least 5 sessions exists. A score report gives D1's score and the interval of its difference from 0.654. `program-scores.json` gets the `pi` entry, and `priority read` on a Pi file prints the matching `score_holds`. When the score is clearly below 0.654, the report says that abort gate 3 fires",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "priority-dev-pi-extension/10",
+        "feature": "priority-dev-pi-extension",
+        "n": 10,
+        "title": "Cards and drafts from the core",
+        "ends_with": "`priority-dev/core/cards_generation` gives the card view and the draft text. Every golden reading in `core/golden_readings` gives its expected card and draft in the core tests and in the Claude Code plugin tests. The 25 Claude Code test files pass unchanged",
+        "score": "—",
+        "attempts": 0,
+        "state": "in_progress"
+      },
+      {
+        "id": "priority-dev-pi-extension/11",
+        "feature": "priority-dev-pi-extension",
+        "n": 11,
+        "title": "Reader queue from the core",
+        "ends_with": "The Claude Code plugin runs each stop through `core/queue_reader`: one reading at a time, the newest waiting stop only, and a pending record that a reload restores. It reaches the process, store, and clock only through `core/host_ports.ts`. The plugin tests pass unchanged, and the boundary records cover `priority-dev/core` and `priority-dev/hosts`",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "priority-dev-pi-extension/12",
+        "feature": "priority-dev-pi-extension",
+        "n": 12,
+        "title": "A stop gives a card in the pane",
+        "ends_with": "In Pi and in OMP, `/priority-on` turns the reader on, and a turn end gives one reading, once, in the pane at the right. The status line shows the running and done states. `alt+p` focuses the pane. With the reader off, a turn end runs nothing",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "priority-dev-pi-extension/13",
+        "feature": "priority-dev-pi-extension",
+        "n": 13,
+        "title": "Send the chosen steps",
+        "ends_with": "In the pane, the engineer selects steps, reads the draft, and presses `s` to send it or `e` to edit it. The mark records `sent`, and a verdict and a note can be added. Marks and readings follow the session branch after a reload. A notify step shows above the editor, and a reading that needs the engineer raises a toast",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "priority-dev-pi-extension/14",
+        "feature": "priority-dev-pi-extension",
+        "n": 14,
+        "title": "The priority_read tool",
+        "ends_with": "A coding agent in Pi or OMP calls `priority_read` and gets one Reading in `details`, with no pane drawn. With no `session_file`, it reads the current session. The next brief of that session leaves the call out",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "priority-dev-pi-extension/15",
+        "feature": "priority-dev-pi-extension",
+        "n": 15,
+        "title": "A Pi question in the pane",
+        "ends_with": "With the reader on, an `AskUserQuestion` call in Pi opens the question card in the pane, holds the call, and Send returns the answers. The reading fills in under the card with `stop_kind: question`. When the hold fails, the host dialog opens and the reading shows beside it",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "priority-dev-pi-extension/16",
+        "feature": "priority-dev-pi-extension",
+        "n": 16,
+        "title": "An OMP question",
+        "ends_with": "When probe E1 shows that OMP's `ask` call can be held, an `ask` call with `questions[]` opens the question card and Send answers it, and an HTML-only call gets no reading. When the probe shows it cannot, the OMP dialog opens as usual and the reader adds nothing. A test covers the branch that the probe chose",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "priority-dev-pi-extension/17",
+        "feature": "priority-dev-pi-extension",
+        "n": 17,
+        "title": "A working route",
+        "ends_with": "`probe-record.md` names one route, from a live run, by which a child started with PiHarness gives the orchestrator a Reading of its stop. A container child that runs the Pi package is tried first",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "priority-dev-pi-extension/18",
+        "feature": "priority-dev-pi-extension",
+        "n": 18,
+        "title": "evaluate decides",
+        "ends_with": "`core/policy_execution` evaluates an action against `priority-policy.json`. Table tests over the golden readings pass: the first DENY wins, then ASK, then ALLOW, no match gives ASK, a question stop gives ASK, and an ALLOW needs the newest Reading with `score_holds`, no `needs_human`, and no abstain. Each decision holds the rule id, the policy hash, the action hash, and the state digest",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "priority-dev-pi-extension/19",
+        "feature": "priority-dev-pi-extension",
+        "n": 19,
+        "title": "The orchestrator notifies",
+        "ends_with": "A child's stop sends `child.reading`. The advisor proposes an action, `evaluate` decides, and an ASK or DENY opens an attention item that a notifier sends to the engineer",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "priority-dev-pi-extension/20",
+        "feature": "priority-dev-pi-extension",
+        "n": 20,
+        "title": "The orchestrator answers",
+        "ends_with": "An allowed action reaches the child with `submit`, `steer`, or `signal`, after the actuator writes the authorization record and runs `evaluate` again. A changed draft or a second send with the same action hash sends nothing",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "priority-dev-pi-extension/21",
+        "feature": "priority-dev-pi-extension",
+        "n": 21,
+        "title": "The Claude Code plugin reads with one command",
+        "ends_with": "The plugin runs each stop through `priority read` and the core's one-command read. The two-command read and the three re-export files are gone. The plugin tests import from the core and pass. A reading in Claude Code shows the same card and draft as before for the golden readings, and carries `host`, `dialect`, and `score_holds`",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
       },
       {
         "id": "priority-dev-spike/1",
@@ -11678,7 +11888,7 @@
         "pull_requests": []
       },
       "priority-dev-pi-extension": {
-        "stage_source": "goal",
+        "stage_source": "tracker",
         "next_ready": null,
         "pull_requests": []
       },

@@ -10,7 +10,7 @@
     "ADR-0031"
   ],
   "created": "2026-09-28",
-  "outcome": "The Work board stops being a page the reader travels to and becomes a drawer over whatever Build or Review surface they were reading: one press on the Work icon opens a vaul drawer at sixty percent of the viewport, holding the bundle's work on a kanban of five collapsible lanes — needs a decision, ready to build, in review, shipped, superseded — behind a state filter and an incremental search. Decision records and unfinished pull requests are held out of the board by rule. A search that resolves to exactly one work item reads that item's record in the detail pane without a second press, and the arrow keys walk both the rows and the filter strip.",
+  "outcome": "The Work board becomes a drawer over the Build or Review surface that the reader is on. One press on the Work icon opens a vaul drawer at sixty percent of the viewport. It holds a kanban of five collapsible lanes (needs a decision, ready to build, in review, shipped, superseded) behind a state filter and an incremental search. A rule keeps decision records and unfinished pull requests off the board. A search with one hit shows that record in the detail pane without a second press. The arrow keys walk the rows and the filter strip.",
   "done_when": [
     "the shipped shell's Work icon opens the drawer over the surface the reader is on, and closing it leaves that surface scrolled and focused as it was",
     "the drawer holds five lanes whose headers fold and unfold, and a folded lane holds its rows: the walk and the counts keep them, the lane holding the current row refuses the fold, and the walk that lands on a row of a folded lane opens it",
