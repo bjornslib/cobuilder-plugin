@@ -2,12 +2,12 @@
 # Machine-diffable architecture baseline — ../../standard.md §5.2.
 # Authoring procedure: plugins/architect/skills/architecture/references/architecture-documentation.md.
 # Every edge below was checked against code (grep of imports, Skill calls, and path strings).
-# Grounded in code as of 2026-10-08.
+# Grounded in code as of 2026-11-30 (commit 07926661).
 
 id: pr
 path: plugins/pr
 name: "Odyssey: narrate merged PRs and assess a change before the PR opens"
-verified_at: d086be981401779ba4691faed31a6f64598df589
+verified_at: 079266617820e37e44a74626c93742724fe3fd73
 
 public_interface:
   - commands/baseline.md
@@ -42,10 +42,10 @@ forbidden_dependencies:
     why: "SMELL: references/decision-records-lite.md (lines 11, 20, 24, 55), references/adr-template.md (lines 11, 15), and SKILL.md (line 31) tell Claude to read files inside the architecture skill of the architect plugin. The text at decision-records-lite.md:24 admits the path resolves only to odyssey's own cache. ADR candidate: move the ADR schema and template into shared."
 
   - target: "architect@cobuilder-plugin in plugin.json dependencies"
-    why: "SMELL: plugins/pr/.claude-plugin/plugin.json lists only artifact@cobuilder-plugin, but skills/odyssey/SKILL.md calls Skill(\"architect:architecture\") at line 337 and decision-records-lite.md:17. A pr install without architect fails at that call. ADR candidate: declare the dependency, or stop the call."
+    why: "SMELL: plugins/pr/.claude-plugin/plugin.json lists only artifact@cobuilder-plugin, but skills/odyssey/SKILL.md calls Skill(\"architect:architecture\") at line 350 and decision-records-lite.md:17. A pr install without architect fails at that call. ADR candidate: declare the dependency, or stop the call."
 
   - target: "Python import of another plugin's scripts"
-    why: "Rule holding, not a smell: grep of 'from'/'import' lines in plugins/pr/scripts shows only the standard library, dotenv, google.genai, shared _bundle_meta, and shared _manifest."
+    why: "Rule holding, not a smell: grep of 'from'/'import' lines in plugins/pr/scripts shows only the standard library, dotenv, google.genai, PIL, shared _bundle_meta, and shared _manifest."
 
   - target: "agents/ and hooks/"
     why: "CLAUDE.md principle 5 and ADR-0025: only implement ships agents and a hook. Verified: plugins/pr has neither directory."
@@ -56,7 +56,7 @@ modules:
     public_interface: [plugin.json]
     allowed_inbound: []
     allowed_outbound: []
-    rule: "Static JSON. Version 0.9.0 must match marketplace.json. See the SMELL on missing architect dependency."
+    rule: "Static JSON, plus icon.png. Version 0.10.2 must match marketplace.json. See the SMELL on missing architect dependency."
 
   - id: commands
     path: plugins/pr/commands

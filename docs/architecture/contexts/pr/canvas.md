@@ -3,7 +3,7 @@ title: "Bounded Context Canvas — pr"
 status: draft
 type: architecture
 id: BCC-PR-001
-last_verified: 2026-10-08
+last_verified: 2026-11-30
 owner: bjoerns
 related:
   - ../../standard.md
@@ -12,7 +12,7 @@ related:
 
 # Bounded Context Canvas — pr
 
-> Documents `plugins/pr` to the [Architecture Documentation Standard](../../standard.md). Grounded in code as of 2026-10-08 (commit `d086be9`). Full treatment. One skill (`odyssey`), three commands, six scripts.
+> Documents `plugins/pr` to the [Architecture Documentation Standard](../../standard.md). Grounded in code as of 2026-11-30 (commit `07926661`). Full treatment. One skill (`odyssey`), three commands, six scripts.
 
 ## 1. Name & purpose
 
@@ -127,12 +127,12 @@ flowchart LR
     refs -.->|SMELL| arch
 ```
 
-**Key invariant(s) (encoded in `boundary.yaml`):** Scripts import only the standard library, `dotenv`, `google.genai`, and two shared modules. A script never writes narrative. No agents and no hooks ship here.
+**Key invariant(s) (encoded in `boundary.yaml`):** Scripts import only the standard library, `dotenv`, `google.genai`, `PIL`, and two shared modules. A script never writes narrative. No agents and no hooks ship here.
 
 ## Recorded smells (→ ADR candidates)
 
 1. **References cite architect files.** `references/decision-records-lite.md` (lines 11, 20, 24, 55), `references/adr-template.md` (lines 11, 15), and `SKILL.md` line 31 point at the architecture skill's `references/decision-records.md` and templates. Line 24 of the first file says the path resolves only to odyssey's own cache. ADR candidate: move the ADR schema into `shared/`.
-2. **Missing manifest dependency.** `plugin.json` lists only `artifact`, but `SKILL.md` line 337 and `decision-records-lite.md` line 17 call `Skill("architect:architecture")`. ADR candidate: declare it.
+2. **Missing manifest dependency.** `plugin.json` lists only `artifact`, but `SKILL.md` line 350 and `decision-records-lite.md` line 17 call `Skill("architect:architecture")`. ADR candidate: declare it.
 
 ## Governing decisions
 

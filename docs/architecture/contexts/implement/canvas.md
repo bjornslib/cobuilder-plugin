@@ -3,7 +3,7 @@ title: "Bounded Context Canvas — implement"
 status: draft
 type: architecture
 id: BCC-IMPLEMENT-001
-last_verified: 2026-11-10
+last_verified: 2026-11-30
 owner: bjoerns
 related:
   - ../../standard.md
@@ -12,7 +12,7 @@ related:
 
 # Bounded Context Canvas — implement
 
-> Documents `plugins/implement` to the [Architecture Documentation Standard](../../standard.md). Grounded in code as of 2026-11-10 (commit `d1e3f10`). Full treatment. Two skills, three commands, four agents, one workflow script, four hooks, and six scripts.
+> Documents `plugins/implement` to the [Architecture Documentation Standard](../../standard.md). Grounded in code as of 2026-11-30 (commit `07926661`). Full treatment. Two skills, three commands, four agents, one workflow script, four hooks, and six scripts.
 
 ## 1. Name & purpose
 
@@ -56,7 +56,7 @@ related:
 
 | Depends on | Integration pattern |
 |------------|--------------------|
-| shared | Shared kernel. `verify_gate.py` imports `slice_table`, `gate_status`, and `tracker_port.reader`. The skill runs `tracker.py` and `build_index.py` by shell. The three tracker hooks start `tracker.py` as a subprocess. |
+| shared | Shared kernel. `verify_gate.py` imports `slice_table`, `gate_status`, and `tracker_port.reader`. `structure_runner.py` imports `structure_signals` and `structure.keys`. The skill runs `tracker.py` and `build_index.py` by shell, and VALIDATE runs `structure_evidence.py` by shell. The three tracker hooks start `tracker.py` as a subprocess. |
 | architect | Open host service. `debug` calls the architect debug mode. **SMELL:** the call has no plugin prefix. |
 | artifact | Open host service. `Skill("cobuilder-artifacts")` shows a gate and the epics route. |
 | cobuilder-full-lifecycle | `install` calls `Skill("cobuilder-setup")`. **SMELL:** the umbrella depends on `implement`, so the call runs against the manifest direction. See smell 3. |
@@ -121,7 +121,7 @@ flowchart LR
     inst["install.md"]
     umb["cobuilder-setup<br/>(umbrella)"]
     wf["slice-loop.js"]
-    build["SKILL.md + 12 references"]
+    build["SKILL.md + 4 references"]
     red["red"]
     green["green"]
     val["validate"]
@@ -151,11 +151,11 @@ flowchart LR
     dbg -.->|SMELL: bare name| build
 ```
 
-**Key invariant(s) (encoded in `boundary.yaml`):** Only this plugin ships agents (ADR-0025). Only this plugin and the `cobuilder-memory` mod ship hooks. `habit_coach.py` and the tracker hooks are stdlib only. The tracker hooks never call `bd`, and they reach the tracker only through `shared/tracker.py`. `verify_gate.py` imports only `slice_table`, `gate_status`, and `tracker_port.reader` from shared. The plugin names no path of another plugin in code.
+**Key invariant(s) (encoded in `boundary.yaml`):** Only this plugin ships agents (ADR-0025). Only this plugin and the `cobuilder-memory` and `cobuilder-priority` mods ship hooks. The tracker hooks are stdlib only. `habit_coach.py` and `structure_runner.py` import the standard library and, from shared, `structure_signals` and `structure.keys`. `agent_use.py` needs PyYAML. The tracker hooks never call `bd`, and they reach the tracker only through `shared/tracker.py`. `verify_gate.py` imports `slice_table`, `gate_status`, and `tracker_port.reader` from shared, and `agent_use.py` from its own folder. The plugin names no path of another plugin in code.
 
 ## Recorded smells (→ ADR candidates)
 
-1. **A comment names an artifact path.** `scripts/verify_gate.py` lines 101-102 name `plugins/artifact/scripts/build_builds_view.py`. It is a comment, so nothing breaks. Name the shared parser only.
+1. **A comment names an artifact path.** `scripts/verify_gate.py` lines 106-107 name `plugins/artifact/scripts/build_builds_view.py`. It is a comment, so nothing breaks. Name the shared parser only.
 2. **A bare cross-plugin Skill name.** `commands/debug.md` line 26 calls `Skill("architecture")`. Use `architect:architecture`.
 3. **An install handoff against the manifest direction.** `commands/install.md` line 16 calls `Skill("cobuilder-setup")` with no plugin prefix. The skill sits in `cobuilder-full-lifecycle`, and that plugin lists `implement` as a dependency. The call has a fallback message, so nothing breaks. Either sanction the handoff in an ADR and add the prefix, or move the command to the umbrella.
 
@@ -165,4 +165,4 @@ ADR-0012 (implement), ADR-0013 (design-mode and implement join), ADR-0024 (vendo
 
 ## Other observation
 
-`scripts/verify_gate.py` has 569 lines. The habit-smell limit for a new file is about 200 lines. This is a size note, not a boundary rule.
+`scripts/verify_gate.py` has 585 lines. The habit-smell limit for a new file is about 200 lines. This is a size note, not a boundary rule.
