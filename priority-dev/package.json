@@ -4,6 +4,7 @@
   "type": "module",
   "workspaces": [
     "core",
+    "hosts/pi",
     "probes/host-probe"
   ],
   "scripts": {
