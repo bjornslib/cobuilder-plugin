@@ -7,7 +7,7 @@
 id: implement
 path: plugins/implement
 name: "Implement: four gates and a RED, GREEN, VALIDATE loop per slice"
-verified_at: 3aabeaa0191628f50600ba21913f0a1f527912b1
+verified_at: aed0f059bf1a0a58361e9af4198e47da845c417a
 
 public_interface:
   - commands/start.md

@@ -7,7 +7,7 @@
 id: shared
 path: shared
 name: "Shared kernel vendored into each plugin by symlink"
-verified_at: 3aabeaa0191628f50600ba21913f0a1f527912b1
+verified_at: aed0f059bf1a0a58361e9af4198e47da845c417a
 
 public_interface:
   - _bundle_meta.SCHEMA_VERSION
@@ -145,7 +145,7 @@ modules:
 
   - id: structure-signals
     path: shared
-    members: [structure_signals.py, structure_evidence.py, "structure/*.py", "structure/slice/*.py", "structure/repo/*.py"]
+    members: [structure_signals.py, structure_evidence.py, "structure/*.py", "structure/slice/*.py", "structure/repo/*.py", "structure/imports/*.py"]
     public_interface: [structure_signals, "structure.keys.finding_key"]
     allowed_inbound: []
     allowed_outbound: []
