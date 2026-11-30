@@ -21,10 +21,11 @@ Run every command from the repo root of the worktree unless it says otherwise. `
 - 0.0 — an engine call or an engine import in the core, or the core tests fail.
 
 ### C2 — Golden readings drive the card and the draft in both hosts [CRITICAL]
-**Must be true:** `priority-dev/core/golden_readings/` holds one JSON file for each of these cases: a turn end (a reply, a `continue_until`, and a decide step with a pick), a question stop, an abstain, a notify-only reading, a failed reading, a reading with `score_holds: false`, and a reading with no digest. Each file holds a Reading, a selection of steps, picks and text, the expected card view, and the expected draft text. The core test and the plugin test each read every file of the folder by glob, so a new file adds a case. The core test makes `cardView(...)` equal the expected card and `draftOf(...)` equal the expected draft. The plugin test draws each reading with the plugin's own card code and finds the same status text, priority name, `needs you` mark, step numbers and names, open items, and draft text. The card of the `score_holds: false` reading shows the tag `score unproven` in both tests, and a reading without `score_holds` shows no tag. The expected values are written by hand: no script or test writes a golden file.
+**Must be true:** `priority-dev/core/golden_readings/` holds one TypeScript module (`<name>.ts`, a plain `export default`) for each of these cases: a turn end (a reply, a `continue_until`, and a decide step with a pick), a question stop, an abstain, a notify-only reading, a failed reading, a reading with `score_holds: false`, and a reading with no digest. Each module holds a Reading, a selection of steps, picks and text, the expected card view, and the expected draft text. `load_golden.ts` imports every module statically (the plugin test engine refuses `node:fs` and `.json`), and a core test fails when a module of the folder is missing from `load_golden.ts`, so a new file cannot be skipped silently. The core test makes `cardView(...)` equal the expected card and `draftOf(...)` equal the expected draft. The plugin test draws each reading with the plugin's own card code and finds the same status text, priority name, `needs you` mark, step numbers and names, open items, and draft text. The card of the `score_holds: false` reading shows the tag `score unproven` in both tests, and a reading without `score_holds` shows no tag. The expected values are written by hand: no script or test writes a golden file.
+(Rewritten 2026-11-30 after the engineer's decision in epic-E5-design.md Risk 1: vendored core, `.ts` golden readings.)
 **Evidence to check:**
-- `ls priority-dev/core/golden_readings/*.json` and read each file for the seven cases.
-- `rg -n "golden" priority-dev/core/cards_generation priority-dev/hosts/claude-code/tests/golden.test.ts` shows a glob or directory read, not a fixed list of names.
+- `ls priority-dev/core/golden_readings/*.ts` and read each module for the seven cases.
+- Add a dummy module to `core/golden_readings/` without listing it in `load_golden.ts`: a core test fails. Remove it.
 - `rg -n "writeFile|writeFileSync" priority-dev/core priority-dev/hosts/claude-code/tests/golden.test.ts` finds no write to `core/golden_readings`.
 - Mutation: change one character of a draft string in `core/cards_generation/draft_text.ts` (for example `Continue.`). The core test and `golden.test.ts` must both fail. Restore the file.
 - Mutation: change `expected.draft.text` in one golden file. Both tests must fail. Restore the file.
@@ -58,17 +59,17 @@ Run every command from the repo root of the worktree unless it says otherwise. `
 - 0.0 — the core is a copy, and the plugin still holds its own logic.
 
 ### C5 — The installed copy of the plugin works [CRITICAL]
-**Must be true:** `hosts/claude-code/core` is a symlink to `../../core`. A copy of the plugin made with links followed, which is what the install cache stores, holds real files and passes the plugin tests and the type check.
+**Must be true:** `priority-dev/core/` is the one source. `hosts/claude-code/core/` is a committed copy of it with real files (no symlink), written by one sync command. A core test fails when the copy differs from the source in its file list or bytes. A copy of the plugin made the way the install cache stores it passes the plugin tests.
 **Evidence to check:**
-- `test -L priority-dev/hosts/claude-code/core && readlink priority-dev/hosts/claude-code/core` prints `../../core`.
-- `rm -rf /tmp/cc-installed && cp -RL priority-dev/hosts/claude-code /tmp/cc-installed && find /tmp/cc-installed -type l` prints nothing, and `ls /tmp/cc-installed/core/cards_generation` lists the card files.
-- `claude plugin test /tmp/cc-installed` passes with the same test count as in C3.
+- `find priority-dev/hosts/claude-code -type l` prints nothing; `diff -r priority-dev/core priority-dev/hosts/claude-code/core` (ignoring `node_modules`) prints nothing.
+- Mutation: change one character in `priority-dev/core/cards_generation/draft_text.ts` without syncing: the sync test fails. Restore it.
+- Run the sync command named in `priority-dev/package.json` and confirm the diff is still empty.
+- `rm -rf /tmp/cc-installed && cp -RL priority-dev/hosts/claude-code /tmp/cc-installed && claude plugin test /tmp/cc-installed` passes with the same test count as in C3.
 - `rg -n "from ['\"](\\.\\./){2,}" priority-dev/core --glob '*.ts' --glob '!node_modules'` prints nothing, so no core file reaches above its own folder.
-- If the plugin is installed in the Claude Code cache, `ls ~/.claude/plugins/cache/*/cobuilder-priority/*/core` is an optional second proof.
 **Scoring:**
-- 1.0 — the symlink is right, the dereferenced copy passes, and no core file imports from above `core`.
-- 0.5 — the copy passes, but a core file reaches outside `core` through a path that happens to resolve.
-- 0.0 — the copy has a broken or missing `core`, or its tests fail.
+- 1.0 — real-file copy in sync, the sync test catches drift, the installed copy passes, and no core file imports from above `core`.
+- 0.5 — the copy passes, but drift is not caught by a test, or a core file reaches outside `core`.
+- 0.0 — a symlink remains, the copy is missing or stale, or its tests fail.
 
 ### C6 — Types, size, and the optional fields
 **Must be true:** the three Reading fields `host`, `dialect`, and `score_holds` exist and are optional, so older stored readings and the plugin's own readings stay valid. The core and the plugin type-check with no error. Each new or changed file stays near 200 lines or fewer.
