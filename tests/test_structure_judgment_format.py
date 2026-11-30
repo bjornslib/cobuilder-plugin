@@ -63,12 +63,12 @@ def load_gate():
     return module
 
 
-def record(id, *, lifecycle="closed", envelope=None):
+def record(id, *, lifecycle="closed", envelope=None, blocked_by=()):
     return TrackerRecord(
         id=id,
         kind="slice",
         parent="demo-E1",
-        blocked_by=(),
+        blocked_by=tuple(blocked_by),
         lifecycle=lifecycle,
         assignee=None,
         envelope=dict(envelope or {}),
@@ -76,11 +76,11 @@ def record(id, *, lifecycle="closed", envelope=None):
     )
 
 
-def tidy(id, keys, *, outcome=None):
+def tidy(id, keys, *, outcome=None, blocked_by=()):
     envelope = {"tidy": True, "finding_keys": tuple(keys)}
     if outcome is not None:
         envelope["outcome"] = outcome
-    return record(id, envelope=envelope)
+    return record(id, envelope=envelope, blocked_by=blocked_by)
 
 
 def slice_under_check():
@@ -116,7 +116,7 @@ def test_gate_parses_the_filled_key_and_scope_of_a_confirmed_item(scope):
 def test_gate_passes_an_outside_key_that_a_closed_tidy_slice_fixes():
     gate = load_gate()
     text = _fill(_format_block(), "confirmed", KEY, "outside")
-    records = [slice_under_check(), tidy("demo-E1-t1", [KEY])]
+    records = [slice_under_check(), tidy("demo-E1-t1", [KEY], blocked_by=(SLICE,))]
     assert gate.check(text, SLICE, records) == []
 
 
@@ -135,6 +135,6 @@ def test_gate_passes_an_epic_key_with_an_escalated_tidy_slice_and_a_record():
     records = [
         slice_under_check(),
         recorded("demo-E1-s2", KEY),
-        tidy("demo-E1-t1", [KEY], outcome="escalated"),
+        tidy("demo-E1-t1", [KEY], outcome="escalated", blocked_by=(SLICE,)),
     ]
     assert gate.check(text, SLICE, records) == []
