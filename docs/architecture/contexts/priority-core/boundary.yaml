@@ -10,7 +10,7 @@ verified_at: 94ae87e7
 
 public_interface:
   - "priority-dev/core/host_ports.ts (ProcessPort, StorePort, ClockPort, Ports)"
-  - "priority-dev/core/queue_reader/reader_queue.ts (createReaderQueue, saveReading, readingsKey, StopJob, QuestionJob, ReadStop, QueueEvent, ReaderQueue)"
+  - "priority-dev/core/queue_reader/reader_queue.ts (createReaderQueue, readWithOneCommand, saveReading, readingsKey, StopJob, QuestionJob, ReadStop, QueueEvent, ReaderQueue)"
   - "priority-dev/core/queue_reader/pending_record.ts (markPending, clearPending, listPending, lostReadings)"
   - "priority-dev/core/queue_reader/priority_process.ts (runPriority, ReaderSettings)"
   - "priority-dev/core/cards_generation/ (the Reading types, plain names, answer labels, draft text, act state, card view)"
@@ -22,7 +22,7 @@ allowed_dependencies:
 context_map:
   - with: cobuilder-priority
     pattern: open-host-service
-    note: "The Claude Code plugin imports the core through hosts/claude-code/core, a committed copy that `npm run sync-core` writes, and builds the ports in hooks/engine_ports.ts. The Pi and OMP packages (E6, E7) take the same core."
+    note: "The Claude Code plugin imports the core through hosts/claude-code/core, a committed copy that `npm run sync-core` writes, and builds the ports in hooks/engine_ports.ts. The Pi package (E6, for Pi and OMP) takes the same core through hosts/pi/core, builds its ports in engine_ports.ts, and uses readWithOneCommand."
 
 forbidden_dependencies:
   - target: "priority-dev/hosts as an import or a file read"
@@ -51,10 +51,10 @@ modules:
     rule: "Keeps the record of a queued stop in the store port, so a reload finds it lost. Store keys: pending:<session>:<at>."
   - id: reader_queue
     path: priority-dev/core/queue_reader/reader_queue.ts
-    public_interface: [createReaderQueue, saveReading, readingsKey, StopJob, QuestionJob, ReadStop, QueueEvent, ReaderQueue]
+    public_interface: [createReaderQueue, readWithOneCommand, saveReading, readingsKey, StopJob, QuestionJob, ReadStop, QueueEvent, ReaderQueue]
     allowed_inbound: []
     allowed_outbound: [host_ports, priority_process, pending_record, reading]
-    rule: "One reading at a time, and only the newest waiting stop. Reaches the world through the ports, the switch, and the event sink."
+    rule: "One reading at a time, and only the newest waiting stop. Reaches the world through the ports, the switch, and the event sink. readWithOneCommand is the one-command ReadStop (`priority read`) of the Pi package, and the answer labels of the last message come from cards_generation/answer_labels.ts."
   - id: reading
     path: priority-dev/core/cards_generation/reading.ts
     public_interface: [Reading, ReadingResult, Digest, DigestAbstain, Mark, Question, Act, Sent, Verdict, Host, Dialect]

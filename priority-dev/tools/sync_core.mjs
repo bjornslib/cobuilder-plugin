@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url))
 const CORE = join(ROOT, 'core')
-const HOSTS = ['claude-code']
+const HOSTS = ['claude-code', 'pi']
 
 const kept = (source) => {
   const name = basename(source)
