@@ -6,7 +6,7 @@
 id: cobuilder-priority
 path: priority-dev/hosts/claude-code
 name: "cobuilder-priority: a live reader of session stops, with a pane for marks"
-verified_at: d5e49a42
+verified_at: 94ae87e7
 
 public_interface:
   - "priority-dev/hosts/claude-code/.claude-plugin/plugin.json (userConfig: priority_dev_dir, program, timeout_seconds, llm_api_key)"

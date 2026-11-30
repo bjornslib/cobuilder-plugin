@@ -6,7 +6,7 @@
 id: priority-core
 path: priority-dev/core
 name: "priority-core: the engine-free code that every host of the priority reader shares"
-verified_at: 24de876b
+verified_at: 94ae87e7
 
 public_interface:
   - "priority-dev/core/host_ports.ts (ProcessPort, StorePort, ClockPort, Ports)"
