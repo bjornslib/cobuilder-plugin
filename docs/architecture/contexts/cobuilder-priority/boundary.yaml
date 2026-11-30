@@ -1,11 +1,12 @@
 # Boundary record for the cobuilder-priority bounded context.
 # Machine-diffable architecture baseline — ../../standard.md §5.2.
-# Edges checked against code: every import line of plugins/cobuilder-priority/hooks (17 files), in both directions, and a grep of its path strings. Grounded as of 2026-11-23.
+# Edges checked against code: every import line of plugins/cobuilder-priority/hooks (17 files), in both directions, and a grep of its path strings.
+# Grounded in code as of 2026-11-30 (commit 10e23c96).
 
 id: cobuilder-priority
 path: plugins/cobuilder-priority
 name: "cobuilder-priority: a live reader of session stops, with a pane for marks"
-verified_at: d5e49a42
+verified_at: 10e23c9660607c6a2bfcf01fac3b05bb31789764
 
 public_interface:
   - "plugins/cobuilder-priority/.claude-plugin/plugin.json (userConfig: priority_dev_dir, program, timeout_seconds, llm_api_key)"

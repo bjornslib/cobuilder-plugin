@@ -3,7 +3,7 @@ title: "Bounded Context Canvas — cobuilder-priority"
 status: draft
 type: architecture
 id: BCC-COBUILDER-PRIORITY-001
-last_verified: 2026-11-23
+last_verified: 2026-11-30
 owner: bjoerns
 related:
   - ../../standard.md
@@ -13,7 +13,7 @@ related:
 
 # Bounded Context Canvas — cobuilder-priority
 
-> Documents `plugins/cobuilder-priority/` to the [Architecture Documentation Standard](../../standard.md). Grounded in code as of 2026-11-23, branch `design/priority-dev-spike`.
+> Documents `plugins/cobuilder-priority/` to the [Architecture Documentation Standard](../../standard.md). Grounded in code as of 2026-11-30 (commit `10e23c96`).
 
 ## 1. Name & purpose
 

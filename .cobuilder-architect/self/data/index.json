@@ -1,12 +1,12 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-11-30T09:34:49Z",
+  "built_at": "2026-11-30T09:41:13Z",
   "sources": {
-    "git_head": "7bda365f939de117b1cd402d37d2ce02b79ef6c1",
+    "git_head": "10e23c9660607c6a2bfcf01fac3b05bb31789764",
     "trees": {
       "docs/architecture/adr": "sha256:26beaa6c30167c04382c39555263ea7644e886feca1a93d52ffe13289736e7d1",
       "docs/architecture/designs": "sha256:270e3509620b95bab1e2f740026babdeae194acdfcec7f10baf7ddd418f18475",
-      "docs/architecture/contexts": "sha256:79e62480b425c8720d1ef8a9ad35c653d982679210cd25c3b4f9cda7b3487255",
+      "docs/architecture/contexts": "sha256:b2603d1cfc0f6809c5655e661ec01a5185951a0012ebb60315cb772b52461031",
       "docs/plans": "sha256:096003216a11a975c404248856182f6500af4c85c9f9df91bef4c775d324be46",
       ".cobuilder/rubrics": "sha256:019c6f89977decc946b6c1177c761674d9b7ffe3fbff56a778cb09b8bda48ce4"
     }
@@ -2172,7 +2172,7 @@
         "detail": {
           "target": "pr skill odyssey: SKILL.md, references/interview-guide.md, references/review-mode.md, references/pr-description-template.md, references/decision-records-lite.md",
           "from": "plugins/architect/skills/architecture",
-          "why": "SMELL: design mode tells Claude to read files inside the odyssey skill of the pr plugin. Grep counts 10 mentions of 'odyssey' in references/design-mode.md, 8 in SKILL.md (Hub resolution at line 85, odyssey PR review mode step 4 at line 163), and 1 in references/decision-records.md. A name in prose is not an import, but the file path inside another plugin's cache cannot resolve when pr is not installed. The pr plugin is not in architect's manifest dependencies. ADR candidate: copy the interview, assessment, and PR-template text into architect or into shared."
+          "why": "SMELL: design mode tells Claude to read files inside the odyssey skill of the pr plugin. Grep counts 10 mentions of 'odyssey' in references/design-mode.md, 9 in SKILL.md (Hub resolution at line 89, odyssey PR review mode step 4 at line 169), and 1 in references/decision-records.md. A name in prose is not an import, but the file path inside another plugin's cache cannot resolve when pr is not installed. The pr plugin is not in architect's manifest dependencies. ADR candidate: copy the interview, assessment, and PR-template text into architect or into shared."
         }
       },
       {
@@ -2206,7 +2206,7 @@
           ],
           "allowed_inbound": [],
           "allowed_outbound": [],
-          "rule": "Static JSON. Declares dependency artifact@cobuilder-plugin only. Version 0.12.0 must match marketplace.json."
+          "rule": "Static JSON. Declares dependency artifact@cobuilder-plugin only. Version 0.15.7 must match marketplace.json. The folder also holds icon.png."
         }
       },
       {
@@ -2249,7 +2249,7 @@
             "shared-skills",
             "shared-scripts"
           ],
-          "rule": "SMELL: also reads the odyssey skill of pr by name and file (see forbidden_dependencies). Calls Skill(\"cobuilder-artifacts\") by name for the viewer. Judgment lives in references/*.md (19 files)."
+          "rule": "SMELL: also reads the odyssey skill of pr by name and file (see forbidden_dependencies). Calls Skill(\"cobuilder-artifacts\") by name for the viewer. Judgment lives in references/*.md (15 top-level files) and five folders: corpus, books, stacks, templates, and reports."
         }
       },
       {
@@ -2307,7 +2307,7 @@
             "skill-architecture"
           ],
           "allowed_outbound": [],
-          "rule": "A symlink to ../../shared. The skill runs build_index, migrate_bundle, prose_budget, boundary_check, validate_decision_state, and habit_smells from here, by shell."
+          "rule": "A symlink to ../../shared. The skill runs build_index, migrate_bundle, prose_budget, boundary_check, validate_decision_state, habit_smells, structure_evidence, and tracker from here, by shell."
         }
       },
       {
@@ -2317,7 +2317,7 @@
         "detail": {
           "with": "shared",
           "pattern": "conformist",
-          "note": "Runs shared/build_index.py, migrate_bundle.py, prose_budget.py, boundary_check.py, validate_decision_state.py, and habit_smells.py by 'uv run' through the plugin's shared symlink. It imports none of them as Python."
+          "note": "Runs shared/build_index.py, migrate_bundle.py, prose_budget.py, boundary_check.py, validate_decision_state.py, habit_smells.py, structure_evidence.py, and tracker.py by 'uv run' through the plugin's shared symlink. It imports none of them as Python."
         }
       },
       {
@@ -2365,7 +2365,7 @@
         "detail": {
           "target": "scripts/*.py",
           "from": "viewer/src",
-          "why": "Rule holding, not a smell: grep of viewer/src for 'scripts/' and 'plugins/' finds no live reference. The three hits are one comment in index.css and path strings in two test fixtures. The viewer reads ../data/*, ../assets/*, and ../data/audio/* only."
+          "why": "Rule holding, not a smell: grep of viewer/src for 'scripts/' and 'plugins/' finds no live reference. The five hit lines are one comment in index.css and path strings in two test fixtures. The viewer reads ../data/*, ../assets/*, and ../data/audio/* only."
         }
       },
       {
@@ -2399,7 +2399,7 @@
           ],
           "allowed_inbound": [],
           "allowed_outbound": [],
-          "rule": "Static JSON, no dependencies. Version 0.12.2 must match marketplace.json."
+          "rule": "Static JSON, no dependencies. Version 0.13.0 must match marketplace.json."
         }
       },
       {
@@ -2473,7 +2473,7 @@
           "allowed_outbound": [
             "shared-scripts"
           ],
-          "rule": "Import only shared modules. No import of another plugin's scripts. Verified by grep of local imports."
+          "rule": "Import shared modules and, in export_artifact.py, Pillow. No import of another plugin's scripts. Verified by grep of local imports."
         }
       },
       {
@@ -2496,7 +2496,7 @@
             "skill-cobuilder-artifacts"
           ],
           "allowed_outbound": [],
-          "rule": "Leaf. Source is React, TypeScript, Vite, Tailwind, and Vitest in src (334 ts and tsx files). The Vite config keeps its bundle-data plugin in vite.bundleData.ts. It reads the bundle over HTTP, root at .cobuilder-architect/. Build, then commit index.html."
+          "rule": "Leaf. Source is React, TypeScript, Vite, Tailwind, and Vitest in src (389 ts and tsx files). The Vite config keeps its bundle-data plugin in vite.bundleData.ts. It reads the bundle over HTTP, root at .cobuilder-architect/. Build, then commit index.html."
         }
       },
       {
@@ -2582,7 +2582,7 @@
         "detail": {
           "target": "stale maps_to anchor in ADRs",
           "from": "docs/architecture/adr",
-          "why": "SMELL: ADR-0016 maps_to.modules is [.claude-plugin/, commands/, skills/, scripts/, viewer/]. Those root paths no longer exist after the split, and 20 other ADRs anchor to context cobuilder-packaging instead of the plugin context they changed. ADR candidate: re-anchor ADRs to architect, pr, artifact, implement, or shared."
+          "why": "SMELL: ADR-0016 maps_to.modules is [.claude-plugin/, commands/, skills/, scripts/, viewer/]. Those root paths no longer exist after the split, and 27 other ADRs anchor to context cobuilder-packaging instead of the plugin context they changed. ADR candidate: re-anchor ADRs to architect, pr, artifact, implement, or shared."
         }
       },
       {
@@ -2591,7 +2591,7 @@
         "kind": "forbidden-dependency",
         "detail": {
           "target": "shared/ imported as a Python package from the root",
-          "why": "Rule holding, not a smell: each plugin reaches shared through its own symlink plugins/<name>/shared -> ../../shared (5 symlinks, verified with ls -la). Scripts use sys.path.insert on parent.parent/shared."
+          "why": "Rule holding, not a smell: each plugin reaches shared through its own symlink plugins/<name>/shared -> ../../shared (7 symlinks, verified with ls -la). Scripts use sys.path.insert on parent.parent/shared."
         }
       },
       {
@@ -2599,8 +2599,8 @@
         "context": "cobuilder-packaging",
         "kind": "forbidden-dependency",
         "detail": {
-          "target": "agents/ and hooks/ outside plugins/implement",
-          "why": "CLAUDE.md principle 5 and ADR-0025. Verified: only plugins/implement has agents/ and hooks/. No plugin ships an MCP server."
+          "target": "agents/ outside plugins/implement, and hooks/ outside plugins/implement and the two opt-in mods",
+          "why": "CLAUDE.md principle 5 and ADR-0025, ADR-0039, ADR-0051. Verified: only plugins/implement has agents/. Only plugins/implement, plugins/cobuilder-memory, and plugins/cobuilder-priority have hooks/. No plugin ships an MCP server."
         }
       },
       {
@@ -2699,7 +2699,7 @@
             "plugin-artifact",
             "shared-symlinks"
           ],
-          "rule": "Documented in the implement context. The only plugin with agents and a hook."
+          "rule": "Documented in the implement context. The only plugin with agents. It also ships hooks."
         }
       },
       {
@@ -2707,12 +2707,49 @@
         "context": "cobuilder-packaging",
         "kind": "module-invariant",
         "detail": {
+          "id": "plugin-cobuilder-memory",
+          "path": "plugins/cobuilder-memory",
+          "public_interface": [
+            "mod cobuilder-memory"
+          ],
+          "allowed_inbound": [],
+          "allowed_outbound": [
+            "shared-symlinks"
+          ],
+          "rule": "An opt-in mod outside the umbrella (ADR-0039). It has no context of its own. It ships a hooks module and the consult tool, and it imports nothing from shared."
+        }
+      },
+      {
+        "id": "cobuilder-packaging/module-invariant/7",
+        "context": "cobuilder-packaging",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "plugin-cobuilder-priority",
+          "path": "plugins/cobuilder-priority",
+          "public_interface": [
+            "context cobuilder-priority"
+          ],
+          "allowed_inbound": [],
+          "allowed_outbound": [
+            "shared-symlinks"
+          ],
+          "rule": "Documented in the cobuilder-priority context. An opt-in mod outside the umbrella (ADR-0051). It ships hooks and imports nothing from shared today."
+        }
+      },
+      {
+        "id": "cobuilder-packaging/module-invariant/8",
+        "context": "cobuilder-packaging",
+        "kind": "module-invariant",
+        "detail": {
           "id": "plugin-cobuilder-full-lifecycle",
           "path": "plugins/cobuilder-full-lifecycle",
           "members": [
             ".claude-plugin/plugin.json",
+            "commands/install.md",
             "skills/cobuilder-full/SKILL.md",
-            "scripts/watch_feedback.py"
+            "skills/cobuilder-setup/SKILL.md",
+            "scripts/watch_feedback.py",
+            "scripts/priority_settings.py"
           ],
           "public_interface": [
             "Skill(\"cobuilder-full\")",
@@ -2726,11 +2763,11 @@
             "plugin-implement",
             "shared-symlinks"
           ],
-          "rule": "The umbrella. Its manifest lists the four other plugins as dependencies. The skill routes by mode name and runs no procedure. watch_feedback.py sits here by decision (CLAUDE.md known gaps)."
+          "rule": "The umbrella. Its manifest lists the four other plugins as dependencies. The cobuilder-full skill routes by mode name and runs no procedure. The install command runs the cobuilder-setup skill. watch_feedback.py sits here by decision (CLAUDE.md known gaps)."
         }
       },
       {
-        "id": "cobuilder-packaging/module-invariant/7",
+        "id": "cobuilder-packaging/module-invariant/9",
         "context": "cobuilder-packaging",
         "kind": "module-invariant",
         "detail": {
@@ -2741,7 +2778,9 @@
             "pr/shared",
             "artifact/shared",
             "implement/shared",
-            "cobuilder-full-lifecycle/shared"
+            "cobuilder-full-lifecycle/shared",
+            "cobuilder-memory/shared",
+            "cobuilder-priority/shared"
           ],
           "public_interface": [],
           "allowed_inbound": [
@@ -2749,14 +2788,16 @@
             "plugin-pr",
             "plugin-artifact",
             "plugin-implement",
-            "plugin-cobuilder-full-lifecycle"
+            "plugin-cobuilder-full-lifecycle",
+            "plugin-cobuilder-memory",
+            "plugin-cobuilder-priority"
           ],
           "allowed_outbound": [],
-          "rule": "Five symlinks to ../../shared (ADR-0017). Code in shared is documented in the shared context."
+          "rule": "Seven symlinks to ../../shared (ADR-0017). Code in shared is documented in the shared context."
         }
       },
       {
-        "id": "cobuilder-packaging/module-invariant/8",
+        "id": "cobuilder-packaging/module-invariant/10",
         "context": "cobuilder-packaging",
         "kind": "module-invariant",
         "detail": {
@@ -2819,6 +2860,16 @@
         "context": "cobuilder-packaging",
         "kind": "context-map",
         "detail": {
+          "with": "cobuilder-priority",
+          "pattern": "open-host-service",
+          "note": "Same as architect. The opt-in mod cobuilder-memory is listed the same way, and it has no context of its own."
+        }
+      },
+      {
+        "id": "cobuilder-packaging/context-map/6",
+        "context": "cobuilder-packaging",
+        "kind": "context-map",
+        "detail": {
           "with": "shared",
           "pattern": "shared-kernel",
           "shared": [
@@ -2829,7 +2880,7 @@
         }
       },
       {
-        "id": "cobuilder-packaging/context-map/6",
+        "id": "cobuilder-packaging/context-map/7",
         "context": "cobuilder-packaging",
         "kind": "context-map",
         "detail": {
@@ -3281,7 +3332,7 @@
         "detail": {
           "target": "plugins/artifact/scripts/build_builds_view.py",
           "from": "plugins/implement/scripts/verify_gate.py",
-          "why": "SMELL: a comment at verify_gate.py:101-102 names the path plugins/artifact/scripts/build_builds_view.py. It is a comment, not an import, so nothing breaks. It still names another plugin's path, which ADR-0016 forbids. Name shared/slice_table.py as the shared parser and drop the artifact path."
+          "why": "SMELL: a comment at verify_gate.py:106-107 names the path plugins/artifact/scripts/build_builds_view.py. It is a comment, not an import, so nothing breaks. It still names another plugin's path, which ADR-0016 forbids. Name shared/slice_table.py as the shared parser and drop the artifact path."
         }
       },
       {
@@ -3318,8 +3369,8 @@
         "context": "implement",
         "kind": "forbidden-dependency",
         "detail": {
-          "target": "any plugin other than implement and cobuilder-memory that ships hooks/",
-          "why": "ADR-0025, ADR-0039, ADR-0041, ADR-0042: implement owns hooks/hooks.json with four hooks, and the cobuilder-memory mod owns its own hooks module. No other plugin has a hooks/ folder. The 2026-10-12 record said implement alone owns hooks. That text was out of date."
+          "target": "any plugin other than implement, cobuilder-memory, and cobuilder-priority that ships hooks/",
+          "why": "ADR-0025, ADR-0039, ADR-0041, ADR-0042: implement owns hooks/hooks.json with four hooks, and the cobuilder-memory and cobuilder-priority mods own their own hooks (ADR-0051 for the second). No other plugin has a hooks/ folder. The 2026-10-12 record said implement alone owns hooks. That text was out of date."
         }
       },
       {
@@ -3344,7 +3395,7 @@
           ],
           "allowed_inbound": [],
           "allowed_outbound": [],
-          "rule": "Static JSON. Declares architect and artifact as dependencies. Version 0.16.0 must match marketplace.json."
+          "rule": "Static JSON. Declares architect and artifact as dependencies. Version 0.16.7 must match marketplace.json."
         }
       },
       {
@@ -3387,7 +3438,7 @@
             "skill-design-to-code",
             "slice-loop-workflow"
           ],
-          "rule": "Owns the four gates and the slice loop. Calls Skill(\"cobuilder-artifacts\") by name. Reads and writes workflow state through shared/tracker.py only. Holds SKILL.md and 3 reference files (rubric-authoring, slice-loop, validation-scoring). The goal-sync and hindsight-routine references are gone."
+          "rule": "Owns the four gates and the slice loop. Calls Skill(\"cobuilder-artifacts\") by name. Reads and writes workflow state through shared/tracker.py only. Holds SKILL.md and 4 reference files (rubric-authoring, slice-loop, structure-judgment, validation-scoring). The goal-sync and hindsight-routine references are gone."
         }
       },
       {
@@ -3489,6 +3540,8 @@
           "path": "plugins/implement/scripts",
           "members": [
             "habit_coach.py",
+            "structure_runner.py",
+            "agent_use.py",
             "verify_gate.py"
           ],
           "public_interface": [
@@ -3501,7 +3554,7 @@
           "allowed_outbound": [
             "shared-scripts"
           ],
-          "rule": "habit_coach.py is stdlib only and acts for implement:green only. verify_gate.py imports slice_table, gate_status, and tracker_port.reader from shared and nothing else outside the standard library."
+          "rule": "habit_coach.py acts for implement:green only. It imports structure_runner.py, which imports structure_signals and structure.keys from shared and nothing else outside the standard library. agent_use.py needs PyYAML. verify_gate.py imports slice_table, gate_status, and tracker_port.reader from shared, and agent_use.py from its own folder."
         }
       },
       {
@@ -3608,7 +3661,7 @@
         "kind": "forbidden-dependency",
         "detail": {
           "target": "architect@cobuilder-plugin in plugin.json dependencies",
-          "why": "SMELL: plugins/pr/.claude-plugin/plugin.json lists only artifact@cobuilder-plugin, but skills/odyssey/SKILL.md calls Skill(\"architect:architecture\") at line 337 and decision-records-lite.md:17. A pr install without architect fails at that call. ADR candidate: declare the dependency, or stop the call."
+          "why": "SMELL: plugins/pr/.claude-plugin/plugin.json lists only artifact@cobuilder-plugin, but skills/odyssey/SKILL.md calls Skill(\"architect:architecture\") at line 350 and decision-records-lite.md:17. A pr install without architect fails at that call. ADR candidate: declare the dependency, or stop the call."
         }
       },
       {
@@ -3617,7 +3670,7 @@
         "kind": "forbidden-dependency",
         "detail": {
           "target": "Python import of another plugin's scripts",
-          "why": "Rule holding, not a smell: grep of 'from'/'import' lines in plugins/pr/scripts shows only the standard library, dotenv, google.genai, shared _bundle_meta, and shared _manifest."
+          "why": "Rule holding, not a smell: grep of 'from'/'import' lines in plugins/pr/scripts shows only the standard library, dotenv, google.genai, PIL, shared _bundle_meta, and shared _manifest."
         }
       },
       {
@@ -3641,7 +3694,7 @@
           ],
           "allowed_inbound": [],
           "allowed_outbound": [],
-          "rule": "Static JSON. Version 0.9.0 must match marketplace.json. See the SMELL on missing architect dependency."
+          "rule": "Static JSON, plus icon.png. Version 0.10.2 must match marketplace.json. See the SMELL on missing architect dependency."
         }
       },
       {

@@ -3,7 +3,7 @@ title: "Bounded Context Canvas — priority-dev"
 status: draft
 type: architecture
 id: BCC-PRIORITY-DEV-001
-last_verified: 2026-11-23
+last_verified: 2026-11-30
 owner: bjoerns
 related:
   - ../../standard.md
@@ -12,7 +12,7 @@ related:
 
 # Bounded Context Canvas — priority-dev
 
-> Documents `priority-dev/` to the [Architecture Documentation Standard](../../standard.md). Grounded in code as of 2026-11-23 (commit `d5e49a42`, branch `design/priority-dev-spike`).
+> Documents `priority-dev/` to the [Architecture Documentation Standard](../../standard.md). Grounded in code as of 2026-11-30 (commit `10e23c96`).
 
 ## 1. Name & purpose
 

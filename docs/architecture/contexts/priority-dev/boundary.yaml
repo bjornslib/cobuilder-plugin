@@ -1,11 +1,12 @@
 # Boundary record for the priority-dev bounded context.
 # Machine-diffable architecture baseline — ../../standard.md §5.2.
-# Edges checked against code: AST import graph of priority-dev/src/priority and grep of path strings. Grounded as of 2026-11-23 (commit d5e49a42).
+# Edges checked against code: AST import graph of priority-dev/src/priority and grep of path strings.
+# Grounded in code as of 2026-11-30 (commit 10e23c96).
 
 id: priority-dev
 path: priority-dev
 name: "priority.dev: stop-brief interpreter, evaluation, optimiser, and replay for coding sessions"
-verified_at: d5e49a42
+verified_at: 10e23c9660607c6a2bfcf01fac3b05bb31789764
 
 public_interface:
   - "console script: priority = priority.cli:main (the only entry point other contexts use, as a process; see the cli_contract block)"
