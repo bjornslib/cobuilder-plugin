@@ -9,6 +9,7 @@ from priority import interpreter
 from priority.brief import StopBrief, build_brief
 from priority.brief.open_questions import QuestionFileError, load_open_questions
 from priority.reading.digest_store import load_digest, save_digest
+from priority.reading.program_scores import program_hash, score_holds
 from priority.transcripts import read_transcript
 from priority.transcripts.host_transcript_dialect import SessionFileError, host_name
 
@@ -103,7 +104,7 @@ def read_session(session_file: Path, program: Path | None, log_dir: Path | None,
     return {
         "host": host_name(session_file, found.dialect),
         "dialect": found.dialect,
-        "score_holds": False,
+        "score_holds": score_holds(program_hash(program), found.dialect),
         "session_id": found.session_id,
         "leaf_id": found.leaf_id,
         "stop_kind": "question" if questions else "turn_end",

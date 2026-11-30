@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "baseline": 0.654,
+  "programs": {
+    "94e74499ed5c9eb22f86daecbf2578a04f0c10f7ef9eef17f5c3f9c1f64e0bc9": {
+      "name": "D1",
+      "dialects": {
+        "claude-code": {"baseline": true, "sessions": 24, "stops": 56, "score": 0.654}
+      }
+    }
+  }
+}
