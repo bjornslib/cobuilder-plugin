@@ -87,6 +87,20 @@ def digest(transcript: Path, stop: int | None, log_dir: Path | None) -> int:
     return 0
 
 
+def read(session_file: Path, program: Path | None, log_dir: Path | None, open_question: Path | None,
+         stop: int | None) -> int:
+    """Print the Reading of one session file as one JSON object. A bad input ends with one line on stderr."""
+    from priority.reading.read_session import ReadInputError, read_session  # a lazy import: only this command needs dspy and the key
+
+    try:
+        reading = read_session(session_file, program, log_dir, open_question, stop)
+    except ReadInputError as exc:
+        print(f"read failed: {' '.join(str(exc).split())}", file=sys.stderr)
+        return 1
+    print(json.dumps(reading, indent=2))
+    return 0
+
+
 def fixtures_check(args: argparse.Namespace) -> int:
     """Check the labelled fixture set: labels, split, manifest cover, git ignore."""
     from priority.evaluation import check
@@ -171,6 +185,14 @@ def main(argv: list[str] | None = None) -> int:
                                                  help="Whether the stored digest is of the run before or of this run")
     subparsers.choices["interpret"].add_argument("--open-question", type=Path, default=None,
                                                  help="A JSON list of open questions in the AskUserQuestion input shape")
+
+    read_parser = subparsers.add_parser("read", help="Read one session file: its digest, then the stop")
+    read_parser.add_argument("session_file", type=Path, help="Path to a Claude Code, Pi, or OMP session JSONL")
+    read_parser.add_argument("--program", type=Path, default=None, help="A saved program to load before the model call")
+    read_parser.add_argument("--log-dir", type=Path, default=None, help="Folder for calls.jsonl and digests")
+    read_parser.add_argument("--open-question", type=Path, default=None,
+                             help="A JSON list of open questions in the AskUserQuestion input shape")
+    read_parser.add_argument("--stop", type=int, default=None, help="1-based stop number")
 
     replay_parser = subparsers.add_parser("replay", help="Replay the last stop of each transcript of a folder")
     replay_parser.add_argument("fixtures", type=Path, help="Folder with the transcripts (*.jsonl, at any depth)")
@@ -266,6 +288,8 @@ def main(argv: list[str] | None = None) -> int:
         return interpret(args.transcript, args.stop, args.log_dir, args.program, args.digest, args.open_question)
     if args.command == "digest":
         return digest(args.transcript, args.stop, args.log_dir)
+    if args.command == "read":
+        return read(args.session_file, args.program, args.log_dir, args.open_question, args.stop)
 
     if args.command == "replay":
         return replay(args)
