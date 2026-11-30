@@ -35,6 +35,7 @@ def plan_findings_epic(
     # The plan decides the epic and its rows. The held records decide the refusals. Each refusal raises before any write.
     _refuse_held_ids(epic_id, held)
     _refuse_held_keys(findings, held)
+    _refuse_duplicate_keys(findings)
     records = program_epic_records(plans_dir, epic_id)
     epic = next((record for record in records if record.kind == "epic" and record.id == epic_id), None)
     if epic is None:
@@ -60,6 +61,15 @@ def _refuse_held_keys(findings: dict[int, str], held: list[TrackerRecord]) -> No
         key = record.envelope.get("finding_key")
         if record.kind == "slice" and record.lifecycle != "closed" and key in findings.values():
             raise ArgumentError(f"the open slice {record.id} already holds the finding key {key}")
+
+
+def _refuse_duplicate_keys(findings: dict[int, str]) -> None:
+    # One finding key names one slice, so two finding numbers may not share a key.
+    seen: set[str] = set()
+    for key in findings.values():
+        if key in seen:
+            raise ArgumentError(f"the finding key {key} is given for two rows")
+        seen.add(key)
 
 
 def _chosen_rows(rows: list[TrackerRecord], findings: dict[int, str], epic_id: str) -> list[TrackerRecord]:
