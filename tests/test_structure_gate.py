@@ -224,6 +224,7 @@ def test_third_tidy_slice_in_a_row_fails():
     assert reasons, "a third tidy slice in a row must fail the gate"
     # No tidy slice after the slice under check holds KEY, so KEY has no route and must be named.
     assert any(KEY in reason for reason in reasons), reasons
+    assert any("in a row" in reason for reason in reasons), reasons
 
 
 def test_run_of_tidy_slices_stops_at_a_non_tidy_slice():
