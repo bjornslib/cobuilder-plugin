@@ -212,7 +212,8 @@ tests/                            pytest suite for packaging, scripts, and gates
 ## Commands
 
 ```
-cd plugins/artifact/viewer && npm ci           # once for each checkout and worktree, before the suite
+npm ci                                         # once for each checkout and worktree, at the root, before the suite
+cd plugins/artifact/viewer && npm ci           # the same, for the viewer
 uv run pytest tests -q                         # fast Python suite, on uv's managed Python 3.11, with no real bd
 uv run pytest tests -q -m ''                   # full suite, with the slow real-bd tests; run it before a PR merges
 claude plugin test plugins/cobuilder-memory    # the mod's hook tests
@@ -288,10 +289,11 @@ tests run the real `bd` in temporary folders.
 - **Drive the hooks in a mod test.** In `claude plugin test`, the `$` of the
   test body makes no engine calls. Call a hook through the event it handles,
   such as a command or a tool call. Stub each engine call that it makes.
-- **Install the viewer packages before you run the suite.** Run `npm ci` in
-  `plugins/artifact/viewer`. Without `node_modules`, about 1300 viewer tests
-  skip, and a green run hides them. The run needs `habit-sensors` on the PATH
-  for the same reason.
+- **Install the packages before you run the suite.** Run `npm ci` at the root
+  and in `plugins/artifact/viewer`, and put `habit-sensors` on the PATH. Without
+  the viewer `node_modules`, about 1300 viewer tests skip, and a green run hides
+  them. With the viewer packages but no root `node_modules`, `habit-sensors` fails
+  on the missing `jscpd`, and the same tests error instead.
 - **Keep each context fresh.** Run `uv run shared/boundary_check.py --require`
   before you open a PR, and after each merge from master. A later commit on the
   path of a context makes it stale. For each stale context, run the
