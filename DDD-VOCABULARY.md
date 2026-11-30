@@ -638,7 +638,17 @@ _Avoid_: tracker adapter (a `cobuilder-packaging` term), transcript adapter (the
 
 <a id="golden-reading"></a>
 **Golden reading** (`cobuilder-priority`):
-A fixture that holds one Reading, a selection, the expected card view, and the expected draft text. The tests of each host adapter read every golden reading, so the card text cannot drift between hosts.
+A fixture that holds one Reading, a selection, the expected card view, and the expected draft text. It is a TypeScript module in `priority-dev/core/golden_readings/`, because the plugin test engine refuses JSON imports. The tests of each host adapter read every golden reading, so the card text cannot drift between hosts.
+
+<a id="selection"></a>
+**Selection** (`cobuilder-priority`):
+The engineer's choice on one reading card: the chosen steps, the picks of each decide step, and the Other text. Code names it `Act` (`core/cards_generation/act_state.ts`).
+_Avoid_: act (the code type name, not a word for prose)
+
+<a id="vendored-core"></a>
+**Vendored core** (`cobuilder-priority`):
+The committed real-file copy of `priority-dev/core/` inside a host package, such as `hosts/claude-code/core/`. `npm run sync-core` writes it, and a core test fails when a copy differs from the source.
+_Avoid_: vendoring (the `shared/` symlink of the cobuilder plugins, a different mechanism), core symlink (a host install does not follow it)
 
 <a id="agent-mode"></a>
 **Agent mode** (`cobuilder-priority`):
@@ -670,6 +680,10 @@ _Avoid_: harness (the Dialect entry rejects it), dialect (Pi and OMP share the `
 **Score holds** (`priority-dev`):
 The `score_holds` field of a Reading, true when the program has a passing score on the session's dialect: the interval of the difference from the Claude Code score of D1, 0.654, reaches zero or above. A group under 5 sessions gives no interval and does not pass; when the field is false the pane shows `score unproven` and `evaluate` never allows an answer without a press (ADR-0053).
 _Avoid_: calibrated (in machine learning, a confidence that matches the accuracy)
+
+<a id="baseline"></a>
+**Baseline** (`priority-dev`):
+The dialect entry in `program-scores.json` that the other dialects of a program are compared with: `baseline: true`. For D1 it is the `claude-code` score, 0.654 on 56 stops in 24 sessions. The baseline dialect holds its score with no interval.
 
 <a id="stop-brief"></a>
 **Stop brief** (`priority-dev`):
