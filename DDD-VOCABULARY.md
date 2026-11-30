@@ -631,6 +631,14 @@ The next four terms come from the `priority-dev-pi-extension` design (ADR-0053).
 The TypeScript library in `priority-dev/core/` that gives the same cards and drafts in every host. `cards_generation/` holds the Reading contract, the card view model, and the draft text. `queue_reader/` holds the reader queue and the pending record. `policy_execution/` holds `evaluate`. `golden_readings/` holds the golden readings. `host_ports.ts` holds the process, store, and clock ports. It imports no host engine.
 _Avoid_: shared code (a vague word for any file under `shared/`), utils, common
 
+<a id="reader-queue"></a>
+**Reader queue** (`cobuilder-priority`):
+The core code in `queue_reader/reader_queue.ts` that runs one live reading at a time and keeps only the newest waiting stop. It reports queue events (`running`, `saved`, `dropped`, `skipped`), and the host adapter supplies the `ReadStop` function that reads one stop.
+
+<a id="pending-record"></a>
+**Pending record** (`cobuilder-priority`):
+The store entry `pending:<session>:<at>` that exists from the enqueue of a stop until its reading is saved. At the next session start, each pending record of that session gives a failed reading, because a reload lost it.
+
 <a id="host-adapter"></a>
 **Host adapter** (`cobuilder-priority`):
 The thin code that connects the priority core to one harness: `priority-dev/hosts/claude-code` for Claude Code, and `priority-dev/hosts/pi` for Pi and OMP. It holds the stop hook, the pane, and the question hook of its host.
