@@ -41,7 +41,7 @@ If a fact differs and no row covers it, the GREEN agent stops, writes the
 difference in `docs/plans/priority-dev-pi-extension/evidence-live/E6-host-differences.md`,
 and reports it to the main agent. The slice does not guess.
 
-**Boundary.** The package imports `core` (the symlink `hosts/pi/core`) and
+**Boundary.** The package imports `core` (the vendored copy `hosts/pi/core`, epic-E5 Risk 1) and
 the host API, and nothing from `src/priority` (ADR-0045). It runs
 `uv run priority read` as a process through the process port.
 
@@ -57,7 +57,7 @@ except as marked.
 | Path | Slice | Job |
 |---|---|---|
 | `package.json` | 12 | `"pi": { "extensions": ["./index.ts"] }`, `peerDependencies` `"*"`, script `test` |
-| `core` (symlink to `../../core`) | 12 | The shared core |
+| `core` (committed copy of `priority-dev/core`, written by the sync command; the sync test covers it) | 12 | The shared core |
 | `index.ts` | 12, 13, 14 | The entry. Registers the commands, the shortcut, the event handlers, and the tool |
 | `engine_ports.ts` | 12 | `ProcessPort` over `pi.exec`, `ClockPort` over timers, `StorePort` over a map that `session_marks.ts` mirrors into entries |
 | `reader_settings.ts` | 12, 14 | Reads `~/.config/cobuilder-priority/settings.json` |
@@ -191,9 +191,9 @@ so it does not wait on 13.
 
 - Install check: `pi install ./priority-dev/hosts/pi` and
   `omp plugin link ./priority-dev/hosts/pi`, each from a clean directory
-  (03, decision 4: a symlinked `core` may not copy). If the symlink does not
-  survive, the slice vendors `core` at install time and records that in
-  `evidence-live/slice-12-install.txt`.
+  (03, decision 4). `hosts/pi/core` is a real-file copy, as for Claude Code
+  (epic-E5 Risk 1), so the install needs no symlink. The slice records both
+  installs in `evidence-live/slice-12-install.txt`.
 - The pane draws the whole live card from `cardView` (IxD 6.1 layout):
   `PaneHeader`, `KeyRow`, `StaleRow`, `AgentSummary`, `ReadingTitleRow` with
   `ScoreUnprovenTag`, `StepRow`, `OpenItems`, `DraftBlock` (nothing chosen:
@@ -304,8 +304,8 @@ tie to a host and a date does not count.
    `ctx.ui.custom` needs `pi-tui` types, `reader_pane.ts` adds a second
    renderer over the same `paneLines`. The slice 12 live capture in OMP
    shows which case holds.
-5. **Symlinked core in the install** (03, decision 4). Covered by
-   `slice-12-install.txt`.
+5. **Core in the install** (03, decision 4). Settled by the vendored copy
+   (epic-E5 Risk 1). `slice-12-install.txt` records both installs.
 6. **Mouse input.** Pi `handleMouse` (IxD 6.1) is optional. Slice 13 may skip
    it. No criterion needs it, and the engineer can add it later.
 7. **Both stop events in both hosts.** Registering `agent_settled` in OMP, or
