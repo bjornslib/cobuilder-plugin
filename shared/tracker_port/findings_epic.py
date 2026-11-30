@@ -40,6 +40,8 @@ def plan_findings_epic(
     if epic is None:
         raise ArgumentError(f"the plan holds no epic {epic_id}")
     rows = [record for record in records if record.kind == "slice" and record.parent == epic_id]
+    # A standing epic waits on no epic: plan_records gives header epics a blocker, and this one drops it.
+    epic = replace(epic, blocked_by=())
     return FindingsPlan(epic=epic, slices=_chain(_chosen_rows(rows, findings, epic_id), findings))
 
 
