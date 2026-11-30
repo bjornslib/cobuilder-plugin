@@ -4,19 +4,11 @@
 import { atom, read } from 'claude-code'
 import type { Reading } from '../types'
 import { keyed } from './card'
-import { abstainName, priorityName, statusName } from './names'
+import { bandLine } from '../core/cards_generation/card_view'
 import { PANE_ID, isWaiting, readingsKey } from './reader'
 
 // The redraw tick. A prompt or a saved reading writes it, so the band draws again.
 const tick = atom({ plugin: 'cobuilder-priority', key: 'tick' } as const, 0)
-
-// One line of a reading in plain words, for the closed pane.
-function summaryLine(r: Reading): string {
-  const res = r.result
-  const state = r.state === 'failed' ? 'failed' : res?.abstain ? `abstain · ${abstainName(res.abstain.reason)}` : statusName(res?.status ?? '')
-  const parts = [`Priority reader · #${r.n}`, res?.priority ? priorityName(res.priority) : '', state, res?.needs_human ? 'needs you' : '']
-  return parts.filter(Boolean).join(' · ')
-}
 
 // The drawing of the band, or undefined when the band has nothing to draw.
 export async function renderBand($: any, e: any) {
@@ -34,7 +26,7 @@ export async function renderBand($: any, e: any) {
   return (
     <Box flexDirection="column">
       {notes.map((step, i) => keyed(ui, `notify-${i}`, `Notification: ${step.excerpt ?? ''}`, { color: 'warning' }))}
-      {open ? null : keyed(ui, 'band-summary', summaryLine(newest))}
+      {open ? null : keyed(ui, 'band-summary', bandLine(newest))}
     </Box>
   )
 }

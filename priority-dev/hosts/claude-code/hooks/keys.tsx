@@ -2,19 +2,12 @@
 import type { Act, HeldQuestion, Mark, Reading } from '../types'
 import { saveMark, send, toggleSummary } from './act'
 import { sendAnswers } from './ask'
-import { sendableNow } from './card'
 import { allAnswered } from './hold'
 import { isQuiet } from './reader'
+import { sendableNow, summaryLabel, verdictLabel } from '../core/cards_generation/card_view'
 
 // The widest key row with its word labels. A narrower pane shows one glyph for each key.
 const KEY_LABEL_COLUMNS = 56
-
-function verdict(mark: Mark | undefined, v: 'right' | 'wrong', label: string, wide: boolean) {
-  const marked = mark?.verdict === v
-  // Right and Wrong keep their own glyph in a narrow pane. Brackets show the mark.
-  if (!wide) return marked ? `[${v === 'right' ? '✓' : '✗'}]` : (v === 'right' ? '✓' : '✗')
-  return marked ? `${label} ✓` : label
-}
 
 // Send and Edit do nothing while a reading runs or the reader waits. The check runs at each press.
 const whenIdle = (submit: () => Promise<void>) => () => { if (!isQuiet()) void submit() }
@@ -31,14 +24,14 @@ function keyButton(ui: any, key: string, hotkey: string, label: string, dim: boo
 
 // Right or Wrong marks the reading. With no reading yet, the key is dim.
 function verdictKey(ui: any, $: any, v: 'right' | 'wrong', mark: Mark | undefined, wide: boolean, r: Reading | undefined) {
-  const label = verdict(mark, v, v === 'right' ? 'Right' : 'Wrong', wide)
+  const label = verdictLabel(mark, v, wide)
   const press = () => { if (r) void saveMark($, r.sessionId, r.n, { verdict: v }) }
   return keyButton(ui, `${v}-${r?.n ?? 0}`, v === 'right' ? 'r' : 'w', label, !r, press, v === 'right' ? 'green' : 'red')
 }
 
 function summaryKey($: any, ui: any, closed: boolean, wide: boolean) {
   const { Button } = ui
-  const label = wide ? (closed ? 'Show summary' : 'Hide summary') : (closed ? '▸' : '▾')
+  const label = summaryLabel(closed, wide)
   return <Button key="summary" plain hotkey="m" label={label} onPress={() => void toggleSummary($)} />
 }
 

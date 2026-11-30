@@ -5,7 +5,8 @@ import type { Act, Mark, Reading } from '../types'
 import { canSend, visibleNo } from './draft'
 import { answer, draftFor, pick, saveMark, send, toggleStep } from './act'
 import { isQuiet } from './reader'
-import { abstainName, priorityName, statusName, stepName } from './names'
+import { priorityName, stepName } from './names'
+import { sendableNow, sourceOf, statusText, stepBody } from '../core/cards_generation/card_view'
 
 type Step = Record<string, any>
 
@@ -22,21 +23,6 @@ export const quiet = (style: Record<string, unknown> = {}) => (isQuiet() ? { ...
 export function clock(at: string): string {
   const d = new Date(at)
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-}
-
-function stepBody(step: Step): string {
-  switch (step.kind) {
-    case 'reply': return `"${step.text}"`
-    case 'send_feedback': return step.notes
-    case 'approve_gate': return step.gate
-    case 'deny_permission': return step.reason ?? ''
-    case 'ask_human': return step.detail?.role === 'do' ? (step.detail.steps ?? []).join('; ') : step.detail?.artifact ?? ''
-    default: return ''
-  }
-}
-
-export function sendableNow(r: Reading, live: boolean): boolean {
-  return live && (r.result?.steps ?? []).some(canSend)
 }
 
 function questions($: any, ui: any, r: Reading, s: Step, i: number, a: Act) {
@@ -114,26 +100,9 @@ function turnEndSend($: any, ui: any, r: Reading, a: Act, live: boolean) {
   return sendLink(ui, dim, () => { if (live && !isQuiet()) void send($, r, 'submit') })
 }
 
-// The footer names the picked steps: one step with its name, or the numbers of several.
-function sourceOf(r: Reading, picked: number[]): string | undefined {
-  if (!picked.length) return undefined
-  const steps = r.result?.steps ?? []
-  const numbers = picked.map((i) => visibleNo(steps, i))
-  if (picked.length > 1) return `Source: steps ${numbers.join(', ')}`
-  return `Source: step ${numbers[0]} ${stepName(steps[picked[0] as number] as Step)}`
-}
-
 function draftBlock(ui: any, r: Reading, a: Act) {
   const draft = draftFor(r, a)
-  return draftBox(ui, { text: draft.text, footer: sourceOf(r, draft.steps), lit: Boolean(draft.text) && !isQuiet(), notice: a.notice })
-}
-
-function statusText(r: Reading): string {
-  if (r.state === 'failed') return `failed: ${r.error ?? ''}`
-  const ab = r.result?.abstain
-  if (ab) return `abstain · ${abstainName(ab.reason)}${ab.detail ? ` (${ab.detail})` : ''}`
-  const status = r.result?.status
-  return status ? statusName(status) : '-'
+  return draftBox(ui, { text: draft.text, footer: sourceOf(r.result?.steps ?? [], draft.steps), lit: Boolean(draft.text) && !isQuiet(), notice: a.notice })
 }
 
 // The title row of the card, with the hint above its steps. The key card-<n> wraps the row.
@@ -147,6 +116,7 @@ function titleBlock(ui: any, r: Reading, live: boolean, hasSteps: boolean) {
         {res?.priority ? keyed(ui, 'priority', priorityName(res.priority), quiet({ backgroundColor: 'red', color: 'white' })) : null}
         {keyed(ui, 'status', statusText(r), quiet(r.state === 'failed' || res?.needs_human ? { color: 'red' } : {}))}
         {res?.needs_human ? keyed(ui, 'needs', 'needs you', quiet({ color: 'yellow' })) : null}
+        {r.score_holds === false ? keyed(ui, 'score-tag', 'score unproven', quiet({ color: 'yellow' })) : null}
       </Box>
       {live && hasSteps ? <Text dimColor>Proposed steps (1–9 to select)</Text> : null}
     </Box>

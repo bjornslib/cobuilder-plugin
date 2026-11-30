@@ -84,3 +84,12 @@ the priority-dev CLI, and costs two model calls.
 ```
 claude plugin test priority-dev/hosts/claude-code
 ```
+
+## The vendored core
+
+`core/` in this folder is a committed copy of `priority-dev/core`, written as
+real files by `npm run sync-core` in `priority-dev`. The engine follows no link
+that leaves the plugin folder, so the plugin holds its own copy. Edit
+`priority-dev/core`, never this copy. The copy leaves out `node_modules`,
+`test_support`, and the core tests. `core/vendored_copy.test.ts` fails when the
+copy differs from the source.
