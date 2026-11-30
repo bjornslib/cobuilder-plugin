@@ -129,13 +129,13 @@ def test_accepted_and_dismissed_items_never_fail():
 
 def test_confirmed_key_fixed_by_closed_tidy_slice_passes():
     text = attempt(item("confirmed", KEY, "outside"))
-    records = [slice_under_check(), tidy("demo-E1-t1", [KEY])]
+    records = [slice_under_check(), tidy("demo-E1-t1", [KEY], blocked_by=(SLICE,))]
     assert run_check(text, records) == []
 
 
 def test_open_tidy_slice_routes_a_key():
     text = attempt(item("confirmed", KEY, "outside"))
-    records = [slice_under_check(), tidy("demo-E1-t1", [KEY], lifecycle="open")]
+    records = [slice_under_check(), tidy("demo-E1-t1", [KEY], blocked_by=(SLICE,), lifecycle="open")]
     assert run_check(text, records) == []
 
 
@@ -168,7 +168,7 @@ def test_only_the_unrouted_key_is_named():
         item("confirmed", KEY, "outside"),
         item("confirmed", OTHER_KEY, "outside"),
     )
-    records = [slice_under_check(), tidy("demo-E1-t1", [KEY])]
+    records = [slice_under_check(), tidy("demo-E1-t1", [KEY], blocked_by=(SLICE,))]
     reasons = run_check(text, records)
     assert_names(reasons, OTHER_KEY)
     assert not any(KEY in reason for reason in reasons), reasons
@@ -188,20 +188,20 @@ def test_epic_key_recorded_with_escalated_tidy_slice_passes():
     records = [
         slice_under_check(),
         recorded("standing-s1", KEY),
-        tidy("demo-E1-t1", [KEY], outcome="escalated"),
+        tidy("demo-E1-t1", [KEY], blocked_by=(SLICE,), outcome="escalated"),
     ]
     assert run_check(text, records) == []
 
 
 def test_epic_key_fixed_by_closed_tidy_slice_passes():
     text = attempt(item("confirmed", KEY, "epic"))
-    records = [slice_under_check(), tidy("demo-E1-t1", [KEY])]
+    records = [slice_under_check(), tidy("demo-E1-t1", [KEY], blocked_by=(SLICE,))]
     assert run_check(text, records) == []
 
 
 def test_epic_key_routed_by_open_tidy_slice_passes():
     text = attempt(item("confirmed", KEY, "epic"))
-    records = [slice_under_check(), tidy("demo-E1-t1", [KEY], lifecycle="open")]
+    records = [slice_under_check(), tidy("demo-E1-t1", [KEY], blocked_by=(SLICE,), lifecycle="open")]
     assert run_check(text, records) == []
 
 
@@ -222,7 +222,8 @@ def test_third_tidy_slice_in_a_row_fails():
     text = attempt(item("confirmed", KEY, "outside"))
     reasons = run_check(text, [record("demo-E1-s3"), t1, t2, current])
     assert reasons, "a third tidy slice in a row must fail the gate"
-    assert not any(KEY in reason for reason in reasons), reasons
+    # No tidy slice after the slice under check holds KEY, so KEY has no route and must be named.
+    assert any(KEY in reason for reason in reasons), reasons
 
 
 def test_run_of_tidy_slices_stops_at_a_non_tidy_slice():

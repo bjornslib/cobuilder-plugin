@@ -139,6 +139,14 @@ def test_outside_key_held_by_earlier_tidy_slice_fails_and_names_it(lifecycle):
     assert_names(run_check(text, earlier_tidy_chain(t12)), KEY)
 
 
+def test_escalated_tidy_slice_before_slice_does_not_open_the_backlog_route():
+    # An escalated tidy slice opens the backlog route for an epic key, but only when it comes after slice 19.
+    t12 = tidy("demo-E1-t12", [KEY], blocked_by=("demo-E1-s11",), outcome="escalated")
+    records = earlier_tidy_chain(t12) + [recorded("standing-s1", KEY)]
+    text = attempt(item("confirmed", KEY, "epic"))
+    assert_names(run_check(text, records), KEY)
+
+
 def test_epic_key_held_by_earlier_tidy_slice_and_recorded_still_fails():
     # The record gives a standing route, but an epic key also needs an escalated tidy slice.
     t12 = tidy("demo-E1-t12", [KEY], blocked_by=("demo-E1-s11",))
