@@ -314,3 +314,12 @@ tie to a host and a date does not count.
    and a host test shows it.
 8. **Open conflict with 03.** None in the file table. 03 lists
    `tests/golden.test.ts` in the Pi tests; this design runs it in slice 12.
+9. **Facts from the probe record (slice 4).** OMP keeps `alt+p` (its
+   task-model picker), so the OMP focus key is another free key, and
+   `/priority-pane` always works. The OMP overlay handle has no `focus()`,
+   but a non-capturing overlay still receives keys. Pi fires `turn_end`
+   twice on a held-tool turn; the dedupe key covers it. OMP's turn counter
+   stays 0, so the dedupe key never uses it.
+10. **The vendored core gains `pi`.** `tools/sync_core.mjs` and
+   `core/vendored_copy.test.ts` list `claude-code` only after slice 10.
+   Slice 12 adds `pi` to both, so `hosts/pi/core` is a checked copy.
