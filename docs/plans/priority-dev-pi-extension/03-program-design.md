@@ -364,15 +364,15 @@ export function runPriority(process: ProcessPort, settings: ReaderSettings, args
 // queue_reader/pending_record.ts (as pending.ts, over StorePort)
 export type PendingStop = { sessionId: string; at: string; repo: string }
 export function markPending(store: StorePort, stop: PendingStop): Promise<void>   // clearPending, listPending
-export function lostReadings(store: StorePort, settings: ReaderSettings, on: boolean): Promise<Omit<Reading, 'n'>[]>
+export function lostReadings(store: StorePort, settings: ReaderSettings, on: boolean, sessionId: string): Promise<Omit<Reading, 'n'>[]>   // this session only (slice 11)
 
 // queue_reader/reader_queue.ts
 export type QuestionJob = { toolUseId: string; questions: Question[]; file: string }
 export type StopJob = { sessionId: string; leafId?: string; transcript: string; repo: string; at: string; lastMessage: string; question?: QuestionJob }
 export type ReadStop = (job: StopJob, ports: Ports, settings: ReaderSettings) => Promise<Omit<Reading, 'n'>>
-export type QueueEvent = { kind: 'running' | 'saved' | 'failed' | 'dropped'; sessionId: string; reading?: Reading }
-export type ReaderQueue = { enqueue(job: StopJob): Promise<void>; isBusy(): boolean; isWaiting(): boolean; isQuestionBusy(): boolean }
-export function createReaderQueue(d: { ports: Ports; settings: ReaderSettings; readStop: ReadStop; isOn(sessionId: string): boolean; onEvent(e: QueueEvent): void }): ReaderQueue
+export type QueueEvent = { kind: 'running' | 'saved' | 'dropped' | 'skipped'; sessionId: string; reading?: Reading }   // a failed read is 'saved' with state 'failed' (slice 11, epic E5 signatures)
+export type ReaderQueue = { enqueue(job: StopJob): Promise<void>; isBusy(): boolean; isQuestionBusy(): boolean }
+export function createReaderQueue(d: { ports: Ports; settings: ReaderSettings; readStop: ReadStop; isOn(): Promise<boolean>; onEvent(e: QueueEvent): void }): ReaderQueue
 export const readWithOneCommand: ReadStop    // `priority read`; the Pi package uses it
 // The Claude Code plugin keeps its own two-command ReadStop (digest, interpret) in E5.
 
@@ -523,7 +523,7 @@ Rules that RED must honour:
 | 3 | `probes/host-probe/tests/*.test.ts` | Each fake event writes one `probe.jsonl` line; the hold resolves on a fake answer |
 | 4 | `probe-record.md` | Not a test: a record with quoted lines; the validator reads it |
 | 5 | `tests/transcripts/test_brief_hashes.py`, `test_from_claude_code.py`, `test_priority_dev_transcript_writer.py` | The sha256 of each of the 56 briefs equals `brief-hashes-56.json`; a Bash `priority read` call and its result are absent; all `tests/brief/` snapshots pass |
-| 6 | `tests/transcripts/test_from_pi.py`, `tests/brief/test_pi_brief.py`, `tests/reading/test_digest_store_session_id.py` | Only the active branch; compaction and branch summary give client records; `priority_read` call and result dropped; two files with the same stem give two digests |
+| 6 | `tests/transcripts/test_from_pi.py`, `tests/brief/test_pi_brief.py`, `tests/reading/test_digest_store_session_id.py` | Only the active branch; compaction and branch summary give summary records, never a client error; `priority_read` call and result dropped; two files with the same stem give two digests |
 | 7 | `tests/reading/test_read_session.py`, `tests/cli/test_read_cli.py`, `test_host_transcript_dialect.py` | Dialect from the session header (an OMP `title` line first still gives `pi` and host `omp`), no flag; the digest brief gets the shrink model and the interpreter brief gets none; over-budget interpreter brief gives an abstain and no `Interpreter` call; bad file exits 1 before any model call; output holds `host`, `dialect`, `score_holds` |
 | 8 | `tests/reading/test_program_scores.py` | `score_holds` table below |
 | 9 | `test_program_scores.py`, `reports/pi-score-report.md` | `pi` entry read; a clearly lower score gives `False` and the report states abort gate 3 |
@@ -549,7 +549,7 @@ Rules that RED must honour:
 1. **The Pi and OMP stop events and the pane (probe E1).** Pi `agent_settled` and OMP `session_stop` may fire more than once per turn, or OMP may not draw the overlay. Settles it: slice 4 `probe-record.md`, lines of `probe.jsonl` from a live run. Fallback: the widget pane (`setWidget` and `select`).
 2. **The OMP session header line.** A real OMP file starts with a `type: "title"` line, and the `session` line comes second (checked on a local `~/.omp` session file, 2026-11-29). `host_transcript_dialect` skips leading `title` lines, and `host_name` gives `omp` when a `title` line leads. Settles it: the OMP head quoted in the E1 record.
 3. **A pi-tui-free overlay.** The pane uses `ctx.ui.custom` with an overlay and plain line output, not `pi-tui` components, so one component runs in both hosts. If OMP's `ui.custom` needs `pi-tui` types, `reader_pane.ts` takes a second renderer over the same `CardView`. Settles it: E1 overlay probe and one E6 pane test in OMP.
-4. **npm workspace and a symlinked core in the install cache.** `hosts/pi/core` and `hosts/claude-code/core` are symlinks. Claude Code's cache stores real files (ADR-0017 pattern), but `pi install ./priority-dev/hosts/pi` and `omp plugin link` may copy the folder without the target. Settles it: slice 12 install in both hosts from a clean directory. Fallback: vendor a copy at publish time, as contracts.md says.
+4. **npm workspace and the core in the install cache.** Settled in slice 10 (epic-E5 Risk 1): a host does not follow a symlink that leaves its folder, so `hosts/claude-code/core` and `hosts/pi/core` are committed real-file copies written by `npm run sync-core`, and a core test catches drift.
 5. **The Pi session entry API for marks.** `pi.appendEntry` and the rebuild at `session_start` are predictions. A mark may need a custom entry type that branch summaries drop. Settles it: slice 13 reload test on a branched session in Pi and OMP.
 6. **E4 sample size.** Five sessions is the minimum for an interval, but five sessions may give an interval too wide to ever reach a verdict, so `score_holds` stays `false` for Pi. Settles it: slice 9 labels at least 5 sessions and 30 stops, and the report prints the interval width. The engineer decides whether to label more.
 7. **The Claude Code plugin moves to one command (slice 21).** Its 25 test files pin `digest` then `interpret` calls and the three import paths `hooks/{draft,labels,names}`. Slice 21 moves each stop to the core's `readWithOneCommand`, deletes the two-command `ReadStop` and the three one-line re-export files, and changes the test imports and the process-call counts on purpose. What a person sees stays the same. Settles it: slice 21, with `claude plugin test priority-dev/hosts/claude-code` passing on the same test count.
