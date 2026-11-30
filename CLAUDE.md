@@ -212,6 +212,7 @@ tests/                            pytest suite for packaging, scripts, and gates
 ## Commands
 
 ```
+cd plugins/artifact/viewer && npm ci           # once for each checkout and worktree, before the suite
 uv run pytest tests -q                         # fast Python suite, on uv's managed Python 3.11, with no real bd
 uv run pytest tests -q -m ''                   # full suite, with the slow real-bd tests; run it before a PR merges
 claude plugin test plugins/cobuilder-memory    # the mod's hook tests
@@ -221,7 +222,8 @@ cd plugins/artifact/viewer && npm run build    # tsc --noEmit, then vite build, 
 cd plugins/artifact/viewer && npm run test     # Vitest
 uv run shared/build_index.py                   # rebuild the record index after any docs/ change
 uv run plugins/implement/scripts/verify_gate.py --plan docs/plans/<slug>
-uv run shared/verify_bundle.py --bundle-dir .cobuilder-architect/self
+uv run shared/verify_bundle.py --bundle-dir .cobuilder-architect/self   # the baseline rows must pass
+uv run shared/boundary_check.py --require      # lists each stale context, exits 1 when one is stale
 scripts/export-agent-skills.sh --target <dir>  # copy skills to a non-Claude harness
 uv run shared/tracker.py doctor                # check the tracker adapter and the bd binary
 uv run shared/tracker.py --help                # list every tracker operation
@@ -286,6 +288,17 @@ tests run the real `bd` in temporary folders.
 - **Drive the hooks in a mod test.** In `claude plugin test`, the `$` of the
   test body makes no engine calls. Call a hook through the event it handles,
   such as a command or a tool call. Stub each engine call that it makes.
+- **Install the viewer packages before you run the suite.** Run `npm ci` in
+  `plugins/artifact/viewer`. Without `node_modules`, about 1300 viewer tests
+  skip, and a green run hides them. The run needs `habit-sensors` on the PATH
+  for the same reason.
+- **Keep each context fresh.** Run `uv run shared/boundary_check.py --require`
+  before you open a PR, and after each merge from master. A later commit on the
+  path of a context makes it stale. For each stale context, run the
+  `describe` mode of the architecture skill, check each claim against the
+  code, and stamp `verified_at` with `git rev-parse HEAD`. Commit the
+  result with the PR. When a context has no row in `docs/architecture/INVENTORY.md`,
+  add one. Never edit the stamp without the check.
 - **Slice evidence stays local.** Git ignores `.cobuilder/rubrics/*/evidence/`.
   The rubrics and `manifest.yaml` are committed.
 - **Document each new `tracker.py` operation.** Add an entry for it in
