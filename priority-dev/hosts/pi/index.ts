@@ -12,9 +12,9 @@ import { applyReading, applyStatus, clearStatus } from './reader_status'
 import { saveReading } from './session_marks'
 import { createStopReader, settingsReader } from './stop_reading'
 
-// OMP ships as a Bun binary and Pi runs on Node. OMP keeps alt+p for its task-model picker (probe-record.md), so it gets another key.
+// OMP ships as a Bun binary and Pi runs on Node. OMP keeps alt+p for its task-model picker and alt+shift+p for its plan-mode toggle (E6-host-differences.md), so it gets another key.
 const IS_OMP = Boolean((process.versions as Record<string, string | undefined>).bun)
-const FOCUS_KEY = IS_OMP ? 'alt+shift+p' : 'alt+p'
+const FOCUS_KEY = IS_OMP ? 'alt+shift+r' : 'alt+p'
 // OMP draws an overlay as a modal that takes every key (E6-host-differences.md), so its live state goes to this widget instead.
 const WIDGET_KEY = 'priority-reader'
 

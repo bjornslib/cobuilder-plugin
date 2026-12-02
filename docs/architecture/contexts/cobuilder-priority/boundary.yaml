@@ -16,7 +16,7 @@ public_interface:
   - "slash commands: /priority-on, /priority-off, /priority-pane"
   - "hooks: classic.Stop (main loop only), prompt.submit, turn.complete, classic.UserPromptSubmit, tool.call AskUserQuestion"
   - "ui.render: Pane with requestId priority-reader, and AbovePrompt"
-  - "priority-dev/hosts/pi/package.json (pi.extensions: ./index.ts), with the same commands, and a focus shortcut (alt+p in Pi, alt+shift+p in OMP)"
+  - "priority-dev/hosts/pi/package.json (pi.extensions: ./index.ts), with the same commands, and a focus shortcut (alt+p in Pi, alt+shift+r in OMP)"
   - "priority-dev/hosts/pi stop events: agent_settled (Pi), session_stop (OMP); one overlay pane with the status key priority-reader and the notify band key priority-notify"
 
 # The mod imports only the engine API and its own files.

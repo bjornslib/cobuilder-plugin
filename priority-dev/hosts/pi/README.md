@@ -63,7 +63,7 @@ names this file.
 
 | Key | Action |
 |---|---|
-| `alt+p` in Pi, `alt+shift+p` in OMP | Open the pane and focus it, or focus the open pane. OMP keeps `alt+p` for its task-model picker. |
+| `alt+p` in Pi, `alt+shift+r` in OMP | Open the pane and focus it, or focus the open pane. OMP keeps `alt+p` for its task-model picker and `alt+shift+p` for its plan-mode toggle. |
 | `esc` | In a focused pane, give the focus back to the editor. In an open pane that has no focus, hide the pane. |
 | `PgUp`, `PgDn` | Scroll the body of the focused pane. The header and the key row stay. |
 
