@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import os
 import sys
 import time
 from pathlib import Path
@@ -166,6 +167,9 @@ def main(argv: list[str] | None = None) -> int:
     """Run the priority CLI."""
     if argv is None:
         argv = sys.argv[1:]
+    # DSPy otherwise downloads the 5 MB LiteLLM price map at the first model call. On a slow link that takes
+    # minutes and runs a live read past its timeout. The bundled snapshot is enough for the CLI.
+    os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "true")
 
     parser = argparse.ArgumentParser(prog="priority", description="priority.dev CLI")
     subparsers = parser.add_subparsers(dest="command")
