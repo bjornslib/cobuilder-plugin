@@ -1,14 +1,17 @@
 // The entry of the Pi package, for Pi (`pi install`) and for OMP (`omp plugin link`). It wires the three commands, the focus shortcut,
 // the stop events, the core queue, and the pane. The card text comes from the core, and the drawing is in reader_pane.ts.
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent'
-import { EMPTY_ACT } from './core/cards_generation/act_state'
-import type { Reading } from './core/cards_generation/reading'
+import { actForReading } from './core/cards_generation/act_state'
 import { createReaderQueue, readingsKey } from './core/queue_reader/reader_queue'
 import type { QueueEvent } from './core/queue_reader/reader_queue'
+import type { Reading } from './core/cards_generation/reading'
 import { enginePorts } from './engine_ports'
+import type { PaneModel } from './pane_model'
+import { createActions, newReaderState } from './reader_actions'
 import { FRAME_MS, PANE_COLUMNS, createReaderPane, openPane, paneLines, redraw, showFallback } from './reader_pane'
-import type { OverlayHandle, PaneModel } from './reader_pane'
-import { applyReading, applyStatus, clearStatus } from './reader_status'
+import type { OverlayHandle } from './reader_pane'
+import { applyReading, applyStatus, clearBand, clearOnPrompt, clearStatus, drawBand } from './reader_status'
+import { reloadBranch } from './reload_branch'
 import { saveReading } from './session_marks'
 import { createStopReader, settingsReader } from './stop_reading'
 
@@ -20,24 +23,26 @@ const WIDGET_KEY = 'priority-reader'
 
 export default function priorityReader(pi: ExtensionAPI): void {
   // The reader is off in each new session.
-  const reader = { on: false, running: false, frame: 0, readings: [] as Reading[], handle: null as OverlayHandle | null }
+  const reader = { ...newReaderState(), handle: null as OverlayHandle | null }
   let ctx: ExtensionContext | undefined
   let frames: { cancel(): void } | undefined
   const ports = enginePorts(pi, () => ctx?.cwd ?? process.cwd())
   const remember = (c: ExtensionContext) => (ctx = c)
+  const newest = () => reader.readings.at(-1)
 
   const model = (): PaneModel => ({
     on: reader.on,
     readings: reader.readings,
-    marks: {},
-    act: { ...EMPTY_ACT, n: reader.readings.at(-1)?.n ?? 0 },
+    marks: reader.marks,
+    act: actForReading(reader.act, newest()?.n ?? 0),
     running: reader.running,
-    stale: reader.running && reader.readings.length > 0,
+    stale: (reader.stale || reader.running) && reader.readings.length > 0,
     nextN: reader.readings.length + 1,
     frame: reader.frame,
   })
 
-  const pane = createReaderPane({ model, actions: { unfocus, hide }, columns: () => PANE_COLUMNS })
+  const actions = createActions({ pi, state: reader, ctx: () => ctx, refresh, unfocus, hide, closeAfterSend: IS_OMP })
+  const pane = createReaderPane({ model, actions, columns: () => PANE_COLUMNS })
   const isOpen = () => reader.handle !== null && pane.state.visible
 
   // The OMP handle has close() only, and its modal is always focused, so esc closes it.
@@ -52,6 +57,13 @@ export default function priorityReader(pi: ExtensionAPI): void {
     else reader.handle?.hide?.()
     reader.handle = null
     Object.assign(pane.state, { visible: false, focused: false })
+    drawBandNow()
+  }
+
+  // The notify band holds the short line of the newest reading only while the pane is closed. OMP never shows that line.
+  function drawBandNow(): void {
+    const r = newest()
+    if (r && ctx && reader.on) drawBand(ctx, r, { paneOpen: isOpen() || IS_OMP, notes: reader.notes })
   }
 
   // Opens the pane, or focuses the one that is open. False when the host gives no overlay.
@@ -61,6 +73,7 @@ export default function priorityReader(pi: ExtensionAPI): void {
       reader.handle?.focus?.()
       pane.state.focused = true
     }
+    drawBandNow()
     return reader.handle !== null
   }
 
@@ -93,14 +106,19 @@ export default function priorityReader(pi: ExtensionAPI): void {
       frames?.cancel()
       frames = undefined
       reader.running = false
-      if (e.kind === 'saved' && e.reading) {
-        reader.readings = ((await ports.store.get(readingsKey(e.sessionId))) as Reading[] | undefined) ?? []
-        saveReading(pi, e.reading)
-        // A reading that finishes after /priority-off is saved, but the status line and the summary stay empty.
-        if (reader.on) applyReading(c, e.reading, isOpen() || IS_OMP)
-      }
+      if (e.kind === 'saved' && e.reading) await onSaved(c, e.reading)
     }
     refresh()
+  }
+
+  async function onSaved(c: ExtensionContext, r: Reading): Promise<void> {
+    reader.readings = ((await ports.store.get(readingsKey(r.sessionId))) as Reading[] | undefined) ?? []
+    reader.stale = false
+    saveReading(pi, r)
+    // A reading that finishes after /priority-off is saved, but the status line and the notify band stay empty.
+    if (!reader.on) return
+    reader.notes = true
+    applyReading(c, r, isOpen() || IS_OMP)
   }
 
   const { settings, readStop } = settingsReader()
@@ -108,9 +126,38 @@ export default function priorityReader(pi: ExtensionAPI): void {
   const stops = createStopReader({ queue, switch: { isOn: () => reader.on }, seen: new Set() })
 
   // Pi fires agent_settled for each turn end, and OMP fires session_stop. The handler returns nothing, so it never blocks a stop.
-  const onStop = (event: { aborted?: boolean; subagent?: boolean }, c: ExtensionContext) => stops.onStop(remember(c), event)
+  // A turn that ends aborted makes no reading, so a card that a prompt made stale is current again.
+  const onStop = (event: { aborted?: boolean; subagent?: boolean }, c: ExtensionContext) => {
+    if (reader.on && event.aborted && reader.stale) {
+      reader.stale = false
+      refresh()
+    }
+    return stops.onStop(remember(c), event)
+  }
   pi.on('agent_settled', onStop)
   pi.on('session_stop' as 'agent_settled', onStop)
+
+  // A prompt makes the card stale and clears the status line and the notify lines. The handler never changes the prompt.
+  pi.on('input', async (_event, c) => {
+    remember(c)
+    if (!reader.on) return
+    reader.stale = true
+    reader.notes = false
+    const newestLine = newest()
+    clearOnPrompt(c, newestLine && !(isOpen() || IS_OMP) ? newestLine : undefined)
+    refresh()
+  })
+
+  // The readings and the marks follow the branch. Only a session start ends the stops that a reload cut off.
+  const reload = (fresh: boolean) => async (_event: unknown, c: ExtensionContext) => {
+    await reloadBranch({ pi, ports, ctx: remember(c), state: reader, settings, fresh, onLost: (r) => applyReading(c, r, isOpen() || IS_OMP) })
+    refresh()
+  }
+  pi.on('session_start', reload(true))
+  if (IS_OMP) {
+    pi.on('session_branch' as 'session_start', reload(false))
+    pi.on('session_tree' as 'session_start', reload(false))
+  }
 
   pi.registerCommand('priority-on', {
     description: 'Read each stop of this session and show the reading in a pane',
@@ -128,13 +175,14 @@ export default function priorityReader(pi: ExtensionAPI): void {
       reader.on = false
       hide()
       clearStatus(c)
+      clearBand(c)
       drawWidget()
     },
   })
   pi.registerCommand('priority-pane', {
     description: 'Open the reader pane, or focus it',
     handler: async (_args, c) => {
-      if (!(await open(remember(c), true))) await showFallback(c, model())
+      if (!(await open(remember(c), true))) await showFallback(c, model(), { model, actions })
     },
   })
   pi.registerShortcut(FOCUS_KEY, {

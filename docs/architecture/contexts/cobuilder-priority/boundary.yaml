@@ -2,7 +2,7 @@
 # Machine-diffable architecture baseline — ../../standard.md §5.2.
 # Edges checked against code: every import line of priority-dev/hosts/claude-code/hooks (16 files), in both directions, and a grep of its path strings. Grounded as of 2026-11-30 (slice 11 of priority-dev-pi-extension).
 # The core code of the reader (queue, pending record, process runner) sits in the priority-core record. hosts/claude-code/core and hosts/pi/core are committed copies of priority-dev/core, so this record names the hook files and the Pi package files only.
-# The Pi package (priority-dev/hosts/pi, slice 12 of priority-dev-pi-extension) serves Pi and OMP. Its modules carry the prefix pi_, and its edges were checked against every import line of its eight source files.
+# The Pi package (priority-dev/hosts/pi, slices 12 and 13 of priority-dev-pi-extension) serves Pi and OMP. Its modules carry the prefix pi_, and its edges were checked against every import line of its fourteen source files.
 
 id: cobuilder-priority
 path: priority-dev/hosts/claude-code
@@ -136,14 +136,14 @@ modules:
     path: priority-dev/hosts/pi/index.ts
     public_interface: [default (the extension function)]
     allowed_inbound: []
-    allowed_outbound: [pi_engine_ports, pi_reader_pane, pi_reader_status, pi_session_marks, pi_stop_reading, reader_queue]
-    rule: "Entry. Registers the three commands, the focus shortcut, and both stop events, and holds the reader switch and the pane link. Host-bound (pi)."
+    allowed_outbound: [pi_engine_ports, pi_pane_model, pi_reader_actions, pi_reader_pane, pi_reader_status, pi_reload_branch, pi_session_marks, pi_stop_reading, reader_queue, reading]
+    rule: "Entry. Registers the three commands, the focus shortcut, the stop events, the input event, and the session events, and holds the reader switch and the pane link. Host-bound (pi)."
   - id: pi_engine_ports
     path: priority-dev/hosts/pi/engine_ports.ts
-    public_interface: [enginePorts]
-    allowed_inbound: [pi_index]
-    allowed_outbound: [host_ports]
-    rule: "Leaf. Builds the three ports of the core from Pi. The only file that calls pi.exec, and it puts the key in front of the command with env because pi.exec has no environment."
+    public_interface: [enginePorts, EnginePorts]
+    allowed_inbound: [pi_index, pi_reload_branch]
+    allowed_outbound: [host_ports, pi_session_marks]
+    rule: "Builds the three ports of the core from Pi, and mirrors each pending record into the session file. The only file that calls pi.exec, and it puts the key in front of the command with env because pi.exec has no environment."
   - id: pi_reader_settings
     path: priority-dev/hosts/pi/reader_settings.ts
     public_interface: [readSettings, SettingsResult]
@@ -155,13 +155,31 @@ modules:
     public_interface: [createStopReader, settingsReader, ReaderSwitch, StopReader]
     allowed_inbound: [pi_index]
     allowed_outbound: [pi_reader_settings, reader_queue, priority_process]
-    rule: "Gives one job for each session and leaf, only while the switch is on, and supplies the ReadStop that reads the settings at each stop."
+    rule: "Gives one job for each session and leaf, only while the switch is on, with a time that rises for each stop, and supplies the ReadStop that reads the settings at each stop."
+  - id: pi_pane_model
+    path: priority-dev/hosts/pi/pane_model.ts
+    public_interface: [PaneModel, PaneState, PaneActions, Step, StepQuestion, Current, FocusItem, current, focusItems, focusedItem, isDecide, olderThan, stepId, optionId, otherId, historyId]
+    allowed_inbound: [pi_index, pi_reader_pane, pi_pane_keys, pi_fallback_menu, pi_reader_actions]
+    allowed_outbound: [reading]
+    rule: "Leaf. PURE: the card that the pane shows, and the rows that the focus can reach, from the model and the core's card view."
+  - id: pi_pane_keys
+    path: priority-dev/hosts/pi/pane_keys.ts
+    public_interface: [pressKey]
+    allowed_inbound: [pi_reader_pane]
+    allowed_outbound: [pi_pane_model]
+    rule: "Turns the selection and mark keys into a call of one pane action, or a move of the focus. It changes nothing else."
+  - id: pi_fallback_menu
+    path: priority-dev/hosts/pi/fallback_menu.ts
+    public_interface: [menuEntries, FallbackActs, MenuEntry]
+    allowed_inbound: [pi_reader_pane]
+    allowed_outbound: [pi_pane_model]
+    rule: "The entries of the menu that stands in for the pane when the host draws no overlay. Each entry calls a pane action. Host-bound (ctx.ui.select)."
   - id: pi_reader_pane
     path: priority-dev/hosts/pi/reader_pane.ts
-    public_interface: [paneLines, createReaderPane, openPane, showFallback, redraw, PANE_COLUMNS, FRAME_MS]
+    public_interface: [paneLines, createReaderPane, openPane, showFallback, redraw, PANE_COLUMNS, FRAME_MS, OverlayHandle, ReaderPane, PaneComponent]
     allowed_inbound: [pi_index]
-    allowed_outbound: [pi_pane_text, pi_reader_status, reading]
-    rule: "Lays out the pane rows from the core's card view, handles esc and the scroll keys, and opens the overlay. PURE except openPane and showFallback (ctx.ui)."
+    allowed_outbound: [pi_fallback_menu, pi_pane_keys, pi_pane_model, pi_pane_text, pi_reader_status, reading]
+    rule: "Lays out the pane rows from the core's card view, marks the focused row, handles esc and the scroll keys, and opens the overlay. PURE except openPane and showFallback (ctx.ui)."
   - id: pi_pane_text
     path: priority-dev/hosts/pi/pane_text.ts
     public_interface: [para, row, rule, box, Style, Seg, Line]
@@ -170,16 +188,34 @@ modules:
     rule: "Leaf. PURE: styled lines, wrapping, the frame rows, and boxes. No import, and no knowledge of a card or a host."
   - id: pi_reader_status
     path: priority-dev/hosts/pi/reader_status.ts
-    public_interface: [statusText, applyStatus, applyReading, showSummary]
+    public_interface: [statusText, applyStatus, clearStatus, drawBand, clearBand, applyReading, clearOnPrompt]
     allowed_inbound: [pi_index, pi_reader_pane]
-    allowed_outbound: [reading]
-    rule: "Sets the status line and the summary line from queue events and readings. Host-bound (ctx.ui)."
+    allowed_outbound: [reader_queue, reading]
+    rule: "Sets the status line, the notify band, and the toast from queue events and readings. Host-bound (ctx.ui)."
   - id: pi_session_marks
     path: priority-dev/hosts/pi/session_marks.ts
-    public_interface: [saveReading]
-    allowed_inbound: [pi_index]
+    public_interface: [saveReading, saveMark, savePending, restore, restorePending]
+    allowed_inbound: [pi_index, pi_engine_ports, pi_reader_actions, pi_reload_branch]
     allowed_outbound: [reading]
-    rule: "Leaf. Writes a stored reading as one priority.reading entry of the session. Host-bound (pi.appendEntry)."
+    rule: "Leaf. Writes a reading, a mark, and a pending record as entries of the session, and reads them back from the branch. Host-bound (pi.appendEntry, ctx.sessionManager)."
+  - id: pi_send_draft
+    path: priority-dev/hosts/pi/send_draft.ts
+    public_interface: [sendDraft, editDraft, NOTHING_TO_SEND, NO_EDITOR]
+    allowed_inbound: [pi_reader_actions]
+    allowed_outbound: [reading]
+    rule: "Send submits the draft as a user message, and Edit puts it in the prompt box. Each returns the mark with its sent record and the cleared selection. Host-bound (pi.sendUserMessage, ctx.ui)."
+  - id: pi_reader_actions
+    path: priority-dev/hosts/pi/reader_actions.ts
+    public_interface: [createActions, newReaderState, ReaderState, ActionDeps]
+    allowed_inbound: [pi_index, pi_reload_branch]
+    allowed_outbound: [pi_pane_model, pi_send_draft, pi_session_marks, reading]
+    rule: "What each press does to the selection and the marks of the reader, and the call that sends. The pane and the fallback menu share it."
+  - id: pi_reload_branch
+    path: priority-dev/hosts/pi/reload_branch.ts
+    public_interface: [reloadBranch]
+    allowed_inbound: [pi_index]
+    allowed_outbound: [pi_engine_ports, pi_reader_actions, pi_session_marks, pending_record, priority_process, reader_queue, reading]
+    rule: "Rebuilds the readings and the marks from the branch, and at a session start fails each stop that a reload cut off. Host-bound (ctx.sessionManager)."
 
 governed_by:
   - ADR-0051

@@ -1,21 +1,19 @@
 // The reader pane of the Pi package: layout C of IxD 6.1, drawn as text lines, plus the overlay open call and the fallback surface.
 // Every word of a card comes from the core (cardView and the plain names). This file only lays the rows out.
 import type { ExtensionContext } from '@earendil-works/pi-coding-agent'
-import { bandLine, cardView, sourceOf, stepBody } from './core/cards_generation/card_view'
+import { bandLine, sourceOf, stepBody } from './core/cards_generation/card_view'
 import type { CardView } from './core/cards_generation/card_view'
 import { abstainName, briefName, priorityName, statusName } from './core/cards_generation/plain_names'
 import type { Act, Mark, Reading } from './core/cards_generation/reading'
+import { menuEntries } from './fallback_menu'
+import type { FallbackActs } from './fallback_menu'
+import { pressKey } from './pane_keys'
+import { current, focusedItem, historyId, isDecide, olderThan, optionId, otherId, stepId } from './pane_model'
+import type { Current, PaneActions, PaneModel, PaneState, Step } from './pane_model'
 import { box, para, row, rule } from './pane_text'
 import type { Line, Seg } from './pane_text'
-import { showSummary } from './reader_status'
+import { drawBand } from './reader_status'
 
-// The part of a step that the pane reads. The core types a step as a plain record.
-type StepQuestion = { ask: string; options: { label: string }[]; multi_select?: boolean; free_text?: boolean }
-type Step = Record<string, unknown> & { kind: string; detail?: { role?: string; questions?: StepQuestion[] } }
-
-export type PaneModel = { on: boolean; readings: Reading[]; marks: Record<number, Mark>; act: Act; running: boolean; stale: boolean; nextN: number; frame: number }
-export type PaneState = { focusedRow: number; scrollOffset: number; focused: boolean; visible: boolean }
-export type PaneActions = { unfocus(): void; hide(): void }
 export type PaneComponent = { render(width: number): string[]; handleInput(data: string): void; invalidate(): void; visible(): boolean; capturesViewportInput: true }
 // Pi gives hide(), unfocus(), and focus(). OMP gives close() only.
 export type OverlayHandle = { hide?(): void; unfocus?(): void; focus?(): void; close?(): void }
@@ -31,7 +29,8 @@ const FIXED_TOP = 2
 const MIN_COLUMNS = 80
 
 const hhmm = (at: string) => `${String(new Date(at).getHours()).padStart(2, '0')}:${String(new Date(at).getMinutes()).padStart(2, '0')}`
-const isDecide = (step: Step) => step.kind === 'ask_human' && step.detail?.role === 'decide'
+// The mark of the focused row. Only the focused pane draws it.
+const cursor = (on: boolean) => (on ? '› ' : '')
 
 function headerLine(m: PaneModel): Line {
   const n = m.readings.length
@@ -60,24 +59,25 @@ function titleLine(v: CardView, w: number): Line[] {
   return para(parts.filter(Boolean).join('  '), w, v.state === 'failed' ? 'red' : 'bold')
 }
 
-// The questions of a decide step. Its picks and typed answers arrive with the selection keys of slice 13.
-function decideRows(s: Step, i: number, head: string, act: Act, w: number): Line[] {
+// The questions of a decide step: one row for each option, then the Other row. `at` is the id of the focused row.
+function decideRows(s: Step, i: number, head: string, act: Act, w: number, at: string | undefined): Line[] {
   const questions = (s.detail?.questions ?? []).flatMap((q, j) => {
     const key = `${i}.${j}`
     const mark = q.multi_select ? '[x]' : '[•]'
-    const options = q.options.map((o) => `${(act.picks[key] ?? []).includes(o.label) ? mark : '[ ]'} ${o.label}`).join('   ')
-    return [...para(`"${q.ask}"`, w, 'yellow', 4), ...para(options, w, '', 4), ...(q.free_text ? para(`Other: ${act.other[key] || 'o to type'}`, w, 'dim', 4) : [])]
+    const options = q.options.flatMap((o) => para(`${cursor(at === optionId(key, o.label))}${(act.picks[key] ?? []).includes(o.label) ? mark : '[ ]'} ${o.label}`, w, '', 4))
+    const other = q.free_text ? para(`${cursor(at === otherId(key))}Other: ${act.other[key] || 'o to type'}`, w, 'dim', 4) : []
+    return [...para(`"${q.ask}"`, w, 'yellow', 4), ...options, ...other]
   })
   return [...para(head, w, 'bold', 4), ...questions]
 }
 
-function stepRows(s: Step, v: CardView['steps'][number], act: Act, w: number, live: boolean): Line[] {
+function stepRows(s: Step, v: CardView['steps'][number], act: Act, w: number, live: boolean, at: string | undefined): Line[] {
   const head = `${v.no}. ${v.text}`
   const body = stepBody(s)
   if (!v.sendable) return para(`[-] ${head}${live && s.kind === 'interrupt' ? ' (no target at a stop)' : body ? ` · ${body}` : ''}`, w, 'dim')
-  if (isDecide(s)) return decideRows(s, v.i, head, act, w)
+  if (isDecide(s)) return decideRows(s, v.i, head, act, w, at)
   const inner = v.selected ? w - 4 : w
-  const lines = [...para(`${v.selected ? '[x]' : '[ ]'} ${head}`, inner), ...(body ? para(body, inner, v.selected ? '' : 'dim', 4) : [])]
+  const lines = [...para(`${cursor(at === stepId(v.i))}${v.selected ? '[x]' : '[ ]'} ${head}`, inner), ...(body ? para(body, inner, v.selected ? '' : 'dim', 4) : [])]
   return v.selected ? box('', lines, w, 'cyan') : lines
 }
 
@@ -96,34 +96,23 @@ function resultWords(r: Reading): string {
 }
 
 // The older readings, newest first, each with its verdict glyph at the right edge.
-function historyRows(older: Reading[], marks: Record<number, Mark>, w: number): Line[] {
+function historyRows(older: Reading[], marks: Record<number, Mark>, w: number, at: string | undefined): Line[] {
   if (!older.length) return []
   const glyph = (m?: Mark) => (m?.verdict === 'right' ? '✓' : m?.verdict === 'wrong' ? '✗' : '-')
   const rows = older.map((r): Line => {
-    const text = `#${r.n} ${hhmm(r.at)} ${r.stop_kind === 'question' ? 'Question ' : ''}${resultWords(r)}`
+    const text = `${cursor(at === historyId(r.n))}#${r.n} ${hhmm(r.at)} ${r.stop_kind === 'question' ? 'Question ' : ''}${resultWords(r)}`
     return [[`${[...text].slice(0, w - 2).join('').padEnd(w - 1)}${glyph(marks[r.n])}`]]
   })
   return [[['History', 'dim']], ...rows]
 }
 
-// The reading that the card shows: the one that `act.open` names, or the newest.
-type Current = { shown: Reading; live: boolean; mark: Mark | undefined; view: CardView }
-
-function current(m: PaneModel): Current | null {
-  const newest = m.readings.at(-1)
-  if (!newest) return null
-  const shown = m.readings.find((r) => r.n === m.act.open) ?? newest
-  const live = shown.n === newest.n
-  return { shown, live, mark: m.marks[shown.n], view: cardView(shown, m.act, m.marks[shown.n], live) }
-}
-
-function bodyLines(m: PaneModel, now: Current | null, w: number): Line[] {
+function bodyLines(m: PaneModel, now: Current | null, w: number, at: string | undefined): Line[] {
   if (!now) return para(m.on ? 'No reading yet. The next stop starts one.' : 'The reader is off. Run /priority-on to read each stop.', w, 'dim')
   const { shown, live, mark, view } = now
   const steps = (shown.result?.steps ?? []) as Step[]
   const decide = steps.findIndex(isDecide)
   const open = list('Open items', view.digest?.openItems, w)
-  const rows = steps.flatMap((s, i) => [...(i === decide ? open : []), ...(view.steps[i]?.no === null ? [] : stepRows(s, view.steps[i] as CardView['steps'][number], m.act, w, live))])
+  const rows = steps.flatMap((s, i) => [...(i === decide ? open : []), ...(view.steps[i]?.no === null ? [] : stepRows(s, view.steps[i] as CardView['steps'][number], m.act, w, live, at))])
   return [
     ...(m.stale ? para(`Reading stop #${m.nextN}…`, w, 'dim') : []),
     ...summaryBox(shown, m.act.summaryClosed, w),
@@ -132,7 +121,7 @@ function bodyLines(m: PaneModel, now: Current | null, w: number): Line[] {
     ...rows,
     ...(decide < 0 ? open : []),
     ...draftRows(view, shown, m.act, w, m.stale),
-    ...historyRows(m.readings.filter((r) => r.n !== shown.n).reverse(), m.marks, w),
+    ...historyRows(olderThan(m, shown), m.marks, w, at),
     ...para(`Note: ${mark?.note || 'n to write'}`, w, 'dim'),
   ]
 }
@@ -142,7 +131,8 @@ export function paneLines(model: PaneModel, state: PaneState, width: number): st
   const now = current(model)
   // A stale card draws dim, and so does the key row above it.
   const fade = (line: Line): Line => (model.stale ? line.map(([text]): Seg => [text, 'dim']) : line)
-  const body = bodyLines(model, now, width - 4).map(fade).slice(state.scrollOffset)
+  const at = state.focused ? focusedItem(model, state)?.id : undefined
+  const body = bodyLines(model, now, width - 4, at).map(fade).slice(state.scrollOffset)
   return [
     rule('╭', '╮', headerLine(model), width, state.focused),
     row(fade(keyLine(now ? now.view.keys : IDLE_KEYS)), width, state.focused),
@@ -165,18 +155,23 @@ export function redraw(pane: ReaderPane): void {
 export function createReaderPane(d: { model(): PaneModel; actions: PaneActions; columns(): number }): ReaderPane {
   const state: PaneState = { focusedRow: 0, scrollOffset: 0, focused: false, visible: true }
   const bodyRows = () => paneLines(d.model(), { ...state, scrollOffset: 0 }, d.columns()).length - FIXED_TOP - 1
-  const component: PaneComponent = {
-    render: (width) => paneLines(d.model(), { ...state }, width),
-    handleInput(data) {
-      if (data === ESC) return state.focused ? d.actions.unfocus() : d.actions.hide()
-      if (data === PGUP) state.scrollOffset = Math.max(0, state.scrollOffset - PAGE)
-      if (data === PGDN) state.scrollOffset = Math.min(state.scrollOffset + PAGE, Math.max(0, bodyRows() - 1))
+  const pane: ReaderPane = {
+    state,
+    component: {
+      render: (width) => paneLines(d.model(), { ...state }, width),
+      handleInput(data) {
+        if (data === ESC) return state.focused ? d.actions.unfocus() : d.actions.hide()
+        if (data === PGUP) state.scrollOffset = Math.max(0, state.scrollOffset - PAGE)
+        else if (data === PGDN) state.scrollOffset = Math.min(state.scrollOffset + PAGE, Math.max(0, bodyRows() - 1))
+        else pressKey(data, d.model(), state, d.actions)
+        redraw(pane)
+      },
+      invalidate() {},
+      visible: () => state.visible,
+      capturesViewportInput: true,
     },
-    invalidate() {},
-    visible: () => state.visible,
-    capturesViewportInput: true,
   }
-  return { component, state }
+  return pane
 }
 
 // Opens the pane as an overlay at the right and resolves with the host handle, not when the pane closes.
@@ -210,14 +205,23 @@ export function openPane(ctx: ExtensionContext, pane: ReaderPane, focus: boolean
   return opened.promise
 }
 
-// Read-only for now: the summary line goes above the editor, and one menu lists the steps of the newest reading.
-export async function showFallback(ctx: ExtensionContext, model: PaneModel): Promise<void> {
-  const now = current(model)
-  if (!now) {
-    await ctx.ui.select('Priority reader', [model.on ? 'No reading yet. The next stop starts one.' : 'The reader is off. Run /priority-on to read each stop.'])
-    return
+// The short line of the newest reading goes in the notify band, and one menu lists the steps of that reading.
+// With `acts` the menu opens again after each pick, so the person selects, marks, and sends from it. Without, it is read-only.
+export async function showFallback(ctx: ExtensionContext, model: PaneModel, acts?: FallbackActs): Promise<void> {
+  for (let m = model; ; m = acts?.model() ?? m) {
+    const now = current(m)
+    if (!now) {
+      await ctx.ui.select('Priority reader', [m.on ? 'No reading yet. The next stop starts one.' : 'The reader is off. Run /priority-on to read each stop.'])
+      return
+    }
+    drawBand(ctx, now.shown, { paneOpen: false, notes: true })
+    const entries = menuEntries(ctx, acts, now)
+    const picked = await ctx.ui.select(bandLine(now.shown), entries.map((e) => e.label))
+    const chosen = entries.find((e) => e.label === picked)
+    if (!acts || !chosen?.run) return
+    await chosen.run()
+    const notice = acts.model().act.notice
+    if (notice) ctx.ui.notify(notice, 'info')
+    else if (chosen.closes) return
   }
-  showSummary(ctx, now.shown)
-  const rows = now.view.steps.filter((s) => s.no !== null).map((s) => `${s.sendable ? '[ ]' : '[-]'} ${s.no}. ${s.text}`)
-  await ctx.ui.select(bandLine(now.shown), [...rows, 'Close'])
 }

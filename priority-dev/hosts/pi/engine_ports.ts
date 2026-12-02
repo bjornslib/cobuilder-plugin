@@ -2,6 +2,10 @@
 // Only this file calls pi.exec. The core never sees the host.
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent'
 import type { Ports } from './core/host_ports'
+import { savePending } from './session_marks'
+
+// The ports, and `seed`, which loads values from the session file into the store without writing an entry.
+export type EnginePorts = Ports & { seed(values: Record<string, unknown>): void }
 
 // pi.exec takes no environment, so a key goes in front of the command through `env`.
 function commandOf(argv: string[], env: Record<string, string> | undefined): string[] {
@@ -9,8 +13,11 @@ function commandOf(argv: string[], env: Record<string, string> | undefined): str
   return keys.length ? ['env', ...keys, ...argv] : argv
 }
 
-export function enginePorts(pi: ExtensionAPI, cwd: () => string): Ports {
-  // Pi appends entries and never changes one, so the store lives here. session_marks.ts mirrors what must outlive the process.
+// The pending record of a stop must outlive a reload of the host, so it also goes into the session file.
+const isPending = (key: string) => key.startsWith('pending:')
+
+export function enginePorts(pi: ExtensionAPI, cwd: () => string): EnginePorts {
+  // Pi appends entries and never changes one, so the store lives here. Only the pending records are mirrored into entries.
   const values = new Map<string, unknown>()
   return {
     process: {
@@ -23,8 +30,14 @@ export function enginePorts(pi: ExtensionAPI, cwd: () => string): Ports {
     },
     store: {
       get: async (key) => values.get(key),
-      set: async (key, value) => void values.set(key, value),
-      delete: async (key) => void values.delete(key),
+      async set(key, value) {
+        values.set(key, value)
+        if (isPending(key)) savePending(pi, key, value)
+      },
+      async delete(key) {
+        values.delete(key)
+        if (isPending(key)) savePending(pi, key, undefined, true)
+      },
       keys: async () => [...values.keys()],
     },
     clock: {
@@ -34,5 +47,6 @@ export function enginePorts(pi: ExtensionAPI, cwd: () => string): Ports {
         return { cancel: () => clearInterval(timer) }
       },
     },
+    seed: (loaded) => Object.entries(loaded).forEach(([key, value]) => values.set(key, value)),
   }
 }

@@ -56,8 +56,9 @@ names this file.
 2. Work as usual. At the end of each turn the package runs one
    `priority read` command. The status line shows the reading number and
    `running…`, then `ready`, `needs you`, or `failed`.
-3. The card shows the summary, the proposed steps, and the draft block. The
-   keys to select steps and send the draft arrive with slice 13.
+3. The card shows the summary, the proposed steps, and the draft block. Select
+   steps, then press `s` to send the draft as your own message, or `e` to put
+   it in the prompt box. A card that a prompt made stale does not send.
 4. Run `/priority-off` to stop and close the pane. Run `/priority-pane` to
    open the pane again.
 
@@ -66,9 +67,26 @@ names this file.
 | `alt+p` in Pi, `alt+shift+r` in OMP | Open the pane and focus it, or focus the open pane. OMP keeps `alt+p` for its task-model picker and `alt+shift+p` for its plan-mode toggle. |
 | `esc` | In a focused pane, give the focus back to the editor. In an open pane that has no focus, hide the pane. |
 | `PgUp`, `PgDn` | Scroll the body of the focused pane. The header and the key row stay. |
+| `1`–`9`, `space`, `enter`, `↑`, `↓` | Toggle a step, or pick an option of a question. `enter` on a History row opens that older card. |
+| `o`, `n` | Type an answer under Other, or write a note on the card. A cancelled dialog changes nothing. |
+| `s`, `e` | Send the draft, or put it in the prompt box. In OMP, both close the card so that you can type. |
+| `r`, `w` | Mark the card Right or Wrong. |
+| `m`, `h` | Fold the summary, or go to the History rows. `h` on an older card returns to the live card. |
 
-When the host draws no overlay (RPC mode), the summary line of the newest
-reading shows above the editor, and `/priority-pane` opens a menu of the steps.
+After each reading, the notify band above the editor shows one line for each
+notify step, three at most, then `+<k> more in the pane`. While the pane is
+closed, the band also shows one line for the newest reading. A reading that is
+done, is not an abstain, and needs you also raises one warning toast. A prompt
+clears the status line and the notify lines.
+
+Readings and marks are kept in the session file as `priority.reading` and
+`priority.mark` entries, so a reload shows them again on the branch you are on.
+A stop that a reload cut off gives a failed card.
+
+When the host draws no overlay (RPC mode), the notify band shows the short
+line of the newest reading, and `/priority-pane` opens a menu. The menu lists
+the steps, `Send`, `Edit`, `Right`, `Wrong`, and `Note`, and a decide step
+opens one dialog for each question.
 
 ## Test
 

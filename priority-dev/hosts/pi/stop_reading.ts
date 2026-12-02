@@ -25,7 +25,10 @@ function lastAssistantText(branch: readonly BranchEntry[]): string {
 
 // The switch off, an aborted turn, and a subagent stop return before the dedupe key, the queue, and the store.
 // Pi fires agent_settled and OMP fires session_stop for one turn, and a host may fire one event twice: the key drops the repeat.
+// The pending record of a stop is keyed by session and `at`, so `at` rises by at least one millisecond for each stop:
+// two stops in the same millisecond must not share a record.
 export function createStopReader(d: { queue: ReaderQueue; switch: ReaderSwitch; seen: Set<string> }): StopReader {
+  let last = 0
   return {
     async onStop(ctx, event) {
       if (!d.switch.isOn() || event?.aborted || event?.subagent) return
@@ -37,7 +40,8 @@ export function createStopReader(d: { queue: ReaderQueue; switch: ReaderSwitch; 
       const key = `${sessionId}:${leafId}`
       if (d.seen.has(key)) return
       d.seen.add(key)
-      await d.queue.enqueue({ sessionId, leafId, transcript, repo: ctx.cwd, at: new Date().toISOString(), lastMessage: lastAssistantText(session.getBranch()) })
+      last = Math.max(Date.now(), last + 1)
+      await d.queue.enqueue({ sessionId, leafId, transcript, repo: ctx.cwd, at: new Date(last).toISOString(), lastMessage: lastAssistantText(session.getBranch()) })
     },
   }
 }
