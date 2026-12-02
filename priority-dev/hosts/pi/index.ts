@@ -197,6 +197,9 @@ export default function priorityReader(pi: ExtensionAPI): void {
     label: 'Priority read',
     description: described.description,
     parameters: described.parameters,
+    // OMP mounts a 'discoverable' tool as a bash command when tools.commands is on. The call then lands in a bash or eval
+    // record, and the next brief keeps it. 'essential' keeps the tool top-level, so the transcript adapter drops the call. Pi ignores the field.
+    loadMode: 'essential',
     execute: (id: string, params: PriorityReadParams, signal: AbortSignal | undefined, _update: unknown, c: ExtensionContext) => readTool(c).execute(id, params, signal),
   } as Parameters<ExtensionAPI['registerTool']>[0])
   pi.registerShortcut(FOCUS_KEY, {

@@ -170,6 +170,11 @@ test('the package registers priority_read with a label, a description, and an ob
   expect((tool.parameters as { type?: string }).type).toBe('object')
 })
 
+test('the tool is essential, so OMP keeps it top-level and the call stays a priority_read record the next brief drops', async () => {
+  const { tool } = await started()
+  expect(tool).toHaveProperty('loadMode', 'essential')
+})
+
 test('with the reader switch off, the tool still reads: one uv run priority read of the current session file, and details is the printed Reading', async () => {
   const reading = printed({ priority: 'P1', steps: [{ kind: 'reply', text: 'Ship it.' }] })
   const { host, tool } = await started({ exec: () => readingAnswer({ priority: 'P1', steps: [{ kind: 'reply', text: 'Ship it.' }] }) })
