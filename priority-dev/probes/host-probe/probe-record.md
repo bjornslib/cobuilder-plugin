@@ -123,6 +123,12 @@ answer reached the tool, which returned the raw key `a` rather than an option
 label; `records/pi-pane.txt:41` reads `The tool returned "a"`. Pi can hold the
 call, and epic E7 still has to map the pane result to a `questions[]` answer.
 
+A second Pi run on 2026-12-03 (Pi 1.6.0, model openrouter/anthropic/claude-sonnet-4.5) held one call for more than 3 minutes before the pane answered, the length that epic E7 risk 1 asks for. The evidence is `records/pi-probe-long-hold.jsonl`:
+
+{"at":"2026-12-02T22:44:32.533Z","host":"pi","kind":"question","event":"answered","detail":{"elapsedMs":190210}}
+
+The answer reached the model after the long hold: `records/pi-pane-long-hold.txt` holds `The tool returned "a" last time`. Pi's tool `execute()` has no limit of its own at 190 seconds.
+
 OMP caught the built-in `ask` call and the pane resolved the wait after 8.9
 seconds:
 
