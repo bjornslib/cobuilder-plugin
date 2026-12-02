@@ -10,12 +10,12 @@ Design sources: `epic-E6-design.md` (slice 14 detail), `contracts.md` "The `prio
 ## Criteria
 
 ### C1 — The tool returns one Reading in `details` [CRITICAL]
-**Must be true:** the tool is named `priority_read`. `execute()` runs `uv run priority read <file>` through the process port in the `priority_dev_dir` checkout, and returns `{ content: [one text item: a summary line, then the Reading as JSON], details: Reading }` (engineer decision 2026-12-03: the host sends only `content` to the model). `details` equals the Reading that the process printed, with the fields `host`, `dialect`, and `score_holds`. An abstain is a Reading, not an error.
+**Must be true:** the tool is named `priority_read`. `execute()` runs `uv run priority read <file>` through the process port in the `priority_dev_dir` checkout, and returns `{ content: [one text item: a headline, then the Reading as JSON], details: Reading }` (engineer decision 2026-12-03: the host sends only `content` to the model). `details` equals the Reading that the process printed, with the fields `host`, `dialect`, and `score_holds`. An abstain is a Reading, not an error.
 **Evidence to check:**
 - Run `cd priority-dev && npm test --workspace hosts/pi`.
 - Read `hosts/pi/tests/priority_read_tool.test.ts`: the fake process port prints a golden Reading (and an abstain), and the test compares `details` to it with deep equality, checks the `content` length, that its first line is a summary and its second line parses to the same Reading, and checks the argv.
 **Scoring:**
-- 1.0 — deep equality for a Reading and for an abstain, `content` checked as summary line plus the Reading JSON, and the argv checked.
+- 1.0 — deep equality for a Reading and for an abstain, `content` checked as a headline plus the Reading JSON, and the argv checked.
 - 0.5 — `details` is checked by field presence only, or the abstain is not tested.
 - 0.0 — `details` is a string, a wrapped object, or the test does not exist.
 
@@ -50,7 +50,7 @@ Design sources: `epic-E6-design.md` (slice 14 detail), `contracts.md` "The `prio
 - 0.0 — no brief comparison, or the name differs between the tool and the adapter.
 
 ### C5 — It works in a real Pi and a real OMP
-**Must be true:** in each host a coding agent, asked to read a session, calls `priority_read` and the turn shows the summary line and the Reading JSON as the tool result, with no pane drawn. The Reading in `details` is in the session file. The brief of the next stop, built with `uv run priority brief <that session file>`, holds no `priority_read` line.
+**Must be true:** in each host a coding agent, asked to read a session, calls `priority_read` and the turn shows the headline and the Reading JSON as the tool result, with no pane drawn. The Reading in `details` is in the session file. The brief of the next stop, built with `uv run priority brief <that session file>`, holds no `priority_read` line.
 **Evidence to check:**
 - Read `docs/plans/priority-dev-pi-extension/evidence-live/slice-14-pi.txt` and `slice-14-omp.txt`. Each starts with the host name, version, date, and command line. Each holds a raw `tmux capture-pane -p` of the tool call turn with no overlay, a `grep priority_read` of the session file that shows the call and result, and the output of `uv run priority brief <session file>` with no `priority_read` line.
 **Scoring:**
