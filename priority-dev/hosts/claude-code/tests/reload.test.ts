@@ -110,13 +110,13 @@ test('a stop of a reader switched off before the reload gets no reading, and its
   expect([...data.keys()].some((key) => key.startsWith('pending:S1:')), 'no pending record is left').toBe(false)
 })
 
-test('the digest command gets three timeouts, and interpret gets one', { options: OPTIONS }, async ($, on) => {
+test('the priority read call gets one timeout', { options: OPTIONS }, async ($, on) => {
   const calls = await begin($, on, [DIGESTED, DONE])
   await stop($)
-  await waitFor(() => calls.length >= 2)
-  expect(calls[0]?.argv).toContain('digest')
-  expect(calls[0]?.timeoutMs, 'three attempts of 120 s').toBe(360_000)
-  expect(calls[1]?.timeoutMs, 'one attempt of 120 s').toBe(120_000)
+  await waitFor(() => calls.length >= 1)
+  expect(calls[0]?.argv).toContain('read')
+  expect(calls[0]?.argv, 'no digest call is made').not.toContain('digest')
+  expect(calls[0]?.timeoutMs, 'one attempt of 120 s').toBe(120_000)
 })
 
 test('a queued stop skipped by /priority-off leaves no pending record', { options: OPTIONS }, async ($, on) => {

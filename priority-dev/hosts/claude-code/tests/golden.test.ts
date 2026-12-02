@@ -3,14 +3,8 @@
 // follows no link that leaves the plugin folder, and a plugin file may import no json and read no file.
 // A file added to the golden folder adds a case here, with no edit of this test. Values are asserted, not the layout.
 import { expect, test } from 'claude-code/testing'
-import * as coreDraft from '../core/cards_generation/draft_text'
-import * as coreLabels from '../core/cards_generation/answer_labels'
-import * as coreNames from '../core/cards_generation/plain_names'
 import { loadGolden } from '../core/golden_readings/load_golden'
-import * as hookDraft from '../hooks/draft'
-import * as hookLabels from '../hooks/labels'
-import * as hookNames from '../hooks/names'
-import { OPTIONS, PANE, stubEngine, stubStore } from './fakes'
+import { OPTIONS, PANE, printedRead, stop, stubEngine, stubPrinted, stubStore, waitFor } from './fakes'
 
 const cases = loadGolden()
 
@@ -91,16 +85,36 @@ for (const g of cases) {
   })
 }
 
-// The three one-line re-exports keep the 25 existing test files valid. They give the very functions of the core.
-const same = (hook: Record<string, unknown>, core: Record<string, unknown>, names: string[]) => {
-  for (const name of names) {
-    expect(typeof core[name], `core exports ${name}`).toBe('function')
-    expect(hook[name], `the hook gives the core ${name}`).toBe(core[name])
-  }
-}
+// Slice 21: the plugin reads each stop with one `priority read` call, so a golden reading that the call prints must reach the pane as
+// the same card, with the host, the dialect, and the score_holds of the reading. The failed golden and the question golden are not plain turn-end reads.
+for (const g of cases.filter((c) => c.reading.state === 'done' && (c.reading.stop_kind ?? 'turn_end') === 'turn_end')) {
+  test(`golden ${g.name}: a stop read through priority read stores the host fields and draws the same card`, { options: OPTIONS }, async ($, on) => {
+    const r = g.reading
+    const card = g.expected.card
+    stubEngine(on)
+    on('session.id', () => ({ value: 'S1' }))
+    const data = stubStore(on)
+    const calls = stubPrinted(on, [printedRead(r.digest ?? r.digestAbstain, r.result, { host: r.host, dialect: r.dialect, score_holds: r.score_holds, brief: r.brief })])
+    await $.session.start({ cwd: '/work/app', surface: 'terminal', isInteractive: true })
+    await $.command.run({ command: 'priority-on' })
+    await stop($, 'S1')
+    await waitFor(() => ((data.get('readings:S1') as unknown[]) ?? []).length >= 1)
 
-test('hooks/draft, hooks/labels, and hooks/names re-export the functions of the core', () => {
-  same(hookDraft, coreDraft, ['canSend', 'visibleNo', 'draftOf'])
-  same(hookLabels, coreLabels, ['answerLabels', 'agentSummary', 'answersOf'])
-  same(hookNames, coreNames, ['statusName', 'priorityName', 'abstainName', 'briefName', 'stepName'])
-})
+    expect(calls.map((c) => c.argv.slice(0, 4)), 'one priority read call').toEqual([['uv', 'run', 'priority', 'read']])
+    const stored = (data.get('readings:S1') as Record<string, unknown>[])[0] as Record<string, unknown>
+    expect(stored.host, 'host').toBe(r.host)
+    expect(stored.dialect, 'dialect').toBe(r.dialect)
+    expect(stored.score_holds, 'score_holds').toBe(r.score_holds)
+    expect(stored.brief, 'brief').toBe(r.brief)
+    expect(stored.result, 'the interpretation').toEqual(r.result)
+    expect(stored.digest, 'the digest').toEqual(r.digest)
+    expect(stored.digestAbstain, 'the digest abstain').toEqual(r.digestAbstain)
+
+    const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
+    expect((await ui.find({ key: 'status' }))?.text, 'the status text').toBe(card.head.status)
+    expect((await ui.find({ key: 'priority' }))?.text, 'the priority name').toBe(card.head.priority ?? undefined)
+    expect(Boolean(await ui.find({ key: 'needs' })), 'the needs you mark').toBe(card.head.needsYou)
+    expect(Boolean(await ui.find({ type: 'Text', text: 'score unproven' })), 'the score unproven tag').toBe(card.head.scoreTag === 'score unproven')
+    await ui.unmount()
+  })
+}

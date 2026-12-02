@@ -76,13 +76,13 @@ test('when a reading fails, the frame and the running row go, and the pane holds
 
 test('while a reading runs, the previous turn dims under a stale row, and the new card lights up when it arrives', { options: OPTIONS }, async ($, on) => {
   const hold = gate()
-  const { store, calls } = await startReader($, on, [DIGESTED, ACTIONABLE, DIGESTED, ACTIONABLE], hold.wait, 3)
+  const { store, calls } = await startReader($, on, [DIGESTED, ACTIONABLE, DIGESTED, ACTIONABLE], hold.wait, 2)
   await stop($)
   await waitFor(() => ((store.get('readings:S1') as unknown[]) ?? []).length >= 1)
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
   await ui.press({ key: 'step-0' })
   await stop($)
-  await waitFor(() => calls.length >= 3)
+  await waitFor(() => calls.length >= 2)
 
   let root = (await ui.drawn()) as Node
   expect((await ui.find({ key: 'stale' }))?.text, 'a row says the next stop is being read').toBe('Reading stop #2…')
@@ -108,13 +108,13 @@ test('while a reading runs, the previous turn dims under a stale row, and the ne
 
 test('while a reading runs, Send and Edit are dim and submit nothing, and Right still marks the previous card', { options: OPTIONS }, async ($, on) => {
   const hold = gate()
-  const { store, sent, calls } = await startReader($, on, [DIGESTED, ACTIONABLE, DIGESTED, ACTIONABLE], hold.wait, 3)
+  const { store, sent, calls } = await startReader($, on, [DIGESTED, ACTIONABLE, DIGESTED, ACTIONABLE], hold.wait, 2)
   await stop($)
   await waitFor(() => ((store.get('readings:S1') as unknown[]) ?? []).length >= 1)
   const ui = await $.ui.mount({ ...PANE, surface: 'terminal' })
   await ui.press({ key: 'step-0' })
   await stop($)
-  await waitFor(() => calls.length >= 3)
+  await waitFor(() => calls.length >= 2)
 
   for (const key of ['send', 'edit']) {
     const button = await ui.find({ key })

@@ -1,10 +1,10 @@
 import { expect, test } from 'claude-code/testing'
-import { DIGESTED, DONE, LABELLED, LABELLED_SUMMARY, NO_HUMAN, NO_REPLY, OPTIONS, PLAIN, commandRun, stop, stubEngine, stubProcess, stubStore, waitFor } from './fakes'
+import { DIGESTED, DONE, LABELLED, LABELLED_SUMMARY, NO_HUMAN, NO_REPLY, OPTIONS, PLAIN, commandRun, printedRead, stop, stubEngine, stubPrinted, stubProcess, stubStore, waitFor } from './fakes'
 
 const KEY = 'readings:S1'
 const TRANSCRIPT = '/home/me/.claude/projects/x/S1.jsonl'
 
-test('a reading keeps the digest that priority digest printed', { options: OPTIONS }, async ($, on) => {
+test('a reading keeps the digest that priority read printed', { options: OPTIONS }, async ($, on) => {
   stubEngine(on)
   const store = stubStore(on)
   stubProcess(on, [DIGESTED, DONE])
@@ -58,7 +58,7 @@ test('with the switch off, a stop starts no process', { options: OPTIONS }, asyn
   expect(store.get(KEY)).toBe(undefined)
 })
 
-test('with the switch on, a stop runs digest then interpret, and stores the reading', { options: { ...OPTIONS, llm_api_key: 'k-1' } }, async ($, on) => {
+test('with the switch on, a stop runs priority read once, and stores the reading', { options: { ...OPTIONS, llm_api_key: 'k-1' } }, async ($, on) => {
   stubEngine(on)
   const store = stubStore(on)
   const calls = stubProcess(on, [DIGESTED, DONE])
@@ -66,19 +66,15 @@ test('with the switch on, a stop runs digest then interpret, and stores the read
   await stop($)
   await waitFor(() => Array.isArray(store.get(KEY)))
 
-  expect(calls.map((c) => c.argv.slice(0, 4))).toEqual([
-    ['uv', 'run', 'priority', 'digest'],
-    ['uv', 'run', 'priority', 'interpret'],
-  ])
-  const interpret = calls[1]
-  if (!interpret) throw new Error('interpret did not run')
-  expect(interpret.argv.includes('--program')).toBe(true)
-  expect(interpret.argv[interpret.argv.indexOf('--program') + 1]).toBe(OPTIONS.program)
-  expect(interpret.argv[interpret.argv.indexOf('--digest') + 1]).toBe('current')
-  expect(interpret.argv[4]).toBe('/home/me/.claude/projects/x/S1.jsonl')
-  expect(interpret.cwd).toBe(OPTIONS.priority_dev_dir)
-  expect(interpret.timeoutMs).toBe(120_000)
-  expect(interpret.env?.LLM_API_KEY).toBe('k-1')
+  expect(calls.map((c) => c.argv.slice(0, 4))).toEqual([['uv', 'run', 'priority', 'read']])
+  const read = calls[0]
+  if (!read) throw new Error('priority read did not run')
+  expect(read.argv[4], 'the session file').toBe('/home/me/.claude/projects/x/S1.jsonl')
+  expect(read.argv.includes('--program')).toBe(true)
+  expect(read.argv[read.argv.indexOf('--program') + 1]).toBe(OPTIONS.program)
+  expect(read.cwd).toBe(OPTIONS.priority_dev_dir)
+  expect(read.timeoutMs).toBe(120_000)
+  expect(read.env?.LLM_API_KEY).toBe('k-1')
 
   const readings = store.get(KEY) as any[]
   expect(readings.length).toBe(1)
@@ -88,6 +84,45 @@ test('with the switch on, a stop runs digest then interpret, and stores the read
   expect(readings[0].result.priority).toBe('can_wait')
 })
 
+test('a stop makes one process call with the session file, and no digest or interpret call', { options: OPTIONS }, async ($, on) => {
+  stubEngine(on)
+  const store = stubStore(on)
+  const calls = stubProcess(on, [DIGESTED, DONE])
+  await switchOn($)
+  await stop($)
+  await waitFor(() => Array.isArray(store.get(KEY)))
+  await waitFor(() => false, 3)
+  expect(calls.length, 'one process call for one stop').toBe(1)
+  expect(calls[0]?.argv, 'the call names the session file').toContain(TRANSCRIPT)
+  const named = calls.flatMap((c) => c.argv)
+  for (const old of ['digest', 'interpret', '--digest']) expect(named, `no ${old} argv`).not.toContain(old)
+})
+
+test('a stored reading carries the host, the dialect, and the score_holds that priority read printed', { options: OPTIONS }, async ($, on) => {
+  stubEngine(on)
+  const store = stubStore(on)
+  stubPrinted(on, [printedRead(DIGESTED, DONE, { host: 'omp', dialect: 'pi', score_holds: false })])
+  await switchOn($)
+  await stop($)
+  await waitFor(() => Array.isArray(store.get(KEY)))
+  const reading = (store.get(KEY) as any[])[0]
+  expect(reading.host).toBe('omp')
+  expect(reading.dialect).toBe('pi')
+  expect(reading.score_holds).toBe(false)
+})
+
+test('a reading from the Claude Code host holds the claude-code host and dialect, and a score that holds', { options: OPTIONS }, async ($, on) => {
+  stubEngine(on)
+  const store = stubStore(on)
+  stubProcess(on, [DIGESTED, DONE])
+  await switchOn($)
+  await stop($)
+  await waitFor(() => Array.isArray(store.get(KEY)))
+  const reading = (store.get(KEY) as any[])[0]
+  expect([reading.host, reading.dialect, reading.score_holds]).toEqual(['claude-code', 'claude-code', true])
+  expect(reading.stop_kind).toBe('turn_end')
+})
+
 test('a first digest abstain is stored as a brief with no digest', { options: OPTIONS }, async ($, on) => {
   stubEngine(on)
   const store = stubStore(on)
@@ -95,13 +130,11 @@ test('a first digest abstain is stored as a brief with no digest', { options: OP
   await switchOn($)
   await stop($)
   await waitFor(() => Array.isArray(store.get(KEY)))
-  const interpret = calls[1]
-  if (!interpret) throw new Error('interpret did not run')
-  expect(interpret.argv[interpret.argv.indexOf('--digest') + 1]).toBe('previous')
+  expect(calls.length, 'the abstain comes from the one read call').toBe(1)
   expect((store.get(KEY) as any[])[0].brief).toBe('no-digest')
 })
 
-test('a digest abstain after a stored digest makes interpret label it previous', { options: OPTIONS }, async ($, on) => {
+test('a digest abstain after a stored digest is stored as the previous digest', { options: OPTIONS }, async ($, on) => {
   stubEngine(on)
   const store = stubStore(on)
   const calls = stubProcess(on, [DIGESTED, DONE, { reason: 'model_error' }, DONE])
@@ -110,9 +143,7 @@ test('a digest abstain after a stored digest makes interpret label it previous',
   await waitFor(() => ((store.get(KEY) as any[]) ?? []).length === 1)
   await stop($)
   await waitFor(() => ((store.get(KEY) as any[]) ?? []).length === 2)
-  const again = calls[3]
-  if (!again) throw new Error('interpret did not run')
-  expect(again.argv[again.argv.indexOf('--digest') + 1]).toBe('previous')
+  expect(calls.length, 'one read call for each of the two stops').toBe(2)
   expect((store.get(KEY) as any[])[1].brief).toBe('digest-previous')
 })
 
@@ -140,7 +171,7 @@ test('the off command drops a stop that waits', { options: OPTIONS }, async ($, 
   open()
   await waitFor(() => ((store.get(KEY) as any[]) ?? []).length >= 1)
   await waitFor(() => false, 3)
-  expect(calls.length).toBe(2)
+  expect(calls.length).toBe(1)
   expect((store.get(KEY) as any[]).length).toBe(1)
 })
 
@@ -158,7 +189,7 @@ test('one reading runs at a time, and only the newest waiting stop runs next', {
   expect(calls.length).toBe(1)
   open()
   await waitFor(() => ((store.get(KEY) as any[]) ?? []).length >= 2)
-  expect(calls.length).toBe(4)
+  expect(calls.length).toBe(2)
   expect((store.get(KEY) as any[]).length).toBe(2)
 })
 
@@ -276,8 +307,8 @@ test('a plain last message stores no labels and no agent summary', { options: OP
   expect(reading.agentSummary).toBeUndefined()
 })
 
-// A guard: the labels do not change the two CLI calls, so this passes before and after E3.11.
-test('the digest and interpret calls keep their argv when the message is labelled', { options: OPTIONS }, async ($, on) => {
+// A guard: the labels do not change the one CLI call.
+test('the priority read call keeps its argv when the message is labelled', { options: OPTIONS }, async ($, on) => {
   stubEngine(on)
   const store = stubStore(on)
   const calls = stubProcess(on, [DIGESTED, DONE])
@@ -285,7 +316,6 @@ test('the digest and interpret calls keep their argv when the message is labelle
   await stop($, 'S1', LABELLED)
   await waitFor(() => Array.isArray(store.get(KEY)))
   expect(calls.map((c) => c.argv)).toEqual([
-    ['uv', 'run', 'priority', 'digest', TRANSCRIPT, '--log-dir', 'reports/logs/live'],
-    ['uv', 'run', 'priority', 'interpret', TRANSCRIPT, '--log-dir', 'reports/logs/live', '--program', OPTIONS.program, '--digest', 'current'],
+    ['uv', 'run', 'priority', 'read', TRANSCRIPT, '--program', OPTIONS.program, '--log-dir', 'reports/logs/live'],
   ])
 })

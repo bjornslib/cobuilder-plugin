@@ -7,15 +7,14 @@ import { allText } from './ask-tree'
 
 const declined = 'The user declined to answer these questions.'
 
-test('the transcript path of UserPromptSubmit reaches priority digest and priority interpret', HOLD, async ($, on) => {
+test('the transcript path of UserPromptSubmit reaches priority read', HOLD, async ($, on) => {
   on('classic.UserPromptSubmit', () => ({}))
   const ctx = await startAsk($, on)
   await $.classic.UserPromptSubmit({ session_id: 'S1', transcript_path: '/t/s.jsonl', cwd: '/work/app', prompt: 'hi' })
   const pending = askCall($)
-  await settle(() => ctx.calls.length >= 2)
-  expect(ctx.calls[0]?.argv, 'digest takes the recorded transcript path').toContain('/t/s.jsonl')
-  expect(ctx.calls[1]?.argv, 'interpret takes the recorded transcript path').toContain('/t/s.jsonl')
-  expect(ctx.calls[0]?.argv, 'digest never takes an empty path').not.toContain('')
+  await settle(() => ctx.calls.length >= 1)
+  expect(ctx.calls[0]?.argv, 'read takes the recorded transcript path').toContain('/t/s.jsonl')
+  expect(ctx.calls[0]?.argv, 'read never takes an empty path').not.toContain('')
   const ui = await mountPane($)
   await pressText(ui, '$.store')
   await pressText(ui, 'Unit')

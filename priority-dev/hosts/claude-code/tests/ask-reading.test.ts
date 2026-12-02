@@ -3,18 +3,16 @@ import { expect, test } from 'claude-code/testing'
 import { ASKED, HOLD, askCall, markOf, mountPane, pressSend, pressText, readingsOf, settle, startAsk } from './ask-fakes'
 import { draftText } from './ask-tree'
 
-test('a question job runs priority digest, then priority interpret with an --open-question file of the asked questions', HOLD, async ($, on) => {
+test('a question job runs one priority read with an --open-question file of the asked questions', HOLD, async ($, on) => {
   const ctx = await startAsk($, on)
   const pending = askCall($)
-  await settle(() => ctx.calls.length >= 2)
+  await settle(() => ctx.calls.length >= 1)
+  await settle(() => false, 50)
   const argvs = ctx.calls.map((c) => c.argv.slice(0, 4))
-  expect(argvs.slice(0, 2), 'the job runs digest, then interpret').toEqual([
-    ['uv', 'run', 'priority', 'digest'],
-    ['uv', 'run', 'priority', 'interpret'],
-  ])
-  const argv: string[] = ctx.calls[1]?.argv ?? []
+  expect(argvs, 'the job runs priority read once, and no digest or interpret').toEqual([['uv', 'run', 'priority', 'read']])
+  const argv: string[] = ctx.calls[0]?.argv ?? []
   const at = argv.indexOf('--open-question')
-  expect(at, 'interpret takes the --open-question flag').toBeGreaterThanOrEqual(0)
+  expect(at, 'read takes the --open-question flag').toBeGreaterThanOrEqual(0)
   const file = argv[at + 1] ?? ''
   expect(JSON.parse(ctx.disk.files.get(file) ?? 'null'), 'the file holds the asked questions as a list').toEqual(ASKED)
   const ui = await mountPane($)
@@ -25,7 +23,7 @@ test('a question job runs priority digest, then priority interpret with an --ope
 })
 
 test('a reading that never arrives does not hold the answer: Send still returns the result', HOLD, async ($, on) => {
-  const ctx = await startAsk($, on, { gate: new Promise<void>(() => {}), from: 2 })
+  const ctx = await startAsk($, on, { gate: new Promise<void>(() => {}), from: 1 })
   const pending = askCall($)
   await settle(() => ctx.spawns.length > 0)
   const ui = await mountPane($)
@@ -40,7 +38,7 @@ test('a reading that never arrives does not hold the answer: Send still returns 
 test('the stored reading is a question stop with its questions, the picks stay when it arrives, and Send marks the answers', HOLD, async ($, on) => {
   let open = () => {}
   const gate = new Promise<void>((resolve) => { open = resolve })
-  const ctx = await startAsk($, on, { gate, from: 2 })
+  const ctx = await startAsk($, on, { gate, from: 1 })
   const pending = askCall($)
   await settle(() => ctx.spawns.length > 0)
   const ui = await mountPane($)

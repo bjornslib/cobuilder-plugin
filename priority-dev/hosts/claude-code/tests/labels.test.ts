@@ -1,5 +1,5 @@
 import { expect, test } from 'claude-code/testing'
-import { agentSummary, answerLabels } from '../hooks/labels'
+import { agentSummary, answerLabels } from '../core/cards_generation/answer_labels'
 import { LABELLED, LABELLED_SUMMARY, PLAIN } from './fakes'
 
 // E3.11: the label words at the start of lines of the last agent message. No model call.

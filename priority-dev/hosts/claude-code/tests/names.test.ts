@@ -1,5 +1,5 @@
 import { expect, test } from 'claude-code/testing'
-import { abstainName, briefName, priorityName, statusName, stepName } from '../hooks/names'
+import { abstainName, briefName, priorityName, statusName, stepName } from '../core/cards_generation/plain_names'
 
 // E3.8: the plain names of the pane, from the "Plain names" table of contracts.md.
 

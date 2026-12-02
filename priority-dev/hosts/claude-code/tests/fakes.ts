@@ -111,18 +111,73 @@ export function stubPrompt(on: any, filled = true) {
 
 export type Call = { argv: string[]; cwd?: string; env?: Record<string, string>; timeoutMs?: number }
 
-// Each process.run answers from `answers` in order. The last answer repeats.
-// An answer that is an Error rejects the call. `gate` holds each call from number `from` (1 by default) until it resolves.
-export function stubProcess(on: any, answers: (object | Error)[], gate?: Promise<void>, from = 1) {
+// What `priority read` prints for one stop: the digest (or its abstain), the interpretation, and the host fields, in one JSON object.
+// `more` overrides any printed field, such as `score_holds` or `brief`.
+export function printedRead(digest: object | undefined, result: Record<string, unknown>, more: Record<string, unknown> = {}) {
+  const abstained = digest !== undefined && 'reason' in digest
+  return {
+    host: 'claude-code',
+    dialect: 'claude-code',
+    score_holds: true,
+    stop_kind: result.stop_kind ?? 'turn_end',
+    brief: abstained ? 'no-digest' : 'digest-current',
+    digest: digest === undefined || abstained ? null : digest,
+    digest_abstain: abstained ? digest : null,
+    status: result.status,
+    needs_human: result.needs_human,
+    priority: result.priority,
+    steps: result.steps,
+    abstain: result.abstain,
+    ...more,
+  }
+}
+
+// A stop is named by two answers, the digest (or its abstain) and the interpretation, as the two CLI commands once printed them.
+// An Error answer is a stop whose call fails. The fake merges each pair into the one object that `priority read` prints.
+// A digest abstain after a stop with a digest says `digest-previous`, as the CLI does.
+function stopsOf(answers: (object | Error)[]): (object | Error)[] {
+  const stops: (object | Error)[] = []
+  let digested = false
+  let at = 0
+  while (at < answers.length) {
+    const digest = answers[at]
+    if (digest instanceof Error) {
+      stops.push(digest)
+      at += 1
+      continue
+    }
+    const result = answers[at + 1]
+    at += 2
+    if (result instanceof Error) {
+      stops.push(result)
+      continue
+    }
+    const abstained = digest !== undefined && 'reason' in digest
+    stops.push(printedRead(digest, (result ?? {}) as Record<string, unknown>, abstained && digested ? { brief: 'digest-previous' } : {}))
+    digested = digested || !abstained
+  }
+  return stops
+}
+
+export type Call = { argv: string[]; cwd?: string; env?: Record<string, string>; timeoutMs?: number }
+
+// Each process.run is one `priority read` call and answers from `stops` in order. The last stop repeats.
+// A stop that is an Error rejects the call. `gate` holds each call from number `from` (1 by default) until it resolves.
+export function stubPrinted(on: any, stops: (object | Error)[], gate?: Promise<void>, from = 1) {
   const calls: Call[] = []
   on('process.run', async (_$: any, e: any) => {
     calls.push({ argv: [...e.argv], cwd: e.init?.cwd, env: e.init?.env, timeoutMs: e.init?.timeoutMs })
     if (gate && calls.length >= from) await gate
-    const answer = answers[Math.min(calls.length - 1, answers.length - 1)]
+    const answer = stops[Math.min(calls.length - 1, stops.length - 1)]
     if (answer instanceof Error) return { deny: answer.message }
     return { value: { exitCode: 0, stdout: JSON.stringify(answer), stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
   })
   return calls
+}
+
+// The same, with each stop named by its digest and interpretation answers. See `stopsOf`.
+export function stubProcess(on: any, answers: (object | Error)[], gate?: Promise<void>, from = 1) {
+  return stubPrinted(on, stopsOf(answers), gate, from)
 }
 
 export function stubStore(on: any) {

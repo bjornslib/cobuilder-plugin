@@ -1,5 +1,5 @@
 import { expect, test } from 'claude-code/testing'
-import { canSend, draftOf } from '../hooks/draft'
+import { canSend, draftOf } from '../core/cards_generation/draft_text'
 import { ACTIONABLE } from './fakes'
 
 const steps = ACTIONABLE.steps as Record<string, unknown>[]
