@@ -10,4 +10,6 @@ output:
     "../../../../Users/theb/Documents/Windsurf/cobuilder-plugin/.claude/worktrees/priority-dev-spike/priority-dev/hosts/pi"
   ]
 }hosts/pi symlinks: 0
-omp: not yet run (Pi-only test requested by the engineer)
+
+
+omp: omp/19.3.0, linked from a clean dir (/tmp/omp-live), date 2026-12-02; output: "Linked priority-reader-pi from .../priority-dev/hosts/pi"; hosts/pi/core is a real-file copy (0 symlinks)
