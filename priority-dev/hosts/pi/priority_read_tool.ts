@@ -50,7 +50,7 @@ type Deps = {
   writeQuestionFile(questions: Question[]): Promise<string>
 }
 
-// One line for the model: the facts of the Reading that fit on one line.
+// The model sees only `content`: a summary line, then the whole Reading as JSON, the same Reading that a pane shows.
 function summaryOf(r: Partial<Reading>): string {
   const facts = [r.priority, r.status, r.needs_human ? 'needs a human' : undefined].filter(Boolean)
   const steps = Array.isArray(r.steps) ? r.steps.length : 0
@@ -71,7 +71,7 @@ export function createPriorityReadTool(d: Deps) {
       const question = questions ? ['--open-question', await d.writeQuestionFile(questions)] : []
       const program = found.settings.program ? ['--program', found.settings.program] : []
       const details = (await runPriority(d.ports.process, found.settings, ['read', file, ...program, ...question])) as Reading
-      return { content: [{ type: 'text', text: summaryOf(details) }], details }
+      return { content: [{ type: 'text', text: `${summaryOf(details)}\n${JSON.stringify(details)}` }], details }
     },
   }
 }

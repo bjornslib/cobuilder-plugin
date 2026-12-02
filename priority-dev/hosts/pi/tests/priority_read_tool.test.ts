@@ -73,15 +73,17 @@ test('details equals the Reading that the process printed', async () => {
   expect(result.details).toEqual(reading)
 })
 
-test('content holds one text item of one line', async () => {
-  const { tool } = await unitTool()
+test('content holds one text item: a summary line, then the Reading as JSON', async () => {
+  const reading = printed({ priority: 'P2', status: 'waiting_answer', needs_human: true, steps: [{ kind: 'reply', text: 'Ship it.' }] })
+  const { tool } = await unitTool({ stdout: JSON.stringify(reading) })
   const { content } = await call(tool)
   expect(Array.isArray(content)).toBe(true)
   expect(content.length).toBe(1)
   expect(content[0].type).toBe('text')
-  expect(typeof content[0].text).toBe('string')
-  expect(content[0].text.trim().length, 'a summary').toBeGreaterThan(0)
-  expect(content[0].text, 'one line').not.toContain('\n')
+  const [summary, json, ...rest] = content[0].text.split('\n')
+  expect(summary.trim().length, 'a summary').toBeGreaterThan(0)
+  expect(JSON.parse(json), 'the Reading the model sees').toEqual(reading)
+  expect(rest).toEqual([])
 })
 
 test('one process run: uv run priority read <current file> in the priority-dev folder, with the program of the settings', async () => {
@@ -181,7 +183,7 @@ test('with the reader switch off, the tool still reads: one uv run priority read
   expect(result.details).toEqual(reading)
   expect(result.content.length).toBe(1)
   expect(result.content[0].type).toBe('text')
-  expect(result.content[0].text).not.toContain('\n')
+  expect(JSON.parse(result.content[0].text.split('\n')[1])).toEqual(reading)
 })
 
 test('with no session_file the file is ctx.sessionManager.getSessionFile(), and a given session_file wins', async () => {
