@@ -1,0 +1,71 @@
+host: claude-code
+version: Claude Code 2.1.332 (model Haiku 5.5)
+date: 2026-12-03 (local, UTC+11)
+command line: cd /tmp/cc-live && claude --plugin-dir <worktree>/priority-dev/hosts/claude-code   (plugin 0.4.9, session-only load, no install)
+capture: tmux capture-pane -p -t cc (200x55)
+session file: /Users/theb/.claude/projects/-private-tmp-cc-live/a64b26b9-79a1-48e6-993c-9b693eefef80.jsonl
+
+The stop ran the one-command read of slice 21: reading #1 shows the card, the needs-you status line, and no 'score unproven' tag, because the Claude Code score holds.
+
+===== 1. reading #1 in the side pane =====
+                                                                                                                               │                                                                      ✕
+ ▐▛███▛█   Claude Code v2.1.332                                                                                                │Priority reader  ● on  1 readings
+▝▜██████▀  Haiku 5.5 with xhigh effort · Claude Pro                                                                            │s: Send  e: Edit  r: Right  w: Wrong  m: Hide summary
+ ▝▝   ▝▝   /private/tmp/cc-live                                                                                                │
+                                                                                                                               │Note: Type an observation
+  ⎿  SessionStart:startup says: Hindsight is tracking the decisions, conventions and history of this repo                      │
+       ↳ memory bank “coding-agent-cc-live”                                                                                    │┌──────────────────────────────────────────────────────────────────────┐
+                                                                                                                               ││ ▾ Agent completed                                                    │
+❯ /priority-on                                                                                                                 ││ Suggested three possible names for the CLI tool (wordtally, wcount,  │
+  ⎿  cobuilder-priority: The priority reader is on for this session. Each stop sends the transcript to the model service.      ││ wordmeter) and asked the user which one to use. Run ended by asking  │
+                                                                                                                               ││ the user to choose among the three suggested names.                  │
+❯ I need a name for a small CLI tool that counts words in files. Suggest exactly three names as a numbered list and ask me     │└──────────────────────────────────────────────────────────────────────┘
+  which one to use. Do not pick one yourself, do not use the AskUserQuestion tool, and do not create files.                    │#1 09:48 P2 Normal Waits for your answer needs you
+                                                                                                                               │Proposed steps (1–9 to select)
+⏺ 1. wordtally                                                                                                                 │Open items
+  2. wcount                                                                                                                    │· Which name should be used for the CLI tool?
+  3. wordmeter                                                                                                                 │1. You decide
+                                                                                                                               │    "Which name should be used for the CLI tool?"
+  Which one should I use?                                                                                                      │    [ ] wordtally  [ ] wcount  [ ] wordmeter
+                                                                                                                               │    Other:
+✻ Churned for 20s · done 9:48 am                                                                                               │
+                                                                                                                               │╭──────────────────────────────────────────────────────────────────────╮
+                                                                                                                               ││ ▸ WHAT WILL BE SENT                                                  │
+                                                                                                                               ││ Provide your response                                                │
+                                                                                                                               │╰──────────────────────────────────────────────────────────────────────╯
+                                                                                                                               │Send
+                                                                                                                               │
+                                                                                                                               │
+                                                                                                                               │
+                                                                                                                               │
+                                                                                                                               │
+                                                                                                                               │
+                                                                                                                               │
+                                                                                                                               │
+                                                                                                                               │
+                                                                                                                               │
+                                                                                                                               │
+                                                                                                                               │
+                                                                                                                               │
+                                                                                                                               │
+                                                                                                                               │
+                                                                                                                               │
+                                                                                                                               │
+                                                                                                                               │
+                                                                                                                               │
+Notification: Suggested three possible names for the CLI tool: wordtally, wcount, and wordmeter. Asked the user which one  [-] │
+to use.                                                                                                                        │
+[>] cache-tax · warm · keepwarm 5h59m left · ping in 50m                                                                       │
+                                                                                                                 57914 tokens  │
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+❯ 
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  ⚠ cobuilder-priority: Priority reader · #1 ready · needs you
+  [Haiku 5.5] Goal: Initializing... | Last: No recent changes | • Ready
+  ⏵⏵ auto mode on (shift+tab to cycle) · ← 1 agent
+
+===== 2. uv run priority read <session file> --program <settings program> (same command the hook runs) =====
+{"host": "claude-code", "dialect": "claude-code", "score_holds": true, "status": "waiting_answer", "priority": "P2", "needs_human": true}
+
+===== note =====
+The keys of the pane did not reach it over tmux: `ctrl+x tab` (CC binding abovePrompt:focus) moved the focus between panels but `1` and `space` landed in the prompt. Send and Edit in Claude Code are unchanged by this program (ADR-0051, ADR-0052) and their plugin tests pass (181).
