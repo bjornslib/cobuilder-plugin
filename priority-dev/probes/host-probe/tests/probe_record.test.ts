@@ -15,7 +15,9 @@ const OMP_LOG = 'records/omp-probe.jsonl'
 const PI_PANE = 'records/pi-pane.txt'
 const OMP_PANE = 'records/omp-pane.txt'
 const OMP_HEAD = 'records/omp-session-head.json'
-const EVIDENCE = [PI_LOG, OMP_LOG, PI_PANE, OMP_PANE, OMP_HEAD]
+const PI_LONG_HOLD_LOG = 'records/pi-probe-long-hold.jsonl'
+const PI_LONG_HOLD_PANE = 'records/pi-pane-long-hold.txt'
+const EVIDENCE = [PI_LOG, OMP_LOG, PI_PANE, OMP_PANE, OMP_HEAD, PI_LONG_HOLD_LOG, PI_LONG_HOLD_PANE]
 
 type JsonLine = { text: string; fields: Record<string, unknown> }
 type Section = { heading: string; lines: string[] }
