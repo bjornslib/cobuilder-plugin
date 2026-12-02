@@ -202,8 +202,8 @@ Slice 21:
 
 - `hosts/claude-code/tests/reader.test.ts`: one `priority read` call per stop, with the session file, and no `digest` or `interpret` argv. The fake `ProcessPort` logs the argv.
 - The 25 files keep every assertion of what the pane draws: the card text, the `needs you` mark, the draft, and the `score unproven` tag. Only the import lines and the process-call expectations change.
-- `hosts/claude-code/tests/golden.test.ts` passes with no edit: each golden reading gives the same card and draft, and the Reading carries `host`, `dialect`, and `score_holds`.
-- `claude plugin test priority-dev/hosts/claude-code` passes, and the summed test count is the same as at the end of slice 11.
+- `hosts/claude-code/tests/golden.test.ts` loses its test that `hooks/{draft,labels,names}` re-export the core (those files are deleted) and gains one test per done turn-end golden: a stubbed `priority read` prints the golden, the plugin makes one `read` call, and the stored Reading carries `host`, `dialect`, and `score_holds` with the same card and draft (decided in slice 21).
+- `claude plugin test priority-dev/hosts/claude-code` passes. The count is 181: the 174 of slice 11, plus 3 reader tests and 5 golden tests, minus the removed re-export test.
 
 ## Risks & Open Questions
 
@@ -217,4 +217,4 @@ Slice 21:
 8. **The workspace file comes from E1.** If slice 10 starts before `priority-dev/package.json` lists `core`, GREEN adds the entry.
 9. **The test runner of `core`** is the runner that E1 chose in `priority-dev/package.json`. E5 adds no second runner.
 10. **A size limit.** `reader.ts` is 199 lines today. After the move, each plugin and core file stays near 200 lines or fewer. `card_view.ts` may need two files if it grows.
-11. **Slice 21 changes the plugin tests on purpose.** This is the one slice in E5 where the 25 test files change. What may change: the import lines of `hooks/draft`, `hooks/labels`, and `hooks/names` become `../core/cards_generation/...` imports; the fake `ProcessPort` expectations drop from a `digest` call and an `interpret` call to one `priority read` call with the session file; a test that named the two-command argv names the one-command argv. What may not change: any assertion of what a person sees, so the card text, the mark, the draft, and the tag assertions stay. The test count stays the same, and no test is removed or skipped.
+11. **Slice 21 changes the plugin tests on purpose.** This is the one slice in E5 where the 25 test files change. What may change: the import lines of `hooks/draft`, `hooks/labels`, and `hooks/names` become `../core/cards_generation/...` imports; the fake `ProcessPort` expectations drop from a `digest` call and an `interpret` call to one `priority read` call with the session file; a test that named the two-command argv names the one-command argv. What may not change: any assertion of what a person sees, so the card text, the mark, the draft, and the tag assertions stay. No test is skipped. One test is removed on purpose: the golden test that the three deleted re-export files point at the core.
