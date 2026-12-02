@@ -11,8 +11,11 @@ import { createActions, newReaderState } from './reader_actions'
 import { FRAME_MS, PANE_COLUMNS, createReaderPane, openPane, paneLines, redraw, showFallback } from './reader_pane'
 import type { OverlayHandle } from './reader_pane'
 import { applyReading, applyStatus, clearBand, clearOnPrompt, clearStatus, drawBand } from './reader_status'
+import { PRIORITY_READ_TOOL, createPriorityReadTool, writeQuestionFile } from './priority_read_tool'
+import type { PriorityReadParams } from './priority_read_tool'
 import { reloadBranch } from './reload_branch'
 import { saveReading } from './session_marks'
+import { readSettings } from './reader_settings'
 import { createStopReader, settingsReader } from './stop_reading'
 
 // OMP ships as a Bun binary and Pi runs on Node. OMP keeps alt+p for its task-model picker and alt+shift+p for its plan-mode toggle (E6-host-differences.md), so it gets another key.
@@ -185,6 +188,17 @@ export default function priorityReader(pi: ExtensionAPI): void {
       if (!(await open(remember(c), true))) await showFallback(c, model(), { model, actions })
     },
   })
+  // The tool reads through the process port and nothing else: no queue, no store, no pane. It works with the reader off.
+  const readTool = (c?: ExtensionContext) =>
+    createPriorityReadTool({ ports, getSettings: () => readSettings(), sessionFile: () => c?.sessionManager.getSessionFile(), writeQuestionFile })
+  const described = readTool()
+  pi.registerTool({
+    name: PRIORITY_READ_TOOL,
+    label: 'Priority read',
+    description: described.description,
+    parameters: described.parameters,
+    execute: (id: string, params: PriorityReadParams, signal: AbortSignal | undefined, _update: unknown, c: ExtensionContext) => readTool(c).execute(id, params, signal),
+  } as Parameters<ExtensionAPI['registerTool']>[0])
   pi.registerShortcut(FOCUS_KEY, {
     description: 'Focus the priority reader pane',
     handler: async (c) => {
