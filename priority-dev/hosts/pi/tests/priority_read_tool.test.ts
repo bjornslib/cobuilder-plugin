@@ -73,7 +73,7 @@ test('details equals the Reading that the process printed', async () => {
   expect(result.details).toEqual(reading)
 })
 
-test('content holds one text item: a summary line, then the Reading as JSON', async () => {
+test('content holds one text item: a headline, then the Reading as JSON', async () => {
   const reading = printed({ priority: 'P2', status: 'waiting_answer', needs_human: true, steps: [{ kind: 'reply', text: 'Ship it.' }] })
   const { tool } = await unitTool({ stdout: JSON.stringify(reading) })
   const { content } = await call(tool)
@@ -84,6 +84,21 @@ test('content holds one text item: a summary line, then the Reading as JSON', as
   expect(summary.trim().length, 'a summary').toBeGreaterThan(0)
   expect(JSON.parse(json), 'the Reading the model sees').toEqual(reading)
   expect(rest).toEqual([])
+})
+
+test('an abstain Reading is returned as it was printed: details equals it, the call resolves, and content line 2 parses to it', async () => {
+  const reading = printed({ status: null, needs_human: null, priority: null, steps: [], abstain: { reason: 'quote_not_in_brief', detail: 'The quote is not in the brief.' } })
+  const { tool } = await unitTool({ stdout: JSON.stringify(reading) })
+  const result = await call(tool)
+  expect(result.details).toEqual(reading)
+  const [, json] = result.content[0].text.split('\n')
+  expect(JSON.parse(json)).toEqual(reading)
+})
+
+test('no session_file and no current session file is a tool error, and no process runs', async () => {
+  const { tool, runs } = await unitTool({ file: undefined })
+  await expect(call(tool)).rejects.toThrow(/session file/)
+  expect(runs).toEqual([])
 })
 
 test('one process run: uv run priority read <current file> in the priority-dev folder, with the program of the settings', async () => {

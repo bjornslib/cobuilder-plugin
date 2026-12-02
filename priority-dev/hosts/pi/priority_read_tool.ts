@@ -50,7 +50,7 @@ type Deps = {
   writeQuestionFile(questions: Question[]): Promise<string>
 }
 
-// The model sees only `content`: a summary line, then the whole Reading as JSON, the same Reading that a pane shows.
+// The model sees only `content`: a headline, then the whole Reading as JSON, the same Reading that a pane shows.
 function summaryOf(r: Partial<Reading>): string {
   const facts = [r.priority, r.status, r.needs_human ? 'needs a human' : undefined].filter(Boolean)
   const steps = Array.isArray(r.steps) ? r.steps.length : 0
