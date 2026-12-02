@@ -5,7 +5,8 @@
     "94e74499ed5c9eb22f86daecbf2578a04f0c10f7ef9eef17f5c3f9c1f64e0bc9": {
       "name": "D1",
       "dialects": {
-        "claude-code": {"baseline": true, "sessions": 24, "stops": 56, "score": 0.654}
+        "claude-code": {"baseline": true, "sessions": 24, "stops": 56, "score": 0.654},
+        "pi": {"baseline": false, "sessions": 7, "stops": 37, "score": 0.497, "diff": -0.157, "diff_interval": [-0.285, -0.064]}
       }
     }
   }
