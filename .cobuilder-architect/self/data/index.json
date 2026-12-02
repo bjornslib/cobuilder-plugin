@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-02T22:43:27Z",
+  "built_at": "2026-12-02T22:48:15Z",
   "sources": {
-    "git_head": "b3b38c35e48d55c8ae791b14382ce7c2bf385e49",
+    "git_head": "374290010cea55912719a90d177bb08d30d7b984",
     "trees": {
       "docs/architecture/adr": "sha256:68348d57a3758561c7b920e0ed0916c7c39d820be22733e3cff116372ad9bb1c",
       "docs/architecture/designs": "sha256:50ce308f381fd2a8e9e74b41bfaf77463cde41c0b140569190115ce9787867af",
       "docs/architecture/contexts": "sha256:894135431b6809328880094ead2cb9823d10622538b0f46ec86f95f5edd610e7",
-      "docs/plans": "sha256:afbc5c984717a936ae91e937120cd5cee66fa11b6d96ea61c921ec66f10fbe63",
-      ".cobuilder/rubrics": "sha256:c0c01cfe0ecb04fc037048dbff63581d76e749e1f513727bb279979d5dea774b"
+      "docs/plans": "sha256:177ecc3d2ff501bebb1e5f580c291ad9930b0642f1fd9efd64676cbe7cdff259",
+      ".cobuilder/rubrics": "sha256:c44f84b0074e68d9563059239038d2e5ca8306f1e4170dc3f581eedafa82945d"
     }
   },
   "entities": {
@@ -6637,9 +6637,9 @@
         "n": 14,
         "title": "The priority_read tool",
         "ends_with": "A coding agent in Pi or OMP calls `priority_read` and gets one Reading in `details`, with no pane drawn. With no `session_file`, it reads the current session. The next brief of that session leaves the call out",
-        "score": "—",
-        "attempts": 0,
-        "state": "in_progress"
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
       },
       {
         "id": "priority-dev-pi-extension/15",
@@ -6649,7 +6649,7 @@
         "ends_with": "With the reader on, an `AskUserQuestion` call in Pi opens the question card in the pane, holds the call, and Send returns the answers. The reading fills in under the card with `stop_kind: question`. When the hold fails, the host dialog opens and the reading shows beside it",
         "score": "—",
         "attempts": 0,
-        "state": "planned"
+        "state": "in_progress"
       },
       {
         "id": "priority-dev-pi-extension/16",
