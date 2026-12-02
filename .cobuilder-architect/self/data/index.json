@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-02T10:15:29Z",
+  "built_at": "2026-12-02T10:47:24Z",
   "sources": {
-    "git_head": "1d4ac5bc33ffac6f0afda7486662a8a000d7cea0",
+    "git_head": "daea06655835c661678187d690f59e3d769081aa",
     "trees": {
       "docs/architecture/adr": "sha256:68348d57a3758561c7b920e0ed0916c7c39d820be22733e3cff116372ad9bb1c",
       "docs/architecture/designs": "sha256:50ce308f381fd2a8e9e74b41bfaf77463cde41c0b140569190115ce9787867af",
-      "docs/architecture/contexts": "sha256:776103b789b32ed15b7d91e37375887c4bc79a6f6dfe3d5473f044a2c7425d3c",
-      "docs/plans": "sha256:41f5f1af60adf19238adfe56df266b7267aae63abf578a9737d2f1c49c563166",
-      ".cobuilder/rubrics": "sha256:c6da1257d67a4789c723965110a91edd3dbadf66804d85dc8e3c235e47d5035e"
+      "docs/architecture/contexts": "sha256:7a0a7e5a105fa5d667da84ff73eed2dbd345231cf658b44538924190e7c0e29f",
+      "docs/plans": "sha256:3cc6b09088d1c26c3a2ede0218cbe6caf0548801dc786bac078b5f3b6008d365",
+      ".cobuilder/rubrics": "sha256:c5c21e431efb4c0274119756b7e565ad8658defaec5a69afe4da3446f399ac3c"
     }
   },
   "entities": {
@@ -6510,9 +6510,9 @@
         "n": 12,
         "title": "A stop gives a card in the pane",
         "ends_with": "In Pi and in OMP, `/priority-on` turns the reader on, and a turn end gives one reading, once, in the pane at the right. The status line shows the running and done states. `alt+p` focuses the pane. With the reader off, a turn end runs nothing",
-        "score": "—",
-        "attempts": 0,
-        "state": "in_progress"
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
       },
       {
         "id": "priority-dev-pi-extension/13",
@@ -6522,7 +6522,7 @@
         "ends_with": "In the pane, the engineer selects steps, reads the draft, and presses `s` to send it or `e` to edit it. The mark records `sent`, and a verdict and a note can be added. Marks and readings follow the session branch after a reload. A notify step shows above the editor, and a reading that needs the engineer raises a toast",
         "score": "—",
         "attempts": 0,
-        "state": "planned"
+        "state": "in_progress"
       },
       {
         "id": "priority-dev-pi-extension/14",
