@@ -1,0 +1,81 @@
+host: pi
+version: 1.6.0
+date: 2026-12-03 (local, UTC+11)
+command line: cd /tmp/pi-live2 && ~/.local/bin/pi   (package: pi install <worktree>/priority-dev/hosts/pi -l; resumed with pi --session 01a23828-9bd4-777e-8599-3be3321acbc4)
+capture: tmux capture-pane -p -t pi2 (200x55)
+session file: /Users/theb/.pi/agent/sessions/--private-tmp-pi-live2--/2026-12-02T19-08-35-156Z_01a23828-9bd4-777e-8599-3be3321acbc4.jsonl
+
+After /quit and `pi --session <id>` (a reload), then /priority-on and alt+p, the pane restores 4 readings and 'Right ✓' on #4 (capture below). The entries:
+
+$ jq -c 'select(.type=="custom" and (.customType=="priority.reading" or .customType=="priority.mark")) | {customType,id,timestamp,n:.data.n,state:.data.state,mark:.data.mark}' <session file>
+{"customType":"priority.reading","id":"15cbb5d1","timestamp":"2026-12-02T20:03:08.418Z","n":1,"state":"failed","mark":null}
+{"customType":"priority.reading","id":"279ed9f7","timestamp":"2026-12-02T20:25:07.388Z","n":2,"state":"done","mark":null}
+{"customType":"priority.mark","id":"4ad06e34","timestamp":"2026-12-02T20:25:39.224Z","n":2,"state":null,"mark":{"verdict":null,"note":"","sent":{"how":"submit","steps":[1],"text":"Which name would you like to use? → tally","at":"2026-12-02T20:25:39.224Z"},"at":"2026-12-02T20:25:39.224Z"}}
+{"customType":"priority.reading","id":"3531c40f","timestamp":"2026-12-02T20:34:27.390Z","n":3,"state":"failed","mark":null}
+{"customType":"priority.reading","id":"da465fc7","timestamp":"2026-12-02T20:46:44.259Z","n":4,"state":"done","mark":null}
+{"customType":"priority.mark","id":"84a0d07e","timestamp":"2026-12-02T20:46:58.580Z","n":4,"state":null,"mark":{"verdict":null,"note":"","sent":{"how":"fill","steps":[1],"text":"Do you still want \"tally\" as the CLI name, or would you prefer another name? → Still want \"tally\"","at":"2026-12-02T20:46:58.580Z"},"at":"2026-12-02T20:46:58.580Z"}}
+{"customType":"priority.mark","id":"3fb476b6","timestamp":"2026-12-02T20:50:27.413Z","n":4,"state":null,"mark":{"verdict":"right","note":"","sent":{"how":"fill","steps":[1],"text":"Do you still want \"tally\" as the CLI name, or would you prefer another name? → Still want \"tally\"","at":"2026-12-02T20:46:58.580Z"},"at":"2026-12-02T20:50:27.413Z"}}
+
+===== pane after the reload =====
+ picked tally. But wait — the user asked me earlier not to pick one myself and to ask which one to use. Now the user says "Which name would you like to use? → tally". That's the user answering the
+ question with "tally". So the chosen name is tally.
+
+ Now what do I do? The user hasn't asked me to create anything yet. They just picked the name. Should I create the CLI tool now? The original request: "I need a name for a small CLI tool that counts
+ words in files. Suggest exactly three names as a numbered list and ask me which one to use. Do not pick one yourself and do not create any╭ Priority reader  ● on  4 readings ───────────────────────╮
+                                                                                                                                           │ s Send  e Edit  r Right ✓  w Wrong  m Hide summary       │
+ The user picked tally. But they haven't explicitly asked me to build the tool. Should I ask if they want me to build it? Or should I just │ ╭ ▾ Agent completed ───────────────────────────────────╮ │
+ ask whether they want me to build it now. Creating files is explicitly prohibited until... well, "do not create any files" was in the cont│ │ The agent responded to the user's request to list    │ │
+ is a new step that hasn't been requested. I should not jump into creating files unprompted — the original instruction said don't create fi│ │ two risks of the name "tally" for a CLI, without     │ │
+                                                                                                                                           │ │ using any tools. The agent listed two risks: (1)     │ │
+ I should reply: "tally it is" and ask if they want me to build it now. Keep concise.                                                      │ │ existing-tool collision — "tally" is a common word   │ │
+                                                                                                                                           │ │ with existing tools/packages sharing the name,       │ │
+ tally it is. Want me to build the CLI tool now? I haven't created anything yet — say the word and I'll start on it.                       │ │ making it non-distinctive in registries or shell     │ │
+                                                                                                                                           │ │ history; (2) scope ambiguity — "tally" reads as      │ │
+                                                                                                                                           │ │ counting things in general, not specifically words,  │ │
+ Not yet. First list two risks of the name tally for a CLI and ask whether I still want it. No tools.                                      │ │ which may cause users to expect character/line       │ │
+                                                                                                                                           │ │ counting or other metrics, making a                  │ │
+                                                                                                                                           │ │ word-counting-only tool feel mis-scoped. The agent   │ │
+ User wants two risks of "tally" for a CLI and to ask whether they still want it. No tools.                                                │ │ then asked whether the user still wants "tally" or   │ │
+                                                                                                                                           │ │ would prefer another name. The run ended with the    │ │
+ Two risks of "tally" as a CLI name:                                                                                                       │ │ agent presenting the two risks and asking the user   │ │
+                                                                                                                                           │ │ to decide whether to keep "tally" or choose another  │ │
+ 1. Existing-tool collision — "tally" is a common word, and there are existing tools/packages with that name (and it could be confused with│ │ name. No selection has been made yet.                │ │
+    distinctive identifier in a registry or shell history.                                                                                 │ │ Decisions                                            │ │
+ 2. Scope ambiguity — "tally" reads as "count things" in general, not specifically words; users may expect it to tally characters, lines, o│ │ · Listed two risks of the name "tally" as requested  │ │
+    under-named or mis-scoped.                                                                                                             │ │ · Did not use any tools, per user instruction        │ │
+                                                                                                                                           │ ╰──────────────────────────────────────────────────────╯ │
+ Do you still want "tally", or would you like to pick another name?                                                                        │ #4 07:46  P2 Normal  Waits for your answer  needs you    │
+                                                                                                                                           │ score unproven                                           │
+ Warning: tmux extended-keys-format is xterm. Pi works best with csi-u. Add `set -g extended-keys-format csi-u` to ~/.tmux.conf and restart│ Proposed steps (1–9 to select)                           │
+                                                                                                                                           │ Open items                                               │
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────│ · Whether the user still wants "tally" or prefers        │─
+ Update Available                                                                                                                          │ another name                                             │
+ New version 1.7.0 is available. Run pi update                                                                                             │ · The overall name selection among the four candidates   │
+ Changelog: https://pi.dev/changelog                                                                                                       │ (tally, folio, scribe, lex) remains unresolved           │
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────│     1. You decide                                        │─
+                                                                                                                                           │     "Do you still want "tally" as the CLI name, or would │
+ Warning: MCP servers need attention:                                                                                                      │     you prefer another name?"                            │
+   context7: failed: MCP connection closed                                                                                                 │     › [ ] Still want "tally"                             │
+   perplexity: failed: Failed to resolve MCP server "perplexity" env "PERPLEXITY_API_KEY" from environment variable: PERPLEXITY_API_KEY    │     [ ] Pick another name                                │
+   brave-search: failed: Failed to resolve MCP server "brave-search" env "BRAVE_API_KEY" from environment variable: BRAVE_API_KEY          │     Other: o to type                                     │
+   logfire-mcp: failed: Failed to resolve MCP server "logfire-mcp" env "LOGFIRE_READ_TOKEN" from environment variable: LOGFIRE_READ_TOKEN  │ ╭ ▸ WHAT WILL BE SENT ─────────────────────────────────╮ │
+   google-chat-bridge: failed: Failed to resolve MCP server "google-chat-bridge" env "GOOGLE_CHAT_WEBHOOK_URL" from environment variable: G│ │ Provide your response                                │ │
+   stitch: failed: MCP connection closed                                                                                                   │ ╰──────────────────────────────────────────────────────╯ │
+   plugin_cloudflare_cloudflare-api: needs sign-in                                                                                         │ History                                                  │
+   plugin_cloudflare_cloudflare-bindings: needs sign-in                                                                                    │ #3 07:31 failed                                        - │
+   plugin_cloudflare_cloudflare-builds: needs sign-in                                                                                      │ #2 07:23 Waits for your answer P2 Normal               - │
+   plugin_cloudflare_cloudflare-observability: needs sign-in                                                                               │ #1 06:47 failed                                        - │
+ Run /mcp to fix.                                                                                                                          │ Note: n to write                                         │
+                                                                                                                                           ╰──────────────────────────────────────────────────────────╯
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+/private/tmp/pi-live2 (master)
+↑97k ↓1.6k R23k CH0.0% 2.4%/1.0M (auto)                                                                                                                                   (ollama) inkling-2-mini • high
+
+===== OMP 19.3.0, session file /Users/theb/.omp/agent/sessions/--private-tmp-omp-live--/2026-12-02T22-33-16-812Z_01a238e4-030c-7449-b749-804bdbdaf5e5.jsonl, after `omp -c` (a reload) =====
+$ jq -c 'select(.type=="custom" and (.customType=="priority.reading" or .customType=="priority.mark")) | {customType,n:.data.n,state:.data.state,mark:.data.mark}' <session file>
+{"customType":"priority.reading","n":1,"state":"done","mark":null}
+{"customType":"priority.mark","n":1,"state":null,"mark":{"verdict":null,"note":"","sent":{"how":"submit","steps":[1],"text":"Which name should I use for the CLI tool? → tally","at":"2026-12-02T22:34:31.330Z"},"at":"2026-12-02T22:34:31.330Z"}}
+{"customType":"priority.reading","n":2,"state":"done","mark":null}
+{"customType":"priority.mark","n":2,"state":null,"mark":{"verdict":"right","note":"","at":"2026-12-02T22:34:43.835Z"}}

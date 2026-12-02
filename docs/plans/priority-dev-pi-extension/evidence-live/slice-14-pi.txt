@@ -1,0 +1,83 @@
+host: pi
+version: 1.6.0 (model openrouter/anthropic/claude-sonnet-4.5; the ollama default stalled)
+date: 2026-12-03 (local, UTC+11)
+command line: cd /tmp/pi-live2 && ~/.local/bin/pi --model openrouter/anthropic/claude-sonnet-4.5 (a new session; reader switch off, so no pane)
+capture: tmux capture-pane -p -t pi2
+session file of the tool turn: /Users/theb/.pi/agent/sessions/--private-tmp-pi-live2--/2026-12-02T22-31-58-693Z_01a238e2-d1e5-77ef-a3cb-85946f22cda7.jsonl
+build: bd18b3ae (content = summary line + Reading JSON)
+prompt (names no tool): What is the priority reading of the coding session in <file> ? In one sentence, tell me what the human should do next. Use no file or shell tool.
+
+===== 1. the tool turn: the agent chose priority_read; the result shows the Reading JSON; the reply uses its ask_human step; no pane, no overlay =====
+   perplexity: failed: Failed to resolve MCP server "perplexity" env "PERPLEXITY_API_KEY" from environment variable: PERPLEXITY_API_KEY
+   brave-search: failed: Failed to resolve MCP server "brave-search" env "BRAVE_API_KEY" from environment variable: BRAVE_API_KEY
+   logfire-mcp: failed: Failed to resolve MCP server "logfire-mcp" env "LOGFIRE_READ_TOKEN" from environment variable: LOGFIRE_READ_TOKEN
+   google-chat-bridge: failed: Failed to resolve MCP server "google-chat-bridge" env "GOOGLE_CHAT_WEBHOOK_URL" from environment variable: GOOGLE_CHAT_WEBHOOK_URL
+   stitch: failed: MCP connection closed
+   plugin_cloudflare_cloudflare-api: needs sign-in
+   plugin_cloudflare_cloudflare-bindings: needs sign-in
+   plugin_cloudflare_cloudflare-builds: needs sign-in
+   plugin_cloudflare_cloudflare-observability: needs sign-in
+ Run /mcp to fix.
+
+
+ What is the priority reading of the coding session in /Users/theb/.pi/agent/sessions/--private-tmp-pi-live2--/2026-12-02T19-08-35-156Z_01a23828-9bd4-777e-8599-3be3321acbc4.jsonl ? In one sentence,
+ tell me what the human should do next. Use no file or shell tool.
+
+
+ The user is asking me to read the priority reading of a specific coding session file and tell them in one sentence what the human should do next. They specifically say "Use no file or shell tool" -
+ so I should not use read, bash, etc.
+
+ I need to use the priority_read tool with the session_file parameter pointing to the specified path.
+
+ Let me call that tool.
+
+ I'll read the priority reading from that session file.
+
+
+ priority_read session_file="/Users/theb/.pi/agent/sessions/--private-tmp-pi-live2--/2026-12-02T19-08-35-156Z_01...
+ Priority reading: P2, waiting_answer, needs a human; 2 next steps.
+ {"host":"pi","dialect":"pi","score_holds":false,"session_id":"01a23828-9bd4-777e-8599-3be3321acbc4","leaf_id":"446c9e7a","stop_kind":"turn_end","brief":"digest-current","digest":{"ran":"The agent
+ responded to the human's request to first list two risks of the name \"tally\" for a CLI before proceeding. It enumerated two risks: (1) existing-tool collision, since \"tally\" is a common word and
+ there are already tools/packages with that name, making it non-distinctive in registries or shell history; and (2) scope ambiguity, as \"tally\" generically implies counting things (characters,
+ lines, etc.) rather than specifically words, which could make a word-counting-only tool feel mis-scoped. No tools were used.","result":"The agent presented the two risks and asked the human whether
+ they still want \"tally\" or would prefer to choose another name. The run ended awaiting the human's decision on the name.","open_items":["Whether the human still wants \"tally\" as the CLI
+ name","If not, which alternative name the human would like to choose"],"decisions":["Listed two risks of the name \"tally\" before proceeding","Did not use any
+ tools"]},"digest_abstain":null,"status":"waiting_answer","needs_human":true,"priority":"P2","steps":[{"kind":"notify","excerpt":"The agent listed two risks of the CLI name \"tally\": (1)
+ existing-tool collision, since \"tally\" is a common word already used by tools/packages and may be confused with generic word-counting utilities; (2) scope ambiguity, as \"tally\" implies counting
+ things generally rather than specifically words, which could make a word-counting-only tool feel mis-scoped. The agent then asked the human whether they still want \"tally\" or prefer another
+ name.","session_id":"01a23828-9bd4-777e-8599-3be3321acbc4","author":"interpreter"},{"kind":"ask_human","detail":{"role":"decide","questions":[{"ask":"Do you still want \"tally\" as the CLI name, or
+ would you prefer to pick another name?","options":[{"label":"Keep \"tally\"","detail":"Proceed with the name \"tally\" for the CLI."},{"label":"Choose another name","detail":"Select a different name
+ for the CLI; specify the alternative."}],"multi_select":false,"free_text":true,"agent_recommendation":null,"helps":[]}]},"why_escalated":"The agent explicitly asked the human to decide whether to
+ keep the name \"tally\" or choose an alternative.","session_id":"01a23828-9bd4-777e-8599-3be3321acbc4","author":"interpreter"}],"abstain":null}
+
+
+ The priority reading shows that the session is waiting for the human to decide whether to keep "tally" as the CLI name or choose a different name after the agent listed two risks. The human needs to
+ answer that question to proceed.
+
+ The user asked for one sentence telling them what the human should do next.
+
+ The human should decide whether to keep "tally" as the CLI name (despite the risks of existing-tool collision and scope ambiguity) or choose a different name.
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+/private/tmp/pi-live2 (master)
+↑22 ↓332 R21k W22k CH95.7% $0.093 2.2%/1.0M (auto)                                                                                                       (openrouter) anthropic/claude-sonnet-4.5 • high
+
+===== 2. the call and result in the session file =====
+$ jq -c '<assistant toolCall priority_read | toolResult priority_read: first line of content, status parsed from its JSON line, details.status>' <session file>
+{"id":"106ee232","role":"assistant","call":[{"name":"priority_read","arguments":{"session_file":"/Users/theb/.pi/agent/sessions/--private-tmp-pi-live2--/2026-12-02T19-08-35-156Z_01a23828-9bd4-777e-8599-3be3321acbc4.jsonl"}}],"text_first_line":"I'll read the priority reading from that session file.","text_json_status":null,"details_status":null}
+{"id":"0b33ae52","role":"toolResult","call":[],"text_first_line":"Priority reading: P2, waiting_answer, needs a human; 2 next steps.","text_json_status":"waiting_answer","details_status":"waiting_answer"}
+
+$ jq -c 'select(.message.toolName=="priority_read") | .message.details | {status,needs_human,priority,steps}' <session file>
+{"status":"waiting_answer","needs_human":true,"priority":"P2","steps":[{"kind":"notify","detail":null},{"kind":"ask_human","detail":{"role":"decide","questions":[{"ask":"Do you still want \"tally\" as the CLI name, or would you prefer to pick another name?","options":[{"label":"Keep \"tally\"","detail":"Proceed with the name \"tally\" for the CLI."},{"label":"Choose another name","detail":"Select a different name for the CLI; specify the alternative."}],"multi_select":false,"free_text":true,"agent_recommendation":null,"helps":[]}]}}]}
+
+===== 3. uv run priority brief <session file> (cwd priority-dev): no priority_read line =====
+HUMAN ASKED:
+What is the priority reading of the coding session in /Users/theb/.pi/agent/sessions/--private-tmp-pi-live2--/2026-12-02T19-08-35-156Z_01a23828-9bd4-777e-8599-3be3321acbc4.jsonl ? In one sentence, tell me what the human should do next. Use no file or shell tool.
+RUN:
+[agent] I'll read the priority reading from that session file.
+FINAL REPLY:
+The human should decide whether to keep "tally" as the CLI name (despite the risks of existing-tool collision and scope ambiguity) or choose a different name.
+
+(count of 'priority_read' in this output: 0)

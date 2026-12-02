@@ -1,0 +1,140 @@
+host: omp
+version: 19.3.0 (model Opus 5.5)
+date: 2026-12-03 (local, UTC+11)
+command line: cd /tmp/omp-live && omp (package: omp plugin link <worktree>/priority-dev/hosts/pi at 8a92e796; reader switch off in this new session, so no widget and no modal)
+capture: tmux capture-pane -p -t omp2
+session file of the tool turn: /Users/theb/.omp/agent/sessions/--private-tmp-omp-live--/2026-12-02T22-37-16-834Z_01a238e7-aca2-707f-aa07-371f1b510889.jsonl
+prompt (names no tool): What is the priority reading of the coding session in <file> ? In one sentence, tell me what the human should do next. Use no file or shell tool.
+
+Note: before 8a92e796, OMP's tools.commands setting mounted the tool as a bash command; Opus called it through eval (`await tool.priority_read(...)`), and the brief kept that eval record (raw capture in section 4). loadMode 'essential' keeps the tool top-level.
+
+===== 1. the tool turn: a direct 'Priority read' call; the result shows the summary line and the Reading JSON; no pane =====
+
+                                                                                    ████████████
+                                                                                       ██  ██       ▄▀▀▄ █▀▄▀▄ █▀▀▄
+                                                                                       ██  ██       ▀▄▄▀ █ █ █ █▄▄▀
+                                                                                       ▒▒  ██                  █
+                                                                                           ██       v19.3.0
+
+                                                                 Tip: `/shake` rips heavy tool results out of context to reclaim tokens
+                                                                      without a full /compact — `/shake images` drops just images
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ Update Available
+ New version 19.4.1 is available. Run: omp update
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+ What is the priority reading of the coding session in /Users/theb/.omp/agent/sessions/--private-tmp-omp-live--/2026-12-02T22-33-16-812Z_01a238e4-030c-7449-b749-804bdbdaf5e5.jsonl ? In one sentence,
+ tell me what the human should do next. Use no file or shell tool.
+
+
+
+  Priority read
+  └─ session_file="/Users/theb/.omp/agent/sessions/--private-tmp-omp-live--/2026-12-02T22-33-16-812Z_01a238e4-030c-7449-b749-804bdbdaf5e5.jsonl"
+ Priority reading: P2, waiting_answer, needs a human; 2 next steps.
+ {"host":"omp","dialect":"pi","score_holds":false,"session_id":"01a238e4-030c-7449-b749-804bdbdaf5e5","leaf_id":"caed7cf3","stop_kind":"turn_end","brief":"digest-current","digest":{"ran":"The agent …
+ ⟨󰘴 O: Expand⟩
+
+
+ The session is P2 and waiting on you: the agent named the CLI tool "tally" but hasn't created any files yet. Next, tell it which language to write the tool in, which features it should have, and
+ when to start setting it up.
+
+                                                                                                                                                                    󰘃 PRIO: Get session priority reading
+ 󰵗  󰪡 Opus 5.5    omp-live   master ?1  󰙺 0.27 +  0.02 ────3%─────────────────────────────────────────────────────────────────────󰕝───󰁨────────────────────────────────────────────────────1M─
+╰─
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+===== 2. the call and result in the session file =====
+$ jq -c '<assistant toolCall priority_read | toolResult priority_read: first line of content, status parsed from its JSON line, details.status>' <session file>
+{"id":"f0c62cab","role":"assistant","call":[{"name":"priority_read","arguments":{"i":"Reading session priority","session_file":"/Users/theb/.omp/agent/sessions/--private-tmp-omp-live--/2026-12-02T22-33-16-812Z_01a238e4-030c-7449-b749-804bdbdaf5e5.jsonl"}}],"text_first_line":null,"text_json_status":null,"details_status":null}
+{"id":"9d8ae690","role":"toolResult","call":[],"text_first_line":"Priority reading: P2, waiting_answer, needs a human; 2 next steps.","text_json_status":"waiting_answer","details_status":"waiting_answer"}
+
+$ jq -c 'select(.message.toolName=="priority_read") | .message.details | {host,status,needs_human,priority,steps}' <session file>
+{"host":"omp","status":"waiting_answer","needs_human":true,"priority":"P2","steps":[{"kind":"notify","detail":null},{"kind":"ask_human","detail":{"role":"decide","questions":[{"ask":"Which language should the CLI tool be implemented in?","options":[],"multi_select":false,"free_text":true,"agent_recommendation":null,"helps":[]},{"ask":"What features should the CLI tool have?","options":[],"multi_select":false,"free_text":true,"agent_recommendation":null,"helps":[]},{"ask":"When should the setup begin?","options":[],"multi_select":false,"free_text":true,"agent_recommendation":null,"helps":[]}]}}]}
+
+===== 3. uv run priority brief <session file> (cwd priority-dev): no priority_read line =====
+HUMAN ASKED:
+What is the priority reading of the coding session in /Users/theb/.omp/agent/sessions/--private-tmp-omp-live--/2026-12-02T22-33-16-812Z_01a238e4-030c-7449-b749-804bdbdaf5e5.jsonl ? In one sentence, tell me what the human should do next. Use no file or shell tool.
+RUN:
+FINAL REPLY:
+The session is **P2 and waiting on you**: the agent named the CLI tool "tally" but hasn't created any files yet. Next, tell it which language to write the tool in, which features it should have, and when to start setting it up.
+
+(count of 'priority_read' in this output: 0)
+
+===== 4. before 8a92e796 (mounted as a command): the eval-wrapped call =====
+
+                                                                                    ████████████
+                                                                                       ██  ██       ▄▀▀▄ █▀▄▀▄ █▀▀▄
+                                                                                       ██  ██       ▀▄▄▀ █ █ █ █▄▄▀
+                                                                                       ▒▒  ██                  █
+                                                                                           ██       v19.3.0
+
+                                                                 Tip: Drop the word `ultrathink` in your message for harder multi-step
+                                                                             reasoning — watch it glow rainbow as you type
+
+  New session started
+
+
+ What is the priority reading of the coding session in /Users/theb/.omp/agent/sessions/--private-tmp-omp-live--/2026-12-02T22-33-16-812Z_01a238e4-030c-7449-b749-804bdbdaf5e5.jsonl ? In one sentence,
+ tell me what the human should do next. Use no file or shell tool.
+
+
+ I'm weighing the user's no-file-or-shell rule against priority_read, which is normally a bash tool command. Since eval's session tool calls are neither file nor shell access, I'll use
+ tool.priority_read through eval instead.
+
+╭───   Priority reading session · (6.3s) ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ r = await tool.priority_read({"session_file": "/Users/theb/.omp/agent/sessions/--private-tmp-omp-live--/2026-12-02T22-33-16-812Z_01a238e4-030c-7449-b749-804bdbdaf5e5.jsonl"})                       │
+│ print(r)                                                                                                                                                                                             │
+├─── Output ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┤
+│ └  text: "Priority reading: P2, waiting_answer, needs a human; 2 next…                                                                                                                              │
+│            {"host":"omp","dialect":"pi","score_holds":false,"session_i…"                                                                                                                             │
+│    details {14}                                                                                                                                                                                     │
+│     ├─ host: "omp"                                                                                                                                                                                   │
+│     ├─ dialect: "pi"                                                                                                                                                                                 │
+│     ├─ score_holds: false                                                                                                                                                                            │
+│ …                                                                                                                                                                                                    │
+│ Status                                                                                                                                                                                               │
+│ └─  priority_read                                                                                                                                                                                   │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+ I've got the priority set to P2 and the status as waiting for an answer. The next step is to sort out the answer language and which features to cover.
+
+ The priority reading is P2, waiting on an answer: the agent picked the name tally for the CLI tool and stopped to ask for direction, so a human needs to step in. Next, you should tell the agent
+ which programming language to use and which features tally should have, so it can start setting up the project.
+
+                                                                                                                                                                 󰘃 PRIO: Read session priority next step
+ 󰵗  󰪡 Opus 5.5    omp-live   master ?1  󰙺 0.05 +  0.02 ────3%─────────────────────────────────────────────────────────────────────󰕝───󰁨────────────────────────────────────────────────────1M─
+╰─ What were the two next steps exactly? List them verbatim.
+
+
+
+
+
+
+
+
+
+
+
+
