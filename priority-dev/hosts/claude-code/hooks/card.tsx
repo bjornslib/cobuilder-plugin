@@ -2,10 +2,10 @@
 // The keys sit in keys.tsx. Only the newest card can select and send (contracts.md, "The chosen layout").
 // A card is a list of blocks. The pane draws them under its fixed top (pane.tsx).
 import type { Act, Mark, Reading } from '../types'
-import { canSend, visibleNo } from './draft'
+import { canSend, visibleNo } from '../core/cards_generation/draft_text'
 import { answer, draftFor, pick, saveMark, send, toggleStep } from './act'
 import { isQuiet } from './reader'
-import { priorityName, stepName } from './names'
+import { priorityName, stepName } from '../core/cards_generation/plain_names'
 import { sendableNow, sourceOf, statusText, stepBody } from '../core/cards_generation/card_view'
 
 type Step = Record<string, any>

@@ -30,8 +30,7 @@ You can change them later in `/config`.
 ## Use
 
 1. Run `/priority-on`. The reader is on for this session only, and the pane opens.
-2. Work as usual. At each stop, the mod runs `priority digest`, then
-   `priority interpret --digest current`. The Stop hook returns at once, and
+2. Work as usual. At each stop, the mod runs `priority read`. The Stop hook returns at once, and
    the status line says when a reading is ready.
 3. On the newest card, press `1`–`9` to select steps, and answer any
    question. The draft block shows the exact text.

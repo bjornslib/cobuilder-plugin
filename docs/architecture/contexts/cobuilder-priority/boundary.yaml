@@ -1,6 +1,6 @@
 # Boundary record for the cobuilder-priority bounded context.
 # Machine-diffable architecture baseline — ../../standard.md §5.2.
-# Edges checked against code: every import line of priority-dev/hosts/claude-code/hooks (16 files), in both directions, and a grep of its path strings. Grounded as of 2026-11-30 (slice 11 of priority-dev-pi-extension).
+# Edges checked against code: every import line of priority-dev/hosts/claude-code/hooks (13 files), in both directions, and a grep of its path strings. Grounded as of 2026-11-30 (slice 11 of priority-dev-pi-extension).
 # The core code of the reader (queue, pending record, process runner) sits in the priority-core record. hosts/claude-code/core and hosts/pi/core are committed copies of priority-dev/core, so this record names the hook files and the Pi package files only.
 # The Pi package (priority-dev/hosts/pi, slices 12 and 13 of priority-dev-pi-extension) serves Pi and OMP. Its modules carry the prefix pi_, and its edges were checked against every import line of its fourteen source files.
 
@@ -27,10 +27,10 @@ allowed_dependencies:
 context_map:
   - with: priority-dev
     pattern: conformist
-    note: "Runs `uv run priority digest` and `uv run priority interpret --digest` as a process in the priority-dev folder (core/queue_reader/priority_process.ts through the process port that hooks/engine_ports.ts builds), and reads their JSON output. Never imports the package (ADR-0045, ADR-0051)."
+    note: "Runs `uv run priority read` as a process in the priority-dev folder (core/queue_reader/priority_process.ts through the process port that hooks/engine_ports.ts builds), and reads its JSON output. Never imports the package (ADR-0045, ADR-0051)."
   - with: priority-core
     pattern: conformist
-    note: "The reader queue, the pending record, and the process runner come from priority-dev/core through hosts/claude-code/core, a copy that `npm run sync-core` writes. hooks/reader.ts supplies the two-command ReadStop, the switch, and the event handler. Only hooks/engine_ports.ts and hooks/reader.ts import the core queue. The Pi package takes the same core through hosts/pi/core, written by the same command. pi_stop_reading supplies the one-command ReadStop, readWithOneCommand, and pi_index builds the queue."
+    note: "The reader queue, the pending record, the process runner, and the one-command ReadStop (readWithOneCommand) come from priority-dev/core through hosts/claude-code/core, a copy that `npm run sync-core` writes. hooks/reader.ts supplies the switch, the missing-settings guard, and the event handler. The card, draft, name, and label code is read from the same copy, with no re-export file between. Only hooks/engine_ports.ts and hooks/reader.ts import the core queue. The Pi package takes the same core through hosts/pi/core, written by the same command. pi_stop_reading supplies the same readWithOneCommand, and pi_index builds the queue."
   - with: cobuilder-packaging
     pattern: open-host-service
     note: "priority-dev/.claude-plugin/marketplace.json lists the plugin. Its own tests cover the hooks/ folder. /cobuilder-priority:install writes the plugin's userConfig after approval."
@@ -52,8 +52,8 @@ modules:
     path: priority-dev/hosts/claude-code/hooks/reader.ts
     public_interface: [PANE_ID, readingsKey, enqueue, startWaiting, stopWaiting, failLostStops, scrollPaneToTop, isBusy, isQuestionBusy, isQuiet, isWaiting]
     allowed_inbound: [register, ask, band, card, keys, pane, act]
-    allowed_outbound: [answers, labels, engine_ports, reader_queue, priority_process, pending_record]
-    rule: "The pane side of the reader and the two-command ReadStop. The queue, the pending record, and the CLI runner come from the core, through the ports of engine_ports. Engine-bound ($, atoms, $.ui)."
+    allowed_outbound: [answers, engine_ports, reader_queue, priority_process, pending_record]
+    rule: "The pane side of the reader. The one-command ReadStop (readWithOneCommand), the queue, the pending record, and the CLI runner come from the core, through the ports of engine_ports. Only the missing-settings guard of the stop stays here. Engine-bound ($, atoms, $.ui)."
   - id: ask
     path: priority-dev/hosts/claude-code/hooks/ask.ts
     public_interface: [holdAsk, notePrompt, isHolding, sendAnswers, declineAnswers, pickOption, setOther, dropHeld]
@@ -72,41 +72,23 @@ modules:
     allowed_inbound: [reader]
     allowed_outbound: [host_ports]
     rule: "Leaf. Builds the three ports of the core (process, store, clock) from the engine. The only file that calls $.process.run. Engine-bound ($.process, $.store, $.clock)."
-  - id: labels
-    path: priority-dev/hosts/claude-code/hooks/labels.ts
-    public_interface: [answerLabels, agentSummary, answersOf]
-    allowed_inbound: [reader]
-    allowed_outbound: []
-    rule: "Leaf. PURE: string parsing, no import. Reads the answer labels of the last agent message."
   - id: hold
     path: priority-dev/hosts/claude-code/hooks/hold.ts
     public_interface: [holdPaths, waitArgv, typedOr, answeredCount, allAnswered, answerOf, holdInChild]
     allowed_inbound: [ask, keys, question]
     allowed_outbound: []
     rule: "Leaf. PURE except holdInChild and drain, which use $.process.spawn and $.fs. The rest is plain functions over HeldQuestion."
-  - id: draft
-    path: priority-dev/hosts/claude-code/hooks/draft.ts
-    public_interface: [canSend, visibleNo, draftOf]
-    allowed_inbound: [act, card]
-    allowed_outbound: []
-    rule: "Leaf. PURE: builds the text of a send from the chosen steps. No import."
-  - id: names
-    path: priority-dev/hosts/claude-code/hooks/names.ts
-    public_interface: [statusName, priorityName, abstainName, briefName, stepName]
-    allowed_inbound: [band, card, pane]
-    allowed_outbound: []
-    rule: "Leaf. PURE: maps raw CLI values to display names. No import."
   - id: act
     path: priority-dev/hosts/claude-code/hooks/act.ts
     public_interface: [EMPTY, marksKey, actFor, toggleStep, pick, answer, toggleSummary, openCard, saveMark, draftFor, send]
     allowed_inbound: [card, keys, pane]
-    allowed_outbound: [draft, reader]
-    rule: "Pane selection and marks. Engine-bound ($.store, $.prompt, $.ui, atoms). draftFor is a thin call of draft."
+    allowed_outbound: [reader]
+    rule: "Pane selection and marks. Engine-bound ($.store, $.prompt, $.ui, atoms). draftFor is a thin call of draftOf in the core."
   - id: card
     path: priority-dev/hosts/claude-code/hooks/card.tsx
     public_interface: [keyed, quiet, clock, sendableNow, sendLink, draftBox, firstDecide, card, noteInput]
     allowed_inbound: [band, keys, pane, question]
-    allowed_outbound: [act, draft, names, reader]
+    allowed_outbound: [act, reader]
     rule: "Draws one reading card. Engine-bound: JSX over the ui object that $.ui.resolve returns. clock, sendableNow, and firstDecide are pure."
   - id: keys
     path: priority-dev/hosts/claude-code/hooks/keys.tsx
@@ -124,13 +106,13 @@ modules:
     path: priority-dev/hosts/claude-code/hooks/band.tsx
     public_interface: [renderBand]
     allowed_inbound: [register]
-    allowed_outbound: [card, names, reader]
+    allowed_outbound: [card, reader]
     rule: "The ready band above the prompt. Engine-bound ($.ui, $.store, atoms)."
   - id: pane
     path: priority-dev/hosts/claude-code/hooks/pane.tsx
     public_interface: [openPane, renderPane, paneView, INLINE_WARNING]
     allowed_inbound: [register]
-    allowed_outbound: [act, card, keys, question, names, reader]
+    allowed_outbound: [act, card, keys, question, reader]
     rule: "Draws the reader pane and stores nothing itself. Engine-bound ($.ui, atoms)."
   - id: pi_index
     path: priority-dev/hosts/pi/index.ts

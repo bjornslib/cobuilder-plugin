@@ -56,6 +56,8 @@ export const readWithOneCommand: ReadStop = async (job, ports, settings) => {
   const started = ports.clock.now()
   const base = { sessionId: job.sessionId, at: job.at, repo: job.repo, program: String(settings.program ?? ''), ...answersOf(job.lastMessage) }
   const held = job.question ? { questions: job.question.questions, toolUseId: job.question.toolUseId } : {}
+  // A failed reading of a held question stays a question reading, so its answers still reach it.
+  const failedHeld = job.question ? { ...held, stop_kind: 'question' as const } : {}
   const argv = ['read', job.transcript, '--program', base.program, '--log-dir', LOG_DIR, ...(job.question ? ['--open-question', job.question.file] : [])]
   try {
     const p = (await runPriority(ports.process, settings, argv)) as Printed
@@ -63,7 +65,7 @@ export const readWithOneCommand: ReadStop = async (job, ports, settings) => {
     const digest = p.digest ? { digest: p.digest } : p.digest_abstain ? { digestAbstain: p.digest_abstain } : {}
     return { ...base, ...held, brief: p.brief, state: 'done', result, ...digest, ms: ports.clock.now() - started, stop_kind: p.stop_kind, host: p.host, dialect: p.dialect, score_holds: p.score_holds }
   } catch (err) {
-    return { ...base, brief: 'no-digest', state: 'failed', error: String((err as Error)?.message ?? err), ms: ports.clock.now() - started }
+    return { ...base, ...failedHeld, brief: 'no-digest', state: 'failed', error: String((err as Error)?.message ?? err), ms: ports.clock.now() - started }
   }
 }
 

@@ -36,15 +36,15 @@ related:
 ## 4. Inbound and outbound
 
 - **Inbound.** The engine: the `classic.Stop`, `prompt.submit`, `turn.complete`, and `classic.UserPromptSubmit` events, the `AskUserQuestion` tool call, three slash commands, and the `Pane` and `AbovePrompt` renders. The priority-dev marketplace lists the plugin. `/cobuilder-priority:install` writes its settings after approval.
-- **Outbound.** One process per CLI command: `uv run priority digest`, then `uv run priority interpret`, in the priority-dev folder (`core/queue_reader/priority_process.ts` only, through the process port of `engine_ports.ts`). A child `sh` process waits for a held question (`hold.ts`). `$.store` holds the readings, the marks, and the pending stops. `$.prompt` sends a chosen step.
+- **Outbound.** One process for each stop: `uv run priority read`, in the priority-dev folder (`core/queue_reader/priority_process.ts` only, through the process port of `engine_ports.ts`). A child `sh` process waits for a held question (`hold.ts`). `$.store` holds the readings, the marks, and the pending stops. `$.prompt` sends a chosen step.
 
 ## 5. Boundary facts (checked in code)
 
 - **No import of priority-dev.** The hooks import only `claude-code` and their own files.
 - **One reading at a time.** `reader.ts` keeps a busy flag and one waiting stop as module values.
 - **No import of another plugin.** A grep of `hooks/` and `types/` finds no `plugins/` path and no `priority-dev` import. Only comments, the `uv run priority` argv, and test fixtures name priority-dev.
-- **No import cycle.** `register` is the only root, and every other file has an inbound edge from a file above it. The leaves are `answers`, `cli`, `pending`, `labels`, `hold`, `draft`, and `names`.
-- **The label follows the digest.** When the digest command abstains, the module runs interpret with `--digest previous`.
+- **No import cycle.** `register` is the only root, and every other file has an inbound edge from a file above it. The leaves are `answers` and `hold`.
+- **One call reads the digest and its label.** `priority read` gives the brief shape, so a digest abstain after a stored digest is `digest-previous` with no second command.
 
 ## 6. Port seam: pure code and engine-bound code
 
@@ -52,9 +52,9 @@ A later design ports this plugin to another harness. Every import of `claude-cod
 
 | Class | Files | Engine use |
 |-------|-------|------------|
-| Pure (no import) | `names.ts`, `labels.ts`, `draft.ts` | none |
+| Pure (no import) | none: the name, label, and draft code is in the core copy | none |
 | Pure parts of an engine file | `hold.ts` (`holdPaths`, `waitArgv`, `typedOr`, `answeredCount`, `allAnswered`, `answerOf`); `card.tsx` (`clock`, `sendableNow`, `firstDecide`); `types/index.d.ts` | none, except the type import in `hold.ts` |
-| Store-bound | `answers.ts`, `reader.ts` (`briefShape`, `afterSave`), `engine_ports.ts` | `$.store`, `$.session` |
+| Store-bound | `answers.ts`, `reader.ts` (`afterSave`), `engine_ports.ts` | `$.store`, `$.session` |
 | Process-bound | `engine_ports.ts`, `hold.ts` (`holdInChild`, `drain`) | `$.process.run`, `$.process.spawn`, `$.fs` |
 | Atom-bound | `act.ts`, `ask.ts`, `reader.ts`, `register.ts`, `band.tsx`, `pane.tsx` | `atom`, `read`, `update` |
 | UI-bound | `card.tsx`, `keys.tsx`, `question.tsx`, `band.tsx`, `pane.tsx`, `act.ts` (`send`), `reader.ts` (`$.ui.status`, `toast`, `scroll`) | `$.ui.*`, `ui.render`, `$.prompt`, `$.clock` |

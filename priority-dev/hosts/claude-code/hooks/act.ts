@@ -4,7 +4,7 @@ import { atom, read, update } from 'claude-code'
 import type { Act, Mark, Reading } from '../types'
 import { EMPTY_ACT, actAfter, actForReading, markAfter } from '../core/cards_generation/act_state'
 import type { ActChange } from '../core/cards_generation/act_state'
-import { draftOf } from './draft'
+import { draftOf } from '../core/cards_generation/draft_text'
 import { scrollPaneToTop } from './reader'
 
 export const EMPTY: Act = EMPTY_ACT

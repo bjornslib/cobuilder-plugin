@@ -7,7 +7,7 @@ import { card, clock, firstDecide, keyed, noteInput, quiet } from './card'
 import { keyRow, questionKeyRow } from './keys'
 import { questionBlocks } from './question'
 import { PANE_ID, isBusy, isQuestionBusy, readingsKey } from './reader'
-import { abstainName, priorityName, statusName } from './names'
+import { abstainName, priorityName, statusName } from '../core/cards_generation/plain_names'
 
 const switchedOn = atom({ plugin: 'cobuilder-priority', key: 'on' } as const, false)
 const tick = atom({ plugin: 'cobuilder-priority', key: 'tick' } as const, 0)

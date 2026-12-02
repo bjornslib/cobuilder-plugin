@@ -1,18 +1,17 @@
 // The reader: one live reading at a time, from a main-loop Stop to a stored reading.
-// The queue, the pending record, and the process runner come from the core. This file keeps the two-command ReadStop,
-// the reader switch, and the pane side: the status line, the toast, the redraw tick, and the wait.
+// The queue, the pending record, and the process runner come from the core. This file keeps the reader switch, the missing-settings guard,
+// and the pane side: the status line, the toast, the redraw tick, and the wait.
 import { atom, read as readAtom, update } from 'claude-code'
 import type { PluginOptions } from 'claude-code'
 import type { Ports } from '../core/host_ports'
 import { lostReadings } from '../core/queue_reader/pending_record'
-import { runPriority } from '../core/queue_reader/priority_process'
 import type { ReaderSettings } from '../core/queue_reader/priority_process'
-import { createReaderQueue, readingsKey, saveReading } from '../core/queue_reader/reader_queue'
+import { createReaderQueue, readWithOneCommand, readingsKey, saveReading } from '../core/queue_reader/reader_queue'
 import type { QueueEvent, StopJob } from '../core/queue_reader/reader_queue'
-import type { Digest, DigestAbstain, Reading, ReadingResult } from '../types'
+import type { Reading } from '../types'
 import { takeAnswers } from './answers'
 import { enginePorts } from './engine_ports'
-import { answersOf } from './labels'
+import { answersOf } from '../core/cards_generation/answer_labels'
 
 export { readingsKey }
 export type { QuestionJob, StopJob } from '../core/queue_reader/reader_queue'
@@ -24,7 +23,6 @@ const switchedOn = atom({ plugin: 'cobuilder-priority', key: 'on' } as const, fa
 
 export const PANE_ID = 'priority-reader'
 
-const LOG_DIR = 'reports/logs/live'
 // The running indicator moves once each 120 ms while a reading runs.
 const FRAME_MS = 120
 
@@ -134,52 +132,14 @@ function missingSettings(settings: ReaderSettings): string[] {
   return (['priority_dev_dir', 'program'] as const).filter((name) => !String(settings[name] ?? '').trim())
 }
 
-// The two-command read of a stop: priority digest, then priority interpret.
+// The read of a stop is the core's one `priority read` call. Missing settings fail it before any process starts.
 async function readStop(job: StopJob, ports: Ports, settings: ReaderSettings): Promise<Omit<Reading, 'n'>> {
-  const started = ports.clock.now()
-  const base = { sessionId: job.sessionId, at: job.at, repo: job.repo, program: String(settings.program ?? ''), ...answersOf(job.lastMessage), ...questionFields(job) }
-  const failed = (error: string) => ({ ...base, brief: 'digest-current' as const, state: 'failed' as const, error, ms: ports.clock.now() - started })
   const missing = missingSettings(settings)
-  if (missing.length) return failed(`Set ${missing.join(' and ')} in /config for cobuilder-priority.`)
-  try {
-    const digest = await runPriority(ports.process, settings, ['digest', job.transcript, '--log-dir', LOG_DIR])
-    const brief = await briefShape(ports, job.sessionId, isAbstain(digest))
-    const label = brief === 'digest-current' ? 'current' : 'previous'
-    const args = ['interpret', job.transcript, '--log-dir', LOG_DIR, '--program', base.program, '--digest', label, ...openQuestionArgs(job)]
-    const result = (await runPriority(ports.process, settings, args)) as ReadingResult
-    const kept = isAbstain(digest) ? { digestAbstain: abstainOf(digest as DigestAbstain) } : { digest: digest as Digest }
-    return { ...base, brief, state: 'done', result, ...kept, ms: ports.clock.now() - started }
-  } catch (err) {
-    return failed(String((err as Error)?.message ?? err))
-  }
-}
-
-// The fields of a reading of a held question. A turn-end reading has none.
-function questionFields(job: StopJob): Partial<Pick<Reading, 'stop_kind' | 'questions' | 'toolUseId'>> {
-  return job.question ? { stop_kind: 'question', questions: job.question.questions, toolUseId: job.question.toolUseId } : {}
-}
-
-function openQuestionArgs(job: StopJob): string[] {
-  return job.question ? ['--open-question', job.question.file] : []
-}
-
-// A digest abstain stores nothing: the brief then holds the digest of an earlier stop, or none.
-async function briefShape({ store }: Ports, sessionId: string, abstained: boolean): Promise<Reading['brief']> {
-  const key = `digested:${sessionId}`
-  if (!abstained) {
-    await store.set(key, true)
-    return 'digest-current'
-  }
-  return (await store.get(key)) ? 'digest-previous' : 'no-digest'
-}
-
-// The reason always, and the detail when the CLI gave one.
-function abstainOf({ reason, detail }: DigestAbstain): DigestAbstain {
-  return detail === undefined ? { reason } : { reason, detail }
-}
-
-function isAbstain(digest: unknown): boolean {
-  return typeof digest === 'object' && digest !== null && 'reason' in digest
+  if (!missing.length) return readWithOneCommand(job, ports, settings)
+  const started = ports.clock.now()
+  const held = job.question ? { stop_kind: 'question' as const, questions: job.question.questions, toolUseId: job.question.toolUseId } : {}
+  const base = { sessionId: job.sessionId, at: job.at, repo: job.repo, program: String(settings.program ?? ''), ...answersOf(job.lastMessage), ...held }
+  return { ...base, brief: 'no-digest', state: 'failed', error: `Set ${missing.join(' and ')} in /config for cobuilder-priority.`, ms: ports.clock.now() - started }
 }
 
 // Called at a session.start. Each stop that a reload lost gets a failed reading, found by the core's pending record.

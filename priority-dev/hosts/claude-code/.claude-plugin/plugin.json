@@ -1,6 +1,6 @@
 {
   "name": "cobuilder-priority",
-  "version": "0.4.8",
+  "version": "0.4.9",
   "description": "Read each stop of a live session with the priority-dev interpreter, mark each reading, and send the chosen steps",
   "author": { "name": "Bjorn Schliebitz" },
   "repository": "https://github.com/bjornslib/cobuilder-plugin",
@@ -21,7 +21,7 @@
     "timeout_seconds": {
       "type": "number",
       "title": "Timeout (seconds)",
-      "description": "The limit for each of the two CLI commands, at most 600.",
+      "description": "The limit for the priority read command, at most 600.",
       "default": 180
     },
     "llm_api_key": {
