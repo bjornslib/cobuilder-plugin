@@ -608,7 +608,7 @@ These terms come from the `priority-dev-cc-plugin` design (ADR-0051). The plugin
 
 <a id="live-reading"></a>
 **Live reading** (`cobuilder-priority`):
-What `priority interpret` prints for one main-loop stop of a live session, stored with the stop number, the program, and the brief shape. The plugin shows it and carries out none of its steps.
+What `priority read` gives for one main-loop stop of a live session, stored with the stop number, the program, and the brief shape. The host adapter shows it and carries out none of its steps until the person sends a draft.
 _Avoid_: replay result (a reading of a recorded transcript), prediction (the assessment word for a design claim)
 
 <a id="reader-switch"></a>
@@ -617,7 +617,7 @@ The per-session value that `/priority-on` and `/priority-off` set. It is off in 
 
 <a id="reading-mark"></a>
 **Reading mark** (`cobuilder-priority`):
-The person's verdict on one live reading, `right` or `wrong`, with a note, kept in `$.store` on this machine. It is not a confirmed label.
+The person's verdict on one live reading, `right` or `wrong`, with a note, kept on this machine: in `$.store` in Claude Code, and as a `priority.mark` session entry in Pi and OMP. It is not a confirmed label.
 _Avoid_: label (a confirmed entry of the labelled fixture set)
 
 <a id="reader-pane"></a>

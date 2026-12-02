@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-02T10:47:24Z",
+  "built_at": "2026-12-02T20:23:40Z",
   "sources": {
-    "git_head": "daea06655835c661678187d690f59e3d769081aa",
+    "git_head": "8ebf8b1ac6ec7a8a5d5473a96178ff8cbdf284f5",
     "trees": {
       "docs/architecture/adr": "sha256:68348d57a3758561c7b920e0ed0916c7c39d820be22733e3cff116372ad9bb1c",
       "docs/architecture/designs": "sha256:50ce308f381fd2a8e9e74b41bfaf77463cde41c0b140569190115ce9787867af",
-      "docs/architecture/contexts": "sha256:7a0a7e5a105fa5d667da84ff73eed2dbd345231cf658b44538924190e7c0e29f",
-      "docs/plans": "sha256:3cc6b09088d1c26c3a2ede0218cbe6caf0548801dc786bac078b5f3b6008d365",
-      ".cobuilder/rubrics": "sha256:c5c21e431efb4c0274119756b7e565ad8658defaec5a69afe4da3446f399ac3c"
+      "docs/architecture/contexts": "sha256:894135431b6809328880094ead2cb9823d10622538b0f46ec86f95f5edd610e7",
+      "docs/plans": "sha256:e344a02b4930841d6812733d0bf17e3e35df004575fc36626164d8cc9a41e082",
+      ".cobuilder/rubrics": "sha256:094dfd0a8ed8eb8537d0785306933c9e6413e648d4a9b0607502425821978ea4"
     }
   },
   "entities": {
@@ -2941,13 +2941,12 @@
           ],
           "allowed_outbound": [
             "answers",
-            "labels",
             "engine_ports",
             "reader_queue",
             "priority_process",
             "pending_record"
           ],
-          "rule": "The pane side of the reader and the two-command ReadStop. The queue, the pending record, and the CLI runner come from the core, through the ports of engine_ports. Engine-bound ($, atoms, $.ui)."
+          "rule": "The pane side of the reader. The one-command ReadStop (readWithOneCommand), the queue, the pending record, and the CLI runner come from the core, through the ports of engine_ports. Only the missing-settings guard of the stop stays here. Engine-bound ($, atoms, $.ui)."
         }
       },
       {
@@ -3023,25 +3022,6 @@
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
-          "id": "labels",
-          "path": "priority-dev/hosts/claude-code/hooks/labels.ts",
-          "public_interface": [
-            "answerLabels",
-            "agentSummary",
-            "answersOf"
-          ],
-          "allowed_inbound": [
-            "reader"
-          ],
-          "allowed_outbound": [],
-          "rule": "Leaf. PURE: string parsing, no import. Reads the answer labels of the last agent message."
-        }
-      },
-      {
-        "id": "cobuilder-priority/module-invariant/7",
-        "context": "cobuilder-priority",
-        "kind": "module-invariant",
-        "detail": {
           "id": "hold",
           "path": "priority-dev/hosts/claude-code/hooks/hold.ts",
           "public_interface": [
@@ -3063,50 +3043,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/8",
-        "context": "cobuilder-priority",
-        "kind": "module-invariant",
-        "detail": {
-          "id": "draft",
-          "path": "priority-dev/hosts/claude-code/hooks/draft.ts",
-          "public_interface": [
-            "canSend",
-            "visibleNo",
-            "draftOf"
-          ],
-          "allowed_inbound": [
-            "act",
-            "card"
-          ],
-          "allowed_outbound": [],
-          "rule": "Leaf. PURE: builds the text of a send from the chosen steps. No import."
-        }
-      },
-      {
-        "id": "cobuilder-priority/module-invariant/9",
-        "context": "cobuilder-priority",
-        "kind": "module-invariant",
-        "detail": {
-          "id": "names",
-          "path": "priority-dev/hosts/claude-code/hooks/names.ts",
-          "public_interface": [
-            "statusName",
-            "priorityName",
-            "abstainName",
-            "briefName",
-            "stepName"
-          ],
-          "allowed_inbound": [
-            "band",
-            "card",
-            "pane"
-          ],
-          "allowed_outbound": [],
-          "rule": "Leaf. PURE: maps raw CLI values to display names. No import."
-        }
-      },
-      {
-        "id": "cobuilder-priority/module-invariant/10",
+        "id": "cobuilder-priority/module-invariant/7",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -3131,14 +3068,13 @@
             "pane"
           ],
           "allowed_outbound": [
-            "draft",
             "reader"
           ],
-          "rule": "Pane selection and marks. Engine-bound ($.store, $.prompt, $.ui, atoms). draftFor is a thin call of draft."
+          "rule": "Pane selection and marks. Engine-bound ($.store, $.prompt, $.ui, atoms). draftFor is a thin call of draftOf in the core."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/11",
+        "id": "cobuilder-priority/module-invariant/8",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -3163,15 +3099,13 @@
           ],
           "allowed_outbound": [
             "act",
-            "draft",
-            "names",
             "reader"
           ],
           "rule": "Draws one reading card. Engine-bound: JSX over the ui object that $.ui.resolve returns. clock, sendableNow, and firstDecide are pure."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/12",
+        "id": "cobuilder-priority/module-invariant/9",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -3195,7 +3129,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/13",
+        "id": "cobuilder-priority/module-invariant/10",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -3216,7 +3150,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/14",
+        "id": "cobuilder-priority/module-invariant/11",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -3230,14 +3164,13 @@
           ],
           "allowed_outbound": [
             "card",
-            "names",
             "reader"
           ],
           "rule": "The ready band above the prompt. Engine-bound ($.ui, $.store, atoms)."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/15",
+        "id": "cobuilder-priority/module-invariant/12",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -3257,14 +3190,13 @@
             "card",
             "keys",
             "question",
-            "names",
             "reader"
           ],
           "rule": "Draws the reader pane and stores nothing itself. Engine-bound ($.ui, atoms)."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/16",
+        "id": "cobuilder-priority/module-invariant/13",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -3276,36 +3208,43 @@
           "allowed_inbound": [],
           "allowed_outbound": [
             "pi_engine_ports",
+            "pi_pane_model",
+            "pi_reader_actions",
             "pi_reader_pane",
             "pi_reader_status",
+            "pi_reload_branch",
             "pi_session_marks",
             "pi_stop_reading",
-            "reader_queue"
+            "reader_queue",
+            "reading"
           ],
-          "rule": "Entry. Registers the three commands, the focus shortcut, and both stop events, and holds the reader switch and the pane link. Host-bound (pi)."
+          "rule": "Entry. Registers the three commands, the focus shortcut, the stop events, the input event, and the session events, and holds the reader switch and the pane link. Host-bound (pi)."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/17",
+        "id": "cobuilder-priority/module-invariant/14",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
           "id": "pi_engine_ports",
           "path": "priority-dev/hosts/pi/engine_ports.ts",
           "public_interface": [
-            "enginePorts"
+            "enginePorts",
+            "EnginePorts"
           ],
           "allowed_inbound": [
-            "pi_index"
+            "pi_index",
+            "pi_reload_branch"
           ],
           "allowed_outbound": [
-            "host_ports"
+            "host_ports",
+            "pi_session_marks"
           ],
-          "rule": "Leaf. Builds the three ports of the core from Pi. The only file that calls pi.exec, and it puts the key in front of the command with env because pi.exec has no environment."
+          "rule": "Builds the three ports of the core from Pi, and mirrors each pending record into the session file. The only file that calls pi.exec, and it puts the key in front of the command with env because pi.exec has no environment."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/18",
+        "id": "cobuilder-priority/module-invariant/15",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -3325,7 +3264,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/19",
+        "id": "cobuilder-priority/module-invariant/16",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -3345,7 +3284,85 @@
             "reader_queue",
             "priority_process"
           ],
-          "rule": "Gives one job for each session and leaf, only while the switch is on, and supplies the ReadStop that reads the settings at each stop."
+          "rule": "Gives one job for each session and leaf, only while the switch is on, with a time that rises for each stop, and supplies the ReadStop that reads the settings at each stop."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/17",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "pi_pane_model",
+          "path": "priority-dev/hosts/pi/pane_model.ts",
+          "public_interface": [
+            "PaneModel",
+            "PaneState",
+            "PaneActions",
+            "Step",
+            "StepQuestion",
+            "Current",
+            "FocusItem",
+            "current",
+            "focusItems",
+            "focusedItem",
+            "isDecide",
+            "olderThan",
+            "stepId",
+            "optionId",
+            "otherId",
+            "historyId"
+          ],
+          "allowed_inbound": [
+            "pi_index",
+            "pi_reader_pane",
+            "pi_pane_keys",
+            "pi_fallback_menu",
+            "pi_reader_actions"
+          ],
+          "allowed_outbound": [
+            "reading"
+          ],
+          "rule": "Leaf. PURE: the card that the pane shows, and the rows that the focus can reach, from the model and the core's card view."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/18",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "pi_pane_keys",
+          "path": "priority-dev/hosts/pi/pane_keys.ts",
+          "public_interface": [
+            "pressKey"
+          ],
+          "allowed_inbound": [
+            "pi_reader_pane"
+          ],
+          "allowed_outbound": [
+            "pi_pane_model"
+          ],
+          "rule": "Turns the selection and mark keys into a call of one pane action, or a move of the focus. It changes nothing else."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/19",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "pi_fallback_menu",
+          "path": "priority-dev/hosts/pi/fallback_menu.ts",
+          "public_interface": [
+            "menuEntries",
+            "FallbackActs",
+            "MenuEntry"
+          ],
+          "allowed_inbound": [
+            "pi_reader_pane"
+          ],
+          "allowed_outbound": [
+            "pi_pane_model"
+          ],
+          "rule": "The entries of the menu that stands in for the pane when the host draws no overlay. Each entry calls a pane action. Host-bound (ctx.ui.select)."
         }
       },
       {
@@ -3362,17 +3379,23 @@
             "showFallback",
             "redraw",
             "PANE_COLUMNS",
-            "FRAME_MS"
+            "FRAME_MS",
+            "OverlayHandle",
+            "ReaderPane",
+            "PaneComponent"
           ],
           "allowed_inbound": [
             "pi_index"
           ],
           "allowed_outbound": [
+            "pi_fallback_menu",
+            "pi_pane_keys",
+            "pi_pane_model",
             "pi_pane_text",
             "pi_reader_status",
             "reading"
           ],
-          "rule": "Lays out the pane rows from the core's card view, handles esc and the scroll keys, and opens the overlay. PURE except openPane and showFallback (ctx.ui)."
+          "rule": "Lays out the pane rows from the core's card view, marks the focused row, handles esc and the scroll keys, and opens the overlay. PURE except openPane and showFallback (ctx.ui)."
         }
       },
       {
@@ -3408,17 +3431,21 @@
           "public_interface": [
             "statusText",
             "applyStatus",
+            "clearStatus",
+            "drawBand",
+            "clearBand",
             "applyReading",
-            "showSummary"
+            "clearOnPrompt"
           ],
           "allowed_inbound": [
             "pi_index",
             "pi_reader_pane"
           ],
           "allowed_outbound": [
+            "reader_queue",
             "reading"
           ],
-          "rule": "Sets the status line and the summary line from queue events and readings. Host-bound (ctx.ui)."
+          "rule": "Sets the status line, the notify band, and the toast from queue events and readings. Host-bound (ctx.ui)."
         }
       },
       {
@@ -3429,15 +3456,95 @@
           "id": "pi_session_marks",
           "path": "priority-dev/hosts/pi/session_marks.ts",
           "public_interface": [
-            "saveReading"
+            "saveReading",
+            "saveMark",
+            "savePending",
+            "restore",
+            "restorePending"
+          ],
+          "allowed_inbound": [
+            "pi_index",
+            "pi_engine_ports",
+            "pi_reader_actions",
+            "pi_reload_branch"
+          ],
+          "allowed_outbound": [
+            "reading"
+          ],
+          "rule": "Leaf. Writes a reading, a mark, and a pending record as entries of the session, and reads them back from the branch. Host-bound (pi.appendEntry, ctx.sessionManager)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/24",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "pi_send_draft",
+          "path": "priority-dev/hosts/pi/send_draft.ts",
+          "public_interface": [
+            "sendDraft",
+            "editDraft",
+            "NOTHING_TO_SEND",
+            "NO_EDITOR"
+          ],
+          "allowed_inbound": [
+            "pi_reader_actions"
+          ],
+          "allowed_outbound": [
+            "reading"
+          ],
+          "rule": "Send submits the draft as a user message, and Edit puts it in the prompt box. Each returns the mark with its sent record and the cleared selection. Host-bound (pi.sendUserMessage, ctx.ui)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/25",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "pi_reader_actions",
+          "path": "priority-dev/hosts/pi/reader_actions.ts",
+          "public_interface": [
+            "createActions",
+            "newReaderState",
+            "ReaderState",
+            "ActionDeps"
+          ],
+          "allowed_inbound": [
+            "pi_index",
+            "pi_reload_branch"
+          ],
+          "allowed_outbound": [
+            "pi_pane_model",
+            "pi_send_draft",
+            "pi_session_marks",
+            "reading"
+          ],
+          "rule": "What each press does to the selection and the marks of the reader, and the call that sends. The pane and the fallback menu share it."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/26",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "pi_reload_branch",
+          "path": "priority-dev/hosts/pi/reload_branch.ts",
+          "public_interface": [
+            "reloadBranch"
           ],
           "allowed_inbound": [
             "pi_index"
           ],
           "allowed_outbound": [
+            "pi_engine_ports",
+            "pi_reader_actions",
+            "pi_session_marks",
+            "pending_record",
+            "priority_process",
+            "reader_queue",
             "reading"
           ],
-          "rule": "Leaf. Writes a stored reading as one priority.reading entry of the session. Host-bound (pi.appendEntry)."
+          "rule": "Rebuilds the readings and the marks from the branch, and at a session start fails each stop that a reload cut off. Host-bound (ctx.sessionManager)."
         }
       },
       {
@@ -3447,7 +3554,7 @@
         "detail": {
           "with": "priority-dev",
           "pattern": "conformist",
-          "note": "Runs `uv run priority digest` and `uv run priority interpret --digest` as a process in the priority-dev folder (core/queue_reader/priority_process.ts through the process port that hooks/engine_ports.ts builds), and reads their JSON output. Never imports the package (ADR-0045, ADR-0051)."
+          "note": "Runs `uv run priority read` as a process in the priority-dev folder (core/queue_reader/priority_process.ts through the process port that hooks/engine_ports.ts builds), and reads its JSON output. Never imports the package (ADR-0045, ADR-0051)."
         }
       },
       {
@@ -3457,7 +3564,7 @@
         "detail": {
           "with": "priority-core",
           "pattern": "conformist",
-          "note": "The reader queue, the pending record, and the process runner come from priority-dev/core through hosts/claude-code/core, a copy that `npm run sync-core` writes. hooks/reader.ts supplies the two-command ReadStop, the switch, and the event handler. Only hooks/engine_ports.ts and hooks/reader.ts import the core queue. The Pi package takes the same core through hosts/pi/core, written by the same command. pi_stop_reading supplies the one-command ReadStop, readWithOneCommand, and pi_index builds the queue."
+          "note": "The reader queue, the pending record, the process runner, and the one-command ReadStop (readWithOneCommand) come from priority-dev/core through hosts/claude-code/core, a copy that `npm run sync-core` writes. hooks/reader.ts supplies the switch, the missing-settings guard, and the event handler. The card, draft, name, and label code is read from the same copy, with no re-export file between. Only hooks/engine_ports.ts and hooks/reader.ts import the core queue. The Pi package takes the same core through hosts/pi/core, written by the same command. pi_stop_reading supplies the same readWithOneCommand, and pi_index builds the queue."
         }
       },
       {
@@ -6532,7 +6639,7 @@
         "ends_with": "A coding agent in Pi or OMP calls `priority_read` and gets one Reading in `details`, with no pane drawn. With no `session_file`, it reads the current session. The next brief of that session leaves the call out",
         "score": "—",
         "attempts": 0,
-        "state": "planned"
+        "state": "in_progress"
       },
       {
         "id": "priority-dev-pi-extension/15",
@@ -6600,9 +6707,9 @@
         "n": 21,
         "title": "The Claude Code plugin reads with one command",
         "ends_with": "The plugin runs each stop through `priority read` and the core's one-command read. The two-command read and the three re-export files are gone. The plugin tests import from the core and pass. A reading in Claude Code shows the same card and draft as before for the golden readings, and carries `host`, `dialect`, and `score_holds`",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
       },
       {
         "id": "priority-dev-pi-extension/22",
@@ -8283,7 +8390,7 @@
         "epic_id": "E5",
         "feature_slug": "priority-dev-pi-extension",
         "title": "Epic Technical Solution Design: priority-dev-pi-extension/E5 — Priority core",
-        "body_md": "# Epic Technical Solution Design: priority-dev-pi-extension/E5 — Priority core\n\nFeature: priority-dev-pi-extension\nEpic ID: E5\n\n## Scope and Intent\n\nE5 builds the priority core in `priority-dev/core/` and puts the Claude Code\nplugin on it. The core holds the code that has no engine in it: the Reading\ntypes, the plain names, the answer labels, the draft text, the card view, the\npure selection and mark changes, the reader queue, the pending record, and the\nprocess runner. Pi and OMP (E6, E7) and the policy (E9) build on the same\ncore, so a card reads the same in every host.\n\nOutcome: the Claude Code plugin behaves as it does today, and its card, draft,\nqueue, and pending record come from the core. The tests prove it.\n\nIn scope:\n\n- Slice 10: `core/cards_generation`, `core/golden_readings`, the `core` workspace, and the plugin's\n  card, draft, names, labels, and selection code on the core.\n- Slice 11: `core/host_ports.ts`, `core/queue_reader`, `engine_ports.ts`, and the plugin's\n  reader on the queue. The boundary records cover `priority-dev/core` and\n  `priority-dev/hosts`.\n- Slice 21: the plugin's one-command read through the core's `readWithOneCommand`,\n  and the deletion of the two-command `ReadStop` and the three re-export files.\n\nOut of scope: the Pi package (E6), the question hook of Pi and OMP (E7), the\npolicy (E9), `priority read` in the plugin (the plugin keeps its two\ncommands, `digest` then `interpret`), the held-question code of the plugin\n(`ask.ts`, `hold.ts`, `question.tsx`), and any change of what a person sees in\nthe Claude Code pane.\n\n### What \"unchanged\" means for the 25 plugin test files\n\nThe folder `hosts/claude-code/tests/` holds 25 files: 21 `*.test.ts(x)` files\nand 4 helpers (`ask-fakes.ts`, `ask-tree.ts`, `fakes.ts`, `fixtures.ts`). E0\nmoves them with the plugin, and a move is the only edit E0 makes. Each file\nimports from `../hooks/<name>`, `../types`, and `claude-code/testing`, and\nthose paths stay valid after E5. Therefore:\n\n- No line of the 25 files changes. `git diff <slice base> -- priority-dev/hosts/claude-code/tests`\n  lists only the added file `golden.test.ts`. A changed import line counts as\n  a change, and E5 needs none.\n- No test is removed, skipped, or weakened, so the test count equals the count\n  at the end of E0.\n- The only new plugin test file is `golden.test.ts`. It defines its own\n  helpers, and it may call the 4 helper files without editing them.\n- The paths `hooks/draft`, `hooks/labels`, and `hooks/names` keep exporting\n  the same names, as re-exports of the core. This is why the tests need no edit.\n\nSlices 10 and 11 keep this rule. Slice 21 breaks it on purpose: it deletes the\nthree re-export files, so the tests import from the core, and it moves each\nstop to one `priority read` call. Risks item 11 lists what may change.\n\n## Files Touched\n\nPaths are from the repo root. The names follow `03-program-design.md`, section\n\"E5\". Where this design differs from it, \"Risks\" lists the difference.\n\nSlice 10:\n\n| Path | Action |\n|---|---|\n| `priority-dev/package.json` | modify: `core` is a workspace (E1 creates the file) |\n| `priority-dev/core/package.json`, `tsconfig.json` | new. No host engine in its dependencies. Script `test` |\n| `priority-dev/core/cards_generation/reading.ts` | new, from `hosts/claude-code/types/index.d.ts` |\n| `priority-dev/core/cards_generation/plain_names.ts` | new, from `hooks/names.ts` |\n| `priority-dev/core/cards_generation/answer_labels.ts` | new, from `hooks/labels.ts` |\n| `priority-dev/core/cards_generation/draft_text.ts` | new, from `hooks/draft.ts` |\n| `priority-dev/core/cards_generation/act_state.ts` | new, the pure part of `hooks/act.ts` |\n| `priority-dev/core/cards_generation/card_view.ts` | new, the data logic of `card.tsx`, `keys.tsx`, and `band.tsx` |\n| `priority-dev/core/cards_generation/*.test.ts` | new, one test file for each module above |\n| `priority-dev/core/golden_readings/*.json` | new, one file for each golden reading |\n| `priority-dev/core/golden_readings/load_golden.ts` | new, reads every `*.json` of its folder |\n| `priority-dev/hosts/claude-code/core` | new symlink to `../../core` |\n| `priority-dev/hosts/claude-code/hooks/{draft,labels,names}.ts` | become re-exports of `../core/cards_generation/...` |\n| `priority-dev/hosts/claude-code/hooks/{act,card,keys,band}.ts(x)` | modify: call the core |\n| `priority-dev/hosts/claude-code/types/index.d.ts` | modify: re-export the Reading types, keep the `PluginState` entry |\n| `priority-dev/hosts/claude-code/tests/golden.test.ts` | new |\n\nSlice 11:\n\n| Path | Action |\n|---|---|\n| `priority-dev/core/host_ports.ts` | new |\n| `priority-dev/core/queue_reader/priority_process.ts` | new, from `hooks/cli.ts` |\n| `priority-dev/core/queue_reader/pending_record.ts` | new, from `hooks/pending.ts` |\n| `priority-dev/core/queue_reader/reader_queue.ts` | new, from `hooks/reader.ts` |\n| `priority-dev/core/queue_reader/*.test.ts` | new, one test file for each module above |\n| `priority-dev/hosts/claude-code/hooks/engine_ports.ts` | new |\n| `priority-dev/hosts/claude-code/hooks/reader.ts` | modify: keeps the two-command `ReadStop` and the UI side; the queue comes from the core |\n| `priority-dev/hosts/claude-code/hooks/{cli,pending}.ts` | delete |\n| `priority-dev/hosts/claude-code/hooks/{register,act,ask,answers,band,card,pane}.ts(x)` | modify only where an import of a deleted or moved name changes |\n| `priority-dev/hosts/claude-code/.claude-plugin/plugin.json` | modify: version bump |\n| `docs/architecture/contexts/cobuilder-priority/boundary.yaml` | modify: modules for core and hosts, the edge host → core, no host engine in the core |\n| `docs/architecture/contexts/priority-dev/boundary.yaml` | modify only if the path change of E0 needs it |\n\nSlice 21:\n\n| Path | Action |\n|---|---|\n| `priority-dev/hosts/claude-code/hooks/reader.ts` | modify: each stop runs the core's `readWithOneCommand`, which runs `priority read`; the two-command `ReadStop` goes |\n| `priority-dev/hosts/claude-code/hooks/{draft,labels,names}.ts` | delete: the three one-line re-exports |\n| `priority-dev/hosts/claude-code/tests/*.test.ts(x)` | modify: import lines from `../hooks/{draft,labels,names}` point at `../core/cards_generation/...`, and the process-call counts change from two commands to one (Risks 11) |\n| `priority-dev/hosts/claude-code/.claude-plugin/plugin.json` | modify: version bump |\n\n## Types & Signatures\n\nExact signatures are in `03-program-design.md`, \"TypeScript core\". This\nsection lists what E5 adds or fixes.\n\n```ts\n// cards_generation/reading.ts: the three new fields are optional\nexport type Host = 'claude-code' | 'pi' | 'omp'\nexport type Dialect = 'claude-code' | 'pi'\nexport type Reading = ExistingReading & { host?: Host; dialect?: Dialect; score_holds?: boolean }\n// score_holds === false: the card shows the tag. Absent or true: no tag.\n\n// cards_generation/act_state.ts: pure forms of the act.ts changes\nexport function actForReading(act: Act, newest: number): Act     // the old actFor reset rule\nexport function actAfter(act: Act, change: ActChange): Act\nexport function markAfter(mark: Mark | undefined, change: Partial<Mark>, at: string): Mark\n\n// cards_generation/card_view.ts: as 03, plus the pieces the plugin draws today\nexport type CardView = {\n  n: number; at: string; state: 'running' | 'done' | 'failed'\n  head: { status: string; priority: string | null; needsYou: boolean; scoreTag: 'score unproven' | null; abstain: string | null }\n  digest: { ran: string; result: string; openItems: string[] } | null\n  steps: { i: number; no: number | null; kind: string; text: string; selected: boolean; sendable: boolean }[]\n  draft: { text: string; steps: number[] } | null\n  keys: { key: string; label: string; enabled: boolean }[]\n}\nexport function cardView(r: Reading, act: Act, mark: Mark | undefined, live: boolean): CardView\n\n// queue_reader/reader_queue.ts: the queue needs the switch and reports the saved reading\nexport type QueueEvent = { kind: 'running' | 'saved' | 'dropped' | 'skipped'; sessionId: string; reading?: Reading }\nexport type ReaderQueue = { enqueue(job: StopJob): Promise<void>; isBusy(): boolean; isQuestionBusy(): boolean }\nexport function createReaderQueue(d: {\n  ports: Ports; settings: ReaderSettings; readStop: ReadStop\n  isOn(): Promise<boolean>; onEvent(e: QueueEvent): void\n}): ReaderQueue\n```\n\nDecisions:\n\n- The queue saves the Reading in `readings:<sessionId>` with `n = list.length + 1`, then clears the pending record. It then raises `saved` with the stored Reading. The plugin's handler sets the status line, the toast, `takeAnswers`, the pane scroll, and the redraw tick, as `save()` does today.\n- The reader switch stays an engine atom in the plugin. The queue reads it through `isOn()`.\n- `awaiting` (`startWaiting`, `stopWaiting`, `isQuiet`, `isWaiting`) is pane state. It stays in the plugin's `reader.ts`.\n- The store keys stay as they are: `readings:<id>`, `marks:<id>`, `pending:<id>:<at>`, `asked:<id>`, `digested:<id>`. A stored reading from an older version loads without a change.\n- `clock(at)` (local hour and minute) stays in the plugin's `card.tsx`. The card view keeps `at` as the ISO string, so golden files do not depend on the time zone.\n- `runPriority` keeps today's rules of `cli.ts`: a limit of 600 seconds, three attempts of timeout for `digest`, `LLM_API_KEY` from the settings key, and the two error messages (exit code with the last output line, and no JSON).\n\n## Slice Decomposition\n\nSlice 10: **Cards and drafts from the core.** Depends on E0 and on E1 (the\nworkspace file). Steps: create the `core` workspace; move `names`, `labels`,\n`draft`, and the Reading types; add `act_state` and `card_view`; write the\ngolden readings and the core tests; add the symlink and the re-exports; make\n`card.tsx`, `keys.tsx`, `band.tsx`, and `act.ts` call the core; add\n`golden.test.ts`. The queue and the process runner stay in the plugin.\n\nSlice 11: **Reader queue from the core.** Depends on slice 10. Steps: add\n`host_ports.ts`; move `cli.ts`, `pending.ts`, and the queue part of `reader.ts`\ninto `core/queue_reader`; add `engine_ports.ts`; make `reader.ts` a thin layer that\nsupplies the two-command `ReadStop`, the switch, and the event handler; write\nthe boundary records. Each slice ends with the plugin tests passing unchanged.\n\nSlice 21: **The Claude Code plugin reads with one command.** Depends on slice 11.\nSteps: put the core's `readWithOneCommand` behind the plugin's stop, delete the\ntwo-command `ReadStop` from `reader.ts`, delete the three re-export files,\npoint the test imports at `../core/cards_generation/...`, and update the fake\n`ProcessPort` counts from two calls to one. The pane shows the same card and\ndraft, and the Reading now carries `host`, `dialect`, and `score_holds`.\n\n## Test Plan\n\nCore tests run with `cd priority-dev && npm test --workspaces`. Plugin tests\nrun with `claude plugin test priority-dev/hosts/claude-code`. No test calls a\nmodel or the real `uv`. A test uses fake ports.\n\nSlice 10:\n\n- `core/cards_generation/draft_text.test.ts`, `plain_names.test.ts`, `answer_labels.test.ts`: the cases of the plugin's `draft.test.ts`, `names.test.ts`, and `labels.test.ts`, as core tests. The old files stay and pass.\n- `core/cards_generation/act_state.test.ts`: a pick on a single-choice question keeps one pick; a pick selects its step; a newer reading resets the selection and keeps `summaryClosed` and `open`; `markAfter` keeps the old fields and sets `at`.\n- `core/cards_generation/card_view.test.ts`: one test over `core/golden_readings/*.json`. For each file, `cardView(reading, selection, mark, live)` equals `expected.card`, and `draftOf` equals `expected.draft`. A file added to the folder adds a case with no test edit.\n- Golden set, one file each: `turn-end` (a reply, a `continue_until`, and a decide step with a pick), `question-stop`, `abstain`, `notify-only`, `failed`, `score-unproven` (`score_holds: false`), `no-digest`. Expected values are written by hand, and the draft strings are the ones that `contracts.md` \"What each step kind gives\" and `tests/draft.test.ts` already pin. No script generates them.\n- `hosts/claude-code/tests/golden.test.ts`: reads every golden file, draws the card through the plugin's `card()` with the ui fake of the existing helpers, and asserts that the status text, the priority name, the `needs you` mark, the `score unproven` tag, each step head and number, the open items, and the draft text equal the expected card. It asserts values, not the layout.\n- The 25 existing files pass with no edit.\n\nSlice 11:\n\n- `core/queue_reader/reader_queue.test.ts`: with a fake `readStop` that records its start and end, one reading runs at a time; three stops enqueued while one runs give two readings (the first and the newest) and one `dropped` with its pending record cleared; a switch that reads off skips the stop with `skipped` and clears its pending record; a failed read saves a failed Reading and the next stop still runs; the status events come in order `running`, `saved`.\n- `core/queue_reader/pending_record.test.ts`: the pending record exists before `readStop` starts; it is gone after the save; a store that rejects `set` or `delete` does not stop the reading; `lostReadings` returns a failed Reading for each pending stop of this session and none for another session; with the switch off it clears the records and returns none.\n- `core/queue_reader/priority_process.test.ts`: the argv is `uv run priority <args>`; `cwd` is `priority_dev_dir`; `digest` gets three timeouts and the limit is 600 seconds; the key goes in `LLM_API_KEY` only when set; an exit code other than 0 and a non-JSON output each throw an error that names the command.\n- A test that `core/queue_reader` reads no global clock, process, or file: the fake ports are the only way in (a grep check, see the rubric).\n- The plugin's `reader.test.ts`, `reload.test.ts`, `running.test.ts`, `ask*.test.ts` pass with no edit.\n- Installed copy: copy the plugin with links followed (`cp -RL`) to a temporary folder, and run `claude plugin test` there. The copy holds no link, and the tests pass.\n- Boundary: `uv run shared/boundary_check.py --paths <every new file>` prints no `uncovered:` line.\n\nSlice 21:\n\n- `hosts/claude-code/tests/reader.test.ts`: one `priority read` call per stop, with the session file, and no `digest` or `interpret` argv. The fake `ProcessPort` logs the argv.\n- The 25 files keep every assertion of what the pane draws: the card text, the `needs you` mark, the draft, and the `score unproven` tag. Only the import lines and the process-call expectations change.\n- `hosts/claude-code/tests/golden.test.ts` passes with no edit: each golden reading gives the same card and draft, and the Reading carries `host`, `dialect`, and `score_holds`.\n- `claude plugin test priority-dev/hosts/claude-code` passes, and the summed test count is the same as at the end of slice 11.\n\n## Risks & Open Questions\n\n1. **The `core` symlink in the install cache.** Resolved in slice 10 (2026-11-30): `claude plugin test` does not follow a symlink that leaves the plugin folder, and plugin tests and hooks may not import `node:fs` or a `.json` file. Decision: `priority-dev/core/` stays the source. Each host holds a committed vendored copy (`hosts/claude-code/core/`, later `hosts/pi/core/`), written by one sync command. A core test fails when a copy differs from `priority-dev/core/` in its file list or bytes. Golden readings are `core/golden_readings/<name>.ts` modules, loaded by a static-import `load_golden.ts`. No symlink is committed.\n2. **The three new Reading fields are optional.** `03-program-design.md` makes them required. The plugin builds its own Readings with two commands and stores older ones, so none of them has `score_holds`. A required field would force a made-up value. `score_holds === false` shows the tag, and an absent value shows none. The Pi package (E6) always sets them.\n3. **The queue needs two more things than `03` lists:** `isOn()` (the switch stays an atom) and the saved Reading in the event (the status line, the toast, and `takeAnswers` need its number). `isQuestionBusy()` stays for the pane header.\n4. **The plugin shows the `score unproven` tag** when a Reading has `score_holds: false`. No plugin Reading has the field today, so no current card changes. The golden test needs the tag in both hosts.\n5. **`clock(at)` uses local time.** Golden files compare `at` as text, and the plugin test does not compare the clock text.\n6. **The boundary record has one `path` field.** `boundary_check.py` covers a file when it sits under that path. `02-architecture.md` says one record covers `priority-dev/core` and `priority-dev/hosts`. A single `path` cannot name both folders without a wider path or a second record. GREEN picks one, writes the reason in the record, and the check must show no uncovered file. Recommended: `cobuilder-priority` takes `path: priority-dev/hosts`, and a new record `priority-core` takes `path: priority-dev/core`. This needs the engineer's decision if the glossary or ADR-0053 `maps_to` must change.\n7. **`priority-dev/boundary.yaml` does not exist.** The record of the `priority-dev` context is `docs/architecture/contexts/priority-dev/boundary.yaml`. Both records use that folder.\n8. **The workspace file comes from E1.** If slice 10 starts before `priority-dev/package.json` lists `core`, GREEN adds the entry.\n9. **The test runner of `core`** is the runner that E1 chose in `priority-dev/package.json`. E5 adds no second runner.\n10. **A size limit.** `reader.ts` is 199 lines today. After the move, each plugin and core file stays near 200 lines or fewer. `card_view.ts` may need two files if it grows.\n11. **Slice 21 changes the plugin tests on purpose.** This is the one slice in E5 where the 25 test files change. What may change: the import lines of `hooks/draft`, `hooks/labels`, and `hooks/names` become `../core/cards_generation/...` imports; the fake `ProcessPort` expectations drop from a `digest` call and an `interpret` call to one `priority read` call with the session file; a test that named the two-command argv names the one-command argv. What may not change: any assertion of what a person sees, so the card text, the mark, the draft, and the tag assertions stay. The test count stays the same, and no test is removed or skipped.\n",
+        "body_md": "# Epic Technical Solution Design: priority-dev-pi-extension/E5 — Priority core\n\nFeature: priority-dev-pi-extension\nEpic ID: E5\n\n## Scope and Intent\n\nE5 builds the priority core in `priority-dev/core/` and puts the Claude Code\nplugin on it. The core holds the code that has no engine in it: the Reading\ntypes, the plain names, the answer labels, the draft text, the card view, the\npure selection and mark changes, the reader queue, the pending record, and the\nprocess runner. Pi and OMP (E6, E7) and the policy (E9) build on the same\ncore, so a card reads the same in every host.\n\nOutcome: the Claude Code plugin behaves as it does today, and its card, draft,\nqueue, and pending record come from the core. The tests prove it.\n\nIn scope:\n\n- Slice 10: `core/cards_generation`, `core/golden_readings`, the `core` workspace, and the plugin's\n  card, draft, names, labels, and selection code on the core.\n- Slice 11: `core/host_ports.ts`, `core/queue_reader`, `engine_ports.ts`, and the plugin's\n  reader on the queue. The boundary records cover `priority-dev/core` and\n  `priority-dev/hosts`.\n- Slice 21: the plugin's one-command read through the core's `readWithOneCommand`,\n  and the deletion of the two-command `ReadStop` and the three re-export files.\n\nOut of scope: the Pi package (E6), the question hook of Pi and OMP (E7), the\npolicy (E9), `priority read` in the plugin (the plugin keeps its two\ncommands, `digest` then `interpret`), the held-question code of the plugin\n(`ask.ts`, `hold.ts`, `question.tsx`), and any change of what a person sees in\nthe Claude Code pane.\n\n### What \"unchanged\" means for the 25 plugin test files\n\nThe folder `hosts/claude-code/tests/` holds 25 files: 21 `*.test.ts(x)` files\nand 4 helpers (`ask-fakes.ts`, `ask-tree.ts`, `fakes.ts`, `fixtures.ts`). E0\nmoves them with the plugin, and a move is the only edit E0 makes. Each file\nimports from `../hooks/<name>`, `../types`, and `claude-code/testing`, and\nthose paths stay valid after E5. Therefore:\n\n- No line of the 25 files changes. `git diff <slice base> -- priority-dev/hosts/claude-code/tests`\n  lists only the added file `golden.test.ts`. A changed import line counts as\n  a change, and E5 needs none.\n- No test is removed, skipped, or weakened, so the test count equals the count\n  at the end of E0.\n- The only new plugin test file is `golden.test.ts`. It defines its own\n  helpers, and it may call the 4 helper files without editing them.\n- The paths `hooks/draft`, `hooks/labels`, and `hooks/names` keep exporting\n  the same names, as re-exports of the core. This is why the tests need no edit.\n\nSlices 10 and 11 keep this rule. Slice 21 breaks it on purpose: it deletes the\nthree re-export files, so the tests import from the core, and it moves each\nstop to one `priority read` call. Risks item 11 lists what may change.\n\n## Files Touched\n\nPaths are from the repo root. The names follow `03-program-design.md`, section\n\"E5\". Where this design differs from it, \"Risks\" lists the difference.\n\nSlice 10:\n\n| Path | Action |\n|---|---|\n| `priority-dev/package.json` | modify: `core` is a workspace (E1 creates the file) |\n| `priority-dev/core/package.json`, `tsconfig.json` | new. No host engine in its dependencies. Script `test` |\n| `priority-dev/core/cards_generation/reading.ts` | new, from `hosts/claude-code/types/index.d.ts` |\n| `priority-dev/core/cards_generation/plain_names.ts` | new, from `hooks/names.ts` |\n| `priority-dev/core/cards_generation/answer_labels.ts` | new, from `hooks/labels.ts` |\n| `priority-dev/core/cards_generation/draft_text.ts` | new, from `hooks/draft.ts` |\n| `priority-dev/core/cards_generation/act_state.ts` | new, the pure part of `hooks/act.ts` |\n| `priority-dev/core/cards_generation/card_view.ts` | new, the data logic of `card.tsx`, `keys.tsx`, and `band.tsx` |\n| `priority-dev/core/cards_generation/*.test.ts` | new, one test file for each module above |\n| `priority-dev/core/golden_readings/*.json` | new, one file for each golden reading |\n| `priority-dev/core/golden_readings/load_golden.ts` | new, reads every `*.json` of its folder |\n| `priority-dev/hosts/claude-code/core` | new symlink to `../../core` |\n| `priority-dev/hosts/claude-code/hooks/{draft,labels,names}.ts` | become re-exports of `../core/cards_generation/...` |\n| `priority-dev/hosts/claude-code/hooks/{act,card,keys,band}.ts(x)` | modify: call the core |\n| `priority-dev/hosts/claude-code/types/index.d.ts` | modify: re-export the Reading types, keep the `PluginState` entry |\n| `priority-dev/hosts/claude-code/tests/golden.test.ts` | new |\n\nSlice 11:\n\n| Path | Action |\n|---|---|\n| `priority-dev/core/host_ports.ts` | new |\n| `priority-dev/core/queue_reader/priority_process.ts` | new, from `hooks/cli.ts` |\n| `priority-dev/core/queue_reader/pending_record.ts` | new, from `hooks/pending.ts` |\n| `priority-dev/core/queue_reader/reader_queue.ts` | new, from `hooks/reader.ts` |\n| `priority-dev/core/queue_reader/*.test.ts` | new, one test file for each module above |\n| `priority-dev/hosts/claude-code/hooks/engine_ports.ts` | new |\n| `priority-dev/hosts/claude-code/hooks/reader.ts` | modify: keeps the two-command `ReadStop` and the UI side; the queue comes from the core |\n| `priority-dev/hosts/claude-code/hooks/{cli,pending}.ts` | delete |\n| `priority-dev/hosts/claude-code/hooks/{register,act,ask,answers,band,card,pane}.ts(x)` | modify only where an import of a deleted or moved name changes |\n| `priority-dev/hosts/claude-code/.claude-plugin/plugin.json` | modify: version bump |\n| `docs/architecture/contexts/cobuilder-priority/boundary.yaml` | modify: modules for core and hosts, the edge host → core, no host engine in the core |\n| `docs/architecture/contexts/priority-dev/boundary.yaml` | modify only if the path change of E0 needs it |\n\nSlice 21:\n\n| Path | Action |\n|---|---|\n| `priority-dev/hosts/claude-code/hooks/reader.ts` | modify: each stop runs the core's `readWithOneCommand`, which runs `priority read`; the two-command `ReadStop` goes |\n| `priority-dev/hosts/claude-code/hooks/{draft,labels,names}.ts` | delete: the three one-line re-exports |\n| `priority-dev/hosts/claude-code/tests/*.test.ts(x)` | modify: import lines from `../hooks/{draft,labels,names}` point at `../core/cards_generation/...`, and the process-call counts change from two commands to one (Risks 11) |\n| `priority-dev/hosts/claude-code/.claude-plugin/plugin.json` | modify: version bump |\n\n## Types & Signatures\n\nExact signatures are in `03-program-design.md`, \"TypeScript core\". This\nsection lists what E5 adds or fixes.\n\n```ts\n// cards_generation/reading.ts: the three new fields are optional\nexport type Host = 'claude-code' | 'pi' | 'omp'\nexport type Dialect = 'claude-code' | 'pi'\nexport type Reading = ExistingReading & { host?: Host; dialect?: Dialect; score_holds?: boolean }\n// score_holds === false: the card shows the tag. Absent or true: no tag.\n\n// cards_generation/act_state.ts: pure forms of the act.ts changes\nexport function actForReading(act: Act, newest: number): Act     // the old actFor reset rule\nexport function actAfter(act: Act, change: ActChange): Act\nexport function markAfter(mark: Mark | undefined, change: Partial<Mark>, at: string): Mark\n\n// cards_generation/card_view.ts: as 03, plus the pieces the plugin draws today\nexport type CardView = {\n  n: number; at: string; state: 'running' | 'done' | 'failed'\n  head: { status: string; priority: string | null; needsYou: boolean; scoreTag: 'score unproven' | null; abstain: string | null }\n  digest: { ran: string; result: string; openItems: string[] } | null\n  steps: { i: number; no: number | null; kind: string; text: string; selected: boolean; sendable: boolean }[]\n  draft: { text: string; steps: number[] } | null\n  keys: { key: string; label: string; enabled: boolean }[]\n}\nexport function cardView(r: Reading, act: Act, mark: Mark | undefined, live: boolean): CardView\n\n// queue_reader/reader_queue.ts: the queue needs the switch and reports the saved reading\nexport type QueueEvent = { kind: 'running' | 'saved' | 'dropped' | 'skipped'; sessionId: string; reading?: Reading }\nexport type ReaderQueue = { enqueue(job: StopJob): Promise<void>; isBusy(): boolean; isQuestionBusy(): boolean }\nexport function createReaderQueue(d: {\n  ports: Ports; settings: ReaderSettings; readStop: ReadStop\n  isOn(): Promise<boolean>; onEvent(e: QueueEvent): void\n}): ReaderQueue\n```\n\nDecisions:\n\n- The queue saves the Reading in `readings:<sessionId>` with `n = list.length + 1`, then clears the pending record. It then raises `saved` with the stored Reading. The plugin's handler sets the status line, the toast, `takeAnswers`, the pane scroll, and the redraw tick, as `save()` does today.\n- The reader switch stays an engine atom in the plugin. The queue reads it through `isOn()`.\n- `awaiting` (`startWaiting`, `stopWaiting`, `isQuiet`, `isWaiting`) is pane state. It stays in the plugin's `reader.ts`.\n- The store keys stay as they are: `readings:<id>`, `marks:<id>`, `pending:<id>:<at>`, `asked:<id>`, `digested:<id>`. A stored reading from an older version loads without a change.\n- `clock(at)` (local hour and minute) stays in the plugin's `card.tsx`. The card view keeps `at` as the ISO string, so golden files do not depend on the time zone.\n- `runPriority` keeps today's rules of `cli.ts`: a limit of 600 seconds, three attempts of timeout for `digest`, `LLM_API_KEY` from the settings key, and the two error messages (exit code with the last output line, and no JSON).\n\n## Slice Decomposition\n\nSlice 10: **Cards and drafts from the core.** Depends on E0 and on E1 (the\nworkspace file). Steps: create the `core` workspace; move `names`, `labels`,\n`draft`, and the Reading types; add `act_state` and `card_view`; write the\ngolden readings and the core tests; add the symlink and the re-exports; make\n`card.tsx`, `keys.tsx`, `band.tsx`, and `act.ts` call the core; add\n`golden.test.ts`. The queue and the process runner stay in the plugin.\n\nSlice 11: **Reader queue from the core.** Depends on slice 10. Steps: add\n`host_ports.ts`; move `cli.ts`, `pending.ts`, and the queue part of `reader.ts`\ninto `core/queue_reader`; add `engine_ports.ts`; make `reader.ts` a thin layer that\nsupplies the two-command `ReadStop`, the switch, and the event handler; write\nthe boundary records. Each slice ends with the plugin tests passing unchanged.\n\nSlice 21: **The Claude Code plugin reads with one command.** Depends on slice 11.\nSteps: put the core's `readWithOneCommand` behind the plugin's stop, delete the\ntwo-command `ReadStop` from `reader.ts`, delete the three re-export files,\npoint the test imports at `../core/cards_generation/...`, and update the fake\n`ProcessPort` counts from two calls to one. The pane shows the same card and\ndraft, and the Reading now carries `host`, `dialect`, and `score_holds`.\n\n## Test Plan\n\nCore tests run with `cd priority-dev && npm test --workspaces`. Plugin tests\nrun with `claude plugin test priority-dev/hosts/claude-code`. No test calls a\nmodel or the real `uv`. A test uses fake ports.\n\nSlice 10:\n\n- `core/cards_generation/draft_text.test.ts`, `plain_names.test.ts`, `answer_labels.test.ts`: the cases of the plugin's `draft.test.ts`, `names.test.ts`, and `labels.test.ts`, as core tests. The old files stay and pass.\n- `core/cards_generation/act_state.test.ts`: a pick on a single-choice question keeps one pick; a pick selects its step; a newer reading resets the selection and keeps `summaryClosed` and `open`; `markAfter` keeps the old fields and sets `at`.\n- `core/cards_generation/card_view.test.ts`: one test over `core/golden_readings/*.json`. For each file, `cardView(reading, selection, mark, live)` equals `expected.card`, and `draftOf` equals `expected.draft`. A file added to the folder adds a case with no test edit.\n- Golden set, one file each: `turn-end` (a reply, a `continue_until`, and a decide step with a pick), `question-stop`, `abstain`, `notify-only`, `failed`, `score-unproven` (`score_holds: false`), `no-digest`. Expected values are written by hand, and the draft strings are the ones that `contracts.md` \"What each step kind gives\" and `tests/draft.test.ts` already pin. No script generates them.\n- `hosts/claude-code/tests/golden.test.ts`: reads every golden file, draws the card through the plugin's `card()` with the ui fake of the existing helpers, and asserts that the status text, the priority name, the `needs you` mark, the `score unproven` tag, each step head and number, the open items, and the draft text equal the expected card. It asserts values, not the layout.\n- The 25 existing files pass with no edit.\n\nSlice 11:\n\n- `core/queue_reader/reader_queue.test.ts`: with a fake `readStop` that records its start and end, one reading runs at a time; three stops enqueued while one runs give two readings (the first and the newest) and one `dropped` with its pending record cleared; a switch that reads off skips the stop with `skipped` and clears its pending record; a failed read saves a failed Reading and the next stop still runs; the status events come in order `running`, `saved`.\n- `core/queue_reader/pending_record.test.ts`: the pending record exists before `readStop` starts; it is gone after the save; a store that rejects `set` or `delete` does not stop the reading; `lostReadings` returns a failed Reading for each pending stop of this session and none for another session; with the switch off it clears the records and returns none.\n- `core/queue_reader/priority_process.test.ts`: the argv is `uv run priority <args>`; `cwd` is `priority_dev_dir`; `digest` gets three timeouts and the limit is 600 seconds; the key goes in `LLM_API_KEY` only when set; an exit code other than 0 and a non-JSON output each throw an error that names the command.\n- A test that `core/queue_reader` reads no global clock, process, or file: the fake ports are the only way in (a grep check, see the rubric).\n- The plugin's `reader.test.ts`, `reload.test.ts`, `running.test.ts`, `ask*.test.ts` pass with no edit.\n- Installed copy: copy the plugin with links followed (`cp -RL`) to a temporary folder, and run `claude plugin test` there. The copy holds no link, and the tests pass.\n- Boundary: `uv run shared/boundary_check.py --paths <every new file>` prints no `uncovered:` line.\n\nSlice 21:\n\n- `hosts/claude-code/tests/reader.test.ts`: one `priority read` call per stop, with the session file, and no `digest` or `interpret` argv. The fake `ProcessPort` logs the argv.\n- The 25 files keep every assertion of what the pane draws: the card text, the `needs you` mark, the draft, and the `score unproven` tag. Only the import lines and the process-call expectations change.\n- `hosts/claude-code/tests/golden.test.ts` loses its test that `hooks/{draft,labels,names}` re-export the core (those files are deleted) and gains one test per done turn-end golden: a stubbed `priority read` prints the golden, the plugin makes one `read` call, and the stored Reading carries `host`, `dialect`, and `score_holds` with the same card and draft (decided in slice 21).\n- `claude plugin test priority-dev/hosts/claude-code` passes. The count is 181: the 174 of slice 11, plus 3 reader tests and 5 golden tests, minus the removed re-export test.\n\n## Risks & Open Questions\n\n1. **The `core` symlink in the install cache.** Resolved in slice 10 (2026-11-30): `claude plugin test` does not follow a symlink that leaves the plugin folder, and plugin tests and hooks may not import `node:fs` or a `.json` file. Decision: `priority-dev/core/` stays the source. Each host holds a committed vendored copy (`hosts/claude-code/core/`, later `hosts/pi/core/`), written by one sync command. A core test fails when a copy differs from `priority-dev/core/` in its file list or bytes. Golden readings are `core/golden_readings/<name>.ts` modules, loaded by a static-import `load_golden.ts`. No symlink is committed.\n2. **The three new Reading fields are optional.** `03-program-design.md` makes them required. The plugin builds its own Readings with two commands and stores older ones, so none of them has `score_holds`. A required field would force a made-up value. `score_holds === false` shows the tag, and an absent value shows none. The Pi package (E6) always sets them.\n3. **The queue needs two more things than `03` lists:** `isOn()` (the switch stays an atom) and the saved Reading in the event (the status line, the toast, and `takeAnswers` need its number). `isQuestionBusy()` stays for the pane header.\n4. **The plugin shows the `score unproven` tag** when a Reading has `score_holds: false`. No plugin Reading has the field today, so no current card changes. The golden test needs the tag in both hosts.\n5. **`clock(at)` uses local time.** Golden files compare `at` as text, and the plugin test does not compare the clock text.\n6. **The boundary record has one `path` field.** `boundary_check.py` covers a file when it sits under that path. `02-architecture.md` says one record covers `priority-dev/core` and `priority-dev/hosts`. A single `path` cannot name both folders without a wider path or a second record. GREEN picks one, writes the reason in the record, and the check must show no uncovered file. Recommended: `cobuilder-priority` takes `path: priority-dev/hosts`, and a new record `priority-core` takes `path: priority-dev/core`. This needs the engineer's decision if the glossary or ADR-0053 `maps_to` must change.\n7. **`priority-dev/boundary.yaml` does not exist.** The record of the `priority-dev` context is `docs/architecture/contexts/priority-dev/boundary.yaml`. Both records use that folder.\n8. **The workspace file comes from E1.** If slice 10 starts before `priority-dev/package.json` lists `core`, GREEN adds the entry.\n9. **The test runner of `core`** is the runner that E1 chose in `priority-dev/package.json`. E5 adds no second runner.\n10. **A size limit.** `reader.ts` is 199 lines today. After the move, each plugin and core file stays near 200 lines or fewer. `card_view.ts` may need two files if it grows.\n11. **Slice 21 changes the plugin tests on purpose.** This is the one slice in E5 where the 25 test files change. What may change: the import lines of `hooks/draft`, `hooks/labels`, and `hooks/names` become `../core/cards_generation/...` imports; the fake `ProcessPort` expectations drop from a `digest` call and an `interpret` call to one `priority read` call with the session file; a test that named the two-command argv names the one-command argv. What may not change: any assertion of what a person sees, so the card text, the mark, the draft, and the tag assertions stay. No test is skipped. One test is removed on purpose: the golden test that the three deleted re-export files point at the core.\n",
         "approved_date": null,
         "source_path": "docs/plans/priority-dev-pi-extension/epic-E5-design.md"
       },
