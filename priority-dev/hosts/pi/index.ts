@@ -71,9 +71,10 @@ export default function priorityReader(pi: ExtensionAPI): void {
     ctx.ui.setWidget(WIDGET_KEY, lines, { placement: 'aboveEditor' })
   }
 
+  // A closed pane is never redrawn, and the widget is drawn only while the reader is on (/priority-off clears it once).
   function refresh(): void {
-    redraw(pane)
-    drawWidget()
+    if (isOpen()) redraw(pane)
+    if (reader.on) drawWidget()
   }
 
   // The queue does not await its sink. A reading that ends frees the indicator before anything else.
@@ -95,7 +96,8 @@ export default function priorityReader(pi: ExtensionAPI): void {
       if (e.kind === 'saved' && e.reading) {
         reader.readings = ((await ports.store.get(readingsKey(e.sessionId))) as Reading[] | undefined) ?? []
         saveReading(pi, e.reading)
-        applyReading(c, e.reading, isOpen() || IS_OMP)
+        // A reading that finishes after /priority-off is saved, but the status line and the summary stay empty.
+        if (reader.on) applyReading(c, e.reading, isOpen() || IS_OMP)
       }
     }
     refresh()
