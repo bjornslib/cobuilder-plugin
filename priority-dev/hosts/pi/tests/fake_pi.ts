@@ -87,7 +87,8 @@ export const printed = (over: Record<string, unknown> = {}) => ({
 export const readingAnswer = (over: Record<string, unknown> = {}): ExecAnswer => ({ stdout: JSON.stringify(printed(over)) })
 
 // How the fake host answers `ctx.ui.custom`: Pi gives a handle with focus(), OMP a handle without it, RPC mode no handle.
-export type HandleMode = 'pi' | 'omp' | 'none'
+// 'omp-modal' is the OMP 19.3 handle of E6-host-differences.md: closed, close(), and isFocused() only, and the overlay takes the keys.
+export type HandleMode = 'pi' | 'omp' | 'omp-modal' | 'none'
 
 export type Overlay = {
   options: Record<string, any>
@@ -95,6 +96,7 @@ export type Overlay = {
   focusCount: number
   unfocusCount: number
   hideCount: number
+  closeCount: number
   hiddenCalls: boolean[]
   renderRequests: number
   closed: boolean
@@ -121,7 +123,7 @@ export function makeHost(o: { handle?: HandleMode; exec?: ExecFn; leaf?: string 
   async function custom(factory: any, options: Record<string, any> = {}) {
     if (mode === 'none') return undefined
     const { promise, resolve } = Promise.withResolvers<unknown>()
-    const overlay: Overlay = { options, component: null, focusCount: 0, unfocusCount: 0, hideCount: 0, hiddenCalls: [], renderRequests: 0, closed: false, hidden: false }
+    const overlay: Overlay = { options, component: null, focusCount: 0, unfocusCount: 0, hideCount: 0, closeCount: 0, hiddenCalls: [], renderRequests: 0, closed: false, hidden: false }
     const done = (result?: unknown) => {
       if (overlay.closed) return
       overlay.closed = true
@@ -129,7 +131,11 @@ export function makeHost(o: { handle?: HandleMode; exec?: ExecFn; leaf?: string 
     }
     const tui = { requestRender: () => { overlay.renderRequests++ } }
     overlay.component = await factory(tui, { fg: (_c: string, t: string) => t, bold: (t: string) => t }, {}, done)
-    const handle: Record<string, unknown> = {
+    const handle: Record<string, unknown> = mode === 'omp-modal' ? {
+      closed: promise,
+      close: () => { overlay.closeCount++; done(undefined) },
+      isFocused: () => !overlay.closed,
+    } : {
       unfocus: () => { overlay.unfocusCount++ },
       hide: () => { overlay.hideCount++; done(undefined) },
       setHidden: (hidden: boolean) => { overlay.hiddenCalls.push(hidden); overlay.hidden = hidden },
