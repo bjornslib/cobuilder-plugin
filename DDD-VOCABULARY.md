@@ -626,8 +626,17 @@ The surface that shows one card per live reading of the session, newest first, e
 
 <a id="notify-band"></a>
 **Notify band** (`cobuilder-priority`):
-The widget `priority-notify` above the editor that shows the notify steps of the newest reading, at most 3 lines, and the short line of that reading when the reader pane is closed.
+The widget `priority-notify` above the editor that shows the notify steps of the newest reading, at most 3 lines, and the short line of that reading when the reader pane is closed. OMP never shows the short line, because its widget already holds the card.
 _Avoid_: summary line (a `priority-dev` term for a compaction or branch summary in a brief)
+
+<a id="reading-toast"></a>
+**Reading toast** (`cobuilder-priority`):
+The one host warning (`ctx.ui.notify(..., "warning")` in Pi and OMP) for a done reading that needs the person and is not an abstain. An abstain or a failed reading gives none.
+_Avoid_: toast alone (an `artifact` term)
+
+<a id="stale-card"></a>
+**Stale card** (`cobuilder-priority`):
+The newest card after the person sends a prompt and before the next reading is saved. It draws dim under `Reading stop #<n>…`, and Send and Edit do nothing on it. A turn that ends aborted makes it current again.
 
 The next four terms come from the `priority-dev-pi-extension` design (ADR-0053).
 
