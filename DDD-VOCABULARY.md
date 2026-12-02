@@ -622,7 +622,12 @@ _Avoid_: label (a confirmed entry of the labelled fixture set)
 
 <a id="reader-pane"></a>
 **Reader pane** (`cobuilder-priority`):
-The side pane that shows one card per live reading of the session, newest first, each with its reading marks.
+The surface that shows one card per live reading of the session, newest first, each with its reading marks. In Claude Code and Pi it is a side pane at the right. In OMP, whose overlay is modal, the live state is a widget above the editor, and the full card opens as a modal on demand.
+
+<a id="notify-band"></a>
+**Notify band** (`cobuilder-priority`):
+The widget `priority-notify` above the editor that shows the notify steps of the newest reading, at most 3 lines, and the short line of that reading when the reader pane is closed.
+_Avoid_: summary line (a `priority-dev` term for a compaction or branch summary in a brief)
 
 The next four terms come from the `priority-dev-pi-extension` design (ADR-0053).
 
