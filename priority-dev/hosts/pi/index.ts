@@ -6,14 +6,17 @@ import type { Reading } from './core/cards_generation/reading'
 import { createReaderQueue, readingsKey } from './core/queue_reader/reader_queue'
 import type { QueueEvent } from './core/queue_reader/reader_queue'
 import { enginePorts } from './engine_ports'
-import { FRAME_MS, PANE_COLUMNS, createReaderPane, openPane, redraw, showFallback } from './reader_pane'
+import { FRAME_MS, PANE_COLUMNS, createReaderPane, openPane, paneLines, redraw, showFallback } from './reader_pane'
 import type { OverlayHandle, PaneModel } from './reader_pane'
-import { applyReading, applyStatus } from './reader_status'
+import { applyReading, applyStatus, clearStatus } from './reader_status'
 import { saveReading } from './session_marks'
 import { createStopReader, settingsReader } from './stop_reading'
 
 // OMP ships as a Bun binary and Pi runs on Node. OMP keeps alt+p for its task-model picker (probe-record.md), so it gets another key.
-const FOCUS_KEY = (process.versions as Record<string, string | undefined>).bun ? 'alt+shift+p' : 'alt+p'
+const IS_OMP = Boolean((process.versions as Record<string, string | undefined>).bun)
+const FOCUS_KEY = IS_OMP ? 'alt+shift+p' : 'alt+p'
+// OMP draws an overlay as a modal that takes every key (E6-host-differences.md), so its live state goes to this widget instead.
+const WIDGET_KEY = 'priority-reader'
 
 export default function priorityReader(pi: ExtensionAPI): void {
   // The reader is off in each new session.
@@ -37,13 +40,16 @@ export default function priorityReader(pi: ExtensionAPI): void {
   const pane = createReaderPane({ model, actions: { unfocus, hide }, columns: () => PANE_COLUMNS })
   const isOpen = () => reader.handle !== null && pane.state.visible
 
+  // The OMP handle has close() only, and its modal is always focused, so esc closes it.
   function unfocus(): void {
-    reader.handle?.unfocus()
+    if (IS_OMP) return hide()
+    reader.handle?.unfocus?.()
     pane.state.focused = false
   }
 
   function hide(): void {
-    reader.handle?.hide()
+    if (IS_OMP) reader.handle?.close?.()
+    else reader.handle?.hide?.()
     reader.handle = null
     Object.assign(pane.state, { visible: false, focused: false })
   }
@@ -58,6 +64,18 @@ export default function priorityReader(pi: ExtensionAPI): void {
     return reader.handle !== null
   }
 
+  // OMP: the header and the card of the newest reading, drawn on the widget surface while the reader is on.
+  function drawWidget(): void {
+    if (!IS_OMP || !ctx) return
+    const lines = reader.on ? paneLines(model(), { focusedRow: 0, scrollOffset: 0, focused: false, visible: true }, PANE_COLUMNS) : undefined
+    ctx.ui.setWidget(WIDGET_KEY, lines, { placement: 'aboveEditor' })
+  }
+
+  function refresh(): void {
+    redraw(pane)
+    drawWidget()
+  }
+
   // The queue does not await its sink. A reading that ends frees the indicator before anything else.
   async function onEvent(e: QueueEvent): Promise<void> {
     const c = ctx
@@ -67,7 +85,7 @@ export default function priorityReader(pi: ExtensionAPI): void {
       frames?.cancel()
       frames = ports.clock.every(FRAME_MS, () => {
         reader.frame++
-        redraw(pane)
+        refresh()
       })
       applyStatus(c, e, undefined, reader.readings.length + 1)
     } else {
@@ -77,10 +95,10 @@ export default function priorityReader(pi: ExtensionAPI): void {
       if (e.kind === 'saved' && e.reading) {
         reader.readings = ((await ports.store.get(readingsKey(e.sessionId))) as Reading[] | undefined) ?? []
         saveReading(pi, e.reading)
-        applyReading(c, e.reading, isOpen())
+        applyReading(c, e.reading, isOpen() || IS_OMP)
       }
     }
-    redraw(pane)
+    refresh()
   }
 
   const { settings, readStop } = settingsReader()
@@ -96,7 +114,9 @@ export default function priorityReader(pi: ExtensionAPI): void {
     description: 'Read each stop of this session and show the reading in a pane',
     handler: async (_args, c) => {
       reader.on = true
-      await open(remember(c), true)
+      remember(c)
+      drawWidget()
+      if (!IS_OMP) await open(c, true)
     },
   })
   pi.registerCommand('priority-off', {
@@ -105,6 +125,8 @@ export default function priorityReader(pi: ExtensionAPI): void {
       remember(c)
       reader.on = false
       hide()
+      clearStatus(c)
+      drawWidget()
     },
   })
   pi.registerCommand('priority-pane', {

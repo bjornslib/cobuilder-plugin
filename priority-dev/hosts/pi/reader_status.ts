@@ -19,6 +19,10 @@ export function applyStatus(ctx: ExtensionContext, event: QueueEvent, r: Reading
   ctx.ui.setStatus(STATUS_KEY, statusText(event, r, nextN))
 }
 
+export function clearStatus(ctx: ExtensionContext): void {
+  ctx.ui.setStatus(STATUS_KEY, undefined)
+}
+
 // The summary line of the newest reading, above the editor. It shows while the pane is closed.
 export function showSummary(ctx: ExtensionContext, r: Reading): void {
   ctx.ui.setWidget(BAND_KEY, [bandLine(r)], { placement: 'aboveEditor' })

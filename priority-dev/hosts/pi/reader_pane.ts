@@ -17,7 +17,8 @@ export type PaneModel = { on: boolean; readings: Reading[]; marks: Record<number
 export type PaneState = { focusedRow: number; scrollOffset: number; focused: boolean; visible: boolean }
 export type PaneActions = { unfocus(): void; hide(): void }
 export type PaneComponent = { render(width: number): string[]; handleInput(data: string): void; invalidate(): void; visible(): boolean; capturesViewportInput: true }
-export type OverlayHandle = { hide(): void; unfocus(): void; focus?(): void }
+// Pi gives hide(), unfocus(), and focus(). OMP gives close() only.
+export type OverlayHandle = { hide?(): void; unfocus?(): void; focus?(): void; close?(): void }
 export type ReaderPane = { component: PaneComponent; state: PaneState }
 
 export const PANE_COLUMNS = 60
@@ -180,7 +181,7 @@ export function createReaderPane(d: { model(): PaneModel; actions: PaneActions; 
 
 // Opens the pane as an overlay at the right and resolves with the host handle, not when the pane closes.
 // A host that gives no handle (RPC mode) resolves null, and the caller uses the fallback surface.
-// OMP gives a handle with no focus(), and its keys still reach the non-capturing overlay.
+// OMP draws the overlay as a modal that starts focused and closes through close() (E6-host-differences.md).
 export function openPane(ctx: ExtensionContext, pane: ReaderPane, focus: boolean): Promise<OverlayHandle | null> {
   const opened = Promise.withResolvers<OverlayHandle | null>()
   const link = { redraw: () => undefined as void }
