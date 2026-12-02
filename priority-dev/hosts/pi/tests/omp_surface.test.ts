@@ -8,7 +8,7 @@ import type { Host } from './fake_pi'
 import { FRAMES, flat, inner } from './pane_support'
 
 const ESC = '\x1b'
-const OMP_KEY = 'alt+shift+p'
+const OMP_KEY = 'alt+shift+r'
 
 beforeEach(() => {
   Object.defineProperty(process.versions, 'bun', { value: '1.3.0', configurable: true, enumerable: true })
@@ -37,10 +37,11 @@ function surface(host: Host): string {
 
 const modal = (host: Host) => (host.live()?.component.render(60) ?? []) as string[]
 
-test('in OMP the package registers alt+shift+p for the focus key, not alt+p, and keeps the commands and both stop events', async () => {
+test('in OMP the package registers alt+shift+r for the focus key, not alt+p or alt+shift+p, and keeps the commands and both stop events', async () => {
   const host = await startOmp()
-  expect(host.shortcuts.has(OMP_KEY), 'alt+shift+p in OMP').toBe(true)
+  expect(host.shortcuts.has(OMP_KEY), 'alt+shift+r in OMP').toBe(true)
   expect(host.shortcuts.has('alt+p'), 'alt+p belongs to the OMP task-model picker').toBe(false)
+  expect(host.shortcuts.has('alt+shift+p'), 'alt+shift+p belongs to the OMP plan-mode toggle, which drops a clashing shortcut').toBe(false)
   for (const name of ['priority-on', 'priority-off', 'priority-pane']) expect(host.commands.has(name), `/${name}`).toBe(true)
   for (const event of ['agent_settled', 'session_stop']) expect(host.handlers.has(event), event).toBe(true)
 })
