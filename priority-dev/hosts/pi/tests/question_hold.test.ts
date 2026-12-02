@@ -3,9 +3,9 @@
 // Expected answers and rows come from the core (held_question.ts). The main loop is told from a subagent by the session id (the main agent's decision 3 of slice 15).
 import { existsSync, readFileSync } from 'node:fs'
 import { expect, test } from 'vitest'
-import { SESSION_FILE, load, makeHost, readingAnswer, until, within } from './fake_pi'
+import { SESSION_FILE, load, makeHost, readingAnswer, stopAndRead, until, within } from './fake_pi'
 import type { Host } from './fake_pi'
-import { BAND, ESC, instrument, lines, marks, press, stopAndRead, text, widgetLines } from './act_support'
+import { BAND, ESC, instrument, lines, marks, press, text, widgetLines } from './act_support'
 import {
   ASK, ASK_ID, QS, TMP_SETTINGS, askFile, ask, begin, cardShown, ctxOf, cursorRow, expectCard, gatedExec, heldCore, heldOf, isErrorResult,
   pickOption, scriptSelect, settled, track, waitForCard,
