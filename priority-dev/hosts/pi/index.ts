@@ -13,8 +13,10 @@ import type { OverlayHandle } from './reader_pane'
 import { applyReading, applyStatus, clearBand, clearOnPrompt, clearStatus, drawBand } from './reader_status'
 import { PRIORITY_READ_TOOL, createPriorityReadTool, writeQuestionFile } from './priority_read_tool'
 import type { PriorityReadParams } from './priority_read_tool'
+import { createQuestionHold } from './question_hold'
+import { questionTool } from './question_tool'
 import { reloadBranch } from './reload_branch'
-import { saveReading } from './session_marks'
+import { createAnswerBook, saveReading } from './session_marks'
 import { readSettings } from './reader_settings'
 import { createStopReader, settingsReader } from './stop_reading'
 
@@ -28,6 +30,8 @@ export default function priorityReader(pi: ExtensionAPI): void {
   // The reader is off in each new session.
   const reader = { ...newReaderState(), handle: null as OverlayHandle | null }
   let ctx: ExtensionContext | undefined
+  // The session of the last session start. A question call from another session is a subagent call.
+  let mainSession: string | undefined
   let frames: { cancel(): void } | undefined
   const ports = enginePorts(pi, () => ctx?.cwd ?? process.cwd())
   const remember = (c: ExtensionContext) => (ctx = c)
@@ -42,9 +46,10 @@ export default function priorityReader(pi: ExtensionAPI): void {
     stale: (reader.stale || reader.running) && reader.readings.length > 0,
     nextN: reader.readings.length + 1,
     frame: reader.frame,
+    held: hold.held(),
   })
 
-  const actions = createActions({ pi, state: reader, ctx: () => ctx, refresh, unfocus, hide, closeAfterSend: IS_OMP })
+  const actions = createActions({ pi, state: reader, ctx: () => ctx, refresh, unfocus, hide, closeAfterSend: IS_OMP, held: { pick: (i, label) => hold.pick(i, label), other: (i) => hold.other(i), send: () => hold.send(), decline: () => hold.decline() } })
   const pane = createReaderPane({ model, actions, columns: () => PANE_COLUMNS })
   const isOpen = () => reader.handle !== null && pane.state.visible
 
@@ -118,6 +123,7 @@ export default function priorityReader(pi: ExtensionAPI): void {
     reader.readings = ((await ports.store.get(readingsKey(r.sessionId))) as Reading[] | undefined) ?? []
     reader.stale = false
     saveReading(pi, r)
+    answers.take(r)
     // A reading that finishes after /priority-off is saved, but the status line and the notify band stay empty.
     if (!reader.on) return
     reader.notes = true
@@ -127,6 +133,18 @@ export default function priorityReader(pi: ExtensionAPI): void {
   const { settings, readStop } = settingsReader()
   const queue = createReaderQueue({ ports, settings, readStop, isOn: async () => reader.on, onEvent })
   const stops = createStopReader({ queue, switch: { isOn: () => reader.on }, seen: new Set() })
+  const answers = createAnswerBook({ pi, state: reader })
+  const hold = createQuestionHold({
+    ports,
+    queue,
+    getSettings: () => readSettings(),
+    isOn: () => reader.on,
+    isMainLoop: (c) => c.sessionManager.getSessionId() === mainSession,
+    openPane: async (focus) => (ctx && (await open(ctx, focus)) ? reader.handle : null),
+    redraw: refresh,
+    recordAnswers: answers.record,
+    unfocus,
+  })
 
   // Pi fires agent_settled for each turn end, and OMP fires session_stop. The handler returns nothing, so it never blocks a stop.
   // A turn that ends aborted makes no reading, so a card that a prompt made stale is current again.
@@ -143,6 +161,7 @@ export default function priorityReader(pi: ExtensionAPI): void {
   // A prompt makes the card stale and clears the status line and the notify lines. The handler never changes the prompt.
   pi.on('input', async (_event, c) => {
     remember(c)
+    hold.drop()
     if (!reader.on) return
     reader.stale = true
     reader.notes = false
@@ -153,6 +172,7 @@ export default function priorityReader(pi: ExtensionAPI): void {
 
   // The readings and the marks follow the branch. Only a session start ends the stops that a reload cut off.
   const reload = (fresh: boolean) => async (_event: unknown, c: ExtensionContext) => {
+    if (fresh) mainSession = c.sessionManager.getSessionId()
     await reloadBranch({ pi, ports, ctx: remember(c), state: reader, settings, fresh, onLost: (r) => applyReading(c, r, isOpen() || IS_OMP) })
     refresh()
   }
@@ -202,6 +222,7 @@ export default function priorityReader(pi: ExtensionAPI): void {
     loadMode: 'essential',
     execute: (id: string, params: PriorityReadParams, signal: AbortSignal | undefined, _update: unknown, c: ExtensionContext) => readTool(c).execute(id, params, signal),
   } as Parameters<ExtensionAPI['registerTool']>[0])
+  pi.registerTool(questionTool(hold) as Parameters<ExtensionAPI['registerTool']>[0])
   pi.registerShortcut(FOCUS_KEY, {
     description: 'Focus the priority reader pane',
     handler: async (c) => {

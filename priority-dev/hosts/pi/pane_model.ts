@@ -2,14 +2,18 @@
 // Pure. Every word of a card comes from the core, and this file only picks rows.
 import { cardView } from './core/cards_generation/card_view'
 import type { CardView } from './core/cards_generation/card_view'
-import type { Act, Mark, Reading, Verdict } from './core/cards_generation/reading'
+import type { Act, HeldQuestion, Mark, Reading, Verdict } from './core/cards_generation/reading'
 
 // The part of a step that the pane reads. The core types a step as a plain record.
 export type StepQuestion = { ask: string; options: { label: string }[]; multi_select?: boolean; free_text?: boolean }
 export type Step = Record<string, unknown> & { kind: string; detail?: { role?: string; questions?: StepQuestion[] } }
 
-export type PaneModel = { on: boolean; readings: Reading[]; marks: Record<number, Mark>; act: Act; running: boolean; stale: boolean; nextN: number; frame: number }
+// `held` is the AskUserQuestion call that the pane holds. While it is set, the pane draws the question card in place of the live card.
+export type PaneModel = { on: boolean; readings: Reading[]; marks: Record<number, Mark>; act: Act; running: boolean; stale: boolean; nextN: number; frame: number; held: HeldQuestion | null }
 export type PaneState = { focusedRow: number; scrollOffset: number; focused: boolean; visible: boolean }
+
+// What a press does on the question card: the pick and Other text of question `i`, Send, and Decline.
+export type HeldActions = { pick(i: number, label: string): void; other(i: number): Promise<void>; send(): Promise<void>; decline(): void }
 
 // What a press on the pane does. The host side (reader_actions.ts) holds the code, and the pane only calls it.
 export type PaneActions = {
@@ -24,6 +28,7 @@ export type PaneActions = {
   open(n: number | null): void
   unfocus(): void
   hide(): void
+  held: HeldActions
 }
 
 export const isDecide = (step: Step) => step.kind === 'ask_human' && step.detail?.role === 'decide'

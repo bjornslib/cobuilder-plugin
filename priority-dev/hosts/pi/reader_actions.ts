@@ -3,7 +3,7 @@
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent'
 import { EMPTY_ACT, actAfter, actForReading, markAfter } from './core/cards_generation/act_state'
 import type { Act, Mark, Reading } from './core/cards_generation/reading'
-import type { PaneActions, Step } from './pane_model'
+import type { HeldActions, PaneActions, Step } from './pane_model'
 import { editDraft, sendDraft } from './send_draft'
 import { saveMark } from './session_marks'
 
@@ -32,6 +32,8 @@ export type ActionDeps = {
   hide(): void
   // OMP draws the card as a modal over the editor, so a sent draft closes it.
   closeAfterSend: boolean
+  // The keys of the question card. A held call belongs to the question hold, not to the reader state.
+  held: HeldActions
 }
 
 export function createActions(d: ActionDeps): PaneActions {
@@ -121,5 +123,6 @@ export function createActions(d: ActionDeps): PaneActions {
     other,
     unfocus: d.unfocus,
     hide: d.hide,
+    held: d.held,
   }
 }

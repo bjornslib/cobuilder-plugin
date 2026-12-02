@@ -4,7 +4,7 @@ import type { ExtensionContext } from '@earendil-works/pi-coding-agent'
 import { bandLine, sourceOf, stepBody } from './core/cards_generation/card_view'
 import type { CardView } from './core/cards_generation/card_view'
 import { abstainName, briefName, priorityName, statusName } from './core/cards_generation/plain_names'
-import type { Act, Mark, Reading } from './core/cards_generation/reading'
+import type { Act, HeldQuestion, Mark, Reading } from './core/cards_generation/reading'
 import { menuEntries } from './fallback_menu'
 import type { FallbackActs } from './fallback_menu'
 import { pressKey } from './pane_keys'
@@ -12,6 +12,7 @@ import { current, focusedItem, historyId, isDecide, olderThan, optionId, otherId
 import type { Current, PaneActions, PaneModel, PaneState, Step } from './pane_model'
 import { box, para, row, rule } from './pane_text'
 import type { Line, Seg } from './pane_text'
+import { focusedHeld, questionCard, questionKeyLine } from './question_pane'
 import { drawBand } from './reader_status'
 
 export type PaneComponent = { render(width: number): string[]; handleInput(data: string): void; invalidate(): void; visible(): boolean; capturesViewportInput: true }
@@ -34,7 +35,8 @@ const cursor = (on: boolean) => (on ? '› ' : '')
 
 function headerLine(m: PaneModel): Line {
   const n = m.readings.length
-  const running: Line = m.running ? [['  '], [`${FRAMES[m.frame % FRAMES.length]} running…`, 'yellow']] : []
+  // The reading of a held question shows `ready` in place of the moving indicator (IxD 3.3).
+  const running: Line = !m.running ? [] : m.held ? [['  '], ['ready', 'green']] : [['  '], [`${FRAMES[m.frame % FRAMES.length]} running…`, 'yellow']]
   return [['Priority reader', 'bold'], ['  '], m.on ? ['● on', 'green'] : ['○ off', 'dim'], ['  '], [`${n} reading${n === 1 ? '' : 's'}`, 'dim'], ...running]
 }
 
@@ -106,7 +108,15 @@ function historyRows(older: Reading[], marks: Record<number, Mark>, w: number, a
   return [[['History', 'dim']], ...rows]
 }
 
+// The reading of the held call fills in under its card. Every other reading is in the History.
+function heldLines(m: PaneModel, held: HeldQuestion, w: number, at: string | undefined): Line[] {
+  const own = m.readings.find((r) => r.stop_kind === 'question' && r.toolUseId === held.toolUseId)
+  const summary = !own ? [] : own.state === 'failed' ? para(`Reading #${own.n} failed.`, w, 'red') : summaryBox(own, m.act.summaryClosed, w)
+  return [...questionCard(held, w, at), ...summary, ...historyRows(own ? olderThan(m, own) : [...m.readings].reverse(), m.marks, w, at)]
+}
+
 function bodyLines(m: PaneModel, now: Current | null, w: number, at: string | undefined): Line[] {
+  if (m.held) return heldLines(m, m.held, w, at)
   if (!now) return para(m.on ? 'No reading yet. The next stop starts one.' : 'The reader is off. Run /priority-on to read each stop.', w, 'dim')
   const { shown, live, mark, view } = now
   const steps = (shown.result?.steps ?? []) as Step[]
@@ -128,16 +138,20 @@ function bodyLines(m: PaneModel, now: Current | null, w: number, at: string | un
 
 // The whole pane as lines: the header and the key row, then the body from the scroll offset, then the bottom border.
 export function paneLines(model: PaneModel, state: PaneState, width: number): string[] {
-  const now = current(model)
-  // A stale card draws dim, and so does the key row above it.
-  const fade = (line: Line): Line => (model.stale ? line.map(([text]): Seg => [text, 'dim']) : line)
-  const at = state.focused ? focusedItem(model, state)?.id : undefined
-  const body = bodyLines(model, now, width - 4, at).map(fade).slice(state.scrollOffset)
+  // A held question draws its own card, and no stale row: the reading of that call is not behind a prompt.
+  const m = model.held ? { ...model, stale: false } : model
+  const now = current(m)
+  // A stale card draws dim, and so does the key row above it. A held question keeps the frame lit, because it waits for the person.
+  const fade = (line: Line): Line => (m.stale ? line.map(([text]): Seg => [text, 'dim']) : line)
+  const lit = state.focused || Boolean(m.held)
+  const at = !state.focused ? undefined : m.held ? focusedHeld(m.held, state.focusedRow) : focusedItem(m, state)?.id
+  const keys = m.held ? questionKeyLine(m.held) : keyLine(now ? now.view.keys : IDLE_KEYS)
+  const body = bodyLines(m, now, width - 4, at).map(fade).slice(state.scrollOffset)
   return [
-    rule('╭', '╮', headerLine(model), width, state.focused),
-    row(fade(keyLine(now ? now.view.keys : IDLE_KEYS)), width, state.focused),
-    ...body.map((line) => row(line, width, state.focused)),
-    rule('╰', '╯', [], width, state.focused),
+    rule('╭', '╮', headerLine(m), width, lit),
+    row(fade(keys), width, lit),
+    ...body.map((line) => row(line, width, lit)),
+    rule('╰', '╯', [], width, lit),
   ]
 }
 

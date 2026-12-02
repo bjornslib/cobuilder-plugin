@@ -2,6 +2,7 @@
 // A key only calls an action or moves the focus. The press changes nothing else, and nothing reaches the session without s or e.
 import { current, focusItems, isDecide } from './pane_model'
 import type { FocusItem, PaneActions, PaneModel, PaneState, Step } from './pane_model'
+import { pressQuestionKey } from './question_keys'
 
 const UP = '\x1b[A'
 const DOWN = '\x1b[B'
@@ -64,6 +65,7 @@ const KEYS: Record<string, (p: Press) => void> = {
 }
 
 export function pressKey(data: string, m: PaneModel, state: PaneState, a: PaneActions): void {
+  if (m.held) return pressQuestionKey(data, m.held, state, a)
   const items = focusItems(m)
   const press: Press = { m, state, a, items, at: items[Math.min(state.focusedRow, items.length - 1)] }
   if (/^[1-9]$/.test(data)) return digit(press, Number(data))

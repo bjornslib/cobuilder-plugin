@@ -14,6 +14,9 @@ export type Mark = { verdict: Verdict | null; note: string; at: string; sent?: S
 // One question of an AskUserQuestion call, in the shape the tool takes.
 export type Question = { question: string; header?: string; multiSelect?: boolean; options: { label: string; description?: string }[] }
 
+// The AskUserQuestion call that a host holds in its pane. Picks and Other text are keyed by question index.
+export type HeldQuestion = { toolUseId: string; questions: Question[]; picks: Record<number, string[]>; other: Record<number, string>; notice: string }
+
 export type ReadingResult = {
   status: string | null
   needs_human: boolean | null

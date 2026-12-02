@@ -2,6 +2,7 @@
 // `priority.reading` for a stored reading, `priority.mark` for a mark, and `priority.pending` for a stop that waits for its reading.
 // Pi appends entries and never changes one, so a later entry wins, and a pending record ends with a `deleted` entry.
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent'
+import { markAfter } from './core/cards_generation/act_state'
 import type { Mark, Reading } from './core/cards_generation/reading'
 
 const READING = 'priority.reading'
@@ -42,4 +43,31 @@ export function restorePending(ctx: ExtensionContext): Record<string, unknown> {
     else pending[entry.key] = entry.value
   }
   return pending
+}
+
+// The answers of a sent question go on the mark of the reading of that call. Send never waits for the reading,
+// so answers that come first wait here, and the reading takes them when it lands.
+export type Answered = { toolUseId: string; answers: Record<string, string> }
+
+export function createAnswerBook(d: { pi: ExtensionAPI; state: { readings: Reading[]; marks: Record<number, Mark> } }) {
+  let waiting: Answered | null = null
+
+  function write(r: Reading, a: Answered): void {
+    const mark = markAfter(d.state.marks[r.n], { answers: a.answers }, new Date().toISOString())
+    d.state.marks = { ...d.state.marks, [r.n]: mark }
+    saveMark(d.pi, r.sessionId, r.n, mark)
+  }
+
+  return {
+    record(a: Answered): void {
+      const r = d.state.readings.find((x) => x.toolUseId === a.toolUseId)
+      if (r) write(r, a)
+      else waiting = a
+    },
+    take(r: Reading): void {
+      if (!waiting || waiting.toolUseId !== r.toolUseId) return
+      write(r, waiting)
+      waiting = null
+    },
+  }
 }
