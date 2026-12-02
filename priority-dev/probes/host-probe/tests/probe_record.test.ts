@@ -183,7 +183,7 @@ test('the OMP session head answer quotes the recorded first line verbatim', asyn
 
 test('every JSON line the record quotes comes verbatim from an evidence file', async () => {
   const allowed = new Set<string>()
-  for (const relative of [PI_LOG, OMP_LOG]) {
+  for (const relative of [PI_LOG, OMP_LOG, PI_LONG_HOLD_LOG]) {
     for (const line of (await readLog(relative)).lines) allowed.add(line.text)
   }
   for (const line of await ompHeadLines()) allowed.add(line)
