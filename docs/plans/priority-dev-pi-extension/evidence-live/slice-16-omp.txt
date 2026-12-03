@@ -1,0 +1,136 @@
+host: omp
+version: 19.3.0 (model Opus 5.5)
+date: 2026-12-03 (local, UTC+11)
+command line: cd /tmp/omp-live && omp (package: omp plugin link <worktree>/priority-dev/hosts/pi at b2bd35e1, then /priority-on; uninstalled after)
+capture: tmux capture-pane -p -S -200 -t omp16 (200x55)
+session file: /Users/theb/.omp/agent/sessions/--private-tmp-omp-live--/2026-12-03T02-28-59-946Z_01a239bb-d1aa-7199-a827-5a0ef7fcaf90.jsonl
+
+Branch: dialog-only (OMP_ASK_BRANCH). The probe line that chose it (records/omp-probe.jsonl; the pane 'answered', but OMP ran its own form and the tool got no answer, probe-record.md 'Question holds'):
+{"at":"2026-11-29T06:21:32.138Z","host":"omp","kind":"question","event":"answered","detail":{"elapsedMs":8882}}
+
+===== 1. an ask call with questions[]: OMP's own Ask form is open; the reader widget shows no question card and no reading =====
+
+                                                                                    ████████████
+                                                                                       ██  ██       ▄▀▀▄ █▀▄▀▄ █▀▀▄
+                                                                                       ██  ██       ▀▄▄▀ █ █ █ █▄▄▀
+                                                                                       ▒▒  ██                  █
+                                                                                           ██       v19.3.0
+
+                                                                  Tip: `/force read` pins the next turn to one specific tool when the
+                                                                                 model keeps reaching for the wrong one
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ Update Available
+ New version 19.4.1 is available. Run: omp update
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+ Use the ask tool once with one question "Which license?" and the options MIT and Apache-2.0. Then tell me the answer.
+
+╭─ Ask ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ Which license?                                                                                                                                                                                       │
+│ ❯ ◉ MIT                                                                                                                                                                                              │
+│   ○ Apache-2.0                                                                                                                                                                                       │
+│   ○ Other: type your own                                                                                                                                                                             │
+│                                                                                                                                                                                                      │
+│   Submit                                                                                                                                                                                             │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+  󱊷 Asking license choice                                                                                                                                                󰿃 LIC: Ask which license to use
+
+ ╭ Priority reader  ● on  0 readings ───────────────────────╮
+ │ r Right  w Wrong                                         │
+ │ No reading yet. The next stop starts one.                │
+ ╰──────────────────────────────────────────────────────────╯
+  29s  󰪡 Opus 5.5    omp-live   master ?1  󰙺 0.25 ────3%────────────────────────────────────────────────────────────────────────󰕝───󰁨──────────────────────────────────────────────────────1M─
+╰─
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+===== 2. answered in OMP's form: the agent got the answer; the next turn-end stop gives reading #1 =====
+
+                                                                                    ████████████
+                                                                                       ██  ██       ▄▀▀▄ █▀▄▀▄ █▀▀▄
+                                                                                       ██  ██       ▀▄▄▀ █ █ █ █▄▄▀
+                                                                                       ▒▒  ██                  █
+                                                                                           ██       v19.3.0
+
+                                                                  Tip: `/force read` pins the next turn to one specific tool when the
+                                                                                 model keeps reaching for the wrong one
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ Update Available
+ New version 19.4.1 is available. Run: omp update
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+
+ Use the ask tool once with one question "Which license?" and the options MIT and Apache-2.0. Then tell me the answer.
+
+
+╭───  Ask ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  Which license?                                                                                                                                                                                      │
+│   Apache-2.0                                                                                                                                                                                        │
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+ You chose Apache-2.0.
+
+                                                                                                                                                                         󰿃 LIC: Ask which license to use
+
+ ╭ Priority reader  ● on  1 reading ────────────────────────╮
+ │ r Right  w Wrong  m Hide summary                         │
+ │ ╭ ▾ Agent completed ───────────────────────────────────╮ │
+ │ │ Used the ask tool once to ask the user which license │ │
+ │ │ they prefer, offering MIT and Apache-2.0 as options. │ │
+ │ │ Received the user's answer. User selected            │ │
+ │ │ Apache-2.0, and the agent confirmed the choice,      │ │
+ │ │ ending the run.                                      │ │
+ │ │ Decisions                                            │ │
+ │ │ · User chose Apache-2.0                              │ │
+ ... (widget truncated)
+ Notification: User selected Apache-2.0 as the license. Agent confirmed the choice.
+ 󰵗  󰪡 Opus 5.5    omp-live   master ?1  󰙺 0.26 +  0.01 ────3%─────────────────────────────────────────────────────────────────────󰕝───󰁨────────────────────────────────────────────────────1M─
+╰─ Add an Apache-2.0 LICENSE file to the repo.
+Priority reader · #1 ready
+
+
+
+
+
+
+
+
+
+
+
+
+
+===== 3. session entries and the ask result =====
+$ jq -c 'select(.type=="custom" and (.customType|startswith("priority."))) | {customType,n,stop_kind,toolUseId}' <session file>
+{"customType":"priority.pending","n":null,"stop_kind":null,"toolUseId":null}
+{"customType":"priority.pending","n":null,"stop_kind":null,"toolUseId":null}
+{"customType":"priority.reading","n":1,"stop_kind":"turn_end","toolUseId":null}
+
+$ jq -c 'select(.message.toolName=="ask") | [.message.content[]?.text]' <session file>
+["User answers:\n{\n  \"license\": \"Apache-2.0\"\n}"]
+
+$ find priority-dev/reports/logs/live/ask -newer <capture 1> -type f | wc -l
+0
+(no question file written; no priority.mark; the one reading is stop_kind turn_end)
