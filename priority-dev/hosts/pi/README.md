@@ -33,7 +33,7 @@ each stop, so an edit takes effect at the next stop.
 ```json
 {
   "priority_dev_dir": "/path/to/priority-dev",
-  "program": "probes/programs/d1.json",
+  "program": "probes/programs/gepa-armC3s-seeded-budget5-seed7.json",
   "timeout_seconds": 180,
   "llm_api_key": ""
 }
