@@ -638,6 +638,15 @@ _Avoid_: toast alone (an `artifact` term)
 **Stale card** (`cobuilder-priority`):
 The newest card after the person sends a prompt and before the next reading is saved. It draws dim under `Reading stop #<n>…`, and Send and Edit do nothing on it. A turn that ends aborted makes it current again.
 
+<a id="held-question"></a>
+**Held question** (`cobuilder-priority`):
+A main-loop question call (`AskUserQuestion`) that the host adapter keeps waiting until the person sends the answers or declines. An abort or the next prompt also ends it. Code names it `HeldQuestion` (`core/cards_generation/held_question.ts`). OMP's `ask` call cannot be held, so OMP has no held question.
+
+<a id="question-card"></a>
+**Question card** (`cobuilder-priority`):
+The card that the reader pane draws for a held question in place of the newest reading card. It takes the focus on purpose, so keys that the person is typing at that moment reach it. The reading of that stop fills in under it.
+_Avoid_: live card (the newest reading card)
+
 The next four terms come from the `priority-dev-pi-extension` design (ADR-0053).
 
 <a id="priority-core"></a>
