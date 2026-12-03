@@ -223,3 +223,9 @@ line.
    the plugin's and the Pi package's. They share the core's `held_question.ts`
    only if a later slice moves the plugin onto it. This design does not.
 7. **The new core file** (see the conflict note in "Files Touched").
+8. **Typed keys reach a held card.** The held question card takes the focus
+   on purpose. Keys that the person types into the editor at that moment go
+   to the card: a space picks the focused option, and `s` sends it. The live
+   test of slice 15 sent an answer that the person did not choose. On
+   2026-12-03 the engineer accepted this with no guard
+   (`evidence-live/slice-15-pi.txt`, section 7).

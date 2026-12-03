@@ -5,7 +5,7 @@ command line: cd /tmp/pi-live2 && ~/.local/bin/pi --model openrouter/anthropic/c
 capture: tmux capture-pane -p -S -200 -t pi15 (200x55)
 session file: /Users/theb/.pi/agent/sessions/--private-tmp-pi-live2--/2026-12-02T23-11-31-005Z_01a23907-04bd-75db-a3c0-b9d795bb9851.jsonl
 
-HAZARD (found after capture, reproduced below in section 7): the held question card takes the keyboard focus when the call is held (question_hold.ts openPane(true), as IxD row 'Pane on a held question: open and focused' asks). Keys the person is typing in the editor at that moment go to the card: a space picks the focused option and `s` sends it. Capture 1 shows 'MIT' picked with no card key pressed, from this cause. Section 7 sent an answer the person never chose.
+KNOWN BEHAVIOR, accepted by the engineer on 2026-12-03 with no guard (the held question card takes the focus on purpose; a new reading never does). Found after capture and reproduced in section 7: the held question card takes the keyboard focus when the call is held (question_hold.ts openPane(true), as IxD row 'Pane on a held question: open and focused' asks). Keys the person is typing in the editor at that moment go to the card: a space picks the focused option and `s` sends it. Capture 1 shows 'MIT' picked with no card key pressed, from this cause. Section 7 sent an answer the person never chose.
 
 ===== 1. a real AskUserQuestion call held: the question card in the pane, the reading (stop_kind question) filled in under it =====
     ✗ ~/.pi/agent/pi-claude-marketplace/resources/skills/cloudflare-one-migrations/SKILL.md (skipped)
