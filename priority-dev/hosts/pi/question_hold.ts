@@ -1,6 +1,6 @@
 // The `AskUserQuestion` tool of the Pi package: with the reader on, a main-loop call is held in the pane until Send or Decline (epic-E7-design, "Held call, step by step (Pi)").
 // Probe E1 showed that a Pi tool `execute()` can wait 190 s and the answer still reaches the model. Any other call opens the host dialogs.
-import type { ExtensionContext } from '@earendil-works/pi-coding-agent'
+import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent'
 import { DECLINED, allAnswered, answerOf, heldAfter } from './core/cards_generation/held_question'
 import type { AskResult, HeldChange } from './core/cards_generation/held_question'
 import type { HeldQuestion, Question } from './core/cards_generation/reading'
@@ -166,3 +166,12 @@ export function createQuestionHold(d: QuestionHoldDeps): QuestionHold {
     drop,
   }
 }
+
+export type OmpAskBranch = 'hold' | 'dialog-only'
+
+// probe-record.md (priority-dev/probes/host-probe/), section "Question holds", line 152: "This run shows the call cannot be held through to the tool".
+// OMP runs its own Ask form and discards the pane answer, so the branch is 'dialog-only'.
+export const OMP_ASK_BRANCH: OmpAskBranch = 'dialog-only'
+
+// With 'dialog-only' the package adds nothing for the OMP `ask` call: the host dialog stays in charge, and `pi` and `hold` stay untouched.
+export function registerOmpAsk(_pi: Pick<ExtensionAPI, never>, _hold: QuestionHold, _d: Pick<QuestionHoldDeps, 'isOn' | 'isMainLoop'>): void {}

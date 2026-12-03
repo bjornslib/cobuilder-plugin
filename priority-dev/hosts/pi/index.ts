@@ -13,7 +13,7 @@ import type { OverlayHandle } from './reader_pane'
 import { applyReading, applyStatus, clearBand, clearOnPrompt, clearStatus, drawBand } from './reader_status'
 import { PRIORITY_READ_TOOL, createPriorityReadTool, writeQuestionFile } from './priority_read_tool'
 import type { PriorityReadParams } from './priority_read_tool'
-import { createQuestionHold } from './question_hold'
+import { createQuestionHold, registerOmpAsk } from './question_hold'
 import { questionTool } from './question_tool'
 import { reloadBranch } from './reload_branch'
 import { createAnswerBook, saveReading } from './session_marks'
@@ -223,6 +223,7 @@ export default function priorityReader(pi: ExtensionAPI): void {
     execute: (id: string, params: PriorityReadParams, signal: AbortSignal | undefined, _update: unknown, c: ExtensionContext) => readTool(c).execute(id, params, signal),
   } as Parameters<ExtensionAPI['registerTool']>[0])
   pi.registerTool(questionTool(hold) as Parameters<ExtensionAPI['registerTool']>[0])
+  if (IS_OMP) registerOmpAsk(pi, hold, { isOn: () => reader.on, isMainLoop: (c) => c.sessionManager.getSessionId() === mainSession })
   pi.registerShortcut(FOCUS_KEY, {
     description: 'Focus the priority reader pane',
     handler: async (c) => {
