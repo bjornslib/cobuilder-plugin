@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-03T02:32:23Z",
+  "built_at": "2026-12-03T02:36:24Z",
   "sources": {
-    "git_head": "b617d963f51306ec2c1d8033b876f168b57966f9",
+    "git_head": "bd9d98a45cac3a6121d3f49eb3dc6c45a4afc780",
     "trees": {
       "docs/architecture/adr": "sha256:68348d57a3758561c7b920e0ed0916c7c39d820be22733e3cff116372ad9bb1c",
       "docs/architecture/designs": "sha256:50ce308f381fd2a8e9e74b41bfaf77463cde41c0b140569190115ce9787867af",
       "docs/architecture/contexts": "sha256:894135431b6809328880094ead2cb9823d10622538b0f46ec86f95f5edd610e7",
-      "docs/plans": "sha256:3d94e2a2ddd7f966c1c757c8c2b978f5a9e948d16cb3d786410f8b0abf243465",
-      ".cobuilder/rubrics": "sha256:0ab692ef52f70f81c4e1ff92dcf16cc033b48a2f33b9561903a08798e7981303"
+      "docs/plans": "sha256:5696442a3e0ba88f6f49bd0a5941eca79cc6bac79dbc24e6804f3f7bedbc4af0",
+      ".cobuilder/rubrics": "sha256:26306607d3d26414d6618e1372d7ff3fa49b58a6877849abc7d3538eee8cf530"
     }
   },
   "entities": {
@@ -6657,9 +6657,9 @@
         "n": 16,
         "title": "An OMP question",
         "ends_with": "When probe E1 shows that OMP's `ask` call can be held, an `ask` call with `questions[]` opens the question card and Send answers it, and an HTML-only call gets no reading. When the probe shows it cannot, the OMP dialog opens as usual and the reader adds nothing. A test covers the branch that the probe chose",
-        "score": "—",
-        "attempts": 0,
-        "state": "in_progress"
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
       },
       {
         "id": "priority-dev-pi-extension/17",
