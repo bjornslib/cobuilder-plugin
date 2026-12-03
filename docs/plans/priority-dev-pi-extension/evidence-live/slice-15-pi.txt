@@ -5,7 +5,7 @@ command line: cd /tmp/pi-live2 && ~/.local/bin/pi --model openrouter/anthropic/c
 capture: tmux capture-pane -p -S -200 -t pi15 (200x55)
 session file: /Users/theb/.pi/agent/sessions/--private-tmp-pi-live2--/2026-12-02T23-11-31-005Z_01a23907-04bd-75db-a3c0-b9d795bb9851.jsonl
 
-Note on capture 1: 'MIT' shows picked because the second copy of the prompt was typed while the pane held the focus, and its spaces toggled the option. Capture 2 shows the pick changed with the card keys (alt+p, down, space).
+HAZARD (found after capture, reproduced below in section 7): the held question card takes the keyboard focus when the call is held (question_hold.ts openPane(true), as IxD row 'Pane on a held question: open and focused' asks). Keys the person is typing in the editor at that moment go to the card: a space picks the focused option and `s` sends it. Capture 1 shows 'MIT' picked with no card key pressed, from this cause. Section 7 sent an answer the person never chose.
 
 ===== 1. a real AskUserQuestion call held: the question card in the pane, the reading (stop_kind question) filled in under it =====
     ✗ ~/.pi/agent/pi-claude-marketplace/resources/skills/cloudflare-one-migrations/SKILL.md (skipped)
@@ -297,3 +297,73 @@ $ jq -c 'select(.type=="custom" and (.customType=="priority.reading" or .customT
 ────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 /private/tmp/pi-live2 (master)
 ↑44 ↓404 R63k W22k CH99.2% $0.106 2.1%/1.0M (auto)                                                                                                       (openrouter) anthropic/claude-sonnet-4.5 • high
+
+===== 7. focus-steal reproduction (same host, model, build) =====
+Steps: /priority-on; prompt asks for AskUserQuestion 'Which database?' (SQLite, Postgres); then the keys `a`,space,`b`,space,`s`,space typed into the editor one every 0.4 s for 24 s. No card key was pressed on purpose.
+session file: /Users/theb/.pi/agent/sessions/--private-tmp-pi-live2--/2026-12-03T01-41-37-862Z_01a23990-73c6-762c-a755-b2cb807df8b4.jsonl
+$ jq -c 'select(.type=="custom" and (.customType=="priority.mark" or .customType=="priority.reading")) | {customType,n:.data.n,stop_kind:.data.stop_kind,answers:.data.mark.answers}' <session file>
+{"customType":"priority.reading","n":1,"stop_kind":"question","answers":null}
+{"customType":"priority.mark","n":1,"stop_kind":null,"answers":{"Which database?":"SQLite"}}
+{"customType":"priority.reading","n":2,"stop_kind":"turn_end","answers":null}
+
+$ jq -c 'select(.message.toolName=="AskUserQuestion") | [.message.content[]?.text]' <session file>
+["User has answered your questions: \"Which database?\"=\"SQLite\". You can now continue with the user's answers in mind."]
+
+The editor text after the run lost three keys at the moment of the hold ('… a b s a b a b s …'): those keys picked SQLite and sent it.
+
+===== 7a. screen after the reproduction =====
+ Warning: Another extension (npm:pi-extensible-workflows) already provides a "workflow" tool, so this extension's workflows are disabled for this session to avoid offering the model two
+ orchestrators. Set `"workflowsEnabled": true` in .pi/subagents.json to keep both.
+
+ Warning: tmux extended-keys-format is xterm. Pi works best with csi-u. Add `set -g extended-keys-format csi-u` to ~/.tmux.conf and restart tmux.
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ Update Available
+ New version 1.7.0 is available. Run pi update
+ Changelog: https://pi.dev/changelog
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+ Warning: MCP servers need attention:
+   context7: failed: MCP connection closed
+   perplexity: failed: Failed to resolve MCP server "perplexity" env "PERPLEXITY_API_KEY" from environment variable: PERPLEXITY_API_KEY
+   brave-search: failed: Failed to resolve MCP server "brave-search" env "BRAVE_API_KEY" from environment variable: BRAVE_API_KEY
+   logfire-mcp: failed: Failed to resolve MCP server "logfire-mcp" env "LOGFIRE_READ_TOKEN" from environment variable: LOGFIRE_READ_TOKEN
+   google-chat-bridge: failed: Failed to resolve MCP server "google-chat-bridge" env "GOOGLE_CHAT_WEBHOOK_URL" from environment variable: GOOGLE_CHAT_WEBHOOK_URL
+   stitch: failed: MCP connection closed
+   plugin_cloudflare_cloudflare-api: needs sign-in
+   plugin_cloudflare_cloudflare-bindings: needs sign-in
+   plugin_cloudflare_cloudflare-builds: needs sign-in
+   plugin_cloudflare_cloudflare-observability: needs sign-in
+ Run /mcp to fix.
+
+
+ Call the AskUserQuestion tool once with one question "Which database?" and the options SQLite and Postgres. Then tell me the answer you go╭ Priority reader  ● on  0 readings  ⠇ running… ───────────╮
+                                                                                                                                           │ r Right  w Wrong                                         │
+                                                                                                                                           │ No reading yet. The next stop starts one.                │
+ The user wants me to:                                                                                                                     ╰──────────────────────────────────────────────────────────╯
+ 1. Call the AskUserQuestion tool with one question "Which database?" and two options: SQLite and Postgres
+ 2. Then tell them the answer I got
+
+ Let me call the AskUserQuestion tool with the specified parameters.
+
+ I'll call the AskUserQuestion tool with your specified question and options.
+
+
+ AskUserQuestion questions=[{"question":"Which database?","options":[{"label":"SQLite"},{"label":"Postgres"}]}]
+ User has answered your questions: "Which database?"="SQLite". You can now continue with the user's answers in mind.
+
+
+ Great! The tool returned the result. The user selected "SQLite" as their answer to the "Which database?" question.
+
+ Now I need to tell the user what answer I got.
+
+ Perfect! I called the AskUserQuestion tool and received your response.
+
+ The answer you selected was: SQLite
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+a b s a b s a b s a b s a b s a b s a b a b s a b s a b s
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+/private/tmp/pi-live2 (master)
+↑22 ↓253 R21k W21k CH99.0% $0.089 2.1%/1.0M (auto)                                                                                                       (openrouter) anthropic/claude-sonnet-4.5 • high
+Priority reader · #1 running…
