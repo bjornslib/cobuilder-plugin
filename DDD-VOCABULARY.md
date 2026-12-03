@@ -622,7 +622,9 @@ _Avoid_: label (a confirmed entry of the labelled fixture set)
 
 <a id="reader-pane"></a>
 **Reader pane** (`cobuilder-priority`):
-The surface that shows one card per live reading of the session, newest first, each with its reading marks. In Claude Code and Pi it is a side pane at the right. In OMP, whose overlay is modal, the live state is a widget above the editor, and the full card opens as a modal on demand.
+The surface that shows one card per live reading of the session, newest first, each with its reading marks. In Claude Code and Pi it is a side pane at the right.
+
+In OMP, whose overlay is modal, the live state is a widget above the editor, and the full card opens as a modal on demand.
 
 <a id="notify-band"></a>
 **Notify band** (`cobuilder-priority`):
@@ -636,16 +638,22 @@ _Avoid_: toast alone (an `artifact` term)
 
 <a id="stale-card"></a>
 **Stale card** (`cobuilder-priority`):
-The newest card after the person sends a prompt and before the next reading is saved. It draws dim under `Reading stop #<n>…`, and Send and Edit do nothing on it. A turn that ends aborted makes it current again.
+The newest card after the person sends a prompt and before the next reading is saved. It draws dim under `Reading stop #<n>…`, and Send and Edit do nothing on it.
+
+A turn that ends aborted makes it current again.
 
 <a id="held-question"></a>
 **Held question** (`cobuilder-priority`):
-A main-loop question call (`AskUserQuestion`) that the host adapter keeps waiting until the person sends the answers or declines. An abort or the next prompt also ends it. Code names it `HeldQuestion` (`core/cards_generation/held_question.ts`). OMP's `ask` call cannot be held, so OMP has no held question.
+A main-loop question call (`AskUserQuestion`) that the host adapter keeps waiting until the person sends the answers or declines. An abort or the next prompt also ends it.
+
+Code names it `HeldQuestion` (`core/cards_generation/held_question.ts`). OMP's `ask` call cannot be held, so OMP has no held question.
 
 <a id="question-card"></a>
 **Question card** (`cobuilder-priority`):
-The card that the reader pane draws for a held question in place of the newest reading card. It takes the focus on purpose, so keys that the person is typing at that moment reach it. The reading of that stop fills in under it.
+The card that the reader pane draws for a held question in place of the newest reading card. It takes the focus on purpose, so keys that the person is typing at that moment reach it.
 _Avoid_: live card (the newest reading card)
+
+The reading of that stop fills in under it.
 
 The next four terms come from the `priority-dev-pi-extension` design (ADR-0053).
 
@@ -669,7 +677,9 @@ _Avoid_: tracker adapter (a `cobuilder-packaging` term), transcript adapter (the
 
 <a id="golden-reading"></a>
 **Golden reading** (`cobuilder-priority`):
-A fixture that holds one Reading, a selection, the expected card view, and the expected draft text. It is a TypeScript module in `priority-dev/core/golden_readings/`, because the plugin test engine refuses JSON imports. The tests of each host adapter read every golden reading, so the card text cannot drift between hosts.
+A fixture that holds one Reading, a selection, the expected card view, and the expected draft text. It is a TypeScript module in `priority-dev/core/golden_readings/`, because the plugin test engine refuses JSON imports.
+
+The tests of each host adapter read every golden reading, so the card text cannot drift between hosts.
 
 <a id="selection"></a>
 **Selection** (`cobuilder-priority`):
@@ -714,7 +724,9 @@ _Avoid_: calibrated (in machine learning, a confidence that matches the accuracy
 
 <a id="baseline"></a>
 **Baseline** (`priority-dev`):
-The dialect entry in `program-scores.json` that the other dialects of a program are compared with: `baseline: true`. For D1 it is the `claude-code` score, 0.654 on 56 stops in 24 sessions. The baseline dialect holds its score with no interval.
+The dialect entry in `program-scores.json` that the other dialects of a program are compared with: `baseline: true`. For D1 it is the `claude-code` score, 0.654 on 56 stops in 24 sessions.
+
+The baseline dialect holds its score with no interval.
 
 <a id="stop-brief"></a>
 **Stop brief** (`priority-dev`):
@@ -744,8 +756,10 @@ A synthetic assistant error record after a real stop. The stop brief shows its t
 
 <a id="summary-line"></a>
 **Summary line** (`priority-dev`):
-The text of a Pi or OMP `compaction` or `branch_summary` entry on the active branch. The transcript adapter writes a `SummaryRecord`, and the stop brief shows it as `[summary] <text>`. It ends a stretch like a client message, but it never sets `stop_source` to `client_error`.
+The text of a Pi or OMP `compaction` or `branch_summary` entry on the active branch. The transcript adapter writes a `SummaryRecord`, and the stop brief shows it as `[summary] <text>`.
 _Avoid_: client message (an error record, not host text)
+
+It ends a stretch like a client message, but it never sets `stop_source` to `client_error`.
 
 <a id="exchange"></a>
 **Exchange** (`priority-dev`):
