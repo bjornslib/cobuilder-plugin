@@ -55,8 +55,10 @@ Durable orchestrator, which has no terminal surface.
 2. **The keyboard is the contract.** Every action has a key. A mouse click is
    a convenience where the host gives mouse events, and no action needs one.
 3. **The editor keeps the keyboard until the person asks for the pane.** A
-   new reading never steals the focus. Only a held question and an explicit
-   command or shortcut move the focus to the pane.
+   new reading never steals the focus. Only a held question and the focus
+   shortcut move the focus to the pane. `/priority-on` and `/priority-pane`
+   open the pane and leave the focus in the editor (engineer decision
+   2026-12-04, slice 24).
 4. **Nothing sends without a press, and a press on stale content does
    nothing.** Send and Edit act only on the newest reading, and only while no
    newer reading runs (ADR-0051).
@@ -71,7 +73,7 @@ Durable orchestrator, which has no terminal surface.
 | A docked side pane from the engine (`$.ui.open`) | A right-anchored overlay from `ctx.ui.custom(..., { overlay: true })` | Pi and OMP have no docked pane. The overlay is the nearest surface. |
 | Inline `Input` rows for Note and Other | `n` and `o` open the host's `ctx.ui.input` dialog | A plain-object component would need its own cursor and line editor. The host dialog is in both hosts' common subset. |
 | `Button` elements with hotkeys | One focused row, moved with `↑` and `↓`, plus the same letter and digit keys | The component draws lines. It has no button element. |
-| Focus moves with ctrl+x tab | Focus moves with `/priority-pane` or the shortcut `alt+p`. `esc` gives the focus back | Pi has `pi.registerShortcut`. Probe E1 checks it in OMP. |
+| Focus moves with ctrl+x tab | Focus moves with the shortcut `alt+p` (`alt+shift+r` in OMP). `esc` gives the focus back | Pi has `pi.registerShortcut`. Probe E1 checks it in OMP. |
 | The engine scrolls the pane body | The component keeps its own scroll offset | An overlay returns lines. It has no engine scroll window. |
 | The `AbovePrompt` slot | `ctx.ui.setWidget(..., { placement: "aboveEditor" })` | The same place, through the common subset. |
 
@@ -121,7 +123,7 @@ port writes `pi.appendEntry("priority.reading", …)` and
 | Setting | Default value | Alternatives | Declared where |
 |---|---|---|---|
 | Reader switch | off in each new session | on | core, `on` key. `/priority-on` sets it |
-| Pane on `/priority-on` | open and focused | open and unfocused | host adapter |
+| Pane on `/priority-on` | open and unfocused (engineer decision 2026-12-04) | — | host adapter |
 | Pane on a new reading | unchanged: stays as it is, focus stays where it is | open or focus | host adapter |
 | Pane on a held question | open and focused | — | host adapter (ADR-0052) |
 | Overlay anchor | `right-center` | `center` under 80 columns (section 9) | host adapter |
@@ -163,9 +165,9 @@ Vocabulary: `default`, `hover`, `focus-visible`, `pressed`, `selected`,
 
 | State | Visual treatment | Initial | Timer arming |
 |---|---|---|---|
-| Default (open, unfocused) | thin border in the muted theme colour, no row highlight | Yes, when opened by a new reading | not applicable |
+| Default (open, unfocused) | thin border in the muted theme colour, no row highlight | Yes, when opened by `/priority-on`, `/priority-pane`, or a new reading | not applicable |
 | Hover | not applicable: no hover in a terminal | No | not applicable |
-| Focus-visible | border in the accent colour. The focused row draws inverse | Yes, when opened by `/priority-on`, `/priority-pane`, `alt+p`, or a held question | not applicable |
+| Focus-visible | border in the accent colour. The focused row draws inverse | Yes, when opened by `alt+p` or a held question | not applicable |
 | Pressed | not applicable: a key press acts at once | No | not applicable |
 | Selected | not applicable to the pane. Rows carry the selection | No | not applicable |
 | Disabled | not applicable: the pane is hidden, not disabled | No | not applicable |
@@ -277,12 +279,13 @@ Other row draws `Other: <text>` or `Other: o to type` dim.
 
 | Trigger | From | To | Duration | Easing | Guard or reset |
 |---|---|---|---|---|---|
-| `/priority-on` | off | on, pane open and focused | `--motion-none` | none | writes the switch to the store |
+| `/priority-on` | off | on, pane open and unfocused | `--motion-none` | none | writes the switch to the store |
 | `/priority-off` | on | off, pane hidden | `--motion-none` | none | a running reading finishes and is saved. A waiting stop is dropped, and its pending record is cleared |
-| `/priority-pane` or `alt+p` | pane hidden | pane open and focused | `--motion-none` | none | — |
+| `/priority-pane` | pane hidden | pane open and unfocused | `--motion-none` | none | in OMP the card is a modal, so it opens focused |
+| `alt+p` | pane hidden | pane open and focused | `--motion-none` | none | — |
 | `alt+p` | pane open, unfocused | pane focused | `--motion-none` | none | — |
-| `esc` | pane focused | pane open and unfocused, focus back in the editor | `--motion-none` | none | on a held question, `esc` declines nothing. It only unfocuses |
-| `esc` | pane open, unfocused, and the editor is empty | pane hidden | `--motion-none` | none | the host may keep `esc` for itself. Probe E1 decides. Otherwise only `/priority-pane` toggles |
+| `esc` | pane focused | pane open and unfocused, focus back in the editor | `--motion-none` | none | on a held question, `esc` declines nothing. It only unfocuses. A press counts in every key encoding the host sends (legacy `\x1b`, kitty `\x1b[27u` or `\x1b[27;1u`, modifyOtherKeys). A key release or repeat does nothing |
+| `esc` | pane open, unfocused, and the editor is empty | pane hidden | `--motion-none` | none | the host may keep `esc` for itself. Probe E1 decides. Otherwise only `/priority-pane` toggles. The same press-only rule holds |
 | Stop event (`agent_settled` in Pi, `session_stop` in OMP), switch on | populated or empty | running (stale if a card exists) | `--frame` per indicator step | linear | dedupe by session id plus leaf id. A stop with the same key is ignored |
 | Prompt submitted (`input` event), switch on | populated | stale | `--motion-none` | none | the status line and the notify lines clear |
 | Turn ends with no answer (abort or error, no reading) | stale | populated (previous card at full colour) | `--motion-none` | none | Pi `agent_settled.aborted`, or an OMP `session_stop` that leads to no reading |
@@ -620,8 +623,8 @@ the old session saves to the old session's entries and does not draw.
 
 ### 8.1 Keyboard Navigation
 
-- `alt+p` or `/priority-pane` focuses the pane. `esc` returns the focus to
-  the editor.
+- `alt+p` focuses the pane, and `/priority-pane` opens it with the focus left
+  in the editor. `esc` returns the focus to the editor.
 - `↑`/`↓` move the focused row over the rows that take focus: selectable
   steps, options, Other rows, and History rows (after `h`).
 - `space` toggles a step or an option. `enter` picks an option or opens a

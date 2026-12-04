@@ -27,6 +27,7 @@ slices:
   - {id: 14, name: "E6 the priority_read tool", weight: 0.04, test_command: "cd priority-dev && npm test --workspace hosts/pi && cd .. && uv run --project priority-dev pytest priority-dev/tests -q"}
   - {id: 15, name: "E7 a Pi question in the pane", weight: 0.05, test_command: "cd priority-dev && npm test --workspace hosts/pi"}
   - {id: 16, name: "E7 an OMP question", weight: 0.03, test_command: "cd priority-dev && npm test --workspace hosts/pi"}
+  - {id: 24, name: "E6 the editor keeps the keyboard", weight: 0.03, test_command: "cd priority-dev && npm test --workspace hosts/pi"}
   - {id: 17, name: "E8 a working route", weight: 0.04}
   - {id: 18, name: "E9 evaluate decides", weight: 0.04, test_command: "cd priority-dev && npm test --workspace core"}
   - {id: 19, name: "E10 the orchestrator notifies", weight: 0.04, test_command: "cd priority-dev && npm test --workspace orchestrator"}

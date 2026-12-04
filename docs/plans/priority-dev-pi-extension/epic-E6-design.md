@@ -76,7 +76,9 @@ except as marked.
 | `priority-dev/fixtures/made-up/pi/priority-read-call.jsonl` | 14 | A made-up Pi session that holds a `priority_read` call and its result. Slice 6 owns the folder, and this file is one new fixture |
 | `priority-dev/package.json` | 12 | Already holds the workspace entry from slice 3. Slice 12 only adds `hosts/pi` if it is missing |
 | `docs/architecture/contexts/cobuilder-priority/boundary.yaml` | 12 | Adds the `pi` modules (03 lists it under E6) |
-| `docs/plans/priority-dev-pi-extension/evidence-live/` | 12, 13, 14 | The live captures. Each slice names its files |
+| `key_input.ts` (new, slice 24) | 24 | Reads one key from the raw input in every encoding the host sends, and says whether it is a press, a repeat, or a release |
+| `tests/key_input.test.ts`, `tests/pane_focus.test.ts` (new, slice 24) | 24 | |
+| `docs/plans/priority-dev-pi-extension/evidence-live/` | 12, 13, 14, 24 | The live captures. Each slice names its files |
 
 `session_marks.ts` appears in 12 because the queue saves a reading through
 the store port. Slice 12 writes `saveReading`. Slice 13 adds `saveMark` and
@@ -183,9 +185,11 @@ so a reading that a reload cut off saves as failed (IxD 5.1 edge case).
 | 12 | A stop gives a card in the pane | slice 4 record, slices 7 (`priority read`), 10 and 11 (core cards, queue), 6 | Install in both hosts. `/priority-on`. A turn end gives one reading, once, as a card in the pane. Status line running and done. `alt+p` focuses. Off: nothing runs |
 | 13 | Send the chosen steps | slice 12 | Select, draft, `s`, `e`. Marks (`sent`, verdict, note). Reload keeps readings and marks on the branch. Notify band. Toast |
 | 14 | The `priority_read` tool | slice 12 (settings, ports), slice 6 (`from_pi` drops the call), slice 7 | Tool returns `details: Reading`, and `content` gives the model a headline and the same Reading as JSON (engineer decision 2026-12-03, after the live test: the host sends only `content` to the model, and an orchestrator must see the steps). No pane, current session by default. The next brief leaves the call out |
+| 24 | The editor keeps the keyboard | slices 12, 13, 15 | `/priority-on` and `/priority-pane` leave the focus in the editor. Only `alt+p` (`alt+shift+r` in OMP) and a held question move it. `esc` works in the kitty and modifyOtherKeys encodings, and a release or repeat of `esc` does nothing. Added 2026-12-04 after a field bug (below) |
 
 Order is 12, 13, 14. Slice 14 needs only the settings and the ports of 12,
-so it does not wait on 13.
+so it does not wait on 13. Slice 24 comes after E7, because it also covers
+the question card of slice 15.
 
 **Slice 12 detail.**
 
@@ -242,6 +246,38 @@ so it does not wait on 13.
   brief. Both halves read the same file, so a rename on one side fails the
   other.
 
+**Slice 24 detail.** A field report on 2026-12-04: after `/priority-on`
+in Pi in Ghostty, the person could not type into the editor, and `esc`
+did not help. Two causes:
+
+- `/priority-on` opened the pane focused, as IxD row "Pane on
+  `/priority-on`" said. The engineer decided that the editor keeps the
+  focus. The IxD rows are amended.
+- `reader_pane.ts` matched `esc` as `data === '\x1b'`. Pi negotiates the
+  kitty keyboard protocol (pi-tui `DESIRED_KITTY_KEYBOARD_PROTOCOL_FLAGS =
+  7`: disambiguate, event types, alternate keys). In such a terminal `esc`
+  arrives as `\x1b[27u`, so the pane kept the focus. A tmux live run sends
+  the legacy byte, so the slice 12 to 16 captures did not show it.
+
+The fix:
+
+- `key_input.ts` reads one key, with no import of pi-tui (ADR-0053: the
+  pane imports no pi-tui, because OMP ships its own TUI). It accepts the
+  legacy, kitty CSI u, and modifyOtherKeys (`\x1b[27;<mod>;<code>~`) forms
+  for `esc`, `↑`, `↓`, `PgUp`, `PgDn`, `enter`, and `space`. It reports the
+  kitty event type: none or `:1` is a press, `:2` a repeat, `:3` a release.
+- The pane acts on `esc` only for a press. It ignores a release or a repeat
+  of `esc`, so one press never unfocuses and then hides. Arrows and page
+  keys act on a press or a repeat, and never on a release. Pi already drops
+  releases before `handleInput` (pi-tui `tui.js`, `isKeyRelease` unless
+  `wantsKeyRelease`). OMP has its own TUI, so the pane checks the event type
+  itself.
+- `/priority-on` and `/priority-pane` open the overlay without a focus call.
+  `alt+p` (`alt+shift+r` in OMP) focuses it. A held question still focuses
+  the question card (E7 risk 8). In OMP the card is a modal on demand, so
+  `/priority-pane` and the shortcut open it as before, and `esc` closes it
+  in every encoding.
+
 ## Test Plan
 
 Rules from `03-program-design.md` hold: no test reaches a live model, no
@@ -262,6 +298,8 @@ text. Run `cd priority-dev && npm test --workspace hosts/pi`. Slice 14 adds
 | 13 | `tests/reader_status.test.ts` (added cases) | Notify band: one line for each `notify` step, three at most, then `+<k> more in the pane`. A toast for a done, non-abstain, `needs_human` reading, once. None for an abstain. The `input` event clears the notify lines and the status line |
 | 14 | `tests/priority_read_tool.test.ts` | `details` equals the Reading that the fake process port printed. `content` holds one text item: a headline, then that Reading as JSON. The fake `ctx.ui` records zero calls. The queue and the store record zero calls. No `session_file`: argv holds `ctx.sessionManager.getSessionFile()`. A given `session_file` wins. `open_question` writes a file and adds `--open-question <file>`. Switch off: still works. A failed process (exit 1, stderr line) gives a tool error with that line and no Reading. `PRIORITY_READ_TOOL` equals the `toolName` in `priority-read-call.jsonl` |
 | 14 | `priority-dev/tests/reading/test_priority_read_fixture.py` | `read_transcript` and `build_brief` on the fixture: no brief item holds the `priority_read` call or its result. The next stop brief of that session is byte-equal to the brief of the same file with the two records removed |
+| 24 | `tests/key_input.test.ts` | For `esc`, `↑`, `↓`, `PgUp`, `PgDn`: the legacy form, `\x1b[27u`, `\x1b[27;1u`, `\x1b[27;1:1u`, and the modifyOtherKeys form read as a press. `\x1b[27;1:2u` reads as a repeat and `\x1b[27;1:3u` as a release, and the same holds for `\x1b[1;1:2A` and `\x1b[1;1:3A`. A printable letter and a bracketed paste are not keys |
+| 24 | `tests/pane_focus.test.ts` | `/priority-on`: the overlay opens, the fake handle records zero `focus()` calls, and a typed letter reaches the editor, not the pane. `/priority-pane` from hidden: open, zero `focus()` calls. `alt+p`: one `focus()` call. Focused pane, then `\x1b[27u`: unfocused and still visible. Then `\x1b[27;1:3u`: still visible and unfocused. Focused pane, then `\x1b[27;1:2u`: still focused. `↑` press then `\x1b[1;1:3A` release: the focused row moves once. A held question still opens the card focused. In OMP mode, the card modal closes on `\x1b[27u` and stays open on the release alone |
 
 **Live checks.** GREEN saves terminal captures under
 `docs/plans/priority-dev-pi-extension/evidence-live/`. Use `tmux new-session`
@@ -272,6 +310,7 @@ with `pi` or `omp` in a made-up repo, and `tmux capture-pane -p -S -200`.
 | 12 | `slice-12-install.txt` (both install commands and their output, from a clean directory), `slice-12-pi.txt`, `slice-12-omp.txt` (captures: after `/priority-on`, during a running reading, after the reading is saved, after `alt+p`) |
 | 13 | `slice-13-pi.txt`, `slice-13-omp.txt` (select, draft block lit, `s`, then the stale row), `slice-13-session-entries.txt` (the `priority.reading` and `priority.mark` lines of the session file after a reload, with the `sent` mark) |
 | 14 | `slice-14-pi.txt`, `slice-14-omp.txt` (a capture of an agent turn that calls `priority_read`, with no pane drawn, plus the output of `uv run priority brief <that session file>` for the next stop, which holds no `priority_read` line) |
+| 24 | `slice-24-pi.txt`, `slice-24-omp.txt` (after `/priority-on`, text typed into the editor shows there; after `alt+p` and a kitty `esc` sent as raw bytes (`tmux send-keys -H 1b 5b 32 37 75`), text typed shows in the editor and the pane stays open; in OMP, the card modal closes on the kitty `esc`) |
 
 Each capture file starts with the host name and version, the date, and the
 command line, and holds the raw capture. A capture that a validator cannot
@@ -323,3 +362,7 @@ tie to a host and a date does not count.
 10. **The vendored core gains `pi`.** `tools/sync_core.mjs` and
    `core/vendored_copy.test.ts` list `claude-code` only after slice 10.
    Slice 12 adds `pi` to both, so `hosts/pi/core` is a checked copy.
+11. **Key encodings (slice 24).** The pane reads raw input and imports no
+   pi-tui. A host that turns on another keyboard mode can send a form that
+   `key_input.ts` does not know. The test table names each form, and a
+   new form needs a new row.
