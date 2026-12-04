@@ -252,7 +252,6 @@ test('a held question opens the pane with the focus when the pane is closed', as
 
 test('a held question takes the focus back when the pane is open and unfocused', async () => {
   const s = await begin()
-  s.host.live()?.component.handleInput(ESC)
   const overlay = s.host.live()
   expect(overlay, 'the pane is open').toBeDefined()
   const before = overlay?.focusCount ?? 0

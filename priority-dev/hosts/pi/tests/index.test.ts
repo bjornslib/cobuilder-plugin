@@ -16,13 +16,13 @@ test('the package registers the three commands, the alt+p shortcut, and both sto
   for (const event of ['agent_settled', 'session_stop']) expect(host.handlers.has(event), event).toBe(true)
 })
 
-test('/priority-on opens one right-anchored, non-capturing overlay with the focus, drawing the empty on state', async () => {
+test('/priority-on opens one right-anchored, non-capturing overlay without the focus, drawing the empty on state', async () => {
   const host = await startPackage()
   await host.runCommand('priority-on')
   expect(host.overlays.length).toBe(1)
   expect(host.overlays[0]?.options.overlay).toBe(true)
   expect(host.overlays[0]?.options.overlayOptions).toMatchObject({ anchor: 'right-center', nonCapturing: true })
-  expect(host.overlays[0]?.focusCount, 'the pane opens focused (IxD 2.3)').toBe(1)
+  expect(host.overlays[0]?.focusCount, 'the editor keeps the focus (IxD 2.3, amended in slice 24)').toBe(0)
   const lines = drawn(host)
   expect(inner(lines[0] ?? '')).toContain('● on')
   expect(inner(lines[0] ?? '')).toContain('0 readings')
@@ -42,6 +42,7 @@ test('/priority-pane with the reader off opens the pane in the off state, and th
 test('alt+p focuses the open pane through the handle, and opens no second pane', async () => {
   const host = await startPackage()
   await host.runCommand('priority-on')
+  await host.pressShortcut('alt+p')
   host.live()?.component.handleInput(ESC)
   expect(host.overlays[0]?.unfocusCount, 'esc gave the focus back').toBe(1)
   await host.pressShortcut('alt+p')
@@ -82,7 +83,7 @@ test('a saved reading draws its card in the open pane, and the focus does not mo
   expect(text).toContain('score unproven')
   expect(inner(drawn(host)[0] ?? '')).toContain('1 reading')
   expect(host.overlays.length, 'no second overlay').toBe(1)
-  expect(overlay?.focusCount, 'a new reading never steals the focus').toBe(1)
+  expect(overlay?.focusCount, 'a new reading never steals the focus').toBe(0)
 })
 
 test('the running indicator advances once each 120 ms while a reading runs, redraws each time, and stops when the reading is saved', async () => {
