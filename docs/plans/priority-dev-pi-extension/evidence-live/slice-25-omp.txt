@@ -1,0 +1,242 @@
+host: omp
+version: 19.3.0 (model Opus 5.5)
+date: 2026-12-04 (local, UTC+11)
+command line: cd /tmp/omp-live && omp (package: omp plugin link <worktree>/priority-dev/hosts/pi at b3278e74; uninstalled after)
+tmux: extended-keys on, extended-keys-format csi-u (set on the live server; with xterm OMP reads alt+shift+r as retry)
+capture: tmux capture-pane -p -t omp25 (200x55)
+kitty esc press: tmux send-keys -H 1b 5b 32 37 75
+OMP has no click handling (the card is a modal that already has the focus; IxD keyboard note).
+
+Summary of the moments:
+1. /priority-on: the widget bottom line reads '╰ alt+shift+r: open card ───…╯'
+2. alt+shift+r: the card modal opens; its bottom line reads '╰ esc: close ───…'
+3. kitty esc press: the modal closes
+4. typing: the text is in the editor (OMP adds inline-completion ghost text)
+
+===== 1. widget with its hint =====
+
+                                                                                    ████████████
+                                                                                       ██  ██       ▄▀▀▄ █▀▄▀▄ █▀▀▄
+                                                                                       ██  ██       ▀▄▄▀ █ █ █ █▄▄▀
+                                                                                       ▒▒  ██                  █
+                                                                                           ██       v19.3.0
+
+                                                                 Tip: `/shake` rips heavy tool results out of context to reclaim tokens
+                                                                      without a full /compact — `/shake images` drops just images
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ Update Available
+ New version 19.4.3 is available. Run: omp update
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+ ╭ Priority reader  ● on  0 readings ───────────────────────╮
+ │ r Right  w Wrong                                         │
+ │ No reading yet. The next stop starts one.                │
+ ╰ alt+shift+r: open card ──────────────────────────────────╯
+ 󰵗  󰪡 Opus 5.5    omp-live   master ?1  󰙺 ────3%─────────────────────────────────────────────────────────────────────────────󰕝────󰁨─────────────────────────────────────────────────────────1M─
+╰─                                                                                                                                                                         󰘶 󰌒 to change thinking effort
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+===== 2. card modal with its hint =====
+
+                                                                                    ████████████
+                                                                                       ██  ██       ▄▀▀▄ █▀▄▀▄ █▀▀▄
+                                                                                       ██  ██       ▀▄▄▀ █ █ █ █▄▄▀
+                                                                                       ▒▒  ██                  █
+                                                                                           ██       v19.3.0
+
+                                                                 Tip: `/shake` rips heavy tool results out of context to reclaim tokens
+                                                                      without a full /compact — `/shake images` drops just images
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ Update Available
+ New version 19.4.3 is available. Run: omp update
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+ ╭ Priority reader  ● on  0 readings ───────────────────────╮
+ │ r Right  w Wrong                                         │
+ │ No reading yet. The next stop starts one.                │
+ ╰ alt+shift+r: open card ──────────────────────────────────╯
+ 󰵗  󰪡 Opus 5.5    omp-live   master ?1  󰙺 ────3%─────────────────────────────────────────────────────────────────────────────󰕝────󰁨─────────────────────────────────────────────────────────1M─
+╰─                                                                                                                                                                         󰘶 󰌒 to change thinking effort
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+╭ Priority reader  ● on  0 readings ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ r Right  w Wrong                                                                                                                                                                                     │
+│ No reading yet. The next stop starts one.                                                                                                                                                            │
+╰ esc: close ──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+
+===== 3. after the kitty esc press =====
+
+                                                                                    ████████████
+                                                                                       ██  ██       ▄▀▀▄ █▀▄▀▄ █▀▀▄
+                                                                                       ██  ██       ▀▄▄▀ █ █ █ █▄▄▀
+                                                                                       ▒▒  ██                  █
+                                                                                           ██       v19.3.0
+
+                                                                 Tip: `/shake` rips heavy tool results out of context to reclaim tokens
+                                                                      without a full /compact — `/shake images` drops just images
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ Update Available
+ New version 19.4.3 is available. Run: omp update
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+ ╭ Priority reader  ● on  0 readings ───────────────────────╮
+ │ r Right  w Wrong                                         │
+ │ No reading yet. The next stop starts one.                │
+ ╰ alt+shift+r: open card ──────────────────────────────────╯
+ 󰵗  󰪡 Opus 5.5    omp-live   master ?1  󰙺 ────3%─────────────────────────────────────────────────────────────────────────────󰕝────󰁨─────────────────────────────────────────────────────────1M─
+╰─                                                                                                                                                                         󰘶 󰌒 to change thinking effort
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+===== 4. typing after the esc =====
+
+                                                                                    ████████████
+                                                                                       ██  ██       ▄▀▀▄ █▀▄▀▄ █▀▀▄
+                                                                                       ██  ██       ▀▄▄▀ █ █ █ █▄▄▀
+                                                                                       ▒▒  ██                  █
+                                                                                           ██       v19.3.0
+
+                                                                 Tip: `/shake` rips heavy tool results out of context to reclaim tokens
+                                                                      without a full /compact — `/shake images` drops just images
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+ Update Available
+ New version 19.4.3 is available. Run: omp update
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+ ╭ Priority reader  ● on  0 readings ───────────────────────╮
+ │ r Right  w Wrong                                         │
+ │ No reading yet. The next stop starts one.                │
+ ╰ alt+shift+r: open card ──────────────────────────────────╯
+ 󰵗  󰪡 Opus 5.5    omp-live   master ?1  󰙺 ────3%─────────────────────────────────────────────────────────────────────────────󰕝────󰁨─────────────────────────────────────────────────────────1M─
+╰─ typed after escalation
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

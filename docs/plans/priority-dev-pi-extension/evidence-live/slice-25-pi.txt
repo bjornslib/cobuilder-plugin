@@ -1,0 +1,475 @@
+host: pi
+version: 1.8.0 (default --tui-mode fullscreen, mouse tracking on; model openrouter/anthropic/claude-sonnet-4.5)
+date: 2026-12-04 (local, UTC+11)
+command line: cd /tmp/pi-live2 && ~/.local/bin/pi --model openrouter/anthropic/claude-sonnet-4.5 (package: pi install <worktree>/priority-dev/hosts/pi -l, at b3278e74)
+capture: tmux capture-pane -p -S -200 -t pi25 (200x55); focus read from the border colour in tmux capture-pane -p -e (accent \x1b[36m = focused)
+clicks sent as raw SGR bytes with tmux send-keys -H: press \x1b[<0;X;YM, then release \x1b[<0;X;Ym (1-based column X, row Y)
+kitty esc press sent as tmux send-keys -H 1b 5b 32 37 75
+
+A first run at 88b0a9bf failed moment 5: after the editor click, the next key gave the focus back to the pane, because pi-tui keeps an overlay focus restore. b3278e74 clears it with the overlay handle's unfocus() when Pi takes the focus away. This file is the run at b3278e74.
+
+Summary of the moments:
+1. /priority-on                                  | pane border: unfocused (muted)  | bottom line: '╰ alt+p or click: focus ────────────────' | editor line: ''
+2. left click inside the pane (160,27)           | pane border: focused (accent)   | bottom line: '╰ esc: back to editor ──────────────────' | editor line: ''
+3. typing zzz (goes to the pane)                 | pane border: focused (accent)   | bottom line: '╰ esc: back to editor ──────────────────' | editor line: ''
+4. left click in the editor (10,52)              | pane border: unfocused (muted)  | bottom line: '╰ alt+p or click: focus ────────────────' | editor line: ''
+5. typing after the editor click                 | pane border: unfocused (muted)  | bottom line: '╰ alt+p or click: focus ────────────────' | editor line: 'typed after editor click'
+6. alt+p                                         | pane border: focused (accent)   | bottom line: '╰ esc: back to editor ──────────────────' | editor line: ''
+7. kitty esc press                               | pane border: unfocused (muted)  | bottom line: '╰ alt+p or click: focus ────────────────' | editor line: ''
+8. typing after esc                              | pane border: unfocused (muted)  | bottom line: '╰ alt+p or click: focus ────────────────' | editor line: 'typed after esc'
+
+===== 1. /priority-on =====
+[Skills]
+  agent-browser, agents-sdk, basin, cloudflare, cloudflare-agents-sdk, cloudflare-durable-objects, cloudflare-email-service, cloudflare-one, cloudflare-one-migrations,
+cloudflare-sandbox-migrate-to-next, cloudflare-sandbox-next, cloudflare-sandbox-stable, cloudflare-turnstile-spin, cloudflare-web-perf, cloudflare-workers-best-practices, cloudflare-wrangler,
+durable-objects, hindsight-coding-agent, hindsight-coding-agent-setup, k2, nextjs-on-cloudflare, pi-extensible-workflows, sandbox-migrate-to-next, sandbox-next, sandbox-stable, terminal-browser,
+tldraw-offline, turnstile-spin, web-perf, workers-best-practices, workflow-authoring, wrangler
+
+[Prompts]
+  /cloudflare:build-agent, /cloudflare:build-mcp, /council, /deep-research, /oracle, /parallel-review, /parallel-scout, /review, /review-loop, /scout
+
+[Extensions]
+  @ollama/pi-web-search, @qhn/pi-goal:goal.ts, @tintinweb/pi-subagents:src, herdr-agent-state.ts, pi, pi-claude-marketplace:pi-claude-marketplace, pi-extensible-workflows:dist/src,
+pi-extensible-workflows:dist/starter, pi-extensible-workflows:dist/subagents, pi-extensible-workflows:dist/trajectory, pi.js
+
+[Skill warnings]
+  "hindsight-coding-agent" collision:
+    ✓ auto (user) ~/.pi/agent/skills/hindsight-coding-agent/SKILL.md
+    ✗ ~/.agents/skills/hindsight-coding-agent/SKILL.md (skipped)
+  "cloudflare" collision:
+    ✓ auto (user) ~/.pi/agent/skills/cloudflare/SKILL.md
+    ✗ ~/.pi/agent/pi-claude-marketplace/resources/skills/cloudflare/SKILL.md (skipped)
+  "cloudflare-email-service" collision:
+    ✓ auto (user) ~/.pi/agent/skills/cloudflare-email-service/SKILL.md
+    ✗ ~/.pi/agent/pi-claude-marketplace/resources/skills/cloudflare-email-service/SKILL.md (skipped)
+  "cloudflare-one" collision:
+    ✓ auto (user) ~/.pi/agent/skills/cloudflare-one/SKILL.md
+    ✗ ~/.pi/agent/pi-claude-marketplace/resources/skills/cloudflare-one/SKILL.md (skipped)                                                 ╭ Priority reader  ● on  0 readings ───────────────────────╮
+  "cloudflare-one-migrations" collision:                                                                                                   │ r Right  w Wrong                                         │
+    ✓ auto (user) ~/.pi/agent/skills/cloudflare-one-migrations/SKILL.md                                                                    │ No reading yet. The next stop starts one.                │
+    ✗ ~/.pi/agent/pi-claude-marketplace/resources/skills/cloudflare-one-migrations/SKILL.md (skipped)                                      ╰ alt+p or click: focus ───────────────────────────────────╯
+
+
+ Hindsight: Is tracking the decisions, conventions and history of this repo
+   ↳ memory bank “coding-agent-pi-live2”
+
+ Warning: Another extension (npm:pi-extensible-workflows) already provides a "workflow" tool, so this extension's workflows are disabled for this session to avoid offering the model two
+ orchestrators. Set `"workflowsEnabled": true` in .pi/subagents.json to keep both.
+
+ Warning: MCP servers need attention:
+   context7: failed: MCP connection closed
+   perplexity: failed: Failed to resolve MCP server "perplexity" env "PERPLEXITY_API_KEY" from environment variable: PERPLEXITY_API_KEY
+   brave-search: failed: Failed to resolve MCP server "brave-search" env "BRAVE_API_KEY" from environment variable: BRAVE_API_KEY
+   logfire-mcp: failed: Failed to resolve MCP server "logfire-mcp" env "LOGFIRE_READ_TOKEN" from environment variable: LOGFIRE_READ_TOKEN
+   google-chat-bridge: failed: Failed to resolve MCP server "google-chat-bridge" env "GOOGLE_CHAT_WEBHOOK_URL" from environment variable: GOOGLE_CHAT_WEBHOOK_URL
+   stitch: failed: MCP connection closed
+   plugin_cloudflare_cloudflare-api: needs sign-in
+   plugin_cloudflare_cloudflare-bindings: needs sign-in
+   plugin_cloudflare_cloudflare-builds: needs sign-in
+   plugin_cloudflare_cloudflare-observability: needs sign-in
+ Run /mcp to fix.
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+/private/tmp/pi-live2 (master)
+0.0%/1.0M (auto)                                                                                                                                         (openrouter) anthropic/claude-sonnet-4.5 • high
+
+===== 2. left click inside the pane (160,27) =====
+[Skills]
+  agent-browser, agents-sdk, basin, cloudflare, cloudflare-agents-sdk, cloudflare-durable-objects, cloudflare-email-service, cloudflare-one, cloudflare-one-migrations,
+cloudflare-sandbox-migrate-to-next, cloudflare-sandbox-next, cloudflare-sandbox-stable, cloudflare-turnstile-spin, cloudflare-web-perf, cloudflare-workers-best-practices, cloudflare-wrangler,
+durable-objects, hindsight-coding-agent, hindsight-coding-agent-setup, k2, nextjs-on-cloudflare, pi-extensible-workflows, sandbox-migrate-to-next, sandbox-next, sandbox-stable, terminal-browser,
+tldraw-offline, turnstile-spin, web-perf, workers-best-practices, workflow-authoring, wrangler
+
+[Prompts]
+  /cloudflare:build-agent, /cloudflare:build-mcp, /council, /deep-research, /oracle, /parallel-review, /parallel-scout, /review, /review-loop, /scout
+
+[Extensions]
+  @ollama/pi-web-search, @qhn/pi-goal:goal.ts, @tintinweb/pi-subagents:src, herdr-agent-state.ts, pi, pi-claude-marketplace:pi-claude-marketplace, pi-extensible-workflows:dist/src,
+pi-extensible-workflows:dist/starter, pi-extensible-workflows:dist/subagents, pi-extensible-workflows:dist/trajectory, pi.js
+
+[Skill warnings]
+  "hindsight-coding-agent" collision:
+    ✓ auto (user) ~/.pi/agent/skills/hindsight-coding-agent/SKILL.md
+    ✗ ~/.agents/skills/hindsight-coding-agent/SKILL.md (skipped)
+  "cloudflare" collision:
+    ✓ auto (user) ~/.pi/agent/skills/cloudflare/SKILL.md
+    ✗ ~/.pi/agent/pi-claude-marketplace/resources/skills/cloudflare/SKILL.md (skipped)
+  "cloudflare-email-service" collision:
+    ✓ auto (user) ~/.pi/agent/skills/cloudflare-email-service/SKILL.md
+    ✗ ~/.pi/agent/pi-claude-marketplace/resources/skills/cloudflare-email-service/SKILL.md (skipped)
+  "cloudflare-one" collision:
+    ✓ auto (user) ~/.pi/agent/skills/cloudflare-one/SKILL.md
+    ✗ ~/.pi/agent/pi-claude-marketplace/resources/skills/cloudflare-one/SKILL.md (skipped)                                                 ╭ Priority reader  ● on  0 readings ───────────────────────╮
+  "cloudflare-one-migrations" collision:                                                                                                   │ r Right  w Wrong                                         │
+    ✓ auto (user) ~/.pi/agent/skills/cloudflare-one-migrations/SKILL.md                                                                    │ No reading yet. The next stop starts one.                │
+    ✗ ~/.pi/agent/pi-claude-marketplace/resources/skills/cloudflare-one-migrations/SKILL.md (skipped)                                      ╰ esc: back to editor ─────────────────────────────────────╯
+
+
+ Hindsight: Is tracking the decisions, conventions and history of this repo
+   ↳ memory bank “coding-agent-pi-live2”
+
+ Warning: Another extension (npm:pi-extensible-workflows) already provides a "workflow" tool, so this extension's workflows are disabled for this session to avoid offering the model two
+ orchestrators. Set `"workflowsEnabled": true` in .pi/subagents.json to keep both.
+
+ Warning: MCP servers need attention:
+   context7: failed: MCP connection closed
+   perplexity: failed: Failed to resolve MCP server "perplexity" env "PERPLEXITY_API_KEY" from environment variable: PERPLEXITY_API_KEY
+   brave-search: failed: Failed to resolve MCP server "brave-search" env "BRAVE_API_KEY" from environment variable: BRAVE_API_KEY
+   logfire-mcp: failed: Failed to resolve MCP server "logfire-mcp" env "LOGFIRE_READ_TOKEN" from environment variable: LOGFIRE_READ_TOKEN
+   google-chat-bridge: failed: Failed to resolve MCP server "google-chat-bridge" env "GOOGLE_CHAT_WEBHOOK_URL" from environment variable: GOOGLE_CHAT_WEBHOOK_URL
+   stitch: failed: MCP connection closed
+   plugin_cloudflare_cloudflare-api: needs sign-in
+   plugin_cloudflare_cloudflare-bindings: needs sign-in
+   plugin_cloudflare_cloudflare-builds: needs sign-in
+   plugin_cloudflare_cloudflare-observability: needs sign-in
+ Run /mcp to fix.
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+/private/tmp/pi-live2 (master)
+0.0%/1.0M (auto)                                                                                                                                         (openrouter) anthropic/claude-sonnet-4.5 • high
+
+===== 3. typing zzz (goes to the pane) =====
+[Skills]
+  agent-browser, agents-sdk, basin, cloudflare, cloudflare-agents-sdk, cloudflare-durable-objects, cloudflare-email-service, cloudflare-one, cloudflare-one-migrations,
+cloudflare-sandbox-migrate-to-next, cloudflare-sandbox-next, cloudflare-sandbox-stable, cloudflare-turnstile-spin, cloudflare-web-perf, cloudflare-workers-best-practices, cloudflare-wrangler,
+durable-objects, hindsight-coding-agent, hindsight-coding-agent-setup, k2, nextjs-on-cloudflare, pi-extensible-workflows, sandbox-migrate-to-next, sandbox-next, sandbox-stable, terminal-browser,
+tldraw-offline, turnstile-spin, web-perf, workers-best-practices, workflow-authoring, wrangler
+
+[Prompts]
+  /cloudflare:build-agent, /cloudflare:build-mcp, /council, /deep-research, /oracle, /parallel-review, /parallel-scout, /review, /review-loop, /scout
+
+[Extensions]
+  @ollama/pi-web-search, @qhn/pi-goal:goal.ts, @tintinweb/pi-subagents:src, herdr-agent-state.ts, pi, pi-claude-marketplace:pi-claude-marketplace, pi-extensible-workflows:dist/src,
+pi-extensible-workflows:dist/starter, pi-extensible-workflows:dist/subagents, pi-extensible-workflows:dist/trajectory, pi.js
+
+[Skill warnings]
+  "hindsight-coding-agent" collision:
+    ✓ auto (user) ~/.pi/agent/skills/hindsight-coding-agent/SKILL.md
+    ✗ ~/.agents/skills/hindsight-coding-agent/SKILL.md (skipped)
+  "cloudflare" collision:
+    ✓ auto (user) ~/.pi/agent/skills/cloudflare/SKILL.md
+    ✗ ~/.pi/agent/pi-claude-marketplace/resources/skills/cloudflare/SKILL.md (skipped)
+  "cloudflare-email-service" collision:
+    ✓ auto (user) ~/.pi/agent/skills/cloudflare-email-service/SKILL.md
+    ✗ ~/.pi/agent/pi-claude-marketplace/resources/skills/cloudflare-email-service/SKILL.md (skipped)
+  "cloudflare-one" collision:
+    ✓ auto (user) ~/.pi/agent/skills/cloudflare-one/SKILL.md
+    ✗ ~/.pi/agent/pi-claude-marketplace/resources/skills/cloudflare-one/SKILL.md (skipped)                                                 ╭ Priority reader  ● on  0 readings ───────────────────────╮
+  "cloudflare-one-migrations" collision:                                                                                                   │ r Right  w Wrong                                         │
+    ✓ auto (user) ~/.pi/agent/skills/cloudflare-one-migrations/SKILL.md                                                                    │ No reading yet. The next stop starts one.                │
+    ✗ ~/.pi/agent/pi-claude-marketplace/resources/skills/cloudflare-one-migrations/SKILL.md (skipped)                                      ╰ esc: back to editor ─────────────────────────────────────╯
+
+
+ Hindsight: Is tracking the decisions, conventions and history of this repo
+   ↳ memory bank “coding-agent-pi-live2”
+
+ Warning: Another extension (npm:pi-extensible-workflows) already provides a "workflow" tool, so this extension's workflows are disabled for this session to avoid offering the model two
+ orchestrators. Set `"workflowsEnabled": true` in .pi/subagents.json to keep both.
+
+ Warning: MCP servers need attention:
+   context7: failed: MCP connection closed
+   perplexity: failed: Failed to resolve MCP server "perplexity" env "PERPLEXITY_API_KEY" from environment variable: PERPLEXITY_API_KEY
+   brave-search: failed: Failed to resolve MCP server "brave-search" env "BRAVE_API_KEY" from environment variable: BRAVE_API_KEY
+   logfire-mcp: failed: Failed to resolve MCP server "logfire-mcp" env "LOGFIRE_READ_TOKEN" from environment variable: LOGFIRE_READ_TOKEN
+   google-chat-bridge: failed: Failed to resolve MCP server "google-chat-bridge" env "GOOGLE_CHAT_WEBHOOK_URL" from environment variable: GOOGLE_CHAT_WEBHOOK_URL
+   stitch: failed: MCP connection closed
+   plugin_cloudflare_cloudflare-api: needs sign-in
+   plugin_cloudflare_cloudflare-bindings: needs sign-in
+   plugin_cloudflare_cloudflare-builds: needs sign-in
+   plugin_cloudflare_cloudflare-observability: needs sign-in
+ Run /mcp to fix.
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+/private/tmp/pi-live2 (master)
+0.0%/1.0M (auto)                                                                                                                                         (openrouter) anthropic/claude-sonnet-4.5 • high
+
+===== 4. left click in the editor (10,52) =====
+[Skills]
+  agent-browser, agents-sdk, basin, cloudflare, cloudflare-agents-sdk, cloudflare-durable-objects, cloudflare-email-service, cloudflare-one, cloudflare-one-migrations,
+cloudflare-sandbox-migrate-to-next, cloudflare-sandbox-next, cloudflare-sandbox-stable, cloudflare-turnstile-spin, cloudflare-web-perf, cloudflare-workers-best-practices, cloudflare-wrangler,
+durable-objects, hindsight-coding-agent, hindsight-coding-agent-setup, k2, nextjs-on-cloudflare, pi-extensible-workflows, sandbox-migrate-to-next, sandbox-next, sandbox-stable, terminal-browser,
+tldraw-offline, turnstile-spin, web-perf, workers-best-practices, workflow-authoring, wrangler
+
+[Prompts]
+  /cloudflare:build-agent, /cloudflare:build-mcp, /council, /deep-research, /oracle, /parallel-review, /parallel-scout, /review, /review-loop, /scout
+
+[Extensions]
+  @ollama/pi-web-search, @qhn/pi-goal:goal.ts, @tintinweb/pi-subagents:src, herdr-agent-state.ts, pi, pi-claude-marketplace:pi-claude-marketplace, pi-extensible-workflows:dist/src,
+pi-extensible-workflows:dist/starter, pi-extensible-workflows:dist/subagents, pi-extensible-workflows:dist/trajectory, pi.js
+
+[Skill warnings]
+  "hindsight-coding-agent" collision:
+    ✓ auto (user) ~/.pi/agent/skills/hindsight-coding-agent/SKILL.md
+    ✗ ~/.agents/skills/hindsight-coding-agent/SKILL.md (skipped)
+  "cloudflare" collision:
+    ✓ auto (user) ~/.pi/agent/skills/cloudflare/SKILL.md
+    ✗ ~/.pi/agent/pi-claude-marketplace/resources/skills/cloudflare/SKILL.md (skipped)
+  "cloudflare-email-service" collision:
+    ✓ auto (user) ~/.pi/agent/skills/cloudflare-email-service/SKILL.md
+    ✗ ~/.pi/agent/pi-claude-marketplace/resources/skills/cloudflare-email-service/SKILL.md (skipped)
+  "cloudflare-one" collision:
+    ✓ auto (user) ~/.pi/agent/skills/cloudflare-one/SKILL.md
+    ✗ ~/.pi/agent/pi-claude-marketplace/resources/skills/cloudflare-one/SKILL.md (skipped)                                                 ╭ Priority reader  ● on  0 readings ───────────────────────╮
+  "cloudflare-one-migrations" collision:                                                                                                   │ r Right  w Wrong                                         │
+    ✓ auto (user) ~/.pi/agent/skills/cloudflare-one-migrations/SKILL.md                                                                    │ No reading yet. The next stop starts one.                │
+    ✗ ~/.pi/agent/pi-claude-marketplace/resources/skills/cloudflare-one-migrations/SKILL.md (skipped)                                      ╰ alt+p or click: focus ───────────────────────────────────╯
+
+
+ Hindsight: Is tracking the decisions, conventions and history of this repo
+   ↳ memory bank “coding-agent-pi-live2”
+
+ Warning: Another extension (npm:pi-extensible-workflows) already provides a "workflow" tool, so this extension's workflows are disabled for this session to avoid offering the model two
+ orchestrators. Set `"workflowsEnabled": true` in .pi/subagents.json to keep both.
+
+ Warning: MCP servers need attention:
+   context7: failed: MCP connection closed
+   perplexity: failed: Failed to resolve MCP server "perplexity" env "PERPLEXITY_API_KEY" from environment variable: PERPLEXITY_API_KEY
+   brave-search: failed: Failed to resolve MCP server "brave-search" env "BRAVE_API_KEY" from environment variable: BRAVE_API_KEY
+   logfire-mcp: failed: Failed to resolve MCP server "logfire-mcp" env "LOGFIRE_READ_TOKEN" from environment variable: LOGFIRE_READ_TOKEN
+   google-chat-bridge: failed: Failed to resolve MCP server "google-chat-bridge" env "GOOGLE_CHAT_WEBHOOK_URL" from environment variable: GOOGLE_CHAT_WEBHOOK_URL
+   stitch: failed: MCP connection closed
+   plugin_cloudflare_cloudflare-api: needs sign-in
+   plugin_cloudflare_cloudflare-bindings: needs sign-in
+   plugin_cloudflare_cloudflare-builds: needs sign-in
+   plugin_cloudflare_cloudflare-observability: needs sign-in
+ Run /mcp to fix.
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+/private/tmp/pi-live2 (master)
+0.0%/1.0M (auto)                                                                                                                                         (openrouter) anthropic/claude-sonnet-4.5 • high
+
+===== 5. typing after the editor click =====
+[Skills]
+  agent-browser, agents-sdk, basin, cloudflare, cloudflare-agents-sdk, cloudflare-durable-objects, cloudflare-email-service, cloudflare-one, cloudflare-one-migrations,
+cloudflare-sandbox-migrate-to-next, cloudflare-sandbox-next, cloudflare-sandbox-stable, cloudflare-turnstile-spin, cloudflare-web-perf, cloudflare-workers-best-practices, cloudflare-wrangler,
+durable-objects, hindsight-coding-agent, hindsight-coding-agent-setup, k2, nextjs-on-cloudflare, pi-extensible-workflows, sandbox-migrate-to-next, sandbox-next, sandbox-stable, terminal-browser,
+tldraw-offline, turnstile-spin, web-perf, workers-best-practices, workflow-authoring, wrangler
+
+[Prompts]
+  /cloudflare:build-agent, /cloudflare:build-mcp, /council, /deep-research, /oracle, /parallel-review, /parallel-scout, /review, /review-loop, /scout
+
+[Extensions]
+  @ollama/pi-web-search, @qhn/pi-goal:goal.ts, @tintinweb/pi-subagents:src, herdr-agent-state.ts, pi, pi-claude-marketplace:pi-claude-marketplace, pi-extensible-workflows:dist/src,
+pi-extensible-workflows:dist/starter, pi-extensible-workflows:dist/subagents, pi-extensible-workflows:dist/trajectory, pi.js
+
+[Skill warnings]
+  "hindsight-coding-agent" collision:
+    ✓ auto (user) ~/.pi/agent/skills/hindsight-coding-agent/SKILL.md
+    ✗ ~/.agents/skills/hindsight-coding-agent/SKILL.md (skipped)
+  "cloudflare" collision:
+    ✓ auto (user) ~/.pi/agent/skills/cloudflare/SKILL.md
+    ✗ ~/.pi/agent/pi-claude-marketplace/resources/skills/cloudflare/SKILL.md (skipped)
+  "cloudflare-email-service" collision:
+    ✓ auto (user) ~/.pi/agent/skills/cloudflare-email-service/SKILL.md
+    ✗ ~/.pi/agent/pi-claude-marketplace/resources/skills/cloudflare-email-service/SKILL.md (skipped)
+  "cloudflare-one" collision:
+    ✓ auto (user) ~/.pi/agent/skills/cloudflare-one/SKILL.md
+    ✗ ~/.pi/agent/pi-claude-marketplace/resources/skills/cloudflare-one/SKILL.md (skipped)                                                 ╭ Priority reader  ● on  0 readings ───────────────────────╮
+  "cloudflare-one-migrations" collision:                                                                                                   │ r Right  w Wrong                                         │
+    ✓ auto (user) ~/.pi/agent/skills/cloudflare-one-migrations/SKILL.md                                                                    │ No reading yet. The next stop starts one.                │
+    ✗ ~/.pi/agent/pi-claude-marketplace/resources/skills/cloudflare-one-migrations/SKILL.md (skipped)                                      ╰ alt+p or click: focus ───────────────────────────────────╯
+
+
+ Hindsight: Is tracking the decisions, conventions and history of this repo
+   ↳ memory bank “coding-agent-pi-live2”
+
+ Warning: Another extension (npm:pi-extensible-workflows) already provides a "workflow" tool, so this extension's workflows are disabled for this session to avoid offering the model two
+ orchestrators. Set `"workflowsEnabled": true` in .pi/subagents.json to keep both.
+
+ Warning: MCP servers need attention:
+   context7: failed: MCP connection closed
+   perplexity: failed: Failed to resolve MCP server "perplexity" env "PERPLEXITY_API_KEY" from environment variable: PERPLEXITY_API_KEY
+   brave-search: failed: Failed to resolve MCP server "brave-search" env "BRAVE_API_KEY" from environment variable: BRAVE_API_KEY
+   logfire-mcp: failed: Failed to resolve MCP server "logfire-mcp" env "LOGFIRE_READ_TOKEN" from environment variable: LOGFIRE_READ_TOKEN
+   google-chat-bridge: failed: Failed to resolve MCP server "google-chat-bridge" env "GOOGLE_CHAT_WEBHOOK_URL" from environment variable: GOOGLE_CHAT_WEBHOOK_URL
+   stitch: failed: MCP connection closed
+   plugin_cloudflare_cloudflare-api: needs sign-in
+   plugin_cloudflare_cloudflare-bindings: needs sign-in
+   plugin_cloudflare_cloudflare-builds: needs sign-in
+   plugin_cloudflare_cloudflare-observability: needs sign-in
+ Run /mcp to fix.
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+typed after editor click
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+/private/tmp/pi-live2 (master)
+0.0%/1.0M (auto)                                                                                                                                         (openrouter) anthropic/claude-sonnet-4.5 • high
+
+===== 6. alt+p =====
+[Skills]
+  agent-browser, agents-sdk, basin, cloudflare, cloudflare-agents-sdk, cloudflare-durable-objects, cloudflare-email-service, cloudflare-one, cloudflare-one-migrations,
+cloudflare-sandbox-migrate-to-next, cloudflare-sandbox-next, cloudflare-sandbox-stable, cloudflare-turnstile-spin, cloudflare-web-perf, cloudflare-workers-best-practices, cloudflare-wrangler,
+durable-objects, hindsight-coding-agent, hindsight-coding-agent-setup, k2, nextjs-on-cloudflare, pi-extensible-workflows, sandbox-migrate-to-next, sandbox-next, sandbox-stable, terminal-browser,
+tldraw-offline, turnstile-spin, web-perf, workers-best-practices, workflow-authoring, wrangler
+
+[Prompts]
+  /cloudflare:build-agent, /cloudflare:build-mcp, /council, /deep-research, /oracle, /parallel-review, /parallel-scout, /review, /review-loop, /scout
+
+[Extensions]
+  @ollama/pi-web-search, @qhn/pi-goal:goal.ts, @tintinweb/pi-subagents:src, herdr-agent-state.ts, pi, pi-claude-marketplace:pi-claude-marketplace, pi-extensible-workflows:dist/src,
+pi-extensible-workflows:dist/starter, pi-extensible-workflows:dist/subagents, pi-extensible-workflows:dist/trajectory, pi.js
+
+[Skill warnings]
+  "hindsight-coding-agent" collision:
+    ✓ auto (user) ~/.pi/agent/skills/hindsight-coding-agent/SKILL.md
+    ✗ ~/.agents/skills/hindsight-coding-agent/SKILL.md (skipped)
+  "cloudflare" collision:
+    ✓ auto (user) ~/.pi/agent/skills/cloudflare/SKILL.md
+    ✗ ~/.pi/agent/pi-claude-marketplace/resources/skills/cloudflare/SKILL.md (skipped)
+  "cloudflare-email-service" collision:
+    ✓ auto (user) ~/.pi/agent/skills/cloudflare-email-service/SKILL.md
+    ✗ ~/.pi/agent/pi-claude-marketplace/resources/skills/cloudflare-email-service/SKILL.md (skipped)
+  "cloudflare-one" collision:
+    ✓ auto (user) ~/.pi/agent/skills/cloudflare-one/SKILL.md
+    ✗ ~/.pi/agent/pi-claude-marketplace/resources/skills/cloudflare-one/SKILL.md (skipped)                                                 ╭ Priority reader  ● on  0 readings ───────────────────────╮
+  "cloudflare-one-migrations" collision:                                                                                                   │ r Right  w Wrong                                         │
+    ✓ auto (user) ~/.pi/agent/skills/cloudflare-one-migrations/SKILL.md                                                                    │ No reading yet. The next stop starts one.                │
+    ✗ ~/.pi/agent/pi-claude-marketplace/resources/skills/cloudflare-one-migrations/SKILL.md (skipped)                                      ╰ esc: back to editor ─────────────────────────────────────╯
+
+
+ Hindsight: Is tracking the decisions, conventions and history of this repo
+   ↳ memory bank “coding-agent-pi-live2”
+
+ Warning: Another extension (npm:pi-extensible-workflows) already provides a "workflow" tool, so this extension's workflows are disabled for this session to avoid offering the model two
+ orchestrators. Set `"workflowsEnabled": true` in .pi/subagents.json to keep both.
+
+ Warning: MCP servers need attention:
+   context7: failed: MCP connection closed
+   perplexity: failed: Failed to resolve MCP server "perplexity" env "PERPLEXITY_API_KEY" from environment variable: PERPLEXITY_API_KEY
+   brave-search: failed: Failed to resolve MCP server "brave-search" env "BRAVE_API_KEY" from environment variable: BRAVE_API_KEY
+   logfire-mcp: failed: Failed to resolve MCP server "logfire-mcp" env "LOGFIRE_READ_TOKEN" from environment variable: LOGFIRE_READ_TOKEN
+   google-chat-bridge: failed: Failed to resolve MCP server "google-chat-bridge" env "GOOGLE_CHAT_WEBHOOK_URL" from environment variable: GOOGLE_CHAT_WEBHOOK_URL
+   stitch: failed: MCP connection closed
+   plugin_cloudflare_cloudflare-api: needs sign-in
+   plugin_cloudflare_cloudflare-bindings: needs sign-in
+   plugin_cloudflare_cloudflare-builds: needs sign-in
+   plugin_cloudflare_cloudflare-observability: needs sign-in
+ Run /mcp to fix.
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+/private/tmp/pi-live2 (master)
+0.0%/1.0M (auto)                                                                                                                                         (openrouter) anthropic/claude-sonnet-4.5 • high
+
+===== 7. kitty esc press =====
+[Skills]
+  agent-browser, agents-sdk, basin, cloudflare, cloudflare-agents-sdk, cloudflare-durable-objects, cloudflare-email-service, cloudflare-one, cloudflare-one-migrations,
+cloudflare-sandbox-migrate-to-next, cloudflare-sandbox-next, cloudflare-sandbox-stable, cloudflare-turnstile-spin, cloudflare-web-perf, cloudflare-workers-best-practices, cloudflare-wrangler,
+durable-objects, hindsight-coding-agent, hindsight-coding-agent-setup, k2, nextjs-on-cloudflare, pi-extensible-workflows, sandbox-migrate-to-next, sandbox-next, sandbox-stable, terminal-browser,
+tldraw-offline, turnstile-spin, web-perf, workers-best-practices, workflow-authoring, wrangler
+
+[Prompts]
+  /cloudflare:build-agent, /cloudflare:build-mcp, /council, /deep-research, /oracle, /parallel-review, /parallel-scout, /review, /review-loop, /scout
+
+[Extensions]
+  @ollama/pi-web-search, @qhn/pi-goal:goal.ts, @tintinweb/pi-subagents:src, herdr-agent-state.ts, pi, pi-claude-marketplace:pi-claude-marketplace, pi-extensible-workflows:dist/src,
+pi-extensible-workflows:dist/starter, pi-extensible-workflows:dist/subagents, pi-extensible-workflows:dist/trajectory, pi.js
+
+[Skill warnings]
+  "hindsight-coding-agent" collision:
+    ✓ auto (user) ~/.pi/agent/skills/hindsight-coding-agent/SKILL.md
+    ✗ ~/.agents/skills/hindsight-coding-agent/SKILL.md (skipped)
+  "cloudflare" collision:
+    ✓ auto (user) ~/.pi/agent/skills/cloudflare/SKILL.md
+    ✗ ~/.pi/agent/pi-claude-marketplace/resources/skills/cloudflare/SKILL.md (skipped)
+  "cloudflare-email-service" collision:
+    ✓ auto (user) ~/.pi/agent/skills/cloudflare-email-service/SKILL.md
+    ✗ ~/.pi/agent/pi-claude-marketplace/resources/skills/cloudflare-email-service/SKILL.md (skipped)
+  "cloudflare-one" collision:
+    ✓ auto (user) ~/.pi/agent/skills/cloudflare-one/SKILL.md
+    ✗ ~/.pi/agent/pi-claude-marketplace/resources/skills/cloudflare-one/SKILL.md (skipped)                                                 ╭ Priority reader  ● on  0 readings ───────────────────────╮
+  "cloudflare-one-migrations" collision:                                                                                                   │ r Right  w Wrong                                         │
+    ✓ auto (user) ~/.pi/agent/skills/cloudflare-one-migrations/SKILL.md                                                                    │ No reading yet. The next stop starts one.                │
+    ✗ ~/.pi/agent/pi-claude-marketplace/resources/skills/cloudflare-one-migrations/SKILL.md (skipped)                                      ╰ alt+p or click: focus ───────────────────────────────────╯
+
+
+ Hindsight: Is tracking the decisions, conventions and history of this repo
+   ↳ memory bank “coding-agent-pi-live2”
+
+ Warning: Another extension (npm:pi-extensible-workflows) already provides a "workflow" tool, so this extension's workflows are disabled for this session to avoid offering the model two
+ orchestrators. Set `"workflowsEnabled": true` in .pi/subagents.json to keep both.
+
+ Warning: MCP servers need attention:
+   context7: failed: MCP connection closed
+   perplexity: failed: Failed to resolve MCP server "perplexity" env "PERPLEXITY_API_KEY" from environment variable: PERPLEXITY_API_KEY
+   brave-search: failed: Failed to resolve MCP server "brave-search" env "BRAVE_API_KEY" from environment variable: BRAVE_API_KEY
+   logfire-mcp: failed: Failed to resolve MCP server "logfire-mcp" env "LOGFIRE_READ_TOKEN" from environment variable: LOGFIRE_READ_TOKEN
+   google-chat-bridge: failed: Failed to resolve MCP server "google-chat-bridge" env "GOOGLE_CHAT_WEBHOOK_URL" from environment variable: GOOGLE_CHAT_WEBHOOK_URL
+   stitch: failed: MCP connection closed
+   plugin_cloudflare_cloudflare-api: needs sign-in
+   plugin_cloudflare_cloudflare-bindings: needs sign-in
+   plugin_cloudflare_cloudflare-builds: needs sign-in
+   plugin_cloudflare_cloudflare-observability: needs sign-in
+ Run /mcp to fix.
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+/private/tmp/pi-live2 (master)
+0.0%/1.0M (auto)                                                                                                                                         (openrouter) anthropic/claude-sonnet-4.5 • high
+
+===== 8. typing after esc =====
+[Skills]
+  agent-browser, agents-sdk, basin, cloudflare, cloudflare-agents-sdk, cloudflare-durable-objects, cloudflare-email-service, cloudflare-one, cloudflare-one-migrations,
+cloudflare-sandbox-migrate-to-next, cloudflare-sandbox-next, cloudflare-sandbox-stable, cloudflare-turnstile-spin, cloudflare-web-perf, cloudflare-workers-best-practices, cloudflare-wrangler,
+durable-objects, hindsight-coding-agent, hindsight-coding-agent-setup, k2, nextjs-on-cloudflare, pi-extensible-workflows, sandbox-migrate-to-next, sandbox-next, sandbox-stable, terminal-browser,
+tldraw-offline, turnstile-spin, web-perf, workers-best-practices, workflow-authoring, wrangler
+
+[Prompts]
+  /cloudflare:build-agent, /cloudflare:build-mcp, /council, /deep-research, /oracle, /parallel-review, /parallel-scout, /review, /review-loop, /scout
+
+[Extensions]
+  @ollama/pi-web-search, @qhn/pi-goal:goal.ts, @tintinweb/pi-subagents:src, herdr-agent-state.ts, pi, pi-claude-marketplace:pi-claude-marketplace, pi-extensible-workflows:dist/src,
+pi-extensible-workflows:dist/starter, pi-extensible-workflows:dist/subagents, pi-extensible-workflows:dist/trajectory, pi.js
+
+[Skill warnings]
+  "hindsight-coding-agent" collision:
+    ✓ auto (user) ~/.pi/agent/skills/hindsight-coding-agent/SKILL.md
+    ✗ ~/.agents/skills/hindsight-coding-agent/SKILL.md (skipped)
+  "cloudflare" collision:
+    ✓ auto (user) ~/.pi/agent/skills/cloudflare/SKILL.md
+    ✗ ~/.pi/agent/pi-claude-marketplace/resources/skills/cloudflare/SKILL.md (skipped)
+  "cloudflare-email-service" collision:
+    ✓ auto (user) ~/.pi/agent/skills/cloudflare-email-service/SKILL.md
+    ✗ ~/.pi/agent/pi-claude-marketplace/resources/skills/cloudflare-email-service/SKILL.md (skipped)
+  "cloudflare-one" collision:
+    ✓ auto (user) ~/.pi/agent/skills/cloudflare-one/SKILL.md
+    ✗ ~/.pi/agent/pi-claude-marketplace/resources/skills/cloudflare-one/SKILL.md (skipped)                                                 ╭ Priority reader  ● on  0 readings ───────────────────────╮
+  "cloudflare-one-migrations" collision:                                                                                                   │ r Right  w Wrong                                         │
+    ✓ auto (user) ~/.pi/agent/skills/cloudflare-one-migrations/SKILL.md                                                                    │ No reading yet. The next stop starts one.                │
+    ✗ ~/.pi/agent/pi-claude-marketplace/resources/skills/cloudflare-one-migrations/SKILL.md (skipped)                                      ╰ alt+p or click: focus ───────────────────────────────────╯
+
+
+ Hindsight: Is tracking the decisions, conventions and history of this repo
+   ↳ memory bank “coding-agent-pi-live2”
+
+ Warning: Another extension (npm:pi-extensible-workflows) already provides a "workflow" tool, so this extension's workflows are disabled for this session to avoid offering the model two
+ orchestrators. Set `"workflowsEnabled": true` in .pi/subagents.json to keep both.
+
+ Warning: MCP servers need attention:
+   context7: failed: MCP connection closed
+   perplexity: failed: Failed to resolve MCP server "perplexity" env "PERPLEXITY_API_KEY" from environment variable: PERPLEXITY_API_KEY
+   brave-search: failed: Failed to resolve MCP server "brave-search" env "BRAVE_API_KEY" from environment variable: BRAVE_API_KEY
+   logfire-mcp: failed: Failed to resolve MCP server "logfire-mcp" env "LOGFIRE_READ_TOKEN" from environment variable: LOGFIRE_READ_TOKEN
+   google-chat-bridge: failed: Failed to resolve MCP server "google-chat-bridge" env "GOOGLE_CHAT_WEBHOOK_URL" from environment variable: GOOGLE_CHAT_WEBHOOK_URL
+   stitch: failed: MCP connection closed
+   plugin_cloudflare_cloudflare-api: needs sign-in
+   plugin_cloudflare_cloudflare-bindings: needs sign-in
+   plugin_cloudflare_cloudflare-builds: needs sign-in
+   plugin_cloudflare_cloudflare-observability: needs sign-in
+ Run /mcp to fix.
+
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+typed after esc
+────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+/private/tmp/pi-live2 (master)
+0.0%/1.0M (auto)                                                                                                                                         (openrouter) anthropic/claude-sonnet-4.5 • high
