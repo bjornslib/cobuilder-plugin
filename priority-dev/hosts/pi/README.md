@@ -53,7 +53,10 @@ names this file.
 
 1. Run `/priority-on`. The reader is on for this session only. The pane
    opens with the focus left in the editor, so you can type at once. Press
-   `alt+p` (`alt+shift+r` in OMP) to focus the pane.
+   `alt+p` (`alt+shift+r` in OMP) to focus the pane. In Pi, a left click on
+   the pane also focuses it. The bottom border of the pane names the move that
+   applies now: `alt+p or click: focus`, then `esc: back to editor`. In the OMP
+   widget it reads `alt+shift+r: open card`, and in the OMP card `esc: close`.
 2. Work as usual. At the end of each turn the package runs one
    `priority read` command. The status line shows the reading number and
    `running…`, then `ready`, `needs you`, or `failed`.
@@ -67,6 +70,7 @@ names this file.
 | Key | Action |
 |---|---|
 | `alt+p` in Pi, `alt+shift+r` in OMP | Open the pane and focus it, or focus the open pane. OMP keeps `alt+p` for its task-model picker and `alt+shift+p` for its plan-mode toggle. |
+| Left click on the pane (Pi) | Focus the pane. The click selects no row, and the mouse wheel still scrolls the chat. |
 | `esc` | In a focused pane, give the focus back to the editor. In an open pane that has no focus, hide the pane. Only a key press counts, not a release or a repeat. |
 | `PgUp`, `PgDn` | Scroll the body of the focused pane. The header and the key row stay. |
 | `1`–`9`, `space`, `enter`, `↑`, `↓` | Toggle a step, or pick an option of a question. `enter` on a History row opens that older card. |

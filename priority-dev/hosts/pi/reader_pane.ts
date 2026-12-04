@@ -16,7 +16,18 @@ import type { Line, Seg } from './pane_text'
 import { focusedHeld, questionCard, questionKeyLine } from './question_pane'
 import { drawBand } from './reader_status'
 
-export type PaneComponent = { render(width: number): string[]; handleInput(data: string): void; invalidate(): void; visible(): boolean; capturesViewportInput: true }
+// `focused` is Pi's focus flag. Pi sets it on each focus change, and it reads and writes the same pane state as the keys.
+// handleMouse answers { focus: true } to a left press, and Pi then moves the keyboard focus to the pane.
+export type MouseEvent = { type: string; button: string }
+export type PaneComponent = {
+  render(width: number): string[]
+  handleInput(data: string): void
+  handleMouse(event: MouseEvent): { focus: true } | undefined
+  focused: boolean
+  invalidate(): void
+  visible(): boolean
+  capturesViewportInput: true
+}
 // Pi gives hide(), unfocus(), and focus(). OMP gives close() only.
 export type OverlayHandle = { hide?(): void; unfocus?(): void; focus?(): void; close?(): void }
 export type ReaderPane = { component: PaneComponent; state: PaneState }
@@ -138,7 +149,8 @@ function bodyLines(m: PaneModel, now: Current | null, w: number, at: string | un
 }
 
 // The whole pane as lines: the header and the key row, then the body from the scroll offset, then the bottom border.
-export function paneLines(model: PaneModel, state: PaneState, width: number): string[] {
+// The caller gives the hint for the bottom border: the one move that applies now.
+export function paneLines(model: PaneModel, state: PaneState, width: number, hint = ''): string[] {
   // A held question draws its own card, and no stale row: the reading of that call is not behind a prompt.
   const m = model.held ? { ...model, stale: false } : model
   const now = current(m)
@@ -152,7 +164,7 @@ export function paneLines(model: PaneModel, state: PaneState, width: number): st
     rule('╭', '╮', headerLine(m), width, lit),
     row(fade(keys), width, lit),
     ...body.map((line) => row(line, width, lit)),
-    rule('╰', '╯', [], width, lit),
+    rule('╰', '╯', hint ? [[hint, 'dim']] : [], width, lit),
   ]
 }
 
@@ -163,13 +175,13 @@ export function redraw(pane: ReaderPane): void {
   links.get(pane)?.redraw()
 }
 
-export function createReaderPane(d: { model(): PaneModel; actions: PaneActions; columns(): number }): ReaderPane {
+export function createReaderPane(d: { model(): PaneModel; actions: PaneActions; columns(): number; hint?(focused: boolean): string }): ReaderPane {
   const state: PaneState = { focusedRow: 0, scrollOffset: 0, focused: false, visible: true }
   const bodyRows = () => paneLines(d.model(), { ...state, scrollOffset: 0 }, d.columns()).length - FIXED_TOP - 1
   const pane: ReaderPane = {
     state,
     component: {
-      render: (width) => paneLines(d.model(), { ...state }, width),
+      render: (width) => paneLines(d.model(), { ...state }, width, d.hint?.(state.focused)),
       handleInput(data) {
         // Esc acts on a press only, so one press never unfocuses and then hides. A release never acts (Pi drops it, OMP does not).
         const key = actKey(data)
@@ -177,6 +189,19 @@ export function createReaderPane(d: { model(): PaneModel; actions: PaneActions; 
         if (key === 'pageUp') state.scrollOffset = Math.max(0, state.scrollOffset - PAGE)
         else if (key === 'pageDown') state.scrollOffset = Math.min(state.scrollOffset + PAGE, Math.max(0, bodyRows() - 1))
         else pressKey(data, d.model(), state, d.actions)
+        redraw(pane)
+      },
+      handleMouse(event) {
+        if (event.type !== 'press' || event.button !== 'left') return undefined
+        state.focused = true
+        redraw(pane)
+        return { focus: true }
+      },
+      get focused() {
+        return state.focused
+      },
+      set focused(on: boolean) {
+        state.focused = on
         redraw(pane)
       },
       invalidate() {},

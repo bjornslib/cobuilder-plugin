@@ -25,6 +25,9 @@ const IS_OMP = Boolean((process.versions as Record<string, string | undefined>).
 const FOCUS_KEY = IS_OMP ? 'alt+shift+r' : 'alt+p'
 // OMP draws an overlay as a modal that takes every key (E6-host-differences.md), so its live state goes to this widget instead.
 const WIDGET_KEY = 'priority-reader'
+// The bottom border names the one move that applies now. The OMP modal always has the keys, and the OMP widget opens the card.
+const HINT_WIDGET = `${FOCUS_KEY}: open card`
+const paneHint = (focused: boolean) => (IS_OMP ? 'esc: close' : focused ? 'esc: back to editor' : 'alt+p or click: focus')
 
 export default function priorityReader(pi: ExtensionAPI): void {
   // The reader is off in each new session.
@@ -50,7 +53,7 @@ export default function priorityReader(pi: ExtensionAPI): void {
   })
 
   const actions = createActions({ pi, state: reader, ctx: () => ctx, refresh, unfocus, hide, closeAfterSend: IS_OMP, held: { pick: (i, label) => hold.pick(i, label), other: (i) => hold.other(i), send: () => hold.send(), decline: () => hold.decline() } })
-  const pane = createReaderPane({ model, actions, columns: () => PANE_COLUMNS })
+  const pane = createReaderPane({ model, actions, columns: () => PANE_COLUMNS, hint: paneHint })
   const isOpen = () => reader.handle !== null && pane.state.visible
 
   // The OMP handle has close() only, and its modal is always focused, so esc closes it.
@@ -88,7 +91,7 @@ export default function priorityReader(pi: ExtensionAPI): void {
   // OMP: the header and the card of the newest reading, drawn on the widget surface while the reader is on.
   function drawWidget(): void {
     if (!IS_OMP || !ctx) return
-    const lines = reader.on ? paneLines(model(), { focusedRow: 0, scrollOffset: 0, focused: false, visible: true }, PANE_COLUMNS) : undefined
+    const lines = reader.on ? paneLines(model(), { focusedRow: 0, scrollOffset: 0, focused: false, visible: true }, PANE_COLUMNS, HINT_WIDGET) : undefined
     ctx.ui.setWidget(WIDGET_KEY, lines, { placement: 'aboveEditor' })
   }
 

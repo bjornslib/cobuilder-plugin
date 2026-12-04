@@ -85,7 +85,8 @@ pi install /path/to/priority-dev/hosts/pi -l
 
 Start Pi, then run `/priority-on`. The pane opens at the right, and each turn
 end gives one reading. The focus stays in the editor, so you can type at once.
-`alt+p` focuses the pane, and `esc` gives the focus back to the editor.
+`alt+p` or a left click on the pane focuses it, and `esc` gives the focus back
+to the editor. The bottom border of the pane names the move that applies now.
 
 To remove it: `pi remove /path/to/priority-dev/hosts/pi -l`.
 
@@ -98,8 +99,9 @@ omp plugin link /path/to/priority-dev/hosts/pi
 ```
 
 Start OMP, then run `/priority-on`. OMP shows the live state as a widget above
-the editor. `alt+shift+r` opens the full card, and `esc` closes it. OMP keeps
-`alt+p` and `alt+shift+p` for its own commands.
+the editor. `alt+shift+r` opens the full card, and `esc` closes it. The bottom
+border of the widget and of the card names that move. OMP keeps `alt+p` and
+`alt+shift+p` for its own commands.
 
 OMP's `ask` tool keeps its own dialog. The reader adds no question card to it,
 because the probe showed that the `ask` call cannot be held.
@@ -133,7 +135,7 @@ Run `/priority-on`. Press ctrl+x tab to move the focus to the pane.
 
 1. Run `/priority-on`. The reader is on for this session only. The pane
    opens with the focus left in the editor. Press `alt+p` (`alt+shift+r` in
-   OMP) to focus the pane.
+   OMP), or click the pane in Pi, to focus it. The bottom border names the move.
 2. Work as usual. At each stop the host runs one `priority read`, and the
    status line says when the reading is ready.
 3. Select steps on the card. The draft block shows the exact text.
