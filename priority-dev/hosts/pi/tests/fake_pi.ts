@@ -101,6 +101,8 @@ export type Overlay = {
   renderRequests: number
   closed: boolean
   hidden: boolean
+  // What isFocused() answers when a test plays Pi moving the focus to another component (a click in the editor). Undefined: the counts decide.
+  hostFocused?: boolean
 }
 
 export type Host = ReturnType<typeof makeHost>
@@ -136,11 +138,12 @@ export function makeHost(o: { handle?: HandleMode; exec?: ExecFn; leaf?: string 
       close: () => { overlay.closeCount++; done(undefined) },
       isFocused: () => !overlay.closed,
     } : {
-      unfocus: () => { overlay.unfocusCount++ },
-      hide: () => { overlay.hideCount++; done(undefined) },
+      // Pi sets component.focused = false inside unfocus() and hide(), in the middle of setFocusInternal, and only when the component has a `focused` property.
+      unfocus: () => { overlay.unfocusCount++; if ('focused' in overlay.component) overlay.component.focused = false },
+      hide: () => { overlay.hideCount++; if ('focused' in overlay.component) overlay.component.focused = false; done(undefined) },
       setHidden: (hidden: boolean) => { overlay.hiddenCalls.push(hidden); overlay.hidden = hidden },
       isHidden: () => overlay.hidden,
-      isFocused: () => overlay.focusCount > overlay.unfocusCount,
+      isFocused: () => overlay.hostFocused ?? overlay.focusCount > overlay.unfocusCount,
       getBounds: () => undefined,
     }
     if (mode === 'pi') handle.focus = () => { overlay.focusCount++ }

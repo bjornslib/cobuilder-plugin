@@ -4,7 +4,7 @@
 // Pi also sets component.focused on every focus change. The fake host does neither, so each test plays the part of Pi.
 // The hint strings are fixed by the IxD row, so the tests assert them. They assert no other wording.
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { startPackage, stopAndRead } from './fake_pi'
+import { settle, startPackage, stopAndRead } from './fake_pi'
 import type { Host } from './fake_pi'
 import { OMP_KEY, TURN_STEPS, lines, marks, start, widgetLines } from './act_support'
 import { ask, begin, cardShown, waitForCard } from './question_support'
@@ -278,4 +278,141 @@ test('where the width is too small for the hint, the hint is cut and the bottom 
   expect(width(focused), 'the focused border keeps its width').toBe(narrow)
   expect(inner(focused), 'the focused hint is cut, not whole').not.toContain(HINT_FOCUSED)
   expect(inner(focused), 'the cut hint keeps its first words').toContain('esc:')
+})
+
+// ---- a lost focus clears the overlay focus restore of Pi
+// Pi keeps an "overlay focus restore" for an overlay that had the focus. After a click in the editor, the next key gives the focus back to the pane
+// unless the overlay handle's unfocus() clears the restore. Pi calls the setter in the middle of setFocusInternal, so the pane calls unfocus() later.
+// The fake handle answers isFocused() from `overlay.hostFocused` when a test sets it, as Pi would after a click in the editor.
+// The fake calls component.focused = false inside unfocus() and hide(), as Pi does.
+
+const overlayOf = (host: Host) => {
+  const overlay = host.overlays[0]
+  expect(overlay, 'the pane overlay').toBeDefined()
+  return overlay as NonNullable<typeof overlay>
+}
+
+// The host click in the editor: Pi moves the focus away, so the handle is no longer focused, and Pi sets the property.
+function clickInEditor(host: Host) {
+  overlayOf(host).hostFocused = false
+  component(host).focused = false
+}
+
+test('a click in the editor after alt+p: unfocus() is not called inside the setter, and is called exactly once after it', async () => {
+  const host = await onWithReading()
+  await host.pressShortcut(FOCUS_KEY)
+  const overlay = overlayOf(host)
+  expect(overlay.unfocusCount, 'no unfocus yet').toBe(0)
+  clickInEditor(host)
+  expect(overlay.unfocusCount, 'never synchronously inside the setter').toBe(0)
+  await settle()
+  expect(overlay.unfocusCount, 'one unfocus() clears the restore').toBe(1)
+  expect(overlay.focusCount, 'focus() is not called again').toBe(1)
+  expect(cursorLines(host), 'the pane stays unfocused').toEqual([])
+})
+
+test('a click in the editor after a left press: unfocus() is called exactly once after the setter', async () => {
+  const host = await onWithReading()
+  mouse(host, event('press', 'left'))
+  component(host).focused = true // Pi follows the { focus: true } answer
+  const overlay = overlayOf(host)
+  clickInEditor(host)
+  expect(overlay.unfocusCount, 'not inside the setter').toBe(0)
+  await settle()
+  expect(overlay.unfocusCount).toBe(1)
+})
+
+test('when the handle reports isFocused() true after the setter (the focus came back), unfocus() is not called', async () => {
+  const host = await onWithReading()
+  await host.pressShortcut(FOCUS_KEY)
+  const overlay = overlayOf(host)
+  overlay.hostFocused = true
+  component(host).focused = false
+  await settle()
+  expect(overlay.unfocusCount, 'the handle is focused, so nothing is cleared').toBe(0)
+})
+
+test('the handle is read when the call runs, not when the setter runs: a focus that came back in between cancels the unfocus()', async () => {
+  const host = await onWithReading()
+  await host.pressShortcut(FOCUS_KEY)
+  const overlay = overlayOf(host)
+  overlay.hostFocused = false
+  component(host).focused = false
+  overlay.hostFocused = true // before the microtask runs
+  await settle()
+  expect(overlay.unfocusCount).toBe(0)
+})
+
+test('esc on the focused pane calls unfocus() exactly once in total, with the setter that Pi runs inside it adding no second call', async () => {
+  const host = await onWithReading()
+  await host.pressShortcut(FOCUS_KEY)
+  const overlay = overlayOf(host)
+  host.live()?.component.handleInput('\x1b')
+  await settle()
+  expect(overlay.unfocusCount, 'one unfocus() call in total').toBe(1)
+  expect(overlay.hideCount, 'the first esc does not hide').toBe(0)
+  expect(component(host).focused, 'the pane reads unfocused').toBeFalsy()
+  expect(cursorLines(host)).toEqual([])
+})
+
+test('the second esc hides the pane, and the setter that Pi runs inside hide() calls no unfocus()', async () => {
+  const host = await onWithReading()
+  await host.pressShortcut(FOCUS_KEY)
+  const overlay = overlayOf(host)
+  host.live()?.component.handleInput('\x1b')
+  await settle()
+  host.live()?.component.handleInput('\x1b')
+  await settle()
+  expect(overlay.hideCount + overlay.hiddenCalls.filter(Boolean).length, 'the pane is hidden').toBeGreaterThan(0)
+  expect(overlay.unfocusCount, 'still the one call of the first esc').toBe(1)
+})
+
+test('/priority-off on a focused pane hides it, and the setter that Pi runs inside hide() calls no unfocus()', async () => {
+  const host = await onWithReading()
+  await host.pressShortcut(FOCUS_KEY)
+  const overlay = overlayOf(host)
+  await host.runCommand('priority-off')
+  await settle()
+  expect(overlay.hideCount + overlay.hiddenCalls.filter(Boolean).length, 'the pane is hidden').toBeGreaterThan(0)
+  expect(overlay.unfocusCount, 'no unfocus() call').toBe(0)
+})
+
+test('focused = true calls neither focus() nor unfocus() on the handle', async () => {
+  const host = await onWithReading()
+  const overlay = overlayOf(host)
+  component(host).focused = true
+  await settle()
+  expect(overlay.focusCount, 'no focus() call').toBe(0)
+  expect(overlay.unfocusCount, 'no unfocus() call').toBe(0)
+  expect(cursorLines(host).length, 'the pane reads focused').toBe(1)
+})
+
+test('focused = false on a pane that was not focused calls no unfocus()', async () => {
+  const host = await onWithReading()
+  const overlay = overlayOf(host)
+  overlay.hostFocused = false
+  component(host).focused = false
+  await settle()
+  expect(overlay.unfocusCount).toBe(0)
+})
+
+test('focused = false twice after one focus calls unfocus() once', async () => {
+  const host = await onWithReading()
+  await host.pressShortcut(FOCUS_KEY)
+  const overlay = overlayOf(host)
+  clickInEditor(host)
+  component(host).focused = false
+  await settle()
+  expect(overlay.unfocusCount).toBe(1)
+})
+
+test('in OMP, focused = false throws nothing and calls no handle method: the modal handle has close() only', async () => {
+  asOmp()
+  const host = await startPackage({ handle: 'omp-modal' })
+  await host.runCommand('priority-on')
+  await host.pressShortcut(OMP_KEY)
+  const overlay = overlayOf(host)
+  expect(() => { component(host).focused = false }).not.toThrow()
+  await settle()
+  expect(overlay.unfocusCount + overlay.hideCount + overlay.hiddenCalls.length + overlay.closeCount, 'no handle call').toBe(0)
 })
