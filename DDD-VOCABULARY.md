@@ -631,6 +631,11 @@ In OMP, whose overlay is modal, the live state is a widget above the editor, and
 The widget `priority-notify` above the editor that shows the notify steps of the newest reading, at most 3 lines, and the short line of that reading when the reader pane is closed. OMP never shows the short line, because its widget already holds the card.
 _Avoid_: summary line (a `priority-dev` term for a compaction or branch summary in a brief)
 
+<a id="focus-hint"></a>
+**Focus hint** (`cobuilder-priority`):
+The dim text in the bottom border of the reader pane, or of the OMP widget or card, that names the one move that applies now. In Pi it reads `alt+p or click: focus` or `esc: back to editor`, and in OMP `alt+shift+r: open card` or `esc: close`.
+_Avoid_: notify band (the separate `priority-notify` widget above the editor)
+
 <a id="reading-toast"></a>
 **Reading toast** (`cobuilder-priority`):
 The one host warning (`ctx.ui.notify(..., "warning")` in Pi and OMP) for a done reading that needs the person and is not an abstain. An abstain or a failed reading gives none.
