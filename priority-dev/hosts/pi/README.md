@@ -51,8 +51,9 @@ names this file.
 
 ## Use
 
-1. Run `/priority-on`. The reader is on for this session only, and the pane
-   opens with the focus.
+1. Run `/priority-on`. The reader is on for this session only. The pane
+   opens with the focus left in the editor, so you can type at once. Press
+   `alt+p` (`alt+shift+r` in OMP) to focus the pane.
 2. Work as usual. At the end of each turn the package runs one
    `priority read` command. The status line shows the reading number and
    `running…`, then `ready`, `needs you`, or `failed`.
@@ -60,12 +61,13 @@ names this file.
    steps, then press `s` to send the draft as your own message, or `e` to put
    it in the prompt box. A card that a prompt made stale does not send.
 4. Run `/priority-off` to stop and close the pane. Run `/priority-pane` to
-   open the pane again.
+   open the pane again, with the focus left in the editor. In OMP the card is
+   a modal, so `/priority-pane` opens it focused.
 
 | Key | Action |
 |---|---|
 | `alt+p` in Pi, `alt+shift+r` in OMP | Open the pane and focus it, or focus the open pane. OMP keeps `alt+p` for its task-model picker and `alt+shift+p` for its plan-mode toggle. |
-| `esc` | In a focused pane, give the focus back to the editor. In an open pane that has no focus, hide the pane. |
+| `esc` | In a focused pane, give the focus back to the editor. In an open pane that has no focus, hide the pane. Only a key press counts, not a release or a repeat. |
 | `PgUp`, `PgDn` | Scroll the body of the focused pane. The header and the key row stay. |
 | `1`–`9`, `space`, `enter`, `↑`, `↓` | Toggle a step, or pick an option of a question. `enter` on a History row opens that older card. |
 | `o`, `n` | Type an answer under Other, or write a note on the card. A cancelled dialog changes nothing. |

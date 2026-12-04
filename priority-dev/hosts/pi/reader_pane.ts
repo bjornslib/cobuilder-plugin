@@ -7,6 +7,7 @@ import { abstainName, briefName, priorityName, statusName } from './core/cards_g
 import type { Act, HeldQuestion, Mark, Reading } from './core/cards_generation/reading'
 import { menuEntries } from './fallback_menu'
 import type { FallbackActs } from './fallback_menu'
+import { actKey } from './key_input'
 import { pressKey } from './pane_keys'
 import { current, focusedItem, historyId, isDecide, olderThan, optionId, otherId, stepId } from './pane_model'
 import type { Current, PaneActions, PaneModel, PaneState, Step } from './pane_model'
@@ -155,10 +156,6 @@ export function paneLines(model: PaneModel, state: PaneState, width: number): st
   ]
 }
 
-const ESC = '\x1b'
-const PGUP = '\x1b[5~'
-const PGDN = '\x1b[6~'
-
 // What the open overlay needs to redraw. The newest open call of a pane owns the link.
 const links = new WeakMap<ReaderPane, { redraw(): void }>()
 
@@ -174,9 +171,11 @@ export function createReaderPane(d: { model(): PaneModel; actions: PaneActions; 
     component: {
       render: (width) => paneLines(d.model(), { ...state }, width),
       handleInput(data) {
-        if (data === ESC) return state.focused ? d.actions.unfocus() : d.actions.hide()
-        if (data === PGUP) state.scrollOffset = Math.max(0, state.scrollOffset - PAGE)
-        else if (data === PGDN) state.scrollOffset = Math.min(state.scrollOffset + PAGE, Math.max(0, bodyRows() - 1))
+        // Esc acts on a press only, so one press never unfocuses and then hides. A release never acts (Pi drops it, OMP does not).
+        const key = actKey(data)
+        if (key === 'escape') return state.focused ? d.actions.unfocus() : d.actions.hide()
+        if (key === 'pageUp') state.scrollOffset = Math.max(0, state.scrollOffset - PAGE)
+        else if (key === 'pageDown') state.scrollOffset = Math.min(state.scrollOffset + PAGE, Math.max(0, bodyRows() - 1))
         else pressKey(data, d.model(), state, d.actions)
         redraw(pane)
       },

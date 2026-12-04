@@ -188,7 +188,7 @@ export default function priorityReader(pi: ExtensionAPI): void {
       reader.on = true
       remember(c)
       drawWidget()
-      if (!IS_OMP) await open(c, true)
+      if (!IS_OMP) await open(c, false)
     },
   })
   pi.registerCommand('priority-off', {
@@ -205,7 +205,8 @@ export default function priorityReader(pi: ExtensionAPI): void {
   pi.registerCommand('priority-pane', {
     description: 'Open the reader pane, or focus it',
     handler: async (_args, c) => {
-      if (!(await open(remember(c), true))) await showFallback(c, model(), { model, actions })
+      // OMP draws the card as a modal that always has the keys, so it opens focused there. Pi leaves the focus in the editor.
+      if (!(await open(remember(c), IS_OMP))) await showFallback(c, model(), { model, actions })
     },
   })
   // The tool reads through the process port and nothing else: no queue, no store, no pane. It works with the reader off.

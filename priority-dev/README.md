@@ -84,8 +84,8 @@ pi install /path/to/priority-dev/hosts/pi -l
 ```
 
 Start Pi, then run `/priority-on`. The pane opens at the right, and each turn
-end gives one reading. `alt+p` focuses the pane, and `esc` gives the focus
-back to the editor.
+end gives one reading. The focus stays in the editor, so you can type at once.
+`alt+p` focuses the pane, and `esc` gives the focus back to the editor.
 
 To remove it: `pi remove /path/to/priority-dev/hosts/pi -l`.
 
@@ -131,7 +131,9 @@ Run `/priority-on`. Press ctrl+x tab to move the focus to the pane.
 
 ## Use
 
-1. Run `/priority-on`. The reader is on for this session only.
+1. Run `/priority-on`. The reader is on for this session only. The pane
+   opens with the focus left in the editor. Press `alt+p` (`alt+shift+r` in
+   OMP) to focus the pane.
 2. Work as usual. At each stop the host runs one `priority read`, and the
    status line says when the reading is ready.
 3. Select steps on the card. The draft block shows the exact text.
