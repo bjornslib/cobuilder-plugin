@@ -80,7 +80,7 @@ except as marked.
 | `tests/key_input.test.ts`, `tests/pane_focus.test.ts` (new, slice 24) | 24 | |
 | `pane_keys.ts` (slice 13) | 24 | The arrow keys of the reading card read through `key_input.ts` |
 | `question_keys.ts` (slice 15, E7) | 24 | The arrow keys of the question card read through `key_input.ts`. The held question still opens focused |
-| `tests/{index,omp_surface,pane_keys,reader_off}.test.ts` (earlier slices) | 24 | Only the assertions that expect `/priority-on` or `/priority-pane` to focus the pane change, as the amended IxD rows say |
+| `tests/{index,omp_surface,pane_keys,reader_off,question_hold}.test.ts` (earlier slices) | 24 | Only the assertions that expect `/priority-on` or `/priority-pane` to focus the pane change, as the amended IxD rows say, and a step that pressed `esc` to leave that focus goes |
 | `priority-dev/README.md`, `hosts/pi/README.md` | 24 | Say that `/priority-on` leaves the focus in the editor |
 | `docs/plans/priority-dev-pi-extension/evidence-live/` | 12, 13, 14, 24 | The live captures. Each slice names its files |
 
