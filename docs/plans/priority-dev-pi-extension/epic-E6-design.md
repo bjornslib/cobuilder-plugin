@@ -58,11 +58,11 @@ except as marked.
 |---|---|---|
 | `package.json` | 12 | `"pi": { "extensions": ["./index.ts"] }`, `peerDependencies` `"*"`, script `test` |
 | `core` (committed copy of `priority-dev/core`, written by the sync command; the sync test covers it) | 12 | The shared core |
-| `index.ts` | 12, 13, 14 | The entry. Registers the commands, the shortcut, the event handlers, and the tool |
+| `index.ts` | 12, 13, 14, 24 | The entry. Registers the commands, the shortcut, the event handlers, and the tool. Slice 24: `/priority-on` and `/priority-pane` call `open(c, false)`; the shortcut keeps `open(c, true)` |
 | `engine_ports.ts` | 12 | `ProcessPort` over `pi.exec`, `ClockPort` over timers, `StorePort` over a map that `session_marks.ts` mirrors into entries |
 | `reader_settings.ts` | 12, 14 | Reads `~/.config/cobuilder-priority/settings.json` |
 | `stop_reading.ts` | 12 | The stop handler and the reader switch |
-| `reader_pane.ts` | 12, 13 | The pane component, the overlay open call, and the widget fallback |
+| `reader_pane.ts` | 12, 13, 24 | The pane component, the overlay open call, and the widget fallback. Slice 24: `esc`, `PgUp`, and `PgDn` through `key_input.ts`, and a release never acts |
 | `reader_status.ts` | 12, 13 | Status line (12). Notify band and toast (13) |
 | `session_marks.ts` | 12 (save), 13 (marks, restore) | `priority.reading` and `priority.mark` entries |
 | `send_draft.ts` | 13 | Send and Edit |
@@ -78,6 +78,10 @@ except as marked.
 | `docs/architecture/contexts/cobuilder-priority/boundary.yaml` | 12 | Adds the `pi` modules (03 lists it under E6) |
 | `key_input.ts` (new, slice 24) | 24 | Reads one key from the raw input in every encoding the host sends, and says whether it is a press, a repeat, or a release |
 | `tests/key_input.test.ts`, `tests/pane_focus.test.ts` (new, slice 24) | 24 | |
+| `pane_keys.ts` (slice 13) | 24 | The arrow keys of the reading card read through `key_input.ts` |
+| `question_keys.ts` (slice 15, E7) | 24 | The arrow keys of the question card read through `key_input.ts`. The held question still opens focused |
+| `tests/{index,omp_surface,pane_keys,reader_off}.test.ts` (earlier slices) | 24 | Only the assertions that expect `/priority-on` or `/priority-pane` to focus the pane change, as the amended IxD rows say |
+| `priority-dev/README.md`, `hosts/pi/README.md` | 24 | Say that `/priority-on` leaves the focus in the editor |
 | `docs/plans/priority-dev-pi-extension/evidence-live/` | 12, 13, 14, 24 | The live captures. Each slice names its files |
 
 `session_marks.ts` appears in 12 because the queue saves a reading through
