@@ -58,11 +58,11 @@ except as marked.
 |---|---|---|
 | `package.json` | 12 | `"pi": { "extensions": ["./index.ts"] }`, `peerDependencies` `"*"`, script `test` |
 | `core` (committed copy of `priority-dev/core`, written by the sync command; the sync test covers it) | 12 | The shared core |
-| `index.ts` | 12, 13, 14, 24 | The entry. Registers the commands, the shortcut, the event handlers, and the tool. Slice 24: `/priority-on` and `/priority-pane` call `open(c, false)`; the shortcut keeps `open(c, true)` |
+| `index.ts` | 12, 13, 14, 24, 25 | The entry. Registers the commands, the shortcut, the event handlers, and the tool. Slice 24: `/priority-on` and `/priority-pane` call `open(c, false)`; the shortcut keeps `open(c, true)`. Slice 25: the OMP widget and card modal pass their border hint |
 | `engine_ports.ts` | 12 | `ProcessPort` over `pi.exec`, `ClockPort` over timers, `StorePort` over a map that `session_marks.ts` mirrors into entries |
 | `reader_settings.ts` | 12, 14 | Reads `~/.config/cobuilder-priority/settings.json` |
 | `stop_reading.ts` | 12 | The stop handler and the reader switch |
-| `reader_pane.ts` | 12, 13, 24 | The pane component, the overlay open call, and the widget fallback. Slice 24: `esc`, `PgUp`, and `PgDn` through `key_input.ts`, and a release never acts |
+| `reader_pane.ts` | 12, 13, 24, 25 | The pane component, the overlay open call, and the widget fallback. Slice 24: `esc`, `PgUp`, and `PgDn` through `key_input.ts`, and a release never acts. Slice 25: `handleMouse`, the `focused` property, and the bottom-border hint |
 | `reader_status.ts` | 12, 13 | Status line (12). Notify band and toast (13) |
 | `session_marks.ts` | 12 (save), 13 (marks, restore) | `priority.reading` and `priority.mark` entries |
 | `send_draft.ts` | 13 | Send and Edit |
@@ -78,11 +78,14 @@ except as marked.
 | `docs/architecture/contexts/cobuilder-priority/boundary.yaml` | 12 | Adds the `pi` modules (03 lists it under E6) |
 | `key_input.ts` (new, slice 24) | 24 | Reads one key from the raw input in every encoding the host sends, and says whether it is a press, a repeat, or a release |
 | `tests/key_input.test.ts`, `tests/pane_focus.test.ts` (new, slice 24) | 24 | |
+| `tests/pane_mouse.test.ts` (new, slice 25) | 25 | The click, the `focused` property, and the border hint |
+| earlier `tests/*.test.ts` that pin the exact last pane line | 25 | Only an expected bottom border line changes, to the line with the hint |
+| `hosts/pi/README.md`, `priority-dev/README.md` | 25 | The key table and the Use steps name the click and the border hint |
 | `pane_keys.ts` (slice 13) | 24 | The arrow keys of the reading card read through `key_input.ts` |
 | `question_keys.ts` (slice 15, E7) | 24 | The arrow keys of the question card read through `key_input.ts`. The held question still opens focused |
 | `tests/{index,omp_surface,pane_keys,reader_off,question_hold}.test.ts` (earlier slices) | 24 | Only the assertions that expect `/priority-on` or `/priority-pane` to focus the pane change, as the amended IxD rows say, and a step that pressed `esc` to leave that focus goes |
 | `priority-dev/README.md`, `hosts/pi/README.md` | 24 | Say that `/priority-on` leaves the focus in the editor |
-| `docs/plans/priority-dev-pi-extension/evidence-live/` | 12, 13, 14, 24 | The live captures. Each slice names its files |
+| `docs/plans/priority-dev-pi-extension/evidence-live/` | 12, 13, 14, 24, 25 | The live captures. Each slice names its files |
 
 `session_marks.ts` appears in 12 because the queue saves a reading through
 the store port. Slice 12 writes `saveReading`. Slice 13 adds `saveMark` and
@@ -190,6 +193,7 @@ so a reading that a reload cut off saves as failed (IxD 5.1 edge case).
 | 13 | Send the chosen steps | slice 12 | Select, draft, `s`, `e`. Marks (`sent`, verdict, note). Reload keeps readings and marks on the branch. Notify band. Toast |
 | 14 | The `priority_read` tool | slice 12 (settings, ports), slice 6 (`from_pi` drops the call), slice 7 | Tool returns `details: Reading`, and `content` gives the model a headline and the same Reading as JSON (engineer decision 2026-12-03, after the live test: the host sends only `content` to the model, and an orchestrator must see the steps). No pane, current session by default. The next brief leaves the call out |
 | 24 | The editor keeps the keyboard | slices 12, 13, 15 | `/priority-on` and `/priority-pane` leave the focus in the editor. Only `alt+p` (`alt+shift+r` in OMP) and a held question move it. `esc` works in the kitty and modifyOtherKeys encodings, and a release or repeat of `esc` does nothing. Added 2026-12-04 after a field bug (below) |
+| 25 | A click focuses the pane, and the border names the move | slice 24 | In Pi, a left mouse press on the pane focuses it, and the pane follows each focus change through the `focused` property. The bottom border shows the one move that applies now, in Pi and in OMP. Added 2026-12-04 at the engineer's request |
 
 Order is 12, 13, 14. Slice 14 needs only the settings and the ports of 12,
 so it does not wait on 13. Slice 24 comes after E7, because it also covers
@@ -282,6 +286,34 @@ The fix:
   `/priority-pane` and the shortcut open it as before, and `esc` closes it
   in every encoding.
 
+**Slice 25 detail.** The engineer asked for two more aids on 2026-12-04:
+focus by mouse, and the focus keys in the bottom border.
+
+- Pi 1.8.0 runs in `--tui-mode fullscreen` by default. That mode turns on
+  mouse tracking (SGR, `\x1b[?1006h`) and sends each event to the overlay
+  under it (pi-tui `tui.js` `dispatchMouseToOverlay`; non-capturing overlays
+  are hit too). The component's `handleMouse(event)` returns a plain object.
+  `{ focus: true }` moves the keyboard focus to the component. The event has
+  `type` (`press`, `click`, `release`, `drag`, `move`, `wheel`) and `button`
+  (`left`, `middle`, `right`, `none`). No pi-tui import is needed, so
+  ADR-0053 holds.
+- The pane focuses on a left press and returns nothing for every other event,
+  so a wheel still scrolls the chat and a right click keeps its host
+  behaviour. The press picks no row: a click on a row does not act yet.
+- Pi sets `component.focused` on every focus change (pi-tui `setFocusInternal`,
+  `isFocusable` is `"focused" in component`). The pane exposes `focused` as a
+  getter and a setter over `PaneState.focused`, so a click into the editor, a
+  shortcut, or `esc` leaves one source of truth, and the border colour and
+  the hint follow it.
+- The bottom border carries the hint of the surface, as the IxD settings row
+  "Focus hint in the bottom border" says. `paneLines` takes the hint from its
+  caller. The Pi overlay passes the focused or the unfocused hint. A held
+  question card passes the focused hint while it has the focus. The OMP widget
+  passes `alt+shift+r: open card`, and the OMP card modal passes `esc: close`.
+  The hint is cut to fit the width, like the header.
+- In `--tui-mode regular` Pi turns on no mouse tracking, so a click does
+  nothing. `alt+p` still works, and the hint still names it first.
+
 ## Test Plan
 
 Rules from `03-program-design.md` hold: no test reaches a live model, no
@@ -304,6 +336,7 @@ text. Run `cd priority-dev && npm test --workspace hosts/pi`. Slice 14 adds
 | 14 | `priority-dev/tests/reading/test_priority_read_fixture.py` | `read_transcript` and `build_brief` on the fixture: no brief item holds the `priority_read` call or its result. The next stop brief of that session is byte-equal to the brief of the same file with the two records removed |
 | 24 | `tests/key_input.test.ts` | For `esc`, `↑`, `↓`, `PgUp`, `PgDn`: the legacy form, `\x1b[27u`, `\x1b[27;1u`, `\x1b[27;1:1u`, and the modifyOtherKeys form read as a press. `\x1b[27;1:2u` reads as a repeat and `\x1b[27;1:3u` as a release, and the same holds for `\x1b[1;1:2A` and `\x1b[1;1:3A`. A printable letter and a bracketed paste are not keys |
 | 24 | `tests/pane_focus.test.ts` | `/priority-on`: the overlay opens, the fake handle records zero `focus()` calls, and a typed letter reaches the editor, not the pane. `/priority-pane` from hidden: open, zero `focus()` calls. `alt+p`: one `focus()` call. Focused pane, then `\x1b[27u`: unfocused and still visible. Then `\x1b[27;1:3u`: still visible and unfocused. Focused pane, then `\x1b[27;1:2u`: still focused. `↑` press then `\x1b[1;1:3A` release: the focused row moves once. A held question still opens the card focused. In OMP mode, the card modal closes on `\x1b[27u` and stays open on the release alone |
+| 25 | `tests/pane_mouse.test.ts` | A left `press` on the open, unfocused pane returns `{ focus: true }` and the pane reads as focused. A `click`, a `release`, a `wheel`, a `move`, and a press of the `middle` or `right` button return `undefined` and change nothing. Setting `focused = false` on the component unfocuses the pane state, and `focused = true` focuses it, so the border colour follows. The bottom border line of the Pi pane holds `alt+p or click: focus` when unfocused and `esc: back to editor` when focused. A focused held question card shows `esc: back to editor`. In OMP mode the widget border holds `alt+shift+r: open card` and the card modal border holds `esc: close`. At width 36 the hint is cut and the line keeps its width. No assertion pins wording beyond these hint strings, which the IxD row defines |
 
 **Live checks.** GREEN saves terminal captures under
 `docs/plans/priority-dev-pi-extension/evidence-live/`. Use `tmux new-session`
@@ -315,6 +348,7 @@ with `pi` or `omp` in a made-up repo, and `tmux capture-pane -p -S -200`.
 | 13 | `slice-13-pi.txt`, `slice-13-omp.txt` (select, draft block lit, `s`, then the stale row), `slice-13-session-entries.txt` (the `priority.reading` and `priority.mark` lines of the session file after a reload, with the `sent` mark) |
 | 14 | `slice-14-pi.txt`, `slice-14-omp.txt` (a capture of an agent turn that calls `priority_read`, with no pane drawn, plus the output of `uv run priority brief <that session file>` for the next stop, which holds no `priority_read` line) |
 | 24 | `slice-24-pi.txt`, `slice-24-omp.txt` (after `/priority-on`, text typed into the editor shows there; after `alt+p` and a kitty `esc` sent as raw bytes (`tmux send-keys -H 1b 5b 32 37 75`), text typed shows in the editor and the pane stays open; in OMP, the card modal closes on the kitty `esc`) |
+| 25 | `slice-25-pi.txt`, `slice-25-omp.txt` (Pi: the unfocused hint in the border; a left click sent as raw SGR bytes inside the pane, `tmux send-keys -H 1b 5b 3c 30 3b <x> 3b <y> 4d` then the release with `6d`, focuses it and the hint changes; typed text then goes to the pane; a click in the editor area gives the focus back. OMP: the widget hint, then the modal hint after `alt+shift+r`) |
 
 Each capture file starts with the host name and version, the date, and the
 command line, and holds the raw capture. A capture that a validator cannot
@@ -370,3 +404,7 @@ tie to a host and a date does not count.
    pi-tui. A host that turns on another keyboard mode can send a form that
    `key_input.ts` does not know. The test table names each form, and a
    new form needs a new row.
+12. **Mouse mode (slice 25).** A click works only when Pi tracks the mouse:
+   fullscreen TUI mode, and in tmux only with `set -g mouse on`. A terminal
+   or multiplexer that keeps the mouse for itself sends nothing. The keyboard
+   path stays the contract (IxD principle 2).

@@ -132,6 +132,7 @@ port writes `pi.appendEntry("priority.reading", …)` and
 | Card shown | the newest reading | an older reading from History | core, `Act.open = null` |
 | Focused row on focus | the first selectable step of the live card. On a question card, the first option of question 1 | — | host adapter |
 | Focus shortcut | `alt+p` | any free key the person sets in settings | host adapter. Probe E1 checks that it is free in both hosts |
+| Focus hint in the bottom border | the one move that applies now. Pi pane unfocused: `alt+p or click: focus`. Pi pane focused, or a held question card: `esc: back to editor`. OMP widget: `alt+shift+r: open card`. OMP card modal: `esc: close` (engineer decision 2026-12-04, slice 25) | — | host adapter |
 | Key labels | words (`s Send`) at 56 columns or more, glyphs (`▶`) below | — | core, `KEY_LABEL_COLUMNS` |
 | Theme | the host theme | — | host |
 
@@ -284,6 +285,7 @@ Other row draws `Other: <text>` or `Other: o to type` dim.
 | `/priority-pane` | pane hidden | pane open and unfocused | `--motion-none` | none | in OMP the card is a modal, so it opens focused |
 | `alt+p` | pane hidden | pane open and focused | `--motion-none` | none | — |
 | `alt+p` | pane open, unfocused | pane focused | `--motion-none` | none | — |
+| Left mouse press on the pane (Pi, fullscreen TUI mode) | pane open, unfocused | pane focused | `--motion-none` | none | the press only moves the focus. It picks no row. A middle or right button, a wheel, and a click in `--tui-mode regular` (no mouse tracking) do nothing. A click in the editor gives the focus back, and the pane follows through the `focused` property that Pi sets (slice 25) |
 | `esc` | pane focused | pane open and unfocused, focus back in the editor | `--motion-none` | none | on a held question, `esc` declines nothing. It only unfocuses. A press counts in every key encoding the host sends (legacy `\x1b`, kitty `\x1b[27u` or `\x1b[27;1u`, modifyOtherKeys). A key release or repeat does nothing |
 | `esc` | pane open, unfocused, and the editor is empty | pane hidden | `--motion-none` | none | the host may keep `esc` for itself. Probe E1 decides. Otherwise only `/priority-pane` toggles. The same press-only rule holds |
 | Stop event (`agent_settled` in Pi, `session_stop` in OMP), switch on | populated or empty | running (stale if a card exists) | `--frame` per indicator step | linear | dedupe by session id plus leaf id. A stop with the same key is ignored |
@@ -512,8 +514,9 @@ is the terminal height minus 2 rows of margin, with `maxHeight: "100%"`.
 - The fixed top is the first two rows. The body scrolls under it.
 - Keys work only while the pane has the focus. The digits `1` to `9` map to
   step numbers. `s`, `e`, `r`, `w`, `m`, `n`, `o`, `h`, `d` are action keys.
-- In Pi, a mouse click on a row acts like `enter` on that row, through
-  `handleMouse`. OMP mouse support is a probe E1 question.
+- In Pi, a left mouse press on the pane moves the focus to it (slice 25).
+  A click on a row does not act like `enter` yet. OMP has no click: its
+  card is a modal that already has the focus.
 - The note row sits at the foot of the body in Pi and OMP, not in the fixed
   top. A dialog edits it, so it needs no fixed input row.
 

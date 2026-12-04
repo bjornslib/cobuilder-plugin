@@ -28,6 +28,7 @@ slices:
   - {id: 15, name: "E7 a Pi question in the pane", weight: 0.05, test_command: "cd priority-dev && npm test --workspace hosts/pi"}
   - {id: 16, name: "E7 an OMP question", weight: 0.03, test_command: "cd priority-dev && npm test --workspace hosts/pi"}
   - {id: 24, name: "E6 the editor keeps the keyboard", weight: 0.03, test_command: "cd priority-dev && npm test --workspace hosts/pi"}
+  - {id: 25, name: "E6 a click focuses the pane, and the border names the move", weight: 0.02, test_command: "cd priority-dev && npm test --workspace hosts/pi"}
   - {id: 17, name: "E8 a working route", weight: 0.04}
   - {id: 18, name: "E9 evaluate decides", weight: 0.04, test_command: "cd priority-dev && npm test --workspace core"}
   - {id: 19, name: "E10 the orchestrator notifies", weight: 0.04, test_command: "cd priority-dev && npm test --workspace orchestrator"}
