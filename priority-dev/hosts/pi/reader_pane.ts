@@ -29,7 +29,7 @@ export type PaneComponent = {
   capturesViewportInput: true
 }
 // Pi gives hide(), unfocus(), and focus(). OMP gives close() only.
-export type OverlayHandle = { hide?(): void; unfocus?(): void; focus?(): void; close?(): void }
+export type OverlayHandle = { hide?(): void; unfocus?(): void; focus?(): void; close?(): void; isFocused?(): boolean }
 export type ReaderPane = { component: PaneComponent; state: PaneState }
 
 export const PANE_COLUMNS = 60
@@ -169,7 +169,7 @@ export function paneLines(model: PaneModel, state: PaneState, width: number, hin
 }
 
 // What the open overlay needs to redraw. The newest open call of a pane owns the link.
-const links = new WeakMap<ReaderPane, { redraw(): void }>()
+const links = new WeakMap<ReaderPane, { redraw(): void; handle?: OverlayHandle }>()
 
 export function redraw(pane: ReaderPane): void {
   links.get(pane)?.redraw()
@@ -201,7 +201,11 @@ export function createReaderPane(d: { model(): PaneModel; actions: PaneActions; 
         return state.focused
       },
       set focused(on: boolean) {
+        const lost = state.focused && !on
         state.focused = on
+        // Pi keeps an overlay focus restore, so the next key would give the focus back. One deferred unfocus() clears it.
+        // The pane's own unfocus and hide paths clear state.focused first, so only a focus that the host took gets here.
+        if (lost) queueMicrotask(() => { const h = links.get(pane)?.handle; if (h?.isFocused?.() === false) h.unfocus?.() })
         redraw(pane)
       },
       invalidate() {},
@@ -230,6 +234,7 @@ export function openPane(ctx: ExtensionContext, pane: ReaderPane, focus: boolean
       onHandle(handle: OverlayHandle) {
         pane.state.visible = true
         pane.state.focused = focus
+        link.handle = handle
         if (focus) handle.focus?.()
         opened.resolve(handle)
       },

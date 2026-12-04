@@ -59,15 +59,15 @@ export default function priorityReader(pi: ExtensionAPI): void {
   // The OMP handle has close() only, and its modal is always focused, so esc closes it.
   function unfocus(): void {
     if (IS_OMP) return hide()
-    reader.handle?.unfocus?.()
     pane.state.focused = false
+    reader.handle?.unfocus?.()
   }
 
   function hide(): void {
+    Object.assign(pane.state, { visible: false, focused: false })
     if (IS_OMP) reader.handle?.close?.()
     else reader.handle?.hide?.()
     reader.handle = null
-    Object.assign(pane.state, { visible: false, focused: false })
     drawBandNow()
   }
 
