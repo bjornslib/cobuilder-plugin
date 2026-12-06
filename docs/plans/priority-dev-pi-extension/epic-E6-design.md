@@ -82,6 +82,7 @@ except as marked.
 | earlier `tests/*.test.ts` that pin the exact last pane line | 25 | Only an expected bottom border line changes, to the line with the hint |
 | `tests/fake_pi.ts` (slice 12 helper) | 25 | The fake overlay handle models Pi: `isFocused()` can report a focus that the host moved away, and `unfocus()` and `hide()` set `component.focused = false`, as pi-tui does. Added after the slice 25 live check found Pi's overlay focus restore (below) |
 | `reader_actions.ts` (slice 13), `question_hold.ts` (slice 15) | 25 | Mark the pane's own dialog (`n`, `o`) as open around `ctx.ui.input`, so the lost-focus `unfocus()` does not fire for it |
+| `dialog_guard.ts` (new), `tests/pane_dialog_focus.test.ts` (new) | 25 | The one counter that marks the pane's own dialog as open, and its tests |
 | `hosts/pi/README.md`, `priority-dev/README.md` | 25 | The key table and the Use steps name the click and the border hint |
 | `pane_keys.ts` (slice 13) | 24 | The arrow keys of the reading card read through `key_input.ts` |
 | `question_keys.ts` (slice 15, E7) | 24 | The arrow keys of the question card read through `key_input.ts`. The held question still opens focused |
