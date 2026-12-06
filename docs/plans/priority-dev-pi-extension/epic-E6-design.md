@@ -81,6 +81,7 @@ except as marked.
 | `tests/pane_mouse.test.ts` (new, slice 25) | 25 | The click, the `focused` property, and the border hint |
 | earlier `tests/*.test.ts` that pin the exact last pane line | 25 | Only an expected bottom border line changes, to the line with the hint |
 | `tests/fake_pi.ts` (slice 12 helper) | 25 | The fake overlay handle models Pi: `isFocused()` can report a focus that the host moved away, and `unfocus()` and `hide()` set `component.focused = false`, as pi-tui does. Added after the slice 25 live check found Pi's overlay focus restore (below) |
+| `reader_actions.ts` (slice 13), `question_hold.ts` (slice 15) | 25 | Mark the pane's own dialog (`n`, `o`) as open around `ctx.ui.input`, so the lost-focus `unfocus()` does not fire for it |
 | `hosts/pi/README.md`, `priority-dev/README.md` | 25 | The key table and the Use steps name the click and the border hint |
 | `pane_keys.ts` (slice 13) | 24 | The arrow keys of the reading card read through `key_input.ts` |
 | `question_keys.ts` (slice 15, E7) | 24 | The arrow keys of the question card read through `key_input.ts`. The held question still opens focused |
@@ -94,6 +95,16 @@ focus back to the pane. When Pi sets `focused = false` and the change did not
 come from the pane's own unfocus or hide path, the pane calls the overlay
 handle's `unfocus()` once, in a microtask, and only if `isFocused()` is false.
 Pi then clears the restore and leaves the focus in the editor.
+
+The first form of that fix broke the pane's own dialogs: `n` and `o` open
+`ctx.ui.input`, Pi moves the focus to the dialog and sets `focused = false`,
+and the deferred `unfocus()` cleared the restore. When the dialog closed, the
+focus went to the editor, so the next `r`, or `s` on a held question, landed
+in the prompt (found by review, reproduced in Pi 1.8.0 on 2026-12-07). The
+pane now marks its own dialog as open around each `ctx.ui.input` it calls
+while it has the focus, and skips the deferred `unfocus()` while the mark is
+set. Pi's restore then gives the focus back to the pane when the dialog
+closes.
 
 `session_marks.ts` appears in 12 because the queue saves a reading through
 the store port. Slice 12 writes `saveReading`. Slice 13 adds `saveMark` and
