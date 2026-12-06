@@ -5,6 +5,7 @@ import { bandLine, sourceOf, stepBody } from './core/cards_generation/card_view'
 import type { CardView } from './core/cards_generation/card_view'
 import { abstainName, briefName, priorityName, statusName } from './core/cards_generation/plain_names'
 import type { Act, HeldQuestion, Mark, Reading } from './core/cards_generation/reading'
+import type { DialogGuard } from './dialog_guard'
 import { menuEntries } from './fallback_menu'
 import type { FallbackActs } from './fallback_menu'
 import { actKey } from './key_input'
@@ -175,7 +176,7 @@ export function redraw(pane: ReaderPane): void {
   links.get(pane)?.redraw()
 }
 
-export function createReaderPane(d: { model(): PaneModel; actions: PaneActions; columns(): number; hint?(focused: boolean): string }): ReaderPane {
+export function createReaderPane(d: { model(): PaneModel; actions: PaneActions; columns(): number; hint?(focused: boolean): string; dialog?: DialogGuard }): ReaderPane {
   const state: PaneState = { focusedRow: 0, scrollOffset: 0, focused: false, visible: true }
   const bodyRows = () => paneLines(d.model(), { ...state, scrollOffset: 0 }, d.columns()).length - FIXED_TOP - 1
   const pane: ReaderPane = {
@@ -205,7 +206,8 @@ export function createReaderPane(d: { model(): PaneModel; actions: PaneActions; 
         state.focused = on
         // Pi keeps an overlay focus restore, so the next key would give the focus back. One deferred unfocus() clears it.
         // The pane's own unfocus and hide paths clear state.focused first, so only a focus that the host took gets here.
-        if (lost) queueMicrotask(() => { const h = links.get(pane)?.handle; if (h?.isFocused?.() === false) h.unfocus?.() })
+        // Pi also takes the focus for a dialog of the pane itself, and the restore must stay then.
+        if (lost && !d.dialog?.open) queueMicrotask(() => { const h = links.get(pane)?.handle; if (!d.dialog?.open && h?.isFocused?.() === false) h.unfocus?.() })
         redraw(pane)
       },
       invalidate() {},

@@ -3,6 +3,8 @@
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent'
 import { EMPTY_ACT, actAfter, actForReading, markAfter } from './core/cards_generation/act_state'
 import type { Act, Mark, Reading } from './core/cards_generation/reading'
+import { inDialog } from './dialog_guard'
+import type { DialogGuard } from './dialog_guard'
 import type { HeldActions, PaneActions, Step } from './pane_model'
 import { editDraft, sendDraft } from './send_draft'
 import { saveMark } from './session_marks'
@@ -34,6 +36,7 @@ export type ActionDeps = {
   closeAfterSend: boolean
   // The keys of the question card. A held call belongs to the question hold, not to the reader state.
   held: HeldActions
+  dialog: DialogGuard
 }
 
 export function createActions(d: ActionDeps): PaneActions {
@@ -94,7 +97,7 @@ export function createActions(d: ActionDeps): PaneActions {
   // A cancelled dialog gives undefined and writes nothing.
   async function note(): Promise<void> {
     const r = shown()
-    const text = r ? await d.ctx()?.ui.input(`Note for reading #${r.n}`, state.marks[r.n]?.note ?? '') : undefined
+    const text = r ? await inDialog(d.dialog, async () => d.ctx()?.ui.input(`Note for reading #${r.n}`, state.marks[r.n]?.note ?? '')) : undefined
     if (text !== undefined) markShown({ note: text })
   }
 
@@ -102,7 +105,7 @@ export function createActions(d: ActionDeps): PaneActions {
     const [i, j] = key.split('.').map(Number)
     const step = shown()?.result?.steps[i as number] as Step | undefined
     const ask = step?.detail?.questions?.[j as number]?.ask ?? 'Other'
-    const text = await d.ctx()?.ui.input(ask, state.act.other[key] ?? '')
+    const text = await inDialog(d.dialog, async () => d.ctx()?.ui.input(ask, state.act.other[key] ?? ''))
     if (text !== undefined) change((a) => actAfter(a, { kind: 'answer', key, text }))
   }
 

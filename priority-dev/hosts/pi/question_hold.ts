@@ -6,6 +6,8 @@ import type { AskResult, HeldChange } from './core/cards_generation/held_questio
 import type { HeldQuestion, Question } from './core/cards_generation/reading'
 import type { Ports } from './core/host_ports'
 import type { ReaderQueue, StopJob } from './core/queue_reader/reader_queue'
+import { inDialog } from './dialog_guard'
+import type { DialogGuard } from './dialog_guard'
 import { askInDialogs } from './question_dialogs'
 import { diskWriter, questionsOf, writeQuestionFile } from './question_file'
 import type { OverlayHandle } from './reader_pane'
@@ -41,6 +43,8 @@ export type QuestionHoldDeps = {
   recordAnswers(a: Answered): void
   // The card is gone, so the focus goes back to the editor.
   unfocus?(): void
+  // The mark of the pane's own dialog (the o key).
+  dialog?: DialogGuard
 }
 
 // The text that the model reads. The details hold the same answer as data.
@@ -159,7 +163,7 @@ export function createQuestionHold(d: QuestionHoldDeps): QuestionHold {
     pick: (i, label) => change({ kind: 'pick', i, label }),
     async other(i) {
       const q = held?.questions[i]
-      const text = q ? await ctxOfHeld?.ui.input(q.question, held?.other[i] ?? '') : undefined
+      const text = q ? await inDialog(d.dialog, async () => ctxOfHeld?.ui.input(q.question, held?.other[i] ?? '')) : undefined
       if (text !== undefined) change({ kind: 'other', i, text })
     },
     held: () => held,

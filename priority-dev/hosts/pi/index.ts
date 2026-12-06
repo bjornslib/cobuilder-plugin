@@ -7,6 +7,7 @@ import type { QueueEvent } from './core/queue_reader/reader_queue'
 import type { Reading } from './core/cards_generation/reading'
 import { enginePorts } from './engine_ports'
 import type { PaneModel } from './pane_model'
+import { newDialogGuard } from './dialog_guard'
 import { createActions, newReaderState } from './reader_actions'
 import { FRAME_MS, PANE_COLUMNS, createReaderPane, openPane, paneLines, redraw, showFallback } from './reader_pane'
 import type { OverlayHandle } from './reader_pane'
@@ -52,8 +53,9 @@ export default function priorityReader(pi: ExtensionAPI): void {
     held: hold.held(),
   })
 
-  const actions = createActions({ pi, state: reader, ctx: () => ctx, refresh, unfocus, hide, closeAfterSend: IS_OMP, held: { pick: (i, label) => hold.pick(i, label), other: (i) => hold.other(i), send: () => hold.send(), decline: () => hold.decline() } })
-  const pane = createReaderPane({ model, actions, columns: () => PANE_COLUMNS, hint: paneHint })
+  const dialog = newDialogGuard()
+  const actions = createActions({ pi, dialog, state: reader, ctx: () => ctx, refresh, unfocus, hide, closeAfterSend: IS_OMP, held: { pick: (i, label) => hold.pick(i, label), other: (i) => hold.other(i), send: () => hold.send(), decline: () => hold.decline() } })
+  const pane = createReaderPane({ model, actions, columns: () => PANE_COLUMNS, hint: paneHint, dialog })
   const isOpen = () => reader.handle !== null && pane.state.visible
 
   // The OMP handle has close() only, and its modal is always focused, so esc closes it.
@@ -147,6 +149,7 @@ export default function priorityReader(pi: ExtensionAPI): void {
     redraw: refresh,
     recordAnswers: answers.record,
     unfocus,
+    dialog,
   })
 
   // Pi fires agent_settled for each turn end, and OMP fires session_stop. The handler returns nothing, so it never blocks a stop.
