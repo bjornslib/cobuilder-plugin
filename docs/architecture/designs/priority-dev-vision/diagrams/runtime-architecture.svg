@@ -1,0 +1,273 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 1060" font-family="Helvetica, Arial, sans-serif">
+<title>priority-dev-vision runtime architecture (prediction)</title>
+<defs>
+<marker id="aGR" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#475569"/></marker>
+<marker id="aR1" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1d4ed8"/></marker>
+<marker id="aR2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#c2410c"/></marker>
+</defs>
+<rect x="0" y="0" width="1500" height="1060" fill="#ffffff"/>
+<g id="bound-client"><title>Engineer</title><rect x="20" y="20" width="500" height="130" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="32" y="40" font-size="12.5" text-anchor="start" font-weight="bold" fill="#334155">Engineer</text>
+<g id="n-web"><title>Web page</title>
+<rect x="40" y="60" width="200" height="54" rx="12" fill="#ffffff" stroke="#334155" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="140.0" y="82" font-size="12" text-anchor="middle" font-weight="bold" fill="#0f172a">Web page</text>
+<text x="140.0" y="98" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#475569">browser, planned E8</text>
+<rect x="186" y="51" width="52" height="16" rx="8" fill="#fef3c7" stroke="#b45309"/>
+<text x="212" y="63" font-size="9.5" text-anchor="middle" font-weight="bold" fill="#92400e">pending</text>
+</g>
+<g id="n-phone"><title>Phone</title>
+<rect x="300" y="60" width="200" height="54" rx="12" fill="#ffffff" stroke="#334155" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="400.0" y="82" font-size="12" text-anchor="middle" font-weight="bold" fill="#0f172a">Phone</text>
+<text x="400.0" y="98" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#475569">Telegram app</text>
+</g>
+</g>
+<g id="bound-channel"><title>Chat channel</title><rect x="560" y="20" width="280" height="130" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="572" y="40" font-size="12.5" text-anchor="start" font-weight="bold" fill="#334155">Chat channel</text>
+<g id="n-tg"><title>Telegram Bot API</title>
+<rect x="600" y="60" width="200" height="54" rx="12" fill="#ffffff" stroke="#334155" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="700.0" y="82" font-size="12" text-anchor="middle" font-weight="bold" fill="#0f172a">Telegram Bot API</text>
+<text x="700.0" y="98" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#475569">external service</text>
+</g>
+</g>
+<g id="bound-legend"><title>Legend</title><rect x="880" y="20" width="600" height="130" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="892" y="40" font-size="12.5" text-anchor="start" font-weight="bold" fill="#334155">Legend</text>
+<rect x="900" y="55" width="40" height="22" rx="8" fill="#fff" stroke="#334155"/>
+<text x="948" y="70" font-size="10.5" text-anchor="start" font-weight="normal" fill="#0f172a">process or conversation</text>
+<rect x="900" y="88" width="40" height="22" fill="#f1f5f9" stroke="#334155"/>
+<text x="948" y="103" font-size="10.5" text-anchor="start" font-weight="normal" fill="#0f172a">library or component</text>
+<path d="M1100,61 a20,5 0 0,1 40,0 v16 a20,5 0 0,1 -40,0 z" fill="#ecfdf5" stroke="#047857"/>
+<text x="1148" y="72" font-size="10.5" text-anchor="start" font-weight="normal" fill="#0f172a">data store</text>
+<rect x="1100" y="88" width="40" height="22" rx="8" fill="#fff" stroke="#334155" stroke-dasharray="6 4"/>
+<text x="1148" y="103" font-size="10.5" text-anchor="start" font-weight="normal" fill="#0f172a">external</text>
+<line x1="1240" y1="66" x2="1280" y2="66" stroke="#1d4ed8" stroke-width="2"/>
+<text x="1288" y="70" font-size="10.5" text-anchor="start" font-weight="normal" fill="#1d4ed8">R1: Durable team lead</text>
+<line x1="1240" y1="99" x2="1280" y2="99" stroke="#c2410c" stroke-width="2"/>
+<text x="1288" y="103" font-size="10.5" text-anchor="start" font-weight="normal" fill="#c2410c">R2: Pi session team lead</text>
+<rect x="1240" y="118" width="52" height="16" rx="8" fill="#fef3c7" stroke="#b45309"/>
+<text x="1266" y="130" font-size="9.5" text-anchor="middle" font-weight="bold" fill="#92400e">pending</text>
+<text x="1300" y="130" font-size="10.5" text-anchor="start" font-weight="normal" fill="#0f172a">proposed by this design</text>
+</g>
+<g id="bound-box"><title>Lightning box (one machine)</title><rect x="20" y="180" width="1040" height="690" rx="10" fill="#eff6ff" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="1048" y="200" font-size="12.5" text-anchor="end" font-weight="bold" fill="#334155">Lightning box (one machine)</text>
+<g id="bound-host"><title>Pi Durable 1.8 host process (Node), one writer</title><rect x="40" y="210" width="1000" height="370" rx="10" fill="#ffffff" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="184" y="230" font-size="12.5" text-anchor="start" font-weight="bold" fill="#334155">Pi Durable 1.8 host process (Node), one writer</text>
+<g id="n-gw"><title>Gateway and ingress</title>
+<rect x="60" y="250" width="200" height="54" rx="12" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
+<text x="160.0" y="272" font-size="12" text-anchor="middle" font-weight="bold" fill="#0f172a">Gateway and ingress</text>
+<text x="160.0" y="288" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#475569">authenticates each request</text>
+<rect x="206" y="241" width="52" height="16" rx="8" fill="#fef3c7" stroke="#b45309"/>
+<text x="232" y="253" font-size="9.5" text-anchor="middle" font-weight="bold" fill="#92400e">pending</text>
+</g>
+<g id="n-one"><title>One-agent conversation</title>
+<rect x="300" y="250" width="200" height="54" rx="12" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
+<text x="400.0" y="272" font-size="12" text-anchor="middle" font-weight="bold" fill="#0f172a">One-agent conversation</text>
+<text x="400.0" y="288" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#475569">talks to the engineer, E8</text>
+<rect x="446" y="241" width="52" height="16" rx="8" fill="#fef3c7" stroke="#b45309"/>
+<text x="472" y="253" font-size="9.5" text-anchor="middle" font-weight="bold" fill="#92400e">pending</text>
+</g>
+<g id="n-agents"><title>Agents component</title>
+<rect x="540" y="250" width="200" height="54" rx="0" fill="#f1f5f9" stroke="#334155" stroke-width="1.5"/>
+<text x="640.0" y="272" font-size="12" text-anchor="middle" font-weight="bold" fill="#0f172a">Agents component</text>
+<text x="640.0" y="288" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#475569">pi-durable-components</text>
+</g>
+<g id="n-board"><title>Board</title>
+<rect x="780" y="250" width="200" height="54" rx="0" fill="#f1f5f9" stroke="#334155" stroke-width="1.5"/>
+<text x="880.0" y="272" font-size="12" text-anchor="middle" font-weight="bold" fill="#0f172a">Board</text>
+<text x="880.0" y="288" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#475569">agent talk, planned E7</text>
+<rect x="926" y="241" width="52" height="16" rx="8" fill="#fef3c7" stroke="#b45309"/>
+<text x="952" y="253" font-size="9.5" text-anchor="middle" font-weight="bold" fill="#92400e">pending</text>
+</g>
+<g id="n-att"><title>Attention and notifier</title>
+<rect x="60" y="370" width="200" height="54" rx="12" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
+<text x="160.0" y="392" font-size="12" text-anchor="middle" font-weight="bold" fill="#0f172a">Attention and notifier</text>
+<text x="160.0" y="408" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#475569">levels N0 to N2, E6</text>
+<rect x="206" y="361" width="52" height="16" rx="8" fill="#fef3c7" stroke="#b45309"/>
+<text x="232" y="373" font-size="9.5" text-anchor="middle" font-weight="bold" fill="#92400e">pending</text>
+</g>
+<g id="n-orch"><title>Orchestrator</title>
+<rect x="300" y="370" width="200" height="54" rx="12" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
+<text x="400.0" y="392" font-size="12" text-anchor="middle" font-weight="bold" fill="#0f172a">Orchestrator</text>
+<text x="400.0" y="408" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#475569">reads each Reading first</text>
+<rect x="446" y="361" width="52" height="16" rx="8" fill="#fef3c7" stroke="#b45309"/>
+<text x="472" y="373" font-size="9.5" text-anchor="middle" font-weight="bold" fill="#92400e">pending</text>
+</g>
+<g id="n-tlr1"><title>Team lead (R1)</title>
+<rect x="540" y="370" width="200" height="54" rx="12" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
+<text x="640.0" y="392" font-size="12" text-anchor="middle" font-weight="bold" fill="#0f172a">Team lead (R1)</text>
+<text x="640.0" y="408" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#475569">Durable conversation</text>
+<rect x="686" y="361" width="52" height="16" rx="8" fill="#fef3c7" stroke="#b45309"/>
+<text x="712" y="373" font-size="9.5" text-anchor="middle" font-weight="bold" fill="#92400e">pending</text>
+</g>
+<g id="n-hookr1"><title>Stop hook (R1)</title>
+<rect x="780" y="370" width="200" height="54" rx="0" fill="#f1f5f9" stroke="#334155" stroke-width="1.5"/>
+<text x="880.0" y="392" font-size="12" text-anchor="middle" font-weight="bold" fill="#0f172a">Stop hook (R1)</text>
+<text x="880.0" y="408" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#475569">onYield or afterRun task</text>
+<rect x="926" y="361" width="52" height="16" rx="8" fill="#fef3c7" stroke="#b45309"/>
+<text x="952" y="373" font-size="9.5" text-anchor="middle" font-weight="bold" fill="#92400e">pending</text>
+</g>
+<g id="n-tt"><title>session_transcript tool</title>
+<rect x="60" y="490" width="200" height="54" rx="0" fill="#f1f5f9" stroke="#334155" stroke-width="1.5"/>
+<text x="160.0" y="512" font-size="12" text-anchor="middle" font-weight="bold" fill="#0f172a">session_transcript tool</text>
+<text x="160.0" y="528" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#475569">reads more of a session</text>
+<rect x="206" y="481" width="52" height="16" rx="8" fill="#fef3c7" stroke="#b45309"/>
+<text x="232" y="493" font-size="9.5" text-anchor="middle" font-weight="bold" fill="#92400e">pending</text>
+</g>
+<g id="n-adv"><title>Advisor</title>
+<rect x="300" y="490" width="200" height="54" rx="12" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
+<text x="400.0" y="512" font-size="12" text-anchor="middle" font-weight="bold" fill="#0f172a">Advisor</text>
+<text x="400.0" y="528" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#475569">proposes one action, E6</text>
+<rect x="446" y="481" width="52" height="16" rx="8" fill="#fef3c7" stroke="#b45309"/>
+<text x="472" y="493" font-size="9.5" text-anchor="middle" font-weight="bold" fill="#92400e">pending</text>
+</g>
+<g id="n-eval"><title>evaluate</title>
+<rect x="540" y="490" width="200" height="54" rx="0" fill="#f1f5f9" stroke="#334155" stroke-width="1.5"/>
+<text x="640.0" y="512" font-size="12" text-anchor="middle" font-weight="bold" fill="#0f172a">evaluate</text>
+<text x="640.0" y="528" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#475569">priority-dev/core, pure, E5</text>
+<rect x="686" y="481" width="52" height="16" rx="8" fill="#fef3c7" stroke="#b45309"/>
+<text x="712" y="493" font-size="9.5" text-anchor="middle" font-weight="bold" fill="#92400e">pending</text>
+</g>
+<g id="n-act"><title>Actuator</title>
+<rect x="780" y="490" width="200" height="54" rx="12" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
+<text x="880.0" y="512" font-size="12" text-anchor="middle" font-weight="bold" fill="#0f172a">Actuator</text>
+<text x="880.0" y="528" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#475569">authorizes, then sends, E6</text>
+<rect x="926" y="481" width="52" height="16" rx="8" fill="#fef3c7" stroke="#b45309"/>
+<text x="952" y="493" font-size="9.5" text-anchor="middle" font-weight="bold" fill="#92400e">pending</text>
+</g>
+</g>
+<g id="bound-data"><title>Data</title><rect x="40" y="600" width="480" height="120" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="52" y="620" font-size="12.5" text-anchor="start" font-weight="bold" fill="#334155">Data</text>
+<g id="n-sqlite"><title>SQLite store</title>
+<path d="M60,648 a100.0,8 0 0,1 200,0 v46 a100.0,8 0 0,1 -200,0 z" fill="#ecfdf5" stroke="#047857" stroke-width="1.5"/>
+<path d="M60,648 a100.0,8 0 0,0 200,0" fill="none" stroke="#047857" stroke-width="1.5"/>
+<text x="160.0" y="668" font-size="12" text-anchor="middle" font-weight="bold" fill="#0f172a">SQLite store</text>
+<text x="160.0" y="684" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#475569">conversations, tasks, Board</text>
+</g>
+</g>
+<g id="n-prbox"><title>priority read (R1)</title>
+<rect x="580" y="630" width="200" height="54" rx="12" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
+<text x="680.0" y="652" font-size="12" text-anchor="middle" font-weight="bold" fill="#0f172a">priority read (R1)</text>
+<text x="680.0" y="668" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#475569">priority-dev Python, uv</text>
+</g>
+</g>
+<g id="bound-coding"><title>Coding machine (second machine)</title><rect x="1080" y="180" width="400" height="690" rx="10" fill="#fff7ed" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="1092" y="200" font-size="12.5" text-anchor="start" font-weight="bold" fill="#334155">Coding machine (second machine)</text>
+<g id="n-pienv"><title>pi-env daemon</title>
+<rect x="1180" y="230" width="200" height="54" rx="12" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
+<text x="1280.0" y="252" font-size="12" text-anchor="middle" font-weight="bold" fill="#0f172a">pi-env daemon</text>
+<text x="1280.0" y="268" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#475569">Rust, runs R1 tools</text>
+</g>
+<g id="n-tree"><title>Work tree</title>
+<path d="M1180,338 a100.0,8 0 0,1 200,0 v46 a100.0,8 0 0,1 -200,0 z" fill="#ecfdf5" stroke="#047857" stroke-width="1.5"/>
+<path d="M1180,338 a100.0,8 0 0,0 200,0" fill="none" stroke="#047857" stroke-width="1.5"/>
+<text x="1280.0" y="358" font-size="12" text-anchor="middle" font-weight="bold" fill="#0f172a">Work tree</text>
+<text x="1280.0" y="374" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#475569">git checkout</text>
+</g>
+<g id="n-tlr2"><title>Team lead (R2)</title>
+<rect x="1180" y="450" width="200" height="54" rx="12" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
+<text x="1280.0" y="472" font-size="12" text-anchor="middle" font-weight="bold" fill="#0f172a">Team lead (R2)</text>
+<text x="1280.0" y="488" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#475569">Pi session</text>
+</g>
+<g id="n-pihook"><title>Pi package stop hook</title>
+<rect x="1180" y="560" width="200" height="54" rx="0" fill="#f1f5f9" stroke="#334155" stroke-width="1.5"/>
+<text x="1280.0" y="582" font-size="12" text-anchor="middle" font-weight="bold" fill="#0f172a">Pi package stop hook</text>
+<text x="1280.0" y="598" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#475569">priority-dev/hosts/pi</text>
+<rect x="1326" y="551" width="52" height="16" rx="8" fill="#fef3c7" stroke="#b45309"/>
+<text x="1352" y="563" font-size="9.5" text-anchor="middle" font-weight="bold" fill="#92400e">pending</text>
+</g>
+<g id="n-prlocal"><title>priority read (R2)</title>
+<rect x="1180" y="670" width="200" height="54" rx="12" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
+<text x="1280.0" y="692" font-size="12" text-anchor="middle" font-weight="bold" fill="#0f172a">priority read (R2)</text>
+<text x="1280.0" y="708" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#475569">priority-dev Python, uv</text>
+</g>
+<g id="n-sess"><title>Session file</title>
+<path d="M1180,788 a100.0,8 0 0,1 200,0 v46 a100.0,8 0 0,1 -200,0 z" fill="#ecfdf5" stroke="#047857" stroke-width="1.5"/>
+<path d="M1180,788 a100.0,8 0 0,0 200,0" fill="none" stroke="#047857" stroke-width="1.5"/>
+<text x="1280.0" y="808" font-size="12" text-anchor="middle" font-weight="bold" fill="#0f172a">Session file</text>
+<text x="1280.0" y="824" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#475569">Pi JSONL transcript</text>
+</g>
+</g>
+<g id="bound-external"><title>External</title><rect x="20" y="900" width="1460" height="140" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="32" y="920" font-size="12.5" text-anchor="start" font-weight="bold" fill="#334155">External</text>
+<g id="n-model"><title>Model service</title>
+<rect x="560" y="940" width="200" height="54" rx="12" fill="#ffffff" stroke="#334155" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="660.0" y="962" font-size="12" text-anchor="middle" font-weight="bold" fill="#0f172a">Model service</text>
+<text x="660.0" y="978" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#475569">model API</text>
+</g>
+<g id="n-tracker"><title>beads tracker</title>
+<rect x="880" y="940" width="200" height="54" rx="12" fill="#ffffff" stroke="#334155" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="980.0" y="962" font-size="12" text-anchor="middle" font-weight="bold" fill="#0f172a">beads tracker</text>
+<text x="980.0" y="978" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#475569">task state, kept apart</text>
+</g>
+<g id="n-sandbox"><title>Lightning sandboxes</title>
+<rect x="1200" y="940" width="200" height="54" rx="12" fill="#ffffff" stroke="#334155" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="1300.0" y="962" font-size="12" text-anchor="middle" font-weight="bold" fill="#0f172a">Lightning sandboxes</text>
+<text x="1300.0" y="978" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#475569">bonus, planned E10</text>
+<rect x="1346" y="931" width="52" height="16" rx="8" fill="#fef3c7" stroke="#b45309"/>
+<text x="1372" y="943" font-size="9.5" text-anchor="middle" font-weight="bold" fill="#92400e">pending</text>
+</g>
+</g>
+<path d="M500,87 L600,87" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#aGR)"/>
+<text x="512" y="80" font-size="10.5" text-anchor="start" fill="#475569" stroke="#ffffff" stroke-width="3" paint-order="stroke">HTTPS</text>
+<path d="M700,114 L700,165 L170,165 L170,250" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#aGR)"/>
+<text x="430" y="160" font-size="10.5" text-anchor="start" fill="#475569" stroke="#ffffff" stroke-width="3" paint-order="stroke">HTTPS bot API</text>
+<path d="M120,114 L120,250" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#aGR)"/>
+<text x="126" y="138" font-size="10.5" text-anchor="start" fill="#475569" stroke="#ffffff" stroke-width="3" paint-order="stroke">HTTPS</text>
+<path d="M260,277 L300,277" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#aGR)"/>
+<path d="M400,304 L400,370" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#aGR)"/>
+<text x="406" y="350" font-size="10.5" text-anchor="start" fill="#475569" stroke="#ffffff" stroke-width="3" paint-order="stroke">Agents send</text>
+<path d="M500,385 L520,385 L520,284 L540,284" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#aGR)"/>
+<path d="M740,277 L780,277" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#aGR)"/>
+<path d="M160,370 L160,304" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#aGR)"/>
+<text x="110" y="344" font-size="10.5" text-anchor="end" fill="#475569" stroke="#ffffff" stroke-width="3" paint-order="stroke">notify</text>
+<path d="M400,424 L400,490" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#aGR)"/>
+<path d="M300,410 L280,410 L280,517 L260,517" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#aGR)"/>
+<text x="286" y="470" font-size="10.5" text-anchor="start" fill="#475569" stroke="#ffffff" stroke-width="3" paint-order="stroke">reads more</text>
+<path d="M500,517 L540,517" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#aGR)"/>
+<path d="M740,517 L780,517" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#aGR)"/>
+<text x="744" y="510" font-size="10.5" text-anchor="start" fill="#475569" stroke="#ffffff" stroke-width="3" paint-order="stroke">ALLOW</text>
+<path d="M560,490 L560,455 L240,455 L240,424" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#aGR)"/>
+<text x="330" y="451" font-size="10.5" text-anchor="start" fill="#475569" stroke="#ffffff" stroke-width="3" paint-order="stroke">ASK or DENY</text>
+<path d="M210,304 L210,335 L350,335 L350,370" fill="none" stroke="#c2410c" stroke-width="1.6" marker-end="url(#aR2)"/>
+<text x="214" y="331" font-size="10.5" text-anchor="start" fill="#c2410c" stroke="#ffffff" stroke-width="3" paint-order="stroke">R2: submit followUp, wakes</text>
+<path d="M1180,587 L1055,587 L1055,240 L110,240 L110,250" fill="none" stroke="#c2410c" stroke-width="1.6" marker-end="url(#aR2)"/>
+<text x="560" y="236" font-size="10.5" text-anchor="start" fill="#c2410c" stroke="#ffffff" stroke-width="3" paint-order="stroke">R2: HTTP POST ingress, ChildReading</text>
+<path d="M640,304 L640,370" fill="none" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#aR1)"/>
+<text x="634" y="345" font-size="10.5" text-anchor="end" fill="#1d4ed8" stroke="#ffffff" stroke-width="3" paint-order="stroke">R1: spawn, report</text>
+<path d="M740,397 L780,397" fill="none" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#aR1)"/>
+<path d="M830,370 L830,357 L440,357 L440,370" fill="none" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#aR1)"/>
+<text x="690" y="352" font-size="10.5" text-anchor="start" fill="#1d4ed8" stroke="#ffffff" stroke-width="3" paint-order="stroke">R1: admit followUp, wakes</text>
+<path d="M980,397 L1000,397 L1000,657 L780,657" fill="none" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#aR1)"/>
+<text x="790" y="651" font-size="10.5" text-anchor="start" fill="#1d4ed8" stroke="#ffffff" stroke-width="3" paint-order="stroke">R1: subprocess, uv run priority read</text>
+<path d="M720,424 L720,445 L1040,445 L1040,257 L1180,257" fill="none" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#aR1)"/>
+<text x="860" y="441" font-size="10.5" text-anchor="start" fill="#1d4ed8" stroke="#ffffff" stroke-width="3" paint-order="stroke">R1: SSH, pi-env tools</text>
+<path d="M800,490 L800,465 L700,465 L700,424" fill="none" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#aR1)"/>
+<text x="706" y="480" font-size="10.5" text-anchor="start" fill="#1d4ed8" stroke="#ffffff" stroke-width="3" paint-order="stroke">R1: steer</text>
+<path d="M980,517 L1100,517 L1100,477 L1180,477" fill="none" stroke="#c2410c" stroke-width="1.6" marker-end="url(#aR2)"/>
+<text x="1096" y="508" font-size="10.5" text-anchor="end" fill="#c2410c" stroke="#ffffff" stroke-width="3" paint-order="stroke">R2: steer, route by E4</text>
+<path d="M60,530 L48,530 L48,886 L1070,886 L1070,280 L1180,280" fill="none" stroke="#c2410c" stroke-width="1.6" marker-end="url(#aR2)"/>
+<text x="300" y="897" font-size="10.5" text-anchor="start" fill="#c2410c" stroke="#ffffff" stroke-width="3" paint-order="stroke">R2: SSH via pi-env, read session file</text>
+<path d="M1380,257 L1440,257 L1440,807 L1380,807" fill="none" stroke="#c2410c" stroke-width="1.6" marker-end="url(#aR2)"/>
+<text x="1434" y="700" font-size="10.5" text-anchor="end" fill="#c2410c" stroke="#ffffff" stroke-width="3" paint-order="stroke">R2: fs read</text>
+<path d="M160,544 L160,640" fill="none" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#aR1)"/>
+<text x="166" y="596" font-size="10.5" text-anchor="start" fill="#1d4ed8" stroke="#ffffff" stroke-width="3" paint-order="stroke">R1: read entries</text>
+<path d="M380,580 L380,600 L260,600 L260,650" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#aGR)"/>
+<text x="268" y="596" font-size="10.5" text-anchor="start" fill="#475569" stroke="#ffffff" stroke-width="3" paint-order="stroke">SQLite fs write</text>
+<path d="M1280,284 L1280,330" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#aGR)"/>
+<text x="1286" y="312" font-size="10.5" text-anchor="start" fill="#475569" stroke="#ffffff" stroke-width="3" paint-order="stroke">fs, git</text>
+<path d="M1280,504 L1280,560" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#aGR)"/>
+<text x="1286" y="536" font-size="10.5" text-anchor="start" fill="#475569" stroke="#ffffff" stroke-width="3" paint-order="stroke">agent_settled</text>
+<path d="M1280,614 L1280,670" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#aGR)"/>
+<text x="1286" y="646" font-size="10.5" text-anchor="start" fill="#475569" stroke="#ffffff" stroke-width="3" paint-order="stroke">subprocess spawn</text>
+<path d="M1280,724 L1280,780" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#aGR)"/>
+<text x="1286" y="756" font-size="10.5" text-anchor="start" fill="#475569" stroke="#ffffff" stroke-width="3" paint-order="stroke">fs read</text>
+<path d="M1180,490 L1160,490 L1160,800 L1180,800" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#aGR)"/>
+<text x="1154" y="760" font-size="10.5" text-anchor="end" fill="#475569" stroke="#ffffff" stroke-width="3" paint-order="stroke">fs write</text>
+<path d="M670,684 L670,940" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#aGR)"/>
+<text x="676" y="800" font-size="10.5" text-anchor="start" fill="#475569" stroke="#ffffff" stroke-width="3" paint-order="stroke">HTTPS model API</text>
+<path d="M820,580 L820,920 L720,920 L720,940" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#aGR)"/>
+<text x="826" y="760" font-size="10.5" text-anchor="start" fill="#475569" stroke="#ffffff" stroke-width="3" paint-order="stroke">HTTPS model API</text>
+<path d="M980,580 L980,940" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#aGR)"/>
+<text x="986" y="820" font-size="10.5" text-anchor="start" fill="#475569" stroke="#ffffff" stroke-width="3" paint-order="stroke">tracker.py subprocess</text>
+<path d="M1380,465 L1465,465 L1465,1025 L740,1025 L740,994" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#aGR)"/>
+<text x="1100" y="1021" font-size="10.5" text-anchor="start" fill="#475569" stroke="#ffffff" stroke-width="3" paint-order="stroke">HTTPS model API</text>
+</svg>
