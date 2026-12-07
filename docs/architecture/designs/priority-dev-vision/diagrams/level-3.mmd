@@ -1,0 +1,150 @@
+classDiagram
+    class DurableHost {
+        <<predicted priority-dev/orchestrator/host.ts>>
+        +harness Harness
+        +storage SqliteStorage
+        +env(conversationId) RemoteExecutionEnv
+    }
+    class ConversationRole {
+        <<enumeration>>
+        orchestrator
+        team_lead
+        worker
+        one_agent
+    }
+    class AgentsComponent {
+        <<pi-durable-components Agents 0.13.0>>
+        +spawn(role, task) conversationId
+        +send(conversationId, text) void
+        +report() Agent result follow-up input
+    }
+    class AgentBoard {
+        <<predicted priority-dev/orchestrator/board.ts, planned E7>>
+        +board Board
+        +post(thread, text) void
+        +wakeRule(post) submit
+    }
+    class StopHook {
+        <<predicted priority-dev/orchestrator/child_hook.ts, probe E4>>
+        +onYield() hookTask
+        +afterRun() hookTask
+        +readStop(stop) Reading
+    }
+    class PriorityReadProcess {
+        <<ProcessPort run, ADR-0045>>
+        +run(argv, cwd, env, timeoutMs) stdout
+    }
+    class ChildReading {
+        <<priority-dev/orchestrator/messages.ts>>
+        +childId string
+        +sessionId string
+        +leafId string
+        +reading Reading
+        +readingHash string
+    }
+    class Reading {
+        <<core type>>
+        +cards list
+        +dialect string
+        +score_holds bool
+    }
+    class Advisor {
+        <<priority-dev/orchestrator/advisor.ts, planned E6>>
+        +propose(Reading) Action
+    }
+    class Action {
+        <<core/policy_execution, planned E5>>
+        +kind string
+        +payload object
+        +author orchestrator or human
+    }
+    class Evaluate {
+        <<priority-dev/core/policy_execution/evaluate.ts, pure, planned E5>>
+        +evaluate(action, state) Decision
+    }
+    class Decision {
+        +verdict ALLOW or ASK or DENY
+        +rule_id string
+        +policy_hash string
+        +action_hash string
+        +state_digest string
+    }
+    class Actuator {
+        <<priority-dev/orchestrator/actuator.ts, planned E6>>
+        +actuate(ports, rec, draft, send) sent or refused
+    }
+    class AuthorizationRecord {
+        <<priority-dev/orchestrator/authorization_record.ts>>
+        +readingHash string
+        +stepIds list
+        +draftHash string
+        +action_hash string
+        +state_digest string
+        +actor string
+        +rule_id string
+        +policy_hash string
+        +at string
+    }
+    class HarnessPort {
+        <<port in actuator.ts>>
+        +submit(text, whenBusy steer, requestId) accepted
+        +signal(taskId, key, value) void
+    }
+    class AttentionItem {
+        <<priority-dev/orchestrator/notifiers.ts>>
+        +childId string
+        +level N0 or N1 or N2
+        +verdict ASK or DENY
+        +rule_id string
+        +action_hash string
+        +readingHash string
+    }
+    class Notifier {
+        <<notifiers.ts Channel, planned E6>>
+        +send(AttentionItem) void
+    }
+    class Gateway {
+        <<predicted priority-dev/orchestrator/gateway.ts, planned E8>>
+        +telegram channel
+        +web channel
+        +authenticate(request) bool
+        +requestId from Telegram update_id
+    }
+    class RemoteExecution {
+        <<pi-env RemoteExecutionEnv, spike E2>>
+        +runTool(call) result
+    }
+    class Tracker {
+        <<shared/tracker.py, separate>>
+        +task state
+    }
+
+    DurableHost --> ConversationRole : holds one conversation for each role
+    DurableHost --> AgentsComponent : installs
+    DurableHost --> AgentBoard : installs
+    DurableHost --> Gateway : runs in the same process
+    DurableHost --> RemoteExecution : env for each conversation
+    AgentsComponent --> ConversationRole : spawns and reports between
+    StopHook --> PriorityReadProcess : runs priority read
+    PriorityReadProcess --> Reading : prints as JSON
+    StopHook --> ChildReading : route R2 sends
+    ChildReading --> Reading : carries
+    StopHook --> Advisor : passes the Reading
+    Advisor --> Action : proposes
+    Advisor --> Evaluate : proposes to
+    Evaluate --> Decision : returns
+    Decision --> Actuator : ALLOW
+    Decision --> AttentionItem : ASK or DENY
+    AttentionItem --> Notifier : sent by
+    Notifier --> Gateway : delivers through
+    Gateway --> Action : human-authored action
+    Actuator --> AuthorizationRecord : writes before send
+    Actuator --> Evaluate : checks again
+    Actuator --> HarnessPort : submit or signal
+    ConversationRole ..> Tracker : task state only
+
+    note for Evaluate "Only evaluate may allow an answer that no person pressed (ADR-0053)<br>First DENY wins, then ASK, then ALLOW. No match gives ASK<br>ALLOW to a child needs the newest Reading with score_holds, no needs_human, no abstain"
+    note for Actuator "Refuses on a draft hash mismatch<br>Writes the record, then evaluates again<br>requestId = action hash. E10 called it operationId"
+    note for AgentBoard "A Board notice does not wake an idle conversation<br>The host wake rule sends an input after a post"
+    note for DurableHost "One process writes the SQLite store. No lock works across processes<br>Gateway, Board, and every agent live in this process"
+    note for Tracker "Task state stays in the tracker. Agent talk stays on the Board"

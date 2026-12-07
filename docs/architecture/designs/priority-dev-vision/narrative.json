@@ -1,0 +1,63 @@
+{
+  "intent": {
+    "tagline": "One Durable host where agents plan, build, and answer for you",
+    "narration": "Today you are the only link between your coding agents. With this program, an orchestrator hands work to a team lead, the reader judges each stop, and one agent talks to you on your phone. Spikes test the foundation first."
+  },
+  "problem_solution": {
+    "problem": "The engineer runs many coding agents and is the only link between them. No agent plans the work, hands it to a team lead, or answers an obvious question. The priority reader gives a Reading at each stop, but nothing acts on it. Every agent runs on the engineer's own machine, so the engineer must watch each one.",
+    "solution": "One Pi Durable host on one Lightning machine holds each agent as a conversation. An orchestrator hands work to a team lead, and the lead's report wakes it. pi-env runs coding tools on other machines. priority read gives a Reading at each stop, evaluate decides, and the actuator answers or notifies. One agent talks to you over Telegram and the web.",
+    "narration": "Four spikes come first: the host, the remote tools, the orchestrator's answers, and the stop route. If one fails, the program stops before the build.",
+    "beats": [
+      {
+        "kind": "problem",
+        "text": "You are the only link between your agents, and nothing acts on a Reading."
+      },
+      {
+        "kind": "decision",
+        "text": "One Durable host and one store hold every agent. A second host, a shared Postgres, and a link between hosts are out of scope."
+      },
+      {
+        "kind": "decision",
+        "text": "The orchestrator epics E8 to E10 of ADR-0053 move into this program as E4 to E6. The model proposes, evaluate decides, and the actuator sends."
+      },
+      {
+        "kind": "decision",
+        "text": "Agent talk and task state are separate. The board carries talk, and the tracker keeps task state."
+      },
+      {
+        "kind": "risk",
+        "text": "Pi Durable is experimental, and a Board notice never wakes an idle agent. Spike E1 tests the host before any build."
+      }
+    ],
+    "alternatives": []
+  },
+  "architecture": {
+    "narration": "Everything that writes state runs in one host process. Coding tools reach other machines through pi-env, and the gateway is the only door from outside.",
+    "beats": [
+      {
+        "kind": "constraint",
+        "text": "Durable: one process writes a store, and no lock works across processes. So the gateway, the board, and every agent live in the host process."
+      },
+      {
+        "kind": "constraint",
+        "text": "ADR-0045: nothing imports priority-dev. The stop hook runs priority read as a process."
+      },
+      {
+        "kind": "constraint",
+        "text": "ADR-0053: only evaluate may allow an answer that no person pressed."
+      },
+      {
+        "kind": "module",
+        "text": "The Agents component nests orchestrator, team lead, and workers. A report returns as a follow-up input and wakes the receiver."
+      },
+      {
+        "kind": "module",
+        "text": "pi-env runs a conversation's tools on another machine over SSH. A dropped link kills the remote command within 30 seconds."
+      },
+      {
+        "kind": "risk",
+        "text": "Route R1 needs a third transcript adapter. Route R2 needs a Pi process for each child. Probe E4 picks one."
+      }
+    ]
+  }
+}

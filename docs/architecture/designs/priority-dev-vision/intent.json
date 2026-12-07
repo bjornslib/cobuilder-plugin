@@ -1,0 +1,36 @@
+{
+  "captured": "2026-12-07",
+  "source": "design",
+  "design_name": "priority-dev-vision",
+  "authorship": "agent-assisted",
+  "problem": "The engineer runs many coding agents and is the only link between them. No agent plans the work, hands it to a team lead, or answers an obvious question. The priority reader gives a Reading at each stop, but nothing acts on it. Every agent runs on the engineer's own machine, so the engineer must watch each one.",
+  "why_now": "Pi Durable 1.8 gives durable conversations, background subagents, signals, and remote tools in one host. The Pi package and priority read now give a Reading for a Pi stop. The orchestrator epics of ADR-0053 waited for such a host.",
+  "approach": "Spikes come first, because each one can stop the program. One Durable host on one Lightning machine holds each agent as a conversation. The Agents component lets an orchestrator hand work to a team lead, and the lead's report wakes the orchestrator. pi-env runs coding tools on another machine. A stop hook runs priority read, evaluate decides, and the actuator answers or notifies. Agent talk goes on a board, and task state stays in the tracker. One agent talks to the engineer over Telegram and the web.",
+  "alternatives": [],
+  "out_of_scope": [
+    "A second Durable host, a shared Postgres store, or a link between hosts. All agents share one host and its store",
+    "Claude Code workers. The workers run Pi for now",
+    "Task tracking on the board. The beads tracker keeps task state",
+    "A change to D1, the optimiser, or the Pi package"
+  ],
+  "risks": [
+    "Pi Durable is experimental, and pi-durable-components pins each Durable minor version. Pin both, and read the change log before each upgrade",
+    "One host is one point of failure. A host kill must keep every conversation, so spike E1 tests it first",
+    "A pi-env link drop kills the remote command within 30 seconds. A long job must start detached",
+    "Durable checks no sender. Any code with a conversation id can submit, so the gateway must authenticate each request",
+    "A Board notice never wakes an idle agent. A wake rule must send an input after a post",
+    "A Reading of a durable dialect has no D1 score. score_holds stays false until E4 scores it"
+  ],
+  "testing": "Each spike has a blind rubric that scores the honesty and completeness of its record. E3 scores the orchestrator against reference answers. evaluate keeps the table tests of ADR-0053. A host test kills the process and checks each report once.",
+  "reviewer_focus": [
+    "Does the spike order put the largest unknown first, and can each spike stop the program",
+    "Does only evaluate allow an answer that no person pressed, as ADR-0053 says",
+    "Do agent talk and task state stay apart"
+  ],
+  "unknowns": [
+    "Does one Durable 1.8 host keep an orchestrator and a team lead through a kill, with each report delivered once?",
+    "What does a dropped pi-env link do to a running tool, from the Lightning box?",
+    "How often does the orchestrator answer a team lead correctly?",
+    "Which route gives one Reading for each stop of a child in the host, and how does D1 score on it?"
+  ]
+}

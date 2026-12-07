@@ -1,0 +1,147 @@
+{
+  "name": "priority-dev-vision",
+  "title": "Agents on one Pi Durable host plan, build, and answer for the engineer",
+  "adr": null,
+  "adrs": [
+    "ADR-0053",
+    "ADR-0051",
+    "ADR-0052",
+    "ADR-0045",
+    "ADR-0040"
+  ],
+  "created": "2026-12-07",
+  "outcome": "Spikes show that one Pi Durable host on one Lightning machine runs an orchestrator and a team lead that finish a task together, runs coding tools on another machine, and gives a Reading at each stop. The later epics stay planned until the spikes pass.",
+  "done_when": [
+    "A spike record shows an orchestrator and a team lead in one Durable 1.8 host finish a fixed task, and survive a host kill with each report delivered once",
+    "A spike record shows pi-env runs a team lead's tools on a second machine from the Lightning box, and states what a dropped link does",
+    "On a labelled set of team-lead questions, a score report states how often the orchestrator answers correctly",
+    "A spike record names one route that gives one Reading for each stop of a child agent in the host",
+    "Designed as planned epics, not built: evaluate, the actuator, the agent board, the human channel, and the uber orchestrator"
+  ],
+  "abort_if": [
+    "Durable 1.8 loses the orchestrator or the team lead, or delivers a report twice, after a host kill and restart",
+    "The orchestrator answers the team lead correctly too rarely on the labelled set to build on",
+    "No route gives a Reading for the stop of a child agent in the host"
+  ],
+  "min_work": {
+    "derived_from": "research.md: pi-durable 1.8.0, pi-env, Chord, pi-durable-components 0.13.0, durable-pi; designs priority-dev-spike and priority-dev-pi-extension",
+    "alternatives_explored": 0,
+    "boundary_rules_checked": false,
+    "challenge_stage_run": false,
+    "draft_review_run": false
+  },
+  "limits": {
+    "warn_after_rounds": 3,
+    "cutoff_rounds": 6
+  },
+  "epics": [
+    {
+      "id": "E1",
+      "slug": "durable-host-spike",
+      "title": "Spike: one Durable 1.8 host on the Lightning box runs an orchestrator and a team lead with the Agents component.",
+      "outcome": "A spike record shows the team lead's report wakes the idle orchestrator, and a host kill keeps both conversations with each report delivered once.",
+      "branch": "design/priority-dev-vision",
+      "pr": null,
+      "state": "planned"
+    },
+    {
+      "id": "E2",
+      "slug": "remote-tools-spike",
+      "title": "Spike: pi-env runs the team lead's tools on a second machine. A Lightning sandbox is a bonus target.",
+      "outcome": "A spike record shows a tool call on the second machine, and the result of a dropped link and of a host restart.",
+      "branch": "design/priority-dev-vision",
+      "pr": null,
+      "state": "planned"
+    },
+    {
+      "id": "E3",
+      "slug": "orchestrator-lead-score",
+      "title": "Spike: a labelled set of team-lead questions with reference answers, and a score of the orchestrator's answers.",
+      "outcome": "A score report states how often the orchestrator answers the team lead correctly.",
+      "branch": "design/priority-dev-vision",
+      "pr": null,
+      "state": "planned"
+    },
+    {
+      "id": "E4",
+      "slug": "stop-reading-route",
+      "title": "Probe: the route from the stop of a child agent in the host to priority read, R1 (a durable dialect) or R2 (a Pi process child).",
+      "outcome": "A probe record names one route that gives one Reading for each stop, and a D1 score on its stops.",
+      "branch": "design/priority-dev-vision",
+      "pr": null,
+      "state": "planned",
+      "moved_from": {
+        "design": "priority-dev-pi-extension",
+        "id": "E8",
+        "slug": "orchestrator-probe"
+      }
+    },
+    {
+      "id": "E5",
+      "slug": "policy-core",
+      "title": "evaluate and the rules file from schemas.md section 4, with the two ADR-0053 guards, in the core.",
+      "outcome": "Table tests over the golden readings pass, and each decision records the rule id, the policy hash, the action hash, and the state digest.",
+      "branch": "design/priority-dev-vision",
+      "pr": null,
+      "state": "planned",
+      "moved_from": {
+        "design": "priority-dev-pi-extension",
+        "id": "E9",
+        "slug": "policy-core"
+      }
+    },
+    {
+      "id": "E6",
+      "slug": "orchestrator",
+      "title": "The orchestrator in the Durable host: the stop hook, the advisor, the actuator, and notifications.",
+      "outcome": "The orchestrator answers an allowed card in a child, or notifies the engineer, and records the decision.",
+      "branch": "design/priority-dev-vision",
+      "pr": null,
+      "state": "planned",
+      "moved_from": {
+        "design": "priority-dev-pi-extension",
+        "id": "E10",
+        "slug": "orchestrator"
+      }
+    },
+    {
+      "id": "E7",
+      "slug": "agent-board",
+      "title": "The agent board: Board threads between conversations in the host, and a wake rule after a post.",
+      "outcome": "An agent posts a blocker, the receiver wakes and replies, and the thread holds both posts.",
+      "branch": "design/priority-dev-vision",
+      "pr": null,
+      "state": "planned"
+    },
+    {
+      "id": "E8",
+      "slug": "human-channel",
+      "title": "The human channel: one agent talks to the engineer over Telegram and a web page, through a gateway in the host process.",
+      "outcome": "A Telegram message reaches the one agent, its answer returns, and a notification from E6 arrives at its level.",
+      "branch": "design/priority-dev-vision",
+      "pr": null,
+      "state": "planned"
+    },
+    {
+      "id": "E9",
+      "slug": "uber-orchestrator",
+      "title": "The uber orchestrator: one conversation that assigns goals to several orchestrators in the same host.",
+      "outcome": "Two orchestrators each finish a goal that the uber orchestrator assigned, and it reports both to the engineer.",
+      "branch": "design/priority-dev-vision",
+      "pr": null,
+      "state": "planned"
+    },
+    {
+      "id": "E10",
+      "slug": "lightning-sandboxes",
+      "title": "Coding agents' tools in Lightning sandboxes, one sandbox for each agent.",
+      "outcome": "A team lead's tools run in a sandbox that the host starts and stops.",
+      "branch": "design/priority-dev-vision",
+      "pr": null,
+      "state": "planned"
+    }
+  ],
+  "stage": "review",
+  "supersedes": null,
+  "rounds": []
+}
