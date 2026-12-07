@@ -16,7 +16,7 @@
     "A spike record shows pi-env runs a team lead's tools on a second machine from the Lightning box, and states what a dropped link does",
     "On a labelled set of team-lead questions, a score report states how often the orchestrator answers correctly",
     "A spike record names one route by which a team lead's stop hook sends one message with the Reading and the full last response, and the message wakes the orchestrator",
-    "Designed as planned epics, not built: evaluate, the actuator, the agent board, the human channel, and the uber orchestrator"
+    "Designed as planned epics, not built: evaluate as the steer-tool gate, the agent board, the human channel, and the uber orchestrator"
   ],
   "abort_if": [
     "Durable 1.8 loses the orchestrator or the team lead, or delivers a report twice, after a host kill and restart",
@@ -65,8 +65,8 @@
     {
       "id": "E4",
       "slug": "stop-reading-route",
-      "title": "Probe: the stop hook of a team lead sends child.reading with the full last response to the orchestrator, by route R1 or R2, and the orchestrator reads the transcript further with a tool.",
-      "outcome": "A probe record names one route that sends one message for each stop and wakes the orchestrator, the transcript tool reads that session, and D1 has a score on its stops.",
+      "title": "Probe: routes R1, R2a (pi --mode rpc over pi-env), and R2b (a free-standing Pi session with the Pi package). Each sends ChildReading at a stop, wakes the orchestrator, and takes its steer.",
+      "outcome": "A probe record names one route that sends one message for each stop, wakes the orchestrator, delivers a steer once, and lets the transcript tool read the session. D1 has a score on its stops.",
       "branch": "design/priority-dev-vision",
       "pr": null,
       "state": "planned",
@@ -79,7 +79,7 @@
     {
       "id": "E5",
       "slug": "policy-core",
-      "title": "evaluate and the rules file from schemas.md section 4, with the two ADR-0053 guards, in the core.",
+      "title": "evaluate and the rules file from schemas.md section 4, with the two ADR-0053 guards, as the beforeTool gate of the orchestrator's steer tool.",
       "outcome": "Table tests over the golden readings pass, and each decision records the rule id, the policy hash, the action hash, and the state digest.",
       "branch": "design/priority-dev-vision",
       "pr": null,
@@ -93,8 +93,8 @@
     {
       "id": "E6",
       "slug": "orchestrator",
-      "title": "The orchestrator in the Durable host: the stop hook, the advisor, the actuator, and notifications.",
-      "outcome": "The orchestrator answers an allowed card in a child, or notifies the engineer, and records the decision.",
+      "title": "The orchestrator decides: it weighs the D1 proposal in each Reading, may take another action, and steers through the gated steer tool or notifies the engineer.",
+      "outcome": "The orchestrator answers a team lead with its own chosen action when evaluate allows it, or notifies the engineer, and records the decision and whether it followed D1.",
       "branch": "design/priority-dev-vision",
       "pr": null,
       "state": "planned",
@@ -116,8 +116,8 @@
     {
       "id": "E8",
       "slug": "human-channel",
-      "title": "The human channel: one agent talks to the engineer over Telegram and a web page, through a gateway in the host process.",
-      "outcome": "A Telegram message reaches the one agent, its answer returns, and a notification from E6 arrives at its level.",
+      "title": "The human channel: the engineer talks to the orchestrator over Telegram and a web page, through a gateway in the host process.",
+      "outcome": "A Telegram message reaches the orchestrator, its answer returns, and a notification from E6 arrives at its level.",
       "branch": "design/priority-dev-vision",
       "pr": null,
       "state": "planned"
@@ -125,7 +125,7 @@
     {
       "id": "E9",
       "slug": "uber-orchestrator",
-      "title": "The uber orchestrator: one conversation that assigns goals to several orchestrators in the same host.",
+      "title": "The uber orchestrator: it becomes the one agent that the engineer talks to, and it assigns goals to several orchestrators in the same host.",
       "outcome": "Two orchestrators each finish a goal that the uber orchestrator assigned, and it reports both to the engineer.",
       "branch": "design/priority-dev-vision",
       "pr": null,
@@ -149,6 +149,12 @@
       "changed": true,
       "feedback_class": "material",
       "note": "2026-12-07: extension hooks send each Reading and the full last response to the orchestrator, which reads first for the engineer and reads the transcript further with a tool. E1, E2, and E4 test route R1 (Durable team lead with pi-env tools) and route R2 (Pi session team lead that posts into the host)."
+    },
+    {
+      "n": 2,
+      "changed": true,
+      "feedback_class": "material",
+      "note": "2026-12-07: the orchestrator is the one agent the engineer talks to. D1 proposes, the orchestrator decides and may ignore the proposal, and evaluate stays as the gate of its steer tool. The separate advisor and actuator are dropped. Route R2 splits into R2a (pi --mode rpc over pi-env openProcess) and R2b (Pi package posts and long-polls)."
     }
   ]
 }

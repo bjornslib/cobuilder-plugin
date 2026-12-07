@@ -58,6 +58,15 @@ Evidence: `durable/src/harness/types.ts:1098-1166`,
 - A Durable harness can be a Chord object that other objects follow. (`chord/docs/design.md:4689-4755`)
 - Chord sync is experimental. It applies batches only while the host is stopped, so it is not a store for many live writers. (`chord/README.md:40`, `chord/docs/design.md:1967-1970`)
 
+### 1.5 Pi sessions outside Durable
+
+- `pi --mode rpc` runs Pi as a long-lived process with JSON lines on stdin and stdout. (`coding-agent/docs/rpc.md:1-60`)
+- `{"type":"steer","message":...}` queues a message after the current tool round, before the next model call. (`coding-agent/docs/rpc-commands.md:46-68`)
+- stdout reports `agent_end` and `agent_settled`. `agent_settled` means Pi has no more automatic work. (`coding-agent/docs/json.md:44-56`)
+- An extension steers its own session with `pi.sendUserMessage(text, { deliverAs: "steer" })`. (`coding-agent/docs/extensions.md:1639-1679`)
+- pi-env `openProcess` runs a program with plain pipes on the remote machine, for a program that speaks a protocol on stdin and stdout. (`env/README.md:58-67`)
+- So the host can steer a Pi session on a coding machine with no ingress: route R2a. A `whenBusy: "steer"` submit applies only to a Durable conversation, route R1.
+
 ## 2. pi-durable-components 0.13.0
 
 All packages pin Durable, pi-ai, and Chord to exactly 1.8.0. Each Durable
@@ -101,7 +110,8 @@ suits a channel gateway, but its code pins an old Durable.
 | | C. Host-owned Board families, and the host wakes the receiver after a post | Peers and a later uber orchestrator | We write the wake rule |
 | | D. Signals to parked tasks | Typed, deduped, the same path as a person's answer | The sender needs the task id and key |
 | Reading a stop of a Durable child | R1. `onYield` or `afterRun` hook task runs `priority read` on a new `durable` dialect | One host, no extra process to start | A third transcript adapter, and D1 is unscored on it |
-| | R2. The child is a Pi CLI process with the Pi package, and its stop hook sends `child.reading` into the host | Reuses the Pi package and the `pi` dialect | Not a Durable conversation, so a second runtime |
+| | R2a. The host runs `pi --mode rpc` on the coding machine over pi-env, reads `agent_settled`, and writes steers to stdin | No ingress, reuses the `pi` dialect | The process dies with the pi-env link |
+| | R2b. A free-standing Pi session with the Pi package posts `ChildReading` and long-polls for steers | Survives a host restart | An authenticated ingress and a long poll |
 | Message store | M1. Board in the host store | One store, one writer | Scales with one SQLite file |
 | | M2. An event log in the host store (Durable documents) | Plain, close to the priority-dev event log | We build it |
 | | M3. agent-comms server | Crosses machines | A second service with no tests |
@@ -113,5 +123,5 @@ suits a channel gateway, but its code pins an old Durable.
 1. Does one Durable 1.8 host keep an orchestrator and a team lead through a host kill and restart, with the report delivered once?
 2. Does pi-env run a coding agent's tools on a second machine from the Lightning box, and what does a dropped link do to a running tool?
 3. On a fixed set of team-lead questions, how often does the orchestrator answer correctly?
-4. Which route, R1 or R2, gives a Reading for each stop of a child, once?
+4. Which route, R1, R2a, or R2b, gives one Reading for each stop and delivers a steer once?
 5. How does D1 score on the stops of the route that wins?

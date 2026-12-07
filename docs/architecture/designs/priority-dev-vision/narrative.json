@@ -5,7 +5,7 @@
   },
   "problem_solution": {
     "problem": "The engineer runs many coding agents and is the only link between them. No agent plans the work, hands it to a team lead, or answers an obvious question. The priority reader gives a Reading at each stop, but nothing acts on it. Every agent runs on the engineer's own machine, so the engineer must watch each one.",
-    "solution": "One Pi Durable host on one Lightning machine holds the orchestrator. At each team-lead stop, an extension hook sends the Reading and the full last response to it. The orchestrator reads them first for you, reads the transcript further when it must, and answers or notifies when evaluate allows. pi-env reaches the coding machines. One agent talks to you over Telegram and the web.",
+    "solution": "One Pi Durable host on one Lightning machine holds the orchestrator, the one agent you talk to. At each team-lead stop, a hook sends it the Reading and the full last response. D1 proposes a step. The orchestrator reads first for you, may take another action, and steers through a tool that evaluate gates, or notifies you. pi-env reaches the coding machines.",
     "narration": "Four spikes come first: the host, the remote tools, the orchestrator's answers, and the stop route. If one fails, the program stops before the build.",
     "beats": [
       {
@@ -22,11 +22,11 @@
       },
       {
         "kind": "decision",
-        "text": "Spikes test two forms of team lead. R1 is a Durable conversation with pi-env tools. R2 is a Pi session with the Pi package, which posts into the host and wakes the orchestrator."
+        "text": "Spikes test three routes. R1 is a Durable team lead with pi-env tools. R2a runs a Pi session in RPC mode over pi-env, and the host steers it on stdin. R2b is a free-standing Pi session whose Pi package posts and long-polls."
       },
       {
         "kind": "decision",
-        "text": "The orchestrator epics E8 to E10 of ADR-0053 move into this program as E4 to E6. The model proposes, evaluate decides, and the actuator sends."
+        "text": "The orchestrator epics E8 to E10 of ADR-0053 move in as E4 to E6. D1 proposes, the orchestrator decides and may ignore the proposal, and evaluate gates its steer tool. The separate advisor and actuator are dropped."
       },
       {
         "kind": "decision",
@@ -64,7 +64,7 @@
       },
       {
         "kind": "risk",
-        "text": "R1 needs a third transcript adapter. R2 puts the team lead outside the host, so its hook posts to an authenticated ingress. Probe E4 picks one."
+        "text": "R1 needs a third transcript adapter. R2a dies with its pi-env link, so the host restarts it on its session. R2b needs an authenticated ingress and a long poll. Probe E4 picks one."
       }
     ]
   }
