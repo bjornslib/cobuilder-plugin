@@ -81,7 +81,7 @@
     }
   ],
   "out_of_scope": [
-    "The build of the Pi Durable orchestrator. Epics E8 to E10 stay planned until the Pi package ships",
+    "The Pi Durable orchestrator. Its epics moved to the priority-dev-vision program on 2026-12-07",
     "A change to D1, eval, replay, or the optimiser",
     "A hosted reader service and a mobile client",
     "Subagent stops in any host",
@@ -110,7 +110,6 @@
     "Does exactly one stop event fire for each main-loop stop in Pi and in OMP?",
     "Can a plain-object component draw the pane in both hosts with no pi-tui import?",
     "Can OMP's ask call be held for minutes and answered from the pane?",
-    "How does a PiHarness child reach its orchestrator, and where does the reader run for Durable children?",
     "How does D1 score on Pi and OMP stops?"
   ]
 }

@@ -11,18 +11,15 @@
     "ADR-0017"
   ],
   "created": "2026-11-23",
-  "outcome": "The cobuilder-priority digest and action cards run as a Pi extension. It behaves the same as the Claude Code plugin in both Pi and OMP. A coding agent can run the digest and get the action cards back as a structured response. Later, a Pi Durable orchestrator gets the digest and cards each time a hook fires in a harness it started.",
+  "outcome": "The cobuilder-priority digest and action cards run as a Pi extension. It behaves the same as the Claude Code plugin in both Pi and OMP. A coding agent can run the digest and get the action cards back as a structured response.",
   "done_when": [
     "One Pi package loads in Pi and in OMP with no fork, and gives the same card and draft text as the Claude Code plugin for the same reading",
-    "A coding agent runs priority read on a Pi, OMP, or Claude Code session file and gets the digest and the cards as JSON, not as rendered UI",
-    "Designed as planned epics, not built: a Pi Durable orchestrator, using PiHarness, starts a child agent and gets the digest and cards when the child's hooks fire",
-    "The orchestrator answers a card for the user or notifies the user, and the decision rule is a pure evaluate with table tests"
+    "A coding agent runs priority read on a Pi, OMP, or Claude Code session file and gets the digest and the cards as JSON, not as rendered UI"
   ],
   "abort_if": [
     "A probe shows that one Pi package cannot catch a main-loop stop exactly once in both Pi and OMP",
     "A probe shows that neither host can hold a question tool open while the person answers in the pane",
-    "On a labelled sample of Pi or OMP stops, D1 scores clearly below the Claude Code baseline of 0.654",
-    "Pi Durable cannot deliver a child event to its orchestrator by any route. This pauses epics E8 to E10, not the Pi package"
+    "On a labelled sample of Pi or OMP stops, D1 scores clearly below the Claude Code baseline of 0.654"
   ],
   "min_work": {
     "derived_from": "3 districts (scripts, commands, docs), 6 ADRs (ADR-0016, ADR-0017, ADR-0025, ADR-0045, ADR-0051, ADR-0052), 2 contexts (cobuilder-priority, priority-dev), generic stack card rule 1",
@@ -109,33 +106,6 @@
       "state": "planned"
     },
     {
-      "id": "E8",
-      "slug": "orchestrator-probe",
-      "title": "Probe: the route from a PiHarness child to its orchestrator and to a reader.",
-      "outcome": "A probe record names one working route. A container child that runs the Pi package is the first candidate.",
-      "branch": "design/priority-dev-pi-extension",
-      "pr": null,
-      "state": "planned"
-    },
-    {
-      "id": "E9",
-      "slug": "policy-core",
-      "title": "evaluate and the rules file from schemas.md section 4, with the two ADR-0053 guards, in the core.",
-      "outcome": "Table tests over the golden readings pass, and each decision records the rule id, the policy hash, the action hash, and the state digest.",
-      "branch": "design/priority-dev-pi-extension",
-      "pr": null,
-      "state": "planned"
-    },
-    {
-      "id": "E10",
-      "slug": "orchestrator",
-      "title": "Pi Durable orchestrator: the child hook, the advisor, the actuator, and notifications.",
-      "outcome": "The orchestrator answers an allowed card in a child, or notifies the person, and records the decision.",
-      "branch": "design/priority-dev-pi-extension",
-      "pr": null,
-      "state": "planned"
-    },
-    {
       "id": "E11",
       "slug": "broader-label-data",
       "title": "Broader training and holdout data: more varied Claude Code, Pi, and OMP stops, split by session.",
@@ -171,6 +141,28 @@
       "changed": true,
       "feedback_class": "material",
       "note": "Gates 1 and 2 feedback: priority-dev is distributed apart from cobuilder-plugin. The core, both host adapters, and the planned orchestrator move into priority-dev, with its own marketplace. New epic E0 moves the files first. priority read detects the dialect. The diagrams name the DSPy signatures and modules."
+    },
+    {
+      "n": 5,
+      "changed": true,
+      "feedback_class": "material",
+      "note": "2026-12-07: the engineer moved the orchestrator epics E8 to E10 into the priority-dev-vision program, as its E4 to E6. This design keeps the Pi package and priority read."
+    }
+  ],
+  "moved_epics": [
+    {
+      "ids": [
+        "E8",
+        "E9",
+        "E10"
+      ],
+      "to": "priority-dev-vision",
+      "as": [
+        "E4",
+        "E5",
+        "E6"
+      ],
+      "date": "2026-12-07"
     }
   ]
 }
