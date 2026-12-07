@@ -15,7 +15,7 @@
     "A spike record shows an orchestrator and a team lead in one Durable 1.8 host finish a fixed task, and survive a host kill with each report delivered once",
     "A spike record shows pi-env runs a team lead's tools on a second machine from the Lightning box, and states what a dropped link does",
     "On a labelled set of team-lead questions, a score report states how often the orchestrator answers correctly",
-    "A spike record names one route that gives one Reading for each stop of a child agent in the host",
+    "A spike record names one route by which a team lead's stop hook sends one message with the Reading and the full last response, and the message wakes the orchestrator",
     "Designed as planned epics, not built: evaluate, the actuator, the agent board, the human channel, and the uber orchestrator"
   ],
   "abort_if": [
@@ -38,8 +38,8 @@
     {
       "id": "E1",
       "slug": "durable-host-spike",
-      "title": "Spike: one Durable 1.8 host on the Lightning box runs an orchestrator and a team lead with the Agents component.",
-      "outcome": "A spike record shows the team lead's report wakes the idle orchestrator, and a host kill keeps both conversations with each report delivered once.",
+      "title": "Spike: one Durable 1.8 host on the Lightning box. The orchestrator wakes on an Agents report and on a message posted to the host ingress.",
+      "outcome": "A spike record shows both inputs wake the idle orchestrator, and a host kill keeps the orchestrator with each message delivered once.",
       "branch": "design/priority-dev-vision",
       "pr": null,
       "state": "planned"
@@ -47,8 +47,8 @@
     {
       "id": "E2",
       "slug": "remote-tools-spike",
-      "title": "Spike: pi-env runs the team lead's tools on a second machine. A Lightning sandbox is a bonus target.",
-      "outcome": "A spike record shows a tool call on the second machine, and the result of a dropped link and of a host restart.",
+      "title": "Spike: coding work on a second machine, as pi-env tools of a Durable team lead (R1) and as a Pi session on that machine (R2). A Lightning sandbox is a bonus target.",
+      "outcome": "A spike record shows both forms run a tool on the second machine, and states what a dropped link and a host restart do.",
       "branch": "design/priority-dev-vision",
       "pr": null,
       "state": "planned"
@@ -65,8 +65,8 @@
     {
       "id": "E4",
       "slug": "stop-reading-route",
-      "title": "Probe: the route from the stop of a child agent in the host to priority read, R1 (a durable dialect) or R2 (a Pi process child).",
-      "outcome": "A probe record names one route that gives one Reading for each stop, and a D1 score on its stops.",
+      "title": "Probe: the stop hook of a team lead sends child.reading with the full last response to the orchestrator, by route R1 or R2, and the orchestrator reads the transcript further with a tool.",
+      "outcome": "A probe record names one route that sends one message for each stop and wakes the orchestrator, the transcript tool reads that session, and D1 has a score on its stops.",
       "branch": "design/priority-dev-vision",
       "pr": null,
       "state": "planned",
@@ -143,5 +143,12 @@
   ],
   "stage": "review",
   "supersedes": null,
-  "rounds": []
+  "rounds": [
+    {
+      "n": 1,
+      "changed": true,
+      "feedback_class": "material",
+      "note": "2026-12-07: extension hooks send each Reading and the full last response to the orchestrator, which reads first for the engineer and reads the transcript further with a tool. E1, E2, and E4 test route R1 (Durable team lead with pi-env tools) and route R2 (Pi session team lead that posts into the host)."
+    }
+  ]
 }

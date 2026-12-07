@@ -5,7 +5,7 @@
   },
   "problem_solution": {
     "problem": "The engineer runs many coding agents and is the only link between them. No agent plans the work, hands it to a team lead, or answers an obvious question. The priority reader gives a Reading at each stop, but nothing acts on it. Every agent runs on the engineer's own machine, so the engineer must watch each one.",
-    "solution": "One Pi Durable host on one Lightning machine holds each agent as a conversation. An orchestrator hands work to a team lead, and the lead's report wakes it. pi-env runs coding tools on other machines. priority read gives a Reading at each stop, evaluate decides, and the actuator answers or notifies. One agent talks to you over Telegram and the web.",
+    "solution": "One Pi Durable host on one Lightning machine holds the orchestrator. At each team-lead stop, an extension hook sends the Reading and the full last response to it. The orchestrator reads them first for you, reads the transcript further when it must, and answers or notifies when evaluate allows. pi-env reaches the coding machines. One agent talks to you over Telegram and the web.",
     "narration": "Four spikes come first: the host, the remote tools, the orchestrator's answers, and the stop route. If one fails, the program stops before the build.",
     "beats": [
       {
@@ -14,7 +14,15 @@
       },
       {
         "kind": "decision",
+        "text": "The orchestrator reads each Reading first, on behalf of the engineer. A hook sends it the Reading, the full last response, and a pointer to the transcript, so it can read further."
+      },
+      {
+        "kind": "decision",
         "text": "One Durable host and one store hold every agent. A second host, a shared Postgres, and a link between hosts are out of scope."
+      },
+      {
+        "kind": "decision",
+        "text": "Spikes test two forms of team lead. R1 is a Durable conversation with pi-env tools. R2 is a Pi session with the Pi package, which posts into the host and wakes the orchestrator."
       },
       {
         "kind": "decision",
@@ -56,7 +64,7 @@
       },
       {
         "kind": "risk",
-        "text": "Route R1 needs a third transcript adapter. Route R2 needs a Pi process for each child. Probe E4 picks one."
+        "text": "R1 needs a third transcript adapter. R2 puts the team lead outside the host, so its hook posts to an authenticated ingress. Probe E4 picks one."
       }
     ]
   }
