@@ -11,9 +11,14 @@ request id. Gate 2b must approve the web page design before slice 16.
 
 ## Files Touched
 
-- `priority-dev/hosts/durable/gateway/{telegram.ts,web.ts,auth.ts}`
-- `priority-dev/hosts/durable/gateway/web/` from the Gate 2b design
-- `priority-dev/hosts/durable/tests/gateway/*.test.ts`
+- `priority-dev/hosts/durable/engineer_talks_to_orchestrator/`
+  - `telegram_channel.ts`
+  - `telegram_channel.test.ts`
+  - `web_channel.ts`
+  - `web_channel.test.ts`
+  - `sender_check.ts`
+  - `sender_check.test.ts`
+  - `web_page/` (from the Gate 2b design)
 
 ## Types & Signatures
 

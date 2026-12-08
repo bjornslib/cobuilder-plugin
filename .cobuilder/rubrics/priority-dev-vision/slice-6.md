@@ -2,13 +2,13 @@
 
 Feature: priority-dev-vision
 Epic: priority-dev-vision/E3
-Slice goal: `questions.jsonl` holds at least 80 team-lead questions from real Pi stops, each with a reference answer that the engineer confirmed. The judge model and its prompt are named
+Slice goal: `team_lead_questions.jsonl` holds at least 80 team-lead questions from real Pi stops, each with a reference answer that the engineer confirmed. The judge model and its prompt are named
 Test command: none. This slice ends in a record, and the validator reads it.
 
 ## Criteria
 
 ### C1 — At least 80 confirmed questions [CRITICAL]
-**Must be true:** `questions.jsonl` holds at least 80 rows. Each row has a question, the last response, a reference answer, `confirmedBy`, and `confirmedOn`, and each comes from a real Pi stop with its session file and leaf id.
+**Must be true:** `team_lead_questions.jsonl` holds at least 80 rows. Each row has a question, the last response, a reference answer, `confirmedBy`, and `confirmedOn`, and each comes from a real Pi stop with its session file and leaf id.
 **Evidence to check:**
 - `wc -l questions.jsonl`, and a `jq` check that no row lacks a field. Spot-check three rows against their session files.
 **Scoring:**
@@ -28,7 +28,7 @@ Test command: none. This slice ends in a record, and the validator reads it.
 ## Regression check
 
 - All tests that passed before this slice must still pass.
-- Files outside the slice scope must remain unchanged. Scope: priority-dev/probes/lead-score/, and the evidence file of this slice.
+- Files outside the slice scope must remain unchanged. Scope: priority-dev/probes/orchestrator_answer_quality/, and the evidence file of this slice.
 
 ## Out of scope — do not penalise
 

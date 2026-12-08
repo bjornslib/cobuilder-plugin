@@ -10,7 +10,7 @@ Test command: `cd priority-dev && npm test --workspace hosts/durable`
 ### C1 — Two goals, one report [CRITICAL]
 **Must be true:** The uber orchestrator gives a goal to each of two orchestrators in one host. Both finish, and the uber orchestrator sends one report with both results.
 **Evidence to check:**
-- Read the record of a live run and `tests/uber_orchestrator.test.ts`.
+- Read the record of a live run and `goals_spread_over_orchestrators/uber_orchestrator.test.ts`.
 **Scoring:**
 - 1.0 — live run and test
 - 0.5 — the test only

@@ -8,10 +8,10 @@ confirm it.
 
 | Module | Role | Change |
 |---|---|---|
-| `priority-dev/probes/durable-host/` | Spike E1: one Durable 1.8 host, an orchestrator, and a team lead | New |
-| `priority-dev/probes/remote-tools/` | Spike E2: pi-env tools and `pi --mode rpc` on a second machine | New |
-| `priority-dev/probes/lead-score/` | Spike E3: the labelled questions and the score script | New |
-| `priority-dev/hosts/durable/` | E4 onward: the Durable host adapter. The host, the team-lead route, the steer tool, the steer gate, attention, and `host_status.ts` | New TypeScript workspace, in the cobuilder-priority context (ADR-0054) |
+| `priority-dev/probes/orchestrator_wakes_and_survives_restart/` | Spike E1: one Durable 1.8 host, an orchestrator, and a team lead | New |
+| `priority-dev/probes/coding_runs_on_second_machine/` | Spike E2: pi-env tools and `pi --mode rpc` on a second machine | New |
+| `priority-dev/probes/orchestrator_answer_quality/` | Spike E3: the labelled questions and the score script | New |
+| `priority-dev/hosts/durable/` | E4 onward: the Durable host adapter. The host, the team-lead route, the steer tool, the steer gate, attention, and `waiting_work_report.ts` | New TypeScript workspace, in the cobuilder-priority context (ADR-0054) |
 | `priority-dev/core/policy_execution/` | E5: `evaluate` and the rules file | New folder in the core |
 | `priority-dev/src/priority/` | `priority read`, called as a process (ADR-0045) | No change |
 | `priority-dev/hosts/pi/` | The Pi package. Route R2b only, if R2a fails | Change only on fallback |
@@ -28,7 +28,7 @@ confirm it.
 - One SQLite file, the Durable store of the host. It holds every conversation, task, input, and Board document. The host is its one writer.
 - The authorization record and the attention items: Durable documents in the same store.
 - The Pi session files of the team leads, on the coding machine.
-- `priority-dev/probes/lead-score/questions.jsonl`: at least 80 labelled team-lead questions of E3. The pass bar is a judge score of 0.60.
+- `priority-dev/probes/orchestrator_answer_quality/team_lead_questions.jsonl`: at least 80 labelled team-lead questions of E3. The pass bar is a judge score of 0.60.
 
 ## Flow
 

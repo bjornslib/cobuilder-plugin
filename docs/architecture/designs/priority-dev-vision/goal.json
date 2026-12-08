@@ -39,7 +39,7 @@
       "id": "E1",
       "slug": "durable-host-spike",
       "title": "Spike: one Durable 1.8 host on the Lightning box. The orchestrator wakes on an Agents report and on a message posted to the host ingress.",
-      "outcome": "A spike record shows both inputs wake the idle orchestrator, and a host kill keeps the orchestrator with each message delivered once. A read-only host status command lists conversations, pending steers, and attention items.",
+      "outcome": "A spike record shows both inputs wake the idle orchestrator, and a host kill keeps the orchestrator with each message delivered once. A read-only waiting-work report lists conversations, pending steers, and attention items.",
       "branch": "design/priority-dev-vision",
       "pr": null,
       "state": "planned"
@@ -166,7 +166,7 @@
       "n": 4,
       "changed": true,
       "feedback_class": "material",
-      "note": "2026-12-08: stage 4. The engineer chose R2a first for probe E4, with R1 and R2b as fallbacks. Three risks are mitigated: a steer resend after a restart, injection through team-lead text, and no host view (E1 adds a host status command)."
+      "note": "2026-12-08: stage 4. The engineer chose R2a first for probe E4, with R1 and R2b as fallbacks. Three risks are mitigated: a steer resend after a restart, injection through team-lead text, and no host view (E1 adds a waiting-work report)."
     },
     {
       "n": 5,

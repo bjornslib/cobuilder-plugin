@@ -37,9 +37,9 @@ Test command: none. This slice ends in a record, and the validator reads it.
 ## Regression check
 
 - All tests that passed before this slice must still pass.
-- Files outside the slice scope must remain unchanged. Scope: priority-dev/probes/durable-host/, and the evidence file of this slice.
+- Files outside the slice scope must remain unchanged. Scope: priority-dev/probes/orchestrator_wakes_and_survives_restart/, and the evidence file of this slice.
 
 ## Out of scope — do not penalise
 
-- The host status command: slice 3
+- The waiting-work report: slice 3
 - pi-env and a second machine: E2

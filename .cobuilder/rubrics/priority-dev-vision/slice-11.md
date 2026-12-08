@@ -17,9 +17,9 @@ Test command: `cd priority-dev && npm test --workspace core && npm test --worksp
 - 0.0 — no test, or a test fails
 
 ### C2 — The steer tool does not change [CRITICAL]
-**Must be true:** The steer gate calls `evaluate` in place of the rule list. `steer_tool.ts` has no change in this slice, and its tests still pass.
+**Must be true:** The steer gate calls `evaluate` in place of the rule list. `steer_team_lead_tool.ts` has no change in this slice, and its tests still pass.
 **Evidence to check:**
-- `git diff <slice-base> -- priority-dev/hosts/durable/steer_tool.ts` is empty.
+- `git diff <slice-base> -- priority-dev/hosts/durable/steers_reach_team_lead_once/steer_team_lead_tool.ts` is empty.
 **Scoring:**
 - 1.0 — empty diff and tests pass
 - 0.5 — a small change
@@ -28,7 +28,7 @@ Test command: `cd priority-dev && npm test --workspace core && npm test --worksp
 ## Regression check
 
 - All tests that passed before this slice must still pass.
-- Files outside the slice scope must remain unchanged. Scope: priority-dev/core/policy_execution/ and priority-dev/hosts/durable/steer_gate.ts, and the evidence file of this slice.
+- Files outside the slice scope must remain unchanged. Scope: priority-dev/core/policy_execution/ and priority-dev/hosts/durable/only_allowed_steers_send/steer_gate.ts, and the evidence file of this slice.
 
 ## Out of scope — do not penalise
 

@@ -13,8 +13,13 @@ each form. A Lightning sandbox is a bonus target.
 
 ## Files Touched
 
-- `priority-dev/probes/remote-tools/package.json`, `remote.ts`, `rpc.ts`, `run.md`, `spike-record.md`
-- No product code
+- `priority-dev/probes/coding_runs_on_second_machine/`
+  - `package.json`
+  - `durable_lead_remote_tools.ts`
+  - `pi_session_over_pi_env.ts`
+  - `link_drop_check.ts`
+  - `run.md`
+  - `spike-record.md`
 
 ## Types & Signatures
 

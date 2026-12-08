@@ -12,9 +12,19 @@ notifier sends each item at its level. The authorization record holds
 
 ## Files Touched
 
-- `priority-dev/hosts/durable/{attention.ts,notifier.ts,orchestrator_prompt.md,run_log.ts}`
-- `priority-dev/hosts/durable/tests/{attention,notifier,run_log}.test.ts`
-- `priority-dev/hosts/durable/fixtures/stops/`: the fixed set of stops
+- `priority-dev/hosts/durable/orchestrator_decides_for_engineer/`
+  - `orchestrator_instructions.md`
+  - `d1_proposal_view.ts`
+  - `d1_proposal_view.test.ts`
+  - `decision_run_log.ts`
+  - `decision_run_log.test.ts`
+  - `fixtures/stops/`
+- `priority-dev/hosts/durable/engineer_gets_attention/`
+  - `attention_item.ts`
+  - `attention_item.test.ts`
+  - `attention_level.ts`
+  - `attention_notifier.ts`
+  - `attention_notifier.test.ts`
 
 ## Types & Signatures
 

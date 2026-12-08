@@ -37,7 +37,7 @@ Test command: none. This slice ends in a record, and the validator reads it.
 ## Regression check
 
 - All tests that passed before this slice must still pass.
-- Files outside the slice scope must remain unchanged. Scope: priority-dev/probes/remote-tools/, and the evidence file of this slice.
+- Files outside the slice scope must remain unchanged. Scope: priority-dev/probes/coding_runs_on_second_machine/, and the evidence file of this slice.
 
 ## Out of scope — do not penalise
 

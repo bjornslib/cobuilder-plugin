@@ -64,7 +64,7 @@
     "In R2a, a dropped pi-env link kills the Pi process within 30 seconds. The session file survives, and the host restarts the process on that session",
     "A Pi RPC steer has no request id. After a restart, the host looks for the steer in the session file before it sends again",
     "A team lead can steer the orchestrator through its text. ChildReading text arrives as quoted data, and the steer gate checks every steer",
-    "Nobody can see what waits in the host. Spike E1 adds a read-only host status command"
+    "Nobody can see what waits in the host. Spike E1 adds a read-only waiting-work report"
   ],
   "testing": "Each spike has a blind rubric that scores the honesty and completeness of its record. E3 scores the orchestrator against reference answers. evaluate keeps the table tests of ADR-0053. A host test kills the process and checks each report once.",
   "reviewer_focus": [

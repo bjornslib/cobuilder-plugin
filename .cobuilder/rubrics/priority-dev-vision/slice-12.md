@@ -10,7 +10,7 @@ Test command: `cd priority-dev && npm test --workspace hosts/durable`
 ### C1 — One item for each action hash [CRITICAL]
 **Must be true:** An ASK or DENY opens one attention item with the verdict, rule id, action hash, and reading hash. A second decision with the same action hash opens none.
 **Evidence to check:**
-- Run `cd priority-dev && npm test --workspace hosts/durable`. Read `tests/attention.test.ts`.
+- Run `cd priority-dev && npm test --workspace hosts/durable`. Read `engineer_gets_attention/attention_item.test.ts`.
 **Scoring:**
 - 1.0 — both tested
 - 0.5 — the item only
@@ -19,7 +19,7 @@ Test command: `cd priority-dev && npm test --workspace hosts/durable`
 ### C2 — The notifier sends at a level
 **Must be true:** The notifier sends each new item once, at level N0, N1, or N2 from the Reading priority, through a `Notifier` port.
 **Evidence to check:**
-- Read `tests/notifier.test.ts` with a fake port.
+- Read `engineer_gets_attention/attention_notifier.test.ts` with a fake port.
 **Scoring:**
 - 1.0 — the send and the level tested
 - 0.5 — the send only

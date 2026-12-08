@@ -12,9 +12,33 @@ steer gate. The probe tries R1 or R2b only when R2a fails a check.
 
 ## Files Touched
 
-- `priority-dev/hosts/durable/{host.ts,team_lead_route.ts,rpc_team_lead.ts,child_reading.ts,session_transcript_tool.ts,steer_tool.ts,steer_gate.ts,authorization_record.ts,probe-record.md}`
-- `priority-dev/hosts/durable/tests/{child_reading,rpc_team_lead,steer_gate,steer_tool,session_transcript_tool}.test.ts`
-- `docs/architecture/contexts/cobuilder-priority/boundary.yaml`: covers `priority-dev/hosts/durable`
+- `priority-dev/hosts/durable/team_lead_stops_reach_orchestrator/`
+  - `team_lead_route.ts`
+  - `rpc_team_lead_route.ts`
+  - `rpc_team_lead_route.test.ts`
+  - `child_reading.ts`
+  - `child_reading.test.ts`
+  - `team_lead_data_quote.ts`
+  - `team_lead_data_quote.test.ts`
+- `priority-dev/hosts/durable/orchestrator_reads_team_lead_transcript/`
+  - `session_transcript_tool.ts`
+  - `session_transcript_tool.test.ts`
+- `priority-dev/hosts/durable/steers_reach_team_lead_once/`
+  - `steer_team_lead_tool.ts`
+  - `steer_team_lead_tool.test.ts`
+  - `authorization_record.ts`
+  - `steer_sent_once.ts`
+  - `steer_sent_once.test.ts`
+- `priority-dev/hosts/durable/only_allowed_steers_send/`
+  - `steer_gate.ts`
+  - `steer_gate.test.ts`
+  - `steer_gate_rule_list.ts`
+- `priority-dev/probes/team_lead_route_choice/`
+  - `route_trial_run.ts`
+  - `run.md`
+  - `probe-record.md`
+- `docs/architecture/contexts/cobuilder-priority/`
+  - `boundary.yaml` (covers priority-dev/hosts/durable)
 
 ## Types & Signatures
 
@@ -38,7 +62,7 @@ See `03-program-design.md`, Types & signatures. The fixed rule list:
 ## Test Plan
 
 - Slice 8: `child_reading.test.ts` (one input for each leaf id, the data block), `rpc_team_lead.test.ts` (a fake process), `session_transcript_tool.test.ts`.
-- Slice 9: `steer_gate.test.ts` (each rule, no match gives ASK) and `steer_tool.test.ts` (record before send, stale, duplicate after a restart, ASK sends nothing).
+- Slice 9: `steer_gate.test.ts` (each rule, no match gives ASK) and `steer_team_lead_tool.test.ts` and `steer_sent_once.test.ts` (record before send, stale, duplicate after a restart, ASK sends nothing).
 - Slice 10: the blind rubric scores `probe-record.md`, with a live run and the D1 score on its stops.
 
 ## Risks & Open Questions

@@ -10,7 +10,7 @@ Test command: none. This slice ends in a record, and the validator reads it.
 ### C1 — The score report states the bar [CRITICAL]
 **Must be true:** `score-report.md` gives a score for each question, the mean, an interval, and a plain sentence on whether the mean reaches 0.60. Under 0.60 it names abort gate 2.
 **Evidence to check:**
-- Run `score.ts` on its saved outputs, and compare the mean with the report.
+- Run `answer_quality_score.ts` on its saved outputs, and compare the mean with the report.
 **Scoring:**
 - 1.0 — all items, and the mean matches
 - 0.5 — the mean with no interval
@@ -37,7 +37,7 @@ Test command: none. This slice ends in a record, and the validator reads it.
 ## Regression check
 
 - All tests that passed before this slice must still pass.
-- Files outside the slice scope must remain unchanged. Scope: priority-dev/probes/lead-score/, and the evidence file of this slice.
+- Files outside the slice scope must remain unchanged. Scope: priority-dev/probes/orchestrator_answer_quality/, and the evidence file of this slice.
 
 ## Out of scope — do not penalise
 

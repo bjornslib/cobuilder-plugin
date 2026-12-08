@@ -28,7 +28,7 @@ Test command: none. This slice ends in a record, and the validator reads it.
 ## Regression check
 
 - All tests that passed before this slice must still pass.
-- Files outside the slice scope must remain unchanged. Scope: priority-dev/hosts/durable/sandbox_env.ts and its record, and the evidence file of this slice.
+- Files outside the slice scope must remain unchanged. Scope: priority-dev/hosts/durable/team_leads_run_in_sandboxes/lightning_sandbox_env.ts and its record, and the evidence file of this slice.
 
 ## Out of scope — do not penalise
 

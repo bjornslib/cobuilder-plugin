@@ -12,7 +12,7 @@ models:
 slices:
   - {id: 1, name: "E1 The orchestrator wakes", weight: 0.07}
   - {id: 2, name: "E1 A host kill keeps every report", weight: 0.08}
-  - {id: 3, name: "E1 Host status", weight: 0.04}
+  - {id: 3, name: "E1 Waiting-work report", weight: 0.04}
   - {id: 4, name: "E2 pi-env tools of a Durable team lead", weight: 0.06}
   - {id: 5, name: "E2 A Pi session over pi-env", weight: 0.07}
   - {id: 6, name: "E3 Labelled team-lead questions", weight: 0.06}

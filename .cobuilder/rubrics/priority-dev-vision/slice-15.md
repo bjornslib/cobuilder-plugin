@@ -10,7 +10,7 @@ Test command: `cd priority-dev && npm test --workspace hosts/durable`
 ### C1 — Only a known sender reaches the orchestrator [CRITICAL]
 **Must be true:** An update from an allowed Telegram user gives one input with request id `telegram:<update_id>`. An unknown user gives none. A repeat update gives no second input.
 **Evidence to check:**
-- Run `cd priority-dev && npm test --workspace hosts/durable`. Read `tests/gateway/telegram.test.ts`.
+- Run `cd priority-dev && npm test --workspace hosts/durable`. Read `engineer_talks_to_orchestrator/telegram_channel.test.ts`.
 **Scoring:**
 - 1.0 — all three tested
 - 0.5 — the happy path only
@@ -28,7 +28,7 @@ Test command: `cd priority-dev && npm test --workspace hosts/durable`
 ## Regression check
 
 - All tests that passed before this slice must still pass.
-- Files outside the slice scope must remain unchanged. Scope: priority-dev/hosts/durable/gateway/, and the evidence file of this slice.
+- Files outside the slice scope must remain unchanged. Scope: priority-dev/hosts/durable/engineer_talks_to_orchestrator/, and the evidence file of this slice.
 
 ## Out of scope — do not penalise
 

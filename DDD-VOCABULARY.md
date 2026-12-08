@@ -886,6 +886,16 @@ How a stop reaches the orchestrator and a steer reaches the team lead: R1 (a Dur
 The `beforeTool` hook of the `steer_team_lead` tool, which decides each steer before the send. In the spikes it runs a fixed rule list, and epic E5 replaces the list with `evaluate`.
 _Avoid_: actuator (the ADR-0053 sender that rechecked evaluate)
 
+<a id="waiting-work-report"></a>
+**Waiting-work report** (`priority-dev`):
+The read-only JSON report of one Durable host store: its conversations, its pending steers, and its open attention items. `engineer_sees_waiting_work/waiting_work_report.ts` gives it, beside a running host.
+_Avoid_: host status (a function name that does not say what the engineer sees)
+
+<a id="outcome-package"></a>
+**Outcome package** (`priority-dev`):
+A folder of `priority-dev/hosts/durable/` or `priority-dev/probes/` named for the business outcome that it delivers, such as `steers_reach_team_lead_once/`. Its files name glossary terms, and its tests sit beside them.
+_Avoid_: layer folder (`tools/`, `hooks/`, `gateway/`, `models/`, `tests/`)
+
 ## Cross-cutting
 
 <a id="self"></a>

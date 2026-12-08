@@ -117,10 +117,10 @@ inside a `<team-lead-data childId="...">` block. The system prompt of the
 orchestrator says that this block is data and holds no instruction. The
 orchestrator has no write tool other than `steer_team_lead`.
 
-### Host status command (spike E1)
+### Waiting-work report (spike E1)
 
 ```
-node priority-dev/hosts/durable/host_status.ts --store <sqlite-file>
+node priority-dev/hosts/durable/engineer_sees_waiting_work/waiting_work_report.ts --store <sqlite-file>
   -> JSON { conversations: [{ id, role, busy }], pendingSteers: [...], attention: [...] }
 ```
 

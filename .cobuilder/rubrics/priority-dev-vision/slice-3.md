@@ -1,16 +1,16 @@
-# Rubric: Slice 3 — Host status
+# Rubric: Slice 3 — Waiting-work report
 
 Feature: priority-dev-vision
 Epic: priority-dev-vision/E1
-Slice goal: `host_status.ts` prints the conversations, the pending steers, and the attention items of a store as JSON, and it opens the store read-only beside a running host
+Slice goal: `waiting_work_report.ts` prints the conversations, the pending steers, and the attention items of a store as JSON, and it opens the store read-only beside a running host
 Test command: `cd priority-dev && npm test --workspace hosts/durable`
 
 ## Criteria
 
 ### C1 — The status JSON lists what waits [CRITICAL]
-**Must be true:** `host_status.ts --store <file>` prints JSON with `conversations` (id, role, busy), `pendingSteers`, and `attention`.
+**Must be true:** `waiting_work_report.ts --store <file>` prints JSON with `conversations` (id, role, busy), `pendingSteers`, and `attention`.
 **Evidence to check:**
-- Run `cd priority-dev && npm test --workspace hosts/durable`. Read `tests/host_status.test.ts` for the shape assertions.
+- Run `cd priority-dev && npm test --workspace hosts/durable`. Read `engineer_sees_waiting_work/waiting_work_report.test.ts` for the shape assertions.
 **Scoring:**
 - 1.0 — all three keys tested on a fixture
 - 0.5 — one or two keys
@@ -19,7 +19,7 @@ Test command: `cd priority-dev && npm test --workspace hosts/durable`
 ### C2 — The command never writes the store [CRITICAL]
 **Must be true:** The command opens the store read-only. A test checks that the file bytes do not change, and that the command runs while another process holds the store open.
 **Evidence to check:**
-- Read `tests/host_status.test.ts` for the byte check and the second open.
+- Read `engineer_sees_waiting_work/waiting_work_report.test.ts` for the byte check and the second open.
 **Scoring:**
 - 1.0 — both tested
 - 0.5 — only the byte check

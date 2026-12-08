@@ -19,7 +19,7 @@ Test command: `cd priority-dev && npm test --workspace hosts/durable`
 ### C2 — The run log counts
 **Must be true:** `runLog()` reports the stops that the orchestrator closed, the stops sent to the engineer, and the steers that followed D1, and the counts match the replay.
 **Evidence to check:**
-- Read `tests/run_log.test.ts`.
+- Read `orchestrator_decides_for_engineer/decision_run_log.test.ts`.
 **Scoring:**
 - 1.0 — all three counts match
 - 0.5 — two

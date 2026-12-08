@@ -12,7 +12,12 @@ engineer confirms each reference answer.
 
 ## Files Touched
 
-- `priority-dev/probes/lead-score/questions.jsonl`, `score.ts`, `judge-prompt.md`, `score-report.md`
+- `priority-dev/probes/orchestrator_answer_quality/`
+  - `team_lead_questions.jsonl`
+  - `team_lead_question.ts`
+  - `answer_quality_score.ts`
+  - `judge-prompt.md`
+  - `score-report.md`
 
 ## Types & Signatures
 
@@ -31,7 +36,7 @@ scoreOrchestrator(questions: LeadQuestion[], model: string, judge: string)
 ## Test Plan
 
 - Slice 6: a check script counts at least 80 rows, one reference for each row, and a confirmation for each row.
-- Slice 7: the rubric checks the report against `score.ts` output, the interval, and the 0.60 statement.
+- Slice 7: the rubric checks the report against `answer_quality_score.ts` output, the interval, and the 0.60 statement.
 
 ## Risks & Open Questions
 

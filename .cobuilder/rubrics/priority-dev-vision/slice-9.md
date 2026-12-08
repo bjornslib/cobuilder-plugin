@@ -10,7 +10,7 @@ Test command: `cd priority-dev && npm test --workspace hosts/durable`
 ### C1 — Only ALLOW sends [CRITICAL]
 **Must be true:** The steer gate runs the fixed rule list of `epic-E4-design.md`: the first DENY wins, and no match gives ASK. ASK or DENY makes zero sends.
 **Evidence to check:**
-- Run `cd priority-dev && npm test --workspace hosts/durable`. Read `tests/steer_gate.test.ts` for each rule and `tests/steer_tool.test.ts` for the zero-send count.
+- Run `cd priority-dev && npm test --workspace hosts/durable`. Read `only_allowed_steers_send/steer_gate.test.ts` for each rule and `steers_reach_team_lead_once/steer_team_lead_tool.test.ts` for the zero-send count.
 **Scoring:**
 - 1.0 — every rule and the zero-send count
 - 0.5 — some rules
@@ -19,7 +19,7 @@ Test command: `cd priority-dev && npm test --workspace hosts/durable`
 ### C2 — Record first, then a fresh Reading [CRITICAL]
 **Must be true:** On ALLOW the tool writes the authorization record with `followsD1` before the send. When `readingHash` is not the newest Reading, it returns `stale` and sends nothing.
 **Evidence to check:**
-- Read `tests/steer_tool.test.ts` for the call order and the stale case.
+- Read `steers_reach_team_lead_once/steer_team_lead_tool.test.ts` for the call order and the stale case.
 **Scoring:**
 - 1.0 — both tested
 - 0.5 — one
@@ -28,7 +28,7 @@ Test command: `cd priority-dev && npm test --workspace hosts/durable`
 ### C3 — Once after a restart [CRITICAL]
 **Must be true:** After a simulated restart, a second call with the same text finds the steer in the session file and returns `duplicate` with no send.
 **Evidence to check:**
-- Read the restart case in `tests/steer_tool.test.ts`.
+- Read the restart case in `steers_reach_team_lead_once/steer_team_lead_tool.test.ts`.
 **Scoring:**
 - 1.0 — tested
 - 0.5 — the check exists with no test

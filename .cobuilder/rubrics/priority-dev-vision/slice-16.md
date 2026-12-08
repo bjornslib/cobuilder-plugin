@@ -19,7 +19,7 @@ Test command: `cd priority-dev && npm test --workspace hosts/durable`
 ### C2 — An answer reaches the orchestrator [CRITICAL]
 **Must be true:** An answer typed on the page gives one authenticated input to the orchestrator. A request with no valid token gives none.
 **Evidence to check:**
-- Type an answer in the browser, then run `host_status.ts` and read the new input. Read `tests/gateway/web.test.ts`.
+- Type an answer in the browser, then run `waiting_work_report.ts` and read the new input. Read `engineer_talks_to_orchestrator/web_channel.test.ts`.
 **Scoring:**
 - 1.0 — both
 - 0.5 — the input with no token test
@@ -28,7 +28,7 @@ Test command: `cd priority-dev && npm test --workspace hosts/durable`
 ## Regression check
 
 - All tests that passed before this slice must still pass.
-- Files outside the slice scope must remain unchanged. Scope: priority-dev/hosts/durable/gateway/web/, and the evidence file of this slice.
+- Files outside the slice scope must remain unchanged. Scope: priority-dev/hosts/durable/engineer_talks_to_orchestrator/web_page/, and the evidence file of this slice.
 
 ## Out of scope — do not penalise
 
