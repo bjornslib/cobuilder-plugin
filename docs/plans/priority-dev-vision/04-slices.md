@@ -1,0 +1,51 @@
+# Slices: priority-dev-vision
+
+Gate 4a for the ten epics E1 to E10. Slice numbers run across the program,
+and the order of the table is the build order. The spikes E1 to E4 come
+first, because each one can stop the program. E5 to E10 stay planned until
+the spikes pass.
+
+Tracker: no local beads tracker is set up in this checkout. A central
+bd-sync repo holds the tracker data. Load these slices into the tracker
+after a sync, and before slice 1 starts.
+
+Test commands:
+
+- Durable host adapter: `cd priority-dev && npm test --workspace hosts/durable`
+- Core: `cd priority-dev && npm test --workspace core`
+- Python: `uv run --project priority-dev pytest priority-dev/tests -q`
+
+Rubrics path: `.cobuilder/rubrics/priority-dev-vision/`.
+
+## Program slices
+
+| # | Epic | Slice | Ends with | Score | State |
+|---|---|---|---|---|---|
+| | **`priority-dev-vision/E1` — Durable host spike.** One Durable 1.8 host on the Lightning box, an orchestrator, and a team lead. | | | | |
+| 1 | `priority-dev-vision/E1` | **The orchestrator wakes** | `spike-record.md` shows, from a live run on the Lightning box, that an Agents report and an admitted host input each wake the idle orchestrator. The record names the pinned versions and the npm names | — | pending |
+| 2 | `priority-dev-vision/E1` | **A host kill keeps every report** | After `kill -9` during a team-lead task and a restart, the record shows the orchestrator and the team lead resume, and each report arrives once | — | pending |
+| 3 | `priority-dev-vision/E1` | **Host status** | `host_status.ts` prints the conversations, the pending steers, and the attention items of a store as JSON, and it opens the store read-only beside a running host | — | pending |
+| | **`priority-dev-vision/E2` — Remote tools spike.** Coding work on a second machine, in the R1 form and the R2a form. | | | | |
+| 4 | `priority-dev-vision/E2` | **pi-env tools of a Durable team lead** | The record shows a Durable team lead run a shell tool and a file edit on the second machine through pi-env, and states what a dropped link does to a running tool. A Lightning sandbox target is a bonus line | — | pending |
+| 5 | `priority-dev-vision/E2` | **A Pi session over pi-env** | The record shows the host start `pi --mode rpc` on the second machine through `openProcess`, send a prompt, read `agent_settled`, and send one `steer`. It states what a dropped link and a restart on the session file do | — | pending |
+| | **`priority-dev-vision/E3` — Orchestrator answer score.** At least 80 labelled team-lead questions and a judge score. | | | | |
+| 6 | `priority-dev-vision/E3` | **Labelled team-lead questions** | `questions.jsonl` holds at least 80 team-lead questions from real Pi stops, each with a reference answer that the engineer confirmed. The judge model and its prompt are named | — | pending |
+| 7 | `priority-dev-vision/E3` | **The orchestrator score** | `score-report.md` gives the judge score of the orchestrator on every question, with an interval, and says whether it reaches 0.60. Under 0.60 the report names abort gate 2 | — | pending |
+| | **`priority-dev-vision/E4` — Stop reading route.** Route R2a first. R1 and R2b only when R2a fails a check. | | | | |
+| 8 | `priority-dev-vision/E4` | **A stop reaches the orchestrator** | An R2a stop gives one `ChildReading` with the Reading, the full last response, and `transcriptRef`, inside the quoted data block. A repeat stop gives the same request id and no second input. `session_transcript` returns raw lines of the session file | — | pending |
+| 9 | `priority-dev-vision/E4` | **The steer gate decides each steer** | `steer_team_lead` sends a steer only on ALLOW, after it writes the authorization record and checks `readingHash`. ASK or DENY sends nothing. After a restart the same steer is not sent twice | — | pending |
+| 10 | `priority-dev-vision/E4` | **The probe names a route** | `probe-record.md` names the route from a live run, with the D1 score on its stops. If R2a fails a check, the record shows the R1 or R2b run that replaced it | — | pending |
+| | **`priority-dev-vision/E5` — Policy core.** evaluate and the rules file replace the fixed rule list of the steer gate. | | | | |
+| 11 | `priority-dev-vision/E5` | **evaluate decides the steer** | `core/policy_execution` evaluates a steer against `priority-policy.json`. The ADR-0053 table tests pass over the golden readings, and the steer gate calls evaluate with no change to the steer tool | — | pending |
+| | **`priority-dev-vision/E6` — Orchestrator.** The orchestrator weighs D1, decides, and steers or notifies. | | | | |
+| 12 | `priority-dev-vision/E6` | **The orchestrator notifies** | An ASK or DENY opens one attention item for each action hash, and a notifier sends it at level N0, N1, or N2 | — | pending |
+| 13 | `priority-dev-vision/E6` | **The orchestrator answers** | On a fixed set of stops, the orchestrator sends its own chosen steer through the gate, and the authorization record holds `followsD1`. A run log counts the stops that it closed and the stops that it sent to the engineer | — | pending |
+| | **`priority-dev-vision/E7` — Agent board.** Board threads and a host wake rule. | | | | |
+| 14 | `priority-dev-vision/E7` | **A blocker gets an answer** | A team lead posts a blocker, the wake rule wakes the receiver, the receiver replies, and the thread holds both posts | — | pending |
+| | **`priority-dev-vision/E8` — Human channel.** Telegram and a web page reach the orchestrator through a gateway in the host. | | | | |
+| 15 | `priority-dev-vision/E8` | **Telegram reaches the orchestrator** | An authenticated Telegram message reaches the orchestrator with a request id from its update id, and the answer returns. An unknown sender gets no input | — | pending |
+| 16 | `priority-dev-vision/E8` | **The web page** | The web page from the Gate 2b design shows the conversation and the open attention items, and an answer there reaches the orchestrator | — | pending |
+| | **`priority-dev-vision/E9` — Uber orchestrator.** One agent over several orchestrators. | | | | |
+| 17 | `priority-dev-vision/E9` | **Two goals, one report** | The uber orchestrator gives a goal to each of two orchestrators, both finish, and it reports both to the engineer | — | pending |
+| | **`priority-dev-vision/E10` — Lightning sandboxes.** Tools in a Lightning sandbox. | | | | |
+| 18 | `priority-dev-vision/E10` | **Tools in a sandbox** | A team lead's tools run in a Lightning sandbox that the host starts and stops, and the record states the start time and the cost | — | pending |
