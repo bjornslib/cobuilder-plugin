@@ -865,6 +865,27 @@ _Avoid_: teacher, proposer model
 One interpreter program that a comparison scores on the test set, such as A (the unmodified prompt), C, or C2.
 _Avoid_: variant (for a compared program)
 
+These terms come from the `priority-dev-vision` design (ADR-0054).
+
+<a id="orchestrator"></a>
+**Orchestrator** (`priority-dev`):
+The Durable conversation that plans the work, hands it to team leads, and reads each team-lead stop first. It is the one agent that the engineer talks to, until an uber orchestrator takes that role.
+_Avoid_: one agent (the role, not a second conversation), advisor, actuator (ADR-0053 parts that ADR-0054 drops)
+
+<a id="team-lead"></a>
+**Team lead** (`priority-dev`):
+A Pi session that runs one task for the orchestrator and reports at each stop. It can spawn Pi workers.
+_Avoid_: child alone (a Durable subagent of any role)
+
+<a id="team-lead-route"></a>
+**Team-lead route** (`priority-dev`):
+How a stop reaches the orchestrator and a steer reaches the team lead: R1 (a Durable conversation), R2a (`pi --mode rpc` over pi-env), or R2b (a Pi session with the Pi package).
+
+<a id="steer-gate"></a>
+**Steer gate** (`priority-dev`):
+The `beforeTool` hook of the `steer_team_lead` tool, which decides each steer before the send. In the spikes it runs a fixed rule list, and epic E5 replaces the list with `evaluate`.
+_Avoid_: actuator (the ADR-0053 sender that rechecked evaluate)
+
 ## Cross-cutting
 
 <a id="self"></a>

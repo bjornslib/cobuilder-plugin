@@ -112,10 +112,10 @@
 <rect x="446" y="481" width="52" height="16" rx="8" fill="#fef3c7" stroke="#b45309"/>
 <text x="472" y="493" font-size="9.5" text-anchor="middle" font-weight="bold" fill="#92400e">pending</text>
 </g>
-<g id="n-eval"><title>evaluate</title>
+<g id="n-eval"><title>steer gate</title>
 <rect x="540" y="490" width="200" height="54" rx="0" fill="#f1f5f9" stroke="#334155" stroke-width="1.5"/>
-<text x="640.0" y="512" font-size="12" text-anchor="middle" font-weight="bold" fill="#0f172a">evaluate</text>
-<text x="640.0" y="528" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#475569">beforeTool gate, core, E5</text>
+<text x="640.0" y="512" font-size="12" text-anchor="middle" font-weight="bold" fill="#0f172a">steer gate</text>
+<text x="640.0" y="528" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#475569">rule list, E5: evaluate</text>
 <rect x="686" y="481" width="52" height="16" rx="8" fill="#fef3c7" stroke="#b45309"/>
 <text x="712" y="493" font-size="9.5" text-anchor="middle" font-weight="bold" fill="#92400e">pending</text>
 </g>
@@ -140,7 +140,7 @@
 <g id="n-pienv"><title>pi-env daemon</title>
 <rect x="1180" y="230" width="200" height="54" rx="12" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
 <text x="1280.0" y="252" font-size="12" text-anchor="middle" font-weight="bold" fill="#0f172a">pi-env daemon</text>
-<text x="1280.0" y="268" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#475569">Rust, runs R1 tools</text>
+<text x="1280.0" y="268" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#475569">R1 tools, openProcess</text>
 </g>
 <g id="n-tree"><title>Work tree</title>
 <path d="M1180,338 a100.0,8 0 0,1 200,0 v46 a100.0,8 0 0,1 -200,0 z" fill="#ecfdf5" stroke="#047857" stroke-width="1.5"/>
@@ -148,21 +148,21 @@
 <text x="1280.0" y="358" font-size="12" text-anchor="middle" font-weight="bold" fill="#0f172a">Work tree</text>
 <text x="1280.0" y="374" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#475569">git checkout</text>
 </g>
-<g id="n-tlr2"><title>Team lead (R2)</title>
+<g id="n-tlr2"><title>Team lead (R2a, R2b)</title>
 <rect x="1180" y="450" width="200" height="54" rx="12" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
-<text x="1280.0" y="472" font-size="12" text-anchor="middle" font-weight="bold" fill="#0f172a">Team lead (R2)</text>
+<text x="1280.0" y="472" font-size="12" text-anchor="middle" font-weight="bold" fill="#0f172a">Team lead (R2a, R2b)</text>
 <text x="1280.0" y="488" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#475569">Pi session, RPC (R2a) or own (R2b)</text>
 </g>
-<g id="n-pihook"><title>Pi package stop hook</title>
+<g id="n-pihook"><title>Pi package hook</title>
 <rect x="1180" y="560" width="200" height="54" rx="0" fill="#f1f5f9" stroke="#334155" stroke-width="1.5"/>
-<text x="1280.0" y="582" font-size="12" text-anchor="middle" font-weight="bold" fill="#0f172a">Pi package stop hook</text>
-<text x="1280.0" y="598" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#475569">priority-dev/hosts/pi</text>
+<text x="1280.0" y="582" font-size="12" text-anchor="middle" font-weight="bold" fill="#0f172a">Pi package hook</text>
+<text x="1280.0" y="598" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#475569">R2b fallback only</text>
 <rect x="1326" y="551" width="52" height="16" rx="8" fill="#fef3c7" stroke="#b45309"/>
 <text x="1352" y="563" font-size="9.5" text-anchor="middle" font-weight="bold" fill="#92400e">pending</text>
 </g>
-<g id="n-prlocal"><title>priority read (R2)</title>
+<g id="n-prlocal"><title>priority read (R2a, R2b)</title>
 <rect x="1180" y="670" width="200" height="54" rx="12" fill="#ffffff" stroke="#334155" stroke-width="1.5"/>
-<text x="1280.0" y="692" font-size="12" text-anchor="middle" font-weight="bold" fill="#0f172a">priority read (R2)</text>
+<text x="1280.0" y="692" font-size="12" text-anchor="middle" font-weight="bold" fill="#0f172a">priority read (R2a, R2b)</text>
 <text x="1280.0" y="708" font-size="10.5" text-anchor="middle" font-weight="normal" fill="#475569">priority-dev Python, uv</text>
 </g>
 <g id="n-sess"><title>Session file</title>
@@ -212,7 +212,7 @@
 <path d="M560,490 L560,455 L240,455 L240,424" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#aGR)"/>
 <text x="330" y="451" font-size="10.5" text-anchor="start" fill="#475569" stroke="#ffffff" stroke-width="3" paint-order="stroke">ASK or DENY</text>
 <path d="M210,304 L210,335 L350,335 L350,370" fill="none" stroke="#c2410c" stroke-width="1.6" marker-end="url(#aR2)"/>
-<text x="214" y="331" font-size="10.5" text-anchor="start" fill="#c2410c" stroke="#ffffff" stroke-width="3" paint-order="stroke">R2: submit followUp, wakes</text>
+<text x="214" y="331" font-size="10.5" text-anchor="start" fill="#c2410c" stroke="#ffffff" stroke-width="3" paint-order="stroke">R2a, R2b: admit followUp, wakes</text>
 <path d="M1180,587 L1055,587 L1055,240 L110,240 L110,250" fill="none" stroke="#c2410c" stroke-width="1.6" marker-end="url(#aR2)"/>
 <text x="470" y="236" font-size="10.5" text-anchor="start" fill="#c2410c" stroke="#ffffff" stroke-width="3" paint-order="stroke">R2b: HTTPS POST ChildReading, long-poll steer</text>
 <path d="M640,304 L640,370" fill="none" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#aR1)"/>
@@ -229,9 +229,9 @@
 <path d="M500,535 L520,535 L520,560 L1100,560 L1100,268 L1180,268" fill="none" stroke="#c2410c" stroke-width="1.6" marker-end="url(#aR2)"/>
 <text x="760" y="556" font-size="10.5" text-anchor="start" fill="#c2410c" stroke="#ffffff" stroke-width="3" paint-order="stroke">R2a: RPC steer over pi-env, on ALLOW</text>
 <path d="M60,530 L48,530 L48,886 L1070,886 L1070,280 L1180,280" fill="none" stroke="#c2410c" stroke-width="1.6" marker-end="url(#aR2)"/>
-<text x="300" y="897" font-size="10.5" text-anchor="start" fill="#c2410c" stroke="#ffffff" stroke-width="3" paint-order="stroke">R2: SSH via pi-env, read session file</text>
+<text x="300" y="897" font-size="10.5" text-anchor="start" fill="#c2410c" stroke="#ffffff" stroke-width="3" paint-order="stroke">R2a, R2b: SSH via pi-env, read session file</text>
 <path d="M1380,257 L1440,257 L1440,807 L1380,807" fill="none" stroke="#c2410c" stroke-width="1.6" marker-end="url(#aR2)"/>
-<text x="1434" y="700" font-size="10.5" text-anchor="end" fill="#c2410c" stroke="#ffffff" stroke-width="3" paint-order="stroke">R2: fs read</text>
+<text x="1434" y="700" font-size="10.5" text-anchor="end" fill="#c2410c" stroke="#ffffff" stroke-width="3" paint-order="stroke">R2a, R2b: fs read</text>
 <path d="M160,544 L160,640" fill="none" stroke="#1d4ed8" stroke-width="1.6" marker-end="url(#aR1)"/>
 <text x="166" y="596" font-size="10.5" text-anchor="start" fill="#1d4ed8" stroke="#ffffff" stroke-width="3" paint-order="stroke">R1: read entries</text>
 <path d="M380,580 L380,600 L260,600 L260,650" fill="none" stroke="#475569" stroke-width="1.6" marker-end="url(#aGR)"/>

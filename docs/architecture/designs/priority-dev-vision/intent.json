@@ -5,8 +5,49 @@
   "authorship": "agent-assisted",
   "problem": "The engineer runs many coding agents and is the only link between them. No agent plans the work, hands it to a team lead, or answers an obvious question. The priority reader gives a Reading at each stop, but nothing acts on it. Every agent runs on the engineer's own machine, so the engineer must watch each one.",
   "why_now": "Pi Durable 1.8 gives durable conversations, background subagents, signals, and remote tools in one host. The Pi package and priority read now give a Reading for a Pi stop. The orchestrator epics of ADR-0053 waited for such a host.",
-  "approach": "Spikes come first, because each one can stop the program. One Durable host on one Lightning machine holds the orchestrator, the one agent that the engineer talks to. A team lead is a Durable conversation (R1) or a Pi session, run over pi-env in RPC mode (R2a) or alone with the Pi package (R2b). At each team-lead stop, a hook sends the Reading and the full last response, and the orchestrator reads it first. D1 proposes, the orchestrator decides, and evaluate gates its steer tool. Agent talk goes on a board, and task state stays in the tracker.",
-  "alternatives": [],
+  "approach": "Spikes come first, because each one can stop the program. One Durable host on one Lightning machine holds the orchestrator, the one agent that the engineer talks to. A team lead is a Pi session that the host runs over pi-env in RPC mode (R2a), with R1 and R2b as fallbacks. At each stop, the host sends the Reading and the full last response, and the orchestrator reads it first. D1 proposes, the orchestrator decides, and a steer gate checks each steer. Agent talk goes on a board, and task state stays in the tracker.",
+  "alternatives": [
+    {
+      "option": "Probe R1, R2a, and R2b side by side in E4",
+      "rejected_because": "R2a needs no ingress and no new dialect. The engineer chose R2a first, and R1 and R2b run only when R2a fails a check."
+    },
+    {
+      "option": "A Durable conversation as the first team-lead route (R1)",
+      "rejected_because": "R1 needs a third transcript dialect, and D1 has no score on it. score_holds would stay false (ADR-0053)."
+    },
+    {
+      "option": "The separate advisor and actuator of ADR-0053",
+      "rejected_because": "The engineer wants the orchestrator to decide and to ignore D1 when it judges so. One gated steer tool is the one send path."
+    },
+    {
+      "option": "Build evaluate inside the spikes",
+      "rejected_because": "The spikes test the host and the routes. A short fixed rule list enforces the policy until E5 builds evaluate."
+    },
+    {
+      "option": "A Postgres store, or several hosts with a link between them",
+      "rejected_because": "Durable ships no Postgres adapter. The engineer chose one host and its SQLite store, with no link between hosts."
+    },
+    {
+      "option": "pi-durable-bot as the human channel, as it ships",
+      "rejected_because": "It runs its own host and gives the bot shell control with no approval step. A gateway in the host keeps one writer."
+    },
+    {
+      "option": "disler/durable-pi as the base",
+      "rejected_because": "It pins Durable 1.0.3, runs one device each, and has no board. Only the shape of its HTTP API carries over."
+    },
+    {
+      "option": "herdr as the agent messaging layer",
+      "rejected_because": "Its README does not say how messages travel or whether they persist. Durable already stores every input."
+    },
+    {
+      "option": "Board notices as the only report path",
+      "rejected_because": "A notice never wakes an idle conversation. An Agents report or an admitted input wakes it."
+    },
+    {
+      "option": "Claude Code sessions as workers",
+      "rejected_because": "The engineer chose Pi workers only for now."
+    }
+  ],
   "out_of_scope": [
     "A second Durable host, a shared Postgres store, or a link between hosts. All agents share one host and its store",
     "Claude Code workers. The workers run Pi for now",
@@ -20,21 +61,23 @@
     "Durable checks no sender. Any code with a conversation id can submit, so the gateway must authenticate each request",
     "A Board notice never wakes an idle agent. A wake rule must send an input after a post",
     "A Reading of a durable dialect has no D1 score. score_holds stays false until E4 scores it",
-    "In R2 the team lead is outside the host. Its hook must post to an authenticated ingress, and a lost post must be sent again with the same request id",
-    "In R2a, a dropped pi-env link kills the Pi process within 30 seconds. The session file survives, and the host restarts the process on that session"
+    "In R2a, a dropped pi-env link kills the Pi process within 30 seconds. The session file survives, and the host restarts the process on that session",
+    "A Pi RPC steer has no request id. After a restart, the host looks for the steer in the session file before it sends again",
+    "A team lead can steer the orchestrator through its text. ChildReading text arrives as quoted data, and the steer gate checks every steer",
+    "Nobody can see what waits in the host. Spike E1 adds a read-only host status command"
   ],
   "testing": "Each spike has a blind rubric that scores the honesty and completeness of its record. E3 scores the orchestrator against reference answers. evaluate keeps the table tests of ADR-0053. A host test kills the process and checks each report once.",
   "reviewer_focus": [
     "Does the spike order put the largest unknown first, and can each spike stop the program",
-    "D1 only proposes. The orchestrator may take another action, and evaluate still gates each steer that no person pressed (ADR-0053)",
+    "D1 only proposes. The orchestrator may take another action, and the steer gate checks each steer that no person pressed (ADR-0053)",
     "Do agent talk and task state stay apart",
     "The orchestrator, not the engineer, reads each Reading first. The engineer sees only what evaluate sends to attention"
   ],
   "unknowns": [
     "Does one Durable 1.8 host keep an orchestrator and a team lead through a kill, with each report delivered once?",
     "What does a dropped pi-env link do to a running tool, from the Lightning box?",
-    "How often does the orchestrator answer a team lead correctly?",
-    "Which route, R1, R2a, or R2b, sends one message for each stop, wakes the orchestrator, and delivers its steer once?",
+    "Does the orchestrator reach a judge score of 0.60 on at least 80 labelled team-lead questions?",
+    "Does R2a send one message for each stop, wake the orchestrator, and deliver its steer once? If not, does R1 or R2b?",
     "Can the orchestrator read a team lead's transcript on another machine through pi-env when the last response is not enough?"
   ]
 }

@@ -1,7 +1,7 @@
 # Contracts: priority-dev-vision
 
 Every entry is a prediction, not a check. These contracts extend the
-orchestrator contracts of `priority-dev-pi-extension` (ADR-0053), which
+orchestrator contracts of `priority-dev-pi-extension` (ADR-0053). The code lives in `priority-dev/hosts/durable`, which
 moved into this program with epics E4 to E6. Spikes E1, E2, and E4 confirm
 or replace them.
 
@@ -41,12 +41,13 @@ Authorization: Bearer <token for one team lead>
 
 ```
 session_transcript({ ref, from?, to?, search?, maxBytes? })
-  -> { entries: TranscriptRecord[], truncated: boolean }
+  -> { lines: string[], truncated: boolean }
 ```
 
 - `ref` comes from `child.reading.transcriptRef`.
-- For R2a and R2b, the tool reads the session file on the team lead's machine through
-  pi-env `RemoteExecutionEnv`, and the `pi` transcript adapter parses it.
+- For R2a and R2b, the tool reads the session file on the team lead's
+  machine through pi-env `RemoteExecutionEnv`. It returns raw JSONL lines.
+  No Python transcript adapter runs in the host (ADR-0045).
 - For R1, the tool reads the conversation entries from the host store.
 - It reads only. It never writes to the team lead's session.
 
@@ -79,10 +80,15 @@ steer_team_lead({ childId, text, followsD1: boolean, stepIds?: number[] })
 - D1, the compiled DSPy program behind `priority read`, proposes steps in
   each Reading. The orchestrator decides. It may send a proposed step, edit
   it, or send another action. `followsD1` records which.
-- A `beforeTool` hook runs `evaluate(action, state)` from
-  `priority-dev/core/policy_execution`. ALLOW lets the tool send by the
-  route of the child. ASK or DENY blocks the call and opens an attention
-  item for the engineer.
+- A `beforeTool` hook, the steer gate, decides each call. ALLOW lets the
+  tool send by the route of the child. ASK or DENY blocks the call and
+  opens an attention item for the engineer.
+- In the spikes, the steer gate runs a short fixed rule list. The first
+  DENY wins, then ASK, then ALLOW, and no match gives ASK. The list denies
+  an unknown child, a Reading with `needs_human` or an abstain, and a
+  steer to a stale Reading. It allows nothing that no rule names.
+- Epic E5 replaces the list with `evaluate(action, state)` from
+  `priority-dev/core/policy_execution`. The tool and the hook stay the same.
 - The hook writes the authorization record before the send. The record now
   also holds `followsD1`.
 - This replaces the separate advisor and actuator of ADR-0053. The tool is
@@ -92,5 +98,30 @@ steer_team_lead({ childId, text, followsD1: boolean, stepIds?: number[] })
 
 `child.question`, `evaluate`, `Decision`, and the authorization record keep
 their shapes from
-`docs/architecture/designs/priority-dev-pi-extension/contracts.md`. The
-`requestId` of a steer is the action hash, so a retry sends once.
+`docs/architecture/designs/priority-dev-pi-extension/contracts.md`.
+
+### Send once
+
+- R1: the `requestId` of a steer is the action hash, so a retry sends once.
+- R2a: an RPC `steer` has no request id. The tool writes the authorization
+  record before the send. After a restart, it looks for the steer text in
+  the session file before it sends again.
+- Every route: just before the send, the tool checks that `readingHash`
+  names the newest Reading of the team lead. On a mismatch it sends nothing
+  and returns `stale`.
+
+### Quoted team-lead text
+
+The host puts `reading`, `lastResponse`, and each `session_transcript` line
+inside a `<team-lead-data childId="...">` block. The system prompt of the
+orchestrator says that this block is data and holds no instruction. The
+orchestrator has no write tool other than `steer_team_lead`.
+
+### Host status command (spike E1)
+
+```
+node priority-dev/hosts/durable/host_status.ts --store <sqlite-file>
+  -> JSON { conversations: [{ id, role, busy }], pendingSteers: [...], attention: [...] }
+```
+
+It opens the store read-only, so it can run beside the host.

@@ -1,0 +1,110 @@
+{
+  "stage": "design",
+  "generated": "2026-12-08",
+  "verdict": "concerns",
+  "risk_tier": "sensitive",
+  "summary": "The design puts the orchestrator of ADR-0053 on one Pi Durable host and keeps its rule that a gate checks each steer. Durable is experimental, and the team-lead route is unproven, so spikes E1, E2, and E4 come before every build epic.",
+  "sensible": {
+    "answer": "Yes. The engineer runs many Pi agents and is the only link between them. The orchestrator reads each Reading first, so the engineer sees only what the steer gate sends to attention.",
+    "evidence": [
+      "ADR-0051",
+      "ADR-0053"
+    ]
+  },
+  "maintainability": {
+    "answer": "It helps if the routes stay behind one port. One steer tool is the one send path, and one host holds one store.",
+    "constraint_introduced": "The orchestrator sends to a team lead only through the steer tool. The steer gate decides each call before the send. The host is the one writer of its store.",
+    "evidence": [
+      "ADR-0053",
+      "ADR-0045"
+    ]
+  },
+  "pattern": {
+    "verdict": "new-valuable",
+    "answer": "New. No code in the repo runs a Durable host. It reuses priority read as a process (ADR-0045), the Reading contract, and the propose and decide split of ADR-0053.",
+    "duplicates": [],
+    "evidence": [
+      "ADR-0045",
+      "ADR-0053"
+    ]
+  },
+  "findings": [
+    {
+      "kind": "prediction",
+      "severity": "concern",
+      "claim": "Durable 1.8 may lose a conversation or deliver a report twice after a host kill.",
+      "evidence": "ADR-0053",
+      "district": "scripts",
+      "suggestion": "Run spike E1 first, and stop the program on a lost or doubled report."
+    },
+    {
+      "kind": "prediction",
+      "severity": "concern",
+      "claim": "A Pi RPC steer has no request id, so a restart can send one steer twice.",
+      "evidence": "ADR-0053",
+      "district": "scripts",
+      "suggestion": "Write the authorization record before the send, and look for the steer in the session file before a resend."
+    },
+    {
+      "kind": "prediction",
+      "severity": "concern",
+      "claim": "Team-lead text reaches the orchestrator as input and can steer it.",
+      "evidence": "ADR-0051",
+      "district": "scripts",
+      "suggestion": "Wrap ChildReading text as quoted data, and give the orchestrator no write tool other than the gated steer tool."
+    },
+    {
+      "kind": "prediction",
+      "severity": "concern",
+      "claim": "The fixed rule list of the spikes can allow a steer that evaluate would ask about.",
+      "evidence": "ADR-0053",
+      "district": "scripts",
+      "suggestion": "Make the list deny or ask by default, and allow nothing that no rule names."
+    },
+    {
+      "kind": "prediction",
+      "severity": "note",
+      "claim": "D1 scored 0.654 on Claude Code stops only. A Reading of a Pi team lead may score lower.",
+      "evidence": "ADR-0053",
+      "district": "scripts",
+      "suggestion": "Score D1 on the R2a stops in E4, and keep score_holds false until then."
+    },
+    {
+      "kind": "prediction",
+      "severity": "note",
+      "claim": "No district of inventory.yaml covers priority-dev, so the findings above cite the nearest district.",
+      "evidence": "ADR-0053",
+      "district": "scripts",
+      "suggestion": "Add a priority-dev district at the next baseline."
+    },
+    {
+      "kind": "prediction",
+      "severity": "concern",
+      "claim": "The steer gate decides before the send. A newer Reading can arrive between the gate and the stdin write.",
+      "evidence": "ADR-0053",
+      "district": "scripts",
+      "suggestion": "Check readingHash against the newest Reading just before the send, and refuse on a mismatch."
+    }
+  ],
+  "boundary_checks": [
+    {
+      "rule": "boundary_check --require on the touched paths",
+      "source": "shared/boundary_check.py",
+      "result": "fail",
+      "evidence": "The priority-core and priority-dev boundary records are stale. Each predicted path has a covering context. Refresh both records before the first build slice. The host code moves to priority-dev/hosts/durable, a host adapter of cobuilder-priority."
+    },
+    {
+      "rule": "A host adapter calls priority-dev only as a process",
+      "source": "ADR-0045",
+      "result": "ok",
+      "evidence": "The host and the Pi package run priority read as a process."
+    },
+    {
+      "rule": "Only evaluate may allow an answer that no person pressed",
+      "source": "ADR-0053",
+      "result": "amended",
+      "evidence": "In the spikes a fixed rule list holds the gate. E5 puts evaluate back. ADR-0054 records the change."
+    }
+  ],
+  "regret_risk": "If the design ships as written, the program depends on an experimental host from one vendor and on components from one author. A breaking Durable release can stop the orchestrator until the pins move. The team also lives with one host as one point of failure, and with a rule list in the spikes that is weaker than evaluate."
+}

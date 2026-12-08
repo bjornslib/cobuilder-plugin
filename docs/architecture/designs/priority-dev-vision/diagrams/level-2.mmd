@@ -1,18 +1,16 @@
 sequenceDiagram
     participant Eng as Engineer (Telegram)
-    participant GW as gateway (planned E8)
-    participant Orch as one agent or orchestrator conversation
+    participant GW as Gateway and ingress (planned E8)
+    participant Orch as Orchestrator (spike E1)
     participant Agents as Agents component
-    participant Lead as team-lead conversation
-    participant Env as pi-env daemon on the second machine
-    participant Hook as stop hook (onYield or afterRun hookTask)
-    participant PR as priority read (Python process)
-    participant Adv as advisor (planned E6)
-    participant Eval as evaluate (core, planned E5)
-    participant Act as actuator (planned E6)
-    participant Att as attention + notifier (planned E6)
+    participant Lead as Team lead (R1, R2a, or R2b)
+    participant Env as pi-env daemon (spike E2)
+    participant PR as priority read with D1
+    participant Steer as steer_team_lead tool and steer gate (probe E4)
+    participant Tr as session_transcript tool (probe E4)
+    participant Att as Attention and notifier (planned E6)
 
-    Note over Eng,Lead: (a) A goal reaches the orchestrator, and the team lead reports back. Spikes E1 and E2
+    Note over Eng,Env: (a) A goal reaches the orchestrator, and a team lead works on it. Spikes E1 and E2
     Eng->>GW: Goal message
     GW->>GW: Authenticate the sender
     GW->>Orch: submit goal, requestId from the update id
@@ -20,48 +18,57 @@ sequenceDiagram
     Agents->>Lead: First input
     Orch-->>Orch: Run ends, the orchestrator is idle
     loop Each tool call of the team lead
-        Lead->>Env: Run the tool over SSH (RemoteExecutionEnv)
+        Lead->>Env: Run the tool on the coding machine
         Env-->>Lead: Tool result
     end
-    Note over Lead,Env: Spike E2. A dropped link kills the remote command within 30 seconds. A long job starts detached
-    Lead-->>Agents: Final answer
-    Agents->>Orch: [Agent result] follow-up input with requestId
-    Note over Orch,Agents: The follow-up starts a run, so the report wakes the idle orchestrator
+    Note over Lead,Env: A dropped link kills the remote process within 30 seconds
 
-    Note over Lead,Att: (b) A stop of a child gives a Reading, and only evaluate may allow an answer. Probe E4, then planned E5 and E6
-    alt Route R1, a durable dialect
-        Lead->>Hook: Stop, the hook returns hookTask
-        Hook->>PR: Run priority read on the durable transcript
-        PR-->>Hook: Reading JSON on stdout
-    else Route R2, the child is a Pi process with the Pi package
-        Lead->>PR: The Pi package stop hook runs priority read
+    Note over Orch,PR: (b) A stop of the team lead gives one ChildReading. Probe E4 picks one route
+    alt R1: Durable team lead in the host
+        Lead->>PR: onYield or afterRun hookTask runs priority read
         PR-->>Lead: Reading JSON on stdout
-        Lead->>Hook: child.reading into the host
+        Lead->>Orch: Admit ChildReading as a followUp
+    else R2a: pi --mode rpc started by the host
+        Lead-->>Env: agent_settled on stdout
+        Env->>PR: Host runs priority read on the coding machine
+        PR-->>Env: Reading JSON
+        Env->>Orch: Host admits ChildReading as a followUp
+    else R2b: free-standing Pi session with the Pi package
+        Lead->>PR: agent_settled hook runs priority read
+        PR-->>Lead: Reading JSON
+        Lead->>GW: POST ChildReading, Bearer token, requestId child.reading:sessionId:leafId
+        GW->>Orch: submit as a followUp
     end
-    Note over Hook,PR: Probe E4 picks one route. score_holds stays false until E4 scores the route
-    Hook->>Adv: Reading
-    Adv-->>Hook: Proposed Action, author orchestrator
-    Hook->>Eval: evaluate(action, state)
+    Note over Orch: The followUp wakes the idle orchestrator. ChildReading holds reading, readingHash, lastResponse, and transcriptRef
+
+    Note over Orch,Att: (c) The orchestrator decides. D1 proposes steps, and the orchestrator may follow, edit, or ignore them
+    Orch->>Orch: Read the Reading and lastResponse first
+    opt Only when these are not enough
+        Orch->>Tr: session_transcript with ref, from, to, search, maxBytes
+        Tr-->>Orch: Entries. R1 from the host store, R2a and R2b from the session file over pi-env
+    end
+    Orch->>Steer: steer_team_lead with childId, text, followsD1, stepIds
+    Steer->>Steer: beforeTool hook. Spikes: fixed rule list. Planned E5: evaluate
     alt ALLOW
-        Eval-->>Act: Decision ALLOW
-        Act->>Act: Hash the draft again, refuse on a mismatch
-        Act->>Act: Write the authorization record
-        Act->>Eval: evaluate again just before send
-        Eval-->>Act: ALLOW with the same action hash and policy hash
-        alt Answer to a running child
-            Act->>Lead: submit text, whenBusy steer, requestId = action hash
-        else Parked question
-            Act->>Lead: harness.signal(taskId, key, value)
+        Steer->>Steer: Write the authorisation record with followsD1
+        alt R1
+            Steer->>Lead: conversation.submit, whenBusy steer, requestId
+        else R2a
+            Steer->>Env: Write the steer message to stdin
+            Env->>Lead: steer, Pi answers queued
+        else R2b
+            Lead->>GW: Long-poll GET steers
+            GW-->>Lead: Steer text
+            Lead->>Lead: pi.sendUserMessage with deliverAs steer
         end
     else ASK or DENY
-        Eval-->>Att: Decision ASK or DENY
-        Att->>Att: Open one attention item for each action hash
+        Steer->>Att: Block the call and open one attention item
         Att->>GW: Notify at level N0, N1, or N2
         GW->>Eng: Telegram message
         Eng->>GW: Answer
-        GW->>Hook: Human-authored action, author human
-        Hook->>Eval: evaluate(action, state)
-        Eval-->>Act: Same path as ALLOW above, then submit steer or signal
+        GW->>Orch: Authenticated answer from the engineer
     end
 
-    Note over Orch,Lead: (c) Spike E1. A host kill and restart resumes every task from its checkpoint, and the requestId dedupes each report, so each report arrives once
+    Note over Orch,Agents: (d) Spike E1. A host kill and restart resumes each task, and the requestId keeps each report and each steer to one delivery
+    Lead-->>Agents: Final answer
+    Agents->>Orch: [Agent result] followUp with requestId

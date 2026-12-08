@@ -1,9 +1,9 @@
 # Slices: priority-dev-pi-extension
 
-Gate 4a for all eleven epics, E0 to E10. Slice numbers run across the
-program. The order of the table is the build order. E8 to E10 are the planned
-orchestrator: the slices are written now, and the engineer decides after E7
-whether they start in this program.
+Gate 4a for the epics E0 to E7 and E11. Slice numbers run across the
+program. The order of the table is the build order. On 2026-12-07 the
+orchestrator epics E8 to E10 and their slices 17 to 20 moved to the
+`priority-dev-vision` program.
 
 Test commands:
 
@@ -45,13 +45,6 @@ Rubrics path: `.cobuilder/rubrics/priority-dev-pi-extension/`.
 | 16 | `priority-dev-pi-extension/E7` | **An OMP question** | When probe E1 shows that OMP's `ask` call can be held, an `ask` call with `questions[]` opens the question card and Send answers it, and an HTML-only call gets no reading. When the probe shows it cannot, the OMP dialog opens as usual and the reader adds nothing. A test covers the branch that the probe chose | 1 (attempt 1) | done |
 | 24 | `priority-dev-pi-extension/E6` | **The editor keeps the keyboard** | In Pi and in OMP, `/priority-on` and `/priority-pane` leave the focus in the editor, so typed text reaches the prompt. Only `alt+p` (`alt+shift+r` in OMP) and a held question move the focus to the pane. `esc` gives the focus back in the legacy, kitty, and modifyOtherKeys encodings, and a release or repeat of `esc` never hides the pane. Live captures in Pi and OMP send the kitty `esc` | 1 (attempt 1) | done |
 | 25 | `priority-dev-pi-extension/E6` | **A click focuses the pane, and the border names the move** | In Pi, a left mouse press on the pane moves the focus to it, and a click in the editor gives it back. The pane follows each focus change through the `focused` property that Pi sets. The bottom border of the pane shows the one move that applies now: `alt+p or click: focus`, or `esc: back to editor`. In OMP the widget border shows `alt+shift+r: open card` and the card modal shows `esc: close`. Live captures in Pi and OMP | 0.9 (attempt 2) | done |
-| | **`priority-dev-pi-extension/E8` — Orchestrator probe.** The route from a PiHarness child to its orchestrator and to a reader. Planned. | | | | |
-| 17 | `priority-dev-pi-extension/E8` | **A working route** | `probe-record.md` names one route, from a live run, by which a child started with PiHarness gives the orchestrator a Reading of its stop. A container child that runs the Pi package is tried first | — | pending |
-| | **`priority-dev-pi-extension/E9` — Policy.** evaluate and the rules file, in the core. Planned. | | | | |
-| 18 | `priority-dev-pi-extension/E9` | **evaluate decides** | `core/policy_execution` evaluates an action against `priority-policy.json`. Table tests over the golden readings pass: the first DENY wins, then ASK, then ALLOW, no match gives ASK, a question stop gives ASK, and an ALLOW needs the newest Reading with `score_holds`, no `needs_human`, and no abstain. Each decision holds the rule id, the policy hash, the action hash, and the state digest | — | pending |
-| | **`priority-dev-pi-extension/E10` — Orchestrator.** The Pi Durable orchestrator: child hook, advisor, actuator, and notifications. Planned. | | | | |
-| 19 | `priority-dev-pi-extension/E10` | **The orchestrator notifies** | A child's stop sends `child.reading`. The advisor proposes an action, `evaluate` decides, and an ASK or DENY opens an attention item that a notifier sends to the engineer | — | pending |
-| 20 | `priority-dev-pi-extension/E10` | **The orchestrator answers** | An allowed action reaches the child with `submit`, `steer`, or `signal`, after the actuator writes the authorization record and runs `evaluate` again. A changed draft or a second send with the same action hash sends nothing | — | pending |
 | | **`priority-dev-pi-extension/E11` — Broader label data.** More varied training and holdout stops for every host, split by session. Planned, last. | | | | |
 | 22 | `priority-dev-pi-extension/E11` | **Varied labels, split by session** | New Claude Code, Pi, and OMP sessions are labelled and confirmed, with stops that use `reply`, `continue_until`, and `ask_human` role `do`. Each host's sessions are split by session into train and holdout. The 37 Pi/OMP stops of slice 9 stay in the holdout | — | pending |
 | 23 | `priority-dev-pi-extension/E11` | **D1 recompiled and rescored** | D1 is recompiled on the train part only. A score report gives its score on each host's holdout, beside the current D1, and `program-scores.json` gets the new program's entries | — | pending |
