@@ -664,7 +664,7 @@ The next four terms come from the `priority-dev-pi-extension` design (ADR-0053).
 
 <a id="priority-core"></a>
 **Priority core** (`cobuilder-priority`):
-The TypeScript library in `priority-dev/core/` that gives the same cards and drafts in every host. `cards_generation/` holds the Reading contract, the card view model, and the draft text. `queue_reader/` holds the reader queue and the pending record. `policy_execution/` holds `evaluate`. `golden_readings/` holds the golden readings. `host_ports.ts` holds the process, store, and clock ports. It imports no host engine.
+The TypeScript library in `priority-dev/core/` that gives the same cards and drafts in every host. `cards_generation/` holds the Reading contract, the card view model, and the draft text. `queue_reader/` holds the reader queue and the pending record. `policy_execution/` holds `evaluate`, and its sub-folder `unpressed_steer_decisions/` holds the steer rules. `golden_readings/` holds the golden readings. `host_ports.ts` holds the process, store, and clock ports. It imports no host engine.
 _Avoid_: shared code (a vague word for any file under `shared/`), utils, common
 
 <a id="reader-queue"></a>
@@ -888,13 +888,13 @@ _Avoid_: actuator (the ADR-0053 sender that rechecked evaluate)
 
 <a id="waiting-work-report"></a>
 **Waiting-work report** (`priority-dev`):
-The read-only JSON report of one Durable host store: its conversations, its pending steers, and its open attention items. `engineer_sees_waiting_work/waiting_work_report.ts` gives it, beside a running host.
+The read-only JSON report of one Durable host store: its conversations, its pending steers, and its open attention items. `hosts/durable/waiting_work_report/waiting_work_report.ts` gives it, beside a running host.
 _Avoid_: host status (a function name that does not say what the engineer sees)
 
 <a id="outcome-package"></a>
 **Outcome package** (`priority-dev`):
-A folder of `priority-dev/hosts/durable/` or `priority-dev/probes/` named for the business outcome that it delivers, such as `steers_reach_team_lead_once/`. Its files name glossary terms, and its tests sit beside them.
-_Avoid_: layer folder (`tools/`, `hooks/`, `gateway/`, `models/`, `tests/`)
+A folder of `priority-dev/hosts/` or `priority-dev/probes/` named by a noun phrase of one to three words for what it gives, such as `steer_gate/` or `stop_delivery/`. Its files name glossary terms, and its tests sit beside them.
+_Avoid_: layer folder (`tools/`, `hooks/`, `gateway/`, `models/`, `tests/`), sentence name (`steers_reach_team_lead_once/`)
 
 ## Cross-cutting
 

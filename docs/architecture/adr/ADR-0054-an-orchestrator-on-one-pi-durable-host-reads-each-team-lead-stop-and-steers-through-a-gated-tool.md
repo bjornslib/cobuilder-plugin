@@ -51,7 +51,7 @@ history:
   - { state: decided, date: 2026-12-08, note: "Drafted by design mode for the priority-dev-vision design. Epics E8 to E10 of priority-dev-pi-extension moved in as E4 to E6. The engineer chose the orchestrator as the one agent, D1 as a proposer, one gated steer tool, a fixed rule list in the spikes, and R2a first." }
 maps_to:
   context: cobuilder-priority
-  modules: [priority-dev/hosts/durable/team_lead_stops_reach_orchestrator, priority-dev/hosts/durable/steers_reach_team_lead_once, priority-dev/hosts/durable/only_allowed_steers_send, priority-dev/hosts/durable/engineer_gets_attention, priority-dev/core/policy_execution]
+  modules: [priority-dev/hosts/durable/stop_delivery, priority-dev/hosts/durable/steer_delivery, priority-dev/hosts/durable/steer_gate, priority-dev/hosts/durable/attention_notification, priority-dev/core/policy_execution]
   rule: "The orchestrator sends to a team lead only through the steer tool, and the steer gate decides each call before the send. The host is the one writer of its store."
 delivers:
   capability: "An orchestrator reads each stop of a team lead first, and answers or notifies the engineer."
@@ -112,9 +112,9 @@ an answer that no person pressed. Until E5, the rule list holds that role.
 
 **Code home.** The host is a host adapter of the cobuilder-priority context,
 in `priority-dev/hosts/durable`. It uses the priority core and calls
-`priority read` as a process (ADR-0045). Each folder of the host names the
-outcome that it delivers, such as `steers_reach_team_lead_once/`, and each
-file names a glossary term. No folder names a technical layer.
+`priority read` as a process (ADR-0045). Each folder of the host is a noun phrase for what it gives, such as
+`steer_delivery/`, and each file names a glossary term. No folder names a
+technical layer.
 
 **Routes.** Probe E4 tests R2a first. R1 and R2b run only when R2a fails a
 check.

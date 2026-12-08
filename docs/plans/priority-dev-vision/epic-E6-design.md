@@ -12,14 +12,14 @@ notifier sends each item at its level. The authorization record holds
 
 ## Files Touched
 
-- `priority-dev/hosts/durable/orchestrator_decides_for_engineer/`
+- `priority-dev/hosts/durable/orchestrator_judgement/`
   - `orchestrator_instructions.md`
   - `d1_proposal_view.ts`
   - `d1_proposal_view.test.ts`
   - `decision_run_log.ts`
   - `decision_run_log.test.ts`
   - `fixtures/stops/`
-- `priority-dev/hosts/durable/engineer_gets_attention/`
+- `priority-dev/hosts/durable/attention_notification/`
   - `attention_item.ts`
   - `attention_item.test.ts`
   - `attention_level.ts`

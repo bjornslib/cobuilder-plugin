@@ -12,7 +12,7 @@ steer gate. The probe tries R1 or R2b only when R2a fails a check.
 
 ## Files Touched
 
-- `priority-dev/hosts/durable/team_lead_stops_reach_orchestrator/`
+- `priority-dev/hosts/durable/stop_delivery/`
   - `team_lead_route.ts`
   - `rpc_team_lead_route.ts`
   - `rpc_team_lead_route.test.ts`
@@ -20,20 +20,20 @@ steer gate. The probe tries R1 or R2b only when R2a fails a check.
   - `child_reading.test.ts`
   - `team_lead_data_quote.ts`
   - `team_lead_data_quote.test.ts`
-- `priority-dev/hosts/durable/orchestrator_reads_team_lead_transcript/`
+- `priority-dev/hosts/durable/transcript_lookup/`
   - `session_transcript_tool.ts`
   - `session_transcript_tool.test.ts`
-- `priority-dev/hosts/durable/steers_reach_team_lead_once/`
+- `priority-dev/hosts/durable/steer_delivery/`
   - `steer_team_lead_tool.ts`
   - `steer_team_lead_tool.test.ts`
   - `authorization_record.ts`
   - `steer_sent_once.ts`
   - `steer_sent_once.test.ts`
-- `priority-dev/hosts/durable/only_allowed_steers_send/`
+- `priority-dev/hosts/durable/steer_gate/`
   - `steer_gate.ts`
   - `steer_gate.test.ts`
   - `steer_gate_rule_list.ts`
-- `priority-dev/probes/team_lead_route_choice/`
+- `priority-dev/probes/route_choice/`
   - `route_trial_run.ts`
   - `run.md`
   - `probe-record.md`

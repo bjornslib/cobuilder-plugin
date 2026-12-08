@@ -36,6 +36,15 @@
   },
   "epics": [
     {
+      "id": "E0",
+      "slug": "pi-host-by-capability",
+      "title": "Restructure priority-dev/hosts/pi into capability packages: stop_reading, reader_pane, question_hold, and draft_sending. Runs in parallel with the spikes.",
+      "outcome": "Every Pi and OMP test passes, and the root of hosts/pi holds only the entry file, the engine ports, the vendored core, and the manifest.",
+      "branch": "design/priority-dev-vision/pi-host-by-capability",
+      "pr": null,
+      "state": "planned"
+    },
+    {
       "id": "E1",
       "slug": "durable-host-spike",
       "title": "Spike: one Durable 1.8 host on the Lightning box. The orchestrator wakes on an Agents report and on a message posted to the host ingress.",
@@ -173,6 +182,12 @@
       "changed": true,
       "feedback_class": "material",
       "note": "2026-12-08: draft review 0.71. The engineer kept E2 and E4 apart and E1 first. E3 uses at least 80 questions and a 0.60 bar. The host code lives in priority-dev/hosts/durable, a host adapter of cobuilder-priority. The session_transcript tool returns raw JSONL lines, so no Python adapter runs in the host."
+    },
+    {
+      "n": 6,
+      "changed": true,
+      "feedback_class": "cosmetic",
+      "note": "2026-12-08: package names are noun phrases of one to three words, with no verb, as in priority-dev/core. evaluate stays in policy_execution, and the steer rules go in policy_execution/unpressed_steer_decisions. New epic E0 restructures hosts/pi by capability, in parallel with the spikes."
     }
   ]
 }

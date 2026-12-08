@@ -10,7 +10,7 @@ Test command: `cd priority-dev && npm test --workspace hosts/durable`
 ### C1 — A post wakes the receiver [CRITICAL]
 **Must be true:** A team lead posts a blocker on a Board thread. The wake rule admits one input to the receiver, the receiver replies in the thread, and the thread holds both posts.
 **Evidence to check:**
-- Run `cd priority-dev && npm test --workspace hosts/durable`. Read `blockers_get_answered/agent_board_thread.test.ts`.
+- Run `cd priority-dev && npm test --workspace hosts/durable`. Read `blocker_threads/agent_board_thread.test.ts`.
 **Scoring:**
 - 1.0 — the wake, the reply, and both posts
 - 0.5 — the post and the wake
@@ -19,7 +19,7 @@ Test command: `cd priority-dev && npm test --workspace hosts/durable`
 ### C2 — Task state stays out
 **Must be true:** The Board code calls no `tracker.py` operation and stores no slice state.
 **Evidence to check:**
-- `grep -n 'tracker' priority-dev/hosts/durable/blockers_get_answered/agent_board_thread.ts` finds none.
+- `grep -n 'tracker' priority-dev/hosts/durable/blocker_threads/agent_board_thread.ts` finds none.
 **Scoring:**
 - 1.0 — none
 - 0.5 — —

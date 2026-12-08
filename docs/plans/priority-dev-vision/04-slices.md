@@ -1,6 +1,6 @@
 # Slices: priority-dev-vision
 
-Gate 4a for the ten epics E1 to E10. Slice numbers run across the program,
+Gate 4a for the eleven epics E0 to E10. E0 runs in parallel with E1 to E4. Slice numbers run across the program,
 and the order of the table is the build order. The spikes E1 to E4 come
 first, because each one can stop the program. E5 to E10 stay planned until
 the spikes pass.
@@ -21,6 +21,8 @@ Rubrics path: `.cobuilder/rubrics/priority-dev-vision/`.
 
 | # | Epic | Slice | Ends with | Score | State |
 |---|---|---|---|---|---|
+| | **`priority-dev-vision/E0` — Pi host by capability.** The Pi host adapter split into capability packages. Runs in parallel. | | | | |
+| 19 | `priority-dev-vision/E0` | **The Pi host by capability** | Each file of `hosts/pi` sits in `stop_reading/`, `reader_pane/`, `question_hold/`, `draft_sending/`, or `test_support/`, with its test beside it. The root holds only `index.ts`, `engine_ports.ts`, the vendored `core/`, `package.json`, and `README.md`. Every Pi and OMP test passes with no assertion changed | — | pending |
 | | **`priority-dev-vision/E1` — Durable host spike.** One Durable 1.8 host on the Lightning box, an orchestrator, and a team lead. | | | | |
 | 1 | `priority-dev-vision/E1` | **The orchestrator wakes** | `spike-record.md` shows, from a live run on the Lightning box, that an Agents report and an admitted host input each wake the idle orchestrator. The record names the pinned versions and the npm names | — | pending |
 | 2 | `priority-dev-vision/E1` | **A host kill keeps every report** | After `kill -9` during a team-lead task and a restart, the record shows the orchestrator and the team lead resume, and each report arrives once | — | pending |

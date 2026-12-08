@@ -120,7 +120,7 @@ orchestrator has no write tool other than `steer_team_lead`.
 ### Waiting-work report (spike E1)
 
 ```
-node priority-dev/hosts/durable/engineer_sees_waiting_work/waiting_work_report.ts --store <sqlite-file>
+node priority-dev/hosts/durable/waiting_work_report/waiting_work_report.ts --store <sqlite-file>
   -> JSON { conversations: [{ id, role, busy }], pendingSteers: [...], attention: [...] }
 ```
 

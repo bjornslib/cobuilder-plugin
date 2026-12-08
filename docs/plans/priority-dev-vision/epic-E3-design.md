@@ -12,7 +12,7 @@ engineer confirms each reference answer.
 
 ## Files Touched
 
-- `priority-dev/probes/orchestrator_answer_quality/`
+- `priority-dev/probes/answer_quality/`
   - `team_lead_questions.jsonl`
   - `team_lead_question.ts`
   - `answer_quality_score.ts`

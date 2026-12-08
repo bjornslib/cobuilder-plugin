@@ -13,19 +13,19 @@ builds no route, gate, or channel.
 
 ## Files Touched
 
-- `priority-dev/probes/orchestrator_wakes_and_survives_restart/`
+- `priority-dev/probes/host_survival/`
   - `package.json`
   - `wake_on_agents_report.ts`
   - `wake_on_host_input.ts`
   - `host_kill_and_restart.ts`
   - `run.md`
   - `spike-record.md`
-- `priority-dev/hosts/durable/one_host_keeps_every_conversation/`
+- `priority-dev/hosts/durable/conversation_host/`
   - `orchestrator_host.ts`
   - `orchestrator_host.test.ts`
   - `host_input.ts`
   - `host_input.test.ts`
-- `priority-dev/hosts/durable/engineer_sees_waiting_work/`
+- `priority-dev/hosts/durable/waiting_work_report/`
   - `waiting_work_report.ts`
   - `waiting_work_report.test.ts`
   - `fixtures/store.sqlite`
@@ -33,10 +33,10 @@ builds no route, gate, or channel.
 ## Types & Signatures
 
 ```ts
-// one_host_keeps_every_conversation/orchestrator_host.ts and host_input.ts
+// conversation_host/orchestrator_host.ts and host_input.ts
 startHost(opts: { storeFile: string; model: string }): Promise<{ harness: Harness; orchestratorId: string }>;
 admitHostInput(harness: Harness, orchestratorId: string, text: string, requestId: string): Promise<void>;
-// engineer_sees_waiting_work/waiting_work_report.ts
+// waiting_work_report/waiting_work_report.ts
 waitingWorkReport(storeFile: string): { conversations: { id: string; role: string; busy: boolean }[];
   pendingSteers: object[]; attention: object[] };
 ```
@@ -51,7 +51,7 @@ waitingWorkReport(storeFile: string): { conversations: { id: string; role: strin
 
 - Slices 1 and 2: the blind rubric scores `spike-record.md`. The record quotes the run output, the commit of the probe, and the versions.
 - Slice 2: a scripted run sends `kill -9` while the team lead works, restarts the host, and counts the `[Agent result]` inputs of the orchestrator.
-- Slice 3: `engineer_sees_waiting_work/waiting_work_report.test.ts` reads a fixture store, checks the JSON shape, and checks that the file bytes do not change.
+- Slice 3: `waiting_work_report/waiting_work_report.test.ts` reads a fixture store, checks the JSON shape, and checks that the file bytes do not change.
 
 ## Risks & Open Questions
 

@@ -7,41 +7,56 @@ Each signature is a prediction that the spikes can change.
 
 ## Package layout
 
-The layout follows domain-driven design. A package names the outcome that it
-delivers, and a file names the glossary term that it holds (Evans, Modules,
-and ADR-0053).
+The layout follows domain-driven design (Evans, Modules, and ADR-0053). It
+matches the folders that `priority-dev/core/` already has:
+`cards_generation/`, `queue_reader/`, and `policy_execution/`.
 
-1. A package is a folder named for its business outcome, in two to six words of snake case. An example is `steers_reach_team_lead_once/`. No package is named for a technical layer, such as `tools/`, `hooks/`, `gateway/`, or `models/`.
-2. A file names one glossary term or the result that it gives, such as `steer_gate.ts` or `waiting_work_report.ts`. No file has a generic name: `utils`, `helpers`, `types`, `handlers`, `service`, `manager`, `config`, or a bare `index`.
-3. A test sits beside its file as `<file>.test.ts`. No package has a separate `tests/` folder.
-4. A package holds seven code files or fewer. A larger package splits by outcome, never by layer.
-5. A package reaches another package only through a port file that names the port, such as `team_lead_route.ts` or `attention_notifier.ts`.
-6. A probe folder names the question that it answers, and it holds its record.
-7. `priority-dev/hosts/durable/package.json` points `main` at `one_host_keeps_every_conversation/orchestrator_host.ts`.
+1. A package name is a noun phrase of one to three words in snake case: a domain noun and a role noun, such as `steer_gate/`, `stop_delivery/`, or `waiting_work_report/`.
+2. A package name holds no verb and forms no sentence. Write `team_lead_sandbox_runner/`, not `team_leads_run_in_sandboxes/`.
+3. A package name says what the package gives, not which technical layer it is. Do not use `tools/`, `hooks/`, `gateway/`, `models/`, `handlers/`, `services/`, or `tests/`.
+4. A file name is the glossary term that the file holds, such as `steer_gate.ts` or `child_reading.ts`. Do not use `utils`, `helpers`, `types`, `common`, `manager`, `config`, or a bare `index`, except for the entry file that a host requires.
+5. A test sits beside its file as `<file>.test.ts`. Fakes and fixtures that many tests share go in `test_support/`.
+6. A package holds seven code files or fewer. Split a larger package into sub-packages by what each part gives, never by layer.
+7. A sub-package narrows its parent, such as `policy_execution/unpressed_steer_decisions/`. Code that serves the whole parent stays one level up.
+8. A package reaches another package only through a port file that names the port, such as `team_lead_route.ts`.
+9. A probe folder names the unknown that it measures, such as `probes/host_survival/`, and it holds its record.
 
+### E0: The Pi host adapter by capability
+
+Runs in parallel with E1 to E4. Each file of `priority-dev/hosts/pi/` moves.
+Only imports change, and no behaviour changes.
+
+- `priority-dev/hosts/pi/` (root): `index.ts` (the entry that Pi loads), `engine_ports.ts`, `package.json`, `README.md`, `core/` (the vendored core, unchanged)
+- `priority-dev/hosts/pi/stop_reading/`: `stop_reading.ts`, `priority_read_tool.ts`, `reload_branch.ts`
+- `priority-dev/hosts/pi/reader_pane/`: `reader_pane.ts`, `pane_model.ts`, `pane_text.ts`, `pane_keys.ts`, `key_input.ts`, `reader_status.ts`, `reader_settings.ts`
+- `priority-dev/hosts/pi/question_hold/`: `question_hold.ts`, `question_tool.ts`, `question_dialogs.ts`, `question_file.ts`, `question_keys.ts`, `question_pane.ts`, `dialog_guard.ts`, `fallback_menu.ts`
+- `priority-dev/hosts/pi/draft_sending/`: `send_draft.ts`, `reader_actions.ts`, `session_marks.ts`
+- `priority-dev/hosts/pi/test_support/`: `fake_pi.ts`, `act_support.ts`
+- Each test in `tests/` moves beside the file that it tests, and `tests/` is removed. A test of the whole package, such as `index.test.ts`, stays at the root.
+- This grouping comes from the file names. GREEN moves a file to another group when its imports show a better home.
 
 ### E1: The orchestrator wakes, and survives a host restart
 
-- `priority-dev/probes/orchestrator_wakes_and_survives_restart/`
+- `priority-dev/probes/host_survival/`
   - `package.json`
   - `wake_on_agents_report.ts`
   - `wake_on_host_input.ts`
   - `host_kill_and_restart.ts`
   - `run.md`
   - `spike-record.md`
-- `priority-dev/hosts/durable/one_host_keeps_every_conversation/`
+- `priority-dev/hosts/durable/conversation_host/`
   - `orchestrator_host.ts`
   - `orchestrator_host.test.ts`
   - `host_input.ts`
   - `host_input.test.ts`
-- `priority-dev/hosts/durable/engineer_sees_waiting_work/`
+- `priority-dev/hosts/durable/waiting_work_report/`
   - `waiting_work_report.ts`
   - `waiting_work_report.test.ts`
   - `fixtures/store.sqlite`
 
 ### E2: Coding runs on a second machine
 
-- `priority-dev/probes/coding_runs_on_second_machine/`
+- `priority-dev/probes/remote_coding/`
   - `package.json`
   - `durable_lead_remote_tools.ts`
   - `pi_session_over_pi_env.ts`
@@ -51,7 +66,7 @@ and ADR-0053).
 
 ### E3: The orchestrator answers well enough
 
-- `priority-dev/probes/orchestrator_answer_quality/`
+- `priority-dev/probes/answer_quality/`
   - `team_lead_questions.jsonl`
   - `team_lead_question.ts`
   - `answer_quality_score.ts`
@@ -60,7 +75,7 @@ and ADR-0053).
 
 ### E4: A team-lead stop reaches the orchestrator, and a steer reaches the team lead once
 
-- `priority-dev/hosts/durable/team_lead_stops_reach_orchestrator/`
+- `priority-dev/hosts/durable/stop_delivery/`
   - `team_lead_route.ts`
   - `rpc_team_lead_route.ts`
   - `rpc_team_lead_route.test.ts`
@@ -68,20 +83,20 @@ and ADR-0053).
   - `child_reading.test.ts`
   - `team_lead_data_quote.ts`
   - `team_lead_data_quote.test.ts`
-- `priority-dev/hosts/durable/orchestrator_reads_team_lead_transcript/`
+- `priority-dev/hosts/durable/transcript_lookup/`
   - `session_transcript_tool.ts`
   - `session_transcript_tool.test.ts`
-- `priority-dev/hosts/durable/steers_reach_team_lead_once/`
+- `priority-dev/hosts/durable/steer_delivery/`
   - `steer_team_lead_tool.ts`
   - `steer_team_lead_tool.test.ts`
   - `authorization_record.ts`
   - `steer_sent_once.ts`
   - `steer_sent_once.test.ts`
-- `priority-dev/hosts/durable/only_allowed_steers_send/`
+- `priority-dev/hosts/durable/steer_gate/`
   - `steer_gate.ts`
   - `steer_gate.test.ts`
   - `steer_gate_rule_list.ts`
-- `priority-dev/probes/team_lead_route_choice/`
+- `priority-dev/probes/route_choice/`
   - `route_trial_run.ts`
   - `run.md`
   - `probe-record.md`
@@ -92,23 +107,26 @@ and ADR-0053).
 
 - `priority-dev/core/policy_execution/`
   - `evaluate.ts`
-  - `evaluate.test.ts`
+  - `evaluate.test.ts` (the ADR-0053 tables over the golden readings)
   - `priority_policy.ts`
   - `priority-policy.json`
-- `priority-dev/hosts/durable/only_allowed_steers_send/`
+- `priority-dev/core/policy_execution/unpressed_steer_decisions/`
+  - `unpressed_steer_rules.ts`
+  - `unpressed_steer_rules.test.ts`
+- `priority-dev/hosts/durable/steer_gate/`
   - `steer_gate.ts` (calls evaluate)
   - `steer_gate_rule_list.ts` (deleted)
 
 ### E6: The orchestrator decides for the engineer, and the engineer gets the rest
 
-- `priority-dev/hosts/durable/orchestrator_decides_for_engineer/`
+- `priority-dev/hosts/durable/orchestrator_judgement/`
   - `orchestrator_instructions.md`
   - `d1_proposal_view.ts`
   - `d1_proposal_view.test.ts`
   - `decision_run_log.ts`
   - `decision_run_log.test.ts`
   - `fixtures/stops/`
-- `priority-dev/hosts/durable/engineer_gets_attention/`
+- `priority-dev/hosts/durable/attention_notification/`
   - `attention_item.ts`
   - `attention_item.test.ts`
   - `attention_level.ts`
@@ -117,7 +135,7 @@ and ADR-0053).
 
 ### E7: A blocker gets an answer
 
-- `priority-dev/hosts/durable/blockers_get_answered/`
+- `priority-dev/hosts/durable/blocker_threads/`
   - `agent_board_thread.ts`
   - `agent_board_thread.test.ts`
   - `board_wake_rule.ts`
@@ -125,7 +143,7 @@ and ADR-0053).
 
 ### E8: The engineer talks to the orchestrator
 
-- `priority-dev/hosts/durable/engineer_talks_to_orchestrator/`
+- `priority-dev/hosts/durable/engineer_channels/`
   - `telegram_channel.ts`
   - `telegram_channel.test.ts`
   - `web_channel.ts`
@@ -136,7 +154,7 @@ and ADR-0053).
 
 ### E9: Goals spread over several orchestrators
 
-- `priority-dev/hosts/durable/goals_spread_over_orchestrators/`
+- `priority-dev/hosts/durable/goal_distribution/`
   - `uber_orchestrator.ts`
   - `uber_orchestrator.test.ts`
   - `goal_assignment.ts`
@@ -145,7 +163,7 @@ and ADR-0053).
 
 ### E10: Team leads run in sandboxes
 
-- `priority-dev/hosts/durable/team_leads_run_in_sandboxes/`
+- `priority-dev/hosts/durable/team_lead_sandbox_runner/`
   - `lightning_sandbox_env.ts`
   - `lightning_sandbox_env.test.ts`
   - `sandbox_lifecycle.ts`
@@ -203,11 +221,11 @@ orchestrator run (model)
 
 ## Test plan
 
-- `priority-dev/hosts/durable/only_allowed_steers_send/steer_gate.test.ts`: the first DENY wins. No match gives ASK. An unknown child, `needs_human`, an abstain, and a stale Reading give DENY.
-- `steers_reach_team_lead_once/steer_team_lead_tool.test.ts`: ALLOW writes the record before the send. A stale `readingHash` sends nothing. A second send after a restart finds the text and sends nothing. ASK sends nothing.
-- `team_lead_stops_reach_orchestrator/child_reading.test.ts`: one stop gives one input. A repeat leaf id gives the same request id. The text sits inside the data block.
-- `team_lead_stops_reach_orchestrator/rpc_team_lead_route.test.ts`: with a fake pi-env process, `agent_settled` calls the stop handler once, and `steer` writes one JSON line.
-- `engineer_sees_waiting_work/waiting_work_report.test.ts`: the command reads a store fixture and never writes it.
+- `priority-dev/hosts/durable/steer_gate/steer_gate.test.ts`: the first DENY wins. No match gives ASK. An unknown child, `needs_human`, an abstain, and a stale Reading give DENY.
+- `steer_delivery/steer_team_lead_tool.test.ts`: ALLOW writes the record before the send. A stale `readingHash` sends nothing. A second send after a restart finds the text and sends nothing. ASK sends nothing.
+- `stop_delivery/child_reading.test.ts`: one stop gives one input. A repeat leaf id gives the same request id. The text sits inside the data block.
+- `stop_delivery/rpc_team_lead_route.test.ts`: with a fake pi-env process, `agent_settled` calls the stop handler once, and `steer` writes one JSON line.
+- `waiting_work_report/waiting_work_report.test.ts`: the command reads a store fixture and never writes it.
 - E5: the table tests of ADR-0053 over the golden readings.
 - Spikes E1 to E4: each record has a blind rubric. A host test kills the process and checks each report once.
 - Run: `cd priority-dev && npm test --workspace hosts/durable`.

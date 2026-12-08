@@ -19,7 +19,7 @@ Test command: none. This slice ends in a record, and the validator reads it.
 ### C2 — The run is repeatable
 **Must be true:** `run.md` holds the commands that a person runs to repeat the spike, and `package.json` pins each Durable and component version exactly.
 **Evidence to check:**
-- Read `run.md`, and `grep -E '"[~^]' priority-dev/probes/orchestrator_wakes_and_survives_restart/package.json` finds no range.
+- Read `run.md`, and `grep -E '"[~^]' priority-dev/probes/host_survival/package.json` finds no range.
 **Scoring:**
 - 1.0 — both true
 - 0.5 — the run line is missing or a version has a range
@@ -37,7 +37,7 @@ Test command: none. This slice ends in a record, and the validator reads it.
 ## Regression check
 
 - All tests that passed before this slice must still pass.
-- Files outside the slice scope must remain unchanged. Scope: priority-dev/probes/orchestrator_wakes_and_survives_restart/, and the evidence file of this slice.
+- Files outside the slice scope must remain unchanged. Scope: priority-dev/probes/host_survival/, and the evidence file of this slice.
 
 ## Out of scope — do not penalise
 

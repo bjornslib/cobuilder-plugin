@@ -10,7 +10,7 @@ Test command: `cd priority-dev && npm test --workspace hosts/durable`
 ### C1 — One stop, one input [CRITICAL]
 **Must be true:** An R2a `agent_settled` gives one `ChildReading` with `reading`, `readingHash`, the full `lastResponse`, and `transcriptRef` with route R2a. A repeat stop with the same leaf id gives the same request id and no second input.
 **Evidence to check:**
-- Run `cd priority-dev && npm test --workspace hosts/durable`. Read `team_lead_stops_reach_orchestrator/child_reading.test.ts` and `team_lead_stops_reach_orchestrator/rpc_team_lead_route.test.ts`.
+- Run `cd priority-dev && npm test --workspace hosts/durable`. Read `stop_delivery/child_reading.test.ts` and `stop_delivery/rpc_team_lead_route.test.ts`.
 **Scoring:**
 - 1.0 — both tested
 - 0.5 — the message only
@@ -19,7 +19,7 @@ Test command: `cd priority-dev && npm test --workspace hosts/durable`
 ### C2 — The text is quoted data [CRITICAL]
 **Must be true:** `reading`, `lastResponse`, and each transcript line sit inside a `<team-lead-data childId="...">` block. A test feeds a last response that holds an instruction and checks that it stays inside the block.
 **Evidence to check:**
-- Read `team_lead_stops_reach_orchestrator/child_reading.test.ts` for the block assertion.
+- Read `stop_delivery/child_reading.test.ts` for the block assertion.
 **Scoring:**
 - 1.0 — tested with an instruction in the text
 - 0.5 — the block is tested, but not with an instruction
@@ -28,7 +28,7 @@ Test command: `cd priority-dev && npm test --workspace hosts/durable`
 ### C3 — The transcript tool reads only
 **Must be true:** `session_transcript` returns raw lines of the session file with `from`, `to`, `search`, and `maxBytes`, and sets `truncated`. It calls no write on pi-env, and it runs no Python adapter.
 **Evidence to check:**
-- Read `orchestrator_reads_team_lead_transcript/session_transcript_tool.test.ts`, and `grep -n 'writeFile\|priority read' priority-dev/hosts/durable/orchestrator_reads_team_lead_transcript/session_transcript_tool.ts` finds none.
+- Read `transcript_lookup/session_transcript_tool.test.ts`, and `grep -n 'writeFile\|priority read' priority-dev/hosts/durable/transcript_lookup/session_transcript_tool.ts` finds none.
 **Scoring:**
 - 1.0 — all tested and the grep is clean
 - 0.5 — the reads tested, no truncation test
