@@ -411,6 +411,10 @@ Define code structures in `03-program-design.md`:
 <list of decisions with high uncertainty>
 ```
 
+Name each new package and file in `## Files` by the rules in
+`${CLAUDE_PLUGIN_ROOT}/shared/naming-rules.md`. Take each file name from a
+term in `DDD-VOCABULARY.md`.
+
 Request user approval.
 
 ---
@@ -484,6 +488,9 @@ Epic ID: <epic-id>
 ## Risks & Open Questions
 <uncertainties and integration constraints>
 ```
+
+Name each new package and file in `## Files Touched` by the rules in
+`${CLAUDE_PLUGIN_ROOT}/shared/naming-rules.md`.
 
 Present this document to the user and obtain approval before authoring rubrics
 for the epic. Before you ask, follow Present for review in
@@ -654,6 +661,7 @@ Load reference files as needed:
 | [references/slice-loop.md](references/slice-loop.md) | Role prompts for RED, GREEN, and VALIDATE |
 | [references/validation-scoring.md](references/validation-scoring.md) | Scoring criteria and gap routing |
 | [workflows/slice-loop.js](workflows/slice-loop.js) | Multi-agent workflow automation |
+| `${CLAUDE_PLUGIN_ROOT}/shared/naming-rules.md` | Naming rules for a package, a file, and a test |
 
 ---
 
