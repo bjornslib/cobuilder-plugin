@@ -1,8 +1,8 @@
 # Status: priority-dev-vision
 
-- Gate 1 — Product: pending
-- Gate 2 — Architecture: pending
-- Gate 2b — Interaction design: pending
+- Gate 1 — Product: APPROVED 2026-12-11
+- Gate 2 — Architecture: APPROVED 2026-12-11
+- Gate 2b — Interaction design: in progress
 - Gate 3 — Program Design: pending
 - Gate 4 — Slice plan, epic designs, and rubrics: pending
   - 4a Slice plan: pending
