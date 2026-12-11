@@ -38,7 +38,7 @@
     {
       "id": "E0",
       "slug": "pi-host-by-capability",
-      "title": "Restructure priority-dev/hosts/pi into capability packages: stop_reading, reader_pane, question_hold, and draft_sending. Runs in parallel with the spikes.",
+      "title": "Restructure priority-dev/hosts/pi into capability packages: stop_reading, reader_pane, question_hold, and draft_sending. Comes after the spikes.",
       "outcome": "Every Pi and OMP test passes, and the root of hosts/pi holds only the entry file, the engine ports, the vendored core, and the manifest.",
       "branch": "design/priority-dev-vision/pi-host-by-capability",
       "pr": null,

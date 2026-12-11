@@ -23,7 +23,7 @@ matches the folders that `priority-dev/core/` already has:
 
 ### E0: The Pi host adapter by capability
 
-Runs in parallel with E1 to E4. Each file of `priority-dev/hosts/pi/` moves.
+Comes after the spikes E1 to E4. Each file of `priority-dev/hosts/pi/` moves.
 Only imports change, and no behaviour changes.
 
 - `priority-dev/hosts/pi/` (root): `index.ts` (the entry that Pi loads), `engine_ports.ts`, `package.json`, `README.md`, `core/` (the vendored core, unchanged)

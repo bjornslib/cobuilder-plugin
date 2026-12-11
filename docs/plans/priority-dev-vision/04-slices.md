@@ -1,13 +1,13 @@
 # Slices: priority-dev-vision
 
-Gate 4a for the eleven epics E0 to E10. E0 runs in parallel with E1 to E4. Slice numbers run across the program,
+Gate 4a for the eleven epics E0 to E10. E0 comes after the spikes E1 to E4. Slice numbers run across the program,
 and the order of the table is the build order. The spikes E1 to E4 come
 first, because each one can stop the program. E5 to E10 stay planned until
 the spikes pass.
 
-Tracker: no local beads tracker is set up in this checkout. A central
-bd-sync repo holds the tracker data. Load these slices into the tracker
-after a sync, and before slice 1 starts.
+Tracker: the beads tracker holds these slices (seeded 2026-12-11). On
+2026-12-12 the engineer moved E0 after E4, and `set-blocked-by` rewired the
+epic blocks to match.
 
 Test commands:
 
@@ -21,8 +21,6 @@ Rubrics path: `.cobuilder/rubrics/priority-dev-vision/`.
 
 | # | Epic | Slice | Ends with | Score | State |
 |---|---|---|---|---|---|
-| | **`priority-dev-vision/E0` — Pi host by capability.** The Pi host adapter split into capability packages. Runs in parallel. | | | | |
-| 19 | `priority-dev-vision/E0` | **The Pi host by capability** | Each file of `hosts/pi` sits in `stop_reading/`, `reader_pane/`, `question_hold/`, `draft_sending/`, or `test_support/`, with its test beside it. The root holds only `index.ts`, `engine_ports.ts`, the vendored `core/`, `package.json`, and `README.md`. Every Pi and OMP test passes with no assertion changed | — | pending |
 | | **`priority-dev-vision/E1` — Durable host spike.** One Durable 1.8 host on the Lightning box, an orchestrator, and a team lead. | | | | |
 | 1 | `priority-dev-vision/E1` | **The orchestrator wakes** | `spike-record.md` shows, from a live run on the Lightning box, that an Agents report and an admitted host input each wake the idle orchestrator. The record names the pinned versions and the npm names | — | pending |
 | 2 | `priority-dev-vision/E1` | **A host kill keeps every report** | After `kill -9` during a team-lead task and a restart, the record shows the orchestrator and the team lead resume, and each report arrives once | — | pending |
@@ -37,6 +35,8 @@ Rubrics path: `.cobuilder/rubrics/priority-dev-vision/`.
 | 8 | `priority-dev-vision/E4` | **A stop reaches the orchestrator** | An R2a stop gives one `ChildReading` with the Reading, the full last response, and `transcriptRef`, inside the quoted data block. A repeat stop gives the same request id and no second input. `session_transcript` returns raw lines of the session file | — | pending |
 | 9 | `priority-dev-vision/E4` | **The steer gate decides each steer** | `steer_team_lead` sends a steer only on ALLOW, after it writes the authorization record and checks `readingHash`. ASK or DENY sends nothing. After a restart the same steer is not sent twice | — | pending |
 | 10 | `priority-dev-vision/E4` | **The probe names a route** | `probe-record.md` names the route from a live run, with the D1 score on its stops. If R2a fails a check, the record shows the R1 or R2b run that replaced it | — | pending |
+| | **`priority-dev-vision/E0` — Pi host by capability.** The Pi host adapter split into capability packages. Comes after the spikes. | | | | |
+| 19 | `priority-dev-vision/E0` | **The Pi host by capability** | Each file of `hosts/pi` sits in `stop_reading/`, `reader_pane/`, `question_hold/`, `draft_sending/`, or `test_support/`, with its test beside it. The root holds only `index.ts`, `engine_ports.ts`, the vendored `core/`, `package.json`, and `README.md`. Every Pi and OMP test passes with no assertion changed | — | pending |
 | | **`priority-dev-vision/E5` — Policy core.** evaluate and the rules file replace the fixed rule list of the steer gate. | | | | |
 | 11 | `priority-dev-vision/E5` | **evaluate decides the steer** | `core/policy_execution` evaluates a steer against `priority-policy.json`. The ADR-0053 table tests pass over the golden readings, and the steer gate calls evaluate with no change to the steer tool | — | pending |
 | | **`priority-dev-vision/E6` — Orchestrator.** The orchestrator weighs D1, decides, and steers or notifies. | | | | |

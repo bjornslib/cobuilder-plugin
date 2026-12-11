@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>priority.dev — mockup for Gate 2b (revision 3, approved 2026-12-12)</title>
+<style>
+  :root { --bg:#0f1115; --panel:#161a21; --line:#2a303b; --fg:#d7dce4; --muted:#8a93a3; --accent:#7aa2f7; --ok:#9ece6a; --warn:#e0af68; --err:#f7768e; --tl:#bb9af7; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:13px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace; height:100vh; display:grid; grid-template-rows:40px 1fr; }
+  header { display:flex; align-items:center; gap:16px; padding:0 16px; border-bottom:1px solid var(--line); }
+  header b { color:var(--accent); }
+  .pill { border:1px solid var(--line); border-radius:10px; padding:1px 8px; color:var(--muted); }
+  .pill.on { color:var(--ok); border-color:var(--ok); }
+  main { display:grid; grid-template-columns:250px 1fr 340px; min-height:0; }
+  .col { min-height:0; overflow:auto; border-right:1px solid var(--line); padding:12px; }
+  .centre { display:grid; grid-template-rows:var(--top,42%) 14px 1fr; min-height:0; border-right:1px solid var(--line); }
+  .centre.max-digest { grid-template-rows:1fr 22px 0; }
+  .centre.max-chat { grid-template-rows:0 22px 1fr; }
+  .centre .digest { grid-row:1; } .centre .grab { grid-row:2; } .centre .chat { grid-row:3; }
+  .centre.max-digest .chat, .centre.max-chat .digest { display:none; }
+  .grab { display:flex; align-items:center; justify-content:center; gap:10px; background:#1d2230; border-top:1px solid var(--line); border-bottom:1px solid var(--line); cursor:row-resize; color:var(--muted); font-size:11px; user-select:none; }
+  .grab::before { content:""; width:36px; height:3px; border-radius:2px; background:var(--muted); }
+  .grab .lbl { display:none; }
+  .centre.max-digest .grab .lbl, .centre.max-chat .grab .lbl { display:inline; }
+  .centre.max-digest .grab, .centre.max-chat .grab { cursor:pointer; background:#232a3b; color:var(--fg); }
+  .full { font-size:11px; padding:0 6px; }
+  h2 { font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); margin:2px 0 10px; display:flex; justify-content:space-between; }
+  .lead { border:1px solid var(--line); border-radius:6px; padding:8px; margin-bottom:8px; cursor:pointer; }
+  .lead.sel { border-color:var(--accent); background:#1b2130; }
+  .lead .t { display:flex; justify-content:space-between; }
+  .lead .g { color:var(--muted); font-size:12px; }
+  .badge { font-size:11px; padding:0 6px; border-radius:8px; border:1px solid; }
+  .needs { color:var(--warn); } .work { color:var(--muted); } .done { color:var(--ok); }
+  /* top pane: fixed height, own scroll */
+  .digest { overflow:auto; padding:12px; background:#12151b; }
+  .summary { border-left:3px solid var(--accent); padding:4px 10px; margin-bottom:12px; }
+  .summary .since { color:var(--muted); font-size:12px; }
+  .item { border:1px solid var(--warn); border-radius:6px; padding:8px 10px; margin-bottom:10px; background:var(--panel); }
+  .item.deny { border-color:var(--err); }
+  .item .head { display:flex; justify-content:space-between; margin-bottom:4px; }
+  .kind { font-size:11px; color:var(--warn); } .item.deny .kind { color:var(--err); }
+  .opt { padding-left:8px; } .opt.cur::before { content:"› "; color:var(--accent); }
+  .box { border:1px solid var(--line); border-radius:4px; padding:6px 8px; margin:6px 0; }
+  .box .bt { color:var(--muted); font-size:12px; }
+  .meta { color:var(--muted); font-size:12px; }
+  .acts { display:flex; gap:8px; margin-top:6px; }
+  button { background:none; border:1px solid var(--line); color:var(--fg); border-radius:4px; font:inherit; padding:2px 8px; cursor:pointer; }
+  button kbd { color:var(--accent); }
+  /* chat: a real exchange, separate from the digest */
+  .chat { display:grid; grid-template-rows:auto 1fr auto; min-height:0; padding:12px; }
+  .msgs { overflow:auto; display:flex; flex-direction:column; gap:8px; padding-right:4px; }
+  .m { max-width:78%; padding:7px 10px; border-radius:10px; }
+  .m .who { font-size:11px; color:var(--muted); margin-bottom:2px; }
+  .m.tl { background:var(--panel); border:1px solid #3a2f55; align-self:flex-start; }
+  .m.orch { background:#172030; align-self:flex-start; }
+  .m.me { background:#24324d; align-self:flex-end; }
+  .input { display:flex; gap:6px; margin-top:10px; }
+  .input input { flex:1; background:var(--panel); color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:8px; font:inherit; }
+  /* right pane: what the team lead did on its own */
+  .ev { border-left:2px solid var(--line); padding:2px 0 8px 10px; position:relative; }
+  .ev::before { content:""; position:absolute; left:-5px; top:6px; width:8px; height:8px; border-radius:50%; background:var(--line); }
+  .ev.steer::before { background:var(--ok); }
+  .ev .w { color:var(--muted); font-size:11px; }
+</style>
+</head>
+<body>
+<header>
+  <b>priority.dev</b>
+  <span class="pill on">● host on</span>
+  <span class="pill">3 team leads</span>
+  <span class="pill">2 need you</span>
+  <span style="margin-left:auto" class="pill">Gate 2b design, revision 3 — approved 2026-12-12</span>
+</header>
+<main>
+  <section class="col" aria-label="Team leads">
+    <h2>Team leads</h2>
+    <div class="lead sel"><div class="t"><span>tl-checkout</span><span class="badge needs">2 need you</span></div><div class="g">Fix the cart total rounding · 09:47</div></div>
+    <div class="lead"><div class="t"><span>tl-search</span><span class="badge work">working</span></div><div class="g">Add the search index · 09:41</div></div>
+    <div class="lead"><div class="t"><span>tl-billing</span><span class="badge done">done</span></div><div class="g">Move invoices to the new API · 09:30</div></div>
+  </section>
+
+  <div class="centre">
+    <section class="digest" aria-label="Since you last looked">
+      <h2><span>tl-checkout — since you last looked</span><span>last visit 09:12 <button class="full" data-max="max-digest" title="Fill the centre">⤢ Full</button></span></h2>
+      <div class="summary">
+        <div class="since">09:12 → 09:47 · 6 actions on its own · 1 steer by the orchestrator</div>
+        The team lead found the rounding error in <code>cart_total.ts</code>, fixed it, and added two tests. All 214 tests pass. It now asks two things: which database the cache uses, and whether to open the pull request.
+      </div>
+
+      <div class="item">
+        <div class="head"><span class="kind">QUESTION HELD · #3</span><span class="meta">09:44</span></div>
+        <div>1. Which database for the price cache?</div>
+        <div class="opt cur">[ ] SQLite</div><div class="opt">[ ] Postgres</div><div class="opt meta">Other: o to type</div>
+        <div class="box"><div class="bt">▸ What will be sent</div>Provide your response</div>
+        <div class="acts"><button><kbd>s</kbd> Send</button><button><kbd>e</kbd> Edit</button><button><kbd>d</kbd> Decline to answer</button></div>
+      </div>
+
+      <div class="item">
+        <div class="head"><span class="kind">ASK · steer gate · #4</span><span class="meta">09:47</span></div>
+        <div>The orchestrator wants to steer: "Open the pull request against master."</div>
+        <div class="meta">No rule matched, so the gate asks you.</div>
+        <div class="acts"><button>Allow</button><button>Deny</button><button>Answer…</button></div>
+      </div>
+    </section>
+
+    <div class="grab" role="separator" aria-orientation="horizontal" tabindex="0" title="Drag to resize. Click to bring the other pane back.">
+      <span class="lbl" id="grab-label"></span>
+    </div>
+
+    <section class="chat" aria-label="Conversation">
+      <h2><span>Conversation — tl-checkout</span><span>you talk to the orchestrator <button class="full" data-max="max-chat" title="Fill the centre">⤢ Full</button></span></h2>
+      <div class="msgs">
+        <div class="m tl"><div class="who">tl-checkout · 09:40</div>The total rounds each line before the sum. I changed it to round once at the end.</div>
+        <div class="m orch"><div class="who">orchestrator → tl-checkout · 09:41</div>Good. Add a test with three lines at 0.333.</div>
+        <div class="m tl"><div class="who">tl-checkout · 09:46</div>Done. 214 tests pass. Shall I open the pull request?</div>
+        <div class="m orch"><div class="who">orchestrator → you · 09:47</div>I want it to open the PR against master. The gate asks you first (above).</div>
+        <div class="m me"><div class="who">you · 09:49</div>Open it against design/checkout, not master.</div>
+      </div>
+      <div class="input"><input placeholder="Message the orchestrator about tl-checkout"><button>Send</button></div>
+    </section>
+  </div>
+
+  <section class="col" aria-label="Done on its own" style="border-right:0">
+    <h2><span>Done on its own</span><span>tl-checkout</span></h2>
+    <div class="ev"><div class="w">09:47 · steer, allowed by rule 5</div>The orchestrator sent "continue" from D1. No press.</div>
+    <div class="ev"><div class="w">09:46 · test run</div><code>npm test</code> — 214 passed</div>
+    <div class="ev"><div class="w">09:45 · file edit</div><code>cart_total.test.ts</code> +18 lines</div>
+    <div class="ev"><div class="w">09:43 · file edit</div><code>cart_total.ts</code> +3 −5 lines</div>
+    <div class="ev"><div class="w">09:31 · test run</div><code>npm test -- cart</code> — 1 failed</div>
+    <div class="ev"><div class="w">09:20 · read</div><code>cart_total.ts</code>, <code>money.ts</code></div>
+    <div class="ev"><div class="w">09:14 · shell</div><code>git switch -c fix/cart-rounding</code></div>
+  </section>
+</main>
+<script>
+  // Mockup behaviour only: maximise one centre pane, and the grab bar brings the other back or resizes both.
+  const centre = document.querySelector('.centre'), grab = centre.querySelector('.grab'), label = document.getElementById('grab-label');
+  const labels = { 'max-digest': '▾ Conversation — tl-checkout · 1 new message · click or drag to bring back', 'max-chat': '▴ Since you last looked · 2 need you · click or drag to bring back' };
+  const restore = () => { centre.classList.remove('max-digest', 'max-chat'); };
+  document.querySelectorAll('.full').forEach(b => b.addEventListener('click', () => { restore(); centre.classList.add(b.dataset.max); label.textContent = labels[b.dataset.max]; }));
+  let drag = null;
+  grab.addEventListener('pointerdown', e => { drag = { y: e.clientY, moved: false }; grab.setPointerCapture(e.pointerId); });
+  grab.addEventListener('pointermove', e => {
+    if (!drag || Math.abs(e.clientY - drag.y) < 4) return;
+    drag.moved = true; restore();
+    const box = centre.getBoundingClientRect(), pct = Math.min(85, Math.max(15, (e.clientY - box.top) / box.height * 100));
+    centre.style.setProperty('--top', pct + '%');
+  });
+  grab.addEventListener('pointerup', () => { if (drag && !drag.moved) restore(); drag = null; });
+</script>
+</body>
+</html>
