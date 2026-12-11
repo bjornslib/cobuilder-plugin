@@ -1,0 +1,2590 @@
+// ui-spec.jsonc for priority-dev-vision, epic E8, slice 16: the priority.dev web page.
+// Source: web-page-mockup.html, revision 3, approved 2026-12-12. It is the authority for layout and content only.
+// Interaction design: interaction-design.md. The "interactions" block and "components[].interaction.states" carry it.
+// Step 2 (component research with MCP tools) was skipped. No front-end codebase exists yet for the Durable host,
+// so no existing pattern, installed shadcn component, or token file can be read. Every component source is "custom".
+// Tailwind class strings are a proposal. Slice 16 confirms the front-end stack before it writes code.
+// Colours map by role name. No literal colour value appears. Slice 16 binds each role to a token.
+{
+  "metadata": {
+    "name": "PriorityDevWebPage",
+    "description": "The engineer's page for one orchestrator and its team leads: a team lead list, a centre with a summary and items on top and a chat below, and a right column of what the team lead did on its own.",
+    "route": "/",
+    "version": "1.0",
+    "source": {
+      "tool": "HtmlMockup",
+      "hasHtmlCss": true,
+      "codeFile": "docs/plans/priority-dev-vision/web-page-mockup.html",
+      "revision": 3,
+      "approved": "2026-12-12"
+    },
+    "research": {
+      "step2": "skipped",
+      "reason": "No front-end codebase exists yet for the Durable host, so no existing pattern, shadcn install state, or token file can be read. Every component source is custom until slice 16 starts the front end."
+    }
+  },
+  "layout": {
+    "type": "page",
+    "structure": {
+      "container": "h-dvh grid grid-rows-[40px_1fr] overflow-clip bg-background text-foreground font-mono text-[13px] leading-[1.45]",
+      "content": "grid min-h-0 grid-cols-[250px_1fr_340px]",
+      "grid": "centre: grid grid-rows-[var(--top,42%)_14px_1fr] min-h-0 overflow-clip",
+      "centreDigestFull": "grid-rows-[1fr_22px_0]",
+      "centreChatFull": "grid-rows-[0_22px_1fr]"
+    },
+    "responsive": {
+      "sm": "Under 768 px: one column and a four-tab bar. No Full button and no grab bar.",
+      "md": "768 px to 1099 px: columns 190 px, 1fr, 250 px. The centre keeps at least 328 px.",
+      "lg": "1100 px and over: columns 250 px, 1fr, 340 px.",
+      "xl": "The centre grows. The side columns keep their width."
+    }
+  },
+  "sections": [
+    {
+      "id": "header",
+      "description": "Host status and the counts of team leads and items that need the engineer",
+      "layout": "flex items-center gap-4 border-b border-border px-4",
+      // Each component carries its ten-state table (Section 3.2). A state that does not apply has applicable false and a reason.
+  "components": [
+        "HostStatusPill"
+      ]
+    },
+    {
+      "id": "host-banner",
+      "description": "Appears under the header while the host is down or just back",
+      "layout": "border-b px-4 py-1",
+      "components": [
+        "HostBanner"
+      ]
+    },
+    {
+      "id": "team-leads",
+      "description": "Left column, one row for each team lead",
+      "layout": "min-h-0 overflow-auto overscroll-contain border-r border-border p-3",
+      "components": [
+        "TeamLeadRow"
+      ]
+    },
+    {
+      "id": "since-you-last-looked",
+      "description": "Centre top pane: the summary, then every item that needs the engineer",
+      "layout": "row-start-1",
+      "components": [
+        "DigestPane",
+        "SummaryBlock",
+        "QuestionCard",
+        "SteerGateItem",
+        "AnswerBox",
+        "FullButton"
+      ]
+    },
+    {
+      "id": "grab-bar",
+      "description": "Between the two centre panes",
+      "layout": "row-start-2",
+      "components": [
+        "GrabBar"
+      ]
+    },
+    {
+      "id": "conversation",
+      "description": "Centre bottom pane: the chat with the orchestrator about the selected team lead",
+      "layout": "row-start-3 grid grid-rows-[auto_1fr_auto] min-h-0 p-3",
+      "components": [
+        "ChatList",
+        "ChatMessage",
+        "ChatInput",
+        "NewPill",
+        "FullButton"
+      ]
+    },
+    {
+      "id": "done-on-its-own",
+      "description": "Right column: what the team lead did on its own",
+      "layout": "min-h-0 overflow-auto overscroll-contain p-3",
+      "components": [
+        "ActivityPane",
+        "NewPill"
+      ]
+    },
+    {
+      "id": "tab-bar",
+      "description": "Narrow layout only",
+      "layout": "flex border-t border-border",
+      "components": [
+        "MobileTab"
+      ]
+    }
+  ],
+  "components": [
+    {
+      "name": "HostStatusPill",
+      "description": "Header pill that shows the link to the host.",
+      "instances": 1,
+      "source": "custom",
+      "props": {
+        "state": "'connecting' | 'on' | 'down'",
+        "lastSeen": "string | null"
+      },
+      "structure": {
+        "container": "inline-flex items-center gap-1 rounded-full border px-2 text-muted-foreground"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": false,
+            "treatment": "Green dot and the text \"host on\". Green border and text (`status-ok`).",
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "applicable": false,
+            "reason": "The element is not interactive.",
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "applicable": false,
+            "reason": "The element is not interactive.",
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "applicable": false,
+            "reason": "The element is not interactive.",
+            "timerArming": null
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "applicable": false,
+            "reason": "The element is not interactive.",
+            "timerArming": null
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "applicable": false,
+            "reason": "The element is not interactive.",
+            "timerArming": null
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": true,
+            "treatment": "Muted dot and the text \"connecting\".",
+            "timerArming": {
+              "starts": "page load, or each reconnect try",
+              "resets": "first message from the host"
+            }
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "treatment": "Red dot and the text \"host down\" with \"last seen 09:47\". Red border and text (`status-error`).",
+            "timerArming": {
+              "starts": "each message from the host arms the --hold-heartbeat countdown. No arming on mount.",
+              "resets": "the next message from the host"
+            }
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "applicable": false,
+            "reason": "The element is not interactive.",
+            "timerArming": null
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "applicable": false,
+            "reason": "The element is not interactive.",
+            "timerArming": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "HostBanner",
+      "description": "Strip under the header that explains a lost host link and the reconnect.",
+      "instances": 1,
+      "source": "custom",
+      "props": {
+        "state": "'absent' | 'down' | 'reconnecting' | 'back'",
+        "since": "string"
+      },
+      "structure": {
+        "container": "flex items-center gap-2 border-b border-destructive/40 bg-destructive/10 px-4 py-1"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "treatment": "Not rendered. Section 3.3 gates it.",
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "applicable": false,
+            "reason": "The element is not interactive.",
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "applicable": false,
+            "reason": "The element is not interactive.",
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "applicable": false,
+            "reason": "The element is not interactive.",
+            "timerArming": null
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "applicable": false,
+            "reason": "The element is not interactive.",
+            "timerArming": null
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "applicable": false,
+            "reason": "The element is not interactive.",
+            "timerArming": null
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "treatment": "Text \"Reconnecting. Next try in <n> s\" on the warn surface.",
+            "timerArming": {
+              "starts": "each failed reconnect try, with the next back-off step",
+              "resets": "a try succeeds"
+            }
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "treatment": "Text \"The host does not answer. This page shows the state of 09:47. The items below may be out of date.\" on the error surface.",
+            "timerArming": null
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "applicable": false,
+            "reason": "The element is not interactive.",
+            "timerArming": null
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "treatment": "Text \"Back online\" on the ok surface.",
+            "timerArming": {
+              "starts": "the first message after a lost link",
+              "resets": "after --hold-ack the banner leaves"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "TeamLeadRow",
+      "description": "One team lead in the left column.",
+      "instances": 3,
+      "source": "custom",
+      "props": {
+        "id": "string",
+        "task": "string",
+        "lastAt": "string",
+        "status": "'needs-you' | 'working' | 'done' | 'lost'",
+        "needCount": "number"
+      },
+      "structure": {
+        "container": "w-full rounded-md border border-border p-2 text-left",
+        "title": "flex justify-between",
+        "subtitle": "text-xs text-muted-foreground",
+        "badge": "rounded-full border px-1.5 text-[11px]"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "treatment": "Border `border`. Name left, badge right, task and last time below.",
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "treatment": "Border lifts to `accent` at half strength. Cursor pointer.",
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "treatment": "2 px ring in `ring`, 2 px offset.",
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "treatment": "Surface darkens one step while the pointer is down.",
+            "timerArming": null
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "treatment": "Border `accent` and surface `surface-selected`. The row carries aria-current.",
+            "timerArming": null
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "applicable": false,
+            "reason": "A team lead can always be viewed. The row is never inert.",
+            "timerArming": null
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "treatment": "Selected look. The badge shows a 12 px spinner in place of its text.",
+            "timerArming": {
+              "starts": "the engineer selects the row",
+              "resets": "the snapshot of this team lead arrives"
+            }
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "treatment": "Badge reads \"lost link\" in `status-error`. The coding machine does not answer.",
+            "timerArming": null
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "applicable": false,
+            "reason": "A row exists only for a team lead.",
+            "timerArming": null
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "treatment": "The row surface flashes `surface-selected` for --hold-status when its badge count rises and the row is not selected.",
+            "timerArming": {
+              "starts": "the badge count rises",
+              "resets": "a second rise restarts the hold"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "DigestPane",
+      "description": "The top centre pane, \"Since you last looked\". Holds the summary and the items that need the engineer.",
+      "instances": 1,
+      "source": "custom",
+      "props": {
+        "teamLeadId": "string",
+        "lastVisit": "string",
+        "summary": "Summary",
+        "items": "(HeldQuestion | AttentionItem)[]"
+      },
+      "structure": {
+        "container": "overflow-auto overscroll-contain bg-surface-sunken p-3",
+        "header": "mb-2 flex justify-between text-[11px] uppercase tracking-wider text-muted-foreground"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": false,
+            "treatment": "Header, then the summary, then every item that needs the engineer.",
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "applicable": false,
+            "reason": "The pane has no hover state.",
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "treatment": "2 px ring in `ring` inside the pane edge. The pane is a keyboard scroll region.",
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "applicable": false,
+            "reason": "The pane is a region and not a control.",
+            "timerArming": null
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "applicable": false,
+            "reason": "The pane is a region and not a control.",
+            "timerArming": null
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "applicable": false,
+            "reason": "The pane never turns inert. Its buttons do when the host is down.",
+            "timerArming": null
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": true,
+            "treatment": "Header text shows. The summary and the items show a skeleton.",
+            "timerArming": {
+              "starts": "the engineer selects a team lead, or the page loads",
+              "resets": "the snapshot arrives or fails"
+            }
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "treatment": "One line: \"This team lead did not load.\" and a Retry button.",
+            "timerArming": null
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "treatment": "The summary only. It says nothing happened and nothing needs the engineer. No items list.",
+            "timerArming": null
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "applicable": false,
+            "reason": "Section 4.1 holds the changes of the pane.",
+            "timerArming": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "SummaryBlock",
+      "description": "The always-present summary at the top of the digest pane.",
+      "instances": 1,
+      "source": "custom",
+      "props": {
+        "from": "string",
+        "to": "string",
+        "ownActions": "number",
+        "steers": "number",
+        "prose": "string | null"
+      },
+      "structure": {
+        "container": "mb-3 border-l-[3px] border-accent px-2.5 py-1",
+        "since": "text-xs text-muted-foreground"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": false,
+            "treatment": "Accent rule at the left. Line 1: time span, own-action count, steer count. Then the prose.",
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "applicable": false,
+            "reason": "The element is not interactive. The block holds text only.",
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "applicable": false,
+            "reason": "The element is not interactive. The block holds text only.",
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "applicable": false,
+            "reason": "The element is not interactive. The block holds text only.",
+            "timerArming": null
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "applicable": false,
+            "reason": "The element is not interactive. The block holds text only.",
+            "timerArming": null
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "applicable": false,
+            "reason": "The element is not interactive. The block holds text only.",
+            "timerArming": null
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": true,
+            "treatment": "Skeleton lines for the span and the prose.",
+            "timerArming": {
+              "starts": "the engineer selects a team lead, or the page loads",
+              "resets": "the counts arrive"
+            }
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "treatment": "The span and the counts show. The prose line reads \"No written summary. The orchestrator did not answer.\"",
+            "timerArming": null
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "treatment": "The span and the line \"Nothing happened since 09:12.\"",
+            "timerArming": null
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "applicable": false,
+            "reason": "The element is not interactive. The block holds text only.",
+            "timerArming": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "QuestionCard",
+      "description": "One held question of a team lead, with its options and its draft.",
+      "instances": 1,
+      "source": "custom",
+      "props": {
+        "no": "number",
+        "at": "string",
+        "questions": "Question[]",
+        "picks": "Record<number, string[]>",
+        "other": "Record<number, string>",
+        "draft": "{ text: string; source: string | null }"
+      },
+      "structure": {
+        "container": "mb-2.5 rounded-md border border-warn bg-card px-2.5 py-2",
+        "kind": "text-[11px] text-warn",
+        "option": "pl-2",
+        "draft": "my-1.5 rounded border border-border px-2 py-1.5",
+        "actions": "mt-1.5 flex gap-2"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "treatment": "Warn border. Kind line \"QUESTION HELD · #3\" and the time. Question text, options with [ ] markers, an Other row, the draft box, then Send, Edit, and Decline to answer. Nothing is picked and Send is inert.",
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "treatment": "Border lifts one step. Cursor default.",
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "treatment": "2 px ring around the card when focus is inside. The current option carries the \"›\" marker.",
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "treatment": "The option row under the pointer darkens while the pointer is down.",
+            "timerArming": null
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "treatment": "At least one option or Other text is set. Markers read [•] or [x]. The draft box names each answer. Send turns active when every question has an answer.",
+            "timerArming": null
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "treatment": "The host is down. Every button and option is inert and at 50% opacity.",
+            "timerArming": null
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "treatment": "Send shows a spinner and reads \"Sending…\". All controls lock.",
+            "timerArming": {
+              "starts": "the engineer presses Send or s",
+              "resets": "the host replies, or --hold-send-timeout ends"
+            }
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "treatment": "A red line under the actions: \"Not sent. Try again.\" The picks stay and Send is active.",
+            "timerArming": null
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "applicable": false,
+            "reason": "A held question always has at least one question.",
+            "timerArming": null
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "treatment": "Border turns `status-ok`. Text \"Sent · 09:51\" replaces the actions. The same look shows \"Answered on Telegram · 09:51\" when another channel answers first.",
+            "timerArming": {
+              "starts": "the host confirms the answer, or reports it closed elsewhere",
+              "resets": "after --hold-ack the card leaves"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "SteerGateItem",
+      "description": "One ASK or DENY attention item of the steer gate.",
+      "instances": 1,
+      "source": "custom",
+      "props": {
+        "no": "number",
+        "verdict": "'ASK' | 'DENY'",
+        "level": "'N0' | 'N1' | 'N2'",
+        "ruleId": "string | null",
+        "steerText": "string",
+        "reason": "string",
+        "at": "string",
+        "readingHash": "string"
+      },
+      "structure": {
+        "container": "mb-2.5 rounded-md border border-warn bg-card px-2.5 py-2",
+        "denyVariant": "border-destructive",
+        "kind": "text-[11px] text-warn",
+        "actions": "mt-1.5 flex gap-2"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "treatment": "Warn border for ASK, error border for DENY. Kind line \"ASK · steer gate · #4\", a level chip (N0, N1, or N2), and the time. The steer text, the reason, then Allow, Deny, and Answer….",
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "treatment": "Border lifts one step.",
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "treatment": "2 px ring around the item when focus is inside.",
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "applicable": false,
+            "reason": "The item is not pressable. Its buttons carry the pressed state.",
+            "timerArming": null
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "treatment": "The Answer box is open. Border turns `accent`.",
+            "timerArming": null
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "treatment": "The host is down. Allow, Deny, and Answer… are inert at 50% opacity.",
+            "timerArming": null
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "treatment": "The pressed button shows a spinner and reads \"Allowing…\", \"Denying…\", or \"Sending…\". The other buttons lock.",
+            "timerArming": {
+              "starts": "the engineer presses Allow, Deny, or the Answer box Send",
+              "resets": "the host replies, or --hold-send-timeout ends"
+            }
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "treatment": "Two forms. A failed request shows \"Not sent. Try again.\" and keeps the buttons active. A stale Reading shows \"Denied. The team lead moved on, so this Reading is no longer the newest.\" and a Dismiss button, and the buttons leave.",
+            "timerArming": null
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "applicable": false,
+            "reason": "An item always names a steer.",
+            "timerArming": null
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "treatment": "Border turns `status-ok` for Allowed and `status-error` for Denied. Text \"Allowed · 09:50\", \"Denied · 09:50\", \"Already sent\", or \"Answered on Telegram\" replaces the actions.",
+            "timerArming": {
+              "starts": "the host reports the result",
+              "resets": "after --hold-ack the item leaves"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "AnswerBox",
+      "description": "The text box that Answer… opens inside a steer-gate item.",
+      "instances": 1,
+      "source": "custom",
+      "props": {
+        "text": "string",
+        "itemNo": "number"
+      },
+      "structure": {
+        "container": "mt-1.5 rounded border border-border p-1.5",
+        "field": "w-full resize-none bg-card p-1.5"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": false,
+            "treatment": "Open, with text. Send is active.",
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "treatment": "Border lifts to `accent` at half strength.",
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "treatment": "2 px ring in `ring` around the field.",
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "applicable": false,
+            "reason": "The field is a text entry. Send carries the pressed state in the item.",
+            "timerArming": null
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "applicable": false,
+            "reason": "The box has no current choice.",
+            "timerArming": null
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "treatment": "Field and Send are inert while a send runs or the host is down. The text stays.",
+            "timerArming": null
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "treatment": "Send shows a spinner.",
+            "timerArming": {
+              "starts": "the engineer presses Send",
+              "resets": "the host replies, or --hold-send-timeout ends"
+            }
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "treatment": "A red line: \"Not sent. Try again.\" The text stays.",
+            "timerArming": null
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": true,
+            "treatment": "Open, no text, one row, placeholder \"Answer the orchestrator\". Send is inert. The field takes focus on open.",
+            "timerArming": null
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "applicable": false,
+            "reason": "The box has no temporary change.",
+            "timerArming": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "ChatList",
+      "description": "The scrolling list of chat messages of the selected team lead.",
+      "instances": 1,
+      "source": "custom",
+      "props": {
+        "messages": "ChatMessage[]",
+        "stuck": "boolean"
+      },
+      "structure": {
+        "container": "flex flex-col gap-2 overflow-auto overscroll-contain pr-1"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": false,
+            "treatment": "Messages in time order, oldest at the top. The view sits at the bottom.",
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "applicable": false,
+            "reason": "The list has no hover state.",
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "treatment": "2 px ring in `ring` inside the list edge. The list is a keyboard scroll region.",
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "applicable": false,
+            "reason": "The list is a region and not a control.",
+            "timerArming": null
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "applicable": false,
+            "reason": "The list is a region and not a control.",
+            "timerArming": null
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "applicable": false,
+            "reason": "The list never turns inert.",
+            "timerArming": null
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": true,
+            "treatment": "Three skeleton bubbles.",
+            "timerArming": {
+              "starts": "the engineer selects a team lead, or the page loads",
+              "resets": "the history arrives or fails"
+            }
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "treatment": "One line: \"The conversation did not load.\" and a Retry button.",
+            "timerArming": null
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "treatment": "One muted line: \"No messages yet. Write to the orchestrator below.\"",
+            "timerArming": null
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "applicable": false,
+            "reason": "Section 4.1 holds the changes of the list.",
+            "timerArming": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "ChatMessage",
+      "description": "One bubble of the chat.",
+      "instances": 5,
+      "source": "custom",
+      "props": {
+        "kind": "'team-lead' | 'orchestrator-to-team-lead' | 'orchestrator-to-engineer' | 'engineer'",
+        "who": "string",
+        "at": "string",
+        "text": "string",
+        "requestId": "string | null"
+      },
+      "structure": {
+        "container": "max-w-[78%] rounded-[10px] px-2.5 py-2",
+        "who": "mb-0.5 text-[11px] text-muted-foreground",
+        "teamLead": "self-start border border-team-lead bg-card",
+        "orchestrator": "self-start bg-chat-orchestrator",
+        "engineer": "self-end bg-chat-engineer"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "treatment": "Team lead and orchestrator bubbles sit left. Engineer bubbles sit right. The first line names the sender and the time.",
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "applicable": false,
+            "reason": "The bubble is text and is not interactive in this state.",
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "applicable": false,
+            "reason": "The bubble is text and is not interactive in this state.",
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "applicable": false,
+            "reason": "The bubble is text and is not interactive in this state.",
+            "timerArming": null
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "applicable": false,
+            "reason": "The bubble is text and is not interactive in this state.",
+            "timerArming": null
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "applicable": false,
+            "reason": "A bubble never turns inert.",
+            "timerArming": null
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "applicable": false,
+            "reason": "The sending look is the transient state.",
+            "timerArming": null
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "treatment": "An engineer bubble only. A red line \"Not sent\" with Retry and Discard buttons.",
+            "timerArming": null
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "applicable": false,
+            "reason": "The bubble is text and is not interactive in this state.",
+            "timerArming": null
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "treatment": "An engineer bubble only. The bubble shows at 60% opacity with the line \"sending…\".",
+            "timerArming": {
+              "starts": "the engineer presses Send",
+              "resets": "the host confirms, or --hold-send-timeout ends and the bubble goes to the error state"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "ChatInput",
+      "description": "The field and Send button that write to the orchestrator about the selected team lead.",
+      "instances": 1,
+      "source": "custom",
+      "props": {
+        "text": "string",
+        "teamLeadId": "string",
+        "hostUp": "boolean"
+      },
+      "structure": {
+        "container": "mt-2.5 flex gap-1.5",
+        "field": "flex-1 resize-none rounded-md border border-border bg-card p-2"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "treatment": "One row. Placeholder \"Message the orchestrator about tl-checkout\". Send is inert.",
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "treatment": "Field border lifts to `accent` at half strength.",
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "treatment": "2 px ring in `ring` around the field.",
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "treatment": "Send darkens while the pointer is down.",
+            "timerArming": null
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "treatment": "The field holds text. Send is active. The field grows to at most four rows.",
+            "timerArming": null
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "treatment": "The host is down. The field still takes text. Send is inert with the title \"The host is down\".",
+            "timerArming": null
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "applicable": false,
+            "reason": "Sends do not lock the field. Each send has its own request id.",
+            "timerArming": null
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "applicable": false,
+            "reason": "A failed send shows on its own bubble.",
+            "timerArming": null
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "applicable": false,
+            "reason": "The default state is the empty state.",
+            "timerArming": null
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "applicable": false,
+            "reason": "The field has no temporary change.",
+            "timerArming": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "ActivityPane",
+      "description": "The right column, \"Done on its own\", newest event first.",
+      "instances": 1,
+      "source": "custom",
+      "props": {
+        "teamLeadId": "string",
+        "events": "ActivityEvent[]"
+      },
+      "structure": {
+        "container": "overflow-auto overscroll-contain p-3",
+        "event": "relative border-l-2 border-border pb-2 pl-2.5",
+        "when": "text-[11px] text-muted-foreground"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": false,
+            "treatment": "Events in a vertical line, newest at the top. Each has a dot, a time and kind line, and a text line. Steers that a rule allowed carry a green dot.",
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "applicable": false,
+            "reason": "The column has no hover state.",
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "treatment": "2 px ring in `ring` inside the column edge.",
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "applicable": false,
+            "reason": "The column is a region and not a control.",
+            "timerArming": null
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "applicable": false,
+            "reason": "The column is a region and not a control.",
+            "timerArming": null
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "applicable": false,
+            "reason": "The column never turns inert.",
+            "timerArming": null
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": true,
+            "treatment": "Four skeleton rows.",
+            "timerArming": {
+              "starts": "the engineer selects a team lead, or the page loads",
+              "resets": "the events arrive or fail"
+            }
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "treatment": "One line: \"This list did not load.\" and a Retry button.",
+            "timerArming": null
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "treatment": "One muted line: \"Nothing done on its own yet.\"",
+            "timerArming": null
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "applicable": false,
+            "reason": "Section 4.1 holds the changes of the column.",
+            "timerArming": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "NewPill",
+      "description": "The \"N new\" pill that shows when new rows arrive out of view. One in the chat, one in the right column.",
+      "instances": 2,
+      "source": "custom",
+      "props": {
+        "count": "number",
+        "direction": "'down' | 'up'"
+      },
+      "structure": {
+        "container": "absolute rounded-full border border-accent bg-surface-selected px-2 text-[11px]"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "treatment": "Accent border. Text \"↓ 2 new\" in the chat and \"↑ 2 new\" in the right column.",
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "treatment": "Border brightens to `accent`.",
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "treatment": "2 px ring in `ring`, 2 px offset.",
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "treatment": "Surface darkens while the pointer is down.",
+            "timerArming": null
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "applicable": false,
+            "reason": "The pill has no current choice.",
+            "timerArming": null
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "applicable": false,
+            "reason": "The pill renders only while it has a count.",
+            "timerArming": null
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "applicable": false,
+            "reason": "The pill renders only while it has a count.",
+            "timerArming": null
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "applicable": false,
+            "reason": "The pill renders only while it has a count.",
+            "timerArming": null
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "applicable": false,
+            "reason": "The pill renders only while it has a count.",
+            "timerArming": null
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "treatment": "The count changes and the pill holds its look for --hold-status.",
+            "timerArming": {
+              "starts": "the count changes",
+              "resets": "a second change restarts the hold"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "FullButton",
+      "description": "The Full button in the header of each centre pane.",
+      "instances": 2,
+      "source": "custom",
+      "props": {
+        "pane": "'digest' | 'chat'",
+        "pressed": "boolean"
+      },
+      "structure": {
+        "container": "rounded border border-border px-1.5 text-[11px]"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "treatment": "Text \"⤢ Full\". Border `border`.",
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "treatment": "Border lifts to `accent`.",
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "treatment": "2 px ring in `ring`, 2 px offset.",
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "treatment": "Surface darkens while the pointer is down.",
+            "timerArming": null
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "treatment": "The pane fills the centre. The text reads \"⤡ Restore\" and aria-pressed is true.",
+            "timerArming": null
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "applicable": false,
+            "reason": "The button is gated and never inert.",
+            "timerArming": null
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "applicable": false,
+            "reason": "The button has no wait or fault.",
+            "timerArming": null
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "applicable": false,
+            "reason": "The button has no wait or fault.",
+            "timerArming": null
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "applicable": false,
+            "reason": "The button has no wait or fault.",
+            "timerArming": null
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "applicable": false,
+            "reason": "The button has no wait or fault.",
+            "timerArming": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "GrabBar",
+      "description": "The bar between the two centre panes. It resizes the split and brings a hidden pane back.",
+      "instances": 1,
+      "source": "custom",
+      "props": {
+        "mode": "'split' | 'digest-full' | 'chat-full'",
+        "topPct": "number",
+        "label": "string"
+      },
+      "structure": {
+        "container": "flex cursor-row-resize select-none items-center justify-center gap-2.5 border-y border-border bg-surface-bar text-[11px] text-muted-foreground"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "treatment": "14 px tall. A 36 by 3 px handle in the middle. No label. The hit area reaches 5 px above and below.",
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "treatment": "Surface lifts to `surface-bar-active`. Cursor row-resize.",
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "treatment": "2 px ring in `ring` inside the bar.",
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "treatment": "The handle turns `accent` while the pointer is down. After 4 px of travel the bar counts as a drag, and both panes lose pointer events until release.",
+            "timerArming": null
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "treatment": "A pane fills the centre. The bar is 22 px tall and shows the label of the hidden pane. Surface `surface-bar-active`, text `foreground`, cursor pointer.",
+            "timerArming": null
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "applicable": false,
+            "reason": "The bar is gated below 768 px and never inert.",
+            "timerArming": null
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "applicable": false,
+            "reason": "The bar waits for nothing.",
+            "timerArming": null
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "applicable": false,
+            "reason": "The bar has no fault.",
+            "timerArming": null
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "applicable": false,
+            "reason": "The bar always has a handle.",
+            "timerArming": null
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "treatment": "The label of a full bar turns `status-warn` when the hidden pane gets a new message or a new item.",
+            "timerArming": {
+              "starts": "a new message or item reaches the hidden pane",
+              "resets": "the pane returns"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "MobileTab",
+      "description": "One tab of the single-column layout under 768 px.",
+      "instances": 4,
+      "source": "custom",
+      "props": {
+        "id": "'team-leads' | 'since' | 'conversation' | 'done'",
+        "label": "string",
+        "count": "number | null"
+      },
+      "structure": {
+        "container": "flex min-h-11 flex-1 items-center justify-center border-b-2 border-transparent text-xs"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "treatment": "Muted text, no underline. The \"Since you last looked\" tab shows the need-you count in a warn badge.",
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "treatment": "Text brightens to `foreground`.",
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "treatment": "2 px ring in `ring` inside the tab.",
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "treatment": "Surface darkens while the pointer is down.",
+            "timerArming": null
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "treatment": "Accent underline and `foreground` text. aria-selected is true.",
+            "timerArming": null
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "applicable": false,
+            "reason": "A tab is never inert.",
+            "timerArming": null
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "applicable": false,
+            "reason": "A tab waits for nothing.",
+            "timerArming": null
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "applicable": false,
+            "reason": "A tab has no fault.",
+            "timerArming": null
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "applicable": false,
+            "reason": "A tab always has a label.",
+            "timerArming": null
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "treatment": "The count badge holds a flash for --hold-status when the count changes.",
+            "timerArming": {
+              "starts": "the count changes",
+              "resets": "a second change restarts the hold"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  // Role names only. mockupVariable records which CSS variable of the mockup set the role.
+  "colors": {
+    "note": "No token file exists for the Durable host front end. Each role names a token to bind in slice 16. mockupVariable names the CSS variable of the approved mockup that set the role. No literal value is recorded.",
+    "background": {
+      "usage": "Page",
+      "token": "bg-background text-foreground",
+      "mockupVariable": "--bg, --fg"
+    },
+    "surfaceSunken": {
+      "usage": "Top pane",
+      "token": "bg-surface-sunken",
+      "mockupVariable": "none (a darker step of --bg)"
+    },
+    "card": {
+      "usage": "Items, team lead bubbles, fields",
+      "token": "bg-card",
+      "mockupVariable": "--panel"
+    },
+    "surfaceSelected": {
+      "usage": "Selected row, pill",
+      "token": "bg-surface-selected",
+      "mockupVariable": "none (a lifted step of --panel)"
+    },
+    "surfaceBar": {
+      "usage": "Grab bar at rest",
+      "token": "bg-surface-bar",
+      "mockupVariable": "none"
+    },
+    "surfaceBarActive": {
+      "usage": "Grab bar when full or hovered",
+      "token": "bg-surface-bar-active",
+      "mockupVariable": "none"
+    },
+    "border": {
+      "usage": "Lines and dividers",
+      "token": "border-border",
+      "mockupVariable": "--line"
+    },
+    "mutedForeground": {
+      "usage": "Meta text, labels",
+      "token": "text-muted-foreground",
+      "mockupVariable": "--muted"
+    },
+    "accent": {
+      "usage": "Selected row, summary rule, current option marker, pills",
+      "token": "border-accent text-accent",
+      "mockupVariable": "--accent"
+    },
+    "statusOk": {
+      "usage": "Host on, done, allowed steers, sent answers",
+      "token": "text-status-ok border-status-ok",
+      "mockupVariable": "--ok"
+    },
+    "statusWarn": {
+      "usage": "Needs you, held questions, ASK",
+      "token": "text-status-warn border-status-warn",
+      "mockupVariable": "--warn"
+    },
+    "statusError": {
+      "usage": "Host down, DENY, failures",
+      "token": "text-destructive border-destructive",
+      "mockupVariable": "--err"
+    },
+    "teamLead": {
+      "usage": "Border of team lead bubbles",
+      "token": "border-team-lead",
+      "mockupVariable": "--tl"
+    },
+    "chatOrchestrator": {
+      "usage": "Orchestrator bubbles",
+      "token": "bg-chat-orchestrator",
+      "mockupVariable": "none"
+    },
+    "chatEngineer": {
+      "usage": "Engineer bubbles",
+      "token": "bg-chat-engineer",
+      "mockupVariable": "none"
+    },
+    "ring": {
+      "usage": "Focus ring",
+      "token": "ring-ring",
+      "mockupVariable": "none"
+    }
+  },
+  "typography": {
+    "headings": {
+      "paneTitle": "text-[11px] uppercase tracking-wider text-muted-foreground"
+    },
+    "body": {
+      "default": "font-mono text-[13px] leading-[1.45] text-foreground",
+      "small": "text-xs text-muted-foreground",
+      "label": "text-[11px] text-muted-foreground"
+    },
+    "special": {
+      "badge": "text-[11px]",
+      "code": "font-mono"
+    }
+  },
+  // The interactions block: Sections 2.3, 3.3, 4.1, 4.2, 11.1, 11.2, and 11.3 of interaction-design.md.
+  // Every value marked Proposal in interaction-design.md Section 1.2 is a proposal for the engineer.
+  "interactions": {
+    "stateClasses": {
+      "default": "bg-card border-border text-foreground",
+      "hover": "hover:border-accent/50",
+      "focusVisible": "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+      "pressed": "active:bg-surface-sunken",
+      "selected": "border-accent bg-surface-selected",
+      "disabled": "disabled:opacity-50 disabled:cursor-not-allowed",
+      "loading": "opacity-90 pointer-events-none",
+      "error": "border-destructive text-destructive",
+      "empty": "text-muted-foreground",
+      "transient": "animate-in fade-in"
+    },
+    "transitions": [
+      {
+        "trigger": "The page loads, or the engineer selects a team lead",
+        "from": "Loading",
+        "to": "Populated",
+        "durationToken": "--motion-fade",
+        "easing": "ease-out",
+        "guard": "The snapshot arrives. A new selection restarts the load and drops the old one.",
+        "reset": null
+      },
+      {
+        "trigger": "The engineer clicks a team lead row",
+        "from": "TeamLeadRow default",
+        "to": "TeamLeadRow loading, then selected",
+        "durationToken": "--motion-press",
+        "easing": "ease-out",
+        "guard": "The old row returns to default. The old team lead's last-visit marker moves (Section 5.2).",
+        "reset": null
+      },
+      {
+        "trigger": "The engineer presses Full on the digest pane",
+        "from": "Split",
+        "to": "Digest full",
+        "durationToken": "--motion-pane",
+        "easing": "ease-out",
+        "guard": "The chat pane collapses to 0. The bar grows to 22 px and shows its label.",
+        "reset": null
+      },
+      {
+        "trigger": "The engineer presses Full on the chat pane",
+        "from": "Split",
+        "to": "Chat full",
+        "durationToken": "--motion-pane",
+        "easing": "ease-out",
+        "guard": "The digest pane collapses to 0. The bar grows to 22 px and shows its label.",
+        "reset": null
+      },
+      {
+        "trigger": "The engineer clicks the bar with under 4 px of travel",
+        "from": "Digest full, or chat full",
+        "to": "Split",
+        "durationToken": "--motion-pane",
+        "easing": "ease-out",
+        "guard": "The split returns to the last top value. The label leaves.",
+        "reset": null
+      },
+      {
+        "trigger": "The engineer drags the bar more than 4 px",
+        "from": "Split",
+        "to": "Split with a new top value",
+        "durationToken": "--motion-instant",
+        "easing": "linear",
+        "guard": "The value clamps to 15%-85%. The pointer release stores the value.",
+        "reset": null
+      },
+      {
+        "trigger": "The engineer drags the bar more than 4 px",
+        "from": "Digest full, or chat full",
+        "to": "Split with a new top value",
+        "durationToken": "--motion-instant",
+        "easing": "linear",
+        "guard": "The first move leaves the full state. The same clamp applies.",
+        "reset": null
+      },
+      {
+        "trigger": "The engineer presses an arrow key on the focused bar",
+        "from": "Split",
+        "to": "Split with a new top value",
+        "durationToken": "--motion-pane",
+        "easing": "ease-out",
+        "guard": "Up and Down move 5%. Home and End go to 15% and 85%. Enter on a full bar restores the split.",
+        "reset": null
+      },
+      {
+        "trigger": "The host opens an item for the selected team lead",
+        "from": "No item, or the items list",
+        "to": "Items list with the new item",
+        "durationToken": "--motion-item-in",
+        "easing": "ease-out",
+        "guard": "Scroll anchoring keeps the rows the engineer reads in place.",
+        "reset": null
+      },
+      {
+        "trigger": "The engineer picks an option or types Other text",
+        "from": "QuestionCard default",
+        "to": "QuestionCard selected",
+        "durationToken": "--motion-press",
+        "easing": "ease-out",
+        "guard": "Clearing every pick returns the card to default.",
+        "reset": null
+      },
+      {
+        "trigger": "The engineer presses s or Send",
+        "from": "QuestionCard selected",
+        "to": "QuestionCard loading",
+        "durationToken": "--motion-press",
+        "easing": "ease-out",
+        "guard": "Guard: every question has an answer. --hold-send-timeout arms on the press and resets when the host replies.",
+        "reset": null
+      },
+      {
+        "trigger": "The host confirms the answer",
+        "from": "QuestionCard loading",
+        "to": "QuestionCard transient",
+        "durationToken": "--motion-fade",
+        "easing": "ease-out",
+        "guard": "The card holds --hold-ack.",
+        "reset": null
+      },
+      {
+        "trigger": "The host does not confirm, or refuses",
+        "from": "QuestionCard loading",
+        "to": "QuestionCard error",
+        "durationToken": "--motion-fade",
+        "easing": "ease-out",
+        "guard": "The picks stay. A new press of Send or s retries with the same request id.",
+        "reset": null
+      },
+      {
+        "trigger": "--hold-ack ends",
+        "from": "QuestionCard transient",
+        "to": "Card removed",
+        "durationToken": "--motion-item-out",
+        "easing": "ease-in",
+        "guard": "The next item takes focus (Section 8.4).",
+        "reset": null
+      },
+      {
+        "trigger": "The engineer presses d or Decline to answer",
+        "from": "QuestionCard default or selected",
+        "to": "QuestionCard loading",
+        "durationToken": "--motion-press",
+        "easing": "ease-out",
+        "guard": "Decline needs no answer. The same timeout and result rows apply.",
+        "reset": null
+      },
+      {
+        "trigger": "The engineer presses Answer…",
+        "from": "SteerGateItem default",
+        "to": "SteerGateItem selected",
+        "durationToken": "--motion-item-in",
+        "easing": "ease-out",
+        "guard": "The Answer box renders and takes focus.",
+        "reset": null
+      },
+      {
+        "trigger": "The engineer presses Esc in the Answer box",
+        "from": "SteerGateItem selected",
+        "to": "SteerGateItem default",
+        "durationToken": "--motion-item-out",
+        "easing": "ease-in",
+        "guard": "The text stays for the next open on this item.",
+        "reset": null
+      },
+      {
+        "trigger": "The engineer presses Allow, Deny, or the Answer box Send",
+        "from": "SteerGateItem default or selected",
+        "to": "SteerGateItem loading",
+        "durationToken": "--motion-press",
+        "easing": "ease-out",
+        "guard": "--hold-send-timeout arms on the press and resets when the host replies.",
+        "reset": null
+      },
+      {
+        "trigger": "The host reports sent, denied, or duplicate",
+        "from": "SteerGateItem loading",
+        "to": "SteerGateItem transient",
+        "durationToken": "--motion-fade",
+        "easing": "ease-out",
+        "guard": "The item holds --hold-ack. A duplicate reads \"Already sent\".",
+        "reset": null
+      },
+      {
+        "trigger": "The host reports a stale Reading after Allow",
+        "from": "SteerGateItem loading",
+        "to": "SteerGateItem error (stale)",
+        "durationToken": "--motion-fade",
+        "easing": "ease-out",
+        "guard": "The verdict is DENY. The item stays until the engineer presses Dismiss.",
+        "reset": null
+      },
+      {
+        "trigger": "The host reports a block, or the request fails",
+        "from": "SteerGateItem loading",
+        "to": "SteerGateItem error (not sent)",
+        "durationToken": "--motion-fade",
+        "easing": "ease-out",
+        "guard": "A block names the rule and ends the item as DENY. A failure keeps the buttons.",
+        "reset": null
+      },
+      {
+        "trigger": "The engineer presses Dismiss",
+        "from": "SteerGateItem error (stale)",
+        "to": "Item removed",
+        "durationToken": "--motion-item-out",
+        "easing": "ease-in",
+        "guard": "Focus moves as in Section 8.4.",
+        "reset": null
+      },
+      {
+        "trigger": "Another channel resolves the item or the question",
+        "from": "Any open state",
+        "to": "Transient (closed elsewhere)",
+        "durationToken": "--motion-fade",
+        "easing": "ease-out",
+        "guard": "The text names the channel. --hold-ack, then the item leaves.",
+        "reset": null
+      },
+      {
+        "trigger": "The engineer presses Send or Enter in the chat field",
+        "from": "ChatInput selected",
+        "to": "ChatMessage transient",
+        "durationToken": "--motion-press",
+        "easing": "ease-out",
+        "guard": "The field clears. The list scrolls to the bottom. --hold-send-timeout arms on the press.",
+        "reset": null
+      },
+      {
+        "trigger": "The host confirms the message",
+        "from": "ChatMessage transient",
+        "to": "ChatMessage default",
+        "durationToken": "--motion-fade",
+        "easing": "ease-out",
+        "guard": "--hold-send-timeout resets.",
+        "reset": null
+      },
+      {
+        "trigger": "--hold-send-timeout ends, or the host refuses",
+        "from": "ChatMessage transient",
+        "to": "ChatMessage error",
+        "durationToken": "--motion-fade",
+        "easing": "ease-out",
+        "guard": "The text stays on the bubble.",
+        "reset": null
+      },
+      {
+        "trigger": "The engineer presses Retry on a bubble",
+        "from": "ChatMessage error",
+        "to": "ChatMessage transient",
+        "durationToken": "--motion-press",
+        "easing": "ease-out",
+        "guard": "The send reuses the request id, so the host never makes a second input.",
+        "reset": null
+      },
+      {
+        "trigger": "A message arrives and the list is scrolled up",
+        "from": "ChatList default, stuck false",
+        "to": "NewPill rendered",
+        "durationToken": "--motion-fade",
+        "easing": "ease-out",
+        "guard": "The count rises with each message.",
+        "reset": null
+      },
+      {
+        "trigger": "The engineer presses the pill, or scrolls to the bottom",
+        "from": "NewPill rendered",
+        "to": "NewPill removed, list stuck",
+        "durationToken": "--motion-pane",
+        "easing": "ease-out",
+        "guard": "The pill leaves when the list reaches the bottom.",
+        "reset": null
+      },
+      {
+        "trigger": "A new message or item reaches the hidden pane",
+        "from": "GrabBar selected",
+        "to": "GrabBar transient",
+        "durationToken": "--motion-fade",
+        "easing": "ease-out",
+        "guard": "The label count rises and the label turns warn. The pane stays hidden.",
+        "reset": null
+      },
+      {
+        "trigger": "An event arrives and the right column is scrolled down",
+        "from": "ActivityPane default",
+        "to": "NewPill rendered (up)",
+        "durationToken": "--motion-fade",
+        "easing": "ease-out",
+        "guard": "The column does not jump.",
+        "reset": null
+      },
+      {
+        "trigger": "--hold-heartbeat ends with no message from the host",
+        "from": "HostStatusPill default",
+        "to": "HostStatusPill error, HostBanner error",
+        "durationToken": "--motion-fade",
+        "easing": "ease-out",
+        "guard": "--hold-heartbeat arms on each message and resets on the next message.",
+        "reset": null
+      },
+      {
+        "trigger": "A reconnect try fails",
+        "from": "HostBanner error or loading",
+        "to": "HostBanner loading",
+        "durationToken": "--motion-fade",
+        "easing": "ease-out",
+        "guard": "The next wait doubles up to --hold-retry-max.",
+        "reset": null
+      },
+      {
+        "trigger": "A message arrives after a lost link",
+        "from": "HostStatusPill error",
+        "to": "HostStatusPill default, HostBanner transient",
+        "durationToken": "--motion-fade",
+        "easing": "ease-out",
+        "guard": "The banner holds --hold-ack. The page reloads the snapshot of the selected team lead.",
+        "reset": null
+      },
+      {
+        "trigger": "The tab stays hidden for --hold-leave",
+        "from": "Viewing",
+        "to": "Left",
+        "durationToken": "--hold-leave",
+        "easing": "linear",
+        "guard": "The wait arms when the tab hides and resets when it shows again. The marker moves at the end.",
+        "reset": null
+      },
+      {
+        "trigger": "The tab shows again after the engineer left",
+        "from": "Left",
+        "to": "Viewing with a new summary window",
+        "durationToken": "--motion-fade",
+        "easing": "ease-out",
+        "guard": "The summary window restarts at the moved marker.",
+        "reset": null
+      },
+      {
+        "trigger": "The engineer presses a mobile tab",
+        "from": "MobileTab default",
+        "to": "MobileTab selected",
+        "durationToken": "--motion-tab",
+        "easing": "ease-out",
+        "guard": "The other tab returns to default.",
+        "reset": null
+      },
+      {
+        "trigger": "The viewport crosses 768 px",
+        "from": "Three-column layout",
+        "to": "Tab layout (or back)",
+        "durationToken": "--motion-instant",
+        "easing": "linear",
+        "guard": "The selected team lead and the data stay. The split value stays in the store.",
+        "reset": null
+      }
+    ],
+    "visibility": [
+      {
+        "control": "Items list",
+        "rendersWhen": "At least one held question or attention item is open for the selected team lead",
+        "removedWhen": "None is open. The summary then says that nothing needs the engineer",
+        "note": "Absent, not drawn empty."
+      },
+      {
+        "control": "QuestionCard",
+        "rendersWhen": "A held question is open for the selected team lead",
+        "removedWhen": "The host reports the answer or the close",
+        "note": "The card leaves after --hold-ack."
+      },
+      {
+        "control": "SteerGateItem",
+        "rendersWhen": "An ASK or DENY attention item is open for the selected team lead",
+        "removedWhen": "The host reports the result and --hold-ack ends",
+        "note": "Same dwell as the card."
+      },
+      {
+        "control": "Level chip",
+        "rendersWhen": "The item is an attention item",
+        "removedWhen": "The item leaves",
+        "note": "A held question has no chip."
+      },
+      {
+        "control": "Answer box",
+        "rendersWhen": "The engineer pressed Answer… on that item",
+        "removedWhen": "Esc, a send that the host confirms, or the item leaves",
+        "note": "Absent until pressed."
+      },
+      {
+        "control": "Dismiss button",
+        "rendersWhen": "The item shows the stale-Reading denial",
+        "removedWhen": "The engineer presses it",
+        "note": "The only way that item leaves."
+      },
+      {
+        "control": "Edit field of the draft",
+        "rendersWhen": "The engineer pressed e or Edit on the card",
+        "removedWhen": "Esc, or the card leaves",
+        "note": "The draft box shows text until then."
+      },
+      {
+        "control": "Other field",
+        "rendersWhen": "The engineer pressed o on a question",
+        "removedWhen": "Enter or Esc",
+        "note": "The row shows \"Other: o to type\" until then."
+      },
+      {
+        "control": "Retry button in a pane",
+        "rendersWhen": "That pane failed to load",
+        "removedWhen": "A load starts",
+        "note": "One button for each failed pane."
+      },
+      {
+        "control": "Retry and Discard on a bubble",
+        "rendersWhen": "An engineer message failed to send",
+        "removedWhen": "A retry starts, or Discard is pressed",
+        "note": "Only on an engineer bubble."
+      },
+      {
+        "control": "NewPill in the chat",
+        "rendersWhen": "The list is scrolled up and unseen messages exist",
+        "removedWhen": "The list reaches the bottom",
+        "note": "Shows the count of unseen messages."
+      },
+      {
+        "control": "NewPill in the right column",
+        "rendersWhen": "The column is scrolled down and unseen events exist",
+        "removedWhen": "The column reaches the top",
+        "note": "Shows the count of unseen events."
+      },
+      {
+        "control": "Show older button",
+        "rendersWhen": "More rows exist than the 200 drawn",
+        "removedWhen": "All older rows are loaded",
+        "note": "One for the chat and one for the right column."
+      },
+      {
+        "control": "HostBanner",
+        "rendersWhen": "The host reads as down, or the link just came back",
+        "removedWhen": "--hold-ack after the link comes back",
+        "note": "Absent while the host is on."
+      },
+      {
+        "control": "Need-you count in the header",
+        "rendersWhen": "At least one item is open on any team lead",
+        "removedWhen": "None is open",
+        "note": "The pill is absent at zero."
+      },
+      {
+        "control": "Full button",
+        "rendersWhen": "The viewport is at least 768 px wide",
+        "removedWhen": "The viewport is under 768 px",
+        "note": "Absent in the narrow layout."
+      },
+      {
+        "control": "GrabBar",
+        "rendersWhen": "The viewport is at least 768 px wide",
+        "removedWhen": "The viewport is under 768 px",
+        "note": "Absent in the narrow layout."
+      },
+      {
+        "control": "Grab bar label",
+        "rendersWhen": "A centre pane fills the centre",
+        "removedWhen": "The split returns",
+        "note": "The label names the hidden pane."
+      },
+      {
+        "control": "Mobile tab bar",
+        "rendersWhen": "The viewport is under 768 px",
+        "removedWhen": "The viewport is at least 768 px",
+        "note": "Replaces the three columns."
+      }
+    ],
+    "defaults": {
+      "theme": "dark",
+      "selectedTeamLead": "the team lead with the most items that need the engineer",
+      "centreMode": "split",
+      "splitTopPct": 42,
+      "splitBoundsPct": [
+        15,
+        85
+      ],
+      "grabBarHeightPx": {
+        "split": 14,
+        "full": 22
+      },
+      "dragThresholdPx": 4,
+      "leaveRule": "on leaving the view",
+      "summaryWindow": "last visit to the moment the view opened",
+      "itemOrder": "level N0 first, then N1, then N2, then oldest first",
+      "answerBox": "absent",
+      "draftBox": "collapsed to two lines",
+      "chatStick": "stuck to the bottom",
+      "chatStickThresholdPx": 24,
+      "activityOrder": "newest first",
+      "rowCap": 200,
+      "timeFormat": "24-hour HH:MM in the browser time zone, with a date before an older day",
+      "teamLeadOrder": "needs you, then working, then lost link, then done, then newest first",
+      "narrowBreakpointPx": 768,
+      "narrowStartTab": "since",
+      "chatEnter": "Enter sends, Shift+Enter adds a line",
+      "reducedMotion": "follow the system setting"
+    },
+    "timingTokens": {
+      "--motion-instant": "0ms",
+      "--motion-press": "90ms",
+      "--motion-fade": "200ms",
+      "--motion-pane": "180ms",
+      "--motion-item-in": "180ms",
+      "--motion-item-out": "150ms",
+      "--motion-tab": "120ms",
+      "--motion-skeleton": "1500ms",
+      "--hold-status": "600ms",
+      "--hold-ack": "1800ms",
+      "--hold-send-timeout": "10000ms",
+      "--hold-heartbeat": "15000ms",
+      "--hold-leave": "60000ms",
+      "--hold-retry-max": "30000ms"
+    },
+    "layering": {
+      "pane": {
+        "token": "--z-pane",
+        "order": 0,
+        "surfaces": [
+          "TeamLeadList",
+          "DigestPane",
+          "ChatList",
+          "ChatInput",
+          "ActivityPane"
+        ],
+        "collisionRule": "Panes never overlap. Each owns its box."
+      },
+      "pill": {
+        "token": "--z-pill",
+        "order": 5,
+        "surfaces": [
+          "NewPill (chat)",
+          "NewPill (right column)"
+        ],
+        "collisionRule": "A pill sits 12 px inside its pane edge. It never reaches the bar hit area."
+      },
+      "grab": {
+        "token": "--z-grab",
+        "order": 10,
+        "surfaces": [
+          "GrabBar and its hit area"
+        ],
+        "collisionRule": "The hit area covers 5 px of each pane edge. It wins over pane content and over a pill."
+      },
+      "chrome": {
+        "token": "--z-chrome",
+        "order": 20,
+        "surfaces": [
+          "AppHeader",
+          "HostBanner",
+          "MobileTabBar"
+        ],
+        "collisionRule": "Chrome never overlaps a pane. It takes its own row of the page grid."
+      }
+    },
+    "hitTargets": [
+      {
+        "control": "TeamLeadRow",
+        "eventElement": "The row button",
+        "clickableBounds": "The whole row, full column width",
+        "ancestorPointerEvents": "none",
+        "restorePointerEvents": null
+      },
+      {
+        "control": "Option row of a QuestionCard",
+        "eventElement": "The row",
+        "clickableBounds": "The marker, the label, and the description, full card width",
+        "ancestorPointerEvents": "none",
+        "restorePointerEvents": null
+      },
+      {
+        "control": "Other row of a QuestionCard",
+        "eventElement": "The row",
+        "clickableBounds": "The whole row",
+        "ancestorPointerEvents": "none",
+        "restorePointerEvents": null
+      },
+      {
+        "control": "Send, Edit, Decline to answer",
+        "eventElement": "Each button",
+        "clickableBounds": "The button box, at least 28 px tall (44 px on touch)",
+        "ancestorPointerEvents": "none",
+        "restorePointerEvents": null
+      },
+      {
+        "control": "Allow, Deny, Answer…",
+        "eventElement": "Each button",
+        "clickableBounds": "The button box, at least 28 px tall (44 px on touch)",
+        "ancestorPointerEvents": "none",
+        "restorePointerEvents": null
+      },
+      {
+        "control": "Draft box arrow",
+        "eventElement": "The \"What will be sent\" header row",
+        "clickableBounds": "The whole header row",
+        "ancestorPointerEvents": "none",
+        "restorePointerEvents": null
+      },
+      {
+        "control": "Answer box field and Send",
+        "eventElement": "The field, the button",
+        "clickableBounds": "The whole field. The button box.",
+        "ancestorPointerEvents": "none",
+        "restorePointerEvents": null
+      },
+      {
+        "control": "Full button",
+        "eventElement": "The button",
+        "clickableBounds": "The button box, extended by padding to 24 by 24 px",
+        "ancestorPointerEvents": "none",
+        "restorePointerEvents": null
+      },
+      {
+        "control": "GrabBar",
+        "eventElement": "The bar",
+        "clickableBounds": "14 px of bar plus 5 px above and 5 px below, 24 px in all. 32 px when a pane is full.",
+        "ancestorPointerEvents": "The centre sets none on both panes during a drag",
+        "restorePointerEvents": "auto"
+      },
+      {
+        "control": "Chat Send",
+        "eventElement": "The button",
+        "clickableBounds": "The button box, at least 28 px tall (44 px on touch)",
+        "ancestorPointerEvents": "none",
+        "restorePointerEvents": null
+      },
+      {
+        "control": "NewPill",
+        "eventElement": "The pill",
+        "clickableBounds": "The whole pill",
+        "ancestorPointerEvents": "none",
+        "restorePointerEvents": null
+      },
+      {
+        "control": "Retry, Discard, Dismiss",
+        "eventElement": "Each button",
+        "clickableBounds": "The button box",
+        "ancestorPointerEvents": "none",
+        "restorePointerEvents": null
+      },
+      {
+        "control": "Show older",
+        "eventElement": "The button",
+        "clickableBounds": "The whole row",
+        "ancestorPointerEvents": "none",
+        "restorePointerEvents": null
+      },
+      {
+        "control": "MobileTab",
+        "eventElement": "The tab",
+        "clickableBounds": "The tab box, at least 44 px tall, a quarter of the width",
+        "ancestorPointerEvents": "none",
+        "restorePointerEvents": null
+      }
+    ],
+    "scrollOwnership": [
+      {
+        "region": "The page",
+        "owner": "No surface",
+        "other": "The page grid fills the viewport. The document never scrolls.",
+        "overflow": "clip"
+      },
+      {
+        "region": "Team lead column",
+        "owner": "The column",
+        "other": "The page does not scroll",
+        "overflow": "auto"
+      },
+      {
+        "region": "Centre column",
+        "owner": "No surface",
+        "other": "The centre grid does not scroll. Each pane inside it owns its own wheel",
+        "overflow": "clip"
+      },
+      {
+        "region": "DigestPane",
+        "owner": "The pane. The summary and the items scroll together",
+        "other": "The centre and the chat do not scroll",
+        "overflow": "auto"
+      },
+      {
+        "region": "ChatList",
+        "owner": "The list. The header and the input stay fixed",
+        "other": "The pane and the page do not scroll",
+        "overflow": "auto"
+      },
+      {
+        "region": "Chat list over the bottom edge",
+        "owner": "The list",
+        "other": "A new message scrolls the list only while it is stuck",
+        "overflow": "auto"
+      },
+      {
+        "region": "Answer box and draft edit field",
+        "owner": "The field, after four rows",
+        "other": "The item and the pane do not scroll while the field scrolls",
+        "overflow": "auto"
+      },
+      {
+        "region": "ActivityPane",
+        "owner": "The column",
+        "other": "The page does not scroll",
+        "overflow": "auto"
+      },
+      {
+        "region": "GrabBar",
+        "owner": "The bar owns the drag",
+        "other": "A wheel over the bar does nothing. Neither pane scrolls",
+        "overflow": "clip"
+      },
+      {
+        "region": "Narrow layout tab panel",
+        "owner": "The panel of the selected tab",
+        "other": "The document does not scroll",
+        "overflow": "auto"
+      }
+    ]
+  },
+  "accessibility": {
+    "landmarks": {
+      "header": "role='banner'",
+      "teamLeads": "nav aria-label='Team leads'",
+      "since": "section aria-label='Since you last looked'",
+      "chat": "section aria-label='Conversation'",
+      "done": "aside aria-label='Done on its own'"
+    },
+    "labels": {
+      "chatList": "role='log' aria-live='polite'",
+      "hostPill": "role='status'",
+      "hostBanner": "role='status'",
+      "grabBar": "role='separator' aria-orientation='horizontal' aria-valuenow=top percent aria-valuemin=15 aria-valuemax=85",
+      "teamLeadRow": "aria-current='true' when selected",
+      "fullButton": "aria-pressed when its pane fills the centre"
+    },
+    "keyboard": {
+      "focusOrder": "Team lead list, top pane, its items, grab bar, chat, chat field and Send, right column. Each Full button sits in its pane header.",
+      "teamLeadList": "Up and Down move focus. Enter and Space select.",
+      "questionCard": "Up and Down move the current option. Space and Enter pick. 1 to 9 pick the nth option. o opens Other. e edits the draft. s sends. d declines. Active only while the card has focus and no text field has focus.",
+      "grabBar": "Up and Down move 5 percent. Home and End go to 15 and 85 percent. Enter restores a full state.",
+      "chatField": "Enter sends. Shift+Enter adds a line. Enter during IME composition does not send.",
+      "escapeClose": "Esc closes the Answer box, the Other field, and the draft edit field."
+    },
+    "screenReader": {
+      "newItem": "aria-live='polite' on the top pane. role='alert' for an N0 item.",
+      "hostLoss": "The host banner announces once.",
+      "activity": "The right column is not live. The new-row pill announces its count."
+    },
+    "colourIndependence": "Badges, verdicts, levels, event kinds, speakers, and results carry text. See interaction-design.md Section 8.3.",
+    "reducedMotion": "Every --motion token reads zero. The --hold tokens stay."
+  },
+  "stateManagement": {
+    "required": true,
+    "store": "Page store, new. The front end does not exist yet.",
+    "slices": {
+      "existing": [],
+      "new": {
+        "name": "pageSlice",
+        "state": {
+          "teamLeads": "TeamLead[]",
+          "selectedTeamLeadId": "string",
+          "centreMode": "'split' | 'digest-full' | 'chat-full'",
+          "splitTopPct": "number",
+          "snapshots": "Record<string, { summary: Summary, items: (HeldQuestion | AttentionItem)[], messages: ChatMessage[], events: ActivityEvent[] }>",
+          "lastVisit": "Record<string, string>",
+          "hostState": "'connecting' | 'on' | 'down'",
+          "chatDrafts": "Record<string, string>"
+        },
+        "actions": [
+          "selectTeamLead",
+          "setCentreMode",
+          "setSplit",
+          "pickOption",
+          "sendAnswer",
+          "decideItem",
+          "sendChat",
+          "retryChat",
+          "markLeft"
+        ]
+      }
+    },
+    "realtime": {
+      "source": "Host gateway. The transport is chosen in slice 16 (a stream or a poll). The page needs a message at least every heartbeat gap.",
+      "events": [
+        "snapshot",
+        "item_opened",
+        "item_closed",
+        "chat_message",
+        "activity_event",
+        "team_lead_status"
+      ]
+    },
+    "persistence": {
+      "browserStorage": [
+        "splitTopPct"
+      ],
+      "host": [
+        "lastVisit"
+      ]
+    }
+  }
+}
