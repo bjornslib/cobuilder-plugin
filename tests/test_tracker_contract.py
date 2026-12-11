@@ -189,6 +189,7 @@ class NoAdapter:
     open_pull_request = _refuse
     set_pull_request_state = _refuse
     add_note = _refuse
+    set_blocked_by = _refuse
     sync = _refuse
     seed_from_files = _refuse
 
@@ -204,6 +205,7 @@ NO_ADAPTER_WRITES: list[tuple[str, tuple[Any, ...]]] = [
     ("open_pull_request", ("pr-102", ["demo-E1"])),
     ("set_pull_request_state", ("pr-101", True)),
     ("add_note", ("demo-E1-s3", "a note")),
+    ("set_blocked_by", ("demo-E3", ["demo-E1"])),
     ("sync", ()),
     ("seed_from_files", (Path("plans"),)),
 ]

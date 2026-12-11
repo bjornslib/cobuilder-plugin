@@ -69,6 +69,9 @@ class TrackerPort(Protocol):
 
     def skip_slice(self, id: str, reason: str, outcome: str = "skipped") -> TrackerRecord: ...
 
+    def set_blocked_by(self, id: str, blocked_by: list[str]) -> TrackerRecord:
+        """Make the blockers of the record exactly these ids. An empty list clears them."""
+
     def open_pull_request(self, ref: str, epic_ids: list[str]) -> TrackerRecord: ...
 
     def set_pull_request_state(self, ref: str, merged: bool) -> TrackerRecord: ...

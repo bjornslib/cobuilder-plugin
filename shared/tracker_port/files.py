@@ -119,6 +119,7 @@ class FilesAdapter:
     add_note = _refuse
     escalate = _refuse
     skip_slice = _refuse
+    set_blocked_by = _refuse
     open_pull_request = _refuse
     set_pull_request_state = _refuse
     regenerate_status_files = _refuse

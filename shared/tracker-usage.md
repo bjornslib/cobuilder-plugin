@@ -136,6 +136,7 @@ Find the command for each workflow moment in this table.
 | Attempt fails | `record-attempt <id> <score> --note <text>` |
 | Slice passes | `set-slice-state <id> closed --score <score> --attempts <n>` |
 | Escalate | `escalate <id> <score> <reason>` |
+| Plan reorders the epics | `set-blocked-by <id> [<blocker-id>...]` |
 | Engineer moves on from a slice | `skip-slice <id> --reason <text> [--outcome skipped\|escalated]` |
 | PR opens | `open-pull-request <ref> <epic-id>...` |
 | PR merges | `set-pull-request-state <ref> merged`, then `set-epic-state` |
@@ -604,6 +605,53 @@ $ uv run shared/tracker.py skip-slice demo-E1-s2 --reason 'delayed by the engine
     "kind": "slice",
     "lifecycle": "closed",
     "parent": "demo-E1",
+    "title": null,
+    "tracks": []
+  }
+}
+```
+
+`set-blocked-by` makes the blockers of one record exactly the ids that you give. It adds the missing blocks and removes the others. With no blocker id, it clears all blocks. The parent and the pull request `tracks` links stay as they are. A call that holds the blocks already writes nothing. An unknown id, a record that blocks itself, and a block that makes a cycle exit with code 4 and write nothing. `seed-from-files` never changes the blocks of a record that exists, so use this call after a plan reorders its epics.
+
+```console
+$ uv run shared/tracker.py set-blocked-by demo-E3 demo-E1
+{
+  "ok": true,
+  "result": {
+    "acceptance_criteria": null,
+    "assignee": null,
+    "blocked_by": [
+      "demo-E1"
+    ],
+    "description": null,
+    "design": null,
+    "envelope": {
+      "deferred": "2099-12-31"
+    },
+    "external_ref": null,
+    "id": "demo-E3",
+    "kind": "epic",
+    "lifecycle": "open",
+    "parent": "demo",
+    "title": null,
+    "tracks": []
+  }
+}
+$ uv run shared/tracker.py set-blocked-by demo-E2
+{
+  "ok": true,
+  "result": {
+    "acceptance_criteria": null,
+    "assignee": null,
+    "blocked_by": [],
+    "description": null,
+    "design": null,
+    "envelope": {},
+    "external_ref": null,
+    "id": "demo-E2",
+    "kind": "epic",
+    "lifecycle": "open",
+    "parent": "demo",
     "title": null,
     "tracks": []
   }

@@ -97,6 +97,11 @@ def _skip_slice_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--outcome", default="skipped")
 
 
+def _set_blocked_by_args(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("id")
+    parser.add_argument("blockers", nargs="*", help="the ids that block the record. None clears its blocks")
+
+
 def _open_pull_request_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("ref")
     parser.add_argument("epic_ids", nargs="+")
@@ -176,6 +181,7 @@ OPERATIONS: dict[str, tuple[Callable[[argparse.ArgumentParser], None], Callable[
     "add-note": (_add_note_args, lambda a, n: a.add_note(n.id, n.text)),
     "escalate": (_escalate_args, lambda a, n: a.escalate(n.id, n.score, n.reason)),
     "skip-slice": (_skip_slice_args, lambda a, n: a.skip_slice(n.id, n.reason, n.outcome)),
+    "set-blocked-by": (_set_blocked_by_args, lambda a, n: a.set_blocked_by(n.id, n.blockers)),
     "open-pull-request": (_open_pull_request_args, lambda a, n: a.open_pull_request(n.ref, n.epic_ids)),
     "set-pull-request-state": (
         _set_pull_request_state_args,
