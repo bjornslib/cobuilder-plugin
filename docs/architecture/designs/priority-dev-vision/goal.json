@@ -1,0 +1,193 @@
+{
+  "name": "priority-dev-vision",
+  "title": "Agents on one Pi Durable host plan, build, and answer for the engineer",
+  "adr": "ADR-0054",
+  "adrs": [
+    "ADR-0053",
+    "ADR-0051",
+    "ADR-0052",
+    "ADR-0045",
+    "ADR-0040"
+  ],
+  "created": "2026-12-07",
+  "outcome": "Spikes show that one Pi Durable host on one Lightning machine runs an orchestrator and a team lead that finish a task together, runs coding tools on another machine, and gives a Reading at each stop. The later epics stay planned until the spikes pass.",
+  "done_when": [
+    "A spike record shows an orchestrator and a team lead in one Durable 1.8 host finish a fixed task, and survive a host kill with each report delivered once",
+    "A spike record shows pi-env runs a team lead's tools on a second machine from the Lightning box, and states what a dropped link does",
+    "On a labelled set of at least 80 team-lead questions, a score report states the orchestrator's judge score against the 0.60 bar",
+    "A spike record names one route by which a team lead's stop hook sends one message with the Reading and the full last response, and the message wakes the orchestrator",
+    "Designed as planned epics, not built: evaluate as the steer-tool gate, the agent board, the human channel, and the uber orchestrator"
+  ],
+  "abort_if": [
+    "Durable 1.8 loses the orchestrator or the team lead, or delivers a report twice, after a host kill and restart",
+    "The orchestrator scores under 0.60 on a labelled set of at least 80 team-lead questions",
+    "No route gives a Reading for the stop of a child agent in the host"
+  ],
+  "min_work": {
+    "derived_from": "research.md: pi-durable 1.8.0, pi-env, Chord, pi-durable-components 0.13.0, durable-pi; designs priority-dev-spike and priority-dev-pi-extension",
+    "alternatives_explored": 10,
+    "boundary_rules_checked": true,
+    "challenge_stage_run": true,
+    "draft_review_run": true
+  },
+  "limits": {
+    "warn_after_rounds": 3,
+    "cutoff_rounds": 6
+  },
+  "epics": [
+    {
+      "id": "E0",
+      "slug": "pi-host-by-capability",
+      "title": "Restructure priority-dev/hosts/pi into capability packages: stop_reading, reader_pane, question_hold, and draft_sending. Runs in parallel with the spikes.",
+      "outcome": "Every Pi and OMP test passes, and the root of hosts/pi holds only the entry file, the engine ports, the vendored core, and the manifest.",
+      "branch": "design/priority-dev-vision/pi-host-by-capability",
+      "pr": null,
+      "state": "planned"
+    },
+    {
+      "id": "E1",
+      "slug": "durable-host-spike",
+      "title": "Spike: one Durable 1.8 host on the Lightning box. The orchestrator wakes on an Agents report and on a message posted to the host ingress.",
+      "outcome": "A spike record shows both inputs wake the idle orchestrator, and a host kill keeps the orchestrator with each message delivered once. A read-only waiting-work report lists conversations, pending steers, and attention items.",
+      "branch": "design/priority-dev-vision",
+      "pr": null,
+      "state": "planned"
+    },
+    {
+      "id": "E2",
+      "slug": "remote-tools-spike",
+      "title": "Spike: coding work on a second machine, as pi-env tools of a Durable team lead (R1) and as a Pi session on that machine (R2). A Lightning sandbox is a bonus target.",
+      "outcome": "A spike record shows both forms run a tool on the second machine, and states what a dropped link and a host restart do.",
+      "branch": "design/priority-dev-vision",
+      "pr": null,
+      "state": "planned"
+    },
+    {
+      "id": "E3",
+      "slug": "orchestrator-lead-score",
+      "title": "Spike: a labelled set of at least 80 team-lead questions with reference answers, and a judge score of the orchestrator's answers against a 0.60 bar.",
+      "outcome": "A score report states the judge score of the orchestrator on at least 80 questions, and whether it reaches 0.60.",
+      "branch": "design/priority-dev-vision",
+      "pr": null,
+      "state": "planned"
+    },
+    {
+      "id": "E4",
+      "slug": "stop-reading-route",
+      "title": "Probe: route R2a first (pi --mode rpc over pi-env). R1 and R2b run only when R2a fails a check. The route sends ChildReading at a stop, wakes the orchestrator, and takes its steer through the steer gate.",
+      "outcome": "A probe record names one route that sends one message for each stop, wakes the orchestrator, delivers a steer once, and lets the transcript tool read the session. The steer gate blocks each steer that its fixed rule list does not allow. D1 has a score on its stops.",
+      "branch": "design/priority-dev-vision",
+      "pr": null,
+      "state": "planned",
+      "moved_from": {
+        "design": "priority-dev-pi-extension",
+        "id": "E8",
+        "slug": "orchestrator-probe"
+      }
+    },
+    {
+      "id": "E5",
+      "slug": "policy-core",
+      "title": "evaluate and the rules file from schemas.md section 4, with the two ADR-0053 guards, replaces the fixed rule list of the steer gate.",
+      "outcome": "Table tests over the golden readings pass, and each decision records the rule id, the policy hash, the action hash, and the state digest.",
+      "branch": "design/priority-dev-vision",
+      "pr": null,
+      "state": "planned",
+      "moved_from": {
+        "design": "priority-dev-pi-extension",
+        "id": "E9",
+        "slug": "policy-core"
+      }
+    },
+    {
+      "id": "E6",
+      "slug": "orchestrator",
+      "title": "The orchestrator decides: it weighs the D1 proposal in each Reading, may take another action, and steers through the gated steer tool or notifies the engineer.",
+      "outcome": "The orchestrator answers a team lead with its own chosen action when evaluate allows it, or notifies the engineer, and records the decision and whether it followed D1.",
+      "branch": "design/priority-dev-vision",
+      "pr": null,
+      "state": "planned",
+      "moved_from": {
+        "design": "priority-dev-pi-extension",
+        "id": "E10",
+        "slug": "orchestrator"
+      }
+    },
+    {
+      "id": "E7",
+      "slug": "agent-board",
+      "title": "The agent board: Board threads between conversations in the host, and a wake rule after a post.",
+      "outcome": "An agent posts a blocker, the receiver wakes and replies, and the thread holds both posts.",
+      "branch": "design/priority-dev-vision",
+      "pr": null,
+      "state": "planned"
+    },
+    {
+      "id": "E8",
+      "slug": "human-channel",
+      "title": "The human channel: the engineer talks to the orchestrator over Telegram and a web page, through a gateway in the host process.",
+      "outcome": "A Telegram message reaches the orchestrator, its answer returns, and a notification from E6 arrives at its level.",
+      "branch": "design/priority-dev-vision",
+      "pr": null,
+      "state": "planned"
+    },
+    {
+      "id": "E9",
+      "slug": "uber-orchestrator",
+      "title": "The uber orchestrator: it becomes the one agent that the engineer talks to, and it assigns goals to several orchestrators in the same host.",
+      "outcome": "Two orchestrators each finish a goal that the uber orchestrator assigned, and it reports both to the engineer.",
+      "branch": "design/priority-dev-vision",
+      "pr": null,
+      "state": "planned"
+    },
+    {
+      "id": "E10",
+      "slug": "lightning-sandboxes",
+      "title": "Coding agents' tools in Lightning sandboxes, one sandbox for each agent.",
+      "outcome": "A team lead's tools run in a sandbox that the host starts and stops.",
+      "branch": "design/priority-dev-vision",
+      "pr": null,
+      "state": "planned"
+    }
+  ],
+  "stage": "review",
+  "supersedes": null,
+  "rounds": [
+    {
+      "n": 1,
+      "changed": true,
+      "feedback_class": "material",
+      "note": "2026-12-07: extension hooks send each Reading and the full last response to the orchestrator, which reads first for the engineer and reads the transcript further with a tool. E1, E2, and E4 test route R1 (Durable team lead with pi-env tools) and route R2 (Pi session team lead that posts into the host)."
+    },
+    {
+      "n": 2,
+      "changed": true,
+      "feedback_class": "material",
+      "note": "2026-12-07: the orchestrator is the one agent the engineer talks to. D1 proposes, the orchestrator decides and may ignore the proposal, and evaluate stays as the gate of its steer tool. The separate advisor and actuator are dropped. Route R2 splits into R2a (pi --mode rpc over pi-env openProcess) and R2b (Pi package posts and long-polls)."
+    },
+    {
+      "n": 3,
+      "changed": true,
+      "feedback_class": "material",
+      "note": "2026-12-07: evaluate stays as the steer gate, but the spikes do not build it. In the spikes, the steer gate runs a short fixed rule list: the first DENY wins, and no match gives ASK. E5 replaces the list with evaluate. No local beads tracker is set up in this checkout. A central bd-sync repo exists for tracker data. The name priority-dev-vision stands."
+    },
+    {
+      "n": 4,
+      "changed": true,
+      "feedback_class": "material",
+      "note": "2026-12-08: stage 4. The engineer chose R2a first for probe E4, with R1 and R2b as fallbacks. Three risks are mitigated: a steer resend after a restart, injection through team-lead text, and no host view (E1 adds a waiting-work report)."
+    },
+    {
+      "n": 5,
+      "changed": true,
+      "feedback_class": "material",
+      "note": "2026-12-08: draft review 0.71. The engineer kept E2 and E4 apart and E1 first. E3 uses at least 80 questions and a 0.60 bar. The host code lives in priority-dev/hosts/durable, a host adapter of cobuilder-priority. The session_transcript tool returns raw JSONL lines, so no Python adapter runs in the host."
+    },
+    {
+      "n": 6,
+      "changed": true,
+      "feedback_class": "cosmetic",
+      "note": "2026-12-08: package names are noun phrases of one to three words, with no verb, as in priority-dev/core. evaluate stays in policy_execution, and the steer rules go in policy_execution/unpressed_steer_decisions. New epic E0 restructures hosts/pi by capability, in parallel with the spikes."
+    }
+  ]
+}

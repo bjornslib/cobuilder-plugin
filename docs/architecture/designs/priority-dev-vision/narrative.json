@@ -1,0 +1,88 @@
+{
+  "intent": {
+    "tagline": "One Durable host where agents plan, build, and answer for you",
+    "narration": "Today you are the only link between your coding agents. With this program, an orchestrator hands work to a team lead, the reader judges each stop, and one agent talks to you on your phone. Spikes test the foundation first."
+  },
+  "problem_solution": {
+    "problem": "The engineer runs many coding agents and is the only link between them. No agent plans the work, hands it to a team lead, or answers an obvious question. The priority reader gives a Reading at each stop, but nothing acts on it. Every agent runs on the engineer's own machine, so the engineer must watch each one.",
+    "solution": "One Pi Durable host on one Lightning machine holds the orchestrator, the one agent you talk to. At each team-lead stop, a hook sends it the Reading and the full last response. D1 proposes a step. The orchestrator reads first for you, may take another action, and steers through a tool that the steer gate checks, or notifies you. pi-env reaches the coding machines.",
+    "narration": "Four spikes come first: the host, the remote tools, the orchestrator's answers, and the stop route. If one fails, the program stops before the build.",
+    "beats": [
+      {
+        "kind": "problem",
+        "text": "You are the only link between your agents, and nothing acts on a Reading."
+      },
+      {
+        "kind": "decision",
+        "text": "The orchestrator reads each Reading first, on behalf of the engineer. A hook sends it the Reading, the full last response, and a pointer to the transcript, so it can read further."
+      },
+      {
+        "kind": "decision",
+        "text": "One Durable host and one store hold every agent. A second host, a shared Postgres, and a link between hosts are out of scope."
+      },
+      {
+        "kind": "decision",
+        "text": "Probe E4 tests R2a first. R2a runs a Pi session in RPC mode over pi-env, and the host steers it on stdin. R1, a Durable team lead, and R2b, a Pi session that posts and long-polls, are fallbacks."
+      },
+      {
+        "kind": "decision",
+        "text": "The orchestrator epics E8 to E10 of ADR-0053 move in as E4 to E6. D1 proposes, the orchestrator decides and may ignore the proposal, and the steer gate checks its steer tool. The separate advisor and actuator are dropped."
+      },
+      {
+        "kind": "decision",
+        "text": "Agent talk and task state are separate. The board carries talk, and the tracker keeps task state."
+      },
+      {
+        "kind": "risk",
+        "text": "Pi Durable is experimental, and a Board notice never wakes an idle agent. Spike E1 tests the host before any build."
+      }
+    ],
+    "alternatives": [
+      {
+        "option": "Probe R1, R2a, and R2b side by side in E4",
+        "rejected_because": "R2a needs no ingress and no new dialect. The engineer chose R2a first, and R1 and R2b run only when R2a fails a check."
+      },
+      {
+        "option": "A Durable conversation as the first team-lead route (R1)",
+        "rejected_because": "R1 needs a third transcript dialect, and D1 has no score on it. score_holds would stay false (ADR-0053)."
+      },
+      {
+        "option": "The separate advisor and actuator of ADR-0053",
+        "rejected_because": "The engineer wants the orchestrator to decide and to ignore D1 when it judges so. One gated steer tool is the one send path."
+      },
+      {
+        "option": "Build evaluate inside the spikes",
+        "rejected_because": "The spikes test the host and the routes. A short fixed rule list enforces the policy until E5 builds evaluate."
+      }
+    ]
+  },
+  "architecture": {
+    "narration": "Everything that writes state runs in one host process. Coding tools reach other machines through pi-env, and the gateway is the only door from outside.",
+    "beats": [
+      {
+        "kind": "constraint",
+        "text": "Durable: one process writes a store, and no lock works across processes. So the gateway, the board, and every agent live in the host process."
+      },
+      {
+        "kind": "constraint",
+        "text": "ADR-0045: nothing imports priority-dev. The stop hook runs priority read as a process."
+      },
+      {
+        "kind": "constraint",
+        "text": "ADR-0054: only the steer gate may allow a steer that no person pressed. A fixed rule list holds the gate until E5 builds evaluate."
+      },
+      {
+        "kind": "module",
+        "text": "The Agents component nests orchestrator, team lead, and workers. A report returns as a follow-up input and wakes the receiver."
+      },
+      {
+        "kind": "module",
+        "text": "pi-env runs a conversation's tools on another machine over SSH. A dropped link kills the remote command within 30 seconds."
+      },
+      {
+        "kind": "risk",
+        "text": "R1 needs a third transcript adapter. R2a dies with its pi-env link, so the host restarts it on its session. R2b needs an authenticated ingress and a long poll. Probe E4 picks one."
+      }
+    ]
+  }
+}

@@ -1,0 +1,181 @@
+classDiagram
+    class DurableHost {
+        <<Pi Durable 1.8 host process, spike E1>>
+        +store SQLite one writer
+        +conversation(id) Conversation
+        +ingress HTTP
+    }
+    class Orchestrator {
+        <<Durable conversation, spike E1>>
+        +talksTo engineer
+        +decide(ChildReading) steer or notify
+    }
+    class UberOrchestrator {
+        <<planned E9>>
+        +assign(goal, orchestrator) void
+    }
+    class AgentsComponent {
+        <<pi-durable-components Agents 0.13.0, spike E1>>
+        +spawn(role, task) conversationId
+        +send(conversationId, text) void
+        +report() Agent result followUp
+    }
+    class AgentBoard {
+        <<agent board, planned E7>>
+        +post(thread, text) void
+        +wakeRule(post) submit
+    }
+    class TeamLeadRoute {
+        <<probe E4 picks one>>
+        +route R1 or R2a or R2b
+        +sendReading(ChildReading) void
+        +deliverSteer(text, requestId) void
+    }
+    class R1DurableLead {
+        <<Durable conversation with pi-env tools>>
+        +onYield() hookTask
+        +afterRun() hookTask
+        +submit(whenBusy steer, requestId) void
+    }
+    class R2aRpcLead {
+        <<pi --mode rpc --session file via pi-env openProcess>>
+        +agent_settled stdout event
+        +stdin steer message
+        +restartOnSessionFile() void
+    }
+    class R2bPiPackageLead {
+        <<free-standing Pi session with the Pi package>>
+        +agent_settled hook
+        +postReading(ChildReading) Bearer token
+        +pollSteers(sessionId, cursor) text
+        +sendUserMessage(text, deliverAs steer) void
+    }
+    class PriorityRead {
+        <<priority-dev Python process, ADR-0045>>
+        +read(sessionFile) Reading
+    }
+    class D1 {
+        <<compiled DSPy program inside priority read>>
+        +propose(stopBrief) steps
+    }
+    class Reading {
+        <<core type>>
+        +cards list
+        +steps list
+        +score_holds bool
+    }
+    class ChildReading {
+        <<contracts.md, probe E4>>
+        +childId string
+        +sessionId string
+        +leafId string
+        +reading Reading
+        +readingHash string
+        +lastResponse string
+        +transcriptRef TranscriptRef
+    }
+    class TranscriptRef {
+        +route R1 or R2a or R2b
+        +machine string optional
+        +sessionFile string optional
+        +conversationId string optional
+    }
+    class SessionTranscriptTool {
+        <<read-only tool, probe E4>>
+        +session_transcript(ref, from, to, search, maxBytes) entries
+    }
+    class SteerTeamLeadTool {
+        <<the one tool that sends to a team lead, probe E4>>
+        +steer_team_lead(childId, text, followsD1, stepIds) sent or blocked
+    }
+    class SteerGate {
+        <<beforeTool hook of steer_team_lead>>
+        +decide(call, state) ALLOW or ASK or DENY
+    }
+    class FixedRuleList {
+        <<spikes>>
+        +rules list
+    }
+    class Evaluate {
+        <<priority-dev/core/policy_execution, planned E5>>
+        +evaluate(action, state) Decision
+    }
+    class AuthorizationRecord {
+        <<authorisation record, ADR-0053 shape>>
+        +readingHash string
+        +stepIds list
+        +followsD1 bool
+        +action_hash string
+        +rule_id string
+        +policy_hash string
+    }
+    class AttentionItem {
+        <<planned E6>>
+        +childId string
+        +level N0 or N1 or N2
+        +verdict ASK or DENY
+    }
+    class Notifier {
+        <<planned E6>>
+        +send(AttentionItem) void
+    }
+    class Gateway {
+        <<Telegram and web, planned E8. Ingress, probe E4>>
+        +authenticate(request) bool
+        +postInput(orchestratorId, ChildReading) void
+        +getSteers(sessionId, cursor, wait) text
+    }
+    class PiEnv {
+        <<pi-env RemoteExecutionEnv, spike E2>>
+        +runTool(call) result
+        +openProcess(argv) process
+    }
+    class LightningSandbox {
+        <<planned E10>>
+        +runTool(call) result
+    }
+    class Tracker {
+        <<shared/tracker.py, beads, separate>>
+        +task state
+    }
+
+    DurableHost --> Orchestrator : holds
+    DurableHost --> AgentsComponent : installs
+    DurableHost --> AgentBoard : installs
+    DurableHost --> Gateway : runs in the same process
+    UberOrchestrator --> Orchestrator : assigns goals to several
+    AgentsComponent --> Orchestrator : reports wake via followUp
+    AgentBoard --> Orchestrator : wake rule
+    TeamLeadRoute <|-- R1DurableLead
+    TeamLeadRoute <|-- R2aRpcLead
+    TeamLeadRoute <|-- R2bPiPackageLead
+    R1DurableLead --> PiEnv : tools
+    R2aRpcLead --> PiEnv : started by
+    R2bPiPackageLead --> Gateway : posts and long-polls
+    TeamLeadRoute --> PriorityRead : runs at each stop
+    PriorityRead --> D1 : runs
+    PriorityRead --> Reading : prints as JSON
+    D1 --> Reading : proposes steps in
+    TeamLeadRoute --> ChildReading : sends
+    ChildReading --> Reading : carries
+    ChildReading --> TranscriptRef : carries
+    Orchestrator --> ChildReading : reads first
+    Orchestrator --> SessionTranscriptTool : calls when needed
+    SessionTranscriptTool --> TranscriptRef : resolves
+    SessionTranscriptTool --> PiEnv : reads session file for R2a and R2b
+    Orchestrator --> SteerTeamLeadTool : calls
+    SteerTeamLeadTool --> SteerGate : beforeTool
+    SteerGate --> FixedRuleList : spikes
+    SteerGate --> Evaluate : replaces the list, planned E5
+    SteerGate --> AuthorizationRecord : writes on ALLOW
+    SteerTeamLeadTool --> TeamLeadRoute : sends by route on ALLOW
+    SteerGate --> AttentionItem : opens on ASK or DENY
+    AttentionItem --> Notifier : sent by
+    Notifier --> Gateway : delivers through
+    R1DurableLead ..> LightningSandbox : planned E10
+    Orchestrator ..> Tracker : task state only
+
+    note for SteerGate "First DENY wins, then ASK, then ALLOW<br>No match gives ASK<br>Denies an unknown child, needs_human, an abstain, and a stale Reading"
+    note for D1 "D1 proposes. The orchestrator decides<br>It may follow, edit, or ignore the steps<br>followsD1 records which"
+    note for DurableHost "One process writes the SQLite store<br>Durable checks no sender, so the gateway authenticates<br>Spike E1 kills the host and checks each report arrives once"
+    note for Tracker "Task state stays in the tracker<br>Agent talk stays on the Board"

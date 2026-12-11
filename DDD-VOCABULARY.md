@@ -664,7 +664,7 @@ The next four terms come from the `priority-dev-pi-extension` design (ADR-0053).
 
 <a id="priority-core"></a>
 **Priority core** (`cobuilder-priority`):
-The TypeScript library in `priority-dev/core/` that gives the same cards and drafts in every host. `cards_generation/` holds the Reading contract, the card view model, and the draft text. `queue_reader/` holds the reader queue and the pending record. `policy_execution/` holds `evaluate`. `golden_readings/` holds the golden readings. `host_ports.ts` holds the process, store, and clock ports. It imports no host engine.
+The TypeScript library in `priority-dev/core/` that gives the same cards and drafts in every host. `cards_generation/` holds the Reading contract, the card view model, and the draft text. `queue_reader/` holds the reader queue and the pending record. `policy_execution/` holds `evaluate`, and its sub-folder `unpressed_steer_decisions/` holds the steer rules. `golden_readings/` holds the golden readings. `host_ports.ts` holds the process, store, and clock ports. It imports no host engine.
 _Avoid_: shared code (a vague word for any file under `shared/`), utils, common
 
 <a id="reader-queue"></a>
@@ -864,6 +864,37 @@ _Avoid_: teacher, proposer model
 **Arm** (`priority-dev`):
 One interpreter program that a comparison scores on the test set, such as A (the unmodified prompt), C, or C2.
 _Avoid_: variant (for a compared program)
+
+These terms come from the `priority-dev-vision` design (ADR-0054).
+
+<a id="orchestrator"></a>
+**Orchestrator** (`priority-dev`):
+The Durable conversation that plans the work, hands it to team leads, and reads each team-lead stop first. It is the one agent that the engineer talks to, until an uber orchestrator takes that role.
+_Avoid_: one agent (the role, not a second conversation), advisor, actuator (ADR-0053 parts that ADR-0054 drops)
+
+<a id="team-lead"></a>
+**Team lead** (`priority-dev`):
+A Pi session that runs one task for the orchestrator and reports at each stop. It can spawn Pi workers.
+_Avoid_: child alone (a Durable subagent of any role)
+
+<a id="team-lead-route"></a>
+**Team-lead route** (`priority-dev`):
+How a stop reaches the orchestrator and a steer reaches the team lead: R1 (a Durable conversation), R2a (`pi --mode rpc` over pi-env), or R2b (a Pi session with the Pi package).
+
+<a id="steer-gate"></a>
+**Steer gate** (`priority-dev`):
+The `beforeTool` hook of the `steer_team_lead` tool, which decides each steer before the send. In the spikes it runs a fixed rule list, and epic E5 replaces the list with `evaluate`.
+_Avoid_: actuator (the ADR-0053 sender that rechecked evaluate)
+
+<a id="waiting-work-report"></a>
+**Waiting-work report** (`priority-dev`):
+The read-only JSON report of one Durable host store: its conversations, its pending steers, and its open attention items. `hosts/durable/waiting_work_report/waiting_work_report.ts` gives it, beside a running host.
+_Avoid_: host status (a function name that does not say what the engineer sees)
+
+<a id="outcome-package"></a>
+**Outcome package** (`priority-dev`):
+A folder of `priority-dev/hosts/` or `priority-dev/probes/` named by a noun phrase of one to three words for what it gives, such as `steer_gate/` or `stop_delivery/`. Its files name glossary terms, and its tests sit beside them.
+_Avoid_: layer folder (`tools/`, `hooks/`, `gateway/`, `models/`, `tests/`), sentence name (`steers_reach_team_lead_once/`)
 
 ## Cross-cutting
 

@@ -1,0 +1,31 @@
+feature: priority-dev-vision
+test_command: "cd priority-dev && npm test --workspace hosts/durable"
+baseline: "priority-dev tests pass on design/priority-dev-vision before slice 1"
+thresholds:
+  accept: 0.90
+  investigate: 0.70
+max_attempts: 3
+models:
+  red: sonnet
+  green: sonnet
+  validate: opus
+slices:
+  - {id: 1, name: "E1 The orchestrator wakes", weight: 0.07}
+  - {id: 2, name: "E1 A host kill keeps every report", weight: 0.06}
+  - {id: 3, name: "E1 Waiting-work report", weight: 0.04}
+  - {id: 4, name: "E2 pi-env tools of a Durable team lead", weight: 0.06}
+  - {id: 5, name: "E2 A Pi session over pi-env", weight: 0.07}
+  - {id: 6, name: "E3 Labelled team-lead questions", weight: 0.06}
+  - {id: 7, name: "E3 The orchestrator score", weight: 0.07}
+  - {id: 8, name: "E4 A stop reaches the orchestrator", weight: 0.06}
+  - {id: 9, name: "E4 The steer gate decides each steer", weight: 0.08}
+  - {id: 10, name: "E4 The probe names a route", weight: 0.07}
+  - {id: 11, name: "E5 evaluate decides the steer", weight: 0.05, test_command: "cd priority-dev && npm test --workspace core && npm test --workspace hosts/durable"}
+  - {id: 12, name: "E6 The orchestrator notifies", weight: 0.04}
+  - {id: 13, name: "E6 The orchestrator answers", weight: 0.05}
+  - {id: 14, name: "E7 A blocker gets an answer", weight: 0.04}
+  - {id: 15, name: "E8 Telegram reaches the orchestrator", weight: 0.04}
+  - {id: 16, name: "E8 The web page", weight: 0.04}
+  - {id: 17, name: "E9 Two goals, one report", weight: 0.03}
+  - {id: 18, name: "E10 Tools in a sandbox", weight: 0.03}
+  - {id: 19, name: "E0 The Pi host by capability", weight: 0.04, test_command: "cd priority-dev && npm test --workspace hosts/pi"}
