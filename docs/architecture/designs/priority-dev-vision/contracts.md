@@ -86,9 +86,12 @@ steer_team_lead({ childId, text, followsD1: boolean, stepIds?: number[] })
 - In the spikes, the steer gate runs a short fixed rule list. The first
   DENY wins, then ASK, then ALLOW, and no match gives ASK. The list denies
   an unknown child, a Reading with `needs_human` or an abstain, and a
-  steer to a stale Reading. It allows nothing that no rule names.
+  steer to a stale Reading. It allows one steer only: a steer that sends a
+  D1 `continue` step unchanged. This rule does not check `score_holds`, so
+  the spikes can test a steer that no person pressed. It allows nothing else.
 - Epic E5 replaces the list with `evaluate(action, state)` from
   `priority-dev/core/policy_execution`. The tool and the hook stay the same.
+  `evaluate` allows only with `score_holds` true (ADR-0053).
 - The hook writes the authorization record before the send. The record now
   also holds `followsD1`.
 - This replaces the separate advisor and actuator of ADR-0053. The tool is

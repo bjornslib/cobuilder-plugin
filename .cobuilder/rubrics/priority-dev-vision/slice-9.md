@@ -8,7 +8,7 @@ Test command: `cd priority-dev && npm test --workspace hosts/durable`
 ## Criteria
 
 ### C1 — Only ALLOW sends [CRITICAL]
-**Must be true:** The steer gate runs the fixed rule list of `epic-E4-design.md`: the first DENY wins, and no match gives ASK. ASK or DENY makes zero sends.
+**Must be true:** The steer gate runs the fixed rule list of `epic-E4-design.md`: the first DENY wins, and no match gives ASK. A steer that sends a D1 `continue` step unchanged gives ALLOW, also with `score_holds` false. ASK or DENY makes zero sends.
 **Evidence to check:**
 - Run `cd priority-dev && npm test --workspace hosts/durable`. Read `steer_gate/steer_gate.test.ts` for each rule and `steer_delivery/steer_team_lead_tool.test.ts` for the zero-send count.
 **Scoring:**

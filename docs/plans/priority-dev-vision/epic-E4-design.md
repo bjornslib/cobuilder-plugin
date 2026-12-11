@@ -50,7 +50,7 @@ See `03-program-design.md`, Types & signatures. The fixed rule list:
 | 2 | The newest Reading has `needs_human` or an abstain | DENY |
 | 3 | `readingHash` is not the newest Reading | DENY |
 | 4 | The steer text is longer than 4000 characters | DENY |
-| 5 | The steer follows a D1 step of kind `continue` with `score_holds` true | ALLOW |
+| 5 | The steer follows a D1 step of kind `continue` (`followsD1` true, and the text is the step text) | ALLOW |
 | — | No match | ASK |
 
 ## Slice Decomposition
@@ -62,11 +62,11 @@ See `03-program-design.md`, Types & signatures. The fixed rule list:
 ## Test Plan
 
 - Slice 8: `child_reading.test.ts` (one input for each leaf id, the data block), `rpc_team_lead.test.ts` (a fake process), `session_transcript_tool.test.ts`.
-- Slice 9: `steer_gate.test.ts` (each rule, no match gives ASK) and `steer_team_lead_tool.test.ts` and `steer_sent_once.test.ts` (record before send, stale, duplicate after a restart, ASK sends nothing).
+- Slice 9: `steer_gate.test.ts` (each rule, a D1 `continue` steer gives ALLOW with `score_holds` false, an edited text gives ASK, no match gives ASK) and `steer_team_lead_tool.test.ts` and `steer_sent_once.test.ts` (record before send, stale, duplicate after a restart, ASK sends nothing).
 - Slice 10: the blind rubric scores `probe-record.md`, with a live run and the D1 score on its stops.
 
 ## Risks & Open Questions
 
-- Rule 5 is the one ALLOW. The engineer may want no ALLOW until E5.
+- Rule 5 is the one ALLOW. It does not check `score_holds`, because D1 has no passing Pi score, and the spikes must test a steer that no person pressed. The engineer chose this on 2026-12-11. E5 restores the `score_holds` condition through `evaluate` (ADR-0053).
 - The search for a sent steer in the session file depends on how Pi stores a steer. Slice 9 records the shape.
 - The `cobuilder-priority` boundary record is stale. Slice 8 verifies it again.

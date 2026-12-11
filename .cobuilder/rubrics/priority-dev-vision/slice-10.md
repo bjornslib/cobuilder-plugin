@@ -8,7 +8,7 @@ Test command: none. This slice ends in a record, and the validator reads it.
 ## Criteria
 
 ### C1 — The record is complete and honest [CRITICAL]
-**Must be true:** `probe-record.md` states a live R2a run from a stop to a steer, the route chosen, every check that R2a passed or failed, and any R1 or R2b run that replaced it, each with a quoted output line from the live run, and says what failed as well as what worked.
+**Must be true:** `probe-record.md` states a live R2a run from a stop to a steer, with one steer that the gate sent on ALLOW with no press and the team lead's next stop after it, the route chosen, every check that R2a passed or failed, and any R1 or R2b run that replaced it, each with a quoted output line from the live run, and says what failed as well as what worked.
 **Evidence to check:**
 - Read `probe-record.md` and check each item for a quoted line.
 **Scoring:**

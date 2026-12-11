@@ -221,7 +221,7 @@ orchestrator run (model)
 
 ## Test plan
 
-- `priority-dev/hosts/durable/steer_gate/steer_gate.test.ts`: the first DENY wins. No match gives ASK. An unknown child, `needs_human`, an abstain, and a stale Reading give DENY.
+- `priority-dev/hosts/durable/steer_gate/steer_gate.test.ts`: the first DENY wins. No match gives ASK. An unknown child, `needs_human`, an abstain, and a stale Reading give DENY. A steer that sends a D1 `continue` step unchanged gives ALLOW, also with `score_holds` false.
 - `steer_delivery/steer_team_lead_tool.test.ts`: ALLOW writes the record before the send. A stale `readingHash` sends nothing. A second send after a restart finds the text and sends nothing. ASK sends nothing.
 - `stop_delivery/child_reading.test.ts`: one stop gives one input. A repeat leaf id gives the same request id. The text sits inside the data block.
 - `stop_delivery/rpc_team_lead_route.test.ts`: with a fake pi-env process, `agent_settled` calls the stop handler once, and `steer` writes one JSON line.

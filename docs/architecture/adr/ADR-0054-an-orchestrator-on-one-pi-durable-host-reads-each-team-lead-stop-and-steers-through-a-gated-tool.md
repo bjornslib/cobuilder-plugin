@@ -109,6 +109,10 @@ replaces the list with `evaluate`. ASK or DENY opens an attention item.
 Just before the send, the tool checks that `readingHash` still names the
 newest Reading. This amends the ADR-0053 rule that only `evaluate` may allow
 an answer that no person pressed. Until E5, the rule list holds that role.
+Its one ALLOW rule passes a D1 `continue` step unchanged, and it does not
+check `score_holds`. D1 has no passing Pi score, and the spikes must test the
+orchestrator as it steers a team lead with no press. E5 restores the
+`score_holds` condition.
 
 **Code home.** The host is a host adapter of the cobuilder-priority context,
 in `priority-dev/hosts/durable`. It uses the priority core and calls
