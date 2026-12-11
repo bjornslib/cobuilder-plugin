@@ -1,0 +1,40 @@
+# Status: priority-dev-vision
+
+- Gate 1 — Product: pending
+- Gate 2 — Architecture: pending
+- Gate 2b — Interaction design: pending
+- Gate 3 — Program Design: pending
+- Gate 4 — Slice plan, epic designs, and rubrics: pending
+  - 4a Slice plan: pending
+  - 4b Epic technical solution designs: pending
+  - 4c Blind rubrics: pending
+
+Design mode: priority-dev-vision
+Memory (Gate 1): absent
+Memory (before Gate 3, or Gate 2): absent
+
+## Slices
+
+- [ ] Slice 19 — The Pi host by capability   score: —   note: —
+- [ ] Slice 1 — The orchestrator wakes   score: —   note: —
+- [ ] Slice 2 — A host kill keeps every report   score: —   note: —
+- [ ] Slice 3 — Waiting-work report   score: —   note: —
+- [ ] Slice 4 — pi-env tools of a Durable team lead   score: —   note: —
+- [ ] Slice 5 — A Pi session over pi-env   score: —   note: —
+- [ ] Slice 6 — Labelled team-lead questions   score: —   note: —
+- [ ] Slice 7 — The orchestrator score   score: —   note: —
+- [ ] Slice 8 — A stop reaches the orchestrator   score: —   note: —
+- [ ] Slice 9 — The steer gate decides each steer   score: —   note: —
+- [ ] Slice 10 — The probe names a route   score: —   note: —
+- [ ] Slice 11 — evaluate decides the steer   score: —   note: —
+- [ ] Slice 12 — The orchestrator notifies   score: —   note: —
+- [ ] Slice 13 — The orchestrator answers   score: —   note: —
+- [ ] Slice 14 — A blocker gets an answer   score: —   note: —
+- [ ] Slice 15 — Telegram reaches the orchestrator   score: —   note: —
+- [ ] Slice 16 — The web page   score: —   note: —
+- [ ] Slice 17 — Two goals, one report   score: —   note: —
+- [ ] Slice 18 — Tools in a sandbox   score: —   note: —
+
+## Escalated
+
+## Notes for a fresh session
