@@ -384,6 +384,11 @@ other artifacts before you write it to disk. When the design touches neither,
 skip the file and state the skip with its reason, out loud, the way a Gate 2b
 n/a line states a gate does not apply. A silent skip is a defect.
 
+**Naming.** When the ADR, `contracts.md`, or a diagram names a new package or
+file, name it by the rules in `${CLAUDE_PLUGIN_ROOT}/shared/naming-rules.md`.
+Take each file name from a glossary term. When no term fits, treat that as a
+vocabulary gap and settle it in the update step below.
+
 After the five artifacts above are written, update the glossary. This is a
 separate step, not a sixth artifact: it updates an existing repository-wide
 file, `DDD-VOCABULARY.md`, rather than writing a new file under this
