@@ -70,7 +70,7 @@ The probe prints one line for each event. `judgeRunLog` in `link_drop_check.ts` 
 - `file edit read back` comes from the probe. It reads the file through pi-env after the team lead wrote it and edited it, and it compares the text with the expected line.
 - `remote sleep after link drop` comes from a fresh `ssh lightning` that does not use pi-env. It starts just before the drop and polls `/proc/<pid>/comm` of the sleep every 0.2 s for 45 seconds. `<n>` counts from the drop, on this machine's clock. The sleep would end by itself about 58 seconds after the drop, so `gone` before 45 seconds means that the daemon killed it.
 
-The verdict has four fields: `shellToolRan`, `fileEdited`, `linkDropOutcome` (`killed`, `survived`, or `not_observed`), and `linkDropSeconds`.
+The run verdict has four fields: `shellToolRan`, `fileEdited`, `linkDropOutcome` (`killed`, `survived`, or `not_observed`), and `linkDropSeconds`.
 
 ## Slice 5: a Pi session over pi-env
 
@@ -138,7 +138,7 @@ The steps of one run:
 <iso> pi restart on session file: path=<p> resumed=true|false
 ```
 
-The verdict has five fields: `agentSettledSeen`, `steerDisposition` (`queued`, `handled`, `rejected`, or `not_observed`), `linkDropOutcome` (`killed`, `survived`, or `not_observed`), `linkDropSeconds`, and `restartResumedSession`.
+The run verdict has five fields: `agentSettledSeen`, `steerDisposition` (`queued`, `handled`, `rejected`, or `not_observed`), `linkDropOutcome` (`killed`, `survived`, or `not_observed`), `linkDropSeconds`, and `restartResumedSession`.
 
 ## Lightning sandbox (bonus)
 
