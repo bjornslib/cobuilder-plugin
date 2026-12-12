@@ -70,6 +70,17 @@ The probe logs each chat request of the child and of the restarted host (the mod
 
 Read the output with `tmux capture-pane -p -t slice1 -S -2000`, or read the two log files. Create `~/priority-dev-vision/runs/` first (`mkdir -p`). Kill the sessions at the end: `tmux kill-session -t slice1`, `tmux kill-session -t slice2`.
 
+## 5. Slice 3: the waiting-work report beside a live host
+
+`host_for_waiting_work.ts` starts a real host on `PROBE_STORE`, delegates a long task, prints `DELEGATED` and `SETTLED`, and keeps the host open for `PROBE_LINGER_MS` (default 180000). Run it in window 0 of a tmux session `slice3`, set up as in step 3. In window 1, take reports on the same store while the team lead works, and once after `SETTLED`:
+
+```sh
+node --no-warnings ../../hosts/durable/waiting_work_report/waiting_work_report.ts "$PROBE_STORE"
+sha256sum "$PROBE_STORE" "$PROBE_STORE-wal"   # before and after a report: the hashes must match while the host is idle
+```
+
+Kill the session at the end: `tmux kill-session -t slice3`.
+
 ## Settings
 
 | Variable | Default | Meaning |

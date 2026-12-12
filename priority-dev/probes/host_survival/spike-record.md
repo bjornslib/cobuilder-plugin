@@ -205,3 +205,75 @@ Two earlier runs of the probe gave the same verdict, both with `killedBy: SIGKIL
 - Two kills in a row on a live run. The unit tests cover them.
 - A kill of the box or a long idle stop of the box. The probe kills the process only.
 - Cost. The record holds no token count.
+
+# Spike record: host survival, slice 3 (the waiting-work report)
+
+Date: 2026-12-12. Epic: priority-dev-vision/E1. Slice 3 of 3.
+
+## Result
+
+`waiting_work_report.ts` reads a Durable store while a live host writes to it. It changes no byte of the store file or of its write-ahead log, and it never blocked the host. It showed the team lead as busy while it worked, and then the orchestrator as busy while it worked on the report.
+
+The open mode that works: `new DatabaseSync(storeFile, { readOnly: true })` from `node:sqlite`, then `PRAGMA busy_timeout = 5000`, then all reads inside one `BEGIN` ... `COMMIT`. The store is in WAL mode (`journal_mode` is `wal`). A WAL reader needs no write lock, so the host's commits and the report's reads did not wait on each other. A read-only open of a store that does not exist fails and creates no file.
+
+## What ran
+
+| Item | Value |
+|---|---|
+| Code | commit `ad1067ce` (`waiting_work_report.ts`) on branch `design/priority-dev-pi-extension`. The probe host is `probes/host_survival/host_for_waiting_work.ts`. |
+| Machine | the Lightning box of slice 1, Node v22.24.0, in tmux session `slice3` (window 0 the host, window 1 the reports). The keys came from `~/priority-dev-vision/.env` and no log holds one. |
+| Host | a real host on a fresh store `~/priority-dev-vision/runs/slice3.sqlite`. The orchestrator ran on `ollama/deepseek-v4-pro:0813`, and the team lead on `ollama/glm-5.4`. The task was to add the squares of 1 to 200 with one line for each running total. |
+| Reports | `node --no-warnings waiting_work_report.ts $S` from the second window, while the host ran. |
+
+## The reports
+
+The host log (UTC): `08:36:21.139` host started, `08:36:28.254` `DELEGATED`, `08:37:05.023` `SETTLED`. Each report below is the JSON of the command with its whitespace removed.
+
+While the team lead worked (08:36:34, 08:36:43, 08:36:46, 08:36:58):
+
+```
+{"conversations":[{"id":"1","role":"orchestrator","busy":false},{"id":"15","role":"team_lead","busy":true}],"pendingSteers":[],"attention":[]}
+```
+
+At 08:37:01.624, after the team lead reported and while the orchestrator worked on the report:
+
+```
+{"conversations":[{"id":"1","role":"orchestrator","busy":true},{"id":"15","role":"team_lead","busy":false}],"pendingSteers":[],"attention":[]}
+```
+
+After the host settled (08:38:09), and the pretty-printed output of `--store $S` at the end:
+
+```
+{"conversations":[{"id":"1","role":"orchestrator","busy":false},{"id":"15","role":"team_lead","busy":false}],"pendingSteers":[],"attention":[]}
+```
+
+Busy went true, then false, for each conversation in turn. Every report exited 0, and the host settled at 08:37:05 as in the log. The run did not count the host's answers, so it does not show that the host answered each input once (the unit test does). The host's own in-process call of `waitingWorkReport` at 08:37:05 returned the same last report.
+
+## The file bytes
+
+SHA-256 of the store file and of its `-wal`, taken before and after reports:
+
+| Moment | Store file | `-wal` |
+|---|---|---|
+| 08:36:34.18, before one report, with the team lead busy | `89a2318c76452be80e1d743f163f3dd96623b2b05604aa06985c6b5501238362` | `d054c19fe6ed96d328e415664492c4c85c15d243e6e0f1bc4788ed52643f5753` |
+| 08:36:34.33, after that report | the same | the same |
+| 08:38:09, before two reports, host idle | `89a2318c...` (the same) | `30128ee012c5528f...` |
+| 08:38:09, after those two reports | the same | the same |
+| After a third report with `--store` (full hashes, `cmp` says SAME) | `89a2318c76452be80e1d743f163f3dd96623b2b05604aa06985c6b5501238362` | `30128ee012c5528f092bc3bb745f6a1ff51be811aa81a064f17dd9852645a1de` |
+
+The first row pair compares a report that ran while the host worked, in a 0.14 second window, so it does not prove that the host wrote nothing in that window. The idle rows prove the report alone changes nothing. The store file stayed at 4096 bytes for the whole run: the host keeps its commits in the WAL (1.98 MB at the end) and writes them into the main file only when it closes. A graceful close of the host at about 08:40 checkpointed the WAL, and the store file grew to 167936 bytes.
+
+## Surprises
+
+- **The report cannot see a recent write that the host has not committed.** It sees a consistent snapshot of the last commit. Busy is the `run` key of the conversation's `pi.live` document, so a busy flag can be a few milliseconds old. At 08:37:01 the report saw the orchestrator busy 4 seconds before the host's `SETTLED` line, which is right.
+- **A read-only open can still create files next to the store.** On a store in WAL mode with no live host, the report created an empty `-wal` file and a 32768 byte `-shm` file next to the store. This was seen on a macOS checkout of the fixture. The main file bytes did not change. With a live host the two files already exist and the report creates nothing. A report on a read-only directory was not tried.
+- **`pendingSteers` and `attention` are empty on a live host.** No epic writes the two document kinds yet (E4 writes the authorization record, E6 the attention item). The unit tests seed both kinds. The live run shows only the conversations part of the report with real data.
+- **The roles come from the Agents fleet document.** The orchestrator has no entry in `howaboua.agents.fleet`, and the team lead has `profile: "team_lead"`. The report reads the profile as the role.
+- **Reading a document needs its deltas.** A document is a base revision plus deltas. The report applies the deltas with `apply` from `@earendil-works/chord/delta`, as Durable's own SQLite storage does.
+- **`grep` in the tmux pipe held the host log back.** The host log in the probe pipe appeared only when the host closed. The times above come from that log after the run.
+
+## What this does not show
+
+- A report while the host writes a very large commit, or a store on a network disk.
+- A report on a store that a host has open in rollback-journal mode. Durable's SQLite storage uses WAL, and this run did not try another mode.
+- A pending steer or an attention item written by a live host (see Surprises).
