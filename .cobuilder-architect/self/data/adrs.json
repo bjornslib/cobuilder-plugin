@@ -4113,5 +4113,98 @@
       "priority-dev/docs/design/components.md",
       "priority-dev/docs/design/schemas.md"
     ]
+  },
+  "ADR-0054": {
+    "id": "ADR-0054",
+    "title": "An orchestrator on one Pi Durable host reads each team-lead stop and steers through a gated tool",
+    "state": "decided",
+    "source_pr": null,
+    "problem": "The engineer runs many coding agents and is the only link between them. No agent plans the work, hands it to a team lead, or answers an obvious question. The priority reader gives a Reading at each stop, but nothing acts on it. Every agent runs on the engineer's own machine, so the engineer must watch each one.",
+    "decision": "One Pi Durable 1.8 host on one Lightning machine holds the orchestrator, the one agent that the engineer talks to. A team lead is a Pi session that the host runs over pi-env in RPC mode. At each stop, the host sends the Reading and the full last response to the orchestrator. D1 proposes, and the orchestrator decides. It sends only through a steer tool, and a steer gate decides each call. In the spikes the gate runs a fixed rule list, and E5 replaces it with evaluate. The host code is a host adapter in priority-dev/hosts/durable. This amends ADR-0053: until E5, the rule list and not evaluate may allow a steer that no person pressed.",
+    "alternatives": [
+      {
+        "option": "Probe R1, R2a, and R2b side by side in E4",
+        "rejected_because": "R2a needs no ingress and no new dialect. The engineer chose R2a first, and R1 and R2b run only when R2a fails a check."
+      },
+      {
+        "option": "A Durable conversation as the first team-lead route (R1)",
+        "rejected_because": "R1 needs a third transcript dialect, and D1 has no score on it. score_holds would stay false (ADR-0053)."
+      },
+      {
+        "option": "The separate advisor and actuator of ADR-0053",
+        "rejected_because": "The engineer wants the orchestrator to decide and to ignore D1 when it judges so. One gated steer tool is the one send path."
+      },
+      {
+        "option": "Build evaluate inside the spikes",
+        "rejected_because": "The spikes test the host and the routes. A short fixed rule list enforces the policy until E5 builds evaluate."
+      },
+      {
+        "option": "A Postgres store, or several hosts with a link between them",
+        "rejected_because": "Durable ships no Postgres adapter. The engineer chose one host and its SQLite store, with no link between hosts."
+      },
+      {
+        "option": "pi-durable-bot as the human channel, as it ships",
+        "rejected_because": "It runs its own host and gives the bot shell control with no approval step. A gateway in the host keeps one writer."
+      },
+      {
+        "option": "disler/durable-pi as the base",
+        "rejected_because": "It pins Durable 1.0.3, runs one device each, and has no board. Only the shape of its HTTP API carries over."
+      },
+      {
+        "option": "herdr as the agent messaging layer",
+        "rejected_because": "Its README does not say how messages travel or whether they persist. Durable already stores every input."
+      },
+      {
+        "option": "Board notices as the only report path",
+        "rejected_because": "A notice never wakes an idle conversation. An Agents report or an admitted input wakes it."
+      },
+      {
+        "option": "Claude Code sessions as workers",
+        "rejected_because": "The engineer chose Pi workers only for now."
+      }
+    ],
+    "forces": [
+      "Pi Durable 1.8 is experimental. One process writes a store, and no lock works across processes.",
+      "Durable has no network endpoint and checks no sender.",
+      "A Board notice never wakes an idle conversation. An Agents report and an admitted input do.",
+      "pi --mode rpc takes a steer command on stdin and reports agent_settled on stdout.",
+      "A dropped pi-env link kills the remote process within 30 seconds.",
+      "D1 scored 0.654 on Claude Code stops. No score exists for a Durable dialect."
+    ],
+    "delivers": {
+      "capability": "An orchestrator reads each stop of a team lead first, and answers or notifies the engineer.",
+      "benefit": "The engineer stops being the only link between agents, and sees only what the gate sends to attention.",
+      "beneficiary": [
+        "developer"
+      ],
+      "enables": [
+        "An uber orchestrator over several orchestrators",
+        "A human channel over Telegram and the web"
+      ],
+      "addresses_problem": "P1"
+    },
+    "body": "# ADR-0054 — An orchestrator on one Pi Durable host reads each team-lead stop and steers through a gated tool\n\n## Context\n\nADR-0053 planned a Pi Durable orchestrator with an advisor, `evaluate`, and\nan actuator. Durable 1.8 now gives durable conversations, background\nsubagents, signals, and remote tools in one host. `priority read` gives a\nReading for a Pi stop. `research.md` holds the facts and their sources.\n\n## Options considered\n\nThe frontmatter lists each option with its reason. Three shaped the decision:\n\n1. **A Durable conversation as the team lead (R1).** One host holds all\n   agents, but D1 has no score on a Durable dialect.\n2. **A free-standing Pi session that posts to the host (R2b).** It survives a\n   host restart, but it needs an authenticated ingress and a long poll.\n3. **The chosen option.** The host runs the team lead with `pi --mode rpc`\n   over pi-env (R2a). The host reads stops on stdout and writes steers to\n   stdin.\n\n## Decision\n\n**One host.** One Durable 1.8 host on one Lightning machine holds the\norchestrator and its store. It is the one writer of that store. No link\nbetween hosts exists.\n\n**The one agent.** The engineer talks to the orchestrator. Epic E9 puts an\nuber orchestrator in that role, over several orchestrators.\n\n**Reading first.** At each team-lead stop, the host runs `priority read` and\nadmits a `ChildReading` with the full last response. The orchestrator reads\nit first. It calls `session_transcript` only when it needs more.\n\n**Propose and decide.** D1 proposes steps in each Reading. The orchestrator\nmay follow, edit, or ignore them. It sends only through `steer_team_lead`,\nand the tool records `followsD1`.\n\n**The steer gate.** A `beforeTool` hook decides each steer. In the spikes it\nruns a fixed rule list: the first DENY wins, and no match gives ASK. E5\nreplaces the list with `evaluate`. ASK or DENY opens an attention item.\nJust before the send, the tool checks that `readingHash` still names the\nnewest Reading. This amends the ADR-0053 rule that only `evaluate` may allow\nan answer that no person pressed. Until E5, the rule list holds that role.\nIts one ALLOW rule passes a D1 `continue` step unchanged, and it does not\ncheck `score_holds`. D1 has no passing Pi score, and the spikes must test the\norchestrator as it steers a team lead with no press. E5 restores the\n`score_holds` condition.\n\n**Code home.** The host is a host adapter of the cobuilder-priority context,\nin `priority-dev/hosts/durable`. It uses the priority core and calls\n`priority read` as a process (ADR-0045). Each folder of the host is a noun phrase for what it gives, such as\n`steer_delivery/`, and each file names a glossary term. No folder names a\ntechnical layer.\n\n**Routes.** Probe E4 tests R2a first. R1 and R2b run only when R2a fails a\ncheck.\n\n## Consequences\n\n- The program depends on an experimental host and on pinned components.\n- One host is one point of failure. Spike E1 tests a kill and a restart.\n- An RPC steer has no request id. The host writes the authorization record\n  first and checks the session file before a resend.\n- Agent talk stays on the board, and task state stays in the tracker.\n",
+    "maps_to": {
+      "context": "cobuilder-priority",
+      "modules": [
+        "priority-dev/hosts/durable/stop_delivery",
+        "priority-dev/hosts/durable/steer_delivery",
+        "priority-dev/hosts/durable/steer_gate",
+        "priority-dev/hosts/durable/attention_notification",
+        "priority-dev/core/policy_execution"
+      ],
+      "rule": "The orchestrator sends to a team lead only through the steer tool, and the steer gate decides each call before the send. The host is the one writer of its store."
+    },
+    "history": [
+      {
+        "state": "decided",
+        "date": "2026-12-08",
+        "note": "Drafted by design mode for the priority-dev-vision design. Epics E8 to E10 of priority-dev-pi-extension moved in as E4 to E6. The engineer chose the orchestrator as the one agent, D1 as a proposer, one gated steer tool, a fixed rule list in the spikes, and R2a first."
+      }
+    ],
+    "related": [
+      "docs/architecture/designs/priority-dev-vision/contracts.md",
+      "docs/architecture/designs/priority-dev-vision/research.md"
+    ]
   }
 }
