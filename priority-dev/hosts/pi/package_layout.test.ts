@@ -105,15 +105,19 @@ test('a test at the root is a whole-package test: no source file outside the roo
   expect(shouldMove, 'a root test whose file sits in a group: move it beside the file').toEqual([])
 })
 
-test('every test that the old tests/ folder held exists once in the package, and tests/ held no other support file', () => {
-  const baseFiles = execFileSync('git', ['ls-tree', '-r', '--name-only', BASE_COMMIT, '--', BASE_TESTS_DIR], { cwd: REPO, encoding: 'utf8' })
-    .split('\n').filter(Boolean).map((p) => nameOf(p))
-  expect(baseFiles.length, 'the base commit holds the old tests/ folder').toBeGreaterThan(20)
+test('every test title of the old tests/ folder exists in the package as often as before, and every support file of tests/ still exists once', () => {
+  const basePaths = execFileSync('git', ['ls-tree', '-r', '--name-only', BASE_COMMIT, '--', BASE_TESTS_DIR], { cwd: REPO, encoding: 'utf8' })
+    .split('\n').filter(Boolean)
+  expect(basePaths.length, 'the base commit holds the old tests/ folder').toBeGreaterThan(20)
+  const titlesOf = (text: string) => [...text.matchAll(TITLE)].map((m) => m[2] as string)
+  const count = (all: string[]) => all.reduce((acc, t) => acc.set(t, (acc.get(t) ?? 0) + 1), new Map<string, number>())
+  const baseTitles = count(basePaths.filter((p) => isTest(p)).flatMap((p) => titlesOf(execFileSync('git', ['show', `${BASE_COMMIT}:${p}`], { cwd: REPO, encoding: 'utf8' }))))
+  const nowTitles = count(files().filter((f) => isTest(nameOf(f)) && f !== 'package_layout.test.ts').flatMap((f) => titlesOf(read(join(PKG, f)))))
+  const wrong = [...baseTitles].filter(([title, n]) => nowTitles.get(title) !== n).map(([title]) => title)
+  expect(wrong, 'a test title that is gone or repeated: a test file may merge into the file it tests, but each title stays').toEqual([])
   const now = files().map(nameOf)
-  const missing = baseFiles.filter((n) => !now.includes(n))
-  expect(missing, 'a file of the old tests/ folder that is gone (a rename must keep every test title: see the assertion check below)').toEqual([])
-  const twice = baseFiles.filter((n) => now.filter((m) => m === n).length > 1)
-  expect(twice, 'a file that exists more than once').toEqual([])
+  const supports = basePaths.map(nameOf).filter((n) => !isTest(n))
+  expect(supports.filter((n) => now.filter((m) => m === n).length !== 1), 'a support file that is gone or exists more than once').toEqual([])
 })
 
 test('every relative import of every package file resolves to a file', () => {
