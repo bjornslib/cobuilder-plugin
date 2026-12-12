@@ -43,7 +43,7 @@ export function judgeRunLog(lines: string[]): RunVerdict {
 export type DropMode = "kill" | "stop";
 
 /** The one ssh process that carries the pi-env daemon of the second machine `machineName`. A pi-env deploy step runs its own ssh, but that one has ended by now. */
-function transportPid(machineName: string): number {
+export function transportPid(machineName: string): number {
 	const listing = execFileSync("ps", ["-axo", "pid=,command="], { encoding: "utf8" });
 	const pids = listing
 		.split("\n")
@@ -53,11 +53,10 @@ function transportPid(machineName: string): number {
 	return pids[0];
 }
 
-/** What the fresh ssh reads on the second machine. `ready` settles when it is connected, and `result` when it has seen the sleep gone or the cap. */
-function watchSleep(machineName: string, pid: number, capSeconds: number): { ready: Promise<void>; result: Promise<"gone" | "still">; stop(): void } {
-	const script =
-		`echo watching; i=0; while [ $i -lt ${capSeconds * 5} ]; do ` +
-		`[ "$(cat /proc/${pid}/comm 2>/dev/null)" = sleep ] || { echo gone; exit 0; }; sleep 0.2; i=$((i+1)); done; echo still`;
+/** What the fresh ssh reads on the second machine. `ready` settles when it is connected, and `result` when it has seen the process gone or the cap. With `comm`, a pid that runs another program counts as gone. */
+export function watchRemoteProcess(machineName: string, pid: number, capSeconds: number, comm?: string): { ready: Promise<void>; result: Promise<"gone" | "still">; stop(): void } {
+	const alive = comm === undefined ? `[ -d /proc/${pid} ]` : `[ "$(cat /proc/${pid}/comm 2>/dev/null)" = ${comm} ]`;
+	const script = `echo watching; i=0; while [ $i -lt ${capSeconds * 5} ]; do ${alive} || { echo gone; exit 0; }; sleep 0.2; i=$((i+1)); done; echo still`;
 	const child = spawn("ssh", ["-o", "BatchMode=yes", machineName, script], { stdio: ["ignore", "pipe", "pipe"] });
 	let output = "";
 	const ready = new Promise<void>((resolve, reject) => {
@@ -98,7 +97,7 @@ export async function checkLinkDrop(opts: { env: RemoteExecutionEnv; machineName
 	const sleeping = env.exec(["sh", "-c", `echo $$ > ${pidFile}; exec sleep 60`], undefined, BACKGROUND_CONTEXT);
 	const pid = await waitForPid(env, pidFile);
 	log(`remote sleep started through pi-env: pid=${pid}`);
-	const watcher = watchSleep(machineName, pid, opts.capSeconds ?? 45);
+	const watcher = watchRemoteProcess(machineName, pid, opts.capSeconds ?? 45, "sleep");
 	await watcher.ready;
 	const ssh = transportPid(machineName);
 	const droppedAt = Date.now();
