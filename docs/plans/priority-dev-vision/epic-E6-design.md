@@ -31,12 +31,16 @@ notifier sends each item at its level. The authorization record holds
 ```ts
 interface AttentionItem { childId: string; level: "N0" | "N1" | "N2"; verdict: "ASK" | "DENY";
   ruleId: string; actionHash: string; readingHash: string }
-openAttention(d: GateDecision, childId: string): AttentionItem | null;   // null when the action hash has an item
+openAttention(d: GateDecision, childId: string, deps: { harness: Harness; state(): OrchestratorState }): Promise<AttentionItem | null>;   // null when the action hash has an item (slice 12: deps added)
+closeAttention(harness: Harness, actionHash: string): Promise<void>;   // slice 12
+attentionOnBlocked(deps: { harness; state(); notifier: Notifier }): SteerDeps["onBlocked"];   // slice 12: the steer tool's onBlocked seam
 interface Notifier { send(item: AttentionItem): Promise<void> }
 runLog(): { closedByOrchestrator: number; sentToEngineer: number; followedD1: number }
 ```
 
 Store contract, fixed by slice 3 (2026-12-12): each attention item is a session-scope Durable document of kind `priority.attention_item`, keyed by `actionHash`. Closing an item retires the document. The waiting-work report lists every attention document that is not retired.
+
+Level rule, slice 12 reading (2026-12-13, for the engineer to confirm): `schemas.md` section 7 maps attention classes 0, 1, and 2/3 to N0, N1, and N2. The slice reads the newest Reading's priority as the class: P1 gives N0, P2 gives N1, P3 gives N2, and no priority or no Reading gives N2. Open: a failed send leaves the item open, and a repeat of its action hash opens nothing, so no retry sends it again. A later slice adds a re-send of open items.
 
 ## Slice Decomposition
 
