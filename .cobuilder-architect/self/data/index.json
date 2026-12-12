@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-12T12:57:33Z",
+  "built_at": "2026-12-12T13:08:07Z",
   "sources": {
-    "git_head": "aac38bd2193c8d3446796d5d630c71df4de2d7ed",
+    "git_head": "c1ef4392cba1bb69c4d103b6013cb78bc49f9ba4",
     "trees": {
       "docs/architecture/adr": "sha256:8b750103a2e2589c9a51094bba48b284e9c0fd755c9e022448750ea5b935f4ef",
       "docs/architecture/designs": "sha256:7c1e0b2ed2855923d4262204250e68dfcd746d2c28ec3aaddb6d743696bd222c",
-      "docs/architecture/contexts": "sha256:e3111ee529a411c05f80bc20b16459e2616fa271398fad3fb8ea8c62abf0a394",
-      "docs/plans": "sha256:fa7dcc2f0cf6a5a790993e6d215edb97148bed0cb31a8a8745f3223ccf2bd01f",
-      ".cobuilder/rubrics": "sha256:48aaa803b0771ce2eb959b1b515ad04aae6e2be91480b2abf1918e2ce8273707"
+      "docs/architecture/contexts": "sha256:35f6284c5d584833bbcf9f4a4ba2509e8766cdf16a29a50062772065c182dea2",
+      "docs/plans": "sha256:1324241ea98f5667cf3cd3c060cb12a136bdeabeec96d41755c46d8bc0a9c026",
+      ".cobuilder/rubrics": "sha256:2fdb6b2692f3c6df924d6066e67c191031a22af104d5cca4c1f2796bd5afb1e4"
     }
   },
   "entities": {
@@ -3922,7 +3922,9 @@
             "durable_child_reading",
             "durable_rpc_team_lead_route",
             "durable_session_transcript_tool",
-            "durable_orchestrator_host"
+            "durable_orchestrator_host",
+            "durable_steer_sent_once",
+            "durable_steer_team_lead_tool"
           ],
           "allowed_outbound": [],
           "rule": "Leaf. The port through which the host reaches the team leads: start, onStop, steer, restart. A package reaches stop_delivery through this file and child_reading.ts only."
@@ -3943,7 +3945,9 @@
           ],
           "allowed_inbound": [
             "durable_team_lead_data_quote",
-            "durable_orchestrator_host"
+            "durable_orchestrator_host",
+            "durable_steer_gate",
+            "durable_steer_gate_rule_list"
           ],
           "allowed_outbound": [
             "durable_team_lead_route",
@@ -4081,6 +4085,119 @@
           "allowed_inbound": [],
           "allowed_outbound": [],
           "rule": "Leaf. Reads the store of the host read-only with node:sqlite and reports the waiting conversations, the pending steers, and the attention items. It never writes the store."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/45",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_steer_gate_rule_list",
+          "path": "priority-dev/hosts/durable/steer_gate/steer_gate_rule_list.ts",
+          "public_interface": [
+            "STEER_GATE_RULES",
+            "MAX_STEER_CHARS",
+            "GateRule",
+            "RuleInput"
+          ],
+          "allowed_inbound": [
+            "durable_steer_gate"
+          ],
+          "allowed_outbound": [
+            "durable_child_reading",
+            "durable_steer_gate"
+          ],
+          "rule": "PURE. The fixed rule list of epic E4: four DENY rules (unknown team lead, needs_human or abstain, stale Reading, more than 4000 characters) and the one ALLOW (a D1 continue step sent unchanged, with no score_holds check until epic E5). It imports the types of steer_gate.ts only."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/46",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_steer_gate",
+          "path": "priority-dev/hosts/durable/steer_gate/steer_gate.ts",
+          "public_interface": [
+            "steerGate",
+            "Verdict",
+            "SteerCall",
+            "OrchestratorState",
+            "GateDecision"
+          ],
+          "allowed_inbound": [
+            "durable_steer_team_lead_tool",
+            "durable_steer_gate_rule_list"
+          ],
+          "allowed_outbound": [
+            "durable_child_reading",
+            "durable_steer_gate_rule_list"
+          ],
+          "rule": "PURE. Decides one steer from the call and the state of the orchestrator: the first DENY wins, then ASK, then ALLOW, and no match gives ASK. The action hash names the child, the text, and the newest Reading, never the verdict."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/47",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_authorization_record",
+          "path": "priority-dev/hosts/durable/steer_delivery/authorization_record.ts",
+          "public_interface": [
+            "AUTHORIZATION_RECORD_KIND",
+            "AuthorizationRecord",
+            "findAuthorizationRecord",
+            "writeAuthorizationRecord",
+            "markSent",
+            "retireAuthorizationRecord"
+          ],
+          "allowed_inbound": [
+            "durable_steer_team_lead_tool"
+          ],
+          "allowed_outbound": [],
+          "rule": "Leaf. The session-scope Durable document family priority.authorization_record, keyed by the action hash. A record with a null sentAt is a pending steer, and the waiting-work report lists it. Engine-bound (pi-durable, chord)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/48",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_steer_sent_once",
+          "path": "priority-dev/hosts/durable/steer_delivery/steer_sent_once.ts",
+          "public_interface": [
+            "steerWasSent"
+          ],
+          "allowed_inbound": [
+            "durable_steer_team_lead_tool"
+          ],
+          "allowed_outbound": [
+            "durable_team_lead_route",
+            "host_ports"
+          ],
+          "rule": "Reads the session file of a team lead with `cat` through the ProcessPort. True when a user message after the entry of the stop holds the steer text. Throws on a read that fails, so the tool never sends on a guess."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/49",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_steer_team_lead_tool",
+          "path": "priority-dev/hosts/durable/steer_delivery/steer_team_lead_tool.ts",
+          "public_interface": [
+            "steerTeamLead",
+            "SteerDeps",
+            "SteerOutcome"
+          ],
+          "allowed_inbound": [],
+          "allowed_outbound": [
+            "durable_authorization_record",
+            "durable_steer_gate",
+            "durable_steer_sent_once",
+            "durable_team_lead_route",
+            "host_ports"
+          ],
+          "rule": "Sends a steer only on ALLOW: writes the authorization record, checks readingHash, looks for an earlier send, sends through the route, sets sentAt. ASK and DENY send nothing and call onBlocked. Nothing in the host registers it as a Durable tool yet, so it has no inbound edge."
         }
       },
       {
@@ -7769,9 +7886,9 @@
         "n": 9,
         "title": "The steer gate decides each steer",
         "ends_with": "`steer_team_lead` sends a steer only on ALLOW, after it writes the authorization record and checks `readingHash`. ASK or DENY sends nothing. After a restart the same steer is not sent twice",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
       },
       {
         "id": "priority-dev-vision/10",
@@ -8806,7 +8923,7 @@
         "feature_slug": "priority-dev-vision",
         "gate": 3,
         "title": "Program Design: priority-dev-vision",
-        "body_md": "# Program Design: priority-dev-vision\n\nGrounded in `docs/architecture/designs/priority-dev-vision/contracts.md` and\nADR-0054. The spikes E1 to E4 write probe folders and records. The build\nepics E4 to E10 write the host adapter in `priority-dev/hosts/durable/`.\nEach signature is a prediction that the spikes can change.\n\n## Package layout\n\nThe layout follows domain-driven design (Evans, Modules, and ADR-0053). It\nmatches the folders that `priority-dev/core/` already has:\n`cards_generation/`, `queue_reader/`, and `policy_execution/`.\n\n1. A package name is a noun phrase of one to three words in snake case: a domain noun and a role noun, such as `steer_gate/`, `stop_delivery/`, or `waiting_work_report/`.\n2. A package name holds no verb and forms no sentence. Write `team_lead_sandbox_runner/`, not `team_leads_run_in_sandboxes/`.\n3. A package name says what the package gives, not which technical layer it is. Do not use `tools/`, `hooks/`, `gateway/`, `models/`, `handlers/`, `services/`, or `tests/`.\n4. A file name is the glossary term that the file holds, such as `steer_gate.ts` or `child_reading.ts`. Do not use `utils`, `helpers`, `types`, `common`, `manager`, `config`, or a bare `index`, except for the entry file that a host requires.\n5. A test sits beside its file as `<file>.test.ts`. Fakes and fixtures that many tests share go in `test_support/`.\n6. A package holds seven code files or fewer. Split a larger package into sub-packages by what each part gives, never by layer.\n7. A sub-package narrows its parent, such as `policy_execution/unpressed_steer_decisions/`. Code that serves the whole parent stays one level up.\n8. A package reaches another package only through a port file that names the port, such as `team_lead_route.ts`.\n9. A probe folder names the unknown that it measures, such as `probes/host_survival/`, and it holds its record.\n\n### E0: The Pi host adapter by capability\n\nComes after the spikes E1 to E4. Each file of `priority-dev/hosts/pi/` moves.\nOnly imports change, and no behaviour changes.\n\n- `priority-dev/hosts/pi/` (root): `index.ts` (the entry that Pi loads), `engine_ports.ts`, `package.json`, `README.md`, `core/` (the vendored core, unchanged)\n- `priority-dev/hosts/pi/stop_reading/`: `stop_reading.ts`, `priority_read_tool.ts`, `reload_branch.ts`\n- `priority-dev/hosts/pi/reader_pane/`: `reader_pane.ts`, `pane_model.ts`, `pane_text.ts`, `pane_keys.ts`, `key_input.ts`, `reader_status.ts`, `reader_settings.ts`\n- `priority-dev/hosts/pi/question_hold/`: `question_hold.ts`, `question_tool.ts`, `question_dialogs.ts`, `question_file.ts`, `question_keys.ts`, `question_pane.ts`, `dialog_guard.ts`, `fallback_menu.ts`\n- `priority-dev/hosts/pi/draft_sending/`: `send_draft.ts`, `reader_actions.ts`, `session_marks.ts`\n- `priority-dev/hosts/pi/test_support/`: `fake_pi.ts`, `act_support.ts`\n- Each test in `tests/` moves beside the file that it tests, and `tests/` is removed. A test of the whole package, such as `index.test.ts`, stays at the root.\n- This grouping comes from the file names. GREEN moves a file to another group when its imports show a better home.\n\n### E1: The orchestrator wakes, and survives a host restart\n\n- `priority-dev/probes/host_survival/`\n  - `package.json`\n  - `wake_on_agents_report.ts`\n  - `wake_on_host_input.ts`\n  - `host_kill_and_restart.ts`\n  - `run.md`\n  - `spike-record.md`\n- `priority-dev/hosts/durable/conversation_host/`\n  - `orchestrator_host.ts`\n  - `orchestrator_host.test.ts`\n  - `host_input.ts`\n  - `host_input.test.ts`\n- `priority-dev/hosts/durable/waiting_work_report/`\n  - `waiting_work_report.ts`\n  - `waiting_work_report.test.ts`\n  - `fixtures/store.sqlite`\n\n### E2: Coding runs on a second machine\n\n- `priority-dev/probes/remote_coding/`\n  - `package.json`\n  - `durable_lead_remote_tools.ts`\n  - `pi_session_over_pi_env.ts`\n  - `link_drop_check.ts`\n  - `run.md`\n  - `spike-record.md`\n\n### E3: The orchestrator answers well enough\n\n- `priority-dev/probes/answer_quality/`\n  - `team_lead_questions.jsonl`\n  - `team_lead_question.ts`\n  - `answer_quality_score.ts`\n  - `judge-prompt.md`\n  - `score-report.md`\n\n### E4: A team-lead stop reaches the orchestrator, and a steer reaches the team lead once\n\n- `priority-dev/hosts/durable/stop_delivery/`\n  - `team_lead_route.ts`\n  - `rpc_team_lead_route.ts`\n  - `rpc_team_lead_route.test.ts`\n  - `child_reading.ts`\n  - `child_reading.test.ts`\n  - `team_lead_data_quote.ts`\n  - `team_lead_data_quote.test.ts`\n- `priority-dev/hosts/durable/transcript_lookup/`\n  - `session_transcript_tool.ts`\n  - `session_transcript_tool.test.ts`\n- `priority-dev/hosts/durable/steer_delivery/`\n  - `steer_team_lead_tool.ts`\n  - `steer_team_lead_tool.test.ts`\n  - `authorization_record.ts`\n  - `steer_sent_once.ts`\n  - `steer_sent_once.test.ts`\n- `priority-dev/hosts/durable/steer_gate/`\n  - `steer_gate.ts`\n  - `steer_gate.test.ts`\n  - `steer_gate_rule_list.ts`\n- `priority-dev/probes/route_choice/`\n  - `route_trial_run.ts`\n  - `run.md`\n  - `probe-record.md`\n- `docs/architecture/contexts/cobuilder-priority/`\n  - `boundary.yaml` (covers priority-dev/hosts/durable)\n\n### E5: The policy decides each unpressed steer\n\n- `priority-dev/core/policy_execution/`\n  - `evaluate.ts`\n  - `evaluate.test.ts` (the ADR-0053 tables over the golden readings)\n  - `priority_policy.ts`\n  - `priority-policy.json`\n- `priority-dev/core/policy_execution/unpressed_steer_decisions/`\n  - `unpressed_steer_rules.ts`\n  - `unpressed_steer_rules.test.ts`\n- `priority-dev/hosts/durable/steer_gate/`\n  - `steer_gate.ts` (calls evaluate)\n  - `steer_gate_rule_list.ts` (deleted)\n\n### E6: The orchestrator decides for the engineer, and the engineer gets the rest\n\n- `priority-dev/hosts/durable/orchestrator_judgement/`\n  - `orchestrator_instructions.md`\n  - `d1_proposal_view.ts`\n  - `d1_proposal_view.test.ts`\n  - `decision_run_log.ts`\n  - `decision_run_log.test.ts`\n  - `fixtures/stops/`\n- `priority-dev/hosts/durable/attention_notification/`\n  - `attention_item.ts`\n  - `attention_item.test.ts`\n  - `attention_level.ts`\n  - `attention_notifier.ts`\n  - `attention_notifier.test.ts`\n\n### E7: A blocker gets an answer\n\n- `priority-dev/hosts/durable/blocker_threads/`\n  - `agent_board_thread.ts`\n  - `agent_board_thread.test.ts`\n  - `board_wake_rule.ts`\n  - `board_wake_rule.test.ts`\n\n### E8: The engineer talks to the orchestrator\n\n- `priority-dev/hosts/durable/engineer_channels/`\n  - `telegram_channel.ts`\n  - `telegram_channel.test.ts`\n  - `web_channel.ts`\n  - `web_channel.test.ts`\n  - `sender_check.ts`\n  - `sender_check.test.ts`\n  - `web_page/` (from the Gate 2b design)\n\n### E9: Goals spread over several orchestrators\n\n- `priority-dev/hosts/durable/goal_distribution/`\n  - `uber_orchestrator.ts`\n  - `uber_orchestrator.test.ts`\n  - `goal_assignment.ts`\n  - `combined_report.ts`\n  - `combined_report.test.ts`\n\n### E10: Team leads run in sandboxes\n\n- `priority-dev/hosts/durable/team_lead_sandbox_runner/`\n  - `lightning_sandbox_env.ts`\n  - `lightning_sandbox_env.test.ts`\n  - `sandbox_lifecycle.ts`\n  - `sandbox-record.md`\n\n## Types & signatures\n\n```ts\ntype Route = \"R1\" | \"R2a\" | \"R2b\";\ninterface TranscriptRef { route: Route; machine?: string; sessionFile?: string; conversationId?: string }\ninterface ChildReading {\n  type: \"child.reading\"; childId: string; sessionId: string; leafId: string;\n  reading: Reading; readingHash: string; lastResponse: string; transcriptRef: TranscriptRef;\n}\ninterface TeamLeadRoute {\n  start(task: string): Promise<{ childId: string; sessionFile: string }>;\n  onStop(handler: (stop: { childId: string; leafId: string }) => Promise<void>): void;\n  steer(childId: string, text: string): Promise<\"queued\" | \"refused\">;\n  restart(childId: string): Promise<void>;\n}\nfunction readStop(ports: ProcessPort, ref: TranscriptRef, childId: string): Promise<ChildReading>;   // slice 8: childId added\nfunction createRpcTeamLeadRoute(opts: { env: RemoteExecutionEnv; sessionDir: string; leafId(sessionFile: string): Promise<string> }): TeamLeadRoute;   // slice 8\nfunction quoteTeamLeadData(r: ChildReading): string;           // <team-lead-data childId=\"...\">\nfunction childReadingRequestId(r: ChildReading): string;       // child.reading:<sessionId>:<leafId>\n\ntype Verdict = \"ALLOW\" | \"ASK\" | \"DENY\";\ninterface SteerCall { childId: string; text: string; followsD1: boolean; stepIds?: number[] }\ninterface GateDecision { verdict: Verdict; ruleId: string; actionHash: string; readingHash: string }\nfunction steerGate(call: SteerCall, state: OrchestratorState): GateDecision;   // E4 rule list, E5 evaluate\nfunction steerTeamLead(call: SteerCall, deps: SteerDeps): Promise<\"sent\" | \"stale\" | \"blocked\" | \"duplicate\">;\n\nfunction sessionTranscript(ports: ProcessPort, ref: TranscriptRef, opt: { from?: number; to?: number; search?: string; maxBytes?: number })\n  : Promise<{ lines: string[]; truncated: boolean }>;   // slice 8: ports added, to read the second machine\nfunction waitingWorkReport(storeFile: string): { conversations: object[]; pendingSteers: object[]; attention: object[] };\n```\n\n## Call stack\n\nR2a stop to steer:\n\n```\nrpc_team_lead_route.ts  stdout line {type:\"agent_settled\"}\n  -> orchestrator_host.ts onStop(childId, leafId)\n     -> child_reading.ts readStop() -> ProcessPort.run(\"priority read <file>\") over pi-env\n     -> conversation(orchestrator).submit({ content: quoteTeamLeadData(r), whenBusy: \"followUp\", requestId })\norchestrator run (model)\n  -> session_transcript_tool.ts (optional, read-only)\n  -> steer_team_lead_tool.ts steerTeamLead(call)\n     -> beforeTool: steer_gate.ts steerGate(call, state)\n        ASK | DENY -> attention_item.ts open item -> attention_notifier.ts\n        ALLOW -> authorization_record.ts write\n              -> check readingHash is newest, else \"stale\"\n              -> steer_sent_once.ts checks the session file after a restart, else \"duplicate\"\n              -> rpc_team_lead_route.ts steer() writes {\"type\":\"steer\",\"message\":text} to stdin\n```\n\n## Test plan\n\n- `priority-dev/hosts/durable/steer_gate/steer_gate.test.ts`: the first DENY wins. No match gives ASK. An unknown child, `needs_human`, an abstain, and a stale Reading give DENY. A steer that sends a D1 `continue` step unchanged gives ALLOW, also with `score_holds` false.\n- `steer_delivery/steer_team_lead_tool.test.ts`: ALLOW writes the record before the send. A stale `readingHash` sends nothing. A second send after a restart finds the text and sends nothing. ASK sends nothing.\n- `stop_delivery/child_reading.test.ts`: one stop gives one input. A repeat leaf id gives the same request id. The text sits inside the data block.\n- `stop_delivery/rpc_team_lead_route.test.ts`: with a fake pi-env process, `agent_settled` calls the stop handler once, and `steer` writes one JSON line.\n- `waiting_work_report/waiting_work_report.test.ts`: the command reads a store fixture and never writes it.\n- E5: the table tests of ADR-0053 over the golden readings.\n- Spikes E1 to E4: each record has a blind rubric. A host test kills the process and checks each report once.\n- Run: `cd priority-dev && npm test --workspace hosts/durable`.\n\n## Least confident decisions\n\n1. Durable 1.8 may not resume an Agents report once after `kill -9`. E1 tests it first.\n2. `pi --mode rpc` may not report `agent_settled` for every stop, such as an aborted turn. E2 and E4 log each event.\n3. A search of the session file may not find a steer that Pi stored in another shape. E4 records the stored shape.\n4. The npm name of pi-durable-components Agents 0.13.0 is not confirmed. Slice 1 records it.\n5. The judge model and the prompt for E3 are not chosen. Slice 6 records them before any score.\n",
+        "body_md": "# Program Design: priority-dev-vision\n\nGrounded in `docs/architecture/designs/priority-dev-vision/contracts.md` and\nADR-0054. The spikes E1 to E4 write probe folders and records. The build\nepics E4 to E10 write the host adapter in `priority-dev/hosts/durable/`.\nEach signature is a prediction that the spikes can change.\n\n## Package layout\n\nThe layout follows domain-driven design (Evans, Modules, and ADR-0053). It\nmatches the folders that `priority-dev/core/` already has:\n`cards_generation/`, `queue_reader/`, and `policy_execution/`.\n\n1. A package name is a noun phrase of one to three words in snake case: a domain noun and a role noun, such as `steer_gate/`, `stop_delivery/`, or `waiting_work_report/`.\n2. A package name holds no verb and forms no sentence. Write `team_lead_sandbox_runner/`, not `team_leads_run_in_sandboxes/`.\n3. A package name says what the package gives, not which technical layer it is. Do not use `tools/`, `hooks/`, `gateway/`, `models/`, `handlers/`, `services/`, or `tests/`.\n4. A file name is the glossary term that the file holds, such as `steer_gate.ts` or `child_reading.ts`. Do not use `utils`, `helpers`, `types`, `common`, `manager`, `config`, or a bare `index`, except for the entry file that a host requires.\n5. A test sits beside its file as `<file>.test.ts`. Fakes and fixtures that many tests share go in `test_support/`.\n6. A package holds seven code files or fewer. Split a larger package into sub-packages by what each part gives, never by layer.\n7. A sub-package narrows its parent, such as `policy_execution/unpressed_steer_decisions/`. Code that serves the whole parent stays one level up.\n8. A package reaches another package only through a port file that names the port, such as `team_lead_route.ts`.\n9. A probe folder names the unknown that it measures, such as `probes/host_survival/`, and it holds its record.\n\n### E0: The Pi host adapter by capability\n\nComes after the spikes E1 to E4. Each file of `priority-dev/hosts/pi/` moves.\nOnly imports change, and no behaviour changes.\n\n- `priority-dev/hosts/pi/` (root): `index.ts` (the entry that Pi loads), `engine_ports.ts`, `package.json`, `README.md`, `core/` (the vendored core, unchanged)\n- `priority-dev/hosts/pi/stop_reading/`: `stop_reading.ts`, `priority_read_tool.ts`, `reload_branch.ts`\n- `priority-dev/hosts/pi/reader_pane/`: `reader_pane.ts`, `pane_model.ts`, `pane_text.ts`, `pane_keys.ts`, `key_input.ts`, `reader_status.ts`, `reader_settings.ts`\n- `priority-dev/hosts/pi/question_hold/`: `question_hold.ts`, `question_tool.ts`, `question_dialogs.ts`, `question_file.ts`, `question_keys.ts`, `question_pane.ts`, `dialog_guard.ts`, `fallback_menu.ts`\n- `priority-dev/hosts/pi/draft_sending/`: `send_draft.ts`, `reader_actions.ts`, `session_marks.ts`\n- `priority-dev/hosts/pi/test_support/`: `fake_pi.ts`, `act_support.ts`\n- Each test in `tests/` moves beside the file that it tests, and `tests/` is removed. A test of the whole package, such as `index.test.ts`, stays at the root.\n- This grouping comes from the file names. GREEN moves a file to another group when its imports show a better home.\n\n### E1: The orchestrator wakes, and survives a host restart\n\n- `priority-dev/probes/host_survival/`\n  - `package.json`\n  - `wake_on_agents_report.ts`\n  - `wake_on_host_input.ts`\n  - `host_kill_and_restart.ts`\n  - `run.md`\n  - `spike-record.md`\n- `priority-dev/hosts/durable/conversation_host/`\n  - `orchestrator_host.ts`\n  - `orchestrator_host.test.ts`\n  - `host_input.ts`\n  - `host_input.test.ts`\n- `priority-dev/hosts/durable/waiting_work_report/`\n  - `waiting_work_report.ts`\n  - `waiting_work_report.test.ts`\n  - `fixtures/store.sqlite`\n\n### E2: Coding runs on a second machine\n\n- `priority-dev/probes/remote_coding/`\n  - `package.json`\n  - `durable_lead_remote_tools.ts`\n  - `pi_session_over_pi_env.ts`\n  - `link_drop_check.ts`\n  - `run.md`\n  - `spike-record.md`\n\n### E3: The orchestrator answers well enough\n\n- `priority-dev/probes/answer_quality/`\n  - `team_lead_questions.jsonl`\n  - `team_lead_question.ts`\n  - `answer_quality_score.ts`\n  - `judge-prompt.md`\n  - `score-report.md`\n\n### E4: A team-lead stop reaches the orchestrator, and a steer reaches the team lead once\n\n- `priority-dev/hosts/durable/stop_delivery/`\n  - `team_lead_route.ts`\n  - `rpc_team_lead_route.ts`\n  - `rpc_team_lead_route.test.ts`\n  - `child_reading.ts`\n  - `child_reading.test.ts`\n  - `team_lead_data_quote.ts`\n  - `team_lead_data_quote.test.ts`\n- `priority-dev/hosts/durable/transcript_lookup/`\n  - `session_transcript_tool.ts`\n  - `session_transcript_tool.test.ts`\n- `priority-dev/hosts/durable/steer_delivery/`\n  - `steer_team_lead_tool.ts`\n  - `steer_team_lead_tool.test.ts`\n  - `authorization_record.ts`\n  - `steer_sent_once.ts`\n  - `steer_sent_once.test.ts`\n- `priority-dev/hosts/durable/steer_gate/`\n  - `steer_gate.ts`\n  - `steer_gate.test.ts`\n  - `steer_gate_rule_list.ts`\n- `priority-dev/probes/route_choice/`\n  - `route_trial_run.ts`\n  - `run.md`\n  - `probe-record.md`\n- `docs/architecture/contexts/cobuilder-priority/`\n  - `boundary.yaml` (covers priority-dev/hosts/durable)\n\n### E5: The policy decides each unpressed steer\n\n- `priority-dev/core/policy_execution/`\n  - `evaluate.ts`\n  - `evaluate.test.ts` (the ADR-0053 tables over the golden readings)\n  - `priority_policy.ts`\n  - `priority-policy.json`\n- `priority-dev/core/policy_execution/unpressed_steer_decisions/`\n  - `unpressed_steer_rules.ts`\n  - `unpressed_steer_rules.test.ts`\n- `priority-dev/hosts/durable/steer_gate/`\n  - `steer_gate.ts` (calls evaluate)\n  - `steer_gate_rule_list.ts` (deleted)\n\n### E6: The orchestrator decides for the engineer, and the engineer gets the rest\n\n- `priority-dev/hosts/durable/orchestrator_judgement/`\n  - `orchestrator_instructions.md`\n  - `d1_proposal_view.ts`\n  - `d1_proposal_view.test.ts`\n  - `decision_run_log.ts`\n  - `decision_run_log.test.ts`\n  - `fixtures/stops/`\n- `priority-dev/hosts/durable/attention_notification/`\n  - `attention_item.ts`\n  - `attention_item.test.ts`\n  - `attention_level.ts`\n  - `attention_notifier.ts`\n  - `attention_notifier.test.ts`\n\n### E7: A blocker gets an answer\n\n- `priority-dev/hosts/durable/blocker_threads/`\n  - `agent_board_thread.ts`\n  - `agent_board_thread.test.ts`\n  - `board_wake_rule.ts`\n  - `board_wake_rule.test.ts`\n\n### E8: The engineer talks to the orchestrator\n\n- `priority-dev/hosts/durable/engineer_channels/`\n  - `telegram_channel.ts`\n  - `telegram_channel.test.ts`\n  - `web_channel.ts`\n  - `web_channel.test.ts`\n  - `sender_check.ts`\n  - `sender_check.test.ts`\n  - `web_page/` (from the Gate 2b design)\n\n### E9: Goals spread over several orchestrators\n\n- `priority-dev/hosts/durable/goal_distribution/`\n  - `uber_orchestrator.ts`\n  - `uber_orchestrator.test.ts`\n  - `goal_assignment.ts`\n  - `combined_report.ts`\n  - `combined_report.test.ts`\n\n### E10: Team leads run in sandboxes\n\n- `priority-dev/hosts/durable/team_lead_sandbox_runner/`\n  - `lightning_sandbox_env.ts`\n  - `lightning_sandbox_env.test.ts`\n  - `sandbox_lifecycle.ts`\n  - `sandbox-record.md`\n\n## Types & signatures\n\n```ts\ntype Route = \"R1\" | \"R2a\" | \"R2b\";\ninterface TranscriptRef { route: Route; machine?: string; sessionFile?: string; conversationId?: string }\ninterface ChildReading {\n  type: \"child.reading\"; childId: string; sessionId: string; leafId: string;\n  reading: Reading; readingHash: string; lastResponse: string; transcriptRef: TranscriptRef;\n}\ninterface TeamLeadRoute {\n  start(task: string): Promise<{ childId: string; sessionFile: string }>;\n  onStop(handler: (stop: { childId: string; leafId: string }) => Promise<void>): void;\n  steer(childId: string, text: string): Promise<\"queued\" | \"refused\">;\n  restart(childId: string): Promise<void>;\n}\nfunction readStop(ports: ProcessPort, ref: TranscriptRef, childId: string): Promise<ChildReading>;   // slice 8: childId added\nfunction createRpcTeamLeadRoute(opts: { env: RemoteExecutionEnv; sessionDir: string; leafId(sessionFile: string): Promise<string> }): TeamLeadRoute;   // slice 8\nfunction quoteTeamLeadData(r: ChildReading): string;           // <team-lead-data childId=\"...\">\nfunction childReadingRequestId(r: ChildReading): string;       // child.reading:<sessionId>:<leafId>\n\ntype Verdict = \"ALLOW\" | \"ASK\" | \"DENY\";\ninterface SteerCall { childId: string; text: string; followsD1: boolean; stepIds?: number[]; readingHash?: string }   // slice 9: the hash from the data block\ninterface GateDecision { verdict: Verdict; ruleId: string; actionHash: string; readingHash: string }\ninterface OrchestratorState { teamLeads: string[]; newestReadings: Record<string, ChildReading> }   // slice 9\ninterface SteerDeps { state(): OrchestratorState; route: Pick<TeamLeadRoute, \"steer\">; harness: Harness; ports: ProcessPort;\n  now(): number; onBlocked?(decision: GateDecision, childId: string): void }   // slice 9; now() in ms; E6 opens the attention item in onBlocked\nfunction steerGate(call: SteerCall, state: OrchestratorState): GateDecision;   // E4 rule list, E5 evaluate\nfunction steerTeamLead(call: SteerCall, deps: SteerDeps): Promise<\"sent\" | \"stale\" | \"blocked\" | \"duplicate\">;\n// slice 9: a refused or failed send throws and leaves the pending record for a retry. A stale steer retires its pending record.\nfunction steerWasSent(ports: ProcessPort, ref: TranscriptRef, leafId: string, text: string): Promise<boolean>;   // a user message after the leaf holds the text\n\nfunction sessionTranscript(ports: ProcessPort, ref: TranscriptRef, opt: { from?: number; to?: number; search?: string; maxBytes?: number })\n  : Promise<{ lines: string[]; truncated: boolean }>;   // slice 8: ports added, to read the second machine\nfunction waitingWorkReport(storeFile: string): { conversations: object[]; pendingSteers: object[]; attention: object[] };\n```\n\n## Call stack\n\nR2a stop to steer:\n\n```\nrpc_team_lead_route.ts  stdout line {type:\"agent_settled\"}\n  -> orchestrator_host.ts onStop(childId, leafId)\n     -> child_reading.ts readStop() -> ProcessPort.run(\"priority read <file>\") over pi-env\n     -> conversation(orchestrator).submit({ content: quoteTeamLeadData(r), whenBusy: \"followUp\", requestId })\norchestrator run (model)\n  -> session_transcript_tool.ts (optional, read-only)\n  -> steer_team_lead_tool.ts steerTeamLead(call)\n     -> beforeTool: steer_gate.ts steerGate(call, state)\n        ASK | DENY -> attention_item.ts open item -> attention_notifier.ts\n        ALLOW -> authorization_record.ts write\n              -> check readingHash is newest, else \"stale\"\n              -> steer_sent_once.ts checks the session file after a restart, else \"duplicate\"\n              -> rpc_team_lead_route.ts steer() writes {\"type\":\"steer\",\"message\":text} to stdin\n```\n\n## Test plan\n\n- `priority-dev/hosts/durable/steer_gate/steer_gate.test.ts`: the first DENY wins. No match gives ASK. An unknown child, `needs_human`, an abstain, and a stale Reading give DENY. A steer that sends a D1 `continue` step unchanged gives ALLOW, also with `score_holds` false.\n- `steer_delivery/steer_team_lead_tool.test.ts`: ALLOW writes the record before the send. A stale `readingHash` sends nothing. A second send after a restart finds the text and sends nothing. ASK sends nothing.\n- `stop_delivery/child_reading.test.ts`: one stop gives one input. A repeat leaf id gives the same request id. The text sits inside the data block.\n- `stop_delivery/rpc_team_lead_route.test.ts`: with a fake pi-env process, `agent_settled` calls the stop handler once, and `steer` writes one JSON line.\n- `waiting_work_report/waiting_work_report.test.ts`: the command reads a store fixture and never writes it.\n- E5: the table tests of ADR-0053 over the golden readings.\n- Spikes E1 to E4: each record has a blind rubric. A host test kills the process and checks each report once.\n- Run: `cd priority-dev && npm test --workspace hosts/durable`.\n\n## Least confident decisions\n\n1. Durable 1.8 may not resume an Agents report once after `kill -9`. E1 tests it first.\n2. `pi --mode rpc` may not report `agent_settled` for every stop, such as an aborted turn. E2 and E4 log each event.\n3. A search of the session file may not find a steer that Pi stored in another shape. E4 records the stored shape.\n4. The npm name of pi-durable-components Agents 0.13.0 is not confirmed. Slice 1 records it.\n5. The judge model and the prompt for E3 are not chosen. Slice 6 records them before any score.\n",
         "approved_date": null,
         "source_path": "docs/plans/priority-dev-vision/03-program-design.md"
       },

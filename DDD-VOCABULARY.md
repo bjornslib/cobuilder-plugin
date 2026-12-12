@@ -943,8 +943,31 @@ A restart of `pi --mode rpc` on the same session file, where the new Pi holds th
 
 <a id="steer-gate"></a>
 **Steer gate** (`priority-dev`):
-The `beforeTool` hook of the `steer_team_lead` tool, which decides each steer before the send. In the spikes it runs a fixed rule list, and epic E5 replaces the list with `evaluate`.
+The `beforeTool` hook of the steer tool, which decides each steer before the send. In the spikes it runs the spike rule list, and epic E5 replaces the list with `evaluate`.
 _Avoid_: actuator (the ADR-0053 sender that rechecked evaluate)
+
+<a id="steer-tool"></a>
+**Steer tool** (`priority-dev`):
+The Durable tool `steer_team_lead` of the orchestrator, the one place that sends to a team lead. `steerTeamLead` in `steer_delivery/steer_team_lead_tool.ts` is its function. It writes the authorization record, checks the reading hash and the sent-once check, then sends by the team-lead route.
+_Avoid_: actuator (the ADR-0053 sender)
+
+<a id="steer-gate-decision"></a>
+**Steer gate decision** (`priority-dev`):
+The `GateDecision` that the steer gate returns: a verdict (ALLOW, ASK, or DENY), the id of the rule that decided, the action hash, and the reading hash.
+_Avoid_: run verdict (a probe result)
+
+<a id="spike-rule-list"></a>
+**Spike rule list** (`priority-dev`):
+The fixed rules of the steer gate in the spikes, in `steer_gate/steer_gate_rule_list.ts`: `unknown-team-lead`, `needs-human-or-abstain`, `stale-reading`, `steer-too-long`, and `steer-d1-continue`. No match gives ASK (`no-match`).
+
+<a id="steer-outcome"></a>
+**Steer outcome** (`priority-dev`):
+The result of one call of the steer tool: `sent`, `stale`, `blocked`, or `duplicate`.
+_Avoid_: steer answer (the reply of the route), steer disposition (the reply of Pi)
+
+<a id="sent-once-check"></a>
+**Sent-once check** (`priority-dev`):
+The check `steerWasSent` in `steer_delivery/steer_sent_once.ts`: after a restart, it looks for the steer text in a user message after the stop entry of the session file, so the steer tool does not send the same steer twice.
 
 <a id="waiting-work-report"></a>
 **Waiting-work report** (`priority-dev`):
