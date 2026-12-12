@@ -6,7 +6,7 @@ import { exportOf, jsonl, JUDGE_PROMPT_FILE, leadQuestions, tempFile, type LeadQ
 import { type ClientCall, JUDGE_MODEL, judgeReply, ORCHESTRATOR_MODEL, scriptedClient, type ModelClient, type Script } from "./test_support/scripted_model_client.ts";
 
 const SCORE_FILE = new URL("./answer_quality_score.ts", import.meta.url).pathname;
-const MODULE = "./answer_quality_score.ts";
+const MODULE = "../answer_quality_score.ts";
 
 type Row = { id: string; score: number; note: string };
 type OrchestratorScore = { perQuestion: Row[]; mean: number; interval: [number, number]; lengthCorrelation: number | null };
