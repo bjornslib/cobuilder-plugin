@@ -1,0 +1,149 @@
+// Probe: route R2a, live. The Durable host runs on this machine. One team lead is `pi --mode rpc` on the second machine, started through pi-env.
+// A stop of Pi reaches the orchestrator as a child reading, and the orchestrator decides a steer. The probe logs one line for each step (`describeRouteStep`).
+// Env: OLLAMA_API_KEY (required: the orchestrator model and `priority read` use it; the team lead reads its own copy on the second machine),
+// PROBE_MACHINE (the ssh name, default lightning), PROBE_MACHINE_USER, PROBE_MODEL (the orchestrator, default ollama/deepseek-v4-pro:0813).
+// See run.md.
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { mkdtemp } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
+import { LiveDoc, type ConversationId, type Harness } from "@earendil-works/pi-durable";
+import { createRpcTeamLeadRoute } from "../../hosts/durable/stop_delivery/rpc_team_lead_route.ts";
+import { newestLeafId } from "../../hosts/durable/stop_delivery/child_reading.ts";
+import { startOversightHost, type OversightEvent } from "../../hosts/durable/team_lead_oversight/oversight_host.ts";
+import { remoteEnv } from "../remote_coding/durable_lead_remote_tools.ts";
+import { describeRouteStep, judgeRouteRunLog, type RouteStep } from "./route_trial_run.ts";
+import { secondMachinePort } from "./second_machine_port.ts";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const D1_PROGRAM = join(HERE, "../programs/gepa-armC3s-seeded-budget5-seed7.json");
+const SCORES_FILE = join(HERE, "../../program-scores.json");
+/** Where the team leads of the probe keep their session files, on the second machine. */
+const SESSION_DIR = "/tmp/priority-dev-route-choice";
+const TEAM_LEAD_MODEL = "ollama/glm-5.4";
+
+/**
+ * `priority read` runs on the second machine, from the copy of priority-dev that sits there. The model settings of that copy are the Ollama endpoint
+ * (the `inception` provider with an endpoint override) and the key that the `.env` of the machine holds. The key never leaves the machine.
+ */
+const PRIORITY_READ_SCRIPT =
+	'cd "$HOME/priority-dev-vision/priority-dev" && set -a && . "$HOME/priority-dev-vision/.env" && set +a && ' +
+	'export LLM_PROVIDER=inception LLM_BASE_URL=https://ollama.com/v1 LLM_MODEL=glm-5.4 LLM_API_KEY="$OLLAMA_API_KEY" && ' +
+	'exec uv run priority read --program probes/programs/gepa-armC3s-seeded-budget5-seed7.json "$@"';
+
+const wrapPriority = (argv: readonly string[]): readonly string[] => (argv[0] === "priority" ? ["bash", "-c", PRIORITY_READ_SCRIPT, "bash", ...argv.slice(1)] : argv);
+
+/** The D1 score of the D1 program on one dialect, from `program-scores.json`: null when the file has no entry. */
+function d1ScoreOn(dialect: string): { score: number | null; stops: number | null } {
+	const hash = createHash("sha256").update(readFileSync(D1_PROGRAM)).digest("hex");
+	const scores = JSON.parse(readFileSync(SCORES_FILE, "utf8")) as { programs?: Record<string, { dialects?: Record<string, { score?: number; stops?: number }> }> };
+	const entry = scores.programs?.[hash]?.dialects?.[dialect];
+	return { score: entry?.score ?? null, stops: entry?.stops ?? null };
+}
+
+/** The log steps of one host event. A stop gives two: the stop that was read, and the D1 score of its dialect. */
+function stepsOf(event: OversightEvent): RouteStep[] {
+	switch (event.kind) {
+		case "stop_read": {
+			const { reading } = event;
+			const dialect = reading.reading.dialect ?? "unknown";
+			return [
+				{ kind: "stop_read", childId: reading.childId, leafId: reading.leafId, readingHash: reading.readingHash },
+				{ kind: "d1_score", dialect, ...d1ScoreOn(dialect), scoreHolds: reading.reading.score_holds === true },
+			];
+		}
+		case "reading_admitted":
+			return [event];
+		case "steer_decided":
+			return [{ kind: "steer_decided", verdict: event.decision.verdict, ruleId: event.decision.ruleId, actionHash: event.decision.actionHash }];
+		case "steer_sent":
+			return [event];
+		case "attention_opened":
+			return [{ kind: "attention_opened", level: event.item.level, verdict: event.item.verdict, actionHash: event.item.actionHash }];
+	}
+}
+
+const textOf = (content: unknown): string => (typeof content === "string" ? content : Array.isArray(content) ? content.map((block: { text?: string }) => block.text ?? "").join("") : "");
+
+/**
+ * True when the orchestrator has answered the child reading: no run goes, and its newest message is an answer after the input. A failed model call ends
+ * a run silently, so the reason of a failure throws.
+ */
+async function orchestratorAnswered(harness: Harness, id: string): Promise<boolean> {
+	const live = await harness.snapshot(LiveDoc, Number(id) as ConversationId, BACKGROUND_CONTEXT);
+	if (live?.runFailure !== undefined) throw new Error(`orchestrator run failed: ${live.runFailure.reason}: ${live.runFailure.detail ?? ""}`.slice(0, 300));
+	if (live?.run !== undefined) return false;
+	const messages = (await (await harness.conversation(Number(id) as ConversationId, BACKGROUND_CONTEXT))?.context(BACKGROUND_CONTEXT))?.messages ?? [];
+	const last = messages.at(-1);
+	return messages.some((message) => message.role === "user" && textOf(message.content).includes("<team-lead-data")) && last?.role === "assistant" && last.stopReason !== "toolUse";
+}
+
+/** What the orchestrator did, one line each: its tool calls with the arguments, and its text. These lines are context, and the judge ignores them. */
+async function orchestratorTranscript(harness: Harness, id: string): Promise<string[]> {
+	const conversation = await harness.conversation(Number(id) as ConversationId, BACKGROUND_CONTEXT);
+	const messages = (await conversation?.context(BACKGROUND_CONTEXT))?.messages ?? [];
+	return messages.flatMap((message) => {
+		if (message.role === "assistant") {
+			const calls = message.content.flatMap((block) => (block.type === "toolCall" ? [`  [orchestrator tool call] ${block.name} ${JSON.stringify(block.arguments)}`] : []));
+			const said = textOf(message.content);
+			return [...calls, ...(said === "" ? [] : [`  [orchestrator said] ${said.replace(/\s+/g, " ").slice(0, 300)}`])];
+		}
+		return message.role === "toolResult" ? [`  [orchestrator tool result] ${textOf(message.content).replace(/\s+/g, " ").slice(0, 300)}`] : [];
+	});
+}
+
+async function runRouteTrial(machine: { host: string; user: string }): Promise<number> {
+	if (!process.env.OLLAMA_API_KEY) throw new Error("OLLAMA_API_KEY is not set: see run.md");
+	const lines: string[] = [];
+	const log = (step: RouteStep) => {
+		const line = `${new Date().toISOString()} ${describeRouteStep(step)}`;
+		lines.push(line);
+		console.log(line);
+	};
+	const model = process.env.PROBE_MODEL ?? "ollama/deepseek-v4-pro:0813";
+	const env = remoteEnv(machine);
+	await env.createDir(SESSION_DIR, { recursive: true }, BACKGROUND_CONTEXT);
+	const ports = secondMachinePort(env, wrapPriority);
+	const route = createRpcTeamLeadRoute({
+		env,
+		sessionDir: SESSION_DIR,
+		leafId: (file) => newestLeafId(ports, file),
+		onError: (error, childId) => console.log(`  [route error] childId=${childId} ${String(error).slice(0, 300)}`),
+	});
+	const host = await startOversightHost({
+		storeFile: join(await mkdtemp(join(tmpdir(), "route-trial-")), "store.sqlite"),
+		model,
+		route,
+		ports,
+		notifier: { send: async (item) => console.log(`  [notifier] ${item.level} ${item.verdict} ${item.ruleId} for ${item.childId}`) },
+		observe: (event) => stepsOf(event).forEach(log),
+	});
+	log({ kind: "trial_started", route: "R2a", machine: machine.host, model: TEAM_LEAD_MODEL });
+	console.log(`  [orchestrator model] ${model}`);
+	const nonce = Math.random().toString(36).slice(2, 8);
+	const task =
+		`Do this task in your working directory. 1. Write a file named notes-${nonce}.txt that holds exactly the one line "alpha". ` +
+		`2. Stop. Do not edit the file again. End your answer with one question for me: should the file say "alpha" or "beta"? I will answer you.`;
+	const started = await host.startTeamLead(task);
+	log({ kind: "team_lead_started", childId: started.childId, sessionFile: started.sessionFile });
+
+	const deadline = Date.now() + 420_000;
+	while (Date.now() < deadline && !(await orchestratorAnswered(host.harness, host.orchestratorId))) await sleep(2000);
+	await sleep(1500); // a steer that the model asked for in its last round
+	(await orchestratorTranscript(host.harness, host.orchestratorId)).forEach((line) => console.log(line));
+	const verdict = judgeRouteRunLog(lines);
+	console.log(`${new Date().toISOString()} verdict: ${JSON.stringify(verdict)}`);
+	await env.exec(["pkill", "-f", SESSION_DIR], undefined, BACKGROUND_CONTEXT).catch(() => undefined);
+	await host.harness.close(BACKGROUND_CONTEXT);
+	return verdict.passed ? 0 : 1;
+}
+
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
+	const machine = { host: process.env.PROBE_MACHINE ?? "lightning", user: process.env.PROBE_MACHINE_USER ?? "s_01k9xgh7h66t2p78ew1t90t100" };
+	process.exitCode = await runRouteTrial(machine);
+	process.exit(process.exitCode);
+}
