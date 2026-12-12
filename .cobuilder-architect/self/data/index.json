@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-12T07:07:30Z",
+  "built_at": "2026-12-12T08:01:19Z",
   "sources": {
-    "git_head": "5811716c6fb8391090b10c836c77761aebbd878b",
+    "git_head": "6819e96ec6eebe444bbae7b24f3ad51573412197",
     "trees": {
       "docs/architecture/adr": "sha256:8b750103a2e2589c9a51094bba48b284e9c0fd755c9e022448750ea5b935f4ef",
       "docs/architecture/designs": "sha256:7c1e0b2ed2855923d4262204250e68dfcd746d2c28ec3aaddb6d743696bd222c",
       "docs/architecture/contexts": "sha256:894135431b6809328880094ead2cb9823d10622538b0f46ec86f95f5edd610e7",
-      "docs/plans": "sha256:e15ae606d4f4ab55e299f5f9928ee4e790dad36565047ec6a4e3c0b4e7065c1e",
-      ".cobuilder/rubrics": "sha256:0f0ca36386a6787c3e2832cb300d690ad50163188682410979b25790b5320d18"
+      "docs/plans": "sha256:4210588218a5f4a80263487c3671e4d475b95a797970381a1fad41f289dd4919",
+      ".cobuilder/rubrics": "sha256:7bc6c20a88c56f193790dded4968e10755cac7dd72e8e1aeec013dd82c6d17e3"
     }
   },
   "entities": {
@@ -7164,9 +7164,9 @@
         "n": 1,
         "title": "The orchestrator wakes",
         "ends_with": "`spike-record.md` shows, from a live run on the Lightning box, that an Agents report and an admitted host input each wake the idle orchestrator. The record names the pinned versions and the npm names",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
       },
       {
         "id": "priority-dev-vision/2",
@@ -13476,7 +13476,7 @@
       },
       "priority-dev-vision": {
         "stage_source": "tracker",
-        "next_ready": "priority-dev-vision/1",
+        "next_ready": "priority-dev-vision/2",
         "pull_requests": []
       },
       "react-viewer": {

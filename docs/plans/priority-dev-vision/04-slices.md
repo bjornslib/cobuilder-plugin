@@ -22,7 +22,7 @@ Rubrics path: `.cobuilder/rubrics/priority-dev-vision/`.
 | # | Epic | Slice | Ends with | Score | State |
 |---|---|---|---|---|---|
 | | **`priority-dev-vision/E1` — Durable host spike.** One Durable 1.8 host on the Lightning box, an orchestrator, and a team lead. | | | | |
-| 1 | `priority-dev-vision/E1` | **The orchestrator wakes** | `spike-record.md` shows, from a live run on the Lightning box, that an Agents report and an admitted host input each wake the idle orchestrator. The record names the pinned versions and the npm names | — | pending |
+| 1 | `priority-dev-vision/E1` | **The orchestrator wakes** | `spike-record.md` shows, from a live run on the Lightning box, that an Agents report and an admitted host input each wake the idle orchestrator. The record names the pinned versions and the npm names | 1 (attempt 1) | done |
 | 2 | `priority-dev-vision/E1` | **A host kill keeps every report** | After `kill -9` during a team-lead task and a restart, the record shows the orchestrator and the team lead resume, and each report arrives once | — | pending |
 | 3 | `priority-dev-vision/E1` | **Waiting-work report** | `waiting_work_report.ts` prints the conversations, the pending steers, and the attention items of a store as JSON, and it opens the store read-only beside a running host | — | pending |
 | | **`priority-dev-vision/E2` — Remote tools spike.** Coding work on a second machine, in the R1 form and the R2a form. | | | | |
