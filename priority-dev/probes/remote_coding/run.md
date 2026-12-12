@@ -122,9 +122,11 @@ The steps of one run:
 3. Pi gets a prompt for one `sleep 45` tool call. While it runs, the probe drops the link (`stop` or `kill`, as in step 3 above). A fresh `ssh lightning` that does not use pi-env watches `/proc/<pid>` of Pi, and counts the `sleep 45` processes before the drop and after Pi is gone.
 4. A new Pi starts on the same session file, through the same env. The probe sends `get_messages`, checks that the messages hold the task code of the first prompt, and asks Pi for that code.
 
+The probe also counts the exact steer text in the session file, twice: after `agent_settled` of the steer (step 1), and after the restarted Pi settles (step 4). It runs `grep -o -F -- "<steer text>" <session file>` through pi-env `env.exec` as an argv, and counts the output lines. A count of 1 is the expected value. A count of 2 or more after the restart means that the restarted Pi stored or sent the steer again. A count of 0 means that the session file never held the steer.
+
 ### The slice 5 run log
 
-`judgeRpcRunLog` in `pi_session_over_pi_env.ts` reads these lines, and it ignores every other line. `describeRpcEvent` writes the `pi event`, `pi steer response`, and `pi response` lines, so the grammar has one source. The probe logs every event of Pi. It adds `pi tool started` and `pi assistant message` lines, and the verdict does not read them.
+`judgeRpcRunLog` in `pi_session_over_pi_env.ts` reads these lines, and it ignores every other line. `describeRpcEvent` writes the `pi event`, `pi steer response`, and `pi response` lines, and `describeSteerCount` writes the `steer text in session file` line, so the grammar has one source. The verdict does not read the last two lines of the block. The probe logs every event of Pi. It adds `pi tool started` and `pi assistant message` lines, and the verdict does not read them.
 
 ```text
 <iso> pi event: agent_settled aborted=true|false
@@ -136,6 +138,8 @@ The steps of one run:
 <iso> pi process after link drop: gone after <n> s
 <iso> pi process after link drop: still running after <n> s
 <iso> pi restart on session file: path=<p> resumed=true|false
+<iso> steer text in session file: count=<n> after=steer|restart
+<iso> pi process started through pi-env openProcess: pid=<n> cwd=<p> session=<p>
 ```
 
 The run verdict has five fields: `agentSettledSeen`, `steerDisposition` (`queued`, `handled`, `rejected`, or `not_observed`), `linkDropOutcome` (`killed`, `survived`, or `not_observed`), `linkDropSeconds`, and `restartResumedSession`.
