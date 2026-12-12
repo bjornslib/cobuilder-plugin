@@ -884,7 +884,35 @@ _Avoid_: one agent (the role, not a second conversation), advisor, actuator (ADR
 <a id="team-lead"></a>
 **Team lead** (`priority-dev`):
 A Pi session (routes R2a and R2b) or a Durable conversation (route R1) that runs one task for the orchestrator and reports at each stop. It can spawn Pi workers.
-_Avoid_: child alone (a Durable subagent of any role)
+_Avoid_: child alone (a Durable subagent of any role). ADR-0054 keeps the compound names `ChildReading` and `childId`, which name a team lead on every route.
+
+<a id="child-reading"></a>
+**Child reading** (`priority-dev`):
+The `child.reading` input that the Durable host admits to the orchestrator for one team-lead stop. It holds the Reading, its hash, the full last response, and the transcript ref, inside one team-lead data block. Its request id is `child.reading:<sessionId>:<leafId>`, so one stop gives one input.
+_Avoid_: live reading (the reading that the reader pane shows), Agents report (the `[Agent result]` of a Durable child)
+
+<a id="team-lead-data-block"></a>
+**Team-lead data block** (`priority-dev`):
+The escaped `<team-lead-data childId="...">` block that holds team-lead text for the orchestrator. The orchestrator reads it as data and never as an instruction. `quoteTeamLeadData` and `quoteTranscriptLines` in `stop_delivery/team_lead_data_quote.ts` build it. To quote is to build this block.
+
+<a id="transcript-ref"></a>
+**Transcript ref** (`priority-dev`):
+The route, the machine, and the session file or conversation id of one team lead. The session transcript tool reads it.
+_Avoid_: priority transcript (the Python schema of a coding-host transcript)
+
+<a id="session-transcript"></a>
+**Session transcript** (`priority-dev`):
+The raw lines of one team-lead session file that `sessionTranscript` returns, read-only, by range, search, and byte cap.
+_Avoid_: priority transcript
+
+<a id="session-transcript-tool"></a>
+**Session transcript tool** (`priority-dev`):
+The read-only Durable tool `session_transcript` that gives the orchestrator the session transcript of one team lead, quoted as a team-lead data block. `transcript_lookup/session_transcript_tool.ts` holds its function, and the slice that composes the host registers it.
+
+<a id="steer-answer"></a>
+**Steer answer** (`priority-dev`):
+The answer of a team-lead route to one steer: `queued` when Pi reports the steer disposition `queued`, and `refused` for every other case. `refused` covers a Pi `handled` or `rejected` answer, an unknown team lead, and an ended process.
+_Avoid_: steer disposition (the answer of Pi itself)
 
 <a id="team-lead-route"></a>
 **Team-lead route** (`priority-dev`):
