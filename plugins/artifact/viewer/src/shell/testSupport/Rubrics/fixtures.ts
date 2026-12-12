@@ -115,8 +115,19 @@ const RECORD: DesignRecord = {
 
 const DESIGNS = { [WORK]: RECORD } as unknown as DesignRecords;
 
-export function installRecords(): void {
-  window.INDEX = INDEX;
+export function installOpenSliceRecords(): void {
+  const index = structuredClone(INDEX) as unknown as { entities: { slice: { n: number; state: string }[] } };
+  const second = index.entities.slice.find((one) => one.n === 2);
+  if (second) second.state = "planned";
+  install(index as unknown as RecordIndex);
+}
+
+function install(index: RecordIndex): void {
+  window.INDEX = index;
   window.DESIGNS = DESIGNS;
   (window as unknown as Record<string, unknown>).ADRS = {};
+}
+
+export function installRecords(): void {
+  install(INDEX);
 }

@@ -8,6 +8,7 @@ import { ActionButton, Box, Chip, KeyValue, SubHead } from "../atoms";
 import type { WorkItem } from "../model";
 import { ScoreChip, SliceNumber, SliceStateBadge, type OpenSheet } from "./common";
 import { sliceRowId } from "./sliceAnchor";
+import { OpenTrailLink } from "./sliceTrail";
 
 const NO_ENDS_WITH = <span className="text-ink-dim">The slice records no ends-with condition.</span>;
 
@@ -52,35 +53,38 @@ function SliceFacts({ slice }: { slice: SliceEntity }) {
   );
 }
 
-function SliceContent({ slice }: { slice: SliceEntity }) {
+function SliceContent({ slice, workId }: { slice: SliceEntity; workId: string }) {
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <Box label="Ends with">{slice.ends_with ? slice.ends_with : NO_ENDS_WITH}</Box>
       <SliceFacts slice={slice} />
+      <OpenTrailLink workId={workId} n={slice.n} />
     </div>
   );
-}
-
-function sliceItem(slice: SliceEntity, epicId: string, markedN: string | null): AccordionItem {
-  return {
-    id: slice.id,
-    title: <SliceTitle slice={slice} rowId={sliceRowId(epicId, slice.id)} marked={String(slice.n) === markedN} />,
-    meta: <SliceMeta slice={slice} />,
-    content: <SliceContent slice={slice} />,
-  };
 }
 
 interface SliceDisclosureProps {
   slices: SliceEntity[];
   epicId: string;
   markedN: string | null;
+  workId: string;
+}
+
+function sliceItem(slice: SliceEntity, { epicId, markedN, workId }: SliceDisclosureProps): AccordionItem {
+  return {
+    id: slice.id,
+    title: <SliceTitle slice={slice} rowId={sliceRowId(epicId, slice.id)} marked={String(slice.n) === markedN} />,
+    meta: <SliceMeta slice={slice} />,
+    content: <SliceContent slice={slice} workId={workId} />,
+  };
 }
 
 /* The caller gates on an empty list, so this is a guard rather than a state. */
-function SliceDisclosure({ slices, epicId, markedN }: SliceDisclosureProps) {
+function SliceDisclosure(props: SliceDisclosureProps) {
+  const { slices, epicId, markedN } = props;
   if (slices.length === 0) return null;
   const opened = slices.filter((slice) => String(slice.n) === markedN).map((slice) => slice.id);
-  const items = slices.map((slice) => sliceItem(slice, epicId, markedN));
+  const items = slices.map((slice) => sliceItem(slice, props));
   return (
     <BasicAccordion key={markedN ?? ""} items={items} allowMultiple={false} idPrefix={`slice-${epicId}`}
       defaultExpandedIds={opened} className="border-line-soft bg-card" flush />
@@ -105,12 +109,12 @@ function EpicOutcome({ work, epic }: { work: WorkItem; epic: EpicEntity }) {
   follow. The epic's own row states the count, so a block that held only a sentence
   about holding nothing is gone.
 */
-function EpicSlices({ slices, epicId, markedN }: SliceDisclosureProps) {
+function EpicSlices({ slices, epicId, markedN, workId }: SliceDisclosureProps) {
   if (slices.length === 0) return null;
   return (
     <div className="flex min-w-0 flex-col gap-2">
       <SubHead count={slices.length}>Slices</SubHead>
-      <SliceDisclosure slices={slices} epicId={epicId} markedN={markedN} />
+      <SliceDisclosure slices={slices} epicId={epicId} markedN={markedN} workId={workId} />
     </div>
   );
 }
@@ -175,7 +179,7 @@ export function EpicDisclosure({ work, epicId, index, openSheet, markedN }: Epic
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <EpicOutcome work={work} epic={epic} />
-      <EpicSlices slices={work.slicesByEpic.get(epic.id) ?? []} epicId={epic.epic_id} markedN={markedN} />
+      <EpicSlices slices={work.slicesByEpic.get(epic.id) ?? []} epicId={epic.epic_id} markedN={markedN} workId={work.id} />
       <EpicDesign epic={epic} design={work.epicDesigns.get(epic.id)} openSheet={openSheet} />
       <EpicFooter index={index} total={work.epics.length} id={epic.id} />
     </div>

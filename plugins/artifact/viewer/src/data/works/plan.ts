@@ -1,4 +1,4 @@
-import type { EpicDesignEntity, EpicEntity, Entities, SliceEntity } from "@/data/types";
+import type { EpicDesignEntity, EpicEntity, Entities, SliceEntity, SliceHoursEntity } from "@/data/types";
 import type { Sources } from "./sources";
 import type { PlanDocs, WorkPart } from "./types";
 
@@ -27,7 +27,12 @@ function planDocsFor(slug: string, entities: Entities): PlanDocs {
   };
 }
 
-type PlanRecords = WorkPart<"planDocs" | "gateSteps" | "gateSlugs" | "rubrics" | "rubricBySlice">;
+function hoursBySliceOf(slug: string, entities: Entities): Map<string, SliceHoursEntity> {
+  const own = (entities.slice_hours ?? []).filter((hours) => hours.feature_slug === slug);
+  return new Map(own.map((hours) => [hours.id, hours]));
+}
+
+type PlanRecords = WorkPart<"planDocs" | "gateSteps" | "gateSlugs" | "rubrics" | "rubricBySlice" | "hoursBySlice">;
 
 function planRecordsOf(slug: string, sources: Sources): PlanRecords {
   const rubrics = sources.rubricsBySlug.get(slug) ?? [];
@@ -37,6 +42,7 @@ function planRecordsOf(slug: string, sources: Sources): PlanRecords {
     gateSlugs: sources.joins.feature_gates,
     rubrics,
     rubricBySlice: new Map(rubrics.map((rubric) => [rubric.id, rubric])),
+    hoursBySlice: hoursBySliceOf(slug, sources.entities),
   };
 }
 

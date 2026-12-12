@@ -59,14 +59,17 @@ from _bundle_meta import (  # noqa: E402
     stamp_generator,
 )
 import prose_budget  # noqa: E402
+import slice_hours  # noqa: E402
 import slice_table  # noqa: E402
 import gate_status  # noqa: E402
 from tracker_port import projector, reader  # noqa: E402
 
 # Bumped to 1.4 when the index gained the "rubric" entity kind and the
-# .cobuilder/rubrics tracked subtree. Nothing gates on this value; it names the
-# shape for a reader, the way the module docstring names the sources.
-INDEX_SCHEMA_VERSION = "1.5"
+# .cobuilder/rubrics tracked subtree. Bumped to 1.6 for the "slice_hours" kind
+# and for rubric bodies that stay empty until the slice closes. Nothing gates
+# on this value; it names the shape for a reader, the way the module docstring
+# names the sources.
+INDEX_SCHEMA_VERSION = "1.6"
 
 SELF_BUNDLE = Path(".cobuilder-architect") / "self"
 ADR_SOURCE_SUBDIR = Path("docs") / "architecture" / "adr"
@@ -878,6 +881,16 @@ def collect_rubrics(repo: Path) -> list[dict]:
     return entities
 
 
+def seal_open_rubrics(rubrics: list[dict], slices: list[dict]) -> list[dict]:
+    """Empty the body of each rubric whose slice is not completed.
+
+    The rubric is blind until the slice closes. A rubric with no slice entity
+    stays sealed. The id, title, n, feature_slug, and source_path stay.
+    """
+    closed = {entity["id"] for entity in slices if entity["state"] == "completed"}
+    return [rubric if rubric["id"] in closed else {**rubric, "body_md": ""} for rubric in rubrics]
+
+
 def collect_gate_docs(repo: Path) -> tuple[list[dict], list[dict], list[str]]:
     failures: list[str] = []
     program_entities: list[dict] = []
@@ -1662,7 +1675,8 @@ def build_index(repo: Path, bundle_dir: Path) -> tuple[dict, dict, dict, list[st
         "program_design": program_design_entities,
         "epic_design": epic_design_entities,
         "interaction_design": interaction_design_entities,
-        "rubric": collect_rubrics(repo),
+        "rubric": seal_open_rubrics(collect_rubrics(repo), slice_entities),
+        "slice_hours": slice_hours.collect(repo),
     }
 
     joins, join_warnings = resolve_joins(repo, adrs_viewer, designs_viewer, entities, tracker_snapshot)

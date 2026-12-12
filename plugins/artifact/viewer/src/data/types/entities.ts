@@ -75,6 +75,27 @@ export interface RubricEntity {
   source_path: string;
 }
 
+export interface HoursRow {
+  kind: string;
+  text: string;
+  hours: number | null;
+}
+
+/**
+ * The Hours table of one slice report. The human rows and the AI rows stay apart, and
+ * a total is null when the slice has no row of that kind or a row has no figure.
+ */
+export interface SliceHoursEntity {
+  id: string;
+  feature_slug: string;
+  n: number;
+  source_path: string;
+  human: HoursRow[];
+  ai: HoursRow[];
+  human_total: number | null;
+  ai_total: number | null;
+}
+
 export interface Entities {
   adr: AdrEntity[];
   design: DesignEntity[];
@@ -93,4 +114,6 @@ export interface Entities {
   interaction_design: InteractionDesignEntity[];
   /** Optional like `product_doc`: a bundle built before the kind existed has no `rubric` key and must keep loading. */
   rubric?: RubricEntity[];
+  /** Optional: a bundle built before schema 1.6 has no `slice_hours` key and must keep loading. */
+  slice_hours?: SliceHoursEntity[];
 }

@@ -12,7 +12,7 @@ import _tracker_port_support as support
 def test_next_ready_is_the_first_slice_by_epic_then_number(tmp_path: Path, monkeypatch) -> None:
     repo = corpus.make_stage_repo(tmp_path)
     index, joins, _ = corpus.build_joins(repo, monkeypatch)
-    assert index["schema_version"] == "1.5"
+    assert index["schema_version"] == "1.6"
     assert joins["tracker"] == {"adapter": "fake", "read": True}
     assert joins["design_tracker"]["d-approved"]["next_ready"] == "d-approved/E1/1"
     assert joins["design_tracker"]["d-approved"]["stage_source"] == "tracker"

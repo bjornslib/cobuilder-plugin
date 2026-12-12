@@ -7,10 +7,13 @@ import type { RubricEntity, SliceEntity } from "@/data/types";
 import { Bento, Panel, SubHead } from "../atoms";
 import type { WorkItem } from "../model";
 import { GateSteps, NoGateRecord } from "./gates";
-import { ROW_BUTTON_TALL, ScoreChip, SliceNumber, SliceStateBadge, type OpenSheet } from "./common";
+import { HIDDEN_RUBRIC, ROW_BUTTON_TALL, ScoreChip, SliceNumber, SliceStateBadge, isClosed, type OpenSheet } from "./common";
 
 const RUBRIC_EMPTY_CLASS =
   "flex min-w-0 items-center gap-3 rounded-lg border border-dashed border-warn bg-warn-wash px-3.5 py-2.5";
+
+const RUBRIC_SEALED_CLASS =
+  "flex min-h-12 min-w-0 w-full items-center gap-3 rounded-lg border border-dashed border-line bg-surface-2/50 px-3.5 py-2";
 
 function RubricEmpty({ slice }: { slice: SliceEntity }) {
   return (
@@ -20,6 +23,15 @@ function RubricEmpty({ slice }: { slice: SliceEntity }) {
         No rubric document exists for slice {slice.n}. An absent record is not a
         passed gate.
       </span>
+    </div>
+  );
+}
+
+function RubricSealed({ slice }: { slice: SliceEntity }) {
+  return (
+    <div data-testid="rubric-sealed" className={RUBRIC_SEALED_CLASS}>
+      <RubricRowBody slice={slice} />
+      <span className="shrink-0 font-serif text-[15.5px] text-ink-dim">{HIDDEN_RUBRIC}</span>
     </div>
   );
 }
@@ -45,6 +57,7 @@ interface RubricRowProps {
 
 function RubricRow({ slice, rubric, openSheet }: RubricRowProps) {
   if (!rubric) return <RubricEmpty slice={slice} />;
+  if (!isClosed(slice)) return <RubricSealed slice={slice} />;
   const open = () => openSheet({ kind: "rubric", doc: rubric, slice });
   return (
     <button type="button" onClick={open} aria-label={`Open the acceptance rubric for slice ${slice.n}`} className={ROW_BUTTON_TALL}>
@@ -88,7 +101,7 @@ function useRubricFocus(work: WorkItem, focus: string | null, openSheet: OpenShe
   const slice = focus !== null ? (work.slices.find((s) => String(s.n) === focus) ?? null) : null;
   const rubric = slice === null ? null : (work.rubricBySlice.get(slice.id) ?? null);
   useEffect(() => {
-    if (slice === null || rubric === null) return;
+    if (slice === null || rubric === null || !isClosed(slice)) return;
     openSheet({ kind: "rubric", doc: rubric, slice });
   }, [slice, rubric, openSheet]);
 }
