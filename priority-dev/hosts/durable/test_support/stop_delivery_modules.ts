@@ -1,0 +1,89 @@
+import type { Writable } from "node:stream";
+import type { RemoteExecutionEnv } from "@earendil-works/pi-env";
+import type { ProcessPort } from "../../../core/host_ports.ts";
+import type { Reading } from "../../../core/cards_generation/reading.ts";
+import { exportOf } from "./host_modules.ts";
+
+export type Route = "R1" | "R2a" | "R2b";
+export type TranscriptRef = { route: Route; machine?: string; sessionFile?: string; conversationId?: string };
+export type ChildReading = {
+	type: "child.reading";
+	childId: string;
+	sessionId: string;
+	leafId: string;
+	reading: Reading;
+	readingHash: string;
+	lastResponse: string;
+	transcriptRef: TranscriptRef;
+};
+
+/** The pinned contract of stop_delivery/child_reading.ts. The third argument is the id of the team lead. The session id and the leaf id come from `priority read`. */
+export type ReadStop = (ports: ProcessPort, ref: TranscriptRef, childId: string) => Promise<ChildReading>;
+export type ChildReadingRequestId = (r: ChildReading) => string;
+export type QuoteTeamLeadData = (r: ChildReading) => string;
+
+/** The pinned contract of stop_delivery/rpc_team_lead_route.ts. */
+export type TeamLeadRoute = {
+	start(task: string): Promise<{ childId: string; sessionFile: string }>;
+	onStop(handler: (stop: { childId: string; leafId: string }) => Promise<void>): void;
+	steer(childId: string, text: string): Promise<"queued" | "refused">;
+	restart(childId: string): Promise<void>;
+};
+export type RpcTeamLeadRouteOptions = {
+	/** The second machine. The route starts `pi --mode rpc` on it through pi-env `openProcess`. */
+	env: RemoteExecutionEnv;
+	/** The folder on the second machine for the session files. Each session file sits directly in it and ends in `.jsonl`. */
+	sessionDir: string;
+	/** The id of the newest entry of a session file, read when `agent_settled` arrives. */
+	leafId(sessionFile: string): Promise<string>;
+};
+export type CreateRpcTeamLeadRoute = (options: RpcTeamLeadRouteOptions) => TeamLeadRoute;
+
+/** The pinned contract of transcript_lookup/session_transcript_tool.ts. Lines are numbered from 1, and `from` and `to` are inclusive. */
+export type SessionTranscript = (
+	ports: ProcessPort,
+	ref: TranscriptRef,
+	options?: { from?: number; to?: number; search?: string; maxBytes?: number },
+) => Promise<{ lines: string[]; truncated: boolean }>;
+
+export type { Writable };
+
+export const loadReadStop = () => exportOf<ReadStop>("../stop_delivery/child_reading.ts", "readStop");
+export const loadChildReadingRequestId = () => exportOf<ChildReadingRequestId>("../stop_delivery/child_reading.ts", "childReadingRequestId");
+export const loadQuoteTeamLeadData = () => exportOf<QuoteTeamLeadData>("../stop_delivery/team_lead_data_quote.ts", "quoteTeamLeadData");
+export const loadCreateRpcTeamLeadRoute = () => exportOf<CreateRpcTeamLeadRoute>("../stop_delivery/rpc_team_lead_route.ts", "createRpcTeamLeadRoute");
+export const loadSessionTranscript = () => exportOf<SessionTranscript>("../transcript_lookup/session_transcript_tool.ts", "sessionTranscript");
+
+/** A ChildReading for the quote tests. A test overrides the fields it cares about. */
+export function childReading(overrides: Partial<ChildReading> = {}): ChildReading {
+	return {
+		type: "child.reading",
+		childId: "team-lead-7",
+		sessionId: "sess-1",
+		leafId: "m4",
+		reading: {
+			n: 1,
+			sessionId: "sess-1",
+			at: "2026-12-12T09:00:05.000Z",
+			repo: "/work/app",
+			program: "",
+			brief: "digest-current",
+			state: "done",
+			result: {
+				status: "waiting_answer",
+				needs_human: true,
+				priority: "P1",
+				steps: [{ kind: "reply", text: "Use the session store for the marks." }],
+				abstain: null,
+			},
+			ms: 4200,
+			host: "pi",
+			dialect: "pi",
+			score_holds: false,
+		},
+		readingHash: "hash-abc123",
+		lastResponse: "The reader is done. Which store keeps the marks?",
+		transcriptRef: { route: "R2a", machine: "lightning", sessionFile: "/tmp/priority-dev/team-lead-7.jsonl" },
+		...overrides,
+	};
+}

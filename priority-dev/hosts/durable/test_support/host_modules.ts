@@ -17,7 +17,7 @@ export type AdmitHostInput = (
 	requestId: string,
 ) => Promise<void>;
 
-async function exportOf<T>(specifier: string, name: string): Promise<T> {
+export async function exportOf<T>(specifier: string, name: string): Promise<T> {
 	// A variable specifier keeps a missing module a failing assertion, not an import error.
 	const loaded: Record<string, unknown> = await import(/* @vite-ignore */ specifier).catch((error: unknown) => {
 		if (/Cannot find module|Failed to load url|Failed to resolve/i.test(String(error))) return {};
