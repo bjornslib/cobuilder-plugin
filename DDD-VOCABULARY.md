@@ -585,6 +585,11 @@ _Avoid_: orphan card (the card also serves unjoined slices)
 The slice row on an epic page that the address `#/<program>/build/epics/<epic>/<n>` names. The page opens the epic, shows a Marked chip on the row, and scrolls the row into view.
 _Avoid_: selected slice (the shell uses selected for rail items), highlighted slice
 
+<a id="build-trail"></a>
+**Build trail** (`artifact`):
+The viewer page of one slice at `#/<program>/build/slice/<n>`. It shows the design record, the gate approvals, the rubric, the validator score, and the hours of that slice.
+_Avoid_: slice history, audit trail
+
 <a id="board-notice"></a>
 **Board notice** (`artifact`):
 A short message in the status region at the top right of the Kanban board. It reports the copy result of a start prompt, or an address that names no program.

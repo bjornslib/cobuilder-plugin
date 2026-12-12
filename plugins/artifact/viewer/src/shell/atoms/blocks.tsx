@@ -117,7 +117,7 @@ export function SubHead({ children, count, className, anchor = false }: SubHeadP
 export function KeyValue({ label, value }: { label: string; value: ReactNode }) {
   return (
     <span className="inline-flex min-w-0 items-baseline gap-1.5">
-      <span className="font-mono text-[12px] tracking-[0.05em] text-ink-faint uppercase">
+      <span className="font-mono text-[12px] tracking-[0.05em] text-ink-dim uppercase">
         {label}
       </span>
       <span className="min-w-0 font-mono text-[13px] break-words text-ink-mid">{value}</span>

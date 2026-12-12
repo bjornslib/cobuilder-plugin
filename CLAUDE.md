@@ -204,7 +204,7 @@ tests/                            pytest suite for packaging, scripts, and gates
 - **Viewer** (`artifact`): one surface for designs, ADRs, builds, and PRs. `view_server.py` serves on fixed port 62583.
 - **Publish** (`/artifact:publish`): one PR as a single HTML file under the 16 MiB Artifact cap.
 - **Canvas** (`/artifact:canvas`): one design as a `.tldraw` file. Git ignores `*.tldraw`.
-- **Bundle migration** (`shared/migrate_bundle.py`): runs first in every bundle mode, and refreshes the viewer, the layout, and the data shape.
+- **Bundle migration** (`shared/migrate_bundle.py`): runs first in every bundle mode, and refreshes the viewer, the layout, and the data shape. It also empties the text of open rubrics in the index. `shared/index_seal.py` does the same for a bundle with no `story.json`.
 - **Tracker** (`shared/tracker.py`): one command for workflow state. The four main skills call it, and the beads adapter stores the state (ADR-0040, ADR-0031).
 
 ## Commands

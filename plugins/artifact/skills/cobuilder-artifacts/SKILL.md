@@ -329,6 +329,7 @@ name a path in this plugin.
 | Gate 4a and 4b | `#/<work>/build/epics` |
 | Gate 4c, Blind rubrics | none |
 | After a slice, and ESCALATE | `#/<work>/build/epics` |
+| Build trail of one slice | `#/<work>/build/slice/<n>` |
 | Design mode stage 5 and stage 6 | `#/<work>/intent` |
 | Decisions mode and describe mode | the page of the record, or `#/<work>/intent` |
 
