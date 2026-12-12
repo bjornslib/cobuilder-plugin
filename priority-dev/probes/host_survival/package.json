@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "wake_on_agents_report": "node wake_on_agents_report.ts",
-    "wake_on_host_input": "node wake_on_host_input.ts"
+    "wake_on_host_input": "node wake_on_host_input.ts",
+    "host_kill_and_restart": "node host_kill_and_restart.ts"
   }
 }
