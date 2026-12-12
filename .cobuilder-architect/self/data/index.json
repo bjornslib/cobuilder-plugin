@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-12T08:01:19Z",
+  "built_at": "2026-12-12T08:28:29Z",
   "sources": {
-    "git_head": "6819e96ec6eebe444bbae7b24f3ad51573412197",
+    "git_head": "7d6ad4aa7b4724c7bf4049a1dfc111cc8417f16c",
     "trees": {
       "docs/architecture/adr": "sha256:8b750103a2e2589c9a51094bba48b284e9c0fd755c9e022448750ea5b935f4ef",
       "docs/architecture/designs": "sha256:7c1e0b2ed2855923d4262204250e68dfcd746d2c28ec3aaddb6d743696bd222c",
       "docs/architecture/contexts": "sha256:894135431b6809328880094ead2cb9823d10622538b0f46ec86f95f5edd610e7",
-      "docs/plans": "sha256:4210588218a5f4a80263487c3671e4d475b95a797970381a1fad41f289dd4919",
-      ".cobuilder/rubrics": "sha256:7bc6c20a88c56f193790dded4968e10755cac7dd72e8e1aeec013dd82c6d17e3"
+      "docs/plans": "sha256:2938a0628362aa00a0fd7fabe491ce0cf9aea2fd325c10d40ee3e2e279fbbf91",
+      ".cobuilder/rubrics": "sha256:012316bd67b5618f6a767e35902cbd8460c1163d214e070b5a396fe8982a055e"
     }
   },
   "entities": {
@@ -7174,9 +7174,9 @@
         "n": 2,
         "title": "A host kill keeps every report",
         "ends_with": "After `kill -9` during a team-lead task and a restart, the record shows the orchestrator and the team lead resume, and each report arrives once",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
       },
       {
         "id": "priority-dev-vision/3",
@@ -13105,6 +13105,7 @@
           "n": "1",
           "name": "Product",
           "state": "APPROVED 2026-12-11",
+          "view": "#/priority-dev-vision/build/plan/product",
           "doc": "priority-dev-vision",
           "doc_kind": "product"
         },
@@ -13112,6 +13113,7 @@
           "n": "2",
           "name": "Architecture",
           "state": "APPROVED 2026-12-11",
+          "view": "#/priority-dev-vision/build/plan/architecture",
           "doc": "priority-dev-vision",
           "doc_kind": "architecture"
         },
@@ -13126,13 +13128,15 @@
           "n": "3",
           "name": "Program Design",
           "state": "APPROVED 2026-12-12",
+          "view": "#/priority-dev-vision/build/plan/program",
           "doc": "priority-dev-vision",
           "doc_kind": "program"
         },
         {
           "n": "4",
           "name": "Slice plan, epic designs, and rubrics",
-          "state": "APPROVED 2026-12-12"
+          "state": "APPROVED 2026-12-12",
+          "view": "#/priority-dev-vision/build/epics"
         }
       ],
       "review-link": [
@@ -13476,7 +13480,7 @@
       },
       "priority-dev-vision": {
         "stage_source": "tracker",
-        "next_ready": "priority-dev-vision/2",
+        "next_ready": "priority-dev-vision/3",
         "pull_requests": []
       },
       "react-viewer": {

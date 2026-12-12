@@ -908,6 +908,11 @@ _Avoid_: host adapter (the code under `hosts/` that fits the reader to one codin
 One message that the Durable host admits to the orchestrator with a `requestId`. An idle orchestrator wakes on it, and a busy one takes it as a follow-up. Durable keeps only the first submission of a `requestId`.
 _Avoid_: prompt (a message that a person types into a coding host)
 
+<a id="host-kill"></a>
+**Host kill** (`priority-dev`):
+A `SIGKILL` of the Durable host process, then a restart of the host on the same SQLite store. The slice 2 probe sends it while a team lead works. It passes when the orchestrator gets each Agents report once.
+_Avoid_: crash (a kill that the probe sends on purpose is not a crash)
+
 <a id="agents-report"></a>
 **Agents report** (`priority-dev`):
 The `[Agent result]` input that a team-lead child of the Agents component sends to the orchestrator when its task ends. It wakes an idle orchestrator, and it arrives once.
