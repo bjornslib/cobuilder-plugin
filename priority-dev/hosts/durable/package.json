@@ -1,0 +1,16 @@
+{
+  "name": "priority-dev-durable-host",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@earendil-works/chord": "1.8.0",
+    "@earendil-works/pi-ai": "1.8.0",
+    "@earendil-works/pi-durable": "1.8.0",
+    "@howaboua/pi-durable-agents": "0.13.0",
+    "@howaboua/pi-durable-components": "0.13.0"
+  },
+  "scripts": {
+    "test": "vitest run"
+  }
+}

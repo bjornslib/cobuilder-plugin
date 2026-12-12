@@ -5,6 +5,7 @@
   "workspaces": [
     "core",
     "hosts/pi",
+    "hosts/durable",
     "probes/host-probe"
   ],
   "scripts": {
