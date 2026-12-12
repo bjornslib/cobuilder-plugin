@@ -16,7 +16,7 @@ export type RunVerdict = {
 /** The pinned contract of link_drop_check.ts: it reads the log lines of one probe run. */
 export type JudgeRunLog = (lines: string[]) => RunVerdict;
 
-async function exportOf<T>(specifier: string, name: string): Promise<T> {
+export async function exportOf<T>(specifier: string, name: string): Promise<T> {
 	// A variable specifier keeps a missing module a failing assertion, not an import error.
 	const loaded: Record<string, unknown> = await import(/* @vite-ignore */ specifier).catch((error: unknown) => {
 		if (/Cannot find module|Failed to load url|Failed to resolve/i.test(String(error))) return {};
