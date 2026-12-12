@@ -647,6 +647,10 @@ The newest card after the person sends a prompt and before the next reading is s
 
 A turn that ends aborted makes it current again.
 
+<a id="draft"></a>
+**Draft** (`cobuilder-priority`):
+The prompt text that the core builds from a selection on a card. The person sends it to the session, or edits it first. The Pi host adapter sends it from `draft_sending/`.
+
 <a id="held-question"></a>
 **Held question** (`cobuilder-priority`):
 A main-loop question call (`AskUserQuestion`) that the host adapter keeps waiting until the person sends the answers or declines. An abort or the next prompt also ends it.
@@ -934,8 +938,8 @@ The session-scope Durable document of kind `priority.attention_item`, keyed by `
 
 <a id="outcome-package"></a>
 **Outcome package** (`priority-dev`):
-A folder of `priority-dev/hosts/` or `priority-dev/probes/` named by a noun phrase of one to three words for what it gives, such as `steer_gate/` or `stop_delivery/`. Its files name glossary terms, and its tests sit beside them.
-_Avoid_: layer folder (`tools/`, `hooks/`, `gateway/`, `models/`, `tests/`), sentence name (`steers_reach_team_lead_once/`)
+A folder of `priority-dev/hosts/`, of one host adapter such as `priority-dev/hosts/pi/`, or of `priority-dev/probes/`, named by a noun phrase of one to three words for what it gives, such as `steer_gate/`, `reader_pane/`, or `stop_delivery/`. Its files name glossary terms, and its tests sit beside them. Shared fakes of a package sit in its `test_support/` folder.
+_Avoid_: layer folder (`tools/`, `hooks/`, `gateway/`, `models/`, `tests/`), sentence name (`steers_reach_team_lead_once/`), capability folder or group (other names for the same folder)
 
 These terms come from the slice 1 spike of `priority-dev-vision`.
 

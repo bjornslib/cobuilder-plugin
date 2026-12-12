@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-12T12:15:30Z",
+  "built_at": "2026-12-12T12:28:14Z",
   "sources": {
-    "git_head": "f842899049b675e77112047bebed85fcc85fb296",
+    "git_head": "85ecd620d0bbaa0a2c84467b9b48b1af6c8cfc78",
     "trees": {
       "docs/architecture/adr": "sha256:8b750103a2e2589c9a51094bba48b284e9c0fd755c9e022448750ea5b935f4ef",
       "docs/architecture/designs": "sha256:7c1e0b2ed2855923d4262204250e68dfcd746d2c28ec3aaddb6d743696bd222c",
-      "docs/architecture/contexts": "sha256:894135431b6809328880094ead2cb9823d10622538b0f46ec86f95f5edd610e7",
-      "docs/plans": "sha256:6f962a8279d688872f8fe17141d58888061c684d3a0d00b922967559b10c5fcd",
-      ".cobuilder/rubrics": "sha256:2ca8eb699f85fabb07cddcfd82ad16625d975e08f55a589800256dd633c7ab7e"
+      "docs/architecture/contexts": "sha256:82935efae63cd51bab54cf3f945ac6b8cb2708b34ca87527a8bd8745a53f016c",
+      "docs/plans": "sha256:4534824b6952b274d110208c26fb5bf162829684f0723bdd88337b476ea0c1c4",
+      ".cobuilder/rubrics": "sha256:58be1c8367eb4823679ccfe2f013ab637ff83943d05bb7b1c83c159ed85e07ca"
     }
   },
   "entities": {
@@ -3346,7 +3346,7 @@
         "kind": "module-invariant",
         "detail": {
           "id": "pi_reader_settings",
-          "path": "priority-dev/hosts/pi/reader_settings.ts",
+          "path": "priority-dev/hosts/pi/reader_pane/reader_settings.ts",
           "public_interface": [
             "readSettings",
             "SettingsResult"
@@ -3366,7 +3366,7 @@
         "kind": "module-invariant",
         "detail": {
           "id": "pi_stop_reading",
-          "path": "priority-dev/hosts/pi/stop_reading.ts",
+          "path": "priority-dev/hosts/pi/stop_reading/stop_reading.ts",
           "public_interface": [
             "createStopReader",
             "settingsReader",
@@ -3390,7 +3390,7 @@
         "kind": "module-invariant",
         "detail": {
           "id": "pi_pane_model",
-          "path": "priority-dev/hosts/pi/pane_model.ts",
+          "path": "priority-dev/hosts/pi/reader_pane/pane_model.ts",
           "public_interface": [
             "PaneModel",
             "PaneState",
@@ -3428,7 +3428,7 @@
         "kind": "module-invariant",
         "detail": {
           "id": "pi_pane_keys",
-          "path": "priority-dev/hosts/pi/pane_keys.ts",
+          "path": "priority-dev/hosts/pi/reader_pane/pane_keys.ts",
           "public_interface": [
             "pressKey"
           ],
@@ -3447,7 +3447,7 @@
         "kind": "module-invariant",
         "detail": {
           "id": "pi_fallback_menu",
-          "path": "priority-dev/hosts/pi/fallback_menu.ts",
+          "path": "priority-dev/hosts/pi/question_hold/fallback_menu.ts",
           "public_interface": [
             "menuEntries",
             "FallbackActs",
@@ -3468,7 +3468,7 @@
         "kind": "module-invariant",
         "detail": {
           "id": "pi_reader_pane",
-          "path": "priority-dev/hosts/pi/reader_pane.ts",
+          "path": "priority-dev/hosts/pi/reader_pane/reader_pane.ts",
           "public_interface": [
             "paneLines",
             "createReaderPane",
@@ -3501,7 +3501,7 @@
         "kind": "module-invariant",
         "detail": {
           "id": "pi_pane_text",
-          "path": "priority-dev/hosts/pi/pane_text.ts",
+          "path": "priority-dev/hosts/pi/reader_pane/pane_text.ts",
           "public_interface": [
             "para",
             "row",
@@ -3524,7 +3524,7 @@
         "kind": "module-invariant",
         "detail": {
           "id": "pi_reader_status",
-          "path": "priority-dev/hosts/pi/reader_status.ts",
+          "path": "priority-dev/hosts/pi/reader_pane/reader_status.ts",
           "public_interface": [
             "statusText",
             "applyStatus",
@@ -3551,7 +3551,7 @@
         "kind": "module-invariant",
         "detail": {
           "id": "pi_session_marks",
-          "path": "priority-dev/hosts/pi/session_marks.ts",
+          "path": "priority-dev/hosts/pi/draft_sending/session_marks.ts",
           "public_interface": [
             "saveReading",
             "saveMark",
@@ -3577,7 +3577,7 @@
         "kind": "module-invariant",
         "detail": {
           "id": "pi_send_draft",
-          "path": "priority-dev/hosts/pi/send_draft.ts",
+          "path": "priority-dev/hosts/pi/draft_sending/send_draft.ts",
           "public_interface": [
             "sendDraft",
             "editDraft",
@@ -3599,7 +3599,7 @@
         "kind": "module-invariant",
         "detail": {
           "id": "pi_reader_actions",
-          "path": "priority-dev/hosts/pi/reader_actions.ts",
+          "path": "priority-dev/hosts/pi/draft_sending/reader_actions.ts",
           "public_interface": [
             "createActions",
             "newReaderState",
@@ -3625,7 +3625,7 @@
         "kind": "module-invariant",
         "detail": {
           "id": "pi_reload_branch",
-          "path": "priority-dev/hosts/pi/reload_branch.ts",
+          "path": "priority-dev/hosts/pi/stop_reading/reload_branch.ts",
           "public_interface": [
             "reloadBranch"
           ],
@@ -7344,9 +7344,9 @@
         "n": 19,
         "title": "The Pi host by capability",
         "ends_with": "Each file of `hosts/pi` sits in `stop_reading/`, `reader_pane/`, `question_hold/`, `draft_sending/`, or `test_support/`, with its test beside it. The root holds only `index.ts`, `engine_ports.ts`, the vendored `core/`, `package.json`, and `README.md`. Every Pi and OMP test passes with no assertion changed",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
       },
       {
         "id": "review-link/1",
@@ -10819,7 +10819,7 @@
         "feature_slug": "priority-dev-vision",
         "n": 19,
         "title": "Slice 19 — The Pi host by capability",
-        "body_md": "# Rubric: Slice 19 — The Pi host by capability\n\nFeature: priority-dev-vision\nEpic: priority-dev-vision/E0\nSlice goal: Each file of `hosts/pi` sits in `stop_reading/`, `reader_pane/`, `question_hold/`, `draft_sending/`, or `test_support/`, with its test beside it. The root holds only `index.ts`, `engine_ports.ts`, the vendored `core/`, `package.json`, and `README.md`. Every Pi and OMP test passes with no assertion changed\nTest command: `cd priority-dev && npm test --workspace hosts/pi`\n\n## Criteria\n\n### C1 — Every test passes with no assertion changed [CRITICAL]\n**Must be true:** The Pi package tests pass, and the move changed no `expect(...)` line and removed no test case.\n**Evidence to check:**\n- Run the test command, and compare the test count with the count at the slice base.\n- `git diff -M <slice-base> -- priority-dev/hosts/pi | grep -E '^[-+].*expect\\('` finds no changed assertion.\n**Scoring:**\n- 1.0 — all pass, the same count, and no changed assertion\n- 0.5 — all pass, but an assertion line changed for a path only\n- 0.0 — a test fails, or the count dropped\n\n### C2 — The root holds only the allowed entries [CRITICAL]\n**Must be true:** The root of `priority-dev/hosts/pi/` holds `index.ts`, `engine_ports.ts`, `index.test.ts`, `engine_ports.test.ts`, `core/`, `package.json`, `README.md`, and the five package folders. No `tests/` folder remains.\n**Evidence to check:**\n- `ls priority-dev/hosts/pi`\n**Scoring:**\n- 1.0 — only the allowed entries\n- 0.5 — one extra file at the root\n- 0.0 — `tests/` remains, or more than one extra file\n\n### C3 — Each package follows the naming rules\n**Must be true:** Each folder is a noun phrase of one to three words. Each holds seven code files or fewer, not counting tests. Each test sits beside the file that it tests.\n**Evidence to check:**\n- `for d in priority-dev/hosts/pi/*/; do ls $d | grep -v '\\.test\\.ts$' | wc -l; done`\n- Pick three tests and check that each sits beside its file.\n**Scoring:**\n- 1.0 — all three rules hold\n- 0.5 — one package has eight or nine code files\n- 0.0 — a layer folder name, or tests kept apart\n\n### C4 — Pi still loads the package\n**Must be true:** `package.json` still names `./index.ts` under `pi.extensions`, and the vendored core test still passes.\n**Evidence to check:**\n- Read `package.json`.\n- `cd priority-dev && npm test --workspace core`\n**Scoring:**\n- 1.0 — both\n- 0.5 — the manifest is right, but the core test was not run\n- 0.0 — the manifest changed, or the core test fails\n\n## Regression check\n\n- All tests that passed before this slice must still pass.\n- Files outside the slice scope must remain unchanged. Scope: `priority-dev/hosts/pi/`, and the evidence file of this slice.\n\n## Out of scope — do not penalise\n\n- Any change of behaviour or text in the reader pane or the question hold\n- The Claude Code host adapter\n- The Durable host adapter: E1 to E10\n",
+        "body_md": "# Rubric: Slice 19 — The Pi host by capability\n\nFeature: priority-dev-vision\nEpic: priority-dev-vision/E0\nSlice goal: Each file of `hosts/pi` sits in `stop_reading/`, `reader_pane/`, `question_hold/`, `draft_sending/`, or `test_support/`, with its test beside it. The root holds only `index.ts`, `engine_ports.ts`, the vendored `core/`, `package.json`, and `README.md`. Every Pi and OMP test passes with no assertion changed\nTest command: `cd priority-dev && npm test --workspace hosts/pi`\n\n## Criteria\n\n### C1 — Every test passes with no assertion changed [CRITICAL]\n**Must be true:** The Pi package tests pass, and the move changed no `expect(...)` line and removed no test case.\n**Evidence to check:**\n- Run the test command, and compare the test count with the count at the slice base.\n- `git diff -M <slice-base> -- priority-dev/hosts/pi | grep -E '^[-+].*expect\\('` finds no changed assertion.\n**Scoring:**\n- 1.0 — all pass, the same count, and no changed assertion\n- 0.5 — all pass, but an assertion line changed for a path only\n- 0.0 — a test fails, or the count dropped\n\n### C2 — The root holds only the allowed entries [CRITICAL]\n**Must be true:** The root of `priority-dev/hosts/pi/` holds `index.ts`, `engine_ports.ts`, `core/`, `package.json`, `README.md`, and the five package folders. Its only other files are tests of the whole package: a test whose subject is no single file of one package (`03-program-design.md`, E0: \"A test of the whole package, such as `index.test.ts`, stays at the root\"). No `tests/` folder remains.\n**Evidence to check:**\n- `ls priority-dev/hosts/pi`\n**Scoring:**\n- 1.0 — only the allowed entries, and each root test is a whole-package test\n- 0.5 — one root source file other than `index.ts` and `engine_ports.ts`, or one root test that tests a single file of one package\n- 0.0 — `tests/` remains, or more than one such extra file\n\n### C3 — Each package follows the naming rules\n**Must be true:** Each folder is a noun phrase of one to three words. Each holds seven code files or fewer, not counting tests. Each test sits beside the file that it tests.\n**Evidence to check:**\n- `for d in priority-dev/hosts/pi/*/; do ls $d | grep -v '\\.test\\.ts$' | wc -l; done`\n- Pick three tests and check that each sits beside its file.\n**Scoring:**\n- 1.0 — all three rules hold\n- 0.5 — one package has eight or nine code files\n- 0.0 — a layer folder name, or tests kept apart\n\n### C4 — Pi still loads the package\n**Must be true:** `package.json` still names `./index.ts` under `pi.extensions`, and the vendored core test still passes.\n**Evidence to check:**\n- Read `package.json`.\n- `cd priority-dev && npm test --workspace core`\n**Scoring:**\n- 1.0 — both\n- 0.5 — the manifest is right, but the core test was not run\n- 0.0 — the manifest changed, or the core test fails\n\n## Regression check\n\n- All tests that passed before this slice must still pass.\n- Files outside the slice scope must remain unchanged. Scope: `priority-dev/hosts/pi/`, and the evidence file of this slice.\n\n## Out of scope — do not penalise\n\n- Any change of behaviour or text in the reader pane or the question hold\n- The Claude Code host adapter\n- The Durable host adapter: E1 to E10\n",
         "source_path": ".cobuilder/rubrics/priority-dev-vision/slice-19.md"
       },
       {
