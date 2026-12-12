@@ -34,11 +34,13 @@ renderScoreReport(score, opts: { model: string; judge: string; promptPath: strin
 
 1. Slice 6, Labelled team-lead questions. Needs nothing.
 2. Slice 7, The orchestrator score. Needs slice 6.
+3. Slice 20, The orchestrator score after tuning. Needs slice 7 and the engineer's feedback on the lowest rows. Added on 2026-12-13, when slice 7 scored 0.550 and met abort gate 2. The engineer chose to try to lift the score before he decides on the gate.
 
 ## Test Plan
 
 - Slice 6: a check script counts at least 80 rows, one reference for each row, and a confirmation for each row.
 - Slice 7: the rubric checks the report against `answer_quality_score.ts` output, the interval, and the 0.60 statement.
+- Slice 20: the rubric recomputes the tuned mean from the saved answers, checks that no tuning material comes from a session in the set, and checks that the label changes are counted.
 
 ## Risks & Open Questions
 
