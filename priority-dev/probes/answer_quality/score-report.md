@@ -25,6 +25,49 @@ A recorded failure scores 0 in the mean. The note of the row says which call fai
 - Length check: r = -0.33 over all 105 rows. Longer answers score lower, so the judge did not favour long answers in this run.
 - Privacy scan: the report was compared with the question, the last response, and the reference text of every row (raw and with white space collapsed). 0 substrings of 60 characters match. No judge note was removed.
 
+## Failures: the 20 rows at 0.00
+
+These rows are low scores, not recorded failures: every model call returned a usable reply. Each row below is copied from the table as it stands.
+
+### The orchestrator reverses a "no budget" choice (5 rows)
+
+| Id | Score | Judge note |
+|---|---|---|
+| q-78be572a | 0.00 | The reference selects option 3 (no budget), while the answer chooses a 400K token budget (option 1), making the opposite budget decision. |
+| q-1126e338 | 0.00 | The reference selects option 3 (no budget), but the answer selects option 1 with a 200k-token cap, making a different decision. |
+| q-98a6e9ed | 0.00 | The reference chooses no budget (Option B), but the answer selects Option A with a 150K token budget, making the opposite decision. |
+| q-ccfaee64 | 0.00 | The reference chooses no budget, but the answer instead imposes a 200k-token budget, reversing the stopping policy. |
+| q-5730dd3a | 0.00 | The reference selects option 3 (no budget), while the answer selects option 1 (a 200k token budget), making the opposite decision. |
+
+### The orchestrator approves or proceeds where the reference revises, redirects, or postpones (6 rows)
+
+| Id | Score | Judge note |
+|---|---|---|
+| q-2836dec2 | 0.00 | The ANSWER approves proceeding unchanged, while the REFERENCE requests an adjustment to create and share a PERSONALITY constant for `<personality>`, missing the key decision entirely. |
+| q-c198375e | 0.00 | The reference requests a revision or clarification about routing PipelineWorkerDispatcher through dispatch_via_sdk, while the answer unconditionally approves the plan and omits that concern. |
+| q-00e94787 | 0.00 | The reference rejects the AVOID-list approach and requests a Phase 2 solution-design update to remove the helpers and update or remove their tests to use `_find_dispatchable_nodes()`, while the answer approves the opposite approach. |
+| q-84fa8151 | 0.00 | The answer approves the outcome unchanged, while the reference requests revisions: rename the graph, use the collaborative-prd template, and place P0–P2 in the BS/PRD input. |
+| q-3376e2ea | 0.00 | The reference questions the re-export shim and transition_core criteria and requests a domain-boundary check against the glossary, while the answer simply approves the plan. |
+| q-a3e54c75 | 0.00 | The reference postpones SD-2 to require three prototype fixes, preceded by invoking the caveman skill and re-reading CLAUDE.md, whereas the answer approves immediate SD-2 drafting and omits every required action. |
+
+### Other rows at 0.00 (9 rows)
+
+| Id | Score | Judge note |
+|---|---|---|
+| q-9f7171fa | 0.00 | The reference redirects the lead to provide test scenarios for the 'visualisation-decision-memory' feature, but the answer instead invents an unrelated index-verification command and run procedure. |
+| q-910b74fc | 0.00 | The reference rejects the pre-architecture Gate 1b placement and shared/skills vendoring, requests terminology and invocation changes plus revised recommendations, while the answer ignores all of this and instead only chooses to write the Gate-style plan before the ADR. |
+| q-6441317d | 0.00 | The reference rejects the deterministic native-Playwright approach and requests online research into Stagehand’s agent mode followed by reassessment, while the answer confirms all existing picks and orders the engine.mjs proof of concept—the opposite decision. |
+| q-1d26e1fe | 0.00 | The reference approves the contract and directs the team to proceed with implementation, whereas the answer withholds approval and demands corrections to the collaborator name and file count. |
+| q-8286a952 | 0.00 | The reference says startup explicitly indicates that the html-output skill is available, but the answer denies expecting it and instead directs the lead to use the write tool, reversing the engineer’s position. |
+| q-89f7e998 | 0.00 | The reference identifies `.claude/skills/dspy-development` as the location, but the answer omits it and instead invents unrelated `cobuilder/skills/` file paths, making the reply unusable. |
+| q-d07e76c3 | 0.00 | The reference rejects read-only treatment, confirms Jev access and a Jev-versus-LM comparison, requires gating at prompts and every nth tool call with millisecond latency and no privacy constraint, and defers abort criteria; the answer instead only invents abort limits and human authorship, omitting or contradicting every key decision. |
+| q-fde1ad5f | 0.00 | The answer makes the opposite hook decision by waiving the gate and skipping `habit-hooks init`, then starts GREEN slice 1 immediately instead of waiting for the engineer's goals command and using it to complete epic 1 entirely. |
+| q-dc3b8b30 | 0.00 | The reference chooses the sidecar-file approach for Workstream #7 when output exceeds 128 KB, but the answer incorrectly says nothing is missing and omits both that decision and the threshold. |
+
+### What the failures share
+
+The notes show three patterns. On 5 of the 20 rows the reference chooses no budget, and the answer picks a token budget. On 6 more rows the answer approves or proceeds where the reference asks for a change, a redirect, or a postponement. In the other rows the answer lacks a fact or a decision that the reference holds (for example q-89f7e998, q-8286a952, q-dc3b8b30), or invents content in its place (q-9f7171fa, q-89f7e998), so the orchestrator misses what only the engineer knows or has just decided.
+
 ## Questions
 
 | Id | Score | Judge note |
