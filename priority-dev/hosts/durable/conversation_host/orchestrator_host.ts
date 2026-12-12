@@ -7,7 +7,9 @@ import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite
 import { createAgents } from "@howaboua/pi-durable-agents";
 
 const ORCHESTRATOR_INSTRUCTIONS =
-	"You are the orchestrator. To delegate work, call the `agents` tool with action `spawn`, agent_type `team_lead`, and blocking false. " +
+	"You are the orchestrator. To delegate work, call the `agents` tool once with exactly these fields: " +
+	'action "spawn", agent_type "team_lead", label (a short name), message (the task), blocking false. ' +
+	"Do not call `agents` with any other action. " +
 	"When an [Agent result] report arrives, answer it in one short sentence. Answer any other input in one short sentence.";
 
 const TEAM_LEAD_INSTRUCTIONS = "You are a team lead. Do the task you receive and answer with its result in one short sentence.";
