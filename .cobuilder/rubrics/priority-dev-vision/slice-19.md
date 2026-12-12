@@ -18,13 +18,13 @@ Test command: `cd priority-dev && npm test --workspace hosts/pi`
 - 0.0 — a test fails, or the count dropped
 
 ### C2 — The root holds only the allowed entries [CRITICAL]
-**Must be true:** The root of `priority-dev/hosts/pi/` holds `index.ts`, `engine_ports.ts`, `index.test.ts`, `engine_ports.test.ts`, `core/`, `package.json`, `README.md`, and the five package folders. No `tests/` folder remains.
+**Must be true:** The root of `priority-dev/hosts/pi/` holds `index.ts`, `engine_ports.ts`, `core/`, `package.json`, `README.md`, and the five package folders. Its only other files are tests of the whole package: a test whose subject is no single file of one package (`03-program-design.md`, E0: "A test of the whole package, such as `index.test.ts`, stays at the root"). No `tests/` folder remains.
 **Evidence to check:**
 - `ls priority-dev/hosts/pi`
 **Scoring:**
-- 1.0 — only the allowed entries
-- 0.5 — one extra file at the root
-- 0.0 — `tests/` remains, or more than one extra file
+- 1.0 — only the allowed entries, and each root test is a whole-package test
+- 0.5 — one root source file other than `index.ts` and `engine_ports.ts`, or one root test that tests a single file of one package
+- 0.0 — `tests/` remains, or more than one such extra file
 
 ### C3 — Each package follows the naming rules
 **Must be true:** Each folder is a noun phrase of one to three words. Each holds seven code files or fewer, not counting tests. Each test sits beside the file that it tests.
