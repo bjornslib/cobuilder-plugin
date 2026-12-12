@@ -1,5 +1,7 @@
 # Run the remote coding probes
 
+Two probes run from this folder: `durable_lead_remote_tools.ts` (slice 4) and `pi_session_over_pi_env.ts` (slice 5, see "Slice 5: a Pi session over pi-env" below).
+
 The slice 4 probe starts a Durable host on this machine. The orchestrator spawns one team lead, and the team lead runs its tools on a second machine through pi-env (`RemoteExecutionEnv`). Then the probe starts `sleep 60` through pi-env, drops the link, and reads the sleep over a fresh `ssh`.
 
 ## Machines
@@ -69,6 +71,74 @@ The probe prints one line for each event. `judgeRunLog` in `link_drop_check.ts` 
 - `remote sleep after link drop` comes from a fresh `ssh lightning` that does not use pi-env. It starts just before the drop and polls `/proc/<pid>/comm` of the sleep every 0.2 s for 45 seconds. `<n>` counts from the drop, on this machine's clock. The sleep would end by itself about 58 seconds after the drop, so `gone` before 45 seconds means that the daemon killed it.
 
 The verdict has four fields: `shellToolRan`, `fileEdited`, `linkDropOutcome` (`killed`, `survived`, or `not_observed`), and `linkDropSeconds`.
+
+## Slice 5: a Pi session over pi-env
+
+The slice 5 probe (`pi_session_probe.ts`, which uses `startRpcPi` and `sendSteer` of `pi_session_over_pi_env.ts`) starts `pi --mode rpc --session <file>` on the second machine through pi-env `openProcess`. It reads the stdout of Pi as JSON lines, and it writes commands to the stdin of Pi. It needs the machines above and the host key of step 2.
+
+### Install Pi on the box, once
+
+Pi is not global on the box. It sits under `~/priority-dev-vision/pi-cli`, pinned to 1.8.0. A plain `npm install` in `~/priority-dev-vision` failed on the box earlier (`npm error Cannot read properties of null (reading 'edgesOut')`), so Pi has its own folder:
+
+```sh
+ssh lightning '. ~/.nvm/nvm.sh; mkdir -p ~/priority-dev-vision/pi-cli && cd ~/priority-dev-vision/pi-cli && npm init -y >/dev/null && npm install --save-exact @earendil-works/pi-coding-agent@1.8.0 && ./node_modules/.bin/pi --version'
+```
+
+### Give Pi a model: Ollama Cloud
+
+Pi 1.8.0 has no built-in `ollama` provider. Add one to `~/.pi/agent/models.json` on the box. The file holds no key: Pi reads `$OLLAMA_API_KEY` from the environment of its process.
+
+```json
+{
+  "providers": {
+    "ollama": {
+      "baseUrl": "https://ollama.com/v1",
+      "api": "openai-completions",
+      "apiKey": "$OLLAMA_API_KEY",
+      "models": [{ "id": "glm-5.4", "name": "GLM 5.4 (Ollama Cloud)", "reasoning": false, "input": ["text"] }]
+    }
+  }
+}
+```
+
+Run `chmod 600` on the file, then check the model: `ssh lightning '. ~/.nvm/nvm.sh; ~/priority-dev-vision/pi-cli/node_modules/.bin/pi --offline --list-models glm-5.4'`.
+
+The probe starts Pi with `bash -c '. ~/.nvm/nvm.sh; set -a; . ~/priority-dev-vision/.env; set +a; exec <pi> "$@"' bash --mode rpc --session <file> --provider ollama --model glm-5.4`. The `.env` file on the box gives `OLLAMA_API_KEY`. This Mac never reads the key, and no log line holds it.
+
+### Run it
+
+```sh
+cd probes/remote_coding
+PROBE_DROP=stop node pi_session_probe.ts > /tmp/pi_session-stop.log 2>&1
+PROBE_DROP=kill node pi_session_probe.ts > /tmp/pi_session-kill.log 2>&1
+```
+
+Run the two modes one after the other, never together: the setup step of a run ends every `sleep` process on the box. Write the log to a file, because a pipe into `grep` holds the lines until the run ends. Each run takes about 1 minute. It exits 0 when it read `agent_settled`, it read the disposition of the steer, and the check read the Pi process after the link drop.
+
+The steps of one run:
+
+1. Pi gets a prompt that makes it list a folder, read five files, and write a file. After its first tool starts, the probe sends one `steer`. Then it waits for `agent_settled` and reads the file that Pi wrote.
+2. Pi gets a prompt for three `sleep 20` tool calls. After the first one starts, the probe sends `{"type":"abort"}` and logs whether `agent_settled` follows.
+3. Pi gets a prompt for one `sleep 45` tool call. While it runs, the probe drops the link (`stop` or `kill`, as in step 3 above). A fresh `ssh lightning` that does not use pi-env watches `/proc/<pid>` of Pi, and counts the `sleep 45` processes before the drop and after Pi is gone.
+4. A new Pi starts on the same session file, through the same env. The probe sends `get_messages`, checks that the messages hold the task code of the first prompt, and asks Pi for that code.
+
+### The slice 5 run log
+
+`judgeRpcRunLog` in `pi_session_over_pi_env.ts` reads these lines, and it ignores every other line. `describeRpcEvent` writes the `pi event`, `pi steer response`, and `pi response` lines, so the grammar has one source. The probe logs every event of Pi. It adds `pi tool started` and `pi assistant message` lines, and the verdict does not read them.
+
+```text
+<iso> pi event: agent_settled aborted=true|false
+<iso> pi event: <type>                          every other event
+<iso> pi response: <command> success=true|false
+<iso> pi steer response: disposition=queued|handled
+<iso> pi steer response: rejected: <error>
+<iso> link drop: <how>
+<iso> pi process after link drop: gone after <n> s
+<iso> pi process after link drop: still running after <n> s
+<iso> pi restart on session file: path=<p> resumed=true|false
+```
+
+The verdict has five fields: `agentSettledSeen`, `steerDisposition` (`queued`, `handled`, `rejected`, or `not_observed`), `linkDropOutcome` (`killed`, `survived`, or `not_observed`), `linkDropSeconds`, and `restartResumedSession`.
 
 ## Lightning sandbox (bonus)
 
