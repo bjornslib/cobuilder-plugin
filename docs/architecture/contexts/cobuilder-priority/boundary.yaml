@@ -26,7 +26,7 @@ public_interface:
 allowed_dependencies:
   - "claude-code (the engine's hooks API, types only at run time)"
   - "@earendil-works/pi-coding-agent (the Pi and OMP host API, types only at run time)"
-  - "priority-dev/core (the Durable host imports ProcessPort and the Reading type from it, as source files with no copy; see the priority-core entry of context_map)"
+  - "priority-core (priority-dev/core: the Durable host imports ProcessPort and the Reading type from it, as source files with no copy; see the priority-core entry of context_map)"
   - "@earendil-works/pi-durable, @earendil-works/pi-ai, @earendil-works/chord, @howaboua/pi-durable-agents, and @earendil-works/pi-env 1.8.0 (the Durable host only; declared in priority-dev/hosts/durable/package.json)"
 
 context_map:
