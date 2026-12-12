@@ -194,7 +194,7 @@ interface SteerCall { childId: string; text: string; followsD1: boolean; stepIds
 interface GateDecision { verdict: Verdict; ruleId: string; actionHash: string; readingHash: string }
 interface OrchestratorState { teamLeads: string[]; newestReadings: Record<string, ChildReading> }   // slice 9
 interface SteerDeps { state(): OrchestratorState; route: Pick<TeamLeadRoute, "steer">; harness: Harness; ports: ProcessPort;
-  now(): Date; onBlocked?(decision: GateDecision, childId: string): void }   // slice 9; E6 opens the attention item in onBlocked
+  now(): number; onBlocked?(decision: GateDecision, childId: string): void }   // slice 9; now() in ms; E6 opens the attention item in onBlocked
 function steerGate(call: SteerCall, state: OrchestratorState): GateDecision;   // E4 rule list, E5 evaluate
 function steerTeamLead(call: SteerCall, deps: SteerDeps): Promise<"sent" | "stale" | "blocked" | "duplicate">;
 // slice 9: a refused or failed send throws and leaves the pending record for a retry. A stale steer retires its pending record.
