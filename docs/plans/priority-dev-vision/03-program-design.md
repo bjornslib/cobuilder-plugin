@@ -184,7 +184,8 @@ interface TeamLeadRoute {
   steer(childId: string, text: string): Promise<"queued" | "refused">;
   restart(childId: string): Promise<void>;
 }
-function readStop(ports: ProcessPort, ref: TranscriptRef): Promise<ChildReading>;
+function readStop(ports: ProcessPort, ref: TranscriptRef, childId: string): Promise<ChildReading>;   // slice 8: childId added
+function createRpcTeamLeadRoute(opts: { env: RemoteExecutionEnv; sessionDir: string; leafId(sessionFile: string): Promise<string> }): TeamLeadRoute;   // slice 8
 function quoteTeamLeadData(r: ChildReading): string;           // <team-lead-data childId="...">
 function childReadingRequestId(r: ChildReading): string;       // child.reading:<sessionId>:<leafId>
 
@@ -194,8 +195,8 @@ interface GateDecision { verdict: Verdict; ruleId: string; actionHash: string; r
 function steerGate(call: SteerCall, state: OrchestratorState): GateDecision;   // E4 rule list, E5 evaluate
 function steerTeamLead(call: SteerCall, deps: SteerDeps): Promise<"sent" | "stale" | "blocked" | "duplicate">;
 
-function sessionTranscript(ref: TranscriptRef, opt: { from?: number; to?: number; search?: string; maxBytes?: number })
-  : Promise<{ lines: string[]; truncated: boolean }>;
+function sessionTranscript(ports: ProcessPort, ref: TranscriptRef, opt: { from?: number; to?: number; search?: string; maxBytes?: number })
+  : Promise<{ lines: string[]; truncated: boolean }>;   // slice 8: ports added, to read the second machine
 function waitingWorkReport(storeFile: string): { conversations: object[]; pendingSteers: object[]; attention: object[] };
 ```
 
