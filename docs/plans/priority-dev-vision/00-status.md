@@ -2,9 +2,9 @@
 
 - Gate 1 — Product: APPROVED 2026-12-11
 - Gate 2 — Architecture: APPROVED 2026-12-11
-- Gate 2b — Interaction design: in progress
-- Gate 3 — Program Design: pending
-- Gate 4 — Slice plan, epic designs, and rubrics: pending
+- Gate 2b — Interaction design: APPROVED 2026-12-12
+- Gate 3 — Program Design: APPROVED 2026-12-12
+- Gate 4 — Slice plan, epic designs, and rubrics: APPROVED 2026-12-12
   - 4a Slice plan: pending
   - 4b Epic technical solution designs: pending
   - 4c Blind rubrics: pending
