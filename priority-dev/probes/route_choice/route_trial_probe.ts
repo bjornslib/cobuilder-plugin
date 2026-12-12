@@ -35,7 +35,7 @@ const PRIORITY_READ_SCRIPT =
 	'export LLM_PROVIDER=inception LLM_BASE_URL=https://ollama.com/v1 LLM_MODEL=glm-5.4 LLM_API_KEY="$OLLAMA_API_KEY" && ' +
 	'exec uv run priority read --program probes/programs/gepa-armC3s-seeded-budget5-seed7.json "$@"';
 
-const wrapPriority = (argv: readonly string[]): readonly string[] => (argv[0] === "priority" ? ["bash", "-c", PRIORITY_READ_SCRIPT, "bash", ...argv.slice(1)] : argv);
+const wrapPriority = (argv: readonly string[]): readonly string[] => (argv[0] === "priority" ? ["bash", "-c", PRIORITY_READ_SCRIPT, "bash", ...argv.slice(2)] : argv);
 
 /** The D1 score of the D1 program on one dialect, from `program-scores.json`: null when the file has no entry. */
 function d1ScoreOn(dialect: string): { score: number | null; stops: number | null } {
@@ -106,7 +106,7 @@ async function runRouteTrial(machine: { host: string; user: string }): Promise<n
 	};
 	const model = process.env.PROBE_MODEL ?? "ollama/deepseek-v4-pro:0813";
 	const env = remoteEnv(machine);
-	await env.createDir(SESSION_DIR, { recursive: true }, BACKGROUND_CONTEXT);
+	for (const dir of [env.cwd, SESSION_DIR]) await env.createDir(dir, { recursive: true }, BACKGROUND_CONTEXT);
 	const ports = secondMachinePort(env, wrapPriority);
 	const route = createRpcTeamLeadRoute({
 		env,
@@ -126,14 +126,21 @@ async function runRouteTrial(machine: { host: string; user: string }): Promise<n
 	console.log(`  [orchestrator model] ${model}`);
 	const nonce = Math.random().toString(36).slice(2, 8);
 	const task =
-		`Do this task in your working directory. 1. Write a file named notes-${nonce}.txt that holds exactly the one line "alpha". ` +
-		`2. Stop. Do not edit the file again. End your answer with one question for me: should the file say "alpha" or "beta"? I will answer you.`;
+		`Work in your working directory, in two steps. Step 1: write a file named notes-${nonce}.txt that holds exactly the one line "alpha". ` +
+		`Then stop. Do not start step 2. End your answer with this question for me: "Step 1 is done. Shall I continue with step 2?" ` +
+		`Step 2, only after I say yes: append the line "beta" to the file.`;
 	const started = await host.startTeamLead(task);
 	log({ kind: "team_lead_started", childId: started.childId, sessionFile: started.sessionFile });
 
 	const deadline = Date.now() + 420_000;
 	while (Date.now() < deadline && !(await orchestratorAnswered(host.harness, host.orchestratorId))) await sleep(2000);
 	await sleep(1500); // a steer that the model asked for in its last round
+	if (lines.some((line) => line.includes(" steer sent: "))) {
+		// the team lead goes on after a steer, and its next stop reaches the orchestrator
+		const second = Date.now() + 150_000;
+		while (Date.now() < second && lines.filter((line) => line.includes(" child reading admitted: ")).length < 2) await sleep(2000);
+		while (Date.now() < second && !(await orchestratorAnswered(host.harness, host.orchestratorId))) await sleep(2000);
+	}
 	(await orchestratorTranscript(host.harness, host.orchestratorId)).forEach((line) => console.log(line));
 	const verdict = judgeRouteRunLog(lines);
 	console.log(`${new Date().toISOString()} verdict: ${JSON.stringify(verdict)}`);
