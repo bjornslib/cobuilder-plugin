@@ -126,7 +126,7 @@ The probe also counts the exact steer text in the session file, twice: after `ag
 
 ### The slice 5 run log
 
-`judgeRpcRunLog` in `pi_session_over_pi_env.ts` reads these lines, and it ignores every other line. `describeRpcEvent` writes the `pi event`, `pi steer response`, and `pi response` lines, and `describeSteerCount` writes the `steer text in session file` line, so the grammar has one source. The verdict does not read the last two lines of the block. The probe logs every event of Pi. It adds `pi tool started` and `pi assistant message` lines, and the verdict does not read them.
+`judgeRpcRunLog` in `pi_session_over_pi_env.ts` reads these lines, and it ignores every other line. `describeRpcEvent` writes the `pi event`, `pi steer response`, and `pi response` lines, and `describeSteerCount` writes the `steer text in session file` line, so the grammar has one source. The run verdict does not read the last two lines of the block. The probe logs every event of Pi. It adds `pi tool started` and `pi assistant message` lines, and the verdict does not read them.
 
 ```text
 <iso> pi event: agent_settled aborted=true|false

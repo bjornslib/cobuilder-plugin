@@ -127,7 +127,7 @@ async function restartOnSessionFile(env: RemoteExecutionEnv, sessionFile: string
 	again.pi.close();
 }
 
-/** Run the four steps, log each event, and return the exit code: 0 when the verdict names `agent_settled`, a steer disposition, and a link drop outcome. */
+/** Run the four steps, log each event, and return the exit code: 0 when the run verdict names `agent_settled`, a steer disposition, and a link drop outcome. */
 async function runPiProbe(machine: Machine): Promise<number> {
 	const lines: string[] = [];
 	const log: Log = (text) => {
@@ -150,9 +150,9 @@ async function runPiProbe(machine: Machine): Promise<number> {
 	await abortTurn(run);
 	await dropLinkWhilePiWorks(run, machine, mode);
 	await restartOnSessionFile(env, sessionFile, model, nonce, log);
-	const verdict = judgeRpcRunLog(lines);
-	log(`verdict: ${JSON.stringify(verdict)}`);
-	return verdict.agentSettledSeen && verdict.steerDisposition !== "not_observed" && verdict.linkDropOutcome !== "not_observed" ? 0 : 1;
+	const runVerdict = judgeRpcRunLog(lines);
+	log(`verdict: ${JSON.stringify(runVerdict)}`);
+	return runVerdict.agentSettledSeen && runVerdict.steerDisposition !== "not_observed" && runVerdict.linkDropOutcome !== "not_observed" ? 0 : 1;
 }
 
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {

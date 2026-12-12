@@ -128,13 +128,13 @@ beta 2vdz53zd
 
 # Slice 5: a Pi session over pi-env
 
-Date: 2026-12-12. Epic: priority-dev-vision/E2. Route R2a: the host starts `pi --mode rpc` on the second machine through pi-env `openProcess`, sends a prompt, reads `agent_settled`, and sends one `steer`. The second machine is the Lightning box, and the host process runs on this Mac, as in slice 4 (see "Deviation: the Durable host runs on this Mac" above).
+Date: 2026-12-12. Epic: priority-dev-vision/E2. Route R2a: the probe starts `pi --mode rpc` on the second machine through pi-env `openProcess`, sends a prompt, reads `agent_settled`, and sends one `steer`. The second machine is the Lightning box, and the probe process runs on this Mac, as in slice 4 (see "Deviation: the Durable host runs on this Mac" above).
 
 ## Slice 5 result
 
 | Question | Answer | Evidence |
 |---|---|---|
-| Does the host start `pi --mode rpc` on the second machine through `openProcess`? | Yes. `startRpcPi` runs `pi --mode rpc --session <file>` as an argv in `/tmp/priority-dev-remote-coding` on the box. It sends prompts on stdin and reads JSON lines on stdout. | Both runs, `pi process started through pi-env openProcess` |
+| Does the probe start `pi --mode rpc` on the second machine through `openProcess`? | Yes. `startRpcPi` runs `pi --mode rpc --session <file>` as an argv in `/tmp/priority-dev-remote-coding` on the box. It sends prompts on stdin and reads JSON lines on stdout. | Both runs, `pi process started through pi-env openProcess` |
 | Does Pi report `agent_settled`? | Yes, after each run: `agent_end`, then `agent_settled aborted=false`. | Both runs, `agent_settled` lines |
 | What does a `steer` return? | `disposition: "queued"`, in both runs. Pi then delivered it before its next model call: the file that Pi wrote held the line `steered`. | Both runs, `pi steer response`, `steer effect` |
 | How many times does the steer text sit in the session file? | Once after the steer settled, and once after the restart, in both modes. The restart did not deliver the steer again. | Both runs, `steer text in session file` |
@@ -148,9 +148,9 @@ Run verdict, mode `stop`: `{"agentSettledSeen":true,"steerDisposition":"queued",
 
 | Item | Value |
 |---|---|
-| Probe code | commit `4e456955` on branch `design/priority-dev-pi-extension`. The blob hashes of `pi_session_over_pi_env.ts` (`d9437ec1`), `pi_session_probe.ts` (`5f15d8e1`), and `link_drop_check.ts` (`7cfc332d`) in that commit match the files that ran. The run command is `node pi_session_probe.ts` in `probes/remote_coding/` (see `run.md`) |
+| Probe code | commit `4e456955` on branch `design/priority-dev-pi-extension`. The blob hashes of `pi_session_over_pi_env.ts` (`d9437ec1`), `pi_session_probe.ts` (`5f15d8e1`), and `link_drop_check.ts` (`7cfc332d`) in that commit match the files that ran. The run command is `node pi_session_probe.ts` in `probes/remote_coding/` (see `run.md`). A later commit renames local variables and comments (run verdict, probe). It changes no logic and no printed line |
 | Pi | `@earendil-works/pi-coding-agent` 1.8.0 (bin `pi`), installed on the box in `~/priority-dev-vision/pi-cli` with Node v22.24.0 from nvm. It is not global. `pi --version` prints `1.8.0` |
-| Hosts | Host process on `Bjorn` (macOS, Node v22.22.3). Second machine: the Lightning box `cs-01m9mgkw7cksamc9nwa1q1pv71`. Same link and same pi-env 1.8.0 daemon as slice 4 |
+| Machines | Probe process on `Bjorn` (macOS, Node v22.22.3). Second machine: the Lightning box `cs-01m9mgkw7cksamc9nwa1q1pv71`. Same link and same pi-env 1.8.0 daemon as slice 4 |
 | Pi model | `ollama/glm-5.4` through Ollama Cloud (`https://ollama.com/v1`) |
 | Key | `OLLAMA_API_KEY` stays on the box in `~/priority-dev-vision/.env`. The Pi wrapper sources it on the box. This Mac never read it, and no log line, file, or command line of this record holds it |
 | Link drop | The same two modes as slice 4: `PROBE_DROP=stop` (`SIGSTOP` of the pi-env `ssh` process) and `PROBE_DROP=kill` (`SIGKILL`) |
@@ -288,16 +288,16 @@ Pi answered the task code `9lhjna86`, which only the first prompt of the first P
 
 ## Slice 5: surprises
 
-1. **A dropped link kills Pi, but not the tool that Pi started.** The daemon kills the process group of the program that it started. Pi starts each bash tool command detached (`detached: true` in `dist/utils/shell.js` of 1.8.0), so the `sleep 45` is in another process group and the daemon does not reach it. [INFERENCE] The cause is the detached spawn; the runs show only the count, 1 before and 1 after. A host that restarts Pi after a link drop must not assume that the tools of the old Pi stopped.
-2. **The session file makes a restart cheap.** The new Pi resumed the whole conversation from the file on the box. The host needs no copy of the transcript for a restart in route R2a, and it keeps only the path of the file.
+1. **A dropped link kills Pi, but not the tool that Pi started.** The daemon kills the process group of the program that it started. Pi starts each bash tool command detached (`detached: true` in `dist/utils/shell.js` of 1.8.0), so the `sleep 45` is in another process group and the daemon does not reach it. [INFERENCE] The cause is the detached spawn; the runs show only the count, 1 before and 1 after. A Durable host that restarts Pi after a link drop must not assume that the tools of the old Pi stopped.
+2. **The session file makes a restart cheap.** The new Pi resumed the whole conversation from the file on the box. A Durable host in route R2a needs no copy of the transcript for a restart, and it keeps only the path of the file.
 3. **Pi 1.8.0 has no `ollama` provider.** A custom provider in `models.json` with `$OLLAMA_API_KEY` works, and the key is not in the file.
-4. **One dev run hung at the restart, and no cause is known.** Before the final runs, one run of the same step logged `pi event stream ended` for the old Pi and then no line for 14 minutes, until it was killed. [INFERENCE] The call that hung is `openProcess` of the restart, because no line of the new Pi followed and the later wait for `get_messages` has a 60 s deadline. Seven later runs (one dev run and six more runs) opened the new process in 3.8 to 5.1 s each time, and a separate test of `openProcess` after a link drop worked in both modes. A host that restarts Pi needs its own deadline around `openProcess`.
+4. **One dev run hung at the restart, and no cause is known.** Before the final runs, one run of the same step logged `pi event stream ended` for the old Pi and then no line for 14 minutes, until it was killed. [INFERENCE] The call that hung is `openProcess` of the restart, because no line of the new Pi followed and the later wait for `get_messages` has a 60 s deadline. Seven later runs (one dev run and six more runs) opened the new process in 3.8 to 5.1 s each time, and a separate test of `openProcess` after a link drop worked in both modes. A Durable host that restarts Pi needs its own deadline around `openProcess`.
 5. **The log is mostly `message_update`.** `describeRpcEvent` writes one line for each event, and `message_update` is 70 percent or more of the lines, so a reader of the log must skip them.
 
 ## Slice 5: what this record does not show
 
 - A steer after a restart, or a steer that arrives while the link is down.
 - A link drop while Pi waits for a model answer (no tool runs). The probe dropped the link during a bash tool only.
-- Pi on the box that the Durable host reaches over a second link. The host process ran on this Mac, as in slice 4.
+- Pi on the box that the Durable host reaches over a second link. The probe process ran on this Mac, as in slice 4.
 - What a second restart of the same session does when the `sleep` of the old Pi is still running.
 - The Lightning sandbox target.

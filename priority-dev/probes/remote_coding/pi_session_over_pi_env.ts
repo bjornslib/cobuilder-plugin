@@ -1,5 +1,5 @@
-// Probe: the host starts `pi --mode rpc` on the second machine through pi-env `openProcess`, and steers it on stdin (route R2a).
-// This file holds the pieces that the host needs: `startRpcPi`, `sendSteer`, and the run log grammar (`describeRpcEvent`, `judgeRpcRunLog`).
+// Probe: the probe starts `pi --mode rpc` on the second machine through pi-env `openProcess`, and steers it on stdin. A Durable host does the same in route R2a.
+// This file holds the pieces that the probe and a later Durable host need: `startRpcPi`, `sendSteer`, and the run log grammar (`describeRpcEvent`, `judgeRpcRunLog`).
 // The live run is `pi_session_probe.ts`.
 import { StringDecoder } from "node:string_decoder";
 import { Writable } from "node:stream";
@@ -110,7 +110,7 @@ export function describeRpcEvent(event: object): string {
 	return `pi event: ${type ?? "unknown"}`;
 }
 
-/** The run log line for the count of the exact steer text in the Pi session file, after the steer settled or after the restart. The verdict does not read it. */
+/** The run log line for the count of the exact steer text in the Pi session file, after the steer settled or after the restart. The run verdict does not read it. */
 export function describeSteerCount(count: number, after: "steer" | "restart"): string {
 	return `steer text in session file: count=${count} after=${after}`;
 }
@@ -123,19 +123,19 @@ const RESTART_LINE = /^\S+ pi restart on session file: path=.* resumed=(true|fal
 
 /** Read the lines of one Pi session run. A line that the grammar of `run.md` does not name is ignored. */
 export function judgeRpcRunLog(lines: string[]): RpcRunVerdict {
-	const verdict: RpcRunVerdict = { agentSettledSeen: false, steerDisposition: "not_observed", linkDropOutcome: "not_observed", linkDropSeconds: null, restartResumedSession: false };
+	const runVerdict: RpcRunVerdict = { agentSettledSeen: false, steerDisposition: "not_observed", linkDropOutcome: "not_observed", linkDropSeconds: null, restartResumedSession: false };
 	let dropped = false;
 	for (const line of lines) {
-		if (SETTLED_LINE.test(line)) verdict.agentSettledSeen = true;
+		if (SETTLED_LINE.test(line)) runVerdict.agentSettledSeen = true;
 		const steer = STEER_LINE.exec(line);
-		if (steer !== null && verdict.steerDisposition === "not_observed") verdict.steerDisposition = (steer[1] ?? steer[2]) as RpcRunVerdict["steerDisposition"];
+		if (steer !== null && runVerdict.steerDisposition === "not_observed") runVerdict.steerDisposition = (steer[1] ?? steer[2]) as RpcRunVerdict["steerDisposition"];
 		if (DROP_LINE.test(line)) dropped = true;
 		const pi = PI_LINE.exec(line);
-		if (dropped && pi !== null && verdict.linkDropOutcome === "not_observed") {
-			verdict.linkDropOutcome = pi[1] === "gone" ? "killed" : "survived";
-			verdict.linkDropSeconds = Number(pi[2]);
+		if (dropped && pi !== null && runVerdict.linkDropOutcome === "not_observed") {
+			runVerdict.linkDropOutcome = pi[1] === "gone" ? "killed" : "survived";
+			runVerdict.linkDropSeconds = Number(pi[2]);
 		}
-		if (RESTART_LINE.exec(line)?.[1] === "true") verdict.restartResumedSession = true;
+		if (RESTART_LINE.exec(line)?.[1] === "true") runVerdict.restartResumedSession = true;
 	}
-	return verdict;
+	return runVerdict;
 }
