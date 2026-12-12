@@ -2,7 +2,7 @@
 // Only this file calls pi.exec. The core never sees the host.
 import type { ExtensionAPI } from '@earendil-works/pi-coding-agent'
 import type { Ports } from './core/host_ports'
-import { savePending } from './session_marks'
+import { savePending } from './draft_sending/session_marks'
 
 // The ports, and `seed`, which loads values from the session file into the store without writing an entry.
 export type EnginePorts = Ports & { seed(values: Record<string, unknown>): void }

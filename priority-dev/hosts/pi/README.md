@@ -94,6 +94,22 @@ line of the newest reading, and `/priority-pane` opens a menu. The menu lists
 the steps, `Send`, `Edit`, `Right`, `Wrong`, and `Note`, and a decide step
 opens one dialog for each question.
 
+## Layout
+
+The root holds `index.ts`, `engine_ports.ts`, the vendored `core/`,
+`package.json`, and this file. Each other file sits in one capability folder,
+with its test beside it:
+
+| Folder | Job |
+|---|---|
+| `stop_reading/` | The stop event, the `priority_read` tool, and the reload of a branch |
+| `reader_pane/` | The pane, its keys, its status line, and the settings |
+| `question_hold/` | The held question, its card, its dialogs, and its file |
+| `draft_sending/` | Send and Edit of the draft, the marks of a session, and the dialog guard |
+| `test_support/` | The fake host and the helpers that the tests share |
+
+A test of the whole package, such as `index.test.ts`, stays at the root.
+
 ## Test
 
 ```
