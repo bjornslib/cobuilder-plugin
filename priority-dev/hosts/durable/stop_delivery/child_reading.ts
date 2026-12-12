@@ -77,10 +77,10 @@ async function sessionEntries(ports: ProcessPort, file: string): Promise<Entry[]
 	return entries;
 }
 
-/** The id of the newest entry of the session file. A route reads it when `agent_settled` arrives. */
+/** The id of the newest entry of the session file. The `session` header holds the session id, never a leaf, so a file with only a header has none. */
 export async function newestLeafId(ports: ProcessPort, file: string): Promise<string> {
 	const entries = await sessionEntries(ports, file);
-	const id = entries.reduceRight<string | undefined>((found, entry) => found ?? (typeof entry.id === "string" ? entry.id : undefined), undefined);
+	const id = entries.reduceRight<string | undefined>((found, entry) => found ?? (entry.type !== "session" && typeof entry.id === "string" ? entry.id : undefined), undefined);
 	if (id === undefined) throw new Error(`The session file ${file} holds no entry with an id`);
 	return id;
 }

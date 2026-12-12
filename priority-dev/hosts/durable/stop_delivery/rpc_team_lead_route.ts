@@ -21,6 +21,8 @@ export function createRpcTeamLeadRoute(options: {
 	env: RemoteExecutionEnv;
 	sessionDir: string;
 	leafId(sessionFile: string): Promise<string>;
+	/** Gets the error of a stop that the handler or `leafId` failed, and the id of the team lead. That stop is lost; the next one still runs. */
+	onError?(error: unknown, childId: string): void;
 }): TeamLeadRoute {
 	const leads = new Map<string, Lead>();
 	let handler: StopHandler | undefined;
@@ -30,11 +32,17 @@ export function createRpcTeamLeadRoute(options: {
 	}
 
 	// The stops of one team lead run one after the other, so the handler sees them in order, each with the newest leaf.
-	// A failed stop does not stop the next one: the host that gave the handler owns its failure.
+	// A failed stop goes to `onError` and does not stop the next one. A failing `onError` cannot stop it either.
 	function queueStop(childId: string, lead: Lead): void {
 		lead.stops = lead.stops
 			.then(async () => handler?.({ childId, leafId: await options.leafId(lead.sessionFile) }))
-			.catch(() => undefined);
+			.catch((error: unknown) => {
+				try {
+					options.onError?.(error, childId);
+				} catch {
+					// the hook of the host failed: the stops of this team lead still go on
+				}
+			});
 	}
 
 	function onEvent(childId: string, lead: Lead, event: { type?: string; command?: string; success?: boolean; data?: { disposition?: string } }): void {
