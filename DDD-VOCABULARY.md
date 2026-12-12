@@ -874,12 +874,27 @@ _Avoid_: one agent (the role, not a second conversation), advisor, actuator (ADR
 
 <a id="team-lead"></a>
 **Team lead** (`priority-dev`):
-A Pi session that runs one task for the orchestrator and reports at each stop. It can spawn Pi workers.
+A Pi session (routes R2a and R2b) or a Durable conversation (route R1) that runs one task for the orchestrator and reports at each stop. It can spawn Pi workers.
 _Avoid_: child alone (a Durable subagent of any role)
 
 <a id="team-lead-route"></a>
 **Team-lead route** (`priority-dev`):
 How a stop reaches the orchestrator and a steer reaches the team lead: R1 (a Durable conversation), R2a (`pi --mode rpc` over pi-env), or R2b (a Pi session with the Pi package).
+
+<a id="second-machine"></a>
+**Second machine** (`priority-dev`):
+The machine where a team lead runs its tools through pi-env while the Durable host runs on another machine. `remoteEnv` keeps one lazy pi-env connection for each second machine.
+_Avoid_: host (the Durable host process, or the host adapter code)
+
+<a id="link-drop"></a>
+**Link drop** (`priority-dev`):
+A cut of the pi-env link while a tool runs on the second machine. The probe freezes or kills the ssh process. The pi-env daemon kills the commands that it started after about 30 seconds without the link.
+_Avoid_: disconnect (a clean close of the link)
+
+<a id="run-verdict"></a>
+**Run verdict** (`priority-dev`):
+The result that `judgeRunLog` reads from a probe run log: `shellToolRan`, `fileEdited`, `linkDropOutcome`, and `linkDropSeconds`.
+_Avoid_: verdict alone (a steer gate decision: ALLOW, ASK, or DENY)
 
 <a id="steer-gate"></a>
 **Steer gate** (`priority-dev`):

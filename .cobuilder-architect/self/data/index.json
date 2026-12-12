@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-12T08:44:22Z",
+  "built_at": "2026-12-12T08:59:24Z",
   "sources": {
-    "git_head": "c9b07e1a1fdbfdf3b37896be4d651d001294dfcb",
+    "git_head": "ddf6a7a14c3ca8f834117a069ce77d6d292b1331",
     "trees": {
       "docs/architecture/adr": "sha256:8b750103a2e2589c9a51094bba48b284e9c0fd755c9e022448750ea5b935f4ef",
       "docs/architecture/designs": "sha256:7c1e0b2ed2855923d4262204250e68dfcd746d2c28ec3aaddb6d743696bd222c",
       "docs/architecture/contexts": "sha256:894135431b6809328880094ead2cb9823d10622538b0f46ec86f95f5edd610e7",
-      "docs/plans": "sha256:642601e59e14727681e4f6fea3071a2dd985bcf28598a85e143d62eac0aef506",
-      ".cobuilder/rubrics": "sha256:4df71f88c0629184439e8aa5ce3b72a6c6733317716d6b2fcbd46cb39bc7140e"
+      "docs/plans": "sha256:b8c9c63f001994857a9933aacdf814674678dee5b856de96dd6ab9a6d4727072",
+      ".cobuilder/rubrics": "sha256:0a18018d040efa53bbd2f6b983354cf0f2f3e68dfda4e8321f4c19514f838ddb"
     }
   },
   "entities": {
@@ -7194,9 +7194,9 @@
         "n": 4,
         "title": "pi-env tools of a Durable team lead",
         "ends_with": "The record shows a Durable team lead run a shell tool and a file edit on the second machine through pi-env, and states what a dropped link does to a running tool. A Lightning sandbox target is a bonus line",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
       },
       {
         "id": "priority-dev-vision/5",
