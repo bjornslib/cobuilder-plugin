@@ -22,7 +22,7 @@ Memory (before Gate 3, or Gate 2): absent
 - [ ] Slice 19 — The Pi host by capability   score: —   note: —
 - [x] Slice 1 — The orchestrator wakes   score: 1 on attempt 1   note: —
 - [x] Slice 2 — A host kill keeps every report   score: 1 on attempt 1   note: —
-- [ ] Slice 3 — Waiting-work report   score: —   note: —
+- [x] Slice 3 — Waiting-work report   score: 1 on attempt 1   note: —
 - [ ] Slice 4 — pi-env tools of a Durable team lead   score: —   note: —
 - [ ] Slice 5 — A Pi session over pi-env   score: —   note: —
 - [ ] Slice 6 — Labelled team-lead questions   score: —   note: —

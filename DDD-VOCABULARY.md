@@ -891,6 +891,19 @@ _Avoid_: actuator (the ADR-0053 sender that rechecked evaluate)
 The read-only JSON report of one Durable host store: its conversations, its pending steers, and its open attention items. `hosts/durable/waiting_work_report/waiting_work_report.ts` gives it, beside a running host.
 _Avoid_: host status (a function name that does not say what the engineer sees)
 
+<a id="authorization-record"></a>
+**Authorization record** (`priority-dev`):
+The session-scope Durable document of kind `priority.authorization_record`, keyed by `actionHash`. The steer tool writes it on ALLOW, before the send. Its `sentAt` is `null` until the send.
+
+<a id="pending-steer"></a>
+**Pending steer** (`priority-dev`):
+An authorization record whose `sentAt` is `null`. The steer gate allowed the steer, and the host has not sent it yet.
+_Avoid_: pending record (the newest saved stop in the reader queue of `cobuilder-priority`)
+
+<a id="attention-item"></a>
+**Attention item** (`priority-dev`):
+The session-scope Durable document of kind `priority.attention_item`, keyed by `actionHash`. An ASK or DENY of the steer gate opens it, and the engineer sees it. Closing it retires the document.
+
 <a id="outcome-package"></a>
 **Outcome package** (`priority-dev`):
 A folder of `priority-dev/hosts/` or `priority-dev/probes/` named by a noun phrase of one to three words for what it gives, such as `steer_gate/` or `stop_delivery/`. Its files name glossary terms, and its tests sit beside them.
