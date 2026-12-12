@@ -110,6 +110,11 @@ export function describeRpcEvent(event: object): string {
 	return `pi event: ${type ?? "unknown"}`;
 }
 
+/** The run log line for the count of the exact steer text in the Pi session file, after the steer settled or after the restart. The verdict does not read it. */
+export function describeSteerCount(count: number, after: "steer" | "restart"): string {
+	return `steer text in session file: count=${count} after=${after}`;
+}
+
 const SETTLED_LINE = /^\S+ pi event: agent_settled aborted=(?:true|false)$/;
 const STEER_LINE = /^\S+ pi steer response: (?:disposition=(queued|handled)|(rejected): .*)$/;
 const DROP_LINE = /^\S+ link drop: /;
