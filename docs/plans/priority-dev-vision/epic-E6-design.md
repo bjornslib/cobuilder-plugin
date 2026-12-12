@@ -36,6 +36,8 @@ interface Notifier { send(item: AttentionItem): Promise<void> }
 runLog(): { closedByOrchestrator: number; sentToEngineer: number; followedD1: number }
 ```
 
+Store contract, fixed by slice 3 (2026-12-12): each attention item is a session-scope Durable document of kind `priority.attention_item`, keyed by `actionHash`. Closing an item retires the document. The waiting-work report lists every attention document that is not retired.
+
 ## Slice Decomposition
 
 1. Slice 12, The orchestrator notifies. Needs slice 9.

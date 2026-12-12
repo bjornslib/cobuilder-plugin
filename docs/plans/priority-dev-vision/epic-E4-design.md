@@ -53,6 +53,8 @@ See `03-program-design.md`, Types & signatures. The fixed rule list:
 | 5 | The steer follows a D1 step of kind `continue` (`followsD1` true, and the text is the step text) | ALLOW |
 | — | No match | ASK |
 
+Store contract, fixed by slice 3 (2026-12-12): the steer tool writes each authorization record as a session-scope Durable document of kind `priority.authorization_record`, keyed by `actionHash`. The record holds `sentAt`. It is `null` until the send, and a record with `sentAt: null` is a pending steer. The waiting-work report reads this kind.
+
 ## Slice Decomposition
 
 1. Slice 8, A stop reaches the orchestrator. Needs slices 1 and 5.
