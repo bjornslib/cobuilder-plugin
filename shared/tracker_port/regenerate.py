@@ -1,9 +1,10 @@
 """Rewrite the state cells of a plan's status files from the tracker records.
 
 The status files are projections of the records. This module reads the records
-through the port and rewrites only the gate values, the slice checkboxes, and the
-slice table state and score cells. Prose stays byte-identical, so the line count
-does not change.
+through the port and rewrites only the gate values (the Gate 4 sub-lines too), the view lines, the slice
+checkboxes, and the slice table state and score cells. Prose stays byte-identical.
+A view line may be inserted under a gate that the envelope gives a view link, so the
+line count may grow. Nothing else adds or removes a line.
 """
 
 from __future__ import annotations
@@ -12,11 +13,12 @@ import re
 from collections.abc import Callable
 from pathlib import Path
 
-from gate_status import GATE_LINE_RE
+from gate_status import GATE4_SUBSTEP_RE, GATE_LINE_RE
 
 from .files import SLICES_FILE, STATUS_FILE
 from .port import AdapterError, ArgumentError, NoAdapterError, TrackerPort
 from .record import TrackerRecord
+from .regenerate_views import with_view_lines
 
 # A slice row of the slice table. The first cell holds the slice number.
 TABLE_ROW_RE = re.compile(r"^\|\s*\d+\s*\|")
@@ -46,7 +48,7 @@ def regenerate(port: TrackerPort | None, program: str, plans_dir: Path) -> list[
     # Read and compute both files before any write, so a failure leaves both untouched.
     status_text = status_path.read_text(encoding="utf-8")
     slices_text = slices_path.read_text(encoding="utf-8")
-    status_new = _rewrite(status_text, lambda line: _status_line(line, gates, by_n))
+    status_new = with_view_lines(_rewrite(status_text, lambda line: _status_line(line, gates, by_n)), gates)
     slices_new = _rewrite(slices_text, lambda line: _table_row(line, by_n))
     for path, old, new in ((status_path, status_text, status_new), (slices_path, slices_text, slices_new)):
         if new != old:
@@ -80,7 +82,7 @@ def _status_line(line: str, gates: dict, by_n: dict[int, TrackerRecord]) -> str:
         return line[: gate.start(3)] + str(value) + line[gate.end(3) :]
     box_match = SLICE_BOX_RE.match(line)
     if box_match is None:
-        return line
+        return _substep_line(line, gates)
     record = by_n.get(int(box_match.group(4)))
     if record is None:
         return line
@@ -91,6 +93,18 @@ def _status_line(line: str, gates: dict, by_n: dict[int, TrackerRecord]) -> str:
     if score is not None:
         line = line[: score.start(2)] + _status_score(record) + line[score.end(3) :]
     return _skipped_note(line) if _skipped(record) else line
+
+
+def _substep_line(line: str, gates: dict) -> str:
+    # A Gate 4 sub-line such as "  - 4a Slice plan: pending". Its state sits in group 2 of the stripped line.
+    indent = len(line) - len(line.lstrip())
+    step = GATE4_SUBSTEP_RE.match(line.strip())
+    if step is None:
+        return line
+    value = gates.get(f"gate{step.group(1)}")
+    if value is None:
+        return line
+    return line[: indent + step.start(2)] + str(value)
 
 
 def _split_table_cells(line: str) -> list[str]:
