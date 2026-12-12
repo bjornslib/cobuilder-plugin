@@ -29,3 +29,13 @@ async function exportOf<T>(specifier: string, name: string): Promise<T> {
 
 export const loadStartHost = () => exportOf<StartHost>("../conversation_host/orchestrator_host.ts", "startHost");
 export const loadAdmitHostInput = () => exportOf<AdmitHostInput>("../conversation_host/host_input.ts", "admitHostInput");
+
+/** The pinned contract of waiting_work_report/waiting_work_report.ts. It runs synchronously and opens the store read-only. */
+export type WaitingWorkReport = (storeFile: string) => {
+	conversations: { id: string; role: string; busy: boolean }[];
+	pendingSteers: object[];
+	attention: object[];
+};
+
+export const loadWaitingWorkReport = () =>
+	exportOf<WaitingWorkReport>("../waiting_work_report/waiting_work_report.ts", "waitingWorkReport");
