@@ -1,5 +1,6 @@
 import type { Writable } from "node:stream";
 import type { RemoteExecutionEnv } from "@earendil-works/pi-env";
+import type { Harness } from "@earendil-works/pi-durable";
 import type { ProcessPort } from "../../../core/host_ports.ts";
 import type { Reading } from "../../../core/cards_generation/reading.ts";
 import { exportOf } from "./host_modules.ts";
@@ -36,6 +37,8 @@ export type RpcTeamLeadRouteOptions = {
 	sessionDir: string;
 	/** The id of the newest entry of a session file, read when `agent_settled` arrives. */
 	leafId(sessionFile: string): Promise<string>;
+	/** Called with the error when the stop handler or `leafId` fails for a stop, and with the id of the team lead. The next stop still runs. */
+	onError?(error: unknown, childId: string): void;
 };
 export type CreateRpcTeamLeadRoute = (options: RpcTeamLeadRouteOptions) => TeamLeadRoute;
 
@@ -45,6 +48,15 @@ export type SessionTranscript = (
 	ref: TranscriptRef,
 	options?: { from?: number; to?: number; search?: string; maxBytes?: number },
 ) => Promise<{ lines: string[]; truncated: boolean }>;
+
+export type QuoteTranscriptLines = (childId: string, lines: string[]) => string;
+export type NewestLeafId = (ports: ProcessPort, file: string) => Promise<string>;
+export type TeamLeadStopHandler = (deps: {
+	harness: Harness;
+	orchestratorId: string;
+	ports: ProcessPort;
+	refOf(childId: string): TranscriptRef | undefined;
+}) => (stop: { childId: string; leafId: string }) => Promise<void>;
 
 export type { Writable };
 
@@ -87,3 +99,6 @@ export function childReading(overrides: Partial<ChildReading> = {}): ChildReadin
 		...overrides,
 	};
 }
+export const loadQuoteTranscriptLines = () => exportOf<QuoteTranscriptLines>("../stop_delivery/team_lead_data_quote.ts", "quoteTranscriptLines");
+export const loadNewestLeafId = () => exportOf<NewestLeafId>("../stop_delivery/child_reading.ts", "newestLeafId");
+export const loadTeamLeadStopHandler = () => exportOf<TeamLeadStopHandler>("../conversation_host/orchestrator_host.ts", "teamLeadStopHandler");

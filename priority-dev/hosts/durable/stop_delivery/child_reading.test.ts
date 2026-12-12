@@ -9,6 +9,7 @@ import { LAST_RESPONSE, LEAF_ID, SESSION_FILE, SESSION_ID, SESSION_TEXT } from "
 import { SCRIPTED_MODEL, scriptedModel, type ScriptedModel } from "../test_support/scripted_model.ts";
 import {
 	loadChildReadingRequestId,
+	loadNewestLeafId,
 	loadQuoteTeamLeadData,
 	loadReadStop,
 	childReading,
@@ -246,5 +247,48 @@ describe("a stop of a team lead reaches the orchestrator once", () => {
 			(found) => found.length === 2,
 		);
 		expect(inputs).toHaveLength(2);
+	});
+});
+
+describe("newestLeafId", () => {
+	const HEADER = JSON.stringify({ type: "session", version: 3, id: SESSION_ID, cwd: "/work/app" });
+	const message = (id: string) => JSON.stringify({ type: "message", id, parentId: null, message: { role: "user", content: "hi" } });
+
+	it("gives the id of the newest entry of the session file", async () => {
+		const newestLeafId = await loadNewestLeafId();
+		const { port } = fakeProcessPort({ [SESSION_FILE]: SESSION_TEXT });
+		expect(await newestLeafId(port, SESSION_FILE)).toBe(LEAF_ID);
+	});
+
+	it("reads the file once, with `cat <file>`, and runs nothing else", async () => {
+		const newestLeafId = await loadNewestLeafId();
+		const { port, calls } = fakeProcessPort({ [SESSION_FILE]: SESSION_TEXT });
+		await newestLeafId(port, SESSION_FILE);
+		expect(calls.map((call) => call.argv)).toEqual([["cat", SESSION_FILE]]);
+	});
+
+	it("follows the file when the session grows: a later entry gives a later id", async () => {
+		const newestLeafId = await loadNewestLeafId();
+		const { port } = fakeProcessPort({ [SESSION_FILE]: `${SESSION_TEXT}${message("m5")}\n` });
+		expect(await newestLeafId(port, SESSION_FILE)).toBe("m5");
+	});
+
+	it("skips a blank last line and a half-written last line", async () => {
+		const newestLeafId = await loadNewestLeafId();
+		const text = `${HEADER}\n${message("m1")}\n${message("m2")}\n{"type":"message","id":"m3","mess`;
+		const { port } = fakeProcessPort({ [SESSION_FILE]: `${text}\n\n` });
+		expect(await newestLeafId(port, SESSION_FILE)).toBe("m2");
+	});
+
+	it("does not take the session id of the header for a leaf: a file with only the header has no leaf", async () => {
+		const newestLeafId = await loadNewestLeafId();
+		const { port } = fakeProcessPort({ [SESSION_FILE]: `${HEADER}\n` });
+		await expect(newestLeafId(port, SESSION_FILE)).rejects.toThrow();
+	});
+
+	it("rejects for an empty file, and for a file that cannot be read", async () => {
+		const newestLeafId = await loadNewestLeafId();
+		await expect(newestLeafId(fakeProcessPort({ [SESSION_FILE]: "" }).port, SESSION_FILE)).rejects.toThrow();
+		await expect(newestLeafId(fakeProcessPort({}).port, SESSION_FILE)).rejects.toThrow();
 	});
 });

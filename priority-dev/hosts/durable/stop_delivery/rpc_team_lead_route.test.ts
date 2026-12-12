@@ -264,3 +264,91 @@ describe("restart", () => {
 		expect(linesWritten(processOf(1)).filter((line) => line.type === "steer")).toEqual([{ type: "steer", message: "After the restart." }]);
 	});
 });
+
+describe("a failed stop", () => {
+	/** A route whose stop handler fails for the first stop and works for the next ones. `onError` records what it receives. */
+	async function failingRoute(options: { withOnError: boolean; failLeaf?: boolean } = { withOnError: true }) {
+		const createRpcTeamLeadRoute = await loadCreateRpcTeamLeadRoute();
+		const { env } = fakeEnv("/work/box");
+		const errors: { error: unknown; childId: string }[] = [];
+		let leafCalls = 0;
+		const route = createRpcTeamLeadRoute({
+			env,
+			sessionDir: SESSION_DIR,
+			leafId: async () => {
+				leafCalls += 1;
+				if (options.failLeaf === true && leafCalls === 1) throw new Error("leaf read failed");
+				return `leaf-${leafCalls}`;
+			},
+			...(options.withOnError ? { onError: (error: unknown, childId: string) => void errors.push({ error, childId }) } : {}),
+		});
+		const stops: { childId: string; leafId: string }[] = [];
+		const failure = new Error("priority read exited with 1");
+		route.onStop(async (stop) => {
+			stops.push(stop);
+			if (stops.length === 1 && options.failLeaf !== true) throw failure;
+		});
+		return { route, errors, stops, failure };
+	}
+
+	it("gives the error of the stop handler to onError, once, with the id of the team lead", async () => {
+		const { route, errors, failure } = await failingRoute();
+		const { childId } = await route.start("Fix the reader");
+		processOf(0).emitStdout(SETTLED);
+		await waitUntil(async () => errors.length, reached(1), 1500);
+		await settle(100);
+		expect(errors).toHaveLength(1);
+		expect(errors[0]?.error).toBe(failure);
+		expect(errors[0]?.childId).toBe(childId);
+	});
+
+	it("gives the error of the leaf read to onError too, because that stop is lost as well", async () => {
+		const { route, errors, stops } = await failingRoute({ withOnError: true, failLeaf: true });
+		const { childId } = await route.start("Fix the reader");
+		processOf(0).emitStdout(SETTLED);
+		await waitUntil(async () => errors.length, reached(1), 1500);
+		await settle(100);
+		expect(errors).toHaveLength(1);
+		expect((errors[0]?.error as Error).message).toBe("leaf read failed");
+		expect(errors[0]?.childId).toBe(childId);
+		expect(stops).toHaveLength(0);
+	});
+
+	it("runs the next stop of the same team lead after a failed one, and reports no error for it", async () => {
+		const { route, errors, stops } = await failingRoute();
+		const { childId } = await route.start("Fix the reader");
+		processOf(0).emitStdout(SETTLED);
+		await waitUntil(async () => errors.length, reached(1), 1500);
+		processOf(0).emitStdout(SETTLED);
+		await waitUntil(stopCount(stops), reached(2), 1500);
+		await settle(100);
+		expect(stops).toEqual([
+			{ childId, leafId: "leaf-1" },
+			{ childId, leafId: "leaf-2" },
+		]);
+		expect(errors).toHaveLength(1);
+	});
+
+	it("runs the stops of another team lead after a failed one", async () => {
+		const { route, errors, stops } = await failingRoute();
+		await route.start("Task one");
+		const second = await route.start("Task two");
+		processOf(0).emitStdout(SETTLED);
+		await waitUntil(async () => errors.length, reached(1), 1500);
+		processOf(1).emitStdout(SETTLED);
+		await waitUntil(stopCount(stops), reached(2), 1500);
+		await settle(100);
+		expect(stops[1]?.childId).toBe(second.childId);
+		expect(errors).toHaveLength(1);
+	});
+
+	it("keeps a stop going without an onError hook: the next stop still runs", async () => {
+		const { route, stops } = await failingRoute({ withOnError: false });
+		await route.start("Fix the reader");
+		processOf(0).emitStdout(SETTLED);
+		await waitUntil(stopCount(stops), reached(1), 1500);
+		processOf(0).emitStdout(SETTLED);
+		await waitUntil(stopCount(stops), reached(2), 1500);
+		expect(stops).toHaveLength(2);
+	});
+});

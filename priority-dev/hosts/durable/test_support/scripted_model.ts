@@ -19,7 +19,7 @@ export const TEAM_LEAD_ANSWER = "build is green";
 /** How Agents 0.13.0 opens the first input of a spawned team lead. */
 export const TASK_INTRO = "[Task from";
 
-export type ModelCall = { lastText: string; lastRole: string };
+export type ModelCall = { lastText: string; lastRole: string; systemPrompt: string };
 
 export type ScriptedModel = {
 	models: Models;
@@ -48,6 +48,14 @@ export function messageText(message: Message | undefined): string {
 	return JSON.stringify(message.content);
 }
 
+/** The instructions that Durable gives the model: a `system` message holds them in its `sections` (key to text), not in its `content`. */
+export function systemTextOf(messages: Message[]): string {
+	return messages
+		.filter((message) => message.role === "system")
+		.flatMap((message) => [typeof message.content === "string" ? message.content : "", ...Object.values((message as { sections?: Record<string, string> }).sections ?? {})])
+		.join("\n");
+}
+
 /**
  * An offline model that answers from the newest message of a transcript.
  *   - a host input with DELEGATE_PHRASE: spawn a team lead through the `agents` tool
@@ -70,7 +78,7 @@ export function scriptedModel(): ScriptedModel {
 		// Durable adds system notes to a transcript; the newest other message is what the model answers.
 		const last = [...context.messages].reverse().find((message) => message.role !== "system");
 		const text = messageText(last);
-		calls.push({ lastText: text, lastRole: last?.role ?? "none" });
+		calls.push({ lastText: text, lastRole: last?.role ?? "none", systemPrompt: systemTextOf(context.messages) });
 		if (last?.role === "toolResult") return fauxAssistantMessage(fauxText("Delegated."));
 		if (text.startsWith("[Agent result]")) {
 			if (reportGate !== undefined) await reportGate;
