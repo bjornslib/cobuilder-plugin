@@ -1,6 +1,6 @@
 // Builds the team-lead question set from the engineer's real Pi sessions.
 // Run from this folder:
-//   node question_set_builder.ts build [--limit 130] [--per-session 4]   read the sessions, add new candidates to the set, and write the manifest and the review file
+//   node question_set_builder.ts build [--limit 130] [--per-session 4]   read the sessions, add new proposed rows to the set, and write the manifest and the review file
 //   node question_set_builder.ts manifest                                 write the manifest again from the set, for example after the confirmations
 // The set holds private transcript text, so it sits in priority-dev/fixtures/real/, which Git ignores. The manifest holds no text: ids, hashes, and confirmations.
 // The build never changes a row that the set already holds, so a reference or a confirmation that the review wrote stays.
@@ -48,15 +48,15 @@ function readSession(file: string): SessionEntry[] {
 	return entries;
 }
 
-type Harvest = { candidates: LeadQuestion[]; skipped: Record<string, number>; sessionsRead: number };
+type Harvest = { stops: LeadQuestion[]; skipped: Record<string, number>; sessionsRead: number };
 
 function count(report: Record<string, number>, reason: string, by = 1): void {
 	report[reason] = (report[reason] ?? 0) + by;
 }
 
-/** Every candidate of every Pi session in the files. The first file that holds a stop keeps it, because a forked session copies the stops of its parent. */
+/** Every stop row of every Pi session in the files. The first file that holds a stop keeps it, because a forked session copies the stops of its parent. */
 function harvest(files: string[]): Harvest {
-	const candidates: LeadQuestion[] = [];
+	const stops: LeadQuestion[] = [];
 	const skipped: Record<string, number> = {};
 	const seenResponses = new Set<string>();
 	let sessionsRead = 0;
@@ -81,22 +81,22 @@ function harvest(files: string[]): Harvest {
 			}
 			seenResponses.add(key);
 			const { leafId, question, lastResponse, reference } = stop;
-			candidates.push({ id: idOf(file, leafId), sessionFile: file, leafId, question, lastResponse, reference, confirmedBy: "", confirmedOn: "" });
+			stops.push({ id: idOf(file, leafId), sessionFile: file, leafId, question, lastResponse, reference, confirmedBy: "", confirmedOn: "" });
 		}
 	}
-	return { candidates, skipped, sessionsRead };
+	return { stops, skipped, sessionsRead };
 }
 
-/** Pick new candidates up to `limit` rows in all. A candidate comes in the order of its id hash, which is fixed and unrelated to the date, and a session gives at most `perSession`. */
+/** Pick new proposed rows up to `limit` rows in all. A proposed row comes in the order of its id hash, which is fixed and unrelated to the date, and a session gives at most `perSession`. */
 function select(fresh: LeadQuestion[], kept: LeadQuestion[], limit: number, perSession: number): { chosen: LeadQuestion[]; dropped: number } {
 	const perFile = new Map<string, number>();
 	for (const row of kept) perFile.set(row.sessionFile, (perFile.get(row.sessionFile) ?? 0) + 1);
 	const chosen: LeadQuestion[] = [];
-	for (const candidate of [...fresh].sort((a, b) => sha256(a.id).localeCompare(sha256(b.id)))) {
-		const used = perFile.get(candidate.sessionFile) ?? 0;
+	for (const row of [...fresh].sort((a, b) => sha256(a.id).localeCompare(sha256(b.id)))) {
+		const used = perFile.get(row.sessionFile) ?? 0;
 		if (kept.length + chosen.length >= limit || used >= perSession) continue;
-		perFile.set(candidate.sessionFile, used + 1);
-		chosen.push(candidate);
+		perFile.set(row.sessionFile, used + 1);
+		chosen.push(row);
 	}
 	return { chosen, dropped: fresh.length - chosen.length };
 }
@@ -122,7 +122,7 @@ function reviewText(rows: LeadQuestion[]): string {
 			"",
 		].join("\n"),
 	);
-	return `# Team-lead question review (${rows.length} candidates, local only, never commit)\n\n${blocks.join("\n")}`;
+	return `# Team-lead question review (${rows.length} proposed rows, local only, never commit)\n\n${blocks.join("\n")}`;
 }
 
 function manifestOf(rows: LeadQuestion[]): ManifestRow[] {
@@ -147,16 +147,16 @@ function build(args: string[]): Record<string, unknown> {
 	const found = harvest(files);
 	const kept = readSet();
 	const held = new Set(kept.map((row) => row.id));
-	const fresh = found.candidates.filter((candidate) => !held.has(candidate.id));
+	const fresh = found.stops.filter((row) => !held.has(row.id));
 	const { chosen, dropped } = select(fresh, kept, limit, perSession);
 	const rows: LeadQuestion[] = [...kept, ...chosen];
 	writeFileSync(SET_FILE, rows.map((row) => JSON.stringify(row)).join("\n") + "\n");
 	writeFileSync(REVIEW_FILE, reviewText(rows));
 	writeManifest(rows);
 	const skipped = { ...found.skipped };
-	count(skipped, "already_in_set", found.candidates.length - fresh.length);
+	count(skipped, "already_in_set", found.stops.length - fresh.length);
 	count(skipped, "not_selected", dropped);
-	return { filesSeen: files.length, sessionsRead: found.sessionsRead, candidatesFound: found.candidates.length, rowsKept: kept.length, rowsAdded: chosen.length, rowsInSet: rows.length, skipped, setFile: SET_FILE, reviewFile: REVIEW_FILE, manifestFile: MANIFEST_FILE };
+	return { filesSeen: files.length, sessionsRead: found.sessionsRead, stopsFound: found.stops.length, rowsKept: kept.length, rowsAdded: chosen.length, rowsInSet: rows.length, skipped, setFile: SET_FILE, reviewFile: REVIEW_FILE, manifestFile: MANIFEST_FILE };
 }
 
 function main(args: string[]): number {

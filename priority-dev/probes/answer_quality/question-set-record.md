@@ -16,7 +16,7 @@ The questions, responses, and references are private transcript text. They live 
 
 The engineer delegated the review to a reviewer subagent on 2026-12-12. His words: "If you want someone's opinion on the session labels, you could spin up a sub agent to review it instead of me." So `confirmedBy` names the subagent, not the engineer.
 
-The reviewer read all 130 candidates against three rules: the stop asks something that an orchestrator could answer, the reference answers it, and the context is enough to attempt an answer.
+The reviewer read all 130 proposed rows against three rules: the stop asks something that an orchestrator could answer, the reference answers it, and the context is enough to attempt an answer.
 
 | Result | Count |
 |---|---|
