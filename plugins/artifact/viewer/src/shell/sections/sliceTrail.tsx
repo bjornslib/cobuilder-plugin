@@ -72,10 +72,14 @@ function GatesItem({ work }: { work: WorkItem }) {
   );
 }
 
+const STARTS_WITH_H1 = /^\s*#\s/;
+
+/** The body names itself with an H1, so a second title line above it would repeat the name. */
 function RubricDocument({ rubric }: { rubric: RubricEntity }) {
+  const named = STARTS_WITH_H1.test(rubric.body_md);
   return (
     <>
-      <p className="m-0 font-serif text-[17px] text-foreground">{rubric.title}</p>
+      {named ? null : <p className="m-0 font-serif text-[17px] text-foreground">{rubric.title}</p>}
       <div className="min-w-0 overflow-x-auto">
         <MarkdownBlock markdown={rubric.body_md} />
       </div>
@@ -132,12 +136,16 @@ function NoSlice({ work, n }: { work: WorkItem; n: string | null }) {
   );
 }
 
+const STALE_INDEX =
+  "The index is older than schema 1.6. It holds no hours, and it can hold the text of an open rubric. Run shared/build_index.py to rebuild it.";
+
 function TrailPage({ work, slice }: TrailProps) {
   const epic = epicOf(work, slice);
   const back = epic ? sliceHref(work.id, epic.epic_id, slice.n) : routeHref(work.id, "build", "epics");
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <BackLink href={back}>{`Back to slice ${slice.n} on the epics page`}</BackLink>
+      {work.hoursIndexed ? null : <EmptyNote>{STALE_INDEX}</EmptyNote>}
       <TrailPanels work={work} slice={slice} />
     </div>
   );

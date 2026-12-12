@@ -14,7 +14,7 @@ function figureOf(hours: number | null): string {
 function HoursHead() {
   return (
     <thead>
-      <tr className="border-b border-line-soft font-mono text-[12px] text-ink-faint uppercase">
+      <tr className="border-b border-line-soft font-mono text-[12px] text-ink-dim uppercase">
         <th scope="col" className="px-2 py-1.5 font-normal">Kind</th>
         <th scope="col" className="px-2 py-1.5 font-normal">Hours</th>
       </tr>

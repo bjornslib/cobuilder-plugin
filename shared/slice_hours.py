@@ -1,9 +1,11 @@
-"""Read the Hours table of each slice report.
+"""Read the Hours section of each slice report.
 
 A slice report sits at `docs/plans/<slug>/slice-reports/<letters><n>.md`. Its
-first "Hours" heading holds a table. A row that starts with "Human hours" is a
-human row, and a row that starts with "AI hours" is an AI row. The entity id is
-`<slug>/<n>`, the same id as the slice entity.
+first "Hours" heading holds a table, a bullet list, or both. A table row or a
+bullet that starts with "Human hours" is a human row, and one that starts with
+"AI hours" is an AI row. A bullet reads as "<kind>: <text>", and a bullet with
+no colon is not a row. The entity id is `<slug>/<n>`, the same id as the slice
+entity.
 
 A figure is the first number of the second cell, after "Stage <n>" and a date
 are removed. A cell with no figure gives null. A total is null when the slice
@@ -21,6 +23,7 @@ HOURS_HEADING_RE = re.compile(r"^##\s+(\d+\.\s+)?Hours\b")
 NOT_A_FIGURE_RE = re.compile(r"Stage\s+\d+|\d{1,2}\s+[A-Za-z]+\s+\d{4}|\d{4}-\d{2}-\d{2}", re.IGNORECASE)
 NUMBER_RE = re.compile(r"\d+(?:\.\d+)?")
 ROW_KINDS = (("Human hours", "human"), ("AI hours", "ai"))
+BULLET_RE = re.compile(r"^[-*+]\s+(.*)$")
 
 
 def figure_of(cell: str) -> float | None:
@@ -43,13 +46,20 @@ def hours_lines(text: str) -> list[str]:
     return lines[start + 1 : end]
 
 
+def cells_of(line: str) -> list[str]:
+    """Return the kind and the text of a table row or a bullet, or an empty list."""
+    stripped = line.strip()
+    if stripped.startswith("|"):
+        return [cell.strip() for cell in stripped.strip("|").split("|")][:2]
+    bullet = BULLET_RE.match(stripped)
+    kind, colon, text = bullet.group(1).partition(":") if bullet else ("", "", "")
+    return [kind.strip(), text.strip()] if colon else []
+
+
 def read_rows(text: str) -> dict[str, list[dict]]:
     rows: dict[str, list[dict]] = {"human": [], "ai": []}
     for line in hours_lines(text):
-        stripped = line.strip()
-        if not stripped.startswith("|"):
-            continue
-        cells = [cell.strip() for cell in stripped.strip("|").split("|")]
+        cells = cells_of(line)
         if len(cells) < 2:
             continue
         for prefix, key in ROW_KINDS:

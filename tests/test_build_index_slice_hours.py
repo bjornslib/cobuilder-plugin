@@ -1,7 +1,7 @@
 """Tests for the slice hours projection.
 
 `data/index.json` carries one `slice_hours` entity for each slice report whose
-Hours section holds a table row of human hours or AI hours. The entity id is
+Hours section holds a table row or a bullet of human hours or AI hours. The entity id is
 `<slug>/<n>`, the same id as the slice entity. A figure that the report does
 not give stays null, and a total of a kind is null when any row of it has no
 figure. The viewer shows null as "not recorded".
@@ -97,10 +97,44 @@ def test_no_hours_section_gives_no_entity(tmp_path):
     assert slice_hours.collect(tmp_path) == []
 
 
-def test_a_bullet_only_hours_section_gives_no_entity(tmp_path):
-    hours = "## 6. Hours\n\n- Human hours of Bjorn: inside his stage 1 figure.\n- AI hours: about 1.2 hours.\n"
+def test_a_bullet_only_hours_section_gives_the_figures(tmp_path):
+    hours = (
+        "## 6. Hours\n\n"
+        "- Human hours of Bjorn: inside his stage 1 figure (about 6.0 hours, not split by slice).\n"
+        "- Stage line. The human hours of stage 1 are about 6.0. The aim is 5.4 hours.\n"
+        "- AI hours: about 1.2 hours for this attempt (estimate). It covers the reads.\n"
+    )
     write_report(tmp_path, "widget", "N1.md", report(hours))
-    assert slice_hours.collect(tmp_path) == []
+    entity = only(tmp_path)
+    assert entity["human"] == [
+        {
+            "kind": "Human hours of Bjorn",
+            "text": "inside his stage 1 figure (about 6.0 hours, not split by slice).",
+            "hours": 6.0,
+        }
+    ]
+    assert entity["ai"][0]["kind"] == "AI hours"
+    assert entity["ai"][0]["hours"] == 1.2
+    assert entity["human_total"] == 6.0
+    assert entity["ai_total"] == 1.2
+
+
+def test_a_bullet_with_no_figure_gives_null_and_a_bullet_with_no_colon_is_no_row(tmp_path):
+    hours = "## Hours\n\n- Human hours: not given yet.\n- AI hours were about 2.0.\n"
+    write_report(tmp_path, "widget", "N8.md", report(hours))
+    entity = only(tmp_path)
+    assert entity["human"][0]["hours"] is None
+    assert entity["human_total"] is None
+    assert entity["ai"] == []
+
+
+def test_a_table_and_a_bullet_list_in_one_section_both_count(tmp_path):
+    hours = (
+        "## Hours\n\n| Kind | Hours | Note |\n|---|---|---|\n"
+        "| AI hours, attempt 1 | About 0.5 | One. |\n\n- AI hours: about 0.25 for the report.\n"
+    )
+    write_report(tmp_path, "widget", "N9.md", report(hours))
+    assert only(tmp_path)["ai_total"] == 0.75
 
 
 def test_a_validate_report_is_not_read_as_the_slice(tmp_path):

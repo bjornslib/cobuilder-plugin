@@ -47,6 +47,9 @@ const HOURS = [
   },
 ];
 
+export const PLAIN_TITLE = "Slice 3 — Plain rubric title";
+export const PLAIN_MARKER = "MARKER-PLAIN-BODY-LINE";
+
 const rubric = (n: number, marker: string) => ({
   id: `${WORK}/${n}`,
   feature_slug: WORK,
@@ -76,7 +79,12 @@ export const INDEX = {
       { id: `${WORK}/E1`, design: WORK, epic_id: "E1", branch: null, pr: null, state: "planned", note: null, title: EPIC_TITLE },
     ],
     slice: SLICES,
-    rubric: [rubric(1, CLOSED_MARKER), rubric(2, OPEN_MARKER), rubric(4, CLOSED_MARKER)],
+    rubric: [
+      rubric(1, CLOSED_MARKER),
+      rubric(2, OPEN_MARKER),
+      { ...rubric(3, PLAIN_MARKER), title: PLAIN_TITLE, body_md: `${PLAIN_MARKER}\n\nA body with no heading.\n` },
+      rubric(4, CLOSED_MARKER),
+    ],
     slice_hours: HOURS,
   },
   joins: {

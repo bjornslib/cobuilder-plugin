@@ -94,6 +94,11 @@ export interface WorkItem {
   rubricBySlice: Map<string, RubricEntity>;
   /** Each slice report's hours keyed by the slice id. A slice with no report has no entry. */
   hoursBySlice: Map<string, SliceHoursEntity>;
+  /**
+   * False when the index has no `slice_hours` key, which means a build before schema 1.6.
+   * Such an index holds no hours, and it can still hold the text of an open rubric.
+   */
+  hoursIndexed: boolean;
   diagramLevels: string[];
 }
 

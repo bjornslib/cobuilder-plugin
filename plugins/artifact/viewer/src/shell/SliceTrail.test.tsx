@@ -8,8 +8,8 @@
  * it. A missing hours figure reads "not recorded" and never 0.
  */
 
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
 
 import Shell from "./App";
 import { sliceHref, sliceTrailHref } from "./model/routes";
@@ -23,37 +23,13 @@ import {
   SLICE_ONE,
   SOURCE_CELL,
   WORK,
-  installRecords,
 } from "./testSupport/SliceTrail/fixtures";
-import { installJsdomStubs } from "./testSupport/jsdom";
+import { item, openTrail, textOf, useTrailRecords } from "./testSupport/SliceTrail/page";
 
-beforeAll(() => {
-  installJsdomStubs();
-  Element.prototype.scrollIntoView = () => undefined;
-});
-
-beforeEach(installRecords);
-
-afterEach(cleanup);
+useTrailRecords();
 
 const ZERO_FIGURE = /(?<![\d.])0(?![\d.])/;
 const ITEMS = ["design", "gates", "rubric", "validator", "hours"];
-
-function item(name: string): HTMLElement {
-  const found = document.querySelector<HTMLElement>(`[data-trail-item="${name}"]`);
-  expect(found, `the page holds the ${name} item`).toBeTruthy();
-  return found as HTMLElement;
-}
-
-async function openTrail(n: number | string): Promise<void> {
-  window.location.hash = sliceTrailHref(WORK, n);
-  render(<Shell />);
-  await waitFor(() => expect(document.querySelector("[data-trail-item]")).not.toBeNull());
-}
-
-function textOf(name: string): string {
-  return item(name).textContent ?? "";
-}
 
 async function holdsFiveItems() {
   await openTrail(1);
@@ -84,7 +60,7 @@ async function gatesEqualSource() {
 async function closedSliceShowsWholeRubric() {
   await openTrail(1);
   const text = textOf("rubric");
-  expect(text).toContain("Rubric title 1");
+  expect(text).toContain("Rubric: Slice 1");
   expect(text).toContain(CLOSED_MARKER);
   expect(text).toContain("The work meets the criterion.");
   expect(text).not.toContain(HIDDEN);

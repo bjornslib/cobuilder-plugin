@@ -32,7 +32,7 @@ function hoursBySliceOf(slug: string, entities: Entities): Map<string, SliceHour
   return new Map(own.map((hours) => [hours.id, hours]));
 }
 
-type PlanRecords = WorkPart<"planDocs" | "gateSteps" | "gateSlugs" | "rubrics" | "rubricBySlice" | "hoursBySlice">;
+type PlanRecords = WorkPart<"planDocs" | "gateSteps" | "gateSlugs" | "rubrics" | "rubricBySlice" | "hoursBySlice" | "hoursIndexed">;
 
 function planRecordsOf(slug: string, sources: Sources): PlanRecords {
   const rubrics = sources.rubricsBySlug.get(slug) ?? [];
@@ -43,6 +43,7 @@ function planRecordsOf(slug: string, sources: Sources): PlanRecords {
     rubrics,
     rubricBySlice: new Map(rubrics.map((rubric) => [rubric.id, rubric])),
     hoursBySlice: hoursBySliceOf(slug, sources.entities),
+    hoursIndexed: sources.entities.slice_hours !== undefined,
   };
 }
 
