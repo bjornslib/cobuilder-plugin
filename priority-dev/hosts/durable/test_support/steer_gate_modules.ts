@@ -54,7 +54,7 @@ export const TEAM_LEAD_FILE = "/tmp/priority-dev/team-lead-7.jsonl";
 export const STOP_LEAF = "m4";
 
 /**
- * The newest Reading of a team lead that a steer may follow: no `needs_human`, no abstain, a `reply` step (index 0) and a `continue` step (index 1).
+ * The newest Reading of a team lead that a steer may follow: `score_holds` true, no `needs_human`, no abstain, a `reply` step (index 0) and a `continue` step (index 1).
  * `result` patches the result of the Reading, and `overrides` patches the ChildReading.
  */
 export function steerableReading(result: Partial<ReadingResult> = {}, overrides: Partial<ChildReading> = {}): ChildReading {
@@ -63,6 +63,8 @@ export function steerableReading(result: Partial<ReadingResult> = {}, overrides:
 		...base,
 		reading: {
 			...base.reading,
+			// Epic E5: evaluate allows only with score_holds true, so a steerable Reading holds unless the test says otherwise.
+			score_holds: overrides.reading === undefined ? true : overrides.reading.score_holds,
 			result: {
 				status: "done",
 				needs_human: false,

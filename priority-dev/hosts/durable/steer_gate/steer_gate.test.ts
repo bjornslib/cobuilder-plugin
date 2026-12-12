@@ -10,10 +10,11 @@ import {
 	steerableReading,
 } from "../test_support/steer_gate_modules.ts";
 
-// Slice 9, the steer gate. The fixed rule list runs in this order: the first DENY wins, then ASK, then ALLOW, and no match gives ASK.
+// Slice 9, the steer gate. Epic E5 (slice 11) replaced the fixed rule list by evaluate; its DENY ids and the ALLOW id are kept, and the ALLOW now needs score_holds.
+// The fixed rule list ran in this order: the first DENY wins, then ASK, then ALLOW, and no match gives ASK.
 //   1 the child is not a known team lead -> DENY      2 the newest Reading has needs_human or an abstain -> DENY
 //   3 readingHash is not the newest Reading -> DENY   4 the steer text is longer than 4000 characters -> DENY
-//   5 the steer follows a D1 step of kind continue (followsD1 true, the text is the step text) -> ALLOW, with no score_holds check
+//   5 the steer follows a D1 step of kind continue (followsD1 true, the text is the step text) -> ALLOW, and since E5 only with score_holds true
 // The rule ids are the reading of slice 9: kebab-case names. `steer-d1-continue` and `no-match` are the ids that
 // test_support/waiting_work_documents.ts already uses for the report of slice 3.
 
@@ -28,11 +29,11 @@ describe("rule 5, the one ALLOW: a D1 continue step sent unchanged", () => {
 		expect(decision.ruleId).toBe("steer-d1-continue");
 	});
 
-	it("allows it with score_holds false, because the spikes check no score", async () => {
+	it("gives ASK with score_holds false, because evaluate allows only with a score that holds (the spike exception ended in E5)", async () => {
 		const steerGate = await loadSteerGate();
-		const reading = steerableReading();
+		const reading = steerableReading({}, { reading: { ...steerableReading().reading, score_holds: false } });
 		expect(reading.reading.score_holds).toBe(false);
-		expect(steerGate(continueCall(), stateOf([reading])).verdict).toBe("ALLOW");
+		expect(steerGate(continueCall(), stateOf([reading])).verdict).toBe("ASK");
 	});
 
 	it("allows it when stepIds names the continue step", async () => {
@@ -185,10 +186,12 @@ describe("the action hash", () => {
 		expect(second).toBe(first);
 	});
 
-	it("is the same for an ASK and a DENY decision of the same steer: it names the steer, not the verdict", async () => {
+	it("is the same for an ALLOW and an ASK decision of the same steer: it names the steer, not the verdict", async () => {
 		const steerGate = await loadSteerGate();
 		const allowed = steerGate(continueCall(), stateOf([steerableReading()]));
-		const asked = steerGate(continueCall({ followsD1: false }), stateOf([steerableReading()]));
+		// The same call and the same Reading hash, with a score that does not hold: the same steer, so the same kind of action for evaluate.
+		const unproven = steerableReading({}, { reading: { ...steerableReading().reading, score_holds: false } });
+		const asked = steerGate(continueCall(), stateOf([unproven]));
 		expect(asked.verdict).toBe("ASK");
 		expect(asked.actionHash).toBe(allowed.actionHash);
 	});
