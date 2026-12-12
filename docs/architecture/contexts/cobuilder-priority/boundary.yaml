@@ -1,6 +1,6 @@
 # Boundary record for the cobuilder-priority bounded context.
 # Machine-diffable architecture baseline — ../../standard.md §5.2.
-# Edges checked against code: every import line of the non-test source files of priority-dev/hosts/claude-code/hooks, priority-dev/hosts/pi, and priority-dev/hosts/durable, in both directions, and a grep of their path strings. Grounded as of slice 8 of priority-dev-vision (2026-12-12); the earlier check was 2026-11-30 (slice 11 of priority-dev-pi-extension).
+# Edges checked against code: every import line of the non-test source files of priority-dev/hosts/claude-code/hooks, priority-dev/hosts/pi, and priority-dev/hosts/durable, in both directions, and a grep of their path strings. Grounded as of slice 9 of priority-dev-vision (2026-12-13); the earlier check was 2026-11-30 (slice 11 of priority-dev-pi-extension).
 # The core code of the reader (queue, pending record, process runner) sits in the priority-core record. hosts/claude-code/core and hosts/pi/core are committed copies of priority-dev/core, so this record names the hook files and the Pi package files only.
 # The Pi package (priority-dev/hosts/pi, slices 12 and 13 of priority-dev-pi-extension) serves Pi and OMP. Its modules carry the prefix pi_, and it names each of its source files that is not a test.
 # The Durable host (priority-dev/hosts/durable, epic E4 of priority-dev-vision) holds the orchestrator on one Pi Durable host. Its modules carry the prefix durable_. It imports priority-dev/core directly, with no copy.
@@ -9,7 +9,7 @@
 id: cobuilder-priority
 path: priority-dev/hosts
 name: "cobuilder-priority: a live reader of session stops, with a pane for marks"
-verified_at: 76df1179
+verified_at: 8e4c1429
 
 public_interface:
   - "priority-dev/hosts/claude-code/.claude-plugin/plugin.json (userConfig: priority_dev_dir, program, timeout_seconds, llm_api_key)"
@@ -20,7 +20,7 @@ public_interface:
   - "ui.render: Pane with requestId priority-reader, and AbovePrompt"
   - "priority-dev/hosts/pi/package.json (pi.extensions: ./index.ts), with the same commands, and a focus shortcut (alt+p in Pi, alt+shift+r in OMP)"
   - "priority-dev/hosts/pi stop events: agent_settled (Pi), session_stop (OMP); one overlay pane with the status key priority-reader and the notify band key priority-notify"
-  - "priority-dev/hosts/durable/conversation_host/orchestrator_host.ts (startHost, teamLeadStopHandler); stop_delivery/team_lead_route.ts (the TeamLeadRoute port, TranscriptRef); stop_delivery/rpc_team_lead_route.ts (createRpcTeamLeadRoute, route R2a); stop_delivery/child_reading.ts (readStop, ChildReading, childReadingRequestId); transcript_lookup/session_transcript_tool.ts (sessionTranscript); waiting_work_report/waiting_work_report.ts (waitingWorkReport)"
+  - "priority-dev/hosts/durable/conversation_host/orchestrator_host.ts (startHost, teamLeadStopHandler); stop_delivery/team_lead_route.ts (the TeamLeadRoute port, TranscriptRef); stop_delivery/rpc_team_lead_route.ts (createRpcTeamLeadRoute, route R2a); stop_delivery/child_reading.ts (readStop, ChildReading, childReadingRequestId); transcript_lookup/session_transcript_tool.ts (sessionTranscript); waiting_work_report/waiting_work_report.ts (waitingWorkReport); steer_gate/steer_gate.ts (steerGate, SteerCall, GateDecision, OrchestratorState); steer_delivery/steer_team_lead_tool.ts (steerTeamLead, SteerDeps); steer_delivery/steer_sent_once.ts (steerWasSent); steer_delivery/authorization_record.ts (the priority.authorization_record document)"
 
 # The mod imports only the engine API and its own files.
 allowed_dependencies:
@@ -266,13 +266,13 @@ modules:
   - id: durable_team_lead_route
     path: priority-dev/hosts/durable/stop_delivery/team_lead_route.ts
     public_interface: [Route, TranscriptRef, TeamLeadRoute]
-    allowed_inbound: [durable_child_reading, durable_rpc_team_lead_route, durable_session_transcript_tool, durable_orchestrator_host]
+    allowed_inbound: [durable_child_reading, durable_rpc_team_lead_route, durable_session_transcript_tool, durable_orchestrator_host, durable_steer_sent_once, durable_steer_team_lead_tool]
     allowed_outbound: []
     rule: "Leaf. The port through which the host reaches the team leads: start, onStop, steer, restart. A package reaches stop_delivery through this file and child_reading.ts only."
   - id: durable_child_reading
     path: priority-dev/hosts/durable/stop_delivery/child_reading.ts
     public_interface: [ChildReading, readStop, newestLeafId, childReadingRequestId]
-    allowed_inbound: [durable_team_lead_data_quote, durable_orchestrator_host]
+    allowed_inbound: [durable_team_lead_data_quote, durable_orchestrator_host, durable_steer_gate, durable_steer_gate_rule_list]
     allowed_outbound: [durable_team_lead_route, host_ports, reading]
     rule: "Reads one stop on route R2a: `priority read` and `cat` on the session file through the ProcessPort. Gives the Reading, the full last response, and the request id child.reading:<sessionId>:<leafId>."
   - id: durable_team_lead_data_quote
@@ -317,6 +317,36 @@ modules:
     allowed_inbound: []
     allowed_outbound: []
     rule: "Leaf. Reads the store of the host read-only with node:sqlite and reports the waiting conversations, the pending steers, and the attention items. It never writes the store."
+  - id: durable_steer_gate_rule_list
+    path: priority-dev/hosts/durable/steer_gate/steer_gate_rule_list.ts
+    public_interface: [STEER_GATE_RULES, MAX_STEER_CHARS, GateRule, RuleInput]
+    allowed_inbound: [durable_steer_gate]
+    allowed_outbound: [durable_child_reading, durable_steer_gate]
+    rule: "PURE. The fixed rule list of epic E4: four DENY rules (unknown team lead, needs_human or abstain, stale Reading, more than 4000 characters) and the one ALLOW (a D1 continue step sent unchanged, with no score_holds check until epic E5). It imports the types of steer_gate.ts only."
+  - id: durable_steer_gate
+    path: priority-dev/hosts/durable/steer_gate/steer_gate.ts
+    public_interface: [steerGate, Verdict, SteerCall, OrchestratorState, GateDecision]
+    allowed_inbound: [durable_steer_team_lead_tool, durable_steer_gate_rule_list]
+    allowed_outbound: [durable_child_reading, durable_steer_gate_rule_list]
+    rule: "PURE. Decides one steer from the call and the state of the orchestrator: the first DENY wins, then ASK, then ALLOW, and no match gives ASK. The action hash names the child, the text, and the newest Reading, never the verdict."
+  - id: durable_authorization_record
+    path: priority-dev/hosts/durable/steer_delivery/authorization_record.ts
+    public_interface: [AUTHORIZATION_RECORD_KIND, AuthorizationRecord, findAuthorizationRecord, writeAuthorizationRecord, markSent, retireAuthorizationRecord]
+    allowed_inbound: [durable_steer_team_lead_tool]
+    allowed_outbound: []
+    rule: "Leaf. The session-scope Durable document family priority.authorization_record, keyed by the action hash. A record with a null sentAt is a pending steer, and the waiting-work report lists it. Engine-bound (pi-durable, chord)."
+  - id: durable_steer_sent_once
+    path: priority-dev/hosts/durable/steer_delivery/steer_sent_once.ts
+    public_interface: [steerWasSent]
+    allowed_inbound: [durable_steer_team_lead_tool]
+    allowed_outbound: [durable_team_lead_route, host_ports]
+    rule: "Reads the session file of a team lead with `cat` through the ProcessPort. True when a user message after the entry of the stop holds the steer text. Throws on a read that fails, so the tool never sends on a guess."
+  - id: durable_steer_team_lead_tool
+    path: priority-dev/hosts/durable/steer_delivery/steer_team_lead_tool.ts
+    public_interface: [steerTeamLead, SteerDeps, SteerOutcome]
+    allowed_inbound: []
+    allowed_outbound: [durable_authorization_record, durable_steer_gate, durable_steer_sent_once, durable_team_lead_route, host_ports]
+    rule: "Sends a steer only on ALLOW: writes the authorization record, checks readingHash, looks for an earlier send, sends through the route, sets sentAt. ASK and DENY send nothing and call onBlocked. Nothing in the host registers it as a Durable tool yet, so it has no inbound edge."
 
 governed_by:
   - ADR-0051
