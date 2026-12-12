@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-12T21:18:07Z",
+  "built_at": "2026-12-12T21:27:36Z",
   "sources": {
-    "git_head": "3512bea5d3849b28a81efaaf3a77d2b563da9ea1",
+    "git_head": "fa88b635756595bb1197b278935fee9e5a42b208",
     "trees": {
       "docs/architecture/adr": "sha256:8b750103a2e2589c9a51094bba48b284e9c0fd755c9e022448750ea5b935f4ef",
       "docs/architecture/designs": "sha256:7c1e0b2ed2855923d4262204250e68dfcd746d2c28ec3aaddb6d743696bd222c",
       "docs/architecture/contexts": "sha256:32956180939e533f9e1c2e2b34acf5cd7be443a8e23fe3fafcaa86ebdbd356cb",
-      "docs/plans": "sha256:7772a3cbec9aa156fce68a5d3a19a743656a4f671eca9f420a167fc33e3c2a85",
-      ".cobuilder/rubrics": "sha256:12d306f76987fd17672a26975b3531ba01eb7dada49099af433ceaa6e1a6d5df"
+      "docs/plans": "sha256:15bcd624ec47130bba91f2f1ab1c2ab5ee44f459994c805cd4c2a710c09be9ef",
+      ".cobuilder/rubrics": "sha256:c31d5c936db20c3486519d0341016db8e01dd5ebcb50ad1c65064ec6a4247e50"
     }
   },
   "entities": {
@@ -7982,9 +7982,9 @@
         "n": 7,
         "title": "The orchestrator score",
         "ends_with": "`score-report.md` gives the judge score of the orchestrator on every question, with an interval, and says whether it reaches 0.60. Under 0.60 the report names abort gate 2",
-        "score": "—",
-        "attempts": 0,
-        "state": "in_progress"
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
       },
       {
         "id": "priority-dev-vision/8",
@@ -8014,7 +8014,7 @@
         "ends_with": "`probe-record.md` names the route from a live run, with the D1 score on its stops. If R2a fails a check, the record shows the R1 or R2b run that replaced it",
         "score": "—",
         "attempts": 0,
-        "state": "planned"
+        "state": "in_progress"
       },
       {
         "id": "priority-dev-vision/11",

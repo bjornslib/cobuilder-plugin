@@ -753,8 +753,13 @@ _Avoid_: mark (a reading mark of `cobuilder-priority`, which is not confirmed)
 
 <a id="team-lead-question"></a>
 **Team-lead question** (`priority-dev`):
-One row of the answer-quality set: a stop in the engineer's own Pi session that asks the engineer something, with its last response and a reference answer. The reference is the engineer's actual next message. The row stands in for a team-lead stop that the orchestrator must answer.
+One row of the answer-quality set: a stop in the engineer's own Pi session that asks the engineer something, with its last response and a reference answer. The reference is the engineer's actual next message. The row stands in for a team-lead stop that the orchestrator must answer. Code names it `LeadQuestion`.
 _Avoid_: candidate (one interpreter version inside an optimiser run)
+
+<a id="orchestrator-score"></a>
+**Orchestrator score** (`priority-dev`):
+The mean judge score of an orchestrator model on the answer-quality set, with a 95% normal-approximation interval. A score under 0.60 meets abort gate 2 of `priority-dev-vision`. A row whose orchestrator call fails, or whose judge gives no usable reply twice, is a recorded failure: it scores 0 and stays in the mean. Code names it `OrchestratorScore` (`scoreOrchestrator` in `probes/answer_quality/answer_quality_score.ts`), and `score-report.md` records it.
+_Avoid_: score holds (the interpreter score of a dialect), program score
 
 <a id="abstain"></a>
 **Abstain** (`priority-dev`):
@@ -861,7 +866,7 @@ _Avoid_: student, LM (alone)
 
 <a id="judge"></a>
 **Judge** (`priority-dev`):
-The model that scores a proposal against the reference payload of a stop and writes notes. It is the metric of the eval and of GEPA.
+The model that scores a proposal against a reference and writes notes. In the eval and GEPA it scores a proposal against the reference payload of a stop. In the answer-quality probe it scores an orchestrator's reply against the engineer's reference reply to a team-lead question.
 _Avoid_: grader
 
 <a id="reflection-model"></a>
