@@ -29,6 +29,10 @@ export type ScriptedModel = {
 	holdTeamLead(): void;
 	/** Let a held team lead answer. */
 	releaseTeamLead(): void;
+	/** Make the orchestrator wait before it answers an "[Agent result]" report. */
+	holdOrchestratorReport(): void;
+	/** Let a held orchestrator answer its report. */
+	releaseOrchestratorReport(): void;
 };
 
 export function messageText(message: Message | undefined): string {
@@ -59,6 +63,8 @@ export function scriptedModel(): ScriptedModel {
 	const calls: ModelCall[] = [];
 	let gate: Promise<void> | undefined;
 	let open: (() => void) | undefined;
+	let reportGate: Promise<void> | undefined;
+	let openReport: (() => void) | undefined;
 
 	const router: FauxResponseFactory = async (context) => {
 		// Durable adds system notes to a transcript; the newest other message is what the model answers.
@@ -66,7 +72,10 @@ export function scriptedModel(): ScriptedModel {
 		const text = messageText(last);
 		calls.push({ lastText: text, lastRole: last?.role ?? "none" });
 		if (last?.role === "toolResult") return fauxAssistantMessage(fauxText("Delegated."));
-		if (text.startsWith("[Agent result]")) return fauxAssistantMessage(fauxText("Report received."));
+		if (text.startsWith("[Agent result]")) {
+			if (reportGate !== undefined) await reportGate;
+			return fauxAssistantMessage(fauxText("Report received."));
+		}
 		if (text.startsWith(TASK_INTRO)) {
 			if (gate !== undefined) await gate;
 			return fauxAssistantMessage(fauxText(`Team lead says: ${TEAM_LEAD_ANSWER}`));
@@ -99,6 +108,15 @@ export function scriptedModel(): ScriptedModel {
 		releaseTeamLead() {
 			open?.();
 			gate = undefined;
+		},
+		holdOrchestratorReport() {
+			reportGate = new Promise<void>((resolve) => {
+				openReport = resolve;
+			});
+		},
+		releaseOrchestratorReport() {
+			openReport?.();
+			reportGate = undefined;
 		},
 	};
 }
