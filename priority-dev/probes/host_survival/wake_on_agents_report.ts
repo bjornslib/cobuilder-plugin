@@ -1,5 +1,5 @@
 // Probe: an Agents report from a team lead wakes the idle orchestrator. Real model, real SQLite store.
-// Env: OPENROUTER_API_KEY (required), PROBE_MODEL (default openrouter/anthropic/claude-sonnet-4.5), PROBE_STORE (default: a fresh temp file).
+// Env: NVIDIA_API_KEY (required), PROBE_MODEL (default nvidia/mistralai/mistral-large-4-1t-a52b), PROBE_STORE (default: a fresh temp file).
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -8,7 +8,7 @@ import { admitHostInput } from "../../hosts/durable/conversation_host/host_input
 import { startHost } from "../../hosts/durable/conversation_host/orchestrator_host.ts";
 import { context, isIdle, textsOf } from "../../hosts/durable/test_support/transcript_reader.ts";
 
-const model = process.env.PROBE_MODEL ?? "openrouter/anthropic/claude-sonnet-4.5";
+const model = process.env.PROBE_MODEL ?? "nvidia/mistralai/mistral-large-4-1t-a52b";
 const storeFile = process.env.PROBE_STORE ?? join(await mkdtemp(join(tmpdir(), "wake-report-")), "store.sqlite");
 const at = () => new Date().toISOString();
 const log = (line: string) => console.log(`${at()} ${line}`);

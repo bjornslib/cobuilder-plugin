@@ -1,5 +1,6 @@
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { createModels, type Models } from "@earendil-works/pi-ai/models";
+import { nvidiaProvider } from "@earendil-works/pi-ai/providers/nvidia";
 import { openrouterProvider } from "@earendil-works/pi-ai/providers/openrouter";
 import { createRegistry, Harness } from "@earendil-works/pi-durable";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
@@ -18,16 +19,18 @@ function modelRef(model: string): { provider: string; modelId: string } {
 	return { provider: model.slice(0, split), modelId: model.slice(split + 1) };
 }
 
-/** The real models of the host: OpenRouter, with OPENROUTER_API_KEY read from the environment. */
-function openRouterModels(): Models {
+/** The real models of the host. The provider of the model string picks the pi-ai provider, which reads its key from the environment. */
+function realModels(provider: string): Models {
 	const models = createModels();
-	models.setProvider(openrouterProvider());
+	if (provider === "nvidia") models.setProvider(nvidiaProvider()); // NVIDIA_API_KEY
+	else if (provider === "openrouter") models.setProvider(openrouterProvider()); // OPENROUTER_API_KEY
+	else throw new Error(`no real provider for "${provider}"; pass \`models\` or use nvidia or openrouter`);
 	return models;
 }
 
 /**
  * Open one Durable host on a SQLite store file. It holds one orchestrator conversation that can spawn `team_lead`
- * conversations through Agents. `models` is a test seam; omitted, the host builds an OpenRouter one.
+ * conversations through Agents. `models` is a test seam; omitted, the host builds the real ones for the provider of `model`.
  */
 export async function startHost(opts: {
 	storeFile: string;
@@ -46,7 +49,7 @@ export async function startHost(opts: {
 	const registry = createRegistry();
 	registry.install(agents.extension);
 	const storage = await openNodeSqliteStorage(opts.storeFile);
-	const harness = await Harness.open(storage, { models: opts.models ?? openRouterModels(), registry }, BACKGROUND_CONTEXT);
+	const harness = await Harness.open(storage, { models: opts.models ?? realModels(model.provider), registry }, BACKGROUND_CONTEXT);
 	agents.bind(harness, storage);
 	const root = await harness.root(BACKGROUND_CONTEXT, {
 		agent: { model, extensions: [agents.extension], instructions: ORCHESTRATOR_INSTRUCTIONS },

@@ -1,6 +1,6 @@
 # Run the host survival probes
 
-The probes start the Durable host of `priority-dev/hosts/durable/conversation_host/` on a SQLite store file. They call the real model through OpenRouter. They print one line for each event and exit 0 only when the wake worked.
+The probes start the Durable host of `priority-dev/hosts/durable/conversation_host/` on a SQLite store file. They call the real model through NVIDIA (`integrate.api.nvidia.com`). They print one line for each event and exit 0 only when the wake worked.
 
 Machine: the Lightning box (`ssh lightning`), Ubuntu 24.04, Node 22.19 or later. Durable needs Node 22.19.0 or later, and Node 22 prints an `ExperimentalWarning` for `node:sqlite`.
 
@@ -33,7 +33,7 @@ tmux new-session -d -s slice1 -x 200 -y 50
 tmux send-keys -t slice1 '. ~/.nvm/nvm.sh' Enter
 ```
 
-The key is in `~/priority-dev-vision/.env` (mode 600). Load it into the shell, and never print it:
+The key `NVIDIA_API_KEY` is in `~/priority-dev-vision/.env` (mode 600). Load it into the shell, and never print it:
 
 ```sh
 tmux send-keys -t slice1 'cd ~/priority-dev-vision/priority-dev/probes/host_survival && set -a && . ~/priority-dev-vision/.env && set +a' Enter
@@ -57,8 +57,8 @@ Read the output with `tmux capture-pane -p -t slice1 -S -2000`, or read the two 
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `OPENROUTER_API_KEY` | none | OpenRouter key, read by pi-ai |
-| `PROBE_MODEL` | `openrouter/anthropic/claude-sonnet-4.5` | `provider/modelId` of the orchestrator and the team lead |
+| `NVIDIA_API_KEY` | none | NVIDIA key, read by pi-ai (`openrouter/<id>` models read `OPENROUTER_API_KEY`) |
+| `PROBE_MODEL` | `nvidia/mistralai/mistral-large-4-1t-a52b` | `provider/modelId` of the orchestrator and the team lead |
 | `PROBE_STORE` | a fresh file in the temp folder | SQLite store file |
 
 ## Exit codes
