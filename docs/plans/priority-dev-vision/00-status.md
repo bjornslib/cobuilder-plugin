@@ -25,7 +25,7 @@ Memory (before Gate 3, or Gate 2): absent
 - [x] Slice 3 — Waiting-work report   score: 1 on attempt 1   note: —
 - [x] Slice 4 — pi-env tools of a Durable team lead   score: 1 on attempt 1   note: —
 - [x] Slice 5 — A Pi session over pi-env   score: 1 on attempt 2   note: —
-- [ ] Slice 6 — Labelled team-lead questions   score: —   note: —
+- [x] Slice 6 — Labelled team-lead questions   score: 1 on attempt 1   note: —
 - [ ] Slice 7 — The orchestrator score   score: —   note: —
 - [ ] Slice 8 — A stop reaches the orchestrator   score: —   note: —
 - [ ] Slice 9 — The steer gate decides each steer   score: —   note: —

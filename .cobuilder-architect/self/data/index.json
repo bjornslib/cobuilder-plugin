@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-12T09:31:27Z",
+  "built_at": "2026-12-12T12:15:30Z",
   "sources": {
-    "git_head": "371663704edfca78e3bba221cf9f9019e286cc92",
+    "git_head": "f842899049b675e77112047bebed85fcc85fb296",
     "trees": {
       "docs/architecture/adr": "sha256:8b750103a2e2589c9a51094bba48b284e9c0fd755c9e022448750ea5b935f4ef",
       "docs/architecture/designs": "sha256:7c1e0b2ed2855923d4262204250e68dfcd746d2c28ec3aaddb6d743696bd222c",
       "docs/architecture/contexts": "sha256:894135431b6809328880094ead2cb9823d10622538b0f46ec86f95f5edd610e7",
-      "docs/plans": "sha256:554393cc4f5cb300409b136adc879997dd23fea895cab6afc8d8f6eed6bc17b5",
-      ".cobuilder/rubrics": "sha256:0d72c0fb6f6f04bb93f3f482fb40b632532cf8257c67c96ad805537eb3633f12"
+      "docs/plans": "sha256:6f962a8279d688872f8fe17141d58888061c684d3a0d00b922967559b10c5fcd",
+      ".cobuilder/rubrics": "sha256:2ca8eb699f85fabb07cddcfd82ad16625d975e08f55a589800256dd633c7ab7e"
     }
   },
   "entities": {
@@ -7214,9 +7214,9 @@
         "n": 6,
         "title": "Labelled team-lead questions",
         "ends_with": "`team_lead_questions.jsonl` holds at least 80 team-lead questions from real Pi stops, each with a reference answer that the engineer confirmed. The judge model and its prompt are named",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
       },
       {
         "id": "priority-dev-vision/7",

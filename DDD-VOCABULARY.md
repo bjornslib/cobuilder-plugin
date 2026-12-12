@@ -744,8 +744,13 @@ The dspy module that reads one stop brief and returns a status, a priority, need
 
 <a id="label"></a>
 **Label** (`priority-dev`):
-The reference answer for one stop in the labelled fixture set, confirmed by the engineer. Eval and the optimiser score the interpreter against it.
+The reference answer for one stop in a labelled set, confirmed by the engineer or by a reviewer that the engineer names. The `confirmedBy` field records who confirmed it. Eval and the optimiser score the interpreter against it.
 _Avoid_: mark (a reading mark of `cobuilder-priority`, which is not confirmed)
+
+<a id="team-lead-question"></a>
+**Team-lead question** (`priority-dev`):
+One row of the answer-quality set: a stop in the engineer's own Pi session that asks the engineer something, with its last response and a reference answer. The reference is the engineer's actual next message. The row stands in for a team-lead stop that the orchestrator must answer.
+_Avoid_: candidate (one interpreter version inside an optimiser run)
 
 <a id="abstain"></a>
 **Abstain** (`priority-dev`):
