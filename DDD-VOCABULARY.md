@@ -1011,7 +1011,16 @@ _Avoid_: pending record (the newest saved stop in the reader queue of `cobuilder
 
 <a id="attention-item"></a>
 **Attention item** (`priority-dev`):
-The session-scope Durable document of kind `priority.attention_item`, keyed by `actionHash`. An ASK or DENY of the steer gate opens it, and the engineer sees it. Closing it retires the document.
+The session-scope Durable document of kind `priority.attention_item`, keyed by `actionHash`. An ASK or DENY of the steer gate opens it, and the engineer sees it. It holds the team lead, the attention level, the verdict, the rule id, the action hash, and the reading hash. Closing it retires the document.
+
+<a id="attention-level"></a>
+**Attention level** (`priority-dev`):
+The `level` of an attention item: N0, N1, or N2. It comes from the priority of the team lead's newest Reading: P1 gives N0, P2 gives N1, and P3, no priority, or no Reading gives N2. The notifier sends the item at this level.
+
+<a id="notifier"></a>
+**Notifier** (`priority-dev`):
+The port with one function, `send(item)`, that brings an attention item to the engineer. `attentionOnBlocked` opens the item first, then calls the notifier once.
+_Avoid_: toast (a short message of the Pi reader)
 
 <a id="outcome-package"></a>
 **Outcome package** (`priority-dev`):

@@ -40,7 +40,7 @@ Rubrics path: `.cobuilder/rubrics/priority-dev-vision/`.
 | | **`priority-dev-vision/E5` — Policy core.** evaluate and the rules file replace the fixed rule list of the steer gate. | | | | |
 | 11 | `priority-dev-vision/E5` | **evaluate decides the steer** | `core/policy_execution` evaluates a steer against `priority-policy.json`. The ADR-0053 table tests pass over the golden readings, and the steer gate calls evaluate with no change to the steer tool | 1 (attempt 1) | done |
 | | **`priority-dev-vision/E6` — Orchestrator.** The orchestrator weighs D1, decides, and steers or notifies. | | | | |
-| 12 | `priority-dev-vision/E6` | **The orchestrator notifies** | An ASK or DENY opens one attention item for each action hash, and a notifier sends it at level N0, N1, or N2 | — | pending |
+| 12 | `priority-dev-vision/E6` | **The orchestrator notifies** | An ASK or DENY opens one attention item for each action hash, and a notifier sends it at level N0, N1, or N2 | 1 (attempt 1) | done |
 | 13 | `priority-dev-vision/E6` | **The orchestrator answers** | On a fixed set of stops, the orchestrator sends its own chosen steer through the gate, and the authorization record holds `followsD1`. A run log counts the stops that it closed and the stops that it sent to the engineer | — | pending |
 | | **`priority-dev-vision/E7` — Agent board.** Board threads and a host wake rule. | | | | |
 | 14 | `priority-dev-vision/E7` | **A blocker gets an answer** | A team lead posts a blocker, the wake rule wakes the receiver, the receiver replies, and the thread holds both posts | — | pending |

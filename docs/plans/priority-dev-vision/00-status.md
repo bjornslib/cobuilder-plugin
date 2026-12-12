@@ -31,7 +31,7 @@ Memory (before Gate 3, or Gate 2): absent
 - [x] Slice 9 — The steer gate decides each steer   score: 1 on attempt 1   note: —
 - [ ] Slice 10 — The probe names a route   score: —   note: —
 - [x] Slice 11 — evaluate decides the steer   score: 1 on attempt 1   note: —
-- [ ] Slice 12 — The orchestrator notifies   score: —   note: —
+- [x] Slice 12 — The orchestrator notifies   score: 1 on attempt 1   note: —
 - [ ] Slice 13 — The orchestrator answers   score: —   note: —
 - [ ] Slice 14 — A blocker gets an answer   score: —   note: —
 - [ ] Slice 15 — Telegram reaches the orchestrator   score: —   note: —
