@@ -24,8 +24,10 @@ engineer confirms each reference answer.
 ```ts
 interface LeadQuestion { id: string; sessionFile: string; leafId: string; question: string;
   lastResponse: string; reference: string; confirmedBy: string; confirmedOn: string }
-scoreOrchestrator(questions: LeadQuestion[], model: string, judge: string)
-  : Promise<{ perQuestion: { id: string; score: number; note: string }[]; mean: number; interval: [number, number] }>;
+scoreOrchestrator(questions: LeadQuestion[], model: string, judge: string, client?: ModelClient)   // slice 7: client for offline tests
+  : Promise<{ perQuestion: { id: string; score: number; note: string }[]; mean: number; interval: [number, number];
+      lengthCorrelation: number | null }>;   // slice 7: 95% normal-approximation interval; Pearson r of answer length and score
+renderScoreReport(score, opts: { model: string; judge: string; promptPath: string }): string;   // slice 7
 ```
 
 ## Slice Decomposition
