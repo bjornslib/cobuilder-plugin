@@ -1,6 +1,6 @@
 # Boundary record for the cobuilder-priority bounded context.
 # Machine-diffable architecture baseline — ../../standard.md §5.2.
-# Edges checked against code: every import line of the non-test source files of priority-dev/hosts/claude-code/hooks, priority-dev/hosts/pi, and priority-dev/hosts/durable, in both directions, and a grep of their path strings. Grounded as of slice 9 of priority-dev-vision (2026-12-13); the earlier check was 2026-11-30 (slice 11 of priority-dev-pi-extension).
+# Edges checked against code: every import line of the non-test source files of priority-dev/hosts/claude-code/hooks, priority-dev/hosts/pi, and priority-dev/hosts/durable, in both directions, and a grep of their path strings. Grounded as of slice 11 of priority-dev-vision (2026-12-13); the earlier checks were slice 9 of priority-dev-vision (2026-12-13) and slice 11 of priority-dev-pi-extension (2026-11-30).
 # The core code of the reader (queue, pending record, process runner) sits in the priority-core record. hosts/claude-code/core and hosts/pi/core are committed copies of priority-dev/core, so this record names the hook files and the Pi package files only.
 # The Pi package (priority-dev/hosts/pi, slices 12 and 13 of priority-dev-pi-extension) serves Pi and OMP. Its modules carry the prefix pi_, and it names each of its source files that is not a test.
 # The Durable host (priority-dev/hosts/durable, epic E4 of priority-dev-vision) holds the orchestrator on one Pi Durable host. Its modules carry the prefix durable_. It imports priority-dev/core directly, with no copy.
@@ -38,7 +38,7 @@ context_map:
     note: "The reader queue, the pending record, the process runner, and the one-command ReadStop (readWithOneCommand) come from priority-dev/core through hosts/claude-code/core, a copy that `npm run sync-core` writes. hooks/reader.ts supplies the switch, the missing-settings guard, and the event handler. The card, draft, name, and label code is read from the same copy, with no re-export file between. Only hooks/engine_ports.ts and hooks/reader.ts import the core queue. The Pi package takes the same core through hosts/pi/core, written by the same command. pi_stop_reading supplies the same readWithOneCommand, and pi_index builds the queue."
   - with: priority-core
     pattern: conformist
-    note: "The Durable host imports ProcessPort and the Reading type straight from priority-dev/core (host_ports.ts, cards_generation/reading.ts), with no copy. It runs `priority read` and `cat` on the machine of a team lead through a ProcessPort that a caller gives it (child_reading.ts, session_transcript_tool.ts). It never imports the package (ADR-0045, ADR-0054)."
+    note: "The Durable host imports ProcessPort and the Reading type straight from priority-dev/core (host_ports.ts, cards_generation/reading.ts), with no copy. It runs `priority read` and `cat` on the machine of a team lead through a ProcessPort that a caller gives it (child_reading.ts, session_transcript_tool.ts). The steer gate calls evaluate and continueStepSent of core/policy_execution, so the policy decides each steer (steer_gate.ts). It never imports the package (ADR-0045, ADR-0054)."
   - with: cobuilder-packaging
     pattern: open-host-service
     note: "priority-dev/.claude-plugin/marketplace.json lists the plugin. Its own tests cover the hooks/ folder. /cobuilder-priority:install writes the plugin's userConfig after approval."
@@ -272,7 +272,7 @@ modules:
   - id: durable_child_reading
     path: priority-dev/hosts/durable/stop_delivery/child_reading.ts
     public_interface: [ChildReading, readStop, newestLeafId, childReadingRequestId]
-    allowed_inbound: [durable_team_lead_data_quote, durable_orchestrator_host, durable_steer_gate, durable_steer_gate_rule_list]
+    allowed_inbound: [durable_team_lead_data_quote, durable_orchestrator_host, durable_steer_gate]
     allowed_outbound: [durable_team_lead_route, host_ports, reading]
     rule: "Reads one stop on route R2a: `priority read` and `cat` on the session file through the ProcessPort. Gives the Reading, the full last response, and the request id child.reading:<sessionId>:<leafId>."
   - id: durable_team_lead_data_quote
@@ -317,18 +317,12 @@ modules:
     allowed_inbound: []
     allowed_outbound: []
     rule: "Leaf. Reads the store of the host read-only with node:sqlite and reports the waiting conversations, the pending steers, and the attention items. It never writes the store."
-  - id: durable_steer_gate_rule_list
-    path: priority-dev/hosts/durable/steer_gate/steer_gate_rule_list.ts
-    public_interface: [STEER_GATE_RULES, MAX_STEER_CHARS, GateRule, RuleInput]
-    allowed_inbound: [durable_steer_gate]
-    allowed_outbound: [durable_child_reading, durable_steer_gate]
-    rule: "PURE. The fixed rule list of epic E4: four DENY rules (unknown team lead, needs_human or abstain, stale Reading, more than 4000 characters) and the one ALLOW (a D1 continue step sent unchanged, with no score_holds check until epic E5). It imports the types of steer_gate.ts only."
   - id: durable_steer_gate
     path: priority-dev/hosts/durable/steer_gate/steer_gate.ts
     public_interface: [steerGate, Verdict, SteerCall, OrchestratorState, GateDecision]
-    allowed_inbound: [durable_steer_team_lead_tool, durable_steer_gate_rule_list]
-    allowed_outbound: [durable_child_reading, durable_steer_gate_rule_list]
-    rule: "PURE. Decides one steer from the call and the state of the orchestrator: the first DENY wins, then ASK, then ALLOW, and no match gives ASK. The action hash names the child, the text, and the newest Reading, never the verdict."
+    allowed_inbound: [durable_steer_team_lead_tool]
+    allowed_outbound: [durable_child_reading, evaluate, unpressed_steer_rules]
+    rule: "PURE. Builds one action from the call and the state of the orchestrator (a continue action for a D1 continue step, a reply action for any other text) and takes the decision from evaluate of core/policy_execution. The action hash names the child, the text, and the Reading, never the verdict."
   - id: durable_authorization_record
     path: priority-dev/hosts/durable/steer_delivery/authorization_record.ts
     public_interface: [AUTHORIZATION_RECORD_KIND, AuthorizationRecord, findAuthorizationRecord, writeAuthorizationRecord, markSent, retireAuthorizationRecord]

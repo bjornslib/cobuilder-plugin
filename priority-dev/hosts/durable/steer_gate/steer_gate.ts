@@ -1,6 +1,6 @@
-import { createHash } from "node:crypto";
+import { evaluate, type Action, type State } from "../../../core/policy_execution/evaluate.ts";
+import { continueStepSent } from "../../../core/policy_execution/unpressed_steer_decisions/unpressed_steer_rules.ts";
 import type { ChildReading } from "../stop_delivery/child_reading.ts";
-import { STEER_GATE_RULES, type RuleInput } from "./steer_gate_rule_list.ts";
 
 export type Verdict = "ALLOW" | "ASK" | "DENY";
 
@@ -13,21 +13,30 @@ export type SteerCall = { childId: string; text: string; followsD1: boolean; ste
 /** What the gate knows: the ids of the known team leads, and the newest ChildReading of each. */
 export type OrchestratorState = { teamLeads: string[]; newestReadings: Record<string, ChildReading> };
 
-/** `actionHash` names the steer (child, text, newest Reading), never the verdict. `readingHash` is the hash of the newest Reading, or "" when there is none. */
+/** `actionHash` names the steer (child, text, Reading), never the verdict. `readingHash` is the hash of the newest Reading, or "" when there is none. */
 export type GateDecision = { verdict: Verdict; ruleId: string; actionHash: string; readingHash: string };
 
-const NO_MATCH = "no-match";
-const VERDICT_ORDER: Verdict[] = ["DENY", "ASK", "ALLOW"];
-
-/** Decide one steer. Pure: it reads the call and the state, and changes neither. */
+/** Decide one steer by `evaluate` of the policy. Pure: it reads the call and the state, and changes neither. */
 export function steerGate(call: SteerCall, state: OrchestratorState): GateDecision {
 	const newest = state.newestReadings[call.childId];
 	const readingHash = newest?.readingHash ?? "";
-	const actionHash = createHash("sha256").update(JSON.stringify([call.childId, call.text, readingHash])).digest("hex");
-	const input: RuleInput = { call, known: state.teamLeads.includes(call.childId), newest };
-	for (const verdict of VERDICT_ORDER) {
-		const rule = STEER_GATE_RULES.find((candidate) => candidate.verdict === verdict && candidate.matches(input));
-		if (rule !== undefined) return { verdict, ruleId: rule.id, actionHash, readingHash };
-	}
-	return { verdict: "ASK", ruleId: NO_MATCH, actionHash, readingHash };
+	const answered = call.readingHash ?? newest?.readingHash;
+	const sendsContinueStep = call.followsD1 && continueStepSent(newest?.reading.result?.steps ?? [], call.text);
+	const action: Action = {
+		kind: sendsContinueStep ? "continue" : "reply",
+		payload: {
+			childId: call.childId,
+			text: call.text,
+			...(call.stepIds === undefined ? {} : { stepIds: call.stepIds }),
+			...(answered === undefined ? {} : { readingHash: answered }),
+		},
+		author: "orchestrator",
+	};
+	const evaluated: State = {
+		newest: newest === undefined ? null : { reading: newest.reading, readingHash: newest.readingHash },
+		readingHash: answered ?? "",
+		teamLeads: state.teamLeads,
+	};
+	const decision = evaluate(action, evaluated);
+	return { verdict: decision.verdict, ruleId: decision.rule_id, actionHash: decision.action_hash, readingHash };
 }

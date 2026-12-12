@@ -958,7 +958,7 @@ _Avoid_: run verdict (a probe result)
 
 <a id="spike-rule-list"></a>
 **Spike rule list** (`priority-dev`):
-The fixed rules of the steer gate in the spikes, in `steer_gate/steer_gate_rule_list.ts`: `unknown-team-lead`, `needs-human-or-abstain`, `stale-reading`, `steer-too-long`, and `steer-d1-continue`. No match gives ASK (`no-match`).
+The fixed rules of the steer gate in the spikes: `unknown-team-lead`, `needs-human-or-abstain`, `stale-reading`, `steer-too-long`, and `steer-d1-continue`. No match gives ASK (`no-match`). Slice 11 of `priority-dev-vision` moved them to `UNPRESSED_STEER_RULES` in `core/policy_execution/unpressed_steer_decisions/`. `evaluate` now decides the steer, so `steer-d1-continue` needs `score_holds`.
 
 <a id="steer-outcome"></a>
 **Steer outcome** (`priority-dev`):
