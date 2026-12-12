@@ -120,3 +120,88 @@ Command: `node wake_on_host_input.ts`. Output:
 - A host kill. `host_kill_and_restart.ts` is slice 2.
 - Cost. Run 1 made 4 model requests (3 by the orchestrator, 1 by the team lead), and run 2 made 1, with short prompts. The record holds no token count.
 - A model other than `mistralai/mistral-large-4-1t-a52b`. The faux model of the unit tests covers the wake logic only.
+
+# Spike record: host survival, slice 2 (a host kill keeps every report)
+
+Date: 2026-12-12. Epic: priority-dev-vision/E1. Slice 2 of 3. The slice 1 sections above stay as they were. They record what was known then.
+
+## Result
+
+A `kill -9` of the host process during a team lead task loses nothing. After a restart on the same SQLite store file, the orchestrator and the team lead resume, and the orchestrator gets the report once.
+
+| Question | Answer | Evidence |
+|---|---|---|
+| Does the store keep the orchestrator and the team lead? | Yes. The restarted host opens conversation 1 (orchestrator) and conversation 15 (team lead) with the transcripts from before the kill. | Run below |
+| Does the team lead resume? | Yes. Its task is in its transcript once (`teamLeadTaskInputs: 1`). The restarted host sent the interrupted request to the model again, and the team lead answered. | Run below |
+| Does the orchestrator resume and answer? | Yes. It got the report, and it answered. | Run below |
+| How many `[Agent result]` inputs does the orchestrator hold? | 1 (`reportCount: 1`), counted 3 seconds after the answer. | Run below |
+| Did a model call go out again after the restart? | Yes, one: the interrupted `glm-5.4` request with the task. The orchestrator did not delegate again. | Request lines below |
+
+## What ran
+
+| Item | Value |
+|---|---|
+| Probe code | commit `45e6d188` on branch `design/priority-dev-pi-extension`. The git blob hashes of `orchestrator_host.ts` (`e360862c`), `orchestrator_model.ts` (`42df8d73`), and `host_kill_and_restart.ts` (`cf7e730f`) on the box match the ones in that commit. |
+| Machine | The same Lightning box as slice 1: Node v22.24.0 (nvm), `tmux` session `slice2`. The keys came from `~/priority-dev-vision/.env` (mode 600). The logs hold no key. |
+| Orchestrator model | `ollama/deepseek-v4-pro:0813` |
+| Team lead model | `ollama/glm-5.4` |
+| Provider | `startHost` builds `ollama` from pi-ai parts: `createProvider` with `openAICompletionsApi()`, base URL `https://ollama.com/v1`, key from `OLLAMA_API_KEY`. pi-ai 1.8.0 has no Ollama provider. |
+| Command | `node host_kill_and_restart.ts` in `probes/host_survival/`, through `~/priority-dev-vision/runs/run_slice2.sh` (the same command, with `tee` and the exit code) |
+| Store | a fresh SQLite file in `/tmp` |
+| Kill | The probe starts a child host process. When the orchestrator sits idle after `Delegated.` and the team lead works, the probe waits 1.5 seconds. It then sends `SIGKILL` to the child pid (not to the tmux pane). |
+
+Model choice: the engineer switched to Ollama Cloud after slice 1. The main agent sent one `spawn_agent` tool call, 3 times, to 12 Ollama Cloud models. Eleven answered 3 of 3 correctly (`gpt-oss:120b` 2 of 3). Latency per call: `deepseek-v4-pro:0813` 3.0 to 3.5 s, `kimi-k3.1-pro` 2.9 to 4.2 s, `glm-5.4` 3.7 to 5.8 s, `mistral-large-4` 4.2 to 22.3 s.
+
+## The run
+
+Exit code 0. Output, trimmed (`[host process]` lines come from the child that was killed):
+
+```
+08:21:46.714Z probe: store=/tmp/host-kill-9Uj5Ox/store.sqlite model=ollama/deepseek-v4-pro:0813 teamLeadModel=ollama/glm-5.4
+  [host process] 08:21:47.455Z host input admitted: Spawn one team_lead with the agents tool (blocking false) and this message: "TASK: Add the squares of the integers 1 to 120 ...
+  [host process] 08:21:47.859Z host request: model=deepseek-v4-pro:0813 last=user Spawn one team_lead with the agents tool ...
+  [host process] 08:21:51.423Z host request: model=glm-5.4 last=user [Task from conversation 1]\nTASK: Add the squares of the integers 1 to ...
+  [host process] 08:21:51.428Z host request: model=deepseek-v4-pro:0813 last=tool {"spawned":true,"name":"sum-of-squares","dispatch":23,"reporter":24,...
+08:21:53.812Z host process killed: signal=SIGKILL orchestrator=1 teamLead=15 sentAt=2026-12-12T08:21:53.800Z
+08:21:53.830Z host restarted on the same store: orchestrator=1
+08:21:56.094Z restarted host request: model=glm-5.4 last=user [Task from conversation 1]\nTASK: Add the squares of the integers 1 to ...
+08:22:25.801Z restarted host request: model=deepseek-v4-pro:0813 last=user [Agent result] {"target":"15","answer":35,"status":"done","reply":"n=1...
+08:22:30.725Z orchestrator transcript:
+  08:21:47.444Z user: Spawn one team_lead with the agents tool (blocking false) and this message: "TASK: Add the squares ...
+  08:21:47.836Z assistant: [toolCall agents]
+  08:21:51.404Z toolResult: {"spawned":true,"name":"sum-of-squares","dispatch":23,"reporter":24,"status":"working","target":"15"}
+  08:21:51.426Z assistant: Delegated.
+  08:22:25.792Z user: [Agent result] {"target":"15","answer":35,"status":"done","reply":"n=1: 1\nn=2: 5\nn=3: 14 ...
+  08:22:25.799Z assistant: The final sum is 583220, and the task is complete.
+08:22:30.725Z team lead transcript:
+  08:21:51.405Z user: [Task from conversation 1]\nTASK: Add the squares of the integers 1 to 120 one at a time. Write one line for each running total ...
+  08:21:56.079Z assistant: n=1: 1\nn=2: 5\nn=3: 14\nn=4: 30\nn=5: 55\nn=6: 91\nn=7: 140 ...
+08:22:30.725Z verdict: {"killedBy":"SIGKILL","reportCount":1,"orchestratorResumed":true,"teamLeadResumed":true,"answeredAfterReport":true,"teamLeadTaskInputs":1,"restartedAt":"2026-12-12T08:21:53.812Z","modelRequestsAfterRestart":{"glm-5.4":1,"deepseek-v4-pro:0813":1},"finalAnswer":"The final sum is 583220, and the task is complete."}
+EXIT=0
+```
+
+How to read the evidence:
+
+- **The kill.** The orchestrator had answered `Delegated.` at 08:21:51.426 and sat idle. The team lead had its task from 08:21:51.405, and its model request (08:21:51.423) had no answer. The probe sent `SIGKILL` at 08:21:53.800. The child ended with signal `SIGKILL`.
+- **The restart.** The new host opened the same store 12 ms later. It found orchestrator 1 and team lead 15 (the id from the spawn result), and it did not create a new conversation or spawn again.
+- **The team lead resumed.** At 08:21:56.094 the restarted host sent the team lead's interrupted request to `glm-5.4` again. This is the one model call that went out again. The team lead transcript holds the task once and one answer. The team lead's answer carries the right sum: the sum of the squares of 1 to 120 is 583220, and the final answer says 583220.
+- **The orchestrator resumed.** The report entered the orchestrator at 08:22:25.792, once. It is the user input `[Agent result] {"target":"15",...}`. The orchestrator answered 7 ms later. The probe waited 3 more seconds and counted again: `reportCount` stays 1.
+- **No second delegation.** After the restart the orchestrator sent one model request, and it carries the report. No request carries the delegate prompt.
+- **Message times.** A message time in the transcript is the time that the model call started, not when it ended. That is why the team lead answer shows 08:21:56.079 while the report came at 08:22:25.792. The team lead call took about 30 seconds.
+
+Two earlier runs of the probe gave the same verdict, both with `killedBy: SIGKILL`, `reportCount: 1`, and `orchestratorResumed`, `teamLeadResumed`, and `answeredAfterReport` all true, and one `glm-5.4` request after the restart. The first run used an earlier version of the probe that killed 1.5 seconds after the team lead started. The kill then met the orchestrator in the middle of its `Delegated.` call too, so both conversations had a call in flight. The second run used the final probe, but its shell line did not capture the exit code. The third run above has the exit code.
+
+## Surprises
+
+- **The kill state is easy to get wrong.** With the first probe the kill came while the orchestrator still wrote `Delegated.`, so the run showed less than the contract needs. The probe now waits until the orchestrator is idle and the team lead works. If the team lead finishes first, the probe exits with code 4.
+- **`envApiKeyAuth` is not exported.** pi-ai 1.8.0 keeps `auth/helpers.js` out of its `exports` map, so `orchestrator_model.ts` writes the 8-line key lookup itself (`ctx.env("OLLAMA_API_KEY")`).
+- **The Ollama model entries are placeholders for limits.** The provider needs `contextWindow`, `maxTokens`, `cost`, and `reasoning` for each model. They are set to 128000, 8192, zero cost, and `false`. The record holds no real limit or price for these models.
+- **The first `tmux send-keys` can be lost.** The first keys after `new-session` came before the shell was ready, and the shell ran the command in `~`. `run.md` now has a `sleep 2` after `new-session`.
+- **Team lead time varies.** The same task took about 5 seconds in the first run and about 30 seconds in the third. The task must run longer than the kill delay in every case, and exit code 4 shows when it did not.
+
+## What this does not show
+
+- A kill while the orchestrator answers a report, and a kill after everything settled. The unit tests cover both with the scripted model. The live run covers the kill during a team lead task.
+- Two kills in a row on a live run. The unit tests cover them.
+- A kill of the box or a long idle stop of the box. The probe kills the process only.
+- Cost. The record holds no token count.
