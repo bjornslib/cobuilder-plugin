@@ -38,29 +38,42 @@ const input =
 await admitHostInput(harness, orchestratorId, input, "wake-report-1");
 log(`host input admitted: ${clip(input)}`);
 
-// Watch the orchestrator until the report has come and been answered. Note the first moment it is idle with no report yet.
+// Watch the orchestrator until the report has come and been answered. Each event is logged when a poll first sees it,
+// and the poll time is logged too, so a late line is not read as a late event. The transcript below has the event times.
 let idleBeforeReport: string | undefined;
 let delegatedAt: string | undefined;
+let reportSeen = false;
+let slowestPollMs = 0;
 const deadline = Date.now() + 180_000;
 let users: string[] = [];
 let answers: string[] = [];
 while (Date.now() < deadline) {
+	const pollStart = Date.now();
 	users = await textsOf(harness, orchestratorId, "user");
 	answers = await textsOf(harness, orchestratorId, "assistant");
+	const idle = await isIdle(harness, orchestratorId);
+	slowestPollMs = Math.max(slowestPollMs, Date.now() - pollStart);
 	const reports = users.filter(isReport);
 	if (delegatedAt === undefined && answers.some((text) => text.includes("Delegated"))) {
 		delegatedAt = at();
-		log("orchestrator answered the input: Delegated.");
+		log("poll sees the orchestrator answer to the input: Delegated.");
 	}
-	if (idleBeforeReport === undefined && reports.length === 0 && delegatedAt !== undefined && (await isIdle(harness, orchestratorId))) {
+	if (idleBeforeReport === undefined && reports.length === 0 && delegatedAt !== undefined && idle) {
 		idleBeforeReport = at();
-		log("orchestrator is IDLE (no run) and no report has arrived yet");
+		log("poll sees the orchestrator IDLE (no run) and no report yet");
 	}
-	if (reports.length > 0 && answers.length >= 2 && (await isIdle(harness, orchestratorId))) break;
+	if (!reportSeen && reports.length > 0) {
+		reportSeen = true;
+		log(`poll sees the report in the orchestrator: ${clip(reports[0] ?? "")}`);
+	}
+	if (reports.length > 0 && answers.length >= 2 && idle) {
+		log("poll sees the orchestrator answer to the report, and idle again");
+		break;
+	}
 	await failIfModelFailed();
 	await new Promise((resolve) => setTimeout(resolve, 100));
 }
-log(`report arrived: ${clip(users.find(isReport) ?? "(none)")}`);
+log(`slowest poll: ${slowestPollMs} ms`);
 await new Promise((resolve) => setTimeout(resolve, 3000));
 users = await textsOf(harness, orchestratorId, "user");
 answers = await textsOf(harness, orchestratorId, "assistant");
