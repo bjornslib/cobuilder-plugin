@@ -190,10 +190,15 @@ function quoteTeamLeadData(r: ChildReading): string;           // <team-lead-dat
 function childReadingRequestId(r: ChildReading): string;       // child.reading:<sessionId>:<leafId>
 
 type Verdict = "ALLOW" | "ASK" | "DENY";
-interface SteerCall { childId: string; text: string; followsD1: boolean; stepIds?: number[] }
+interface SteerCall { childId: string; text: string; followsD1: boolean; stepIds?: number[]; readingHash?: string }   // slice 9: the hash from the data block
 interface GateDecision { verdict: Verdict; ruleId: string; actionHash: string; readingHash: string }
+interface OrchestratorState { teamLeads: string[]; newestReadings: Record<string, ChildReading> }   // slice 9
+interface SteerDeps { state(): OrchestratorState; route: Pick<TeamLeadRoute, "steer">; harness: Harness; ports: ProcessPort;
+  now(): Date; onBlocked?(decision: GateDecision, childId: string): void }   // slice 9; E6 opens the attention item in onBlocked
 function steerGate(call: SteerCall, state: OrchestratorState): GateDecision;   // E4 rule list, E5 evaluate
 function steerTeamLead(call: SteerCall, deps: SteerDeps): Promise<"sent" | "stale" | "blocked" | "duplicate">;
+// slice 9: a refused or failed send throws and leaves the pending record for a retry. A stale steer retires its pending record.
+function steerWasSent(ports: ProcessPort, ref: TranscriptRef, leafId: string, text: string): Promise<boolean>;   // a user message after the leaf holds the text
 
 function sessionTranscript(ports: ProcessPort, ref: TranscriptRef, opt: { from?: number; to?: number; search?: string; maxBytes?: number })
   : Promise<{ lines: string[]; truncated: boolean }>;   // slice 8: ports added, to read the second machine
