@@ -7,7 +7,7 @@ The slice 4 probe starts a Durable host on this machine. The orchestrator spawns
 | Role | Machine |
 |---|---|
 | Durable host, and the models' client | This Mac. It needs Node 22.19 or later and an `ssh-agent` that holds the key of the second machine |
-| Second machine, where the tools run | The Lightning box. Reach it with the `ssh` alias `lightning` (host `ssh.lightning.ai`, user `s_01k9xgh7h66t2p78ew1t90t100`) |
+| Second machine, where the tools run | The Lightning box. Reach it with the `ssh` alias `lightning` (ssh host name `ssh.lightning.ai`, user `s_01k9xgh7h66t2p78ew1t90t100`) |
 
 The host normally lives on the Lightning box. The box cannot reach a second machine over SSH: this Mac has no ingress, and the Lightning `ssh` gateway only reaches the box itself. So the probe turns the roles round. The Durable host runs on this Mac, and the second machine is the box, over a real network link.
 

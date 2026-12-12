@@ -8,28 +8,28 @@ A Durable team lead ran a shell tool and a file edit on the second machine throu
 
 | Question | Answer | Evidence |
 |---|---|---|
-| Does a Durable team lead run a shell tool on the second machine through pi-env? | Yes. The `bash` tool printed the hostname of the box, `cs-01m9mgkw7cksamc9nwa1q1pv71`. The host process runs on `Bjorn`. | Both runs, `shell tool result` |
+| Does a Durable team lead run a shell tool on the second machine through pi-env? | Yes. The `bash` tool printed the hostname of the box, `cs-01m9mgkw7cksamc9nwa1q1pv71`. The Durable host process runs on `Bjorn`. | Both runs, `shell tool result` |
 | Does a file edit reach the second machine? | Yes. The team lead wrote the file, edited it, and read it back. The probe read the file through pi-env and the text matched. A fresh `ssh lightning` then showed `beta 2vdz53zd` in the same file. | Both runs, `file edit read back` |
 | What does a dropped link do to a running tool? | The daemon kills it. A silent drop (the `ssh` process frozen, nothing closes) killed `sleep 60` after 29.9 s. A kill of the `ssh` process killed it after 0.3 s. No `sleep 60` was left on the box after the runs. | Both runs, `remote sleep after link drop` |
 | Does the env work after a drop? | Yes. The next request started a new daemon and ran `echo back` with exit 0, 4.4 s after the sleep check in both runs. | Both runs, last line before `verdict` |
 | Lightning sandbox (bonus) | Not tried. It needs its own SDK, account, and install steps. The box already gives a real second machine over a network link. | |
 
-## Deviation: the host runs on this Mac
+## Deviation: the Durable host runs on this Mac
 
-The design puts the Durable host on the Lightning box and a second machine behind it. The box cannot reach any second machine over SSH: this Mac has no ingress, and the Lightning `ssh` gateway only reaches the box itself. So the probe turns the roles round. The Durable host, the store, and the model client run on this Mac. The second machine is the Lightning box, reached over a real network link (`ssh lightning`, host `ssh.lightning.ai`).
+The design puts the Durable host on the Lightning box and a second machine behind it. The box cannot reach any second machine over SSH: this Mac has no ingress, and the Lightning `ssh` gateway only reaches the box itself. So the probe turns the roles round. The Durable host, the store, and the model client run on this Mac. The second machine is the Lightning box, reached over a real network link (`ssh lightning`, ssh host name `ssh.lightning.ai`).
 
 What this changes: the link that drops is a link over the internet, from a Mac to the gateway to the box. It is not a link from the box to a second machine. The pi-env code path is the same.
 
-What this does not test: a host on the box that reaches a second machine, and a host restart while a tool runs on the second machine.
+What this does not test: a Durable host on the box that reaches a second machine, and a Durable host restart while a tool runs on the second machine.
 
 ## What ran
 
 | Item | Value |
 |---|---|
-| Probe code | commit `f23d9998` on branch `design/priority-dev-pi-extension`. The blob hashes of `durable_lead_remote_tools.ts` (`61357d81`) and `link_drop_check.ts` (`75ba2cbe`) in that commit match the files that ran. |
-| Host machine | This Mac, `Bjorn`: macOS 26.6.2, arm64, Node v22.22.3, npm 10.9.8, OpenSSH_10.3p1 |
+| Probe code | commit `f23d9998` on branch `design/priority-dev-pi-extension`. The blob hashes of `durable_lead_remote_tools.ts` (`61357d81`) and `link_drop_check.ts` (`75ba2cbe`) in that commit match the files that ran. A later commit renames probe identifiers (the second machine, not the host) and the environment variables `PROBE_MACHINE` and `PROBE_MACHINE_USER`. It changes no logic and no printed line. |
+| Durable host machine | This Mac, `Bjorn`: macOS 26.6.2, arm64, Node v22.22.3, npm 10.9.8, OpenSSH_10.3p1 |
 | Second machine | The Lightning box `cs-01m9mgkw7cksamc9nwa1q1pv71`: Ubuntu 24.04.5 LTS, `Linux 6.8.0-1071-gcp x86_64`. Account `bjoerns`. Tool working directory `/tmp/priority-dev-remote-coding` |
-| Link | `ssh lightning`: host `ssh.lightning.ai`, user `s_01k9xgh7h66t2p78ew1t90t100`, the key of the `ssh-agent`. pi-env passes no `-i`. The host key of the gateway sits in `probes/remote_coding/known_hosts`, which Git ignores |
+| Link | `ssh lightning`: ssh host name `ssh.lightning.ai`, user `s_01k9xgh7h66t2p78ew1t90t100`, the key of the `ssh-agent`. pi-env passes no `-i`. The host key of the gateway sits in `probes/remote_coding/known_hosts`, which Git ignores |
 | Daemon | `pi-env` 1.8.0 for `linux-x64`. pi-env deployed it on the first call to `~/.pi/mobile/tools/pi-env-8d085377f551c153802db2965c1d7e2a`. Its SHA-256 on the box starts with `8d085377f551`, as the file name says |
 | Orchestrator model | `ollama/deepseek-v4-pro:0813` through Ollama Cloud (`https://ollama.com/v1`) |
 | Team lead model | `ollama/glm-5.4` through Ollama Cloud |
@@ -115,13 +115,13 @@ beta 2vdz53zd
 1. **The 30 seconds count from the last byte, not from the drop.** Each side sends a `ping` every 5 seconds, and the daemon kills its commands after 30 seconds with no byte. The `ssh` process froze at a random point of that cycle, so the sleep died 29.9 s after the drop. A dev run before commit `f23d9998` (the same drop code, with a crash after the check) measured 33.0 s. [INFERENCE] The spread of 29.9 s to 33.0 s comes from the ping cycle and the poll over a second `ssh`; the runs do not show which part is which. Expect 25 to 33 s for a silent drop, and under 1 s when the `ssh` process dies.
 2. **The key that pi-env checks is the key of the gateway.** `scanHostKey` returned the ED25519 key of `ssh.lightning.ai`, with the fingerprint `SHA256:flOIJqqz+z9SKX+iMZDvdZmK2ILZ5/wiCqjy57OZQq4`. It equals the key that `~/.ssh/lightning_known_hosts` already trusted for that name. The host key check therefore proves the gateway, not the box.
 3. **A drop is a fail, not a hang, for the client.** The request that ran the tool ended with the error code `unknown` (the pi-env protocol document says a lost connection fails its requests with `lost: true`), and the next request on the same env started a new daemon, with no code on our side. The tool result of a team lead whose tool died this way is [INFERENCE] an error result, because the Durable `bash` tool throws the env error. The probe did not run a drop during a live team lead run.
-4. **The probe dropped the link only after the team lead finished.** The team lead had answered, and the host was closed, before the drop. So the run shows what the daemon does to a command that was started through the env of a team lead. It does not show the state of a team lead conversation that loses its link in the middle of a tool.
+4. **The probe dropped the link only after the team lead finished.** The team lead had answered, and the Durable host was closed, before the drop. So the run shows what the daemon does to a command that was started through the env of a team lead. It does not show the state of a team lead conversation that loses its link in the middle of a tool.
 5. **`startHost` has no env hook.** `hosts/durable/conversation_host/orchestrator_host.ts` builds the harness with no `env` and no tools for the team lead. The probe holds its own small host in `durable_lead_remote_tools.ts` and reuses only `modelRef`, `realModels`, and `admitHostInput`.
 6. **The bash tool joins stdout and stderr.** The result text holds both streams. A nonzero exit is an error result, and its code is in the text (`Command exited with code N`) and in a diagnostic.
 
 ## What this record does not show
 
-- A host that runs on the box and reaches a second machine.
-- A drop in the middle of a live team lead run, and a host restart while a tool runs on the second machine.
+- A Durable host that runs on the box and reaches a second machine.
+- A drop in the middle of a live team lead run, and a Durable host restart while a tool runs on the second machine.
 - The Lightning sandbox target.
 - Slice 5: a Pi session over pi-env (`pi --mode rpc` through `openProcess`).

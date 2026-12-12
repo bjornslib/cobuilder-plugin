@@ -2,7 +2,7 @@
 // `remoteEnv` is the env of the host: Durable builds it for each tool call, so each call reaches the second machine.
 // The team lead runs a shell tool and a file edit, and then the probe drops the link while `sleep 60` runs (see link_drop_check.ts).
 // Steps: `node durable_lead_remote_tools.ts --scan-host-key`, then `--accept-host-key <fingerprint>`, then the run itself. See run.md.
-// Env: PROBE_HOST (default lightning, an ssh alias), PROBE_REMOTE_USER, PROBE_MODEL (default ollama/deepseek-v4-pro:0813),
+// Env: PROBE_MACHINE (the ssh name of the second machine, default lightning), PROBE_MACHINE_USER, PROBE_MODEL (default ollama/deepseek-v4-pro:0813),
 // PROBE_TEAM_LEAD_MODEL (default ollama/glm-5.4), PROBE_DROP (stop or kill, default stop). OLLAMA_API_KEY is read from the second machine when unset.
 import { execFileSync } from "node:child_process";
 import { mkdtemp } from "node:fs/promises";
@@ -100,9 +100,9 @@ async function leadFinished(harness: Harness, id: string): Promise<boolean> {
 }
 
 /** The ollama key lives on the second machine only. Read it into this process, and never write it anywhere. */
-function loadOllamaKey(host: string): void {
+function loadOllamaKey(machineName: string): void {
 	if (process.env.OLLAMA_API_KEY) return;
-	const line = execFileSync("ssh", ["-o", "BatchMode=yes", host, "grep ^OLLAMA_API_KEY= ~/priority-dev-vision/.env"], { encoding: "utf8" });
+	const line = execFileSync("ssh", ["-o", "BatchMode=yes", machineName, "grep ^OLLAMA_API_KEY= ~/priority-dev-vision/.env"], { encoding: "utf8" });
 	process.env.OLLAMA_API_KEY = line.trim().replace(/^OLLAMA_API_KEY=/, "").replace(/^["']|["']$/g, "");
 }
 
@@ -116,7 +116,7 @@ async function runProbe(machine: Machine): Promise<number> {
 	const model = process.env.PROBE_MODEL ?? "ollama/deepseek-v4-pro:0813";
 	const teamLeadModel = process.env.PROBE_TEAM_LEAD_MODEL ?? "ollama/glm-5.4";
 	const mode: DropMode = process.env.PROBE_DROP === "kill" ? "kill" : "stop";
-	loadOllamaKey(machine.host);
+	loadOllamaKey(machine.host); // the ssh host name is the name of the second machine
 	const env = remoteEnv(machine);
 	log(`probe started: machine=${machine.host} user=${machine.user} host-process-machine=${hostname()} model=${model} teamLeadModel=${teamLeadModel} drop=${mode}`);
 
@@ -150,14 +150,14 @@ async function runProbe(machine: Machine): Promise<number> {
 	log(`file edit read back: path=${file} matches=${readBack.ok && readBack.value.trim() === `beta ${nonce}`}`);
 	await harness.close(BACKGROUND_CONTEXT);
 
-	await checkLinkDrop({ env, host: machine.host, mode, log });
+	await checkLinkDrop({ env, machineName: machine.host, mode, log });
 	const verdict = judgeRunLog(lines);
 	log(`verdict: ${JSON.stringify(verdict)}`);
 	return verdict.shellToolRan && verdict.fileEdited && verdict.linkDropOutcome !== "not_observed" ? 0 : 1;
 }
 
-/** The one-time trust step. Showing a fingerprint is not authentication: the owner compares it with one from another route, then accepts it. */
-async function trustHostKey(machine: Machine, accept: string | undefined): Promise<void> {
+/** The one-time trust step for the host key of the second machine. Showing a fingerprint is not authentication: the owner compares it with one from another route, then accepts it. */
+async function trustMachineKey(machine: Machine, accept: string | undefined): Promise<void> {
 	const { lines, fingerprints } = await scanHostKey(sshTarget(machine));
 	console.log(fingerprints.join("\n"));
 	if (accept === undefined) return;
@@ -167,10 +167,10 @@ async function trustHostKey(machine: Machine, accept: string | undefined): Promi
 }
 
 if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
-	const machine = { host: process.env.PROBE_HOST ?? "lightning", user: process.env.PROBE_REMOTE_USER ?? "s_01k9xgh7h66t2p78ew1t90t100" };
+	const machine = { host: process.env.PROBE_MACHINE ?? "lightning", user: process.env.PROBE_MACHINE_USER ?? "s_01k9xgh7h66t2p78ew1t90t100" };
 	const scan = process.argv.indexOf("--scan-host-key");
 	const accept = process.argv.indexOf("--accept-host-key");
-	if (scan >= 0 || accept >= 0) await trustHostKey(machine, accept >= 0 ? process.argv[accept + 1] : undefined);
+	if (scan >= 0 || accept >= 0) await trustMachineKey(machine, accept >= 0 ? process.argv[accept + 1] : undefined);
 	else process.exitCode = await runProbe(machine);
 	process.exit(process.exitCode ?? 0);
 }

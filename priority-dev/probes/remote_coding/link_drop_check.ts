@@ -42,23 +42,23 @@ export function judgeRunLog(lines: string[]): RunVerdict {
 /** `kill`: the ssh child dies, and the daemon sees its stdin end. `stop`: the ssh child freezes, so the link goes silent and nothing closes. */
 export type DropMode = "kill" | "stop";
 
-/** The one ssh process that carries the pi-env daemon of `host`. A pi-env deploy step runs its own ssh, but that one has ended by now. */
-function transportPid(host: string): number {
+/** The one ssh process that carries the pi-env daemon of the second machine `machineName`. A pi-env deploy step runs its own ssh, but that one has ended by now. */
+function transportPid(machineName: string): number {
 	const listing = execFileSync("ps", ["-axo", "pid=,command="], { encoding: "utf8" });
 	const pids = listing
 		.split("\n")
-		.filter((line) => /\bssh\b/.test(line) && line.includes(`HostKeyAlias=pi-env-${host}`) && line.includes(" serve --token "))
+		.filter((line) => /\bssh\b/.test(line) && line.includes(`HostKeyAlias=pi-env-${machineName}`) && line.includes(" serve --token "))
 		.map((line) => Number(line.trim().split(/\s+/)[0]));
-	if (pids.length !== 1 || pids[0] === undefined) throw new Error(`expected one pi-env ssh process for ${host}, found ${pids.length}`);
+	if (pids.length !== 1 || pids[0] === undefined) throw new Error(`expected one pi-env ssh process for ${machineName}, found ${pids.length}`);
 	return pids[0];
 }
 
 /** What the fresh ssh reads on the second machine. `ready` settles when it is connected, and `result` when it has seen the sleep gone or the cap. */
-function watchSleep(host: string, pid: number, capSeconds: number): { ready: Promise<void>; result: Promise<"gone" | "still">; stop(): void } {
+function watchSleep(machineName: string, pid: number, capSeconds: number): { ready: Promise<void>; result: Promise<"gone" | "still">; stop(): void } {
 	const script =
 		`echo watching; i=0; while [ $i -lt ${capSeconds * 5} ]; do ` +
 		`[ "$(cat /proc/${pid}/comm 2>/dev/null)" = sleep ] || { echo gone; exit 0; }; sleep 0.2; i=$((i+1)); done; echo still`;
-	const child = spawn("ssh", ["-o", "BatchMode=yes", host, script], { stdio: ["ignore", "pipe", "pipe"] });
+	const child = spawn("ssh", ["-o", "BatchMode=yes", machineName, script], { stdio: ["ignore", "pipe", "pipe"] });
 	let output = "";
 	const ready = new Promise<void>((resolve, reject) => {
 		child.stdout.on("data", (chunk: Buffer) => {
@@ -92,15 +92,15 @@ async function waitForPid(env: RemoteExecutionEnv, pidFile: string): Promise<num
  * Start `sleep 60` through `env`, drop the link, and log what the sleep does. Logs `link drop: <how>` and `remote sleep after link drop: ...`.
  * After the drop it runs one more command through `env`, which shows that the next request starts a new daemon.
  */
-export async function checkLinkDrop(opts: { env: RemoteExecutionEnv; host: string; mode: DropMode; log: (text: string) => void; capSeconds?: number }): Promise<void> {
-	const { env, host, mode, log } = opts;
+export async function checkLinkDrop(opts: { env: RemoteExecutionEnv; machineName: string; mode: DropMode; log: (text: string) => void; capSeconds?: number }): Promise<void> {
+	const { env, machineName, mode, log } = opts;
 	const pidFile = `${env.cwd}/sleep.pid`;
 	const sleeping = env.exec(["sh", "-c", `echo $$ > ${pidFile}; exec sleep 60`], undefined, BACKGROUND_CONTEXT);
 	const pid = await waitForPid(env, pidFile);
 	log(`remote sleep started through pi-env: pid=${pid}`);
-	const watcher = watchSleep(host, pid, opts.capSeconds ?? 45);
+	const watcher = watchSleep(machineName, pid, opts.capSeconds ?? 45);
 	await watcher.ready;
-	const ssh = transportPid(host);
+	const ssh = transportPid(machineName);
 	const droppedAt = Date.now();
 	process.kill(ssh, mode === "kill" ? "SIGKILL" : "SIGSTOP");
 	log(`link drop: ${mode === "kill" ? "killed" : "froze (SIGSTOP)"} the pi-env ssh process pid ${ssh} while sleep 60 ran`);
