@@ -97,7 +97,7 @@ opens one dialog for each question.
 ## Layout
 
 The root holds `index.ts`, `engine_ports.ts`, the vendored `core/`,
-`package.json`, and this file. Each other file sits in one capability folder,
+`package.json`, and this file. Each other file sits in one outcome package,
 with its test beside it:
 
 | Folder | Job |
@@ -109,7 +109,7 @@ with its test beside it:
 | `test_support/` | The fake host and the helpers that the tests share |
 
 `dialog_guard.ts` sits in `draft_sending/` because `reader_actions.ts` there
-imports it, and `question_hold/` already holds 7 code files, the cap. Both
+imports it, and `question_hold/` already holds 7 code files, the cap.
 `reader_pane/` and `question_hold/` import it too.
 `fallback_menu.ts` sits in `question_hold/` because `reader_pane/` is at the
 7-file cap. Only `reader_pane/reader_pane.ts` imports it.
