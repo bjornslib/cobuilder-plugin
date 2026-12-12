@@ -3,7 +3,7 @@ import { ArrowLeft, ClipboardCheck, Clock, FileText, Gauge, ShieldCheck } from "
 import type { EpicEntity, RubricEntity, SliceEntity } from "@/data/types";
 import { cn } from "@/lib/utils";
 
-import { Bento, Box, Chip, EmptyNote, KeyValue, Panel } from "../atoms";
+import { Bento, Box, Chip, EmptyNote, KeyValue, Panel, Tile } from "../atoms";
 import { MarkdownBlock } from "../markdown";
 import type { WorkItem } from "../model";
 import { routeHref, sliceHref, sliceTrailHref } from "../model/routes";
@@ -115,14 +115,22 @@ function ValidatorItem({ slice }: { slice: SliceEntity }) {
   );
 }
 
+function ValidatorPanel({ slice }: { slice: SliceEntity }) {
+  return (
+    <Tile span="narrow" className="self-start">
+      <Panel title="Validator score" icon={Gauge}><ValidatorItem slice={slice} /></Panel>
+    </Tile>
+  );
+}
+
 function TrailPanels({ work, slice }: TrailProps) {
   return (
     <Bento>
       <Panel span="half" title="Design record" icon={FileText}><DesignItem work={work} slice={slice} /></Panel>
       <Panel span="half" title="Gate approvals" icon={ShieldCheck}><GatesItem work={work} /></Panel>
       <Panel span="band" title="Rubric" icon={ClipboardCheck}><RubricItem work={work} slice={slice} /></Panel>
-      <Panel span="half" title="Validator score" icon={Gauge}><ValidatorItem slice={slice} /></Panel>
-      <Panel span="half" title="Hours" icon={Clock}><SliceHoursItem hours={work.hoursBySlice.get(slice.id)} /></Panel>
+      <ValidatorPanel slice={slice} />
+      <Panel span="wide" title="Hours" icon={Clock}><SliceHoursItem hours={work.hoursBySlice.get(slice.id)} /></Panel>
     </Bento>
   );
 }

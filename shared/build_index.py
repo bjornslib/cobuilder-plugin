@@ -59,6 +59,7 @@ from _bundle_meta import (  # noqa: E402
     stamp_generator,
 )
 import prose_budget  # noqa: E402
+from index_seal import seal_open_rubrics  # noqa: E402
 import slice_hours  # noqa: E402
 import slice_table  # noqa: E402
 import gate_status  # noqa: E402
@@ -879,16 +880,6 @@ def collect_rubrics(repo: Path) -> list[dict]:
         numbered.sort(key=lambda pair: pair[0])
         entities.extend(entity for _, entity in numbered)
     return entities
-
-
-def seal_open_rubrics(rubrics: list[dict], slices: list[dict]) -> list[dict]:
-    """Empty the body of each rubric whose slice is not completed.
-
-    The rubric is blind until the slice closes. A rubric with no slice entity
-    stays sealed. The id, title, n, feature_slug, and source_path stay.
-    """
-    closed = {entity["id"] for entity in slices if entity["state"] == "completed"}
-    return [rubric if rubric["id"] in closed else {**rubric, "body_md": ""} for rubric in rubrics]
 
 
 def collect_gate_docs(repo: Path) -> tuple[list[dict], list[dict], list[str]]:

@@ -111,6 +111,7 @@
   "src/shell/Sheet.test.tsx": "bcff6b99ce76d9e4dfb8011ebf66be624c4e4fd7ddcd6e7e10d5267356ab7940",
   "src/shell/Sheet.tsx": "5121edefdc0f098f76e93cf4d0038e017a4f728d2b589a1588e7fe961e15a7a5",
   "src/shell/SliceRow.mark.test.tsx": "0be1070382292a0dbfaf5fb8c15ad6369f8fd747c74ee6bf7000f5cfda13597a",
+  "src/shell/SliceTrail.layout.test.tsx": "f39496e7738638b9e6622e24645fe53fb78d1d0a86a60206623dc586ba0ff6bc",
   "src/shell/SliceTrail.review.test.tsx": "2c7ce9302c47f3a12dec722fe7e37341e2690bb34a19532e6a5ae3c2d2d6452f",
   "src/shell/SliceTrail.test.tsx": "fdcf67da966ff15f889de93fd5ebe3d18194c0cb830a288af1b82e3b17c883ad",
   "src/shell/SparseDesign.filled.test.tsx": "d01a69e513d9e5f02b92da4e37d1978648e65f0943885cbdd774ba9b4f252b16",
@@ -326,8 +327,8 @@
   "src/shell/sections/rubrics.tsx": "5046440bec3c8a6160c34f80f60d59d3fbd8cded967b12416f9587aca3961b0b",
   "src/shell/sections/shipped.tsx": "04808f6037de33e6b1ad8269176a2ae78e38b6066b6a43966a65a843500219f3",
   "src/shell/sections/sliceAnchor.ts": "e2409e61151162d9a75c2ea0e0a660b0597d713a5d523242a11bc12c30fe4780",
-  "src/shell/sections/sliceTrail.tsx": "fba798aa90b104a6b8a17d345d55694dda082cf33bf30118b5e7c4112c9bd329",
-  "src/shell/sections/sliceTrailHours.tsx": "6559735f0edd9f547dc4b09709554f7b4302c00eccf6ccce8af27a8eac253076",
+  "src/shell/sections/sliceTrail.tsx": "e0737051c3360a83cba69bebccab35a8b5d320f0340a9ea64f8ce303ef3ecaca",
+  "src/shell/sections/sliceTrailHours.tsx": "72ce51d9423d46f902105df5d38d303882ecc7a1e3a8ad1d967cc573fa330a88",
   "src/shell/sheet/AdrBody.tsx": "f21d862c7a4255421438b4459648e6f2f95a9dfd56d9408890854c592daa797f",
   "src/shell/sheet/BoundaryBody.tsx": "4284d688698c6326c6d8d2dd982578b4adbc372646143f1e651cfe6f390bd394",
   "src/shell/sheet/MetaBody.tsx": "276f340ff1d1eb343f9391019c513b19bb512c1b689d3ffc43e77840119204f2",
@@ -395,7 +396,8 @@
   "src/shell/topBar/props.ts": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "src/shell/workDeck.test.ts": "591f00022ccebf8826c527a998a66662d4b65438129f7684617d8ec978aaae97",
   "src/shell/workDeck.ts": "f3d16519c14e2fd752fada09265179f4c2e34f9e911ddac91a0c9603b3b8fdb3",
+  "src/vitestConfig.test.ts": "ec9e24d19bc5c4008d78c7b407f07e9145d511192a0219337c12cc35f23f47b5",
   "vite.bundleData.ts": "bb31dcd91310cb05b6af14e3c9d444d0a08a7e5bbc47161dd64d23dfebbb78b3",
   "vite.config.ts": "0148b3224670f13e35b1d5377784f6556601309dfdecade877f0cc9fcfe8acab",
-  "vitest.config.ts": "990dfe4179e9fdfa68165ed849dfbdccf594560b3c16df4f62653eeedd2c4bea"
+  "vitest.config.ts": "9d3385ac0ec187ca113657da127f2a390463c5c105a9afa7fd1f2ed51a94199b"
 }

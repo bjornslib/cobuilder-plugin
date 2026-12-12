@@ -65,7 +65,7 @@ function HoursGroup({ label, rows, total }: GroupProps) {
 
 export function SliceHoursItem({ hours }: { hours: SliceHoursEntity | undefined }) {
   return (
-    <div data-trail-item="hours" className="flex min-w-0 flex-col gap-4">
+    <div data-trail-item="hours" className="grid min-w-0 grid-cols-1 gap-4 @lg:grid-cols-2">
       <HoursGroup label="Human hours" rows={hours?.human ?? []} total={hours?.human_total ?? null} />
       <HoursGroup label="AI hours" rows={hours?.ai ?? []} total={hours?.ai_total ?? null} />
     </div>

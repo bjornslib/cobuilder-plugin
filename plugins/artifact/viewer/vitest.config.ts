@@ -18,5 +18,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     include: ["src/**/*.test.{ts,tsx}"],
+    // Many jsdom files run at once. The 5 s default fails a test that only waits for a worker.
+    testTimeout: 20000,
   },
 });
