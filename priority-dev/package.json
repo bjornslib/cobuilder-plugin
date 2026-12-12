@@ -6,7 +6,8 @@
     "core",
     "hosts/pi",
     "hosts/durable",
-    "probes/host-probe"
+    "probes/host-probe",
+    "probes/host_survival"
   ],
   "scripts": {
     "test": "npm test --workspaces --if-present",

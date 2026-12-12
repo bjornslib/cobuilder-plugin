@@ -1,0 +1,10 @@
+{
+  "name": "priority-dev-host-survival-probe",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "wake_on_agents_report": "node wake_on_agents_report.ts",
+    "wake_on_host_input": "node wake_on_host_input.ts"
+  }
+}
