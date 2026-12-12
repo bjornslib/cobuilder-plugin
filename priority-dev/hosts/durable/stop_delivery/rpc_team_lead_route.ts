@@ -1,0 +1,110 @@
+import { randomUUID } from "node:crypto";
+import { StringDecoder } from "node:string_decoder";
+import { openProcess, type RemoteExecutionEnv } from "@earendil-works/pi-env";
+import type { TeamLeadRoute } from "./team_lead_route.ts";
+
+type RpcProcess = Awaited<ReturnType<typeof openProcess>>;
+type StopHandler = Parameters<TeamLeadRoute["onStop"]>[0];
+type SteerAnswer = "queued" | "refused";
+
+/** One team lead. `token` names its live Pi process, so that a replaced process can no longer speak for it. */
+type Lead = { sessionFile: string; process: RpcProcess | undefined; token: object; steers: ((answer: SteerAnswer) => void)[]; stops: Promise<void> };
+
+const jsonLine = (value: object) => `${JSON.stringify(value)}\n`;
+
+/**
+ * Route R2a. Each team lead is one `pi --mode rpc --session <file>` process on the second machine, started through pi-env `openProcess`.
+ * A stop is the `agent_settled` event on stdout. A steer is one JSON line on stdin, and it is answered when Pi answers.
+ * A restart starts a new process on the same session file and sends no task.
+ */
+export function createRpcTeamLeadRoute(options: {
+	env: RemoteExecutionEnv;
+	sessionDir: string;
+	leafId(sessionFile: string): Promise<string>;
+}): TeamLeadRoute {
+	const leads = new Map<string, Lead>();
+	let handler: StopHandler | undefined;
+
+	function refuseSteers(lead: Lead): void {
+		for (const answer of lead.steers.splice(0)) answer("refused");
+	}
+
+	// The stops of one team lead run one after the other, so the handler sees them in order, each with the newest leaf.
+	// A failed stop does not stop the next one: the host that gave the handler owns its failure.
+	function queueStop(childId: string, lead: Lead): void {
+		lead.stops = lead.stops
+			.then(async () => handler?.({ childId, leafId: await options.leafId(lead.sessionFile) }))
+			.catch(() => undefined);
+	}
+
+	function onEvent(childId: string, lead: Lead, event: { type?: string; command?: string; success?: boolean; data?: { disposition?: string } }): void {
+		if (event.type === "agent_settled") queueStop(childId, lead);
+		else if (event.type === "response" && event.command === "steer") lead.steers.shift()?.(event.success === true && event.data?.disposition === "queued" ? "queued" : "refused");
+	}
+
+	/** Start Pi on the session file of `lead`. Events come only from the newest process of the lead. */
+	async function launch(childId: string, lead: Lead): Promise<RpcProcess> {
+		const token = {};
+		lead.token = token;
+		const decoder = new StringDecoder("utf8");
+		let rest = "";
+		const onStdout = (bytes: Uint8Array) => {
+			if (lead.token !== token) return;
+			rest += decoder.write(Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength));
+			const lines = rest.split("\n");
+			rest = lines.pop() ?? "";
+			for (const line of lines) {
+				try {
+					const event: unknown = JSON.parse(line.endsWith("\r") ? line.slice(0, -1) : line);
+					if (typeof event === "object" && event !== null && !Array.isArray(event)) onEvent(childId, lead, event);
+				} catch {
+					// not JSON: noise on stdout
+				}
+			}
+		};
+		const process = await openProcess(options.env.connection, {
+			cwd: options.env.cwd,
+			argv: ["pi", "--mode", "rpc", "--session", lead.sessionFile],
+			onStdout,
+		});
+		const ended = () => {
+			if (lead.token !== token) return;
+			lead.process = undefined;
+			refuseSteers(lead);
+		};
+		process.exited.then(ended, ended);
+		lead.process = process;
+		return process;
+	}
+
+	return {
+		async start(task) {
+			const childId = `team-lead-${randomUUID()}`;
+			const lead: Lead = { sessionFile: `${options.sessionDir}/${childId}.jsonl`, process: undefined, token: {}, steers: [], stops: Promise.resolve() };
+			const process = await launch(childId, lead);
+			leads.set(childId, lead);
+			process.write(jsonLine({ type: "prompt", message: task }));
+			return { childId, sessionFile: lead.sessionFile };
+		},
+		onStop(next) {
+			handler = next;
+		},
+		async steer(childId, text) {
+			const lead = leads.get(childId);
+			if (lead?.process === undefined) return "refused";
+			const answer = new Promise<SteerAnswer>((resolve) => lead.steers.push(resolve));
+			lead.process.write(jsonLine({ type: "steer", message: text }));
+			return answer;
+		},
+		async restart(childId) {
+			const lead = leads.get(childId);
+			if (lead === undefined) throw new Error(`Unknown team lead ${childId}`);
+			lead.token = {};
+			refuseSteers(lead);
+			lead.process?.closeStdin();
+			lead.process?.close();
+			lead.process = undefined;
+			await launch(childId, lead);
+		},
+	};
+}

@@ -3,6 +3,11 @@ import type { Models } from "@earendil-works/pi-ai/models";
 import { createRegistry, Harness } from "@earendil-works/pi-durable";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { createAgents } from "@howaboua/pi-durable-agents";
+import type { ProcessPort } from "../../../core/host_ports.ts";
+import { childReadingRequestId, readStop } from "../stop_delivery/child_reading.ts";
+import { quoteTeamLeadData } from "../stop_delivery/team_lead_data_quote.ts";
+import type { TranscriptRef } from "../stop_delivery/team_lead_route.ts";
+import { admitHostInput } from "./host_input.ts";
 import { modelRef, realModels } from "./orchestrator_model.ts";
 
 const ORCHESTRATOR_INSTRUCTIONS =
@@ -44,4 +49,22 @@ export async function startHost(opts: {
 	});
 	harness.resume();
 	return { harness, orchestratorId: String(root.id) };
+}
+
+/**
+ * The handler that a host gives to `TeamLeadRoute.onStop`: read the stop, quote it, and admit it to the orchestrator under its request id.
+ * A repeat of one stop (the same session and leaf) admits nothing. `refOf` names the transcript of a team lead.
+ */
+export function teamLeadStopHandler(d: {
+	harness: Harness;
+	orchestratorId: string;
+	ports: ProcessPort;
+	refOf(childId: string): TranscriptRef | undefined;
+}): (stop: { childId: string; leafId: string }) => Promise<void> {
+	return async ({ childId }) => {
+		const ref = d.refOf(childId);
+		if (ref === undefined) throw new Error(`No transcript ref for team lead ${childId}`);
+		const reading = await readStop(d.ports, ref, childId);
+		await admitHostInput(d.harness, d.orchestratorId, quoteTeamLeadData(reading), childReadingRequestId(reading));
+	};
 }
