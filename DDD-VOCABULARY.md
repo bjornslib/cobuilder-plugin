@@ -893,8 +893,16 @@ _Avoid_: disconnect (a clean close of the link)
 
 <a id="run-verdict"></a>
 **Run verdict** (`priority-dev`):
-The result that `judgeRunLog` reads from a probe run log: `shellToolRan`, `fileEdited`, `linkDropOutcome`, and `linkDropSeconds`.
+The result that a probe judge reads from a probe run log. For the R1 form, `judgeRunLog` gives `shellToolRan`, `fileEdited`, `linkDropOutcome`, and `linkDropSeconds`. For the R2a form, `judgeRpcRunLog` gives `agentSettledSeen`, `steerDisposition`, `linkDropOutcome`, `linkDropSeconds`, and `restartResumedSession`.
 _Avoid_: verdict alone (a steer gate decision: ALLOW, ASK, or DENY)
+
+<a id="steer-disposition"></a>
+**Steer disposition** (`priority-dev`):
+The answer of `pi --mode rpc` to a `steer` command: `queued`, `handled`, or `rejected`. It differs from a steer gate decision (ALLOW, ASK, or DENY).
+
+<a id="resumed-session"></a>
+**Resumed session** (`priority-dev`):
+A restart of `pi --mode rpc` on the same session file, where the new Pi holds the messages of the first run.
 
 <a id="steer-gate"></a>
 **Steer gate** (`priority-dev`):
@@ -948,7 +956,7 @@ _Avoid_: waiting-work report (the read-only JSON of a host store), board notice 
 
 <a id="spike-record"></a>
 **Spike record** (`priority-dev`):
-The `spike-record.md` file of one probe. It quotes the live run output, the probe commit, the machine, and the pinned versions, and it states what failed.
+The `spike-record.md` file of one probe folder. It quotes the live run output, the probe commit, the machine, and the pinned versions, and it states what failed. One section covers each slice of the folder.
 _Avoid_: report alone (the waiting-work report or an Agents report)
 
 ## Cross-cutting

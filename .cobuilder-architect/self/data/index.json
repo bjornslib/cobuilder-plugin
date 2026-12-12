@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-12T08:59:24Z",
+  "built_at": "2026-12-12T09:31:27Z",
   "sources": {
-    "git_head": "ddf6a7a14c3ca8f834117a069ce77d6d292b1331",
+    "git_head": "371663704edfca78e3bba221cf9f9019e286cc92",
     "trees": {
       "docs/architecture/adr": "sha256:8b750103a2e2589c9a51094bba48b284e9c0fd755c9e022448750ea5b935f4ef",
       "docs/architecture/designs": "sha256:7c1e0b2ed2855923d4262204250e68dfcd746d2c28ec3aaddb6d743696bd222c",
       "docs/architecture/contexts": "sha256:894135431b6809328880094ead2cb9823d10622538b0f46ec86f95f5edd610e7",
-      "docs/plans": "sha256:b8c9c63f001994857a9933aacdf814674678dee5b856de96dd6ab9a6d4727072",
-      ".cobuilder/rubrics": "sha256:0a18018d040efa53bbd2f6b983354cf0f2f3e68dfda4e8321f4c19514f838ddb"
+      "docs/plans": "sha256:554393cc4f5cb300409b136adc879997dd23fea895cab6afc8d8f6eed6bc17b5",
+      ".cobuilder/rubrics": "sha256:0d72c0fb6f6f04bb93f3f482fb40b632532cf8257c67c96ad805537eb3633f12"
     }
   },
   "entities": {
@@ -7204,9 +7204,9 @@
         "n": 5,
         "title": "A Pi session over pi-env",
         "ends_with": "The record shows the host start `pi --mode rpc` on the second machine through `openProcess`, send a prompt, read `agent_settled`, and send one `steer`. It states what a dropped link and a restart on the session file do",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
       },
       {
         "id": "priority-dev-vision/6",
