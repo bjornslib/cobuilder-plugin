@@ -1,6 +1,6 @@
 # Boundary record for the cobuilder-priority bounded context.
 # Machine-diffable architecture baseline — ../../standard.md §5.2.
-# Edges checked against code: every import line of the non-test source files of priority-dev/hosts/claude-code/hooks, priority-dev/hosts/pi, and priority-dev/hosts/durable, in both directions, and a grep of their path strings. Grounded as of slice 12 of priority-dev-vision (2026-12-13); the earlier checks were slice 11 of priority-dev-vision (2026-12-13), slice 9 of priority-dev-vision (2026-12-13), and slice 11 of priority-dev-pi-extension (2026-11-30).
+# Edges checked against code: every import line of the non-test source files of priority-dev/hosts/claude-code/hooks, priority-dev/hosts/pi, and priority-dev/hosts/durable, in both directions, and a grep of their path strings. Grounded as of slice 10 of priority-dev-vision (2026-12-13); the earlier checks were slice 12 of priority-dev-vision (2026-12-13), slice 11 of priority-dev-vision (2026-12-13), slice 9 of priority-dev-vision (2026-12-13), and slice 11 of priority-dev-pi-extension (2026-11-30).
 # The core code of the reader (queue, pending record, process runner) sits in the priority-core record. hosts/claude-code/core and hosts/pi/core are committed copies of priority-dev/core, so this record names the hook files and the Pi package files only.
 # The Pi package (priority-dev/hosts/pi, slices 12 and 13 of priority-dev-pi-extension) serves Pi and OMP. Its modules carry the prefix pi_, and it names each of its source files that is not a test.
 # The Durable host (priority-dev/hosts/durable, epic E4 of priority-dev-vision) holds the orchestrator on one Pi Durable host. Its modules carry the prefix durable_. It imports priority-dev/core directly, with no copy.
@@ -9,7 +9,7 @@
 id: cobuilder-priority
 path: priority-dev/hosts
 name: "cobuilder-priority: a live reader of session stops, with a pane for marks"
-verified_at: aad8447b
+verified_at: a1357070
 
 public_interface:
   - "priority-dev/hosts/claude-code/.claude-plugin/plugin.json (userConfig: priority_dev_dir, program, timeout_seconds, llm_api_key)"
@@ -20,14 +20,14 @@ public_interface:
   - "ui.render: Pane with requestId priority-reader, and AbovePrompt"
   - "priority-dev/hosts/pi/package.json (pi.extensions: ./index.ts), with the same commands, and a focus shortcut (alt+p in Pi, alt+shift+r in OMP)"
   - "priority-dev/hosts/pi stop events: agent_settled (Pi), session_stop (OMP); one overlay pane with the status key priority-reader and the notify band key priority-notify"
-  - "priority-dev/hosts/durable/conversation_host/orchestrator_host.ts (startHost, teamLeadStopHandler); stop_delivery/team_lead_route.ts (the TeamLeadRoute port, TranscriptRef); stop_delivery/rpc_team_lead_route.ts (createRpcTeamLeadRoute, route R2a); stop_delivery/child_reading.ts (readStop, ChildReading, childReadingRequestId); transcript_lookup/session_transcript_tool.ts (sessionTranscript); waiting_work_report/waiting_work_report.ts (waitingWorkReport); steer_gate/steer_gate.ts (steerGate, SteerCall, GateDecision, OrchestratorState); steer_delivery/steer_team_lead_tool.ts (steerTeamLead, SteerDeps); steer_delivery/steer_sent_once.ts (steerWasSent); steer_delivery/authorization_record.ts (the priority.authorization_record document); attention_notification/attention_item.ts (openAttention, closeAttention, AttentionItem, the priority.attention_item document); attention_notification/attention_notifier.ts (attentionOnBlocked, Notifier); attention_notification/attention_level.ts (attentionLevel)"
+  - "priority-dev/hosts/durable/conversation_host/orchestrator_host.ts (startHost, teamLeadStopHandler); stop_delivery/team_lead_route.ts (the TeamLeadRoute port, TranscriptRef); stop_delivery/rpc_team_lead_route.ts (createRpcTeamLeadRoute, route R2a); stop_delivery/child_reading.ts (readStop, ChildReading, childReadingRequestId); transcript_lookup/session_transcript_tool.ts (sessionTranscript); waiting_work_report/waiting_work_report.ts (waitingWorkReport); steer_gate/steer_gate.ts (steerGate, SteerCall, GateDecision, OrchestratorState); steer_delivery/steer_team_lead_tool.ts (steerTeamLead, SteerDeps); steer_delivery/steer_sent_once.ts (steerWasSent); steer_delivery/authorization_record.ts (the priority.authorization_record document); attention_notification/attention_item.ts (openAttention, closeAttention, AttentionItem, the priority.attention_item document); attention_notification/attention_notifier.ts (attentionOnBlocked, Notifier); attention_notification/attention_level.ts (attentionLevel); team_lead_oversight/oversight_host.ts (startOversightHost, OversightEvent, the host of route R2a: it registers steer_team_lead and session_transcript)"
 
 # The mod imports only the engine API and its own files.
 allowed_dependencies:
   - "claude-code (the engine's hooks API, types only at run time)"
   - "@earendil-works/pi-coding-agent (the Pi and OMP host API, types only at run time)"
   - "priority-core (priority-dev/core: the Durable host imports ProcessPort and the Reading type from it, as source files with no copy; see the priority-core entry of context_map)"
-  - "@earendil-works/pi-durable, @earendil-works/pi-ai, @earendil-works/chord, @howaboua/pi-durable-agents, and @earendil-works/pi-env 1.8.0 (the Durable host only; declared in priority-dev/hosts/durable/package.json)"
+  - "@earendil-works/pi-durable, @earendil-works/pi-ai, @earendil-works/pi-schema, @earendil-works/chord, @howaboua/pi-durable-agents, and @earendil-works/pi-env 1.8.0 (the Durable host only; declared in priority-dev/hosts/durable/package.json)"
 
 context_map:
   - with: priority-dev
@@ -266,19 +266,19 @@ modules:
   - id: durable_team_lead_route
     path: priority-dev/hosts/durable/stop_delivery/team_lead_route.ts
     public_interface: [Route, TranscriptRef, TeamLeadRoute]
-    allowed_inbound: [durable_child_reading, durable_rpc_team_lead_route, durable_session_transcript_tool, durable_orchestrator_host, durable_steer_sent_once, durable_steer_team_lead_tool]
+    allowed_inbound: [durable_child_reading, durable_rpc_team_lead_route, durable_session_transcript_tool, durable_orchestrator_host, durable_steer_sent_once, durable_steer_team_lead_tool, durable_oversight_host]
     allowed_outbound: []
     rule: "Leaf. The port through which the host reaches the team leads: start, onStop, steer, restart. A package reaches stop_delivery through this file and child_reading.ts only."
   - id: durable_child_reading
     path: priority-dev/hosts/durable/stop_delivery/child_reading.ts
     public_interface: [ChildReading, readStop, newestLeafId, childReadingRequestId]
-    allowed_inbound: [durable_team_lead_data_quote, durable_orchestrator_host, durable_steer_gate, durable_attention_level]
+    allowed_inbound: [durable_team_lead_data_quote, durable_orchestrator_host, durable_steer_gate, durable_attention_level, durable_oversight_host]
     allowed_outbound: [durable_team_lead_route, host_ports, reading]
     rule: "Reads one stop on route R2a: `priority read` and `cat` on the session file through the ProcessPort. Gives the Reading, the full last response, and the request id child.reading:<sessionId>:<leafId>."
   - id: durable_team_lead_data_quote
     path: priority-dev/hosts/durable/stop_delivery/team_lead_data_quote.ts
     public_interface: [quoteTeamLeadData, quoteTranscriptLines]
-    allowed_inbound: [durable_orchestrator_host]
+    allowed_inbound: [durable_orchestrator_host, durable_oversight_host]
     allowed_outbound: [durable_child_reading]
     rule: "Leaf. PURE: the one team-lead-data block of a ChildReading, and the block of the raw lines of sessionTranscript. It escapes ampersand, less-than, and greater-than, so no text of a team lead writes a tag."
   - id: durable_rpc_team_lead_route
@@ -286,23 +286,23 @@ modules:
     public_interface: [createRpcTeamLeadRoute]
     allowed_inbound: []
     allowed_outbound: [durable_team_lead_route]
-    rule: "Route R2a. Starts `pi --mode rpc --session <file>` on the second machine through pi-env openProcess, reads agent_settled on stdout, writes steer lines on stdin. The only file that calls openProcess. Nothing in the host builds the route yet, so it has no inbound edge."
+    rule: "Route R2a. Starts `pi --mode rpc --session <file>` on the second machine through pi-env openProcess, reads agent_settled on stdout, writes steer lines on stdin. The only file that calls openProcess. The route trial probe (probes/route_choice, outside this record) builds it and gives it to the oversight host, so the record shows no inbound edge."
   - id: durable_session_transcript_tool
     path: priority-dev/hosts/durable/transcript_lookup/session_transcript_tool.ts
     public_interface: [sessionTranscript]
-    allowed_inbound: []
+    allowed_inbound: [durable_oversight_host]
     allowed_outbound: [durable_team_lead_route, host_ports]
-    rule: "Read-only. Gives the raw lines of a session file through `cat`, cut by range, search, and byte limit. Nothing in the host registers it as a tool yet, so it has no inbound edge."
+    rule: "Read-only. Gives the raw lines of a session file through `cat`, cut by range, search, and byte limit. The oversight host registers it as the session_transcript tool."
   - id: durable_host_input
     path: priority-dev/hosts/durable/conversation_host/host_input.ts
     public_interface: [admitHostInput]
-    allowed_inbound: [durable_orchestrator_host]
+    allowed_inbound: [durable_orchestrator_host, durable_oversight_host]
     allowed_outbound: []
     rule: "Leaf. Hands one host input to the orchestrator conversation under a request id. Durable keeps the first input of a request id. Engine-bound (pi-durable, chord)."
   - id: durable_orchestrator_model
     path: priority-dev/hosts/durable/conversation_host/orchestrator_model.ts
     public_interface: [ModelRef, modelRef, realModels]
-    allowed_inbound: [durable_orchestrator_host]
+    allowed_inbound: [durable_orchestrator_host, durable_oversight_host]
     allowed_outbound: []
     rule: "Leaf. Turns a provider/model string into a model reference and builds the real Models for the providers in use. Engine-bound (pi-ai)."
   - id: durable_orchestrator_host
@@ -320,7 +320,7 @@ modules:
   - id: durable_steer_gate
     path: priority-dev/hosts/durable/steer_gate/steer_gate.ts
     public_interface: [steerGate, Verdict, SteerCall, OrchestratorState, GateDecision]
-    allowed_inbound: [durable_steer_team_lead_tool, durable_attention_item]
+    allowed_inbound: [durable_steer_team_lead_tool, durable_attention_item, durable_oversight_host]
     allowed_outbound: [durable_child_reading, evaluate, unpressed_steer_rules]
     rule: "PURE. Builds one action from the call and the state of the orchestrator (a continue action for a D1 continue step, a reply action for any other text) and takes the decision from evaluate of core/policy_execution. The action hash names the child, the text, and the Reading, never the verdict."
   - id: durable_authorization_record
@@ -338,9 +338,9 @@ modules:
   - id: durable_steer_team_lead_tool
     path: priority-dev/hosts/durable/steer_delivery/steer_team_lead_tool.ts
     public_interface: [steerTeamLead, SteerDeps, SteerOutcome]
-    allowed_inbound: [durable_attention_notifier]
+    allowed_inbound: [durable_attention_notifier, durable_oversight_host]
     allowed_outbound: [durable_authorization_record, durable_steer_gate, durable_steer_sent_once, durable_team_lead_route, host_ports]
-    rule: "Sends a steer only on ALLOW: writes the authorization record, checks readingHash, looks for an earlier send, sends through the route, sets sentAt. ASK and DENY send nothing and call onBlocked, the seam that attentionOnBlocked fills. Nothing in the host registers it as a Durable tool yet."
+    rule: "Sends a steer only on ALLOW: writes the authorization record, checks readingHash, looks for an earlier send, sends through the route, sets sentAt. ASK and DENY send nothing and call onBlocked, the seam that attentionOnBlocked fills. The oversight host registers it as the steer_team_lead tool."
   - id: durable_attention_level
     path: priority-dev/hosts/durable/attention_notification/attention_level.ts
     public_interface: [attentionLevel, AttentionLevel]
@@ -350,15 +350,21 @@ modules:
   - id: durable_attention_item
     path: priority-dev/hosts/durable/attention_notification/attention_item.ts
     public_interface: [ATTENTION_ITEM_KIND, AttentionItem, AttentionDeps, openAttention, closeAttention]
-    allowed_inbound: [durable_attention_notifier]
+    allowed_inbound: [durable_attention_notifier, durable_oversight_host]
     allowed_outbound: [durable_steer_gate, durable_attention_level]
     rule: "The session-scope Durable document family priority.attention_item, keyed by the action hash. openAttention opens one item for an ASK or a DENY and gives null when the action hash has an item. closeAttention retires it, and the waiting-work report lists each item that is not retired. Engine-bound (pi-durable, chord)."
   - id: durable_attention_notifier
     path: priority-dev/hosts/durable/attention_notification/attention_notifier.ts
     public_interface: [attentionOnBlocked, Notifier, NotifyDeps]
-    allowed_inbound: []
+    allowed_inbound: [durable_oversight_host]
     allowed_outbound: [durable_attention_item, durable_steer_team_lead_tool]
-    rule: "The onBlocked seam of steerTeamLead: opens the attention item and sends it once through the Notifier port. The item is open before the send, so a failed send leaves it open. Nothing in the host builds a Notifier or passes this seam to the tool yet, so it has no inbound edge."
+    rule: "The onBlocked seam of steerTeamLead: opens the attention item and sends it once through the Notifier port. The item is open before the send, so a failed send leaves it open. The oversight host passes this seam to the steer tool, and its caller gives the Notifier."
+  - id: durable_oversight_host
+    path: priority-dev/hosts/durable/team_lead_oversight/oversight_host.ts
+    public_interface: [startOversightHost, OversightHost, OversightHostOptions, OversightEvent]
+    allowed_inbound: []
+    allowed_outbound: [durable_team_lead_route, durable_child_reading, durable_team_lead_data_quote, durable_host_input, durable_orchestrator_model, durable_steer_gate, durable_steer_team_lead_tool, durable_session_transcript_tool, durable_attention_notifier, durable_attention_item, host_ports]
+    rule: "The host of route R2a. Opens one Durable harness on a SQLite store with one orchestrator. Gives its stop handler to route.onStop: a stop reads the session file, keeps the Reading as the newest of its team lead, and admits one quoted child reading. Registers the two orchestrator tools: steer_team_lead (the steer gate decides first, then steerTeamLead with attentionOnBlocked) and session_transcript (read-only, quoted). Reports each step through the observe option, which the route trial probe logs. Engine-bound (pi-durable, pi-schema, chord)."
 
 governed_by:
   - ADR-0051
