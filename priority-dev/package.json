@@ -8,7 +8,8 @@
     "hosts/durable",
     "probes/host-probe",
     "probes/host_survival",
-    "probes/remote_coding"
+    "probes/remote_coding",
+    "probes/answer_quality"
   ],
   "scripts": {
     "test": "npm test --workspaces --if-present",
