@@ -5,10 +5,13 @@
   "type": "module",
   "dependencies": {
     "@earendil-works/chord": "1.8.0",
+    "@earendil-works/pi-ai": "1.8.0",
     "@earendil-works/pi-durable": "1.8.0",
-    "@earendil-works/pi-env": "1.8.0"
+    "@earendil-works/pi-env": "1.8.0",
+    "@howaboua/pi-durable-agents": "0.13.0"
   },
   "scripts": {
-    "test": "vitest run"
+    "test": "vitest run",
+    "durable_lead_remote_tools": "node durable_lead_remote_tools.ts"
   }
 }
