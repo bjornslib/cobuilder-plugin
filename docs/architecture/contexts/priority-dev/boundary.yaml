@@ -1,11 +1,12 @@
 # Boundary record for the priority-dev bounded context.
 # Machine-diffable architecture baseline — ../../standard.md §5.2.
-# Edges checked against code: AST import graph of priority-dev/src/priority and grep of path strings. Grounded as of 2026-11-23 (commit d5e49a42).
+# Edges checked against code: AST import graph of priority-dev/src/priority and grep of path strings. Grounded as of 2026-11-23 (commit d5e49a42), and checked again on 2026-12-12 for slice 8 of priority-dev-vision: the import graph of every .py file under priority-dev/src/priority, module-level and lazy imports both.
+# The record describes the Python package. The three hosts under priority-dev/hosts have their own record, cobuilder-priority, and the engine-free core has priority-core. Any commit under priority-dev makes this record stale, so verified_at names the newest commit that the check covers.
 
 id: priority-dev
 path: priority-dev
 name: "priority.dev: stop-brief interpreter, evaluation, optimiser, and replay for coding sessions"
-verified_at: d5e49a42
+verified_at: 76df1179
 
 public_interface:
   - "console script: priority = priority.cli:main (the only entry point other contexts use, as a process; see the cli_contract block)"
@@ -13,18 +14,21 @@ public_interface:
   - "priority.interpreter.Interpreter, priority.interpreter.DigestRun, priority.interpreter.RunDigest"
   - "priority.optimiser.compile_program (optimiser run; imported lazily by cli.py)"
   - "priority.replay.options, priority.replay.replay_folder"
+  - "priority.reading.read_session.read_session (one Reading for one session file; imported by cli.py)"
+  - "priority.transcripts.read_transcript, priority.transcripts.host_transcript_dialect (the session-file dialects: claude-code, pi, omp)"
   - "priority.evaluation.check, priority.evaluation.score_split, priority.evaluation.judge.agreement_bar"
 
 # The CLI is the contract with priority-dev/hosts/claude-code, which starts it as a process
 # (`uv run priority ...` in priority-dev, core/queue_reader/priority_process.ts) and parses stdout as JSON. It never imports priority.*.
 cli_contract:
-  transcript_shape: "Claude Code JSONL. One JSON object per line. brief/transcript.py read_records keeps type user and assistant, and drops isSidechain and isMeta records and lines that are not JSON. A user record has message.content as a string, or as a list of text and tool_result blocks (tool_use_id, content, is_error). An assistant record has message.id, message.model, and message.content as a list of text and tool_use blocks (id, name, input). A model of <synthetic> or isApiErrorMessage marks a client line. The records carry uuid, and the session id is the transcript file stem."
+  transcript_shape: "Three session-file shapes, read by priority/transcripts (from_claude_code.py, from_pi.py) into one PriorityTranscript (priority_dev_transcript_writer.py). host_transcript_dialect.py names the dialect from the first record that is not a title line: type session is pi (and omp when a title line leads the file), anything else is claude-code. Claude Code JSONL: one JSON object per line; user and assistant records; isSidechain and isMeta records and lines that are not JSON are dropped; a user record has message.content as a string, or a list of text and tool_result blocks (tool_use_id, content, is_error); an assistant record has message.id, message.model, and message.content as a list of text and tool_use blocks (id, name, input); a model of <synthetic> or isApiErrorMessage marks a client line; the session id is the file stem. Pi and OMP: a session header, then message entries with id and parentId, read along the active branch to its leaf, which is the last message, compaction, or branch_summary entry in file order; the session id is the header id and the leaf id is the id of that leaf."
   commands:
     - "priority digest <transcript> [--stop N] [--log-dir DIR]: builds the brief with the digest model as the shrink model, runs DigestRun up to 3 times, prints one RunDigest or Abstain as JSON, and saves it to <log-dir>/digests/<stem>.json when --log-dir is set"
     - "priority interpret <transcript> [--stop N] [--log-dir DIR] [--program FILE] [--digest current|previous] [--open-question FILE]: prints one JSON object with status, needs_human, priority, steps, abstain, and stop_kind (question when --open-question is given, else turn_end). An Abstain also exits 0. A missing program file or a bad question file exits 1 before the model call"
     - "--open-question FILE: a non-empty JSON list of questions in the AskUserQuestion input shape. Each item has question (text) and options (a non-empty list of objects with label)"
     - "--digest: whether the digest stored under --log-dir for this transcript stem is of the run before (previous, the default) or of this run (current)"
     - "priority brief <transcript> [--stop N]: prints the stop brief text, or the abstain reason"
+    - "priority read <session_file> [--program FILE] [--log-dir DIR] [--open-question FILE] [--stop N]: reads a Claude Code, Pi, or OMP session file once and prints one Reading as JSON: host, dialect, score_holds, session_id, leaf_id, stop_kind, brief (digest-current, digest-previous, or no-digest), digest, digest_abstain, and the fields of interpret (status, needs_human, priority, steps, abstain). The hosts under priority-dev/hosts start it as a process"
 
 # priority-dev is self-contained: it imports no plugin and no shared module.
 allowed_dependencies:
@@ -34,19 +38,23 @@ allowed_dependencies:
 context_map:
   - neighbour: priority-dev/hosts/claude-code
     pattern: "Open Host Service: the priority CLI is the host. The plugin is a downstream client that starts it as a process and reads JSON from stdout. It never imports priority.*. Its priority_dev_dir option names this folder."
+  - neighbour: priority-dev/hosts/pi
+    pattern: "Open Host Service: the Pi package runs `priority read` through its process port (the priority_read tool and the stop reader) and reads the JSON. It never imports priority.*."
+  - neighbour: priority-dev/hosts/durable
+    pattern: "Open Host Service: the Durable host runs `priority read` on the machine of a team lead through a ProcessPort that a caller gives it (stop_delivery/child_reading.ts) and reads the JSON. It never imports priority.* (ADR-0045, ADR-0054)."
 
 forbidden_dependencies:
   - target: "plugins/<name>/ and shared/ as Python import or path"
-    why: "Grep of every .py file in priority-dev/src, tools, tests, and probes finds no plugins/ or shared/ path. The package imports only priority.* and third-party packages."
+    why: "Grep of every .py file in priority-dev/src, tools, and probes finds no plugins/ or shared/ path. One test, tests/install/test_install_priority_settings.py, reads two plugin files as text and imports nothing from a plugin. The package imports only priority.* and third-party packages."
 
   - target: "priority-dev/.env and fixtures/real as a read at import time"
     why: "model_settings.py names ENV_PATH = priority-dev/.env and cli.py defaults --labels to fixtures/real. Both are read only when a command runs, never at import."
 
   - target: "other repo contexts importing priority.* (inbound)"
-    why: "Zero Python imports of priority.* from outside priority-dev/. priority-dev/hosts/claude-code/hooks/*.ts reaches the context only through the CLI process."
+    why: "Zero Python imports of priority.* from outside priority-dev/. The TypeScript hosts under priority-dev/hosts (claude-code hooks, pi, durable) reach the context only through the CLI process."
 
   - target: "priority.brief importing priority.model_settings, priority.evaluation, priority.replay, or any optimiser module"
-    why: "brief imports only its own files and priority.interpreter (brief/fit_budget.py takes CallRecorder, Abstain, and shorten). Checked with the AST import graph."
+    why: "brief imports only its own files, priority.interpreter (brief/fit_budget.py takes CallRecorder, Abstain, and shorten), and priority.transcripts (builder.py and find_stop.py take the PriorityTranscript). Checked with the AST import graph."
 
   - target: "priority.interpreter importing priority.brief, priority.evaluation, priority.replay, or any optimiser module"
     why: "interpreter imports only model_settings, call_log_folder, and its own files. Its Interpreter takes brief text as a string, so brief depends on interpreter and never the reverse."
@@ -72,21 +80,21 @@ modules:
   - id: brief
     path: priority-dev/src/priority/brief
     public_interface: ["priority.brief.StopBrief", "priority.brief.build_brief"]
-    allowed_inbound: [cli, evaluation, replay, train_set]
-    allowed_outbound: [interpreter]
-    rule: "Builds the stop brief from a coding transcript. transcript.py is the only reader of the Claude Code JSONL shape (cli_contract.transcript_shape). fit_budget.py imports interpreter.call_log, interpreter.steps, and interpreter.shrink_item."
+    allowed_inbound: [cli, evaluation, read-session, replay, train_set]
+    allowed_outbound: [interpreter, transcripts]
+    rule: "Builds the stop brief from a PriorityTranscript (builder.py, find_stop.py). It reads no session file: the adapters of priority.transcripts are the only readers of the session-file shapes (cli_contract.transcript_shape). fit_budget.py imports interpreter.call_log, interpreter.steps, and interpreter.shrink_item."
 
   - id: interpreter
     path: priority-dev/src/priority/interpreter
     public_interface: ["priority.interpreter.Interpreter", "priority.interpreter.DigestRun", "priority.interpreter.RunDigest"]
-    allowed_inbound: [cli, brief, evaluation, replay, optimiser, digest-store]
+    allowed_inbound: [cli, brief, evaluation, read-session, replay, optimiser, digest-store]
     allowed_outbound: [config, call_log_folder]
     rule: "Imports dspy. Its digest.py and interpret_stop.py files read model_settings. It never imports brief."
 
   - id: digest-store
     path: priority-dev/src/priority/reading/digest_store.py
     public_interface: ["priority.reading.digest_store (digest_path, load_digest, save_digest)"]
-    allowed_inbound: [cli, replay]
+    allowed_inbound: [cli, read-session, replay]
     allowed_outbound: [interpreter]
     rule: "Keeps one RunDigest file for each transcript stem in <log-dir>/digests/."
 
@@ -94,14 +102,14 @@ modules:
     path: priority-dev/src/priority/evaluation
     public_interface: ["priority.evaluation.check", "priority.evaluation.score_split", "priority.evaluation.judge.agreement_bar"]
     allowed_inbound: [cli, optimiser]
-    allowed_outbound: [config, interpreter, brief]
+    allowed_outbound: [config, interpreter, brief, transcripts]
     rule: "Scores interpreter output against labels."
 
   - id: replay
     path: priority-dev/src/priority/replay
     public_interface: ["priority.replay.options", "priority.replay.replay_folder"]
     allowed_inbound: [cli]
-    allowed_outbound: [brief, interpreter, digest-store]
+    allowed_outbound: [brief, interpreter, digest-store, transcripts]
     rule: "replay/drills.py imports litellm. Only replay/replay_folder.py and the cli import the package, and no other module imports replay."
 
   - id: optimiser
@@ -109,8 +117,22 @@ modules:
     members: [compile_program.py, compare_report.py, gepa_evidence.py, gepa_proposer.py, proposer_reference.py, train_set.py, val_set.py, set_mix.py, payload_diff.py]
     public_interface: ["priority.optimiser.compile_program"]
     allowed_inbound: [cli]
-    allowed_outbound: [config, evaluation, brief, interpreter, call_log_folder]
+    allowed_outbound: [config, evaluation, brief, interpreter, call_log_folder, transcripts]
     rule: "Runs the GEPA search for one optimiser run. cli.py imports optimiser.val_set at module level (METHODS, ValsetSize) and imports optimiser.compile_program lazily. compare_report.py probes optuna with find_spec only."
+
+  - id: read-session
+    path: priority-dev/src/priority/reading
+    members: [read_session.py, program_scores.py]
+    public_interface: ["priority.reading.read_session.read_session", "priority.reading.read_session.ReadInputError"]
+    allowed_inbound: [cli]
+    allowed_outbound: [brief, interpreter, digest-store, transcripts]
+    rule: "One Reading for one session file: parses the file once, runs the digest, then the interpretation, and returns the fields that `priority read` prints. program_scores.py answers score_holds for a program hash and a dialect. A bad session file, program, or question file raises ReadInputError before any model call."
+  - id: transcripts
+    path: priority-dev/src/priority/transcripts
+    public_interface: ["priority.transcripts.read_transcript", "priority.transcripts.host_transcript_dialect", "priority.transcripts.priority_dev_transcript_writer (PriorityTranscript, Dialect)"]
+    allowed_inbound: [cli, brief, evaluation, optimiser, read-session, replay]
+    allowed_outbound: []
+    rule: "Reads a session file of the claude-code or pi dialect into one PriorityTranscript. Imports only its own files (checked in the AST graph). The only reader of the session-file shapes."
 
 verifies:
   - tests

@@ -9,7 +9,7 @@
 id: cobuilder-priority
 path: priority-dev/hosts
 name: "cobuilder-priority: a live reader of session stops, with a pane for marks"
-verified_at: d9cbf470
+verified_at: 76df1179
 
 public_interface:
   - "priority-dev/hosts/claude-code/.claude-plugin/plugin.json (userConfig: priority_dev_dir, program, timeout_seconds, llm_api_key)"
@@ -26,6 +26,7 @@ public_interface:
 allowed_dependencies:
   - "claude-code (the engine's hooks API, types only at run time)"
   - "@earendil-works/pi-coding-agent (the Pi and OMP host API, types only at run time)"
+  - "priority-dev/core (the Durable host imports ProcessPort and the Reading type from it, as source files with no copy; see the priority-core entry of context_map)"
   - "@earendil-works/pi-durable, @earendil-works/pi-ai, @earendil-works/chord, @howaboua/pi-durable-agents, and @earendil-works/pi-env 1.8.0 (the Durable host only; declared in priority-dev/hosts/durable/package.json)"
 
 context_map:
@@ -276,10 +277,10 @@ modules:
     rule: "Reads one stop on route R2a: `priority read` and `cat` on the session file through the ProcessPort. Gives the Reading, the full last response, and the request id child.reading:<sessionId>:<leafId>."
   - id: durable_team_lead_data_quote
     path: priority-dev/hosts/durable/stop_delivery/team_lead_data_quote.ts
-    public_interface: [quoteTeamLeadData]
+    public_interface: [quoteTeamLeadData, quoteTranscriptLines]
     allowed_inbound: [durable_orchestrator_host]
     allowed_outbound: [durable_child_reading]
-    rule: "Leaf. PURE: the one team-lead-data block of a ChildReading. It escapes ampersand, less-than, and greater-than, so no text of a team lead writes a tag."
+    rule: "Leaf. PURE: the one team-lead-data block of a ChildReading, and the block of the raw lines of sessionTranscript. It escapes ampersand, less-than, and greater-than, so no text of a team lead writes a tag."
   - id: durable_rpc_team_lead_route
     path: priority-dev/hosts/durable/stop_delivery/rpc_team_lead_route.ts
     public_interface: [createRpcTeamLeadRoute]
