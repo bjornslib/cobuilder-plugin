@@ -1,6 +1,6 @@
 # Boundary record for the cobuilder-priority bounded context.
 # Machine-diffable architecture baseline — ../../standard.md §5.2.
-# Edges checked against code: every import line of the non-test source files of priority-dev/hosts/claude-code/hooks, priority-dev/hosts/pi, and priority-dev/hosts/durable, in both directions, and a grep of their path strings. Grounded as of slice 11 of priority-dev-vision (2026-12-13); the earlier checks were slice 9 of priority-dev-vision (2026-12-13) and slice 11 of priority-dev-pi-extension (2026-11-30).
+# Edges checked against code: every import line of the non-test source files of priority-dev/hosts/claude-code/hooks, priority-dev/hosts/pi, and priority-dev/hosts/durable, in both directions, and a grep of their path strings. Grounded as of slice 12 of priority-dev-vision (2026-12-13); the earlier checks were slice 11 of priority-dev-vision (2026-12-13), slice 9 of priority-dev-vision (2026-12-13), and slice 11 of priority-dev-pi-extension (2026-11-30).
 # The core code of the reader (queue, pending record, process runner) sits in the priority-core record. hosts/claude-code/core and hosts/pi/core are committed copies of priority-dev/core, so this record names the hook files and the Pi package files only.
 # The Pi package (priority-dev/hosts/pi, slices 12 and 13 of priority-dev-pi-extension) serves Pi and OMP. Its modules carry the prefix pi_, and it names each of its source files that is not a test.
 # The Durable host (priority-dev/hosts/durable, epic E4 of priority-dev-vision) holds the orchestrator on one Pi Durable host. Its modules carry the prefix durable_. It imports priority-dev/core directly, with no copy.
@@ -20,7 +20,7 @@ public_interface:
   - "ui.render: Pane with requestId priority-reader, and AbovePrompt"
   - "priority-dev/hosts/pi/package.json (pi.extensions: ./index.ts), with the same commands, and a focus shortcut (alt+p in Pi, alt+shift+r in OMP)"
   - "priority-dev/hosts/pi stop events: agent_settled (Pi), session_stop (OMP); one overlay pane with the status key priority-reader and the notify band key priority-notify"
-  - "priority-dev/hosts/durable/conversation_host/orchestrator_host.ts (startHost, teamLeadStopHandler); stop_delivery/team_lead_route.ts (the TeamLeadRoute port, TranscriptRef); stop_delivery/rpc_team_lead_route.ts (createRpcTeamLeadRoute, route R2a); stop_delivery/child_reading.ts (readStop, ChildReading, childReadingRequestId); transcript_lookup/session_transcript_tool.ts (sessionTranscript); waiting_work_report/waiting_work_report.ts (waitingWorkReport); steer_gate/steer_gate.ts (steerGate, SteerCall, GateDecision, OrchestratorState); steer_delivery/steer_team_lead_tool.ts (steerTeamLead, SteerDeps); steer_delivery/steer_sent_once.ts (steerWasSent); steer_delivery/authorization_record.ts (the priority.authorization_record document)"
+  - "priority-dev/hosts/durable/conversation_host/orchestrator_host.ts (startHost, teamLeadStopHandler); stop_delivery/team_lead_route.ts (the TeamLeadRoute port, TranscriptRef); stop_delivery/rpc_team_lead_route.ts (createRpcTeamLeadRoute, route R2a); stop_delivery/child_reading.ts (readStop, ChildReading, childReadingRequestId); transcript_lookup/session_transcript_tool.ts (sessionTranscript); waiting_work_report/waiting_work_report.ts (waitingWorkReport); steer_gate/steer_gate.ts (steerGate, SteerCall, GateDecision, OrchestratorState); steer_delivery/steer_team_lead_tool.ts (steerTeamLead, SteerDeps); steer_delivery/steer_sent_once.ts (steerWasSent); steer_delivery/authorization_record.ts (the priority.authorization_record document); attention_notification/attention_item.ts (openAttention, closeAttention, AttentionItem, the priority.attention_item document); attention_notification/attention_notifier.ts (attentionOnBlocked, Notifier); attention_notification/attention_level.ts (attentionLevel)"
 
 # The mod imports only the engine API and its own files.
 allowed_dependencies:
@@ -272,7 +272,7 @@ modules:
   - id: durable_child_reading
     path: priority-dev/hosts/durable/stop_delivery/child_reading.ts
     public_interface: [ChildReading, readStop, newestLeafId, childReadingRequestId]
-    allowed_inbound: [durable_team_lead_data_quote, durable_orchestrator_host, durable_steer_gate]
+    allowed_inbound: [durable_team_lead_data_quote, durable_orchestrator_host, durable_steer_gate, durable_attention_level]
     allowed_outbound: [durable_team_lead_route, host_ports, reading]
     rule: "Reads one stop on route R2a: `priority read` and `cat` on the session file through the ProcessPort. Gives the Reading, the full last response, and the request id child.reading:<sessionId>:<leafId>."
   - id: durable_team_lead_data_quote
@@ -320,7 +320,7 @@ modules:
   - id: durable_steer_gate
     path: priority-dev/hosts/durable/steer_gate/steer_gate.ts
     public_interface: [steerGate, Verdict, SteerCall, OrchestratorState, GateDecision]
-    allowed_inbound: [durable_steer_team_lead_tool]
+    allowed_inbound: [durable_steer_team_lead_tool, durable_attention_item]
     allowed_outbound: [durable_child_reading, evaluate, unpressed_steer_rules]
     rule: "PURE. Builds one action from the call and the state of the orchestrator (a continue action for a D1 continue step, a reply action for any other text) and takes the decision from evaluate of core/policy_execution. The action hash names the child, the text, and the Reading, never the verdict."
   - id: durable_authorization_record
@@ -338,9 +338,27 @@ modules:
   - id: durable_steer_team_lead_tool
     path: priority-dev/hosts/durable/steer_delivery/steer_team_lead_tool.ts
     public_interface: [steerTeamLead, SteerDeps, SteerOutcome]
-    allowed_inbound: []
+    allowed_inbound: [durable_attention_notifier]
     allowed_outbound: [durable_authorization_record, durable_steer_gate, durable_steer_sent_once, durable_team_lead_route, host_ports]
-    rule: "Sends a steer only on ALLOW: writes the authorization record, checks readingHash, looks for an earlier send, sends through the route, sets sentAt. ASK and DENY send nothing and call onBlocked. Nothing in the host registers it as a Durable tool yet, so it has no inbound edge."
+    rule: "Sends a steer only on ALLOW: writes the authorization record, checks readingHash, looks for an earlier send, sends through the route, sets sentAt. ASK and DENY send nothing and call onBlocked, the seam that attentionOnBlocked fills. Nothing in the host registers it as a Durable tool yet."
+  - id: durable_attention_level
+    path: priority-dev/hosts/durable/attention_notification/attention_level.ts
+    public_interface: [attentionLevel, AttentionLevel]
+    allowed_inbound: [durable_attention_item]
+    allowed_outbound: [durable_child_reading]
+    rule: "PURE. Reads the Reading priority of the newest Reading: P1 gives N0, P2 gives N1, P3 gives N2, and no priority or no Reading gives N2."
+  - id: durable_attention_item
+    path: priority-dev/hosts/durable/attention_notification/attention_item.ts
+    public_interface: [ATTENTION_ITEM_KIND, AttentionItem, AttentionDeps, openAttention, closeAttention]
+    allowed_inbound: [durable_attention_notifier]
+    allowed_outbound: [durable_steer_gate, durable_attention_level]
+    rule: "The session-scope Durable document family priority.attention_item, keyed by the action hash. openAttention opens one item for an ASK or a DENY and gives null when the action hash has an item. closeAttention retires it, and the waiting-work report lists each item that is not retired. Engine-bound (pi-durable, chord)."
+  - id: durable_attention_notifier
+    path: priority-dev/hosts/durable/attention_notification/attention_notifier.ts
+    public_interface: [attentionOnBlocked, Notifier, NotifyDeps]
+    allowed_inbound: []
+    allowed_outbound: [durable_attention_item, durable_steer_team_lead_tool]
+    rule: "The onBlocked seam of steerTeamLead: opens the attention item and sends it once through the Notifier port. The item is open before the send, so a failed send leaves it open. Nothing in the host builds a Notifier or passes this seam to the tool yet, so it has no inbound edge."
 
 governed_by:
   - ADR-0051
