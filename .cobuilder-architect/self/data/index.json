@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-12T13:08:07Z",
+  "built_at": "2026-12-12T21:11:13Z",
   "sources": {
-    "git_head": "c1ef4392cba1bb69c4d103b6013cb78bc49f9ba4",
+    "git_head": "69d6332cdc2e28465c3c058deed3f3abfb573c95",
     "trees": {
       "docs/architecture/adr": "sha256:8b750103a2e2589c9a51094bba48b284e9c0fd755c9e022448750ea5b935f4ef",
       "docs/architecture/designs": "sha256:7c1e0b2ed2855923d4262204250e68dfcd746d2c28ec3aaddb6d743696bd222c",
-      "docs/architecture/contexts": "sha256:35f6284c5d584833bbcf9f4a4ba2509e8766cdf16a29a50062772065c182dea2",
-      "docs/plans": "sha256:1324241ea98f5667cf3cd3c060cb12a136bdeabeec96d41755c46d8bc0a9c026",
-      ".cobuilder/rubrics": "sha256:2fdb6b2692f3c6df924d6066e67c191031a22af104d5cca4c1f2796bd5afb1e4"
+      "docs/architecture/contexts": "sha256:40760122eff1c9d0a2bc0a90af4ff0c150cbf67c226ec345906382e91d2e4359",
+      "docs/plans": "sha256:dc01ac73497f4d21dfb6d3b65d54598eeb6319f65f4c16132a01f82f4236b525",
+      ".cobuilder/rubrics": "sha256:994a20411031998494003ff18c022331294afa6987d1c807d5bb36a00bd777f1"
     }
   },
   "entities": {
@@ -3946,8 +3946,7 @@
           "allowed_inbound": [
             "durable_team_lead_data_quote",
             "durable_orchestrator_host",
-            "durable_steer_gate",
-            "durable_steer_gate_rule_list"
+            "durable_steer_gate"
           ],
           "allowed_outbound": [
             "durable_team_lead_route",
@@ -4092,29 +4091,6 @@
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
-          "id": "durable_steer_gate_rule_list",
-          "path": "priority-dev/hosts/durable/steer_gate/steer_gate_rule_list.ts",
-          "public_interface": [
-            "STEER_GATE_RULES",
-            "MAX_STEER_CHARS",
-            "GateRule",
-            "RuleInput"
-          ],
-          "allowed_inbound": [
-            "durable_steer_gate"
-          ],
-          "allowed_outbound": [
-            "durable_child_reading",
-            "durable_steer_gate"
-          ],
-          "rule": "PURE. The fixed rule list of epic E4: four DENY rules (unknown team lead, needs_human or abstain, stale Reading, more than 4000 characters) and the one ALLOW (a D1 continue step sent unchanged, with no score_holds check until epic E5). It imports the types of steer_gate.ts only."
-        }
-      },
-      {
-        "id": "cobuilder-priority/module-invariant/46",
-        "context": "cobuilder-priority",
-        "kind": "module-invariant",
-        "detail": {
           "id": "durable_steer_gate",
           "path": "priority-dev/hosts/durable/steer_gate/steer_gate.ts",
           "public_interface": [
@@ -4125,18 +4101,18 @@
             "GateDecision"
           ],
           "allowed_inbound": [
-            "durable_steer_team_lead_tool",
-            "durable_steer_gate_rule_list"
+            "durable_steer_team_lead_tool"
           ],
           "allowed_outbound": [
             "durable_child_reading",
-            "durable_steer_gate_rule_list"
+            "evaluate",
+            "unpressed_steer_rules"
           ],
-          "rule": "PURE. Decides one steer from the call and the state of the orchestrator: the first DENY wins, then ASK, then ALLOW, and no match gives ASK. The action hash names the child, the text, and the newest Reading, never the verdict."
+          "rule": "PURE. Builds one action from the call and the state of the orchestrator (a continue action for a D1 continue step, a reply action for any other text) and takes the decision from evaluate of core/policy_execution. The action hash names the child, the text, and the Reading, never the verdict."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/47",
+        "id": "cobuilder-priority/module-invariant/46",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -4158,7 +4134,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/48",
+        "id": "cobuilder-priority/module-invariant/47",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -4178,7 +4154,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/49",
+        "id": "cobuilder-priority/module-invariant/48",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -4227,7 +4203,7 @@
         "detail": {
           "with": "priority-core",
           "pattern": "conformist",
-          "note": "The Durable host imports ProcessPort and the Reading type straight from priority-dev/core (host_ports.ts, cards_generation/reading.ts), with no copy. It runs `priority read` and `cat` on the machine of a team lead through a ProcessPort that a caller gives it (child_reading.ts, session_transcript_tool.ts). It never imports the package (ADR-0045, ADR-0054)."
+          "note": "The Durable host imports ProcessPort and the Reading type straight from priority-dev/core (host_ports.ts, cards_generation/reading.ts), with no copy. It runs `priority read` and `cat` on the machine of a team lead through a ProcessPort that a caller gives it (child_reading.ts, session_transcript_tool.ts). The steer gate calls evaluate and continueStepSent of core/policy_execution, so the policy decides each steer (steer_gate.ts). It never imports the package (ADR-0045, ADR-0054)."
         }
       },
       {
@@ -4896,10 +4872,82 @@
           ],
           "allowed_inbound": [
             "pending_record",
-            "reader_queue"
+            "reader_queue",
+            "evaluate"
           ],
           "allowed_outbound": [],
           "rule": "Leaf. Types only. The shapes of a reading that every host reads."
+        }
+      },
+      {
+        "id": "priority-core/module-invariant/6",
+        "context": "priority-core",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "evaluate",
+          "path": "priority-dev/core/policy_execution/evaluate.ts",
+          "public_interface": [
+            "evaluate",
+            "Action",
+            "State",
+            "Decision"
+          ],
+          "allowed_inbound": [
+            "priority_policy",
+            "unpressed_steer_rules"
+          ],
+          "allowed_outbound": [
+            "reading",
+            "priority_policy"
+          ],
+          "rule": "PURE. Decides one action by the policy: the first DENY wins, then ASK, then ALLOW, and no match gives ASK. A rule that throws gives DENY with its rule id. Two guards turn an ALLOW for an action that reaches the child into ASK: a question stop, and a Reading that is not the newest, has no score_holds, needs a human, or abstains. The Decision holds three hashes: the policy, the action (kind and payload), and the state. The one runtime import is node:crypto."
+        }
+      },
+      {
+        "id": "priority-core/module-invariant/7",
+        "context": "priority-core",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "priority_policy",
+          "path": "priority-dev/core/policy_execution/priority_policy.ts",
+          "public_interface": [
+            "PRIORITY_POLICY",
+            "Policy",
+            "Rule",
+            "Verdict"
+          ],
+          "allowed_inbound": [
+            "evaluate",
+            "unpressed_steer_rules"
+          ],
+          "allowed_outbound": [
+            "evaluate",
+            "unpressed_steer_rules"
+          ],
+          "rule": "The policy of priority.dev: the rules of priority-policy.json, which carry the starting verdicts of schemas.md section 4, and the rules of the unpressed steer. The rules of the file skip a steer. It reads the file with node:fs, because the plugin test engine refuses JSON imports. Edges to evaluate are types only."
+        }
+      },
+      {
+        "id": "priority-core/module-invariant/8",
+        "context": "priority-core",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "unpressed_steer_rules",
+          "path": "priority-dev/core/policy_execution/unpressed_steer_decisions/unpressed_steer_rules.ts",
+          "public_interface": [
+            "UNPRESSED_STEER_RULES",
+            "isSteer",
+            "continueStepSent",
+            "MAX_STEER_CHARS"
+          ],
+          "allowed_inbound": [
+            "priority_policy"
+          ],
+          "allowed_outbound": [
+            "evaluate",
+            "priority_policy"
+          ],
+          "rule": "PURE. Five rules for a steer, a continue or reply action with a childId: unknown team lead, needs_human or abstain, stale Reading, and more than 4000 characters give DENY, and a D1 continue step sent unchanged gives ALLOW. Edges to evaluate and priority_policy are types only."
         }
       },
       {
@@ -7906,9 +7954,9 @@
         "n": 11,
         "title": "evaluate decides the steer",
         "ends_with": "`core/policy_execution` evaluates a steer against `priority-policy.json`. The ADR-0053 table tests pass over the golden readings, and the steer gate calls evaluate with no change to the steer tool",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
       },
       {
         "id": "priority-dev-vision/12",

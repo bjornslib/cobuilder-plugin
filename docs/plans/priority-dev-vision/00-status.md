@@ -30,7 +30,7 @@ Memory (before Gate 3, or Gate 2): absent
 - [x] Slice 8 — A stop reaches the orchestrator   score: 1 on attempt 2   note: —
 - [x] Slice 9 — The steer gate decides each steer   score: 1 on attempt 1   note: —
 - [ ] Slice 10 — The probe names a route   score: —   note: —
-- [ ] Slice 11 — evaluate decides the steer   score: —   note: —
+- [x] Slice 11 — evaluate decides the steer   score: 1 on attempt 1   note: —
 - [ ] Slice 12 — The orchestrator notifies   score: —   note: —
 - [ ] Slice 13 — The orchestrator answers   score: —   note: —
 - [ ] Slice 14 — A blocker gets an answer   score: —   note: —

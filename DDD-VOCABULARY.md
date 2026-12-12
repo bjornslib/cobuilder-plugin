@@ -943,7 +943,7 @@ A restart of `pi --mode rpc` on the same session file, where the new Pi holds th
 
 <a id="steer-gate"></a>
 **Steer gate** (`priority-dev`):
-The `beforeTool` hook of the steer tool, which decides each steer before the send. In the spikes it runs the spike rule list, and epic E5 replaces the list with `evaluate`.
+The `beforeTool` hook of the steer tool, which decides each steer before the send. It builds one policy action and calls `evaluate`. The spikes ran the spike rule list until epic E5.
 _Avoid_: actuator (the ADR-0053 sender that rechecked evaluate)
 
 <a id="steer-tool"></a>
@@ -959,6 +959,32 @@ _Avoid_: run verdict (a probe result)
 <a id="spike-rule-list"></a>
 **Spike rule list** (`priority-dev`):
 The fixed rules of the steer gate in the spikes: `unknown-team-lead`, `needs-human-or-abstain`, `stale-reading`, `steer-too-long`, and `steer-d1-continue`. No match gives ASK (`no-match`). Slice 11 of `priority-dev-vision` moved them to `UNPRESSED_STEER_RULES` in `core/policy_execution/unpressed_steer_decisions/`. `evaluate` now decides the steer, so `steer-d1-continue` needs `score_holds`.
+
+<a id="evaluate"></a>
+**Evaluate** (`priority-dev`):
+The pure function `evaluate(action, state, policy?)` in `core/policy_execution/evaluate.ts`. It runs the policy: the first matching DENY wins, then the first ASK, then the first ALLOW. No match gives ASK (`no-match`), and a rule that throws gives DENY with its id. The policy guards then apply. It returns a policy decision.
+
+<a id="policy"></a>
+**Policy** (`priority-dev`):
+The ordered rules that `evaluate` reads, in `core/policy_execution/priority_policy.ts`: the unpressed steer rules, then the rules of `priority-policy.json`. Each rule has an id, action kinds, a verdict, and an optional `when` test. The policy hash covers all of them.
+
+<a id="policy-guard"></a>
+**Policy guard** (`priority-dev`):
+One of the two ADR-0053 checks on an ALLOW for an action that reaches the team lead: `guard-question-stop` (an answer to a question stop gives ASK) and `guard-allow-conditions` (ALLOW needs `score_holds`, the newest Reading, no `needs_human`, and no abstain). A guard never turns a DENY into an ASK.
+
+<a id="policy-action"></a>
+**Policy action** (`priority-dev`):
+The `Action` that `evaluate` decides: a kind, a payload, and an author (`orchestrator` or `human`). Nine kinds reach the team lead, and five reach only the person. The action hash covers the kind and the payload, never the author.
+_Avoid_: act (a selection on a card)
+
+<a id="policy-decision"></a>
+**Policy decision** (`priority-dev`):
+The `Decision` that `evaluate` returns: a verdict, `rule_id`, `policy_hash`, `action_hash`, and `state_digest`. The steer gate turns it into a steer gate decision.
+
+<a id="unpressed-steer"></a>
+**Unpressed steer** (`priority-dev`):
+A steer that no person pressed: the orchestrator sends it. Only `evaluate` may allow it, through the unpressed steer rules in `core/policy_execution/unpressed_steer_decisions/`.
+_Avoid_: auto-steer
 
 <a id="steer-outcome"></a>
 **Steer outcome** (`priority-dev`):
