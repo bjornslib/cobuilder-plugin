@@ -896,6 +896,28 @@ _Avoid_: host status (a function name that does not say what the engineer sees)
 A folder of `priority-dev/hosts/` or `priority-dev/probes/` named by a noun phrase of one to three words for what it gives, such as `steer_gate/` or `stop_delivery/`. Its files name glossary terms, and its tests sit beside them.
 _Avoid_: layer folder (`tools/`, `hooks/`, `gateway/`, `models/`, `tests/`), sentence name (`steers_reach_team_lead_once/`)
 
+These terms come from the slice 1 spike of `priority-dev-vision`.
+
+<a id="durable-host"></a>
+**Durable host** (`priority-dev`):
+The running process that opens one Durable harness on one SQLite store and holds the orchestrator. `startHost` in `hosts/durable/conversation_host/` starts it. Only this process writes the store.
+_Avoid_: host adapter (the code under `hosts/` that fits the reader to one coding host)
+
+<a id="host-input"></a>
+**Host input** (`priority-dev`):
+One message that the Durable host admits to the orchestrator with a `requestId`. An idle orchestrator wakes on it, and a busy one takes it as a follow-up. Durable keeps only the first submission of a `requestId`.
+_Avoid_: prompt (a message that a person types into a coding host)
+
+<a id="agents-report"></a>
+**Agents report** (`priority-dev`):
+The `[Agent result]` input that a team-lead child of the Agents component sends to the orchestrator when its task ends. It wakes an idle orchestrator, and it arrives once.
+_Avoid_: waiting-work report (the read-only JSON of a host store), board notice (a Board post that never wakes a conversation)
+
+<a id="spike-record"></a>
+**Spike record** (`priority-dev`):
+The `spike-record.md` file of one probe. It quotes the live run output, the probe commit, the machine, and the pinned versions, and it states what failed.
+_Avoid_: report alone (the waiting-work report or an Agents report)
+
 ## Cross-cutting
 
 <a id="self"></a>
