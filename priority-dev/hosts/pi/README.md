@@ -108,6 +108,12 @@ with its test beside it:
 | `draft_sending/` | Send and Edit of the draft, the marks of a session, and the dialog guard |
 | `test_support/` | The fake host and the helpers that the tests share |
 
+`dialog_guard.ts` sits in `draft_sending/` because `reader_actions.ts` there
+imports it, and `question_hold/` already holds 7 code files, the cap. Both
+`reader_pane/` and `question_hold/` import it too.
+`fallback_menu.ts` sits in `question_hold/` because `reader_pane/` is at the
+7-file cap. Only `reader_pane/reader_pane.ts` imports it.
+
 A test of the whole package, such as `index.test.ts`, stays at the root.
 
 ## Test
