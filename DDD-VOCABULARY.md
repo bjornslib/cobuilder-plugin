@@ -916,12 +916,17 @@ The read-only Durable tool `session_transcript` that gives the orchestrator the 
 
 <a id="steer-answer"></a>
 **Steer answer** (`priority-dev`):
-The answer of a team-lead route to one steer: `queued` when Pi reports the steer disposition `queued`, and `refused` for every other case. `refused` covers a Pi `handled` or `rejected` answer, an unknown team lead, and an ended process.
+The answer of a team-lead route to one steer: `queued` when Pi reports the steer disposition `started` or `queued`, and `refused` for every other case. `refused` covers a Pi `handled` or `rejected` answer, an unknown team lead, and an ended process.
 _Avoid_: steer disposition (the answer of Pi itself)
 
 <a id="team-lead-route"></a>
 **Team-lead route** (`priority-dev`):
-How a stop reaches the orchestrator and a steer reaches the team lead: R1 (a Durable conversation), R2a (`pi --mode rpc` over pi-env), or R2b (a Pi session with the Pi package).
+How a stop reaches the orchestrator and a steer reaches the team lead: R1 (a Durable conversation), R2a (`pi --mode rpc` over pi-env, where each steer is one `prompt` line with `streamingBehavior: "steer"`), or R2b (a Pi session with the Pi package).
+
+<a id="idle-steer"></a>
+**Idle steer** (`priority-dev`):
+A steer that the team-lead route sends while the team lead sits at a stop, with no run going. Pi never delivers a plain `steer` line to an idle session, so the R2a route sends a `prompt` line with `streamingBehavior: "steer"`. That line starts a run at a stop, and it queues as a steer during a run.
+_Avoid_: queued steer (a steer sent during a run)
 
 <a id="second-machine"></a>
 **Second machine** (`priority-dev`):
@@ -935,12 +940,12 @@ _Avoid_: disconnect (a clean close of the link)
 
 <a id="run-verdict"></a>
 **Run verdict** (`priority-dev`):
-The result that a probe judge reads from a probe run log. For the R1 form, `judgeRunLog` gives `shellToolRan`, `fileEdited`, `linkDropOutcome`, and `linkDropSeconds`. For the R2a form, `judgeRpcRunLog` gives `agentSettledSeen`, `steerDisposition`, `linkDropOutcome`, `linkDropSeconds`, and `restartResumedSession`.
+The result that a probe judge reads from a probe run log. For the R1 form, `judgeRunLog` gives `shellToolRan`, `fileEdited`, `linkDropOutcome`, and `linkDropSeconds`. For the R2a form, `judgeRpcRunLog` gives `agentSettledSeen`, `steerDisposition`, `linkDropOutcome`, `linkDropSeconds`, and `restartResumedSession`. For a route trial, `judgeRouteRunLog` gives the six route checks and whether the trial passed.
 _Avoid_: verdict alone (a steer gate decision: ALLOW, ASK, or DENY)
 
 <a id="steer-disposition"></a>
 **Steer disposition** (`priority-dev`):
-The answer of `pi --mode rpc` to a `steer` command: `queued`, `handled`, or `rejected`. It differs from a steer gate decision (ALLOW, ASK, or DENY).
+The answer of `pi --mode rpc` to a steer: `started` (an idle steer starts a run), `queued`, `handled`, or `rejected`. It differs from a steer gate decision (ALLOW, ASK, or DENY).
 
 <a id="resumed-session"></a>
 **Resumed session** (`priority-dev`):
@@ -963,7 +968,7 @@ _Avoid_: run verdict (a probe result)
 
 <a id="spike-rule-list"></a>
 **Spike rule list** (`priority-dev`):
-The fixed rules of the steer gate in the spikes: `unknown-team-lead`, `needs-human-or-abstain`, `stale-reading`, `steer-too-long`, and `steer-d1-continue`. No match gives ASK (`no-match`). Slice 11 of `priority-dev-vision` moved them to `UNPRESSED_STEER_RULES` in `core/policy_execution/unpressed_steer_decisions/`. `evaluate` now decides the steer, so `steer-d1-continue` needs `score_holds`.
+The fixed rules of the steer gate in the spikes: `unknown-team-lead`, `needs-human-or-abstain`, `stale-reading`, `steer-too-long`, and `steer-d1-continue`. No match gives ASK (`no-match`). Slice 11 of `priority-dev-vision` moved them to `UNPRESSED_STEER_RULES` in `core/policy_execution/unpressed_steer_decisions/`. In the host, `evaluate` now decides the steer, so `steer-d1-continue` needs `score_holds`. The route probe still runs the list through `spikeSteerGate` in `probes/route_choice/`, with no `score_holds` check, because D1 has no score that holds on Pi. It counts the bare word "continue" as sending a D1 `continue` step, which has no text.
 
 <a id="evaluate"></a>
 **Evaluate** (`priority-dev`):
@@ -1039,6 +1044,10 @@ These terms come from the slice 1 spike of `priority-dev-vision`.
 The running process that opens one Durable harness on one SQLite store and holds the orchestrator. `startHost` in `hosts/durable/conversation_host/` starts it. Only this process writes the store.
 _Avoid_: host adapter (the code under `hosts/` that fits the reader to one coding host)
 
+<a id="oversight-host"></a>
+**Oversight host** (`priority-dev`):
+The Durable host with the team-lead tools: `startOversightHost` in `hosts/durable/team_lead_oversight/oversight_host.ts`. It builds on `startHost`, gives the orchestrator the steer tool and the session transcript tool, takes each team-lead stop from the team-lead route, and keeps the newest Reading of each team lead for the steer gate.
+
 <a id="host-input"></a>
 **Host input** (`priority-dev`):
 One message that the Durable host admits to the orchestrator with a `requestId`. An idle orchestrator wakes on it, and a busy one takes it as a follow-up. Durable keeps only the first submission of a `requestId`.
@@ -1056,8 +1065,12 @@ _Avoid_: waiting-work report (the read-only JSON of a host store), board notice 
 
 <a id="spike-record"></a>
 **Spike record** (`priority-dev`):
-The `spike-record.md` file of one probe folder. It quotes the live run output, the probe commit, the machine, and the pinned versions, and it states what failed. One section covers each slice of the folder.
+The `spike-record.md` or `probe-record.md` file of one probe folder. It quotes the live run output, the probe commit, the machine, and the pinned versions, and it states what failed. One section covers each slice of the folder.
 _Avoid_: report alone (the waiting-work report or an Agents report)
+
+<a id="route-trial"></a>
+**Route trial** (`priority-dev`):
+One live run of a team-lead route in `probes/route_choice/`. `judgeRouteRunLog` reads its run log and gives the run verdict of the route: the six checks (`started`, `stopRead`, `readingAdmittedOnce`, `d1ScorePresent`, `steerDecided`, `steerHandled`) and whether it passed. `chooseRoute` names the first route whose trial passed, R2a first.
 
 ## Cross-cutting
 

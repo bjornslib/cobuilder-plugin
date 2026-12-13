@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-12T21:27:36Z",
+  "built_at": "2026-12-13T04:07:01Z",
   "sources": {
-    "git_head": "fa88b635756595bb1197b278935fee9e5a42b208",
+    "git_head": "68a24dc58ce179f2747aed9829d4456c4890c742",
     "trees": {
       "docs/architecture/adr": "sha256:8b750103a2e2589c9a51094bba48b284e9c0fd755c9e022448750ea5b935f4ef",
       "docs/architecture/designs": "sha256:7c1e0b2ed2855923d4262204250e68dfcd746d2c28ec3aaddb6d743696bd222c",
-      "docs/architecture/contexts": "sha256:32956180939e533f9e1c2e2b34acf5cd7be443a8e23fe3fafcaa86ebdbd356cb",
-      "docs/plans": "sha256:15bcd624ec47130bba91f2f1ab1c2ab5ee44f459994c805cd4c2a710c09be9ef",
-      ".cobuilder/rubrics": "sha256:c31d5c936db20c3486519d0341016db8e01dd5ebcb50ad1c65064ec6a4247e50"
+      "docs/architecture/contexts": "sha256:a646c1d534dcd9c37f5f0b0c14e0a687416b1c15f1a8eb9bab88f22ff2d32c04",
+      "docs/plans": "sha256:b6a80094d4fcc024f8ef3d7c1b5e6d6db5fa00bb42bd4ba3d8493d21441b48fa",
+      ".cobuilder/rubrics": "sha256:dcec3778b2760a621e8552a0d1314d122c7077a8383949a63a8e5d3a394a3589"
     }
   },
   "entities": {
@@ -3924,7 +3924,8 @@
             "durable_session_transcript_tool",
             "durable_orchestrator_host",
             "durable_steer_sent_once",
-            "durable_steer_team_lead_tool"
+            "durable_steer_team_lead_tool",
+            "durable_oversight_host"
           ],
           "allowed_outbound": [],
           "rule": "Leaf. The port through which the host reaches the team leads: start, onStop, steer, restart. A package reaches stop_delivery through this file and child_reading.ts only."
@@ -3947,7 +3948,8 @@
             "durable_team_lead_data_quote",
             "durable_orchestrator_host",
             "durable_steer_gate",
-            "durable_attention_level"
+            "durable_attention_level",
+            "durable_oversight_host"
           ],
           "allowed_outbound": [
             "durable_team_lead_route",
@@ -3969,7 +3971,8 @@
             "quoteTranscriptLines"
           ],
           "allowed_inbound": [
-            "durable_orchestrator_host"
+            "durable_orchestrator_host",
+            "durable_oversight_host"
           ],
           "allowed_outbound": [
             "durable_child_reading"
@@ -3991,7 +3994,7 @@
           "allowed_outbound": [
             "durable_team_lead_route"
           ],
-          "rule": "Route R2a. Starts `pi --mode rpc --session <file>` on the second machine through pi-env openProcess, reads agent_settled on stdout, writes steer lines on stdin. The only file that calls openProcess. Nothing in the host builds the route yet, so it has no inbound edge."
+          "rule": "Route R2a. Starts `pi --mode rpc --session <file>` on the second machine through pi-env openProcess, reads agent_settled on stdout, writes steer lines on stdin. The only file that calls openProcess. The route trial probe (probes/route_choice, outside this record) builds it and gives it to the oversight host, so the record shows no inbound edge."
         }
       },
       {
@@ -4004,12 +4007,14 @@
           "public_interface": [
             "sessionTranscript"
           ],
-          "allowed_inbound": [],
+          "allowed_inbound": [
+            "durable_oversight_host"
+          ],
           "allowed_outbound": [
             "durable_team_lead_route",
             "host_ports"
           ],
-          "rule": "Read-only. Gives the raw lines of a session file through `cat`, cut by range, search, and byte limit. Nothing in the host registers it as a tool yet, so it has no inbound edge."
+          "rule": "Read-only. Gives the raw lines of a session file through `cat`, cut by range, search, and byte limit. The oversight host registers it as the session_transcript tool."
         }
       },
       {
@@ -4023,7 +4028,8 @@
             "admitHostInput"
           ],
           "allowed_inbound": [
-            "durable_orchestrator_host"
+            "durable_orchestrator_host",
+            "durable_oversight_host"
           ],
           "allowed_outbound": [],
           "rule": "Leaf. Hands one host input to the orchestrator conversation under a request id. Durable keeps the first input of a request id. Engine-bound (pi-durable, chord)."
@@ -4042,7 +4048,8 @@
             "realModels"
           ],
           "allowed_inbound": [
-            "durable_orchestrator_host"
+            "durable_orchestrator_host",
+            "durable_oversight_host"
           ],
           "allowed_outbound": [],
           "rule": "Leaf. Turns a provider/model string into a model reference and builds the real Models for the providers in use. Engine-bound (pi-ai)."
@@ -4103,7 +4110,8 @@
           ],
           "allowed_inbound": [
             "durable_steer_team_lead_tool",
-            "durable_attention_item"
+            "durable_attention_item",
+            "durable_oversight_host"
           ],
           "allowed_outbound": [
             "durable_child_reading",
@@ -4168,7 +4176,8 @@
             "SteerOutcome"
           ],
           "allowed_inbound": [
-            "durable_attention_notifier"
+            "durable_attention_notifier",
+            "durable_oversight_host"
           ],
           "allowed_outbound": [
             "durable_authorization_record",
@@ -4177,7 +4186,7 @@
             "durable_team_lead_route",
             "host_ports"
           ],
-          "rule": "Sends a steer only on ALLOW: writes the authorization record, checks readingHash, looks for an earlier send, sends through the route, sets sentAt. ASK and DENY send nothing and call onBlocked, the seam that attentionOnBlocked fills. Nothing in the host registers it as a Durable tool yet."
+          "rule": "Sends a steer only on ALLOW: writes the authorization record, checks readingHash, looks for an earlier send, sends through the route, sets sentAt. ASK and DENY send nothing and call onBlocked, the seam that attentionOnBlocked fills. The oversight host registers it as the steer_team_lead tool."
         }
       },
       {
@@ -4215,7 +4224,8 @@
             "closeAttention"
           ],
           "allowed_inbound": [
-            "durable_attention_notifier"
+            "durable_attention_notifier",
+            "durable_oversight_host"
           ],
           "allowed_outbound": [
             "durable_steer_gate",
@@ -4236,12 +4246,44 @@
             "Notifier",
             "NotifyDeps"
           ],
-          "allowed_inbound": [],
+          "allowed_inbound": [
+            "durable_oversight_host"
+          ],
           "allowed_outbound": [
             "durable_attention_item",
             "durable_steer_team_lead_tool"
           ],
-          "rule": "The onBlocked seam of steerTeamLead: opens the attention item and sends it once through the Notifier port. The item is open before the send, so a failed send leaves it open. Nothing in the host builds a Notifier or passes this seam to the tool yet, so it has no inbound edge."
+          "rule": "The onBlocked seam of steerTeamLead: opens the attention item and sends it once through the Notifier port. The item is open before the send, so a failed send leaves it open. The oversight host passes this seam to the steer tool, and its caller gives the Notifier."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/52",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_oversight_host",
+          "path": "priority-dev/hosts/durable/team_lead_oversight/oversight_host.ts",
+          "public_interface": [
+            "startOversightHost",
+            "OversightHost",
+            "OversightHostOptions",
+            "OversightEvent"
+          ],
+          "allowed_inbound": [],
+          "allowed_outbound": [
+            "durable_team_lead_route",
+            "durable_child_reading",
+            "durable_team_lead_data_quote",
+            "durable_host_input",
+            "durable_orchestrator_model",
+            "durable_steer_gate",
+            "durable_steer_team_lead_tool",
+            "durable_session_transcript_tool",
+            "durable_attention_notifier",
+            "durable_attention_item",
+            "host_ports"
+          ],
+          "rule": "The host of route R2a. Opens one Durable harness on a SQLite store with one orchestrator. Gives its stop handler to route.onStop: a stop reads the session file, keeps the Reading as the newest of its team lead, and admits one quoted child reading. Registers the two orchestrator tools: steer_team_lead (the steer gate decides first, then steerTeamLead with attentionOnBlocked) and session_transcript (read-only, quoted). Reports each step through the observe option, which the route trial probe logs. Engine-bound (pi-durable, pi-schema, chord)."
         }
       },
       {
@@ -8012,9 +8054,9 @@
         "n": 10,
         "title": "The probe names a route",
         "ends_with": "`probe-record.md` names the route from a live run, with the D1 score on its stops. If R2a fails a check, the record shows the R1 or R2b run that replaced it",
-        "score": "—",
-        "attempts": 0,
-        "state": "in_progress"
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
       },
       {
         "id": "priority-dev-vision/11",
@@ -8105,6 +8147,16 @@
         "score": "1.00",
         "attempts": 2,
         "state": "completed"
+      },
+      {
+        "id": "priority-dev-vision/20",
+        "feature": "priority-dev-vision",
+        "n": 20,
+        "title": "The orchestrator score after tuning",
+        "ends_with": "`score-report.md` gives a second run on the labels as the engineer corrected them, with orchestrator instructions built from his answers in sessions outside the set. It shows both runs with their intervals, and says whether the tuned run reaches 0.60. Under 0.60 the report names abort gate 2 again",
+        "score": "—",
+        "attempts": 0,
+        "state": "in_progress"
       },
       {
         "id": "review-link/1",
@@ -9599,7 +9651,7 @@
         "epic_id": "E3",
         "feature_slug": "priority-dev-vision",
         "title": "Epic Technical Solution Design: E3 — Orchestrator answer score",
-        "body_md": "# Epic Technical Solution Design: E3 — Orchestrator answer score\n\nFeature: priority-dev-vision\nEpic ID: priority-dev-vision/E3\n\n## Scope and Intent\n\nA labelled set of at least 80 team-lead questions measures how often the\norchestrator answers correctly. The bar is a judge score of 0.60. A score\nunder the bar names abort gate 2. The set comes from real Pi stops, and the\nengineer confirms each reference answer.\n\n## Files Touched\n\n- `priority-dev/probes/answer_quality/`\n  - `team_lead_questions.jsonl`\n  - `team_lead_question.ts`\n  - `answer_quality_score.ts`\n  - `judge-prompt.md`\n  - `score-report.md`\n\n## Types & Signatures\n\n```ts\ninterface LeadQuestion { id: string; sessionFile: string; leafId: string; question: string;\n  lastResponse: string; reference: string; confirmedBy: string; confirmedOn: string }\nscoreOrchestrator(questions: LeadQuestion[], model: string, judge: string, client?: ModelClient)   // slice 7: client for offline tests\n  : Promise<{ perQuestion: { id: string; score: number; note: string }[]; mean: number; interval: [number, number];\n      lengthCorrelation: number | null }>;   // slice 7: 95% normal-approximation interval; Pearson r of answer length and score\nrenderScoreReport(score, opts: { model: string; judge: string; promptPath: string }): string;   // slice 7\n```\n\n## Slice Decomposition\n\n1. Slice 6, Labelled team-lead questions. Needs nothing.\n2. Slice 7, The orchestrator score. Needs slice 6.\n\n## Test Plan\n\n- Slice 6: a check script counts at least 80 rows, one reference for each row, and a confirmation for each row.\n- Slice 7: the rubric checks the report against `answer_quality_score.ts` output, the interval, and the 0.60 statement.\n\n## Risks & Open Questions\n\n- Too few real team-lead stops may exist. The engineer decides whether replayed sessions count.\n- The judge may favour long answers. The report states the judge model and its prompt.\n",
+        "body_md": "# Epic Technical Solution Design: E3 — Orchestrator answer score\n\nFeature: priority-dev-vision\nEpic ID: priority-dev-vision/E3\n\n## Scope and Intent\n\nA labelled set of at least 80 team-lead questions measures how often the\norchestrator answers correctly. The bar is a judge score of 0.60. A score\nunder the bar names abort gate 2. The set comes from real Pi stops, and the\nengineer confirms each reference answer.\n\n## Files Touched\n\n- `priority-dev/probes/answer_quality/`\n  - `team_lead_questions.jsonl`\n  - `team_lead_question.ts`\n  - `answer_quality_score.ts`\n  - `judge-prompt.md`\n  - `score-report.md`\n\n## Types & Signatures\n\n```ts\ninterface LeadQuestion { id: string; sessionFile: string; leafId: string; question: string;\n  lastResponse: string; reference: string; confirmedBy: string; confirmedOn: string }\nscoreOrchestrator(questions: LeadQuestion[], model: string, judge: string, client?: ModelClient)   // slice 7: client for offline tests\n  : Promise<{ perQuestion: { id: string; score: number; note: string }[]; mean: number; interval: [number, number];\n      lengthCorrelation: number | null }>;   // slice 7: 95% normal-approximation interval; Pearson r of answer length and score\nrenderScoreReport(score, opts: { model: string; judge: string; promptPath: string }): string;   // slice 7\n```\n\n## Slice Decomposition\n\n1. Slice 6, Labelled team-lead questions. Needs nothing.\n2. Slice 7, The orchestrator score. Needs slice 6.\n3. Slice 20, The orchestrator score after tuning. Needs slice 7 and the engineer's feedback on the lowest rows. Added on 2026-12-13, when slice 7 scored 0.550 and met abort gate 2. The engineer chose to try to lift the score before he decides on the gate.\n\n## Test Plan\n\n- Slice 6: a check script counts at least 80 rows, one reference for each row, and a confirmation for each row.\n- Slice 7: the rubric checks the report against `answer_quality_score.ts` output, the interval, and the 0.60 statement.\n- Slice 20: the rubric recomputes the tuned mean from the saved answers, checks that no tuning material comes from a session in the set, and checks that the label changes are counted.\n\n## Risks & Open Questions\n\n- Too few real team-lead stops may exist. The engineer decides whether replayed sessions count.\n- The judge may favour long answers. The report states the judge model and its prompt.\n",
         "approved_date": null,
         "source_path": "docs/plans/priority-dev-vision/epic-E3-design.md"
       },
@@ -11581,6 +11633,14 @@
         "source_path": ".cobuilder/rubrics/priority-dev-vision/slice-19.md"
       },
       {
+        "id": "priority-dev-vision/20",
+        "feature_slug": "priority-dev-vision",
+        "n": 20,
+        "title": "Slice 20 — The orchestrator score after tuning",
+        "body_md": "# Rubric: Slice 20 — The orchestrator score after tuning\n\nFeature: priority-dev-vision\nEpic: priority-dev-vision/E3\nSlice goal: `score-report.md` gives a second run on the labels as the engineer corrected them, with orchestrator instructions built from his answers in sessions outside the set. It shows both runs with their intervals, and says whether the tuned run reaches 0.60. Under 0.60 the report names abort gate 2 again\nTest command: `cd priority-dev && npm test --workspace probes/answer_quality`\n\n## Criteria\n\n### C1 — Both runs and the bar are stated [CRITICAL]\n**Must be true:** `score-report.md` gives the first run (mean 0.550, interval 0.472 to 0.629) and the tuned run, each with n, mean, a 95% interval, the orchestrator model, and the judge model. A plain sentence says whether the tuned mean reaches 0.60. Under 0.60 it names abort gate 2. The tuned run saves its answers and judge replies in a Git-ignored file, so the mean can be recomputed.\n**Evidence to check:**\n- Recompute the tuned mean and interval from the saved file, and compare them with the report.\n**Scoring:**\n- 1.0 — both runs, the bar sentence, and the recomputed mean matches\n- 0.5 — the tuned run with no saved outputs, or no interval\n- 0.0 — no tuned run, or the mean does not match\n\n### C2 — The tuning material never comes from the scored set [CRITICAL]\n**Must be true:** The instructions or examples that the tuned orchestrator gets come only from sessions whose files are not in the question set. No reference answer of the set appears in them. The judge prompt and the judge model are the same as in the first run.\n**Evidence to check:**\n- Compare the session files of the tuning material with the `sessionFile` values of the set.\n- Search the tuning material for 60-character substrings of each reference.\n- Diff `judge-prompt.md` against the first run.\n**Scoring:**\n- 1.0 — no overlap, no reference text, and the same judge\n- 0.5 — —\n- 0.0 — any overlap, any reference text, or a changed judge\n\n### C3 — The label changes are recorded\n**Must be true:** Each label that the engineer corrected, dropped, or kept is recorded with `confirmedBy` set to the engineer, and the report states how many rows changed and how many were dropped. The set still holds at least 80 rows, or the report says that it does not.\n**Evidence to check:**\n- Run `node team_lead_question.ts <set>` and read its JSON.\n- Read the label section of the report.\n**Scoring:**\n- 1.0 — the changes are counted, and the check passes or the report states the shortfall\n- 0.5 — the changes are applied but not counted\n- 0.0 — no record of the engineer's feedback\n\n### C4 — The record keeps secrets out\n**Must be true:** No API key, bot token, SSH key, or `.env` value, and no 60-character substring of a question, last response, or reference, appears in a committed file.\n**Evidence to check:**\n- `grep -inE 'sk-|api[_-]?key|token|bearer|BEGIN .*PRIVATE'` over the committed files of the slice.\n- A 60-character substring scan of the committed files against the Git-ignored set.\n**Scoring:**\n- 1.0 — no secret and no private text, and both scans are quoted in the attempt file\n- 0.5 — —\n- 0.0 — a secret or private text appears\n\n## Regression check\n\n- All tests that passed before this slice must still pass.\n- Files outside the slice scope must remain unchanged. Scope: priority-dev/probes/answer_quality/, priority-dev/fixtures/real/ (Git-ignored), and the evidence file of this slice.\n",
+        "source_path": ".cobuilder/rubrics/priority-dev-vision/slice-20.md"
+      },
+      {
         "id": "pull-request-refresh/1",
         "feature_slug": "pull-request-refresh",
         "n": 1,
@@ -11899,7 +11959,7 @@
         "path": []
       },
       "ADR-0011": {
-        "pr": 11,
+        "pr": null,
         "via": "epic",
         "path": [
           "cobuilder-implement/E1",
@@ -11912,7 +11972,7 @@
         ]
       },
       "ADR-0012": {
-        "pr": 11,
+        "pr": null,
         "via": "epic",
         "path": [
           "cobuilder-implement/E1",
@@ -11937,7 +11997,7 @@
         ]
       },
       "ADR-0013": {
-        "pr": 11,
+        "pr": null,
         "via": "epic",
         "path": [
           "cobuilder-implement/E1",
@@ -11956,14 +12016,14 @@
         ]
       },
       "ADR-0014": {
-        "pr": 11,
+        "pr": null,
         "via": "epic",
         "path": [
           "design-mode/E1"
         ]
       },
       "ADR-0015": {
-        "pr": 11,
+        "pr": null,
         "via": "epic",
         "path": [
           "cobuilder-implement/E1",
@@ -12005,14 +12065,14 @@
         "path": []
       },
       "ADR-0021": {
-        "pr": 16,
+        "pr": null,
         "via": "epic",
         "path": [
           "book-index-tiering/E1"
         ]
       },
       "ADR-0022": {
-        "pr": 19,
+        "pr": null,
         "via": "epic",
         "path": [
           "gate-doc-surfacing/E1",
@@ -12024,7 +12084,7 @@
         ]
       },
       "ADR-0023": {
-        "pr": 21,
+        "pr": null,
         "via": "epic",
         "path": [
           "build-workflow-polish/E1",
@@ -12115,7 +12175,7 @@
         ]
       },
       "ADR-0027": {
-        "pr": 21,
+        "pr": null,
         "via": "epic",
         "path": [
           "cobuilder-viewer/E1",
@@ -12142,7 +12202,7 @@
         ]
       },
       "ADR-0028": {
-        "pr": 21,
+        "pr": null,
         "via": "epic",
         "path": [
           "cobuilder-viewer/E1",
@@ -12167,7 +12227,7 @@
         ]
       },
       "ADR-0029": {
-        "pr": 43,
+        "pr": null,
         "via": "epic",
         "path": [
           "beads-storage/E1",
@@ -12215,7 +12275,7 @@
         ]
       },
       "ADR-0031": {
-        "pr": 43,
+        "pr": null,
         "via": "epic",
         "path": [
           "beads-storage/E1",
@@ -12259,7 +12319,7 @@
         ]
       },
       "ADR-0034": {
-        "pr": 58,
+        "pr": null,
         "via": "epic",
         "path": [
           "kanban-board/E1",
@@ -12268,7 +12328,7 @@
         ]
       },
       "ADR-0035": {
-        "pr": 26,
+        "pr": null,
         "via": "epic",
         "path": [
           "options-mode/E1"
@@ -12310,7 +12370,7 @@
         "path": []
       },
       "ADR-0040": {
-        "pr": 43,
+        "pr": null,
         "via": "epic",
         "path": [
           "beads-storage/E1",
@@ -12376,7 +12436,7 @@
         ]
       },
       "ADR-0043": {
-        "pr": 43,
+        "pr": null,
         "via": "epic",
         "path": [
           "beads-storage/E1",
@@ -12390,7 +12450,7 @@
         ]
       },
       "ADR-0044": {
-        "pr": 43,
+        "pr": null,
         "via": "epic",
         "path": [
           "beads-storage/E1",
@@ -12411,7 +12471,7 @@
         ]
       },
       "ADR-0045": {
-        "pr": 59,
+        "pr": null,
         "via": "epic",
         "path": [
           "priority-ask-question/E1",
@@ -12459,7 +12519,7 @@
         ]
       },
       "ADR-0047": {
-        "pr": 43,
+        "pr": null,
         "via": "epic",
         "path": [
           "beads-storage/E1",
@@ -12481,7 +12541,7 @@
         ]
       },
       "ADR-0048": {
-        "pr": 43,
+        "pr": null,
         "via": "epic",
         "path": [
           "beads-storage/E1",
@@ -12517,14 +12577,14 @@
         ]
       },
       "ADR-0050": {
-        "pr": 58,
+        "pr": null,
         "via": "epic",
         "path": [
           "kanban-board/E1"
         ]
       },
       "ADR-0051": {
-        "pr": 59,
+        "pr": null,
         "via": "epic",
         "path": [
           "priority-ask-question/E1",
@@ -12556,7 +12616,7 @@
         ]
       },
       "ADR-0052": {
-        "pr": 59,
+        "pr": null,
         "via": "epic",
         "path": [
           "priority-ask-question/E1",
@@ -12585,7 +12645,7 @@
         ]
       },
       "ADR-0053": {
-        "pr": 59,
+        "pr": null,
         "via": "epic",
         "path": [
           "priority-dev-pi-extension/E0",
@@ -12628,57 +12688,7 @@
         ]
       }
     },
-    "epic_to_pull_request": {
-      "beads-storage/E1": 43,
-      "beads-storage/E2": 43,
-      "beads-storage/E3": 43,
-      "beads-storage/E4": 43,
-      "beads-storage/E5": 50,
-      "beads-storage/E7": 51,
-      "beads-storage/E8": 52,
-      "book-index-tiering/E1": 16,
-      "cobuilder-implement/E1": 11,
-      "cobuilder-implement/E2": 12,
-      "cobuilder-memory/E1": 40,
-      "cobuilder-viewer/E1": 21,
-      "cobuilder-viewer/E2": 21,
-      "cobuilder-viewer/E3": 21,
-      "cobuilder-viewer/E4": 21,
-      "cobuilder-viewer/E5": 21,
-      "cobuilder-viewer/E6": 21,
-      "cobuilder-viewer/E7": 21,
-      "cobuilder-viewer/E8": 21,
-      "cobuilder-viewer/E9": 21,
-      "cobuilder-viewer/E10": 21,
-      "cobuilder-viewer/E11": 21,
-      "cobuilder-viewer/E12": 21,
-      "cobuilder-viewer/E13": 21,
-      "cobuilder-viewer/E14": 21,
-      "cobuilder-viewer/E15": 21,
-      "cobuilder-viewer/E16": 21,
-      "cobuilder-viewer/E17": 21,
-      "cobuilder-viewer/E18": 21,
-      "cobuilder-viewer/E19": 21,
-      "design-mode/E1": 11,
-      "gate-doc-surfacing/E1": 19,
-      "gate-doc-surfacing/E2": 19,
-      "kanban-board/E1": 58,
-      "nexus-borrowings/E1": 29,
-      "nexus-borrowings/E2": 29,
-      "nexus-borrowings/E3": 29,
-      "nexus-borrowings/E4": 29,
-      "options-mode/E1": 26,
-      "plugin-split/E1": 11,
-      "plugin-split/E2": 11,
-      "plugin-split/E3": 11,
-      "plugin-split/E4": 11,
-      "plugin-split/E5": 11,
-      "plugin-split/E6": 11,
-      "plugin-split/E8": 18,
-      "priority-dev-pi-extension/E11": 59,
-      "work-drawer/E1": 25,
-      "work-drawer/E2": 25
-    },
+    "epic_to_pull_request": {},
     "epic_status": {
       "beads-storage/E1": "completed",
       "beads-storage/E2": "completed",
@@ -12688,38 +12698,38 @@
       "beads-storage/E6": "unstarted",
       "beads-storage/E7": "completed",
       "beads-storage/E8": "completed",
-      "book-index-tiering/E1": "open",
+      "book-index-tiering/E1": "unknown",
       "build-workflow-polish/E1": "completed",
       "build-workflow-polish/E2": "completed",
       "build-workflow-polish/E3": "completed",
       "build-workflow-polish/E4": "completed",
-      "cobuilder-implement/E1": "merged",
-      "cobuilder-implement/E2": "merged",
+      "cobuilder-implement/E1": "unknown",
+      "cobuilder-implement/E2": "unknown",
       "cobuilder-memory/E1": "completed",
       "cobuilder-memory/E2": "completed",
       "cobuilder-memory/E3": "completed",
-      "cobuilder-viewer/E1": "open",
-      "cobuilder-viewer/E2": "open",
-      "cobuilder-viewer/E3": "open",
-      "cobuilder-viewer/E4": "open",
-      "cobuilder-viewer/E5": "open",
-      "cobuilder-viewer/E6": "open",
-      "cobuilder-viewer/E7": "open",
-      "cobuilder-viewer/E8": "open",
-      "cobuilder-viewer/E9": "open",
-      "cobuilder-viewer/E10": "open",
-      "cobuilder-viewer/E11": "open",
-      "cobuilder-viewer/E12": "open",
-      "cobuilder-viewer/E13": "open",
-      "cobuilder-viewer/E14": "open",
-      "cobuilder-viewer/E15": "open",
-      "cobuilder-viewer/E16": "open",
-      "cobuilder-viewer/E17": "open",
-      "cobuilder-viewer/E18": "open",
-      "cobuilder-viewer/E19": "open",
+      "cobuilder-viewer/E1": "unknown",
+      "cobuilder-viewer/E2": "unknown",
+      "cobuilder-viewer/E3": "unknown",
+      "cobuilder-viewer/E4": "unknown",
+      "cobuilder-viewer/E5": "unknown",
+      "cobuilder-viewer/E6": "unknown",
+      "cobuilder-viewer/E7": "unknown",
+      "cobuilder-viewer/E8": "unknown",
+      "cobuilder-viewer/E9": "unknown",
+      "cobuilder-viewer/E10": "unknown",
+      "cobuilder-viewer/E11": "unknown",
+      "cobuilder-viewer/E12": "unknown",
+      "cobuilder-viewer/E13": "unknown",
+      "cobuilder-viewer/E14": "unknown",
+      "cobuilder-viewer/E15": "unknown",
+      "cobuilder-viewer/E16": "unknown",
+      "cobuilder-viewer/E17": "unknown",
+      "cobuilder-viewer/E18": "unknown",
+      "cobuilder-viewer/E19": "unknown",
       "design-mode/E1": "completed",
-      "gate-doc-surfacing/E1": "open",
-      "gate-doc-surfacing/E2": "open",
+      "gate-doc-surfacing/E1": "unknown",
+      "gate-doc-surfacing/E2": "unknown",
       "gate-state-resolution/E1": "unstarted",
       "habit-smells/E1": "unstarted",
       "habit-smells/E2": "unstarted",
@@ -12779,26 +12789,26 @@
       "priority-dev-pi-extension/E5": "unstarted",
       "priority-dev-pi-extension/E6": "unstarted",
       "priority-dev-pi-extension/E7": "unstarted",
-      "priority-dev-pi-extension/E11": "open",
-      "priority-dev-spike/E1": "no-pull-request",
-      "priority-dev-spike/E2": "no-pull-request",
-      "priority-dev-spike/E3": "no-pull-request",
-      "priority-dev-spike/E4": "no-pull-request",
-      "priority-dev-spike/E5": "no-pull-request",
+      "priority-dev-pi-extension/E11": "unknown",
+      "priority-dev-spike/E1": "unknown",
+      "priority-dev-spike/E2": "unknown",
+      "priority-dev-spike/E3": "unknown",
+      "priority-dev-spike/E4": "unknown",
+      "priority-dev-spike/E5": "unknown",
       "priority-dev-spike/E6": "unstarted",
       "priority-dev-spike/E7": "unstarted",
-      "priority-dev-spike/E8": "no-pull-request",
-      "priority-dev-vision/E0": "no-pull-request",
-      "priority-dev-vision/E1": "no-pull-request",
-      "priority-dev-vision/E2": "no-pull-request",
-      "priority-dev-vision/E3": "no-pull-request",
-      "priority-dev-vision/E4": "no-pull-request",
-      "priority-dev-vision/E5": "no-pull-request",
-      "priority-dev-vision/E6": "no-pull-request",
-      "priority-dev-vision/E7": "no-pull-request",
-      "priority-dev-vision/E8": "no-pull-request",
-      "priority-dev-vision/E9": "no-pull-request",
-      "priority-dev-vision/E10": "no-pull-request",
+      "priority-dev-spike/E8": "unknown",
+      "priority-dev-vision/E0": "unknown",
+      "priority-dev-vision/E1": "unknown",
+      "priority-dev-vision/E2": "unknown",
+      "priority-dev-vision/E3": "unknown",
+      "priority-dev-vision/E4": "unknown",
+      "priority-dev-vision/E5": "unknown",
+      "priority-dev-vision/E6": "unknown",
+      "priority-dev-vision/E7": "unknown",
+      "priority-dev-vision/E8": "unknown",
+      "priority-dev-vision/E9": "unknown",
+      "priority-dev-vision/E10": "unknown",
       "react-viewer/E1": "completed",
       "react-viewer/E2": "completed",
       "react-viewer/E3": "completed",
@@ -12815,7 +12825,7 @@
       "review-flight-deck/F4": "completed",
       "review-flight-deck/F5": "completed",
       "review-flight-deck/F6": "completed",
-      "review-link/E1": "no-pull-request",
+      "review-link/E1": "unknown",
       "slice-agents-and-vocabulary/E1": "unstarted",
       "slice-agents-and-vocabulary/E2": "unstarted",
       "slice-agents-and-vocabulary/E3": "unstarted",
@@ -12834,8 +12844,8 @@
       "ubiquitous-language/E3": "unstarted",
       "ubiquitous-language/E4": "unstarted",
       "ubiquitous-language/E5": "unstarted",
-      "work-drawer/E1": "open",
-      "work-drawer/E2": "open"
+      "work-drawer/E1": "unknown",
+      "work-drawer/E2": "unknown"
     },
     "slice_to_epic": {
       "beads-storage/1": "beads-storage/E1",
@@ -13038,6 +13048,7 @@
       "priority-dev-vision/5": "priority-dev-vision/E2",
       "priority-dev-vision/6": "priority-dev-vision/E3",
       "priority-dev-vision/7": "priority-dev-vision/E3",
+      "priority-dev-vision/20": "priority-dev-vision/E3",
       "priority-dev-vision/8": "priority-dev-vision/E4",
       "priority-dev-vision/9": "priority-dev-vision/E4",
       "priority-dev-vision/10": "priority-dev-vision/E4",
