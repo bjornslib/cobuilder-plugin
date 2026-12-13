@@ -69,7 +69,12 @@ describe("node inspection_score_run.ts, a run with inspections", () => {
 
 	it("leaves the source repo as it was, and writes the replays only under --tmp", () => {
 		expect(repoState(s.repo.dir)).toEqual(before);
-		expect(readdirSync(s.tmp).length).toBeGreaterThan(0);
+		expect(run.portCalls.length).toBeGreaterThan(0);
+		for (const call of run.portCalls) expect(relative(s.tmp, call.cwd).startsWith("..")).toBe(false);
+	});
+
+	it("leaves --tmp as it was before the run: each replay folder is deleted once its inspection returns", () => {
+		expect(readdirSync(s.tmp)).toEqual([]);
 	});
 
 	it("keeps question, response, reference, answer, and inspection text out of stdout and stderr", () => {

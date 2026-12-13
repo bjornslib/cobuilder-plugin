@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -12,6 +12,8 @@ import {
 	recordingPort,
 	TUNING,
 	type Answered,
+	type PortCall,
+	type ProcessPort,
 } from "../test_support/inspection_run_modules.ts";
 import { exportOf, leadQuestion, leadQuestions, tempFile, type LeadQuestion } from "../test_support/lead_question_modules.ts";
 import { JUDGE_MODEL, judgeReply, ORCHESTRATOR_MODEL, scriptedClient } from "../test_support/scripted_model_client.ts";
@@ -101,6 +103,34 @@ describe("inspectionAnswer", () => {
 		const { row, repo, before } = rowWithWorkspace();
 		await answerOf(row, (_prompt, call) => (call === 1 ? `INSPECT: ${QUESTION}` : ANSWER_IN_SECOND_CALL));
 		expect(repoState(repo.dir)).toEqual(before);
+	});
+});
+
+// The replay folder of a row is deleted once its inspection returns: after a good, a failed, or a thrown inspection, and when call 2 rejects.
+describe("inspectionAnswer, the replay folder", () => {
+	const asksOnce = (_prompt: string, call: number) => (call === 1 ? `INSPECT: ${QUESTION}` : ANSWER_IN_SECOND_CALL);
+	const throwingPort: { port: ProcessPort; calls: PortCall[] } = { calls: [], port: { run: async () => Promise.reject(new Error("ssh lost")) } };
+
+	it.each([
+		["a good inspection", recordingPort()],
+		["an inspection that exits nonzero", recordingPort({ exitCode: 1, stdout: "", stderr: "model not found" })],
+		["a port that throws", throwingPort],
+	])("leaves tmpRoot empty after %s", async (_name, port) => {
+		const { row } = rowWithWorkspace();
+		const run = await answerOf(row, asksOnce, port);
+		expect(run.result.answer).toBe(ANSWER_IN_SECOND_CALL);
+		expect(readdirSync(run.tmpRoot)).toEqual([]);
+	});
+
+	it("leaves tmpRoot empty when the second orchestrator call rejects", async () => {
+		const { row, tmpRoot } = rowWithWorkspace();
+		let count = 0;
+		const client = { complete: async () => (++count === 1 ? `INSPECT: ${QUESTION}` : Promise.reject(new Error("model down"))) };
+		const port = recordingPort();
+		const answer = (await loadInspectionAnswer())(TUNING, { ports: port.port, inspectorModel: INSPECTOR_MODEL, tmpRoot });
+		await expect(answer(row, ORCHESTRATOR_MODEL, client)).rejects.toThrow("model down");
+		expect(port.calls).toHaveLength(1);
+		expect(readdirSync(tmpRoot)).toEqual([]);
 	});
 });
 
