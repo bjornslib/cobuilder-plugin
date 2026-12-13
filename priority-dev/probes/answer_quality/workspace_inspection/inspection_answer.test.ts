@@ -1,0 +1,142 @@
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, relative } from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+	INSPECTION_ANSWER,
+	INSPECTOR_MODEL,
+	loadInspectionAnswer,
+	loadInspectionArgv,
+	loadQuoteInspection,
+	loadTunedPrompt,
+	recordingPort,
+	TUNING,
+	type Answered,
+} from "../test_support/inspection_run_modules.ts";
+import { exportOf, leadQuestion, leadQuestions, tempFile, type LeadQuestion } from "../test_support/lead_question_modules.ts";
+import { JUDGE_MODEL, judgeReply, ORCHESTRATOR_MODEL, scriptedClient } from "../test_support/scripted_model_client.ts";
+import { replayRepo, repoState, sessionFileAt } from "../test_support/workspace_repo.ts";
+
+// Slice 21. The tuned orchestrator may inspect the workspace once for each row: the first reply may be one line "INSPECT: <question>". The run
+// then inspects the replay of the workspace at the stop, and asks again with the quoted inspection. A second INSPECT reply is the answer as it is.
+
+const QUESTION = "which tests fail?";
+const ANSWER_IN_SECOND_CALL = "Run the queue tests again, then reply.";
+
+/** A row whose stop is at 2026-12-02 10:30, after commit c2 of the replay repo. */
+function rowWithWorkspace(cwd: string | undefined = undefined) {
+	const repo = replayRepo();
+	const row = leadQuestion(3, { sessionFile: sessionFileAt(cwd ?? repo.dir, [{ id: "leaf-q-003", at: "2026-12-02T10:30:00.000Z" }]), leafId: "leaf-q-003" });
+	return { repo, row, before: repoState(repo.dir), tmpRoot: mkdtempSync(join(tmpdir(), "inspection-root-")) };
+}
+
+async function answerOf(row: LeadQuestion, reply: (prompt: string, call: number) => string, port = recordingPort()) {
+	const tmpRoot = mkdtempSync(join(tmpdir(), "inspection-root-"));
+	let count = 0;
+	const { client, calls } = scriptedClient([row], { answer: (_row, prompt) => reply(prompt, ++count) });
+	const answer = (await loadInspectionAnswer())(TUNING, { ports: port.port, inspectorModel: INSPECTOR_MODEL, tmpRoot });
+	const result: Answered = await answer(row, ORCHESTRATOR_MODEL, client);
+	return { result, prompts: calls.map((call) => call.prompt), port, tmpRoot };
+}
+
+describe("inspectionAnswer", () => {
+	it("asks once with the tuned prompt and the offer, and keeps a plain reply with no inspection", async () => {
+		const { row } = rowWithWorkspace();
+		const tuned = (await loadTunedPrompt())(TUNING)(row);
+		const run = await answerOf(row, () => "approved");
+		expect(run.prompts).toHaveLength(1);
+		expect(run.prompts[0]?.startsWith(tuned)).toBe(true);
+		expect(run.prompts[0]).toContain("INSPECT:");
+		expect(run.result).toEqual({ answer: "approved", extra: { workspace: "replayed", inspection: null } });
+		expect(run.port.calls).toEqual([]);
+	});
+
+	it("inspects the replay at the stop for an INSPECT reply, then asks again with the quoted inspection", async () => {
+		const { row, repo } = rowWithWorkspace();
+		const [quoteInspection, inspectionArgv, tuned] = [await loadQuoteInspection(), await loadInspectionArgv(), (await loadTunedPrompt())(TUNING)(row)];
+		const run = await answerOf(row, (_prompt, call) => (call === 1 ? `  inspect: ${QUESTION}` : ANSWER_IN_SECOND_CALL));
+		expect(run.port.calls).toHaveLength(1);
+		const [inspected] = run.port.calls;
+		expect(inspected?.argv).toEqual(inspectionArgv(QUESTION, INSPECTOR_MODEL));
+		expect(inspected?.aText).toBe("v2");
+		expect(relative(run.tmpRoot, inspected?.cwd ?? "").startsWith("..")).toBe(false);
+		expect(relative(repo.dir, inspected?.cwd ?? "").startsWith("..")).toBe(true);
+		expect(run.prompts).toHaveLength(2);
+		expect(run.prompts[1]?.startsWith(tuned)).toBe(true);
+		expect(run.prompts[1]).toContain(quoteInspection(row.id, QUESTION, { ok: true, answer: INSPECTION_ANSWER }));
+		expect(run.result).toEqual({ answer: ANSWER_IN_SECOND_CALL, extra: { workspace: "replayed", inspection: { question: QUESTION, ok: true } } });
+	});
+
+	it("keeps a second INSPECT reply as the answer, and inspects only once", async () => {
+		const { row } = rowWithWorkspace();
+		const run = await answerOf(row, () => `INSPECT: ${QUESTION}`);
+		expect(run.port.calls).toHaveLength(1);
+		expect(run.prompts).toHaveLength(2);
+		expect(run.result.answer).toBe(`INSPECT: ${QUESTION}`);
+	});
+
+	it("quotes a failed inspection, asks again, and saves the reason", async () => {
+		const { row } = rowWithWorkspace();
+		const port = recordingPort({ exitCode: 1, stdout: "", stderr: "model not found" });
+		const run = await answerOf(row, (_prompt, call) => (call === 1 ? `INSPECT: ${QUESTION}` : ANSWER_IN_SECOND_CALL), port);
+		expect(run.prompts).toHaveLength(2);
+		expect(run.prompts[1]).toContain("<workspace-inspection-data");
+		expect(run.result.answer).toBe(ANSWER_IN_SECOND_CALL);
+		expect(run.result.extra?.inspection).toMatchObject({ question: QUESTION, ok: false, reason: expect.any(String) });
+	});
+
+	it("offers no inspection for a row with no workspace, runs none for an INSPECT reply, and saves the reason", async () => {
+		const { row } = rowWithWorkspace("/nonexistent/priority-dev/gone-repo");
+		const tuned = (await loadTunedPrompt())(TUNING)(row);
+		const run = await answerOf(row, () => `INSPECT: ${QUESTION}`);
+		expect(run.prompts).toHaveLength(1);
+		expect(run.prompts[0]?.startsWith(tuned)).toBe(true);
+		expect(run.prompts[0]?.length).toBeGreaterThan(tuned.length);
+		expect(run.prompts[0]).not.toContain("INSPECT:");
+		expect(run.port.calls).toEqual([]);
+		expect(run.result).toEqual({ answer: `INSPECT: ${QUESTION}`, extra: { workspace: "no-repo", inspection: null } });
+	});
+
+	it("leaves the source repo as it was after an inspection", async () => {
+		const { row, repo, before } = rowWithWorkspace();
+		await answerOf(row, (_prompt, call) => (call === 1 ? `INSPECT: ${QUESTION}` : ANSWER_IN_SECOND_CALL));
+		expect(repoState(repo.dir)).toEqual(before);
+	});
+});
+
+type Score = { perQuestion: { id: string; score: number; note: string }[]; mean: number };
+type ScoreWithAnswer = (rows: LeadQuestion[], model: string, judge: string, client: unknown, options: { answer?: unknown; answersFile?: string }) => Promise<Score>;
+const loadScore = () => exportOf<ScoreWithAnswer>("../answer_quality_score.ts", "scoreOrchestrator");
+
+describe("scoreOrchestrator with an answer function", () => {
+	it("takes the answer from the function, judges it, and saves the extra fields beside id, answer, and judgeReply", async () => {
+		const rows = leadQuestions(3);
+		const { client, calls } = scriptedClient(rows, { judge: () => judgeReply(0.8) });
+		const seen: { id: string; model: string; client: unknown }[] = [];
+		const answer = async (row: LeadQuestion, model: string, given: unknown): Promise<Answered> => {
+			seen.push({ id: row.id, model, client: given });
+			return { answer: `ANSWER-OF-${row.id}`, extra: { workspace: "replayed", inspection: null } };
+		};
+		const answersFile = join(mkdtempSync(join(tmpdir(), "answers-")), "answers.jsonl");
+		const score = await (await loadScore())(rows, ORCHESTRATOR_MODEL, JUDGE_MODEL, client, { answer, answersFile });
+		expect(seen.map((call) => call.id).sort()).toEqual(rows.map((row) => row.id));
+		expect(seen.every((call) => call.model === ORCHESTRATOR_MODEL && call.client === client)).toBe(true);
+		expect(calls.filter((call) => call.kind === "answer")).toEqual([]);
+		expect(calls.filter((call) => call.kind === "judge").every((call) => call.prompt.endsWith(`ANSWER-OF-${call.id}`))).toBe(true);
+		expect(score.mean).toBeCloseTo(0.8, 10);
+		const saved = readFileSync(answersFile, "utf8").trim().split("\n").map((line) => JSON.parse(line) as Record<string, unknown>);
+		expect(saved[0]).toEqual({ id: "q-001", answer: "ANSWER-OF-q-001", judgeReply: judgeReply(0.8), workspace: "replayed", inspection: null });
+	});
+
+	it("records an orchestrator failure for an answer function that rejects", async () => {
+		const rows = leadQuestions(2);
+		const { client } = scriptedClient(rows);
+		const answer = async (row: LeadQuestion): Promise<Answered> => {
+			if (row.id === "q-002") throw new Error("model down");
+			return { answer: "approved" };
+		};
+		const score = await (await loadScore())(rows, ORCHESTRATOR_MODEL, JUDGE_MODEL, client, { answer, answersFile: tempFile("answers.jsonl", "") });
+		expect(score.perQuestion.find((entry) => entry.id === "q-002")).toMatchObject({ score: 0, note: expect.stringMatching(/^Orchestrator failed/) });
+		expect(score.perQuestion.find((entry) => entry.id === "q-001")?.note).not.toMatch(/failed/);
+	});
+});
