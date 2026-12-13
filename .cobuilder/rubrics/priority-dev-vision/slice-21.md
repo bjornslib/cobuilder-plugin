@@ -59,4 +59,4 @@ Test command: `cd priority-dev && npm test --workspace hosts/durable && npm test
 ## Regression check
 
 - All tests that passed before this slice must still pass.
-- Files outside the slice scope must remain unchanged. Scope: priority-dev/hosts/durable/workspace_inspection/, priority-dev/probes/answer_quality/workspace_inspection/, priority-dev/fixtures/real/ (Git-ignored), and the evidence file of this slice.
+- Files outside the slice scope must remain unchanged. Scope: priority-dev/hosts/durable/workspace_inspection/, an export of the escape function in priority-dev/hosts/durable/stop_delivery/team_lead_data_quote.ts, priority-dev/probes/answer_quality/ (a hook in `answer_quality_score.ts` for a two-call answer is allowed, and the slice 20 behavior stays as it is), priority-dev/fixtures/real/ (Git-ignored), and the evidence file of this slice.
