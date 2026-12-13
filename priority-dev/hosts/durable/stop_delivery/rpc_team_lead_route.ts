@@ -14,7 +14,8 @@ const jsonLine = (value: object) => `${JSON.stringify(value)}\n`;
 
 /**
  * Route R2a. Each team lead is one `pi --mode rpc --session <file>` process on the second machine, started through pi-env `openProcess`.
- * A stop is the `agent_settled` event on stdout. A steer is one JSON line on stdin, and it is answered when Pi answers.
+ * A stop is the `agent_settled` event on stdout. A steer is one `prompt` line with `streamingBehavior: "steer"` on stdin: Pi starts a run with it at a stop,
+ * and queues it as a steer during a run. A plain `steer` line only queues, and an idle Pi never delivers it. The steer is answered when Pi answers.
  * A restart starts a new process on the same session file and sends no task.
  */
 export function createRpcTeamLeadRoute(options: {
@@ -47,7 +48,7 @@ export function createRpcTeamLeadRoute(options: {
 
 	function onEvent(childId: string, lead: Lead, event: { type?: string; command?: string; success?: boolean; data?: { disposition?: string } }): void {
 		if (event.type === "agent_settled") queueStop(childId, lead);
-		else if (event.type === "response" && event.command === "steer") lead.steers.shift()?.(event.success === true && event.data?.disposition === "queued" ? "queued" : "refused");
+		else if (event.type === "response" && event.command === "prompt") lead.steers.shift()?.(event.success === true && (event.data?.disposition === "started" || event.data?.disposition === "queued") ? "queued" : "refused");
 	}
 
 	/** Start Pi on the session file of `lead`. Events come only from the newest process of the lead. */
@@ -101,7 +102,7 @@ export function createRpcTeamLeadRoute(options: {
 			const lead = leads.get(childId);
 			if (lead?.process === undefined) return "refused";
 			const answer = new Promise<SteerAnswer>((resolve) => lead.steers.push(resolve));
-			lead.process.write(jsonLine({ type: "steer", message: text }));
+			lead.process.write(jsonLine({ type: "prompt", message: text, streamingBehavior: "steer" }));
 			return answer;
 		},
 		async restart(childId) {

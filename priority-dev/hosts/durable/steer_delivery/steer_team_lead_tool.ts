@@ -18,6 +18,8 @@ export type SteerDeps = {
 	ports: ProcessPort;
 	/** The clock, in milliseconds. It gives `at` and `sentAt` of the record. */
 	now(): number;
+	/** The gate that decides the steer. Omitted: `steerGate`, which calls evaluate. A spike that needs another rule list gives its own. */
+	gate?(call: SteerCall, state: OrchestratorState): GateDecision;
 	/** Called once with the decision when the gate says ASK or DENY. Epic E6 opens the attention item here. */
 	onBlocked?(decision: GateDecision, childId: string): void | Promise<void>;
 };
@@ -29,7 +31,7 @@ export type SteerDeps = {
  * ASK and DENY send nothing and write nothing. A refused or failed send throws and leaves the record pending, so the report lists the steer.
  */
 export async function steerTeamLead(call: SteerCall, deps: SteerDeps): Promise<SteerOutcome> {
-	const decision = steerGate(call, deps.state());
+	const decision = (deps.gate ?? steerGate)(call, deps.state());
 	if (decision.verdict !== "ALLOW") {
 		await deps.onBlocked?.(decision, call.childId);
 		return "blocked";

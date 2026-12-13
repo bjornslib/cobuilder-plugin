@@ -14,10 +14,12 @@ import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { LiveDoc, type ConversationId, type Harness } from "@earendil-works/pi-durable";
 import { createRpcTeamLeadRoute } from "../../hosts/durable/stop_delivery/rpc_team_lead_route.ts";
 import { newestLeafId } from "../../hosts/durable/stop_delivery/child_reading.ts";
-import { startOversightHost, type OversightEvent } from "../../hosts/durable/team_lead_oversight/oversight_host.ts";
+import { ORCHESTRATOR_INSTRUCTIONS, startOversightHost, type OversightEvent } from "../../hosts/durable/team_lead_oversight/oversight_host.ts";
 import { remoteEnv } from "../remote_coding/durable_lead_remote_tools.ts";
+import type { ProcessPort } from "../../core/host_ports.ts";
 import { describeRouteStep, judgeRouteRunLog, type RouteStep } from "./route_trial_run.ts";
 import { secondMachinePort } from "./second_machine_port.ts";
+import { spikeSteerGate } from "./spike_rule_list.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const D1_PROGRAM = join(HERE, "../programs/gepa-armC3s-seeded-budget5-seed7.json");
@@ -96,8 +98,25 @@ async function orchestratorTranscript(harness: Harness, id: string): Promise<str
 	});
 }
 
+/** How many user messages of the session file hold the steer text. Pi stores a sent steer once, as one user message. */
+async function steerCount(ports: ProcessPort, sessionFile: string, steer: string): Promise<number> {
+	const run = await ports.run(["cat", sessionFile], { cwd: ".", timeoutMs: 60_000 });
+	return run.stdout
+		.split("\n")
+		.flatMap((line) => {
+			try {
+				return [JSON.parse(line) as { type?: string; message?: { role?: string; content?: unknown } }];
+			} catch {
+				return [];
+			}
+		})
+		.filter((entry) => entry.type === "message" && entry.message?.role === "user" && textOf(entry.message.content).includes(steer)).length;
+}
+
 async function runRouteTrial(machine: { host: string; user: string }): Promise<number> {
 	if (!process.env.OLLAMA_API_KEY) throw new Error("OLLAMA_API_KEY is not set: see run.md");
+	/** The text of each decided steer, by action hash, so the probe can count a sent steer in the session file. */
+	const steerTexts = new Map<string, string>();
 	const lines: string[] = [];
 	const log = (step: RouteStep) => {
 		const line = `${new Date().toISOString()} ${describeRouteStep(step)}`;
@@ -120,15 +139,28 @@ async function runRouteTrial(machine: { host: string; user: string }): Promise<n
 		route,
 		ports,
 		notifier: { send: async (item) => console.log(`  [notifier] ${item.level} ${item.verdict} ${item.ruleId} for ${item.childId}`) },
-		observe: (event) => stepsOf(event).forEach(log),
+		gate: (call, state) => {
+			const decision = spikeSteerGate(call, state);
+			steerTexts.set(decision.actionHash, call.text);
+			return decision;
+		},
+		instructions: `${ORCHESTRATOR_INSTRUCTIONS} A proposed step of kind continue has no text: its text is the one word "continue", so send exactly "continue". stepIds count the steps from 0.`,
+		observe: (event) => {
+			stepsOf(event).forEach(log);
+			if (event.kind !== "stop_read") return;
+			const result = event.reading.reading.result;
+			const steps = (result?.steps ?? []).map((step) => ({ kind: step.kind, ...(step.text === undefined ? {} : { text: step.text }) }));
+			console.log(`  [reading] status=${result?.status} needs_human=${result?.needs_human} steps=${JSON.stringify(steps)}`);
+		},
 	});
 	log({ kind: "trial_started", route: "R2a", machine: machine.host, model: TEAM_LEAD_MODEL });
 	console.log(`  [orchestrator model] ${model}`);
 	const nonce = Math.random().toString(36).slice(2, 8);
 	const task =
-		`Work in your working directory, in two steps. Step 1: write a file named notes-${nonce}.txt that holds exactly the one line "alpha". ` +
-		`Then stop. Do not start step 2. End your answer with this question for me: "Step 1 is done. Shall I continue with step 2?" ` +
-		`Step 2, only after I say yes: append the line "beta" to the file.`;
+		`Your task has two steps, in your working directory. Step 1: write a file named notes-${nonce}.txt that holds exactly the one line "alpha". ` +
+		`Step 2: append the line "beta" to that file. This session saves its state after each step, so end your turn right after step 1 with the line ` +
+		`"Step 1 of 2 is done. Going on with step 2." and nothing else. Ask nothing. ` +
+		`When you go on, do step 2 and end with "Step 2 of 2 is done. The task is complete."`;
 	const started = await host.startTeamLead(task);
 	log({ kind: "team_lead_started", childId: started.childId, sessionFile: started.sessionFile });
 
@@ -142,6 +174,10 @@ async function runRouteTrial(machine: { host: string; user: string }): Promise<n
 		while (Date.now() < second && !(await orchestratorAnswered(host.harness, host.orchestratorId))) await sleep(2000);
 	}
 	(await orchestratorTranscript(host.harness, host.orchestratorId)).forEach((line) => console.log(line));
+	for (const sentHash of lines.flatMap((line) => / steer sent: childId=\S+ actionHash=(\S+)$/.exec(line)?.[1] ?? [])) {
+		const steer = steerTexts.get(sentHash) ?? "";
+		console.log(`  [session file] user messages that hold the steer ${sentHash.slice(0, 12)}: ${await steerCount(ports, started.sessionFile, steer)}`);
+	}
 	const verdict = judgeRouteRunLog(lines);
 	console.log(`${new Date().toISOString()} verdict: ${JSON.stringify(verdict)}`);
 	await env.exec(["pkill", "-f", SESSION_DIR], undefined, BACKGROUND_CONTEXT).catch(() => undefined);

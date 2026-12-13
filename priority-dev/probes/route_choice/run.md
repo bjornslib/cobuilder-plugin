@@ -72,10 +72,10 @@ Write the log to a file, because a pipe into `grep` holds the lines until the ru
 The steps of one run:
 
 1. The probe makes `/tmp/priority-dev-remote-coding` and `/tmp/priority-dev-route-choice` on the studio. The first is the working directory of Pi, and the second holds the session files.
-2. The route starts Pi with a task of two steps. Step 1 writes a file. Then Pi stops and asks whether to continue with step 2.
+2. The route starts Pi with a task of two steps. Step 1 writes a file. Then Pi stops with a status line that names step 2, and it asks nothing. So the Reading needs no person, and D1 can propose a `continue` step.
 3. At `agent_settled`, the host runs `priority read` on the session file through pi-env, keeps the Reading as the newest of the team lead, and admits one quoted child reading to the orchestrator.
-4. The orchestrator model decides. It may call `steer_team_lead`. The steer gate decides first. ALLOW writes the authorization record and then writes the steer on the stdin of Pi. ASK or DENY opens one attention item and sends nothing.
-5. The probe waits until the orchestrator has answered. After a sent steer it also waits for the second stop of the team lead.
+4. The orchestrator model decides. It may call `steer_team_lead`. The gate decides first. The probe gives the host the spike gate (`spike_rule_list.ts`), not the host default `steerGate`: the five rules of the spike rule list, with rule 5 ALLOW for a D1 `continue` step that the steer sends unchanged, and no `score_holds` check (epic-E4-design.md, risk 1). A D1 `continue` step has no text, so the spike gate reads "unchanged" as the bare word `continue`, and the probe adds that sentence to the instructions of the orchestrator. ALLOW writes the authorization record and then writes the steer on the stdin of Pi, as one `prompt` line with `streamingBehavior: "steer"`. ASK or DENY opens one attention item and sends nothing.
+5. The probe waits until the orchestrator has answered. After a sent steer it also waits for the second stop of the team lead, and it counts the user messages of the session file that hold the steer text (the `[session file]` line).
 6. The probe prints what the orchestrator did, prints the verdict, ends the Pi processes on the studio, and closes the host.
 
 ## 3. The run log
