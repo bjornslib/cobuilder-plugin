@@ -24,7 +24,7 @@ function questionRows(first: OrchestratorScore, tuned: OrchestratorScore): strin
 	return ids.map((id) => `| ${id} | ${score(firstRows.get(id))} | ${score(tunedRows.get(id))} | ${note(firstRows.get(id))} | ${note(tunedRows.get(id))} |`);
 }
 
-const escalationLines = (run: string, { escalated, flagged }: EscalationCount): string[] => [
+export const escalationLines = (run: string, { escalated, flagged }: EscalationCount): string[] => [
 	`- ${run}, answers that escalate to the engineer: ${escalated.length}`,
 	`- ${run}, flagged escalations: ${flagged.length === 0 ? "none" : flagged.join(", ")}`,
 ];

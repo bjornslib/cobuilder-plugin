@@ -23,7 +23,7 @@ const fail = (body: Record<string, unknown>): number => {
 	return 1;
 };
 
-const readTuning = (file: string): OrchestratorTuning | null => {
+export const readTuning = (file: string): OrchestratorTuning | null => {
 	try {
 		const value = JSON.parse(readFileSync(file, "utf8")) as Partial<OrchestratorTuning>;
 		return typeof value.instructions === "string" && Array.isArray(value.examples) ? { instructions: value.instructions, examples: value.examples } : null;

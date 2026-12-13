@@ -15,7 +15,10 @@ export { renderScoreReport } from "./score_report.ts";
 
 export type QuestionScore = { id: string; score: number; note: string };
 /** One row after its two model calls. A null answer is an orchestrator failure. A null judge reply with an answer is a judge failure. */
-export type RowResult = { entry: QuestionScore; answer: string | null; judgeReply: string | null };
+export type RowResult = { entry: QuestionScore; answer: string | null; judgeReply: string | null; extra?: Record<string, unknown> };
+/** The reply of the orchestrator for one row, and the fields that the answers file saves beside it. */
+export type Answered = { answer: string; extra?: Record<string, unknown> };
+export type AnswerFunction = (row: LeadQuestion, model: string, client: ModelClient) => Promise<Answered>;
 export type OrchestratorScore = {
 	perQuestion: QuestionScore[];
 	mean: number;
@@ -79,20 +82,22 @@ export const failure = (id: string, note: string, answer: string | null = null):
 export const ORCHESTRATOR_FAILED = "Orchestrator failed: the model call gave no reply.";
 export const JUDGE_FAILED = `Judge failed: no usable reply after ${JUDGE_TRIES} tries.`;
 
-async function scoreRow(row: LeadQuestion, model: string, judge: string, client: ModelClient, body: string, prompt: (row: LeadQuestion) => string): Promise<RowResult> {
-	let answer: string;
+async function scoreRow(row: LeadQuestion, model: string, judge: string, client: ModelClient, body: string, ask: (row: LeadQuestion) => Promise<Answered>): Promise<RowResult> {
+	let answered: Answered;
 	try {
-		answer = await client.complete(model, prompt(row));
+		answered = await ask(row);
 	} catch {
 		return failure(row.id, ORCHESTRATOR_FAILED);
 	}
+	const { answer, extra } = answered;
+	const withExtra = (result: RowResult): RowResult => (extra === undefined ? result : { ...result, extra });
 	const judged = judgePrompt(body, row, answer);
 	for (let attempt = 1; attempt <= JUDGE_TRIES; attempt += 1) {
 		const reply = await client.complete(judge, judged).catch(() => "");
 		const parsed = parseJudgeReply(reply);
-		if (parsed !== null) return { entry: { id: row.id, ...parsed }, answer, judgeReply: reply };
+		if (parsed !== null) return withExtra({ entry: { id: row.id, ...parsed }, answer, judgeReply: reply });
 	}
-	return failure(row.id, JUDGE_FAILED, answer);
+	return withExtra(failure(row.id, JUDGE_FAILED, answer));
 }
 
 /** Pearson r, or null when either series has no spread or fewer than 2 points. */
@@ -139,7 +144,9 @@ export function summarize(results: RowResult[]): OrchestratorScore {
 export type ScoreOptions = {
 	/** The orchestrator prompt of a row. Default: `orchestratorPrompt`. The judge prompt never changes. */
 	prompt?: (row: LeadQuestion) => string;
-	/** A file that gets one JSON line for each row: the id, the answer, and the judge reply that gave the score. */
+	/** The answer of a row, instead of one orchestrator call with `prompt`. A rejection is an orchestrator failure. */
+	answer?: AnswerFunction;
+	/** A file that gets one JSON line for each row: the id, the answer, and the judge reply that gave the score, then the extra fields of `answer`. */
 	answersFile?: string;
 };
 
@@ -148,12 +155,15 @@ export async function scoreOrchestrator(questions: LeadQuestion[], model: string
 	if (questions.length === 0) throw new Error("no questions to score");
 	const body = judgePromptBody();
 	const results: RowResult[] = new Array(questions.length);
+	const prompt = options.prompt ?? orchestratorPrompt;
+	const answer = options.answer;
+	const ask = answer === undefined ? async (row: LeadQuestion): Promise<Answered> => ({ answer: await client.complete(model, prompt(row)) }) : (row: LeadQuestion) => answer(row, model, client);
 	let next = 0;
 	const worker = async (): Promise<void> => {
-		for (let index = next++; index < questions.length; index = next++) results[index] = await scoreRow(questions[index], model, judge, client, body, options.prompt ?? orchestratorPrompt);
+		for (let index = next++; index < questions.length; index = next++) results[index] = await scoreRow(questions[index], model, judge, client, body, ask);
 	};
 	await Promise.all(Array.from({ length: Math.min(CONCURRENCY, questions.length) }, worker));
-	if (options.answersFile !== undefined) writeFileSync(options.answersFile, results.map(({ entry, answer, judgeReply }) => `${JSON.stringify({ id: entry.id, answer, judgeReply })}\n`).join(""));
+	if (options.answersFile !== undefined) writeFileSync(options.answersFile, results.map(({ entry, answer, judgeReply, extra }) => `${JSON.stringify({ id: entry.id, answer, judgeReply, ...extra })}\n`).join(""));
 	return summarize(results);
 }
 

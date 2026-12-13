@@ -1,8 +1,8 @@
 import type { ChildReading } from "./child_reading.ts";
 
 /** `&`, `<`, and `>` become entities. No text of a team lead can then write a tag, and the orchestrator can undo the rule exactly. */
-const escapeData = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-const escapeAttribute = (text: string) => escapeData(text).replaceAll('"', "&quot;");
+export const escapeData = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+export const escapeAttribute = (text: string) => escapeData(text).replaceAll('"', "&quot;");
 
 /** One data block: the opening tag with the id of the team lead, the escaped rows, and the closing tag. Nothing sits outside it. */
 const dataBlock = (childId: string, rows: string[]) => [`<team-lead-data childId="${escapeAttribute(childId)}">`, ...rows, "</team-lead-data>"].join("\n");
