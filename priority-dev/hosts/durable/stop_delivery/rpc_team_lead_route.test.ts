@@ -13,8 +13,11 @@ vi.mock("@earendil-works/pi-env", async (importOriginal) => {
 
 const SESSION_DIR = "/tmp/priority-dev/sessions";
 const SETTLED = '{"type":"agent_settled","aborted":false}\n';
-const STEER_QUEUED = '{"type":"response","command":"steer","success":true,"data":{"disposition":"queued"}}\n';
-const STEER_REJECTED = '{"type":"response","command":"steer","success":false,"error":"no run is going"}\n';
+// A steer is a prompt with streamingBehavior steer: Pi starts a run with it at a stop, and queues it as a steer during a run.
+const STEER_STARTED = '{"type":"response","command":"prompt","success":true,"data":{"disposition":"started"}}\n';
+const STEER_QUEUED = '{"type":"response","command":"prompt","success":true,"data":{"disposition":"queued"}}\n';
+const STEER_HANDLED = '{"type":"response","command":"prompt","success":true,"data":{"disposition":"handled"}}\n';
+const STEER_REJECTED = '{"type":"response","command":"prompt","success":false,"error":"prompt rejected"}\n';
 
 beforeEach(() => {
 	resetOpened();
@@ -62,6 +65,12 @@ const settle = (ms: number) => {
 
 const stopCount = (stops: unknown[]) => async () => stops.length;
 const reached = (n: number) => (count: number) => count >= n;
+
+/** The steer lines that the host wrote to one fake process: prompt lines with streamingBehavior steer. */
+const steerLines = (process: FakeRpcProcess) => linesWritten(process).filter((line) => line.type === "prompt" && line.streamingBehavior === "steer");
+
+/** The answer of a steer, or "no answer" when the route gives none in `ms`. */
+const answerOf = (sent: Promise<string>, ms = 1000) => Promise.race([sent, settle(ms).then(() => "no answer")]);
 
 describe("start", () => {
 	it("starts one Pi process through pi-env, on the connection and in the working directory of the env", async () => {
@@ -169,16 +178,33 @@ describe("onStop", () => {
 });
 
 describe("steer", () => {
-	it("writes one JSON line, {type: steer, message: text}, to the stdin of the team lead and answers queued", async () => {
+	it("writes one JSON line, {type: prompt, message: text, streamingBehavior: steer}, to the stdin of the team lead", async () => {
 		const { route } = await makeRoute();
 		const { childId } = await route.start("Fix the reader");
 		const text = 'Use the session store.\nSay "done" when it passes. Ünïcödé 日本語';
 		const sent = route.steer(childId, text);
 		await waitUntil(async () => processOf(0).written.length, reached(2));
 		processOf(0).emitStdout(STEER_QUEUED);
-		expect(await sent).toBe("queued");
-		const steers = processOf(0).written.filter((chunk) => chunk.includes('"steer"'));
-		expect(steers).toEqual([`${JSON.stringify({ type: "steer", message: text })}\n`]);
+		await answerOf(sent);
+		expect(processOf(0).written.slice(1)).toEqual([`${JSON.stringify({ type: "prompt", message: text, streamingBehavior: "steer" })}\n`]);
+	});
+
+	it("answers queued when Pi starts a run with the steer, as it does at a stop", async () => {
+		const { route } = await makeRoute();
+		const { childId } = await route.start("Fix the reader");
+		const sent = route.steer(childId, "Run the tests again.");
+		await waitUntil(async () => processOf(0).written.length, reached(2));
+		processOf(0).emitStdout(STEER_STARTED);
+		expect(await answerOf(sent)).toBe("queued");
+	});
+
+	it("answers queued when Pi queues the steer during a run", async () => {
+		const { route } = await makeRoute();
+		const { childId } = await route.start("Fix the reader");
+		const sent = route.steer(childId, "Run the tests again.");
+		await waitUntil(async () => processOf(0).written.length, reached(2));
+		processOf(0).emitStdout(STEER_QUEUED);
+		expect(await answerOf(sent)).toBe("queued");
 	});
 
 	it("answers only when Pi answers", async () => {
@@ -192,7 +218,17 @@ describe("steer", () => {
 		await settle(150);
 		expect(answered).toBe(false);
 		processOf(0).emitStdout(STEER_QUEUED);
-		expect(await sent).toBe("queued");
+		expect(await answerOf(sent)).toBe("queued");
+	});
+
+	it("does not take the response to the task prompt, which came before the steer, as the answer of the steer", async () => {
+		const { route } = await makeRoute();
+		const { childId } = await route.start("Fix the reader");
+		processOf(0).emitStdout(STEER_STARTED);
+		const sent = route.steer(childId, "Run the tests again.");
+		expect(await answerOf(sent, 150)).toBe("no answer");
+		processOf(0).emitStdout(STEER_REJECTED);
+		expect(await answerOf(sent)).toBe("refused");
 	});
 
 	it("answers refused when Pi rejects the steer", async () => {
@@ -201,7 +237,27 @@ describe("steer", () => {
 		const sent = route.steer(childId, "Run the tests again.");
 		await waitUntil(async () => processOf(0).written.length, reached(2));
 		processOf(0).emitStdout(STEER_REJECTED);
-		expect(await sent).toBe("refused");
+		expect(await answerOf(sent)).toBe("refused");
+	});
+
+	it("answers refused when Pi gives another disposition, such as handled", async () => {
+		const { route } = await makeRoute();
+		const { childId } = await route.start("Fix the reader");
+		const sent = route.steer(childId, "Run the tests again.");
+		await waitUntil(async () => processOf(0).written.length, reached(2));
+		processOf(0).emitStdout(STEER_HANDLED);
+		expect(await answerOf(sent)).toBe("refused");
+	});
+
+	it("answers refused when the Pi process ends before it answers, and refuses a later steer without a write", async () => {
+		const { route } = await makeRoute();
+		const { childId } = await route.start("Fix the reader");
+		const sent = route.steer(childId, "Run the tests again.");
+		await waitUntil(async () => processOf(0).written.length, reached(2));
+		processOf(0).exit(0);
+		expect(await answerOf(sent)).toBe("refused");
+		expect(await answerOf(route.steer(childId, "Again."))).toBe("refused");
+		expect(steerLines(processOf(0))).toHaveLength(1);
 	});
 
 	it("sends to the process of the named team lead only", async () => {
@@ -211,16 +267,16 @@ describe("steer", () => {
 		const sent = route.steer(second.childId, "Only for two.");
 		await waitUntil(async () => processOf(1).written.length, reached(2));
 		processOf(1).emitStdout(STEER_QUEUED);
-		await sent;
-		expect(linesWritten(processOf(0)).filter((line) => line.type === "steer")).toHaveLength(0);
-		expect(linesWritten(processOf(1)).filter((line) => line.type === "steer")).toHaveLength(1);
+		await answerOf(sent);
+		expect(steerLines(processOf(0))).toHaveLength(0);
+		expect(steerLines(processOf(1))).toHaveLength(1);
 	});
 
 	it("answers refused for an unknown team lead, and writes nothing", async () => {
 		const { route } = await makeRoute();
 		await route.start("Fix the reader");
-		expect(await route.steer("team-lead-unknown", "Hello")).toBe("refused");
-		expect(linesWritten(processOf(0)).filter((line) => line.type === "steer")).toHaveLength(0);
+		expect(await answerOf(route.steer("team-lead-unknown", "Hello"))).toBe("refused");
+		expect(processOf(0).written).toHaveLength(1);
 	});
 });
 
@@ -259,9 +315,9 @@ describe("restart", () => {
 		const sent = route.steer(childId, "After the restart.");
 		await waitUntil(async () => processOf(1).written.length, reached(1));
 		processOf(1).emitStdout(STEER_QUEUED);
-		expect(await sent).toBe("queued");
-		expect(linesWritten(processOf(0)).filter((line) => line.type === "steer")).toHaveLength(0);
-		expect(linesWritten(processOf(1)).filter((line) => line.type === "steer")).toEqual([{ type: "steer", message: "After the restart." }]);
+		expect(await answerOf(sent)).toBe("queued");
+		expect(steerLines(processOf(0))).toHaveLength(0);
+		expect(steerLines(processOf(1))).toEqual([{ type: "prompt", message: "After the restart.", streamingBehavior: "steer" }]);
 	});
 });
 
