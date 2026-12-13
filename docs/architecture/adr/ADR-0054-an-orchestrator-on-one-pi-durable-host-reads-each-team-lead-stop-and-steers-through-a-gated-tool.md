@@ -34,6 +34,8 @@ alternatives:
     rejected_because: "A notice never wakes an idle conversation. An Agents report or an admitted input wakes it."
   - option: "Claude Code sessions as workers"
     rejected_because: "The engineer chose Pi workers only for now."
+  - option: "A read-only inspection tool inside the host (file reads, grep, and git commands, with no Pi session)"
+    rejected_because: "The engineer wants the inspection to run as a fresh Pi session in the folder of the team lead, on its machine, so that it sees the workspace as the team lead sees it. Read-only Pi tools give the same safety."
 forces:
   - "Pi Durable 1.8 is experimental. One process writes a store, and no lock works across processes."
   - "Durable has no network endpoint and checks no sender."
@@ -49,9 +51,10 @@ related_decisions:
 related_concerns: []
 history:
   - { state: decided, date: 2026-12-08, note: "Drafted by design mode for the priority-dev-vision design. Epics E8 to E10 of priority-dev-pi-extension moved in as E4 to E6. The engineer chose the orchestrator as the one agent, D1 as a proposer, one gated steer tool, a fixed rule list in the spikes, and R2a first." }
+  - { state: decided, date: 2026-12-13, note: "Amended for slice 21. The engineer proposed that the orchestrator inspect the workspace of the team lead before it answers. The orchestrator gets inspect_workspace, a fresh Pi session with read-only tools in the folder of the team lead. It writes nothing, and the steer tool stays the one send path." }
 maps_to:
   context: cobuilder-priority
-  modules: [priority-dev/hosts/durable/stop_delivery, priority-dev/hosts/durable/steer_delivery, priority-dev/hosts/durable/steer_gate, priority-dev/hosts/durable/attention_notification, priority-dev/core/policy_execution]
+  modules: [priority-dev/hosts/durable/stop_delivery, priority-dev/hosts/durable/steer_delivery, priority-dev/hosts/durable/steer_gate, priority-dev/hosts/durable/attention_notification, priority-dev/hosts/durable/workspace_inspection, priority-dev/core/policy_execution]
   rule: "The orchestrator sends to a team lead only through the steer tool, and the steer gate decides each call before the send. The host is the one writer of its store."
 delivers:
   capability: "An orchestrator reads each stop of a team lead first, and answers or notifies the engineer."
@@ -98,6 +101,15 @@ uber orchestrator in that role, over several orchestrators.
 **Reading first.** At each team-lead stop, the host runs `priority read` and
 admits a `ChildReading` with the full last response. The orchestrator reads
 it first. It calls `session_transcript` only when it needs more.
+
+**Workspace inspection.** Amended on 2026-12-13 for slice 21. When the
+Reading and the transcript are not enough, the orchestrator may call
+`inspect_workspace` with one question. The tool starts a fresh `pi -p`
+session in the folder of the team lead, on the machine of the team lead. The
+session has only the `read`, `grep`, `find`, and `ls` tools, and it has no
+session file, no extensions, no skills, and no MCP. Its answer comes back
+inside a quoted data block. The tool writes nothing, and it does not change
+the rule that the orchestrator sends only through `steer_team_lead`.
 
 **Propose and decide.** D1 proposes steps in each Reading. The orchestrator
 may follow, edit, or ignore them. It sends only through `steer_team_lead`,

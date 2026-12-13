@@ -47,6 +47,16 @@ Test command: `cd priority-dev && npm test --workspace probes/answer_quality`
 - 0.5 — —
 - 0.0 — a secret or private text appears
 
+### C5 — Escalations are counted and flagged
+**Must be true:** An answer that starts with `Escalate:` is an escalation to the engineer. The report gives the number of escalations in each run. It lists, for each run, the ids of the escalations on a row whose corrected reference is an answer and not an escalation. The orchestrator instructions tell the tuned orchestrator to escalate in that form. The mean and the judge stay as they are.
+**Evidence to check:**
+- Count the `Escalate:` answers and the flagged ids in each saved answers file against the corrected set, and compare them with the report.
+- Read the instructions file of the tuned run.
+**Scoring:**
+- 1.0 — both counts and both flag lists match the saved files
+- 0.5 — the counts match, but a flag list is missing or wrong
+- 0.0 — no escalation count
+
 ## Regression check
 
 - All tests that passed before this slice must still pass.
