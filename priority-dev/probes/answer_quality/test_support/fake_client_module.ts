@@ -5,7 +5,8 @@ import { tempFile } from "./lead_question_modules.ts";
 
 /**
  * A model client module for ANSWER_QUALITY_CLIENT_MODULE. A prompt with a REFERENCE line is a judge call, and it scores FAKE_SCORE (default 0.7).
- * Any other prompt is an orchestrator call, and it answers "approved". When FAKE_CALLS_FILE is set, each call is appended there as one JSON line.
+ * Any other prompt is an orchestrator call, and it answers "approved", or an escalation for a row whose id FAKE_ESCALATE_IDS lists (comma-separated).
+ * When FAKE_CALLS_FILE is set, each call is appended there as one JSON line.
  */
 const FAKE_CLIENT_SOURCE = `
 import { appendFileSync } from "node:fs";
@@ -15,7 +16,9 @@ export function modelClient() {
 			const judge = /^REFERENCE:/m.test(prompt);
 			if (process.env.FAKE_CALLS_FILE) appendFileSync(process.env.FAKE_CALLS_FILE, JSON.stringify({ kind: judge ? "judge" : "answer", model, prompt }) + "\\n");
 			if (judge) return JSON.stringify({ score: Number(process.env.FAKE_SCORE ?? "0.7"), note: "Same decision." });
-			return "approved";
+			const id = /PRIVATE-QUESTION-(q-\\d+):/.exec(prompt)?.[1];
+			const escalate = (process.env.FAKE_ESCALATE_IDS ?? "").split(",").includes(id ?? "");
+			return escalate ? "Escalate: the engineer must decide this." : "approved";
 		},
 	};
 }

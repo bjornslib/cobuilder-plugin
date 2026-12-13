@@ -7,7 +7,8 @@ type Score = { perQuestion: Row[]; mean: number; interval: [number, number]; len
 type ReportedRun = { score: Score; model: string; judge: string; promptPath: string };
 type TunedRun = ReportedRun & { instructionsFile: string; answersFile: string; examples: number; sessionsUsed: number };
 type LabelChangeCounts = { label_right: number; label_wrong: number; drop: number; answer_acceptable: number; no_feedback: number };
-type Input = { first: ReportedRun; tuned: TunedRun; labelChanges: LabelChangeCounts };
+type EscalationCount = { escalated: string[]; flagged: string[] };
+type Input = { first: ReportedRun; tuned: TunedRun; labelChanges: LabelChangeCounts; escalations: { first: EscalationCount; tuned: EscalationCount } };
 type RenderTunedScoreReport = (input: Input) => string;
 
 const load = () => exportOf<RenderTunedScoreReport>("../orchestrator_tuning/tuned_score_report.ts", "renderTunedScoreReport");
@@ -29,6 +30,7 @@ const input = (tuned: Score, over: Partial<Input> = {}): Input => ({
 	first: { score: FIRST, model: "orch/model-a", judge: "judge/model-b", promptPath: "probes/answer_quality/judge-prompt.md" },
 	tuned: { score: tunedScore(tuned.mean, tuned.interval), model: "orch/model-c", judge: "judge/model-b", promptPath: "probes/answer_quality/judge-prompt.md", instructionsFile: "probes/answer_quality/orchestrator-tuning.json", answersFile: "probes/answer_quality/tuned-answers.jsonl", examples: 14, sessionsUsed: 6 },
 	labelChanges: LABELS,
+	escalations: { first: { escalated: [], flagged: [] }, tuned: { escalated: [], flagged: [] } },
 	...over,
 });
 
@@ -150,5 +152,52 @@ describe("renderTunedScoreReport, the label changes", () => {
 	it("gives the count of rows that got no verdict", async () => {
 		const text = await render(0.65);
 		expect(lines(text).some((line) => /no (feedback|verdict)|unreviewed/i.test(line) && /\b8\b/.test(line))).toBe(true);
+	});
+});
+
+describe("renderTunedScoreReport, the escalations of each run", () => {
+	const ids = (from: number, count: number): string[] => Array.from({ length: count }, (_, i) => `q-${String(from + i).padStart(3, "0")}`);
+	/** The lines about escalations that name one run and not the other. */
+	const runLines = (text: string, run: "first" | "tuned"): string[] => {
+		const [own, other] = run === "first" ? [/first run/i, /tuned run/i] : [/tuned run/i, /first run/i];
+		return lines(text).filter((line) => /escalat|flag/i.test(line) && own.test(line) && !other.test(line));
+	};
+	const countLine = (text: string, run: RegExp, count: number): boolean => lines(text).some((line) => /escalat/i.test(line) && run.test(line) && new RegExp(`\\b${count}\\b`).test(line));
+
+	const escalations = (first: EscalationCount, tuned: EscalationCount): Partial<Input> => ({ escalations: { first, tuned } });
+	const FIRST_ONLY = escalations({ escalated: ids(1, 7), flagged: ["q-002", "q-005"] }, { escalated: ids(41, 4), flagged: [] });
+	const TUNED_ONLY = escalations({ escalated: ids(41, 4), flagged: [] }, { escalated: ids(1, 7), flagged: ["q-001", "q-104"] });
+
+	it("gives the escalation count of each run on a line that names the run", async () => {
+		const text = await render(0.65, undefined, FIRST_ONLY);
+		expect(countLine(text, /first run/i, 7)).toBe(true);
+		expect(countLine(text, /tuned run/i, 4)).toBe(true);
+	});
+
+	it("lists the flagged ids of the first run on a line of the first run", async () => {
+		const first = runLines(await render(0.65, undefined, FIRST_ONLY), "first").join("\n");
+		expect(first).toContain("q-002");
+		expect(first).toContain("q-005");
+	});
+
+	it("says none for a run with no flagged id, and lists none of the other run's ids there", async () => {
+		const tuned = runLines(await render(0.65, undefined, FIRST_ONLY), "tuned");
+		expect(tuned.some((line) => /\bnone\b/i.test(line))).toBe(true);
+		for (const line of tuned) {
+			expect(line).not.toContain("q-002");
+			expect(line).not.toContain("q-005");
+		}
+		const first = runLines(await render(0.65, undefined, TUNED_ONLY), "first");
+		expect(first.some((line) => /\bnone\b/i.test(line))).toBe(true);
+		for (const line of first) {
+			expect(line).not.toContain("q-001");
+			expect(line).not.toContain("q-104");
+		}
+	});
+
+	it("lists the flagged ids of the tuned run on a line of the tuned run", async () => {
+		const tuned = runLines(await render(0.65, undefined, TUNED_ONLY), "tuned").join("\n");
+		expect(tuned).toContain("q-001");
+		expect(tuned).toContain("q-104");
 	});
 });

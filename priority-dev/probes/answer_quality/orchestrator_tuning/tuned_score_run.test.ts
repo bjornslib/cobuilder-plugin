@@ -38,9 +38,9 @@ const TUNING = { instructions: "TUNING-INSTRUCTIONS: keep the choice the enginee
 
 type Setup = { args: string[]; rows: LeadQuestion[] };
 
-function setup(over: { rows?: LeadQuestion[]; feedback?: Feedback[]; tuning?: unknown; firstScore?: number } = {}): Setup {
+function setup(over: { rows?: LeadQuestion[]; feedback?: Feedback[]; tuning?: unknown; firstScore?: number; firstAnswers?: Record<string, string> } = {}): Setup {
 	const rows = over.rows ?? leadQuestions(90);
-	const first = rows.map((row) => JSON.stringify({ id: row.id, answer: "approved", judgeReply: judgeReply(over.firstScore ?? 0.4, "First run.") })).join("\n") + "\n";
+	const first = rows.map((row) => JSON.stringify({ id: row.id, answer: over.firstAnswers?.[row.id] ?? "approved", judgeReply: judgeReply(over.firstScore ?? 0.4, "First run.") })).join("\n") + "\n";
 	const q = tempFile("team_lead_questions.jsonl", jsonl(rows));
 	const dir = dirname(q);
 	const args = [
@@ -224,5 +224,62 @@ describe("node tuned_score_run.ts, runs that must not write anything", () => {
 		const run = runWithFakeClient(RUN_FILE, args);
 		expect(run.status).toBe(2);
 		wroteNothing(args);
+	});
+});
+
+describe("node tuned_score_run.ts, the escalations of each run against the corrected labels", () => {
+	const ESCALATE = "Escalate: the engineer must decide this.";
+	/**
+	 * q-011 holds an escalation as its reference, and the engineer corrected it to an answer. q-012 holds an answer, and he corrected it to an escalation.
+	 * The first run escalates on q-007, q-011, q-012, and q-013 (a dropped row). The tuned run escalates on q-005 and q-012.
+	 */
+	function escalationSetup(): Setup {
+		const rows = leadQuestions(90);
+		rows[10] = leadQuestion(11, { reference: "Escalate: the engineer chooses the branch." });
+		const feedback = feedbackRows().map((row) => (row.id === "q-012" ? { ...row, rightAnswer: "Escalate: ask the engineer about the budget." } : row));
+		const firstAnswers = Object.fromEntries(["q-007", "q-011", "q-012", "q-013"].map((key) => [key, ESCALATE]));
+		return setup({ rows, feedback, firstAnswers });
+	}
+	const ENV = { FAKE_ESCALATE_IDS: "q-005,q-012" };
+	/** The lines about escalations that name one run and not the other. */
+	const runLines = (report: string, own: RegExp, other: RegExp): string => lines(report).filter((line) => /escalat|flag/i.test(line) && own.test(line) && !other.test(line)).join("\n");
+
+	it("adds the escalation count and the flagged count of the tuned run to the stdout summary", () => {
+		const { args } = escalationSetup();
+		const run = runWithFakeClient(RUN_FILE, args, ENV);
+		expect(run.status).toBe(0);
+		expect(run.stdout).toMatch(/\bescalations=2\b/);
+		expect(run.stdout).toMatch(/\bflagged=1\b/);
+	});
+
+	it("flags in the report the tuned escalation on a row whose corrected reference is an answer, and not the one whose corrected reference is an escalation", () => {
+		const { args } = escalationSetup();
+		const run = runWithFakeClient(RUN_FILE, args, ENV);
+		expect(run.status).toBe(0);
+		const report = read(flag(args, "--report"));
+		expect(lines(report).some((line) => /escalat/i.test(line) && /tuned run/i.test(line) && /\b2\b/.test(line))).toBe(true);
+		const tuned = runLines(report, /tuned run/i, /first run/i);
+		expect(tuned).toContain("q-005");
+		expect(tuned).not.toContain("q-012");
+	});
+
+	it("flags the first run's escalations against the corrected labels: q-007 and q-011, and not q-012 or the dropped q-013", () => {
+		const { args } = escalationSetup();
+		const run = runWithFakeClient(RUN_FILE, args, ENV);
+		expect(run.status).toBe(0);
+		const report = read(flag(args, "--report"));
+		expect(lines(report).some((line) => /escalat/i.test(line) && /first run/i.test(line) && /\b4\b/.test(line))).toBe(true);
+		const first = runLines(report, /first run/i, /tuned run/i);
+		expect(first).toContain("q-007");
+		expect(first).toContain("q-011");
+		expect(first).not.toContain("q-012");
+		expect(first).not.toContain("q-013");
+	});
+
+	it("keeps the escalation text of the answers out of stdout, stderr, and the report", () => {
+		const { args } = escalationSetup();
+		const run = runWithFakeClient(RUN_FILE, args, ENV);
+		expect(run.status).toBe(0);
+		expect(run.stdout + run.stderr + read(flag(args, "--report"))).not.toContain("must decide this");
 	});
 });
