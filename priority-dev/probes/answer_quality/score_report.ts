@@ -8,7 +8,7 @@ const SLACK = 1e-9;
 
 export type RunInfo = { model: string; judge: string; promptPath: string };
 
-function verdict(mean: number): string {
+export function verdict(mean: number): string {
 	if (mean + SLACK >= SCORE_BAR) return `The orchestrator score reaches ${SCORE_BAR.toFixed(2)}.`;
 	return `The orchestrator score does not reach ${SCORE_BAR.toFixed(2)}. Abort gate 2 applies: the orchestrator scores under ${SCORE_BAR.toFixed(2)} on a labelled set of at least 80 team-lead questions.`;
 }

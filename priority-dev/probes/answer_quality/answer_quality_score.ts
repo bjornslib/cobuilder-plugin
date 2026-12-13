@@ -1,8 +1,9 @@
 // The orchestrator answer score: the orchestrator model answers each team-lead question, and a judge model scores the answer against the engineer's reference.
-// Run: `node answer_quality_score.ts <team_lead_questions.jsonl> [--model <m>] [--judge <m>] [--report <file>]`.
+// Run: `node answer_quality_score.ts <team_lead_questions.jsonl> [--model <m>] [--judge <m>] [--report <file>] [--answers <file>]`.
+// `--answers` saves each row's answer and judge reply as JSON lines, which `orchestrator_tuning/saved_answers.ts` scores again with no model call.
 // Exit 0 when the report is written, 1 when the question set fails its check (nothing is written), 2 when there is no file to read.
 // Env: OLLAMA_API_KEY for the Ollama client. ANSWER_QUALITY_CLIENT_MODULE names a module that exports modelClient(), used instead of Ollama (tests).
-// Output: row ids, scores, and judge notes only. The question, response, reference, and answer text stay out of stdout, stderr, and the report.
+// Output: row ids, scores, and judge notes only (the answers file holds the answers, so it belongs in a Git-ignored folder). The question, response, reference, and answer text stay out of stdout, stderr, and the report.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -13,6 +14,8 @@ import { checkQuestionSet, parseQuestionSet, type LeadQuestion } from "./team_le
 export { renderScoreReport } from "./score_report.ts";
 
 export type QuestionScore = { id: string; score: number; note: string };
+/** One row after its two model calls. A null answer is an orchestrator failure. A null judge reply with an answer is a judge failure. */
+export type RowResult = { entry: QuestionScore; answer: string | null; judgeReply: string | null };
 export type OrchestratorScore = {
 	perQuestion: QuestionScore[];
 	mean: number;
@@ -23,10 +26,10 @@ export type OrchestratorScore = {
 };
 
 const JUDGE_PROMPT_FILE = new URL("./judge-prompt.md", import.meta.url);
-const REPORT_PROMPT_PATH = "probes/answer_quality/judge-prompt.md";
-const DEFAULT_MODEL = "ollama/deepseek-v4-pro:0813";
+export const REPORT_PROMPT_PATH = "probes/answer_quality/judge-prompt.md";
+export const DEFAULT_MODEL = "ollama/deepseek-v4-pro:0813";
 const CONCURRENCY = 4;
-const JUDGE_TRIES = 2;
+export const JUDGE_TRIES = 2;
 const Z_95 = 1.96;
 
 /** The judge prompt without its `judge_model:` line. */
@@ -38,10 +41,14 @@ const judgePromptBody = (): string =>
 		.trim();
 
 /** The orchestrator sees the question and the whole last response, and nothing else of the row. */
-const orchestratorPrompt = (row: LeadQuestion): string =>
+export const ORCHESTRATOR_TASK = [
+	"You are the orchestrator for an engineer. A team lead, an agent that runs a coding team, has stopped and waits for the engineer.",
+	"Write the reply that the engineer would send to the team lead. Make the decision when the team lead asks for one. Give the reply text only.",
+];
+
+export const orchestratorPrompt = (row: LeadQuestion): string =>
 	[
-		"You are the orchestrator for an engineer. A team lead, an agent that runs a coding team, has stopped and waits for the engineer.",
-		"Write the reply that the engineer would send to the team lead. Make the decision when the team lead asks for one. Give the reply text only.",
+		...ORCHESTRATOR_TASK,
 		"",
 		"QUESTION TO THE ENGINEER:",
 		row.question,
@@ -54,7 +61,7 @@ const judgePrompt = (body: string, row: LeadQuestion, answer: string): string =>
 	[body, "", "LAST RESPONSE:", row.lastResponse, "", "REFERENCE:", row.reference, "", "ANSWER:", answer.trim()].join("\n");
 
 /** A judge reply is one JSON object with a score from 0 to 1 and a note. A code fence around it is allowed. Anything else is null. */
-function parseJudgeReply(reply: string): { score: number; note: string } | null {
+export function parseJudgeReply(reply: string): { score: number; note: string } | null {
 	let value: unknown;
 	try {
 		value = JSON.parse(reply.trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/, ""));
@@ -67,23 +74,25 @@ function parseJudgeReply(reply: string): { score: number; note: string } | null 
 	return { score, note };
 }
 
-type RowResult = { entry: QuestionScore; answerLength: number | null };
+export const failure = (id: string, note: string, answer: string | null = null): RowResult => ({ entry: { id, score: 0, note }, answer, judgeReply: null });
 
-const failure = (id: string, note: string): RowResult => ({ entry: { id, score: 0, note }, answerLength: null });
+export const ORCHESTRATOR_FAILED = "Orchestrator failed: the model call gave no reply.";
+export const JUDGE_FAILED = `Judge failed: no usable reply after ${JUDGE_TRIES} tries.`;
 
-async function scoreRow(row: LeadQuestion, model: string, judge: string, client: ModelClient, body: string): Promise<RowResult> {
+async function scoreRow(row: LeadQuestion, model: string, judge: string, client: ModelClient, body: string, prompt: (row: LeadQuestion) => string): Promise<RowResult> {
 	let answer: string;
 	try {
-		answer = await client.complete(model, orchestratorPrompt(row));
+		answer = await client.complete(model, prompt(row));
 	} catch {
-		return failure(row.id, "Orchestrator failed: the model call gave no reply.");
+		return failure(row.id, ORCHESTRATOR_FAILED);
 	}
-	const prompt = judgePrompt(body, row, answer);
+	const judged = judgePrompt(body, row, answer);
 	for (let attempt = 1; attempt <= JUDGE_TRIES; attempt += 1) {
-		const parsed = await client.complete(judge, prompt).then(parseJudgeReply, () => null);
-		if (parsed !== null) return { entry: { id: row.id, ...parsed }, answerLength: answer.length };
+		const reply = await client.complete(judge, judged).catch(() => "");
+		const parsed = parseJudgeReply(reply);
+		if (parsed !== null) return { entry: { id: row.id, ...parsed }, answer, judgeReply: reply };
 	}
-	return failure(row.id, `Judge failed: no usable reply after ${JUDGE_TRIES} tries.`);
+	return failure(row.id, JUDGE_FAILED, answer);
 }
 
 /** Pearson r, or null when either series has no spread or fewer than 2 points. */
@@ -113,29 +122,54 @@ function meanAndInterval(scores: number[]): { mean: number; interval: [number, n
 	return { mean, interval: [Math.max(0, mean - half), Math.min(1, mean + half)] };
 }
 
+/** The mean, interval, and length correlation of rows that two model calls gave, or that a saved answers file holds. */
+export function summarize(results: RowResult[]): OrchestratorScore {
+	const perQuestion = results.map((result) => result.entry);
+	const judged = results.filter((result) => result.answer !== null && result.judgeReply !== null);
+	return {
+		perQuestion,
+		...meanAndInterval(perQuestion.map((entry) => entry.score)),
+		lengthCorrelation: pearson(
+			judged.map((result) => (result.answer as string).length),
+			judged.map((result) => result.entry.score),
+		),
+	};
+}
+
+export type ScoreOptions = {
+	/** The orchestrator prompt of a row. Default: `orchestratorPrompt`. The judge prompt never changes. */
+	prompt?: (row: LeadQuestion) => string;
+	/** A file that gets one JSON line for each row: the id, the answer, and the judge reply that gave the score. */
+	answersFile?: string;
+};
+
 /** Ask the orchestrator model for a reply to each question, and the judge model for a score of each reply. A call that fails twice (the judge) or once (the orchestrator) is a recorded 0. */
-export async function scoreOrchestrator(questions: LeadQuestion[], model: string, judge: string, client: ModelClient = ollamaClient()): Promise<OrchestratorScore> {
+export async function scoreOrchestrator(questions: LeadQuestion[], model: string, judge: string, client: ModelClient = ollamaClient(), options: ScoreOptions = {}): Promise<OrchestratorScore> {
 	if (questions.length === 0) throw new Error("no questions to score");
 	const body = judgePromptBody();
 	const results: RowResult[] = new Array(questions.length);
 	let next = 0;
 	const worker = async (): Promise<void> => {
-		for (let index = next++; index < questions.length; index = next++) results[index] = await scoreRow(questions[index], model, judge, client, body);
+		for (let index = next++; index < questions.length; index = next++) results[index] = await scoreRow(questions[index], model, judge, client, body, options.prompt ?? orchestratorPrompt);
 	};
 	await Promise.all(Array.from({ length: Math.min(CONCURRENCY, questions.length) }, worker));
-	const perQuestion = results.map((result) => result.entry);
-	const answered = results.filter((result) => result.answerLength !== null);
-	return {
-		perQuestion,
-		...meanAndInterval(perQuestion.map((entry) => entry.score)),
-		lengthCorrelation: pearson(
-			answered.map((result) => result.answerLength as number),
-			answered.map((result) => result.entry.score),
-		),
-	};
+	if (options.answersFile !== undefined) writeFileSync(options.answersFile, results.map(({ entry, answer, judgeReply }) => `${JSON.stringify({ id: entry.id, answer, judgeReply })}\n`).join(""));
+	return summarize(results);
 }
 
-function option(args: string[], flag: string): string | undefined {
+/** The judge model that judge-prompt.md names. */
+export const defaultJudge = (): string => /^judge_model:\s*(\S+)/m.exec(readFileSync(JUDGE_PROMPT_FILE, "utf8"))?.[1] ?? "";
+
+/** The Ollama client, or the client of the module that ANSWER_QUALITY_CLIENT_MODULE names. */
+export async function clientFromEnvironment(): Promise<ModelClient> {
+	const clientModule = process.env.ANSWER_QUALITY_CLIENT_MODULE;
+	if (clientModule === undefined) return ollamaClient();
+	// The module is chosen at run time by the env var, so a static import cannot name it.
+	const offline: { modelClient(): ModelClient } = await import(pathToFileURL(clientModule).href);
+	return offline.modelClient();
+}
+
+export function option(args: string[], flag: string): string | undefined {
 	const at = args.indexOf(flag);
 	return at >= 0 ? args[at + 1] : undefined;
 }
@@ -143,7 +177,7 @@ function option(args: string[], flag: string): string | undefined {
 async function main(args: string[]): Promise<number> {
 	const file = args.find((arg, index) => !arg.startsWith("--") && !(index > 0 && args[index - 1].startsWith("--")));
 	if (file === undefined || !existsSync(file)) {
-		process.stderr.write("usage: node answer_quality_score.ts <team_lead_questions.jsonl> [--model <m>] [--judge <m>] [--report <file>]\n");
+		process.stderr.write("usage: node answer_quality_score.ts <team_lead_questions.jsonl> [--model <m>] [--judge <m>] [--report <file>] [--answers <file>]\n");
 		return 2;
 	}
 	const { rows, badLines } = parseQuestionSet(readFileSync(file, "utf8"));
@@ -154,14 +188,11 @@ async function main(args: string[]): Promise<number> {
 		return 1;
 	}
 	const model = option(args, "--model") ?? DEFAULT_MODEL;
-	const judge = option(args, "--judge") ?? /^judge_model:\s*(\S+)/m.exec(readFileSync(JUDGE_PROMPT_FILE, "utf8"))?.[1] ?? "";
+	const judge = option(args, "--judge") ?? defaultJudge();
 	const reportFile = option(args, "--report") ?? join(dirname(new URL(import.meta.url).pathname), "score-report.md");
-	const clientModule = process.env.ANSWER_QUALITY_CLIENT_MODULE;
-	// The module is chosen at run time by the env var, so a static import cannot name it.
-	const offline: { modelClient(): ModelClient } | undefined = clientModule === undefined ? undefined : await import(pathToFileURL(clientModule).href);
-	const client: ModelClient = offline === undefined ? ollamaClient() : offline.modelClient();
+	const client = await clientFromEnvironment();
 	const started = Date.now();
-	const score = await scoreOrchestrator(rows, model, judge, client);
+	const score = await scoreOrchestrator(rows, model, judge, client, { answersFile: option(args, "--answers") });
 	writeFileSync(reportFile, renderScoreReport(score, { model, judge, promptPath: REPORT_PROMPT_PATH }));
 	const failures = score.perQuestion.filter((entry) => /^(Judge|Orchestrator) failed/.test(entry.note)).length;
 	const seconds = ((Date.now() - started) / 1000).toFixed(0);

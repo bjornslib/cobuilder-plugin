@@ -28,7 +28,7 @@ const rowHash = (row: LeadQuestion): string => sha256(row.question + row.lastRes
 /** The id of a stop is stable: it comes from the session file name and the leaf, so a new session never renumbers the others. */
 const idOf = (sessionFile: string, leafId: string): string => `q-${sha256(`${basename(sessionFile)}:${leafId}`).slice(0, 8)}`;
 
-function sessionFilesOf(folder: string, recursive: boolean): string[] {
+export function sessionFilesOf(folder: string, recursive: boolean): string[] {
 	if (!existsSync(folder)) return [];
 	return readdirSync(folder, { withFileTypes: true, recursive })
 		.filter((entry) => entry.isFile() && entry.name.endsWith(".jsonl"))
@@ -36,7 +36,7 @@ function sessionFilesOf(folder: string, recursive: boolean): string[] {
 		.sort();
 }
 
-function readSession(file: string): SessionEntry[] {
+export function readSession(file: string): SessionEntry[] {
 	const entries: SessionEntry[] = [];
 	for (const line of readFileSync(file, "utf8").split("\n")) {
 		try {
