@@ -122,3 +122,56 @@ describe("node inspection_score_run.ts, runs that must not write anything", () =
 		expect(run.stdout).toBe("");
 	});
 });
+
+// Slice 21, `--inspect offer|always` (default offer). The mode is named in the Setup section of the report, and each saved answers line holds it.
+const setupSection = (report: string): string => report.split(/^## /m).find((part) => part.startsWith("Setup")) ?? "";
+const firstCall = (calls: ReturnType<typeof runWithFakes>["calls"], id: string): string =>
+	calls.find((call) => call.kind === "answer" && call.prompt.includes(`PRIVATE-QUESTION-${id}:`))?.prompt ?? "";
+
+describe("node inspection_score_run.ts --inspect", () => {
+	let offer: RunSetup;
+	let always: RunSetup;
+	let offerRun: ReturnType<typeof runWithFakes>;
+	let alwaysRun: ReturnType<typeof runWithFakes>;
+
+	beforeAll(() => {
+		offer = inspectionRunSetup();
+		offerRun = runWithFakes(RUN_FILE, offer.args, RUN_ENV);
+		always = inspectionRunSetup();
+		alwaysRun = runWithFakes(RUN_FILE, [...always.args, "--inspect", "always"], RUN_ENV);
+	});
+
+	it("exits 0 in always mode, inspects the rows that ask, and leaves --tmp empty", () => {
+		expect(alwaysRun.status).toBe(0);
+		expect(alwaysRun.portCalls).toHaveLength(2);
+		expect(readdirSync(always.tmp)).toEqual([]);
+	});
+
+	it("names the mode in the Setup section of the report: offer by default, always when given", () => {
+		expect(setupSection(read(flag(offer.args, "--report")))).toMatch(/\boffer\b/);
+		expect(setupSection(read(flag(always.args, "--report")))).toMatch(/\balways\b/);
+	});
+
+	it("saves the mode on each answers line", () => {
+		const [offerSaved, alwaysSaved] = [savedLines(flag(offer.args, "--answers")), savedLines(flag(always.args, "--answers"))];
+		expect(offerSaved).toHaveLength(85);
+		expect(alwaysSaved).toHaveLength(85);
+		expect(offerSaved.every((line) => line.mode === "offer")).toBe(true);
+		expect(alwaysSaved.every((line) => line.mode === "always")).toBe(true);
+	});
+
+	it("asks call 1 of a row with a workspace with another prompt in always mode, and the same prompt for a row with no workspace", () => {
+		expect(firstCall(alwaysRun.calls, "q-001")).not.toBe("");
+		expect(firstCall(alwaysRun.calls, "q-001")).not.toBe(firstCall(offerRun.calls, "q-001"));
+		expect(firstCall(alwaysRun.calls, "q-082")).toBe(firstCall(offerRun.calls, "q-082"));
+	});
+
+	it.each(["sometimes", "--report"])("exits 2 for --inspect %s, makes no call, and writes nothing", (value) => {
+		const s = inspectionRunSetup();
+		const run = runWithFakes(RUN_FILE, [...s.args, "--inspect", value], RUN_ENV);
+		expect(run.status).toBe(2);
+		expect(run.calls).toEqual([]);
+		expect(run.portCalls).toEqual([]);
+		for (const name of ["--report", "--answers"]) expect(existsSync(flag(s.args, name))).toBe(false);
+	});
+});

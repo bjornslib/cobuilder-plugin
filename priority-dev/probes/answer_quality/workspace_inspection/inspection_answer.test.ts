@@ -12,6 +12,7 @@ import {
 	recordingPort,
 	TUNING,
 	type Answered,
+	type InspectionMode,
 	type PortCall,
 	type ProcessPort,
 } from "../test_support/inspection_run_modules.ts";
@@ -131,6 +132,65 @@ describe("inspectionAnswer, the replay folder", () => {
 		await expect(answer(row, ORCHESTRATOR_MODEL, client)).rejects.toThrow("model down");
 		expect(port.calls).toHaveLength(1);
 		expect(readdirSync(tmpRoot)).toEqual([]);
+	});
+});
+
+// Slice 21, the "always" mode: call 1 of a row with a workspace asks for the INSPECT line. A reply that is not an INSPECT line is the answer as it is.
+// A row with no workspace gets the same single call in both modes. "offer" is the default.
+async function answerIn(mode: InspectionMode | undefined, row: LeadQuestion, reply: (prompt: string, call: number) => string) {
+	let count = 0;
+	const { client, calls } = scriptedClient([row], { answer: (_row, prompt) => reply(prompt, ++count) });
+	const port = recordingPort();
+	const options = { ports: port.port, inspectorModel: INSPECTOR_MODEL, tmpRoot: mkdtempSync(join(tmpdir(), "inspection-root-")) };
+	const answer = (await loadInspectionAnswer())(TUNING, mode === undefined ? options : { ...options, mode });
+	const result: Answered = await answer(row, ORCHESTRATOR_MODEL, client);
+	return { result, prompts: calls.map((call) => call.prompt), port };
+}
+
+describe("inspectionAnswer, the modes", () => {
+	it("asks call 1 of a row with a workspace with another prompt in always mode, and each call-1 prompt holds the tuned prompt", async () => {
+		const { row } = rowWithWorkspace();
+		const tuned = (await loadTunedPrompt())(TUNING)(row);
+		const [offer, always] = [await answerIn("offer", row, () => "approved"), await answerIn("always", row, () => "approved")];
+		expect(offer.prompts).toHaveLength(1);
+		expect(always.prompts).toHaveLength(1);
+		expect(always.prompts[0]).not.toBe(offer.prompts[0]);
+		expect(offer.prompts[0]).toContain(tuned);
+		expect(always.prompts[0]).toContain(tuned);
+	});
+
+	it("uses the offer prompt when no mode is given", async () => {
+		const { row } = rowWithWorkspace();
+		const [byDefault, offer] = [await answerIn(undefined, row, () => "approved"), await answerIn("offer", row, () => "approved")];
+		expect(byDefault.prompts).toEqual(offer.prompts);
+	});
+
+	it("inspects the replay at the stop for an INSPECT reply in always mode, then asks again with the quoted inspection", async () => {
+		const { row } = rowWithWorkspace();
+		const [quoteInspection, inspectionArgv] = [await loadQuoteInspection(), await loadInspectionArgv()];
+		const run = await answerIn("always", row, (_prompt, call) => (call === 1 ? `INSPECT: ${QUESTION}` : ANSWER_IN_SECOND_CALL));
+		expect(run.port.calls.map((call) => call.argv)).toEqual([inspectionArgv(QUESTION, INSPECTOR_MODEL)]);
+		expect(run.port.calls[0]?.aText).toBe("v2");
+		expect(run.prompts).toHaveLength(2);
+		expect(run.prompts[1]).toContain(quoteInspection(row.id, QUESTION, { ok: true, answer: INSPECTION_ANSWER }));
+		expect(run.result).toMatchObject({ answer: ANSWER_IN_SECOND_CALL, extra: { workspace: "replayed", inspection: { question: QUESTION, ok: true } } });
+	});
+
+	it("takes a call-1 reply that is not an INSPECT line in always mode as the answer, with no inspection", async () => {
+		const { row } = rowWithWorkspace();
+		const run = await answerIn("always", row, () => "approved");
+		expect(run.prompts).toHaveLength(1);
+		expect(run.port.calls).toEqual([]);
+		expect(run.result).toMatchObject({ answer: "approved", extra: { workspace: "replayed", inspection: null } });
+	});
+
+	it("asks a row with no workspace the same single prompt in both modes, and runs no inspection", async () => {
+		const { row } = rowWithWorkspace("/nonexistent/priority-dev/gone-repo");
+		const [offer, always] = [await answerIn("offer", row, () => `INSPECT: ${QUESTION}`), await answerIn("always", row, () => `INSPECT: ${QUESTION}`)];
+		expect(always.prompts).toHaveLength(1);
+		expect(always.prompts).toEqual(offer.prompts);
+		expect(always.port.calls).toEqual([]);
+		expect(always.result).toMatchObject({ answer: `INSPECT: ${QUESTION}`, extra: { workspace: "no-repo", inspection: null } });
 	});
 });
 

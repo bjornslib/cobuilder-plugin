@@ -15,9 +15,11 @@ export type Tuning = { instructions: string; examples: object[] };
 
 /**
  * The pinned contract of workspace_inspection/inspection_answer.ts: the answer function of a row for `scoreOrchestrator`'s `answer` option.
- * It replays the workspace of the row under `tmpRoot`, offers one inspection, and runs it through `ports` with `inspectorModel`.
+ * It replays the workspace of the row under `tmpRoot`, and runs one inspection through `ports` with `inspectorModel`. `mode` "offer" (the default)
+ * offers the inspection in call 1. "always" asks call 1 of a row with a workspace for the INSPECT line.
  */
-export type InspectionAnswer = (tuning: Tuning, options: { ports: ProcessPort; inspectorModel: string; tmpRoot: string }) => AnswerFunction;
+export type InspectionMode = "offer" | "always";
+export type InspectionAnswer = (tuning: Tuning, options: { ports: ProcessPort; inspectorModel: string; tmpRoot: string; mode?: InspectionMode }) => AnswerFunction;
 export const loadInspectionAnswer = () => exportOf<InspectionAnswer>("../workspace_inspection/inspection_answer.ts", "inspectionAnswer");
 
 const HOST = "../../../hosts/durable/workspace_inspection";
