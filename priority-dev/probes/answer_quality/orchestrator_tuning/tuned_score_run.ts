@@ -9,6 +9,7 @@ import { pathToFileURL } from "node:url";
 import { clientFromEnvironment, DEFAULT_MODEL, defaultJudge, option, REPORT_PROMPT_PATH, scoreOrchestrator } from "../answer_quality_score.ts";
 import { checkQuestionSet, parseQuestionSet, type LeadQuestion } from "../team_lead_question.ts";
 import { applyLabelFeedback, readFeedback, type LabelChangeCounts } from "./label_changes.ts";
+import { escalationsOf } from "./escalation.ts";
 import { tunedOrchestratorPrompt, type OrchestratorTuning } from "./orchestrator_instructions.ts";
 import { recomputeScore } from "./saved_answers.ts";
 import { renderTunedScoreReport } from "./tuned_score_report.ts";
@@ -85,10 +86,12 @@ async function main(args: string[]): Promise<number> {
 	const shared = { model, judge, promptPath: REPORT_PROMPT_PATH };
 	const sessionsUsed = new Set(tuning.examples.map((example) => example.sessionFile)).size;
 	const run = { ...shared, score: tuned, instructionsFile: flags["--tuning"], answersFile: flags["--answers"], examples: tuning.examples.length, sessionsUsed };
-	writeFileSync(flags["--report"], renderTunedScoreReport({ first: { ...shared, score: first }, tuned: run, labelChanges: corrected.counts }));
+	const escalations = { first: escalationsOf(inputs.firstAnswers, corrected.rows), tuned: escalationsOf(readFileSync(flags["--answers"], "utf8"), corrected.rows) };
+	writeFileSync(flags["--report"], renderTunedScoreReport({ first: { ...shared, score: first }, tuned: run, labelChanges: corrected.counts, escalations }));
 	const failures = tuned.perQuestion.filter((entry) => /^(Judge|Orchestrator) failed/.test(entry.note)).length;
 	const seconds = ((Date.now() - started) / 1000).toFixed(0);
-	process.stdout.write(`n=${tuned.perQuestion.length} mean=${tuned.mean.toFixed(3)} interval=${tuned.interval[0].toFixed(3)}..${tuned.interval[1].toFixed(3)} failures=${failures} seconds=${seconds} report=${flags["--report"]}\n`);
+	const escalated = `escalations=${escalations.tuned.escalated.length} flagged=${escalations.tuned.flagged.length}`;
+	process.stdout.write(`n=${tuned.perQuestion.length} mean=${tuned.mean.toFixed(3)} interval=${tuned.interval[0].toFixed(3)}..${tuned.interval[1].toFixed(3)} failures=${failures} ${escalated} seconds=${seconds} report=${flags["--report"]}\n`);
 	return 0;
 }
 

@@ -2,11 +2,12 @@
 // It holds ids, scores, counts, paths, and the judge's notes, and never a question, a response, a reference, or an answer.
 import type { OrchestratorScore } from "../answer_quality_score.ts";
 import { verdict } from "../score_report.ts";
+import type { EscalationCount } from "./escalation.ts";
 import type { LabelChangeCounts } from "./label_changes.ts";
 
 export type ReportedRun = { score: OrchestratorScore; model: string; judge: string; promptPath: string };
 export type TunedRun = ReportedRun & { instructionsFile: string; answersFile: string; examples: number; sessionsUsed: number };
-export type TunedReportInput = { first: ReportedRun; tuned: TunedRun; labelChanges: LabelChangeCounts };
+export type TunedReportInput = { first: ReportedRun; tuned: TunedRun; labelChanges: LabelChangeCounts; escalations: { first: EscalationCount; tuned: EscalationCount } };
 
 /** Slice 7 saved no answers, so its figures come from its record, not from a recompute. */
 const SLICE_7 = { mean: 0.55, interval: [0.472, 0.629] };
@@ -23,8 +24,13 @@ function questionRows(first: OrchestratorScore, tuned: OrchestratorScore): strin
 	return ids.map((id) => `| ${id} | ${score(firstRows.get(id))} | ${score(tunedRows.get(id))} | ${note(firstRows.get(id))} | ${note(tunedRows.get(id))} |`);
 }
 
+const escalationLines = (run: string, { escalated, flagged }: EscalationCount): string[] => [
+	`- ${run}, answers that escalate to the engineer: ${escalated.length}`,
+	`- ${run}, flagged escalations: ${flagged.length === 0 ? "none" : flagged.join(", ")}`,
+];
+
 /** Render the report. The tuned mean is compared with 0.60 before any rounding, and the first mean never decides the bar sentence. */
-export function renderTunedScoreReport({ first, tuned, labelChanges }: TunedReportInput): string {
+export function renderTunedScoreReport({ first, tuned, labelChanges, escalations }: TunedReportInput): string {
 	const [a, b] = [first.score, tuned.score];
 	return [
 		"# Orchestrator answer score after tuning",
@@ -59,6 +65,13 @@ export function renderTunedScoreReport({ first, tuned, labelChanges }: TunedRepo
 		`- Tuned run: ${verdict(b.mean)}`,
 		"",
 		"A recorded failure scores 0 in the mean. The note of the row says which call failed.",
+		"",
+		"## Escalations",
+		"",
+		"An escalation is an answer that starts with \"Escalate:\" and hands the stop back to the engineer. A flagged escalation is on a row whose corrected reference is an answer, not an escalation.",
+		"",
+		...escalationLines("First run", escalations.first),
+		...escalationLines("Tuned run", escalations.tuned),
 		"",
 		"## Questions",
 		"",
