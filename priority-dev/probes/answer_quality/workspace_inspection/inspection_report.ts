@@ -9,7 +9,7 @@ import { verdict } from "../score_report.ts";
 export type InspectionCounts = { inspected: string[]; failed: string[]; noWorkspace: Record<string, string> };
 
 export type InspectionReportInput = {
-	setup: { model: string; judge: string; promptPath: string; inspectorModel: string; instructionsFile: string; tunedAnswersFile: string; answersFile: string };
+	setup: { model: string; judge: string; promptPath: string; inspectorModel: string; mode: string; instructionsFile: string; tunedAnswersFile: string; answersFile: string };
 	tuned: OrchestratorScore;
 	inspection: OrchestratorScore;
 	counts: InspectionCounts;
@@ -46,6 +46,7 @@ export function renderInspectionReport({ setup, tuned, inspection, counts, escal
 		`- Judge prompt: \`${setup.promptPath}\``,
 		`- Inspector model: ${setup.inspectorModel}`,
 		`- Orchestrator instructions and examples file: \`${setup.instructionsFile}\``,
+		`- Inspection mode: ${setup.mode}`,
 		`- Saved answers of the tuned run: \`${setup.tunedAnswersFile}\``,
 		`- Saved answers of the inspection run: \`${setup.answersFile}\``,
 		"",
