@@ -18,9 +18,10 @@ Test command: `cd priority-dev && npm test --workspace hosts/durable && npm test
 - 0.0 — the session can reach a tool that writes, or the live check shows a change
 
 ### C2 — The answer is data, and a failure is a result [CRITICAL]
-**Must be true:** The answer of the inspection reaches the orchestrator inside one quoted data block, escaped in the way that `team_lead_data_quote.ts` escapes, so that text in the workspace cannot close the block. A nonzero exit, a timeout, or an empty answer gives a stated failure in the block, and it never throws into the conversation.
+**Must be true:** The oversight host offers `inspect_workspace` beside `session_transcript`. The tool finds the folder of the team lead from the `cwd` of the header of its session file, on the machine of the team lead. The answer of the inspection reaches the orchestrator inside one quoted data block, escaped in the way that `team_lead_data_quote.ts` escapes, so that text in the workspace cannot close the block. A nonzero exit, a timeout, or an empty answer gives a stated failure in the block, and it never throws into the conversation.
 **Evidence to check:**
 - Tests with an answer that holds a closing tag, a nonzero exit, and a timeout.
+- A test that the oversight host lists `inspect_workspace`, and runs it in the folder that the session header names.
 **Scoring:**
 - 1.0 — all three cases are tested and give data or a stated failure
 - 0.5 — one case is missing
@@ -59,4 +60,4 @@ Test command: `cd priority-dev && npm test --workspace hosts/durable && npm test
 ## Regression check
 
 - All tests that passed before this slice must still pass.
-- Files outside the slice scope must remain unchanged. Scope: priority-dev/hosts/durable/workspace_inspection/, an export of the escape function in priority-dev/hosts/durable/stop_delivery/team_lead_data_quote.ts, priority-dev/probes/answer_quality/ (a hook in `answer_quality_score.ts` for a two-call answer is allowed, and the slice 20 behavior stays as it is), priority-dev/fixtures/real/ (Git-ignored), and the evidence file of this slice.
+- Files outside the slice scope must remain unchanged. Scope: priority-dev/hosts/durable/workspace_inspection/, the tool list and instructions in priority-dev/hosts/durable/team_lead_oversight/oversight_host.ts, an export of the escape function in priority-dev/hosts/durable/stop_delivery/team_lead_data_quote.ts, priority-dev/probes/answer_quality/ (a hook in `answer_quality_score.ts` for a two-call answer is allowed, and the slice 20 behavior stays as it is), priority-dev/fixtures/real/ (Git-ignored), and the evidence file of this slice.
