@@ -1,0 +1,52 @@
+{
+  "name": "portfolio-status",
+  "title": "A portfolio reports one true implementation status across its programs",
+  "created": "2026-12-14",
+  "stage": "backlog",
+  "outcome": "A person asks for the status of a portfolio, such as the AWAMS POV, and gets one view of every epic and slice across its member programs. The view comes from tracker state and merged pull requests, never from a hand-written State cell.",
+  "done_when": [
+    "one portfolio file names each member program, and the report counts each epic and each slice once",
+    "the report reads the tracker and the merged pull requests, and a State cell of a plan table never sets a status",
+    "a plan table that disagrees with the tracker shows as drift, and drift changes no count",
+    "with no tracker database, the index build and the report still run, and they label every figure with its evidence",
+    "the viewer opens the portfolio at one address, and each epic row opens its program epic page"
+  ],
+  "abort_if": [
+    "the roll-up needs a new record kind in the tracker port, because every adapter and the contract tests would change",
+    "the report cannot tell a validated slice from a merged slice with the evidence that the tracker already holds"
+  ],
+  "min_work": {
+    "derived_from": "3 contexts (shared, artifact, cobuilder-packaging), 6 colliding ADRs, 2 boundary rules, 8 designs of a real five-program portfolio",
+    "alternatives_explored": 6,
+    "boundary_rules_checked": true,
+    "challenge_stage_run": true,
+    "draft_review_run": true
+  },
+  "limits": {
+    "warn_after_rounds": 3,
+    "cutoff_rounds": 6
+  },
+  "epics": [
+    {
+      "id": "E1",
+      "slug": "unreadable-tracker-degrades"
+    },
+    {
+      "id": "E2",
+      "slug": "portfolio-rollup"
+    },
+    {
+      "id": "E3",
+      "slug": "portfolio-status-page"
+    }
+  ],
+  "supersedes": null,
+  "rounds": [
+    {
+      "n": 1,
+      "changed": true,
+      "feedback_class": "material",
+      "note": "Draft review scored 0.67. Two blockers: merged overstated for later slices of a multi-stage epic, and the degraded epic rule conflicted with the slice rule. The ADR now adds the Slices line, the full epic rules, and an invalid-portfolio case."
+    }
+  ]
+}

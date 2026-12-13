@@ -1,0 +1,146 @@
+{
+  "stage": "design",
+  "verdict": "concerns",
+  "risk_tier": "medium",
+  "regret_risk": "The team lives with a second derivation of epic status. The portfolio page derives it from the slices, and the Kanban board derives it from the lifecycle. The two can differ until the board reads the derived state. The team also lives with a pull request evidence file that a session must refresh, and with a degraded report that matches few pull requests where branch names do not follow the design pattern.",
+  "summary": "The design adds a portfolio file, a pure fold, one index entity, and one viewer page. It adds no tracker record kind and changes no adapter. It makes an unreadable tracker store and a bad portfolio file labelled, degraded cases instead of refusals. The open risks are the link from a pull request to a slice, and two states for one epic.",
+  "constraint_introduced": "A portfolio report reads status only from the tracker and from merged pull request evidence. A State cell sets no count, and it only raises a drift flag. An unreadable tracker store and an invalid portfolio file degrade the index build, and they never stop it. No script and no adapter calls GitHub.",
+  "findings": [
+    {
+      "kind": "prediction",
+      "id": "F1",
+      "severity": "info",
+      "title": "The problem belongs in the shared kernel and the viewer",
+      "detail": "The fold reads records that the shared kernel already reads, through reader.snapshot. The page reads the index like the board. The shared context says a script moves data and authors no judgment, and the fold is mechanical.",
+      "cites": [
+        "context: shared",
+        "context: artifact",
+        "ADR-0047"
+      ]
+    },
+    {
+      "kind": "prediction",
+      "id": "F2",
+      "severity": "info",
+      "title": "A portfolio file keeps the tracker port unchanged",
+      "detail": "The abort condition of the goal is a new record kind. A file adds none. The Linear adapter and the beads mapping keep their record kinds, and the contract tests stay the same.",
+      "cites": [
+        "ADR-0040",
+        "ADR-0044",
+        "ADR-0048"
+      ]
+    },
+    {
+      "kind": "prediction",
+      "id": "F3",
+      "severity": "warning",
+      "title": "A pull request tracks an epic, not a slice",
+      "detail": "A slice is merged only when a merged pull request carries it, by a Slices line or by a fully closed epic. A multi-stage epic can close early under the refresh procedure, as PACA E2 stage 1 shows. The design amends step 5 of the refresh. A plain pull request body under-counts merged work, and the report reads validated.",
+      "cites": [
+        "ADR-0044",
+        "ADR-0047"
+      ]
+    },
+    {
+      "kind": "prediction",
+      "id": "F4",
+      "severity": "warning",
+      "title": "The degraded report depends on the branch names",
+      "detail": "Without a tracker, the evidence file matches a pull request to an epic by a Tracks line or by a design branch name. The real slice branches use another pattern, so few pull requests may match. The report lists the unmatched pull requests. Whether this is enough is an open question.",
+      "cites": [
+        "ADR-0029",
+        "ADR-0047"
+      ]
+    },
+    {
+      "kind": "prediction",
+      "id": "F5",
+      "severity": "warning",
+      "title": "The page and the board can show two states for one epic",
+      "detail": "The board takes the epic status from the lifecycle (ADR-0050). The page derives it from the slices. The ADR records the gap and does not remove it. A later change can let the board read the derived state.",
+      "cites": [
+        "ADR-0050"
+      ]
+    },
+    {
+      "kind": "prediction",
+      "id": "F6",
+      "severity": "warning",
+      "title": "The index needs a schema step with no tracker",
+      "detail": "The index gains the entity kind portfolio, and INDEX_SCHEMA_VERSION moves to 1.7, as it moved to 1.6 for slice hours. The migration must pass with no tracker, so it only reseals.",
+      "cites": [
+        "ADR-0018",
+        "ADR-0047"
+      ]
+    },
+    {
+      "kind": "prediction",
+      "id": "F7",
+      "severity": "warning",
+      "title": "doctor reports ok for a store that cannot be read",
+      "detail": "A first-hand run in a fresh worktree gave doctor ok true and list-programs exit 3. The index build then refused for 29 of 30 designs. Doctor gains a store key and still exits 0, and the build degrades. Without this key, the degraded banner has no cheap source.",
+      "cites": [
+        "ADR-0040",
+        "context: shared"
+      ]
+    },
+    {
+      "kind": "prediction",
+      "id": "F8",
+      "severity": "warning",
+      "title": "The boundary records of three contexts are stale",
+      "detail": "The boundary check reports shared, artifact, and implement as stale for the touched paths. The design ran no describe pass, because the change is not part of the request. The FAIL stays visible to the engineer, and the build must refresh the records first.",
+      "cites": [
+        "context: shared",
+        "context: artifact",
+        "context: implement"
+      ]
+    },
+    {
+      "kind": "prediction",
+      "id": "F9",
+      "severity": "info",
+      "title": "No existing design duplicates this one",
+      "detail": "The search covered 29 designs. kanban-board draws programs by stage and holds no roll-up across programs. beads-storage and linear-tracker-adapter define the port and an adapter. tracker-slice-edit and work-drawer cover other concerns. None addresses a grouping of programs.",
+      "cites": [
+        "ADR-0050",
+        "ADR-0040",
+        "ADR-0048"
+      ]
+    },
+    {
+      "kind": "prediction",
+      "id": "F10",
+      "severity": "warning",
+      "title": "The evidence file has one writer and a fixed shape",
+      "detail": "A hand-written file would be a new hand-written source. The design adds the command portfolio_report.py evidence, which reads gh output from standard input and adds a fetched date. gh returns 30 pull requests by default, so the command warns when the list fills the limit.",
+      "cites": [
+        "ADR-0029",
+        "ADR-0047",
+        "context: shared"
+      ]
+    },
+    {
+      "kind": "prediction",
+      "id": "F11",
+      "severity": "warning",
+      "title": "A seed turns State cells into tracker records",
+      "detail": "A seed from the plan files copies the cells into a new tracker, and the records then read as tracker evidence. Only a Slices line shows a record that is behind a merged pull request. The migration tells the engineer to read the dry run first and to run the refresh and the report next.",
+      "cites": [
+        "ADR-0047",
+        "ADR-0040"
+      ]
+    },
+    {
+      "kind": "prediction",
+      "id": "F12",
+      "severity": "info",
+      "title": "A bad portfolio file must not close the viewer",
+      "detail": "A typo in portfolio.json would stop the index build, which is the failure that this design removes for the tracker. The index holds the portfolio as invalid with its reason, and only the report exits 4.",
+      "cites": [
+        "ADR-0047",
+        "district: scripts"
+      ]
+    }
+  ]
+}

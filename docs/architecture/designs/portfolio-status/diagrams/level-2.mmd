@@ -1,0 +1,55 @@
+%% ADR-0055 proposal. No pull request exists. No code exists. Every step below is a prediction.
+%% Two cases of one report run: the tracker is readable, and the tracker store is missing (degraded).
+%% Only the session talks to GitHub. No script and no adapter calls gh.
+sequenceDiagram
+    participant Reader
+    participant Session
+    participant Doctor as tracker.py doctor
+    participant Store as Tracker store (bd and Dolt)
+    participant GH as GitHub
+    participant Evid as merged-pull-requests.json
+    participant Build as build_index.py
+    participant Fold as portfolio_report.py (proposed)
+    participant Index as data/index.json
+    participant Viewer as Portfolio page (proposed)
+
+    Reader->>Session: What is the status of the portfolio
+    Session->>Doctor: Run doctor
+    Doctor->>Store: Probe the store
+
+    alt Case 1 - the tracker is readable
+        Store-->>Doctor: Records answer
+        Doctor-->>Session: store ok, exit 0
+        Session->>GH: Run the pull request refresh with gh
+        GH-->>Session: Merged pull requests
+        Session->>Store: Close the epic through tracker.py when every slice is closed
+        Session->>Build: Run build_index.py
+        Build->>Store: reader.snapshot
+        Store-->>Build: Program, epic, and slice records
+        Build->>Fold: Fold the members
+        Note over Fold: Each record is labelled tracker, or tracker and merged pull request
+        Fold-->>Build: Portfolio entity with six slice states
+        Build->>Index: Write the index
+    else Case 2 - the tracker store is missing (degraded)
+        Store-->>Doctor: No database
+        Doctor-->>Session: store unreadable with the reason, and still exit 0
+        Note over Session: The adapter note names the repair, and the repair needs the engineer to say yes
+        Session->>GH: gh pr list --state merged
+        GH-->>Session: Merged pull requests
+        Session->>Evid: Write the file with the fetched date
+        Session->>Build: Run build_index.py
+        Build->>Store: reader.snapshot
+        Store-->>Build: An error and an empty read
+        Note over Build: The build does not refuse. It adds one warning
+        Build->>Evid: Read the evidence file
+        Build->>Fold: Fold the members
+        Note over Fold: Each record is labelled merged pull request, or none. A slice with no evidence is unknown
+        Fold-->>Build: Portfolio entity with evidence tracker unreadable
+        Build->>Index: Write the index with the warning
+    end
+
+    Session-->>Reader: Report with the evidence header and the viewer link
+    Reader->>Viewer: Opens the portfolio page
+    Viewer->>Index: Reads the index
+    Index-->>Viewer: Portfolio entity
+    Viewer-->>Reader: Member table, epic rows, and drift lines, with the evidence line

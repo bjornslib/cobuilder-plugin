@@ -1,0 +1,98 @@
+%% ADR-0055 proposal. No pull request exists. No code exists. Every class below is envisioned.
+%% Field names follow contracts.md: the portfolio file, the evidence object, and the index entity portfolio.
+classDiagram
+    class PortfolioFile {
+        <<envisioned>>
+        +name string
+        +title string
+        +outcome string
+        +members list
+    }
+
+    class Member {
+        <<envisioned>>
+        +program string
+        +counts_as string
+        +left object
+        +stage string
+        +stage_source string
+        +slices object
+    }
+
+    class Evidence {
+        <<envisioned>>
+        +tracker string
+        +reason string
+        +merged_pull_requests string
+    }
+
+    class SliceState {
+        <<envisioned>>
+        cut
+        merged
+        validated
+        in progress
+        planned
+        unknown
+    }
+
+    class EpicRow {
+        <<envisioned>>
+        +id string
+        +member string
+        +state string
+        +marks list
+        +evidence string
+        +counts object
+    }
+
+    class DriftLine {
+        <<envisioned>>
+        +id string
+        +table_says string
+        +derived string
+        +repair string
+    }
+
+    class PortfolioEntity {
+        <<envisioned>>
+        +id string
+        +name string
+        +title string
+        +outcome string
+        +evidence Evidence
+        +members list
+        +epics list
+        +totals object
+        +score object
+        +hours object
+        +drift list
+        +unmatched_pull_requests list
+        +warnings list
+    }
+
+    class ReportFold {
+        <<envisioned>>
+        +fold(file, snapshot, evidence, hours) PortfolioEntity
+        +stateOfSlice(slice) SliceState
+        +stateOfEpic(slices) SliceState
+        +labelEvidence(record) string
+        +driftFor(epic) DriftLine
+    }
+
+    PortfolioFile *-- Member : lists
+    ReportFold ..> PortfolioFile : reads
+    ReportFold ..> Evidence : reads
+    ReportFold --> PortfolioEntity : builds
+    PortfolioEntity *-- Evidence : states
+    PortfolioEntity *-- Member : one row for each
+    PortfolioEntity *-- EpicRow : one row for each
+    PortfolioEntity *-- DriftLine : lists
+    Member ..> SliceState : counts each of the six
+    EpicRow --> SliceState : derives its state from
+    EpicRow ..> Evidence : is labelled with
+
+    note for Member "Envisioned: the file holds program, counts_as, and left.<br>The index row adds stage, stage_source, and slices"
+    note for Evidence "Envisioned: tracker is ok or unreadable.<br>The reason is null when the tracker is ok"
+    note for SliceState "Envisioned: cut sits outside the totals.<br>A State cell never sets a state"
+    note for DriftLine "Envisioned: a drift line changes no count"

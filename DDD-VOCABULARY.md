@@ -109,6 +109,26 @@ _Avoid_: conflict (a conflict is a difference between a plan file and the tracke
 An issue that a person creates in the tracker with no envelope. It lists with the state `unplanned`, the projector skips it, and it is never ready until a gate links its plan row (ADR-0048).
 _Avoid_: foreign issue (the beads adapter ignores a foreign issue and the `linear` adapter lists an unplanned one), backlog item (backlog is a design stage)
 
+<a id="portfolio"></a>
+**Portfolio** (`cobuilder-packaging`):
+The group of member programs that one build spans. The file `docs/architecture/portfolios/<name>/portfolio.json` declares it. It holds no stage, no status, and no count, and the tracker holds no record of it (ADR-0055).
+_Avoid_: uber-program (the working word of the design), parent program (a program holds epics, and a portfolio holds programs), initiative, project
+
+<a id="member"></a>
+**Member** (`cobuilder-packaging`):
+One program that a portfolio lists. It joins by an added entry and leaves by a `left` date. A member that delivers an epic of another member names it in `counts_as`, so the report counts the epic once.
+_Avoid_: child (a child is a record under a parent in the tracker, and a member is a file entry)
+
+<a id="portfolio-report"></a>
+**Portfolio report** (`cobuilder-packaging`):
+The fold of the tracker records and the merged pull request evidence over the members of one portfolio. It counts each slice as merged, validated, in progress, planned, cut, or unknown, and it names the evidence of each figure.
+_Avoid_: status table (a plan table holds hand-written State cells, and the report never reads one as evidence), roll-up (the act of folding, not the report)
+
+<a id="table-drift"></a>
+**Table drift** (`cobuilder-packaging`):
+A State cell of a plan table whose word differs from the state that the portfolio report derives. The report shows one drift line with one repair command, and the line changes no count.
+_Avoid_: drift alone (the `pr` term for a change that differs from its design), conflict (a difference that a seed reports)
+
 ## architect
 
 <a id="design"></a>
