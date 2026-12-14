@@ -35,8 +35,7 @@ The AWAMS proof of value has five programs and three extra designs. The State ce
 - A status word that the board map does not name reads In progress. A test lists each emitted word.
 - The boundary records of `shared`, `artifact`, and `implement` are stale and need a describe pass before the build.
 - A slice reads merged only when its whole epic closes, so a multi-stage epic under-counts merged work until its last slice closes.
-- Confirm with Bjorn: this design removes the `Tracks:` body line as a link from a pull request to an epic. The orchestrator inferred this from the rule on body text. The link now uses the tracker `tracks` list and the head branch.
-- The folder of the portfolio file, `docs/architecture/portfolios/` or `docs/plans/`, stays open.
+- D4, the folder of the portfolio file: decided by Bjorn on 14 December 2026, option A. The file stays at `docs/architecture/portfolios/<name>/portfolio.json`. Each folder holds only that file. Program plans stay in `docs/plans/<program>/`. No folder moves.
 - No code exists, so every statement here is a prediction.
 
 ## Decided by the engineer on 14 December 2026
@@ -46,6 +45,7 @@ The AWAMS proof of value has five programs and three extra designs. The State ce
 - No code relies on text in a pull request body, because not every pull request comes from pr:generate.
 - A merge with no pull request gives the slice state `integrated`, from a merge on a named integration branch.
 - The questions Q3, Q4, and Q6 have answers. This file states no value for Q3.
+- The engineer confirmed the removal of the `Tracks:` body line as a link from a pull request to an epic. The link uses the tracker `tracks` list and the head branch.
 
 ## Test plan
 

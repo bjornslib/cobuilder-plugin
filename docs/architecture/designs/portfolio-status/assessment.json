@@ -202,8 +202,8 @@
       "kind": "prediction",
       "id": "F18",
       "severity": "low",
-      "title": "The Tracks body line is gone, an inference to confirm",
-      "detail": "The engineer ruled out text in a pull request body as evidence. The orchestrator extended the rule to the Tracks line that linked a pull request to an epic. The link now uses the tracker tracks list and the head branch. The engineer must confirm this.",
+      "title": "The Tracks body line is gone, confirmed by the engineer",
+      "detail": "The engineer ruled out text in a pull request body as evidence. The orchestrator extended the rule to the Tracks line that linked a pull request to an epic. The link now uses the tracker tracks list and the head branch. The engineer confirmed this on 14 December 2026.",
       "cites": [
         "ADR-0044"
       ]
