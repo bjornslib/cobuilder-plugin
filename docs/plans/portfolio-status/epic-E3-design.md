@@ -9,7 +9,7 @@ E3 adds two read-only pages to the viewer: `#/portfolio` and `#/portfolio/<name>
 
 The epic has three observable ends. The list opens from the top bar. One portfolio shows its members and epic rows. The page shows drift, warnings, and the evidence repair steps. The order is 14, 15, 16. Slice 14 is the tracer bullet, because it wires the route, the top bar, and the data reader that slices 15 and 16 use.
 
-Inside the boundary: the viewer files in the table, and the built `index.html`. Outside the boundary: the scoped board (E4), the fold (E2), the Work drawer, and the epic page itself. The page links to the scoped board in slice 19 of E4, because that address does not exist before E4.
+Inside the boundary: the viewer files in the table, and the built `index.html`. Outside the boundary: the scoped board (E4), the fold (E2), the Work drawer, and the epic page itself. The one exception is the viewer link step that slice 15 adds to `shared/portfolio-report.md` of E2. The page links to the scoped board in slice 19 of E4, because that address does not exist before E4.
 
 ## Files Touched
 
@@ -30,6 +30,7 @@ A path that starts with `src/` sits under `plugins/artifact/viewer/`.
 | `src/shell/portfolio/portfolioModel.ts` | 14, 15, 16 | yes |
 | `src/shell/portfolio/PortfolioListPage.tsx` | 14 | yes |
 | `src/shell/portfolio/PortfolioPage.tsx`, `memberTable.tsx`, `epicRows.tsx` | 15 | yes |
+| `shared/portfolio-report.md`, the step that gives the viewer link `#/portfolio/<name>` | 15 | no |
 | `src/shell/portfolio/driftList.tsx`, `evidenceHeader.tsx` | 16 | yes |
 | `src/data/portfolio.test.ts`, `src/shell/portfolio/address.test.ts`, `PortfolioList.test.tsx`, `src/shell/TopBar.portfolio.test.tsx` | 14 | yes |
 | `src/shell/portfolio/PortfolioPage.test.tsx`, `PortfolioRoute.test.tsx` | 15 | yes |
@@ -80,7 +81,7 @@ Rules of the model:
 ## Slice Decomposition
 
 1. **The page lists the portfolios and the top bar opens it.** No dependency. It adds the type, the data reader, the address, the route wiring, the list page, and the link. The end is a browser: click the link, see the list.
-2. **The page shows one portfolio with its members and epic rows.** Depends on 1. It adds the page, the member table, and the epic rows. The end is a click on an epic row that opens the epic page, with one state on both pages.
+2. **The page shows one portfolio with its members and epic rows.** Depends on 1 and on E2 slice 13. It adds the page, the member table, and the epic rows. It also adds the step of `portfolio-report.md` that gives the viewer link, because that address exists only now. The end is a click on an epic row that opens the epic page, with one state on both pages.
 3. **The page shows drift, warnings, and the evidence repair steps.** Depends on 2. It adds the drift list, the warnings, the Left list, the programs in no portfolio, the invalid reason, and the evidence header. The end is a browser on a degraded index.
 
 ## Test Plan
@@ -94,7 +95,7 @@ Run with `cd plugins/artifact/viewer && npm run test`. The tests read a small ha
 - Slice 15, `src/shell/portfolio/PortfolioPage.test.tsx`. The page shows the outcome, the evidence line, the headline, and one row for each member with its counts. A left member sits under Left. A member with no design shows its epic rows with no link.
 - Slice 15, `src/shell/portfolio/PortfolioRoute.test.tsx`. It mounts the app with a hand-set hash. A click on an epic row writes `#/<program>/build/epics/<epic>`. The state of the row equals the state that `resolvedJoinsOf(index).epicState` gives for the same epic.
 - Slice 16, `src/shell/portfolio/PortfolioDrift.test.tsx`. Each drift line shows `table_says`, `derived`, and its repair command. Warnings, the Left list, and the programs in no portfolio show. An invalid portfolio shows its reason and no counts. A portfolio with `evidence.tracker` `unreadable` shows the header and the repair steps.
-- Browser check for each slice, with the ChromeDevTools MCP tools on the built viewer and real pointer input. Slice 14 clicks the top bar link. Slice 15 clicks an epic row and reloads the epic address. Slice 16 opens a page built from the degraded fixture.
+- Browser check for each slice, with the ChromeDevTools MCP tools on the built viewer and real pointer input. Slice 14 clicks the top bar link. Slice 15 clicks an epic row, reloads the epic address, and opens the link that `portfolio-report.md` names. Slice 16 opens a page built from the degraded fixture.
 - Guards: `tests/test_viewer_build.py` after `npm run build`, and the three viewer fixture tests named in `03-program-design.md`.
 
 ## Risks & Open Questions

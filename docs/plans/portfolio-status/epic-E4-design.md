@@ -32,7 +32,7 @@ A path that starts with `src/` sits under `plugins/artifact/viewer/`.
 | `src/shell/board/PortfolioChips.test.tsx` | 19 | yes |
 | `src/data/testSupport/portfolio/awamsEntity.json` | 20 | yes |
 | `src/shell/portfolio/AwamsChain.test.tsx` | 20 | yes |
-| `tests/_portfolio_corpus.py`, `tests/_portfolio_git_support.py`, `tests/test_portfolio_awams_chain.py`, `tests/fixtures/portfolio/awams-shaped/` | 20 | yes |
+| `tests/_portfolio_corpus.py` (also callable as a script), `tests/_portfolio_git_support.py`, `tests/test_portfolio_awams_chain.py`, `tests/fixtures/portfolio/awams-shaped/` | 20 | yes |
 | `plugins/artifact/.claude-plugin/plugin.json`, `plugins/implement/.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` | 20 | no |
 | `plugins/artifact/viewer/index.html` | 17 to 20 | no |
 
@@ -44,7 +44,7 @@ The shapes are in `03-program-design.md`. This section fixes the contracts that 
 
 | Key | Values | Rule |
 |---|---|---|
-| `portfolio` | A portfolio name that the index holds. | Selects the scoped board. It reads after `program` and `orphans`, so both win over it. |
+| `portfolio` | A portfolio name that the index holds. | Selects the scoped board. It reads after `program` and `orphans`, so both win over it. The order is `program`, `orphans`, `portfolio`, and `contracts.md` states the same. |
 | `member` | A member program of that portfolio. | Narrows the board to one member. An unknown member shows the full board with a notice. |
 
 An unknown `portfolio` shows the program board with the notice `unknown-portfolio`. An invalid portfolio shows its reason in place of the columns. `readBoardAddress` writes the keys in this order: `portfolio`, `member`, `q`, `sort`, `cards`, `hide`. Every older address reads as before.
@@ -61,7 +61,7 @@ An unknown `portfolio` shows the program board with the notice `unknown-portfoli
 | `unknown` | Unknown |
 | `cut` | Cut |
 
-A slice with the mark `escalated` sits in In progress. A word that the map does not name reads In progress, and the test fails until the map lists it. The program board keeps `STATUS_COLUMNS` with three columns. On that board `merged by pull request` reads Done, `cut` reads Done as `superseded` does, and `unknown` reads In progress as it does today.
+A slice with the mark `escalated` sits in In progress. A word that the map does not name reads In progress, and the test fails until the map lists it. The program board keeps `STATUS_COLUMNS` with three columns, and E2 slice 11 maps the fold words there. On that board `merged by pull request` reads Done, `cut` reads Done as `superseded` does, and `unknown` reads In progress as it does today.
 
 `defaultHide("portfolio")` is empty. The Hide control still collapses a column to a rail, and the last visible column refuses, as ADR-0050 sets.
 
@@ -90,7 +90,7 @@ Epic cards sit in portfolio order, then epic order. The member tag shows the mem
 Viewer tests run with `cd plugins/artifact/viewer && npm run test`.
 
 - Slice 17, `src/shell/board/portfolioAddress.test.ts`. Both keys read and write. `program` wins over `portfolio`, and `orphans` wins over it. Each older address round trips unchanged. An unknown value gives the notice.
-- Slice 17, `src/shell/board/portfolioStatus.test.ts`. It lists each epic word of `contracts.md` and the column that each reads. A word that the list lacks must fail the test. The program board keeps three columns, and `merged by pull request` reads Done there.
+- Slice 17, `src/shell/board/portfolioStatus.test.ts`. It lists each epic word of `contracts.md` and the column that each reads. A word that the list lacks must fail the test. The three program board columns and the check of each reader of `joins.epic_status` belong to E2 slice 11, and not to this slice.
 - Slice 17, `src/shell/board/PortfolioBoard.test.tsx`. Five columns show, also with Unknown and Cut empty. Each epic card carries a member tag. A reader of the card and a reader of the epic page see one state, from `joins.epic_status`.
 - Slice 18, `src/shell/board/PortfolioSlices.test.tsx`. Every counted slice shows once, grouped by epic, with the member tag on the group head. An escalated slice sits in In progress. The shown count equals `totals`.
 - Slice 19, `src/shell/board/PortfolioChips.test.tsx`. One chip for each of the six marks. The drift chip holds the repair command. The header shows the evidence line and the count of warnings. `member` narrows the cards and the counts. The page link opens the scoped board.
@@ -100,15 +100,16 @@ Slice 20, the chain.
 
 - `tests/test_portfolio_awams_chain.py` builds the fixture of `03-program-design.md`, runs the evidence commands, the report, and `build_index.py` as processes, and compares the entity with `src/data/testSupport/portfolio/awamsEntity.json`. A second case runs the chain with a readable fake tracker and expects the same counts for the slices that the tracker holds.
 - `src/shell/portfolio/AwamsChain.test.tsx` draws the page and the board from the golden entity. For each epic, the state on the page, the state on the board, and `joins.epic_status` are equal.
-- Browser check on the built viewer. Run `migrate_bundle.py` from the repo against the fixture bundle, then start `view_server.py`. Open `#/portfolio/awams-pov`, click an epic row, open `#/board?portfolio=awams-pov`, and read the same state for the same epic on all three pages.
+- The golden entity must not change between runs. The chain test pins `FoldInputs.today`. `_portfolio_git_support.py` sets `GIT_AUTHOR_DATE` and `GIT_COMMITTER_DATE`. If a value still varies, the compare strips `integration.tip` and every date first.
+- Browser check on the built viewer. A `tmp_path` fixture goes away after pytest, and `build_index.py` writes only to `<repo>/.cobuilder-architect/self`. So run `uv run tests/_portfolio_corpus.py <folder>`, which writes the AWAMS-shaped repo to the folder. Then run, in order, `git init` and the merge history, `portfolio_report.py evidence` with the canned JSON, `portfolio_report.py integration`, and `build_index.py --repo <folder>`. Run `migrate_bundle.py` from the folder, then start `plugins/artifact/scripts/view_server.py`. Open `#/portfolio`, `#/portfolio/awams-pov`, and `#/board?portfolio=awams-pov`. Click the top bar link, an epic row, and a board card, and read the same state for the same epic on all three pages.
 - Guards: `tests/test_viewer_build.py`, `tests/test_plugin_manifests.py` (the version match), and the full `uv run pytest tests -q -m ''` run before the pull request merges.
 
 ## Risks & Open Questions
 
-- **The precedence of the keys.** `contracts.md` says `orphans` wins over `program` and `portfolio`. The code lets `program` win over `orphans`. This design keeps the code, and puts `portfolio` last. Bjorn confirms.
+- **The precedence of the keys.** The code lets `program` win over `orphans`, and `contracts.md` now says the same. This design puts `portfolio` last.
 - **Five columns at 1280 by 800.** ADR-0050 holds the fit of five columns for stages. The status columns now number five too. The browser check at that size decides if the narrow column width of 176 px still fits.
 - **A word that the map misses.** An epic word that the board does not know reads In progress. The test lists each emitted word, and the Python list test and the viewer list test read one list that people keep by hand.
 - **A large portfolio.** The AWAMS case holds about 50 slices. A bigger portfolio needs the Find field and the hide control. The board adds no paging.
 - **The fixture bundle for the browser check.** The fixture repo needs a viewer copy under `.cobuilder-architect/self/viewer/`. `migrate_bundle.py` writes it, and CLAUDE.md says to run it from the repo and not from the plugin cache. A run from the cache would write an older viewer.
 - **The version bump.** The viewer and `shared/` reach installed copies only with a bump in `plugin.json` and `marketplace.json`. A test checks that the two match. Slice 20 holds the bump so one commit carries it.
-- **Intent unknown 4.** Some reader of an epic state may hold a private word map. RED greps for each reader of `epic_status` and `epicState` before slice 17 and records the list.
+- **Intent unknown 4.** Some reader of an epic state may hold a private word map. RED greps for each reader of `epic_status` and `epicState` before slice 11 and records the list. Slice 11 changes each reader. Slice 17 only adds the five columns.

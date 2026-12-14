@@ -6,7 +6,7 @@ Grounded in ADR-0055, `docs/architecture/designs/portfolio-status/contracts.md`,
 
 | Module | Role in this feature |
 |---|---|
-| `shared/tracker_port/cli_operations.py` and `beads_lookup.py` | `doctor` gains the keys `store` and `store_reason`. The adapter classes and the contract tests do not change. |
+| `shared/tracker_port/cli_operations.py` and `beads_lookup.py` | The beads doctor details gain the keys `store` and `store_reason`. No port method and no contract test changes. A missing `store` key reads as ok. |
 | `shared/tracker_port/reader.py` | `snapshot()` already returns an error and an empty read for an unreadable store. The fold reads it as it is. |
 | `shared/build_index.py` | Writes the index when the tracker is unreadable. Adds the entity kind `portfolio` and writes `joins.epic_status` for each counted epic. Stays the only writer of the index. |
 | `shared/verify_bundle.py` | Accepts a design with `stage: null` and `stage_source: "unread"`. |
@@ -25,7 +25,7 @@ No server. The commands and addresses are in `contracts.md`.
 - `uv run shared/portfolio_report.py <name> [--json] [--evidence <path>]`. Exit 0 for a report, also a degraded one. Exit 4 for an invalid portfolio file.
 - `gh pr list --state merged --limit 500 --json number,headRefName,mergedAt | uv run shared/portfolio_report.py evidence`. Writes the section `pull_requests`.
 - `uv run shared/portfolio_report.py integration [--branch <name>]`. Writes the section `integration`. It runs local git only.
-- `tracker.py doctor`. The result gains `store` and `store_reason`. The exit code stays 0.
+- `tracker.py doctor`. The beads result gains `store` and `store_reason`. A missing `store` key reads as ok. The exit code stays 0.
 - Viewer addresses: `#/portfolio`, `#/portfolio/<name>`, and `#/board?portfolio=<name>` with the optional key `member`.
 
 ## Data
@@ -34,7 +34,7 @@ No server. The commands and addresses are in `contracts.md`.
 - The derived file `.cobuilder/merged-pull-requests.json`, with the sections `pull_requests` and `integration`. `.cobuilder/.gitignore` names it.
 - The index entity `portfolio`, and `INDEX_SCHEMA_VERSION` 1.7. A design entity gains `stage: null` and `stage_source: "unread"` when the tracker is unreadable.
 - `joins.epic_status` gains the fold state of each epic that a portfolio counts.
-- No tracker record kind, no adapter change, and no table.
+- No tracker record kind, no port method change, and no table. The beads doctor details gain two keys.
 
 ## Flow
 

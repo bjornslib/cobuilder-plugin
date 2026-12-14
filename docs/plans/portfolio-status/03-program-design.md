@@ -12,7 +12,7 @@ Python files sit in `shared/`, which is flat and holds no package. Each name is 
 
 | File | New | Rationale | Slice |
 |---|---|---|---|
-| `tracker_port/beads_lookup.py` | no | `doctor_details` returns `store: unreadable` and `store_reason` when `bd` fails, and `store: ok` otherwise. `cli_operations.py` stays as it is, because the fake and files results keep the keys `adapter` and `capabilities` only | 1 |
+| `tracker_port/beads_lookup.py` | no | `doctor_details` returns `store: unreadable` and `store_reason` when `bd` fails, and `store: ok` otherwise. `cli_operations.py` stays as it is, because the fake and files results keep the keys `adapter` and `capabilities` only. No port method and no contract test changes. A missing `store` key reads as ok | 1 |
 | `tracker-usage.md`, `tracker-adapter-beads.md` | no | Name the two keys, and name the repair with the consent question | 1 |
 | `build_index.py` | no | A design with no stage in an unreadable tracker gets `stage: null` and `stage_source: "unread"`. Adds `collect_portfolios`, the entity kind, `joins.epic_status`, and `INDEX_SCHEMA_VERSION` 1.7 | 2, 11 |
 | `verify_bundle.py` | no | `check_design_stages` accepts an unread design and names it | 2 |
@@ -28,7 +28,7 @@ Python files sit in `shared/`, which is flat and holds no package. Each name is 
 | `portfolio_fold.py` | yes | `fold_portfolio` builds the entity. `collect_portfolios` serves the index build | 4 to 11 |
 | `portfolio_report_text.py` | yes | Prints the entity as the text report, with the evidence header and the repair steps | 4, 10 |
 | `portfolio_report.py` | yes | The command line: `<name>`, `evidence`, and `integration`. PEP 723 header with `pyyaml` | 4, 6, 7 |
-| `portfolio-report.md` | yes | The session procedure, in the form of `pull-request-refresh.md` | 13 |
+| `portfolio-report.md` | yes | The session procedure, in the form of `pull-request-refresh.md`. Slice 15 adds the step that gives the viewer link | 13, 15 |
 | `pull-request-refresh.md` | no | Step 5 closes an epic only when every slice reads closed or skipped | 12 |
 | `.cobuilder/.gitignore` | no | Names `merged-pull-requests.json` | 6 |
 
@@ -74,12 +74,13 @@ The fixtures sit in `tests/fixtures/portfolio/`, one folder for each case, shape
 | `shell/app/state/core.ts`, `useShellState.ts`, `state/portfolioModel.ts`, `PaneContent.tsx`, `PopulatedShell.tsx`, `travel.ts`, `travelMotion.tsx` | mixed | Carry the portfolio address like `kanban`, render the pages, hide the rail, and set the depth and the layout | 14 |
 | `shell/app/topBarProps.ts`, `shell/topBar/props.ts`, `shell/TopBar.tsx`, `shell/topBar/buttons.tsx`, `shell/testSupport/TopBar/renderBar.tsx` | no | One link to `#/portfolio`, gated on the index | 14 |
 | `shell/board/address.ts` | no | The level `portfolio`, and the keys `portfolio` and `member` | 17, 19 |
-| `shell/board/status.ts` | no | Five columns for the scoped board, and the epic words | 17 |
+| `shell/board/status.ts` | no | Slice 11 maps each fold word on the three program board columns (`PLANNED_EPIC`, `DONE_EPIC`). Slice 17 adds the five columns of the scoped board | 11, 17 |
+| `data/works/scope.ts`, `data/joins/answers.ts`, `shell/model/lists.ts`, `shell/drawer/DrawerBody.tsx`, `shell/drawer/detailPane.tsx`, `components/work/DesignCard.tsx` | no | Readers of `joins.epic_status` that may hold a word map of their own. Slice 11 checks each reader against the fold words and changes each reader that maps a word. RED greps for every other reader of `epic_status` and `epicState` first (intent unknown 4), such as `shell/sections/epicGroup.tsx` | 11 |
 | `shell/board/portfolioBoard.ts` | yes | Columns and cards of the scoped board | 17, 18 |
 | `shell/board/model.ts`, `shape.ts`, `columns.tsx`, `epicCard.tsx` | no | Route the new level. Draw the member tag and the chips | 17, 18, 19 |
 | `shell/board/markChips.tsx`, `evidenceBand.tsx` | yes | Chips and the header line | 19 |
 | `data/testSupport/portfolio/awamsEntity.json` | yes | The golden entity that the Python chain test and the viewer test share | 20 |
-| `../index.html` | no | The built viewer, committed after each viewer slice | 3, 14 to 20 |
+| `../index.html` | no | The built viewer, committed after each viewer slice | 3, 11, 14 to 20 |
 | `plugins/artifact/.claude-plugin/plugin.json`, `plugins/implement/.claude-plugin/plugin.json`, and `.claude-plugin/marketplace.json` | no | Version bump in both places, so installed copies receive the viewer and `shared/` | 20 |
 
 Viewer tests sit beside their file, as `<file>.test.ts` or `<file>.<case>.test.tsx`. The names are in the test plan.
@@ -229,7 +230,7 @@ export function portfolioHash(name?: string): string;
 
 // shell/portfolio/portfolioModel.ts
 export function portfolioListModelOf(rows: PortfolioRows): PortfolioListModel;
-export function portfolioPageModelOf(rows: PortfolioRows, name: string): PortfolioPageModel | null;
+export function portfolioPageModelOf(rows: PortfolioRows, designIds: ReadonlySet<string>, name: string): PortfolioPageModel | null;   // designIds: the ids of the designs in the index
 
 // shell/board/address.ts
 export type BoardLevel = "programs" | "epics" | "orphans" | "portfolio";
@@ -242,7 +243,7 @@ export function portfolioColumnOf(word: string | null | undefined): PortfolioCol
 export function portfolioSliceColumnOf(state: SliceState, marks: readonly PortfolioMark[]): PortfolioColumnKey;
 
 // shell/board/portfolioBoard.ts
-export function portfolioColumns(entity: PortfolioEntity, address: BoardAddress): BoardColumn[];
+export function portfolioColumns(entity: PortfolioEntity, address: BoardAddress, designIds: ReadonlySet<string>): BoardColumn[];   // designIds: a link shows only for a member that is a design
 ```
 
 `BoardCard` gains one case, `{ kind: "portfolio-epic"; card: PortfolioEpicCardModel }`, and `SliceGroupModel` gains an optional `member`. `AddressNotice` gains `{ kind: "unknown-portfolio"; value: string }` and `{ kind: "invalid-portfolio"; reason: string }`.
@@ -300,7 +301,7 @@ useHashRoute()                                          # route, kanban, portfol
   readBoardAddress(hash) | readPortfolioAddress(hash)
 useShellState()
   boardRowsOf(index) | portfolioRowsOf(index)           # the data layer, once for each index
-  boardModelOf(rows, address) | portfolioPageModelOf(rows, name)
+  boardModelOf(rows, address) | portfolioPageModelOf(rows, designIds, name)
 PaneContent(v)
   KanbanPage | PortfolioListPage | PortfolioPage
 ```
@@ -313,8 +314,8 @@ Every test checks an effect, a structure that code reads, or a reference that mu
 
 | File | Cases |
 |---|---|
-| `tests/test_tracker_doctor_store.py` | A beads adapter whose `bd` shim exits 1 gives `store: unreadable`, a reason, and exit 0. A shim that lists rows gives `store: ok`. The fake and files adapters keep the result `adapter` and `capabilities` only, as `test_tracker_beads_foreign_doctor.py` requires. |
-| `tests/test_tracker_doctor_store_real.py` | Marker `slow`. A temporary folder with `.beads/config.yaml` and no database, and the real `bd`, gives `store: unreadable`. |
+| `tests/test_tracker_doctor_store.py` | A beads adapter whose `bd` shim exits 1, named by the `bd` key of `.cobuilder/tracker.yaml`, gives `store: unreadable`, a reason, and exit 0. A shim that lists rows gives `store: ok`. The fake and files adapters keep the result `adapter` and `capabilities` only, as `test_tracker_beads_foreign_doctor.py` requires. |
+| `tests/test_tracker_doctor_store_real.py` | Marker `slow`. The test needs the real `bd` on the PATH (`/home/bjornschliebitz/.local/bin/bd` exists here), and it skips when `bd` is absent. A temporary folder with `.beads/config.yaml` and no database, and the real `bd`, gives `store: unreadable`. |
 | `tests/test_build_index_unreadable_tracker.py` | A failing `bd` still writes `index.json` and exits 0. Each design with no stage reads `stage: null`, `stage_source: "unread"`. One warning names the tracker. A design with a goal stage keeps it. A readable tracker with a design that has no stage still exits 1. |
 | `tests/test_verify_bundle_unread_stage.py` | `check_design_stages` returns a result that names an unread design and does not report it as invalid. A stage outside `DESIGN_STAGES` still reports invalid. |
 | `tests/test_portfolio_report_counts.py` | One fixture, a fake tracker, and two members. The headline counts `cut`, `in progress`, `validated`, `planned`, and `unknown` once. A `counts_as` epic counts under the delivering member only. A left member counts nothing. A cut program leaves the total and shows beside it. |
@@ -324,7 +325,7 @@ Every test checks an effect, a structure that code reads, or a reference that mu
 | `tests/test_portfolio_table_drift.py` | A State cell `planned` on a slice that the tracker holds closed gives one drift line with the `regenerate-status-files` repair. Counts equal the counts with the cell removed. The same holds with the fake adapter, the files adapter, and no adapter. |
 | `tests/test_portfolio_report_rollup.py` | The mean and the lowest score name the slice. Slices with no score and escalated slices count. Hours show two figures, never added, and read "known for k of m closed slices". A slice with no report counts as unknown, not zero. |
 | `tests/test_portfolio_report_degraded.py` | With a failing `bd`: exit 0, the header names the evidence, every slice reads `unknown` except a slice that the integration evidence names, which reads `integrated` with the label `integration branch`. An epic that a merged pull request tracks reads `merged by pull request`. The "table says" column shows the State cell word and carries no count. |
-| `tests/test_build_index_portfolio.py` | The entity `portfolio` holds each key of `contracts.md`. An invalid file gives `status: "invalid"` with a reason and a warning, and the build exits 0. A repo with no portfolio file writes no entity and the golden tests pass. `joins.epic_status` holds the fold state for each counted epic. |
+| `tests/test_build_index_portfolio.py` | This is the full key-set check. The entity `portfolio` holds each key of `contracts.md`, as slices 6 to 9 fill them. Slice 4 checks only the keys that it fills. An invalid file gives `status: "invalid"` with a reason and a warning, and the build exits 0. A repo with no portfolio file writes no entity and the golden tests pass. `joins.epic_status` holds the fold state for each counted epic. |
 | `tests/test_portfolio_epic_status_words.py` | Lists each epic word that the index can emit, from `contracts.md`. The viewer test reads the same list. |
 | `tests/test_portfolio_doc_references.py` | Each `tracker.py` operation and each `portfolio_report.py` subcommand that `portfolio-report.md` and `pull-request-refresh.md` name exists. It reads the operation names from `OPERATIONS`. It asserts no wording. |
 | `tests/test_portfolio_awams_chain.py` | Slice 20. See below. |
@@ -346,7 +347,8 @@ Existing tests that must stay green: `tests/test_build_index_port.py` and its go
 | `src/shell/portfolio/PortfolioRoute.test.tsx` | An epic row writes `#/<program>/build/epics/<epic>`. The state of a row equals `joins.epic_status` for that epic. |
 | `src/shell/portfolio/PortfolioDrift.test.tsx` | Drift lines, warnings, an invalid reason, the tracker header, and the repair steps. |
 | `src/shell/board/portfolioAddress.test.ts` | The keys `portfolio` and `member` read and write. `program` wins over `portfolio`. An unknown value gives the notice. |
-| `src/shell/board/portfolioStatus.test.ts` | Each epic word that the Python list names maps to a column. A word that the map lacks fails the test. The program board keeps three columns. |
+| `src/shell/board/programStatusWords.test.ts` | Slice 11. Each epic word that the Python list names maps to one of the three program board columns. A word that the map lacks fails the test. Each reader that slice 11 changes reads the same words. |
+| `src/shell/board/portfolioStatus.test.ts` | Slice 17. Each epic word that the Python list names maps to one of the five columns. A word that the map lacks fails the test. |
 | `src/shell/board/PortfolioBoard.test.tsx` | Five columns always show. Each epic card carries a member tag. |
 | `src/shell/board/PortfolioSlices.test.tsx` | `cards=slices` lists every counted slice, grouped by epic. An escalated slice sits in In progress. |
 | `src/shell/board/PortfolioChips.test.tsx` | One chip for each mark, the repair command in the drift chip, the evidence header, and the member filter. |
@@ -356,19 +358,35 @@ Run `npm run build` and commit `plugins/artifact/viewer/index.html` after each v
 
 ### Checks that a test cannot make
 
-- Slices 3, 14 to 20: a browser check through the ChromeDevTools MCP tools, with real pointer input, on the built viewer. A passing component test does not stand in for it.
+- Slices 3, 11, and 14 to 20: a browser check through the ChromeDevTools MCP tools, with real pointer input, on the built viewer. A passing component test does not stand in for it.
 - Slices 12 and 13: a blind pass over each procedure file. One fresh agent receives the changed file and a realistic task. The transcript scores against the rubric.
 
 ### Slice 20, the chain on a fixture shaped like AWAMS
 
-`tests/_portfolio_corpus.py` builds one repo in `tmp_path`. It holds `.cobuilder/tracker.yaml` with `adapter: beads` and a `bd` shim on the PATH that exits 1 (no database). It holds three programs with plan tables, State cells that drift, and cut slices. It holds one design that is epic E4 of another member. It holds `portfolio.json` with the integration branch `claude/sn-pov-build` and the slice pattern `claude/sn-w3-n{n}`. It holds a git history where `claude/sn-w3-n29` merges into `claude/sn-pov-build` with the custom subject `Merge claude/sn-w3-n29 (N29 attempt 10)`. The test pipes a canned `gh` JSON that holds merged pull request 6 on a PACA epic branch. It then runs `evidence`, `integration`, the report, and `build_index.py`, and it compares the entity with `src/data/testSupport/portfolio/awamsEntity.json`.
+`tests/_portfolio_corpus.py` builds one repo. A test calls it with `tmp_path`, and a person runs it as a script, `uv run tests/_portfolio_corpus.py <folder>`, which writes the repo to the folder that the command names. The browser check needs the script form, because `build_index.py` writes only to `<repo>/.cobuilder-architect/self`, and `tmp_path` goes away after pytest.
+
+The repo holds `.cobuilder/tracker.yaml` with `adapter: beads` and the key `bd` set to a shell shim that exits 1 (no database). No PATH change is needed. It holds three programs with plan tables, State cells that drift, and cut slices. It holds one design that is epic E4 of another member. It holds `portfolio.json` with the integration branch `claude/sn-pov-build` and the slice pattern `claude/sn-w3-n{n}`. It holds a git history where `claude/sn-w3-n29` merges into `claude/sn-pov-build` with the custom subject `Merge claude/sn-w3-n29 (N29 attempt 10)`.
+
+The golden entity must not change between runs. `FoldInputs.today` fixes `today`. `_portfolio_git_support.py` sets `GIT_AUTHOR_DATE` and `GIT_COMMITTER_DATE`, so the commit hashes and the dates repeat. If a value still varies, the compare strips `integration.tip` and every date first.
+
+The chain test pipes a canned `gh` JSON that holds merged pull request 6 on a PACA epic branch. It then runs `evidence`, `integration`, the report, and `build_index.py`, and it compares the entity with `src/data/testSupport/portfolio/awamsEntity.json`.
+
+The browser run uses these steps, in order:
+
+1. Run `uv run tests/_portfolio_corpus.py <folder>`, then `git init` and the merge history in that folder.
+2. Run `portfolio_report.py evidence` with the canned JSON on standard input.
+3. Run `portfolio_report.py integration`.
+4. Run `build_index.py --repo <folder>`.
+5. Run `migrate_bundle.py` from the folder, and not from the plugin cache.
+6. Run `plugins/artifact/scripts/view_server.py`.
+7. Open `#/portfolio`, `#/portfolio/awams-pov`, and `#/board?portfolio=awams-pov`. Click the top bar link, an epic row, and a board card.
 
 ## Least confident decisions
 
 1. **The epic state that the plain epic page shows.** `joins.epic_status` is the one seam. ADR-0055 says every surface reads it. RED must find any reader that holds a private map. The design lists this as unknown 4.
 2. **A new file for each rule, and a flat `shared/`.** The count is ten new modules in `shared/`. A package would hold them better, but `shared/` has no packages and the plugins vendor it by symlink. The names may merge if two files stay under 60 lines.
 3. **Where the card for an unread stage sits.** ADR-0055 says above the stage columns, as the No program card does. The pull request draft says the Work drawer. This design builds one card model and shows it on both surfaces. Bjorn must say if one surface is enough.
-4. **The precedence of the board keys.** `contracts.md` says `orphans` wins over `program` and `portfolio`. The code of ADR-0050 lets `program` win over `orphans`. This design keeps the code order for those two, and puts `portfolio` last. It changes no decided behaviour of the board.
+4. **The precedence of the board keys.** The code of ADR-0050 lets `program` win over `orphans`. `contracts.md` now reads the same: `program`, then `orphans`, then `portfolio`. This design changes no decided behaviour of the board.
 5. **The column for `unknown` and `cut` on the program board.** The program board keeps three columns. A `cut` epic reads Done, as `superseded` does. An `unknown` epic reads In progress, as it does now. The scoped board shows both in their own columns.
 6. **The schema step.** ADR-0055 section 7 names a "schema step to 1.7". `INDEX_SCHEMA_VERSION` is one constant in `build_index.py`, and the index has no migration ladder. RED confirms that `migrate_bundle.py` needs no step. Slice 11 adds one only if a test fails without it.
 7. **The top bar link gate.** The link renders only when the index holds a portfolio. A repo with none sees no new control. The address still works.

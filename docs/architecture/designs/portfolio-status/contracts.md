@@ -7,7 +7,7 @@ Every entry below is a prediction from ADR-0055. No code exists yet.
 - **`uv run shared/portfolio_report.py <name> [--json] [--evidence <path>]`.** It prints the portfolio report to stdout. It reads the portfolio file, the tracker, the evidence file, and the slice reports. It writes nothing and it never calls `gh`. Exit 0 on a report, also a degraded report. Exit 4 when the portfolio file is invalid, which has the meaning that `tracker.py` gives exit 4: the input is not valid. Exit 3 never occurs for an unreadable tracker, because that case degrades.
 - **`gh pr list --state merged --limit 500 --json number,headRefName,mergedAt | uv run shared/portfolio_report.py evidence`.** The command reads the JSON from standard input, adds the key `fetched`, and writes the `pull_requests` section of `.cobuilder/merged-pull-requests.json`. It warns when the list holds as many pull requests as the limit. It never calls `gh`. It takes no title and no body, so no code relies on the text of a pull request.
 - **`uv run shared/portfolio_report.py integration [--branch <name>]`.** The command reads `integration_branch` of the portfolio file, or the `--branch` value. It runs `git for-each-ref --merged <branch> refs/heads refs/remotes` and writes the `integration` section of the evidence file. It runs local git only. It warns when `git rev-parse --is-shallow-repository` answers true. It never reads the subject of a commit.
-- **`tracker.py doctor`.** The result gains the key `store`, with the value `ok` or `unreadable`, and the key `store_reason` when it is unreadable. The exit code stays 0. The adapter note names the repair.
+- **`tracker.py doctor`.** The beads doctor details gain the key `store`, with the value `ok` or `unreadable`, and the key `store_reason` when it is unreadable. No port method and no contract test changes. A missing `store` key reads as ok, so the fake and files results stay as they are. The exit code stays 0. The adapter note names the repair.
 - **`#/portfolio`.** The viewer lists the portfolios of the index. A link in the top bar opens it.
 - **`#/portfolio/<name>`.** The viewer shows one portfolio. A row of an epic opens `#/<program>/build/epics/<epic>`. The page reads the index only. A link opens the scoped board.
 - **`#/board?portfolio=<name>`.** The Kanban board of ADR-0050 scoped to one portfolio. It shows every epic of every member as a card in a status column, and `cards=slices` shows every slice. The address keys are in the next section.
@@ -20,7 +20,7 @@ ADR-0050 owns the address `#/board`. This design adds two query keys and one lev
 
 | Key | Values | Applies to |
 |---|---|---|
-| `portfolio` | A portfolio name that the index holds. | Selects the portfolio board. `program` wins when both are set. `orphans` wins over both |
+| `portfolio` | A portfolio name that the index holds. | Selects the portfolio board. The order of precedence is `program`, then `orphans`, then `portfolio`, as the code of ADR-0050 has it for the first two |
 | `member` | A member program of that portfolio. | Narrows the portfolio board to one member |
 
 An unknown `portfolio` shows the program board with a notice that names the value, as an unknown `program` does. An invalid portfolio shows its reason in place of the columns.

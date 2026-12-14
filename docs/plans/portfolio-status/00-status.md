@@ -45,3 +45,7 @@ Memory (before Gate 3, or Gate 2): absent
 - Open question for Bjorn: the card for a design with an unread stage. ADR-0055 puts it above the stage columns, as the No program card sits. The pull request draft puts it in the Work drawer. Slice 3 builds one card model and shows it on both surfaces. Say if only one surface should carry it.
 - Open question for Bjorn: the top bar link to `#/portfolio` renders only when the index holds a portfolio. Say if it must always render.
 - ADR-0055 still reads `state: decided` and `approved_by` empty. Bjorn sets the approval when he approves the gates.
+- Slice 13 keeps its number, and the plan renumbers no slice. The advisor offered two ways to remove its early viewer link. This plan removes the link step from slice 13, and slice 15 adds it after the page exists. Slice 13 depends on slices 4, 6, 7, 10, and 11.
+- Gate 4c has no rubrics yet. The folder `.cobuilder/rubrics/portfolio-status/` does not exist. Slices 12 and 13 need `slice-12.md` and `slice-13.md`, and every slice needs a blind rubric before RED.
+- The build needs a workflow that allows code edits. A docs-only workflow cannot change `shared/*.py`, viewer `src`, or tests.
+- The doctor test `tests/test_tracker_doctor_store_real.py` needs `bd` on the PATH, and it skips when `bd` is absent. All other tests name their `bd` shim with the `bd` key of `.cobuilder/tracker.yaml`.
