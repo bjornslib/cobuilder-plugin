@@ -35,7 +35,7 @@ Memory (before Gate 3, or Gate 2): absent
 - [ ] Slice 13 — The orchestrator answers   score: —   note: —
 - [ ] Slice 14 — A blocker gets an answer   score: —   note: —
 - [ ] Slice 15 — Telegram reaches the orchestrator   score: —   note: —
-- [x] Slice 16 — The web page   score: 1 on attempt 1   note: —
+- [x] Slice 16 — The web page   score: 1 on attempt 2   note: —
 - [ ] Slice 17 — Two goals, one report   score: —   note: —
 - [ ] Slice 18 — Tools in a sandbox   score: —   note: —
 

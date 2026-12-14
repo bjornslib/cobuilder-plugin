@@ -1021,7 +1021,7 @@ _Avoid_: pending record (the newest saved stop in the reader queue of `cobuilder
 
 <a id="attention-item"></a>
 **Attention item** (`priority-dev`):
-The session-scope Durable document of kind `priority.attention_item`, keyed by `actionHash`. An ASK or DENY of the steer gate opens it, and the engineer sees it. It holds the team lead, the attention level, the verdict, the rule id, the action hash, and the reading hash. When the host passes the blocked steer, it also holds the steer text, the reason, a number, and a time. The session document `priority.attention_count` gives the number. Closing it retires the document.
+The session-scope Durable document of kind `priority.attention_item`, keyed by `actionHash`. An ASK or DENY of the steer gate opens it, and the engineer sees it. It holds the team lead, the attention level, the verdict, the rule id, the action hash, and the reading hash. When the host passes the blocked steer, it also holds the steer text, the reason, a number, and a time. The session document `priority.attention_count` gives the number. A press closes it, except a stale Allow. Closing it retires the document.
 
 <a id="attention-level"></a>
 **Attention level** (`priority-dev`):
@@ -1060,16 +1060,21 @@ _Avoid_: human channel, host gateway (earlier names in the plans)
 
 <a id="web-page"></a>
 **Web page** (`priority-dev`):
-The engineer channel in a browser: the static files of `engineer_channels/web_page/`. It reads `GET /api/state` and posts to `POST /api/answer` with the page token. Its digest pane is the top pane "Since you last looked", not the Interpreter digest of a run. Its link status (`connecting`, `on`, `down`) is the page-to-host link, not a Link drop.
+The engineer channel in a browser: the static files of `engineer_channels/web_page/`. It reads `GET /api/state`, posts answers to `POST /api/answer`, and posts presses to `POST /api/item`, each with the page token. Its digest pane is the top pane "Since you last looked", not the Interpreter digest of a run. Its link status (`connecting`, `on`, `down`) is the page-to-host link, not a Link drop.
 
 <a id="web-gateway"></a>
 **Web gateway** (`priority-dev`):
-The node:http server in front of an oversight host: `serveWebPage` in `engineer_channels/web_gateway.ts`. It serves the web page files and the two API routes, and it checks the page token on each API call. The page token is a Bearer token (`WEB_PAGE_TOKEN`) that the page files never hold.
+The node:http server in front of an oversight host: `serveWebPage` in `engineer_channels/web_gateway.ts`. It serves the web page files and the three API routes (`/api/state`, `/api/answer`, `/api/item`), and it checks the page token on each API call. The page token is a Bearer token (`WEB_PAGE_TOKEN`) that the page files never hold.
 
 <a id="web-answer"></a>
 **Web answer** (`priority-dev`):
 One answer of the engineer from the web page: a POST with the page token and `{ text, requestId, childId? }`. `webAnswer` turns it into one host input with the request id `web:<requestId>`.
 _Avoid_: steer answer (the reply of a team-lead route), steer outcome
+
+<a id="press"></a>
+**Press** (`priority-dev`):
+The engineer's Allow or Deny on one open attention item: `pressItem` in `engineer_channels/engineer_press.ts`, through `POST /api/item`. Allow sends the steer of the item through the steer tool under the rule id `engineer-press`, and `evaluate` is not called. The stale-Reading check and the sent-once check still run. Deny sends nothing. A sent, duplicate, or denied press closes the item and gives the orchestrator one host input with the request id `press:<actionHash>:<decision>`. A stale Allow keeps the item open, and Dismiss on it is a Deny. Its outcome is `sent`, `duplicate`, `stale`, `denied`, or `unknown`.
+_Avoid_: unpressed steer (a steer that no person pressed), steer answer, web answer, steer outcome (the result of the steer tool alone)
 
 <a id="team-lead-status"></a>
 **Team lead status** (`priority-dev`):

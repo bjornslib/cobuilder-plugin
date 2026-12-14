@@ -48,7 +48,7 @@ Rubrics path: `.cobuilder/rubrics/priority-dev-vision/`.
 | 14 | `priority-dev-vision/E7` | **A blocker gets an answer** | A team lead posts a blocker, the wake rule wakes the receiver, the receiver replies, and the thread holds both posts | — | pending |
 | | **`priority-dev-vision/E8` — Human channel.** Telegram and a web page reach the orchestrator through a gateway in the host. | | | | |
 | 15 | `priority-dev-vision/E8` | **Telegram reaches the orchestrator** | An authenticated Telegram message reaches the orchestrator with a request id from its update id, and the answer returns. An unknown sender gets no input | — | pending |
-| 16 | `priority-dev-vision/E8` | **The web page** | The web page from the Gate 2b design shows the conversation and the open attention items, and an answer there reaches the orchestrator. Allow on an item sends its steer to the team lead as the engineer's press, and Deny sends nothing; both close the item and tell the orchestrator | 1 (attempt 1) | done |
+| 16 | `priority-dev-vision/E8` | **The web page** | The web page from the Gate 2b design shows the conversation and the open attention items, and an answer there reaches the orchestrator. Allow on an item sends its steer to the team lead as the engineer's press, and Deny sends nothing; both close the item and tell the orchestrator | 1 (attempt 2) | done |
 | | **`priority-dev-vision/E9` — Uber orchestrator.** One agent over several orchestrators. | | | | |
 | 17 | `priority-dev-vision/E9` | **Two goals, one report** | The uber orchestrator gives a goal to each of two orchestrators, both finish, and it reports both to the engineer | — | pending |
 | | **`priority-dev-vision/E10` — Lightning sandboxes.** Tools in a Lightning sandbox. | | | | |

@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-14T00:37:49Z",
+  "built_at": "2026-12-14T01:27:29Z",
   "sources": {
-    "git_head": "7c9bde36ff44905793668a0e573f5025f7d44890",
+    "git_head": "6226cce54cab206dcd3ffe21f721793637fa57eb",
     "trees": {
       "docs/architecture/adr": "sha256:05efd2d4dc8a84810d8dcecc27a432120a4192519ebc3c3c9192273f9323f5fe",
       "docs/architecture/designs": "sha256:7c1e0b2ed2855923d4262204250e68dfcd746d2c28ec3aaddb6d743696bd222c",
       "docs/architecture/contexts": "sha256:a646c1d534dcd9c37f5f0b0c14e0a687416b1c15f1a8eb9bab88f22ff2d32c04",
-      "docs/plans": "sha256:606f94034d9c8589bbbea6c7fbe719ec17240d422bdde21c77da87c7927fce64",
-      ".cobuilder/rubrics": "sha256:62e03ac6382f1236a16a278faa8259fa1f3633ff0cb91a0bbc10034737eaddfd"
+      "docs/plans": "sha256:dad25a981c4485972b8e7ea6750776c6ba8bade643279e162491eb2cc01ae558",
+      ".cobuilder/rubrics": "sha256:772d6377536fbc4cb15c233a2319c5c059358117b2ac0841cc2f9ad47ac0bcfd"
     }
   },
   "entities": {
@@ -8115,7 +8115,7 @@
         "title": "The web page",
         "ends_with": "The web page from the Gate 2b design shows the conversation and the open attention items, and an answer there reaches the orchestrator",
         "score": "1.00",
-        "attempts": 1,
+        "attempts": 2,
         "state": "completed"
       },
       {
@@ -11615,7 +11615,7 @@
         "feature_slug": "priority-dev-vision",
         "n": 16,
         "title": "Slice 16 — The web page",
-        "body_md": "# Rubric: Slice 16 — The web page\n\nFeature: priority-dev-vision\nEpic: priority-dev-vision/E8\nSlice goal: The web page from the Gate 2b design shows the conversation and the open attention items, and an answer there reaches the orchestrator\nTest command: `cd priority-dev && npm test --workspace hosts/durable`\n\n## Criteria\n\n### C1 — The page shows the conversation and the items [CRITICAL]\n**Must be true:** Open the page in a browser. It shows the conversation with the orchestrator and each open attention item, as the Gate 2b design says, with no console error.\n**Evidence to check:**\n- Start the host with the fixture store. Open the page with the browser tools, take a snapshot, and read the console messages.\n**Scoring:**\n- 1.0 — both shown, no console error\n- 0.5 — one shown\n- 0.0 — the page does not load\n\n### C2 — An answer reaches the orchestrator [CRITICAL]\n**Must be true:** An answer typed on the page gives one authenticated input to the orchestrator. A request with no valid token gives none.\n**Evidence to check:**\n- Type an answer in the browser, then run `waiting_work_report.ts` and read the new input. Read `engineer_channels/web_channel.test.ts`.\n**Scoring:**\n- 1.0 — both\n- 0.5 — the input with no token test\n- 0.0 — no input\n\n## Regression check\n\n- All tests that passed before this slice must still pass.\n- Files outside the slice scope must remain unchanged. Scope: priority-dev/hosts/durable/engineer_channels/ (the web channel, the gateway, the runnable entry, and `web_page/`), a read of the team leads in priority-dev/hosts/durable/team_lead_oversight/oversight_host.ts, the steer text, reason, number, and time of an attention item in priority-dev/hosts/durable/attention_notification/, the test support of these, an export of `SESSION_DIR` and `wrapPriority` in priority-dev/probes/route_choice/route_trial_probe.ts for the runnable entry, and the evidence file of this slice.\n\n## Out of scope — do not penalise\n\n- The uber orchestrator: E9\n",
+        "body_md": "# Rubric: Slice 16 — The web page\n\nFeature: priority-dev-vision\nEpic: priority-dev-vision/E8\nSlice goal: The web page from the Gate 2b design shows the conversation and the open attention items, and an answer there reaches the orchestrator\nTest command: `cd priority-dev && npm test --workspace hosts/durable`\n\n## Criteria\n\n### C1 — The page shows the conversation and the items [CRITICAL]\n**Must be true:** Open the page in a browser. It shows the conversation with the orchestrator and each open attention item, as the Gate 2b design says, with no console error.\n**Evidence to check:**\n- Start the host with the fixture store. Open the page with the browser tools, take a snapshot, and read the console messages.\n**Scoring:**\n- 1.0 — both shown, no console error\n- 0.5 — one shown\n- 0.0 — the page does not load\n\n### C2 — An answer reaches the orchestrator [CRITICAL]\n**Must be true:** An answer typed on the page gives one authenticated input to the orchestrator. A request with no valid token gives none.\n**Evidence to check:**\n- Type an answer in the browser, then run `waiting_work_report.ts` and read the new input. Read `engineer_channels/web_channel.test.ts`.\n**Scoring:**\n- 1.0 — both\n- 0.5 — the input with no token test\n- 0.0 — no input\n\n### C3 — Allow and Deny on an item close the loop [CRITICAL]\n**Must be true:** Added on 2026-12-14, after a live run: the engineer typed \"pytest\", the orchestrator relayed it, the gate said DENY (`needs-human-or-abstain`), and nothing reached the team lead. An ASK or DENY item on the page now has Allow and Deny. Allow is the engineer's press: the host sends the item's steer text to the team lead through `steerTeamLead`. The authorization record names the press (rule id `engineer-press`). The stale-Reading check and the sent-once check still run. Deny sends nothing. Both close the item and tell the orchestrator with one host input. A press with no valid token, an unknown item, or a closed item sends nothing. A stale Reading on Allow sends nothing, and the item says so (spec 7.2).\n**Evidence to check:**\n- The gateway tests for Allow, Deny, no token, unknown item, a repeat press, and a stale Reading.\n- A live press: the team lead's session file holds the steer text after Allow.\n**Scoring:**\n- 1.0 — all cases tested, and a live Allow reaches the team lead\n- 0.5 — the tests pass, but no live press ran\n- 0.0 — Allow does not send, or Deny sends\n\n## Regression check\n\n- All tests that passed before this slice must still pass.\n- Files outside the slice scope must remain unchanged. Scope: priority-dev/hosts/durable/engineer_channels/ (the web channel, the gateway, the runnable entry, and `web_page/`), a read of the team leads in priority-dev/hosts/durable/team_lead_oversight/oversight_host.ts, the steer text, reason, number, and time of an attention item in priority-dev/hosts/durable/attention_notification/, a pressed steer path that reuses priority-dev/hosts/durable/steer_delivery/, the test support of these, an export of `SESSION_DIR` and `wrapPriority` in priority-dev/probes/route_choice/route_trial_probe.ts for the runnable entry, and the evidence file of this slice.\n\n## Out of scope — do not penalise\n\n- The uber orchestrator: E9\n",
         "source_path": ".cobuilder/rubrics/priority-dev-vision/slice-16.md"
       },
       {
