@@ -24,13 +24,14 @@ request id. Gate 2b must approve the web page design before slice 16.
 
 ```ts
 telegramUpdate(u: TelegramUpdate, allow: Set<number>): { content: string; requestId: string } | null;
-webAnswer(req: Request, token: string): { content: string; requestId: string } | null;
+webAnswer(req: Request, token: string): Promise<{ content: string; requestId: string } | null>;   // the body of a Request is read async
+serveWebPage(o: { host: OversightHost; storeFile: string; token: string; port: number; hostname?: string }): Promise<{ url: string; port: number; close(): Promise<void> }>;
 ```
 
 ## Slice Decomposition
 
 1. Slice 15, Telegram reaches the orchestrator. Needs slice 1.
-2. Slice 16, The web page. Needs slice 15 and Gate 2b.
+2. Slice 16, The web page. Needs Gate 2b. On 2026-12-14 the engineer asked to see the page and talk to an orchestrator through it before the gate settles, so slice 16 comes before slice 15 and does not use the Telegram channel. It adds `web_gateway.ts` and the runnable entry `web_page_host.ts`. It also adds a read of the team leads to the oversight host, and the steer text, reason, number, and time to an attention item.
 
 ## Test Plan
 

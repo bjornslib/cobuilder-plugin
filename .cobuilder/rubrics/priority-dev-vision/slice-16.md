@@ -28,7 +28,7 @@ Test command: `cd priority-dev && npm test --workspace hosts/durable`
 ## Regression check
 
 - All tests that passed before this slice must still pass.
-- Files outside the slice scope must remain unchanged. Scope: priority-dev/hosts/durable/engineer_channels/web_page/, and the evidence file of this slice.
+- Files outside the slice scope must remain unchanged. Scope: priority-dev/hosts/durable/engineer_channels/ (the web channel, the gateway, the runnable entry, and `web_page/`), a read of the team leads in priority-dev/hosts/durable/team_lead_oversight/oversight_host.ts, the steer text, reason, number, and time of an attention item in priority-dev/hosts/durable/attention_notification/, the test support of these, and the evidence file of this slice.
 
 ## Out of scope — do not penalise
 
