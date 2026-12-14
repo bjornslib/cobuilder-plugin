@@ -12,6 +12,7 @@ sequenceDiagram
     participant Fold as portfolio_report.py (proposed)
     participant Index as data/index.json
     participant Viewer as Portfolio page (proposed)
+    participant Board as Scoped board (proposed)
 
     Reader->>Session: What is the status of the portfolio
     Session->>Doctor: Run doctor
@@ -53,3 +54,11 @@ sequenceDiagram
     Viewer->>Index: Reads the index
     Index-->>Viewer: Portfolio entity
     Viewer-->>Reader: Member table, epic rows, and drift lines, with the evidence line
+
+    Reader->>Board: Opens the board with portfolio=NAME
+    Board->>Index: Reads the portfolio rows through src/data/
+    Index-->>Board: Epic rows with state, marks, and evidence
+    Note over Board: The board computes no status. It reads joins.epic_status and the epic rows
+    Board-->>Reader: Epic cards in the columns, each with the member tag and the labels
+    Reader->>Board: Clicks an epic card
+    Board-->>Reader: Opens the epic page

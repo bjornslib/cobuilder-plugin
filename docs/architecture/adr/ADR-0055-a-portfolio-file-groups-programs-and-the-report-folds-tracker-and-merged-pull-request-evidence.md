@@ -11,10 +11,10 @@ state: decided
 groups: [data-model, workflow, viewer]
 approved_by: ""
 problem: "One client build can span five programs and three extra designs, and no record holds the whole. Each plan table keeps a hand-written State cell, and the cells drift. N29 is merged and reads planned, PACA E2 stage 1 is merged and reads pending, and two cut slices read pending. With no tracker database, build_index.py refuses to write, so the viewer cannot open."
-decision: "A portfolio is an authored file under docs/architecture/portfolios/ that lists member programs. It holds no state and adds no tracker record kind. A pure fold reads the tracker and the merged pull request evidence, counts each epic and slice once, and never reads a State cell as evidence. An unreadable tracker store and an invalid portfolio file degrade the index and the report with labelled evidence, and they never stop the index build. The index gains a portfolio entity, and the viewer gains the page #/portfolio/<name>."
+decision: "A portfolio is an authored file under docs/architecture/portfolios/ that lists member programs. It holds no state and adds no tracker record kind. A pure fold reads the tracker and the merged pull request evidence, counts each epic and slice once, and never reads a State cell as evidence. An unreadable tracker store and an invalid portfolio file degrade the index and the report with labelled evidence, and they never stop the index build. The index gains a portfolio entity. The viewer gains the page #/portfolio/<name>, and the Kanban board gains a portfolio scope that reads the same entity."
 maps_to:
   context: shared
-  modules: [shared/build_index.py, shared/tracker.py, shared/tracker_port/reader.py, shared/pull-request-refresh.md, shared/_bundle_meta.py, shared/portfolio.py, shared/portfolio_report.py, shared/portfolio-report.md, shared/slice_hours.py, plugins/artifact/viewer/src/data/works.ts]
+  modules: [shared/build_index.py, shared/tracker.py, shared/tracker_port/reader.py, shared/pull-request-refresh.md, shared/_bundle_meta.py, shared/portfolio.py, shared/portfolio_report.py, shared/portfolio-report.md, shared/slice_hours.py, plugins/artifact/viewer/src/data/works.ts, plugins/artifact/viewer/src/shell/board/address.ts, plugins/artifact/viewer/src/shell/board/status.ts, plugins/artifact/viewer/src/shell/board/model.ts]
   rule: "A portfolio report reads status only from the tracker and from merged pull request evidence. A State cell sets no count, and it only raises a drift flag. An unreadable tracker store and an invalid portfolio file degrade the index build, and they never stop it. No script and no adapter calls GitHub."
 forces:
   - "ADR-0047 makes the tracker the source of stage and of epic and slice status, and a plan table is a view that regenerate-status-files rewrites."
@@ -40,10 +40,12 @@ alternatives:
     rejected_because: "It adds a second status writer beside build_index.py. It reads GitHub inside a script that ADR-0029 keeps out of the port, and the index would still refuse to build."
   - option: "A stored portfolio stage in the tracker"
     rejected_because: "A stored stage can differ from its members, as ADR-0047 found for programs. The report derives the figure on each read, so nothing can drift."
-  - option: "A portfolio key on the address of the Kanban board"
-    rejected_because: "The board shows programs by stage (ADR-0050). A portfolio needs member rows with epics and counts, so a page of its own keeps the board address small."
+  - option: "A portfolio key that only narrows the program board to the member programs"
+    rejected_because: "It shows programs and not the epics and slices of the members. The reader would open each program in turn, as ADR-0050 set out to end."
+  - option: "A board that derives the portfolio state in the browser"
+    rejected_because: "ADR-0050 says the board computes no status. The page and the board could then show two states for one epic, so the fold stays in shared/ and the board reads its rows."
 delivers:
-  capability: "A person asks for the status of a portfolio and gets one view of every epic and slice of its member programs, with the evidence of each figure."
+  capability: "A person asks for the status of a portfolio and gets one view of every epic and slice of its member programs, as a page and as a Kanban board, with the evidence of each figure."
   benefit: "The status no longer depends on a hand-written cell. A repo with no tracker database still opens the viewer and still reports, and it says what it does not know."
   beneficiary: [developer, reviewer, the-business]
   enables: ["A client status report built from one source", "A later portfolio stage rule, if a real case needs one"]
@@ -56,7 +58,7 @@ related_decisions:
   - { type: is-related-to, target: ADR-0044 }
   - { type: is-related-to, target: ADR-0048 }
   - { type: is-related-to, target: ADR-0029 }
-  - { type: is-related-to, target: ADR-0050 }
+  - { type: amends, target: ADR-0050 }
   - { type: is-related-to, target: ADR-0018 }
 related:
   - "docs/architecture/designs/portfolio-status/goal.json"
@@ -84,8 +86,9 @@ The slice numbers N1 to N53 form one space across the five programs. A parent sc
 5. **Lens files with nesting and a facts ledger.** Rejected. The ledger conflicts between branches, and no real case needs nesting.
 6. **A script that calls gh and writes its own page.** Rejected. It adds a second status writer and reads GitHub outside the session procedure.
 7. **A stored portfolio stage.** Rejected. A stored value drifts from its members, as ADR-0047 found for programs.
-8. **A portfolio key on the Kanban board address.** Rejected. A portfolio needs member rows, which the program board does not draw.
-9. **A portfolio file and a pure fold (chosen).** It adds one authored file, one fold, one index entity, and one page. It changes no adapter.
+8. **A portfolio key that only narrows the program board.** Rejected. It shows programs, and the reader still opens each program to see epics and slices.
+9. **A board that derives the portfolio state in the browser.** Rejected. ADR-0050 says the board computes no status, and the page and the board could differ.
+10. **A portfolio file, a pure fold, and a scoped board (chosen).** It adds one authored file, one fold, one index entity, one page, and a portfolio scope on the board. It changes no adapter.
 
 ## Decision
 
@@ -181,12 +184,15 @@ The rule is: no unreadable input stops the index build. A missing store or an in
 6. The header names the evidence. It reads "Evidence: tracker unreadable (no database). Merged pull requests: file dated 2026-12-14". It prints the repair steps below it.
 7. The session writes the evidence file with one command: `gh pr list --state merged --limit 500 --json number,title,headRefName,body,mergedAt | uv run shared/portfolio_report.py evidence`. The script reads the JSON from standard input, adds `fetched`, and writes the file. It warns when the list holds as many pull requests as the limit, because the list may be cut. No script and no adapter calls `gh`. A line `.cobuilder/merged-pull-requests.json` joins `.cobuilder/.gitignore`.
 
-### 6. Report and route
+### 6. Report, page, and board
 
 - The chat report is `uv run shared/portfolio_report.py <name>`. A session procedure, `shared/portfolio-report.md`, tells the session the steps: run `doctor`, run the pull request refresh when the store is readable, write the evidence file when it is not, run the script, print the result, and give the viewer link.
-- The index gains the entity kind `portfolio`, and `INDEX_SCHEMA_VERSION` becomes 1.7. `build_index.py` calls the fold and stays the only writer of the index. The entity holds the derived state of each epic once.
-- On a portfolio page, the derived state is the state of record. The Kanban board keeps the lifecycle state until a later design lets it read the derived state. The page shows the board state beside the derived state when the two differ.
+- The index gains the entity kind `portfolio`, and `INDEX_SCHEMA_VERSION` becomes 1.7. `build_index.py` calls the fold and stays the only writer of the index. The entity holds the derived state of each counted epic and each counted slice once.
+- `build_index.py` also writes the epic state of the fold into `joins.epic_status` for each epic that a portfolio counts. The program board, the epic page, and the portfolio views then read one state for one epic. No surface derives its own.
 - The viewer page `#/portfolio/<name>` shows the outcome, the evidence line, a member table, the epic rows of each member, the drift lines, and the programs in no portfolio. Each epic row opens `#/<program>/build/epics/<epic>`. `#/portfolio` lists the portfolios, and a link in the top bar opens it. The page reads the index and computes no status.
+- The Kanban board of ADR-0050 gains the address key `portfolio=<name>`, and the key `member=<program>` narrows it to one member. The board then shows every epic of every member as a card in a status column. Each card carries a tag with its member program. An epic card expands to its slices, and `cards=slices` shows every counted slice, grouped by epic.
+- The columns are Planned, In progress, Done, Unknown, and Cut. Unknown and Cut are empty in a healthy portfolio, so the board hides an empty one, and it hides Cut by default. A card shows a chip for each mark: `table drift`, `tracker unreadable`, `closed early`, `partial merge`, and `escalated`. The header shows the evidence line.
+- The board reads only the entity `portfolio` through `src/data/`, and it computes no state. This keeps the rule of ADR-0050 and adds the scope to its address scheme.
 - The amended refresh closes an epic only when every slice of it is closed or skipped. Otherwise it adds the note `partial merge` and leaves the epic in progress.
 
 ### 7. Migration
@@ -200,7 +206,7 @@ The rule is: no unreadable input stops the index build. A missing store or an in
 
 - **Positive:** One report gives one status across programs. A State cell can no longer set a count. The viewer opens with no database, and a bad portfolio file does not close it. No adapter changes.
 - **Constraint introduced:** A portfolio report reads status only from the tracker and from merged pull request evidence. A State cell sets no count, and it only raises a drift flag. An unreadable tracker store and an invalid portfolio file degrade the index build, and they never stop it. No script and no adapter calls GitHub.
-- **Negative / accepted:** The page derives an epic state from its slices, and the board uses the lifecycle, so the two can differ until a later design changes the board. A merge reads `validated` when a pull request does not name its slices, so a plain pull request body under-counts merged work. A degraded report matches few pull requests when branch names do not follow the design pattern and the body has no `Tracks` line. A design named `portfolio` takes the address of the page, as a design named `board` takes the board address.
+- **Negative / accepted:** The epic status words of the board grow by five words, so the status map and its test change, and ADR-0050 needs an amendment. A merge reads `validated` when a pull request does not name its slices, so a plain pull request body under-counts merged work. A degraded report matches few pull requests when branch names do not follow the design pattern and the body has no `Tracks` line. A design named `portfolio` takes the address of the page, as a design named `board` takes the board address.
 
 ## Value delivered
 
@@ -210,4 +216,4 @@ The rule is: no unreadable input stops the index build. A missing store or an in
 
 ## Maps to
 
-Context `shared`, modules `shared/build_index.py`, `shared/tracker.py`, `shared/tracker_port/reader.py`, `shared/pull-request-refresh.md`, and `shared/_bundle_meta.py`. The viewer page sits in context `artifact`. See the boundary record of `shared` and the design `portfolio-status`.
+Context `shared`, modules `shared/build_index.py`, `shared/tracker.py`, `shared/tracker_port/reader.py`, `shared/pull-request-refresh.md`, and `shared/_bundle_meta.py`. The viewer page and the board scope sit in context `artifact`. See the boundary record of `shared` and the design `portfolio-status`.

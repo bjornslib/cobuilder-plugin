@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 640" font-family="ui-monospace, Menlo, Monaco, monospace" font-size="12" aria-labelledby="doc-title">
-  <title id="doc-title">Runtime architecture of the portfolio-status design (a prediction): the reader and the viewer page, the session that runs gh, the shared scripts and the fold, the index, the evidence file, the tracker store that may be missing, the authored portfolio file and plans, and GitHub.</title>
+  <title id="doc-title">Runtime architecture of the portfolio-status design (a prediction): the reader, the viewer page and the Kanban board, the session that runs gh, the shared scripts and the fold, the index, the evidence file, the tracker store that may be missing, the authored portfolio file and plans, and GitHub.</title>
   <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3D3D3A"/></marker></defs>
   <g id="bound-client">
-    <title>client boundary: the browser, the viewer shell, and the portfolio page</title>
+    <title>client boundary: the browser, the viewer shell, the portfolio page, and the Kanban board</title>
     <rect x="20" y="100" width="300" height="520" fill="none" stroke="#3D3D3A" stroke-width="1.5" rx="8"/>
     <text x="32" y="120" fill="#87867F">client: browser and viewer shell</text>
   </g>
@@ -50,6 +50,14 @@
     <rect x="38" y="310" width="264" height="64" fill="#F0EEE6" stroke="#3D3D3A" stroke-width="1.5"/>
     <text x="48" y="332" fill="#141413">src/data/</text>
     <text x="48" y="348" fill="#87867F" font-size="10">loadIndex and the joins</text>
+  </g>
+  <g id="n-board">
+    <title>shell/board/: the Kanban board, gains the portfolio scope, reads portfolio rows</title>
+    <rect x="38" y="400" width="264" height="64" fill="#E3DACC" stroke="#3D3D3A" stroke-width="1.5"/>
+    <text x="48" y="422" fill="#141413">shell/board/</text>
+    <text x="48" y="438" fill="#87867F" font-size="10">portfolio scope, no state</text>
+    <rect x="248" y="446" width="46" height="13" fill="none" stroke="#B04A3F" stroke-width="1" rx="4"/>
+    <text x="253" y="456" fill="#B04A3F" font-size="9">pending</text>
   </g>
   <g id="n-session">
     <title>Session: runs doctor, the refresh, gh, and the report script</title>
@@ -159,6 +167,8 @@
     <text x="174" y="291" fill="#3D3D3A" font-size="9">import</text>
     <line x1="302" y1="342" x2="1018" y2="180" stroke="#3D3D3A" stroke-width="1" marker-end="url(#arrow)"/>
     <text x="664" y="258" fill="#3D3D3A" font-size="9">fs read</text>
+    <line x1="170" y1="400" x2="170" y2="374" stroke="#3D3D3A" stroke-width="1" marker-end="url(#arrow)"/>
+    <text x="174" y="384" fill="#3D3D3A" font-size="9">import</text>
     <line x1="592" y1="170" x2="658" y2="413" stroke="#3D3D3A" stroke-width="1" marker-end="url(#arrow)"/>
     <text x="629" y="288" fill="#3D3D3A" font-size="9">uv run</text>
     <line x1="592" y1="185" x2="658" y2="250" stroke="#3D3D3A" stroke-width="1" marker-end="url(#arrow)"/>

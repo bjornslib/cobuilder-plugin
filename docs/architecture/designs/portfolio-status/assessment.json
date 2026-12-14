@@ -2,8 +2,8 @@
   "stage": "design",
   "verdict": "concerns",
   "risk_tier": "medium",
-  "regret_risk": "The team lives with a second derivation of epic status. The portfolio page derives it from the slices, and the Kanban board derives it from the lifecycle. The two can differ until the board reads the derived state. The team also lives with a pull request evidence file that a session must refresh, and with a degraded report that matches few pull requests where branch names do not follow the design pattern.",
-  "summary": "The design adds a portfolio file, a pure fold, one index entity, and one viewer page. It adds no tracker record kind and changes no adapter. It makes an unreadable tracker store and a bad portfolio file labelled, degraded cases instead of refusals. The open risks are the link from a pull request to a slice, and two states for one epic.",
+  "regret_risk": "The team lives with a pull request evidence file that a session must refresh. A degraded report matches few pull requests where branch names do not follow the design pattern. The board status map grows by five words, and a missed word reads In progress. A plain pull request body reads validated, so it under-counts merged work.",
+  "summary": "The design adds a portfolio file, a pure fold, one index entity, one viewer page, and a portfolio scope on the Kanban board. It adds no tracker record kind and changes no adapter. An unreadable tracker store and a bad portfolio file become labelled, degraded cases. The fold writes one epic state that every surface reads.",
   "constraint_introduced": "A portfolio report reads status only from the tracker and from merged pull request evidence. A State cell sets no count, and it only raises a drift flag. An unreadable tracker store and an invalid portfolio file degrade the index build, and they never stop it. No script and no adapter calls GitHub.",
   "findings": [
     {
@@ -55,10 +55,11 @@
     {
       "kind": "prediction",
       "id": "F5",
-      "severity": "warning",
-      "title": "The page and the board can show two states for one epic",
-      "detail": "The board takes the epic status from the lifecycle (ADR-0050). The page derives it from the slices. The ADR records the gap and does not remove it. A later change can let the board read the derived state.",
+      "severity": "info",
+      "title": "The page and the board show one epic state",
+      "detail": "build_index.py writes the epic state of the fold into joins.epic_status for each counted epic. The program board, the epic page, and the scoped board read that one value. The earlier risk of two states for one epic is closed.",
       "cites": [
+        "ADR-0018",
         "ADR-0050"
       ]
     },
@@ -140,6 +141,39 @@
       "cites": [
         "ADR-0047",
         "district: scripts"
+      ]
+    },
+    {
+      "kind": "prediction",
+      "id": "F13",
+      "severity": "warning",
+      "title": "The scoped board amends the address scheme of ADR-0050",
+      "detail": "ADR-0050 owns the address #/board and fixes its keys and three status columns. This design adds the keys portfolio and member, a portfolio level, and the columns Unknown and Cut. ADR-0055 records the amendment. The board still computes no status and writes no state.",
+      "cites": [
+        "ADR-0050",
+        "district: viewer"
+      ]
+    },
+    {
+      "kind": "prediction",
+      "id": "F14",
+      "severity": "warning",
+      "title": "The board status map grows by five words",
+      "detail": "The board maps each status word of an epic to a column, and a word that no row names goes to In progress. The fold emits validated, in progress, unknown, cut, and merged by pull request. A test lists each emitted word, so a missed word fails a test and does not hide in a column.",
+      "cites": [
+        "ADR-0050",
+        "ADR-0018"
+      ]
+    },
+    {
+      "kind": "prediction",
+      "id": "F15",
+      "severity": "info",
+      "title": "The board scope is its own epic",
+      "detail": "The board code has its own folder, its own tests, and an ADR to amend. The page works alone. So the scope is epic E4, after the page, and it needs only the entity of E2. Epic E3 stays small.",
+      "cites": [
+        "ADR-0050",
+        "context: artifact"
       ]
     }
   ]

@@ -10,6 +10,7 @@ C4Container
 
     Container_Boundary(browser, "Browser: the viewer shell") {
         Container(page, "Portfolio page, #/portfolio - proposed", "React", "Shows the outcome, the evidence line, the member table, the epic rows, and the drift lines. It computes no status")
+        Container(board, "Scoped board, #/board - proposed", "React, shell/board/ and src/data/", "The Kanban board of ADR-0050 gains a portfolio scope. Key portfolio=NAME shows all epics of the members as cards in status columns, each tagged with its member, with the slices under each epic. Key member=PROGRAM narrows it to one member. It reads only the portfolio rows of the index and computes no status")
     }
 
     Container_Boundary(shared, "shared/ - the scripts that build the bundle and read state") {
@@ -28,7 +29,7 @@ C4Container
 
     Container_Boundary(derived, "Derived files - git ignores or rebuilds them") {
         ContainerDb(evidence, "merged-pull-requests.json - proposed", "JSON", ".cobuilder/merged-pull-requests.json. Written by the session from gh, with a fetched date")
-        ContainerDb(index, "data/index.json", "JSON", "Gains the portfolio entity. INDEX_SCHEMA_VERSION becomes 1.7")
+        ContainerDb(index, "data/index.json", "JSON", "Gains the portfolio entity and joins.epic_status for each epic that a portfolio counts. INDEX_SCHEMA_VERSION becomes 1.7")
     }
 
     ContainerDb(store, "Tracker store - may be missing", "bd and Dolt", "Program stage, epic state, and slice state")
@@ -50,5 +51,8 @@ C4Container
     Rel(cli, port, "Calls", "adapter call")
     Rel(port, store, "Reads", "bd read")
     Rel(port, plans, "Reads the plan tables", "fs read")
-    Rel(build, index, "Writes", "fs write")
+    Rel(build, index, "Writes the index and the fold epic state in joins.epic_status", "fs write")
     Rel(page, index, "Reads", "fetch or inline global")
+    Rel(reader, board, "Opens the board with portfolio=NAME", "hash address")
+    Rel(page, board, "Links to", "hash address")
+    Rel(board, index, "Reads the portfolio rows through src/data/", "fetch or inline global")

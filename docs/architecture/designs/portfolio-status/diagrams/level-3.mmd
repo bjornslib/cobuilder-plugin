@@ -71,6 +71,23 @@ classDiagram
         +warnings list
     }
 
+    class BoardScope {
+        <<envisioned>>
+        +portfolio string
+        +member string
+        +cards string
+        +hide list
+    }
+
+    class PortfolioCard {
+        <<envisioned>>
+        +epic string
+        +member string
+        +state string
+        +marks list
+        +evidence string
+    }
+
     class ReportFold {
         <<envisioned>>
         +fold(file, snapshot, evidence, hours) PortfolioEntity
@@ -91,8 +108,13 @@ classDiagram
     Member ..> SliceState : counts each of the six
     EpicRow --> SliceState : derives its state from
     EpicRow ..> Evidence : is labelled with
+    BoardScope ..> PortfolioEntity : reads the rows of
+    BoardScope *-- PortfolioCard : draws one for each epic
+    PortfolioCard ..> EpicRow : shows without change
 
     note for Member "Envisioned: the file holds program, counts_as, and left.<br>The index row adds stage, stage_source, and slices"
     note for Evidence "Envisioned: tracker is ok or unreadable.<br>The reason is null when the tracker is ok"
     note for SliceState "Envisioned: cut sits outside the totals.<br>A State cell never sets a state"
     note for DriftLine "Envisioned: a drift line changes no count"
+    note for BoardScope "Envisioned: portfolio is the address key portfolio.<br>member narrows to one program. cards is epics or slices.<br>hide lists the columns Unknown and Cut"
+    note for PortfolioCard "Envisioned: a copy of an EpicRow for the board.<br>The card computes no state"

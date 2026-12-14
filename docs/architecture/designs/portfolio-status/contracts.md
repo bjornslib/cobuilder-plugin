@@ -8,9 +8,34 @@ Every entry below is a prediction from ADR-0055. No code exists yet.
 - **`gh pr list --state merged --limit 500 --json number,title,headRefName,body,mergedAt | uv run shared/portfolio_report.py evidence`.** The command reads the JSON from standard input, adds the key `fetched`, and writes `.cobuilder/merged-pull-requests.json`. It warns when the list holds as many pull requests as the limit. It never calls `gh`.
 - **`tracker.py doctor`.** The result gains the key `store`, with the value `ok` or `unreadable`, and the key `store_reason` when it is unreadable. The exit code stays 0. The adapter note names the repair.
 - **`#/portfolio`.** The viewer lists the portfolios of the index. A link in the top bar opens it.
-- **`#/portfolio/<name>`.** The viewer shows one portfolio. A row of an epic opens `#/<program>/build/epics/<epic>`. The page reads the index only.
+- **`#/portfolio/<name>`.** The viewer shows one portfolio. A row of an epic opens `#/<program>/build/epics/<epic>`. The page reads the index only. A link opens the scoped board.
+- **`#/board?portfolio=<name>`.** The Kanban board of ADR-0050 scoped to one portfolio. It shows every epic of every member as a card in a status column, and `cards=slices` shows every slice. The address keys are in the next section.
 - **`shared/portfolio-report.md`.** A session procedure, in the form of `shared/pull-request-refresh.md`. It names the steps to answer "what is the status of the portfolio".
 - **`shared/pull-request-refresh.md` step 5.** The step closes an epic only when every slice of it is closed or skipped. Otherwise it runs `tracker.py add-note <epic> "partial merge"` and leaves the epic in progress.
+
+### The scoped Kanban board
+
+ADR-0050 owns the address `#/board`. This design adds two query keys and one level. Every other key and value reads as before.
+
+| Key | Values | Applies to |
+|---|---|---|
+| `portfolio` | A portfolio name that the index holds. | Selects the portfolio board. `program` wins when both are set. `orphans` wins over both |
+| `member` | A member program of that portfolio. | Narrows the portfolio board to one member |
+
+An unknown `portfolio` shows the program board with a notice that names the value, as an unknown `program` does. An invalid portfolio shows its reason in place of the columns.
+
+| Part | Rule |
+|---|---|
+| Cards | One epic card for each epic that the portfolio counts. The card carries a tag with the member program, and the epics sit in portfolio order, then epic order. |
+| Slices | An epic card expands to its slices, as today. `cards=slices` shows each counted slice in a column, grouped by epic, with the member tag on the group head. |
+| Columns | Planned, In progress, Done, Unknown, and Cut. Unknown and Cut hold no card in a healthy portfolio, so the board hides an empty column of these two, and it hides Cut by default. |
+| Epic words | `planned` is Planned. `in progress` and `validated` are In progress. `merged` and `merged by pull request` are Done. `unknown` is Unknown. `cut` is Cut. The raw word stays on the card. |
+| Slice words | The same map for a slice state. A slice that carries the escalated mark sits in In progress. |
+| Labels | A card shows a chip for each mark: `table drift`, `tracker unreadable`, `closed early`, `partial merge`, and `escalated`. The chip of a drift line holds the repair command. |
+| Header | The header shows the evidence line of the report and the count of warnings. |
+| Source | The board reads only the entity `portfolio` of the index, through `src/data/`. It computes no state. |
+
+`build_index.py` writes the epic state of the fold into `joins.epic_status` for each epic that a portfolio counts. The program board, the epic page, and the portfolio board then show one state for one epic. A test lists each value that the index emits for an epic, as the board design requires.
 
 ## Data models
 
@@ -44,6 +69,7 @@ A merged pull request reaches an epic through, in this order, a tracker `tracks`
 | `status` | `ok` or `invalid`. An invalid portfolio holds `reason` and no counts. |
 | `evidence` | `{ "tracker": "ok", "unreadable", or "none", "reason": text or null, "merged_pull_requests": date or null }`. |
 | `members[]` | One row for each member: `program`, `stage`, `stage_source`, `left`, `counts_as`, and `slices`, a count for each of the six states. |
+| `slices[]` | One row for each counted slice: `id`, `epic`, `member`, `n`, `title`, `state`, `marks`, and `evidence`. The board reads these rows. |
 | `epics[]` | One row for each epic: `id`, `member`, `state`, `board_state`, `marks`, `evidence`, and the six-state counts of its slices. The state is one of the six slice states, and `merged by pull request` in the degraded case. |
 | `totals` | The six-state counts of slices and of epics, with `cut` outside the total. |
 | `score` | `{ "mean", "lowest", "lowest_slice", "unscored", "escalated" }`. |

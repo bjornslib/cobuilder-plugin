@@ -4,8 +4,8 @@
   "design_name": "portfolio-status",
   "authorship": "agent-generated",
   "problem": "A client build can span five programs and three extra designs, and no record holds the whole. Each plan table keeps a hand-written State cell, and the cells drift. The code merged N29, and the table reads planned. Cut slices read pending. With no tracker database, the index build refuses to write, so the viewer cannot open.",
-  "why_now": "ADR-0047 made the tracker the source of status, and ADR-0050 gave the viewer a board. The AWAMS proof of value is the first build that spans many programs. The slice numbers N1 to N53 already form one space across them.",
-  "approach": "A portfolio file lists the member programs of one build. People author it as source, and it holds no state. A pure fold reads the tracker and the merged pull requests, and it counts each epic and slice once. A slice reads merged, validated, in progress, planned, cut, or unknown. A State cell only raises a drift flag, and human and AI hours stay apart. With no tracker database, the build degrades and labels each figure with its evidence, and the viewer shows the portfolio at one address.",
+  "why_now": "ADR-0047 made the tracker the source of status, and ADR-0050 gave the viewer a board. The AWAMS proof of value is the first build that spans many programs. The engineer wants to see the whole portfolio on that board.",
+  "approach": "A portfolio file lists the member programs of one build. People author it as source, and it holds no state. A pure fold reads the tracker and the merged pull requests, and it counts each epic and slice once. A slice reads merged, validated, in progress, planned, cut, or unknown. A State cell only raises a drift flag. With no tracker database, the build degrades and labels each figure, and a page and a scoped Kanban board show the fold.",
   "alternatives": [
     {
       "option": "A part-of line in the goal.json of each member design",
@@ -38,14 +38,23 @@
     {
       "option": "A portfolio key on the address of the Kanban board",
       "rejected_because": "The board shows programs by stage (ADR-0050). A portfolio needs member rows with epics and counts, so a page of its own keeps the board address small."
+    },
+    {
+      "option": "A portfolio key that only narrows the program board to the member programs",
+      "rejected_because": "It shows programs and not the epics and slices of the members. The reader still opens each program in turn, as ADR-0050 set out to end."
+    },
+    {
+      "option": "A board that derives the portfolio state in the browser",
+      "rejected_because": "ADR-0050 says the board computes no status. The page and the board could show two states for one epic, so the fold stays in shared/."
     }
   ],
   "out_of_scope": [
-    "A change of workflow state from the report or the page. The report reads and never writes",
+    "A change of workflow state from the report, the page, or the board. They read and never write",
     "A nested portfolio, a program in two portfolios, and a stored portfolio stage",
     "A new tracker record kind, a change to any adapter, and a change to the contract tests",
     "A report of cost in money, and any hour estimate for work that has no slice report",
-    "Code. This design holds documents only, and the build starts at implement"
+    "Code. This design holds documents only, and the build starts at implement",
+    "A change to the Work drawer, except one card for designs with an unread stage"
   ],
   "risks": [
     "A pull request tracks an epic, not a slice. A slice reads merged only when a Slices line names it, or its epic closes. A plain body reads validated",
@@ -53,26 +62,29 @@
     "The slice branches of the real case do not follow the design branch names, so a degraded report can match few merged pull requests",
     "A design named portfolio would take the address of the page. The board design accepted the same risk for the name board",
     "A new entity kind in the index needs a schema step, and the migration must pass with no tracker",
-    "The page derives an epic state from its slices, and the board derives it from the lifecycle. One epic can show two states until the board reads the derived state",
     "A seed from the plan files copies the State cells into a new tracker. The first report after a seed shows drift lines that a person must settle",
-    "A seed from the plan files turns State cells into tracker records. The report finds only the records that a Slices line proves wrong"
+    "A seed from the plan files turns State cells into tracker records. The report finds only the records that a Slices line proves wrong",
+    "A scoped board adds five epic status words to a map that ADR-0050 fixed, and a test lists each emitted word. A missed word falls into In progress",
+    "A portfolio of many epics and slices must fit the board. The board hides the empty Unknown and Cut columns so the three main columns keep their width"
   ],
   "testing": [
     "Fold tests on fixtures: each slice state, an epic that a member delivers for another, a left member, and an escalated closed slice. Add a State cell that disagrees with the tracker",
     "A test that a State cell never changes a count, with the beads adapter, the files adapter, and no adapter",
     "A build_index test with an unreadable tracker and with an invalid portfolio file: the build writes the index with a warning, and nothing refuses",
-    "Tests of a merged pull request on a multi-stage epic, with and without a Slices line, and of a truncated evidence file"
+    "Tests of a merged pull request on a multi-stage epic, with and without a Slices line, and of a truncated evidence file",
+    "Board tests: a portfolio address opens the scoped board, and each epic card shows its member tag and marks. The slices switch lists every counted slice. The program board and the epic page show the same state"
   ],
   "reviewer_focus": [
     "Does any code path read a State cell as evidence, or call gh from a script or from the port",
     "Does the fold count each epic and each slice once, including an epic that a member delivers for another",
     "Does a missing tracker database ever stop the index build or the report",
-    "Does the page state win over the board state on a portfolio page, and does the page show both when they differ",
-    "Does a slice ever read merged on evidence that only proves its epic merged"
+    "Does a slice ever read merged on evidence that only proves its epic merged",
+    "Does the scoped board read only the portfolio rows, and does build_index.py write one epic state that every surface reads"
   ],
   "unknowns": [
     "Whether a direct merge commit with no pull request should count as merge evidence when its subject names the slice",
     "Whether the real branches of the AWAMS repo give the degraded report enough matches. The repo may need a Tracks line in each pull request body",
-    "Whether the real five programs share any slice number, which the clash warning would show"
+    "Whether the real five programs share any slice number, which the clash warning would show",
+    "Whether the epic page and the Work drawer read joins.epic_status for every status word, or a few readers hold a private map"
   ]
 }

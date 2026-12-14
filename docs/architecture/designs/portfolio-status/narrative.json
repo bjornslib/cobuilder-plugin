@@ -1,12 +1,12 @@
 {
   "intent": {
-    "tagline": "Ask for the status of a portfolio and get one true view of every epic and slice.",
-    "narration": "A client build can span many programs. Today each plan table holds its own hand-written State cells, and they drift. This design adds a portfolio that groups the programs, and a report that reads the tracker and the merged pull requests.",
+    "tagline": "Ask for the status of a portfolio and see every epic and slice, as a page and on the board.",
+    "narration": "A client build can span many programs, and each plan table holds hand-written State cells that drift. This design adds a portfolio that groups the programs. It adds a report that reads the tracker and the merged pull requests, and a Kanban board scoped to the portfolio.",
     "beats": []
   },
   "problem_solution": {
     "problem": "A client build can span five programs and three extra designs, and no record holds the whole. Each plan table keeps a hand-written State cell, and the cells drift. N29 is merged and reads planned. Cut slices read pending. With no tracker database, the index build refuses to write, so the viewer cannot open.",
-    "solution": "A portfolio file lists the member programs and holds no state. A pure fold reads the tracker and the merged pull requests, and it counts each epic and slice once. A State cell only raises a drift flag. With no tracker database, the build degrades and labels each figure with its evidence.",
+    "solution": "A portfolio file lists the member programs and holds no state. A pure fold reads the tracker and the merged pull requests, and it counts each epic and slice once. A State cell only raises a drift flag. A page and a scoped Kanban board show the fold. With no tracker database, the build degrades and labels each figure.",
     "narration": "The AWAMS build has five programs and three extra designs. N29 is merged and reads planned. The report reads the tracker and a file of merged pull requests instead, and it shows a drift line where the table is wrong.",
     "beats": [
       {
@@ -30,8 +30,12 @@
         "text": "An unreadable tracker store degrades the index and the report. Each figure carries its evidence, and each gap prints one repair command. A bad portfolio file marks that portfolio invalid, and the index still builds."
       },
       {
+        "kind": "decision",
+        "text": "The Kanban board gains a portfolio scope. It shows every epic of every member as a card in a status column, tagged with its program. The slices sit under each epic, and each card shows its drift and unread labels."
+      },
+      {
         "kind": "risk",
-        "text": "A merged pull request tracks an epic, not a slice, and a degraded report may match few pull requests. The page and the board can also show two states for one epic until the board reads the derived state."
+        "text": "A merged pull request tracks an epic, not a slice, and a degraded report may match few pull requests. The board status map grows by five words, and a missed word reads In progress."
       }
     ],
     "alternatives": [
@@ -66,6 +70,14 @@
       {
         "option": "A portfolio key on the address of the Kanban board",
         "rejected_because": "The board shows programs by stage (ADR-0050). A portfolio needs member rows with epics and counts, so a page of its own keeps the board address small."
+      },
+      {
+        "option": "A portfolio key that only narrows the program board to the member programs",
+        "rejected_because": "It shows programs and not the epics and slices of the members. The reader still opens each program in turn, as ADR-0050 set out to end."
+      },
+      {
+        "option": "A board that derives the portfolio state in the browser",
+        "rejected_because": "ADR-0050 says the board computes no status. The page and the board could show two states for one epic, so the fold stays in shared/."
       }
     ]
   },
@@ -91,6 +103,10 @@
       {
         "kind": "route",
         "text": "The viewer gains #/portfolio and #/portfolio/<name>. Each epic row opens the existing epic page of its program. The page reads the index and computes no status."
+      },
+      {
+        "kind": "route",
+        "text": "The board address gains portfolio=<name> and member=<program>. The board reads the portfolio rows of the index through src/data/ and computes no state. build_index.py writes the epic state of the fold into joins.epic_status, so every surface shows one state for one epic."
       },
       {
         "kind": "boundary",
