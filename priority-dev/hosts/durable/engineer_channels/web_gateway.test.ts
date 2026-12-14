@@ -5,7 +5,7 @@ import type { Harness } from "@earendil-works/pi-durable";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { fakeNotifier } from "../test_support/attention_modules.ts";
 import { fakeRoute, loadStartOversightHost, STEERABLE_READ_OUTPUT } from "../test_support/oversight_modules.ts";
-import { fakeProcessPort } from "../test_support/process_port.ts";
+import { fakeProcessPort, READ_OUTPUT } from "../test_support/process_port.ts";
 import { SCRIPTED_MODEL } from "../test_support/scripted_model.ts";
 import { CHILD_ID, CONTINUE_TEXT, sessionTextAt, TEAM_LEAD_FILE } from "../test_support/steer_gate_modules.ts";
 import { type PlannedCall, type SeenStop, steeringModel } from "../test_support/steering_model.ts";
@@ -47,11 +47,11 @@ afterEach(async () => {
 });
 
 /** One host with one started team lead, and the gateway in front of it. `plan` says what the orchestrator does for a stop. */
-async function openGateway(plan: (stop: SeenStop, index: number) => PlannedCall = () => undefined) {
+async function openGateway(plan: (stop: SeenStop, index: number) => PlannedCall = () => undefined, readOutput: object = STEERABLE_READ_OUTPUT) {
 	const startOversightHost = await loadStartOversightHost();
 	const serveWebPage = await loadServeWebPage();
 	const model = steeringModel(plan);
-	const { port } = fakeProcessPort({ [TEAM_LEAD_FILE]: sessionTextAt() }, structuredClone(STEERABLE_READ_OUTPUT));
+	const { port } = fakeProcessPort({ [TEAM_LEAD_FILE]: sessionTextAt() }, structuredClone(readOutput));
 	const fake = fakeRoute();
 	const notifications = await fakeNotifier(storeFile);
 	const host = await startOversightHost({ storeFile, model: SCRIPTED_MODEL, models: model.models, route: fake.route, ports: port, notifier: notifications.notifier });
@@ -259,5 +259,122 @@ describe("POST /api/answer", () => {
 		expect(res.ok).toBe(false);
 		await settle(300);
 		expect(await textsOf(o.host.harness, o.host.orchestratorId, "user")).toEqual([]);
+	});
+});
+
+// Slice 16, attempt 2: Allow and Deny on an attention item. `POST /api/item` presses the item: Allow sends its steer to the team lead as the press of
+// the engineer, and Deny sends nothing. Both close the item and tell the orchestrator.
+
+/** The steer of the live finding: a reply that the gate denies while the team lead needs the engineer. */
+const RELAYED_TEXT = "Use pytest. Write the test file first.";
+
+function postItem(o: Opened, body: unknown, headers: Record<string, string> = bearer()): Promise<Response> {
+	return fetch(`${o.base}/api/item`, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: typeof body === "string" ? body : JSON.stringify(body) });
+}
+
+/** A gateway whose first stop makes the orchestrator call `steer_team_lead`, and the open item that the gate opened for it. */
+async function gatewayWithItem(text: string = ASKED_TEXT, readOutput: object = STEERABLE_READ_OUTPUT) {
+	const o = await openGateway(
+		(stop, index) =>
+			index === 0
+				? { name: "steer_team_lead", args: { childId: stop.childId, text, followsD1: text === ASKED_TEXT, ...(text === ASKED_TEXT ? { stepIds: [1] } : {}), readingHash: stop.readingHash } }
+				: undefined,
+		readOutput,
+	);
+	await o.fake.stop("m4");
+	const state = await waitUntil(
+		() => getState(o),
+		(found) => found.attention.length >= 1,
+	);
+	expect(state.attention, "the steer gate opened one attention item").toHaveLength(1);
+	return { ...o, item: state.attention[0] as WebPageState["attention"][number] };
+}
+
+describe("POST /api/item", () => {
+	it("refuses a press without the token, or with a wrong one: 401, nothing sent, and the item stays open", async () => {
+		const o = await gatewayWithItem();
+		expect((await postItem(o, { actionHash: o.item.actionHash, decision: "allow" }, {})).status).toBe(401);
+		expect((await postItem(o, { actionHash: o.item.actionHash, decision: "allow" }, bearer("gateway-token-0000000000"))).status).toBe(401);
+		// A real wait: nothing must happen, so no event marks the end.
+		await settle(300);
+		expect(o.fake.steered).toEqual([]);
+		expect((await getState(o)).attention).toHaveLength(1);
+	});
+
+	it("refuses a bad body: 400, and nothing sent", async () => {
+		const o = await gatewayWithItem();
+		for (const body of ["not json", { decision: "allow" }, { actionHash: o.item.actionHash }, { actionHash: o.item.actionHash, decision: "maybe" }, { actionHash: 7, decision: "deny" }]) {
+			expect((await postItem(o, body)).status, JSON.stringify(body)).toBe(400);
+		}
+		await settle(300);
+		expect(o.fake.steered).toEqual([]);
+		expect((await getState(o)).attention).toHaveLength(1);
+	});
+
+	it("Allow sends the steer of the item to the team lead once, gives 200 with the outcome sent, and the item leaves the state", async () => {
+		const o = await gatewayWithItem();
+		const res = await postItem(o, { actionHash: o.item.actionHash, decision: "allow" });
+		expect(res.status).toBe(200);
+		expect(await res.json()).toEqual({ outcome: "sent" });
+		expect(o.fake.steered.map(({ childId, text }) => ({ childId, text }))).toEqual([{ childId: CHILD_ID, text: ASKED_TEXT }]);
+		const state = await getState(o);
+		expect(state.attention).toEqual([]);
+		expect(state.teamLeads).toEqual([expect.objectContaining({ id: CHILD_ID, openItems: 0 })]);
+	});
+
+	it("Allow reaches the team lead for a steer that the gate denied (the live finding)", async () => {
+		const o = await gatewayWithItem(RELAYED_TEXT, READ_OUTPUT);
+		expect(o.item.verdict).toBe("DENY");
+		const res = await postItem(o, { actionHash: o.item.actionHash, decision: "allow" });
+		expect(await res.json()).toEqual({ outcome: "sent" });
+		await settle(200);
+		expect(o.fake.steered.map(({ childId, text }) => ({ childId, text }))).toEqual([{ childId: CHILD_ID, text: RELAYED_TEXT }]);
+	});
+
+	it("a repeat Allow sends no second steer", async () => {
+		const o = await gatewayWithItem();
+		await postItem(o, { actionHash: o.item.actionHash, decision: "allow" });
+		const again = await postItem(o, { actionHash: o.item.actionHash, decision: "allow" });
+		expect(again.status).toBe(200);
+		expect(((await again.json()) as { outcome: string }).outcome).not.toBe("sent");
+		await settle(200);
+		expect(o.fake.steered).toHaveLength(1);
+	});
+
+	it("Deny sends nothing, gives 200 with the outcome denied, and the item leaves the state", async () => {
+		const o = await gatewayWithItem();
+		const res = await postItem(o, { actionHash: o.item.actionHash, decision: "deny" });
+		expect(res.status).toBe(200);
+		expect(await res.json()).toEqual({ outcome: "denied" });
+		await settle(200);
+		expect(o.fake.steered).toEqual([]);
+		expect((await getState(o)).attention).toEqual([]);
+	});
+
+	it("gives 200 with the outcome unknown for an action hash with no open item, and sends nothing", async () => {
+		const o = await gatewayWithItem();
+		const res = await postItem(o, { actionHash: "action-hash-of-no-item", decision: "allow" });
+		expect(res.status).toBe(200);
+		expect(await res.json()).toEqual({ outcome: "unknown" });
+		expect(o.fake.steered).toEqual([]);
+	});
+});
+
+describe("the page presses an item", () => {
+	it("has a page script that posts to /api/item", async () => {
+		const o = await openGateway();
+		const html = await (await fetch(`${o.base}/`)).text();
+		const queue = moduleScriptsOf(html).map((src) => new URL(src, `${o.base}/`).href);
+		const seen = new Set<string>();
+		const scripts: string[] = [];
+		while (queue.length > 0) {
+			const href = queue.shift() as string;
+			if (seen.has(href)) continue;
+			seen.add(href);
+			const script = await (await fetch(href)).text();
+			scripts.push(script);
+			queue.push(...relativeImportsOf(script).map((specifier) => new URL(specifier, href).href));
+		}
+		expect(scripts.some((script) => /["'`]\/api\/item["'`]/.test(script))).toBe(true);
 	});
 });
