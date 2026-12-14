@@ -2,12 +2,12 @@
 # Machine-diffable architecture baseline — ../../standard.md §5.2.
 # Authoring procedure: plugins/architect/skills/architecture/references/architecture-documentation.md.
 # Every edge below was checked against code (grep of imports, Skill calls, and path strings).
-# Grounded in code as of 2026-11-14.
+# Grounded in code as of 2026-12-14.
 
 id: artifact
 path: plugins/artifact
 name: "Artifact: the viewer, the local server, and the publish step"
-verified_at: 51e300b0015c6197d59c4d349b64acff7b466273
+verified_at: cf69aed75ec2109f2c8887e4bafd7ba71f297fa7
 
 public_interface:
   - commands/view.md
@@ -57,7 +57,7 @@ modules:
     public_interface: [plugin.json]
     allowed_inbound: []
     allowed_outbound: []
-    rule: "Static JSON, no dependencies. Version 0.12.2 must match marketplace.json."
+    rule: "Static JSON, no dependencies. Version 0.13.1 must match marketplace.json."
 
   - id: commands
     path: plugins/artifact/commands
@@ -88,7 +88,7 @@ modules:
     public_interface: ["index.html (built, committed)"]
     allowed_inbound: [skill-cobuilder-artifacts]
     allowed_outbound: []
-    rule: "Leaf. Source is React, TypeScript, Vite, Tailwind, and Vitest in src (334 ts and tsx files). The Vite config keeps its bundle-data plugin in vite.bundleData.ts. It reads the bundle over HTTP, root at .cobuilder-architect/. Build, then commit index.html."
+    rule: "Leaf. Source is React, TypeScript, Vite, Tailwind, and Vitest in src. It holds the Work drawer, the Kanban board page (shell/board, ADR-0050), and the build trail page of a slice (shell/sections/sliceTrail.tsx). The Kanban board page computes no status of its own (398 ts and tsx files, 78 of them tests). The Vite config keeps its bundle-data plugin in vite.bundleData.ts. It reads the bundle over HTTP, root at .cobuilder-architect/. Build, then commit index.html."
 
   - id: shared-scripts
     path: plugins/artifact/shared
@@ -101,4 +101,5 @@ verifies:
   - viewer
   - scripts
 
-governed_by: []
+governed_by:
+  - ADR-0050

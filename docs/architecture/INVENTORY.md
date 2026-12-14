@@ -10,12 +10,35 @@ Tracks the documentation status of each bounded context under
 | `cobuilder-packaging` | documented | yes | yes | ADR-0016 (approved), ADR-0017 (approved), ADR-0024 (approved) | 2026-10-08 |
 | `architect` | documented | yes | yes | none anchored (see findings) | 2026-10-08 |
 | `pr` | documented | yes | yes | none anchored (see findings) | 2026-10-08 |
-| `artifact` | documented | yes | yes | none anchored (see findings) | 2026-11-14 |
-| `implement` | documented | yes | yes | ADR-0049 (decided). ADR-0025, ADR-0041, ADR-0042 anchor to cobuilder-packaging | 2026-11-10 |
-| `shared` | documented | yes | yes | none anchored (see findings) | 2026-11-14 |
+| `artifact` | documented | yes | yes | ADR-0050 (decided) | 2026-12-14 |
+| `implement` | documented | yes | yes | ADR-0049 (decided). ADR-0025, ADR-0041, ADR-0042 anchor to cobuilder-packaging | 2026-12-14 |
+| `shared` | documented | yes | yes | ADR-0048 (decided), ADR-0055 (decided) | 2026-12-14 |
 | `priority-dev` | documented | yes | yes | none anchored | 2026-11-10 |
 
-The six records above carry `verified_at: d086be981401779ba4691faed31a6f64598df589`. The `priority-dev` record carries `verified_at: 4cf849b`. The `artifact` record carries `verified_at: 51e300b0015c6197d59c4d349b64acff7b466273` (2026-11-14), after a re-check for the `kanban-board` design.
+The `shared`, `artifact`, and `implement` records carry `verified_at: cf69aed75ec2109f2c8887e4bafd7ba71f297fa7` (2026-12-14). The `architect`, `pr`, and `cobuilder-packaging` records keep older commits, and `boundary_check.py` lists them as stale. The `priority-dev` record carries `verified_at: 4cf849b`.
+
+## Findings of 2026-12-14
+
+Describe mode ran over `shared`, `artifact`, and `implement` on branch `design/portfolio-status`, at commit `cf69aed7`. The portfolio-status design asked for it, because the boundary check named the three contexts as stale. The pass checked each rule below against the imports and the path strings in code. It fixed no code.
+
+**Rules that hold (verified):**
+
+- No file in `shared/` imports a plugin as Python.
+- The two new leaf modules, `index_seal.py` and `slice_hours.py`, import only the standard library.
+- The `bd` command still runs only in `bd_runner.py`, and `tracker_port/` has no change since the last check.
+- `plugins/artifact` imports only shared modules and calls only its own skill.
+- `plugins/implement` names no path of another plugin in code. One comment in `verify_gate.py` still does.
+
+**Records with a wrong claim:**
+
+- The `implement` canvas said that `shared/structure_signals.py` does not exist. It exists, and `structure_runner.py` imports it.
+- The `implement` records called `habit_coach.py` stdlib only. It now imports `structure_runner.py`, which imports the shared structure signals.
+- The line numbers of three smells moved, and the record now names the new lines.
+
+**Open items:**
+
+- ADR-0048 (Linear adapter) and ADR-0055 (portfolio) anchor to `shared`. The team decided both and has not built them. The code has no Linear adapter, `portfolio.py`, or `portfolio_report.py`.
+- The seven smells of `shared` and the three smells of `implement` stay open. The pass found no new smell.
 
 ## Findings of 2026-11-10
 
