@@ -52,10 +52,11 @@ related_concerns: []
 history:
   - { state: decided, date: 2026-12-08, note: "Drafted by design mode for the priority-dev-vision design. Epics E8 to E10 of priority-dev-pi-extension moved in as E4 to E6. The engineer chose the orchestrator as the one agent, D1 as a proposer, one gated steer tool, a fixed rule list in the spikes, and R2a first." }
   - { state: decided, date: 2026-12-13, note: "Amended for slice 21. The engineer proposed that the orchestrator inspect the workspace of the team lead before it answers. The orchestrator gets inspect_workspace, a fresh Pi session with read-only tools in the folder of the team lead. It writes nothing, and the steer tool stays the one send path." }
+  - { state: decided, date: 2026-12-14, note: "Amended for slice 16, attempt 2. A press of the engineer on an attention item (Allow) sends the steer of that item with no evaluate call. ADR-0053 limits evaluate to an answer that no person pressed. The stale-Reading check and the sent-once check still run. Proposed by the main agent after a live run, where a relayed answer of the engineer was denied; the engineer has not confirmed it yet." }
 maps_to:
   context: cobuilder-priority
-  modules: [priority-dev/hosts/durable/stop_delivery, priority-dev/hosts/durable/steer_delivery, priority-dev/hosts/durable/steer_gate, priority-dev/hosts/durable/attention_notification, priority-dev/hosts/durable/workspace_inspection, priority-dev/core/policy_execution]
-  rule: "The orchestrator sends to a team lead only through the steer tool, and the steer gate decides each call before the send. The host is the one writer of its store."
+  modules: [priority-dev/hosts/durable/stop_delivery, priority-dev/hosts/durable/steer_delivery, priority-dev/hosts/durable/steer_gate, priority-dev/hosts/durable/attention_notification, priority-dev/hosts/durable/workspace_inspection, priority-dev/hosts/durable/engineer_channels, priority-dev/core/policy_execution]
+  rule: "The orchestrator sends to a team lead only through the steer tool, and the steer gate decides each call of the orchestrator before the send. A press of the engineer is the authorization of its own steer. The host is the one writer of its store."
 delivers:
   capability: "An orchestrator reads each stop of a team lead first, and answers or notifies the engineer."
   benefit: "The engineer stops being the only link between agents, and sees only what the gate sends to attention."
@@ -110,6 +111,18 @@ session has only the `read`, `grep`, `find`, and `ls` tools, and it has no
 session file, no extensions, no skills, and no MCP. Its answer comes back
 inside a quoted data block. The tool writes nothing, and it does not change
 the rule that the orchestrator sends only through `steer_team_lead`.
+
+**The engineer's press.** Amended on 2026-12-14 for slice 16. An ASK or a
+DENY opens an attention item, and the web page shows Allow and Deny on it.
+Allow is the press of the engineer. The host sends the steer of the item
+through `steerTeamLead` with the rule id `engineer-press`, and it does not
+call `evaluate`. ADR-0053 lets only `evaluate` allow an answer that no person
+pressed, and this answer is pressed. The policy cannot take this role: its
+rule `needs-human-or-abstain` does not read the author, so it denies a
+pressed reply too. The stale-Reading check and the sent-once check still run.
+An item that is not open sends nothing. Deny sends nothing. The orchestrator
+cannot press, because a press comes only through `POST /api/item` with the
+page token.
 
 **Propose and decide.** D1 proposes steps in each Reading. The orchestrator
 may follow, edit, or ignore them. It sends only through `steer_team_lead`,
