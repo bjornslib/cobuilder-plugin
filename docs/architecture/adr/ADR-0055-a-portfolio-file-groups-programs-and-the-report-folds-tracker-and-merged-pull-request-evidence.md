@@ -58,6 +58,7 @@ delivers:
 provenance: authored
 history:
   - { state: decided, date: 2026-12-14, by: agent, note: "Drafted in a non-interactive design run from the engineer answers of 14 December 2026. The engineer has not approved it." }
+  - { state: decided, date: 2026-12-14, by: engineer, note: "Bjorn approved the design in session on 14 December 2026 and asked for the build. The implement gate documents are in docs/plans/portfolio-status, and each gate waits on Bjorn." }
 related_decisions:
   - { type: amends, target: ADR-0047 }
   - { type: amends, target: ADR-0040 }
