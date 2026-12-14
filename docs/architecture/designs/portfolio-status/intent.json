@@ -65,7 +65,7 @@
     "A seed from the plan files copies the State cells into a new tracker. The first report after a seed shows drift lines that a person must settle",
     "A seed from the plan files turns State cells into tracker records. The report finds only the records that a Slices line proves wrong",
     "A scoped board adds five epic status words to a map that ADR-0050 fixed, and a test lists each emitted word. A missed word falls into In progress",
-    "A portfolio of many epics and slices must fit the board. The board hides the empty Unknown and Cut columns so the three main columns keep their width"
+    "A portfolio of many epics and slices must fit the board. The board always shows the five columns, also when Unknown or Cut is empty, so a reader sees that no epic is unknown or cut"
   ],
   "testing": [
     "Fold tests on fixtures: each slice state, an epic that a member delivers for another, a left member, and an escalated closed slice. Add a State cell that disagrees with the tracker",

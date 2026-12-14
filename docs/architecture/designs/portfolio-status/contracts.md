@@ -28,7 +28,7 @@ An unknown `portfolio` shows the program board with a notice that names the valu
 |---|---|
 | Cards | One epic card for each epic that the portfolio counts. The card carries a tag with the member program, and the epics sit in portfolio order, then epic order. |
 | Slices | An epic card expands to its slices, as today. `cards=slices` shows each counted slice in a column, grouped by epic, with the member tag on the group head. |
-| Columns | Planned, In progress, Done, Unknown, and Cut. Unknown and Cut hold no card in a healthy portfolio, so the board hides an empty column of these two, and it hides Cut by default. |
+| Columns | Planned, In progress, Done, Unknown, and Cut. The board always shows the five columns, also when Unknown or Cut is empty, so a reader sees that no epic is unknown or cut. |
 | Epic words | `planned` is Planned. `in progress` and `validated` are In progress. `merged` and `merged by pull request` are Done. `unknown` is Unknown. `cut` is Cut. The raw word stays on the card. |
 | Slice words | The same map for a slice state. A slice that carries the escalated mark sits in In progress. |
 | Labels | A card shows a chip for each mark: `table drift`, `tracker unreadable`, `closed early`, `partial merge`, and `escalated`. The chip of a drift line holds the repair command. |
