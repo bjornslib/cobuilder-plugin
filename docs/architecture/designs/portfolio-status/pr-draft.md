@@ -4,7 +4,7 @@ Four pull requests follow this design, one for each epic. This file describes th
 
 ## Summary
 
-A portfolio file groups the member programs of one build (ADR-0055). A pure fold reads the tracker and the merged pull requests, and it counts each epic and slice once. The index gains a portfolio entity. The viewer gains the page `#/portfolio/<name>`, and the Kanban board gains a portfolio scope that reads the same entity. An unreadable tracker store and an invalid portfolio file degrade the build and label each figure with its evidence.
+A portfolio file groups the member programs of one build (ADR-0055). A pure fold reads the tracker, the merged pull requests, and the branch refs of an integration branch, and it counts each epic and slice once. The index gains a portfolio entity. The viewer gains the page `#/portfolio/<name>`, and the Kanban board gains a portfolio scope that reads the same entity. An unreadable tracker store and an invalid portfolio file degrade the build and label each figure with its evidence.
 
 ## Motivation
 
@@ -13,9 +13,9 @@ The AWAMS proof of value has five programs and three extra designs. The State ce
 ## Changes
 
 1. **E1, the unreadable tracker degrades.** `tracker.py doctor` gains the keys `store` and `store_reason`. `build_index.py` writes the index when the tracker cannot be read, adds a warning, and gives a design with no stage `stage: null` and `stage_source: "unread"`. The Work board shows such designs on one card above the stage columns. A design with no stage in a readable tracker still stops the build.
-2. **E2, the portfolio roll-up.** `shared/portfolio.py` reads and checks the portfolio file. `shared/portfolio_report.py` holds the fold and the text report. `portfolio_report.py evidence` writes the evidence file from `gh` output on standard input, and `.cobuilder/.gitignore` names that file. `build_index.py` adds the entity kind `portfolio`, and `INDEX_SCHEMA_VERSION` becomes 1.7. `shared/portfolio-report.md` gives the session steps. `shared/pull-request-refresh.md` step 5 closes an epic only when every slice of it is closed or skipped.
+2. **E2, the portfolio roll-up.** `shared/portfolio.py` reads and checks the portfolio file. `shared/portfolio_report.py` holds the fold and the text report. `portfolio_report.py evidence` writes the evidence file from `gh` output on standard input. `portfolio_report.py integration` adds the branch refs that the integration branch contains, from local git. `.cobuilder/.gitignore` names that file. A new slice state, `integrated`, sits between `validated` and `merged`. `build_index.py` adds the entity kind `portfolio`, and `INDEX_SCHEMA_VERSION` becomes 1.7. `shared/portfolio-report.md` gives the session steps. `shared/pull-request-refresh.md` step 5 closes an epic only when every slice of it is closed or skipped. No code reads the text of a pull request.
 3. **E3, the portfolio status page.** The viewer gains `#/portfolio` and `#/portfolio/<name>` and a link in the top bar. The epic rows open the existing epic page. The built `index.html` and the plugin versions change.
-4. **E4, the portfolio Kanban board.** The address `#/board` gains the keys `portfolio` and `member`. The board shows every epic of every member as a card in a status column, with a member tag, and each card expands to its slices. `cards=slices` lists every counted slice. The status map gains five words and the columns Unknown and Cut. A card shows a chip for table drift, tracker unreadable, closed early, partial merge, and escalated. `build_index.py` writes the epic state of the fold into `joins.epic_status`, so the program board, the epic page, and the scoped board show one state. ADR-0055 amends ADR-0050.
+4. **E4, the portfolio Kanban board.** The address `#/board` gains the keys `portfolio` and `member`. The board shows every epic of every member as a card in a status column, with a member tag, and each card expands to its slices. `cards=slices` lists every counted slice. The status map gains six words and the columns Unknown and Cut. The word `integrated` sits in In progress, so the board keeps five columns. A card shows a chip for table drift, tracker unreadable, closed early, partial merge, integrated, and escalated. `build_index.py` writes the epic state of the fold into `joins.epic_status`, so the program board, the epic page, and the scoped board show one state. ADR-0055 amends ADR-0050.
 5. **The records.** The AWAMS repo gets one `portfolio.json`. The glossary gains the terms Portfolio, Member, Portfolio report, and Table drift.
 
 ## Out of scope
@@ -30,18 +30,29 @@ The AWAMS proof of value has five programs and three extra designs. The State ce
 
 ## Open and unverified
 
-- Whether a direct merge commit with no pull request should count as merge evidence is not settled.
-- Whether the real branches of the AWAMS repo match enough pull requests for a degraded report is not measured.
+- The integration evidence reads branch refs. A deleted slice branch gives no evidence, and a shallow clone can hide a merge. The report states both limits.
+- The integration branch and the slice branch pattern of each AWAMS member are not confirmed. The real branches may match few epics by pull request.
 - A status word that the board map does not name reads In progress. A test lists each emitted word.
 - The boundary records of `shared`, `artifact`, and `implement` are stale and need a describe pass before the build.
-- A plain pull request body under-counts merged work, because a slice reads merged only with a `Slices` line or a closed epic.
+- A slice reads merged only when its whole epic has closed, so a multi-stage epic under-counts merged work until its last slice closes.
+- Confirm with Bjorn: this design removes the `Tracks:` body line as a link from a pull request to an epic. The orchestrator inferred this from the rule on body text. The link now uses the tracker `tracks` list and the head branch.
+- The folder of the portfolio file, `docs/architecture/portfolios/` or `docs/plans/`, stays open.
 - No code exists, so every statement here is a prediction.
+
+## Decided by the engineer on 14 December 2026
+
+- The term is Portfolio.
+- Step 5 of the pull request refresh closes an epic only when every slice is closed or skipped.
+- No code relies on text in a pull request body, because not every pull request comes from pr:generate.
+- A merge with no pull request gives the slice state `integrated`, from a merge on a named integration branch.
+- The questions Q3, Q4, and Q6 have answers. This file states no value for Q3.
 
 ## Test plan
 
-- Fold tests on fixtures: the six slice states, a cut program, and a left member. Add an epic that a member delivers for another member, and a State cell that disagrees with the tracker.
+- Fold tests on fixtures: the seven slice states, a cut program, and a left member. Add an epic that a member delivers for another member, and a State cell that disagrees with the tracker.
 - A test that a State cell never changes a count, with the beads adapter, the files adapter, and no adapter.
-- Tests of a merged pull request on a multi-stage epic, with and without a `Slices` line. Add a closed escalated slice and a truncated evidence file.
+- Tests of a merged pull request on a multi-stage epic: the epic reads merged only when every slice is closed. Add a closed escalated slice, a truncated evidence file, and a pull request body with a misleading `Tracks` line that the fold ignores.
+- Integration tests on a temporary git repository: a merged slice branch reads `integrated`, a deleted ref reads `validated`, a remote prefix drops, `07` matches 7, a shallow clone warns, and a custom merge subject changes nothing.
 - A `build_index.py` test with an unreadable tracker: the index is written, the warning is present, and no failure line appears.
 - A declaration test for each error. The errors are a bad shape, a name that differs from the folder, a program in two portfolios, and a `counts_as` that names no epic.
 - A `doctor` test: an adapter with no database answers `store: unreadable` and exit 0.

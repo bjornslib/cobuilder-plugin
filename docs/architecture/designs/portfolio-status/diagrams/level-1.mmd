@@ -1,12 +1,13 @@
 %% ADR-0055 proposal. No pull request exists. No code exists. Every element marked proposed is a prediction.
-%% No script and no adapter has an edge to GitHub. Only the session runs gh, and it writes the evidence file.
+%% No script and no adapter has an edge to GitHub. Only the session runs gh, and it writes the evidence file. The integration command runs local git only.
 %% The viewer page reads the index only. build_index.py stays the only writer of the index.
 C4Container
     title Portfolio status - one report over the member programs of a build
 
     Person(reader, "Reader", "Asks for the status of a portfolio and reads the page")
-    Container(session, "Session", "Claude Code", "Runs the procedure shared/portfolio-report.md - proposed. It runs gh and writes the evidence file")
+    Container(session, "Session", "Claude Code", "Runs the procedure shared/portfolio-report.md - proposed. It runs gh and the integration command, and writes the evidence file")
     System_Ext(github, "GitHub", "Merged pull requests, read only through gh")
+    System_Ext(localgit, "Local git", "Branch refs of the integration branch, read with git for-each-ref only")
 
     Container_Boundary(browser, "Browser: the viewer shell") {
         Container(page, "Portfolio page, #/portfolio - proposed", "React", "Shows the outcome, the evidence line, the member table, the epic rows, and the drift lines. It computes no status")
@@ -28,7 +29,7 @@ C4Container
     }
 
     Container_Boundary(derived, "Derived files - git ignores or rebuilds them") {
-        ContainerDb(evidence, "merged-pull-requests.json - proposed", "JSON", ".cobuilder/merged-pull-requests.json. Written by the session from gh, with a fetched date")
+        ContainerDb(evidence, "merged-pull-requests.json - proposed", "JSON", ".cobuilder/merged-pull-requests.json. Holds merged pull requests (number, head branch, merge date) and the integration section of merged branch refs. Written by the session from gh and local git, with a fetched date")
         ContainerDb(index, "data/index.json", "JSON", "Gains the portfolio entity and joins.epic_status for each epic that a portfolio counts. INDEX_SCHEMA_VERSION becomes 1.7")
     }
 
@@ -37,6 +38,7 @@ C4Container
     Rel(reader, session, "Asks what the status is", "chat")
     Rel(reader, page, "Opens", "hash address")
     Rel(session, github, "Runs gh pr list --state merged", "gh CLI")
+    Rel(session, localgit, "Runs git for-each-ref --merged on the integration branch", "git CLI")
     Rel(session, evidence, "Writes", "fs write")
     Rel(session, cli, "Runs doctor", "command")
     Rel(session, build, "Runs", "command")

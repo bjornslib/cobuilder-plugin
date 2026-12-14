@@ -121,8 +121,13 @@ _Avoid_: child (a child is a record under a parent in the tracker, and a member 
 
 <a id="portfolio-report"></a>
 **Portfolio report** (`cobuilder-packaging`):
-The fold of the tracker records and the merged pull request evidence over the members of one portfolio. It counts each slice as merged, validated, in progress, planned, cut, or unknown, and it names the evidence of each figure.
+The fold of the tracker records, the merged pull request evidence, and the integration evidence over the members of one portfolio. It counts each slice as merged, integrated, validated, in progress, planned, cut, or unknown, and it names the evidence of each figure.
 _Avoid_: status table (a plan table holds hand-written State cells, and the report never reads one as evidence), roll-up (the act of folding, not the report)
+
+<a id="integration-branch"></a>
+**Integration branch** (`cobuilder-packaging`):
+The one named branch where the slice branches of a portfolio meet before they reach the main branch. The portfolio file names it. A slice whose branch ref the integration branch contains reads `integrated`, which sits between `validated` and `merged` (ADR-0055). Local git gives this evidence, and no commit subject is read.
+_Avoid_: trunk, release branch, base branch
 
 <a id="table-drift"></a>
 **Table drift** (`cobuilder-packaging`):

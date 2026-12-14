@@ -2,7 +2,7 @@
   "stage": "design",
   "verdict": "concerns",
   "risk_tier": "medium",
-  "regret_risk": "The team lives with a pull request evidence file that a session must refresh. A degraded report matches few pull requests where branch names do not follow the design pattern. The board status map grows by five words, and a missed word reads In progress. A plain pull request body reads validated, so it under-counts merged work.",
+  "regret_risk": "The team lives with a pull request evidence file that a session must refresh. A degraded report matches few pull requests where branch names do not follow the design pattern. The board status map grows by five words, and a missed word reads In progress. A slice reads merged only when every slice of its epic is closed, so a multi-stage epic under-counts merged work until its last slice closes. Integration evidence reads branch refs, so a deleted ref under-counts.",
   "summary": "The design adds a portfolio file, a pure fold, one index entity, one viewer page, and a portfolio scope on the Kanban board. It adds no tracker record kind and changes no adapter. An unreadable tracker store and a bad portfolio file become labelled, degraded cases. The fold writes one epic state that every surface reads.",
   "constraint_introduced": "A portfolio report reads status only from the tracker and from merged pull request evidence. A State cell sets no count, and it only raises a drift flag. An unreadable tracker store and an invalid portfolio file degrade the index build, and they never stop it. No script and no adapter calls GitHub.",
   "findings": [
@@ -35,7 +35,7 @@
       "id": "F3",
       "severity": "warning",
       "title": "A pull request tracks an epic, not a slice",
-      "detail": "A slice is merged only when a merged pull request carries it, by a Slices line or by a fully closed epic. A multi-stage epic can close early under the refresh procedure, as PACA E2 stage 1 shows. The design amends step 5 of the refresh. A plain pull request body under-counts merged work, and the report reads validated.",
+      "detail": "A slice is merged only when every slice of its epic is closed and a merged pull request tracks the epic. A multi-stage epic can close early under the refresh procedure, as PACA E2 stage 1 shows. The design amends step 5 of the refresh, and the engineer decided this on 14 December 2026. No code reads the text of a pull request.",
       "cites": [
         "ADR-0044",
         "ADR-0047"
@@ -46,7 +46,7 @@
       "id": "F4",
       "severity": "warning",
       "title": "The degraded report depends on the branch names",
-      "detail": "Without a tracker, the evidence file matches a pull request to an epic by a Tracks line or by a design branch name. The real slice branches use another pattern, so few pull requests may match. The report lists the unmatched pull requests. Whether this is enough is an open question.",
+      "detail": "Without a tracker, the evidence file matches a pull request to an epic by a head branch name only. The real slice branches use another pattern, so few pull requests may match. The git integration evidence names the slices that reached the integration branch. The report lists the unmatched pull requests.",
       "cites": [
         "ADR-0029",
         "ADR-0047"
@@ -126,7 +126,7 @@
       "id": "F11",
       "severity": "warning",
       "title": "A seed turns State cells into tracker records",
-      "detail": "A seed from the plan files copies the cells into a new tracker, and the records then read as tracker evidence. Only a Slices line shows a record that is behind a merged pull request. The migration tells the engineer to read the dry run first and to run the refresh and the report next.",
+      "detail": "A seed from the plan files copies the cells into a new tracker, and the records then read as tracker evidence. The integration branch shows a record that is behind it, and the report prints a repair command. The migration tells the engineer to read the dry run first.",
       "cites": [
         "ADR-0047",
         "ADR-0040"
@@ -159,7 +159,7 @@
       "id": "F14",
       "severity": "warning",
       "title": "The board status map grows by five words",
-      "detail": "The board maps each status word of an epic to a column, and a word that no row names goes to In progress. The fold emits validated, in progress, unknown, cut, and merged by pull request. A test lists each emitted word, so a missed word fails a test and does not hide in a column.",
+      "detail": "The board maps each status word of an epic to a column, and a word that no row names goes to In progress. The fold emits integrated, validated, in progress, unknown, cut, and merged by pull request. A test lists each emitted word, so a missed word fails a test and does not hide in a column.",
       "cites": [
         "ADR-0050",
         "ADR-0018"
@@ -174,6 +174,38 @@
       "cites": [
         "ADR-0050",
         "context: artifact"
+      ]
+    },
+    {
+      "kind": "prediction",
+      "id": "F16",
+      "severity": "medium",
+      "title": "Integration evidence reads branch refs and can miss a merge",
+      "detail": "The method is git for-each-ref --merged on the integration branch. It reads structure, and it parses no subject. A deleted slice branch ref gives no evidence, so the slice reads validated. A shallow clone can hide a merge. The report prints the merge count beside the matched count, and it warns on a shallow clone.",
+      "cites": [
+        "ADR-0029",
+        "ADR-0047",
+        "ADR-0018"
+      ]
+    },
+    {
+      "kind": "prediction",
+      "id": "F17",
+      "severity": "info",
+      "title": "The integrated state sits in In progress on the board",
+      "detail": "A sixth column would break the five-column fit at 1280 by 800. So integrated maps to In progress, with its own chip, and the raw word stays on the card. The slice-word map and the board test list gain the word.",
+      "cites": [
+        "ADR-0050"
+      ]
+    },
+    {
+      "kind": "prediction",
+      "id": "F18",
+      "severity": "low",
+      "title": "The Tracks body line is gone, an inference to confirm",
+      "detail": "The engineer ruled out text in a pull request body as evidence. The orchestrator extended the rule to the Tracks line that linked a pull request to an epic. The link now uses the tracker tracks list and the head branch. The engineer must confirm this.",
+      "cites": [
+        "ADR-0044"
       ]
     }
   ]

@@ -23,7 +23,7 @@
       },
       {
         "kind": "decision",
-        "text": "A slice reads merged, validated, in progress, planned, cut, or unknown. A closed slice is merged only when a merged pull request carries it, by a Slices line or by a fully closed epic. The report states counts and no percentage."
+        "text": "A slice reads merged, integrated, validated, in progress, planned, cut, or unknown. A closed slice is merged only when its whole epic has closed and a merged pull request tracks the epic. A slice branch in the integration branch reads integrated. The report states counts and no percentage."
       },
       {
         "kind": "decision",
@@ -90,7 +90,7 @@
       },
       {
         "kind": "read",
-        "text": "The session runs gh and pipes the result to portfolio_report.py evidence, which writes .cobuilder/merged-pull-requests.json. No script and no adapter calls GitHub. A Tracks line or a design branch name matches an epic, and a Slices line matches a slice."
+        "text": "The session runs gh and pipes the result to portfolio_report.py evidence, which writes .cobuilder/merged-pull-requests.json. A second command reads local git for the branch refs that the integration branch contains. No script and no adapter calls GitHub. A tracker tracks list or a branch name matches an epic. No code reads the text of a pull request."
       },
       {
         "kind": "rule",

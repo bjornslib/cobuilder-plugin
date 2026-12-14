@@ -7,6 +7,7 @@ sequenceDiagram
     participant Doctor as tracker.py doctor
     participant Store as Tracker store (bd and Dolt)
     participant GH as GitHub
+    participant Git as Local git (integration branch)
     participant Evid as merged-pull-requests.json
     participant Build as build_index.py
     participant Fold as portfolio_report.py (proposed)
@@ -23,13 +24,16 @@ sequenceDiagram
         Doctor-->>Session: store ok, exit 0
         Session->>GH: Run the pull request refresh with gh
         GH-->>Session: Merged pull requests
+        Session->>Git: git for-each-ref --merged integration branch
+        Git-->>Session: Branch refs that the branch contains
+        Session->>Evid: Write the integration section
         Session->>Store: Close the epic through tracker.py when every slice is closed
         Session->>Build: Run build_index.py
         Build->>Store: reader.snapshot
         Store-->>Build: Program, epic, and slice records
         Build->>Fold: Fold the members
         Note over Fold: Each record is labelled tracker, or tracker and merged pull request
-        Fold-->>Build: Portfolio entity with six slice states
+        Fold-->>Build: Portfolio entity with seven slice states
         Build->>Index: Write the index
     else Case 2 - the tracker store is missing (degraded)
         Store-->>Doctor: No database
@@ -38,13 +42,16 @@ sequenceDiagram
         Session->>GH: gh pr list --state merged
         GH-->>Session: Merged pull requests
         Session->>Evid: Write the file with the fetched date
+        Session->>Git: git for-each-ref --merged integration branch
+        Git-->>Session: Branch refs that the branch contains
+        Session->>Evid: Write the integration section
         Session->>Build: Run build_index.py
         Build->>Store: reader.snapshot
         Store-->>Build: An error and an empty read
         Note over Build: The build does not refuse. It adds one warning
         Build->>Evid: Read the evidence file
         Build->>Fold: Fold the members
-        Note over Fold: Each record is labelled merged pull request, or none. A slice with no evidence is unknown
+        Note over Fold: Each record is labelled merged pull request, integration branch, or none. A slice with no evidence is unknown
         Fold-->>Build: Portfolio entity with evidence tracker unreadable
         Build->>Index: Write the index with the warning
     end

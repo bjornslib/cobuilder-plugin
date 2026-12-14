@@ -11,7 +11,8 @@
     "with no tracker database, the index build and the report still run, and they label every figure with its evidence",
     "the viewer opens the portfolio at one address, and each epic row opens its program epic page",
     "the Kanban board scopes to a portfolio and shows every epic and slice of the members, with the state of the report",
-    "one epic shows one state on the page, the board, and the epic page"
+    "one epic shows one state on the page, the board, and the epic page",
+    "a slice branch in the named integration branch reads integrated, from branch refs and with no commit subject read"
   ],
   "abort_if": [
     "the roll-up needs a new record kind in the tracker port, because every adapter and the contract tests would change",
@@ -59,6 +60,12 @@
       "changed": true,
       "feedback_class": "material",
       "note": "The engineer asked for the portfolio on the Kanban board with every epic and slice. The challenge ran again for the addition. The design adds epic E4 and one shared state seam, which closes the two-state risk."
+    },
+    {
+      "n": 3,
+      "changed": true,
+      "feedback_class": "material",
+      "note": "The engineer ruled out text in a pull request body as evidence, and chose a new slice state integrated for merges with no pull request. The Slices line and the Tracks line are gone. The integration evidence reads branch refs from local git. The refresh amendment is decided. The portfolio folder stays open."
     }
   ]
 }

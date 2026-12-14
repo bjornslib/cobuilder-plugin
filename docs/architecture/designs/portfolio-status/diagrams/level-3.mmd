@@ -7,6 +7,7 @@ classDiagram
         +title string
         +outcome string
         +members list
+        +integration_branch string
     }
 
     class Member {
@@ -17,6 +18,7 @@ classDiagram
         +stage string
         +stage_source string
         +slices object
+        +slice_branch string
     }
 
     class Evidence {
@@ -24,6 +26,7 @@ classDiagram
         +tracker string
         +reason string
         +merged_pull_requests string
+        +integration object
     }
 
     class SliceState {
@@ -31,6 +34,7 @@ classDiagram
         cut
         merged
         validated
+        integrated
         in progress
         planned
         unknown
@@ -105,7 +109,7 @@ classDiagram
     PortfolioEntity *-- Member : one row for each
     PortfolioEntity *-- EpicRow : one row for each
     PortfolioEntity *-- DriftLine : lists
-    Member ..> SliceState : counts each of the six
+    Member ..> SliceState : counts each of the seven
     EpicRow --> SliceState : derives its state from
     EpicRow ..> Evidence : is labelled with
     BoardScope ..> PortfolioEntity : reads the rows of
@@ -114,7 +118,7 @@ classDiagram
 
     note for Member "Envisioned: the file holds program, counts_as, and left.<br>The index row adds stage, stage_source, and slices"
     note for Evidence "Envisioned: tracker is ok or unreadable.<br>The reason is null when the tracker is ok"
-    note for SliceState "Envisioned: cut sits outside the totals.<br>A State cell never sets a state"
+    note for SliceState "Envisioned: cut sits outside the totals.<br>A State cell never sets a state<br>integrated sits in In progress on the board"
     note for DriftLine "Envisioned: a drift line changes no count"
     note for BoardScope "Envisioned: portfolio is the address key portfolio.<br>member narrows to one program. cards is epics or slices.<br>the board always shows the Unknown and Cut columns, also when empty"
     note for PortfolioCard "Envisioned: a copy of an EpicRow for the board.<br>The card computes no state"
