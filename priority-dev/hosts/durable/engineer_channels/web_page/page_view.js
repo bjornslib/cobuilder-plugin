@@ -1,4 +1,5 @@
-// The entry of the web page: the token, the link to the host, the header, and the team leads. It reads GET /api/state and posts to /api/answer.
+// The entry of the web page: the token, the link to the host, the header, and the team leads. It reads GET /api/state, posts answers to /api/answer,
+// and posts the Allow and Deny presses on an attention item to /api/item.
 import { mountCentreSplit } from "./centre_split.js";
 import { mountChatPane } from "./chat_pane.js";
 import { mountDigestPane } from "./digest_pane.js";
@@ -55,6 +56,16 @@ async function post(body) {
 		return res.ok;
 	} catch {
 		return false;
+	}
+}
+
+/** Press Allow or Deny on an attention item. Resolves with the outcome of the host, or null when the host did not take the press. */
+async function press(actionHash, decision) {
+	try {
+		const res = await api("/api/item", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ actionHash, decision }) });
+		return res.ok ? (await res.json()).outcome : null;
+	} catch {
+		return null;
 	}
 }
 
@@ -155,7 +166,7 @@ const split = mountCentreSplit((mode) =>
 		: { text: `▴ Since you last looked · ${state.attention.length === 0 ? "nothing needs you" : `${state.attention.length} need you`} · click or drag to bring back`, fresh: state.attention.length > 0 },
 );
 const chat = mountChatPane({ post, canSend, onSent: refresh });
-const digest = mountDigestPane({ post, canSend, onSent: refresh });
+const digest = mountDigestPane({ post, press, canSend, onSent: refresh });
 
 document.getElementById("token-form").addEventListener("submit", (event) => {
 	event.preventDefault();

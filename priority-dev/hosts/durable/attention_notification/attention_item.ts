@@ -86,3 +86,8 @@ export async function closeAttention(harness: Harness, actionHash: string): Prom
 		await tx.retireDoc(AttentionItems, actionHash);
 	}, BACKGROUND_CONTEXT);
 }
+
+/** The open item of an action hash, or undefined when the store has none open. */
+export function findAttention(harness: Harness, actionHash: string): Promise<Readonly<AttentionItem> | undefined> {
+	return harness.snapshot(AttentionItems, actionHash, BACKGROUND_CONTEXT);
+}

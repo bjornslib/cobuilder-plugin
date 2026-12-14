@@ -4,6 +4,7 @@ import type { AddressInfo } from "node:net";
 import { extname, join, normalize, sep } from "node:path";
 import { admitHostInput } from "../conversation_host/host_input.ts";
 import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
+import { pressItem } from "./engineer_press.ts";
 import { bearerMatches, webAnswer } from "./web_channel.ts";
 import { webPageState } from "./web_page_state.ts";
 
@@ -60,17 +61,31 @@ async function admitAnswer(req: IncomingMessage, res: ServerResponse, o: ServeWe
 	sendJson(res, 200, { requestId: answer.requestId });
 }
 
+/** `POST /api/item`: the press of the engineer on one attention item, with the JSON body `{ actionHash, decision: "allow" | "deny" }`. */
+async function admitPress(req: IncomingMessage, res: ServerResponse, o: ServeWebPageOptions): Promise<void> {
+	let body: unknown;
+	try {
+		body = JSON.parse((await bodyOf(req)).toString("utf8"));
+	} catch {
+		body = null;
+	}
+	const { actionHash, decision } = (typeof body === "object" && body !== null ? body : {}) as Record<string, unknown>;
+	if (typeof actionHash !== "string" || actionHash === "" || (decision !== "allow" && decision !== "deny")) return sendJson(res, 400, { error: "The press needs an action hash and allow or deny." });
+	sendJson(res, 200, { outcome: await pressItem(o.host, actionHash, decision) });
+}
+
 async function route(req: IncomingMessage, res: ServerResponse, o: ServeWebPageOptions): Promise<void> {
 	const path = new URL(req.url ?? "/", "http://page").pathname;
 	if (!path.startsWith("/api/")) return req.method === "GET" ? servePageFile(path, res) : send(res, 405, "text/plain", "method not allowed");
 	if (!bearerMatches(req.headers.authorization, o.token)) return sendJson(res, 401, { error: "The host refused this page." });
 	if (path === "/api/state" && req.method === "GET") return sendJson(res, 200, await webPageState(o.host, o.storeFile));
 	if (path === "/api/answer" && req.method === "POST") return admitAnswer(req, res, o);
+	if (path === "/api/item" && req.method === "POST") return admitPress(req, res, o);
 	sendJson(res, 404, { error: "not found" });
 }
 
 /**
- * Serve the web page in front of one oversight host: `GET /` and the static files of `web_page/`, `GET /api/state`, and `POST /api/answer`.
+ * Serve the web page in front of one oversight host: `GET /` and the static files of `web_page/`, `GET /api/state`, `POST /api/answer`, and `POST /api/item`.
  * Each API call needs `Authorization: Bearer <token>`, and the page files never hold the token. Listens on 127.0.0.1 unless `hostname` says otherwise.
  */
 export async function serveWebPage(o: ServeWebPageOptions): Promise<WebGateway> {

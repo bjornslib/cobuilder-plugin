@@ -64,6 +64,8 @@ export type OversightHost = {
 	startTeamLead(task: string): Promise<{ childId: string; sessionFile: string }>;
 	/** The team leads that this host started, in start order. */
 	teamLeads(): StartedTeamLead[];
+	/** What a steer of the engineer's press needs besides the harness: the state, the route, the ports, and the clock of this host. */
+	steering: Pick<SteerDeps, "state" | "route" | "ports" | "now">;
 };
 
 const text = (value: string) => [{ type: "text" as const, text: value }];
@@ -199,5 +201,6 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 			return started;
 		},
 		teamLeads: () => [...memory.started.values()].map((lead) => ({ ...lead, ...(memory.newest.has(lead.childId) ? { newest: memory.newest.get(lead.childId) } : {}) })),
+		steering: { state: memory.state, route, ports, now },
 	};
 }
