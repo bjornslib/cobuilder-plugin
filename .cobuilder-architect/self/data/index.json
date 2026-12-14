@@ -1,13 +1,13 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-14T00:36:31Z",
+  "built_at": "2026-12-14T00:37:49Z",
   "sources": {
-    "git_head": "b5594609193638ed02cdfc26149bb7e4808444f0",
+    "git_head": "7c9bde36ff44905793668a0e573f5025f7d44890",
     "trees": {
       "docs/architecture/adr": "sha256:05efd2d4dc8a84810d8dcecc27a432120a4192519ebc3c3c9192273f9323f5fe",
       "docs/architecture/designs": "sha256:7c1e0b2ed2855923d4262204250e68dfcd746d2c28ec3aaddb6d743696bd222c",
       "docs/architecture/contexts": "sha256:a646c1d534dcd9c37f5f0b0c14e0a687416b1c15f1a8eb9bab88f22ff2d32c04",
-      "docs/plans": "sha256:7a0e890f3a3050df7e662c82f169151cc215a891c035870b2ce5293735b5a824",
+      "docs/plans": "sha256:606f94034d9c8589bbbea6c7fbe719ec17240d422bdde21c77da87c7927fce64",
       ".cobuilder/rubrics": "sha256:62e03ac6382f1236a16a278faa8259fa1f3633ff0cb91a0bbc10034737eaddfd"
     }
   },
@@ -8114,9 +8114,9 @@
         "n": 16,
         "title": "The web page",
         "ends_with": "The web page from the Gate 2b design shows the conversation and the open attention items, and an answer there reaches the orchestrator",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
       },
       {
         "id": "priority-dev-vision/17",
