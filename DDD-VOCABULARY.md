@@ -1021,7 +1021,7 @@ _Avoid_: pending record (the newest saved stop in the reader queue of `cobuilder
 
 <a id="attention-item"></a>
 **Attention item** (`priority-dev`):
-The session-scope Durable document of kind `priority.attention_item`, keyed by `actionHash`. An ASK or DENY of the steer gate opens it, and the engineer sees it. It holds the team lead, the attention level, the verdict, the rule id, the action hash, and the reading hash. Closing it retires the document.
+The session-scope Durable document of kind `priority.attention_item`, keyed by `actionHash`. An ASK or DENY of the steer gate opens it, and the engineer sees it. It holds the team lead, the attention level, the verdict, the rule id, the action hash, and the reading hash. When the host passes the blocked steer, it also holds the steer text, the reason, a number, and a time. The session document `priority.attention_count` gives the number. Closing it retires the document.
 
 <a id="attention-level"></a>
 **Attention level** (`priority-dev`):
@@ -1046,12 +1046,34 @@ _Avoid_: host adapter (the code under `hosts/` that fits the reader to one codin
 
 <a id="oversight-host"></a>
 **Oversight host** (`priority-dev`):
-The Durable host with the team-lead tools: `startOversightHost` in `hosts/durable/team_lead_oversight/oversight_host.ts`. It builds on `startHost`, gives the orchestrator the steer tool and the session transcript tool, takes each team-lead stop from the team-lead route, and keeps the newest Reading of each team lead for the steer gate.
+The Durable host with the team-lead tools: `startOversightHost` in `hosts/durable/team_lead_oversight/oversight_host.ts`. It builds on `startHost`, gives the orchestrator the steer tool, the session transcript tool, and the workspace inspection tool, takes each team-lead stop from the team-lead route, and keeps the newest Reading of each team lead for the steer gate. `teamLeads()` lists each team lead that it started, with its task.
 
 <a id="host-input"></a>
 **Host input** (`priority-dev`):
 One message that the Durable host admits to the orchestrator with a `requestId`. An idle orchestrator wakes on it, and a busy one takes it as a follow-up. Durable keeps only the first submission of a `requestId`.
 _Avoid_: prompt (a message that a person types into a coding host)
+
+<a id="engineer-channel"></a>
+**Engineer channel** (`priority-dev`):
+A way for the engineer to talk to the orchestrator through the Durable host, in `hosts/durable/engineer_channels/`. Each channel gives host inputs with its own request id prefix, such as `web:`. The web page is the first channel, and Telegram is the next.
+_Avoid_: human channel, host gateway (earlier names in the plans)
+
+<a id="web-page"></a>
+**Web page** (`priority-dev`):
+The engineer channel in a browser: the static files of `engineer_channels/web_page/`. It reads `GET /api/state` and posts to `POST /api/answer` with the page token. Its digest pane is the top pane "Since you last looked", not the Interpreter digest of a run. Its link status (`connecting`, `on`, `down`) is the page-to-host link, not a Link drop.
+
+<a id="web-gateway"></a>
+**Web gateway** (`priority-dev`):
+The node:http server in front of an oversight host: `serveWebPage` in `engineer_channels/web_gateway.ts`. It serves the web page files and the two API routes, and it checks the page token on each API call. The page token is a Bearer token (`WEB_PAGE_TOKEN`) that the page files never hold.
+
+<a id="web-answer"></a>
+**Web answer** (`priority-dev`):
+One answer of the engineer from the web page: a POST with the page token and `{ text, requestId, childId? }`. `webAnswer` turns it into one host input with the request id `web:<requestId>`.
+_Avoid_: steer answer (the reply of a team-lead route), steer outcome
+
+<a id="team-lead-status"></a>
+**Team lead status** (`priority-dev`):
+The status that the web page shows for a team lead that the oversight host started: `needs you` (an open attention item exists), `working`, `done` (its newest Reading says done), or `lost link`. The host does not set `lost link` yet, and it is not a Link drop.
 
 <a id="host-kill"></a>
 **Host kill** (`priority-dev`):
