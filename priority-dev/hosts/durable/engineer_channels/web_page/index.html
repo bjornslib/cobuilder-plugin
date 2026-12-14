@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>priority.dev</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="page_style.css">
+<script type="module" src="page_view.js"></script>
+</head>
+<body>
+<header id="header">
+  <b>priority.dev</b>
+  <span class="pill" id="host-pill" role="status">● connecting</span>
+  <span class="pill" id="lead-count">0 team leads</span>
+  <span class="pill needs" id="need-count" hidden></span>
+</header>
+<div id="host-banner" role="status" hidden><span id="banner-text"></span></div>
+
+<main id="page-main">
+  <section class="col" id="team-leads" aria-label="Team leads">
+    <h2>Team leads</h2>
+    <div id="lead-list" role="list"><div class="skeleton"></div><div class="skeleton"></div></div>
+  </section>
+
+  <div class="centre" id="centre">
+    <section class="digest" id="since-you-last-looked" aria-label="Since you last looked" tabindex="0">
+      <h2><span id="digest-title">Since you last looked</span><span><span id="last-visit"></span> <button class="full" id="digest-full" data-max="max-digest" aria-pressed="false" title="Fill the centre">⤢ Full</button></span></h2>
+      <div class="summary"><div class="since" id="summary-span"></div><div id="summary-text"><div class="skeleton"></div></div></div>
+      <div id="items"></div>
+    </section>
+
+    <div class="grab" id="grab-bar" role="separator" aria-orientation="horizontal" aria-valuemin="15" aria-valuemax="85" aria-valuenow="42" tabindex="0" title="Drag to resize. Click to bring the other pane back.">
+      <span class="lbl" id="grab-label"></span>
+    </div>
+
+    <section class="chat" id="conversation" aria-label="Conversation">
+      <h2><span id="chat-title">Conversation</span><span>you talk to the orchestrator <button class="full" id="chat-full" data-max="max-chat" aria-pressed="false" title="Fill the centre">⤢ Full</button></span></h2>
+      <div class="msgs" id="messages" tabindex="0" aria-live="polite"><div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>
+      <button class="new-pill" id="chat-new-pill" hidden></button>
+      <form class="input" id="chat-form">
+        <textarea id="chat-input" rows="1" placeholder="Message the orchestrator"></textarea>
+        <button type="submit" id="chat-send" disabled>Send</button>
+      </form>
+    </section>
+  </div>
+
+  <section class="col" id="done-on-its-own" aria-label="Done on its own">
+    <h2><span>Done on its own</span><span id="activity-lead"></span></h2>
+    <div id="activity"><p class="meta">Nothing done on its own yet.</p></div>
+  </section>
+</main>
+
+<div id="page-gate" hidden>
+  <p id="gate-text"></p>
+  <form id="token-form" hidden>
+    <input id="token-input" type="password" autocomplete="off" placeholder="Page token" aria-label="Page token">
+    <button type="submit">Open</button>
+  </form>
+</div>
+</body>
+</html>

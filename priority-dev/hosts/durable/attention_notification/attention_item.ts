@@ -1,12 +1,15 @@
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import { defineDocFamily, type Harness } from "@earendil-works/pi-durable";
+import { defineDoc, defineDocFamily, type Harness } from "@earendil-works/pi-durable";
 import type { GateDecision, OrchestratorState } from "../steer_gate/steer_gate.ts";
 import { attentionLevel, type AttentionLevel } from "./attention_level.ts";
 
 /** The document kind that the waiting-work report reads. A document that is not retired is an open attention item. */
 export const ATTENTION_ITEM_KIND = "priority.attention_item";
 
-/** One attention item: the ASK or DENY of the steer gate that waits for the engineer. */
+/**
+ * One attention item: the ASK or DENY of the steer gate that waits for the engineer. A host that knows the steer adds what the page shows:
+ * the steer text, the reason, a number that counts every item that the store opened, and the time it opened (ms since the epoch).
+ */
 export type AttentionItem = {
 	childId: string;
 	level: AttentionLevel;
@@ -14,10 +17,32 @@ export type AttentionItem = {
 	ruleId: string;
 	actionHash: string;
 	readingHash: string;
+	text?: string;
+	reason?: string;
+	number?: number;
+	time?: number;
 };
 
-/** What `openAttention` needs besides the decision: the Durable harness, and the state that holds the newest Reading of each team lead. */
-export type AttentionDeps = { harness: Harness; state(): OrchestratorState };
+/** The steer that the gate blocked, and the clock. With it, `openAttention` writes the text, the reason, the number, and the time. */
+export type BlockedSteer = { text: string; now(): number };
+
+/** What `openAttention` needs besides the decision: the Durable harness, the state that holds the newest Reading of each team lead, and the steer when the host knows it. */
+export type AttentionDeps = { harness: Harness; state(): OrchestratorState; steer?: BlockedSteer };
+
+/** How many attention items the store opened. It gives each item its number. */
+const AttentionCount = defineDoc<{ opened: number }>({
+	kind: "priority.attention_count",
+	version: 1,
+	scope: "session",
+	initial: () => ({ opened: 0 }),
+	checkpointWhen: () => false,
+});
+
+/** Why the gate waits for the engineer, in one sentence for the page. */
+function attentionReason(d: Pick<GateDecision, "verdict" | "ruleId">): string {
+	if (d.verdict === "DENY") return `Rule ${d.ruleId} denies this steer.`;
+	return d.ruleId === "no-match" ? "No rule matched, so the gate asks you." : `Rule ${d.ruleId} asks you.`;
+}
 
 const AttentionItems = defineDocFamily<AttentionItem, AttentionItem>({
 	kind: ATTENTION_ITEM_KIND,
@@ -43,7 +68,13 @@ export async function openAttention(d: GateDecision, childId: string, deps: Atte
 		actionHash: d.actionHash,
 		readingHash: d.readingHash,
 	};
+	const steer = deps.steer;
 	await deps.harness.commit(async (tx) => {
+		if (steer !== undefined) {
+			const count = await tx.doc(AttentionCount);
+			count.opened += 1;
+			Object.assign(item, { text: steer.text, reason: attentionReason(d), number: count.opened, time: steer.now() });
+		}
 		await tx.doc(AttentionItems, item.actionHash, item);
 	}, BACKGROUND_CONTEXT);
 	return item;

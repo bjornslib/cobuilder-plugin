@@ -1,0 +1,80 @@
+import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
+import type { Message } from "@earendil-works/pi-ai";
+import type { ConversationId } from "@earendil-works/pi-durable";
+import type { AttentionItem } from "../attention_notification/attention_item.ts";
+import { type OversightHost, type StartedTeamLead, STEER_RESULT } from "../team_lead_oversight/oversight_host.ts";
+import { waitingWorkReport } from "../waiting_work_report/waiting_work_report.ts";
+import { WEB_ANSWER_INTRO } from "./web_channel.ts";
+
+/**
+ * One message of the orchestrator conversation. `kind` is "engineer", "team-lead" (a stop of a team lead), "orchestrator-to-engineer",
+ * "orchestrator-to-team-lead" (a steer that the orchestrator asked for), or "host" (another host input). `time` is ms since the epoch.
+ */
+export type StateMessage = { kind: string; sender: string; time: number; text: string; about?: string };
+
+export type StateTeamLead = { id: string; task: string; status: "needs you" | "working" | "done" | "lost link"; lastActivity: number | null; openItems: number };
+
+/** An open attention item, with the steer text, the reason, the number, and the time always set. */
+export type StateAttention = Required<AttentionItem>;
+
+/** The JSON of `GET /api/state`. */
+export type WebPageState = { messages: StateMessage[]; teamLeads: StateTeamLead[]; attention: StateAttention[] };
+
+const TEAM_LEAD_DATA = /^<team-lead-data childId="([^"]*)">[\s\S]*?\nlastResponse:\n([\s\S]*)\n<\/team-lead-data>$/;
+const WEB_ANSWER = new RegExp(`^${WEB_ANSWER_INTRO}(?: about team lead (.+?))?: ([\\s\\S]*)$`);
+
+const unescapeData = (text: string) => text.replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
+
+const textOf = (content: Message["content"]): string =>
+	typeof content === "string" ? content : content.map((block) => (block.type === "text" ? block.text : "")).join("");
+
+/** The page messages of one host input: a web answer, a stop of a team lead, or another input. */
+function inputMessage(text: string, time: number): StateMessage {
+	const answer = WEB_ANSWER.exec(text);
+	if (answer !== null) return { kind: "engineer", sender: "you", time, text: answer[2] as string, ...(answer[1] === undefined ? {} : { about: answer[1] }) };
+	const stop = TEAM_LEAD_DATA.exec(text);
+	if (stop !== null) {
+		const childId = unescapeData(stop[1] as string);
+		return { kind: "team-lead", sender: childId, time, text: unescapeData(stop[2] as string), about: childId };
+	}
+	return { kind: "host", sender: "host", time, text };
+}
+
+/** The page messages of one answer of the orchestrator: each steer that went to the team lead, then its text. A blocked steer shows as an item instead. */
+function answerMessages(message: Extract<Message, { role: "assistant" }>, sentCalls: Set<string>): StateMessage[] {
+	const time = message.timestamp;
+	const steers = message.content.flatMap((block) => {
+		if (block.type !== "toolCall" || block.name !== "steer_team_lead" || !sentCalls.has(block.id)) return [];
+		const args = block.arguments as { childId?: string; text?: string };
+		return [{ kind: "orchestrator-to-team-lead", sender: `orchestrator → ${args.childId ?? "?"}`, time, text: args.text ?? "", ...(args.childId === undefined ? {} : { about: args.childId }) }];
+	});
+	const said = textOf(message.content);
+	return said.trim() === "" ? steers : [...steers, { kind: "orchestrator-to-engineer", sender: "orchestrator → you", time, text: said }];
+}
+
+async function conversationMessages(host: OversightHost): Promise<StateMessage[]> {
+	const conversation = await host.harness.conversation(Number(host.orchestratorId) as ConversationId, BACKGROUND_CONTEXT);
+	const messages = (await conversation?.context(BACKGROUND_CONTEXT))?.messages ?? [];
+	const sentCalls = new Set(messages.flatMap((message) => (message.role === "toolResult" && textOf(message.content) === STEER_RESULT.sent ? [message.toolCallId] : [])));
+	return messages.flatMap((message): StateMessage[] => {
+		if (message.role === "user") return [inputMessage(textOf(message.content), message.timestamp ?? 0)];
+		return message.role === "assistant" ? answerMessages(message, sentCalls) : [];
+	});
+}
+
+function teamLeadOf(lead: StartedTeamLead, openItems: number): StateTeamLead {
+	const status = openItems > 0 ? "needs you" : lead.newest?.reading.result?.status === "done" ? "done" : "working";
+	return { id: lead.childId, task: lead.task, status, lastActivity: lead.lastStopAt ?? lead.startedAt, openItems };
+}
+
+/** What the page shows: the orchestrator conversation, the team leads that the host started, and the open attention items of the store. */
+export async function webPageState(host: OversightHost, storeFile: string): Promise<WebPageState> {
+	const attention = (waitingWorkReport(storeFile).attention as AttentionItem[]).map(
+		(item): StateAttention => ({ ...item, text: item.text ?? "", reason: item.reason ?? "", number: item.number ?? 0, time: item.time ?? 0 }),
+	);
+	return {
+		messages: await conversationMessages(host),
+		teamLeads: host.teamLeads().map((lead) => teamLeadOf(lead, attention.filter((item) => item.childId === lead.childId).length)),
+		attention,
+	};
+}

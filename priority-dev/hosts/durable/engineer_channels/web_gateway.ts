@@ -1,0 +1,99 @@
+import { readFile } from "node:fs/promises";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import type { AddressInfo } from "node:net";
+import { extname, join, normalize, sep } from "node:path";
+import { admitHostInput } from "../conversation_host/host_input.ts";
+import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
+import { bearerMatches, webAnswer } from "./web_channel.ts";
+import { webPageState } from "./web_page_state.ts";
+
+export type ServeWebPageOptions = { host: OversightHost; storeFile: string; token: string; port: number; hostname?: string };
+
+export type WebGateway = { url: string; port: number; close(): Promise<void> };
+
+const PAGE_DIR = join(import.meta.dirname, "web_page");
+
+const CONTENT_TYPES: Record<string, string> = {
+	".html": "text/html; charset=utf-8",
+	".js": "text/javascript; charset=utf-8",
+	".css": "text/css; charset=utf-8",
+};
+
+function send(res: ServerResponse, status: number, type: string, body: string | Buffer): void {
+	res.writeHead(status, { "content-type": type, "cache-control": "no-store", "x-content-type-options": "nosniff" });
+	res.end(body);
+}
+
+const sendJson = (res: ServerResponse, status: number, value: unknown) => send(res, status, "application/json; charset=utf-8", JSON.stringify(value));
+
+/** One static file of `web_page/`, or 404. A path that leaves the folder, or a file type that the page does not use, is never read. */
+async function servePageFile(path: string, res: ServerResponse): Promise<void> {
+	let decoded: string;
+	try {
+		decoded = decodeURIComponent(path === "/" ? "/index.html" : path);
+	} catch {
+		return send(res, 400, "text/plain", "bad path");
+	}
+	const file = normalize(join(PAGE_DIR, decoded));
+	const type = CONTENT_TYPES[extname(file)];
+	if (!file.startsWith(PAGE_DIR + sep) || type === undefined) return send(res, 404, "text/plain", "not found");
+	try {
+		send(res, 200, type, await readFile(file));
+	} catch {
+		send(res, 404, "text/plain", "not found");
+	}
+}
+
+async function bodyOf(req: IncomingMessage): Promise<Buffer> {
+	const chunks: Buffer[] = [];
+	for await (const chunk of req) chunks.push(chunk as Buffer);
+	return Buffer.concat(chunks);
+}
+
+/** `POST /api/answer`: one web answer becomes one host input of the orchestrator. Durable keeps the first input of a request id. */
+async function admitAnswer(req: IncomingMessage, res: ServerResponse, o: ServeWebPageOptions): Promise<void> {
+	const headers = new Headers();
+	for (const [name, value] of Object.entries(req.headers)) if (typeof value === "string") headers.set(name, value);
+	const answer = await webAnswer(new Request("http://page/api/answer", { method: "POST", headers, body: new Uint8Array(await bodyOf(req)) }), o.token);
+	if (answer === null) return sendJson(res, 400, { error: "The answer needs a text and a request id." });
+	await admitHostInput(o.host.harness, o.host.orchestratorId, answer.content, answer.requestId);
+	sendJson(res, 200, { requestId: answer.requestId });
+}
+
+async function route(req: IncomingMessage, res: ServerResponse, o: ServeWebPageOptions): Promise<void> {
+	const path = new URL(req.url ?? "/", "http://page").pathname;
+	if (!path.startsWith("/api/")) return req.method === "GET" ? servePageFile(path, res) : send(res, 405, "text/plain", "method not allowed");
+	if (!bearerMatches(req.headers.authorization, o.token)) return sendJson(res, 401, { error: "The host refused this page." });
+	if (path === "/api/state" && req.method === "GET") return sendJson(res, 200, await webPageState(o.host, o.storeFile));
+	if (path === "/api/answer" && req.method === "POST") return admitAnswer(req, res, o);
+	sendJson(res, 404, { error: "not found" });
+}
+
+/**
+ * Serve the web page in front of one oversight host: `GET /` and the static files of `web_page/`, `GET /api/state`, and `POST /api/answer`.
+ * Each API call needs `Authorization: Bearer <token>`, and the page files never hold the token. Listens on 127.0.0.1 unless `hostname` says otherwise.
+ */
+export async function serveWebPage(o: ServeWebPageOptions): Promise<WebGateway> {
+	const hostname = o.hostname ?? "127.0.0.1";
+	const server = createServer((req, res) => {
+		route(req, res, o).catch((error: unknown) => {
+			if (!res.headersSent) sendJson(res, 500, { error: error instanceof Error ? error.message : String(error) });
+			else res.end();
+		});
+	});
+	const listening = Promise.withResolvers<void>();
+	server.once("error", listening.reject);
+	server.listen(o.port, hostname, listening.resolve);
+	await listening.promise;
+	const { port } = server.address() as AddressInfo;
+	return {
+		url: `http://${hostname}:${port}/`,
+		port,
+		async close() {
+			const closed = Promise.withResolvers<void>();
+			server.closeAllConnections();
+			server.close((error) => (error === undefined ? closed.resolve() : closed.reject(error)));
+			await closed.promise;
+		},
+	};
+}

@@ -54,30 +54,35 @@ export type OversightHostOptions = {
 	observe?(event: OversightEvent): void;
 };
 
+/** A team lead that the host started: its task, its start time, the time of its newest stop, and its newest Reading. Times are ms since the epoch. */
+export type StartedTeamLead = { childId: string; task: string; startedAt: number; lastStopAt?: number; newest?: ChildReading };
+
 export type OversightHost = {
 	harness: Harness;
 	orchestratorId: string;
 	/** Start a team lead through the route. The host knows the team lead from then on: the steer gate lists it as a known team lead. */
 	startTeamLead(task: string): Promise<{ childId: string; sessionFile: string }>;
+	/** The team leads that this host started, in start order. */
+	teamLeads(): StartedTeamLead[];
 };
 
 const text = (value: string) => [{ type: "text" as const, text: value }];
 
-const STEER_RESULT: Record<SteerOutcome, string> = {
+export const STEER_RESULT: Record<SteerOutcome, string> = {
 	sent: "Steer outcome: sent. The steer went to the team lead.",
 	stale: "Steer outcome: stale. A newer reading of the team lead arrived, so nothing was sent. Read the new stop first.",
 	blocked: "Steer outcome: blocked. The steer gate did not allow it, nothing was sent, and an attention item is open for the engineer.",
 	duplicate: "Steer outcome: duplicate. This steer was already sent, so nothing was sent again.",
 };
 
-/** What the host knows about its team leads: where each session file sits, and the newest ChildReading of each. */
-type Memory = { refs: Map<string, TranscriptRef>; newest: Map<string, ChildReading>; state(): OrchestratorState };
+/** What the host knows about its team leads: where each session file sits, the newest ChildReading of each, and what each was started with. */
+type Memory = { refs: Map<string, TranscriptRef>; newest: Map<string, ChildReading>; started: Map<string, StartedTeamLead>; state(): OrchestratorState };
 
 function teamLeadMemory(): Memory {
 	const refs = new Map<string, TranscriptRef>();
 	const newest = new Map<string, ChildReading>();
 	const state = (): OrchestratorState => ({ teamLeads: [...refs.keys()], newestReadings: Object.fromEntries(newest) });
-	return { refs, newest, state };
+	return { refs, newest, started: new Map(), state };
 }
 
 function oversightTools(d: { memory: Memory; ports: ProcessPort; route: TeamLeadRoute; notifier: Notifier; gate: NonNullable<SteerDeps["gate"]>; now(): number; observe(event: OversightEvent): void; harness(): Harness; inspectorModel: string }) {
@@ -110,7 +115,7 @@ function oversightTools(d: { memory: Memory; ports: ProcessPort; route: TeamLead
 				harness,
 				ports: d.ports,
 				now: d.now,
-				onBlocked: attentionOnBlocked({ harness, state: d.memory.state, notifier }),
+				onBlocked: attentionOnBlocked({ harness, state: d.memory.state, notifier, steer: { text: call.text, now: d.now } }),
 			});
 			if (outcome === "sent") d.observe({ kind: "steer_sent", childId: call.childId, actionHash: decision.actionHash });
 			return { output: text(STEER_RESULT[outcome]) };
@@ -173,6 +178,8 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		if (ref === undefined) throw new Error(`No transcript ref for team lead ${childId}`);
 		const reading = await readStop(ports, ref, childId);
 		memory.newest.set(childId, reading);
+		const lead = memory.started.get(childId);
+		if (lead !== undefined) lead.lastStopAt = now();
 		observe({ kind: "stop_read", reading });
 		const requestId = childReadingRequestId(reading);
 		await admitHostInput(opened, orchestratorId, quoteTeamLeadData(reading), requestId);
@@ -188,7 +195,9 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		async startTeamLead(task) {
 			const started = await route.start(task);
 			memory.refs.set(started.childId, { route: "R2a", sessionFile: started.sessionFile });
+			memory.started.set(started.childId, { childId: started.childId, task, startedAt: now() });
 			return started;
 		},
+		teamLeads: () => [...memory.started.values()].map((lead) => ({ ...lead, ...(memory.newest.has(lead.childId) ? { newest: memory.newest.get(lead.childId) } : {}) })),
 	};
 }

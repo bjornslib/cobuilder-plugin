@@ -25,7 +25,7 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const D1_PROGRAM = join(HERE, "../programs/gepa-armC3s-seeded-budget5-seed7.json");
 const SCORES_FILE = join(HERE, "../../program-scores.json");
 /** Where the team leads of the probe keep their session files, on the second machine. */
-const SESSION_DIR = "/tmp/priority-dev-route-choice";
+export const SESSION_DIR = "/tmp/priority-dev-route-choice";
 const TEAM_LEAD_MODEL = "ollama/glm-5.4";
 
 /**
@@ -37,7 +37,7 @@ const PRIORITY_READ_SCRIPT =
 	'export LLM_PROVIDER=inception LLM_BASE_URL=https://ollama.com/v1 LLM_MODEL=glm-5.4 LLM_API_KEY="$OLLAMA_API_KEY" && ' +
 	'exec uv run priority read --program probes/programs/gepa-armC3s-seeded-budget5-seed7.json "$@"';
 
-const wrapPriority = (argv: readonly string[]): readonly string[] => (argv[0] === "priority" ? ["bash", "-c", PRIORITY_READ_SCRIPT, "bash", ...argv.slice(2)] : argv);
+export const wrapPriority = (argv: readonly string[]): readonly string[] => (argv[0] === "priority" ? ["bash", "-c", PRIORITY_READ_SCRIPT, "bash", ...argv.slice(2)] : argv);
 
 /** The D1 score of the D1 program on one dialect, from `program-scores.json`: null when the file has no entry. */
 function d1ScoreOn(dialect: string): { score: number | null; stops: number | null } {
