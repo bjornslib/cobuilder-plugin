@@ -972,15 +972,24 @@ The fixed rules of the steer gate in the spikes: `unknown-team-lead`, `needs-hum
 
 <a id="evaluate"></a>
 **Evaluate** (`priority-dev`):
-The pure function `evaluate(action, state, policy?)` in `core/policy_execution/evaluate.ts`. It runs the policy: the first matching DENY wins, then the first ASK, then the first ALLOW. No match gives ASK (`no-match`), and a rule that throws gives DENY with its id. The policy guards then apply, except to an ALLOW of a steer-scope rule. It returns a policy decision.
+The pure function `evaluate(action, state, policy?)` in `core/policy_execution/evaluate.ts`. It runs the policy: the first matching DENY wins, then the first ASK, then the first DECIDE, then the first ALLOW. No match gives ASK (`no-match`), and a rule that throws gives DENY with its id. The policy guards then apply, except to a steer-scope rule. A DECIDE winner gives ASK with a `decider` field. It returns a policy decision.
 
 <a id="policy"></a>
 **Policy** (`priority-dev`):
-The ordered rules that `evaluate` reads, in `core/policy_execution/priority_policy.ts`: the unpressed steer rules, then the rules of `priority-policy.json`. Each rule has an id, action kinds, a verdict, an optional `when` test, and an optional `scope`. A file rule with no scope applies to every action that is not a steer, and a steer-scope rule applies only to a steer of the orchestrator. `policyFromFile` builds a policy from file data. The policy hash covers all of them.
+The ordered rules that `evaluate` reads, in `core/policy_execution/priority_policy.ts`: the unpressed steer rules, then the rules of the policy file. Each rule has an id, action kinds, a rule verdict, an optional `when` test, an optional `scope`, and, for a decider rule, a `decider`. A file rule with no scope applies to every action that is not a steer, and a steer-scope rule applies only to a steer of the orchestrator. `policyFromFile` builds a policy from file data. The policy hash covers all of them.
+
+<a id="policy-file"></a>
+**Policy file** (`priority-dev`):
+The JSON file of the file rules: `core/policy_execution/priority-policy.json`, version 1, and each host copy of it. `parsePolicyFile` in `policy_file.ts` turns its text into data, and it throws a `PolicyFileError` that names the first invalid rule, so a file with one invalid rule does not load.
+
+<a id="rule-verdict"></a>
+**Rule verdict** (`priority-dev`):
+The verdict of one rule: ALLOW, ASK, DENY, or DECIDE. DECIDE never leaves `evaluate`, which gives ASK with a `decider` field for it.
+_Avoid_: verdict alone for DECIDE (a policy decision has ALLOW, ASK, or DENY only)
 
 <a id="policy-guard"></a>
 **Policy guard** (`priority-dev`):
-One of the two ADR-0053 checks on an ALLOW for an action that reaches the team lead: `guard-question-stop` (an answer to a question stop gives ASK) and `guard-allow-conditions` (ALLOW needs `score_holds`, the newest Reading, no `needs_human`, and no abstain). A guard never turns a DENY into an ASK, and it does not check an ALLOW of a steer-scope rule (ADR-0054, 2026-12-15).
+One of the two ADR-0053 checks on an ALLOW or a DECIDE for an action that reaches the team lead: `guard-question-stop` (an answer to a question stop gives ASK) and `guard-allow-conditions` (ALLOW needs `score_holds`, the newest Reading, no `needs_human`, and no abstain). A guard ASK has no `decider` field. A guard never turns a DENY into an ASK, and it does not check a steer-scope rule (ADR-0054, 2026-12-15).
 
 <a id="policy-action"></a>
 **Policy action** (`priority-dev`):
@@ -998,7 +1007,7 @@ _Avoid_: auto-steer
 
 <a id="orchestrator-reply-rule"></a>
 **Orchestrator reply rule** (`priority-dev`):
-The steer-scope file rule `orchestrator-reply` of `priority-policy.json` (kinds `reply`, verdict ALLOW). It lets the orchestrator answer a team-lead stop for the engineer, and the answer switch sets its verdict to ASK to turn that off. A steer-scope rule is a file rule with `"scope": "steer"`: it applies only to a steer of the orchestrator, and the policy guards do not check its ALLOW.
+The steer-scope file rule `orchestrator-reply` of the policy file (kinds `reply`, verdict ALLOW, or DECIDE with a decider). It lets the orchestrator answer a team-lead stop for the engineer, and the answer switch sets its verdict to ASK to turn that off. A steer-scope rule is a file rule with `"scope": "steer"`: it applies only to a steer of the orchestrator, and the policy guards do not check it.
 _Avoid_: autopilot, auto-reply
 
 <a id="decision-run-log"></a>
@@ -1133,7 +1142,7 @@ _Avoid_: policy store, policy loader
 
 <a id="answer-switch"></a>
 **Answer switch** (`priority-dev`):
-The switch "Orchestrator answers for me" on the web page. It sets the verdict of the file rule `orchestrator-reply` to ALLOW (on) or ASK (off) in the host policy file through `POST /api/policy`, and `GET /api/state` shows it as `answerSwitch` (`on`, `off`, `custom`, or `error`). With `custom` or `error`, the host refuses the change with 409 and writes nothing.
+The switch "Orchestrator answers for me" on the web page. Through `POST /api/policy`, it sets the verdict of the file rule `orchestrator-reply` in the host policy file: on is ALLOW, or DECIDE when the rule holds a decider, and off is ASK, which keeps the decider. `GET /api/state` shows it as `answerSwitch` (`on`, `off`, `custom`, or `error`). With `custom` or `error`, the host refuses the change with 409 and writes nothing.
 _Avoid_: autopilot, auto-reply toggle, host flag (the policy file is the one control, ADR-0055)
 
 <a id="policy-change"></a>
@@ -1148,7 +1157,7 @@ _Avoid_: System One model (the external kind of model that a decider may wrap, a
 
 <a id="decider-rule"></a>
 **Decider rule** (`priority-dev`):
-A file rule with `"verdict": "DECIDE"` and a `decider` (`url`, `timeout_ms`, `auth_env`, `allow_at`, and an optional `deny_at`). `evaluate` returns ASK with a `decider` field for it, and the steer tool asks the decider.
+A file rule with `"verdict": "DECIDE"` and a `decider` (`url`, `timeout_ms` with a default of 800, `auth_env`, `allow_at`, and an optional `deny_at`). `evaluate` returns ASK with a `decider` field for it, and the steer tool asks the decider. A decider on an ASK rule loads and stays unused, and a decider on an ALLOW or DENY rule makes the file invalid.
 _Avoid_: guard (a policy guard checks an ALLOW, and a decider rule asks an endpoint), hook
 
 <a id="decider-answer"></a>
