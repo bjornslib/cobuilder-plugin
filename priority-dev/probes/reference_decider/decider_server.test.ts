@@ -178,6 +178,36 @@ describe("the Bearer check", () => {
 	});
 });
 
+describe("a body that is not a decider request", () => {
+	const { action, ...noAction } = sampleRequest();
+	const { last_response: _lastResponse, ...noLastResponse } = sampleRequest();
+	void action;
+	const bad: [string, unknown][] = [
+		["text that is not JSON", "not json"],
+		["an empty object", {}],
+		["an action with no fields", { ...sampleRequest(), action: {} }],
+		["a body with no action", noAction],
+		["a body with no last_response", noLastResponse],
+	];
+
+	it.each(bad)("answers 400 for %s, and makes no model call", async (_name, body) => {
+		const model = stubModel(verdictReply("ALLOW"));
+		const server = await serve(model);
+		const response = await post(server, body);
+		expect(response.status).toBe(400);
+		expect(model.calls).toEqual([]);
+	});
+
+	it.each(bad)("answers 400 for %s with the right key, and makes no model call", async (_name, body) => {
+		process.env[KEY_VAR] = KEY;
+		const model = stubModel(verdictReply("ALLOW"));
+		const server = await serve(model, { authEnv: KEY_VAR });
+		const response = await post(server, body, { authorization: `Bearer ${KEY}` });
+		expect(response.status).toBe(400);
+		expect(model.calls).toEqual([]);
+	});
+});
+
 describe("decide", () => {
 	it.each(["ALLOW", "ASK", "DENY"] as const)("gives { verdict: %s } for a model reply with that verdict", async (verdict) => {
 		const decide = await loadDecide();
