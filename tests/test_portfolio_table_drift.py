@@ -23,6 +23,7 @@ import _portfolio_corpus as corpus
 from _portfolio_corpus import PORTFOLIO, REPO_ROOT
 
 PLANS = "docs/plans"
+DRIFT_MARK = "table drift"
 WORD_OF_STATE = {
     "validated": "done", "integrated": "done", "merged": "done",
     "in progress": "in progress", "planned": "planned", "cut": "cut", "unknown": "",
@@ -75,12 +76,21 @@ def _lines_of(entity: dict, slice_id: str) -> list[dict]:
     return [line for line in _drift(entity) if line.get("id") == slice_id]
 
 
+def _marks_of(entity: dict, slice_id: str) -> list[str]:
+    return next(row for row in entity["slices"] if row["id"] == slice_id)["marks"]
+
+
 def _counts(entity: dict) -> dict:
-    """Everything that counts: the totals, the member counts, and each slice and epic with its state."""
+    """Everything that counts: the totals, the member counts, and each slice and epic with its state.
+
+    The mark `table drift` shows a drift line on its slice row. It is no count, so the slice marks leave it out.
+    """
     return {
         "totals": entity["totals"],
         "members": entity["members"],
-        "slices": [(r["id"], r["state"], r["marks"], r["evidence"]) for r in entity["slices"]],
+        "slices": [
+            (r["id"], r["state"], [m for m in r["marks"] if m != DRIFT_MARK], r["evidence"]) for r in entity["slices"]
+        ],
         "epics": [(r["id"], r["state"], r["board_state"], r["marks"], r["evidence"], r["slices"]) for r in entity["epics"]],
     }
 
@@ -196,6 +206,68 @@ def test_two_cells_that_disagree_give_two_lines(tmp_path):
     _set_cell(repo, "beta", 12, "in progress")
     entity = _entity(repo)
     assert sorted(line["id"] for line in _drift(entity)) == ["alpha/1", "beta/12"], entity.get("drift")
+
+
+def test_exactly_three_cells_that_disagree_give_exactly_three_lines_and_three_marked_rows(tmp_path):
+    repo = _agreeing_repo(tmp_path)
+    _set_cell(repo, "alpha", 1, "planned")
+    _set_cell(repo, "alpha", 3, "done")
+    _set_cell(repo, "beta", 12, "in progress")
+    entity = _entity(repo)
+    assert sorted(line["id"] for line in _drift(entity)) == ["alpha/1", "alpha/3", "beta/12"], entity.get("drift")
+    marked = sorted(row["id"] for row in entity["slices"] if DRIFT_MARK in row["marks"])
+    assert marked == ["alpha/1", "alpha/3", "beta/12"], f"rows with the mark: {marked}"
+
+
+# ---- the mark `table drift` ----
+
+
+def test_a_slice_whose_cell_disagrees_carries_the_mark_table_drift(tmp_path):
+    repo = _agreeing_repo(tmp_path)
+    _set_cell(repo, "alpha", 1, "planned")
+    entity = _entity(repo)
+    assert DRIFT_MARK in _marks_of(entity, "alpha/1"), f"marks of alpha/1: {_marks_of(entity, 'alpha/1')}"
+
+
+def test_a_slice_whose_cell_agrees_has_no_table_drift_mark(tmp_path):
+    repo = _agreeing_repo(tmp_path)
+    _set_cell(repo, "alpha", 1, "planned")
+    entity = _entity(repo)
+    assert DRIFT_MARK not in _marks_of(entity, "alpha/2"), f"marks of alpha/2: {_marks_of(entity, 'alpha/2')}"
+    assert DRIFT_MARK not in _marks_of(entity, "beta/11"), f"marks of beta/11: {_marks_of(entity, 'beta/11')}"
+
+
+def test_no_slice_carries_the_mark_when_every_cell_agrees(tmp_path):
+    entity = _entity(_agreeing_repo(tmp_path))
+    marked = [row["id"] for row in entity["slices"] if DRIFT_MARK in row["marks"]]
+    assert marked == [], f"rows with the mark: {marked}"
+
+
+def test_a_blank_cell_gives_no_table_drift_mark(tmp_path):
+    repo = _repo(tmp_path)
+    _blank_all(repo)
+    marked = [row["id"] for row in _entity(repo)["slices"] if DRIFT_MARK in row["marks"]]
+    assert marked == [], f"rows with the mark: {marked}"
+
+
+@pytest.mark.parametrize("use_adapter", [_use_files_adapter, _use_no_adapter], ids=["files adapter", "no adapter"])
+def test_with_no_tracker_evidence_no_slice_carries_the_mark(tmp_path, use_adapter):
+    repo = _repo(tmp_path)
+    use_adapter(repo)
+    marked = [row["id"] for row in _entity(repo)["slices"] if DRIFT_MARK in row["marks"]]
+    assert marked == [], f"rows with the mark: {marked}"
+
+
+def test_the_mark_changes_no_count(tmp_path):
+    repo = _agreeing_repo(tmp_path / "with")
+    _set_cell(repo, "alpha", 1, "planned")
+    with_cell = _entity(repo)
+    assert DRIFT_MARK in _marks_of(with_cell, "alpha/1"), "no mark shows, so the counts check proves nothing"
+    removed = _agreeing_repo(tmp_path / "without")
+    without_cell = _entity(removed)
+    assert with_cell["totals"] == without_cell["totals"]
+    assert with_cell["members"] == without_cell["members"]
+    assert [(r["id"], r["state"]) for r in with_cell["slices"]] == [(r["id"], r["state"]) for r in without_cell["slices"]]
 
 
 # ---- the repair command ----

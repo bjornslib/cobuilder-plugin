@@ -172,12 +172,10 @@ def test_json_evidence_names_a_readable_tracker(run):
     assert evidence["merged_pull_requests"] is None
 
 
-def test_json_holds_only_the_keys_that_slice_4_fills(run):
+def test_json_holds_the_keys_that_slice_4_fills(run):
     entity = _entity_of(run)
     keys = set(entity)
     assert {"id", "name", "title", "outcome", "status", "evidence", "members", "slices", "epics", "totals"} <= keys
-    later = {"score", "hours", "drift", "unmatched_pull_requests"}
-    assert not (keys & later), f"keys of later slices: {sorted(keys & later)}"
     contract = {
         "id", "name", "title", "outcome", "status", "reason", "evidence", "members", "slices", "epics",
         "totals", "score", "hours", "drift", "unmatched_pull_requests", "warnings",
