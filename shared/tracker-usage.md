@@ -113,6 +113,8 @@ $ uv run shared/tracker.py list-epics --program demo
 ```
 For beads, `doctor` lists `mapping: native` or `mapping: legacy`. It also lists `native_ready` to show whether beads decides slice readiness.
 
+For beads, `doctor` also lists `store: ok` when bd reads the store. When bd cannot read the store, `doctor` lists `store: unreadable` and `store_reason` with the bd error text, and the command still exits 0. A missing bd binary gives the same result. The fake and files adapters list no `store` key, and a reader treats a missing `store` as ok. To repair an unreadable store, follow the section "Unreadable store" in `tracker-adapter-beads.md`. It asks the consent question first.
+
 ## Vocabulary
 
 Record kinds are `program`, `epic`, `slice`, and `pr`. The lifecycle states are `open`, `in_progress`, and `closed`. A composite id has the form `<design>/E5` or `<design>/<n>`.
