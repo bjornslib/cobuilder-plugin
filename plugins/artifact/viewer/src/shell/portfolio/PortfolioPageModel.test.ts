@@ -118,6 +118,19 @@ async function givesTheHrefsOfDesignMembersOnly() {
   expect((await memberOf("plan-only")).epics[0].href).toBeNull();
 }
 
+async function countedEpicOf(designIds: ReadonlySet<string>): Promise<EpicRow> {
+  const module = await loadModule<{ portfolioPageModelOf?: ModelOf }>("shell/portfolio/portfolioModel");
+  const counted = { ...PAGE_PORTFOLIO.epics[1], id: "beta/E2", member: "alpha" };
+  const portfolio = { ...PAGE_PORTFOLIO, members: [{ ...PAGE_PORTFOLIO.members[0], program: "alpha" }], epics: [counted] };
+  const model = (module.portfolioPageModelOf as ModelOf)({ portfolios: [portfolio] }, designIds, PAGE_NAME);
+  return (model as PageModel).members[0].epics[0];
+}
+
+async function linksACountedEpicToTheOwner() {
+  expect((await countedEpicOf(PAGE_DESIGN_IDS)).href).toBe("#/beta/build/epics/E2");
+  expect((await countedEpicOf(new Set(["alpha"]))).href).toBeNull();
+}
+
 async function copiesTheStateOfTheJoin() {
   const joins = resolvedJoinsOf(PAGE_INDEX);
   for (const row of (await memberOf("beta")).epics) {
@@ -142,5 +155,6 @@ describe("the page model of the members and the epics", () => {
   it("copies the state, the marks, and the evidence of each epic", copiesStateMarksAndEvidence);
   it("labels each epic with its own epic id", labelsEachEpic);
   it("gives the href of the epic page to a design member and none to a plan folder", givesTheHrefsOfDesignMembersOnly);
+  it("links an epic that a member counts to the epic page of the program that owns the epic", linksACountedEpicToTheOwner);
   it("holds the state that joins.epic_status gives for the same epic", copiesTheStateOfTheJoin);
 });

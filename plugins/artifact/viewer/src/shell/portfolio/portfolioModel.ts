@@ -142,14 +142,14 @@ function programsInNoPortfolioOf(rows: PortfolioRows, designIds: ReadonlySet<str
 }
 
 function epicRowOf(epic: PortfolioEpic, designIds: ReadonlySet<string>): EpicRowModel {
-  const epicId = epic.id.slice(epic.id.indexOf("/") + 1);
+  const [owner, epicId] = epic.id.split("/");
   return {
     id: epic.id,
     label: epicId,
     state: epic.state,
     marks: epic.marks,
     evidence: epic.evidence,
-    href: designIds.has(epic.member) ? routeHref(epic.member, "build", `epics/${epicId}`) : null,
+    href: designIds.has(owner) ? routeHref(owner, "build", `epics/${epicId}`) : null,
   };
 }
 
