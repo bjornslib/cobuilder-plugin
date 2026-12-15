@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-15T20:37:17Z",
+  "built_at": "2026-12-15T20:47:07Z",
   "sources": {
-    "git_head": "3af77f5a0567298dc8c1bf6392e9ab6067636a78",
+    "git_head": "307c709b07114e73de420c70a2e382edcc41b21b",
     "trees": {
       "docs/architecture/adr": "sha256:26af82bdb64df7498ede9e01d4664aa3b2c47fd35eb9e3683f93560389ce8abb",
       "docs/architecture/designs": "sha256:caf29640b7636fea1628a25803b01ae264073619ad85183158738578b293cdf9",
       "docs/architecture/contexts": "sha256:a646c1d534dcd9c37f5f0b0c14e0a687416b1c15f1a8eb9bab88f22ff2d32c04",
-      "docs/plans": "sha256:6be539bfaf484fdbd0b929fe95be525d1118991b9d27d262e5e69ac272cf39ff",
-      ".cobuilder/rubrics": "sha256:3029712e8ec3f00222c81acb5b18ea9ea93281f60b2065fed5e0277dfd9cdac5"
+      "docs/plans": "sha256:098272cb3e3572e435ea42122e8d52890bc3abc90ee94927d50ed66d2c21b5fb",
+      ".cobuilder/rubrics": "sha256:ba4bbf3cac1fb0f74f477c44f75c56a57b3c3ac418a482de48ef61824b89e0d2"
     }
   },
   "entities": {
@@ -7449,9 +7449,9 @@
         "n": 5,
         "title": "A reference decider",
         "ends_with": "`probes/reference_decider/decider_server.ts` serves `POST /decide` over `node:http`, asks a model for a JSON-only reply, and answers the decider contract. A contract test runs the decider call of slice 4 against it with a stub model. A reply that is not JSON gives ASK",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
       },
       {
         "id": "policy-deciders/6",
