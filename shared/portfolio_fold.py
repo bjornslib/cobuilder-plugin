@@ -278,12 +278,19 @@ def collect_portfolio(repo: Path, portfolio: Portfolio, evidence_path: Path | No
     stages = {p: (goal or {}).get("stage") for p, goal in goal_files.items()}
     tracker = tracker_facts(repo)
     unknown = frozenset(p for p in programs if p not in plans and stages[p] is None and not _is_held(p, tracker, repo))
+    left = {m.program for m in portfolio.members if m.left is not None}
+    no_plan = [
+        f"member {p} holds a design but no plan folder, so its slice hours are unknown"
+        for p in programs
+        if p not in left and p not in plans and (repo / "docs" / "architecture" / "designs" / p).is_dir()
+        and not (repo / "docs" / "plans" / p).is_dir()
+    ]
     maps = [goal_epic_maps(p, goal) for p, goal in goal_files.items()]
     evidence, warnings = read_pull_request_evidence(evidence_path or repo / EVIDENCE_FILE, evidence_path is not None)
     return fold_portfolio(FoldInputs(
         portfolio, plans, tracker, stages, unknown, evidence,
         {epic: branch for branches, _ in maps for epic, branch in branches.items()},
         {head: epic for _, designs in maps for head, epic in designs.items()},
-        tuple(warnings), read_integration_evidence(repo / EVIDENCE_FILE),
+        (*warnings, *no_plan), read_integration_evidence(repo / EVIDENCE_FILE),
         {report["id"]: report for report in slice_hours.collect(repo)},
     ))

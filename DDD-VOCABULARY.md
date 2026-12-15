@@ -159,6 +159,21 @@ _Avoid_: drift alone (the `pr` term for a change that differs from its design), 
 A drift line of the portfolio report for a slice that reads `integrated` in the integration branch while the tracker holds an older state. It changes no count.
 _Avoid_: table drift (a State cell that differs from the derived state)
 
+<a id="closed-slice"></a>
+**Closed slice** (`cobuilder-packaging`):
+A counted slice that the portfolio report reads as `validated`, `integrated`, or `merged`. It differs from a slice with the tracker lifecycle `closed`, which can read `in progress` or `cut`.
+_Avoid_: finished slice (the report names states, not a finish)
+
+<a id="score-line"></a>
+**Score line** (`cobuilder-packaging`):
+The line of the portfolio report that gives the mean and the lowest validator score of the closed slices, the slice that holds the lowest, and the counts of unscored and escalated slices. The report prints it after the drift part.
+_Avoid_: score summary
+
+<a id="hours-line"></a>
+**Hours line** (`cobuilder-packaging`):
+The line of the portfolio report that gives the human hours and the AI hours of the closed slices, each as its own figure and never added. It ends with "known for k of m closed slices", and a closed slice with no slice report reads unknown, not zero.
+_Avoid_: hours total (the two figures are never added)
+
 <a id="unread-stage"></a>
 **Unread stage** (`cobuilder-packaging`):
 The state of a design that has no stage in `goal.json` while the tracker cannot be read. The index holds `stage: null` and `stage_source: "unread"`, and `verify_bundle.py` reports it as `unread:<id>`, not as `invalid`.

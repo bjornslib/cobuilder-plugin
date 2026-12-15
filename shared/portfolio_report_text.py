@@ -53,13 +53,11 @@ def _drift_line(drift: dict) -> str:
 
 
 def render_report(entity: dict) -> str:
-    """The text report: the title, the evidence, the headline, and one row for each member."""
+    """The text report: the title, the evidence, the headline, one row for each member, the drift, then the score and hours lines."""
     evidence = entity["evidence"]
     lines = [f"# {entity['title']} ({entity['name']})", "", f"Outcome: {entity['outcome']}"]
     lines.append(f"Evidence: tracker {evidence['tracker']}, merged pull requests {evidence['merged_pull_requests'] or 'none'}")
     lines += ["", _headline(entity["totals"]["slices"]), ""]
-    if "score" in entity and "hours" in entity:
-        lines += [_score_line(entity["score"]), _hours_line(entity["hours"]), ""]
     counted = [m for m in entity["members"] if m["left"] is None]
     left = [m for m in entity["members"] if m["left"] is not None]
     lines += ["## Members", "", *_table(counted, "Member")]
@@ -72,6 +70,8 @@ def render_report(entity: dict) -> str:
     if entity.get("drift"):
         lines += ["", "## Drift", ""]
         lines += [_drift_line(d) for d in entity["drift"]]
+    if "score" in entity and "hours" in entity:
+        lines += ["", _score_line(entity["score"]), _hours_line(entity["hours"])]
     if entity.get("unmatched_pull_requests"):
         lines += ["", "## Unmatched pull requests", ""]
         lines += [f"- #{p['number']} {p['headRefName']} merged {p['mergedAt']}" for p in entity["unmatched_pull_requests"]]
