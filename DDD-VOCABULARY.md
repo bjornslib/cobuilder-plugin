@@ -134,6 +134,11 @@ _Avoid_: trunk, release branch, base branch
 A State cell of a plan table whose word differs from the state that the portfolio report derives. The report shows one drift line with one repair command, and the line changes no count.
 _Avoid_: drift alone (the `pr` term for a change that differs from its design), conflict (a difference that a seed reports)
 
+<a id="unread-stage"></a>
+**Unread stage** (`cobuilder-packaging`):
+The state of a design that has no stage in `goal.json` while the tracker cannot be read. The index holds `stage: null` and `stage_source: "unread"`, and `verify_bundle.py` reports it as `unread:<id>`, not as `invalid`.
+_Avoid_: missing stage (a missing stage in a readable tracker stops the build)
+
 ## architect
 
 <a id="design"></a>
