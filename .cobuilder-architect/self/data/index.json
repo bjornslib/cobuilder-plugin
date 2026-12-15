@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-15T20:01:58Z",
+  "built_at": "2026-12-15T20:02:53Z",
   "sources": {
-    "git_head": "56538b352aa5f6c7024992d20efb430a7dae0652",
+    "git_head": "846d58e502177ed5cde2bf02a509261c51c88e3e",
     "trees": {
       "docs/architecture/adr": "sha256:26af82bdb64df7498ede9e01d4664aa3b2c47fd35eb9e3683f93560389ce8abb",
       "docs/architecture/designs": "sha256:caf29640b7636fea1628a25803b01ae264073619ad85183158738578b293cdf9",
       "docs/architecture/contexts": "sha256:a646c1d534dcd9c37f5f0b0c14e0a687416b1c15f1a8eb9bab88f22ff2d32c04",
-      "docs/plans": "sha256:1d9fb872df92ddeb54da5f887f9c83a032870663cf773ef4f2451a62de34abc7",
-      ".cobuilder/rubrics": "sha256:fddc7f7674bae3942bd50b64424567fafa5e03cd0aa3c39055021c37d3ce4a67"
+      "docs/plans": "sha256:ca62d714469e7d83c89ae34fd7db1a35dd86af880b8daaf392df26d407d8051e",
+      ".cobuilder/rubrics": "sha256:e98e028a8fb4e42c53305f00981fe42a175fd64299a7a53a121b36c598a4402f"
     }
   },
   "entities": {
@@ -7419,9 +7419,9 @@
         "n": 2,
         "title": "The switch on the page",
         "ends_with": "The page has the switch \"Orchestrator answers for me\". `POST /api/policy` with the page token sets the verdict of `orchestrator-reply` to ALLOW or ASK, writes by rename, and appends one log line with the time and the author `engineer`. A live run shows an orchestrator reply reach the team lead with the switch on, and open an attention item with the switch off",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
       },
       {
         "id": "policy-deciders/3",
@@ -14608,7 +14608,7 @@
       },
       "policy-deciders": {
         "stage_source": "tracker",
-        "next_ready": "policy-deciders/2",
+        "next_ready": null,
         "pull_requests": []
       },
       "priority-ask-question": {

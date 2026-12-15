@@ -20,7 +20,7 @@ Memory (before Gate 3, or Gate 2): absent
 ## Slices
 
 - [x] Slice 1 — The policy file is the control   score: 1 on attempt 1   note: —
-- [ ] Slice 2 — The switch on the page   score: —   note: —
+- [x] Slice 2 — The switch on the page   score: 1 on attempt 1   note: —
 - [ ] Slice 3 — A rule asks a decider   score: —   note: —
 - [ ] Slice 4 — The gate asks the decider   score: —   note: —
 - [ ] Slice 5 — A reference decider   score: —   note: —
