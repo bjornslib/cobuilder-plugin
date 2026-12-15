@@ -76,8 +76,11 @@ def parse_portfolio(folder: str, data: object) -> Portfolio:
     members = data.get("members")
     if not isinstance(members, list):
         raise PortfolioError(f"{where} needs members as a list")
+    name = _text(data, "name", where)
+    if name != folder:
+        raise PortfolioError(f"{where} has the name {name}, and the folder is {folder}")
     return Portfolio(
-        name=_text(data, "name", where),
+        name=name,
         title=_text(data, "title", where),
         outcome=_text(data, "outcome", where),
         integration_branch=_text(data, "integration_branch", where, required=False),

@@ -12,13 +12,24 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
+from member_plan import read_member_plan
 from portfolio import read_portfolio_files
 from portfolio_fold import collect_portfolio
+from portfolio_membership import check_membership
 from portfolio_report_text import render_report
 
 EXIT_INVALID = 4
+
+
+def _epics_of(repo: Path) -> Callable[[str], frozenset[str]]:
+    def epics_of(program: str) -> frozenset[str]:
+        plan = read_member_plan(repo, program)
+        return frozenset(epic.id for epic in plan.epics) if plan else frozenset()
+
+    return epics_of
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -27,7 +38,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--json", action="store_true", help="print the index entity as JSON")
     args = parser.parse_args(argv)
     repo = Path.cwd()
-    found = next((f for f in read_portfolio_files(repo) if f.folder == args.name), None)
+    files = check_membership(read_portfolio_files(repo), _epics_of(repo))
+    found = next((f for f in files if f.folder == args.name), None)
     if found is None or found.portfolio is None:
         print(found.reason if found else f"no portfolio file for {args.name}", file=sys.stderr)
         return EXIT_INVALID

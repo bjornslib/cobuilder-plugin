@@ -43,6 +43,7 @@ class FoldInputs:
     plans: Mapping[str, MemberPlan]
     tracker: TrackerFacts
     program_goal_stage: Mapping[str, str | None]
+    unknown_programs: frozenset[str] = frozenset()  # members that no design, plan, or tracker record holds
 
 
 def _stage_of(program: str, inputs: FoldInputs) -> tuple[str | None, str]:
@@ -117,6 +118,11 @@ def fold_portfolio(inputs: FoldInputs) -> dict:
         "evidence": {"tracker": inputs.tracker.state, "reason": inputs.tracker.reason, "merged_pull_requests": None},
         "members": members, "slices": slices, "epics": epics,
         "totals": {"slices": portfolio_rollup.totals(slices), "epics": portfolio_rollup.totals(epics)},
+        "warnings": [
+            f"unknown member {m.program}: no design, plan, or tracker record holds it, so it counts nothing"
+            for m in portfolio.members
+            if m.program in inputs.unknown_programs
+        ],
     }
 
 
@@ -158,9 +164,16 @@ def tracker_facts(repo: Path) -> TrackerFacts:
     return facts_of_snapshot(reader.snapshot(repo))
 
 
+def _is_held(program: str, tracker: TrackerFacts, repo: Path) -> bool:
+    design = repo / "docs" / "architecture" / "designs" / program
+    return design.is_dir() or program in tracker.program_stage or any(k.startswith(f"{program}/") for k in tracker.slices)
+
+
 def collect_portfolio(repo: Path, portfolio: Portfolio) -> dict:
     """Read the inputs of one portfolio and fold them."""
     programs = [m.program for m in portfolio.members]
     plans = {p: plan for p in programs if (plan := read_member_plan(repo, p)) is not None}
     goals = {p: (goal_of(repo / "docs" / "plans", p) or {}).get("stage") for p in programs}
-    return fold_portfolio(FoldInputs(portfolio, plans, tracker_facts(repo), goals))
+    tracker = tracker_facts(repo)
+    unknown = frozenset(p for p in programs if p not in plans and goals[p] is None and not _is_held(p, tracker, repo))
+    return fold_portfolio(FoldInputs(portfolio, plans, tracker, goals, unknown))

@@ -36,4 +36,6 @@ def render_report(entity: dict) -> str:
     if left:
         lines += ["", "## Left", ""]
         lines += [_row([m["program"], f"left {m['left']['date']}: {m['left']['reason']}"]) for m in left]
+    if entity.get("warnings"):
+        lines += ["", "## Warnings", "", *(f"- warning: {warning}" for warning in entity["warnings"])]
     return "\n".join(lines) + "\n"
