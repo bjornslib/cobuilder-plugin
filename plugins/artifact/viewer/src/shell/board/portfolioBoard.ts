@@ -4,9 +4,19 @@ import { routeHref } from "../model";
 import type { BoardAddress } from "./address";
 import { emptyReasonOf, textMatches, type EmptyCause } from "./search";
 import type { BoardCard, BoardColumn, PortfolioBoardCard, PortfolioEpicCardModel } from "./shape";
-import { PORTFOLIO_COLUMNS, portfolioColumnOf } from "./status";
+import { PORTFOLIO_COLUMNS, portfolioColumnOf, type PortfolioColumnKey } from "./status";
 
-const EPIC_CAUSE: EmptyCause = { unit: "epic", none: "No epic has this status." };
+const NONE_OF: Record<PortfolioColumnKey, string> = {
+  planned: "No epic is planned.",
+  in_progress: "No epic is in progress.",
+  done: "No epic is done.",
+  unknown: "No epic is unknown.",
+  cut: "No epic is cut.",
+};
+
+function causeOf(key: PortfolioColumnKey): EmptyCause {
+  return { unit: "epic", none: NONE_OF[key] };
+}
 
 function epicCardOf(epic: PortfolioEpic, entity: PortfolioEntity, designIds: ReadonlySet<string>): PortfolioEpicCardModel {
   const [owner, epicId] = epic.id.split("/");
@@ -49,7 +59,7 @@ export function portfolioColumns(entity: PortfolioEntity, address: BoardAddress,
     const before = all.filter((card) => portfolioColumnOf(card.statusWord) === column.key);
     const held = before.filter((card) => cardMatches(card, address.q));
     const hidden = address.hide.includes(column.key);
-    const emptyReason = emptyReasonOf({ shown: held.length, before: before.length, hidden }, EPIC_CAUSE, address.q);
+    const emptyReason = emptyReasonOf({ shown: held.length, before: before.length, hidden }, causeOf(column.key), address.q);
     const cards = asBoardCards(held.map((card): PortfolioBoardCard => ({ kind: "portfolio-epic", card })));
     return { ...column, kind: "status", count: held.length, hidden, emptyReason, cards };
   });

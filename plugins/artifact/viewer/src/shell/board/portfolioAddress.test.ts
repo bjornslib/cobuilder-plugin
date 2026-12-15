@@ -29,7 +29,7 @@ function readsTheMemberKey() {
   expect(address?.member).toBe("beta");
 }
 
-function readsTheOtherKeysOnThePortfolioBoard() {
+function readsTheOtherKeysOnTheScopedBoard() {
   const address = read("#/board?portfolio=awams-pov&q=drawer&sort=progress&cards=slices&hide=unknown,cut");
   expect(address).toMatchObject({ level: "portfolio", portfolio: "awams-pov", q: "drawer", order: "progress", cards: "slices", hide: ["unknown", "cut"] });
 }
@@ -121,7 +121,7 @@ function roundTripsEachOlderAddress() {
 describe("the keys of the scoped board address", () => {
   it("reads the level portfolio with the portfolio name", readsThePortfolioLevel);
   it("reads the member key", readsTheMemberKey);
-  it("reads the other keys on the portfolio board", readsTheOtherKeysOnThePortfolioBoard);
+  it("reads the other keys on the scoped board", readsTheOtherKeysOnTheScopedBoard);
   it("reads a member key with no portfolio as no member", ignoresAMemberKeyWithNoPortfolio);
   it("reads an empty portfolio value as no portfolio", readsAnEmptyPortfolioValueAsNoPortfolio);
   it("lets program win over portfolio", letsProgramWinOverPortfolio);

@@ -146,12 +146,12 @@ _Avoid_: half merge
 
 <a id="epic-state"></a>
 **Epic state** (`cobuilder-packaging`):
-The state of one epic in the portfolio report, read from its slices that are not cut, so an epic with only cut slices reads `cut`. The `board_state` field maps it to a column of the Epic board (`artifact`).
+The state of one epic in the portfolio report, read from its slices that are not cut, so an epic with only cut slices reads `cut`. The `board_state` field maps it to a column of the Epic board (`artifact`), and the scoped board maps the state word to one of its five columns.
 _Avoid_: epic status (the status of a design is a stage)
 
 <a id="merged-by-pull-request"></a>
 **Merged by pull request** (`cobuilder-packaging`):
-The epic state that the portfolio report uses when the tracker is unreadable and a merged pull request in the evidence file matches the epic. The epic board maps it to Done.
+The epic state that the portfolio report uses when the tracker is unreadable and a merged pull request in the evidence file matches the epic. The epic board and the scoped board map it to Done.
 _Avoid_: merged alone (the state `merged` comes from the slices that the tracker holds)
 
 <a id="integration-branch"></a>
@@ -613,7 +613,7 @@ These terms come from the `kanban-board` design (ADR-0050). The viewer lives in 
 
 <a id="kanban-board"></a>
 **Kanban board** (`artifact`):
-The full page of the viewer at `#/board`. It shows the program board, and then the epic board of one program.
+The full page of the viewer at `#/board`. It shows the program board, then the epic board of one program, and then the scoped board of one portfolio.
 _Avoid_: Work board (the drawer of ADR-0034, which lists programs by stage in one vertical read)
 
 <a id="program-board"></a>
@@ -625,6 +625,15 @@ _Avoid_: stage board (the name of a rejected prototype), overview
 **Epic board** (`artifact`):
 The second level of the Kanban board, for one program. Its epics, or its slices, sit in the columns Planned, In progress, and Done.
 _Avoid_: focus board (the name of a rejected prototype), swim lane (the board has columns only)
+
+<a id="scoped-board"></a>
+**Scoped board** (`artifact`):
+The third level of the Kanban board, at `#/board?portfolio=<name>`, for one portfolio, with its epics in the five columns Planned, In progress, Done, Unknown, and Cut. The `portfolio` and `member` keys of the board address hold the portfolio and the member filter, and the five columns show when Unknown or Cut is empty.
+_Avoid_: portfolio board (the Portfolio page and the Portfolio list are different pages)
+
+<a id="epic-column-map"></a>
+**Epic column map** (`artifact`):
+The map `portfolioColumnOf` that sends the state word of an epic to a column of the scoped board. It sends `planned`, `unknown`, and `cut` to the column of the same name, `in progress`, `validated`, and `integrated` to In progress, and `merged` and `merged by pull request` to Done, and a word that it lacks reads In progress.
 
 <a id="no-program-board"></a>
 **No program board** (`artifact`):
@@ -693,12 +702,12 @@ _Avoid_: toast, banner
 <a id="portfolio-list"></a>
 **Portfolio list** (`artifact`):
 The page at `#/portfolio` that lists each portfolio of the record index with its title, outcome, and status (`ok` or `invalid`, with the reason for an invalid one). The top bar Portfolios link opens it, and an address `#/portfolio/<name>` that names no portfolio shows it with a notice.
-_Avoid_: portfolio board (the Kanban board is a different page)
+_Avoid_: portfolio board (the scoped board of the Kanban board is a different page)
 
 <a id="portfolio-page"></a>
 **Portfolio page** (`artifact`):
 The page at `#/portfolio/<name>` that shows one portfolio with its title, outcome, Evidence header, headline, one section for each member, a Left section, and then the groups Table drift and behind lines, Warnings, and Programs in no portfolio. It opens an epic page from each epic row of a design member.
-_Avoid_: portfolio board (the Kanban board is a different page)
+_Avoid_: portfolio board (the scoped board of the Kanban board is a different page)
 
 <a id="epic-row"></a>
 **Epic row** (`artifact`):

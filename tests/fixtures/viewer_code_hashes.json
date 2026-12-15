@@ -443,14 +443,14 @@
   "vite.bundleData.ts": "bb31dcd91310cb05b6af14e3c9d444d0a08a7e5bbc47161dd64d23dfebbb78b3",
   "vite.config.ts": "0148b3224670f13e35b1d5377784f6556601309dfdecade877f0cc9fcfe8acab",
   "vitest.config.ts": "9d3385ac0ec187ca113657da127f2a390463c5c105a9afa7fd1f2ed51a94199b",
-  "src/shell/board/PortfolioBoard.test.tsx": "36d2bc6e42359a6e7b2542cc72ef07cccfa2d2af4bc7ea6178068c9cc9ec3d01",
+  "src/shell/board/PortfolioBoard.test.tsx": "463241a12e81627de523f46986d4bdeab4f0645adc371d10b557ac79a02d7770",
   "src/shell/board/PortfolioBoardHide.test.tsx": "8f436db81ada930e333124802de29d64d026589dd2698c4bfc8c3c897166a449",
   "src/shell/board/PortfolioNotice.test.tsx": "56fa31ca9e14a403950f7bb11229fad977f6aa9690b5acf2faa31c24ca301ead",
-  "src/shell/board/portfolioAddress.test.ts": "c1e1a1c33f1f0e4eb37c5bc100e03075d99bb32b92e861a4e4a3f5b3d13b7917",
+  "src/shell/board/portfolioAddress.test.ts": "13797c8170984a1078c3ba0f6feabbea589654703516d62ce7c96f75d7c780f5",
   "src/shell/board/portfolioBoardModel.test.ts": "ef6d5a1826a07cb825766a270a830840b721cfeb5fb5a45e77c793b78543b9ca",
   "src/shell/board/portfolioStatus.test.ts": "c259b2f163c85c964286caaa7f065e66caa68c9b0ecfe139ba027a007ef93c4d",
   "src/shell/testSupport/portfolio/board.ts": "47c3d75e9f37fe62362465184ec962ec94dde6df66ba9336f718a0b5b1958049",
   "src/shell/testSupport/portfolio/boardQueries.ts": "33b2dc1432c5c6da43f3ae0ce8adb554f8afdcb4a2dd097009c379a2fae0fef8",
-  "src/shell/board/portfolioBoard.ts": "981c442a4d80fd377d7ad448f465700bd50a8ad78d011cb8409103bca015f847",
+  "src/shell/board/portfolioBoard.ts": "3a4282acca08129d3efe149cffd1e27b3a298caecf32dbd4cca0b4def55175a4",
   "src/shell/board/portfolioCard.tsx": "8960d35bcfca05d7069c1660c08d1842828d7ac50c440bb39fe7cf210617ef78"
 }

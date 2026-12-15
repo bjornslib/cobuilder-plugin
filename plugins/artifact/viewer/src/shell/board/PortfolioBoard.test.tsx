@@ -100,9 +100,8 @@ async function showsFiveColumnsWithUnknownAndCutEmpty() {
 async function givesAnEmptyColumnAReason() {
   use(NO_UNKNOWN_NO_CUT_INDEX);
   await openBoardAt(SCOPED_HASH);
-  expect(boardColumn("Cut"), "the Cut column shows").not.toBeNull();
-  const text = boardColumn("Cut")?.textContent ?? "";
-  expect(text.replace(/Cut|Hide|0/g, "").trim().length, "an empty Cut column says why").toBeGreaterThan(0);
+  expect(boardColumn("Unknown")?.textContent ?? "", "an empty Unknown column says why").toContain("No epic is unknown.");
+  expect(boardColumn("Cut")?.textContent ?? "", "an empty Cut column says why").toContain("No epic is cut.");
 }
 
 async function narrowsBySearchOnTheMember() {
