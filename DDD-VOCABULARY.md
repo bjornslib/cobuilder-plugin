@@ -1008,7 +1008,20 @@ _Avoid_: run log alone (the log of a probe run), decision alone (a policy decisi
 
 <a id="orchestrator-instructions"></a>
 **Orchestrator instructions** (`priority-dev`):
-The text `ORCHESTRATOR_INSTRUCTIONS` of the oversight host. Its decision rules live only in `hosts/durable/orchestrator_judgement/orchestrator_instructions.md`, and a reply that needs a fact that only the engineer holds starts with "Escalate: ask the engineer for".
+The text `ORCHESTRATOR_INSTRUCTIONS` of the oversight host. Its decision rules and its goal rules live only in `hosts/durable/orchestrator_judgement/orchestrator_instructions.md`, and a reply that needs a fact that only the engineer holds starts with "Escalate: ask the engineer for".
+
+<a id="goal"></a>
+**Goal** (`priority-dev`):
+An input of the engineer on the web page that starts with `Goal:`. The orchestrator starts a team lead for it with `start_team_lead`, steers the team lead until the goal is met, and tells the engineer. See "a design" (`architect`) for `goal.json`, a different concept.
+
+<a id="start-team-lead-tool"></a>
+**Start team lead tool** (`priority-dev`):
+The Durable tool `start_team_lead { task }`: `startTeamLeadTool` in `hosts/durable/goal_delivery/`. It starts one team lead through the team-lead route, writes one `priority.team_lead_start` document keyed by the hash of the task, and starts nothing new for a task that it started before.
+
+<a id="goal-run-log"></a>
+**Goal run log** (`priority-dev`):
+The counts that `goalRunLog(storeFile)` reads from a Durable store: each sent steer with its rule id, the presses, the engineer answers, and the team-lead starts. `engineerAnswers` counts each `web:` input after the first, so it over-counts when a store holds more than one goal.
+_Avoid_: decision run log (the counts of `runLog`)
 
 <a id="steer-outcome"></a>
 **Steer outcome** (`priority-dev`):
@@ -1060,7 +1073,7 @@ _Avoid_: host adapter (the code under `hosts/` that fits the reader to one codin
 
 <a id="oversight-host"></a>
 **Oversight host** (`priority-dev`):
-The Durable host with the team-lead tools: `startOversightHost` in `hosts/durable/team_lead_oversight/oversight_host.ts`. It builds on `startHost`, gives the orchestrator the steer tool, the session transcript tool, and the workspace inspection tool, takes each team-lead stop from the team-lead route, and keeps the newest Reading of each team lead for the steer gate. `teamLeads()` lists each team lead that it started, with its task.
+The Durable host with the team-lead tools: `startOversightHost` in `hosts/durable/team_lead_oversight/oversight_host.ts`. It builds on `startHost`, gives the orchestrator the steer tool, the session transcript tool, the workspace inspection tool, and the start team lead tool, takes each team-lead stop from the team-lead route, and keeps the newest Reading of each team lead for the steer gate. With a policy source, the steer gate reads the current policy at each decision. `teamLeads()` lists each team lead that it started, with its task.
 
 <a id="host-input"></a>
 **Host input** (`priority-dev`):
@@ -1074,11 +1087,11 @@ _Avoid_: human channel, host gateway (earlier names in the plans)
 
 <a id="web-page"></a>
 **Web page** (`priority-dev`):
-The engineer channel in a browser: the static files of `engineer_channels/web_page/`. It reads `GET /api/state`, posts answers to `POST /api/answer`, and posts presses to `POST /api/item`, each with the page token. Its digest pane is the top pane "Since you last looked", not the Interpreter digest of a run. Its link status (`connecting`, `on`, `down`) is the page-to-host link, not a Link drop.
+The engineer channel in a browser: the static files of `engineer_channels/web_page/`. It reads `GET /api/state`, posts answers to `POST /api/answer`, presses to `POST /api/item`, and the answer switch to `POST /api/policy`, each with the page token. Its digest pane is the top pane "Since you last looked", not the Interpreter digest of a run. Its link status (`connecting`, `on`, `down`) is the page-to-host link, not a Link drop.
 
 <a id="web-gateway"></a>
 **Web gateway** (`priority-dev`):
-The node:http server in front of an oversight host: `serveWebPage` in `engineer_channels/web_gateway.ts`. It serves the web page files and the three API routes (`/api/state`, `/api/answer`, `/api/item`), and it checks the page token on each API call. The page token is a Bearer token (`WEB_PAGE_TOKEN`) that the page files never hold.
+The node:http server in front of an oversight host: `serveWebPage` in `engineer_channels/web_gateway.ts`. It serves the web page files and the four API routes (`/api/state`, `/api/answer`, `/api/item`, and `/api/policy` when it has a policy source), and it checks the page token on each API call. The page token is a Bearer token (`WEB_PAGE_TOKEN`) that the page files never hold.
 
 <a id="web-answer"></a>
 **Web answer** (`priority-dev`):
@@ -1115,13 +1128,18 @@ One live run of a team-lead route in `probes/route_choice/`. `judgeRouteRunLog` 
 
 <a id="policy-source"></a>
 **Policy source** (`priority-dev`):
-The policy file of one host: `openPolicySource` in `hosts/durable/policy_source/`. A missing file gets one copy of `core/policy_execution/priority-policy.json`, and the core file is never written. `current()` gives the policy and `answerSwitch()` the answer switch. Both read the file again when its mtime or size changed, and a file that does not load gives a policy with no file rules, so each steer gets ASK.
+The policy file of one host: `openPolicySource` in `hosts/durable/policy_source/`. A missing file gets one copy of `core/policy_execution/priority-policy.json`, and the core file is never written. `current()` gives the policy and `answerSwitch()` the answer switch. Both read the file again when its mtime or size changed, and a file that does not load gives a policy with no file rules, so each steer gets ASK. `setAnswers` sets the answer switch: it writes by rename and appends one policy change.
 _Avoid_: policy store, policy loader
 
 <a id="answer-switch"></a>
 **Answer switch** (`priority-dev`):
-The switch "Orchestrator answers for me" on the web page. It sets the verdict of the file rule `orchestrator-reply` to ALLOW (on) or ASK (off) in the host policy file, and `GET /api/state` shows it as `answerSwitch` (`on`, `off`, `custom`, or `error`).
+The switch "Orchestrator answers for me" on the web page. It sets the verdict of the file rule `orchestrator-reply` to ALLOW (on) or ASK (off) in the host policy file through `POST /api/policy`, and `GET /api/state` shows it as `answerSwitch` (`on`, `off`, `custom`, or `error`). With `custom` or `error`, the host refuses the change with 409 and writes nothing.
 _Avoid_: autopilot, auto-reply toggle, host flag (the policy file is the one control, ADR-0055)
+
+<a id="policy-change"></a>
+**Policy change** (`priority-dev`):
+One line of `<policy file>.changes.jsonl` that `appendPolicyChange` writes after the answer switch changed: the time, the author `engineer`, `answers`, the rule id `orchestrator-reply`, and the `policyHash` of the new policy.
+_Avoid_: plan change (`cobuilder-packaging`), decision run log, policy decision
 
 <a id="decider"></a>
 **Decider** (`priority-dev`):
