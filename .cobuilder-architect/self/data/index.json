@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-15T10:59:31Z",
+  "built_at": "2026-12-15T11:12:11Z",
   "sources": {
-    "git_head": "a62a49ff8789e03232a00790233b19d6253a2398",
+    "git_head": "a40344127f743d60c433e76add470391e6589ad1",
     "trees": {
       "docs/architecture/adr": "sha256:26af82bdb64df7498ede9e01d4664aa3b2c47fd35eb9e3683f93560389ce8abb",
       "docs/architecture/designs": "sha256:caf29640b7636fea1628a25803b01ae264073619ad85183158738578b293cdf9",
       "docs/architecture/contexts": "sha256:a646c1d534dcd9c37f5f0b0c14e0a687416b1c15f1a8eb9bab88f22ff2d32c04",
-      "docs/plans": "sha256:f31a672d6dd5b9a9e1a23574d2d465ec5e6de6142b87e6bafaa76aa3108c8a3e",
-      ".cobuilder/rubrics": "sha256:a805a0b8519ca4eb3cfd69a9d15989b95725c9d9fc9467930f176c7b28df5419"
+      "docs/plans": "sha256:4f800063f039cca721c3febe3b0f9ff87841536f1be95f2241356498643a23c7",
+      ".cobuilder/rubrics": "sha256:43c48053522a9bf24e1b8dd805e0fa71995db849a7aebb98bdfd1c8b06ba93ef"
     }
   },
   "entities": {
@@ -7409,9 +7409,9 @@
         "n": 1,
         "title": "The policy file is the control",
         "ends_with": "`web_page_host.ts --policy <file>` copies the core policy file once to a missing path and never rewrites the core file. A host test edits the file by hand: with `orchestrator-reply` at ASK, the next orchestrator reply opens an attention item, and at ALLOW it reaches the team lead under that rule, with no restart. A file that does not load gives ASK for each reply, and `GET /api/state` shows `answerSwitch` as `on`, `off`, `custom`, or `error`",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
       },
       {
         "id": "policy-deciders/2",
@@ -14608,7 +14608,7 @@
       },
       "policy-deciders": {
         "stage_source": "tracker",
-        "next_ready": "policy-deciders/1",
+        "next_ready": "policy-deciders/2",
         "pull_requests": []
       },
       "priority-ask-question": {

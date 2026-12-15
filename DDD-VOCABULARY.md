@@ -1113,6 +1113,11 @@ _Avoid_: report alone (the waiting-work report or an Agents report)
 **Route trial** (`priority-dev`):
 One live run of a team-lead route in `probes/route_choice/`. `judgeRouteRunLog` reads its run log and gives the run verdict of the route: the six checks (`started`, `stopRead`, `readingAdmittedOnce`, `d1ScorePresent`, `steerDecided`, `steerHandled`) and whether it passed. `chooseRoute` names the first route whose trial passed, R2a first.
 
+<a id="policy-source"></a>
+**Policy source** (`priority-dev`):
+The policy file of one host: `openPolicySource` in `hosts/durable/policy_source/`. A missing file gets one copy of `core/policy_execution/priority-policy.json`, and the core file is never written. `current()` gives the policy and `answerSwitch()` the answer switch. Both read the file again when its mtime or size changed, and a file that does not load gives a policy with no file rules, so each steer gets ASK.
+_Avoid_: policy store, policy loader
+
 <a id="answer-switch"></a>
 **Answer switch** (`priority-dev`):
 The switch "Orchestrator answers for me" on the web page. It sets the verdict of the file rule `orchestrator-reply` to ALLOW (on) or ASK (off) in the host policy file, and `GET /api/state` shows it as `answerSwitch` (`on`, `off`, `custom`, or `error`).
