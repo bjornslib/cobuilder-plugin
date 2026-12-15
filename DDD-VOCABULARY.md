@@ -576,6 +576,11 @@ _Avoid_: orphan board (the board name stays No program, as the reader sees it)
 The one card above the columns of the program board that counts the orphan slices and their plans. It opens the No program board, it never counts as a program, and it is absent when no orphan slice matches.
 _Avoid_: program card (the card of one program)
 
+<a id="unread-stage-card"></a>
+**Unread stage card** (`artifact`):
+The one card that lists every design with `stage: null`, drawn above the stage lanes of the Work drawer and above the columns of the program board. A reader sees the badge word `stage unread` for such a design (see Unread stage under `cobuilder-packaging`), and the card never counts as a program card.
+_Avoid_: program card (the card of one program)
+
 <a id="column-rail"></a>
 **Column rail** (`artifact`):
 The narrow strip that stands in for a hidden column of the Kanban board. The Hide button of a column head makes it, and a click shows the column again.
