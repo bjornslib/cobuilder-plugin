@@ -1,5 +1,6 @@
 // The entry of the web page: the token, the link to the host, the header, and the team leads. It reads GET /api/state, posts answers to /api/answer,
-// and posts the Allow and Deny presses on an attention item to /api/item.
+// and posts the Allow and Deny presses on an attention item to /api/item, and posts the answer switch to /api/policy.
+import { mountAnswerSwitch } from "./answer_switch.js";
 import { mountCentreSplit } from "./centre_split.js";
 import { mountChatPane } from "./chat_pane.js";
 import { mountDigestPane } from "./digest_pane.js";
@@ -64,6 +65,16 @@ async function press(actionHash, decision) {
 	try {
 		const res = await api("/api/item", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ actionHash, decision }) });
 		return res.ok ? (await res.json()).outcome : null;
+	} catch {
+		return null;
+	}
+}
+
+/** Set the answer switch of the host. Resolves with its new state, or null when the host refused the change or did not answer. */
+async function setAnswers(answers) {
+	try {
+		const res = await api("/api/policy", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ answers }) });
+		return res.ok ? (await res.json()).answerSwitch : null;
 	} catch {
 		return null;
 	}
@@ -139,6 +150,7 @@ async function refresh() {
 	} catch {
 		return false;
 	}
+	if (state.answerSwitch !== undefined) answerSwitch.render(state.answerSwitch);
 	const wanted = new URLSearchParams(location.hash.slice(1)).get("tl");
 	const known = (id) => state.teamLeads.some((lead) => lead.id === id);
 	if (selected === undefined || !known(selected)) select(known(wanted) ? wanted : firstTeamLead(state.teamLeads)?.id);
@@ -166,6 +178,7 @@ const split = mountCentreSplit((mode) =>
 		: { text: `▴ Since you last looked · ${state.attention.length === 0 ? "nothing needs you" : `${state.attention.length} need you`} · click or drag to bring back`, fresh: state.attention.length > 0 },
 );
 const chat = mountChatPane({ post, canSend, onSent: refresh });
+const answerSwitch = mountAnswerSwitch({ setAnswers });
 const digest = mountDigestPane({ post, press, canSend, onSent: refresh });
 
 document.getElementById("token-form").addEventListener("submit", (event) => {

@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import type { AddressInfo } from "node:net";
 import { extname, join, normalize, sep } from "node:path";
 import { admitHostInput } from "../conversation_host/host_input.ts";
+import { AnswerSwitchRefused } from "../policy_source/answer_switch.ts";
 import type { PolicySource } from "../policy_source/policy_source.ts";
 import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
 import { pressItem } from "./engineer_press.ts";
@@ -76,6 +77,24 @@ async function admitPress(req: IncomingMessage, res: ServerResponse, o: ServeWeb
 	sendJson(res, 200, { outcome: await pressItem(o.host, actionHash, decision) });
 }
 
+/** `POST /api/policy`: the answer switch of the page, with the JSON body `{ answers: boolean }`. 409 when the policy file is custom or does not load. */
+async function admitPolicy(req: IncomingMessage, res: ServerResponse, policy: PolicySource): Promise<void> {
+	let body: unknown;
+	try {
+		body = JSON.parse((await bodyOf(req)).toString("utf8"));
+	} catch {
+		body = null;
+	}
+	const answers = (typeof body === "object" && body !== null ? (body as Record<string, unknown>).answers : undefined) as unknown;
+	if (typeof answers !== "boolean") return sendJson(res, 400, { error: "The change needs answers as true or false." });
+	try {
+		sendJson(res, 200, { answerSwitch: await policy.setAnswers(answers, "engineer") });
+	} catch (error) {
+		if (!(error instanceof AnswerSwitchRefused)) throw error;
+		sendJson(res, 409, { error: error.message, answerSwitch: error.state });
+	}
+}
+
 async function route(req: IncomingMessage, res: ServerResponse, o: ServeWebPageOptions): Promise<void> {
 	const path = new URL(req.url ?? "/", "http://page").pathname;
 	if (!path.startsWith("/api/")) return req.method === "GET" ? servePageFile(path, res) : send(res, 405, "text/plain", "method not allowed");
@@ -83,11 +102,12 @@ async function route(req: IncomingMessage, res: ServerResponse, o: ServeWebPageO
 	if (path === "/api/state" && req.method === "GET") return sendJson(res, 200, await webPageState(o.host, o.storeFile, o.policy));
 	if (path === "/api/answer" && req.method === "POST") return admitAnswer(req, res, o);
 	if (path === "/api/item" && req.method === "POST") return admitPress(req, res, o);
+	if (path === "/api/policy" && req.method === "POST" && o.policy !== undefined) return admitPolicy(req, res, o.policy);
 	sendJson(res, 404, { error: "not found" });
 }
 
 /**
- * Serve the web page in front of one oversight host: `GET /` and the static files of `web_page/`, `GET /api/state`, `POST /api/answer`, and `POST /api/item`.
+ * Serve the web page in front of one oversight host: `GET /` and the static files of `web_page/`, `GET /api/state`, `POST /api/answer`, `POST /api/item`, and `POST /api/policy` when the host has a policy file.
  * Each API call needs `Authorization: Bearer <token>`, and the page files never hold the token. Listens on 127.0.0.1 unless `hostname` says otherwise.
  */
 export async function serveWebPage(o: ServeWebPageOptions): Promise<WebGateway> {

@@ -1,13 +1,20 @@
 import { constants, copyFileSync, existsSync, readFileSync, statSync } from "node:fs";
 import { type Policy, type PolicyFile, policyFromFile } from "../../../core/policy_execution/priority_policy.ts";
+import { AnswerSwitchRefused, writeAnswers } from "./answer_switch.ts";
+import { appendPolicyChange } from "./policy_change_log.ts";
 
 /** The state of the rule orchestrator-reply in the policy file: on for ALLOW, off for ASK, custom for another verdict or no rule, error when the file did not load. */
 export type AnswerSwitch = "on" | "off" | "custom" | "error";
 
-/** The policy file that the host decides by. `current()` and `answerSwitch()` read the file again when its mtime or its size changed. */
+/**
+ * The policy file that the host decides by. `current()` and `answerSwitch()` read the file again when its mtime or its size changed.
+ * `setAnswers(answers, author)` sets the verdict of `orchestrator-reply` to ALLOW or ASK, writes by rename, appends one PolicyChange line,
+ * and resolves with the new answer switch. It rejects with AnswerSwitchRefused, and writes nothing, when the answer switch is custom or error.
+ */
 export type PolicySource = {
 	current(): Policy;
 	answerSwitch(): { state: AnswerSwitch; error?: string };
+	setAnswers(answers: boolean, author: "engineer"): Promise<AnswerSwitch>;
 };
 
 const VERDICTS: Record<string, true> = { ALLOW: true, ASK: true, DENY: true };
@@ -76,6 +83,15 @@ export function openPolicySource(o: { file: string; defaultFile: string; now(): 
 		answerSwitch: () => {
 			const { state, error } = refresh();
 			return error === undefined ? { state } : { state, error };
+		},
+		setAnswers: async (answers, author) => {
+			const { state } = refresh();
+			if (state === "custom" || state === "error") throw new AnswerSwitchRefused(state);
+			writeAnswers(o.file, answers);
+			seen = undefined;
+			const { policy, state: after } = refresh();
+			appendPolicyChange(o.file, { answers, author, policy, now: o.now() });
+			return after;
 		},
 	};
 }
