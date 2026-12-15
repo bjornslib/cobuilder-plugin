@@ -452,7 +452,12 @@ def check_pr(bundle_dir: Path, story: dict | None, adrs: dict | None, pr_num: in
 
 
 def all_ok(results: dict[str, str], optional_prefixes: tuple[str, ...] = ()) -> bool:
-    return all(v == "ok" for k, v in results.items() if not k.startswith(optional_prefixes))
+    # An unread design is named, not invalid, so "unread:<ids>" passes. "invalid:" fails.
+    return all(
+        v == "ok" or (k == "design.stage" and v.startswith("unread:"))
+        for k, v in results.items()
+        if not k.startswith(optional_prefixes)
+    )
 
 
 def main() -> None:
