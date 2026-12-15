@@ -695,6 +695,16 @@ _Avoid_: toast, banner
 The page at `#/portfolio` that lists each portfolio of the record index with its title, outcome, and status (`ok` or `invalid`, with the reason for an invalid one). The top bar Portfolios link opens it, and an address `#/portfolio/<name>` that names no portfolio shows it with a notice.
 _Avoid_: portfolio board (the Kanban board is a different page)
 
+<a id="portfolio-page"></a>
+**Portfolio page** (`artifact`):
+The page at `#/portfolio/<name>` that shows one portfolio with its title, outcome, headline, evidence line, one section for each member, and a Left section. It opens an epic page from each epic row of a design member.
+_Avoid_: portfolio board (the Kanban board is a different page)
+
+<a id="epic-row"></a>
+**Epic row** (`artifact`):
+One line of a member section on the Portfolio page, with the epic id, the epic state, the marks, and the evidence. It links to the epic page when the member is a design, and it does not link when the member is a plan folder.
+_Avoid_: marked slice row (a slice row of an epic page)
+
 <a id="start-prompt"></a>
 **Start prompt** (`artifact`):
 The one line of text that the copy icon of a program card or an epic card puts on the clipboard. It starts the next workflow for that record.

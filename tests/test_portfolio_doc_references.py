@@ -211,10 +211,15 @@ def test_every_link_of_the_portfolio_report_resolves() -> None:
     assert not problems, problems
 
 
-def test_the_portfolio_report_gives_no_viewer_link_before_slice_15() -> None:
+def test_the_portfolio_report_gives_the_viewer_link_in_one_numbered_step() -> None:
+    """Slice 15 reverses the rule of slice 13. The viewer link now sits in exactly one numbered step."""
     text = _procedure_text()
+    steps = re.findall(r"^\d+\.\s.*$", text, flags=re.MULTILINE)
 
-    assert "#/portfolio" not in text, "slice 15 adds the viewer link, so slice 13 holds none"
+    holding = [step for step in steps if "#/portfolio/<name>" in step]
+
+    assert len(holding) == 1, f"the viewer link sits in {len(holding)} numbered steps, not one"
+    assert text.count("#/portfolio/<name>") == 1, "the viewer link appears outside its numbered step"
 
 
 def test_the_portfolio_report_refresh_step_reads_the_store_of_doctor() -> None:
