@@ -4,6 +4,8 @@ import { cn } from "@/lib/utils";
 
 import type { BoardAddress } from "./address";
 import { EpicCard, SliceGroup } from "./epicCard";
+import { portfolioCardOf } from "./portfolioBoard";
+import { PortfolioEpicCard } from "./portfolioCard";
 import { ProgramCard } from "./programCard";
 import type { BoardCard, BoardColumn } from "./shape";
 import { SHAPE_GLYPH } from "./status";
@@ -21,17 +23,21 @@ const RAIL_CLASS = cn(
 );
 const RAIL_LABEL_CLASS = "rotate-180 font-mono text-[10.5px] tracking-[0.1em] whitespace-nowrap uppercase [writing-mode:vertical-rl]";
 
+const PLANNED_BADGE = "text-ink-dim";
+const SUPERSEDED_BADGE = "border-dashed border-line text-ink-dim";
 const BADGE: Record<string, string> = {
   decision: "border-warn text-warn",
   build: "border-primary text-accent-deep",
   review: "border-tint bg-tint text-tint-ink",
   shipped: "border-good text-good",
-  superseded: "border-dashed border-line text-ink-dim",
-  planned: "text-ink-dim",
+  superseded: SUPERSEDED_BADGE,
+  planned: PLANNED_BADGE,
+  unknown: PLANNED_BADGE,
+  cut: SUPERSEDED_BADGE,
   in_progress: "text-warn",
   done: "text-good",
 };
-const RAIL_UNIT: Record<BoardAddress["level"], string> = { programs: "program", epics: "epic", orphans: "slice" };
+const RAIL_UNIT: Record<BoardAddress["level"], string> = { programs: "program", epics: "epic", orphans: "slice", portfolio: "epic" };
 const HIDE_CLASS = cn(
   "ml-auto inline-flex h-7 transition-colors duration-[var(--motion-hover)] ease-[var(--ease)] shrink-0 cursor-pointer items-center rounded border border-line bg-surface px-2 font-mono text-[10.5px] text-ink-mid",
   "hover:bg-surface-2 hover:text-foreground active:translate-y-px disabled:cursor-not-allowed disabled:opacity-45",
@@ -75,6 +81,8 @@ function HideButton({ label, disabled, onHide }: { label: string; disabled: bool
 
 function cardOf(card: BoardCard, address: BoardAddress) {
   if (card.kind === "program") return <ProgramCard key={card.card.program.design.id} card={card.card} q={address.q} />;
+  const portfolio = portfolioCardOf(card);
+  if (portfolio !== null) return <PortfolioEpicCard key={portfolio.epic.id} card={portfolio} />;
   if (card.kind === "epic") return <EpicCard key={card.card.epic.id} card={card.card} />;
   return <SliceGroup key={card.group.key} group={card.group} programId={address.program} />;
 }

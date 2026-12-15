@@ -1,7 +1,9 @@
 import type { BoardRows } from "@/data/types/board";
+import type { PortfolioEntity } from "@/data/types/portfolio";
 
 import { defaultHide, type BoardAddress } from "./address";
 import { epicColumns, matchedEpics, matchedSlices, sliceColumns } from "./epicBoard";
+import { portfolioColumns } from "./portfolioBoard";
 import { matchedOrphans, noProgramOf, orphanColumns } from "./orphanBoard";
 import { programCardOf, programCardsInOrder, programColumns, programRowsOf, type ProgramRows } from "./programBoard";
 import { programMatches, textMatches } from "./search";
@@ -67,11 +69,30 @@ function orphanBoardOf(rows: BoardRows, address: BoardAddress): BoardDraft {
   return { address, level: "orphans", subject: "No program", cards: address.cards, columns, counts: { slices }, shown, total, unjoinedNote: null, noProgram: null, unread: [] };
 }
 
+function portfolioOf(rows: BoardRows, address: BoardAddress): PortfolioEntity | undefined {
+  if (address.level !== "portfolio") return undefined;
+  return (rows.portfolios ?? []).find((portfolio) => portfolio.name === address.portfolio);
+}
+
+function portfolioBoardOf(rows: BoardRows, address: BoardAddress, portfolio: PortfolioEntity): BoardDraft {
+  const valid = portfolio.status !== "invalid";
+  const columns = valid ? portfolioColumns(portfolio, address, new Set(rows.programs.map((design) => design.id))) : [];
+  const epics = pairOf(columns, valid ? portfolio.epics.length : 0);
+  const { shown, total } = epics;
+  return { address, level: "portfolio", subject: portfolio.title, cards: address.cards, columns, counts: { epics }, shown, total, unjoinedNote: null, noProgram: null, unread: [] };
+}
+
+function programAddressOf(address: BoardAddress): BoardAddress {
+  return { ...address, level: "programs", program: null, portfolio: null, member: null, hide: defaultHide("programs") };
+}
+
 function boardDraftOf(rows: BoardRows, address: BoardAddress): BoardDraft {
   if (address.level === "orphans") return orphanBoardOf(rows, address);
+  const portfolio = portfolioOf(rows, address);
+  if (portfolio !== undefined) return portfolioBoardOf(rows, address, portfolio);
   const program = address.level === "epics" ? programRowsOf(rows).find((one) => one.design.id === address.program) : undefined;
   if (program !== undefined) return epicBoardOf(address, program);
-  return programBoardOf(rows, address.level === "programs" ? address : { ...address, level: "programs", program: null, hide: defaultHide("programs") });
+  return programBoardOf(rows, address.level === "programs" ? address : programAddressOf(address));
 }
 
 function buildTimeOf(iso: string | null): BoardBuildTime | null {
@@ -82,7 +103,13 @@ function buildTimeOf(iso: string | null): BoardBuildTime | null {
   return { iso, label: `${day}, ${clock}` };
 }
 
+function portfolioNoticeOf(portfolio: PortfolioEntity | undefined, address: BoardAddress): AddressNotice | null {
+  if (portfolio === undefined) return { kind: "unknown-portfolio", value: address.portfolio ?? "" };
+  return portfolio.status === "invalid" ? { kind: "invalid-portfolio", reason: portfolio.reason ?? "" } : null;
+}
+
 function addressNoticeOf(rows: BoardRows, address: BoardAddress): AddressNotice | null {
+  if (address.level === "portfolio") return portfolioNoticeOf(portfolioOf(rows, address), address);
   const { program } = address;
   if (address.level !== "epics" || !program || rows.programs.some((design) => design.id === program)) return null;
   return { kind: "unknown-program", value: program };

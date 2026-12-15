@@ -1,5 +1,6 @@
 import type { DesignEntity, SliceEntity } from "@/data/types";
 import type { BoardEpic } from "@/data/types/board";
+import type { PortfolioEpic, PortfolioMark, PortfolioSlice } from "@/data/types/portfolio";
 
 import type { BoardAddress, BoardLevel, CardGrain } from "./address";
 import type { ProgramRows } from "./programBoard";
@@ -47,6 +48,28 @@ export interface SliceGroupModel {
   slices: SliceEntity[];
 }
 
+export interface PortfolioEpicCardModel {
+  epic: PortfolioEpic;
+  /** The member program that holds the epic. */
+  member: string;
+  /** The counted slices of the epic, in entity order. */
+  slices: PortfolioSlice[];
+  statusWord: string;
+  marks: PortfolioMark[];
+  /** The epic page of the member, or null when the member has no design. */
+  href: string | null;
+}
+
+/**
+ * The card of the scoped board. A column holds it in `BoardColumn.cards`, typed as a
+ * `BoardCard`, because the board draws one card kind in each level. `portfolioBoard.ts`
+ * holds the one cast and the one reader.
+ */
+export interface PortfolioBoardCard {
+  kind: "portfolio-epic";
+  card: PortfolioEpicCardModel;
+}
+
 export type BoardCard =
   | { kind: "program"; card: ProgramCardModel }
   | { kind: "epic"; card: EpicCardModel }
@@ -64,7 +87,10 @@ export interface BoardColumn {
   cards: BoardCard[];
 }
 
-export type AddressNotice = { kind: "unknown-program"; value: string };
+export type AddressNotice =
+  | { kind: "unknown-program"; value: string }
+  | { kind: "unknown-portfolio"; value: string }
+  | { kind: "invalid-portfolio"; reason: string };
 export type CopyNotice = { kind: "copied" } | { kind: "failed"; prompt: string };
 
 export interface BoardModel {

@@ -43,11 +43,16 @@ function CopyResult({ copy }: { copy: CopyPrompt }) {
   );
 }
 
+function messageOf(notice: Exclude<AddressNotice, { kind: "invalid-portfolio" }>): string {
+  const unit = notice.kind === "unknown-portfolio" ? "portfolio" : "program";
+  return `The record index holds no ${unit} named “${notice.value}”. This is the program board.`;
+}
+
 function AddressMessage({ notice, onClose }: { notice: AddressNotice | null; onClose: () => void }) {
-  if (notice === null) return null;
+  if (notice === null || notice.kind === "invalid-portfolio") return null;
   return (
     <div className={cn(NOTICE_CLASS, "border border-line bg-surface text-ink-mid")}>
-      <span>The record index holds no program named “{notice.value}”. This is the program board.</span>
+      <span>{messageOf(notice)}</span>
       <CloseButton onClose={onClose} />
     </div>
   );

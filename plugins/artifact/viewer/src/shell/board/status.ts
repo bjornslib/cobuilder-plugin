@@ -13,6 +13,21 @@ export const STATUS_COLUMNS: readonly StatusColumn[] = [
   { key: "done", label: "Done", shape: "filled" },
 ];
 
+export type PortfolioColumnKey = StatusColumnKey | "unknown" | "cut";
+
+export interface PortfolioColumn {
+  key: PortfolioColumnKey;
+  label: string;
+  /** Null on Unknown and Cut: the scoped board adds no glyph. */
+  shape: StatusShape | null;
+}
+
+export const PORTFOLIO_COLUMNS: readonly PortfolioColumn[] = [
+  ...STATUS_COLUMNS,
+  { key: "unknown", label: "Unknown", shape: null },
+  { key: "cut", label: "Cut", shape: null },
+];
+
 export const SHAPE_GLYPH: Record<StatusShape, string> = { circle: "○", half: "◐", filled: "●" };
 
 const PLANNED_EPIC = new Set(["unstarted", "planned"]);
@@ -44,4 +59,20 @@ export function epicStatusWord(status: string | null | undefined): string {
 export function sliceColumnOf(state: string | null | undefined): StatusColumnKey {
   if (state === "planned") return "planned";
   return isDoneSlice(state) ? "done" : "in_progress";
+}
+
+const PORTFOLIO_EPIC_COLUMN = new Map<string, PortfolioColumnKey>([
+  ["planned", "planned"],
+  ["in progress", "in_progress"],
+  ["validated", "in_progress"],
+  ["integrated", "in_progress"],
+  ["merged", "done"],
+  ["merged by pull request", "done"],
+  ["unknown", "unknown"],
+  ["cut", "cut"],
+]);
+
+/** The column of an epic word on the scoped board. A word that the map lacks reads In progress. */
+export function portfolioColumnOf(word: string | null | undefined): PortfolioColumnKey {
+  return PORTFOLIO_EPIC_COLUMN.get(word ?? "") ?? "in_progress";
 }

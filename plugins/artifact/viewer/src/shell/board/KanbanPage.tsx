@@ -67,10 +67,19 @@ function BoardColumns({ model, writes }: { model: BoardModel; writes: BoardAddre
   );
 }
 
+function InvalidPortfolio({ reason }: { reason: string }) {
+  return (
+    <div className={NO_MATCH_CLASS}>
+      <p className="m-0 max-w-[52ch] font-serif text-[15px] text-ink-mid">This portfolio file is invalid: {reason}.</p>
+    </div>
+  );
+}
+
 function BoardBody({ model, writes }: { model: BoardModel; writes: BoardAddressWrites }) {
+  const notice = model.addressNotice;
   return (
     <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-      <BoardColumns model={model} writes={writes} />
+      {notice?.kind === "invalid-portfolio" ? <InvalidPortfolio reason={notice.reason} /> : <BoardColumns model={model} writes={writes} />}
       {model.unjoinedNote !== null && <p className="m-0 shrink-0 px-4 pb-3 font-serif text-[12px] text-ink-dim">{model.unjoinedNote}</p>}
     </div>
   );

@@ -1,4 +1,5 @@
 import { entitiesOf } from "./bundle/entities";
+import { portfolioRowsOf } from "./portfolio";
 import { resolvedJoinsOf, type ResolvedJoins } from "./joins";
 import type { DesignEntity, EpicEntity, RecordIndex, SliceEntity } from "./types";
 import type { BoardEpic, BoardRows } from "./types/board";
@@ -54,6 +55,7 @@ export function boardRowsOf(index: RecordIndex): BoardRows {
     epics: epic.map((one) => boardEpicOf(one, resolved)),
     slices: slice,
     ...sliceJoinsOf(design, slice, resolved),
+    portfolios: portfolioRowsOf(index).portfolios,
     builtAt: index.built_at ?? null,
   };
 }
