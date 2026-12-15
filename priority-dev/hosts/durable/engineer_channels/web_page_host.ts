@@ -1,11 +1,14 @@
 // The runnable web page: the oversight host of route R2a and the gateway in front of it, on this machine.
-// Usage: node web_page_host.ts --store <file> [--port 62600] [--model ollama/deepseek-v4-pro:0813] [--team-leads lightning] [--team-lead-task <text>]
+// Usage: node web_page_host.ts --store <file> [--policy <file>] [--port 62600] [--model ollama/deepseek-v4-pro:0813] [--team-leads lightning] [--team-lead-task <text>]
 // Env: OLLAMA_API_KEY (the orchestrator model), WEB_PAGE_TOKEN (the page token; a random one when unset), PROBE_MACHINE and PROBE_MACHINE_USER
 // (the ssh name and user of the machine of the team lead, default lightning). With --team-leads lightning, the host has the route to that machine,
 // and the orchestrator starts a team lead there as `pi --mode rpc` (the way probes/route_choice/route_trial_probe.ts starts it) for a goal of the page.
 // --team-lead-task implies the route and starts one team lead with the task. With neither, the host runs with no team lead.
+// --policy names the policy file that the steer gate decides by, default <store file>.policy.json. A missing file gets a copy of
+// core/policy_execution/priority-policy.json once. The host reads the file again at each decision, so a hand edit needs no restart.
 import { randomBytes } from "node:crypto";
 import { register } from "node:module";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { ProcessPort } from "../../../core/host_ports.ts";
@@ -20,6 +23,7 @@ register(
 
 const DEFAULT_PORT = 62600;
 const DEFAULT_MODEL = "ollama/deepseek-v4-pro:0813";
+const CORE_POLICY_FILE = fileURLToPath(new URL("../../../core/policy_execution/priority-policy.json", import.meta.url));
 
 /** The route and the port of a host with no team lead: nothing starts, and nothing runs on another machine. */
 const NO_TEAM_LEAD: { route: TeamLeadRoute; ports: ProcessPort } = {
@@ -61,23 +65,29 @@ async function lightningTeamLeads(): Promise<{ route: TeamLeadRoute; ports: Proc
 
 async function main(): Promise<void> {
 	const { values } = parseArgs({
-		options: { store: { type: "string" }, port: { type: "string" }, model: { type: "string" }, "team-leads": { type: "string" }, "team-lead-task": { type: "string" } },
+		options: { store: { type: "string" }, policy: { type: "string" }, port: { type: "string" }, model: { type: "string" }, "team-leads": { type: "string" }, "team-lead-task": { type: "string" } },
 	});
-	if (values.store === undefined) throw new Error("usage: node web_page_host.ts --store <file> [--port 62600] [--model <provider/model>] [--team-leads lightning] [--team-lead-task <text>]");
+	if (values.store === undefined) throw new Error("usage: node web_page_host.ts --store <file> [--policy <file>] [--port 62600] [--model <provider/model>] [--team-leads lightning] [--team-lead-task <text>]");
 	const port = values.port === undefined ? DEFAULT_PORT : Number(values.port);
 	if (!Number.isInteger(port) || port < 0) throw new Error(`--port must be a whole number, not ${values.port}`);
 	if (values["team-leads"] !== undefined && values["team-leads"] !== "lightning") throw new Error(`--team-leads must be lightning, not ${values["team-leads"]}`);
 	const task = values["team-lead-task"];
 	const teamLeads = task === undefined && values["team-leads"] === undefined ? NO_TEAM_LEAD : await lightningTeamLeads();
-	const [{ startOversightHost }, { serveWebPage }] = await Promise.all([import("../team_lead_oversight/oversight_host.ts"), import("./web_gateway.ts")]);
+	const [{ startOversightHost }, { serveWebPage }, { openPolicySource }] = await Promise.all([
+		import("../team_lead_oversight/oversight_host.ts"),
+		import("./web_gateway.ts"),
+		import("../policy_source/policy_source.ts"),
+	]);
+	const policy = openPolicySource({ file: values.policy ?? `${values.store}.policy.json`, defaultFile: CORE_POLICY_FILE, now: Date.now });
 	const host = await startOversightHost({
 		storeFile: values.store,
 		model: values.model ?? DEFAULT_MODEL,
 		...teamLeads,
+		policy,
 		notifier: { send: async (item) => console.log(`attention item: ${item.verdict} ${item.level} for ${item.childId}`) },
 	});
 	const token = process.env.WEB_PAGE_TOKEN || randomBytes(24).toString("base64url");
-	const gateway = await serveWebPage({ host, storeFile: values.store, token, port });
+	const gateway = await serveWebPage({ host, storeFile: values.store, token, port, policy });
 	console.log(`Open the web page: ${gateway.url}#token=${encodeURIComponent(token)}`);
 	if (task !== undefined) console.log(`team lead started: ${(await host.startTeamLead(task)).childId}`);
 	const stop = async () => {

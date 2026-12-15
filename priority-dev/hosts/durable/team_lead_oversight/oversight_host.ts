@@ -10,6 +10,7 @@ import { attentionOnBlocked, type Notifier } from "../attention_notification/att
 import { admitHostInput } from "../conversation_host/host_input.ts";
 import { modelRef, realModels } from "../conversation_host/orchestrator_model.ts";
 import { startTeamLeadTool } from "../goal_delivery/start_team_lead_tool.ts";
+import type { PolicySource } from "../policy_source/policy_source.ts";
 import { steerGate, type GateDecision, type OrchestratorState } from "../steer_gate/steer_gate.ts";
 import { steerTeamLead, type SteerDeps, type SteerOutcome } from "../steer_delivery/steer_team_lead_tool.ts";
 import { childReadingRequestId, readStop, type ChildReading } from "../stop_delivery/child_reading.ts";
@@ -48,8 +49,10 @@ export type OversightHostOptions = {
 	/** Runs `priority read` and `cat` on the machine of the team leads. */
 	ports: ProcessPort;
 	notifier: Notifier;
-	/** The gate that decides each steer. Omitted: `steerGate`, which calls evaluate. */
+	/** The gate that decides each steer. Omitted: `steerGate`, which calls evaluate with `policy.current()`. */
 	gate?: SteerDeps["gate"];
+	/** The policy file that the steer gate reads at each decision. Omitted: PRIORITY_POLICY. */
+	policy?: PolicySource;
 	/** The instructions of the orchestrator. Omitted: `ORCHESTRATOR_INSTRUCTIONS`. A spike that reads the steps another way says so here. */
 	instructions?: string;
 	/** The model of the read-only inspector session of `inspect_workspace`. Omitted: DEFAULT_INSPECTOR_MODEL. */
@@ -169,7 +172,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		ports,
 		route,
 		notifier: options.notifier,
-		gate: options.gate ?? steerGate,
+		gate: options.gate ?? ((call, state) => steerGate(call, state, options.policy?.current())),
 		now,
 		observe,
 		inspectorModel: options.inspectorModel ?? DEFAULT_INSPECTOR_MODEL,
