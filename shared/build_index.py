@@ -508,7 +508,8 @@ def resolve_design_stage(
     Returns (stage, stage_source). A stage outside DESIGN_STAGES raises
     ValueError with the source and the value; the caller reports it as a
     failure. No stage anywhere also raises ValueError, and its message names
-    the call that sets the stage.
+    the call that sets the stage. With an unreadable tracker, no stage anywhere
+    returns (None, "unread") and the build goes on.
     """
     tracker_record = snapshot.programs.get(design_id)
     tracker_stage = tracker_record.envelope.get("stage") if tracker_record else None
@@ -530,6 +531,8 @@ def resolve_design_stage(
         if goal_stage not in DESIGN_STAGES:
             raise ValueError(f"the goal.json stage of design {design_id} is not a design stage (got {goal_stage!r})")
         return str(goal_stage), "goal"
+    if snapshot.error:
+        return None, "unread"
     raise ValueError(
         f"design {design_id} holds no stage. Run "
         f"`tracker.py set-program-stage {design_id} backlog --plans-dir docs/plans` to set one."
@@ -561,7 +564,10 @@ def collect_designs(
     tracker_epics = snapshot.epics if snapshot is not None else reader.epic_records(repo)
     tracker_error = snapshot.error if snapshot is not None else None
     if tracker_error:
-        warnings.append(f"the tracker could not be read: {tracker_error}")
+        warnings.append(
+            f"the tracker could not be read: {tracker_error}. "
+            'To repair it, follow the section "Unreadable store" in tracker-adapter-beads.md'
+        )
 
     for path in found:
         design_id = path.parent.name
@@ -583,10 +589,7 @@ def collect_designs(
         try:
             stage, stage_source = resolve_design_stage(design_id, goal.get("stage"), snapshot, warnings)
         except ValueError as error:
-            if tracker_error:
-                failures.append(f"{rel}: the tracker is unreadable, so no stage could be resolved: {error}")
-            else:
-                failures.append(f"{rel}: {error}")
+            failures.append(f"{rel}: {error}")
             continue
         design_entities.append(
             {
@@ -1244,7 +1247,9 @@ def resolve_design_tracker(
             )
             next_ready = None
         result[design_id] = {
-            "stage_source": design.get("stage_source") if readable else "goal",
+            "stage_source": "unread" if design.get("stage_source") == "unread" else (
+                design.get("stage_source") if readable else "goal"
+            ),
             "next_ready": next_ready,
             "pull_requests": _tracker_pull_requests(snapshot, design_id) if readable else [],
         }
