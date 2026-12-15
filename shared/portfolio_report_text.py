@@ -24,6 +24,15 @@ def _table(members: list[dict], first: str) -> list[str]:
     return lines
 
 
+def _drift_line(drift: dict) -> str:
+    """A behind line has the derived state `integrated`. A table drift line never has it."""
+    if drift["derived"] == "integrated":
+        said = f"reads {drift['derived']} in the branch, but the tracker holds {drift['table_says']}"
+    else:
+        said = f"reads {drift['derived']} in the tracker, but the State cell holds {drift['table_says']}"
+    return f"- {drift['id']} {said}. Repair: {drift['repair']}"
+
+
 def render_report(entity: dict) -> str:
     """The text report: the title, the evidence, the headline, and one row for each member."""
     evidence = entity["evidence"]
@@ -41,7 +50,7 @@ def render_report(entity: dict) -> str:
         lines += ["", f"Integration branch {held['branch']}: {held['merge_commits']} merge commits, {held['matched_slices']} slices matched"]
     if entity.get("drift"):
         lines += ["", "## Drift", ""]
-        lines += [f"- {d['id']} reads {d['derived']}, but a record holds {d['table_says']}. Repair: {d['repair']}" for d in entity["drift"]]
+        lines += [_drift_line(d) for d in entity["drift"]]
     if entity.get("unmatched_pull_requests"):
         lines += ["", "## Unmatched pull requests", ""]
         lines += [f"- #{p['number']} {p['headRefName']} merged {p['mergedAt']}" for p in entity["unmatched_pull_requests"]]
