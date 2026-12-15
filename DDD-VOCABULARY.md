@@ -174,6 +174,16 @@ _Avoid_: table drift (a State cell that differs from the derived state)
 A counted slice that the portfolio report reads as `validated`, `integrated`, or `merged`. It differs from a slice with the tracker lifecycle `closed`, which can read `in progress` or `cut`.
 _Avoid_: finished slice (the report names states, not a finish)
 
+<a id="headline"></a>
+**Headline** (`cobuilder-packaging`):
+The line of the portfolio report that gives the count of slices in each state. It reads "k of n slices merged", then the other counted states, then the cut slices outside the total.
+_Avoid_: summary
+
+<a id="evidence-line"></a>
+**Evidence line** (`cobuilder-packaging`):
+The line of the portfolio report that names the tracker, the reason of an unreadable tracker, and the date of the merged pull request evidence file.
+_Avoid_: source line
+
 <a id="score-line"></a>
 **Score line** (`cobuilder-packaging`):
 The line of the portfolio report that gives the mean and the lowest validator score of the closed slices, the slice that holds the lowest, and the counts of unscored and escalated slices. The report prints it after the drift part.
