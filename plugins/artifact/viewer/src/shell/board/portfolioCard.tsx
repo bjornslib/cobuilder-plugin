@@ -104,7 +104,7 @@ function EpicFace({ card, column }: { card: PortfolioEpicCardModel; column: Port
       <p className="m-0 mt-1.5 flex flex-wrap items-center gap-1.5">
         <StatePill column={column} word={card.statusWord} />
       </p>
-      <MarkChips marks={card.marks} repair={Object.values(card.repairs)[0] ?? null} className="mt-1.5" />
+      <MarkChips marks={card.marks} id={card.epic.id} repair={Object.values(card.repairs)[0] ?? null} className="mt-1.5" />
     </>
   );
 }

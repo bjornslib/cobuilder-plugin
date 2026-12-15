@@ -40,7 +40,7 @@ function SliceState({ slice, repair }: { slice: PortfolioSlice; repair: string |
   return (
     <span className="flex flex-wrap items-center gap-1.5 font-mono text-[10.5px] text-ink-dim">
       <span>{slice.state}</span>
-      <MarkChips marks={slice.marks} repair={repair} />
+      <MarkChips marks={slice.marks} id={slice.id} repair={repair} />
     </span>
   );
 }

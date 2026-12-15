@@ -628,8 +628,18 @@ _Avoid_: focus board (the name of a rejected prototype), swim lane (the board ha
 
 <a id="scoped-board"></a>
 **Scoped board** (`artifact`):
-The third level of the Kanban board, at `#/board?portfolio=<name>`, for one portfolio, with epics, or slices when the `cards` key holds `slices`, as cards in the five columns Planned, In progress, Done, Unknown, and Cut. The `portfolio` and `member` keys of the board address hold the portfolio and the member filter, and the five columns show when Unknown or Cut is empty.
+The third level of the Kanban board, at `#/board?portfolio=<name>`, for one portfolio, with epics, or slices when the `cards` key holds `slices`, as cards in the five columns Planned, In progress, Done, Unknown, and Cut. The `portfolio` and `member` keys of the board address hold the portfolio and the Member filter, and each card shows its Mark chips under an Evidence header.
 _Avoid_: portfolio board (the Portfolio page and the Portfolio list are different pages)
+
+<a id="member-filter"></a>
+**Member filter** (`artifact`):
+The `member` key of the Scoped board address, which narrows the epics, the slices, and the counts to one member. A member that the portfolio does not hold shows a Board notice and the full board.
+_Avoid_: Find (the text field of the command row), filter alone
+
+<a id="mark-chip"></a>
+**Mark chip** (`artifact`):
+The small label that shows one mark of an epic or a slice on a card of the Scoped board. The chip of `table drift` also holds the repair command in a code span, with a button that copies the command.
+_Avoid_: badge, Marked chip (the chip on a Marked slice row of an epic page, a different thing)
 
 <a id="epic-column-map"></a>
 **Epic column map** (`artifact`):
@@ -708,7 +718,7 @@ _Avoid_: slice history, audit trail
 
 <a id="board-notice"></a>
 **Board notice** (`artifact`):
-A short message in the status region at the top right of the Kanban board. It reports the copy result of a start prompt, or an address that names no program.
+A short message in the status region at the top right of the Kanban board. It reports the copy result of a start prompt, or an address that names no program, no portfolio, or no member of the portfolio, or a portfolio that is not valid.
 _Avoid_: toast, banner
 
 <a id="portfolio-list"></a>
@@ -718,7 +728,7 @@ _Avoid_: portfolio board (the scoped board of the Kanban board is a different pa
 
 <a id="portfolio-page"></a>
 **Portfolio page** (`artifact`):
-The page at `#/portfolio/<name>` that shows one portfolio with its title, outcome, Evidence header, headline, one section for each member, a Left section, and then the groups Table drift and behind lines, Warnings, and Programs in no portfolio. It opens an epic page from each epic row of a design member.
+The page at `#/portfolio/<name>` that shows one portfolio with its title, outcome, Evidence header, headline, one section for each member, a Left section, and then the groups Table drift and behind lines, Warnings, and Programs in no portfolio. It opens an epic page from each epic row of a design member, and a valid portfolio links to its Scoped board and to the board of each member.
 _Avoid_: portfolio board (the scoped board of the Kanban board is a different page)
 
 <a id="epic-row"></a>
@@ -728,7 +738,7 @@ _Avoid_: marked slice row (a slice row of an epic page)
 
 <a id="evidence-header"></a>
 **Evidence header** (`artifact`):
-The block above the headline of the Portfolio page. It holds the evidence line and, when the tracker is not readable, the repair steps.
+The block above the headline of the Portfolio page and above the columns of the Scoped board. It holds the evidence line, the repair steps when the tracker is not readable, and, on the Scoped board, the `N warnings` link to the Portfolio page.
 _Avoid_: status banner
 
 <a id="repair-steps"></a>

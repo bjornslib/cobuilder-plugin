@@ -40,7 +40,7 @@ function CopyFailure({ dismiss }: { dismiss: () => void }): ReactElement {
   );
 }
 
-function CopyResult({ copy }: { copy: CopyPrompt }): ReactElement {
+export function CopyResult({ copy }: { copy: CopyPrompt }): ReactElement {
   const { notice, dismiss } = copy;
   return (
     <span role="status" aria-live="polite" className="font-mono text-[12.5px]">

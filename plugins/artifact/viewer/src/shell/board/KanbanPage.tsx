@@ -5,7 +5,7 @@ import { ColumnRow } from "./columns";
 import { CommandRow, LoadingCommandRow } from "./commandRow";
 import { BoardNotices } from "./notice";
 import { BoardHeadingBand } from "./headingBand";
-import { EvidenceBand } from "./evidenceBand";
+import { BoardEvidenceHeader } from "./boardEvidenceHeader";
 import { InPlaceCardScope } from "./inPlaceCard";
 import { noMatchSentenceOf } from "./model";
 import { UnreadStageCard } from "./unreadStageCard";
@@ -117,7 +117,7 @@ export function KanbanPage({ model, level, go }: KanbanPageProps): ReactElement 
   return (
     <div className="relative flex h-full min-h-0 min-w-0 animate-[board-fade-in_var(--motion-notice)_var(--ease)] flex-col bg-ground">
       <BoardHeadingBand key={model?.level ?? "programs"} model={model} />
-      {model !== null && model.evidence !== null && <EvidenceBand evidence={model.evidence} />}
+      {model !== null && model.evidence !== null && <BoardEvidenceHeader evidence={model.evidence} />}
       {model === null && <LoadingCommandRow />}
       {model === null ? <LoadingColumns level={level} /> : <BoardRegion model={model} go={go} />}
     </div>

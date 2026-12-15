@@ -101,7 +101,7 @@ export function boardChangeHref(level: BoardLevel, program: string | null, q: st
 }
 
 /** The address of the scoped board of a portfolio, narrowed to one member when `member` is given. */
-export function portfolioBoardHref(name: string, member: string | null = null): string {
+export function scopedBoardHref(name: string, member: string | null = null): string {
   return boardHash({ level: "portfolio", program: null, portfolio: name, member, q: "", order: "name", cards: "epics", hide: defaultHide("portfolio") });
 }
 

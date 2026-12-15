@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
 
-import { portfolioBoardHref } from "../board/address";
+import { scopedBoardHref } from "../board/address";
 import { ProblemLists } from "./driftList";
 import { EvidenceHeader } from "./evidenceHeader";
 import { MemberTable } from "./memberTable";
@@ -27,9 +27,9 @@ function Intro({ model }: { model: PortfolioPageModel }): ReactElement {
 function BoardLinks({ model }: { model: PortfolioPageModel }): ReactElement {
   return (
     <nav aria-label="Boards" className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-      <a href={portfolioBoardHref(model.name)} className={LINK_CLASS}>Open the board of this portfolio</a>
+      <a href={scopedBoardHref(model.name)} className={LINK_CLASS}>Open the board of this portfolio</a>
       {model.members.map((member) => (
-        <a key={member.program} href={portfolioBoardHref(model.name, member.program)} className={LINK_CLASS}>Board of {member.program}</a>
+        <a key={member.program} href={scopedBoardHref(model.name, member.program)} className={LINK_CLASS}>Board of {member.program}</a>
       ))}
     </nav>
   );
