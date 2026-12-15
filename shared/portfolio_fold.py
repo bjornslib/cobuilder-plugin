@@ -13,6 +13,7 @@ from typing import Literal
 import epic_state_rule
 import portfolio_rollup
 import slice_state_rule
+from integration_evidence import IntegrationEvidence, read_integration_evidence, slice_numbers_of
 from merged_pull_request_evidence import (
     EVIDENCE_FILE, PullRequestEvidence, goal_epic_maps, match_pull_requests, read_pull_request_evidence,
 )
@@ -53,6 +54,7 @@ class FoldInputs:
     goal_branches: Mapping[str, str] = field(default_factory=dict)  # epic id to branch, from goal.json
     design_epics: Mapping[str, str] = field(default_factory=dict)  # head branch design/<program>/<slug> to epic id
     evidence_warnings: tuple[str, ...] = ()
+    integration: IntegrationEvidence | None = None
 
 
 def _stage_of(program: str, inputs: FoldInputs) -> tuple[str | None, str]:
@@ -69,11 +71,21 @@ def _delivered_epics(portfolio: Portfolio) -> frozenset[str]:
     return frozenset(m.counts_as for m in portfolio.members if m.counts_as and m.left is None)
 
 
-def _slice_row(member: Member, plan_slice, cut: bool, tracker: TrackerFacts, epic_merged: bool = False) -> dict:
+def _named_numbers(member: Member, inputs: FoldInputs) -> frozenset[int]:
+    """The slice numbers of a member that a ref of the integration branch names."""
+    if inputs.integration is None or member.slice_branch is None:
+        return frozenset()
+    return slice_numbers_of(inputs.integration.merged_refs, member.slice_branch)
+
+
+def _slice_row(
+    member: Member, plan_slice, cut: bool, tracker: TrackerFacts, epic_merged: bool = False, named: bool = False,
+) -> dict:
     held = tracker.slices.get(plan_slice.id) if tracker.state == "ok" else None
-    reading = slice_state_rule.read_slice(
-        SliceFacts(held.lifecycle if held else None, held.outcome if held else None, cut, epic_merged)
-    )
+    reading = slice_state_rule.read_slice(SliceFacts(
+        held.lifecycle if held else None, held.outcome if held else None, cut, epic_merged, named,
+        tracker.state == "ok",
+    ))
     return {
         "id": plan_slice.id, "epic": plan_slice.epic, "member": member.program, "n": plan_slice.n,
         "title": plan_slice.title, "state": reading.state, "marks": list(reading.marks),
@@ -97,15 +109,16 @@ def _counted_rows(
     if member.left is not None or plan is None:
         return [], []
     skipped = _delivered_epics(inputs.portfolio)
+    numbers = _named_numbers(member, inputs)
     slices: list[dict] = []
     epics: list[dict] = []
     for epic in plan.epics:
         if epic.id in skipped:
             continue
-        rows = [_slice_row(member, s, cut, inputs.tracker) for s in epic.slices]
+        rows = [_slice_row(member, s, cut, inputs.tracker, named=s.n in numbers) for s in epic.slices]
         matched = epic.id in merged
-        if matched and all(r["state"] in ("validated", "cut") for r in rows):
-            rows = [_slice_row(member, s, cut, inputs.tracker, epic_merged=True) for s in epic.slices]
+        if matched and all(r["state"] in ("validated", "integrated", "cut") for r in rows):
+            rows = [_slice_row(member, s, cut, inputs.tracker, True, s.n in numbers) for s in epic.slices]
         slices.extend(rows)
         epics.append(_epic_row(member, epic.id, rows, inputs.tracker, matched))
     return slices, epics
@@ -116,6 +129,29 @@ def _pull_request_matches(inputs: FoldInputs) -> tuple[frozenset[str], list[dict
         return frozenset(), []
     branches = {**inputs.goal_branches, **inputs.tracker.epic_branches}
     return match_pull_requests(inputs.pull_requests.pull_requests, inputs.tracker.tracks, branches, inputs.design_epics)
+
+
+def _behind_lines(slices: list[dict], inputs: FoldInputs) -> list[dict]:
+    """A drift line for each tracker slice that is not closed while a ref of the integration branch names it."""
+    members = {m.program: _named_numbers(m, inputs) for m in inputs.portfolio.members}
+    lines = []
+    for row in slices:
+        held = inputs.tracker.slices.get(row["id"]) if inputs.tracker.state == "ok" else None
+        if held and held.lifecycle in ("open", "in_progress") and row["n"] in members[row["member"]]:
+            lines.append({
+                "id": row["id"], "table_says": row["state"], "derived": "integrated",
+                "repair": f"tracker.py set-slice-state {row['id']} closed --score <score> --attempts <n>",
+            })
+    return lines
+
+
+def _integration_line(slices: list[dict], inputs: FoldInputs) -> dict | None:
+    """The merge count of the integration branch, beside the number of counted slices that a ref names."""
+    if inputs.integration is None:
+        return None
+    members = {m.program: _named_numbers(m, inputs) for m in inputs.portfolio.members}
+    matched = sum(1 for row in slices if row["n"] in members[row["member"]])
+    return {"branch": inputs.integration.branch, "merge_commits": inputs.integration.merge_commits, "matched_slices": matched}
 
 
 def fold_portfolio(inputs: FoldInputs) -> dict:
@@ -140,6 +176,7 @@ def fold_portfolio(inputs: FoldInputs) -> dict:
         "evidence": {
             "tracker": inputs.tracker.state, "reason": inputs.tracker.reason,
             "merged_pull_requests": inputs.pull_requests.fetched if inputs.pull_requests else None,
+            "integration": _integration_line(slices, inputs),
         },
         "members": members, "slices": slices, "epics": epics,
         "totals": {"slices": portfolio_rollup.totals(slices), "epics": portfolio_rollup.totals(epics)},
@@ -154,6 +191,8 @@ def fold_portfolio(inputs: FoldInputs) -> dict:
     }
     if inputs.pull_requests is not None:
         entity["unmatched_pull_requests"] = unmatched
+    if inputs.integration is not None:
+        entity["drift"] = _behind_lines(slices, inputs)
     return entity
 
 
@@ -226,5 +265,5 @@ def collect_portfolio(repo: Path, portfolio: Portfolio, evidence_path: Path | No
         portfolio, plans, tracker, stages, unknown, evidence,
         {epic: branch for branches, _ in maps for epic, branch in branches.items()},
         {head: epic for _, designs in maps for head, epic in designs.items()},
-        tuple(warnings),
+        tuple(warnings), read_integration_evidence(repo / EVIDENCE_FILE),
     ))

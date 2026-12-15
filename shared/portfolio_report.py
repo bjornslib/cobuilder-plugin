@@ -5,9 +5,12 @@
 """Print the status report of one portfolio. The report reads the plans and the tracker, and it writes nothing.
 
 Usage: uv run shared/portfolio_report.py <name> [--json] [--evidence <file>]
+       uv run shared/portfolio_report.py integration [--branch <name>]
        gh pr list --state merged --limit 500 --json number,headRefName,mergedAt | uv run shared/portfolio_report.py evidence
 Exit codes: 0 report or evidence written, 2 the evidence input is not valid, 4 the portfolio file is missing or invalid.
 The `evidence` command reads the `gh pr list` JSON on standard input and writes the `pull_requests` section.
+The `integration` command runs local git and writes the `integration` section. The branch comes from `--branch`,
+or from the `integration_branch` of a portfolio file.
 """
 from __future__ import annotations
 
@@ -18,6 +21,7 @@ from datetime import date
 from collections.abc import Callable
 from pathlib import Path
 
+from integration_evidence import write_integration_section
 from member_plan import read_member_plan
 from merged_pull_request_evidence import EVIDENCE_FILE, read_pull_request_evidence, write_pull_request_section
 from portfolio import read_portfolio_files
@@ -49,10 +53,33 @@ def _write_evidence(repo: Path) -> int:
     return 0
 
 
+def _write_integration(repo: Path, branch: str | None) -> int:
+    """Write the `integration` section for the named branch, or for the branch of a portfolio file."""
+    named = branch or next(
+        (f.portfolio.integration_branch for f in read_portfolio_files(repo) if f.portfolio and f.portfolio.integration_branch),
+        None,
+    )
+    if named is None:
+        print("error: no integration branch: pass --branch or set integration_branch in a portfolio file", file=sys.stderr)
+        return EXIT_BAD_INPUT
+    try:
+        warnings = write_integration_section(repo, repo / EVIDENCE_FILE, named, date.today().isoformat())
+    except ValueError as error:
+        print(f"error: the integration branch is not readable: {error}", file=sys.stderr)
+        return EXIT_BAD_INPUT
+    for warning in warnings:
+        print(f"warning: {warning}", file=sys.stderr)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     args_in = sys.argv[1:] if argv is None else argv
     if args_in[:1] == ["evidence"]:
         return _write_evidence(Path.cwd())
+    if args_in[:1] == ["integration"]:
+        option = argparse.ArgumentParser(prog="portfolio_report.py integration")
+        option.add_argument("--branch", help="the integration branch, when it is not in a portfolio file")
+        return _write_integration(Path.cwd(), option.parse_args(args_in[1:]).branch)
     parser = argparse.ArgumentParser(prog="portfolio_report.py", description=__doc__.splitlines()[0])
     parser.add_argument("name", help="the portfolio name")
     parser.add_argument("--json", action="store_true", help="print the index entity as JSON")

@@ -36,6 +36,12 @@ def render_report(entity: dict) -> str:
     if left:
         lines += ["", "## Left", ""]
         lines += [_row([m["program"], f"left {m['left']['date']}: {m['left']['reason']}"]) for m in left]
+    held = evidence.get("integration")
+    if held:
+        lines += ["", f"Integration branch {held['branch']}: {held['merge_commits']} merge commits, {held['matched_slices']} slices matched"]
+    if entity.get("drift"):
+        lines += ["", "## Drift", ""]
+        lines += [f"- {d['id']} reads {d['derived']} in the branch and {d['table_says']} in the tracker. Repair: {d['repair']}" for d in entity["drift"]]
     if entity.get("unmatched_pull_requests"):
         lines += ["", "## Unmatched pull requests", ""]
         lines += [f"- #{p['number']} {p['headRefName']} merged {p['mergedAt']}" for p in entity["unmatched_pull_requests"]]

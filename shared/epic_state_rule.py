@@ -22,9 +22,11 @@ def _state_of(states: Sequence[str]) -> str:
         return "cut"
     if counted and all(state == "merged" for state in counted):
         return "merged"
-    if counted and all(state == "validated" for state in counted):
+    if counted and all(state in ("integrated", "merged") for state in counted):
+        return "integrated"
+    if counted and all(state in ("validated", "integrated", "merged") for state in counted):
         return "validated"
-    if any(state in ("in progress", "validated") for state in counted):
+    if any(state in ("in progress", "validated", "integrated", "merged") for state in counted):
         return "in progress"
     if "unknown" in counted:
         return "unknown"
