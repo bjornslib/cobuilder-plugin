@@ -57,3 +57,4 @@ Memory (before Gate 3, or Gate 2): absent
 - Gate 4c holds 20 blind rubrics and one `manifest.yaml` in `.cobuilder/rubrics/portfolio-status/`. Every slice has a rubric. Bjorn approved Gate 4c on 15 December 2026.
 - The build needs a workflow that allows code edits. A docs-only workflow cannot change `shared/*.py`, viewer `src`, or tests.
 - The doctor test `tests/test_tracker_doctor_store_real.py` needs `bd` on the PATH, and it skips when `bd` is absent. All other tests name their `bd` shim with the `bd` key of `.cobuilder/tracker.yaml`.
+- Guard test change, slice 2, 15 December 2026: `test_unreadable_tracker_warns_and_every_design_uses_its_goal_stage` in `tests/test_index_stage_source.py` no longer pins the old drop rule. It now expects an unread design to stay in the index with `stage` null and `stage_source` "unread", and no failure line. The approved ADR-0055 reverses the drop rule, and the orchestrator approved the change on 15 December 2026.
