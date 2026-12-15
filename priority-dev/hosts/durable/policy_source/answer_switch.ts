@@ -12,11 +12,13 @@ export class AnswerSwitchRefused extends Error {
 
 /**
  * Set the verdict of the rule orchestrator-reply in `file` to ALLOW (`answers` true) or ASK, and keep every other field and rule.
+ * A rule that holds a decider gets DECIDE, not ALLOW, and keeps the decider when it goes to ASK.
  * The new text goes to `<file>.tmp`, and the rename puts it over the file, so a reader never sees a half-written file.
  */
 export function writeAnswers(file: string, answers: boolean): void {
-	const data = JSON.parse(readFileSync(file, "utf8")) as { rules: { id: string; verdict: string }[] };
-	const rules = data.rules.map((rule) => (rule.id === "orchestrator-reply" ? { ...rule, verdict: answers ? "ALLOW" : "ASK" } : rule));
+	const data = JSON.parse(readFileSync(file, "utf8")) as { rules: { id: string; verdict: string; decider?: unknown }[] };
+	const on = (rule: { decider?: unknown }) => (rule.decider === undefined ? "ALLOW" : "DECIDE");
+	const rules = data.rules.map((rule) => (rule.id === "orchestrator-reply" ? { ...rule, verdict: answers ? on(rule) : "ASK" } : rule));
 	writeFileSync(`${file}.tmp`, `${JSON.stringify({ ...data, rules }, null, 2)}\n`);
 	renameSync(`${file}.tmp`, file);
 }
