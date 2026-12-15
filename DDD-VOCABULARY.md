@@ -1177,6 +1177,14 @@ The result of one decider call: `DeciderOutcome` (`url`, `answer`, `detail`, `la
 **Decider call** (`priority-dev`):
 The outcome package `hosts/durable/decider_call/`: it builds the decider request, asks the decider, reads the decider answer, and, with `resolveDecider`, sets the verdict and `decidedBy` of a steer gate decision.
 
+<a id="reference-decider"></a>
+**Reference decider** (`priority-dev`):
+The local HTTP service in `probes/reference_decider/` that answers the decider contract with one JSON-only call to a decider model. `startDeciderServer` starts it on 127.0.0.1, and a failed or unclear model call gives ASK, never ALLOW.
+
+<a id="decider-model"></a>
+**Decider model** (`priority-dev`):
+The model that the reference decider asks for one verdict on one decider request: an Ollama Cloud model, by default `ollama/gpt-oss:20b`. It stands in for a System One model, and it is not the orchestrator model or the judge.
+
 ## Cross-cutting
 
 <a id="self"></a>
