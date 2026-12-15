@@ -1,23 +1,19 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 
-const CAUSE = /tracker could not be read/i;
+/** The accessible label of the one card that lists the designs with no stage. */
+export const UNREAD_LABEL = "designs with no stage";
 
-export function causeLines(root: ParentNode = document.body): HTMLElement[] {
-  return Array.from(root.querySelectorAll<HTMLElement>("*")).filter(
-    (node) => CAUSE.test(node.textContent ?? "") && !Array.from(node.children).some((child) => CAUSE.test(child.textContent ?? "")),
-  );
+export function unreadCards(root: ParentNode = document.body): HTMLElement[] {
+  return within(root as HTMLElement).queryAllByLabelText(UNREAD_LABEL);
 }
 
-export function unreadCard(names: readonly string[], root: ParentNode = document.body): HTMLElement | null {
-  const [cause] = causeLines(root);
-  if (cause === undefined) return null;
-  let node: HTMLElement | null = cause;
-  while (node !== null) {
-    const text = node.textContent ?? "";
-    if (names.every((name) => text.includes(name))) return node;
-    node = node.parentElement;
-  }
-  return null;
+export function unreadCard(root: ParentNode = document.body): HTMLElement | null {
+  return unreadCards(root)[0] ?? null;
+}
+
+/** The design names that one card lists, one list item for each design. */
+export function namesIn(card: HTMLElement): string[] {
+  return within(card).queryAllByRole("listitem").map((item) => (item.textContent ?? "").trim());
 }
 
 export function pageText(): string {
