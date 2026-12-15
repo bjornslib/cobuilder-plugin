@@ -111,12 +111,12 @@ _Avoid_: foreign issue (the beads adapter ignores a foreign issue and the `linea
 
 <a id="portfolio"></a>
 **Portfolio** (`cobuilder-packaging`):
-The group of member programs that one build spans. The file `docs/architecture/portfolios/<name>/portfolio.json` declares it. It holds no stage, no status, and no count, and the tracker holds no record of it (ADR-0055).
+The group of member programs that one build spans, declared in `docs/architecture/portfolios/<name>/portfolio.json`. It holds no stage, no status, and no count, and the tracker holds no record of it (ADR-0055).
 _Avoid_: uber-program (the working word of the design), parent program (a program holds epics, and a portfolio holds programs), initiative, project
 
 <a id="member"></a>
 **Member** (`cobuilder-packaging`):
-One program that a portfolio lists. It joins by an added entry and leaves by a `left` date. A member that delivers an epic of another member names it in `counts_as`, so the report counts the epic once.
+One program that a portfolio lists. It joins by an added entry and leaves by a `left` date, and a member that delivers an epic of another member names it in `counts_as`, so the report counts the epic once.
 _Avoid_: child (a child is a record under a parent in the tracker, and a member is a file entry)
 
 <a id="portfolio-report"></a>
@@ -126,7 +126,7 @@ _Avoid_: status table (a plan table holds hand-written State cells, and the repo
 
 <a id="integration-branch"></a>
 **Integration branch** (`cobuilder-packaging`):
-The one named branch where the slice branches of a portfolio meet before they reach the main branch. The portfolio file names it. A slice whose branch ref the integration branch contains reads `integrated`, which sits between `validated` and `merged` (ADR-0055). Local git gives this evidence, and no commit subject is read.
+The one named branch, set in the portfolio file, where the slice branches of a portfolio meet before they reach the main branch. A slice whose branch ref it contains reads `integrated`, which sits between `validated` and `merged` (ADR-0055), and local git gives this evidence with no commit subject read.
 _Avoid_: trunk, release branch, base branch
 
 <a id="table-drift"></a>
