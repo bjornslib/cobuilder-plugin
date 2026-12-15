@@ -1,3 +1,5 @@
+import { stageWord } from "@/data/stageWord";
+
 import type { TopBarProps } from "../TopBar";
 import { PANE_ID } from "./ids";
 import type { ShellState } from "./useShellState";
@@ -50,7 +52,7 @@ function workNameOf(v: ShellView): string | null {
 function goalProps(work: ShellView["work"]) {
   const goal = work?.record?.goal;
   return {
-    stage: work?.design.stage ?? null,
+    stage: work ? stageWord(work.design) : null,
     supersededBy: goal?.superseded_by ?? null,
     supersedes: goal?.supersedes ?? [],
   };

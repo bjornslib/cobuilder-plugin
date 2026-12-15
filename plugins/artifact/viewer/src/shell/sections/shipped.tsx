@@ -1,5 +1,6 @@
 import { PackageCheck } from "lucide-react";
 
+import { stageWord } from "@/data/stageWord";
 import type { PublicationEntity } from "@/data/types";
 
 import { AbsentLine, Bento, Box, Chip, Panel, StateBadge, toneForStage } from "../atoms";
@@ -17,7 +18,7 @@ const PUBLICATION_ROW_CLASS =
 function ReleaseBadges({ work }: { work: WorkItem }) {
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
-      <StateBadge word={work.design.stage} tone={toneForStage(work.design.stage)} />
+      <StateBadge word={stageWord(work.design)} tone={toneForStage(stageWord(work.design))} />
       <Chip>{work.publications.length} publications</Chip>
       <Chip title="A publication counts here only when a pull request this work's own epics carry owns it.">
         keyed to this work&apos;s own pull requests

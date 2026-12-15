@@ -7,6 +7,7 @@ import { BoardNotices } from "./notice";
 import { BoardHeadingBand } from "./headingBand";
 import { InPlaceCardScope } from "./inPlaceCard";
 import { noMatchSentenceOf } from "./model";
+import { UnreadStageCard } from "./unreadStageCard";
 import { NoProgramCard } from "./noProgramCard";
 import type { BoardModel } from "./shape";
 import { CopyPromptContext, useCopyPrompt } from "./useCopyPrompt";
@@ -75,6 +76,15 @@ function BoardBody({ model, writes }: { model: BoardModel; writes: BoardAddressW
   );
 }
 
+function AboveColumns({ model }: { model: BoardModel }) {
+  return (
+    <>
+      {model.unread.length > 0 && <div className="shrink-0 px-4 pt-3"><UnreadStageCard designs={model.unread} /></div>}
+      {model.noProgram !== null && <NoProgramCard card={model.noProgram} />}
+    </>
+  );
+}
+
 function BoardRegion({ model, go }: { model: BoardModel; go: (href: string) => void }) {
   const writes = useBoardAddress(go);
   const copy = useCopyPrompt();
@@ -82,7 +92,7 @@ function BoardRegion({ model, go }: { model: BoardModel; go: (href: string) => v
     <CopyPromptContext.Provider value={copy.copy}>
       <BoardNotices copy={copy} address={model.addressNotice} onCloseAddress={() => go(BOARD_HREF)} />
       <CommandRow address={model.address} write={writes.write} replace={writes.replace} />
-      {model.noProgram !== null && <NoProgramCard card={model.noProgram} />}
+      <AboveColumns model={model} />
       <BoardBody model={model} writes={writes} />
     </CopyPromptContext.Provider>
   );

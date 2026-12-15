@@ -41,5 +41,5 @@ export const LANES: Lane[] = [
 ];
 
 export function laneRows(rows: DesignRow[], lane: Lane): DesignRow[] {
-  return rows.filter((row) => lane.stages.includes(row.design.stage));
+  return rows.filter((row) => row.design.stage !== null && lane.stages.includes(row.design.stage));
 }

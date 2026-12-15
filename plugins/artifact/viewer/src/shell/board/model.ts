@@ -28,14 +28,14 @@ function countsOf(rows: BoardRows, total: number, shown: ProgramCardModel[]): Re
 }
 
 function programBoardOf(rows: BoardRows, address: BoardAddress): BoardDraft {
-  const programs = programRowsOf(rows);
+  const programs = programRowsOf(rows).filter((program) => program.design.stage !== null);
   const cards = programCardsInOrder(programs.map(programCardOf), address.order);
   const matched = programs.filter((program) => programMatches(program, address.q));
   const columns = programColumns(cards, new Set(matched.map((program) => program.design.id)), address);
   const counts = countsOf(rows, programs.length, shownCards(columns));
   const { shown, total } = counts.programs;
   const noProgram = noProgramOf(rows, address.q);
-  return { address, level: "programs", subject: null, cards: address.cards, columns, counts, shown, total, unjoinedNote: null, noProgram };
+  return { address, level: "programs", subject: null, cards: address.cards, columns, counts, shown, total, unjoinedNote: null, noProgram, unread: rows.programs.filter((design) => design.stage === null) };
 }
 
 function pairOf(columns: BoardColumn[], total: number): BoardCount {
@@ -56,14 +56,14 @@ function epicBoardOf(address: BoardAddress, program: ProgramRows): BoardDraft {
   const { shown, total } = onSlices ? counts.slices : counts.epics;
   const unjoinedNote = onSlices ? null : unjoinedNoteOf(program.unjoined.length);
   const columns = onSlices ? slices : epics;
-  return { address, level: "epics", subject: program.design.name, cards: address.cards, columns, counts, shown, total, unjoinedNote, noProgram: null };
+  return { address, level: "epics", subject: program.design.name, cards: address.cards, columns, counts, shown, total, unjoinedNote, noProgram: null, unread: [] };
 }
 
 function orphanBoardOf(rows: BoardRows, address: BoardAddress): BoardDraft {
   const columns = orphanColumns(rows, matchedOrphans(rows, address.q), address);
   const slices = pairOf(columns, rows.orphanSlices.length);
   const { shown, total } = slices;
-  return { address, level: "orphans", subject: "No program", cards: address.cards, columns, counts: { slices }, shown, total, unjoinedNote: null, noProgram: null };
+  return { address, level: "orphans", subject: "No program", cards: address.cards, columns, counts: { slices }, shown, total, unjoinedNote: null, noProgram: null, unread: [] };
 }
 
 function boardDraftOf(rows: BoardRows, address: BoardAddress): BoardDraft {

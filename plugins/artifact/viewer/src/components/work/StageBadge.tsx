@@ -5,6 +5,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { STAGE_GLOSS, isKnownStage } from "@/data/bundle";
+import { UNREAD_GLOSS, UNREAD_WORD } from "@/data/stageWord";
 import { cn } from "@/lib/utils";
 
 /**
@@ -29,7 +30,7 @@ function badgeClass(stage: string, className?: string): string {
 }
 
 function StageGlossTip({ stage }: { stage: string }) {
-  const gloss = isKnownStage(stage) ? STAGE_GLOSS[stage] : null;
+  const gloss = stage === UNREAD_WORD ? UNREAD_GLOSS : isKnownStage(stage) ? STAGE_GLOSS[stage] : null;
 
   return (
     <TooltipContent className="max-w-64 font-serif text-[13px] leading-snug">

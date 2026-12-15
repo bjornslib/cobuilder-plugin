@@ -4,6 +4,7 @@ import { motion, useReducedMotion } from "motion/react";
 
 import { nextReadyText } from "@/components/work/PrChip";
 import { TrackerChips } from "@/components/work/TrackerChips";
+import { stageWord } from "@/data/stageWord";
 import type { DesignRow } from "@/data/types";
 import { cn } from "@/lib/utils";
 
@@ -108,7 +109,7 @@ function NextNote({ next }: { next: string | null }) {
 function RowBody({ row, needle }: { row: DesignRow; needle: string }) {
   return (
     <>
-      <StageDot stage={row.design.stage} />
+      <StageDot stage={stageWord(row.design)} />
       <RowName row={row} needle={needle} />
       <EpicMeter done={row.done} total={row.epics.length} />
       <SliceMeter done={row.slicesDone} total={row.slicesTotal} />
@@ -130,7 +131,7 @@ interface DeckRowProps {
 export function DeckRow({ row, needle, selected, onSelect, index }: DeckRowProps) {
   const reduce = useReducedMotion();
   const rowRef = useScrollIntoView(selected);
-  const label = `${row.design.name}, stage ${row.design.stage}`;
+  const label = `${row.design.name}, ${row.design.stage === null ? stageWord(row.design) : `stage ${row.design.stage}`}`;
   return (
     <motion.button ref={rowRef} type="button" onClick={onSelect} aria-pressed={selected} aria-label={label} {...rowMotion(reduce, index)} className={cn(ROW_BASE, selected ? SELECTED_CLASS : IDLE_CLASS)}>
       <RowBody row={row} needle={needle} />

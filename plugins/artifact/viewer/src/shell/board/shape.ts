@@ -1,4 +1,4 @@
-import type { SliceEntity } from "@/data/types";
+import type { DesignEntity, SliceEntity } from "@/data/types";
 import type { BoardEpic } from "@/data/types/board";
 
 import type { BoardAddress, BoardLevel, CardGrain } from "./address";
@@ -83,6 +83,8 @@ export interface BoardModel {
   /** The line under the columns on the epics grain, when slices join no epic. */
   unjoinedNote: string | null;
   noProgram: NoProgramModel | null;
+  /** The designs with no stage. They sit on one card, and in no column. Empty below the program board. */
+  unread: DesignEntity[];
   /** The notice that the address earned, or null. */
   addressNotice: AddressNotice | null;
   /** The index build time with its label in the reader's time zone. Null when the index holds none. */

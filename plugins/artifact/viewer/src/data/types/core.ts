@@ -18,7 +18,7 @@ export interface DesignEntity {
   id: string;
   name: string;
   outcome: string;
-  stage: DesignStage | string;
+  stage: DesignStage | string | null;
 }
 
 export interface EpicEntity {
