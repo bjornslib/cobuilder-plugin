@@ -4,7 +4,7 @@ import { defaultHide, type BoardAddress } from "./address";
 import { epicColumns, matchedEpics, matchedSlices, sliceColumns } from "./epicBoard";
 import { matchedOrphans, noProgramOf, orphanColumns } from "./orphanBoard";
 import { programCardOf, programCardsInOrder, programColumns, programRowsOf, type ProgramRows } from "./programBoard";
-import { programMatches } from "./search";
+import { programMatches, textMatches } from "./search";
 import type { AddressNotice, BoardBuildTime, BoardColumn, BoardCount, BoardCounts, BoardModel, ProgramCardModel } from "./shape";
 
 type BoardDraft = Omit<BoardModel, "builtAt" | "addressNotice">;
@@ -19,11 +19,12 @@ function shownCards(columns: BoardColumn[]): ProgramCardModel[] {
   return visibleOf(columns).flatMap((column) => column.cards.flatMap((one) => (one.kind === "program" ? [one.card] : [])));
 }
 
-function countsOf(rows: BoardRows, total: number, shown: ProgramCardModel[]): Required<BoardCounts> {
+function countsOf(rows: BoardRows, staged: ProgramRows[], shown: ProgramCardModel[]): Required<BoardCounts> {
+  const designs = new Set(staged.map((program) => program.design.id));
   return {
-    programs: { shown: shown.length, total },
-    epics: { shown: shown.reduce((sum, card) => sum + card.program.epics.length, 0), total: rows.epics.length },
-    slices: { shown: shown.reduce((sum, card) => sum + card.program.slices.length, 0), total: rows.slices.length },
+    programs: { shown: shown.length, total: staged.length },
+    epics: { shown: shown.reduce((sum, card) => sum + card.program.epics.length, 0), total: rows.epics.filter((epic) => designs.has(epic.design)).length },
+    slices: { shown: shown.reduce((sum, card) => sum + card.program.slices.length, 0), total: rows.slices.filter((slice) => designs.has(slice.feature)).length },
   };
 }
 
@@ -32,10 +33,10 @@ function programBoardOf(rows: BoardRows, address: BoardAddress): BoardDraft {
   const cards = programCardsInOrder(programs.map(programCardOf), address.order);
   const matched = programs.filter((program) => programMatches(program, address.q));
   const columns = programColumns(cards, new Set(matched.map((program) => program.design.id)), address);
-  const counts = countsOf(rows, programs.length, shownCards(columns));
+  const counts = countsOf(rows, programs, shownCards(columns));
   const { shown, total } = counts.programs;
   const noProgram = noProgramOf(rows, address.q);
-  return { address, level: "programs", subject: null, cards: address.cards, columns, counts, shown, total, unjoinedNote: null, noProgram, unread: rows.programs.filter((design) => design.stage === null) };
+  return { address, level: "programs", subject: null, cards: address.cards, columns, counts, shown, total, unjoinedNote: null, noProgram, unread: rows.programs.filter((design) => design.stage === null && textMatches(design.name, address.q)) };
 }
 
 function pairOf(columns: BoardColumn[], total: number): BoardCount {

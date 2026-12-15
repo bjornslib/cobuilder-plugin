@@ -69,7 +69,9 @@ from tracker_port import projector, reader  # noqa: E402
 # Bumped to 1.4 when the index gained the "rubric" entity kind and the
 # .cobuilder/rubrics tracked subtree. Bumped to 1.6 for the "slice_hours" kind
 # and for rubric bodies that stay empty until the slice closes. Bumped to 1.7 for the
-# "portfolio" kind and for the epic states in joins.epic_status. Nothing gates
+# "portfolio" kind and for the epic states in joins.epic_status. It also holds the
+# null stage: a design with no stage and an unread store has stage null and
+# stage_source "unread". Nothing gates
 # on this value; it names the shape for a reader, the way the module docstring
 # names the sources.
 INDEX_SCHEMA_VERSION = "1.7"
@@ -510,8 +512,9 @@ def resolve_design_stage(
     Returns (stage, stage_source). A stage outside DESIGN_STAGES raises
     ValueError with the source and the value; the caller reports it as a
     failure. No stage anywhere also raises ValueError, and its message names
-    the call that sets the stage. With an unreadable tracker, no stage anywhere
-    returns (None, "unread") and the build goes on.
+    the call that sets the stage. With an unreadable store (the listing call
+    failed), no stage anywhere returns (None, "unread") and the build goes on.
+    A data fault in a readable store does not give "unread".
     """
     tracker_record = snapshot.programs.get(design_id)
     tracker_stage = tracker_record.envelope.get("stage") if tracker_record else None
@@ -533,7 +536,7 @@ def resolve_design_stage(
         if goal_stage not in DESIGN_STAGES:
             raise ValueError(f"the goal.json stage of design {design_id} is not a design stage (got {goal_stage!r})")
         return str(goal_stage), "goal"
-    if snapshot.error:
+    if snapshot.error_kind == "unreadable":
         return None, "unread"
     raise ValueError(
         f"design {design_id} holds no stage. Run "

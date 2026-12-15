@@ -15,12 +15,12 @@ function countOf(count: number): string {
  */
 export function UnreadStageCard({ designs }: { designs: readonly DesignEntity[] }): ReactElement {
   return (
-    <div className={CARD_CLASS}>
+    <section aria-label="designs with no stage" className={CARD_CLASS}>
       <p className="m-0 font-mono text-[13px] font-bold text-ink">{countOf(designs.length)}</p>
       <ul className="m-0 flex list-none flex-wrap gap-x-3 gap-y-0.5 p-0 font-mono text-[12.5px] text-ink-mid">
         {designs.map((design) => <li key={design.id}>{design.name}</li>)}
       </ul>
       <p className="m-0 font-serif text-[13px] text-ink-dim">The tracker could not be read, so these designs show no stage.</p>
-    </div>
+    </section>
   );
 }
