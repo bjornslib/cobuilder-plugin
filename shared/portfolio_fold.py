@@ -13,6 +13,7 @@ from typing import Literal
 import epic_state_rule
 import portfolio_rollup
 import slice_state_rule
+import table_drift
 from integration_evidence import IntegrationEvidence, read_integration_evidence, slice_numbers_of
 from merged_pull_request_evidence import (
     EVIDENCE_FILE, PullRequestEvidence, goal_epic_maps, match_pull_requests, read_pull_request_evidence,
@@ -24,6 +25,7 @@ from tracker_port import reader
 from tracker_port.plan_texts import goal_of
 
 SUPERSEDED = "superseded"
+PLANS_DIR = "docs/plans"
 
 
 @dataclass(frozen=True)
@@ -145,6 +147,16 @@ def _behind_lines(slices: list[dict], inputs: FoldInputs) -> list[dict]:
     return lines
 
 
+def _table_lines(slices: list[dict], inputs: FoldInputs, held: list[dict]) -> list[dict]:
+    """A drift line for each counted slice whose State cell disagrees with the tracker. One line for each slice."""
+    if inputs.tracker.state != "ok":
+        return []
+    cells = {s.id: s.cell for plan in inputs.plans.values() for epic in plan.epics for s in epic.slices}
+    rows = [{**row, "cell": cells.get(row["id"], "")} for row in slices]
+    seen = {line["id"] for line in held}
+    return [line for line in table_drift.drift_lines(rows, PLANS_DIR) if line["id"] not in seen]
+
+
 def _integration_line(slices: list[dict], inputs: FoldInputs) -> dict | None:
     """The merge count of the integration branch, beside the number of counted slices that a ref names."""
     if inputs.integration is None:
@@ -191,8 +203,8 @@ def fold_portfolio(inputs: FoldInputs) -> dict:
     }
     if inputs.pull_requests is not None:
         entity["unmatched_pull_requests"] = unmatched
-    if inputs.integration is not None:
-        entity["drift"] = _behind_lines(slices, inputs)
+    behind = _behind_lines(slices, inputs) if inputs.integration is not None else []
+    entity["drift"] = [*behind, *_table_lines(slices, inputs, behind)]
     return entity
 
 

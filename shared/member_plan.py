@@ -1,4 +1,7 @@
-"""The structure of one member plan: the ids, the titles, and the order. It reads no State cell."""
+"""The structure of one member plan: the ids, the titles, and the order.
+
+The State cell of a row is kept as text for the drift check only. It sets no count.
+"""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -14,6 +17,7 @@ class PlanSlice:
     n: int
     epic: str
     title: str
+    cell: str = ""
 
 
 @dataclass(frozen=True)
@@ -46,6 +50,6 @@ def read_member_plan(repo: Path, program: str) -> MemberPlan | None:
         if row is not None:
             epic = row.epic_id or current
             epics.setdefault(epic, []).append(
-                PlanSlice(f"{program}/{row.n}", row.n, epic, clean_name(row.name) or row.name)
+                PlanSlice(f"{program}/{row.n}", row.n, epic, clean_name(row.name) or row.name, row.state or "")
             )
     return MemberPlan(program, tuple(PlanEpic(epic, tuple(rows)) for epic, rows in epics.items()))
