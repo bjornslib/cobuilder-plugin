@@ -17,12 +17,20 @@ export const SHAPE_GLYPH: Record<StatusShape, string> = { circle: "○", half: "
 
 const PLANNED_EPIC = new Set(["unstarted", "planned"]);
 const DONE_EPIC = new Set(["completed", "merged", "superseded", "merged by pull request", "cut"]);
+const EPIC_STATES = new Set([
+  "planned", "in progress", "validated", "integrated", "unknown", "merged", "merged by pull request", "cut",
+]);
 const DONE_SLICE = new Set(["completed", "skipped", "escalated"]);
 
 export function epicColumnOf(status: string | null | undefined): StatusColumnKey {
   if (status && PLANNED_EPIC.has(status)) return "planned";
   if (status && DONE_EPIC.has(status)) return "done";
   return "in_progress";
+}
+
+/** True for one of the eight epic states of the portfolio report, the words a counted epic holds in `joins.epic_status`. */
+export function isEpicState(status: string | null | undefined): boolean {
+  return Boolean(status && EPIC_STATES.has(status));
 }
 
 export function isDoneSlice(state: string | null | undefined): boolean {

@@ -10,7 +10,7 @@ Readings that this file pins where the spec is silent:
 - An invalid entity holds `id`, `status`, and `reason`. It holds no epic row and no slice row.
 - `drift` and `unmatched_pull_requests` are lists in the index entity, and they are empty when nothing drifts or
   when no evidence file exists. The report may omit them.
-- An epic of a counted member reads the fold word in `joins.epic_status`, also when the member is a design whose
+- An epic of a counted member reads the epic state in `joins.epic_status`, also when the member is a design whose
   epic had another word. An epic outside every portfolio keeps its word.
 
 Run with: uv run pytest tests/test_build_index_portfolio.py -q
@@ -175,7 +175,7 @@ def test_the_entity_of_the_index_equals_the_entity_of_the_report(tmp_path, monke
 # ---- joins.epic_status ----
 
 
-def test_epic_status_holds_the_fold_state_of_each_counted_epic(built) -> None:
+def test_joins_epic_status_holds_the_epic_state_of_each_counted_epic(built) -> None:
     status = built["joins"]["epic_status"]
 
     for row in entity_of(built)["epics"]:
@@ -187,7 +187,7 @@ def test_epic_status_holds_a_word_for_a_counted_epic_that_no_design_declares(bui
     assert built["joins"]["epic_status"].get("alpha/E1") == "in progress"
 
 
-def test_the_fold_word_replaces_the_old_word_of_a_design_epic(built) -> None:
+def test_the_epic_state_replaces_the_old_word_of_a_design_epic(built) -> None:
     status = built["joins"]["epic_status"]
 
     assert status.get("beta/E1") == "validated"

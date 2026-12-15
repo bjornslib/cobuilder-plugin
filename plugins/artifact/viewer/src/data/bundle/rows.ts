@@ -3,7 +3,7 @@ import type { DesignEntity, DesignRow, DesignTracker, Entities, EpicEntity, Join
 import { groupBy, slicesOfEpics } from "../grouping";
 import { entitiesOf, joinsOf } from "./entities";
 
-const DONE_STATES = new Set(["completed", "merged", "merged by pull request", "cut"]);
+const DONE_STATES = new Set(["completed"]);
 
 function sortedUnique(numbers: number[]): number[] {
   return [...new Set(numbers)].sort((a, b) => a - b);

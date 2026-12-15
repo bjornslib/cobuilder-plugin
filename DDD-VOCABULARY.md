@@ -114,6 +114,11 @@ _Avoid_: foreign issue (the beads adapter ignores a foreign issue and the `linea
 The group of member programs that one build spans, declared in `docs/architecture/portfolios/<name>/portfolio.json`. It holds no stage, no status, and no count, and the tracker holds no record of it (ADR-0055).
 _Avoid_: uber-program (the working word of the design), parent program (a program holds epics, and a portfolio holds programs), initiative, project
 
+<a id="invalid-portfolio"></a>
+**Invalid portfolio** (`cobuilder-packaging`):
+A portfolio file that fails its shape or membership check. The index holds an entity with `status: "invalid"` and a reason, the build prints a warning, and the portfolio counts no epic.
+_Avoid_: broken portfolio
+
 <a id="member"></a>
 **Member** (`cobuilder-packaging`):
 One program that a portfolio lists. It joins by an added entry and leaves by a `left` date, and a member that delivers an epic of another member names it in `counts_as`, so the report counts the epic once.
@@ -143,6 +148,11 @@ _Avoid_: half merge
 **Epic state** (`cobuilder-packaging`):
 The state of one epic in the portfolio report, read from its slices that are not cut, so an epic with only cut slices reads `cut`. The `board_state` field maps it to a column of the Epic board (`artifact`).
 _Avoid_: epic status (the status of a design is a stage)
+
+<a id="merged-by-pull-request"></a>
+**Merged by pull request** (`cobuilder-packaging`):
+The epic state that the portfolio report uses when the tracker is unreadable and a merged pull request in the evidence file matches the epic. The epic board maps it to Done.
+_Avoid_: merged alone (the state `merged` comes from the slices that the tracker holds)
 
 <a id="integration-branch"></a>
 **Integration branch** (`cobuilder-packaging`):

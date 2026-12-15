@@ -69,7 +69,7 @@ from tracker_port import projector, reader  # noqa: E402
 # Bumped to 1.4 when the index gained the "rubric" entity kind and the
 # .cobuilder/rubrics tracked subtree. Bumped to 1.6 for the "slice_hours" kind
 # and for rubric bodies that stay empty until the slice closes. Bumped to 1.7 for the
-# "portfolio" kind and for the fold words in joins.epic_status. Nothing gates
+# "portfolio" kind and for the epic states in joins.epic_status. Nothing gates
 # on this value; it names the shape for a reader, the way the module docstring
 # names the sources.
 INDEX_SCHEMA_VERSION = "1.7"
@@ -1197,7 +1197,7 @@ def apply_epic_lifecycle(epic_status: dict[str, str], epics: list[dict], stages:
 
 
 def apply_portfolio_epic_states(epic_status: dict[str, str], portfolios: list[dict]) -> None:
-    """Set the fold word of each epic that a valid portfolio counts. An epic outside every portfolio keeps its word."""
+    """Set the epic state of each epic that a valid portfolio counts. An epic outside every portfolio keeps its word."""
     for portfolio in portfolios:
         for epic in portfolio.get("epics", []):
             epic_status[epic["id"]] = epic["state"]

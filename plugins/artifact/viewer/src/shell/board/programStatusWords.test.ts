@@ -10,22 +10,22 @@ import { programCardOf, programRowsOf } from "./programBoard";
 import { epicColumnOf, epicStatusWord } from "./status";
 
 /**
- * The eight epic words that `build_index.py` writes into `joins.epic_status` for a counted epic.
+ * The eight epic states that `build_index.py` writes into `joins.epic_status` for a counted epic.
  * The list sits in `contracts.md` (the seven slice states, and `merged by pull request`).
  * `tests/test_portfolio_epic_status_words.py` reads this file and needs each word below in quotes.
  */
-const FOLD_WORDS: Record<string, "planned" | "in_progress" | "done"> = {
-  planned: "planned",
+const EPIC_STATES: Record<string, "planned" | "in_progress" | "done"> = {
+  "planned": "planned",
   "in progress": "in_progress",
-  validated: "in_progress",
-  integrated: "in_progress",
-  unknown: "in_progress",
-  merged: "done",
+  "validated": "in_progress",
+  "integrated": "in_progress",
+  "unknown": "in_progress",
+  "merged": "done",
   "merged by pull request": "done",
-  cut: "done",
+  "cut": "done",
 };
 
-const WORDS = Object.keys(FOLD_WORDS);
+const WORDS = Object.keys(EPIC_STATES);
 
 const epicOf = (word: string, n: number): EpicEntity => ({
   id: `demo/E${n}`,
@@ -55,7 +55,7 @@ const ADDRESS: BoardAddress = { level: "epics", program: "demo", q: "", order: "
 
 function mapsEachWordToOneOfThreeColumns() {
   for (const word of WORDS) {
-    expect(epicColumnOf(word), `${word} goes to ${FOLD_WORDS[word]}`).toBe(FOLD_WORDS[word]);
+    expect(epicColumnOf(word), `${word} goes to ${EPIC_STATES[word]}`).toBe(EPIC_STATES[word]);
   }
 }
 
@@ -72,7 +72,7 @@ function placesEachEpicCardInItsColumn() {
   const columns = epicColumns(program, matched, ADDRESS);
   for (const column of columns) {
     const held = column.cards.map((card) => (card.kind === "epic" ? card.card.statusWord : card.kind)).sort();
-    const expected = WORDS.filter((word) => FOLD_WORDS[word] === column.key).sort();
+    const expected = WORDS.filter((word) => EPIC_STATES[word] === column.key).sort();
     expect(held, `the cards of the column ${column.key}`).toEqual(expected);
   }
 }
@@ -83,7 +83,7 @@ function countsEachEpicOnTheProgramCard() {
   expect(card.counts).toEqual(expected);
 }
 
-describe("the program board reads the epic words of the fold", () => {
+describe("the program board reads the epic states of the portfolio report", () => {
   it("maps each of the eight words to one of the three columns", mapsEachWordToOneOfThreeColumns);
   it("keeps the raw word on the card", keepsTheRawWordOnTheCard);
   it("places the card of each epic in the column of its word", placesEachEpicCardInItsColumn);
