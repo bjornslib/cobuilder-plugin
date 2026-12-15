@@ -1,0 +1,116 @@
+classDiagram
+    class PolicyFile {
+        <<JSON, host-owned copy, E1>>
+        +version 1
+        +rules list
+    }
+    class PolicySource {
+        <<priority-dev/hosts/durable/policy_source, E1>>
+        +current() Policy
+        +answerSwitch() on or off or custom or error
+        +setAnswers(on, author) void
+    }
+    class PolicyChange {
+        <<one log line, E1>>
+        +time string
+        +author string
+        +answers bool
+    }
+    class Rule {
+        <<priority-dev/core/policy_execution>>
+        +id string
+        +kinds list
+        +verdict ALLOW or ASK or DENY or DECIDE
+        +scope steer optional
+        +decider DeciderRule optional
+    }
+    class DeciderRule {
+        <<E2>>
+        +url string
+        +timeout_ms int
+        +auth_env string optional
+        +allow_at number
+        +deny_at number optional
+    }
+    class Evaluate {
+        <<pure and sync, E2>>
+        +evaluate(action, state, policy) Decision
+    }
+    class Decision {
+        +verdict ALLOW or ASK or DENY
+        +rule_id string
+        +decider DeciderRule optional
+    }
+    class SteerGate {
+        <<existing, sync>>
+        +steerGate(call, state, policy) GateDecision
+    }
+    class GateDecision {
+        +verdict string
+        +ruleId string
+        +decider DeciderRule optional
+    }
+    class DeciderCall {
+        <<priority-dev/hosts/durable/decider_call, E2>>
+        +askDecider(rule, request, deps) DeciderOutcome
+    }
+    class DeciderRequest {
+        +rule_id string
+        +action object
+        +reading object
+        +last_response string
+    }
+    class DeciderAnswer {
+        +verdict ALLOW or ASK or DENY optional
+        +allow_probability number optional
+    }
+    class DeciderOutcome {
+        +verdict ALLOW or ASK or DENY
+        +answer string
+        +latencyMs int
+        +url string no query
+    }
+    class SteerTool {
+        <<existing, E2 resolves the decider>>
+        +steerTeamLead(call, deps) outcome
+    }
+    class AuthorizationRecord {
+        <<existing>>
+        +ruleId string
+        +decidedBy DeciderOutcome optional
+    }
+    class AttentionItem {
+        <<existing>>
+        +reason string names the decider
+    }
+    class ReferenceDecider {
+        <<priority-dev/probes/reference_decider, E3>>
+        +POST decide(DeciderRequest) DeciderAnswer
+    }
+    class FakeDecider {
+        <<hosts/durable/test_support, E2>>
+        +script(answers, delays)
+    }
+
+    PolicySource --> PolicyFile : stats, reads, rewrites
+    PolicySource --> PolicyChange : appends
+    PolicyFile --> Rule : holds
+    Rule --> DeciderRule : may carry
+    SteerGate --> PolicySource : current policy
+    SteerGate --> Evaluate : calls
+    Evaluate --> Decision : returns
+    Decision --> DeciderRule : copies
+    SteerGate --> GateDecision : returns
+    SteerTool --> SteerGate : asks
+    SteerTool --> DeciderCall : resolves a decider field
+    DeciderCall --> DeciderRequest : sends
+    DeciderCall --> DeciderAnswer : reads
+    DeciderCall --> DeciderOutcome : returns
+    SteerTool --> AuthorizationRecord : writes
+    SteerTool --> AttentionItem : opens
+    DeciderCall ..> ReferenceDecider : HTTP POST
+    DeciderCall ..> FakeDecider : tests
+
+    note for Evaluate "Never calls a network<br>Order: DENY, ASK, DECIDE, ALLOW<br>A DECIDE rule gives ASK plus a decider field"
+    note for DeciderCall "Every failure gives ASK, never ALLOW<br>The key comes from auth_env, never from the file"
+    note for PolicySource "A file that does not parse gives a policy with no file rules"

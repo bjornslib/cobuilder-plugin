@@ -1,0 +1,18 @@
+feature: policy-deciders
+test_command: "cd priority-dev && npm test --workspace hosts/durable"
+baseline: "priority-dev tests pass on design/priority-dev-pi-extension before slice 1, and slice 13 of priority-dev-vision is closed"
+thresholds:
+  accept: 0.90
+  investigate: 0.70
+max_attempts: 3
+models:
+  red: sonnet
+  green: sonnet
+  validate: opus
+slices:
+  - {id: 1, name: "E1 The policy file is the control", weight: 0.15}
+  - {id: 2, name: "E1 The switch on the page", weight: 0.20}
+  - {id: 3, name: "E2 A rule asks a decider", weight: 0.15, test_command: "cd priority-dev && npm test --workspace core && npm test --workspace hosts/durable && npm test --workspace hosts/pi && npm test --workspace hosts/claude-code"}
+  - {id: 4, name: "E2 The gate asks the decider", weight: 0.25}
+  - {id: 5, name: "E3 A reference decider", weight: 0.15, test_command: "cd priority-dev && npm test --workspace probes/reference_decider && npm test --workspace hosts/durable"}
+  - {id: 6, name: "E3 The decider decides a live steer", weight: 0.10, test_command: "cd priority-dev && npm test --workspace probes/reference_decider && npm test --workspace hosts/durable"}

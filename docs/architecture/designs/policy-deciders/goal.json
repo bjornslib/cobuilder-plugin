@@ -1,0 +1,65 @@
+{
+  "name": "policy-deciders",
+  "title": "The engineer turns orchestrator answers on and off, and a policy rule can ask an HTTP decider",
+  "adr": "ADR-0055",
+  "adrs": [
+    "ADR-0053",
+    "ADR-0054",
+    "ADR-0045"
+  ],
+  "created": "2026-12-15",
+  "outcome": "The engineer turns orchestrator answers on and off with one button on the web page, and a rule of the policy file can ask an HTTP decider for ALLOW, ASK, or DENY.",
+  "done_when": [
+    "A web page switch flips the verdict of rule orchestrator-reply between ALLOW and ASK in the host policy file. A hand edit has the same effect, with no restart",
+    "With the switch on, an orchestrator reply reaches the team lead under the rule orchestrator-reply. With the switch off, the same kind of reply opens an attention item",
+    "A file rule with a decider returns ASK with a decider field from the pure, synchronous evaluate, and the steer gate asks the HTTP decider before it sends",
+    "A timeout, a network error, a non-2xx reply, bad JSON, or an unknown verdict from a decider gives ASK and never ALLOW. A DENY rule wins before any call",
+    "The authorization record and the attention item name the decider, its answer, and its latency, and no secret appears in a file or a record",
+    "A live run with the reference decider shows one steer allowed and one steer denied by the decider"
+  ],
+  "abort_if": [
+    "A failure of a decider, of any kind, ever sends a steer that no rule or person allowed",
+    "A decider call needs evaluate to become async, or changes the behavior of the Pi or Claude Code hosts",
+    "A flip of the switch needs a restart of the host, or rewrites a file of the package source"
+  ],
+  "min_work": {
+    "derived_from": "1 district (the cobuilder-priority context), ADR-0053 and ADR-0054 as the colliding decisions, 3 boundary rules (ADR-0045 process-only calls, the shared core with its hosts, and the one writer of the store)",
+    "alternatives_explored": 7,
+    "boundary_rules_checked": true,
+    "challenge_stage_run": true,
+    "draft_review_run": true
+  },
+  "limits": {
+    "warn_after_rounds": 3,
+    "cutoff_rounds": 6
+  },
+  "epics": [
+    {
+      "id": "E1",
+      "slug": "answer-switch",
+      "title": "Answer switch: one button on the web page turns orchestrator answers on and off through the policy file.",
+      "outcome": "The switch Orchestrator answers for me flips the verdict of orchestrator-reply between ALLOW and ASK in the policy file of the host. A hand edit has the same result, and each flip is logged with its time and author."
+    },
+    {
+      "id": "E2",
+      "slug": "http-decider-rule",
+      "title": "HTTP decider rule: a file rule can ask an HTTP decider for ALLOW, ASK, or DENY.",
+      "outcome": "evaluate stays pure and sync and returns ASK with a decider field. An async layer in the steer gate calls the decider, and every failure gives ASK."
+    },
+    {
+      "id": "E3",
+      "slug": "reference-decider",
+      "title": "Reference decider: a small local service answers the decider contract with a fast JSON model call.",
+      "outcome": "The engineer can test E2 end to end. A live run shows one steer allowed and one steer denied by the decider."
+    }
+  ],
+  "supersedes": null,
+  "rounds": [
+    {
+      "n": 1,
+      "changed": true,
+      "feedback_class": "material",
+      "note": "2026-12-15: the engineer asked for an on and off button for orchestrator answers, and for a policy rule that can call an external decision model. He chose to support the call in the architecture and not to run a System One model now. He delegated the interview and the gates for this program to the agent."
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "stage": "design",
+  "generated": "2026-12-15",
+  "verdict": "sound",
+  "risk_tier": "sensitive",
+  "summary": "The design keeps the policy file as the one control and adds one verdict, DECIDE, that asks an HTTP decider. evaluate stays pure and sync, and the host holds the async call. Each failure of the decider gives ASK. The main risks are a slow decider and a broken hand edit, and both fail closed.",
+  "sensible": {
+    "answer": "Yes. The engineer chose that the orchestrator answers for him, so he needs a plain way to turn it off. A rule that can ask a faster model is the next step, and the architecture can hold it before any such model runs.",
+    "evidence": [
+      "ADR-0053",
+      "ADR-0054"
+    ]
+  },
+  "maintainability": {
+    "answer": "It helps. The control stays in one text file that the policy hash covers, and the call stays in one host layer. The core gains one verdict and one field, with no new dependency.",
+    "constraint_introduced": "evaluate never calls a network. A rule with a decider gives ASK plus a decider field, and only the steer gate of a host turns that into a verdict. Every failure of a decider gives ASK.",
+    "evidence": [
+      "ADR-0053",
+      "ADR-0054"
+    ]
+  },
+  "pattern": {
+    "verdict": "new-valuable",
+    "answer": "New. No code in the repo calls an external decision service. It reuses the propose and decide split of ADR-0053, the steer gate of ADR-0054, and the file rules of priority-policy.json.",
+    "duplicates": [],
+    "evidence": [
+      "ADR-0053",
+      "ADR-0054"
+    ]
+  },
+  "findings": [
+    {
+      "kind": "prediction",
+      "severity": "concern",
+      "claim": "A decider that is slow, down, or wrong can turn replies into attention items, or let a bad steer pass on a high probability.",
+      "evidence": "ADR-0054",
+      "district": "scripts",
+      "suggestion": "Give each rule its own timeout and allow_at, and show the latency in each record. Keep the DENY rules, the stale-Reading check, and the length check before any call."
+    },
+    {
+      "kind": "prediction",
+      "severity": "concern",
+      "claim": "A caller that reads a decider rule as an ALLOW would send with no check, and a caller that ignores the decider field must still be safe.",
+      "evidence": "ADR-0053",
+      "district": "scripts",
+      "suggestion": "evaluate returns ASK, never DECIDE. The test for a caller that ignores the field must pass with a verdict of ASK."
+    },
+    {
+      "kind": "prediction",
+      "severity": "concern",
+      "claim": "The Pi and Claude Code hosts hold committed copies of core/policy_execution. A change to the core can drift those copies or change their behavior.",
+      "evidence": "ADR-0053",
+      "district": "scripts",
+      "suggestion": "Run sync-core in the slice that changes the core, and run the Pi and Claude Code tests with no assertion changed."
+    },
+    {
+      "kind": "prediction",
+      "severity": "note",
+      "claim": "A policy file that a person edits while the host runs can be half written when the host reads it.",
+      "evidence": "ADR-0054",
+      "district": "scripts",
+      "suggestion": "A file that does not parse or validate gives a policy with no file rules, so each reply gets ASK. The switch writes by rename."
+    },
+    {
+      "kind": "prediction",
+      "severity": "note",
+      "claim": "A decider request holds the last response of a team lead, and a URL in a file could point to a place that the engineer does not trust.",
+      "evidence": "ADR-0045",
+      "district": "scripts",
+      "suggestion": "Accept only http and https URLs, keep the key in the env var that auth_env names, and log the URL with no query string."
+    },
+    {
+      "kind": "prediction",
+      "severity": "note",
+      "claim": "No district of inventory.yaml covers priority-dev, so the findings above cite the nearest district.",
+      "evidence": "ADR-0053",
+      "district": "scripts",
+      "suggestion": "Add a priority-dev district at the next baseline."
+    }
+  ],
+  "boundary_checks": [
+    {
+      "rule": "boundary_check --require on the touched paths",
+      "source": "shared/boundary_check.py",
+      "result": "fail",
+      "evidence": "The cobuilder-priority, priority-core, and priority-dev boundary records are stale, as for priority-dev-vision. Each touched path has a covering context. Refresh the records before the first build slice."
+    },
+    {
+      "rule": "A host adapter calls priority-dev only as a process",
+      "source": "ADR-0045",
+      "result": "ok",
+      "evidence": "The decider call and the switch live in hosts/durable. The reference decider is its own process, and no host imports it."
+    },
+    {
+      "rule": "Only evaluate may allow an answer that no person pressed",
+      "source": "ADR-0053",
+      "result": "ok",
+      "evidence": "The decider answer enters through the gate, and it can lift only the ASK that evaluate returned for a DECIDE rule. ADR-0055 extends the gate and keeps evaluate as the one rule engine."
+    }
+  ],
+  "regret_risk": "If the design ships as written, the team lives with a policy file that a program and a person both write, and with a decider contract that a real System One model may need to change. A wrong allow_at can let a steer pass that a person would stop. The DENY rules and the fail-closed answers limit that harm."
+}

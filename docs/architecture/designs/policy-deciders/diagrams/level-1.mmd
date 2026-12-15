@@ -1,0 +1,36 @@
+C4Container
+    title policy-deciders - one policy file turns orchestrator answers on and off, and a rule can ask an HTTP decider
+
+    Person(eng, "Engineer", "Uses the web page, and edits the policy file by hand")
+
+    Container_Boundary(host, "Durable host process (Node), one store writer") {
+        Container(gw, "Web gateway", "Node http, E1", "POST /api/policy flips the switch. GET /api/state shows it. Both need the page token")
+        Container(psrc, "Policy source", "TypeScript, E1", "Reads the host policy file again when its mtime changes. A bad file gives a policy with no file rules")
+        Container(gate, "Steer gate", "TypeScript, existing", "Sync. Builds one policy action and calls evaluate with the current policy")
+        Container(evalc, "evaluate", "priority-dev/core, E2", "Pure and sync. A DECIDE rule gives ASK plus a decider field")
+        Container(tool, "Steer tool", "Durable tool, E2", "Resolves a decider field through the decider call before the send. Writes the authorization record")
+        Container(dcall, "Decider call", "TypeScript, E2", "One async HTTP call with a timeout. Every failure gives ASK")
+        ContainerDb(store, "Durable store", "SQLite", "Authorization records and attention items name the decider, its answer, and its latency")
+    }
+
+    ContainerDb(pfile, "Host policy file", "JSON, host-owned copy", "The one control. The core file is the default copy source")
+    ContainerDb(plog, "Policy change log", "JSON lines", "One line for each flip: time and author")
+    Container(ref, "Reference decider", "node:http, E3", "Answers the decider contract with a JSON-only model reply")
+    System_Ext(model, "Ollama Cloud model", "A stand-in for a System One model")
+    System_Ext(s1, "System One model", "Jev, Clef, or spark-s1. Deferred by the engineer")
+    System_Ext(lead, "Team lead", "pi --mode rpc over pi-env")
+
+    Rel(eng, gw, "Flips the switch", "HTTP POST, Bearer token")
+    Rel(eng, pfile, "Edits by hand", "fs write")
+    Rel(gw, psrc, "Sets the verdict of orchestrator-reply")
+    Rel(psrc, pfile, "Stats, reads, and rewrites", "fs, rename")
+    Rel(psrc, plog, "Appends one line for each flip", "fs append")
+    Rel(tool, gate, "Asks for a decision")
+    Rel(gate, psrc, "Reads the current policy")
+    Rel(gate, evalc, "Calls with the policy")
+    Rel(tool, dcall, "Resolves a decider field")
+    Rel(dcall, ref, "Asks ALLOW, ASK, or DENY", "HTTP POST JSON, Bearer from auth_env")
+    Rel(ref, model, "JSON-only prompt", "HTTPS chat completions")
+    Rel(dcall, s1, "Same contract, later", "HTTP POST JSON")
+    Rel(tool, store, "Writes the record and the item")
+    Rel(tool, lead, "Sends the steer on ALLOW", "JSON lines on stdin")

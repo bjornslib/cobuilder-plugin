@@ -1099,6 +1099,26 @@ _Avoid_: report alone (the waiting-work report or an Agents report)
 **Route trial** (`priority-dev`):
 One live run of a team-lead route in `probes/route_choice/`. `judgeRouteRunLog` reads its run log and gives the run verdict of the route: the six checks (`started`, `stopRead`, `readingAdmittedOnce`, `d1ScorePresent`, `steerDecided`, `steerHandled`) and whether it passed. `chooseRoute` names the first route whose trial passed, R2a first.
 
+<a id="answer-switch"></a>
+**Answer switch** (`priority-dev`):
+The switch "Orchestrator answers for me" on the web page. It sets the verdict of the file rule `orchestrator-reply` to ALLOW (on) or ASK (off) in the host policy file, and `GET /api/state` shows it as `answerSwitch` (`on`, `off`, `custom`, or `error`).
+_Avoid_: autopilot, auto-reply toggle, host flag (the policy file is the one control, ADR-0055)
+
+<a id="decider"></a>
+**Decider** (`priority-dev`):
+An HTTP endpoint that a decider rule names. It gets one action with a Reading summary and returns a decider answer, as the reference decider in `probes/reference_decider/` does.
+_Avoid_: System One model (the external kind of model that a decider may wrap, and not the endpoint), guard (one of the two ADR-0053 policy guards), judge (the answer-quality judge), advisor (the ADR-0053 proposer)
+
+<a id="decider-rule"></a>
+**Decider rule** (`priority-dev`):
+A file rule with `"verdict": "DECIDE"` and a `decider` (`url`, `timeout_ms`, `auth_env`, `allow_at`, and an optional `deny_at`). `evaluate` returns ASK with a `decider` field for it, and the steer tool asks the decider.
+_Avoid_: guard (a policy guard checks an ALLOW, and a decider rule asks an endpoint), hook
+
+<a id="decider-answer"></a>
+**Decider answer** (`priority-dev`):
+The JSON body that a decider returns: `{ "verdict": "ALLOW" | "ASK" | "DENY" }` or `{ "allow_probability": <0 to 1> }`. Any failure of the call gives ASK, and the host records the result as a `DeciderOutcome` with the URL, the answer, and the latency.
+_Avoid_: policy decision (the `Decision` that `evaluate` returns), steer gate decision (the `GateDecision`, which a decider answer can change)
+
 ## Cross-cutting
 
 <a id="self"></a>

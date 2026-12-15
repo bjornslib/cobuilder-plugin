@@ -1,0 +1,47 @@
+sequenceDiagram
+    participant Eng as Engineer
+    participant Page as Web page
+    participant GW as Web gateway (E1)
+    participant Src as Policy source (E1)
+    participant File as Host policy file
+    participant Tool as Steer tool
+    participant Gate as Steer gate and evaluate
+    participant Dec as Decider call (E2)
+    participant Ref as Reference decider (E3)
+    participant Att as Attention item
+    participant Lead as Team lead
+
+    Note over Eng,File: (a) The switch. The file is the one control
+    Eng->>Page: Turn Orchestrator answers for me off
+    Page->>GW: POST /api/policy, Bearer token, answers false
+    GW->>Src: setAnswers(false, author engineer)
+    Src->>File: Rewrite the verdict of orchestrator-reply to ASK, by rename
+    Src->>Src: Append one log line with time and author
+    GW-->>Page: answerSwitch off
+    Eng->>File: Or edit the file by hand
+    Note over Src,File: The source stats the file at each decision and reads it again when the mtime changes
+
+    Note over Tool,Lead: (b) A reply of the orchestrator with the switch on
+    Tool->>Gate: steerGate(call, state)
+    Gate->>Src: current policy
+    Gate-->>Tool: ALLOW under rule orchestrator-reply
+    Tool->>Lead: steer on stdin, after the authorization record
+
+    Note over Tool,Att: (c) A reply under a decider rule
+    Tool->>Gate: steerGate(call, state)
+    Gate-->>Tool: ASK, rule id, and a decider field
+    Tool->>Dec: askDecider(decider, call, newest Reading)
+    Dec->>Ref: POST JSON with action, reading summary, last response excerpt, rule id
+    alt allow_probability at or above allow_at, or verdict ALLOW
+        Ref-->>Dec: answer
+        Dec-->>Tool: ALLOW, answer, latency
+        Tool->>Lead: steer on stdin, after the record that names the decider
+    else verdict DENY, or probability under deny_at
+        Ref-->>Dec: answer
+        Dec-->>Tool: DENY, answer, latency
+        Tool->>Att: open an attention item that names the decider
+    else timeout, network error, non-2xx, bad JSON, or unknown verdict
+        Dec-->>Tool: ASK, reason, latency
+        Tool->>Att: open an attention item that names the decider
+    end
+    Note over Gate: A DENY rule wins before any call. A press of the engineer never calls evaluate or a decider

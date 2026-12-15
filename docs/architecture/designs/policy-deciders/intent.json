@@ -1,0 +1,69 @@
+{
+  "captured": "2026-12-15",
+  "source": "design",
+  "design_name": "policy-deciders",
+  "authorship": "agent-generated",
+  "problem": "The engineer wants the orchestrator to answer team leads for him. Today he cannot turn that on or off without a hand edit of a file. Each answer also passes only fixed rules. A rule cannot ask a faster, calibrated model whether an answer is safe.",
+  "why_now": "On 2026-12-15 the engineer chose that the orchestrator answers on his behalf, under the rule orchestrator-reply of priority-policy.json (ADR-0054). He asked for a button to switch it. He also wants the policy to call an external decision model later, and he does not want to run such a model yet.",
+  "approach": "The policy file stays the one control. The host reads its own copy of the file again when its mtime changes, and the web page switch rewrites that copy. A file rule may carry a decider: an HTTP endpoint that gets the action and returns ALLOW, ASK, or DENY. evaluate stays pure and sync. For such a rule it returns ASK with a decider field. An async layer in the steer gate calls the endpoint, and every failure gives ASK. A small reference decider and a fake decider make the contract testable.",
+  "alternatives": [
+    {
+      "option": "A decider call inside evaluate, so the core becomes async",
+      "rejected_because": "The Pi and Claude Code hosts and every sync caller share the core (ADR-0053). evaluate must stay pure and sync. The call belongs in the host."
+    },
+    {
+      "option": "A decider that may return ALLOW when the call fails",
+      "rejected_because": "A failed call proves nothing about the answer. Every failure gives ASK, so the engineer is asked and nothing is sent without a rule or a person."
+    },
+    {
+      "option": "A hard-coded host flag or environment variable for the switch",
+      "rejected_because": "The engineer wants the policy text file as the control. A flag hides the state from the file and needs a restart."
+    },
+    {
+      "option": "The switch rewrites priority-policy.json in the package source",
+      "rejected_because": "A flip would change tracked package source and affect every checkout. The host reads a copy that it owns, and the core file stays the default."
+    },
+    {
+      "option": "Run a System One model now (TypeSafe Jev, Cloudflare Clef, or spark-s1)",
+      "rejected_because": "The engineer deferred it. The architecture supports the call through a model-neutral HTTP contract, and a reference decider stands in for the model."
+    },
+    {
+      "option": "The decider URL and key in host options, outside the rule",
+      "rejected_because": "The policy hash would not cover the decider, and the policy text would not show which rules ask one. The rule holds the URL, and auth_env names the key."
+    },
+    {
+      "option": "A decider tool that the orchestrator calls before it steers",
+      "rejected_because": "The orchestrator would choose whether to ask. The gate must decide each steer, as ADR-0054 states."
+    },
+    {
+      "option": "A file watcher for the policy reload",
+      "rejected_because": "A rename edit or a network folder can miss a watch event. A stat of the file at each decision costs one syscall and cannot miss."
+    }
+  ],
+  "out_of_scope": [
+    "Running a System One model or training one. The reference decider is a stand-in",
+    "A change to the Pi host, the Claude Code host, or the D1 reader",
+    "A decider for any action that the engineer presses. A press never calls evaluate (ADR-0054)",
+    "A decider answer that can lift a DENY rule or a stale-Reading check",
+    "A Telegram switch. The switch is on the web page only"
+  ],
+  "risks": [
+    "A slow or absent decider turns each reply into an attention item. Each record shows the latency, and the timeout is set for each rule",
+    "A hand edit can leave the file broken. A file that does not parse or does not validate gives a policy with no file rules, so every reply gets ASK",
+    "The switch rewrites a file that a person also edits. The host writes by rename, and the file holds no comments to lose",
+    "A decider that returns a high probability for a wrong answer lets a bad steer pass. DENY rules, the stale-Reading check, and the length check still run before it",
+    "A decider URL in a file could leak a key. The file holds only the name of an env var, never a key",
+    "A decider request holds the last response of a team lead. The URL must be a place that the engineer trusts"
+  ],
+  "testing": "Table tests in the core pin the DECIDE rule: ASK with a decider field, the order DENY, ASK, DECIDE, ALLOW, and the guards. Host tests run a fake decider for each answer and failure. One host test flips the file by hand and by the switch. A live run closes the program.",
+  "reviewer_focus": [
+    "Does any failure path of the decider send a steer",
+    "Does evaluate stay pure and sync, and do the Pi and Claude Code copies of the core stay unchanged in behavior",
+    "Does the switch only flip the verdict of one rule, and does the file stay the one control"
+  ],
+  "unknowns": [
+    "Does an Ollama Cloud model answer in under 800 ms with a JSON-only reply, or must the reference decider use a longer timeout?",
+    "Does a caller that runs a DECIDE rule need the two ADR-0053 guards after the decider says ALLOW, or only before?",
+    "Does the engineer want the switch to cover only reply, or also continue?"
+  ]
+}

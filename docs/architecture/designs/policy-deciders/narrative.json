@@ -1,0 +1,84 @@
+{
+  "intent": {
+    "tagline": "One button for orchestrator answers, and a policy that can ask a decider",
+    "narration": "You choose whether the orchestrator answers team leads for you. A switch on the web page flips one rule in the policy file. A rule can also ask an HTTP decider, and any failure of the decider asks you."
+  },
+  "problem_solution": {
+    "problem": "The engineer wants the orchestrator to answer team leads for him. Today he cannot turn that on or off without a hand edit of a file. Each answer also passes only fixed rules. A rule cannot ask a faster, calibrated model whether an answer is safe.",
+    "solution": "The host keeps its own copy of the policy file and reads it again when it changes. The web page switch rewrites the verdict of one rule, orchestrator-reply, between ALLOW and ASK. A rule may instead carry a decider URL. evaluate stays pure and returns ASK with a decider field, and the steer gate asks the decider before it sends.",
+    "narration": "Three epics build it in order: the switch, the decider rule, and a small reference decider that proves the contract with a live run.",
+    "beats": [
+      {
+        "kind": "problem",
+        "text": "You cannot turn orchestrator answers on or off without a hand edit, and a rule cannot ask a faster model whether an answer is safe."
+      },
+      {
+        "kind": "decision",
+        "text": "The policy text file is the one control. The switch edits it, a hand edit works the same, and the host reads it again when its mtime changes."
+      },
+      {
+        "kind": "decision",
+        "text": "A new verdict, DECIDE, lets a file rule carry a decider URL. evaluate returns ASK plus a decider field, so a caller that ignores the field is still safe."
+      },
+      {
+        "kind": "decision",
+        "text": "The order of verdicts is DENY, ASK, DECIDE, ALLOW. A DENY rule wins before any call, and a switch set to off asks you before any call."
+      },
+      {
+        "kind": "decision",
+        "text": "A timeout, a network error, a non-2xx reply, bad JSON, or an unknown verdict gives ASK. A decider never allows by failing."
+      },
+      {
+        "kind": "risk",
+        "text": "A slow decider turns each reply into an attention item. Each record shows the latency, and each rule sets its own timeout."
+      }
+    ],
+    "alternatives": [
+      {
+        "option": "A decider call inside evaluate, so the core becomes async",
+        "rejected_because": "The Pi and Claude Code hosts and every sync caller share the core (ADR-0053). evaluate must stay pure and sync. The call belongs in the host."
+      },
+      {
+        "option": "A decider that may return ALLOW when the call fails",
+        "rejected_because": "A failed call proves nothing about the answer. Every failure gives ASK, so the engineer is asked and nothing is sent without a rule or a person."
+      },
+      {
+        "option": "A hard-coded host flag or environment variable for the switch",
+        "rejected_because": "The engineer wants the policy text file as the control. A flag hides the state from the file and needs a restart."
+      },
+      {
+        "option": "The switch rewrites priority-policy.json in the package source",
+        "rejected_because": "A flip would change tracked package source and affect every checkout. The host reads a copy that it owns, and the core file stays the default."
+      }
+    ]
+  },
+  "architecture": {
+    "narration": "The core stays pure and sync. The host owns the file, the switch, and the one async call. The reference decider is a separate process.",
+    "beats": [
+      {
+        "kind": "constraint",
+        "text": "ADR-0053: evaluate is pure and sync, and the Pi and Claude Code hosts share its copy. No network call enters the core."
+      },
+      {
+        "kind": "constraint",
+        "text": "ADR-0054: only the steer gate may allow a steer that no person pressed. The decider answer enters through the gate and can lift only the ASK of a DECIDE rule."
+      },
+      {
+        "kind": "module",
+        "text": "Policy source reads the host-owned policy file when its mtime changes and writes the switch by rename. A bad file gives a policy with no file rules."
+      },
+      {
+        "kind": "module",
+        "text": "Decider call sends the action, a Reading summary, and the last response excerpt. It reads a verdict or an allow probability, and it applies allow_at and deny_at."
+      },
+      {
+        "kind": "module",
+        "text": "The reference decider is a node:http service that asks an Ollama Cloud model for a JSON-only reply. It stands in for a System One model."
+      },
+      {
+        "kind": "risk",
+        "text": "A decider that returns a high probability for a wrong answer can pass a bad steer. The DENY rules, the stale-Reading check, and the length check run first."
+      }
+    ]
+  }
+}
