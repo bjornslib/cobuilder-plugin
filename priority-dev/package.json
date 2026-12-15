@@ -10,6 +10,7 @@
     "probes/host_survival",
     "probes/remote_coding",
     "probes/answer_quality",
+    "probes/reference_decider",
     "probes/route_choice"
   ],
   "scripts": {
