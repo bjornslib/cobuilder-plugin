@@ -958,12 +958,12 @@ _Avoid_: actuator (the ADR-0053 sender that rechecked evaluate)
 
 <a id="steer-tool"></a>
 **Steer tool** (`priority-dev`):
-The Durable tool `steer_team_lead` of the orchestrator, the one place that sends to a team lead. `steerTeamLead` in `steer_delivery/steer_team_lead_tool.ts` is its function. It writes the authorization record, checks the reading hash and the sent-once check, then sends by the team-lead route.
+The Durable tool `steer_team_lead` of the orchestrator, the one place that sends to a team lead. `steerTeamLead` in `steer_delivery/steer_team_lead_tool.ts` is its function. When the steer gate decision has a decider, it asks the decider first. Then it writes the authorization record, checks the reading hash and the sent-once check, and sends by the team-lead route.
 _Avoid_: actuator (the ADR-0053 sender)
 
 <a id="steer-gate-decision"></a>
 **Steer gate decision** (`priority-dev`):
-The `GateDecision` that the steer gate returns: a verdict (ALLOW, ASK, or DENY), the id of the rule that decided, the action hash, and the reading hash.
+The `GateDecision` that the steer gate returns: a verdict (ALLOW, ASK, or DENY), the id of the rule that decided, the action hash, and the reading hash. For a decider rule it also holds the `decider`, and after the decider call the decider outcome as `decidedBy`.
 _Avoid_: run verdict (a probe result)
 
 <a id="spike-rule-list"></a>
@@ -1048,7 +1048,7 @@ _Avoid_: host status (a function name that does not say what the engineer sees)
 
 <a id="authorization-record"></a>
 **Authorization record** (`priority-dev`):
-The session-scope Durable document of kind `priority.authorization_record`, keyed by `actionHash`. The steer tool writes it on ALLOW, before the send. Its `sentAt` is `null` until the send.
+The session-scope Durable document of kind `priority.authorization_record`, keyed by `actionHash`. The steer tool writes it on ALLOW, before the send. Its `sentAt` is `null` until the send. For a steer that a decider allowed, it holds the decider outcome as `decidedBy`.
 
 <a id="pending-steer"></a>
 **Pending steer** (`priority-dev`):
@@ -1057,7 +1057,7 @@ _Avoid_: pending record (the newest saved stop in the reader queue of `cobuilder
 
 <a id="attention-item"></a>
 **Attention item** (`priority-dev`):
-The session-scope Durable document of kind `priority.attention_item`, keyed by `actionHash`. An ASK or DENY of the steer gate opens it, and the engineer sees it. It holds the team lead, the attention level, the verdict, the rule id, the action hash, and the reading hash. When the host passes the blocked steer, it also holds the steer text, the reason, a number, and a time. The session document `priority.attention_count` gives the number. A press closes it, except a stale Allow. Closing it retires the document.
+The session-scope Durable document of kind `priority.attention_item`, keyed by `actionHash`. An ASK or DENY of the steer gate or of a decider opens it, and the engineer sees it. It holds the team lead, the attention level, the verdict, the rule id, the action hash, and the reading hash. When the host passes the blocked steer, it also holds the steer text, the reason, a number, and a time; for a decider the reason names its URL, its answer, and its latency. The session document `priority.attention_count` gives the number. A press closes it, except a stale Allow. Closing it retires the document.
 
 <a id="attention-level"></a>
 **Attention level** (`priority-dev`):
@@ -1162,8 +1162,20 @@ _Avoid_: guard (a policy guard checks an ALLOW, and a decider rule asks an endpo
 
 <a id="decider-answer"></a>
 **Decider answer** (`priority-dev`):
-The JSON body that a decider returns: `{ "verdict": "ALLOW" | "ASK" | "DENY" }` or `{ "allow_probability": <0 to 1> }`. Any failure of the call gives ASK, and the host records the result as a `DeciderOutcome` with the URL, the answer, and the latency.
+The JSON body that a decider returns: `{ "verdict": "ALLOW" | "ASK" | "DENY" }` or `{ "allow_probability": <0 to 1> }`. `answerOf` in `decider_call/decider_answer.ts` reads it. Any failure of the call gives ASK.
 _Avoid_: policy decision (the `Decision` that `evaluate` returns), steer gate decision (the `GateDecision`, which a decider answer can change)
+
+<a id="decider-request"></a>
+**Decider request** (`priority-dev`):
+The JSON body that the host posts to a decider: `DeciderRequest` from `requestOf` in `decider_call/decider_request.ts`. It holds version 1, the rule id, the action (kind, team lead id, text), a Reading summary of at most 500 characters, and the last 2000 characters of the last response.
+
+<a id="decider-outcome"></a>
+**Decider outcome** (`priority-dev`):
+The result of one decider call: `DeciderOutcome` (`url`, `answer`, `detail`, `latencyMs`). `askDecider` in `decider_call/decider_call.ts` gives it, never throws, and never gives ALLOW on a failure. The `url` holds no query string, fragment, or credentials, and no key appears in it.
+
+<a id="decider-call"></a>
+**Decider call** (`priority-dev`):
+The outcome package `hosts/durable/decider_call/`: it builds the decider request, asks the decider, reads the decider answer, and, with `resolveDecider`, sets the verdict and `decidedBy` of a steer gate decision.
 
 ## Cross-cutting
 
