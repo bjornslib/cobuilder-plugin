@@ -30,15 +30,34 @@ function sliceCauseOf(key: PortfolioColumnKey): EmptyCause {
   return { unit: "slice", none: SLICE_NONE_OF[key] };
 }
 
+/** The repair command of each slice that has drift, by slice id. */
+function repairsOf(entity: PortfolioEntity, slices: PortfolioSlice[]): Record<string, string> {
+  const held = new Set(slices.map((slice) => slice.id));
+  return Object.fromEntries(entity.drift.filter((line) => held.has(line.id)).map((line) => [line.id, line.repair]));
+}
+
+/** True when the portfolio names the program as a member. */
+export function hasMember(entity: PortfolioEntity, member: string | null | undefined): boolean {
+  return Boolean(member) && entity.members.some((one) => one.program === member);
+}
+
+/** The entity narrowed to one member. A member that the portfolio lacks narrows nothing. */
+export function memberScopeOf(entity: PortfolioEntity, member: string | null | undefined): PortfolioEntity {
+  if (!hasMember(entity, member)) return entity;
+  return {
+    ...entity,
+    epics: entity.epics.filter((epic) => epic.member === member),
+    slices: entity.slices.filter((slice) => slice.member === member),
+  };
+}
+
 function epicCardOf(epic: PortfolioEpic, entity: PortfolioEntity, designIds: ReadonlySet<string>): PortfolioEpicCardModel {
   const [owner, epicId] = epic.id.split("/");
   const slices = entity.slices.filter((slice) => slice.member === epic.member && [epic.id, epicId].includes(slice.epic));
   return {
-    epic,
-    member: epic.member,
-    slices,
-    statusWord: epic.state,
-    marks: epic.marks,
+    epic, member: epic.member, slices,
+    statusWord: epic.state, marks: epic.marks,
+    repairs: repairsOf(entity, slices),
     href: designIds.has(owner) ? routeHref(owner, "build", `epics/${epicId}`) : null,
   };
 }
@@ -97,20 +116,21 @@ function groupOrderOf(entity: PortfolioEntity): string[] {
   return keys.filter((key, at) => keys.indexOf(key) === at);
 }
 
-function groupsOf(slices: PortfolioSlice[], order: string[], designIds: ReadonlySet<string>): PortfolioSliceGroupModel[] {
-  return order.flatMap((key) => {
-    const held = slices.filter((slice) => groupKeyOf(slice) === key).sort((a, b) => a.n - b.n);
-    if (held.length === 0) return [];
-    const [member, epicId] = key.split("/");
-    return [{ key, member, epicId, href: designIds.has(member) ? routeHref(member, "build", `epics/${epicId}`) : null, slices: held }];
-  });
-}
-
 interface SliceSource {
   entity: PortfolioEntity;
   address: BoardAddress;
   order: string[];
   designIds: ReadonlySet<string>;
+}
+
+function groupsOf(slices: PortfolioSlice[], source: SliceSource): PortfolioSliceGroupModel[] {
+  const { entity, order, designIds } = source;
+  return order.flatMap((key) => {
+    const held = slices.filter((slice) => groupKeyOf(slice) === key).sort((a, b) => a.n - b.n);
+    if (held.length === 0) return [];
+    const [member, epicId] = key.split("/");
+    return [{ key, member, epicId, href: designIds.has(member) ? routeHref(member, "build", `epics/${epicId}`) : null, slices: held, repairs: repairsOf(entity, held) }];
+  });
 }
 
 function sliceColumnOf(column: PortfolioColumn, source: SliceSource): BoardColumn {
@@ -119,7 +139,7 @@ function sliceColumnOf(column: PortfolioColumn, source: SliceSource): BoardColum
   const held = before.filter((slice) => sliceMatches(slice, address.q));
   const hidden = address.hide.includes(column.key);
   const emptyReason = emptyReasonOf({ shown: held.length, before: before.length, hidden }, sliceCauseOf(column.key), address.q);
-  const groups = groupsOf(held, source.order, source.designIds).map((group): PortfolioBoardCard => ({ kind: "slice-group", group }));
+  const groups = groupsOf(held, source).map((group): PortfolioBoardCard => ({ kind: "slice-group", group }));
   return { ...column, kind: "status", count: held.length, hidden, emptyReason, cards: asBoardCards(groups) };
 }
 

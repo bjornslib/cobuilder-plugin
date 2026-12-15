@@ -56,6 +56,8 @@ export interface PortfolioEpicCardModel {
   slices: PortfolioSlice[];
   statusWord: string;
   marks: PortfolioMark[];
+  /** The repair command of each slice of the epic that has table drift, by slice id. */
+  repairs: Record<string, string>;
   /** The epic page of the member, or null when the member has no design. */
   href: string | null;
 }
@@ -71,6 +73,8 @@ export interface PortfolioSliceGroupModel {
   href: string | null;
   /** The slices of the group in this column, ordered by slice number. */
   slices: PortfolioSlice[];
+  /** The repair command of each slice of the group that has table drift, by slice id. */
+  repairs: Record<string, string>;
 }
 
 /**
@@ -102,8 +106,18 @@ export interface BoardColumn {
 export type AddressNotice =
   | { kind: "unknown-program"; value: string }
   | { kind: "unknown-portfolio"; value: string }
+  | { kind: "unknown-member"; value: string }
   | { kind: "invalid-portfolio"; reason: string };
 export type CopyNotice = { kind: "copied" } | { kind: "failed"; prompt: string };
+
+/** The evidence of a scoped board: the header line, the repair steps, and the count of warnings. */
+export interface BoardEvidence {
+  line: string;
+  steps: string[];
+  warnings: number;
+  /** The name of the portfolio, for the link to its page. */
+  portfolio: string;
+}
 
 export interface BoardModel {
   /** The address the model drew. */
@@ -123,6 +137,8 @@ export interface BoardModel {
   noProgram: NoProgramModel | null;
   /** The designs with no stage. They sit on one card, and in no column. Empty below the program board. */
   unread: DesignEntity[];
+  /** The evidence header of the scoped board. Null on the other boards, and on an invalid portfolio. */
+  evidence: BoardEvidence | null;
   /** The notice that the address earned, or null. */
   addressNotice: AddressNotice | null;
   /** The index build time with its label in the reader's time zone. Null when the index holds none. */

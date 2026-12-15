@@ -100,6 +100,11 @@ export function boardChangeHref(level: BoardLevel, program: string | null, q: st
   return boardHash({ level, program, portfolio: null, member: null, q, order: "name", cards: "epics", hide: defaultHide(level) });
 }
 
+/** The address of the scoped board of a portfolio, narrowed to one member when `member` is given. */
+export function portfolioBoardHref(name: string, member: string | null = null): string {
+  return boardHash({ level: "portfolio", program: null, portfolio: name, member, q: "", order: "name", cards: "epics", hide: defaultHide("portfolio") });
+}
+
 /** Add a key to the hide set, or remove it. The last visible column refuses. */
 export function hideToggled(address: BoardAddress, key: string): BoardAddress {
   const columns = columnKeysOf(address.level);

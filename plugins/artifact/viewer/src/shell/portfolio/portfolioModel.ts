@@ -124,14 +124,14 @@ function headlineOf(portfolio: PortfolioEntity): string {
   return listOf(parts);
 }
 
-function evidenceLineOf(portfolio: PortfolioEntity): string {
+export function evidenceLineOf(portfolio: PortfolioEntity): string {
   const { tracker, merged_pull_requests: merged } = portfolio.evidence;
   const pulls = merged === null ? "no evidence file" : `file dated ${merged}`;
   const why = portfolio.evidence.reason === null ? "" : ` (${portfolio.evidence.reason})`;
   return `Evidence: tracker ${tracker}${why}. Merged pull requests: ${pulls}`;
 }
 
-function repairStepsOf(portfolio: PortfolioEntity): string[] {
+export function repairStepsOf(portfolio: PortfolioEntity): string[] {
   if (portfolio.evidence.tracker === "unreadable") return UNREADABLE_STEPS;
   return portfolio.evidence.tracker === "none" ? NO_TRACKER_STEPS : [];
 }

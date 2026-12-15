@@ -3,6 +3,7 @@ import { useId, useState } from "react";
 import type { PortfolioSlice } from "@/data/types/portfolio";
 import { cn } from "@/lib/utils";
 
+import { MarkChips } from "./markChips";
 import { PortfolioSliceRow, SLICE_PIP } from "./portfolioSliceCard";
 import type { PortfolioEpicCardModel } from "./shape";
 import { PORTFOLIO_COLUMNS, portfolioColumnOf, portfolioSliceColumnOf, SHAPE_GLYPH, type PortfolioColumnKey } from "./status";
@@ -73,7 +74,7 @@ function TogglePips({ card, open }: { card: PortfolioEpicCardModel; open: boolea
 }
 
 function SliceList({ id, card }: { id: string; card: PortfolioEpicCardModel }) {
-  const rowOf = (slice: PortfolioSlice) => <PortfolioSliceRow key={slice.id} slice={slice} epicHref={card.href} framed={false} />;
+  const rowOf = (slice: PortfolioSlice) => <PortfolioSliceRow key={slice.id} slice={slice} epicHref={card.href} framed={false} repairs={card.repairs} />;
   return <ul id={id} className={LIST_CLASS}>{card.slices.map(rowOf)}</ul>;
 }
 
@@ -103,6 +104,7 @@ function EpicFace({ card, column }: { card: PortfolioEpicCardModel; column: Port
       <p className="m-0 mt-1.5 flex flex-wrap items-center gap-1.5">
         <StatePill column={column} word={card.statusWord} />
       </p>
+      <MarkChips marks={card.marks} repair={Object.values(card.repairs)[0] ?? null} className="mt-1.5" />
     </>
   );
 }

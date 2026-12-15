@@ -44,6 +44,7 @@ function CopyResult({ copy }: { copy: CopyPrompt }) {
 }
 
 function messageOf(notice: Exclude<AddressNotice, { kind: "invalid-portfolio" }>): string {
+  if (notice.kind === "unknown-member") return `The portfolio holds no member named “${notice.value}”. This is the full board.`;
   const unit = notice.kind === "unknown-portfolio" ? "portfolio" : "program";
   return `The record index holds no ${unit} named “${notice.value}”. This is the program board.`;
 }

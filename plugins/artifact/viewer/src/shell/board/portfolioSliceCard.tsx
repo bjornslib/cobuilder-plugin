@@ -1,6 +1,7 @@
 import type { PortfolioSlice } from "@/data/types/portfolio";
 import { cn } from "@/lib/utils";
 
+import { MarkChips } from "./markChips";
 import type { PortfolioSliceGroupModel } from "./shape";
 import { portfolioSliceColumnOf, type PortfolioColumnKey } from "./status";
 
@@ -16,7 +17,6 @@ const ROW_CLASS = cn(
 );
 const LINKED_CLASS = "transition-colors duration-[var(--motion-hover)] ease-[var(--ease)] hover:bg-surface-3 active:bg-surface-3";
 const CARD_CLASS = "rounded-lg border border-l-[3px] border-line-soft bg-surface";
-const MARK_CLASS = "rounded bg-warn-wash px-1.5 py-px font-mono text-[10.5px] text-warn";
 const NUMBER_CLASS = "shrink-0 font-mono text-[10.5px] font-bold text-ink-dim";
 const TITLE_CLASS = "min-w-0 truncate font-mono text-[11.5px] text-ink";
 
@@ -36,38 +36,46 @@ export const SLICE_PIP: Record<PortfolioColumnKey, string> = {
   cut: "size-2 rounded-sm border border-line",
 };
 
-function SliceState({ slice }: { slice: PortfolioSlice }) {
+function SliceState({ slice, repair }: { slice: PortfolioSlice; repair: string | null }) {
   return (
     <span className="flex flex-wrap items-center gap-1.5 font-mono text-[10.5px] text-ink-dim">
       <span>{slice.state}</span>
-      {slice.marks.includes("escalated") && <span className={MARK_CLASS}>escalated</span>}
+      <MarkChips marks={slice.marks} repair={repair} />
     </span>
   );
 }
 
-function SliceFace({ slice }: { slice: PortfolioSlice }) {
+function SliceFace({ slice, repair }: { slice: PortfolioSlice; repair: string | null }) {
   return (
     <>
       <span className="flex items-baseline gap-1.5">
         <span className={NUMBER_CLASS}>#{slice.n}</span>
         <span className={TITLE_CLASS}>{slice.title}</span>
       </span>
-      <SliceState slice={slice} />
+      <SliceState slice={slice} repair={repair} />
     </>
   );
 }
 
-function SliceLink({ slice, epicHref }: { slice: PortfolioSlice; epicHref: string | null }) {
-  if (epicHref === null) return <span className={cn(ROW_CLASS, "block")}><SliceFace slice={slice} /></span>;
-  return <a href={`${epicHref}/${slice.n}`} className={cn(ROW_CLASS, LINKED_CLASS)}><SliceFace slice={slice} /></a>;
+function SliceLink({ slice, epicHref, repair }: { slice: PortfolioSlice; epicHref: string | null; repair: string | null }) {
+  if (epicHref === null) return <span className={cn(ROW_CLASS, "block")}><SliceFace slice={slice} repair={repair} /></span>;
+  return <a href={`${epicHref}/${slice.n}`} className={cn(ROW_CLASS, LINKED_CLASS)}><SliceFace slice={slice} repair={repair} /></a>;
+}
+
+interface SliceRowProps {
+  slice: PortfolioSlice;
+  epicHref: string | null;
+  framed: boolean;
+  /** The repair command of each slice that has table drift, by slice id. */
+  repairs: Record<string, string>;
 }
 
 /** A slice row. It links to the slice page when the epic has a page. */
-export function PortfolioSliceRow({ slice, epicHref, framed }: { slice: PortfolioSlice; epicHref: string | null; framed: boolean }) {
+export function PortfolioSliceRow({ slice, epicHref, framed, repairs }: SliceRowProps) {
   const column = portfolioSliceColumnOf(slice.state, slice.marks);
   return (
     <li className={framed ? cn(CARD_CLASS, SLICE_RULE[column]) : undefined}>
-      <SliceLink slice={slice} epicHref={epicHref} />
+      <SliceLink slice={slice} epicHref={epicHref} repair={repairs[slice.id] ?? null} />
     </li>
   );
 }
@@ -84,7 +92,7 @@ function GroupHead({ group }: { group: PortfolioSliceGroupModel }) {
 }
 
 export function PortfolioSliceGroup({ group }: { group: PortfolioSliceGroupModel }) {
-  const rowOf = (slice: PortfolioSlice) => <PortfolioSliceRow key={slice.id} slice={slice} epicHref={group.href} framed />;
+  const rowOf = (slice: PortfolioSlice) => <PortfolioSliceRow key={slice.id} slice={slice} epicHref={group.href} framed repairs={group.repairs} />;
   return (
     <li className="flex flex-col gap-1">
       <GroupHead group={group} />
