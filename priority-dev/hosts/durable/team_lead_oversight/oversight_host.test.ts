@@ -10,7 +10,7 @@ import { fakeRoute, loadStartOversightHost, STEERABLE_READ_OUTPUT, toolResultTex
 import { LAST_RESPONSE, SESSION_TEXT } from "../test_support/pi_session_file.ts";
 import { fakeProcessPort, READ_OUTPUT } from "../test_support/process_port.ts";
 import { SCRIPTED_MODEL } from "../test_support/scripted_model.ts";
-import { CHILD_ID, CONTINUE_TEXT, loadReplyAskGate, messageLine, sessionTextAt, type SteerGate, TEAM_LEAD_FILE } from "../test_support/steer_gate_modules.ts";
+import { CHILD_ID, CONTINUE_TEXT, loadReplyAskGate, messageLine, REPLY_TEXT, sessionTextAt, type SteerGate, TEAM_LEAD_FILE } from "../test_support/steer_gate_modules.ts";
 import { type PlannedCall, type SeenStop, steeringModel } from "../test_support/steering_model.ts";
 import { context, textsOf, waitUntil } from "../test_support/transcript_reader.ts";
 
@@ -211,6 +211,30 @@ describe("steer_team_lead on ASK or DENY", () => {
 		await settle(200);
 		expect(o.fake.steered).toEqual([]);
 		expect(o.notifications.sent).toEqual([expect.objectContaining({ childId: "team-lead-99", verdict: "DENY" })]);
+	});
+});
+
+// Slice 22, live run follow-up: the orchestrator told the engineer a wrong reason for a blocked steer, because the tool result said only "blocked".
+// The result now names the verdict and the rule id of the gate decision. The tests read those two tokens, never the sentence around them.
+describe("steer_team_lead tells the orchestrator why a steer is blocked", () => {
+	it("names the verdict ASK and the rule orchestrator-reply when the engineer turned the reply rule to ASK", async () => {
+		const reply = (stop: SeenStop) => steer(stop, { text: REPLY_TEXT, followsD1: false, stepIds: undefined });
+		const o = await openHost(reply, STEERABLE_READ_OUTPUT, true, await loadReplyAskGate());
+		await o.fake.stop("m4");
+		const result = await firstToolResult(o);
+		expect(result).toMatch(/blocked/);
+		expect(result).toContain("ASK");
+		expect(result).toContain("orchestrator-reply");
+		expect(o.fake.steered).toEqual([]);
+	});
+
+	it("names the verdict DENY and the rule stale-reading when the call names a readingHash that is not the newest", async () => {
+		const o = await openHost((stop) => steer(stop, { readingHash: "hash-of-an-older-reading" }));
+		await o.fake.stop("m4");
+		const result = await firstToolResult(o);
+		expect(result).toMatch(/blocked/);
+		expect(result).toContain("DENY");
+		expect(result).toContain("stale-reading");
 	});
 });
 

@@ -1,0 +1,137 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { FakeDocument, type FakeElement } from "../../test_support/fake_page_document.ts";
+import { idsOf, type WebPageState } from "../../test_support/web_channel_modules.ts";
+
+// Slice 22, live run follow-up (goal-run-record.md, "What failed or was wrong"). The entry script of the page, `page_view.js`, runs on a fake document
+// with stubbed browser globals: the location, the history, the two storages, `fetch` for GET /api/state, and a recorder for `hashchange` listeners.
+// The tests read structure only: the row of the selected team lead carries `aria-current="true"`, and the list of the chat holds a skeleton or not.
+
+const PAGE_DIR = import.meta.dirname;
+const NOW = 1_765_700_000_000;
+const ALL_IDS = [...idsOf(readFileSync(join(PAGE_DIR, "index.html"), "utf8"))];
+const LEAD_7 = { id: "team-lead-7", task: "Fix the reader queue", status: "working", lastActivity: NOW - 5_000, openItems: 0 };
+/** The team lead that the page selects first: the most open items (P5). */
+const LEAD_8 = { id: "team-lead-8", task: "Fix the writer queue", status: "needs you", lastActivity: NOW, openItems: 1 };
+
+type Listener = (event: object) => void;
+const GLOBALS = ["document", "location", "history", "sessionStorage", "localStorage", "fetch", "addEventListener", "window"] as const;
+const holder = globalThis as Record<string, unknown>;
+const saved = new Map<string, PropertyDescriptor | undefined>();
+
+let doc: FakeDocument;
+let location: { hash: string; pathname: string; reload(): void };
+let hashListeners: Listener[];
+let state: WebPageState;
+
+function stub(name: (typeof GLOBALS)[number], value: unknown): void {
+	if (!saved.has(name)) saved.set(name, Object.getOwnPropertyDescriptor(globalThis, name));
+	Object.defineProperty(globalThis, name, { value, configurable: true, writable: true });
+}
+
+const storage = (initial: Record<string, string> = {}) => {
+	const items = new Map(Object.entries(initial));
+	return { getItem: (key: string) => items.get(key) ?? null, setItem: (key: string, value: string) => void items.set(key, value), removeItem: (key: string) => void items.delete(key) };
+};
+
+beforeEach(() => {
+	vi.useFakeTimers({ toFake: ["setTimeout", "setInterval", "clearTimeout", "clearInterval"] });
+	doc = new FakeDocument(ALL_IDS);
+	// index.html holds loading skeletons in the lists, and the page draws them over on the first state.
+	for (const id of ["messages", "lead-list"]) {
+		for (let at = 0; at < 2; at++) {
+			const skeleton = doc.createElement("div");
+			skeleton.className = "skeleton";
+			(doc.getElementById(id) as FakeElement).append(skeleton);
+		}
+	}
+	// The fake element has no CSS style object with setProperty, and the split of the centre sets one.
+	(doc.getElementById("centre") as FakeElement).style.setProperty = () => {};
+	hashListeners = [];
+	const record = (type: string, listener: Listener) => {
+		if (type === "hashchange") hashListeners.push(listener);
+	};
+	doc.addEventListener = record as typeof doc.addEventListener;
+	location = { hash: "", pathname: "/", reload() {} };
+	state = { messages: [], teamLeads: [LEAD_7, LEAD_8], attention: [] };
+	stub("document", doc);
+	stub("location", location);
+	// A browser changes the fragment on replaceState, and fires no hashchange for it.
+	stub("history", {
+		replaceState: (_data: unknown, _title: string, url: string) => {
+			location.hash = url.includes("#") ? url.slice(url.indexOf("#")) : "";
+		},
+	});
+	stub("sessionStorage", storage({ "priority.pageToken": "token-1" }));
+	stub("localStorage", storage());
+	stub("addEventListener", record);
+	stub("window", { addEventListener: record });
+	stub("fetch", async (path: string) => ({ ok: path === "/api/state", status: 200, json: async () => state }));
+});
+
+afterEach(() => {
+	vi.useRealTimers();
+	vi.resetModules();
+	for (const [name, descriptor] of saved) {
+		if (descriptor === undefined) delete holder[name];
+		else Object.defineProperty(globalThis, name, descriptor);
+	}
+	saved.clear();
+});
+
+/** Let the first read of the state settle, and the page draw it. */
+async function flush(): Promise<void> {
+	for (let round = 0; round < 3; round++) {
+		for (let turn = 0; turn < 10; turn++) await Promise.resolve();
+		const { promise, resolve } = Promise.withResolvers<void>();
+		setImmediate(resolve);
+		await promise;
+	}
+}
+
+async function openPage(): Promise<void> {
+	vi.resetModules();
+	await import("./page_view.js");
+	await flush();
+}
+
+const selectedRow = () => (doc.getElementById("lead-list") as FakeElement).querySelector('[aria-current="true"]');
+const names = (row: FakeElement | null, lead: { id: string }) => row?.textContent.includes(lead.id) === true;
+
+describe("the team lead that the URL hash names", () => {
+	it("selects the team lead with the most open items when the hash names none", async () => {
+		await openPage();
+		expect(names(selectedRow(), LEAD_8)).toBe(true);
+	});
+
+	it("selects the team lead that #tl=<id> names at load", async () => {
+		location.hash = `#tl=${LEAD_7.id}`;
+		await openPage();
+		expect(names(selectedRow(), LEAD_7)).toBe(true);
+	});
+
+	it("listens for hashchange", async () => {
+		await openPage();
+		expect(hashListeners.length).toBeGreaterThan(0);
+	});
+
+	it("selects the team lead that the hash names when the hash changes after load, with no new state and no click", async () => {
+		await openPage();
+		expect(names(selectedRow(), LEAD_8)).toBe(true);
+		location.hash = `#tl=${LEAD_7.id}`;
+		for (const listener of hashListeners) listener({ type: "hashchange" });
+		expect(names(selectedRow(), LEAD_7)).toBe(true);
+		expect(names(selectedRow(), LEAD_8)).toBe(false);
+	});
+});
+
+describe("the chat pane before the first team lead exists", () => {
+	it("shows no loading skeleton after the first state arrives, and shows an empty state in its place", async () => {
+		state = { messages: [], teamLeads: [], attention: [] };
+		await openPage();
+		const messages = doc.getElementById("messages") as FakeElement;
+		expect(messages.querySelector(".skeleton")).toBeNull();
+		expect(messages.children.length).toBeGreaterThan(0);
+	});
+});
