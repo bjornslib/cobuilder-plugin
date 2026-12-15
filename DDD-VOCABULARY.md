@@ -124,6 +124,16 @@ _Avoid_: child (a child is a record under a parent in the tracker, and a member 
 The fold of the tracker records, the merged pull request evidence, and the integration evidence over the members of one portfolio. It counts each slice as merged, integrated, validated, in progress, planned, cut, or unknown, and it names the evidence of each figure.
 _Avoid_: status table (a plan table holds hand-written State cells, and the report never reads one as evidence), roll-up (the act of folding, not the report)
 
+<a id="mark"></a>
+**Mark** (`cobuilder-packaging`):
+A short word that the portfolio report puts beside the state of a slice or an epic when the tracker shows a special case, such as `escalated` or `closed early`. A mark never changes a count.
+_Avoid_: flag, badge (a badge is a label on a card of the viewer)
+
+<a id="epic-state"></a>
+**Epic state** (`cobuilder-packaging`):
+The state of one epic in the portfolio report, read from its slices that are not cut, so an epic with only cut slices reads `cut`. The `board_state` field maps it to a column of the Epic board (`artifact`).
+_Avoid_: epic status (the status of a design is a stage)
+
 <a id="integration-branch"></a>
 **Integration branch** (`cobuilder-packaging`):
 The one named branch, set in the portfolio file, where the slice branches of a portfolio meet before they reach the main branch. A slice whose branch ref it contains reads `integrated`, which sits between `validated` and `merged` (ADR-0055), and local git gives this evidence with no commit subject read.

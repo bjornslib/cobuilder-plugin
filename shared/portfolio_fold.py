@@ -4,6 +4,7 @@
 """
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -119,20 +120,42 @@ def fold_portfolio(inputs: FoldInputs) -> dict:
     }
 
 
+def _plan_key(record, program_of_epic: Mapping[str, str]) -> str:
+    """The key `<program>/<n>` of a slice record. A beads record may carry another cb id, such as `demo-E1-s2`."""
+    if "/" in record.id:
+        return record.id
+    program = record.envelope.get("feature") or program_of_epic.get(record.parent or "")
+    number = record.envelope.get("n")
+    if number is None:
+        tail = re.search(r"(\d+)$", record.id)
+        number = tail.group(1) if tail else None
+    if not program or number is None:
+        return record.id
+    return f"{program}/{number}"
+
+
+def facts_of_snapshot(snapshot: reader.TrackerSnapshot) -> TrackerFacts:
+    """The facts of one tracker read. Each slice record takes the key `<program>/<n>` before the fold runs."""
+    if snapshot.error:
+        return TrackerFacts("unreadable", snapshot.error, {}, {}, {})
+    program_of_epic = {r.id: r.parent for r in snapshot.epics.values() if r.parent}
+    return TrackerFacts(
+        "ok", None,
+        {
+            _plan_key(r, program_of_epic): SliceRecordFacts(r.lifecycle, r.envelope.get("outcome"))
+            for r in snapshot.slices.values()
+        },
+        {key: r.lifecycle for key, r in snapshot.epics.items()},
+        {key: r.envelope.get("stage") for key, r in snapshot.programs.items()},
+    )
+
+
 def tracker_facts(repo: Path) -> TrackerFacts:
     """Read the tracker once. The files adapter reads State cells, so it counts as no tracker."""
     adapter = reader.open_adapter(repo)
     if adapter is None or adapter.name == "files":
         return TrackerFacts("none", None, {}, {}, {})
-    snapshot = reader.snapshot(repo)
-    if snapshot.error:
-        return TrackerFacts("unreadable", snapshot.error, {}, {}, {})
-    return TrackerFacts(
-        "ok", None,
-        {key: SliceRecordFacts(r.lifecycle, r.envelope.get("outcome")) for key, r in snapshot.slices.items()},
-        {key: r.lifecycle for key, r in snapshot.epics.items()},
-        {key: r.envelope.get("stage") for key, r in snapshot.programs.items()},
-    )
+    return facts_of_snapshot(reader.snapshot(repo))
 
 
 def collect_portfolio(repo: Path, portfolio: Portfolio) -> dict:
