@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { exportOf } from "./host_modules.ts";
 
@@ -15,10 +15,29 @@ export type AnswerSwitch = "on" | "off" | "custom" | "error";
 /** The policy as `core/policy_execution/priority_policy.ts` gives it. A test reads only the ids and the verdicts of the rules. */
 export type Policy = { version: 1; rules: { id: string; kinds: string[]; verdict: string; scope?: "steer" }[] };
 
+/**
+ * `setAnswers` (policy-deciders slice 2) sets the verdict of the rule orchestrator-reply to ALLOW (`true`) or ASK (`false`), and keeps every
+ * other field and rule. It writes `<file>.tmp` and renames it over the file, then appends one `PolicyChange` line to `<file>.changes.jsonl`.
+ * It resolves with the new answer switch. A file whose switch is `custom` or `error` makes it reject, and it writes nothing.
+ */
 export type PolicySource = {
 	current(): Policy;
 	answerSwitch(): { state: AnswerSwitch; error?: string };
+	setAnswers(answers: boolean, author: "engineer"): Promise<AnswerSwitch>;
 };
+
+/** One line of `<file>.changes.jsonl`. `time` is the ISO time of `now()`, and `policyHash` is the `policy_hash` that `evaluate` gives for the new policy. */
+export type PolicyChange = { time: string; author: "engineer"; answers: boolean; ruleId: "orchestrator-reply"; policyHash: string };
+
+/** The change log of the policy file `file`, one entry for each line, or [] when it does not exist. */
+export function changesOf(file: string): PolicyChange[] {
+	const log = `${file}.changes.jsonl`;
+	if (!existsSync(log)) return [];
+	return readFileSync(log, "utf8")
+		.split("\n")
+		.filter((line) => line.trim() !== "")
+		.map((line) => JSON.parse(line) as PolicyChange);
+}
 
 export type OpenPolicySource = (o: { file: string; defaultFile: string; now(): number; log?(message: string): void }) => PolicySource;
 

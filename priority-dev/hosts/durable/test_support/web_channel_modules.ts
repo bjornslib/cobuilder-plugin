@@ -1,5 +1,6 @@
 import type { Harness } from "@earendil-works/pi-durable";
 import { exportOf } from "./host_modules.ts";
+import type { PolicySource } from "./policy_source_modules.ts";
 
 /**
  * The pinned contract of engineer_channels/ (slice 16, the web page).
@@ -32,19 +33,21 @@ export type StateAttention = {
 	time: number;
 };
 
-/** The JSON of `GET /api/state`. */
-export type WebPageState = { messages: StateMessage[]; teamLeads: StateTeamLead[]; attention: StateAttention[] };
+/** The JSON of `GET /api/state`. `answerSwitch` is there when the gateway has a policy source (policy-deciders slice 1). */
+export type WebPageState = { messages: StateMessage[]; teamLeads: StateTeamLead[]; attention: StateAttention[]; answerSwitch?: string };
 
 /**
  * web_gateway.ts: `serveWebPage(options)` starts one node:http server on `hostname` (default 127.0.0.1) and `port` (0 picks a free port).
  *   - `GET /` and the files that the page loads: the static files of `web_page/`, which never hold the token. Nothing outside `web_page/` is served.
  *   - `GET /api/state`: 401 without the Bearer token, else `WebPageState` as JSON.
  *   - `POST /api/answer`: 401 without the Bearer token (and no input), else `webAnswer` and one `admitHostInput` to the orchestrator.
+ *   - `POST /api/policy` (policy-deciders slice 2): 401 without the Bearer token, 400 for a body that is not `{ answers: boolean }`, 409 when the
+ *     answer switch is `custom` or `error`, each with the file untouched. Else `policy.setAnswers(answers, "engineer")` and 200 `{ answerSwitch }`.
  * It resolves when the server listens, with the URL of the page (`http://127.0.0.1:<port>/`), the port, and `close`.
  */
 export type WebPageHost = { harness: Harness; orchestratorId: string };
 
-export type ServeWebPageOptions = { host: WebPageHost; storeFile: string; token: string; port: number; hostname?: string };
+export type ServeWebPageOptions = { host: WebPageHost; storeFile: string; token: string; port: number; hostname?: string; policy?: PolicySource };
 
 export type WebGateway = { url: string; port: number; close(): Promise<void> };
 
