@@ -324,7 +324,7 @@
   "src/shell/panels/problemSolution/assessment.tsx": "59dd29aabf790c480406fdd15b77f577af059504ced14f84c067e6667387ffca",
   "src/shell/panels/problemSolution/sections.tsx": "0c032e193c68edc8c0fe3a5413198314c73b6909597a62fdd4f40c87085940b4",
   "src/shell/portfolio/PortfolioList.test.tsx": "e8c2e4344eb88ef1afb3cf1b4e8ba4c63a96cfa0774b1a617a5d19e1f316361e",
-  "src/shell/portfolio/PortfolioListPage.tsx": "25c1d8483ef13666a31aa7b0174adb82daf572be4d1d700684cf606b20089cf5",
+  "src/shell/portfolio/PortfolioListPage.tsx": "ecaa7e4ff85b6246e76b5edaf0aac50dc93d5548798ef0a55cf354a74b2d532d",
   "src/shell/portfolio/address.test.ts": "f023399db208ee22ef944bed2be7a81418e2443310fa5cc7257fc716559d1064",
   "src/shell/portfolio/address.ts": "f53d3bbc6fa83f1fc36718ebbc9a7fe47fa5fc679dcecb014935b27c60a392d9",
   "src/shell/portfolio/portfolioModel.ts": "b95111142ca410d27af75fbb18bd13b79a419d5427a49682d0c57ca167394166",

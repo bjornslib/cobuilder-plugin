@@ -690,6 +690,11 @@ _Avoid_: slice history, audit trail
 A short message in the status region at the top right of the Kanban board. It reports the copy result of a start prompt, or an address that names no program.
 _Avoid_: toast, banner
 
+<a id="portfolio-list"></a>
+**Portfolio list** (`artifact`):
+The page at `#/portfolio` that lists each portfolio of the record index with its title, outcome, and status (`ok` or `invalid`, with the reason for an invalid one). The top bar Portfolios link opens it, and an address `#/portfolio/<name>` that names no portfolio shows it with a notice.
+_Avoid_: portfolio board (the Kanban board is a different page)
+
 <a id="start-prompt"></a>
 **Start prompt** (`artifact`):
 The one line of text that the copy icon of a program card or an epic card puts on the clipboard. It starts the next workflow for that record.

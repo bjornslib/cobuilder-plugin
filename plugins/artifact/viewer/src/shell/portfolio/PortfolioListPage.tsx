@@ -27,12 +27,16 @@ function InvalidStatus({ reason }: { reason: string | null }) {
   );
 }
 
+function OkStatus() {
+  return <span className={cn(CHIP_CLASS, "border-line bg-ground text-ink-mid")}>ok</span>;
+}
+
 function PortfolioRow({ row }: { row: PortfolioListRow }) {
   return (
     <li className={ROW_CLASS}>
       <a href={row.href} className={LINK_CLASS}>{row.title}</a>
       <p className={NOTE_CLASS}>{row.outcome}</p>
-      {row.status === "invalid" && <InvalidStatus reason={row.reason} />}
+      {row.status === "invalid" ? <InvalidStatus reason={row.reason} /> : <OkStatus />}
     </li>
   );
 }
