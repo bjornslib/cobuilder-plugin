@@ -28,10 +28,10 @@ function renderDetailPane() {
   return screen.getByRole("complementary", { name: "unread-alpha in detail" });
 }
 
-function renderDeckRow() {
+function renderDeckRow(name: string | RegExp = /unread-alpha/) {
   const row = <DeckRow row={unreadRow("unread-alpha")} needle="" selected={false} onSelect={() => {}} index={0} />;
   render(<TooltipProvider delayDuration={150}>{row}</TooltipProvider>);
-  return screen.getByRole("button", { name: /unread-alpha/ });
+  return screen.getByRole("button", { name });
 }
 
 function paneReadsTheWord() {
@@ -43,7 +43,7 @@ function paneNeverPrintsNull() {
 }
 
 function labelReadsTheWord() {
-  expect(renderDeckRow().getAttribute("aria-label") ?? "", "the label reads the word").toContain(WORD);
+  expect(renderDeckRow(`unread-alpha, ${WORD}`), "the button is named with the word").toBeTruthy();
 }
 
 function labelNeverPrintsNull() {
