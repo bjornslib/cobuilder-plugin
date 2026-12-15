@@ -131,7 +131,7 @@ _Avoid_: status table (a plan table holds hand-written State cells, and the repo
 
 <a id="mark"></a>
 **Mark** (`cobuilder-packaging`):
-A short word that the portfolio report puts beside the state of a slice or an epic when the tracker shows a special case, such as `escalated`, `closed early`, or `partial merge`. A mark never changes a count.
+A short word that the portfolio report puts beside the state of a slice or an epic when the tracker shows a special case, such as `escalated`, `closed early`, or `partial merge`. A mark never changes a count of the report, but on the scoped board the mark `escalated` moves a slice to In progress.
 _Avoid_: flag, badge (a badge is a label on a card of the viewer)
 
 <a id="merged-pull-request-evidence"></a>
@@ -628,12 +628,24 @@ _Avoid_: focus board (the name of a rejected prototype), swim lane (the board ha
 
 <a id="scoped-board"></a>
 **Scoped board** (`artifact`):
-The third level of the Kanban board, at `#/board?portfolio=<name>`, for one portfolio, with its epics in the five columns Planned, In progress, Done, Unknown, and Cut. The `portfolio` and `member` keys of the board address hold the portfolio and the member filter, and the five columns show when Unknown or Cut is empty.
+The third level of the Kanban board, at `#/board?portfolio=<name>`, for one portfolio, with epics, or slices when the `cards` key holds `slices`, as cards in the five columns Planned, In progress, Done, Unknown, and Cut. The `portfolio` and `member` keys of the board address hold the portfolio and the member filter, and the five columns show when Unknown or Cut is empty.
 _Avoid_: portfolio board (the Portfolio page and the Portfolio list are different pages)
 
 <a id="epic-column-map"></a>
 **Epic column map** (`artifact`):
 The map `portfolioColumnOf` that sends the state word of an epic to a column of the scoped board. It sends `planned`, `unknown`, and `cut` to the column of the same name, `in progress`, `validated`, and `integrated` to In progress, and `merged` and `merged by pull request` to Done, and a word that it lacks reads In progress.
+
+<a id="slice-column-map"></a>
+**Slice column map** (`artifact`):
+The map `portfolioSliceColumnOf` that sends the state and the marks of a slice to a column of the scoped board. It uses the Epic column map for the state, and a slice with the mark `escalated` sits in In progress.
+
+<a id="slice-group"></a>
+**Slice group** (`artifact`):
+The card of the scoped board on the slices grain. It holds the slices of one epic of one member that sit in one column, in slice number order, and its head shows the member tag, the epic id, and the count, and links to the epic page when the member is a design.
+
+<a id="slice-list"></a>
+**Slice list** (`artifact`):
+The collapsed list of the slices of one epic, inside an epic card of the scoped board. A toggle under the card opens it in place, and it adds no key to the board address.
 
 <a id="no-program-board"></a>
 **No program board** (`artifact`):
@@ -672,7 +684,7 @@ _Avoid_: swim lane (the Kanban board has columns only)
 
 <a id="cards-grain"></a>
 **Cards grain** (`artifact`):
-The choice between epics and slices as the cards of the epic board. The Cards switch sets it, and the `cards` key of the board address holds it.
+The choice between epics and slices as the cards of the epic board and of the scoped board. The Cards switch sets it, and the `cards` key of the board address holds it.
 
 <a id="unjoined-slice"></a>
 **Unjoined slice** (`artifact`):
