@@ -1,6 +1,7 @@
 import type { PullRequest } from "@/data/types";
 
 import { KanbanPage } from "../board/KanbanPage";
+import { PortfolioListPage } from "../portfolio/PortfolioListPage";
 import { ChangePaged } from "./ChangePaged";
 import { LevelHeading } from "./LevelHeading";
 import { LevelMotion } from "./levelMotion";
@@ -79,6 +80,7 @@ function WorklessContent({ v }: { v: ShellView }) {
  */
 export function PaneContent({ v }: { v: ShellView }) {
   if (v.kanban !== null) return <KanbanPage model={v.boardModel} level={v.kanban.level} go={v.go} />;
+  if (v.portfolio !== null) return <PortfolioListPage model={v.portfolioList} unknown={v.unknownPortfolio} />;
   if (v.board) return null;
   if (v.work === null) return <WorklessContent v={v} />;
   return <WorkContent v={v} work={v.work} />;

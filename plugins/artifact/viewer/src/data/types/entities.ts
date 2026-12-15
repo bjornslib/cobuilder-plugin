@@ -1,4 +1,5 @@
 import type { AdrEntity, DesignEntity, EpicEntity, PullRequest, SliceEntity } from "./core";
+import type { PortfolioEntity } from "./portfolio";
 
 export interface ContextEntity {
   id: string;
@@ -116,4 +117,6 @@ export interface Entities {
   rubric?: RubricEntity[];
   /** Optional: a bundle built before schema 1.6 has no `slice_hours` key and must keep loading. */
   slice_hours?: SliceHoursEntity[];
+  /** Optional: an index built before schema 1.7 has no `portfolio` key and must keep loading. */
+  portfolio?: PortfolioEntity[];
 }
