@@ -3,7 +3,7 @@ import type { PortfolioEntity } from "@/data/types/portfolio";
 
 import { defaultHide, type BoardAddress } from "./address";
 import { epicColumns, matchedEpics, matchedSlices, sliceColumns } from "./epicBoard";
-import { portfolioColumns } from "./portfolioBoard";
+import { portfolioColumns, portfolioSliceColumns } from "./portfolioBoard";
 import { matchedOrphans, noProgramOf, orphanColumns } from "./orphanBoard";
 import { programCardOf, programCardsInOrder, programColumns, programRowsOf, type ProgramRows } from "./programBoard";
 import { programMatches, textMatches } from "./search";
@@ -76,10 +76,14 @@ function portfolioOf(rows: BoardRows, address: BoardAddress): PortfolioEntity | 
 
 function portfolioBoardOf(rows: BoardRows, address: BoardAddress, portfolio: PortfolioEntity): BoardDraft {
   const valid = portfolio.status !== "invalid";
-  const columns = valid ? portfolioColumns(portfolio, address, new Set(rows.programs.map((design) => design.id))) : [];
-  const epics = pairOf(columns, valid ? portfolio.epics.length : 0);
-  const { shown, total } = epics;
-  return { address, level: "portfolio", subject: portfolio.title, cards: address.cards, columns, counts: { epics }, shown, total, unjoinedNote: null, noProgram: null, unread: [] };
+  const designIds = new Set(rows.programs.map((design) => design.id));
+  const epicColumns = valid ? portfolioColumns(portfolio, address, designIds) : [];
+  const sliceColumns = valid ? portfolioSliceColumns(portfolio, address, designIds) : [];
+  const counts = { epics: pairOf(epicColumns, valid ? portfolio.epics.length : 0), slices: pairOf(sliceColumns, valid ? portfolio.slices.length : 0) };
+  const onSlices = address.cards === "slices";
+  const { shown, total } = onSlices ? counts.slices : counts.epics;
+  const columns = onSlices ? sliceColumns : epicColumns;
+  return { address, level: "portfolio", subject: portfolio.title, cards: address.cards, columns, counts, shown, total, unjoinedNote: null, noProgram: null, unread: [] };
 }
 
 function programAddressOf(address: BoardAddress): BoardAddress {

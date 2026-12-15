@@ -4,8 +4,9 @@ import { cn } from "@/lib/utils";
 
 import type { BoardAddress } from "./address";
 import { EpicCard, SliceGroup } from "./epicCard";
-import { portfolioCardOf } from "./portfolioBoard";
+import { portfolioCardOf, portfolioSliceGroupOf } from "./portfolioBoard";
 import { PortfolioEpicCard } from "./portfolioCard";
+import { PortfolioSliceGroup } from "./portfolioSliceCard";
 import { ProgramCard } from "./programCard";
 import type { BoardCard, BoardColumn } from "./shape";
 import { SHAPE_GLYPH } from "./status";
@@ -58,7 +59,8 @@ interface ColumnRowProps {
 }
 
 function railNoun(address: BoardAddress, count: number): string {
-  const unit = address.level === "epics" && address.cards === "slices" ? "slice" : RAIL_UNIT[address.level];
+  const onSlices = (address.level === "epics" || address.level === "portfolio") && address.cards === "slices";
+  const unit = onSlices ? "slice" : RAIL_UNIT[address.level];
   return count === 1 ? unit : `${unit}s`;
 }
 
@@ -83,6 +85,8 @@ function cardOf(card: BoardCard, address: BoardAddress) {
   if (card.kind === "program") return <ProgramCard key={card.card.program.design.id} card={card.card} q={address.q} />;
   const portfolio = portfolioCardOf(card);
   if (portfolio !== null) return <PortfolioEpicCard key={portfolio.epic.id} card={portfolio} />;
+  const sliceGroup = portfolioSliceGroupOf(card);
+  if (sliceGroup !== null) return <PortfolioSliceGroup key={sliceGroup.key} group={sliceGroup} />;
   if (card.kind === "epic") return <EpicCard key={card.card.epic.id} card={card.card} />;
   return <SliceGroup key={card.group.key} group={card.group} programId={address.program} />;
 }

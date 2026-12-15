@@ -60,15 +60,27 @@ export interface PortfolioEpicCardModel {
   href: string | null;
 }
 
+export interface PortfolioSliceGroupModel {
+  /** A stable head id in the column: the member and the epic id. */
+  key: string;
+  /** The member program that holds the epic. */
+  member: string;
+  /** The bare epic id. */
+  epicId: string;
+  /** The epic page of the member, or null when the member has no design. */
+  href: string | null;
+  /** The slices of the group in this column, ordered by slice number. */
+  slices: PortfolioSlice[];
+}
+
 /**
  * The card of the scoped board. A column holds it in `BoardColumn.cards`, typed as a
  * `BoardCard`, because the board draws one card kind in each level. `portfolioBoard.ts`
  * holds the one cast and the one reader.
  */
-export interface PortfolioBoardCard {
-  kind: "portfolio-epic";
-  card: PortfolioEpicCardModel;
-}
+export type PortfolioBoardCard =
+  | { kind: "portfolio-epic"; card: PortfolioEpicCardModel }
+  | { kind: "slice-group"; group: PortfolioSliceGroupModel };
 
 export type BoardCard =
   | { kind: "program"; card: ProgramCardModel }

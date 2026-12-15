@@ -76,3 +76,8 @@ const PORTFOLIO_EPIC_COLUMN = new Map<string, PortfolioColumnKey>([
 export function portfolioColumnOf(word: string | null | undefined): PortfolioColumnKey {
   return PORTFOLIO_EPIC_COLUMN.get(word ?? "") ?? "in_progress";
 }
+
+/** The column of a slice on the scoped board. The mark `escalated` sits a slice in In progress, whatever its state. */
+export function portfolioSliceColumnOf(state: string | null | undefined, marks: readonly string[]): PortfolioColumnKey {
+  return marks.includes("escalated") ? "in_progress" : portfolioColumnOf(state);
+}
