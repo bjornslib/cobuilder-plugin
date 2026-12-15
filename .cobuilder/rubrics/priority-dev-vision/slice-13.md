@@ -25,10 +25,20 @@ Test command: `cd priority-dev && npm test --workspace hosts/durable`
 - 0.5 — two
 - 0.0 — none
 
+### C3 — The policy file turns orchestrator replies on and off [CRITICAL]
+**Must be true:** Added on 2026-12-15 by the engineer's decision. `priority-policy.json` holds the rule `orchestrator-reply` (kinds `reply`, verdict `ALLOW`, scope `steer`). With it, a reply of the orchestrator gets ALLOW from `evaluate`, also on a question stop whose Reading has `needs_human` true and `score_holds` false. With its verdict set to `ASK`, or with the rule removed, the same reply gets ASK, and an attention item opens. `unknown-team-lead`, `stale-reading`, and `steer-too-long` still give DENY to a reply. `needs-human-or-abstain` still gives DENY to a `continue`. A file rule with no scope still never applies to a steer. The Pi and Claude Code hosts decide each of their actions as before.
+**Evidence to check:**
+- The tests of `evaluate` and of `steerGate` for each case, with the policy built from a file that holds each verdict.
+- Every test of `hosts/pi` and `hosts/claude-code` passes, and their vendored `core/` copies match `core/`.
+**Scoring:**
+- 1.0 — every case is tested and passes, and the other hosts are unchanged
+- 0.5 — the switch works, but a DENY case or the host check is missing
+- 0.0 — a reply still needs a press with the rule on, or still passes with it off
+
 ## Regression check
 
 - All tests that passed before this slice must still pass.
-- Files outside the slice scope must remain unchanged. Scope: priority-dev/hosts/durable/, and the evidence file of this slice.
+- Files outside the slice scope must remain unchanged. Scope: priority-dev/hosts/durable/, priority-dev/core/policy_execution/ (the file rule and the guards), the vendored copies of it in priority-dev/hosts/pi/core/ and priority-dev/hosts/claude-code/core/, and the evidence file of this slice.
 
 ## Out of scope — do not penalise
 

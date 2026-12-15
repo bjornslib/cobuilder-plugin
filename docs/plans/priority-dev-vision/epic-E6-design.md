@@ -46,13 +46,24 @@ Level rule, slice 12 reading (2026-12-13, for the engineer to confirm): `schemas
 
 1. Slice 12, The orchestrator notifies. Needs slice 9.
 2. Slice 13, The orchestrator answers. Needs slices 11 and 12.
+3. Slice 22, A goal reaches success. Needs slices 13 and 16. Added on 2026-12-15.
+
+Decision, 2026-12-15 (the engineer): the orchestrator answers the team lead on his behalf. A file rule turns this on and off. The goal is that the engineer gives the orchestrator a goal, and the orchestrator steers the team lead to success with little or no help from him. Before this, no rule of the policy allowed a `reply`, so every steer that the orchestrator wrote needed a press.
+
+- `priority-policy.json` gets one rule: `{ "id": "orchestrator-reply", "kinds": ["reply"], "verdict": "ALLOW", "scope": "steer" }`. A file rule with `"scope": "steer"` applies to a steer of the orchestrator, and the other file rules apply to every other action, as before. A change of the verdict to `ASK` sends each reply to the engineer again. Removing the rule has the same effect.
+- The DENY rules `unknown-team-lead`, `stale-reading`, and `steer-too-long` still apply to a reply. `needs-human-or-abstain` applies to `continue` only. A stop that asks for a person is the stop where the orchestrator answers for the engineer.
+- The two ADR-0053 guards of `evaluate` (a question stop, and `score_holds`) do not turn an ALLOW of a `"scope": "steer"` file rule into ASK. These guards protect an answer that D1 proposed. A reply of the orchestrator rests on its own judgement and on the file rule.
+- The orchestrator escalates in the slice 20 form ("Escalate: ask the engineer for …"), as a message to the engineer.
+- Slice 22 gives the orchestrator `start_team_lead` with a task, so a goal from the web page starts the work.
 
 ## Test Plan
 
 - Slice 12: one item for each action hash, one send, and the level from the Reading priority.
-- Slice 13: a replay of the fixed stops counts the closed stops, the sent stops, and `followsD1`.
+- Slice 13: a replay of the fixed stops counts the closed stops, the sent stops, and `followsD1`. Tests of `evaluate` pin the file rule: ALLOW for a reply on a question stop with `needs_human`, ASK when its verdict is `ASK`, and the three DENY rules still win.
+- Slice 22: a host test with a scripted model starts a team lead from a goal. A live run on the studio gives the run log.
 
 ## Risks & Open Questions
 
 - The level rule (N0 to N2) comes from ADR-0053. The engineer may change it after E8.
-- Open decision (2026-12-15): no rule of the policy allows a `reply`. `steerGate` builds a `reply` for each steer that is not an unchanged D1 `continue` step, and `evaluate` gives ASK at best and DENY when the Reading needs a person (`needs-human-or-abstain`). The orchestrator answer score never reaches the gate. So a steer that the orchestrator writes itself always needs a press, even after the score passes 0.60, and slice 13 can close a stop only through a D1 `continue` step whose `score_holds` is true. An orchestrator that answers on its own needs a new ALLOW rule for `reply`, for example one gated on a recorded answer score of at least 0.60. The rule changes the core policy that the Pi and Claude Code hosts share, and it amends ADR-0053. The engineer decides whether and when to add it.
+- Decided on 2026-12-15 (see the decision above): a rule of the policy file allows a `reply` of the orchestrator. The orchestrator answer score does not gate it. The engineer turns the rule off in the file.
+- A reply that passes the gate has no check of its content beyond the orchestrator's own judgement. The tuned instructions tell it to escalate a fact that only the engineer holds. The run log of slice 22 shows how often it answered and how often it escalated.

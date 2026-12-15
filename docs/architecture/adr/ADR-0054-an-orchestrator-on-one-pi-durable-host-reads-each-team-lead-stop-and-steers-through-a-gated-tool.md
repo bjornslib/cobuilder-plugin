@@ -53,6 +53,7 @@ history:
   - { state: decided, date: 2026-12-08, note: "Drafted by design mode for the priority-dev-vision design. Epics E8 to E10 of priority-dev-pi-extension moved in as E4 to E6. The engineer chose the orchestrator as the one agent, D1 as a proposer, one gated steer tool, a fixed rule list in the spikes, and R2a first." }
   - { state: decided, date: 2026-12-13, note: "Amended for slice 21. The engineer proposed that the orchestrator inspect the workspace of the team lead before it answers. The orchestrator gets inspect_workspace, a fresh Pi session with read-only tools in the folder of the team lead. It writes nothing, and the steer tool stays the one send path." }
   - { state: decided, date: 2026-12-14, note: "Amended for slice 16, attempt 2. A press of the engineer on an attention item (Allow) sends the steer of that item with no evaluate call. ADR-0053 limits evaluate to an answer that no person pressed. The stale-Reading check and the sent-once check still run. Proposed by the main agent after a live run, where a relayed answer of the engineer was denied. The engineer confirmed it on 2026-12-15 (option a: a press always sends, and only the stale-Reading and sent-once checks stop it)." }
+  - { state: decided, date: 2026-12-15, note: "Amended for slices 13 and 22. The engineer chose that the orchestrator answers the team lead on his behalf, with a rule of priority-policy.json to turn it off. The rule orchestrator-reply allows a reply of the orchestrator. needs-human-or-abstain now applies to continue only, and the two ADR-0053 guards do not apply to a steer-scope file rule. The orchestrator also gets start_team_lead, so a goal from the engineer starts the work." }
 maps_to:
   context: cobuilder-priority
   modules: [priority-dev/hosts/durable/stop_delivery, priority-dev/hosts/durable/steer_delivery, priority-dev/hosts/durable/steer_gate, priority-dev/hosts/durable/attention_notification, priority-dev/hosts/durable/workspace_inspection, priority-dev/hosts/durable/engineer_channels, priority-dev/core/policy_execution]
@@ -123,6 +124,19 @@ pressed reply too. The stale-Reading check and the sent-once check still run.
 An item that is not open sends nothing. Deny sends nothing. The orchestrator
 cannot press, because a press comes only through `POST /api/item` with the
 page token.
+
+**The orchestrator answers for the engineer.** Amended on 2026-12-15 for
+slices 13 and 22, by the engineer's choice. The engineer gives the
+orchestrator a goal, and the orchestrator steers the team lead to it. The
+rule `orchestrator-reply` of `priority-policy.json` allows a reply of the
+orchestrator. The engineer turns it off when he sets its verdict to `ASK`.
+A file rule with `"scope": "steer"` applies to a steer of the orchestrator.
+The ADR-0053 guards (a question stop, and `score_holds`) protect an answer
+that D1 proposed, so they do not apply to such a rule.
+`needs-human-or-abstain` applies to `continue` only. The rules
+`unknown-team-lead`, `stale-reading`, and `steer-too-long` still deny a
+reply. The orchestrator answer score does not gate the rule. The tool
+`start_team_lead` lets the orchestrator start the team lead for a goal.
 
 **Propose and decide.** D1 proposes steps in each Reading. The orchestrator
 may follow, edit, or ignore them. It sends only through `steer_team_lead`,

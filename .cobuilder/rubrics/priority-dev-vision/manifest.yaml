@@ -24,7 +24,8 @@ slices:
   - {id: 10, name: "E4 The probe names a route", weight: 0.07}
   - {id: 11, name: "E5 evaluate decides the steer", weight: 0.05, test_command: "cd priority-dev && npm test --workspace core && npm test --workspace hosts/durable"}
   - {id: 12, name: "E6 The orchestrator notifies", weight: 0.04}
-  - {id: 13, name: "E6 The orchestrator answers", weight: 0.05}
+  - {id: 13, name: "E6 The orchestrator answers", weight: 0.03, test_command: "cd priority-dev && npm test --workspace core && npm test --workspace hosts/durable && npm test --workspace hosts/pi && npm test --workspace hosts/claude-code"}
+  - {id: 22, name: "E6 A goal reaches success", weight: 0.02}
   - {id: 14, name: "E7 A blocker gets an answer", weight: 0.04}
   - {id: 15, name: "E8 Telegram reaches the orchestrator", weight: 0.04}
   - {id: 16, name: "E8 The web page", weight: 0.04}

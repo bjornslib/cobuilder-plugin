@@ -74,6 +74,7 @@ history:
   - { state: decided, date: 2026-11-25, note: "Gate 2b feedback. If probe E1 shows that OMP cannot hold its ask call, OMP question stops are not supported. The engineer rejected a read-only card beside the OMP dialog." }
   - { state: decided, date: 2026-11-29, note: "Gates 1 and 2 feedback. priority-dev ships apart from cobuilder-plugin, with its own marketplace. The core, both host adapters, and the planned orchestrator move into priority-dev. priority read detects the dialect. This replaces the top-level pi/ folder." }
   - { state: decided, date: 2026-11-29, note: "Gates 1 and 2 feedback, part 2. Folder and file names state their result in glossary terms, and E0 renames the generic Python files. The calibrated field becomes score_holds, which follows the rule of abort gate 3." }
+  - { state: decided, date: 2026-12-15, note: "ADR-0054 amends the two guards for the orchestrator of priority-dev-vision: they do not turn an ALLOW of a steer-scope file rule (orchestrator-reply) into ASK. They still guard every answer that D1 proposed." }
 maps_to:
   context: cobuilder-priority
   modules: [priority-dev/core, priority-dev/hosts/claude-code, priority-dev/hosts/pi, priority-dev/src/priority/transcripts, priority-dev/src/priority/brief, priority-dev/src/priority/reading, priority-dev/src/priority/cli.py]
