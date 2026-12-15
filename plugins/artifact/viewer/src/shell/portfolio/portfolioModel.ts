@@ -66,6 +66,13 @@ export interface MemberRowModel {
   left: { date: string; reason: string } | null;
 }
 
+export interface DriftRowModel {
+  id: string;
+  tableSays: string;
+  derived: string;
+  repair: string;
+}
+
 export interface PortfolioPageModel {
   name: string;
   title: string;
@@ -73,10 +80,28 @@ export interface PortfolioPageModel {
   status: "ok" | "invalid";
   reason: string | null;
   evidenceLine: string;
+  /** The steps that repair the evidence, or an empty list when the tracker reads ok. */
+  repairSteps: string[];
   headline: string;
   members: MemberRowModel[];
   left: MemberRowModel[];
+  drift: DriftRowModel[];
+  warnings: string[];
+  unmatchedPullRequests: number[];
+  /** The designs that no member of any portfolio names, in name order. */
+  programsInNoPortfolio: string[];
 }
+
+const DOCTOR_STEP = "Run tracker.py doctor and read its output.";
+const UNREADABLE_STEPS = [
+  DOCTOR_STEP,
+  "Follow the section Unreadable store of tracker-adapter-beads.md. It asks for your consent before it changes the repo.",
+  "Build the index again, then reload this page.",
+];
+const NO_TRACKER_STEPS = [
+  DOCTOR_STEP + " Exit code 2 means that no tracker is configured.",
+  "Set up a tracker as tracker-usage.md says, then build the index again and reload this page.",
+];
 
 const HEADLINE_STATES: SliceState[] = ["integrated", "validated", "in progress", "planned", "unknown"];
 
@@ -97,8 +122,19 @@ function headlineOf(portfolio: PortfolioEntity): string {
 
 function evidenceLineOf(portfolio: PortfolioEntity): string {
   const { tracker, merged_pull_requests: merged } = portfolio.evidence;
-  const pulls = merged === null ? "not known" : `file dated ${merged}`;
-  return `Evidence: tracker ${tracker}. Merged pull requests: ${pulls}`;
+  const pulls = merged === null ? "no evidence file" : `file dated ${merged}`;
+  const why = portfolio.evidence.reason === null ? "" : ` (${portfolio.evidence.reason})`;
+  return `Evidence: tracker ${tracker}${why}. Merged pull requests: ${pulls}`;
+}
+
+function repairStepsOf(portfolio: PortfolioEntity): string[] {
+  if (portfolio.evidence.tracker === "unreadable") return UNREADABLE_STEPS;
+  return portfolio.evidence.tracker === "none" ? NO_TRACKER_STEPS : [];
+}
+
+function programsInNoPortfolioOf(rows: PortfolioRows, designIds: ReadonlySet<string>): string[] {
+  const held = new Set(rows.portfolios.flatMap((portfolio) => portfolio.members.map((member) => member.program)));
+  return [...designIds].filter((id) => !held.has(id)).sort();
 }
 
 function epicRowOf(epic: PortfolioEpic, designIds: ReadonlySet<string>): EpicRowModel {
@@ -128,6 +164,18 @@ function identityOf(portfolio: PortfolioEntity) {
   return { name, title, outcome, status, reason: status === "invalid" ? (portfolio.reason ?? null) : null };
 }
 
+function problemsOf(portfolio: PortfolioEntity, rows: PortfolioRows, designIds: ReadonlySet<string>) {
+  const valid = portfolio.status === "ok";
+  return {
+    evidenceLine: valid ? evidenceLineOf(portfolio) : "",
+    repairSteps: valid ? repairStepsOf(portfolio) : [],
+    drift: portfolio.drift.map((line) => ({ id: line.id, tableSays: line.table_says, derived: line.derived, repair: line.repair })),
+    warnings: portfolio.warnings,
+    unmatchedPullRequests: portfolio.unmatched_pull_requests,
+    programsInNoPortfolio: valid ? programsInNoPortfolioOf(rows, designIds) : [],
+  };
+}
+
 /** The page of one portfolio, or null when the rows hold no portfolio of that name. */
 export function portfolioPageModelOf(rows: PortfolioRows, designIds: ReadonlySet<string>, name: string): PortfolioPageModel | null {
   const portfolio = rows.portfolios.find((one) => one.name === name);
@@ -135,7 +183,7 @@ export function portfolioPageModelOf(rows: PortfolioRows, designIds: ReadonlySet
   const all = portfolio.members.map((member) => memberRowOf(member, portfolio, designIds));
   return {
     ...identityOf(portfolio),
-    evidenceLine: evidenceLineOf(portfolio),
+    ...problemsOf(portfolio, rows, designIds),
     headline: headlineOf(portfolio),
     members: all.filter((member) => member.left === null),
     left: all.filter((member) => member.left !== null),
