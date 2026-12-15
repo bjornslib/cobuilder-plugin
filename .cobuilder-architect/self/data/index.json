@@ -1,10 +1,10 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-14T01:29:00Z",
+  "built_at": "2026-12-15T10:18:19Z",
   "sources": {
-    "git_head": "d54f8e6e6f11b9ae711c5531ed1c28ae60fb5097",
+    "git_head": "d679eaa7888584b19fe074dd1fb2a9221adbd34c",
     "trees": {
-      "docs/architecture/adr": "sha256:a3afcfc3d31411f027799f87e35c5ffbb5355eb33b7ba4114e522d080e28cbcd",
+      "docs/architecture/adr": "sha256:a21dae8a3d7d508d0ab34ef5c6af21092c4912102329d94d1d3d9a6145387e1f",
       "docs/architecture/designs": "sha256:7c1e0b2ed2855923d4262204250e68dfcd746d2c28ec3aaddb6d743696bd222c",
       "docs/architecture/contexts": "sha256:a646c1d534dcd9c37f5f0b0c14e0a687416b1c15f1a8eb9bab88f22ff2d32c04",
       "docs/plans": "sha256:dad25a981c4485972b8e7ea6750776c6ba8bade643279e162491eb2cc01ae558",

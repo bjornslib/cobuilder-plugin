@@ -4215,7 +4215,7 @@
       {
         "state": "decided",
         "date": "2026-12-14",
-        "note": "Amended for slice 16, attempt 2. A press of the engineer on an attention item (Allow) sends the steer of that item with no evaluate call. ADR-0053 limits evaluate to an answer that no person pressed. The stale-Reading check and the sent-once check still run. Proposed by the main agent after a live run, where a relayed answer of the engineer was denied; the engineer has not confirmed it yet."
+        "note": "Amended for slice 16, attempt 2. A press of the engineer on an attention item (Allow) sends the steer of that item with no evaluate call. ADR-0053 limits evaluate to an answer that no person pressed. The stale-Reading check and the sent-once check still run. Proposed by the main agent after a live run, where a relayed answer of the engineer was denied. The engineer confirmed it on 2026-12-15 (option a: a press always sends, and only the stale-Reading and sent-once checks stop it)."
       }
     ],
     "related": [
