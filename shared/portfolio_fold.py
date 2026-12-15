@@ -215,7 +215,12 @@ def fold_portfolio(inputs: FoldInputs) -> dict:
     if inputs.pull_requests is not None:
         entity["unmatched_pull_requests"] = unmatched
     behind = _behind_lines(slices, inputs) if inputs.integration is not None else []
-    drift = [*behind, *_table_lines(slices, inputs, behind)]
+    table = _table_lines(slices, inputs, behind)
+    drifted = {line["id"] for line in table}
+    for row in slices:
+        if row["id"] in drifted:
+            row["marks"] = [*row["marks"], "table drift"]
+    drift = [*behind, *table]
     if drift or inputs.integration is not None:
         entity["drift"] = drift
     return entity
