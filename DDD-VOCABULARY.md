@@ -1183,7 +1183,7 @@ The local HTTP service in `probes/reference_decider/` that answers the decider c
 
 <a id="decider-model"></a>
 **Decider model** (`priority-dev`):
-The model that the reference decider asks for one verdict on one decider request: an Ollama Cloud model, by default `ollama/gpt-oss:20b`. It stands in for a System One model, and it is not the orchestrator model or the judge.
+The model that the reference decider asks for one verdict on one decider request: an Ollama Cloud model, by default `ollama/gemma4:31b`. It stands in for a System One model, and it is not the orchestrator model or the judge.
 
 ## Cross-cutting
 
