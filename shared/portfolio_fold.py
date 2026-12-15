@@ -134,7 +134,7 @@ def fold_portfolio(inputs: FoldInputs) -> dict:
             "counts_as": member.counts_as,
             "slices": portfolio_rollup.state_counts(r["state"] for r in member_slices),
         })
-    return {
+    entity = {
         "id": portfolio.name, "name": portfolio.name, "title": portfolio.title, "outcome": portfolio.outcome,
         "status": "ok",
         "evidence": {
@@ -143,7 +143,6 @@ def fold_portfolio(inputs: FoldInputs) -> dict:
         },
         "members": members, "slices": slices, "epics": epics,
         "totals": {"slices": portfolio_rollup.totals(slices), "epics": portfolio_rollup.totals(epics)},
-        "unmatched_pull_requests": unmatched,
         "warnings": [
             *(
                 f"unknown member {m.program}: no design, plan, or tracker record holds it, so it counts nothing"
@@ -153,6 +152,9 @@ def fold_portfolio(inputs: FoldInputs) -> dict:
             *inputs.evidence_warnings,
         ],
     }
+    if inputs.pull_requests is not None:
+        entity["unmatched_pull_requests"] = unmatched
+    return entity
 
 
 def _plan_key(record, program_of_epic: Mapping[str, str]) -> str:

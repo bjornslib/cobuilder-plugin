@@ -126,8 +126,18 @@ _Avoid_: status table (a plan table holds hand-written State cells, and the repo
 
 <a id="mark"></a>
 **Mark** (`cobuilder-packaging`):
-A short word that the portfolio report puts beside the state of a slice or an epic when the tracker shows a special case, such as `escalated` or `closed early`. A mark never changes a count.
+A short word that the portfolio report puts beside the state of a slice or an epic when the tracker shows a special case, such as `escalated`, `closed early`, or `partial merge`. A mark never changes a count.
 _Avoid_: flag, badge (a badge is a label on a card of the viewer)
+
+<a id="merged-pull-request-evidence"></a>
+**Merged pull request evidence** (`cobuilder-packaging`):
+The `pull_requests` section of `.cobuilder/merged-pull-requests.json`, which `portfolio_report.py evidence` writes from `gh pr list` JSON and which holds only the number, the head branch, and the merge date of each merged pull request. The portfolio report reads it to find the epics that a merged pull request reaches.
+_Avoid_: pull request cache (the file holds evidence for one report, and the report never reads a title or a body)
+
+<a id="partial-merge"></a>
+**Partial merge** (`cobuilder-packaging`):
+A mark on an epic when a merged pull request matches the epic but a slice of the epic that is not cut has not closed, so the epic does not read `merged`. It never changes a count.
+_Avoid_: half merge
 
 <a id="epic-state"></a>
 **Epic state** (`cobuilder-packaging`):

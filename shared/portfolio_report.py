@@ -19,7 +19,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from member_plan import read_member_plan
-from merged_pull_request_evidence import EVIDENCE_FILE, write_pull_request_section
+from merged_pull_request_evidence import EVIDENCE_FILE, read_pull_request_evidence, write_pull_request_section
 from portfolio import read_portfolio_files
 from portfolio_fold import collect_portfolio
 from portfolio_membership import check_membership
@@ -65,6 +65,12 @@ def main(argv: list[str] | None = None) -> int:
         print(found.reason if found else f"no portfolio file for {args.name}", file=sys.stderr)
         return EXIT_INVALID
     entity = collect_portfolio(repo, found.portfolio, args.evidence)
+    if args.evidence is None:
+        # The entity keeps its own warnings. A missing default file warns once on standard error.
+        _, notes = read_pull_request_evidence(repo / EVIDENCE_FILE, named=True)
+        for note in notes:
+            if note not in entity["warnings"]:
+                print(f"warning: {note}", file=sys.stderr)
     print(json.dumps(entity, indent=2) if args.json else render_report(entity), end="\n" if args.json else "")
     return 0
 
