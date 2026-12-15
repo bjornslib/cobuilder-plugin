@@ -10,7 +10,7 @@ import { loadAdmitHostInput, loadWaitingWorkReport } from "../test_support/host_
 import { fakeRoute, loadStartOversightHost, STEERABLE_READ_OUTPUT } from "../test_support/oversight_modules.ts";
 import { fakeProcessPort, READ_OUTPUT } from "../test_support/process_port.ts";
 import { SCRIPTED_MODEL } from "../test_support/scripted_model.ts";
-import { CHILD_ID, CONTINUE_TEXT, messageLine, sessionTextAt, TEAM_LEAD_FILE } from "../test_support/steer_gate_modules.ts";
+import { CHILD_ID, CONTINUE_TEXT, loadReplyAskGate, messageLine, sessionTextAt, TEAM_LEAD_FILE } from "../test_support/steer_gate_modules.ts";
 import { type PlannedCall, type SeenStop, steeringModel } from "../test_support/steering_model.ts";
 import { context, textsOf, waitUntil } from "../test_support/transcript_reader.ts";
 
@@ -20,7 +20,7 @@ import { context, textsOf, waitUntil } from "../test_support/transcript_reader.t
 
 const NOW = 1_700_000_000_000;
 const ASKED_TEXT = `${CONTINUE_TEXT} Also run the linter.`;
-/** The steer of the live finding: a reply of the orchestrator, which the gate denies while the team lead needs the engineer. */
+/** The steer of the live finding: a reply of the orchestrator that the gate denies. */
 const RELAYED_TEXT = "Use pytest. Write the test file first.";
 const settle = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -44,10 +44,13 @@ const askedSteer = (stop: SeenStop): PlannedCall => ({
 	args: { childId: stop.childId, text: ASKED_TEXT, followsD1: true, stepIds: [1], readingHash: stop.readingHash },
 });
 
-/** A relayed answer while the team lead needs the engineer: the gate says DENY. */
+/**
+ * A relayed answer that the gate denies. Since 2026-12-15 (ADR-0054) a reply on a stop that needs the engineer passes by orchestrator-reply,
+ * so the scene keeps a DENY with a reply that names an older Reading (stale-reading).
+ */
 const relayedSteer = (stop: SeenStop): PlannedCall => ({
 	name: "steer_team_lead",
-	args: { childId: stop.childId, text: RELAYED_TEXT, followsD1: false, readingHash: stop.readingHash },
+	args: { childId: stop.childId, text: RELAYED_TEXT, followsD1: false, readingHash: `${stop.readingHash}-older` },
 });
 
 type Item = { childId: string; verdict: string; actionHash: string; readingHash: string; text: string; number: number };
@@ -62,7 +65,9 @@ async function openWithItem(plan: (stop: SeenStop) => PlannedCall = askedSteer, 
 	const { port } = fakeProcessPort(files, output);
 	const fake = fakeRoute();
 	const notifications = await fakeNotifier(storeFile);
-	const host = await startOversightHost({ storeFile, model: SCRIPTED_MODEL, models: model.models, route: fake.route, ports: port, notifier: notifications.notifier, now: () => NOW });
+	// The scenes need a blocked reply: the host runs with the rule orchestrator-reply set to ASK (ADR-0054).
+	const gate = await loadReplyAskGate();
+	const host = await startOversightHost({ storeFile, model: SCRIPTED_MODEL, models: model.models, route: fake.route, ports: port, notifier: notifications.notifier, now: () => NOW, gate });
 	open.push(host.harness);
 	await host.startTeamLead("Fix the reader queue");
 	await fake.stop("m4");

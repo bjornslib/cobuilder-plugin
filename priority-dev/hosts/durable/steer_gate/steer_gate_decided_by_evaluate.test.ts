@@ -4,6 +4,7 @@ import {
 	CHILD_ID,
 	CONTINUE_TEXT,
 	continueCall,
+	loadReplyAskGate,
 	loadSteerGate,
 	NEWEST_HASH,
 	REPLY_TEXT,
@@ -157,7 +158,8 @@ describe("through the real evaluate and priority-policy.json", () => {
 	});
 
 	it("gives ASK for the steers that the fixed list already asked about: an edited text, followsD1 false, a reply step, no continue step", async () => {
-		const steerGate = await loadSteerGate();
+		// Since 2026-12-15 (ADR-0054) a reply of the orchestrator passes by orchestrator-reply: these scenes run with that rule set to ASK.
+		const steerGate = await loadReplyAskGate();
 		const state = stateOf([holdingReading()]);
 		expect(steerGate(continueCall({ text: `${CONTINUE_TEXT} Then push the branch.` }), state).verdict).toBe("ASK");
 		expect(steerGate(continueCall({ followsD1: false }), state).verdict).toBe("ASK");
@@ -186,7 +188,10 @@ describe("through the real evaluate and priority-policy.json", () => {
 		const long = "x".repeat(LIMIT + 1);
 		const blocked = stateOf([holdingReading({ needs_human: true })]);
 		expect(steerGate({ childId: "team-lead-99", text: long, followsD1: true, readingHash: "hash-older" }, blocked).ruleId).toBe("unknown-team-lead");
-		expect(steerGate({ childId: CHILD_ID, text: long, followsD1: true, readingHash: "hash-older" }, blocked).ruleId).toBe("needs-human-or-abstain");
+		// Rule 2 applies to a continue steer only (ADR-0054): the reply now meets rule 3 first, and a continue steer of the long step still meets rule 2.
+		expect(steerGate({ childId: CHILD_ID, text: long, followsD1: true, readingHash: "hash-older" }, blocked).ruleId).toBe("stale-reading");
+		const longStep = stateOf([holdingReading({ needs_human: true, steps: [{ kind: "continue", text: long }] })]);
+		expect(steerGate({ childId: CHILD_ID, text: long, followsD1: true, readingHash: "hash-older" }, longStep).ruleId).toBe("needs-human-or-abstain");
 		expect(steerGate({ childId: CHILD_ID, text: long, followsD1: true, readingHash: "hash-older" }, stateOf([holdingReading()])).ruleId).toBe("stale-reading");
 	});
 

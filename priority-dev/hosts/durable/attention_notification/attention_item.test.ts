@@ -11,6 +11,7 @@ import {
 	CHILD_ID,
 	continueCall,
 	type GateDecision,
+	loadReplyAskGate,
 	loadSteerGate,
 	NEWEST_HASH,
 	type OrchestratorState,
@@ -61,7 +62,8 @@ const depsOf = (harness: Harness, state: OrchestratorState): AttentionDeps => ({
 
 /** The steer gate decision of a call. The test checks the verdict, so a change of the gate never turns a scene into a different test. */
 async function decide(call: SteerCall, state: OrchestratorState, verdict: "ASK" | "DENY"): Promise<GateDecision> {
-	const decision = (await loadSteerGate())(call, state);
+	// A reply of the orchestrator passes by orchestrator-reply since 2026-12-15 (ADR-0054): the ASK scenes use a policy where that rule says ASK.
+	const decision = (await loadReplyAskGate())(call, state);
 	expect(decision.verdict).toBe(verdict);
 	return decision;
 }

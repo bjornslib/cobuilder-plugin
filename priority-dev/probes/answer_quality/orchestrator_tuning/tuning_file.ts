@@ -11,7 +11,8 @@ import { readSession, sessionFilesOf } from "../question_set_builder.ts";
 import { parseQuestionSet } from "../team_lead_question.ts";
 import { collectTuningExamples, type Session } from "./tuning_examples.ts";
 
-const INSTRUCTIONS_FILE = new URL("./orchestrator-instructions.md", import.meta.url);
+// The one source of the orchestrator's decision rules: the Durable host loads the same file into its instructions.
+const INSTRUCTIONS_FILE = new URL("../../../hosts/durable/orchestrator_judgement/orchestrator_instructions.md", import.meta.url);
 const DEFAULT_LIMIT = 12;
 
 /** One session at a time, so that the run reads only as many files as it needs. */

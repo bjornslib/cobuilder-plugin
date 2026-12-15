@@ -7,7 +7,7 @@ import { fakeNotifier } from "../test_support/attention_modules.ts";
 import { fakeRoute, loadStartOversightHost, STEERABLE_READ_OUTPUT } from "../test_support/oversight_modules.ts";
 import { fakeProcessPort, READ_OUTPUT } from "../test_support/process_port.ts";
 import { SCRIPTED_MODEL } from "../test_support/scripted_model.ts";
-import { CHILD_ID, CONTINUE_TEXT, sessionTextAt, TEAM_LEAD_FILE } from "../test_support/steer_gate_modules.ts";
+import { CHILD_ID, CONTINUE_TEXT, loadReplyAskGate, sessionTextAt, TEAM_LEAD_FILE } from "../test_support/steer_gate_modules.ts";
 import { type PlannedCall, type SeenStop, steeringModel } from "../test_support/steering_model.ts";
 import { context, textsOf, waitUntil } from "../test_support/transcript_reader.ts";
 import {
@@ -54,7 +54,9 @@ async function openGateway(plan: (stop: SeenStop, index: number) => PlannedCall 
 	const { port } = fakeProcessPort({ [TEAM_LEAD_FILE]: sessionTextAt() }, structuredClone(readOutput));
 	const fake = fakeRoute();
 	const notifications = await fakeNotifier(storeFile);
-	const host = await startOversightHost({ storeFile, model: SCRIPTED_MODEL, models: model.models, route: fake.route, ports: port, notifier: notifications.notifier });
+	// The scenes need a blocked reply: the host runs with the rule orchestrator-reply set to ASK (ADR-0054).
+	const gate = await loadReplyAskGate();
+	const host = await startOversightHost({ storeFile, model: SCRIPTED_MODEL, models: model.models, route: fake.route, ports: port, notifier: notifications.notifier, gate });
 	harnesses.push(host.harness);
 	await host.startTeamLead(TASK);
 	const gateway = await serveWebPage({ host, storeFile, token: TOKEN, port: 0 });
@@ -265,7 +267,10 @@ describe("POST /api/answer", () => {
 // Slice 16, attempt 2: Allow and Deny on an attention item. `POST /api/item` presses the item: Allow sends its steer to the team lead as the press of
 // the engineer, and Deny sends nothing. Both close the item and tell the orchestrator.
 
-/** The steer of the live finding: a reply that the gate denies while the team lead needs the engineer. */
+/**
+ * A relayed answer that the gate denies. Since 2026-12-15 (ADR-0054) a reply on a stop that needs the engineer passes by orchestrator-reply,
+ * so the scene keeps a DENY with a reply that names an older Reading (stale-reading).
+ */
 const RELAYED_TEXT = "Use pytest. Write the test file first.";
 
 function postItem(o: Opened, body: unknown, headers: Record<string, string> = bearer()): Promise<Response> {
@@ -277,7 +282,7 @@ async function gatewayWithItem(text: string = ASKED_TEXT, readOutput: object = S
 	const o = await openGateway(
 		(stop, index) =>
 			index === 0
-				? { name: "steer_team_lead", args: { childId: stop.childId, text, followsD1: text === ASKED_TEXT, ...(text === ASKED_TEXT ? { stepIds: [1] } : {}), readingHash: stop.readingHash } }
+				? { name: "steer_team_lead", args: { childId: stop.childId, text, followsD1: text === ASKED_TEXT, ...(text === ASKED_TEXT ? { stepIds: [1] } : {}), readingHash: text === RELAYED_TEXT ? `${stop.readingHash}-older` : stop.readingHash } }
 				: undefined,
 		readOutput,
 	);

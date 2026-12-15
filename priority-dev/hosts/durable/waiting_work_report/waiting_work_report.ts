@@ -24,7 +24,7 @@ type Live = { run?: unknown };
 type AuthorizationRecord = { sentAt: number | null };
 
 /** The current value of a document: its newest base, with the deltas after it applied. */
-function documentValue(db: DatabaseSync, documentId: number): unknown {
+export function documentValue(db: DatabaseSync, documentId: number): unknown {
 	const base = db
 		.prepare("SELECT seq, content FROM document_revisions WHERE document_id = ? AND kind = 'base' ORDER BY seq DESC LIMIT 1")
 		.get(documentId) as { seq: number; content: string } | undefined;

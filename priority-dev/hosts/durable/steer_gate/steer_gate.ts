@@ -1,4 +1,5 @@
 import { evaluate, type Action, type State } from "../../../core/policy_execution/evaluate.ts";
+import { PRIORITY_POLICY, type Policy } from "../../../core/policy_execution/priority_policy.ts";
 import { continueStepSent } from "../../../core/policy_execution/unpressed_steer_decisions/unpressed_steer_rules.ts";
 import type { ChildReading } from "../stop_delivery/child_reading.ts";
 
@@ -16,8 +17,8 @@ export type OrchestratorState = { teamLeads: string[]; newestReadings: Record<st
 /** `actionHash` names the steer (child, text, Reading), never the verdict. `readingHash` is the hash of the newest Reading, or "" when there is none. */
 export type GateDecision = { verdict: Verdict; ruleId: string; actionHash: string; readingHash: string };
 
-/** Decide one steer by `evaluate` of the policy. Pure: it reads the call and the state, and changes neither. */
-export function steerGate(call: SteerCall, state: OrchestratorState): GateDecision {
+/** Decide one steer by `evaluate` of the policy, PRIORITY_POLICY by default. Pure: it reads the call and the state, and changes neither. */
+export function steerGate(call: SteerCall, state: OrchestratorState, policy: Policy = PRIORITY_POLICY): GateDecision {
 	const newest = state.newestReadings[call.childId];
 	const readingHash = newest?.readingHash ?? "";
 	const answered = call.readingHash ?? newest?.readingHash;
@@ -37,6 +38,6 @@ export function steerGate(call: SteerCall, state: OrchestratorState): GateDecisi
 		readingHash: answered ?? "",
 		teamLeads: state.teamLeads,
 	};
-	const decision = evaluate(action, evaluated);
+	const decision = evaluate(action, evaluated, policy);
 	return { verdict: decision.verdict, ruleId: decision.rule_id, actionHash: decision.action_hash, readingHash };
 }

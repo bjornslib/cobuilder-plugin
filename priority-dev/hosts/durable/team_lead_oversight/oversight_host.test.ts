@@ -10,7 +10,7 @@ import { fakeRoute, loadStartOversightHost, STEERABLE_READ_OUTPUT, toolResultTex
 import { LAST_RESPONSE, SESSION_TEXT } from "../test_support/pi_session_file.ts";
 import { fakeProcessPort, READ_OUTPUT } from "../test_support/process_port.ts";
 import { SCRIPTED_MODEL } from "../test_support/scripted_model.ts";
-import { CHILD_ID, CONTINUE_TEXT, messageLine, sessionTextAt, TEAM_LEAD_FILE } from "../test_support/steer_gate_modules.ts";
+import { CHILD_ID, CONTINUE_TEXT, loadReplyAskGate, messageLine, sessionTextAt, type SteerGate, TEAM_LEAD_FILE } from "../test_support/steer_gate_modules.ts";
 import { type PlannedCall, type SeenStop, steeringModel } from "../test_support/steering_model.ts";
 import { context, textsOf, waitUntil } from "../test_support/transcript_reader.ts";
 
@@ -41,7 +41,7 @@ const steer = (stop: SeenStop, overrides: Record<string, unknown> = {}): Planned
 });
 
 /** One host on a fresh store. `plan` says what the scripted orchestrator does for each stop that it sees. */
-async function openHost(plan: (stop: SeenStop, index: number) => PlannedCall, readOutput: object = STEERABLE_READ_OUTPUT, started = true) {
+async function openHost(plan: (stop: SeenStop, index: number) => PlannedCall, readOutput: object = STEERABLE_READ_OUTPUT, started = true, gate?: SteerGate) {
 	const startOversightHost = await loadStartOversightHost();
 	const model = steeringModel(plan);
 	const files: Record<string, string> = { [TEAM_LEAD_FILE]: sessionTextAt() };
@@ -57,6 +57,7 @@ async function openHost(plan: (stop: SeenStop, index: number) => PlannedCall, re
 		ports: port,
 		notifier: notifications.notifier,
 		now: () => NOW,
+		...(gate === undefined ? {} : { gate }),
 	});
 	open.push(host.harness);
 	if (started) await host.startTeamLead("Fix the reader queue");
@@ -173,7 +174,8 @@ describe("steer_team_lead on ALLOW", () => {
 
 describe("steer_team_lead on ASK or DENY", () => {
 	it("sends nothing and writes no record for an edited steer text (ASK), opens one attention item, and tells the orchestrator blocked", async () => {
-		const o = await openHost((stop) => steer(stop, { text: `${CONTINUE_TEXT} Also run the linter.` }));
+		// Since 2026-12-15 (ADR-0054) a reply of the orchestrator passes by orchestrator-reply: this scene runs with that rule set to ASK.
+		const o = await openHost((stop) => steer(stop, { text: `${CONTINUE_TEXT} Also run the linter.` }), STEERABLE_READ_OUTPUT, true, await loadReplyAskGate());
 		await o.fake.stop("m4");
 		expect(await firstToolResult(o)).toMatch(/blocked/);
 		await settle(200);

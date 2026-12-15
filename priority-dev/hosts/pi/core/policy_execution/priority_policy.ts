@@ -6,16 +6,26 @@ import { isSteer, UNPRESSED_STEER_RULES } from './unpressed_steer_decisions/unpr
 export type Verdict = 'ALLOW' | 'ASK' | 'DENY'
 
 // A rule gives its verdict to an action of one of its kinds, when `when` is absent or returns true.
-export type Rule = { id: string; kinds: string[]; verdict: Verdict; when?: (action: Action, state: State) => boolean }
+// A rule with scope "steer" applies to a steer of the orchestrator, and its ALLOW passes without the two ADR-0053 guards.
+export type Rule = { id: string; kinds: string[]; verdict: Verdict; scope?: 'steer'; when?: (action: Action, state: State) => boolean }
 export type Policy = { version: 1; rules: Rule[] }
 
-// The rules as data. The starting verdicts are those of schemas.md section 4. A kind with no rule gives ASK.
-const FILE = JSON.parse(readFileSync(new URL('./priority-policy.json', import.meta.url), 'utf8')) as Policy
+// The data of a policy file: rules with no `when`.
+export type PolicyFile = { version: 1; rules: Omit<Rule, 'when'>[] }
 
-// A steer belongs to the rules of the unpressed steer, so the rules of the file apply to every other action.
+// A file rule with no scope applies to every action that is not a steer, as the steers belong to the rules of the unpressed steer.
+// evaluate applies a file rule with scope "steer" only to a steer that the orchestrator wrote.
 const isNotSteer = (action: Action): boolean => !isSteer(action)
 
-export const PRIORITY_POLICY: Policy = {
-  version: 1,
-  rules: [...UNPRESSED_STEER_RULES, ...FILE.rules.map((rule): Rule => ({ ...rule, when: isNotSteer }))],
+/** The policy of the data of a policy file: the rules of the unpressed steer, then the rules of the file. */
+export function policyFromFile(file: PolicyFile): Policy {
+  return {
+    version: 1,
+    rules: [...UNPRESSED_STEER_RULES, ...file.rules.map((rule): Rule => (rule.scope === 'steer' ? { ...rule } : { ...rule, when: isNotSteer }))],
+  }
 }
+
+// The rules as data. The starting verdicts are those of schemas.md section 4. A kind with no rule gives ASK.
+const FILE = JSON.parse(readFileSync(new URL('./priority-policy.json', import.meta.url), 'utf8')) as PolicyFile
+
+export const PRIORITY_POLICY: Policy = policyFromFile(FILE)

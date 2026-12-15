@@ -1,8 +1,10 @@
 // evaluate: the policy decides one action. The first DENY wins, then the first ASK, then the first ALLOW. No match gives ASK.
-// A rule that throws gives DENY with its rule id. Two guards (ADR-0053) turn an ALLOW for an action that reaches the child into an ASK.
+// A rule that throws gives DENY with its rule id. Two guards (ADR-0053) turn an ALLOW for an action that reaches the child into an ASK,
+// unless a rule with scope "steer" gave the ALLOW: the engineer let the orchestrator answer for him in the policy file (ADR-0054).
 import { createHash } from 'node:crypto'
 import type { Reading } from '../cards_generation/reading'
 import { PRIORITY_POLICY, type Policy, type Verdict } from './priority_policy'
+import { isSteer } from './unpressed_steer_decisions/unpressed_steer_rules'
 
 export type Action = { kind: string; payload: Record<string, unknown>; author: 'orchestrator' | 'human' }
 
@@ -21,10 +23,12 @@ const sortedKeys = (_key: string, value: unknown) =>
 const sha256 = (value: unknown): string => createHash('sha256').update(JSON.stringify(value, sortedKeys)).digest('hex')
 
 // The first rule of each verdict that applies to the action. A rule that throws counts as a DENY rule at its place in the list.
+// A rule with scope "steer" applies only to a steer that the orchestrator wrote.
 function firstMatches(action: Action, state: State, policy: Policy): Partial<Record<Verdict, string>> {
   const first: Partial<Record<Verdict, string>> = {}
+  const orchestratorSteer = isSteer(action) && action.author === 'orchestrator'
   for (const rule of policy.rules) {
-    if (!rule.kinds.includes(action.kind)) continue
+    if (!rule.kinds.includes(action.kind) || (rule.scope === 'steer' && !orchestratorSteer)) continue
     try {
       if (rule.when === undefined || rule.when(action, state)) first[rule.verdict] ??= rule.id
     } catch {
@@ -46,11 +50,12 @@ export function evaluate(action: Action, state: State, policy: Policy = PRIORITY
   const first = firstMatches(action, state, policy)
   const verdict = VERDICT_ORDER.find((candidate) => first[candidate] !== undefined)
   let decided: { verdict: Verdict; rule_id: string } = verdict === undefined ? { verdict: 'ASK', rule_id: NO_MATCH } : { verdict, rule_id: first[verdict] as string }
-  if (decided.verdict === 'ALLOW' && REACHES_CHILD.has(action.kind)) {
+  const guarded = policy.rules.find((rule) => rule.id === decided.rule_id)?.scope !== 'steer'
+  if (decided.verdict === 'ALLOW' && guarded && REACHES_CHILD.has(action.kind)) {
     if (state.newest?.reading.stop_kind === 'question') decided = { verdict: 'ASK', rule_id: 'guard-question-stop' }
     else if (!holds(state)) decided = { verdict: 'ASK', rule_id: 'guard-allow-conditions' }
   }
-  const rules = policy.rules.map((rule) => [rule.id, rule.kinds, rule.verdict, rule.when?.toString() ?? null])
+  const rules = policy.rules.map((rule) => [rule.id, rule.kinds, rule.verdict, rule.scope ?? null, rule.when?.toString() ?? null])
   return {
     ...decided,
     policy_hash: sha256([policy.version, rules]),

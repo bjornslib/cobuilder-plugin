@@ -12,7 +12,7 @@ import {
 	CHILD_ID,
 	continueCall,
 	type GateDecision,
-	loadSteerGate,
+	loadReplyAskGate,
 	loadSteerTeamLead,
 	NEWEST_HASH,
 	type OrchestratorState,
@@ -63,7 +63,8 @@ const askedCall = (overrides: Partial<SteerCall> = {}) => continueCall({ follows
 const deniedState = (priority: string | null = "P1") => stateOf([steerableReading({ needs_human: true, priority })]);
 
 async function decide(call: SteerCall, state: OrchestratorState, verdict: "ASK" | "DENY"): Promise<GateDecision> {
-	const decision = (await loadSteerGate())(call, state);
+	// A reply of the orchestrator passes by orchestrator-reply since 2026-12-15 (ADR-0054): the ASK scenes use a policy where that rule says ASK.
+	const decision = (await loadReplyAskGate())(call, state);
 	expect(decision.verdict).toBe(verdict);
 	return decision;
 }
@@ -211,6 +212,7 @@ describe("on the seam of steerTeamLead", () => {
 			harness,
 			ports: fakeProcessPort({ [TEAM_LEAD_FILE]: sessionTextAt() }).port,
 			now: () => NOW,
+			gate: await loadReplyAskGate(),
 			onBlocked: attentionOnBlocked({ harness, state: () => state, notifier }),
 		};
 		return { outcome: () => steerTeamLead(call, deps), steers };

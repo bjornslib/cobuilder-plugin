@@ -5,6 +5,7 @@
     { "id": "deny-permission-answer", "kinds": ["deny_permission"], "verdict": "ALLOW" },
     { "id": "approve-permission-asks", "kinds": ["approve_permission"], "verdict": "ASK" },
     { "id": "pick-option-asks", "kinds": ["pick_option"], "verdict": "ASK" },
-    { "id": "person-only-allowed", "kinds": ["ask_human", "snooze", "dismiss", "set_priority_hint", "notify"], "verdict": "ALLOW" }
+    { "id": "person-only-allowed", "kinds": ["ask_human", "snooze", "dismiss", "set_priority_hint", "notify"], "verdict": "ALLOW" },
+    { "id": "orchestrator-reply", "kinds": ["reply"], "verdict": "ALLOW", "scope": "steer" }
   ]
 }

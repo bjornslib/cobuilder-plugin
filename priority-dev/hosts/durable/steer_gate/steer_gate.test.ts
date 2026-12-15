@@ -3,6 +3,7 @@ import {
 	CHILD_ID,
 	CONTINUE_TEXT,
 	continueCall,
+	loadReplyAskGate,
 	loadSteerGate,
 	NEWEST_HASH,
 	REPLY_TEXT,
@@ -52,27 +53,28 @@ describe("rule 5, the one ALLOW: a D1 continue step sent unchanged", () => {
 	});
 
 	it("gives ASK when followsD1 is false, though the text is the step text", async () => {
-		const steerGate = await loadSteerGate();
+		// Since 2026-12-15 (ADR-0054) a reply of the orchestrator passes by orchestrator-reply. The ASK scenes run with that rule taken out of the policy.
+		const steerGate = await loadReplyAskGate("absent");
 		const decision = steerGate(continueCall({ followsD1: false }), stateOf([steerableReading()]));
 		expect(decision.verdict).toBe("ASK");
 		expect(decision.ruleId).toBe("no-match");
 	});
 
 	it("gives ASK for an edited text, even with followsD1 true", async () => {
-		const steerGate = await loadSteerGate();
+		const steerGate = await loadReplyAskGate("absent");
 		const decision = steerGate(continueCall({ text: `${CONTINUE_TEXT} Then push the branch.` }), stateOf([steerableReading()]));
 		expect(decision.verdict).toBe("ASK");
 		expect(decision.ruleId).toBe("no-match");
 	});
 
 	it("gives ASK for the text of a reply step, because only a continue step is allowed", async () => {
-		const steerGate = await loadSteerGate();
+		const steerGate = await loadReplyAskGate("absent");
 		const decision = steerGate(continueCall({ text: REPLY_TEXT }), stateOf([steerableReading()]));
 		expect(decision.verdict).toBe("ASK");
 	});
 
 	it("gives ASK when the Reading has no continue step at all", async () => {
-		const steerGate = await loadSteerGate();
+		const steerGate = await loadReplyAskGate("absent");
 		const reading = steerableReading({ steps: [{ kind: "reply", text: REPLY_TEXT }] });
 		expect(steerGate(continueCall(), stateOf([reading])).verdict).toBe("ASK");
 	});
@@ -80,13 +82,13 @@ describe("rule 5, the one ALLOW: a D1 continue step sent unchanged", () => {
 
 describe("no match gives ASK", () => {
 	it("gives ASK, rule no-match, for a free-standing steer of a known team lead", async () => {
-		const steerGate = await loadSteerGate();
+		const steerGate = await loadReplyAskGate("absent");
 		const decision = steerGate({ childId: CHILD_ID, text: "Please also update the README.", followsD1: false }, stateOf([steerableReading()]));
 		expect(decision).toMatchObject({ verdict: "ASK", ruleId: "no-match", readingHash: NEWEST_HASH });
 	});
 
 	it("gives ASK, not DENY, for a steer of exactly 4000 characters", async () => {
-		const steerGate = await loadSteerGate();
+		const steerGate = await loadReplyAskGate("absent");
 		const decision = steerGate({ childId: CHILD_ID, text: longText(LIMIT), followsD1: false }, stateOf([steerableReading()]));
 		expect(decision.verdict).toBe("ASK");
 	});
@@ -156,9 +158,12 @@ describe("the first DENY wins", () => {
 
 	it("rule 2 comes before rule 3 and 4", async () => {
 		const steerGate = await loadSteerGate();
-		const state = stateOf([steerableReading({ needs_human: true })]);
+		// Rule 2 applies to a continue steer only (ADR-0054), so the newest Reading proposes the long text as its continue step.
+		const state = stateOf([steerableReading({ needs_human: true, steps: [{ kind: "continue", text: longText(LIMIT + 1) }] })]);
 		const decision = steerGate({ childId: CHILD_ID, text: longText(LIMIT + 1), followsD1: true, readingHash: "hash-older" }, state);
 		expect(decision.ruleId).toBe("needs-human-or-abstain");
+		const reply = steerGate({ childId: CHILD_ID, text: longText(LIMIT + 1), followsD1: true, readingHash: "hash-older" }, stateOf([steerableReading({ needs_human: true })]));
+		expect(reply.ruleId).toBe("stale-reading");
 	});
 
 	it("rule 3 comes before rule 4", async () => {

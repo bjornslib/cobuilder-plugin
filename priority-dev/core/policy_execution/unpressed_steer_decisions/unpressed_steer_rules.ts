@@ -9,9 +9,10 @@ export const MAX_STEER_CHARS = 4000
 export const isSteer = (action: Action): boolean => (action.kind === 'continue' || action.kind === 'reply') && typeof action.payload.childId === 'string'
 
 // True when the steps hold a `continue` step with this text, among the steps that `stepIds` names (all of them when it names none).
+// `stepIds` count from 0. A `continue` step with no text sends the word "continue".
 export function continueStepSent(steps: Record<string, unknown>[], text: unknown, stepIds?: unknown): boolean {
   const named = Array.isArray(stepIds) ? stepIds.map((index) => steps[index as number]) : steps
-  return named.some((step) => step?.kind === 'continue' && step.text === text)
+  return named.some((step) => step?.kind === 'continue' && (step.text ?? 'continue') === text)
 }
 
 const steerWhen = (test: (action: Action, state: State) => boolean) => (action: Action, state: State) => isSteer(action) && test(action, state)
@@ -25,7 +26,7 @@ export const UNPRESSED_STEER_RULES: Rule[] = [
   },
   {
     id: 'needs-human-or-abstain',
-    kinds: ['continue', 'reply'],
+    kinds: ['continue'],
     verdict: 'DENY',
     when: steerWhen((_action, state) => state.newest?.reading.result?.needs_human === true || (state.newest?.reading.result?.abstain ?? null) !== null),
   },

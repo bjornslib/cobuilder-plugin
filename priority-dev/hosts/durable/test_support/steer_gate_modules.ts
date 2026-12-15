@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import type { Harness } from "@earendil-works/pi-durable";
 import type { ProcessPort } from "../../../core/host_ports.ts";
 import type { ReadingResult } from "../../../core/cards_generation/reading.ts";
@@ -33,6 +34,8 @@ export type SteerDeps = {
 	ports: ProcessPort;
 	/** The clock, in milliseconds. It gives `at` and `sentAt` of the record. */
 	now(): number;
+	/** The gate that decides the steer. Omitted: `steerGate`. */
+	gate?: SteerGate;
 	/** Called once with the decision when the gate says ASK or DENY. Epic E6 opens the attention item here. */
 	onBlocked?(decision: GateDecision, childId: string): void | Promise<void>;
 };
@@ -42,6 +45,24 @@ export type SteerTeamLead = (call: SteerCall, deps: SteerDeps) => Promise<SteerO
 export type SteerWasSent = (ports: ProcessPort, ref: TranscriptRef, afterLeafId: string, text: string) => Promise<boolean>;
 
 export const loadSteerGate = () => exportOf<SteerGate>("../steer_gate/steer_gate.ts", "steerGate");
+
+type PolicyFile = { version: 1; rules: { id: string; verdict: string }[] };
+const POLICY_FILE = new URL("../../../core/policy_execution/priority-policy.json", import.meta.url);
+
+/**
+ * The steer gate under priority-policy.json with the rule orchestrator-reply set to ASK, or taken out (`"absent"`, a reply then has no match):
+ * the engineer turned the rule off (ADR-0054). A scene that needs a blocked reply of the orchestrator uses it, so the ASK path stays covered.
+ */
+export async function loadReplyAskGate(replyRule: "ASK" | "absent" = "ASK"): Promise<SteerGate> {
+	const steerGate = (await loadSteerGate()) as (call: SteerCall, state: OrchestratorState, policy: unknown) => GateDecision;
+	const policyFromFile = await exportOf<(file: PolicyFile) => unknown>("../../../core/policy_execution/priority_policy.ts", "policyFromFile");
+	const file = JSON.parse(readFileSync(POLICY_FILE, "utf8")) as PolicyFile;
+	const others = file.rules.filter((rule) => rule.id !== "orchestrator-reply");
+	const reply = file.rules.filter((rule) => rule.id === "orchestrator-reply").map((rule) => ({ ...rule, verdict: "ASK" }));
+	const policy = policyFromFile({ ...file, rules: replyRule === "absent" ? others : [...others, ...reply] });
+	return (call, state) => steerGate(call, state, policy);
+}
+
 export const loadSteerTeamLead = () => exportOf<SteerTeamLead>("../steer_delivery/steer_team_lead_tool.ts", "steerTeamLead");
 export const loadSteerWasSent = () => exportOf<SteerWasSent>("../steer_delivery/steer_sent_once.ts", "steerWasSent");
 

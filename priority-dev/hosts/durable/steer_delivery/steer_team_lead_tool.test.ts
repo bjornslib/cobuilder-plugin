@@ -11,6 +11,7 @@ import {
 	CHILD_ID,
 	CONTINUE_TEXT,
 	continueCall,
+	loadReplyAskGate,
 	loadSteerGate,
 	loadSteerTeamLead,
 	messageLine,
@@ -139,7 +140,8 @@ describe("ALLOW: the record, then the send", () => {
 		const steerTeamLead = await loadSteerTeamLead();
 		const harness = await openHost();
 		const { route, sent } = await makeRoute();
-		const outcome = await steerTeamLead(continueCall({ followsD1: false }), depsOf(harness, route, filesAtStop()));
+		// A reply of the orchestrator passes by orchestrator-reply since 2026-12-15 (ADR-0054): this scene uses a policy where that rule says ASK.
+		const outcome = await steerTeamLead(continueCall({ followsD1: false }), depsOf(harness, route, filesAtStop(), { gate: await loadReplyAskGate() }));
 		expect(outcome).toBe("blocked");
 		expect(sent).toEqual([]);
 		expect(authorizationRecordsOf(storeFile)).toEqual([]);
@@ -285,12 +287,14 @@ describe("ASK and DENY send nothing", () => {
 		const { route, sent, waitingWorkReport } = await makeRoute();
 		const blocked: { decision: GateDecision; childId: string }[] = [];
 		const call = continueCall({ text: `${CONTINUE_TEXT} Then push the branch.` });
-		const deps = depsOf(harness, route, filesAtStop(), { onBlocked: (decision, childId) => void blocked.push({ decision, childId }) });
+		// A reply of the orchestrator passes by orchestrator-reply since 2026-12-15 (ADR-0054): this scene uses a policy where that rule says ASK.
+		const gate = await loadReplyAskGate();
+		const deps = depsOf(harness, route, filesAtStop(), { gate, onBlocked: (decision, childId) => void blocked.push({ decision, childId }) });
 		expect(await steerTeamLead(call, deps)).toBe("blocked");
 		expect(sent).toEqual([]);
 		expect(authorizationRecordsOf(storeFile)).toEqual([]);
 		expect(waitingWorkReport(storeFile).pendingSteers).toEqual([]);
-		expect(blocked).toEqual([{ decision: await decisionFor(call), childId: CHILD_ID }]);
+		expect(blocked).toEqual([{ decision: gate(call, STATE), childId: CHILD_ID }]);
 		expect(blocked[0]?.decision.verdict).toBe("ASK");
 	});
 

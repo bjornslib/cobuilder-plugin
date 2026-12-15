@@ -40,10 +40,10 @@ describe('UNPRESSED_STEER_RULES', () => {
     }
   })
 
-  test('each DENY rule applies to a reply steer too, and the ALLOW rule only to a continue steer', async () => {
+  test('each DENY rule applies to a reply steer too, except needs-human-or-abstain (ADR-0054), and the ALLOW rule only to a continue steer', async () => {
     const { UNPRESSED_STEER_RULES } = await rulesModule()
     for (const r of UNPRESSED_STEER_RULES) {
-      expect(r.kinds.includes('reply'), r.id).toBe(r.verdict === 'DENY')
+      expect(r.kinds.includes('reply'), r.id).toBe(r.verdict === 'DENY' && r.id !== 'needs-human-or-abstain')
     }
   })
 })
@@ -102,7 +102,8 @@ describe('the DENY rules', () => {
   test('needs-human-or-abstain: needs_human, or an abstain, in the newest Reading', async () => {
     expect(await decide(steer(), stateOf(await holdingReading({}, { needs_human: true })))).toMatchObject({ verdict: 'DENY', rule_id: 'needs-human-or-abstain' })
     expect(await decide(steer(), stateOf(await holdingReading({}, { abstain: { reason: 'no_actionable_stop' } })))).toMatchObject({ verdict: 'DENY', rule_id: 'needs-human-or-abstain' })
-    expect(await decide(steer({}, 'reply'), stateOf(await holdingReading({}, { needs_human: true })))).toMatchObject({ verdict: 'DENY', rule_id: 'needs-human-or-abstain' })
+    // Since the decision of 2026-12-15 (ADR-0054), the rule leaves a reply steer alone: the file rule orchestrator-reply decides it, so these rules alone give no match.
+    expect(await decide(steer({}, 'reply'), stateOf(await holdingReading({}, { needs_human: true })))).toMatchObject({ verdict: 'ASK', rule_id: 'no-match' })
   })
 
   test('needs-human-or-abstain: a guard does not make it an ASK, so it is DENY with an unproven score too', async () => {
