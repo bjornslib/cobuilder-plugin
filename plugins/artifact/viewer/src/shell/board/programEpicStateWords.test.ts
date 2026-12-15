@@ -12,7 +12,7 @@ import { epicColumnOf, epicStatusWord } from "./status";
 /**
  * The eight epic states that `build_index.py` writes into `joins.epic_status` for a counted epic.
  * The list sits in `contracts.md` (the seven slice states, and `merged by pull request`).
- * `tests/test_portfolio_epic_status_words.py` reads this file and needs each word below in quotes.
+ * `tests/test_portfolio_epic_state_words.py` reads this file and needs each word below in quotes.
  */
 const EPIC_STATES: Record<string, "planned" | "in_progress" | "done"> = {
   "planned": "planned",

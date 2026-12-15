@@ -243,25 +243,25 @@ def test_with_an_unreadable_tracker_the_build_writes_and_a_matched_epic_reads_me
 
 # ---- an invalid portfolio file ----
 
-BROKEN_SHAPE = json.dumps({"name": "broken", "title": "Broken", "outcome": "x"})
+INVALID_SHAPE = json.dumps({"name": "invalid-shape", "title": "Invalid shape", "outcome": "x"})
 
 
 def test_an_invalid_file_gives_an_entity_with_status_invalid_and_a_reason(tmp_path, monkeypatch) -> None:
     repo = support.make_index_repo(tmp_path)
-    support.write_portfolio(repo, "broken", BROKEN_SHAPE)
+    support.write_portfolio(repo, "invalid-shape", INVALID_SHAPE)
 
     index, failures = support.build(repo, monkeypatch)
 
     assert failures == [], failures
-    broken = support.portfolios_of(index).get("broken", {})
-    assert broken.get("status") == "invalid", broken
-    assert isinstance(broken.get("reason"), str) and "members" in broken["reason"], broken
-    assert not broken.get("epics") and not broken.get("slices"), "an invalid entity holds no count"
+    invalid_entity = support.portfolios_of(index).get("invalid-shape", {})
+    assert invalid_entity.get("status") == "invalid", invalid_entity
+    assert isinstance(invalid_entity.get("reason"), str) and "members" in invalid_entity["reason"], invalid_entity
+    assert not invalid_entity.get("epics") and not invalid_entity.get("slices"), "an invalid entity holds no count"
 
 
 def test_an_invalid_file_leaves_the_valid_portfolio_whole(tmp_path, monkeypatch) -> None:
     repo = support.make_index_repo(tmp_path)
-    support.write_portfolio(repo, "broken", BROKEN_SHAPE)
+    support.write_portfolio(repo, "invalid-shape", INVALID_SHAPE)
 
     index, _ = support.build(repo, monkeypatch)
 
@@ -283,12 +283,12 @@ def test_a_file_that_is_not_json_gives_status_invalid(tmp_path, monkeypatch) -> 
 
 def test_an_invalid_file_prints_a_warning_that_names_the_folder(tmp_path, monkeypatch, capsys) -> None:
     repo = support.make_index_repo(tmp_path)
-    support.write_portfolio(repo, "broken", BROKEN_SHAPE)
+    support.write_portfolio(repo, "invalid-shape", INVALID_SHAPE)
 
     support.build(repo, monkeypatch)
 
-    lines = [line for line in capsys.readouterr().err.splitlines() if line.startswith("warning:") and "broken" in line]
-    assert lines, "no warning line names the folder broken"
+    lines = [line for line in capsys.readouterr().err.splitlines() if line.startswith("warning:") and "invalid-shape" in line]
+    assert lines, "no warning line names the folder invalid-shape"
 
 
 def test_a_program_in_two_portfolios_makes_both_invalid_and_counts_no_epic(tmp_path, monkeypatch) -> None:
@@ -306,13 +306,13 @@ def test_a_program_in_two_portfolios_makes_both_invalid_and_counts_no_epic(tmp_p
 
 def test_the_build_script_writes_the_index_files_with_an_invalid_file(tmp_path) -> None:
     repo = support.make_index_repo(tmp_path)
-    support.write_portfolio(repo, "broken", BROKEN_SHAPE)
+    support.write_portfolio(repo, "invalid-shape", INVALID_SHAPE)
 
     result = support.build_script(repo, tmp_path / "bin-gh")
 
     assert result.returncode == 0, result.stderr
     written = json.loads((repo / support.SELF_DATA / "index.json").read_text(encoding="utf-8"))
-    assert support.portfolios_of(written).get("broken", {}).get("status") == "invalid"
+    assert support.portfolios_of(written).get("invalid-shape", {}).get("status") == "invalid"
     assert (repo / support.SELF_DATA / "index.js").is_file()
 
 

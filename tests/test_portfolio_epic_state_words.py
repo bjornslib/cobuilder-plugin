@@ -1,11 +1,11 @@
-"""Slice 11 of portfolio-status/E2: the epic words that the index emits, and the viewer test that reads them.
+"""Slice 11 of portfolio-status/E2: the epic state words that the index emits, and the viewer test that reads them.
 
-The list of the eight epic words sits in `contracts.md` (the seven slice states, and `merged by pull request`).
+The list of the eight epic state words sits in `contracts.md` (the seven slice states, and `merged by pull request`).
 The tests below check that the list equals the literal, that the index emits only words of the list, that the
-builds of this file together emit each word, and that the viewer test `programStatusWords.test.ts` names each word.
+builds of this file together emit each word, and that the viewer test `programEpicStateWords.test.ts` names each word.
 The viewer test and this file read one list, by hand. A change to one needs a change to both.
 
-Run with: uv run pytest tests/test_portfolio_epic_status_words.py -q
+Run with: uv run pytest tests/test_portfolio_epic_state_words.py -q
 """
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ from _portfolio_corpus import PORTFOLIO
 from _tracker_port_support import REPO_ROOT
 
 CONTRACTS = REPO_ROOT / "docs" / "architecture" / "designs" / "portfolio-status" / "contracts.md"
-VIEWER_TEST = REPO_ROOT / "plugins" / "artifact" / "viewer" / "src" / "shell" / "board" / "programStatusWords.test.ts"
+VIEWER_TEST = REPO_ROOT / "plugins" / "artifact" / "viewer" / "src" / "shell" / "board" / "programEpicStateWords.test.ts"
 WORDS = (
     "cut", "merged", "integrated", "validated", "in progress", "planned", "unknown", "merged by pull request",
 )
@@ -52,7 +52,7 @@ def test_the_viewer_test_names_each_word_of_the_list() -> None:
 
 @pytest.fixture()
 def emitted(tmp_path_factory, monkeypatch) -> dict[str, set[str]]:
-    """The epic words of four builds: a plain one, a merged one, an integrated one, and an unreadable tracker."""
+    """The epic state words of four builds: a plain one, a merged one, an integrated one, and an unreadable tracker."""
     held: dict[str, set[str]] = {}
     builds = {
         "plain": lambda repo, tmp: None,

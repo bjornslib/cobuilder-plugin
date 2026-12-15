@@ -47,7 +47,7 @@ Python files sit in `shared/`, which is flat and holds no package. Each name is 
 | `test_portfolio_table_drift.py` | yes | 8 |
 | `test_portfolio_report_rollup.py` | yes | 9 |
 | `test_portfolio_report_degraded.py` | yes | 10 |
-| `test_build_index_portfolio.py`, `test_portfolio_epic_status_words.py` | yes | 11 |
+| `test_build_index_portfolio.py`, `test_portfolio_epic_state_words.py` | yes | 11 |
 | `test_build_index_design_tracker.py` | no, one assert changes from `"1.6"` to `"1.7"` | 11 |
 | `test_portfolio_doc_references.py` | yes | 12, 13 |
 | `test_portfolio_awams_chain.py` | yes | 20 |
@@ -326,7 +326,7 @@ Every test checks an effect, a structure that code reads, or a reference that mu
 | `tests/test_portfolio_report_rollup.py` | The mean and the lowest score name the slice. Slices with no score and escalated slices count. Hours show two figures, never added, and read "known for k of m closed slices". A slice with no report counts as unknown, not zero. |
 | `tests/test_portfolio_report_degraded.py` | With a failing `bd`: exit 0, the header names the evidence, every slice reads `unknown` except a slice that the integration evidence names, which reads `integrated` with the label `integration branch`. An epic that a merged pull request tracks reads `merged by pull request`. The "table says" column shows the State cell word and carries no count. |
 | `tests/test_build_index_portfolio.py` | This is the full key-set check. The entity `portfolio` holds each key of `contracts.md`, as slices 6 to 9 fill them. Slice 4 checks only the keys that it fills. An invalid file gives `status: "invalid"` with a reason and a warning, and the build exits 0. A repo with no portfolio file writes no entity and the golden tests pass. `joins.epic_status` holds the fold state for each counted epic. |
-| `tests/test_portfolio_epic_status_words.py` | Lists each epic word that the index can emit, from `contracts.md`. The viewer test reads the same list. |
+| `tests/test_portfolio_epic_state_words.py` | Lists each epic word that the index can emit, from `contracts.md`. The viewer test reads the same list. |
 | `tests/test_portfolio_doc_references.py` | Each `tracker.py` operation and each `portfolio_report.py` subcommand that `portfolio-report.md` and `pull-request-refresh.md` name exists. It reads the operation names from `OPERATIONS`. It asserts no wording. |
 | `tests/test_portfolio_awams_chain.py` | Slice 20. See below. |
 
@@ -347,7 +347,7 @@ Existing tests that must stay green: `tests/test_build_index_port.py` and its go
 | `src/shell/portfolio/PortfolioRoute.test.tsx` | An epic row writes `#/<program>/build/epics/<epic>`. The state of a row equals `joins.epic_status` for that epic. |
 | `src/shell/portfolio/PortfolioDrift.test.tsx` | Drift lines, warnings, an invalid reason, the tracker header, and the repair steps. |
 | `src/shell/board/portfolioAddress.test.ts` | The keys `portfolio` and `member` read and write. `program` wins over `portfolio`. An unknown value gives the notice. |
-| `src/shell/board/programStatusWords.test.ts` | Slice 11. Each epic word that the Python list names maps to one of the three program board columns. A word that the map lacks fails the test. Each reader that slice 11 changes reads the same words. |
+| `src/shell/board/programEpicStateWords.test.ts` | Slice 11. Each epic word that the Python list names maps to one of the three program board columns. A word that the map lacks fails the test. Each reader that slice 11 changes reads the same words. |
 | `src/shell/board/portfolioStatus.test.ts` | Slice 17. Each epic word that the Python list names maps to one of the five columns. A word that the map lacks fails the test. |
 | `src/shell/board/PortfolioBoard.test.tsx` | Five columns always show. Each epic card carries a member tag. |
 | `src/shell/board/PortfolioSlices.test.tsx` | `cards=slices` lists every counted slice, grouped by epic. An escalated slice sits in In progress. |
