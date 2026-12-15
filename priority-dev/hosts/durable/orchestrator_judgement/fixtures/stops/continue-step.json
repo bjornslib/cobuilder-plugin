@@ -1,0 +1,16 @@
+{
+  "host": "pi",
+  "dialect": "pi",
+  "score_holds": true,
+  "session_id": "sess-1",
+  "leaf_id": "m4",
+  "stop_kind": "turn_end",
+  "brief": "digest-current",
+  "digest": { "ran": "The agent reworked the reader queue.", "result": "The queue keeps the newest stop. Two tests fail.", "open_items": [], "decisions": [] },
+  "digest_abstain": null,
+  "status": "done",
+  "needs_human": false,
+  "priority": "P2",
+  "steps": [{ "kind": "continue" }],
+  "abstain": null
+}

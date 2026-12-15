@@ -1,0 +1,16 @@
+{
+  "host": "pi",
+  "dialect": "pi",
+  "score_holds": false,
+  "session_id": "sess-1",
+  "leaf_id": "m6",
+  "stop_kind": "question",
+  "brief": "digest-current",
+  "digest": { "ran": "The agent fixed the two tests.", "result": "The tests pass.", "open_items": ["Which store keeps the marks?"], "decisions": [] },
+  "digest_abstain": null,
+  "status": "waiting_answer",
+  "needs_human": true,
+  "priority": "P1",
+  "steps": [{ "kind": "ask_human", "text": "Which store keeps the marks?" }],
+  "abstain": null
+}
