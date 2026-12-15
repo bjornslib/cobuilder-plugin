@@ -1008,7 +1008,7 @@ _Avoid_: run log alone (the log of a probe run), decision alone (a policy decisi
 
 <a id="orchestrator-instructions"></a>
 **Orchestrator instructions** (`priority-dev`):
-The text `ORCHESTRATOR_INSTRUCTIONS` of the oversight host. Its decision rules and its goal rules live only in `hosts/durable/orchestrator_judgement/orchestrator_instructions.md`, and a reply that needs a fact that only the engineer holds starts with "Escalate: ask the engineer for".
+The text `ORCHESTRATOR_INSTRUCTIONS` of the oversight host. Its decision rules live only in `hosts/durable/orchestrator_judgement/orchestrator_instructions.md`, which the answer-quality probe also reads, and its goal rules only in `goal_instructions.md` beside it. A reply that needs a fact that only the engineer holds starts with "Escalate: ask the engineer for".
 
 <a id="goal"></a>
 **Goal** (`priority-dev`):
