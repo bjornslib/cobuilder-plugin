@@ -58,7 +58,7 @@ Request body:
 ```json
 {
   "version": 1,
-  "rule_id": "orchestrator-reply-decide",
+  "rule_id": "orchestrator-reply",
   "action": { "kind": "reply", "child_id": "tl-1", "text": "Run the tests first." },
   "reading": { "stop_kind": "turn_end", "status": "done", "priority": "P2",
                "needs_human": false, "abstain": false, "score_holds": false, "summary": "..." },
@@ -88,7 +88,7 @@ Response body, one of two forms:
 
 ```json
 {
-  "id": "orchestrator-reply-decide",
+  "id": "orchestrator-reply",
   "kinds": ["reply"],
   "verdict": "DECIDE",
   "scope": "steer",

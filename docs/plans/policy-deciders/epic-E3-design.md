@@ -40,7 +40,7 @@ function decide(request: DeciderRequest, model: ModelClient): Promise<{ verdict:
 ## Test Plan
 
 - Slice 5: `decider_server.test.ts` starts the server with a stub model and runs `askDecider` of E2 against it: ALLOW, DENY, ASK, a model reply that is not JSON, the Bearer check, and `/health`.
-- Slice 6: a live run on the web page host with a rule `orchestrator-reply-decide` that points at the service. One steer that the model allows reaches the team lead. One steer that the model denies opens an item that names the decider. `decider-record.md` quotes both, with the latency, the model, and the timeout. A blind rubric scores the record.
+- Slice 6: a live run on the web page host with a rule `orchestrator-reply` (the id that the answer switch turns) that points at the service. One steer that the model allows reaches the team lead. One steer that the model denies opens an item that names the decider. `decider-record.md` quotes both, with the latency, the model, and the timeout. A blind rubric scores the record.
 
 ## Risks & Open Questions
 

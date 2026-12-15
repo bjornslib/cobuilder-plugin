@@ -6,7 +6,7 @@ The reference decider is a small local service. It answers the decider contract 
 
 ```
 cd priority-dev/probes/reference_decider
-OLLAMA_API_KEY=<your key> node decider_server.ts --port 62610 [--model ollama/gpt-oss:20b] [--auth-env DECIDER_KEY]
+OLLAMA_API_KEY=<your key> node decider_server.ts --port 62610 [--model ollama/gemma4:31b] [--auth-env DECIDER_KEY]
 ```
 
 It prints `Reference decider at http://127.0.0.1:<port>/decide`. It listens on `127.0.0.1` only. `GET /health` answers `{"ok": true}`. Stop it with Ctrl-C.
@@ -18,15 +18,15 @@ It prints `Reference decider at http://127.0.0.1:<port>/decide`. It listens on `
 
 ## Model
 
-`--model` sets the model. The default is `ollama/gpt-oss:20b`, a small Ollama Cloud model. The Ollama Cloud endpoint lists `gpt-oss:20b` (checked 2026-12-16). The `ollama/` prefix is optional.
+`--model` sets the model. The default is `ollama/gemma4:31b`. In the slice 6 live run, `gpt-oss:20b` never allowed a correct steer, and `gemma4:31b` allowed it on every call in about 1.5 s (`decider-record.md`). The `ollama/` prefix is optional.
 
 ## The rule for the host policy file
 
-Put this rule in the policy file that `web_page_host.ts --policy <file>` reads. Set `auth_env` to the name that you gave `--auth-env`, and set the same variable in the environment of the host:
+Put this rule in the policy file that `web_page_host.ts --policy <file>` reads, in place of the `orchestrator-reply` rule of the default file. The id `orchestrator-reply` is the rule that the answer switch of the page turns between `DECIDE` and `ASK`. Set `auth_env` to the name that you gave `--auth-env`, and set the same variable in the environment of the host:
 
 ```json
 {
-  "id": "orchestrator-reply-decide",
+  "id": "orchestrator-reply",
   "kinds": ["reply"],
   "verdict": "DECIDE",
   "scope": "steer",
