@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-15T10:57:07Z",
+  "built_at": "2026-12-15T10:59:31Z",
   "sources": {
-    "git_head": "e6a345b6aad3fce8fb6702ff131b5c44166ec980",
+    "git_head": "a62a49ff8789e03232a00790233b19d6253a2398",
     "trees": {
       "docs/architecture/adr": "sha256:26af82bdb64df7498ede9e01d4664aa3b2c47fd35eb9e3683f93560389ce8abb",
       "docs/architecture/designs": "sha256:caf29640b7636fea1628a25803b01ae264073619ad85183158738578b293cdf9",
       "docs/architecture/contexts": "sha256:a646c1d534dcd9c37f5f0b0c14e0a687416b1c15f1a8eb9bab88f22ff2d32c04",
-      "docs/plans": "sha256:95b5c2a7641b5c2fc3ff9926e0a83a3a0e0631a21e75aeb142c741ee33f8de19",
-      ".cobuilder/rubrics": "sha256:ae74bfc4d9520ffde3d82c69c6f825db2e09a7c5b81ef8c9aac711f77adf15b6"
+      "docs/plans": "sha256:f31a672d6dd5b9a9e1a23574d2d465ec5e6de6142b87e6bafaa76aa3108c8a3e",
+      ".cobuilder/rubrics": "sha256:a805a0b8519ca4eb3cfd69a9d15989b95725c9d9fc9467930f176c7b28df5419"
     }
   },
   "entities": {
@@ -8189,9 +8189,9 @@
         "n": 13,
         "title": "The orchestrator answers",
         "ends_with": "On a fixed set of stops, the orchestrator sends its own chosen steer through the gate, and the authorization record holds `followsD1`. The rule `orchestrator-reply` in `priority-policy.json` lets a reply of the orchestrator pass the gate, also on a stop that asks for a person, and a change of its verdict to ASK sends each reply to the engineer again. A run log counts the stops that it closed and the stops that it sent to the engineer",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
       },
       {
         "id": "priority-dev-vision/14",

@@ -968,19 +968,19 @@ _Avoid_: run verdict (a probe result)
 
 <a id="spike-rule-list"></a>
 **Spike rule list** (`priority-dev`):
-The fixed rules of the steer gate in the spikes: `unknown-team-lead`, `needs-human-or-abstain`, `stale-reading`, `steer-too-long`, and `steer-d1-continue`. No match gives ASK (`no-match`). Slice 11 of `priority-dev-vision` moved them to `UNPRESSED_STEER_RULES` in `core/policy_execution/unpressed_steer_decisions/`. In the host, `evaluate` now decides the steer, so `steer-d1-continue` needs `score_holds`. The route probe still runs the list through `spikeSteerGate` in `probes/route_choice/`, with no `score_holds` check, because D1 has no score that holds on Pi. It counts the bare word "continue" as sending a D1 `continue` step, which has no text.
+The fixed rules of the steer gate in the spikes: `unknown-team-lead`, `needs-human-or-abstain`, `stale-reading`, `steer-too-long`, and `steer-d1-continue`. No match gives ASK (`no-match`). Slice 11 of `priority-dev-vision` moved them to `UNPRESSED_STEER_RULES` in `core/policy_execution/unpressed_steer_decisions/`. In the host, `evaluate` now decides the steer, so `steer-d1-continue` needs `score_holds`. Since slice 13, `needs-human-or-abstain` applies to `continue` only, and the bare word "continue" counts as sending a D1 `continue` step that has no text. The route probe still runs the list through `spikeSteerGate` in `probes/route_choice/`, with no `score_holds` check.
 
 <a id="evaluate"></a>
 **Evaluate** (`priority-dev`):
-The pure function `evaluate(action, state, policy?)` in `core/policy_execution/evaluate.ts`. It runs the policy: the first matching DENY wins, then the first ASK, then the first ALLOW. No match gives ASK (`no-match`), and a rule that throws gives DENY with its id. The policy guards then apply. It returns a policy decision.
+The pure function `evaluate(action, state, policy?)` in `core/policy_execution/evaluate.ts`. It runs the policy: the first matching DENY wins, then the first ASK, then the first ALLOW. No match gives ASK (`no-match`), and a rule that throws gives DENY with its id. The policy guards then apply, except to an ALLOW of a steer-scope rule. It returns a policy decision.
 
 <a id="policy"></a>
 **Policy** (`priority-dev`):
-The ordered rules that `evaluate` reads, in `core/policy_execution/priority_policy.ts`: the unpressed steer rules, then the rules of `priority-policy.json`. Each rule has an id, action kinds, a verdict, and an optional `when` test. The policy hash covers all of them.
+The ordered rules that `evaluate` reads, in `core/policy_execution/priority_policy.ts`: the unpressed steer rules, then the rules of `priority-policy.json`. Each rule has an id, action kinds, a verdict, an optional `when` test, and an optional `scope`. A file rule with no scope applies to every action that is not a steer, and a steer-scope rule applies only to a steer of the orchestrator. `policyFromFile` builds a policy from file data. The policy hash covers all of them.
 
 <a id="policy-guard"></a>
 **Policy guard** (`priority-dev`):
-One of the two ADR-0053 checks on an ALLOW for an action that reaches the team lead: `guard-question-stop` (an answer to a question stop gives ASK) and `guard-allow-conditions` (ALLOW needs `score_holds`, the newest Reading, no `needs_human`, and no abstain). A guard never turns a DENY into an ASK.
+One of the two ADR-0053 checks on an ALLOW for an action that reaches the team lead: `guard-question-stop` (an answer to a question stop gives ASK) and `guard-allow-conditions` (ALLOW needs `score_holds`, the newest Reading, no `needs_human`, and no abstain). A guard never turns a DENY into an ASK, and it does not check an ALLOW of a steer-scope rule (ADR-0054, 2026-12-15).
 
 <a id="policy-action"></a>
 **Policy action** (`priority-dev`):
@@ -993,8 +993,22 @@ The `Decision` that `evaluate` returns: a verdict, `rule_id`, `policy_hash`, `ac
 
 <a id="unpressed-steer"></a>
 **Unpressed steer** (`priority-dev`):
-A steer that no person pressed: the orchestrator sends it. Only `evaluate` may allow it, through the unpressed steer rules in `core/policy_execution/unpressed_steer_decisions/`.
+A steer that no person pressed: the orchestrator sends it. Only `evaluate` may allow it, through the unpressed steer rules or through a steer-scope rule of the policy file, such as the orchestrator reply rule.
 _Avoid_: auto-steer
+
+<a id="orchestrator-reply-rule"></a>
+**Orchestrator reply rule** (`priority-dev`):
+The steer-scope file rule `orchestrator-reply` of `priority-policy.json` (kinds `reply`, verdict ALLOW). It lets the orchestrator answer a team-lead stop for the engineer, and the answer switch sets its verdict to ASK to turn that off. A steer-scope rule is a file rule with `"scope": "steer"`: it applies only to a steer of the orchestrator, and the policy guards do not check its ALLOW.
+_Avoid_: autopilot, auto-reply
+
+<a id="decision-run-log"></a>
+**Decision run log** (`priority-dev`):
+The counts that `runLog(storeFile)` in `hosts/durable/orchestrator_judgement/decision_run_log.ts` reads from a Durable store: `closedByOrchestrator` (sent steers whose rule is not `engineer-press`), `sentToEngineer` (attention items, open or closed), and `followedD1`.
+_Avoid_: run log alone (the log of a probe run), decision alone (a policy decision)
+
+<a id="orchestrator-instructions"></a>
+**Orchestrator instructions** (`priority-dev`):
+The text `ORCHESTRATOR_INSTRUCTIONS` of the oversight host. Its decision rules live only in `hosts/durable/orchestrator_judgement/orchestrator_instructions.md`, and a reply that needs a fact that only the engineer holds starts with "Escalate: ask the engineer for".
 
 <a id="steer-outcome"></a>
 **Steer outcome** (`priority-dev`):
