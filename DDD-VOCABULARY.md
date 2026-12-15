@@ -697,13 +697,30 @@ _Avoid_: portfolio board (the Kanban board is a different page)
 
 <a id="portfolio-page"></a>
 **Portfolio page** (`artifact`):
-The page at `#/portfolio/<name>` that shows one portfolio with its title, outcome, headline, evidence line, one section for each member, and a Left section. It opens an epic page from each epic row of a design member.
+The page at `#/portfolio/<name>` that shows one portfolio with its title, outcome, Evidence header, headline, one section for each member, a Left section, and then the groups Table drift and behind lines, Warnings, and Programs in no portfolio. It opens an epic page from each epic row of a design member.
 _Avoid_: portfolio board (the Kanban board is a different page)
 
 <a id="epic-row"></a>
 **Epic row** (`artifact`):
 One line of a member section on the Portfolio page, with the epic id, the epic state, the marks, and the evidence. It links to the epic page when the member is a design, and it does not link when the member is a plan folder.
 _Avoid_: marked slice row (a slice row of an epic page)
+
+<a id="evidence-header"></a>
+**Evidence header** (`artifact`):
+The block above the headline of the Portfolio page. It holds the evidence line and, when the tracker is not readable, the repair steps.
+_Avoid_: status banner
+
+<a id="repair-steps"></a>
+**Repair steps** (`artifact`):
+The ordered list that the Portfolio page shows under the evidence line when the tracker reads unreadable or none. It names the doctor command and the adapter note, and the page shows none for a readable tracker.
+
+<a id="programs-in-no-portfolio"></a>
+**Programs in no portfolio** (`artifact`):
+The group on the Portfolio page that lists each design that no member of any portfolio names, in name order. It shows only when at least one design is in no portfolio.
+
+<a id="portfolio-warning"></a>
+**Portfolio warning** (`artifact`):
+One line of the Warnings group of the Portfolio page, held in the `warnings` list of the index. A last line lists the numbers of merged pull requests that match no slice, and no line changes a count.
 
 <a id="start-prompt"></a>
 **Start prompt** (`artifact`):

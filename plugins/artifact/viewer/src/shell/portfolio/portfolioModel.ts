@@ -1,5 +1,5 @@
 import type { PortfolioRows } from "@/data/portfolio";
-import type { EpicWord, PortfolioEntity, PortfolioEpic, PortfolioMark, PortfolioMember, SliceState } from "@/data/types";
+import type { EpicWord, PortfolioDrift, PortfolioEntity, PortfolioEpic, PortfolioMark, PortfolioMember, SliceState } from "@/data/types";
 
 import { routeHref } from "../model";
 import { portfolioHash, type PortfolioAddress } from "./address";
@@ -66,8 +66,12 @@ export interface MemberRowModel {
   left: { date: string; reason: string } | null;
 }
 
-export interface DriftRowModel {
+/** A behind line reads `integrated` in the integration branch. Any other drift line is table drift. */
+export type DriftKind = "table drift" | "behind line";
+
+export interface DriftLineModel {
   id: string;
+  kind: DriftKind;
   tableSays: string;
   derived: string;
   repair: string;
@@ -85,10 +89,10 @@ export interface PortfolioPageModel {
   headline: string;
   members: MemberRowModel[];
   left: MemberRowModel[];
-  drift: DriftRowModel[];
+  drift: DriftLineModel[];
   warnings: string[];
   unmatchedPullRequests: number[];
-  /** The designs that no member of any portfolio names, in name order. */
+  /** The programs in no portfolio: each design that no member of any portfolio names, in name order. */
   programsInNoPortfolio: string[];
 }
 
@@ -164,12 +168,17 @@ function identityOf(portfolio: PortfolioEntity) {
   return { name, title, outcome, status, reason: status === "invalid" ? (portfolio.reason ?? null) : null };
 }
 
+function driftLineOf(line: PortfolioDrift): DriftLineModel {
+  const kind: DriftKind = line.derived === "integrated" ? "behind line" : "table drift";
+  return { id: line.id, kind, tableSays: line.table_says, derived: line.derived, repair: line.repair };
+}
+
 function problemsOf(portfolio: PortfolioEntity, rows: PortfolioRows, designIds: ReadonlySet<string>) {
   const valid = portfolio.status === "ok";
   return {
     evidenceLine: valid ? evidenceLineOf(portfolio) : "",
     repairSteps: valid ? repairStepsOf(portfolio) : [],
-    drift: portfolio.drift.map((line) => ({ id: line.id, tableSays: line.table_says, derived: line.derived, repair: line.repair })),
+    drift: portfolio.drift.map(driftLineOf),
     warnings: portfolio.warnings,
     unmatchedPullRequests: portfolio.unmatched_pull_requests,
     programsInNoPortfolio: valid ? programsInNoPortfolioOf(rows, designIds) : [],
