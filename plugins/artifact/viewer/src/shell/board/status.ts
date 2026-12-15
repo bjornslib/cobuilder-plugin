@@ -16,7 +16,7 @@ export const STATUS_COLUMNS: readonly StatusColumn[] = [
 export const SHAPE_GLYPH: Record<StatusShape, string> = { circle: "○", half: "◐", filled: "●" };
 
 const PLANNED_EPIC = new Set(["unstarted", "planned"]);
-const DONE_EPIC = new Set(["completed", "merged", "superseded"]);
+const DONE_EPIC = new Set(["completed", "merged", "superseded", "merged by pull request", "cut"]);
 const DONE_SLICE = new Set(["completed", "skipped", "escalated"]);
 
 export function epicColumnOf(status: string | null | undefined): StatusColumnKey {

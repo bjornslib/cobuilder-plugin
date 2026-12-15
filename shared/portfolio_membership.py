@@ -3,7 +3,9 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import replace
+from pathlib import Path
 
+from member_plan import read_member_plan
 from portfolio import PortfolioFile
 
 
@@ -43,3 +45,13 @@ def check_membership(
         reason = _reason_of(found, held, epics_of)
         checked.append(found if reason == found.reason else replace(found, portfolio=None, reason=reason))
     return checked
+
+
+def epics_of_plans(repo: Path) -> Callable[[str], frozenset[str]]:
+    """The reader of epic ids for check_membership: the epics of the plan folder of a program."""
+
+    def epics_of(program: str) -> frozenset[str]:
+        plan = read_member_plan(repo, program)
+        return frozenset(epic.id for epic in plan.epics) if plan else frozenset()
+
+    return epics_of

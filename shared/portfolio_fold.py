@@ -20,7 +20,8 @@ from merged_pull_request_evidence import (
     EVIDENCE_FILE, PullRequestEvidence, goal_epic_maps, match_pull_requests, read_pull_request_evidence,
 )
 from member_plan import MemberPlan, read_member_plan
-from portfolio import Member, Portfolio
+from portfolio import Member, Portfolio, read_portfolio_files
+from portfolio_membership import check_membership, epics_of_plans
 from slice_state_rule import SliceFacts
 from tracker_port import reader
 from tracker_port.plan_texts import goal_of
@@ -262,12 +263,12 @@ def _tracks_of(snapshot: reader.TrackerSnapshot) -> dict[int, tuple[str, ...]]:
     return held
 
 
-def tracker_facts(repo: Path) -> TrackerFacts:
-    """Read the tracker once. The files adapter reads State cells, so it counts as no tracker."""
+def tracker_facts(repo: Path, snapshot: reader.TrackerSnapshot | None = None) -> TrackerFacts:
+    """Read the tracker once, or use the snapshot that the caller holds. The files adapter counts as no tracker."""
     adapter = reader.open_adapter(repo)
     if adapter is None or adapter.name == "files":
         return TrackerFacts("none", None, {}, {}, {})
-    return facts_of_snapshot(reader.snapshot(repo))
+    return facts_of_snapshot(snapshot or reader.snapshot(repo))
 
 
 def _is_held(program: str, tracker: TrackerFacts, repo: Path) -> bool:
@@ -275,13 +276,15 @@ def _is_held(program: str, tracker: TrackerFacts, repo: Path) -> bool:
     return design.is_dir() or program in tracker.program_stage or any(k.startswith(f"{program}/") for k in tracker.slices)
 
 
-def collect_portfolio(repo: Path, portfolio: Portfolio, evidence_path: Path | None = None) -> dict:
+def collect_portfolio(
+    repo: Path, portfolio: Portfolio, evidence_path: Path | None = None, snapshot: reader.TrackerSnapshot | None = None,
+) -> dict:
     """Read the inputs of one portfolio and fold them. A named evidence file that is missing warns."""
     programs = [m.program for m in portfolio.members]
     plans = {p: plan for p in programs if (plan := read_member_plan(repo, p)) is not None}
     goal_files = {p: goal_of(repo / "docs" / "plans", p) for p in programs}
     stages = {p: (goal or {}).get("stage") for p, goal in goal_files.items()}
-    tracker = tracker_facts(repo)
+    tracker = tracker_facts(repo, snapshot)
     unknown = frozenset(p for p in programs if p not in plans and stages[p] is None and not _is_held(p, tracker, repo))
     left = {m.program for m in portfolio.members if m.left is not None}
     no_plan = [
@@ -299,3 +302,23 @@ def collect_portfolio(repo: Path, portfolio: Portfolio, evidence_path: Path | No
         (*warnings, *no_plan), read_integration_evidence(repo / EVIDENCE_FILE),
         {report["id"]: report for report in slice_hours.collect(repo)},
     ))
+
+
+def collect_portfolios(
+    repo: Path, snapshot: reader.TrackerSnapshot, only: str | None = None,
+) -> tuple[list[dict], list[str]]:
+    """The index entity of each portfolio file, and one warning for each invalid file. An invalid file counts nothing."""
+    entities: list[dict] = []
+    warnings: list[str] = []
+    for found in check_membership(read_portfolio_files(repo), epics_of_plans(repo)):
+        if only is not None and found.folder != only:
+            continue
+        if found.portfolio is None:
+            entities.append({"id": found.folder, "name": found.folder, "status": "invalid", "reason": found.reason})
+            warnings.append(f"portfolio {found.folder} is invalid: {found.reason}")
+            continue
+        entity = collect_portfolio(repo, found.portfolio, snapshot=snapshot)
+        entity.setdefault("drift", [])
+        entity.setdefault("unmatched_pull_requests", [])
+        entities.append(entity)
+    return entities, warnings

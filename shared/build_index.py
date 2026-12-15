@@ -60,6 +60,7 @@ from _bundle_meta import (  # noqa: E402
 )
 import prose_budget  # noqa: E402
 from index_seal import seal_open_rubrics  # noqa: E402
+import portfolio_fold  # noqa: E402
 import slice_hours  # noqa: E402
 import slice_table  # noqa: E402
 import gate_status  # noqa: E402
@@ -67,10 +68,11 @@ from tracker_port import projector, reader  # noqa: E402
 
 # Bumped to 1.4 when the index gained the "rubric" entity kind and the
 # .cobuilder/rubrics tracked subtree. Bumped to 1.6 for the "slice_hours" kind
-# and for rubric bodies that stay empty until the slice closes. Nothing gates
+# and for rubric bodies that stay empty until the slice closes. Bumped to 1.7 for the
+# "portfolio" kind and for the fold words in joins.epic_status. Nothing gates
 # on this value; it names the shape for a reader, the way the module docstring
 # names the sources.
-INDEX_SCHEMA_VERSION = "1.6"
+INDEX_SCHEMA_VERSION = "1.7"
 
 SELF_BUNDLE = Path(".cobuilder-architect") / "self"
 ADR_SOURCE_SUBDIR = Path("docs") / "architecture" / "adr"
@@ -1194,6 +1196,13 @@ def apply_epic_lifecycle(epic_status: dict[str, str], epics: list[dict], stages:
             epic_status[epic["id"]] = "in_progress"
 
 
+def apply_portfolio_epic_states(epic_status: dict[str, str], portfolios: list[dict]) -> None:
+    """Set the fold word of each epic that a valid portfolio counts. An epic outside every portfolio keeps its word."""
+    for portfolio in portfolios:
+        for epic in portfolio.get("epics", []):
+            epic_status[epic["id"]] = epic["state"]
+
+
 def _slice_order(record) -> tuple[str, int]:
     number = record.envelope.get("n")
     if number is None:
@@ -1498,6 +1507,7 @@ def resolve_joins(
     refine_epic_status(epic_status, epic_to_pr, entities["pull_request"])
     stages = {design["id"]: design.get("stage") for design in entities.get("design", [])}
     apply_epic_lifecycle(epic_status, entities["epic"], stages)
+    apply_portfolio_epic_states(epic_status, entities.get("portfolio", []))
 
     adr_to_context, adr_to_district = resolve_adr_context_district(adrs_viewer)
 
@@ -1657,6 +1667,10 @@ def build_index(repo: Path, bundle_dir: Path) -> tuple[dict, dict, dict, list[st
 
     interaction_design_entities = discover_interaction_design_docs(repo)
 
+    portfolio_entities, portfolio_warnings = portfolio_fold.collect_portfolios(repo, tracker_snapshot)
+    for portfolio_warning in portfolio_warnings:
+        print(f"warning: {portfolio_warning}", file=sys.stderr)
+
     entities = {
         "adr": adr_entities,
         "design": design_entities,
@@ -1673,6 +1687,7 @@ def build_index(repo: Path, bundle_dir: Path) -> tuple[dict, dict, dict, list[st
         "interaction_design": interaction_design_entities,
         "rubric": seal_open_rubrics(collect_rubrics(repo), slice_entities),
         "slice_hours": slice_hours.collect(repo),
+        **({"portfolio": portfolio_entities} if portfolio_entities else {}),
     }
 
     joins, join_warnings = resolve_joins(repo, adrs_viewer, designs_viewer, entities, tracker_snapshot)
