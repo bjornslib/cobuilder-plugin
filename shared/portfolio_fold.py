@@ -13,6 +13,7 @@ from typing import Literal
 import epic_state_rule
 import portfolio_rollup
 import slice_state_rule
+import slice_hours
 import table_drift
 from integration_evidence import IntegrationEvidence, read_integration_evidence, slice_numbers_of
 from merged_pull_request_evidence import (
@@ -32,6 +33,7 @@ PLANS_DIR = "docs/plans"
 class SliceRecordFacts:
     lifecycle: str
     outcome: str | None
+    score: float | None = None
 
 
 @dataclass(frozen=True)
@@ -57,6 +59,7 @@ class FoldInputs:
     design_epics: Mapping[str, str] = field(default_factory=dict)  # head branch design/<program>/<slug> to epic id
     evidence_warnings: tuple[str, ...] = ()
     integration: IntegrationEvidence | None = None
+    hours: Mapping[str, dict] = field(default_factory=dict)  # slice report figures by slice id
 
 
 def _stage_of(program: str, inputs: FoldInputs) -> tuple[str | None, str]:
@@ -192,6 +195,8 @@ def fold_portfolio(inputs: FoldInputs) -> dict:
         },
         "members": members, "slices": slices, "epics": epics,
         "totals": {"slices": portfolio_rollup.totals(slices), "epics": portfolio_rollup.totals(epics)},
+        "score": portfolio_rollup.score_line(slices, {k: v.score for k, v in inputs.tracker.slices.items()}),
+        "hours": portfolio_rollup.hours_line(slices, inputs.hours),
         "warnings": [
             *(
                 f"unknown member {m.program}: no design, plan, or tracker record holds it, so it counts nothing"
@@ -232,7 +237,7 @@ def facts_of_snapshot(snapshot: reader.TrackerSnapshot) -> TrackerFacts:
     return TrackerFacts(
         "ok", None,
         {
-            _plan_key(r, program_of_epic): SliceRecordFacts(r.lifecycle, r.envelope.get("outcome"))
+            _plan_key(r, program_of_epic): SliceRecordFacts(r.lifecycle, r.envelope.get("outcome"), r.envelope.get("score"))
             for r in snapshot.slices.values()
         },
         {key: r.lifecycle for key, r in snapshot.epics.items()},
@@ -280,4 +285,5 @@ def collect_portfolio(repo: Path, portfolio: Portfolio, evidence_path: Path | No
         {epic: branch for branches, _ in maps for epic, branch in branches.items()},
         {head: epic for _, designs in maps for head, epic in designs.items()},
         tuple(warnings), read_integration_evidence(repo / EVIDENCE_FILE),
+        {report["id"]: report for report in slice_hours.collect(repo)},
     ))

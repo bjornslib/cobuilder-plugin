@@ -12,6 +12,25 @@ def _headline(totals: dict) -> str:
     return ", ".join([merged, *counted[1:]]) + f", and {totals['cut']} cut outside the total"
 
 
+def _hours(value: float | None) -> str:
+    return "unknown" if value is None else f"{value:g}"
+
+
+def _score_line(score: dict) -> str:
+    if score["lowest"] is None:
+        held = "mean unknown, lowest unknown"
+    else:
+        held = f"mean {score['mean']:.2f}, lowest {score['lowest']:.2f} in {score['lowest_slice']}"
+    return f"Score: {held}, {score['unscored']} unscored, {score['escalated']} escalated"
+
+
+def _hours_line(hours: dict) -> str:
+    return (
+        f"Hours: human {_hours(hours['human'])}, AI {_hours(hours['ai'])}, "
+        f"known for {hours['known']} of {hours['closed']} closed slices"
+    )
+
+
 def _row(cells: list[object]) -> str:
     return "| " + " | ".join(str(cell) for cell in cells) + " |"
 
@@ -39,6 +58,8 @@ def render_report(entity: dict) -> str:
     lines = [f"# {entity['title']} ({entity['name']})", "", f"Outcome: {entity['outcome']}"]
     lines.append(f"Evidence: tracker {evidence['tracker']}, merged pull requests {evidence['merged_pull_requests'] or 'none'}")
     lines += ["", _headline(entity["totals"]["slices"]), ""]
+    if "score" in entity and "hours" in entity:
+        lines += [_score_line(entity["score"]), _hours_line(entity["hours"]), ""]
     counted = [m for m in entity["members"] if m["left"] is None]
     left = [m for m in entity["members"] if m["left"] is not None]
     lines += ["## Members", "", *_table(counted, "Member")]
