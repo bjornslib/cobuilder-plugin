@@ -28,7 +28,7 @@ def render_report(entity: dict) -> str:
     """The text report: the title, the evidence, the headline, and one row for each member."""
     evidence = entity["evidence"]
     lines = [f"# {entity['title']} ({entity['name']})", "", f"Outcome: {entity['outcome']}"]
-    lines.append(f"Evidence: tracker {evidence['tracker']}")
+    lines.append(f"Evidence: tracker {evidence['tracker']}, merged pull requests {evidence['merged_pull_requests'] or 'none'}")
     lines += ["", _headline(entity["totals"]["slices"]), ""]
     counted = [m for m in entity["members"] if m["left"] is None]
     left = [m for m in entity["members"] if m["left"] is not None]
@@ -36,6 +36,9 @@ def render_report(entity: dict) -> str:
     if left:
         lines += ["", "## Left", ""]
         lines += [_row([m["program"], f"left {m['left']['date']}: {m['left']['reason']}"]) for m in left]
+    if entity.get("unmatched_pull_requests"):
+        lines += ["", "## Unmatched pull requests", ""]
+        lines += [f"- #{p['number']} {p['headRefName']} merged {p['mergedAt']}" for p in entity["unmatched_pull_requests"]]
     if entity.get("warnings"):
         lines += ["", "## Warnings", "", *(f"- warning: {warning}" for warning in entity["warnings"])]
     return "\n".join(lines) + "\n"

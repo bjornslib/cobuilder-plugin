@@ -6,13 +6,16 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 
 import epic_state_rule
 import portfolio_rollup
 import slice_state_rule
+from merged_pull_request_evidence import (
+    EVIDENCE_FILE, PullRequestEvidence, goal_epic_maps, match_pull_requests, read_pull_request_evidence,
+)
 from member_plan import MemberPlan, read_member_plan
 from portfolio import Member, Portfolio
 from slice_state_rule import SliceFacts
@@ -35,6 +38,8 @@ class TrackerFacts:
     slices: Mapping[str, SliceRecordFacts]  # key <program>/<n>
     epics: Mapping[str, str]  # epic id to lifecycle
     program_stage: Mapping[str, str | None]
+    tracks: Mapping[int, tuple[str, ...]] = field(default_factory=dict)  # pull request number to epic ids
+    epic_branches: Mapping[str, str] = field(default_factory=dict)  # epic id to branch
 
 
 @dataclass(frozen=True)
@@ -44,6 +49,10 @@ class FoldInputs:
     tracker: TrackerFacts
     program_goal_stage: Mapping[str, str | None]
     unknown_programs: frozenset[str] = frozenset()  # members that no design, plan, or tracker record holds
+    pull_requests: PullRequestEvidence | None = None
+    goal_branches: Mapping[str, str] = field(default_factory=dict)  # epic id to branch, from goal.json
+    design_epics: Mapping[str, str] = field(default_factory=dict)  # head branch design/<program>/<slug> to epic id
+    evidence_warnings: tuple[str, ...] = ()
 
 
 def _stage_of(program: str, inputs: FoldInputs) -> tuple[str | None, str]:
@@ -60,10 +69,10 @@ def _delivered_epics(portfolio: Portfolio) -> frozenset[str]:
     return frozenset(m.counts_as for m in portfolio.members if m.counts_as and m.left is None)
 
 
-def _slice_row(member: Member, plan_slice, cut: bool, tracker: TrackerFacts) -> dict:
+def _slice_row(member: Member, plan_slice, cut: bool, tracker: TrackerFacts, epic_merged: bool = False) -> dict:
     held = tracker.slices.get(plan_slice.id) if tracker.state == "ok" else None
     reading = slice_state_rule.read_slice(
-        SliceFacts(held.lifecycle if held else None, held.outcome if held else None, cut)
+        SliceFacts(held.lifecycle if held else None, held.outcome if held else None, cut, epic_merged)
     )
     return {
         "id": plan_slice.id, "epic": plan_slice.epic, "member": member.program, "n": plan_slice.n,
@@ -72,8 +81,8 @@ def _slice_row(member: Member, plan_slice, cut: bool, tracker: TrackerFacts) -> 
     }
 
 
-def _epic_row(member: Member, epic_id: str, rows: list[dict], tracker: TrackerFacts) -> dict:
-    reading = epic_state_rule.read_epic([r["state"] for r in rows], tracker.epics.get(epic_id), tracker.state)
+def _epic_row(member: Member, epic_id: str, rows: list[dict], tracker: TrackerFacts, matched: bool) -> dict:
+    reading = epic_state_rule.read_epic([r["state"] for r in rows], tracker.epics.get(epic_id), tracker.state, matched)
     return {
         "id": epic_id, "member": member.program, "state": reading.state, "board_state": reading.board_state,
         "marks": list(reading.marks), "evidence": reading.evidence,
@@ -81,7 +90,9 @@ def _epic_row(member: Member, epic_id: str, rows: list[dict], tracker: TrackerFa
     }
 
 
-def _counted_rows(member: Member, inputs: FoldInputs, cut: bool) -> tuple[list[dict], list[dict]]:
+def _counted_rows(
+    member: Member, inputs: FoldInputs, cut: bool, merged: frozenset[str],
+) -> tuple[list[dict], list[dict]]:
     plan = inputs.plans.get(member.program)
     if member.left is not None or plan is None:
         return [], []
@@ -92,18 +103,29 @@ def _counted_rows(member: Member, inputs: FoldInputs, cut: bool) -> tuple[list[d
         if epic.id in skipped:
             continue
         rows = [_slice_row(member, s, cut, inputs.tracker) for s in epic.slices]
+        matched = epic.id in merged
+        if matched and all(r["state"] in ("validated", "cut") for r in rows):
+            rows = [_slice_row(member, s, cut, inputs.tracker, epic_merged=True) for s in epic.slices]
         slices.extend(rows)
-        epics.append(_epic_row(member, epic.id, rows, inputs.tracker))
+        epics.append(_epic_row(member, epic.id, rows, inputs.tracker, matched))
     return slices, epics
+
+
+def _pull_request_matches(inputs: FoldInputs) -> tuple[frozenset[str], list[dict]]:
+    if inputs.pull_requests is None:
+        return frozenset(), []
+    branches = {**inputs.goal_branches, **inputs.tracker.epic_branches}
+    return match_pull_requests(inputs.pull_requests.pull_requests, inputs.tracker.tracks, branches, inputs.design_epics)
 
 
 def fold_portfolio(inputs: FoldInputs) -> dict:
     """The index entity of one portfolio."""
     portfolio = inputs.portfolio
     members, slices, epics = [], [], []
+    merged, unmatched = _pull_request_matches(inputs)
     for member in portfolio.members:
         stage, source = _stage_of(member.program, inputs)
-        member_slices, member_epics = _counted_rows(member, inputs, stage == SUPERSEDED)
+        member_slices, member_epics = _counted_rows(member, inputs, stage == SUPERSEDED, merged)
         slices.extend(member_slices)
         epics.extend(member_epics)
         members.append({
@@ -115,13 +137,20 @@ def fold_portfolio(inputs: FoldInputs) -> dict:
     return {
         "id": portfolio.name, "name": portfolio.name, "title": portfolio.title, "outcome": portfolio.outcome,
         "status": "ok",
-        "evidence": {"tracker": inputs.tracker.state, "reason": inputs.tracker.reason, "merged_pull_requests": None},
+        "evidence": {
+            "tracker": inputs.tracker.state, "reason": inputs.tracker.reason,
+            "merged_pull_requests": inputs.pull_requests.fetched if inputs.pull_requests else None,
+        },
         "members": members, "slices": slices, "epics": epics,
         "totals": {"slices": portfolio_rollup.totals(slices), "epics": portfolio_rollup.totals(epics)},
+        "unmatched_pull_requests": unmatched,
         "warnings": [
-            f"unknown member {m.program}: no design, plan, or tracker record holds it, so it counts nothing"
-            for m in portfolio.members
-            if m.program in inputs.unknown_programs
+            *(
+                f"unknown member {m.program}: no design, plan, or tracker record holds it, so it counts nothing"
+                for m in portfolio.members
+                if m.program in inputs.unknown_programs
+            ),
+            *inputs.evidence_warnings,
         ],
     }
 
@@ -153,7 +182,19 @@ def facts_of_snapshot(snapshot: reader.TrackerSnapshot) -> TrackerFacts:
         },
         {key: r.lifecycle for key, r in snapshot.epics.items()},
         {key: r.envelope.get("stage") for key, r in snapshot.programs.items()},
+        _tracks_of(snapshot),
+        {key: r.envelope["branch"] for key, r in snapshot.epics.items() if r.envelope.get("branch")},
     )
+
+
+def _tracks_of(snapshot: reader.TrackerSnapshot) -> dict[int, tuple[str, ...]]:
+    """The epic ids of each pull request record, by pull request number. The number comes from `gh-<number>`."""
+    held: dict[int, tuple[str, ...]] = {}
+    for record in snapshot.pull_requests.values():
+        found = re.fullmatch(r"gh-(\d+)", record.external_ref or "")
+        if found:
+            held[int(found.group(1))] = record.tracks
+    return held
 
 
 def tracker_facts(repo: Path) -> TrackerFacts:
@@ -169,11 +210,19 @@ def _is_held(program: str, tracker: TrackerFacts, repo: Path) -> bool:
     return design.is_dir() or program in tracker.program_stage or any(k.startswith(f"{program}/") for k in tracker.slices)
 
 
-def collect_portfolio(repo: Path, portfolio: Portfolio) -> dict:
-    """Read the inputs of one portfolio and fold them."""
+def collect_portfolio(repo: Path, portfolio: Portfolio, evidence_path: Path | None = None) -> dict:
+    """Read the inputs of one portfolio and fold them. A named evidence file that is missing warns."""
     programs = [m.program for m in portfolio.members]
     plans = {p: plan for p in programs if (plan := read_member_plan(repo, p)) is not None}
-    goals = {p: (goal_of(repo / "docs" / "plans", p) or {}).get("stage") for p in programs}
+    goal_files = {p: goal_of(repo / "docs" / "plans", p) for p in programs}
+    stages = {p: (goal or {}).get("stage") for p, goal in goal_files.items()}
     tracker = tracker_facts(repo)
-    unknown = frozenset(p for p in programs if p not in plans and goals[p] is None and not _is_held(p, tracker, repo))
-    return fold_portfolio(FoldInputs(portfolio, plans, tracker, goals, unknown))
+    unknown = frozenset(p for p in programs if p not in plans and stages[p] is None and not _is_held(p, tracker, repo))
+    maps = [goal_epic_maps(p, goal) for p, goal in goal_files.items()]
+    evidence, warnings = read_pull_request_evidence(evidence_path or repo / EVIDENCE_FILE, evidence_path is not None)
+    return fold_portfolio(FoldInputs(
+        portfolio, plans, tracker, stages, unknown, evidence,
+        {epic: branch for branches, _ in maps for epic, branch in branches.items()},
+        {head: epic for _, designs in maps for head, epic in designs.items()},
+        tuple(warnings),
+    ))

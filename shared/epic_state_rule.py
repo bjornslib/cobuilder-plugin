@@ -20,6 +20,8 @@ def _state_of(states: Sequence[str]) -> str:
     counted = [state for state in states if state != "cut"]
     if not counted and states:
         return "cut"
+    if counted and all(state == "merged" for state in counted):
+        return "merged"
     if counted and all(state == "validated" for state in counted):
         return "validated"
     if any(state in ("in progress", "validated") for state in counted):
@@ -29,12 +31,15 @@ def _state_of(states: Sequence[str]) -> str:
     return "planned"
 
 
-def read_epic(slice_states: Sequence[str], lifecycle: str | None, tracker: str) -> EpicReading:
+def read_epic(
+    slice_states: Sequence[str], lifecycle: str | None, tracker: str, pull_request_merged: bool = False,
+) -> EpicReading:
     state = _state_of(slice_states)
     closed_early = lifecycle == "closed" and any(s not in ("merged", "cut") for s in slice_states)
+    partial = pull_request_merged and state not in ("merged", "cut")
     return EpicReading(
         state=state,
         board_state=BOARD_STATE.get(state, "in_progress"),
-        marks=("closed early",) if closed_early else (),
+        marks=(*(("closed early",) if closed_early else ()), *(("partial merge",) if partial else ())),
         evidence="tracker" if tracker == "ok" else "none",
     )

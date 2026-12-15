@@ -11,6 +11,7 @@ class SliceFacts:
     lifecycle: str | None  # open, in_progress, closed, or None when no readable record exists
     outcome: str | None  # skipped, escalated, or None
     program_cut: bool
+    epic_merged: bool = False  # every slice of the epic that is not cut is closed, and a merged pull request matches
 
 
 @dataclass(frozen=True)
@@ -28,6 +29,8 @@ def _state_of(facts: SliceFacts) -> tuple[str, tuple[str, ...]]:
         return "in progress", ()
     if closed and facts.outcome == "escalated":
         return "in progress", ("escalated",)
+    if closed and facts.epic_merged:
+        return "merged", ()
     if closed:
         return "validated", ()
     if facts.lifecycle == "open":
@@ -37,4 +40,6 @@ def _state_of(facts: SliceFacts) -> tuple[str, tuple[str, ...]]:
 
 def read_slice(facts: SliceFacts) -> SliceReading:
     state, marks = _state_of(facts)
+    if state == "merged":
+        return SliceReading(state, marks, "tracker and merged pull request")
     return SliceReading(state, marks, "tracker" if facts.lifecycle is not None else "none")
