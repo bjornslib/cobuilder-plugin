@@ -9,6 +9,7 @@ import { type AttentionItem } from "../attention_notification/attention_item.ts"
 import { attentionOnBlocked, type Notifier } from "../attention_notification/attention_notifier.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
 import { modelRef, realModels } from "../conversation_host/orchestrator_model.ts";
+import { startTeamLeadTool } from "../goal_delivery/start_team_lead_tool.ts";
 import { steerGate, type GateDecision, type OrchestratorState } from "../steer_gate/steer_gate.ts";
 import { steerTeamLead, type SteerDeps, type SteerOutcome } from "../steer_delivery/steer_team_lead_tool.ts";
 import { childReadingRequestId, readStop, type ChildReading } from "../stop_delivery/child_reading.ts";
@@ -90,7 +91,7 @@ function teamLeadMemory(): Memory {
 	return { refs, newest, started: new Map(), state };
 }
 
-function oversightTools(d: { memory: Memory; ports: ProcessPort; route: TeamLeadRoute; notifier: Notifier; gate: NonNullable<SteerDeps["gate"]>; now(): number; observe(event: OversightEvent): void; harness(): Harness; inspectorModel: string }) {
+function oversightTools(d: { start(task: string): Promise<{ childId: string }>; memory: Memory; ports: ProcessPort; route: TeamLeadRoute; notifier: Notifier; gate: NonNullable<SteerDeps["gate"]>; now(): number; observe(event: OversightEvent): void; harness(): Harness; inspectorModel: string }) {
 	const steer = defineTool({
 		name: "steer_team_lead",
 		description: "Send one steer to a team lead. The steer gate decides first, and a steer that it does not allow is not sent.",
@@ -140,7 +141,8 @@ function oversightTools(d: { memory: Memory; ports: ProcessPort; route: TeamLead
 		},
 	});
 	const inspect = inspectWorkspaceTool({ refs: d.memory.refs, ports: d.ports, inspectorModel: d.inspectorModel });
-	return defineExtension({ name: "team-lead-oversight", tools: [steer, transcript, inspect] });
+	const start = startTeamLeadTool({ start: d.start, harness: d.harness, now: d.now });
+	return defineExtension({ name: "team-lead-oversight", tools: [steer, transcript, inspect, start] });
 }
 
 /**
@@ -155,7 +157,14 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	const memory = teamLeadMemory();
 	const model = modelRef(options.model);
 	let harness: Harness | undefined;
+	const startTeamLead = async (task: string) => {
+		const started = await route.start(task);
+		memory.refs.set(started.childId, { route: "R2a", sessionFile: started.sessionFile });
+		memory.started.set(started.childId, { childId: started.childId, task, startedAt: now() });
+		return started;
+	};
 	const tools = oversightTools({
+		start: startTeamLead,
 		memory,
 		ports,
 		route,
@@ -197,12 +206,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	return {
 		harness: opened,
 		orchestratorId,
-		async startTeamLead(task) {
-			const started = await route.start(task);
-			memory.refs.set(started.childId, { route: "R2a", sessionFile: started.sessionFile });
-			memory.started.set(started.childId, { childId: started.childId, task, startedAt: now() });
-			return started;
-		},
+		startTeamLead,
 		teamLeads: () => [...memory.started.values()].map((lead) => ({ ...lead, ...(memory.newest.has(lead.childId) ? { newest: memory.newest.get(lead.childId) } : {}) })),
 		steering: { state: memory.state, route, ports, now },
 	};

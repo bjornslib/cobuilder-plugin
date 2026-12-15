@@ -1,8 +1,9 @@
 // The runnable web page: the oversight host of route R2a and the gateway in front of it, on this machine.
-// Usage: node web_page_host.ts --store <file> [--port 62600] [--model ollama/deepseek-v4-pro:0813] [--team-lead-task <text>]
+// Usage: node web_page_host.ts --store <file> [--port 62600] [--model ollama/deepseek-v4-pro:0813] [--team-leads lightning] [--team-lead-task <text>]
 // Env: OLLAMA_API_KEY (the orchestrator model), WEB_PAGE_TOKEN (the page token; a random one when unset), PROBE_MACHINE and PROBE_MACHINE_USER
-// (the ssh name and user of the machine of the team lead, default lightning). With --team-lead-task, one team lead starts there as `pi --mode rpc`,
-// the way probes/route_choice/route_trial_probe.ts starts it. Without it, the host runs with no team lead, and the engineer talks to the orchestrator.
+// (the ssh name and user of the machine of the team lead, default lightning). With --team-leads lightning, the host has the route to that machine,
+// and the orchestrator starts a team lead there as `pi --mode rpc` (the way probes/route_choice/route_trial_probe.ts starts it) for a goal of the page.
+// --team-lead-task implies the route and starts one team lead with the task. With neither, the host runs with no team lead.
 import { randomBytes } from "node:crypto";
 import { register } from "node:module";
 import { parseArgs } from "node:util";
@@ -24,7 +25,7 @@ const DEFAULT_MODEL = "ollama/deepseek-v4-pro:0813";
 const NO_TEAM_LEAD: { route: TeamLeadRoute; ports: ProcessPort } = {
 	route: {
 		start: async () => {
-			throw new Error("This host has no team lead route: start it with --team-lead-task");
+			throw new Error("This host has no team lead route: start it with --team-leads lightning");
 		},
 		onStop: () => {},
 		steer: async () => "refused",
@@ -60,13 +61,14 @@ async function lightningTeamLeads(): Promise<{ route: TeamLeadRoute; ports: Proc
 
 async function main(): Promise<void> {
 	const { values } = parseArgs({
-		options: { store: { type: "string" }, port: { type: "string" }, model: { type: "string" }, "team-lead-task": { type: "string" } },
+		options: { store: { type: "string" }, port: { type: "string" }, model: { type: "string" }, "team-leads": { type: "string" }, "team-lead-task": { type: "string" } },
 	});
-	if (values.store === undefined) throw new Error("usage: node web_page_host.ts --store <file> [--port 62600] [--model <provider/model>] [--team-lead-task <text>]");
+	if (values.store === undefined) throw new Error("usage: node web_page_host.ts --store <file> [--port 62600] [--model <provider/model>] [--team-leads lightning] [--team-lead-task <text>]");
 	const port = values.port === undefined ? DEFAULT_PORT : Number(values.port);
 	if (!Number.isInteger(port) || port < 0) throw new Error(`--port must be a whole number, not ${values.port}`);
+	if (values["team-leads"] !== undefined && values["team-leads"] !== "lightning") throw new Error(`--team-leads must be lightning, not ${values["team-leads"]}`);
 	const task = values["team-lead-task"];
-	const teamLeads = task === undefined ? NO_TEAM_LEAD : await lightningTeamLeads();
+	const teamLeads = task === undefined && values["team-leads"] === undefined ? NO_TEAM_LEAD : await lightningTeamLeads();
 	const [{ startOversightHost }, { serveWebPage }] = await Promise.all([import("../team_lead_oversight/oversight_host.ts"), import("./web_gateway.ts")]);
 	const host = await startOversightHost({
 		storeFile: values.store,
