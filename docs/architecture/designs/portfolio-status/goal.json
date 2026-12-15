@@ -2,7 +2,7 @@
   "name": "portfolio-status",
   "title": "A portfolio reports one true implementation status across its programs",
   "created": "2026-12-14",
-  "stage": "backlog",
+  "stage": "approved",
   "outcome": "A person asks for the status of a portfolio, such as the AWAMS POV. They get one view of every epic and slice of its member programs, as a page and as a Kanban board. The view comes from tracker state and merged pull requests, never from a State cell.",
   "done_when": [
     "one portfolio file names each member program, and the report counts each epic and each slice once",
