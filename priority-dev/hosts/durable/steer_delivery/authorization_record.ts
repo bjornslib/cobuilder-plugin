@@ -1,4 +1,5 @@
 import { defineDocFamily, type Harness } from "@earendil-works/pi-durable";
+import type { DeciderOutcome } from "../decider_call/decider_call.ts";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 
 /** The document kind that the waiting-work report reads. A record with a null `sentAt` is a pending steer. */
@@ -13,6 +14,8 @@ export type AuthorizationRecord = {
 	ruleId: string;
 	at: number;
 	sentAt: number | null;
+	/** The decider that gave the ALLOW, when a DECIDE rule gave it: its url (no query string, no credentials), its answer, and its latency. */
+	decidedBy?: DeciderOutcome;
 };
 
 const AuthorizationRecords = defineDocFamily<AuthorizationRecord, AuthorizationRecord>({

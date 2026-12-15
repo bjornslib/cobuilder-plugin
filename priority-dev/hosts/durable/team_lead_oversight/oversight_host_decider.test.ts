@@ -69,7 +69,8 @@ async function openHost(...script: DeciderStep[]) {
 	await route.stop("m4");
 	await waitUntil(
 		() => toolResultTexts(host.harness, host.orchestratorId),
-		(texts) => texts.length > 0,
+		// Durable writes a placeholder result while the tool still runs; wait for the steer tool's own result.
+		(texts) => texts.some((text) => text.startsWith("Steer outcome")),
 	);
 	const waitingWorkReport = await loadWaitingWorkReport();
 	return { host, route, notifications, decider: fakeDeciderServer, report: () => waitingWorkReport(storeFile) };

@@ -84,6 +84,7 @@ async function main(): Promise<void> {
 		model: values.model ?? DEFAULT_MODEL,
 		...teamLeads,
 		policy,
+		decider: { fetch, env: process.env },
 		notifier: { send: async (item) => console.log(`attention item: ${item.verdict} ${item.level} for ${item.childId}`) },
 	});
 	const token = process.env.WEB_PAGE_TOKEN || randomBytes(24).toString("base64url");

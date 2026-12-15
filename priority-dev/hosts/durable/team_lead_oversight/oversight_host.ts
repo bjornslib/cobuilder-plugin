@@ -53,6 +53,8 @@ export type OversightHostOptions = {
 	notifier: Notifier;
 	/** The gate that decides each steer. Omitted: `steerGate`, which calls evaluate with `policy.current()`. */
 	gate?: SteerDeps["gate"];
+	/** What the steer tool needs to ask the decider of a DECIDE rule: `fetch` and the environment that holds the key. Omitted: such a steer stays ASK with no call. */
+	decider?: SteerDeps["decider"];
 	/** The policy file that the steer gate reads at each decision. Omitted: PRIORITY_POLICY. */
 	policy?: PolicySource;
 	/** The instructions of the orchestrator. Omitted: `ORCHESTRATOR_INSTRUCTIONS`. A spike that reads the steps another way says so here. */
@@ -96,7 +98,7 @@ function teamLeadMemory(): Memory {
 	return { refs, newest, started: new Map(), state };
 }
 
-function oversightTools(d: { start(task: string): Promise<{ childId: string }>; memory: Memory; ports: ProcessPort; route: TeamLeadRoute; notifier: Notifier; gate: NonNullable<SteerDeps["gate"]>; now(): number; observe(event: OversightEvent): void; harness(): Harness; inspectorModel: string }) {
+function oversightTools(d: { start(task: string): Promise<{ childId: string }>; memory: Memory; ports: ProcessPort; route: TeamLeadRoute; notifier: Notifier; gate: NonNullable<SteerDeps["gate"]>; decider: OversightHostOptions["decider"]; now(): number; observe(event: OversightEvent): void; harness(): Harness; inspectorModel: string }) {
 	const steer = defineTool({
 		name: "steer_team_lead",
 		description: "Send one steer to a team lead. The steer gate decides first, and a steer that it does not allow is not sent.",
@@ -110,8 +112,6 @@ function oversightTools(d: { start(task: string): Promise<{ childId: string }>; 
 		replay: "safe",
 		execute: async (args) => {
 			const call = { childId: args.childId, text: args.text, followsD1: args.followsD1, ...(args.stepIds === undefined ? {} : { stepIds: args.stepIds }), ...(args.readingHash === undefined ? {} : { readingHash: args.readingHash }) };
-			const decision = d.gate(call, d.memory.state());
-			d.observe({ kind: "steer_decided", childId: call.childId, decision });
 			const harness = d.harness();
 			const notifier: Notifier = {
 				send: async (item) => {
@@ -119,17 +119,24 @@ function oversightTools(d: { start(task: string): Promise<{ childId: string }>; 
 					await d.notifier.send(item);
 				},
 			};
+			const decided: GateDecision[] = [];
 			const outcome = await steerTeamLead(call, {
 				state: d.memory.state,
 				gate: d.gate,
+				...(d.decider === undefined ? {} : { decider: d.decider }),
 				route: d.route,
 				harness,
 				ports: d.ports,
 				now: d.now,
+				onDecided: (decision) => {
+					decided.push(decision);
+					d.observe({ kind: "steer_decided", childId: call.childId, decision });
+				},
 				onBlocked: attentionOnBlocked({ harness, state: d.memory.state, notifier, steer: { text: call.text, now: d.now } }),
 			});
-			if (outcome === "sent") d.observe({ kind: "steer_sent", childId: call.childId, actionHash: decision.actionHash });
-			const why = outcome === "blocked" ? ` The verdict is ${decision.verdict}, by the rule ${decision.ruleId}.` : "";
+			const decision = decided[0];
+			if (decision !== undefined && outcome === "sent") d.observe({ kind: "steer_sent", childId: call.childId, actionHash: decision.actionHash });
+			const why = decision !== undefined && outcome === "blocked" ? ` The verdict is ${decision.verdict}, by the rule ${decision.ruleId}.` : "";
 			return { output: text(STEER_RESULT[outcome] + why) };
 		},
 	});
@@ -176,6 +183,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		route,
 		notifier: options.notifier,
 		gate: options.gate ?? ((call, state) => steerGate(call, state, options.policy?.current())),
+		decider: options.decider,
 		now,
 		observe,
 		inspectorModel: options.inspectorModel ?? DEFAULT_INSPECTOR_MODEL,

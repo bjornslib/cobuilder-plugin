@@ -1,6 +1,8 @@
 import type { Harness } from "@earendil-works/pi-durable";
 import type { ProcessPort } from "../../../core/host_ports.ts";
 import { steerGate, type GateDecision, type OrchestratorState, type SteerCall } from "../steer_gate/steer_gate.ts";
+import type { DeciderDeps } from "../decider_call/decider_call.ts";
+import { resolveDecider } from "../decider_call/steer_decider.ts";
 import type { TeamLeadRoute } from "../stop_delivery/team_lead_route.ts";
 import { findAuthorizationRecord, markSent, retireAuthorizationRecord, writeAuthorizationRecord, type AuthorizationRecord } from "./authorization_record.ts";
 import { steerWasSent } from "./steer_sent_once.ts";
@@ -20,6 +22,10 @@ export type SteerDeps = {
 	now(): number;
 	/** The gate that decides the steer. Omitted: `steerGate`, which calls evaluate. A spike that needs another rule list gives its own. */
 	gate?(call: SteerCall, state: OrchestratorState): GateDecision;
+	/** What the tool needs to ask the decider of a DECIDE rule. Omitted: such a steer stays ASK and no call is made. The press of the engineer never calls it. */
+	decider?: Pick<DeciderDeps, "fetch" | "env">;
+	/** Called once with the decision that the tool acts on: the decision of the gate, or, for a DECIDE rule, the decision after the decider answered. */
+	onDecided?(decision: GateDecision): void;
 	/** Called once with the decision when the gate says ASK or DENY. Epic E6 opens the attention item here. */
 	onBlocked?(decision: GateDecision, childId: string): void | Promise<void>;
 };
@@ -31,7 +37,12 @@ export type SteerDeps = {
  * ASK and DENY send nothing and write nothing. A refused or failed send throws and leaves the record pending, so the report lists the steer.
  */
 export async function steerTeamLead(call: SteerCall, deps: SteerDeps): Promise<SteerOutcome> {
-	const decision = (deps.gate ?? steerGate)(call, deps.state());
+	const state = deps.state();
+	const gated = (deps.gate ?? steerGate)(call, state);
+	// A DECIDE decision with no `deps.decider` stays ASK with no call: a host that gives no fetch and no env cannot ask a decider.
+	const decision =
+		gated.decider === undefined || deps.decider === undefined ? gated : await resolveDecider(gated, call, state.newestReadings[call.childId], { ...deps.decider, now: deps.now });
+	deps.onDecided?.(decision);
 	if (decision.verdict !== "ALLOW") {
 		await deps.onBlocked?.(decision, call.childId);
 		return "blocked";
@@ -46,6 +57,7 @@ export async function steerTeamLead(call: SteerCall, deps: SteerDeps): Promise<S
 		ruleId: decision.ruleId,
 		at: existing?.at ?? deps.now(),
 		sentAt: null,
+		...(decision.decidedBy === undefined ? {} : { decidedBy: decision.decidedBy }),
 	};
 	if (existing === undefined) await writeAuthorizationRecord(deps.harness, record);
 
