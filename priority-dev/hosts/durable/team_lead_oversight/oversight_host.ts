@@ -127,7 +127,8 @@ function oversightTools(d: { start(task: string): Promise<{ childId: string }>; 
 				onBlocked: attentionOnBlocked({ harness, state: d.memory.state, notifier, steer: { text: call.text, now: d.now } }),
 			});
 			if (outcome === "sent") d.observe({ kind: "steer_sent", childId: call.childId, actionHash: decision.actionHash });
-			return { output: text(STEER_RESULT[outcome]) };
+			const why = outcome === "blocked" ? ` The verdict is ${decision.verdict}, by the rule ${decision.ruleId}.` : "";
+			return { output: text(STEER_RESULT[outcome] + why) };
 		},
 	});
 	const transcript = defineTool({

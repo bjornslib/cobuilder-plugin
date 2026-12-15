@@ -151,12 +151,15 @@ async function refresh() {
 		return false;
 	}
 	if (state.answerSwitch !== undefined) answerSwitch.render(state.answerSwitch);
-	const wanted = new URLSearchParams(location.hash.slice(1)).get("tl");
-	const known = (id) => state.teamLeads.some((lead) => lead.id === id);
-	if (selected === undefined || !known(selected)) select(known(wanted) ? wanted : firstTeamLead(state.teamLeads)?.id);
-	else render();
+	const wanted = hashTeamLead();
+	const target = selected !== undefined && knownTeamLead(selected) ? selected : knownTeamLead(wanted) ? wanted : firstTeamLead(state.teamLeads)?.id;
+	if (target === selected) render();
+	else select(target);
 	return true;
 }
+
+const hashTeamLead = () => new URLSearchParams(location.hash.slice(1)).get("tl");
+const knownTeamLead = (id) => state.teamLeads.some((lead) => lead.id === id);
 
 async function poll() {
 	const answered = await refresh();
@@ -187,6 +190,10 @@ document.getElementById("token-form").addEventListener("submit", (event) => {
 	location.reload();
 });
 addEventListener("pagehide", leaveView);
+addEventListener("hashchange", () => {
+	const wanted = hashTeamLead();
+	if (knownTeamLead(wanted)) select(wanted);
+});
 let hiddenTimer;
 document.addEventListener("visibilitychange", () => {
 	clearTimeout(hiddenTimer);
