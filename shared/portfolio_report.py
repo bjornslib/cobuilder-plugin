@@ -41,6 +41,12 @@ def _epics_of(repo: Path) -> Callable[[str], frozenset[str]]:
     return epics_of
 
 
+def _table_says(repo: Path) -> dict[str, str]:
+    """The State cell word of each slice in the member plans. The report prints it for an unknown slice and counts nothing."""
+    plans = (read_member_plan(repo, m.program) for f in read_portfolio_files(repo) if f.portfolio for m in f.portfolio.members)
+    return {s.id: s.cell for plan in plans if plan for epic in plan.epics for s in epic.slices}
+
+
 def _write_evidence(repo: Path) -> int:
     """Read the `gh pr list` JSON on standard input and write the `pull_requests` section."""
     try:
@@ -98,7 +104,7 @@ def main(argv: list[str] | None = None) -> int:
         for note in notes:
             if note not in entity["warnings"]:
                 print(f"warning: {note}", file=sys.stderr)
-    print(json.dumps(entity, indent=2) if args.json else render_report(entity), end="\n" if args.json else "")
+    print(json.dumps(entity, indent=2) if args.json else render_report(entity, _table_says(repo)), end="\n" if args.json else "")
     return 0
 
 

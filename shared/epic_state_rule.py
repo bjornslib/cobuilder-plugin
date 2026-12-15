@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 # The column of the program board that each epic state reads in.
-BOARD_STATE = {"planned": "planned", "merged": "done", "cut": "done"}
+BOARD_STATE = {"planned": "planned", "merged": "done", "cut": "done", "merged by pull request": "done"}
 
 
 @dataclass(frozen=True)
@@ -37,11 +37,19 @@ def read_epic(
     slice_states: Sequence[str], lifecycle: str | None, tracker: str, pull_request_merged: bool = False,
 ) -> EpicReading:
     state = _state_of(slice_states)
+    if pull_request_merged and tracker != "ok" and state != "cut":
+        return EpicReading(
+            "merged by pull request", BOARD_STATE["merged by pull request"],
+            ("tracker unreadable",) if tracker == "unreadable" else (), "merged pull request",
+        )
     closed_early = lifecycle == "closed" and any(s not in ("merged", "cut") for s in slice_states)
     partial = pull_request_merged and state not in ("merged", "cut")
     return EpicReading(
         state=state,
         board_state=BOARD_STATE.get(state, "in_progress"),
-        marks=(*(("closed early",) if closed_early else ()), *(("partial merge",) if partial else ())),
+        marks=(
+            *(("closed early",) if closed_early else ()), *(("partial merge",) if partial else ()),
+            *(("tracker unreadable",) if tracker == "unreadable" and state != "cut" else ()),
+        ),
         evidence="tracker" if tracker == "ok" else "none",
     )

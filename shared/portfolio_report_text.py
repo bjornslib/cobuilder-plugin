@@ -52,11 +52,44 @@ def _drift_line(drift: dict) -> str:
     return f"- {drift['id']} {said}. Repair: {drift['repair']}"
 
 
-def render_report(entity: dict) -> str:
+def _evidence_line(evidence: dict) -> str:
+    """The evidence line. It names the tracker, the reason of an unreadable tracker, and the date of the pull request file."""
+    reason = " ".join((evidence.get("reason") or "").split())
+    tracker = f"tracker {evidence['tracker']}" + (f" ({reason})" if reason else "")
+    fetched = evidence["merged_pull_requests"]
+    return f"Evidence: {tracker}. Merged pull requests: {'file dated ' + fetched if fetched else 'none'}"
+
+
+def _repair_steps(tracker: str) -> list[str]:
+    """The repair steps for a tracker that is not ok. They name the adapter note and the doctor command."""
+    if tracker == "none":
+        return [
+            "Repair steps:",
+            "1. No adapter, or only the files adapter, gives no evidence. Run `tracker.py doctor` to check the adapter.",
+        ]
+    return [
+        "Repair steps:",
+        "1. Run `tracker.py doctor`. It names the store and the reason.",
+        '2. Follow the section "Unreadable store" in `tracker-adapter-beads.md`. It asks the consent question first.',
+        "3. Run this report again.",
+    ]
+
+
+def _unknown_table(slices: list[dict], table_says: dict[str, str]) -> list[str]:
+    """One row for each unknown slice, with the State cell word of its plan table. The column carries no count."""
+    head = ["Slice", "Epic", "table says"]
+    lines = ["", "## Unknown slices", "", _row(head), _row(["---"] * len(head))]
+    lines += [_row([s["id"], s["epic"], table_says.get(s["id"]) or "none"]) for s in slices if s["state"] == "unknown"]
+    return lines
+
+
+def render_report(entity: dict, table_says: dict[str, str] | None = None) -> str:
     """The text report: the title, the evidence, the headline, one row for each member, the drift, then the score and hours lines."""
     evidence = entity["evidence"]
     lines = [f"# {entity['title']} ({entity['name']})", "", f"Outcome: {entity['outcome']}"]
-    lines.append(f"Evidence: tracker {evidence['tracker']}, merged pull requests {evidence['merged_pull_requests'] or 'none'}")
+    lines.append(_evidence_line(evidence))
+    if evidence["tracker"] != "ok":
+        lines += _repair_steps(evidence["tracker"])
     lines += ["", _headline(entity["totals"]["slices"]), ""]
     counted = [m for m in entity["members"] if m["left"] is None]
     left = [m for m in entity["members"] if m["left"] is not None]
@@ -64,6 +97,8 @@ def render_report(entity: dict) -> str:
     if left:
         lines += ["", "## Left", ""]
         lines += [_row([m["program"], f"left {m['left']['date']}: {m['left']['reason']}"]) for m in left]
+    if evidence["tracker"] != "ok" and table_says is not None:
+        lines += _unknown_table(entity["slices"], table_says)
     held = evidence.get("integration")
     if held:
         lines += ["", f"Integration branch {held['branch']}: {held['merge_commits']} merge commits, {held['matched_slices']} slices matched"]

@@ -93,7 +93,8 @@ def _slice_row(
     ))
     return {
         "id": plan_slice.id, "epic": plan_slice.epic, "member": member.program, "n": plan_slice.n,
-        "title": plan_slice.title, "state": reading.state, "marks": list(reading.marks),
+        "title": plan_slice.title, "state": reading.state,
+        "marks": [*reading.marks, *(["tracker unreadable"] if tracker.state == "unreadable" and reading.state != "cut" else [])],
         "evidence": reading.evidence,
     }
 
@@ -198,6 +199,10 @@ def fold_portfolio(inputs: FoldInputs) -> dict:
         "score": portfolio_rollup.score_line(slices, {k: v.score for k, v in inputs.tracker.slices.items()}),
         "hours": portfolio_rollup.hours_line(slices, inputs.hours),
         "warnings": [
+            *(
+                [f"the tracker is unreadable ({inputs.tracker.reason}), so every slice reads unknown unless the integration branch names it"]
+                if inputs.tracker.state == "unreadable" else []
+            ),
             *(
                 f"unknown member {m.program}: no design, plan, or tracker record holds it, so it counts nothing"
                 for m in portfolio.members
