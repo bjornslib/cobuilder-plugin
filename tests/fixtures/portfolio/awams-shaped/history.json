@@ -1,0 +1,34 @@
+{
+  "base_branch": "main",
+  "integration_branch": "claude/sn-pov-build",
+  "merged": [
+    {
+      "branch": "claude/sn-w3-n01",
+      "subject": "Merge claude/sn-w3-n01 (N01 attempt 1)"
+    },
+    {
+      "branch": "claude/sn-w3-n02",
+      "subject": "Merge claude/sn-w3-n02 (N02 attempt 1)"
+    },
+    {
+      "branch": "claude/sn-w3-n03",
+      "subject": "Merge claude/sn-w3-n03 (N03 attempt 1)"
+    },
+    {
+      "branch": "claude/sn-w3-n05",
+      "subject": "Merge claude/sn-w3-n05 (N05 attempt 1)"
+    },
+    {
+      "branch": "claude/sn-w3-n07",
+      "subject": "Merge claude/sn-w3-n07 (N07 attempt 1)"
+    },
+    {
+      "branch": "claude/sn-w3-n29",
+      "subject": "Merge claude/sn-w3-n29 (N29 attempt 10)"
+    }
+  ],
+  "unmerged": [
+    "claude/sn-w3-n06",
+    "claude/sn-w3-n30"
+  ]
+}

@@ -1,0 +1,488 @@
+{
+  "id": "awams-pov",
+  "name": "awams-pov",
+  "title": "AWAMS proof of value",
+  "outcome": "The AWAMS proof of value runs from intake to the board.",
+  "status": "ok",
+  "evidence": {
+    "tracker": "unreadable",
+    "reason": "bd list --json --all exited 1: no beads database found in this folder",
+    "merged_pull_requests": "2026-12-14",
+    "integration": {
+      "branch": "claude/sn-pov-build",
+      "merge_commits": 6,
+      "matched_slices": 6
+    }
+  },
+  "members": [
+    {
+      "program": "sn-pov",
+      "stage": "approved",
+      "stage_source": "goal",
+      "left": null,
+      "counts_as": null,
+      "slices": {
+        "cut": 0,
+        "merged": 0,
+        "integrated": 6,
+        "validated": 0,
+        "in progress": 0,
+        "planned": 0,
+        "unknown": 4
+      }
+    },
+    {
+      "program": "paca",
+      "stage": "approved",
+      "stage_source": "goal",
+      "left": null,
+      "counts_as": null,
+      "slices": {
+        "cut": 0,
+        "merged": 0,
+        "integrated": 0,
+        "validated": 0,
+        "in progress": 0,
+        "planned": 0,
+        "unknown": 5
+      }
+    },
+    {
+      "program": "sn-board",
+      "stage": "approved",
+      "stage_source": "goal",
+      "left": null,
+      "counts_as": "sn-pov/E4",
+      "slices": {
+        "cut": 0,
+        "merged": 0,
+        "integrated": 0,
+        "validated": 0,
+        "in progress": 0,
+        "planned": 0,
+        "unknown": 2
+      }
+    },
+    {
+      "program": "sn-spike",
+      "stage": "superseded",
+      "stage_source": "goal",
+      "left": null,
+      "counts_as": null,
+      "slices": {
+        "cut": 2,
+        "merged": 0,
+        "integrated": 0,
+        "validated": 0,
+        "in progress": 0,
+        "planned": 0,
+        "unknown": 0
+      }
+    }
+  ],
+  "slices": [
+    {
+      "id": "sn-pov/1",
+      "epic": "sn-pov/E1",
+      "member": "sn-pov",
+      "n": 1,
+      "title": "Intake form",
+      "state": "integrated",
+      "marks": [
+        "tracker unreadable"
+      ],
+      "evidence": "integration branch"
+    },
+    {
+      "id": "sn-pov/2",
+      "epic": "sn-pov/E1",
+      "member": "sn-pov",
+      "n": 2,
+      "title": "Intake checks",
+      "state": "integrated",
+      "marks": [
+        "tracker unreadable"
+      ],
+      "evidence": "integration branch"
+    },
+    {
+      "id": "sn-pov/3",
+      "epic": "sn-pov/E1",
+      "member": "sn-pov",
+      "n": 3,
+      "title": "Intake audit",
+      "state": "integrated",
+      "marks": [
+        "tracker unreadable"
+      ],
+      "evidence": "integration branch"
+    },
+    {
+      "id": "sn-pov/4",
+      "epic": "sn-pov/E2",
+      "member": "sn-pov",
+      "n": 4,
+      "title": "Route rules",
+      "state": "unknown",
+      "marks": [
+        "tracker unreadable"
+      ],
+      "evidence": "none"
+    },
+    {
+      "id": "sn-pov/5",
+      "epic": "sn-pov/E2",
+      "member": "sn-pov",
+      "n": 5,
+      "title": "Route queue",
+      "state": "integrated",
+      "marks": [
+        "tracker unreadable"
+      ],
+      "evidence": "integration branch"
+    },
+    {
+      "id": "sn-pov/6",
+      "epic": "sn-pov/E2",
+      "member": "sn-pov",
+      "n": 6,
+      "title": "Route alerts",
+      "state": "unknown",
+      "marks": [
+        "tracker unreadable"
+      ],
+      "evidence": "none"
+    },
+    {
+      "id": "sn-pov/7",
+      "epic": "sn-pov/E2",
+      "member": "sn-pov",
+      "n": 7,
+      "title": "Route report",
+      "state": "integrated",
+      "marks": [
+        "tracker unreadable"
+      ],
+      "evidence": "integration branch"
+    },
+    {
+      "id": "sn-pov/28",
+      "epic": "sn-pov/E3",
+      "member": "sn-pov",
+      "n": 28,
+      "title": "Board columns",
+      "state": "unknown",
+      "marks": [
+        "tracker unreadable"
+      ],
+      "evidence": "none"
+    },
+    {
+      "id": "sn-pov/29",
+      "epic": "sn-pov/E3",
+      "member": "sn-pov",
+      "n": 29,
+      "title": "Board cards",
+      "state": "integrated",
+      "marks": [
+        "tracker unreadable"
+      ],
+      "evidence": "integration branch"
+    },
+    {
+      "id": "sn-pov/30",
+      "epic": "sn-pov/E3",
+      "member": "sn-pov",
+      "n": 30,
+      "title": "Board filter",
+      "state": "unknown",
+      "marks": [
+        "tracker unreadable"
+      ],
+      "evidence": "none"
+    },
+    {
+      "id": "paca/41",
+      "epic": "paca/E1",
+      "member": "paca",
+      "n": 41,
+      "title": "Case form",
+      "state": "unknown",
+      "marks": [
+        "tracker unreadable"
+      ],
+      "evidence": "none"
+    },
+    {
+      "id": "paca/42",
+      "epic": "paca/E1",
+      "member": "paca",
+      "n": 42,
+      "title": "Case checks",
+      "state": "unknown",
+      "marks": [
+        "tracker unreadable"
+      ],
+      "evidence": "none"
+    },
+    {
+      "id": "paca/43",
+      "epic": "paca/E1",
+      "member": "paca",
+      "n": 43,
+      "title": "Case audit",
+      "state": "unknown",
+      "marks": [
+        "tracker unreadable"
+      ],
+      "evidence": "none"
+    },
+    {
+      "id": "paca/44",
+      "epic": "paca/E2",
+      "member": "paca",
+      "n": 44,
+      "title": "Review queue",
+      "state": "unknown",
+      "marks": [
+        "tracker unreadable"
+      ],
+      "evidence": "none"
+    },
+    {
+      "id": "paca/45",
+      "epic": "paca/E2",
+      "member": "paca",
+      "n": 45,
+      "title": "Review notes",
+      "state": "unknown",
+      "marks": [
+        "tracker unreadable"
+      ],
+      "evidence": "none"
+    },
+    {
+      "id": "sn-board/61",
+      "epic": "sn-board/E1",
+      "member": "sn-board",
+      "n": 61,
+      "title": "Handover cards",
+      "state": "unknown",
+      "marks": [
+        "tracker unreadable"
+      ],
+      "evidence": "none"
+    },
+    {
+      "id": "sn-board/62",
+      "epic": "sn-board/E1",
+      "member": "sn-board",
+      "n": 62,
+      "title": "Handover filter",
+      "state": "unknown",
+      "marks": [
+        "tracker unreadable"
+      ],
+      "evidence": "none"
+    },
+    {
+      "id": "sn-spike/51",
+      "epic": "sn-spike/E1",
+      "member": "sn-spike",
+      "n": 51,
+      "title": "Spike one",
+      "state": "cut",
+      "marks": [],
+      "evidence": "none"
+    },
+    {
+      "id": "sn-spike/52",
+      "epic": "sn-spike/E1",
+      "member": "sn-spike",
+      "n": 52,
+      "title": "Spike two",
+      "state": "cut",
+      "marks": [],
+      "evidence": "none"
+    }
+  ],
+  "epics": [
+    {
+      "id": "sn-pov/E1",
+      "member": "sn-pov",
+      "state": "integrated",
+      "board_state": "in_progress",
+      "marks": [
+        "tracker unreadable"
+      ],
+      "evidence": "none",
+      "slices": {
+        "cut": 0,
+        "merged": 0,
+        "integrated": 3,
+        "validated": 0,
+        "in progress": 0,
+        "planned": 0,
+        "unknown": 0
+      }
+    },
+    {
+      "id": "sn-pov/E2",
+      "member": "sn-pov",
+      "state": "in progress",
+      "board_state": "in_progress",
+      "marks": [
+        "tracker unreadable"
+      ],
+      "evidence": "none",
+      "slices": {
+        "cut": 0,
+        "merged": 0,
+        "integrated": 2,
+        "validated": 0,
+        "in progress": 0,
+        "planned": 0,
+        "unknown": 2
+      }
+    },
+    {
+      "id": "sn-pov/E3",
+      "member": "sn-pov",
+      "state": "in progress",
+      "board_state": "in_progress",
+      "marks": [
+        "tracker unreadable"
+      ],
+      "evidence": "none",
+      "slices": {
+        "cut": 0,
+        "merged": 0,
+        "integrated": 1,
+        "validated": 0,
+        "in progress": 0,
+        "planned": 0,
+        "unknown": 2
+      }
+    },
+    {
+      "id": "paca/E1",
+      "member": "paca",
+      "state": "merged by pull request",
+      "board_state": "done",
+      "marks": [
+        "tracker unreadable"
+      ],
+      "evidence": "merged pull request",
+      "slices": {
+        "cut": 0,
+        "merged": 0,
+        "integrated": 0,
+        "validated": 0,
+        "in progress": 0,
+        "planned": 0,
+        "unknown": 3
+      }
+    },
+    {
+      "id": "paca/E2",
+      "member": "paca",
+      "state": "unknown",
+      "board_state": "in_progress",
+      "marks": [
+        "tracker unreadable"
+      ],
+      "evidence": "none",
+      "slices": {
+        "cut": 0,
+        "merged": 0,
+        "integrated": 0,
+        "validated": 0,
+        "in progress": 0,
+        "planned": 0,
+        "unknown": 2
+      }
+    },
+    {
+      "id": "sn-board/E1",
+      "member": "sn-board",
+      "state": "unknown",
+      "board_state": "in_progress",
+      "marks": [
+        "tracker unreadable"
+      ],
+      "evidence": "none",
+      "slices": {
+        "cut": 0,
+        "merged": 0,
+        "integrated": 0,
+        "validated": 0,
+        "in progress": 0,
+        "planned": 0,
+        "unknown": 2
+      }
+    },
+    {
+      "id": "sn-spike/E1",
+      "member": "sn-spike",
+      "state": "cut",
+      "board_state": "done",
+      "marks": [],
+      "evidence": "none",
+      "slices": {
+        "cut": 2,
+        "merged": 0,
+        "integrated": 0,
+        "validated": 0,
+        "in progress": 0,
+        "planned": 0,
+        "unknown": 0
+      }
+    }
+  ],
+  "totals": {
+    "slices": {
+      "cut": 2,
+      "merged": 0,
+      "integrated": 6,
+      "validated": 0,
+      "in progress": 0,
+      "planned": 0,
+      "unknown": 11,
+      "total": 17
+    },
+    "epics": {
+      "cut": 1,
+      "merged": 0,
+      "integrated": 1,
+      "validated": 0,
+      "in progress": 2,
+      "planned": 0,
+      "unknown": 2,
+      "total": 5
+    }
+  },
+  "score": {
+    "mean": null,
+    "lowest": null,
+    "lowest_slice": null,
+    "unscored": 6,
+    "escalated": 0
+  },
+  "hours": {
+    "human": null,
+    "ai": null,
+    "known": 0,
+    "closed": 6
+  },
+  "warnings": [
+    "the tracker is unreadable (bd list --json --all exited 1: no beads database found in this folder), so every slice reads unknown unless the integration branch names it"
+  ],
+  "unmatched_pull_requests": [
+    {
+      "number": 7,
+      "headRefName": "feature/unrelated-fix",
+      "mergedAt": "2026-12-11T10:00:00Z"
+    }
+  ],
+  "drift": []
+}

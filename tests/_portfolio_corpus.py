@@ -7,9 +7,13 @@ purpose, so a test can show that a cell sets no count.
 from __future__ import annotations
 
 import json
+import shutil
+import stat
 import subprocess
+import sys
 from pathlib import Path
 
+import _portfolio_git_support as gitsup
 import _tracker_port_support as support
 from _tracker_port_support import REPO_ROOT
 
@@ -146,3 +150,52 @@ def run_report(repo: Path, *args: str) -> subprocess.CompletedProcess[str]:
         ["uv", "run", str(REPORT_SCRIPT), *args],
         cwd=repo, capture_output=True, text=True, timeout=180, check=False,
     )
+
+
+AWAMS_FIXTURE = REPO_ROOT / "tests" / "fixtures" / "portfolio" / "awams-shaped"
+NO_DATABASE_SHIM = "#!/bin/sh\necho \"no beads database found in this folder\" >&2\nexit 1\n"
+
+
+def write_awams_repo(folder: Path) -> Path:
+    """Write the AWAMS-shaped repo to an empty folder and return the folder.
+
+    The repo holds the plans, the designs, and the portfolio file of `awams-shaped/repo`. The tracker config
+    names the beads adapter and a `bd` shim that exits 1, so no tracker database exists. The git history
+    holds the merge commits of `awams-shaped/history.json` on the integration branch. Each git date is fixed.
+    """
+    history = json.loads((AWAMS_FIXTURE / "history.json").read_text(encoding="utf-8"))
+    shutil.copytree(AWAMS_FIXTURE / "repo", folder, dirs_exist_ok=True)
+    config = folder / ".cobuilder"
+    config.mkdir(exist_ok=True)
+    shim = config / "bd-no-database"
+    shim.write_text(NO_DATABASE_SHIM, encoding="utf-8")
+    shim.chmod(shim.stat().st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
+    (config / "tracker.yaml").write_text(f"adapter: beads\nbd: {json.dumps(str(shim))}\n", encoding="utf-8")
+    gitsup.git(folder, "init", "-q", "-b", history["base_branch"])
+    gitsup.git(folder, "config", "user.email", "test@example.com")
+    gitsup.git(folder, "config", "user.name", "Test")
+    gitsup.git(folder, "add", "docs")
+    gitsup.git(folder, "commit", "-q", "-m", "init")
+    integration = history["integration_branch"]
+    gitsup.start_integration(folder, integration)
+    for one in history["merged"]:
+        gitsup.merge_branch(folder, one["branch"], one["subject"], into=integration)
+    for branch in history["unmerged"]:
+        gitsup.unmerged_branch(folder, branch, into=integration)
+    return folder
+
+
+def main(argv: list[str]) -> int:
+    """Write the AWAMS-shaped repo to the folder that the first argument names."""
+    if len(argv) != 2:
+        print("usage: _portfolio_corpus.py <folder>", file=sys.stderr)
+        return 2
+    folder = Path(argv[1])
+    folder.mkdir(parents=True, exist_ok=True)
+    write_awams_repo(folder)
+    print(f"wrote the AWAMS-shaped repo to {folder}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
