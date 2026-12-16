@@ -24,7 +24,7 @@ Memory (before Gate 3, or Gate 2): absent
 - [x] Slice 3 — A rule asks a decider   score: 1 on attempt 1   note: —
 - [x] Slice 4 — The gate asks the decider   score: 1 on attempt 1   note: —
 - [x] Slice 5 — A reference decider   score: 1 on attempt 2   note: —
-- [ ] Slice 6 — The decider decides a live steer   score: —   note: —
+- [x] Slice 6 — The decider decides a live steer   score: 1 on attempt 2   note: —
 
 ## Escalated
 

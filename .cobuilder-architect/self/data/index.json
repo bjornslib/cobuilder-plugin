@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-15T20:47:07Z",
+  "built_at": "2026-12-16T08:56:57Z",
   "sources": {
-    "git_head": "307c709b07114e73de420c70a2e382edcc41b21b",
+    "git_head": "90895508da91863cd38159c7607424a947ef7104",
     "trees": {
       "docs/architecture/adr": "sha256:26af82bdb64df7498ede9e01d4664aa3b2c47fd35eb9e3683f93560389ce8abb",
-      "docs/architecture/designs": "sha256:caf29640b7636fea1628a25803b01ae264073619ad85183158738578b293cdf9",
+      "docs/architecture/designs": "sha256:86c65fa446230629d94741c21665cb71adfedbf445b07006ee2e3a073de03472",
       "docs/architecture/contexts": "sha256:a646c1d534dcd9c37f5f0b0c14e0a687416b1c15f1a8eb9bab88f22ff2d32c04",
-      "docs/plans": "sha256:098272cb3e3572e435ea42122e8d52890bc3abc90ee94927d50ed66d2c21b5fb",
-      ".cobuilder/rubrics": "sha256:ba4bbf3cac1fb0f74f477c44f75c56a57b3c3ac418a482de48ef61824b89e0d2"
+      "docs/plans": "sha256:b3ea4edd8695311c25dc823065227f54db043c892997301377a93de7d2c20c4d",
+      ".cobuilder/rubrics": "sha256:cd05a9680a757e47a4bb50a612e37d4b7f2d4b53dcccd70cfc91def937677c3d"
     }
   },
   "entities": {
@@ -7459,9 +7459,9 @@
         "n": 6,
         "title": "The decider decides a live steer",
         "ends_with": "`decider-record.md` shows a live run on the web page host with the reference decider and an Ollama Cloud model: one steer allowed and one steer denied by the decider, each with its authorization record or attention item, the answer, and the latency. The record states the model, the timeout, and the latency that it measured",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
       },
       {
         "id": "priority-ask-question/1",
@@ -9641,7 +9641,7 @@
         "epic_id": "E3",
         "feature_slug": "policy-deciders",
         "title": "Epic Technical Solution Design: E3 — Reference decider",
-        "body_md": "# Epic Technical Solution Design: E3 — Reference decider\n\nFeature: policy-deciders\nEpic ID: policy-deciders/E3\n\n## Scope and Intent\n\nA small local service answers the decider contract of E2 with a fast JSON model\ncall. The engineer can then test E2 end to end without a System One model. An\nOllama Cloud model stands in for that model. A fake decider for tests comes\nwith E2.\n\n## Files Touched\n\n- `priority-dev/probes/reference_decider/`\n  - `package.json` (a new workspace, also listed in `priority-dev/package.json`)\n  - `decider_server.ts` and `decider_server.test.ts`\n  - `decider_model.ts`\n  - `decider_prompt.md`\n  - `run.md`\n  - `decider-record.md`\n\n## Types & Signatures\n\n```ts\nfunction startDeciderServer(o: { port: number; hostname?: string; model: ModelClient; authEnv?: string }): Promise<{ url: string; close(): Promise<void> }>;\nfunction decide(request: DeciderRequest, model: ModelClient): Promise<{ verdict: \"ALLOW\" | \"ASK\" | \"DENY\" }>;\n```\n\n- `POST /decide` takes `DeciderRequest` and answers `{ \"verdict\": ... }`. `GET /health` answers `{ \"ok\": true }`.\n- The service listens on `127.0.0.1`. When `authEnv` names a set variable, it needs that Bearer key and answers `401` otherwise.\n- `decide` sends one prompt (`decider_prompt.md`) with the action, the Reading summary, and the last response. It asks for JSON only. A reply that is not JSON, or has an unknown verdict, gives `ASK`. The service never answers ALLOW from a failed model call.\n- The model comes from the `--model` option. The slice picks a small Ollama Cloud model and records its name, and uses `OLLAMA_API_KEY` as the orchestrator model does. The `ModelClient` of `probes/answer_quality/ollama_client.ts` is the pattern.\n\n## Slice Decomposition\n\n1. Slice 5, A reference decider. Needs slice 4.\n2. Slice 6, The decider decides a live steer. Needs slice 5, slice 2, and slice 4.\n\n## Test Plan\n\n- Slice 5: `decider_server.test.ts` starts the server with a stub model and runs `askDecider` of E2 against it: ALLOW, DENY, ASK, a model reply that is not JSON, the Bearer check, and `/health`.\n- Slice 6: a live run on the web page host with a rule `orchestrator-reply-decide` that points at the service. One steer that the model allows reaches the team lead. One steer that the model denies opens an item that names the decider. `decider-record.md` quotes both, with the latency, the model, and the timeout. A blind rubric scores the record.\n\n## Risks & Open Questions\n\n- A model call over the internet may take more than 800 ms. The record states the latency. If the timeout is too short, the live run shows ASK, and the record says so. The rule may set a longer `timeout_ms`.\n- A JSON-only reply is a convention. The service checks it and falls back to ASK.\n- The service gets the last response of a team lead. It runs on `127.0.0.1`, and the model call leaves the machine. The record names this.\n",
+        "body_md": "# Epic Technical Solution Design: E3 — Reference decider\n\nFeature: policy-deciders\nEpic ID: policy-deciders/E3\n\n## Scope and Intent\n\nA small local service answers the decider contract of E2 with a fast JSON model\ncall. The engineer can then test E2 end to end without a System One model. An\nOllama Cloud model stands in for that model. A fake decider for tests comes\nwith E2.\n\n## Files Touched\n\n- `priority-dev/probes/reference_decider/`\n  - `package.json` (a new workspace, also listed in `priority-dev/package.json`)\n  - `decider_server.ts` and `decider_server.test.ts`\n  - `decider_model.ts`\n  - `decider_prompt.md`\n  - `run.md`\n  - `decider-record.md`\n\n## Types & Signatures\n\n```ts\nfunction startDeciderServer(o: { port: number; hostname?: string; model: ModelClient; authEnv?: string }): Promise<{ url: string; close(): Promise<void> }>;\nfunction decide(request: DeciderRequest, model: ModelClient): Promise<{ verdict: \"ALLOW\" | \"ASK\" | \"DENY\" }>;\n```\n\n- `POST /decide` takes `DeciderRequest` and answers `{ \"verdict\": ... }`. `GET /health` answers `{ \"ok\": true }`.\n- The service listens on `127.0.0.1`. When `authEnv` names a set variable, it needs that Bearer key and answers `401` otherwise.\n- `decide` sends one prompt (`decider_prompt.md`) with the action, the Reading summary, and the last response. It asks for JSON only. A reply that is not JSON, or has an unknown verdict, gives `ASK`. The service never answers ALLOW from a failed model call.\n- The model comes from the `--model` option. The slice picks a small Ollama Cloud model and records its name, and uses `OLLAMA_API_KEY` as the orchestrator model does. The `ModelClient` of `probes/answer_quality/ollama_client.ts` is the pattern.\n\n## Slice Decomposition\n\n1. Slice 5, A reference decider. Needs slice 4.\n2. Slice 6, The decider decides a live steer. Needs slice 5, slice 2, and slice 4.\n\n## Test Plan\n\n- Slice 5: `decider_server.test.ts` starts the server with a stub model and runs `askDecider` of E2 against it: ALLOW, DENY, ASK, a model reply that is not JSON, the Bearer check, and `/health`.\n- Slice 6: a live run on the web page host with a rule `orchestrator-reply` (the id that the answer switch turns) that points at the service. One steer that the model allows reaches the team lead. One steer that the model denies opens an item that names the decider. `decider-record.md` quotes both, with the latency, the model, and the timeout. A blind rubric scores the record.\n\n## Risks & Open Questions\n\n- A model call over the internet may take more than 800 ms. The record states the latency. If the timeout is too short, the live run shows ASK, and the record says so. The rule may set a longer `timeout_ms`.\n- A JSON-only reply is a convention. The service checks it and falls back to ASK.\n- The service gets the last response of a team lead. It runs on `127.0.0.1`, and the model call leaves the machine. The record names this.\n",
         "approved_date": null,
         "source_path": "docs/plans/policy-deciders/epic-E3-design.md"
       },
