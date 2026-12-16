@@ -1055,8 +1055,32 @@ A judge note that the tuned score report does not show, because it shares 60 cha
 
 <a id="telegram-message"></a>
 **Telegram message** (`priority-dev`):
-One text message from a sender in the `--telegram-allow` list, as `telegramUpdate` returns it. The web page shows it as an engineer message.
+One text message from a sender in the `--telegram-allow` list, as `telegramUpdate` returns it. The web page shows it as an input of the engineer (`kind: "engineer"`).
 _Avoid_: web answer (the input of the web page)
+
+<a id="engineer-message"></a>
+**Engineer message** (`priority-dev`):
+A message to the engineer, code `EngineerMessage`: an orchestrator message to him (`orchestrator-to-engineer`) or a new attention item (`attention`), with the team lead that it is about. It is never his own input, which the web page shows with `kind: "engineer"`.
+
+<a id="job"></a>
+**Job** (`priority-dev`):
+The engineer's word for one team lead and its goal. Code uses it in `JobChats`, `jobsStartedIn`, and `--telegram-all-jobs`.
+
+<a id="job-chat"></a>
+**Job chat** (`priority-dev`):
+The Telegram chat that the engineer messages of one job go to: the chat of the Telegram input that the orchestrator was answering when it called `start_team_lead`. `telegramChatFor` picks the chat of a message.
+
+<a id="all-jobs-setting"></a>
+**All-jobs setting** (`priority-dev`):
+`web_page_host.ts --telegram-all-jobs <username>`. Every engineer message goes to the chat of that Telegram user, also for a job from the web page. The host learns the chat when that user first writes to the bot, and holds messages until then.
+
+<a id="telegram-outbox"></a>
+**Telegram outbox** (`priority-dev`):
+`createTelegramOutbox` in `telegram_delivery/telegram_outbox.ts`. It sends each engineer message to its chat once and in order, in parts of at most 4096 characters, holds a message that has no chat yet, and retries a failed send. The Telegram gateway starts it.
+
+<a id="telegram-delivery-record"></a>
+**Telegram delivery record** (`priority-dev`):
+The Durable document `priority.telegram_delivery` of the host store. It holds the job chats, the user chats, the cursor, the sent parts, and the held items, so a restart sends nothing twice.
 
 <a id="goal"></a>
 **Goal** (`priority-dev`):
