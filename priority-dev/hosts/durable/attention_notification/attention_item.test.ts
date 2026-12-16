@@ -272,8 +272,8 @@ describe("the reason of an item that a decider answered", () => {
 	const reasonOf = async (answer: "ASK" | "DENY", detail: string) => {
 		const openAttention = await loadOpenAttention();
 		const harness = await openHost();
-		const state = deniedState("P1");
-		const decision = { ...(await decide(askedCall(), state, "DENY")), decidedBy: { url: URL, answer, detail, latencyMs: 1789 } };
+		const state = askedState("P2");
+		const decision = { ...(await decide(askedCall(), state, "ASK")), decidedBy: { url: URL, answer, detail, latencyMs: 1789 } };
 		const item = await openAttention(decision, CHILD_ID, { ...depsOf(harness, state), steer: { text: "force-push", now: () => 1 } });
 		return (item as { reason?: string } | null)?.reason;
 	};
