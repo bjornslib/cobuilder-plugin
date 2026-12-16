@@ -6,7 +6,7 @@ import type { ProcessPort } from "../../../core/host_ports.ts";
 import { quoteInspection } from "../../../hosts/durable/workspace_inspection/inspection_quote.ts";
 import { inspectWorkspaceAt, type InspectionResult } from "../../../hosts/durable/workspace_inspection/workspace_inspection.ts";
 import type { AnswerFunction } from "../answer_quality_score.ts";
-import { tunedOrchestratorPrompt, type OrchestratorTuning } from "../orchestrator_tuning/orchestrator_instructions.ts";
+import { tunedOrchestratorPrompt, type OrchestratorTuning } from "../orchestrator_tuning/tuned_orchestrator_prompt.ts";
 import { archiveInto, workspaceCommit } from "./workspace_replay.ts";
 
 const OFFER = "If you need to check the workspace of the team lead before you reply, reply with one line only: INSPECT: <your question>";

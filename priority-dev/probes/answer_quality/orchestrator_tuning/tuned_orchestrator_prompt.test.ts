@@ -9,7 +9,7 @@ type TunedOrchestratorPrompt = (tuning: Tuning) => (row: LeadQuestion) => string
 type Scored = { perQuestion: { id: string; score: number; note: string }[]; mean: number };
 type ScoreOrchestrator = (questions: LeadQuestion[], model: string, judge: string, client: ModelClient, options?: { prompt?: (row: LeadQuestion) => string }) => Promise<Scored>;
 
-const loadPrompt = () => exportOf<TunedOrchestratorPrompt>("../orchestrator_tuning/orchestrator_instructions.ts", "tunedOrchestratorPrompt");
+const loadPrompt = () => exportOf<TunedOrchestratorPrompt>("../orchestrator_tuning/tuned_orchestrator_prompt.ts", "tunedOrchestratorPrompt");
 const loadScore = () => exportOf<ScoreOrchestrator>("../answer_quality_score.ts", "scoreOrchestrator");
 const loadDefaultPrompt = () => exportOf<(row: LeadQuestion) => string>("../answer_quality_score.ts", "orchestratorPrompt");
 

@@ -9,9 +9,9 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import { clientFromEnvironment, DEFAULT_MODEL, defaultJudge, option, REPORT_PROMPT_PATH, scoreOrchestrator, type OrchestratorScore } from "../answer_quality_score.ts";
 import { checkQuestionSet, parseQuestionSet, type LeadQuestion } from "../team_lead_question.ts";
-import { applyLabelFeedback, readFeedback, type LabelChangeCounts } from "./label_changes.ts";
+import { applyLabelFeedback, readFeedback, type LabelFeedbackCounts } from "./label_feedback.ts";
 import { escalationsOf } from "./escalation.ts";
-import { tunedOrchestratorPrompt, type OrchestratorTuning } from "./orchestrator_instructions.ts";
+import { tunedOrchestratorPrompt, type OrchestratorTuning } from "./tuned_orchestrator_prompt.ts";
 import { recomputeScore } from "./saved_answers.ts";
 import { renderTunedScoreReport } from "./tuned_score_report.ts";
 import { leakingExamples } from "./tuning_examples.ts";
@@ -47,7 +47,7 @@ function readInputs(args: string[]): (Inputs & { feedback: NonNullable<ReturnTyp
 	return { rows: parseQuestionSet(readFileSync(questions, "utf8")).rows, tuning, feedback, firstAnswers: readFileSync(given["--first-answers"], "utf8"), flags: given };
 }
 
-type Corrected = { rows: LeadQuestion[]; counts: LabelChangeCounts };
+type Corrected = { rows: LeadQuestion[]; counts: LabelFeedbackCounts };
 
 /** The corrected set, or the output of the failed check. A tuning example that leaks fails the run, because the tuned score would no longer measure the orchestrator. */
 function correctedSet({ rows, tuning, feedback, flags }: ReturnType<typeof readInputs> & object): Corrected | Record<string, unknown> {
@@ -102,7 +102,7 @@ async function main(args: string[]): Promise<number> {
 	const run = { ...shared, score: tuned, instructionsFile: flags["--tuning"], answersFile: flags["--answers"], examples: tuning.examples.length, sessionsUsed };
 	const escalations = { first: escalationsOf(inputs.firstAnswers, corrected.rows), tuned: escalationsOf(readFileSync(flags["--answers"], "utf8"), corrected.rows) };
 	const rows = [...inputs.rows, ...corrected.rows];
-	writeFileSync(flags["--report"], renderTunedScoreReport({ first: { ...shared, score: first }, tuned: run, labelChanges: corrected.counts, escalations, rows }));
+	writeFileSync(flags["--report"], renderTunedScoreReport({ first: { ...shared, score: first }, tuned: run, labelFeedback: corrected.counts, escalations, rows }));
 	const failures = tuned.perQuestion.filter((entry) => /^(Judge|Orchestrator) failed/.test(entry.note)).length;
 	const seconds = ((Date.now() - started) / 1000).toFixed(0);
 	const escalated = `escalations=${escalations.tuned.escalated.length} flagged=${escalations.tuned.flagged.length}`;

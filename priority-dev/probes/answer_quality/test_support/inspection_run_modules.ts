@@ -25,7 +25,7 @@ export const loadInspectionAnswer = () => exportOf<InspectionAnswer>("../workspa
 const HOST = "../../../hosts/durable/workspace_inspection";
 export const loadQuoteInspection = () => exportOf<(childId: string, question: string, result: InspectionResult) => string>(`${HOST}/inspection_quote.ts`, "quoteInspection");
 export const loadInspectionArgv = () => exportOf<(question: string, model: string) => string[]>(`${HOST}/workspace_inspection.ts`, "inspectionArgv");
-export const loadTunedPrompt = () => exportOf<(tuning: Tuning) => (row: LeadQuestion) => string>("../orchestrator_tuning/orchestrator_instructions.ts", "tunedOrchestratorPrompt");
+export const loadTunedPrompt = () => exportOf<(tuning: Tuning) => (row: LeadQuestion) => string>("../orchestrator_tuning/tuned_orchestrator_prompt.ts", "tunedOrchestratorPrompt");
 
 export const INSPECTION_ANSWER = "FAKE-INSPECTION-ANSWER: the queue test fails on the order.";
 export const INSPECTOR_MODEL = "ollama/inspector-model";

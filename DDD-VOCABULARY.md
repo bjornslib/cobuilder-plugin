@@ -1040,6 +1040,11 @@ The JSON-lines file of one score run, one `{id, answer, judgeReply}` row for eac
 **Tuned score run** (`priority-dev`):
 The second orchestrator score run, `tuned_score_run.ts`. It scores the tuned orchestrator prompt on the corrected set and compares it with the saved answers file of the first run. `--from-saved` renders the report again with no model call.
 
+<a id="tuning-file"></a>
+**Tuning file** (`priority-dev`):
+The Git-ignored JSON file that `tuning_file.ts` writes for the tuned score run. It holds the orchestrator instructions and the tuning examples. Code names its shape `OrchestratorTuning`.
+_Avoid_: instructions and examples file
+
 <a id="withheld-note"></a>
 **Withheld note** (`priority-dev`):
 A judge note that the tuned score report does not show, because it shares 60 characters in a row with the question, the last response, or the reference of its row, after backticks, quote marks, `*`, extra whitespace, and letter case are removed.

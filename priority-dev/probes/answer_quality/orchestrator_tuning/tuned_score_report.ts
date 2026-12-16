@@ -1,40 +1,40 @@
-// The text of the tuned score report: the first run and the tuned run side by side, and the label changes between them.
+// The text of the tuned score report: the first run and the tuned run side by side, and the label feedback applied between them.
 // It holds ids, scores, counts, paths, and the judge's notes, and never a question, a response, a reference, or an answer.
 // A judge note that shares text with its row is withheld, because the judge sees the row's private text.
 import type { OrchestratorScore } from "../answer_quality_score.ts";
 import { verdict } from "../score_report.ts";
 import type { EscalationCount } from "./escalation.ts";
-import type { LabelChangeCounts } from "./label_changes.ts";
+import type { LabelFeedbackCounts } from "./label_feedback.ts";
 import type { LeadQuestion } from "../team_lead_question.ts";
 
 export type ReportedRun = { score: OrchestratorScore; model: string; judge: string; promptPath: string };
 export type TunedRun = ReportedRun & { instructionsFile: string; answersFile: string; examples: number; sessionsUsed: number };
 /** `rows` holds every version of each row whose text a note must not quote: the set before and after the correction. */
-export type TunedReportInput = { first: ReportedRun; tuned: TunedRun; labelChanges: LabelChangeCounts; escalations: { first: EscalationCount; tuned: EscalationCount }; rows: LeadQuestion[] };
+export type TunedReportInput = { first: ReportedRun; tuned: TunedRun; labelFeedback: LabelFeedbackCounts; escalations: { first: EscalationCount; tuned: EscalationCount }; rows: LeadQuestion[] };
 
 /** Slice 7 saved no answers, so its figures come from its record, not from a recompute. */
 const SLICE_7 = { mean: 0.55, interval: [0.472, 0.629] };
 
-/** A note that shares this many characters in a row with its row's text quotes that text. */
-const QUOTE_LENGTH = 60;
+/** A note shares text with its row when it holds this many characters in a row of the row's text. */
+const SHARED_LENGTH = 60;
 const WITHHELD = "Note withheld: it shares text with the private text of its row.";
 
 const three = (value: number): string => value.toFixed(3);
 const cell = (text: string): string => text.replace(/\s+/g, " ").replaceAll("|", "\\|").trim();
-/** A note or a row text as the quote check compares it: no backticks, quote marks, or asterisks, whitespace collapsed, lowercase. */
+/** A note or a row text as the shares-text check compares it: no backticks, quote marks, or asterisks, whitespace collapsed, lowercase. */
 const clean = (text: string): string => text.replace(/[`'"\u2018\u2019\u201c\u201d*]/g, "").replace(/\s+/g, " ").toLowerCase();
 
-/** The private texts of each row id, cleaned as the quote check cleans a note. */
+/** The private texts of each row id, cleaned as the shares-text check cleans a note. */
 function privateTexts(rows: LeadQuestion[]): Map<string, string[]> {
 	const texts = new Map<string, string[]>();
 	for (const row of rows) texts.set(row.id, [...(texts.get(row.id) ?? []), ...[row.question, row.lastResponse, row.reference].map(clean)]);
 	return texts;
 }
 
-function quotes(note: string, texts: string[]): boolean {
+function sharesText(note: string, texts: string[]): boolean {
 	const text = clean(note);
-	for (let start = 0; start + QUOTE_LENGTH <= text.length; start++) {
-		const window = text.slice(start, start + QUOTE_LENGTH);
+	for (let start = 0; start + SHARED_LENGTH <= text.length; start++) {
+		const window = text.slice(start, start + SHARED_LENGTH);
 		if (texts.some((own) => own.includes(window))) return true;
 	}
 	return false;
@@ -48,7 +48,7 @@ function questionRows(first: OrchestratorScore, tuned: OrchestratorScore, rows: 
 	const score = (row?: { score: number }): string => (row === undefined ? "n/a" : row.score.toFixed(2));
 	const note = (row?: { id: string; note: string }): string => {
 		if (row === undefined) return "n/a";
-		return quotes(row.note, texts.get(row.id) ?? []) ? WITHHELD : cell(row.note);
+		return sharesText(row.note, texts.get(row.id) ?? []) ? WITHHELD : cell(row.note);
 	};
 	return ids.map((id) => `| ${id} | ${score(firstRows.get(id))} | ${score(tunedRows.get(id))} | ${note(firstRows.get(id))} | ${note(tunedRows.get(id))} |`);
 }
@@ -59,7 +59,7 @@ export const escalationLines = (run: string, { escalated, flagged }: EscalationC
 ];
 
 /** Render the report. The tuned mean is compared with 0.60 before any rounding, and the first mean never decides the bar sentence. */
-export function renderTunedScoreReport({ first, tuned, labelChanges, escalations, rows }: TunedReportInput): string {
+export function renderTunedScoreReport({ first, tuned, labelFeedback, escalations, rows }: TunedReportInput): string {
 	const [a, b] = [first.score, tuned.score];
 	return [
 		"# Orchestrator answer score after tuning",
@@ -72,18 +72,18 @@ export function renderTunedScoreReport({ first, tuned, labelChanges, escalations
 		`- Orchestrator model, first run and tuned run: ${first.model} and ${tuned.model}`,
 		`- Judge model: ${first.judge}${tuned.judge === first.judge ? "" : ` and ${tuned.judge}`}`,
 		`- Judge prompt: \`${first.promptPath}\``,
-		`- Orchestrator instructions and examples file: \`${tuned.instructionsFile}\``,
+		`- Tuning file: \`${tuned.instructionsFile}\``,
 		`- Saved answers of the tuned run (they give the tuned mean again with no model call): \`${tuned.answersFile}\``,
 		`- Tuning examples: ${tuned.examples}`,
 		`- Sessions that the tuning examples come from: ${tuned.sessionsUsed}`,
 		"",
-		"## Label changes",
+		"## Label feedback",
 		"",
-		`- Labels the engineer confirmed as right: ${labelChanges.label_right}`,
-		`- Labels the engineer corrected as wrong: ${labelChanges.label_wrong}`,
-		`- Rows dropped from the set: ${labelChanges.drop}`,
-		`- Rows with an answer that the engineer finds acceptable: ${labelChanges.answer_acceptable}`,
-		`- Rows with no feedback: ${labelChanges.no_feedback}`,
+		`- Labels the engineer confirmed as right: ${labelFeedback.label_right}`,
+		`- Labels the engineer corrected as wrong: ${labelFeedback.label_wrong}`,
+		`- Rows dropped from the set: ${labelFeedback.drop}`,
+		`- Rows with an answer that the engineer finds acceptable: ${labelFeedback.answer_acceptable}`,
+		`- Rows with no feedback: ${labelFeedback.no_feedback}`,
 		"",
 		"## Result",
 		"",

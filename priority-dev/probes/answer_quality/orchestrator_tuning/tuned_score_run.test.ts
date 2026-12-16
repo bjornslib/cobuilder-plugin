@@ -106,7 +106,7 @@ describe("node tuned_score_run.ts, the second run on the corrected labels", () =
 		expect(run.stdout).toContain(`mean=${again.mean.toFixed(3)}`);
 	});
 
-	it("writes both runs into the report: the first run recomputed from its saved answers, n for each, and the label changes", () => {
+	it("writes both runs into the report: the first run recomputed from its saved answers, n for each, and the label feedback", () => {
 		const { args } = setup();
 		const run = runWithFakeClient(RUN_FILE, args, { FAKE_SCORE: "0.7" });
 		expect(run.status).toBe(0);

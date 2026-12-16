@@ -45,7 +45,7 @@ export function renderInspectionReport({ setup, tuned, inspection, counts, escal
 		`- Judge model: ${setup.judge}`,
 		`- Judge prompt: \`${setup.promptPath}\``,
 		`- Inspector model: ${setup.inspectorModel}`,
-		`- Orchestrator instructions and examples file: \`${setup.instructionsFile}\``,
+		`- Tuning file: \`${setup.instructionsFile}\``,
 		`- Inspection mode: ${setup.mode}`,
 		`- Saved answers of the tuned run: \`${setup.tunedAnswersFile}\``,
 		`- Saved answers of the inspection run: \`${setup.answersFile}\``,

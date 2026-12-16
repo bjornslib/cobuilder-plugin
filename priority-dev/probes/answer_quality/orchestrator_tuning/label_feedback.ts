@@ -1,5 +1,5 @@
 // Applies the engineer's label feedback to the question set. The feedback rows come from the review page: { id, verdict, rightAnswer, note }.
-// Run: `node label_changes.ts <team_lead_questions.jsonl> --feedback <file> --engineer <login> --date <YYYY-MM-DD> --corrected-set <file>`.
+// Run: `node label_feedback.ts <team_lead_questions.jsonl> --feedback <file> --engineer <login> --date <YYYY-MM-DD> --corrected-set <file>`.
 // Exit 0 when the corrected set is written, 1 when the feedback cannot be applied (nothing is written), 2 when a file is missing or unreadable.
 // Output: the verdict counts only. The error text names a row id, never a question, a response, or a reference.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -9,11 +9,11 @@ import { parseQuestionSet, type LeadQuestion } from "../team_lead_question.ts";
 export type LabelVerdict = "label_right" | "label_wrong" | "drop" | "answer_acceptable";
 export type FeedbackRow = { id: string; verdict: string | null; rightAnswer?: string; note?: string };
 export type Confirmation = { confirmedBy: string; confirmedOn: string };
-export type LabelChangeCounts = Record<LabelVerdict | "no_feedback", number>;
+export type LabelFeedbackCounts = Record<LabelVerdict | "no_feedback", number>;
 
 const VERDICTS: readonly string[] = ["label_right", "label_wrong", "drop", "answer_acceptable"];
 
-const noCounts = (): LabelChangeCounts => ({ label_right: 0, label_wrong: 0, drop: 0, answer_acceptable: 0, no_feedback: 0 });
+const noCounts = (): LabelFeedbackCounts => ({ label_right: 0, label_wrong: 0, drop: 0, answer_acceptable: 0, no_feedback: 0 });
 
 /** The verdict of each row id. A verdict of null is a comment, and it leaves the row as it is. */
 function verdictsOf(rows: LeadQuestion[], feedback: FeedbackRow[]): Map<string, FeedbackRow> {
@@ -30,7 +30,7 @@ function verdictsOf(rows: LeadQuestion[], feedback: FeedbackRow[]): Map<string, 
 }
 
 /** The set as the engineer corrected it, and how many rows got each verdict. Rows and feedback stay as they are, and each count is of the rows of the original set. */
-export function applyLabelFeedback(rows: LeadQuestion[], feedback: FeedbackRow[], confirmation: Confirmation): { rows: LeadQuestion[]; counts: LabelChangeCounts } {
+export function applyLabelFeedback(rows: LeadQuestion[], feedback: FeedbackRow[], confirmation: Confirmation): { rows: LeadQuestion[]; counts: LabelFeedbackCounts } {
 	const byId = verdictsOf(rows, feedback);
 	const counts = noCounts();
 	const kept: LeadQuestion[] = [];
@@ -64,7 +64,7 @@ function flag(args: string[], name: string): string | undefined {
 function main(args: string[]): number {
 	const [questions, feedback, engineer, date, out] = [args[0], flag(args, "--feedback"), flag(args, "--engineer"), flag(args, "--date"), flag(args, "--corrected-set")];
 	if (questions === undefined || feedback === undefined || engineer === undefined || date === undefined || out === undefined || !existsSync(questions) || !existsSync(feedback)) {
-		process.stderr.write("usage: node label_changes.ts <team_lead_questions.jsonl> --feedback <file> --engineer <login> --date <YYYY-MM-DD> --corrected-set <file>\n");
+		process.stderr.write("usage: node label_feedback.ts <team_lead_questions.jsonl> --feedback <file> --engineer <login> --date <YYYY-MM-DD> --corrected-set <file>\n");
 		return 2;
 	}
 	const entries = readFeedback(feedback);

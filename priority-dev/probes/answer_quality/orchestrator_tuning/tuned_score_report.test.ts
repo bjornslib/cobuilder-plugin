@@ -6,10 +6,10 @@ type Row = { id: string; score: number; note: string };
 type Score = { perQuestion: Row[]; mean: number; interval: [number, number]; lengthCorrelation: number | null };
 type ReportedRun = { score: Score; model: string; judge: string; promptPath: string };
 type TunedRun = ReportedRun & { instructionsFile: string; answersFile: string; examples: number; sessionsUsed: number };
-type LabelChangeCounts = { label_right: number; label_wrong: number; drop: number; answer_acceptable: number; no_feedback: number };
+type LabelFeedbackCounts = { label_right: number; label_wrong: number; drop: number; answer_acceptable: number; no_feedback: number };
 type EscalationCount = { escalated: string[]; flagged: string[] };
 /** `rows` holds the rows whose text a judge note must not quote: the set before and after the correction. A row id can appear more than once. */
-type Input = { first: ReportedRun; tuned: TunedRun; labelChanges: LabelChangeCounts; escalations: { first: EscalationCount; tuned: EscalationCount }; rows: LeadQuestion[] };
+type Input = { first: ReportedRun; tuned: TunedRun; labelFeedback: LabelFeedbackCounts; escalations: { first: EscalationCount; tuned: EscalationCount }; rows: LeadQuestion[] };
 type RenderTunedScoreReport = (input: Input) => string;
 
 const load = () => exportOf<RenderTunedScoreReport>("../orchestrator_tuning/tuned_score_report.ts", "renderTunedScoreReport");
@@ -25,12 +25,12 @@ const FIRST = score(0.4876, [0.4123, 0.5629], rows(["q-001", 0.9, "First: branch
 const tunedScore = (mean: number, interval: [number, number] = [mean - 0.07, mean + 0.07]): Score =>
 	score(mean, interval, [...rows(["q-001", 1, "Tuned: same decision."], ["q-002", 0.75, "Tuned: close enough."]), ...filler(100)]);
 
-const LABELS: LabelChangeCounts = { label_right: 83, label_wrong: 11, drop: 3, answer_acceptable: 5, no_feedback: 8 };
+const LABELS: LabelFeedbackCounts = { label_right: 83, label_wrong: 11, drop: 3, answer_acceptable: 5, no_feedback: 8 };
 
 const input = (tuned: Score, over: Partial<Input> = {}): Input => ({
 	first: { score: FIRST, model: "orch/model-a", judge: "judge/model-b", promptPath: "probes/answer_quality/judge-prompt.md" },
 	tuned: { score: tunedScore(tuned.mean, tuned.interval), model: "orch/model-c", judge: "judge/model-b", promptPath: "probes/answer_quality/judge-prompt.md", instructionsFile: "probes/answer_quality/orchestrator-tuning.json", answersFile: "probes/answer_quality/tuned-answers.jsonl", examples: 14, sessionsUsed: 6 },
-	labelChanges: LABELS,
+	labelFeedback: LABELS,
 	escalations: { first: { escalated: [], flagged: [] }, tuned: { escalated: [], flagged: [] } },
 	rows: [],
 	...over,
@@ -142,7 +142,7 @@ describe("renderTunedScoreReport, the bar sentence for the tuned run", () => {
 	});
 });
 
-describe("renderTunedScoreReport, the label changes", () => {
+describe("renderTunedScoreReport, the label feedback", () => {
 	it("gives the count of each verdict on a line with its name", async () => {
 		const text = await render(0.65);
 		expect(lines(text).some((line) => /right/i.test(line) && /\b83\b/.test(line))).toBe(true);
@@ -204,7 +204,7 @@ describe("renderTunedScoreReport, the escalations of each run", () => {
 	});
 });
 
-describe("renderTunedScoreReport, a judge note that quotes its row", () => {
+describe("renderTunedScoreReport, a judge note that shares text with its row", () => {
 	const QUESTION = "Should the child agent open the pull request now, or wait until the reviewer has approved the change to the release branch?";
 	const RESPONSE = "The child agent stopped after the integration tests passed on the feature branch and the coverage report showed no new gaps at all.";
 	const REFERENCE = "Open the pull request now, keep the release train frozen until Friday, and ask the reviewer before any merge to master happens.";
@@ -284,7 +284,7 @@ describe("renderTunedScoreReport, a judge note that quotes its row", () => {
 	});
 });
 
-describe("renderTunedScoreReport, a judge note that quotes its row with marks or case changed", () => {
+describe("renderTunedScoreReport, a judge note that shares text with its row with marks or case changed", () => {
 	const PATH = "probes/answer_quality/orchestrator-tuning.json";
 	const REFERENCE = `Keep the release branch frozen until Friday, then change ${PATH} so that the child agent asks the reviewer before it opens any pull request.`;
 	const QUESTION = "Should the child agent open the pull request now, or wait until the reviewer has approved the change to the release branch?";

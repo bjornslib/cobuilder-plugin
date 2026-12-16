@@ -5,10 +5,10 @@ import { exportOf, leadQuestions, loadCheckQuestionSet, type LeadQuestion } from
 type Verdict = "label_right" | "label_wrong" | "drop" | "answer_acceptable" | null;
 type FeedbackRow = { id: string; verdict: Verdict | string; rightAnswer: string; note: string; [extra: string]: unknown };
 type Confirmation = { confirmedBy: string; confirmedOn: string };
-type LabelChangeCounts = { label_right: number; label_wrong: number; drop: number; answer_acceptable: number; no_feedback: number };
-type ApplyLabelFeedback = (rows: LeadQuestion[], feedback: FeedbackRow[], confirmation: Confirmation) => { rows: LeadQuestion[]; counts: LabelChangeCounts };
+type LabelFeedbackCounts = { label_right: number; label_wrong: number; drop: number; answer_acceptable: number; no_feedback: number };
+type ApplyLabelFeedback = (rows: LeadQuestion[], feedback: FeedbackRow[], confirmation: Confirmation) => { rows: LeadQuestion[]; counts: LabelFeedbackCounts };
 
-const load = () => exportOf<ApplyLabelFeedback>("../orchestrator_tuning/label_changes.ts", "applyLabelFeedback");
+const load = () => exportOf<ApplyLabelFeedback>("../orchestrator_tuning/label_feedback.ts", "applyLabelFeedback");
 
 const ENGINEER: Confirmation = { confirmedBy: "engineer-login", confirmedOn: "2026-12-14" };
 const feedback = (id: string, verdict: Verdict | string, rightAnswer = "", note = "", extra: Record<string, unknown> = {}): FeedbackRow => ({ id, verdict, rightAnswer, note, ...extra });

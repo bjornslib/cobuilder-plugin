@@ -11,7 +11,7 @@ import { pathToFileURL } from "node:url";
 import type { ProcessPort } from "../../../core/host_ports.ts";
 import { clientFromEnvironment, DEFAULT_MODEL, defaultJudge, option, REPORT_PROMPT_PATH, scoreOrchestrator, type AnswerFunction, type OrchestratorScore } from "../answer_quality_score.ts";
 import { escalationsOf } from "../orchestrator_tuning/escalation.ts";
-import type { OrchestratorTuning } from "../orchestrator_tuning/orchestrator_instructions.ts";
+import type { OrchestratorTuning } from "../orchestrator_tuning/tuned_orchestrator_prompt.ts";
 import { recomputeScore } from "../orchestrator_tuning/saved_answers.ts";
 import { readTuning } from "../orchestrator_tuning/tuned_score_run.ts";
 import { checkQuestionSet, parseQuestionSet } from "../team_lead_question.ts";

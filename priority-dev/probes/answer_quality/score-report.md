@@ -8,12 +8,12 @@ Slice 7 scored 0.550 (95% interval 0.472 to 0.629) on the labels before the engi
 - Orchestrator model, first run and tuned run: ollama/deepseek-v4-pro:0813 and ollama/deepseek-v4-pro:0813
 - Judge model: ollama/kimi-k3.1-pro
 - Judge prompt: `probes/answer_quality/judge-prompt.md`
-- Orchestrator instructions and examples file: `fixtures/real/orchestrator-tuning.json`
+- Tuning file: `fixtures/real/orchestrator-tuning.json`
 - Saved answers of the tuned run (they give the tuned mean again with no model call): `fixtures/real/tuned-answers.jsonl`
 - Tuning examples: 12
 - Sessions that the tuning examples come from: 5
 
-## Label changes
+## Label feedback
 
 - Labels the engineer confirmed as right: 23
 - Labels the engineer corrected as wrong: 0
