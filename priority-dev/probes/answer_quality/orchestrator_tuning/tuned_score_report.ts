@@ -1,26 +1,54 @@
 // The text of the tuned score report: the first run and the tuned run side by side, and the label changes between them.
 // It holds ids, scores, counts, paths, and the judge's notes, and never a question, a response, a reference, or an answer.
+// A judge note that quotes its row is withheld, because the judge sees the row's private text.
 import type { OrchestratorScore } from "../answer_quality_score.ts";
 import { verdict } from "../score_report.ts";
 import type { EscalationCount } from "./escalation.ts";
 import type { LabelChangeCounts } from "./label_changes.ts";
+import type { LeadQuestion } from "../team_lead_question.ts";
 
 export type ReportedRun = { score: OrchestratorScore; model: string; judge: string; promptPath: string };
 export type TunedRun = ReportedRun & { instructionsFile: string; answersFile: string; examples: number; sessionsUsed: number };
-export type TunedReportInput = { first: ReportedRun; tuned: TunedRun; labelChanges: LabelChangeCounts; escalations: { first: EscalationCount; tuned: EscalationCount } };
+/** `rows` holds every version of each row whose text a note must not quote: the set before and after the correction. */
+export type TunedReportInput = { first: ReportedRun; tuned: TunedRun; labelChanges: LabelChangeCounts; escalations: { first: EscalationCount; tuned: EscalationCount }; rows: LeadQuestion[] };
 
 /** Slice 7 saved no answers, so its figures come from its record, not from a recompute. */
 const SLICE_7 = { mean: 0.55, interval: [0.472, 0.629] };
 
+/** A note that shares this many characters in a row with its row's text quotes that text. */
+const QUOTE_LENGTH = 60;
+const WITHHELD = "Note withheld: it quotes the private text of its row.";
+
 const three = (value: number): string => value.toFixed(3);
 const cell = (text: string): string => text.replace(/\s+/g, " ").replaceAll("|", "\\|").trim();
+const flat = (text: string): string => text.replace(/\s+/g, " ");
 
-function questionRows(first: OrchestratorScore, tuned: OrchestratorScore): string[] {
+/** The private texts of each row id, with the whitespace flattened as the table flattens a note. */
+function privateTexts(rows: LeadQuestion[]): Map<string, string[]> {
+	const texts = new Map<string, string[]>();
+	for (const row of rows) texts.set(row.id, [...(texts.get(row.id) ?? []), ...[row.question, row.lastResponse, row.reference].map(flat)]);
+	return texts;
+}
+
+function quotes(note: string, texts: string[]): boolean {
+	const text = flat(note);
+	for (let start = 0; start + QUOTE_LENGTH <= text.length; start++) {
+		const window = text.slice(start, start + QUOTE_LENGTH);
+		if (texts.some((own) => own.includes(window))) return true;
+	}
+	return false;
+}
+
+function questionRows(first: OrchestratorScore, tuned: OrchestratorScore, rows: LeadQuestion[]): string[] {
 	const firstRows = new Map(first.perQuestion.map((row) => [row.id, row]));
 	const tunedRows = new Map(tuned.perQuestion.map((row) => [row.id, row]));
+	const texts = privateTexts(rows);
 	const ids = [...new Set([...firstRows.keys(), ...tunedRows.keys()])];
 	const score = (row?: { score: number }): string => (row === undefined ? "n/a" : row.score.toFixed(2));
-	const note = (row?: { note: string }): string => (row === undefined ? "" : cell(row.note));
+	const note = (row?: { id: string; note: string }): string => {
+		if (row === undefined) return "";
+		return quotes(row.note, texts.get(row.id) ?? []) ? WITHHELD : cell(row.note);
+	};
 	return ids.map((id) => `| ${id} | ${score(firstRows.get(id))} | ${score(tunedRows.get(id))} | ${note(firstRows.get(id))} | ${note(tunedRows.get(id))} |`);
 }
 
@@ -30,13 +58,13 @@ export const escalationLines = (run: string, { escalated, flagged }: EscalationC
 ];
 
 /** Render the report. The tuned mean is compared with 0.60 before any rounding, and the first mean never decides the bar sentence. */
-export function renderTunedScoreReport({ first, tuned, labelChanges, escalations }: TunedReportInput): string {
+export function renderTunedScoreReport({ first, tuned, labelChanges, escalations, rows }: TunedReportInput): string {
 	const [a, b] = [first.score, tuned.score];
 	return [
 		"# Orchestrator answer score after tuning",
 		"",
 		"The first run is the untuned orchestrator prompt, scored from its saved answers. The tuned run is the tuned prompt, on the labels as the engineer corrected them. The judge sees the same prompt in both runs.",
-		`Slice 7 scored ${SLICE_7.mean.toFixed(3)} (95% interval ${SLICE_7.interval[0].toFixed(3)} to ${SLICE_7.interval[1].toFixed(3)}) on the labels before the engineer corrected them. It saved no answers, so this report cannot compute that run again.`,
+		`Slice 7 scored ${SLICE_7.mean.toFixed(3)} (95% interval ${SLICE_7.interval[0].toFixed(3)} to ${SLICE_7.interval[1].toFixed(3)}) on the labels before the engineer corrected them. Slice 7 saved no answers, so the first run below is a later run of the same untuned prompt, and its figures differ from the slice 7 figures.`,
 		"",
 		"## Setup",
 		"",
@@ -77,7 +105,7 @@ export function renderTunedScoreReport({ first, tuned, labelChanges, escalations
 		"",
 		"| Id | First run | Tuned run | First run note | Tuned run note |",
 		"|---|---|---|---|---|",
-		...questionRows(a, b),
+		...questionRows(a, b, rows),
 		"",
 	].join("\n");
 }
