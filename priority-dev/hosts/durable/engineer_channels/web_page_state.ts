@@ -5,6 +5,7 @@ import type { AttentionItem } from "../attention_notification/attention_item.ts"
 import type { AnswerSwitch, PolicySource } from "../policy_source/policy_source.ts";
 import { type OversightHost, type StartedTeamLead, STEER_RESULT } from "../team_lead_oversight/oversight_host.ts";
 import { waitingWorkReport } from "../waiting_work_report/waiting_work_report.ts";
+import { TELEGRAM_INTRO } from "./telegram_channel.ts";
 import { WEB_ANSWER_INTRO } from "./web_channel.ts";
 
 /**
@@ -22,7 +23,7 @@ export type StateAttention = Required<AttentionItem>;
 export type WebPageState = { messages: StateMessage[]; teamLeads: StateTeamLead[]; attention: StateAttention[]; answerSwitch?: AnswerSwitch };
 
 const TEAM_LEAD_DATA = /^<team-lead-data childId="([^"]*)">[\s\S]*?\nlastResponse:\n([\s\S]*)\n<\/team-lead-data>$/;
-const WEB_ANSWER = new RegExp(`^${WEB_ANSWER_INTRO}(?: about team lead (.+?))?: ([\\s\\S]*)$`);
+const ENGINEER_INPUT = new RegExp(`^(?:${WEB_ANSWER_INTRO}|${TELEGRAM_INTRO})(?: about team lead (.+?))?: ([\\s\\S]*)$`);
 
 const unescapeData = (text: string) => text.replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
 
@@ -31,7 +32,7 @@ const textOf = (content: Message["content"]): string =>
 
 /** The page messages of one host input: a web answer, a stop of a team lead, or another input. */
 function inputMessage(text: string, time: number): StateMessage {
-	const answer = WEB_ANSWER.exec(text);
+	const answer = ENGINEER_INPUT.exec(text);
 	if (answer !== null) return { kind: "engineer", sender: "you", time, text: answer[2] as string, ...(answer[1] === undefined ? {} : { about: answer[1] }) };
 	const stop = TEAM_LEAD_DATA.exec(text);
 	if (stop !== null) {

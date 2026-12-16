@@ -16,8 +16,7 @@ request id. Gate 2b must approve the web page design before slice 16.
   - `telegram_channel.test.ts`
   - `web_channel.ts`
   - `web_channel.test.ts`
-  - `sender_check.ts`
-  - `sender_check.test.ts`
+  - `telegram_gateway.ts` and `telegram_gateway.test.ts` (slice 15 put the sender check and the Bot API port in `telegram_channel.ts`, so no `sender_check.ts` exists)
   - `web_page/` (from the Gate 2b design)
 
 ## Types & Signatures
