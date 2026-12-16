@@ -38,9 +38,12 @@ serveTelegram(o: { host; api; allow; log?; setting?: TelegramSetting }): { close
 // With all jobs on and the user's chat not known yet, a message of a Telegram job goes to its job chat; another message waits for the user's chat.
 // Slice 24: secrets by name. The vault is a folder on the machine of the team leads, one file for each secret, mode 600.
 secretNames(text: string): string[];                                  // each `secret:NAME` in a goal or steer, NAME = [A-Z][A-Z0-9_]*
-teamLeadArgv(o: { names: string[]; vaultDir: string; modelKeyEnv: string[]; sessionFile: string }): string[];   // bash -c: load only the named secrets and the model key, then exec the real pi
-type Redactor = { redact(text: string): string; add(values: string[]): void };   // a value of 8 or more characters becomes [secret:NAME] or [secret]
-// Slice 25: the conversation view (read-only). Its routes take an optional redact function; the host passes the slice 24 redactor.
+teamLeadArgv(o: { names: string[]; vaultDir: string; modelKeyEnv: string[]; sessionFile: string; envFile?: string; piPath?: string; piArgs?: string[] }): string[];   // bash -c: load only the named secrets and the model key, then exec the real pi
+type Redactor = { redact(text: string): string; add(values: (string | { name: string; value: string })[]): void };   // a value of 8 or more characters becomes [secret:NAME] or [secret]; JSON-escaped forms too
+startOversightHost({ ..., secrets?: { vaultDir: string; redactor: Redactor } }) → host.redact(text)   // the quoted stop is redacted before it is admitted, so the store holds no printed value
+// Secrets are fixed when a team lead starts. A steer that names a secret the team lead did not start with gives it nothing; a new job does.
+// Slice 25: the conversation view (read-only). serveWebPage takes redact?: (text) => text; the host passes host.redact.
+// A team lead's conversation holds its stops, the steers to it, and its gate, authorization, and attention entries. A gate entry comes from an authorization record (ALLOW) or an attention item (ASK, DENY).
 GET /api/conversations                → [{ id, kind: "orchestrator" | "team-lead", title, entries }]
 GET /api/conversation/<id>?after=<n> → { entries: [{ n, kind, role?, tool?, text, time }] }   // kind: input, assistant, tool-call, tool-result, gate, authorization, attention
 ```
