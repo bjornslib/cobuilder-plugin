@@ -25,13 +25,13 @@ export type WebPageState = { messages: StateMessage[]; teamLeads: StateTeamLead[
 const TEAM_LEAD_DATA = /^<team-lead-data childId="([^"]*)">[\s\S]*?\nlastResponse:\n([\s\S]*)\n<\/team-lead-data>$/;
 const ENGINEER_INPUT = new RegExp(`^(?:${WEB_ANSWER_INTRO}|${TELEGRAM_INTRO})(?: about team lead (.+?))?: ([\\s\\S]*)$`);
 
-const unescapeData = (text: string) => text.replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
+export const unescapeData = (text: string) => text.replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
 
 const textOf = (content: Message["content"]): string =>
 	typeof content === "string" ? content : content.map((block) => (block.type === "text" ? block.text : "")).join("");
 
 /** The page messages of one host input: a web answer, a stop of a team lead, or another input. */
-function inputMessage(text: string, time: number): StateMessage {
+export function inputMessage(text: string, time: number): StateMessage {
 	const answer = ENGINEER_INPUT.exec(text);
 	if (answer !== null) return { kind: "engineer", sender: "you", time, text: answer[2] as string, ...(answer[1] === undefined ? {} : { about: answer[1] }) };
 	const stop = TEAM_LEAD_DATA.exec(text);

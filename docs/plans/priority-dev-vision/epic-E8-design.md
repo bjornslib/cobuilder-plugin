@@ -29,7 +29,11 @@ webAnswer(req: Request, token: string): Promise<{ content: string; requestId: st
 serveWebPage(o: { host: OversightHost; storeFile: string; token: string; port: number; hostname?: string }): Promise<{ url: string; port: number; close(): Promise<void> }>;
 // Slice 23: where a message to the engineer goes on Telegram. null means the web page only.
 telegramChatFor(m: EngineerMessage, jobs: JobChats, setting: TelegramSetting): number | null;
-type TelegramSetting = { allJobs: false } | { allJobs: true; username: string };   // --telegram-all-jobs <username>
+type TelegramSetting = { allJobs: false } | { allJobs: true; username: string };   // --telegram-all-jobs <username>, a leading @ dropped, any letter case
+type EngineerMessage = { kind: "orchestrator-to-engineer" | "attention"; text: string; about?: string };   // about: the team lead id
+type JobChats = { jobs: Record<string, number>; users: Record<string, number> };   // kept in the store; users by lower-case username, learned only from an admitted sender
+serveTelegram(o: { host; api; allow; log?; setting?: TelegramSetting })   // the delivery record is a Durable document of the host store: { close(): Promise<void>; notifier: Notifier };
+// With all jobs on and the user's chat not known yet, a message of a Telegram job goes to its job chat; another message waits for the user's chat.
 ```
 
 ## Slice Decomposition

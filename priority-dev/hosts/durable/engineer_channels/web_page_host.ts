@@ -1,5 +1,5 @@
 // The runnable web page: the oversight host of route R2a and the gateway in front of it, on this machine.
-// Usage: node web_page_host.ts --store <file> [--policy <file>] [--port 62600] [--model ollama/deepseek-v4-pro:0813] [--team-leads lightning] [--team-lead-task <text>] [--telegram-allow <id,id>]
+// Usage: node web_page_host.ts --store <file> [--policy <file>] [--port 62600] [--model ollama/deepseek-v4-pro:0813] [--team-leads lightning] [--team-lead-task <text>] [--telegram-allow <id,id>] [--telegram-all-jobs <username>]
 // Env: OLLAMA_API_KEY (the orchestrator model), WEB_PAGE_TOKEN (the page token; a random one when unset), PROBE_MACHINE and PROBE_MACHINE_USER
 // (the ssh name and user of the machine of the team lead, default lightning). With --team-leads lightning, the host has the route to that machine,
 // and the orchestrator starts a team lead there as `pi --mode rpc` (the way probes/route_choice/route_trial_probe.ts starts it) for a goal of the page.
@@ -8,14 +8,19 @@
 // core/policy_execution/priority-policy.json once. The host reads the file again at each decision, so a hand edit needs no restart.
 // --telegram-allow names the Telegram user ids that the bot takes messages from. With TELEGRAM_BOT_TOKEN set, the host long polls the bot next
 // to the web page, and the answer of the orchestrator goes back to the chat. TELEGRAM_API_URL replaces https://api.telegram.org (a test seam).
+// A job that the engineer starts on Telegram sends each later message to him, each Escalate: answer, and each attention item to his chat.
+// --telegram-all-jobs <username> (it needs --telegram-allow) sends the messages of every job, also of the web page, to the chat of that user.
+// The host learns the chat when that user writes to the bot, and it holds the messages until then.
 import { randomBytes } from "node:crypto";
 import { register } from "node:module";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { ProcessPort } from "../../../core/host_ports.ts";
+import type { TelegramSetting } from "../telegram_delivery/telegram_job_chat.ts";
 import type { TeamLeadRoute } from "../stop_delivery/team_lead_route.ts";
 import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
+import type { TelegramGateway } from "./telegram_gateway.ts";
 
 // The files of core/policy_execution import each other with no `.ts` ending, which plain Node does not resolve (probes/route_choice/run.md).
 // This hook adds the ending to a relative import that Node cannot resolve. It must be registered before a module that imports core loads,
@@ -27,6 +32,8 @@ register(
 const DEFAULT_PORT = 62600;
 const DEFAULT_MODEL = "ollama/deepseek-v4-pro:0813";
 const CORE_POLICY_FILE = fileURLToPath(new URL("../../../core/policy_execution/priority-policy.json", import.meta.url));
+const USAGE =
+	"usage: node web_page_host.ts --store <file> [--policy <file>] [--port 62600] [--model <provider/model>] [--team-leads lightning] [--team-lead-task <text>] [--telegram-allow <id,id>] [--telegram-all-jobs <username>]";
 
 /** The route and the port of a host with no team lead: nothing starts, and nothing runs on another machine. */
 const NO_TEAM_LEAD: { route: TeamLeadRoute; ports: ProcessPort } = {
@@ -74,8 +81,17 @@ function telegramAllowOf(value: string | undefined): Set<number> | undefined {
 	return new Set(ids.map(Number));
 }
 
+/** The setting of `--telegram-all-jobs <username>`, or the setting with no all-jobs without the option. It needs `--telegram-allow`: the bot learns the chat of the user from an allowed sender. */
+function telegramSettingOf(value: string | undefined, allow: Set<number> | undefined): TelegramSetting {
+	if (value === undefined) return { allJobs: false };
+	if (allow === undefined) throw new Error("--telegram-all-jobs needs --telegram-allow: the user must be an allowed sender");
+	const username = value.replace(/^@/, "");
+	if (!/^[A-Za-z0-9_]{1,32}$/.test(username)) throw new Error(`--telegram-all-jobs must be a Telegram username, not ${value}`);
+	return { allJobs: true, username };
+}
+
 /** Start the long polling of the Telegram bot in front of `host`. Without TELEGRAM_BOT_TOKEN, Telegram is off. */
-async function startTelegram(host: Pick<OversightHost, "harness" | "orchestratorId">, allow: Set<number>): Promise<{ close(): Promise<void> } | undefined> {
+async function startTelegram(host: Pick<OversightHost, "harness" | "orchestratorId">, allow: Set<number>, setting: TelegramSetting): Promise<TelegramGateway | undefined> {
 	const token = process.env.TELEGRAM_BOT_TOKEN;
 	if (!token) {
 		console.log("Telegram is off: TELEGRAM_BOT_TOKEN is not set.");
@@ -83,16 +99,17 @@ async function startTelegram(host: Pick<OversightHost, "harness" | "orchestrator
 	}
 	const [{ telegramBotApi }, { serveTelegram }] = await Promise.all([import("./telegram_channel.ts"), import("./telegram_gateway.ts")]);
 	const api = telegramBotApi({ token, baseUrl: process.env.TELEGRAM_API_URL || undefined });
-	console.log(`Telegram is on for ${allow.size} sender(s).`);
-	return serveTelegram({ host, api, allow });
+	console.log(`Telegram is on for ${allow.size} sender(s)${setting.allJobs ? `, and every job sends to @${setting.username}` : ""}.`);
+	return serveTelegram({ host, api, allow, setting });
 }
 
 async function main(): Promise<void> {
 	const { values } = parseArgs({
-		options: { store: { type: "string" }, policy: { type: "string" }, port: { type: "string" }, model: { type: "string" }, "team-leads": { type: "string" }, "team-lead-task": { type: "string" }, "telegram-allow": { type: "string" } },
+		options: { store: { type: "string" }, policy: { type: "string" }, port: { type: "string" }, model: { type: "string" }, "team-leads": { type: "string" }, "team-lead-task": { type: "string" }, "telegram-allow": { type: "string" }, "telegram-all-jobs": { type: "string" } },
 	});
-	if (values.store === undefined) throw new Error("usage: node web_page_host.ts --store <file> [--policy <file>] [--port 62600] [--model <provider/model>] [--team-leads lightning] [--team-lead-task <text>] [--telegram-allow <id,id>]");
+	if (values.store === undefined) throw new Error(USAGE);
 	const telegramAllow = telegramAllowOf(values["telegram-allow"]);
+	const telegramSetting = telegramSettingOf(values["telegram-all-jobs"], telegramAllow);
 	const port = values.port === undefined ? DEFAULT_PORT : Number(values.port);
 	if (!Number.isInteger(port) || port < 0) throw new Error(`--port must be a whole number, not ${values.port}`);
 	if (values["team-leads"] !== undefined && values["team-leads"] !== "lightning") throw new Error(`--team-leads must be lightning, not ${values["team-leads"]}`);
@@ -104,18 +121,24 @@ async function main(): Promise<void> {
 		import("../policy_source/policy_source.ts"),
 	]);
 	const policy = openPolicySource({ file: values.policy ?? `${values.store}.policy.json`, defaultFile: CORE_POLICY_FILE, now: Date.now });
+	let telegram: TelegramGateway | undefined;
 	const host = await startOversightHost({
 		storeFile: values.store,
 		model: values.model ?? DEFAULT_MODEL,
 		...teamLeads,
 		policy,
 		decider: { fetch, env: process.env },
-		notifier: { send: async (item) => console.log(`attention item: ${item.verdict} ${item.level} for ${item.childId}`) },
+		notifier: {
+			send: async (item) => {
+				console.log(`attention item: ${item.verdict} ${item.level} for ${item.childId}`);
+				await telegram?.notifier.send(item);
+			},
+		},
 	});
 	const token = process.env.WEB_PAGE_TOKEN || randomBytes(24).toString("base64url");
 	const gateway = await serveWebPage({ host, storeFile: values.store, token, port, policy });
 	console.log(`Open the web page: ${gateway.url}#token=${encodeURIComponent(token)}`);
-	const telegram = telegramAllow === undefined ? undefined : await startTelegram(host, telegramAllow);
+	telegram = telegramAllow === undefined ? undefined : await startTelegram(host, telegramAllow, telegramSetting);
 	if (task !== undefined) console.log(`team lead started: ${(await host.startTeamLead(task)).childId}`);
 	const stop = async () => {
 		await gateway.close();
