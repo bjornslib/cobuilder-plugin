@@ -468,5 +468,7 @@
   "src/shell/testSupport/portfolio/chips.ts": "60e5df8cb35f142134ce517c3048b2e368173738d27200fe2a8fb9dde66f15cf",
   "src/shell/board/markChips.tsx": "f1d0afe923324080c197f6e7d8d0415f64a3da3ff0059b7aca1e9ada0e4967db",
   "src/shell/board/boardEvidenceHeader.tsx": "1da4530c86c1fed1b39a4cc600ed9bc9314a1e5dd51f253b39ad42c37adf921e",
-  "src/shell/portfolio/PortfolioUnmatchedPulls.test.tsx": "088b4b0dd7f0fbd41e3e3fc5b076201a8e89461092d2f03adc1efd2c64dcc45f"
+  "src/shell/portfolio/PortfolioUnmatchedPulls.test.tsx": "088b4b0dd7f0fbd41e3e3fc5b076201a8e89461092d2f03adc1efd2c64dcc45f",
+  "src/shell/portfolio/InvalidEntity.test.tsx": "f24b99101c9f833fdf0463d3ea46588c0e1bf69ee4dcc5b492b076a093554f11",
+  "src/shell/testSupport/portfolio/invalid.ts": "c3fe8dc8a28e132e277c7c0c05b27d51ac7800c4ebb692e9c35f84140ccc189b"
 }
