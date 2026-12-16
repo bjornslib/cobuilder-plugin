@@ -21,17 +21,18 @@ const WITHHELD = "Note withheld: it quotes the private text of its row.";
 
 const three = (value: number): string => value.toFixed(3);
 const cell = (text: string): string => text.replace(/\s+/g, " ").replaceAll("|", "\\|").trim();
-const flat = (text: string): string => text.replace(/\s+/g, " ");
+/** A note or a row text as the quote check compares it: no backticks, quote marks, or asterisks, whitespace collapsed, lowercase. */
+const clean = (text: string): string => text.replace(/[`'"\u2018\u2019\u201c\u201d*]/g, "").replace(/\s+/g, " ").toLowerCase();
 
-/** The private texts of each row id, with the whitespace flattened as the table flattens a note. */
+/** The private texts of each row id, cleaned as the quote check cleans a note. */
 function privateTexts(rows: LeadQuestion[]): Map<string, string[]> {
 	const texts = new Map<string, string[]>();
-	for (const row of rows) texts.set(row.id, [...(texts.get(row.id) ?? []), ...[row.question, row.lastResponse, row.reference].map(flat)]);
+	for (const row of rows) texts.set(row.id, [...(texts.get(row.id) ?? []), ...[row.question, row.lastResponse, row.reference].map(clean)]);
 	return texts;
 }
 
 function quotes(note: string, texts: string[]): boolean {
-	const text = flat(note);
+	const text = clean(note);
 	for (let start = 0; start + QUOTE_LENGTH <= text.length; start++) {
 		const window = text.slice(start, start + QUOTE_LENGTH);
 		if (texts.some((own) => own.includes(window))) return true;
@@ -46,7 +47,7 @@ function questionRows(first: OrchestratorScore, tuned: OrchestratorScore, rows: 
 	const ids = [...new Set([...firstRows.keys(), ...tunedRows.keys()])];
 	const score = (row?: { score: number }): string => (row === undefined ? "n/a" : row.score.toFixed(2));
 	const note = (row?: { id: string; note: string }): string => {
-		if (row === undefined) return "";
+		if (row === undefined) return "n/a";
 		return quotes(row.note, texts.get(row.id) ?? []) ? WITHHELD : cell(row.note);
 	};
 	return ids.map((id) => `| ${id} | ${score(firstRows.get(id))} | ${score(tunedRows.get(id))} | ${note(firstRows.get(id))} | ${note(tunedRows.get(id))} |`);
