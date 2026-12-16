@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-16T10:37:10Z",
+  "built_at": "2026-12-16T10:39:31Z",
   "sources": {
-    "git_head": "e69be5973ccbc3cd01d6bc59a673e37a86d617cf",
+    "git_head": "f62b001f46b1b94b33163d70d0f1338665d0e865",
     "trees": {
       "docs/architecture/adr": "sha256:26af82bdb64df7498ede9e01d4664aa3b2c47fd35eb9e3683f93560389ce8abb",
       "docs/architecture/designs": "sha256:86c65fa446230629d94741c21665cb71adfedbf445b07006ee2e3a073de03472",
       "docs/architecture/contexts": "sha256:a646c1d534dcd9c37f5f0b0c14e0a687416b1c15f1a8eb9bab88f22ff2d32c04",
-      "docs/plans": "sha256:73cfe9701285f5a020e6e96462d38a74a05355da17b1fd84530900a3363aa788",
-      ".cobuilder/rubrics": "sha256:6f685902a4295a0d7477b8528764068dcef52006de332cac96973dc11c11a88a"
+      "docs/plans": "sha256:6357bd861e0b0bb3320baffc45d0438e22443c61075b95ab984a6635251cde46",
+      ".cobuilder/rubrics": "sha256:337c5999471dd42d13d15f7c15bba80e6e11239f0cb88dea9abfeab66ca1b31e"
     }
   },
   "entities": {
@@ -8259,9 +8259,9 @@
         "n": 20,
         "title": "The orchestrator score after tuning",
         "ends_with": "`score-report.md` gives a second run on the labels as the engineer corrected them, with orchestrator instructions built from his answers in sessions outside the set. It shows both runs with their intervals, and says whether the tuned run reaches 0.60. Under 0.60 the report names abort gate 2 again. The report counts the answers that escalate to the engineer in each run, and it flags each escalation on a row whose corrected reference is an answer, not an escalation",
-        "score": "0.80",
-        "attempts": 2,
-        "state": "in_progress"
+        "score": "1.00",
+        "attempts": 3,
+        "state": "completed"
       },
       {
         "id": "priority-dev-vision/21",
