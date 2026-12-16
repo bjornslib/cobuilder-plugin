@@ -1019,6 +1019,23 @@ _Avoid_: run log alone (the log of a probe run), decision alone (a policy decisi
 **Orchestrator instructions** (`priority-dev`):
 The text `ORCHESTRATOR_INSTRUCTIONS` of the oversight host. Its decision rules live only in `hosts/durable/orchestrator_judgement/orchestrator_instructions.md`, which the answer-quality probe also reads, and its goal rules only in `goal_instructions.md` beside it. A reply that needs a fact that only the engineer holds starts with "Escalate: ask the engineer for".
 
+<a id="escalation"></a>
+**Escalation** (`priority-dev`):
+An orchestrator answer that starts with `Escalate:` and hands the stop back to the engineer. The tuned score run counts the escalations of each run and flags one on a row whose corrected reference is an answer. See "Agent-use check" (`implement`) for the escalation of a slice, a different concept.
+
+<a id="tuning-example"></a>
+**Tuning example** (`priority-dev`):
+A stop from one of the engineer's Pi sessions outside the answer-quality set, with his next message as the reply. The tuned orchestrator prompt holds the tuning examples. An example that shares a session, a stop, or 60 characters of a reference with the set is a leak, and the run fails.
+
+<a id="label-feedback"></a>
+**Label feedback** (`priority-dev`):
+The engineer's verdict on one row of the answer-quality set: `label_right`, `label_wrong` (with the right answer), `drop`, or `answer_acceptable`. Applying the label feedback to the set gives the corrected set.
+_Avoid_: label change (the same concept under a second name)
+
+<a id="saved-answers-file"></a>
+**Saved answers file** (`priority-dev`):
+The JSON-lines file of one score run, one `{id, answer, judgeReply}` row for each question. It gives the same mean and interval again with no model call.
+
 <a id="goal"></a>
 **Goal** (`priority-dev`):
 An input of the engineer on the web page that starts with `Goal:`. The orchestrator starts a team lead for it with `start_team_lead`, steers the team lead until the goal is met, and tells the engineer. See "a design" (`architect`) for `goal.json`, a different concept.
