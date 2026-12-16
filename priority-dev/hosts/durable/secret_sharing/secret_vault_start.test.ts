@@ -33,7 +33,8 @@ async function open() {
 	return o;
 }
 
-const vaultReads = (o: OpenedSecretHost) => o.portCalls.filter((call) => call.argv[0] === "cat" && (call.argv[1] ?? "").includes("/vault/")).map((call) => call.argv[1]);
+// The host reads the whole vault when it starts (secret_vault_at_start.test.ts), so the reads here are the ones after that.
+const vaultReads = (o: OpenedSecretHost) => o.portCalls.slice(o.startCalls).filter((call) => call.argv[0] === "cat" && (call.argv[1] ?? "").includes("/vault/")).map((call) => call.argv[1]);
 
 /** The text of the first tool result of the orchestrator, which is the result of start_team_lead. */
 const firstResult = (o: OpenedSecretHost) =>
@@ -52,7 +53,6 @@ describe("start_team_lead with secrets", SCENE, () => {
 		expect(o.fake.started).toEqual([`Deploy the site with secret:${TOKEN_NAME} and nothing else.`]);
 		expect(vaultReads(o)).toEqual([vaultFile(TOKEN_NAME)]);
 		expect(redactor.redact(`the token is ${TOKEN}`)).toBe(`the token is [secret:${TOKEN_NAME}]`);
-		expect(redactor.redact(OTHER_VALUE)).toBe(OTHER_VALUE);
 		expect(o.host.redact(`the token is ${TOKEN}`)).toBe(`the token is [secret:${TOKEN_NAME}]`);
 	});
 
@@ -79,6 +79,5 @@ describe("start_team_lead with secrets", SCENE, () => {
 		const result = await firstResult(o);
 		expect(result).toContain(`started: ${CHILD_ID}`);
 		expect(vaultReads(o)).toEqual([]);
-		expect(redactor.redact(`${TOKEN} ${OTHER_VALUE}`)).toBe(`${TOKEN} ${OTHER_VALUE}`);
 	});
 });

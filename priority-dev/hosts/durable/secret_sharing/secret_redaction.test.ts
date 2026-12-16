@@ -91,3 +91,12 @@ describe("host key values", () => {
 		expect(redactor.redact("a short key")).toBe("a short key");
 	});
 });
+
+describe("the default key names", () => {
+	it("hold the model keys, the Telegram bot token, and the web page token of the environment, as [secret]", async () => {
+		const env = { OPENROUTER_API_KEY: "or-key-1a2b3c4d5e", OLLAMA_API_KEY: "ol-key-5e4d3c2b1a", TELEGRAM_BOT_TOKEN: "123456:tg-bot-token-AAF", WEB_PAGE_TOKEN: "web-page-token-77d1ab", UNLISTED_TOKEN: "unlisted-value-9911" };
+		const redactor = (await loadCreateRedactor())({ env });
+		for (const name of ["OPENROUTER_API_KEY", "OLLAMA_API_KEY", "TELEGRAM_BOT_TOKEN", "WEB_PAGE_TOKEN"] as const) expect(redactor.redact(`key=${env[name]}`), name).toBe("key=[secret]");
+		expect(redactor.redact(`not a key: ${env.UNLISTED_TOKEN}`)).toBe(`not a key: ${env.UNLISTED_TOKEN}`);
+	});
+});

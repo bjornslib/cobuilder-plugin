@@ -2,18 +2,20 @@ import { readdir, readFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
+import type { Models } from "@earendil-works/pi-ai/models";
 import { expect } from "vitest";
 import type { ProcessPort } from "../../../core/host_ports.ts";
 import { exportOf } from "./host_modules.ts";
 import { fakeNotifier } from "./attention_modules.ts";
 import { GOAL_INTRO } from "./goal_model.ts";
-import { INSPECTION_ANSWER, inspectionProcessPort, type PiReply } from "./inspection_modules.ts";
+import { INSPECTION_ANSWER, inspectionProcessPort, type PiReply, type PortCall } from "./inspection_modules.ts";
 import { fakeRoute, loadStartOversightHost, type OversightHost, toolResultTexts } from "./oversight_modules.ts";
 import { SCRIPTED_MODEL } from "./scripted_model.ts";
 import { loadReplyAskGate, messageLine, sessionTextAt, TEAM_LEAD_FILE } from "./steer_gate_modules.ts";
 import type { SeenStop } from "./steering_model.ts";
 import { fakeTelegramApi, textUpdate } from "./telegram_channel_modules.ts";
 import { expectSoon, jobModel, loadServeTelegramJobs, sentTo, type StopAnswer, type TelegramJobGateway } from "./telegram_delivery_modules.ts";
+import type { TeamLeadRoute } from "./stop_delivery_modules.ts";
 import { loadServeWebPage, type WebGateway, type WebPageState } from "./web_channel_modules.ts";
 
 /**
@@ -48,6 +50,13 @@ import { loadServeWebPage, type WebGateway, type WebPageState } from "./web_chan
  *   - Redacted before the orchestrator model or the store sees them: the quoted stop of a team lead (its Reading and its last response), the result of
  *     `session_transcript`, the result of `inspect_workspace`.
  *   - `host.redact` is what the web page (`/api/state`) and the Telegram gateway (answers, outbox, attention items) apply to each text that they show or send.
+ *   - The secret names of `startTeamLead` are the names in the task and the names in the engineer input that the orchestrator answers in that turn (a goal, a
+ *     web answer, or a Telegram message), each once. The host reads those vault files, and the route starts the team lead with them. A name of an older input is not used.
+ *   - `secrets` may also hold `launch: LaunchOptions`. When `startOversightHost` returns, the redactor holds the value of every file of `vaultDir` (listed with
+ *     `ls <vaultDir>` or `find <vaultDir>`, shown as `[secret:NAME]`) and of every `NAME=value` line of the `.env` at `launch.envFile` (`export` and one pair of quotes
+ *     dropped, shown as `[secret]`). A missing folder or file adds nothing and does not fail the start. With `launch`, `inspect_workspace` runs its inspector as
+ *     `bash -c <script>`, which holds the model key names, `launch.piPath`, and the inspector flags, and no vault name or value.
+ *   - createRedactor's default key names also hold TELEGRAM_BOT_TOKEN and WEB_PAGE_TOKEN.
  */
 export type SecretValue = string | { name: string; value: string };
 export type Redactor = { redact(text: string): string; add(values: SecretValue[]): void };
@@ -91,6 +100,14 @@ export type SecretHostOptions = {
 	replyAsk?: boolean;
 	/** Vault files of the fake machine. Default: VAULT_FILES. */
 	vault?: Record<string, string>;
+	/** The orchestrator model. Default: the job model, which starts one team lead with each goal and answers each stop with `onStop`. */
+	models?: Models;
+	/** The route of the host. Default: the fake route. */
+	route?: TeamLeadRoute;
+	/** The launch setting of the host (`secrets.launch`). With it, the host also reads the `.env` at `launch.envFile`, and the inspector starts through the narrowed launch. Default: none. */
+	launch?: LaunchOptions;
+	/** The text of the `.env` file at `launch.envFile` on the fake machine. Default: no such file. */
+	envText?: string;
 };
 
 export type OpenedSecretHost = {
@@ -99,6 +116,8 @@ export type OpenedSecretHost = {
 	fake: { started: string[]; steered: { childId: string; text: string }[]; stop(leafId: string): Promise<void> };
 	/** Every command that the host ran on the fake machine, in order. */
 	portCalls: { argv: string[]; cwd: string; timeoutMs: number }[];
+	/** The number of commands that the host had run on the fake machine when `startOversightHost` returned. */
+	startCalls: number;
 	/** The stops that the orchestrator model saw, in order. `block` is the whole text of the input. */
 	seen: SeenStop[];
 	logged: string[];
@@ -113,6 +132,34 @@ export type OpenedSecretHost = {
 };
 
 /**
+ * The fake machine of `openSecretHost`: the commands of `inspectionProcessPort`, and three more that it records in `machine.calls`:
+ *   - `ls <dir>`: the names of the files of `files` that sit in `dir`, one for each line; exit 2 when no file sits there.
+ *   - `find <dir> ...`: the full paths of those files, one for each line; exit 1 when no file sits there.
+ *   - `bash -c <script> ...`: a narrowed launch of pi (the inspector). It gives the `pi` reply, and the argv stays in `machine.calls`.
+ */
+function machineWith(machine: { port: ProcessPort; calls: PortCall[] }, files: Record<string, string>, reply: PiReply): ProcessPort {
+	const inDir = (dir: string) => Object.keys(files).filter((path) => path.startsWith(`${dir.replace(/\/$/, "")}/`) && !path.slice(dir.length + 1).includes("/"));
+	return {
+		async run(argv, options) {
+			const record = () => machine.calls.push({ argv: [...argv], cwd: options.cwd, timeoutMs: options.timeoutMs });
+			if (argv[0] === "ls" || argv[0] === "find") {
+				record();
+				const dir = argv[0] === "find" ? (argv[1] as string) : (argv.at(-1) as string);
+				const found = inDir(dir);
+				if (found.length === 0) return { exitCode: argv[0] === "ls" ? 2 : 1, stdout: "", stderr: `${argv[0]}: ${dir}: No such file or directory` };
+				return { exitCode: 0, stdout: `${found.map((path) => (argv[0] === "ls" ? path.slice(dir.replace(/\/$/, "").length + 1) : path)).join("\n")}\n`, stderr: "" };
+			}
+			if (argv[0] === "bash" && argv[1] === "-c") {
+				record();
+				if (reply === "throw") throw new Error("the command timed out");
+				return { stderr: "", ...reply };
+			}
+			return machine.port.run(argv, options);
+		},
+	};
+}
+
+/**
  * One oversight host on `storeFile` with the vault, the fake route, the fake machine, the job model, the web page, and the Telegram gateway.
  * The fake machine holds the vault files, a session file at the stop m4 (and m5, which holds `printed`), and a `pi` for the inspector.
  */
@@ -121,10 +168,13 @@ export async function openSecretHost(o: SecretHostOptions): Promise<OpenedSecret
 	const printed = o.printed ?? "nothing special";
 	const files: Record<string, string> = {
 		...(o.vault ?? VAULT_FILES),
+		...(o.launch?.envFile === undefined || o.envText === undefined ? {} : { [o.launch.envFile]: o.envText }),
 		[TEAM_LEAD_FILE]: sessionTextAt([messageLine("m5", "m4", "assistant", [{ type: "text", text: `Deploy printed ${printed} to the log.` }])]),
 	};
 	const readOutput = { ...structuredClone(QUESTION_STOP), leaf_id: "m4", digest: { ran: `The agent printed ${printed}.`, result: "The deploy ran.", open_items: [], decisions: [] } };
-	const machine = inspectionProcessPort(files, o.pi ?? { exitCode: 0, stdout: `${INSPECTION_ANSWER}\n` }, readOutput);
+	const reply = o.pi ?? { exitCode: 0, stdout: `${INSPECTION_ANSWER}\n` };
+	const machine = inspectionProcessPort(files, reply, readOutput);
+	const ports = machineWith(machine, files, reply);
 	const fake = fakeRoute();
 	const notifications = await fakeNotifier(o.storeFile);
 	const telegram = fakeTelegramApi();
@@ -145,13 +195,14 @@ export async function openSecretHost(o: SecretHostOptions): Promise<OpenedSecret
 	const host = await startOversightHost({
 		storeFile: o.storeFile,
 		model: SCRIPTED_MODEL,
-		models: model.models,
-		route: fake.route,
-		ports: machine.port,
+		models: o.models ?? model.models,
+		route: o.route ?? fake.route,
+		ports,
 		notifier,
-		secrets: { vaultDir: VAULT_DIR, redactor: o.redactor },
+		secrets: { vaultDir: VAULT_DIR, redactor: o.redactor, ...(o.launch === undefined ? {} : { launch: o.launch }) },
 		...(gate === undefined ? {} : { gate }),
 	} as Parameters<typeof startOversightHost>[0]);
+	const startCalls = machine.calls.length;
 	const web: WebGateway = await (await loadServeWebPage())({ host, storeFile: o.storeFile, token: WEB_TOKEN, port: 0 });
 	gateway = await (await loadServeTelegramJobs())({ host, api: telegram.api, allow: new Set([ENGINEER]), log: (line) => logged.push(line), storeFile: o.storeFile });
 	const call = (path: string, init: RequestInit = {}) => fetch(new URL(path, web.url), { ...init, headers: { authorization: `Bearer ${WEB_TOKEN}`, "content-type": "application/json" } });
@@ -161,6 +212,7 @@ export async function openSecretHost(o: SecretHostOptions): Promise<OpenedSecret
 		host: host as typeof host & { redact(text: string): string },
 		fake,
 		portCalls: machine.calls,
+		startCalls,
 		seen,
 		logged,
 		notifications,
