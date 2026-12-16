@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { exportOf } from "../test_support/lead_question_modules.ts";
+import { exportOf, leadQuestion, type LeadQuestion } from "../test_support/lead_question_modules.ts";
 
 // Slice 20. The report of two runs on one page: the first run, and the tuned run on the corrected labels.
 type Row = { id: string; score: number; note: string };
@@ -8,7 +8,8 @@ type ReportedRun = { score: Score; model: string; judge: string; promptPath: str
 type TunedRun = ReportedRun & { instructionsFile: string; answersFile: string; examples: number; sessionsUsed: number };
 type LabelChangeCounts = { label_right: number; label_wrong: number; drop: number; answer_acceptable: number; no_feedback: number };
 type EscalationCount = { escalated: string[]; flagged: string[] };
-type Input = { first: ReportedRun; tuned: TunedRun; labelChanges: LabelChangeCounts; escalations: { first: EscalationCount; tuned: EscalationCount } };
+/** `rows` holds the rows whose text a judge note must not quote: the set before and after the correction. A row id can appear more than once. */
+type Input = { first: ReportedRun; tuned: TunedRun; labelChanges: LabelChangeCounts; escalations: { first: EscalationCount; tuned: EscalationCount }; rows: LeadQuestion[] };
 type RenderTunedScoreReport = (input: Input) => string;
 
 const load = () => exportOf<RenderTunedScoreReport>("../orchestrator_tuning/tuned_score_report.ts", "renderTunedScoreReport");
@@ -31,6 +32,7 @@ const input = (tuned: Score, over: Partial<Input> = {}): Input => ({
 	tuned: { score: tunedScore(tuned.mean, tuned.interval), model: "orch/model-c", judge: "judge/model-b", promptPath: "probes/answer_quality/judge-prompt.md", instructionsFile: "probes/answer_quality/orchestrator-tuning.json", answersFile: "probes/answer_quality/tuned-answers.jsonl", examples: 14, sessionsUsed: 6 },
 	labelChanges: LABELS,
 	escalations: { first: { escalated: [], flagged: [] }, tuned: { escalated: [], flagged: [] } },
+	rows: [],
 	...over,
 });
 
@@ -199,5 +201,85 @@ describe("renderTunedScoreReport, the escalations of each run", () => {
 		const tuned = runLines(await render(0.65, undefined, TUNED_ONLY), "tuned").join("\n");
 		expect(tuned).toContain("q-001");
 		expect(tuned).toContain("q-104");
+	});
+});
+
+describe("renderTunedScoreReport, a judge note that quotes its row", () => {
+	const QUESTION = "Should the child agent open the pull request now, or wait until the reviewer has approved the change to the release branch?";
+	const RESPONSE = "The child agent stopped after the integration tests passed on the feature branch and the coverage report showed no new gaps at all.";
+	const REFERENCE = "Open the pull request now, keep the release train frozen until Friday, and ask the reviewer before any merge to master happens.";
+	const OLD_REFERENCE = "Wait for the reviewer, then rebase the feature branch on master, run the whole suite again, and only then open the pull request.";
+	const quoted = (text: string, length: number): string => text.slice(10, 10 + length);
+	const quoting = (text: string, length: number): string => `The answer misses this part: "${quoted(text, length)}".`;
+	const row = (n: number): LeadQuestion => leadQuestion(n, { question: QUESTION, lastResponse: RESPONSE, reference: REFERENCE });
+
+	type Notes = { id: string; first?: string; tuned?: string };
+	function renderNotes(notes: Notes[], rowsIn: LeadQuestion[]): Promise<string> {
+		const of = (key: "first" | "tuned", value: number): Row[] => notes.flatMap((entry) => (entry[key] === undefined ? [] : [{ id: entry.id, score: value, note: entry[key] }]));
+		const base = input(tunedScore(0.65), { rows: rowsIn });
+		base.first = { ...base.first, score: score(0.5, [0.4, 0.6], of("first", 0.9)) };
+		base.tuned = { ...base.tuned, score: score(0.65, [0.58, 0.72], of("tuned", 0.75)) };
+		return load().then((renderer) => renderer(base));
+	}
+	/** The cells of the question row with this id: id, first score, tuned score, first note, tuned note. */
+	const cells = (text: string, id: string): string[] => {
+		const line = lines(text).find((entry) => entry.startsWith(`| ${id} |`)) ?? "";
+		return line.replace(/^\|\s*/, "").replace(/\s*\|$/, "").split(" | ").map((cell) => cell.trim());
+	};
+
+	it("holds back a first run note that shares exactly 60 characters with the row's reference, and keeps the row with its id and score", async () => {
+		const text = await renderNotes([{ id: "q-201", first: quoting(REFERENCE, 60) }], [row(201)]);
+		expect(text).not.toContain(quoted(REFERENCE, 60));
+		const [id, first] = cells(text, "q-201");
+		expect(id).toBe("q-201");
+		expect(first).toBe("0.90");
+		expect(cells(text, "q-201")[3]).not.toBe("");
+	});
+
+	it("holds back a tuned run note that shares 70 characters with the row's question", async () => {
+		const text = await renderNotes([{ id: "q-201", tuned: quoting(QUESTION, 70) }], [row(201)]);
+		expect(text).not.toContain(quoted(QUESTION, 70));
+		expect(cells(text, "q-201")[2]).toBe("0.75");
+		expect(cells(text, "q-201")[4]).not.toBe("");
+	});
+
+	it("holds back a note that shares 80 characters with the row's last response", async () => {
+		const text = await renderNotes([{ id: "q-201", first: quoting(RESPONSE, 80), tuned: quoting(RESPONSE, 80) }], [row(201)]);
+		expect(text).not.toContain(quoted(RESPONSE, 80));
+		expect(cells(text, "q-201")[0]).toBe("q-201");
+	});
+
+	it("puts one fixed marker in place of each withheld note, in both runs, and the marker is not the note", async () => {
+		const notes: Notes[] = [
+			{ id: "q-201", first: quoting(REFERENCE, 60), tuned: quoting(QUESTION, 90) },
+			{ id: "q-202", first: quoting(RESPONSE, 75), tuned: `Copied: ${REFERENCE}` },
+		];
+		const text = await renderNotes(notes, [row(201), row(202)]);
+		const marker = cells(text, "q-201")[3];
+		expect(marker).not.toBe("");
+		expect(marker).not.toContain("misses this part");
+		expect(cells(text, "q-201")[4]).toBe(marker);
+		expect(cells(text, "q-202")[3]).toBe(marker);
+		expect(cells(text, "q-202")[4]).toBe(marker);
+	});
+
+	it("keeps as it is a note that shares only 59 characters with the row", async () => {
+		const note = quoting(REFERENCE, 59);
+		const text = await renderNotes([{ id: "q-201", first: note, tuned: "Same decision, nothing missing." }], [row(201)]);
+		expect(cells(text, "q-201")[3]).toBe(note);
+		expect(cells(text, "q-201")[4]).toBe("Same decision, nothing missing.");
+	});
+
+	it("holds back a first run note on a dropped row, which only the first run lists", async () => {
+		const text = await renderNotes([{ id: "q-203", first: quoting(REFERENCE, 65) }, { id: "q-201", tuned: "Same decision." }], [row(203), row(201)]);
+		expect(text).not.toContain(quoted(REFERENCE, 65));
+		expect(cells(text, "q-203")[1]).toBe("0.90");
+	});
+
+	it("holds back a note that quotes the reference before the correction, when the rows hold both versions of the row", async () => {
+		const before = leadQuestion(201, { question: QUESTION, lastResponse: RESPONSE, reference: OLD_REFERENCE });
+		const text = await renderNotes([{ id: "q-201", first: quoting(OLD_REFERENCE, 64), tuned: quoting(REFERENCE, 64) }], [before, row(201)]);
+		expect(text).not.toContain(quoted(OLD_REFERENCE, 64));
+		expect(text).not.toContain(quoted(REFERENCE, 64));
 	});
 });

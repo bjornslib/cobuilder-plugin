@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { runWithFakeClient } from "../test_support/fake_client_module.ts";
@@ -38,9 +38,9 @@ const TUNING = { instructions: "TUNING-INSTRUCTIONS: keep the choice the enginee
 
 type Setup = { args: string[]; rows: LeadQuestion[] };
 
-function setup(over: { rows?: LeadQuestion[]; feedback?: Feedback[]; tuning?: unknown; firstScore?: number; firstAnswers?: Record<string, string> } = {}): Setup {
+function setup(over: { rows?: LeadQuestion[]; feedback?: Feedback[]; tuning?: unknown; firstScore?: number; firstAnswers?: Record<string, string>; firstNotes?: Record<string, string> } = {}): Setup {
 	const rows = over.rows ?? leadQuestions(90);
-	const first = rows.map((row) => JSON.stringify({ id: row.id, answer: over.firstAnswers?.[row.id] ?? "approved", judgeReply: judgeReply(over.firstScore ?? 0.4, "First run.") })).join("\n") + "\n";
+	const first = rows.map((row) => JSON.stringify({ id: row.id, answer: over.firstAnswers?.[row.id] ?? "approved", judgeReply: judgeReply(over.firstScore ?? 0.4, over.firstNotes?.[row.id] ?? "First run.") })).join("\n") + "\n";
 	const q = tempFile("team_lead_questions.jsonl", jsonl(rows));
 	const dir = dirname(q);
 	const args = [
@@ -281,5 +281,85 @@ describe("node tuned_score_run.ts, the escalations of each run against the corre
 		const run = runWithFakeClient(RUN_FILE, args, ENV);
 		expect(run.status).toBe(0);
 		expect(run.stdout + run.stderr + read(flag(args, "--report"))).not.toContain("must decide this");
+	});
+});
+
+describe("node tuned_score_run.ts, judge notes that quote their row", () => {
+	const quoted = (length: number): string => TEXT.slice(5, 5 + length);
+
+	it("holds back a first run note that quotes 70 characters of the row's corrected reference, and keeps the row and a note that quotes less than 60", () => {
+		const short = `Close, but the answer drops "${quoted(40)}".`;
+		const { args } = setup({ firstNotes: { "q-011": `The answer misses "${quoted(70)}".`, "q-001": short } });
+		const run = runWithFakeClient(RUN_FILE, args);
+		expect(run.status).toBe(0);
+		const report = read(flag(args, "--report"));
+		expect(report).not.toContain(quoted(70));
+		expect(lines(report).find((line) => line.startsWith("| q-011 |")) ?? "").toContain("0.40");
+		expect(report).toContain(short);
+	});
+});
+
+describe("node tuned_score_run.ts --from-saved, the report again from the saved answers with no model call", () => {
+	/** A client module that records any call in FAKE_CALLS_FILE, then throws. */
+	const THROWING_CLIENT = `
+import { appendFileSync } from "node:fs";
+export function modelClient() {
+	return {
+		async complete(model, prompt) {
+			if (process.env.FAKE_CALLS_FILE) appendFileSync(process.env.FAKE_CALLS_FILE, JSON.stringify({ kind: "answer", model, prompt }) + "\\n");
+			throw new Error("no model call is allowed");
+		},
+	};
+}
+`;
+	const offline = (): Record<string, string> => ({ ANSWER_QUALITY_CLIENT_MODULE: tempFile("throwing_client.mjs", THROWING_CLIENT) });
+	const QUESTION = "Should the child agent open the pull request now, or wait until the reviewer has approved the change to the release branch?";
+
+	/** The saved answers of a tuned run on the corrected set: q-013..015 are dropped. q-004's note quotes 70 characters of its question. */
+	function savedSetup(): Setup & { saved: string } {
+		const rows = leadQuestions(90);
+		rows[3] = leadQuestion(4, { question: QUESTION });
+		const base = setup({ rows });
+		const kept = rows.filter((row) => !["q-013", "q-014", "q-015"].includes(row.id));
+		const note = (id: string): string => (id === "q-004" ? `The answer skips "${QUESTION.slice(3, 73)}".` : "Tuned run.");
+		const saved = kept.map((row) => JSON.stringify({ id: row.id, answer: "approved", judgeReply: judgeReply(0.7, note(row.id)) })).join("\n") + "\n";
+		writeFileSync(flag(base.args, "--answers"), saved);
+		return { ...base, saved };
+	}
+
+	it("exits 0, writes the report, and makes no model call", () => {
+		const { args } = savedSetup();
+		const run = runWithFakeClient(RUN_FILE, [...args, "--from-saved"], offline());
+		expect(run.status).toBe(0);
+		expect(run.calls).toHaveLength(0);
+		expect(existsSync(flag(args, "--report"))).toBe(true);
+	});
+
+	it("gives both means from the saved answers files, and leaves the tuned answers file as it was", () => {
+		const { args, saved } = savedSetup();
+		const run = runWithFakeClient(RUN_FILE, [...args, "--from-saved"], offline());
+		expect(run.status).toBe(0);
+		const report = read(flag(args, "--report"));
+		expect(lines(report).some((line) => /mean/i.test(line) && line.includes("0.400") && line.includes("0.700"))).toBe(true);
+		expect(lines(report).some((line) => /\bn\b/i.test(line) && line.includes("90") && line.includes("87"))).toBe(true);
+		expect(read(flag(args, "--answers"))).toBe(saved);
+	});
+
+	it("holds back a saved tuned note that quotes its row, and keeps private text out of the report", () => {
+		const { args } = savedSetup();
+		const run = runWithFakeClient(RUN_FILE, [...args, "--from-saved"], offline());
+		expect(run.status).toBe(0);
+		const report = read(flag(args, "--report"));
+		expect(report).not.toContain(QUESTION.slice(3, 73));
+		expect(lines(report).find((line) => line.startsWith("| q-004 |")) ?? "").toContain("0.70");
+		expect(run.stdout + run.stderr + report).not.toContain("PRIVATE-");
+	});
+
+	it("exits 2 and writes no report when the saved tuned answers file does not exist", () => {
+		const { args } = setup();
+		const run = runWithFakeClient(RUN_FILE, [...args, "--from-saved"], offline());
+		expect(run.status).toBe(2);
+		expect(run.calls).toHaveLength(0);
+		expect(existsSync(flag(args, "--report"))).toBe(false);
 	});
 });
