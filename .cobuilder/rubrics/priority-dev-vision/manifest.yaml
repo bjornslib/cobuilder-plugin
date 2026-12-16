@@ -26,6 +26,7 @@ slices:
   - {id: 12, name: "E6 The orchestrator notifies", weight: 0.04}
   - {id: 13, name: "E6 The orchestrator answers", weight: 0.03, test_command: "cd priority-dev && npm test --workspace core && npm test --workspace hosts/durable && npm test --workspace hosts/pi"}
   - {id: 22, name: "E6 A goal reaches success", weight: 0.02}
+  - {id: 26, name: "E6 A team lead with every tool in its own folder", weight: 0.02}
   - {id: 14, name: "E7 A blocker gets an answer", weight: 0.04}
   - {id: 15, name: "E8 Telegram reaches the orchestrator", weight: 0.04}
   - {id: 16, name: "E8 The web page", weight: 0.04}
