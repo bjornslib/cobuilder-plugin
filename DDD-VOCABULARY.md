@@ -1082,6 +1082,22 @@ The Telegram chat that the engineer messages of one job go to: the chat of the T
 **Telegram delivery record** (`priority-dev`):
 The Durable document `priority.telegram_delivery` of the host store. It holds the job chats, the user chats, the cursor, the sent parts, and the held items, so a restart sends nothing twice.
 
+<a id="secret-vault"></a>
+**Secret vault** (`priority-dev`):
+The folder of `--vault-dir` on the machine of the team leads, one file for each secret, mode 600. A goal or steer names a secret as `secret:NAME`, never its value. `start_team_lead` starts the team lead with only the named secrets and the model key variables of `--model-key-env` in its environment (`teamLeadArgv`), and a name that the vault does not hold fails the start.
+
+<a id="redactor"></a>
+**Redactor** (`priority-dev`):
+`createRedactor` in `secret_sharing/secret_redaction.ts`. It learns each vault value that a started team lead names and the host's own key values, and `redact(text)` turns each value of 8 or more characters into `[secret:NAME]` or `[secret]`. The host exposes it as `host.redact`, and the team-lead text that reaches the orchestrator model, the web page, Telegram, and the conversation view goes through it.
+
+<a id="conversation-view"></a>
+**Conversation view** (`priority-dev`):
+The read-only Conversations tab of the web page and its routes `GET /api/conversations` and `GET /api/conversation/<id>?after=<n>` (`conversation_view/`). It lists the orchestrator conversation and one view for each team lead. A team-lead view is the orchestrator's entries about that `childId`, not a Durable conversation of its own on routes R2a and R2b.
+
+<a id="conversation-entry"></a>
+**Conversation entry** (`priority-dev`):
+One row of the conversation view, `{ n, kind, role?, tool?, text, time }`, with `kind` one of `input`, `assistant`, `tool-call`, `tool-result`, `gate`, `authorization`, and `attention`. A gate entry comes from an authorization record (ALLOW) or an attention item (ASK, DENY).
+
 <a id="goal"></a>
 **Goal** (`priority-dev`):
 An input of the engineer on the web page that starts with `Goal:`. The orchestrator starts a team lead for it with `start_team_lead`, steers the team lead until the goal is met, and tells the engineer. See "a design" (`architect`) for `goal.json`, a different concept.
@@ -1159,11 +1175,11 @@ _Avoid_: human channel, host gateway (earlier names in the plans)
 
 <a id="web-page"></a>
 **Web page** (`priority-dev`):
-The engineer channel in a browser: the static files of `engineer_channels/web_page/`. It reads `GET /api/state`, posts answers to `POST /api/answer`, presses to `POST /api/item`, and the answer switch to `POST /api/policy`, each with the page token. Its digest pane is the top pane "Since you last looked", not the Interpreter digest of a run. Its link status (`connecting`, `on`, `down`) is the page-to-host link, not a Link drop.
+The engineer channel in a browser: the static files of `engineer_channels/web_page/`. It reads `GET /api/state`, posts answers to `POST /api/answer`, presses to `POST /api/item`, and the answer switch to `POST /api/policy`, and its Conversations tab reads `GET /api/conversations` and `GET /api/conversation/<id>`, each with the page token. Its digest pane is the top pane "Since you last looked", not the Interpreter digest of a run. Its link status (`connecting`, `on`, `down`) is the page-to-host link, not a Link drop.
 
 <a id="web-gateway"></a>
 **Web gateway** (`priority-dev`):
-The node:http server in front of an oversight host: `serveWebPage` in `engineer_channels/web_gateway.ts`. It serves the web page files and the four API routes (`/api/state`, `/api/answer`, `/api/item`, and `/api/policy` when it has a policy source), and it checks the page token on each API call. The page token is a Bearer token (`WEB_PAGE_TOKEN`) that the page files never hold.
+The node:http server in front of an oversight host: `serveWebPage` in `engineer_channels/web_gateway.ts`. It serves the web page files and the API routes (`/api/state`, `/api/answer`, `/api/item`, `/api/policy` when it has a policy source, and the two routes of the conversation view), and it checks the page token on each API call. The page token is a Bearer token (`WEB_PAGE_TOKEN`) that the page files never hold.
 
 <a id="web-answer"></a>
 **Web answer** (`priority-dev`):
