@@ -1,6 +1,6 @@
 // The text of the tuned score report: the first run and the tuned run side by side, and the label changes between them.
 // It holds ids, scores, counts, paths, and the judge's notes, and never a question, a response, a reference, or an answer.
-// A judge note that quotes its row is withheld, because the judge sees the row's private text.
+// A judge note that shares text with its row is withheld, because the judge sees the row's private text.
 import type { OrchestratorScore } from "../answer_quality_score.ts";
 import { verdict } from "../score_report.ts";
 import type { EscalationCount } from "./escalation.ts";
@@ -17,7 +17,7 @@ const SLICE_7 = { mean: 0.55, interval: [0.472, 0.629] };
 
 /** A note that shares this many characters in a row with its row's text quotes that text. */
 const QUOTE_LENGTH = 60;
-const WITHHELD = "Note withheld: it quotes the private text of its row.";
+const WITHHELD = "Note withheld: it shares text with the private text of its row.";
 
 const three = (value: number): string => value.toFixed(3);
 const cell = (text: string): string => text.replace(/\s+/g, " ").replaceAll("|", "\\|").trim();
