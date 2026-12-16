@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { StringDecoder } from "node:string_decoder";
 import { openProcess, type RemoteExecutionEnv } from "@earendil-works/pi-env";
+import { type LaunchOptions, teamLeadArgv } from "../secret_sharing/team_lead_launch.ts";
+import { secretNames } from "../secret_sharing/secret_vault.ts";
 import type { TeamLeadRoute } from "./team_lead_route.ts";
 
 type RpcProcess = Awaited<ReturnType<typeof openProcess>>;
@@ -8,7 +10,7 @@ type StopHandler = Parameters<TeamLeadRoute["onStop"]>[0];
 type SteerAnswer = "queued" | "refused";
 
 /** One team lead. `token` names its live Pi process, so that a replaced process can no longer speak for it. */
-type Lead = { sessionFile: string; process: RpcProcess | undefined; token: object; steers: ((answer: SteerAnswer) => void)[]; stops: Promise<void> };
+type Lead = { sessionFile: string; secrets: string[]; process: RpcProcess | undefined; token: object; steers: ((answer: SteerAnswer) => void)[]; stops: Promise<void> };
 
 const jsonLine = (value: object) => `${JSON.stringify(value)}\n`;
 
@@ -17,11 +19,14 @@ const jsonLine = (value: object) => `${JSON.stringify(value)}\n`;
  * A stop is the `agent_settled` event on stdout. A steer is one `prompt` line with `streamingBehavior: "steer"` on stdin: Pi starts a run with it at a stop,
  * and queues it as a steer during a run. A plain `steer` line only queues, and an idle Pi never delivers it. The steer is answered when Pi answers.
  * A restart starts a new process on the same session file and sends no task.
+ * With `launch`, each team lead starts through `teamLeadArgv`, with the secrets that its task names as `secret:NAME`, and keeps them at a restart.
  */
 export function createRpcTeamLeadRoute(options: {
 	env: RemoteExecutionEnv;
 	sessionDir: string;
 	leafId(sessionFile: string): Promise<string>;
+	/** Start each team lead with only its named secrets and the model key. Omitted: `pi --mode rpc --session <file>`. */
+	launch?: LaunchOptions;
 	/** Gets the error of a stop that the handler or `leafId` failed, and the id of the team lead. That stop is lost; the next one still runs. */
 	onError?(error: unknown, childId: string): void;
 }): TeamLeadRoute {
@@ -73,7 +78,7 @@ export function createRpcTeamLeadRoute(options: {
 		};
 		const process = await openProcess(options.env.connection, {
 			cwd: options.env.cwd,
-			argv: ["pi", "--mode", "rpc", "--session", lead.sessionFile],
+			argv: options.launch === undefined ? ["pi", "--mode", "rpc", "--session", lead.sessionFile] : teamLeadArgv({ ...options.launch, names: lead.secrets, sessionFile: lead.sessionFile }),
 			onStdout,
 		});
 		const ended = () => {
@@ -89,7 +94,7 @@ export function createRpcTeamLeadRoute(options: {
 	return {
 		async start(task) {
 			const childId = `team-lead-${randomUUID()}`;
-			const lead: Lead = { sessionFile: `${options.sessionDir}/${childId}.jsonl`, process: undefined, token: {}, steers: [], stops: Promise.resolve() };
+			const lead: Lead = { sessionFile: `${options.sessionDir}/${childId}.jsonl`, secrets: secretNames(task), process: undefined, token: {}, steers: [], stops: Promise.resolve() };
 			const process = await launch(childId, lead);
 			leads.set(childId, lead);
 			process.write(jsonLine({ type: "prompt", message: task }));

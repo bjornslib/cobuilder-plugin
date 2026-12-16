@@ -19,6 +19,8 @@ import type { TeamLeadRoute, TranscriptRef } from "../stop_delivery/team_lead_ro
 import { sessionTranscript } from "../transcript_lookup/session_transcript_tool.ts";
 import { DEFAULT_INSPECTOR_MODEL } from "../workspace_inspection/workspace_inspection.ts";
 import { inspectWorkspaceTool } from "../workspace_inspection/workspace_inspection_tool.ts";
+import { redactStrings, type Redactor } from "../secret_sharing/secret_redaction.ts";
+import { learnSecrets } from "../secret_sharing/secret_vault.ts";
 
 export const ORCHESTRATOR_INSTRUCTIONS =
 	"You are the orchestrator. A team lead is a coding agent that works on a task for you. Each time it stops, one <team-lead-data> block arrives. " +
@@ -61,6 +63,8 @@ export type OversightHostOptions = {
 	instructions?: string;
 	/** The model of the read-only inspector session of `inspect_workspace`. Omitted: DEFAULT_INSPECTOR_MODEL. */
 	inspectorModel?: string;
+	/** The vault on the machine of the team leads, and the redactor that learns the value of each secret that a started team lead names. Omitted: no redaction. */
+	secrets?: { vaultDir: string; redactor: Redactor };
 	now?(): number;
 	observe?(event: OversightEvent): void;
 };
@@ -77,6 +81,8 @@ export type OversightHost = {
 	teamLeads(): StartedTeamLead[];
 	/** What a steer of the engineer's press needs besides the harness: the state, the route, the ports, and the clock of this host. */
 	steering: Pick<SteerDeps, "state" | "route" | "ports" | "now">;
+	/** Each secret value that the host holds becomes its marker. The web page and Telegram apply it to each text that they show or send. */
+	redact(text: string): string;
 };
 
 const text = (value: string) => [{ type: "text" as const, text: value }];
@@ -98,7 +104,7 @@ function teamLeadMemory(): Memory {
 	return { refs, newest, started: new Map(), state };
 }
 
-function oversightTools(d: { start(task: string): Promise<{ childId: string }>; memory: Memory; ports: ProcessPort; route: TeamLeadRoute; notifier: Notifier; gate: NonNullable<SteerDeps["gate"]>; decider: OversightHostOptions["decider"]; now(): number; observe(event: OversightEvent): void; harness(): Harness; inspectorModel: string }) {
+function oversightTools(d: { start(task: string): Promise<{ childId: string }>; memory: Memory; ports: ProcessPort; route: TeamLeadRoute; notifier: Notifier; gate: NonNullable<SteerDeps["gate"]>; decider: OversightHostOptions["decider"]; now(): number; observe(event: OversightEvent): void; harness(): Harness; inspectorModel: string; redact(text: string): string }) {
 	const steer = defineTool({
 		name: "steer_team_lead",
 		description: "Send one steer to a team lead. The steer gate decides first, and a steer that it does not allow is not sent.",
@@ -150,10 +156,10 @@ function oversightTools(d: { start(task: string): Promise<{ childId: string }>; 
 			if (ref === undefined) throw new Error(`Unknown team lead ${args.childId}`);
 			const { childId, ...range } = args;
 			const { lines, truncated } = await sessionTranscript(d.ports, ref, Object.fromEntries(Object.entries(range).filter(([, value]) => value !== undefined)));
-			return { output: text(quoteTranscriptLines(childId, lines) + (truncated ? "\n(The result is cut at maxBytes.)" : "")) };
+			return { output: text(quoteTranscriptLines(childId, lines.map(d.redact)) + (truncated ? "\n(The result is cut at maxBytes.)" : "")) };
 		},
 	});
-	const inspect = inspectWorkspaceTool({ refs: d.memory.refs, ports: d.ports, inspectorModel: d.inspectorModel });
+	const inspect = inspectWorkspaceTool({ refs: d.memory.refs, ports: d.ports, inspectorModel: d.inspectorModel, redact: d.redact });
 	const start = startTeamLeadTool({ start: d.start, harness: d.harness, now: d.now });
 	return defineExtension({ name: "team-lead-oversight", tools: [steer, transcript, inspect, start] });
 }
@@ -170,7 +176,9 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	const memory = teamLeadMemory();
 	const model = modelRef(options.model);
 	let harness: Harness | undefined;
+	const redact = (value: string) => options.secrets?.redactor.redact(value) ?? value;
 	const startTeamLead = async (task: string) => {
+		if (options.secrets !== undefined) await learnSecrets(ports, options.secrets, task);
 		const started = await route.start(task);
 		memory.refs.set(started.childId, { route: "R2a", sessionFile: started.sessionFile });
 		memory.started.set(started.childId, { childId: started.childId, task, startedAt: now() });
@@ -186,6 +194,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		decider: options.decider,
 		now,
 		observe,
+		redact,
 		inspectorModel: options.inspectorModel ?? DEFAULT_INSPECTOR_MODEL,
 		harness: () => {
 			if (harness === undefined) throw new Error("The host has no harness yet");
@@ -210,7 +219,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		if (lead !== undefined) lead.lastStopAt = now();
 		observe({ kind: "stop_read", reading });
 		const requestId = childReadingRequestId(reading);
-		await admitHostInput(opened, orchestratorId, quoteTeamLeadData(reading), requestId);
+		await admitHostInput(opened, orchestratorId, quoteTeamLeadData(redactStrings(redact, reading)), requestId);
 		if (!admitted.has(requestId)) {
 			admitted.add(requestId);
 			observe({ kind: "reading_admitted", requestId });
@@ -223,5 +232,6 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		startTeamLead,
 		teamLeads: () => [...memory.started.values()].map((lead) => ({ ...lead, ...(memory.newest.has(lead.childId) ? { newest: memory.newest.get(lead.childId) } : {}) })),
 		steering: { state: memory.state, route, ports, now },
+		redact,
 	};
 }

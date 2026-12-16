@@ -14,7 +14,7 @@ import { type TelegramApi, type TelegramMessage, type TelegramUpdate, telegramUp
  * started on Telegram send their messages to Telegram.
  */
 export type ServeTelegramOptions = {
-	host: Pick<OversightHost, "harness" | "orchestratorId">;
+	host: Pick<OversightHost, "harness" | "orchestratorId" | "redact">;
 	api: TelegramApi;
 	allow: Set<number>;
 	log?: (line: string) => void;
@@ -71,7 +71,7 @@ export async function serveTelegram(o: ServeTelegramOptions): Promise<TelegramGa
 		const { text, jobs } = await answerTo(o.host, message.requestId);
 		if (u.message === undefined) return;
 		await outbox.jobsStarted(jobs, u.message.chat.id);
-		if (open && text !== "") for (const part of textParts(text)) await o.api.sendMessage({ chat_id: u.message.chat.id, text: part });
+		if (open && text !== "") for (const part of textParts(o.host.redact(text))) await o.api.sendMessage({ chat_id: u.message.chat.id, text: part });
 	}
 
 	async function admit(u: TelegramUpdate): Promise<void> {

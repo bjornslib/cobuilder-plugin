@@ -40,7 +40,7 @@ function attentionText(item: AttentionItem): string {
 }
 
 export type TelegramOutboxOptions = {
-	host: Pick<OversightHost, "harness" | "orchestratorId">;
+	host: Pick<OversightHost, "harness" | "orchestratorId" | "redact">;
 	api: TelegramApi;
 	log: (line: string) => void;
 	setting: TelegramSetting;
@@ -97,7 +97,7 @@ export async function createTelegramOutbox(o: TelegramOutboxOptions): Promise<Te
 			blocked.add(chat);
 			return "open";
 		}
-		const parts = textParts(m.text);
+		const parts = textParts(o.host.redact(m.text));
 		for (let sent = record.value.sent[key] ?? 0; sent < parts.length; sent++) {
 			const result = await sendPart(key, chat, parts[sent] as string);
 			if (result === "retry") {
@@ -164,7 +164,7 @@ export async function createTelegramOutbox(o: TelegramOutboxOptions): Promise<Te
 			async send(item) {
 				const key = `attention:${item.actionHash}`;
 				if (record.value.pending.some((p) => p.key === key)) return;
-				await record.change((r) => void r.pending.push({ key, text: attentionText(item), about: item.childId }));
+				await record.change((r) => void r.pending.push({ key, text: o.host.redact(attentionText(item)), about: item.childId }));
 				poke();
 			},
 		},

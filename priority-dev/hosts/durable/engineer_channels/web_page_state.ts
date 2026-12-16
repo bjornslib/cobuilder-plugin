@@ -3,6 +3,7 @@ import type { Message } from "@earendil-works/pi-ai";
 import type { ConversationId } from "@earendil-works/pi-durable";
 import type { AttentionItem } from "../attention_notification/attention_item.ts";
 import type { AnswerSwitch, PolicySource } from "../policy_source/policy_source.ts";
+import { redactStrings } from "../secret_sharing/secret_redaction.ts";
 import { type OversightHost, type StartedTeamLead, STEER_RESULT } from "../team_lead_oversight/oversight_host.ts";
 import { waitingWorkReport } from "../waiting_work_report/waiting_work_report.ts";
 import { TELEGRAM_INTRO } from "./telegram_channel.ts";
@@ -69,15 +70,16 @@ function teamLeadOf(lead: StartedTeamLead, openItems: number): StateTeamLead {
 	return { id: lead.childId, task: lead.task, status, lastActivity: lead.lastStopAt ?? lead.startedAt, openItems };
 }
 
-/** What the page shows: the orchestrator conversation, the team leads that the host started, the open attention items of the store, and the answer switch. */
+/** What the page shows: the orchestrator conversation, the team leads that the host started, the open attention items of the store, and the answer switch. Each text goes through `host.redact`. */
 export async function webPageState(host: OversightHost, storeFile: string, policy?: PolicySource): Promise<WebPageState> {
 	const attention = (waitingWorkReport(storeFile).attention as AttentionItem[]).map(
 		(item): StateAttention => ({ ...item, text: item.text ?? "", reason: item.reason ?? "", number: item.number ?? 0, time: item.time ?? 0 }),
 	);
-	return {
+	const state: WebPageState = {
 		messages: await conversationMessages(host),
 		teamLeads: host.teamLeads().map((lead) => teamLeadOf(lead, attention.filter((item) => item.childId === lead.childId).length)),
 		attention,
 		...(policy === undefined ? {} : { answerSwitch: policy.answerSwitch().state }),
 	};
+	return redactStrings(host.redact, state);
 }
