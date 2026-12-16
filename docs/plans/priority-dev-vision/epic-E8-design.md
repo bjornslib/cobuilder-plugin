@@ -32,7 +32,7 @@ telegramChatFor(m: EngineerMessage, jobs: JobChats, setting: TelegramSetting): n
 type TelegramSetting = { allJobs: false } | { allJobs: true; username: string };   // --telegram-all-jobs <username>, a leading @ dropped, any letter case
 type EngineerMessage = { kind: "orchestrator-to-engineer" | "attention"; text: string; about?: string };   // about: the team lead id
 type JobChats = { jobs: Record<string, number>; users: Record<string, number> };   // kept in the store; users by lower-case username, learned only from an admitted sender
-serveTelegram(o: { host; api; allow; log?; setting?: TelegramSetting })   // the delivery record is a Durable document of the host store: { close(): Promise<void>; notifier: Notifier };
+serveTelegram(o: { host; api; allow; log?; setting?: TelegramSetting }): { close(): Promise<void>; notifier: Notifier };   // the delivery record is a Durable document of the host store
 // With all jobs on and the user's chat not known yet, a message of a Telegram job goes to its job chat; another message waits for the user's chat.
 ```
 
