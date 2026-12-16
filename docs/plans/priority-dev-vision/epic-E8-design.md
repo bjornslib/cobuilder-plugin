@@ -20,6 +20,8 @@ request id. Gate 2b must approve the web page design before slice 16.
   - `web_page/` (from the Gate 2b design)
 - `priority-dev/hosts/durable/telegram_delivery/` (slice 23; `engineer_channels/` holds 7 code files, the limit)
   - `telegram_job_chat.ts`, `telegram_outbox.ts`, and their tests
+- `priority-dev/hosts/durable/secret_sharing/` (slice 24): `secret_vault.ts`, `secret_redaction.ts`, `team_lead_launch.ts`, and their tests
+- `priority-dev/hosts/durable/conversation_view/` (slice 25): `conversation_entries.ts`, `conversation_route.ts`, the page tab under `engineer_channels/web_page/`, and their tests
 
 ## Types & Signatures
 
@@ -34,6 +36,13 @@ type EngineerMessage = { kind: "orchestrator-to-engineer" | "attention"; text: s
 type JobChats = { jobs: Record<string, number>; users: Record<string, number> };   // kept in the store; users by lower-case username, learned only from an admitted sender
 serveTelegram(o: { host; api; allow; log?; setting?: TelegramSetting }): { close(): Promise<void>; notifier: Notifier };   // the delivery record is a Durable document of the host store
 // With all jobs on and the user's chat not known yet, a message of a Telegram job goes to its job chat; another message waits for the user's chat.
+// Slice 24: secrets by name. The vault is a folder on the machine of the team leads, one file for each secret, mode 600.
+secretNames(text: string): string[];                                  // each `secret:NAME` in a goal or steer, NAME = [A-Z][A-Z0-9_]*
+teamLeadArgv(o: { names: string[]; vaultDir: string; modelKeyEnv: string[]; sessionFile: string }): string[];   // bash -c: load only the named secrets and the model key, then exec the real pi
+type Redactor = { redact(text: string): string; add(values: string[]): void };   // a value of 8 or more characters becomes [secret:NAME] or [secret]
+// Slice 25: the conversation view (read-only). Its routes take an optional redact function; the host passes the slice 24 redactor.
+GET /api/conversations                → [{ id, kind: "orchestrator" | "team-lead", title, entries }]
+GET /api/conversation/<id>?after=<n> → { entries: [{ n, kind, role?, tool?, text, time }] }   // kind: input, assistant, tool-call, tool-result, gate, authorization, attention
 ```
 
 ## Slice Decomposition
@@ -45,15 +54,26 @@ serveTelegram(o: { host; api; allow; log?; setting?: TelegramSetting }): { close
    - A message to the engineer is an orchestrator message to him that is not the answer to a Telegram input (that answer already returns), an `Escalate:` answer, and a new attention item (through the notifier port).
    - A message about a job goes to the chat of the job. With `--telegram-all-jobs <username>`, every message goes to the chat of that username. The bot can only write to a user who wrote to it first, so the host learns the chat of the username from an update of that user, keeps it in the store, and holds messages until it knows the chat.
    - The web page keeps every message. A message over 4096 characters goes in parts. No message goes twice after a host restart.
+4. Slice 24, Secrets by name. Needs slice 22. Added on 2026-12-17. The engineer asked how to share sensitive data with the orchestrator and the team leads.
+   - The engineer keeps a secret in the vault on the machine of the team leads and never types its value. A goal or a steer names it as `secret:NAME`.
+   - `start_team_lead` starts the team lead with only the named secrets and the model key in its environment, through `teamLeadArgv`. It no longer gets the whole `.env`. A name that the vault does not hold fails the start with a message that names it.
+   - The host redacts each vault value, and each key value that the host itself holds, from the team-lead text that reaches the orchestrator model (stops, transcript reads, inspections) and from what the web page, Telegram, and the conversation view show. The goal and the steers hold only the name.
+5. Slice 25, The conversation view. Needs slice 16. Added on 2026-12-17. The engineer asked to look into the Durable conversations.
+   - A read-only tab on the web page lists each conversation in the store (the orchestrator, and each team lead) and shows its entries in order: inputs, assistant text, tool calls with their arguments, tool results, gate decisions, authorization records, and attention items. A filter by kind, and a link for each entry (`#conv=<id>&entry=<n>`).
+   - Every text goes through the redact function of the route. Slice 24 gives the host its redactor.
+   - Slices 24 and 25 build in parallel. They meet only at the `redact` function of the routes, which the host wires after both close.
 
 ## Test Plan
 
 - Slice 15: an allowed sender gives one input with `telegram:<update_id>`. An unknown sender gives none. A repeat update gives no second input.
 - Slice 16: the Gate 2b checks, and a web answer gives one input.
 - Slice 23: a job started from a Telegram input sends its later orchestrator message, its `Escalate:` answer, and its attention item to that chat; a job from the web page sends none; with the setting, a web job sends to the chat of the username after that user wrote once; a long message goes in parts; a restart sends nothing twice. A live run: a goal on Telegram, and the team lead's result reaches the chat with no question from the engineer.
+- Slice 24: a goal with `secret:NAME` starts a team lead whose argv loads that one secret and the model key and no other; a missing name fails the start; a value printed by the team lead shows as `[secret:NAME]` on the page, in Telegram, and in the view. A live run: a team lead uses a vault secret, and the value appears in no page, Telegram message, store row, or log line.
+- Slice 25: the routes list the conversations and their entries in order with each kind; the page token guards them; the filter and the entry link work; a fake redactor's output is what the routes return. A live check: the tab shows the orchestrator's tool calls of a real job.
 
 ## Risks & Open Questions
 
 - The bot token must stay out of every record and log.
 - The web page has no design yet. Gate 2b waits for the engineer.
 - Slice 23: a Telegram username can change, so the setting matches the username only to learn the chat, then sends by chat id.
+- Slice 24: a team lead can still write a secret to a file in its workspace. Redaction covers what the host shows, not the workspace. The model provider of the team lead sees a value that the team lead reads into its context.

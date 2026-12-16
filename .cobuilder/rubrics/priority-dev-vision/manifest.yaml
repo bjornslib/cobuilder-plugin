@@ -30,6 +30,8 @@ slices:
   - {id: 15, name: "E8 Telegram reaches the orchestrator", weight: 0.04}
   - {id: 16, name: "E8 The web page", weight: 0.04}
   - {id: 23, name: "E8 Telegram follows a job", weight: 0.02}
+  - {id: 24, name: "E8 Secrets by name", weight: 0.02}
+  - {id: 25, name: "E8 The conversation view", weight: 0.02}
   - {id: 17, name: "E9 Two goals, one report", weight: 0.03}
   - {id: 18, name: "E10 Tools in a sandbox", weight: 0.03}
   - {id: 19, name: "E0 The Pi host by capability", weight: 0.04, test_command: "cd priority-dev && npm test --workspace hosts/pi"}
