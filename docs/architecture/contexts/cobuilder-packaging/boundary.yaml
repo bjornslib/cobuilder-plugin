@@ -64,7 +64,7 @@ forbidden_dependencies:
     why: "SMELL: ADR-0016 maps_to.modules is [.claude-plugin/, commands/, skills/, scripts/, viewer/]. Those root paths no longer exist after the split, and 20 other ADRs anchor to context cobuilder-packaging instead of the plugin context they changed. ADR candidate: re-anchor ADRs to architect, pr, artifact, implement, or shared."
 
   - target: "shared/ imported as a Python package from the root"
-    why: "Rule holding, not a smell: each plugin reaches shared through its own symlink plugins/<name>/shared -> ../../shared (5 symlinks, verified with ls -la). Scripts use sys.path.insert on parent.parent/shared."
+    why: "Rule holding, not a smell: each plugin reaches shared through its own symlink plugins/<name>/shared -> ../../shared (6 symlinks, verified with ls -la). Scripts use sys.path.insert on parent.parent/shared."
 
   - target: "agents/ and hooks/ outside plugins/implement"
     why: "CLAUDE.md principle 5 and ADR-0025. Verified: only plugins/implement has agents/ and hooks/. No plugin ships an MCP server."
@@ -115,11 +115,11 @@ modules:
 
   - id: shared-symlinks
     path: plugins
-    members: ["architect/shared", "pr/shared", "artifact/shared", "implement/shared", "cobuilder-full-lifecycle/shared"]
+    members: ["architect/shared", "pr/shared", "artifact/shared", "implement/shared", "cobuilder-full-lifecycle/shared", "cobuilder-memory/shared"]
     public_interface: []
     allowed_inbound: [plugin-architect, plugin-pr, plugin-artifact, plugin-implement, plugin-cobuilder-full-lifecycle]
     allowed_outbound: []
-    rule: "Five symlinks to ../../shared (ADR-0017). Code in shared is documented in the shared context."
+    rule: "Six symlinks to ../../shared (ADR-0017). Code in shared is documented in the shared context."
 
   - id: tests
     path: tests
