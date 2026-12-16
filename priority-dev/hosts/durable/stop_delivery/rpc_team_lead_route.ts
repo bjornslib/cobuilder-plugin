@@ -19,7 +19,7 @@ const jsonLine = (value: object) => `${JSON.stringify(value)}\n`;
  * A stop is the `agent_settled` event on stdout. A steer is one `prompt` line with `streamingBehavior: "steer"` on stdin: Pi starts a run with it at a stop,
  * and queues it as a steer during a run. A plain `steer` line only queues, and an idle Pi never delivers it. The steer is answered when Pi answers.
  * A restart starts a new process on the same session file and sends no task.
- * With `launch`, each team lead starts through `teamLeadArgv`, with the secrets that its task names as `secret:NAME`, and keeps them at a restart.
+ * With `launch`, each team lead starts through `teamLeadArgv`, with the secrets that `start` names, or else those that its task names as `secret:NAME`, and keeps them at a restart.
  */
 export function createRpcTeamLeadRoute(options: {
 	env: RemoteExecutionEnv;
@@ -92,9 +92,9 @@ export function createRpcTeamLeadRoute(options: {
 	}
 
 	return {
-		async start(task) {
+		async start(task, startOptions) {
 			const childId = `team-lead-${randomUUID()}`;
-			const lead: Lead = { sessionFile: `${options.sessionDir}/${childId}.jsonl`, secrets: secretNames(task), process: undefined, token: {}, steers: [], stops: Promise.resolve() };
+			const lead: Lead = { sessionFile: `${options.sessionDir}/${childId}.jsonl`, secrets: startOptions?.secrets ?? secretNames(task), process: undefined, token: {}, steers: [], stops: Promise.resolve() };
 			const process = await launch(childId, lead);
 			leads.set(childId, lead);
 			process.write(jsonLine({ type: "prompt", message: task }));

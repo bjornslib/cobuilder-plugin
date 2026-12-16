@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import { defineDocFamily, defineTool, type Harness } from "@earendil-works/pi-durable";
+import { BACKGROUND_CONTEXT, type Context } from "@earendil-works/chord/context";
+import { type ConversationId, defineDocFamily, defineTool, type Harness } from "@earendil-works/pi-durable";
 import { obj, str } from "@earendil-works/pi-schema";
 import { escapeAttribute, escapeData } from "../stop_delivery/team_lead_data_quote.ts";
 
@@ -19,8 +19,11 @@ const TeamLeadStarts = defineDocFamily<TeamLeadStart, TeamLeadStart>({
 	checkpointWhen: () => false,
 });
 
-/** What the tool needs: the start path of the host (`host.startTeamLead`), the harness that keeps the start, and the clock. */
-export type StartTeamLeadDeps = { start(task: string): Promise<{ childId: string }>; harness(): Harness; now(): number };
+/** The conversation of the orchestrator that makes the call, and the context of the call. The start path reads the input of the turn from them. */
+export type StartTurn = { conversationId: ConversationId; context: Context };
+
+/** What the tool needs: the start path of the host, the harness that keeps the start, and the clock. */
+export type StartTeamLeadDeps = { start(task: string, turn: StartTurn): Promise<{ childId: string }>; harness(): Harness; now(): number };
 
 /**
  * The tool `start_team_lead` { task }: start one team lead on the path of the host, keep one Durable document of the start, and give the new childId
@@ -29,11 +32,11 @@ export type StartTeamLeadDeps = { start(task: string): Promise<{ childId: string
  */
 export function startTeamLeadTool(d: StartTeamLeadDeps) {
 	const starts = new Map<string, Promise<{ childId: string }>>();
-	const startOnce = (task: string) => {
+	const startOnce = (task: string, turn: StartTurn) => {
 		const key = createHash("sha256").update(task).digest("hex");
 		const known = starts.get(key);
 		if (known !== undefined) return known;
-		const started = d.start(task).then(async (lead) => {
+		const started = d.start(task, turn).then(async (lead) => {
 			const record: TeamLeadStart = { childId: lead.childId, task, startedAt: d.now() };
 			await d.harness().commit(async (tx) => {
 				await tx.doc(TeamLeadStarts, key, record);
@@ -49,10 +52,10 @@ export function startTeamLeadTool(d: StartTeamLeadDeps) {
 		description: "Start one team lead with a task. The result names the new team lead. A repeat of the same task starts nothing new.",
 		parameters: obj({ task: str() }),
 		replay: "unsafe",
-		execute: async (args) => {
+		execute: async (args, api, context) => {
 			let rows: string[];
 			try {
-				const { childId } = await startOnce(args.task);
+				const { childId } = await startOnce(args.task, { conversationId: api.conversationId, context });
 				rows = [`<team-lead-data childId="${escapeAttribute(childId)}">`, `started: ${escapeData(childId)}`];
 			} catch (error) {
 				rows = ['<team-lead-data childId="">', "started: none", `failure: ${escapeData(error instanceof Error ? error.message : String(error))}`];

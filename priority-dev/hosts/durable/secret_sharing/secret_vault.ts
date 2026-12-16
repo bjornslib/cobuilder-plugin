@@ -28,13 +28,40 @@ export async function readVaultSecrets(ports: ProcessPort, o: { vaultDir: string
 }
 
 /**
- * Before a team lead starts: read the vault files that its task names, and teach `redactor` each value as `{ name, value }`.
+ * Before a team lead starts: read the vault files of `names`, and teach `redactor` each value as `{ name, value }`.
  * A name that the vault does not hold throws an error that names it, and the redactor learns nothing.
  */
-export async function learnSecrets(ports: ProcessPort, o: { vaultDir: string; redactor: Redactor }, task: string): Promise<void> {
-	const names = secretNames(task);
+export async function learnSecrets(ports: ProcessPort, o: { vaultDir: string; redactor: Redactor }, names: string[]): Promise<void> {
 	if (names.length === 0) return;
 	const { values, missing } = await readVaultSecrets(ports, { vaultDir: o.vaultDir, names });
 	if (missing.length > 0) throw new Error(`The vault holds no secret ${missing.join(", ")}`);
 	o.redactor.add(Object.entries(values).map(([name, value]) => ({ name, value })));
+}
+
+/** The value of each `NAME=value` line of a dotenv text. `export` and one pair of quotes around the value are dropped. A comment or another line gives nothing. */
+export function dotenvValues(text: string): string[] {
+	const values: string[] = [];
+	for (const line of text.split("\n")) {
+		const found = /^\s*(?:export\s+)?[A-Za-z_][A-Za-z0-9_]*=(.*?)\r?$/.exec(line);
+		if (found !== null) values.push((found[1] as string).replace(/^(["'])(.*)\1$/, "$2"));
+	}
+	return values;
+}
+
+/**
+ * When the host starts: teach `redactor` every vault file as `{ name, value }` and every value of the dotenv file `envFile` as a host key value.
+ * A folder or a file that the machine does not have adds nothing, and nothing here fails the start.
+ */
+export async function learnWholeVault(ports: ProcessPort, o: { vaultDir: string; envFile?: string; redactor: Redactor }): Promise<void> {
+	try {
+		const listing = await ports.run(["ls", o.vaultDir], { cwd: ".", timeoutMs: CAT_TIMEOUT_MS });
+		const names = listing.exitCode === 0 ? listing.stdout.split("\n").filter((name) => SECRET_NAME.test(name)) : [];
+		const { values } = await readVaultSecrets(ports, { vaultDir: o.vaultDir, names });
+		o.redactor.add(Object.entries(values).map(([name, value]) => ({ name, value })));
+		if (o.envFile === undefined) return;
+		const env = await ports.run(["cat", o.envFile], { cwd: ".", timeoutMs: CAT_TIMEOUT_MS });
+		if (env.exitCode === 0) o.redactor.add(dotenvValues(env.stdout));
+	} catch {
+		// the machine did not answer: the start goes on, and a team lead start learns the values that it names
+	}
 }

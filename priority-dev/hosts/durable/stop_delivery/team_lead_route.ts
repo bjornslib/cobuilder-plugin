@@ -6,7 +6,8 @@ export type TranscriptRef = { route: Route; machine?: string; sessionFile?: stri
 
 /** The port through which the host reaches the team leads. A route starts a team lead, tells the host of each stop, and sends a steer. */
 export type TeamLeadRoute = {
-	start(task: string): Promise<{ childId: string; sessionFile: string }>;
+	/** `secrets`: the vault names that the team lead starts with. Omitted: the names of `secret:NAME` in the task. */
+	start(task: string, options?: { secrets?: string[] }): Promise<{ childId: string; sessionFile: string }>;
 	onStop(handler: (stop: { childId: string; leafId: string }) => Promise<void>): void;
 	steer(childId: string, text: string): Promise<"queued" | "refused">;
 	restart(childId: string): Promise<void>;

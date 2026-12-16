@@ -1,14 +1,13 @@
-# Start one team lead with only the named vault secrets and the named model key variables in its environment.
-# Arguments: vaultDir envFile piPath sessionFile secretCount keyCount, then the secret names, the key names, and the extra pi arguments.
+# Start pi with only the named vault files and the named model key variables in its environment.
+# Arguments: vaultDir envFile piPath secretCount keyCount, then the secret names, the key names, and the arguments of pi.
 # A value is read as text and never run: a vault file is read whole, and a key is read from the .env by its name.
 set -eu
 vault=$1
 envfile=$2
 pi=$3
-session=$4
-secret_count=$5
-key_count=$6
-shift 6
+secret_count=$4
+key_count=$5
+shift 5
 [ -n "$envfile" ] || envfile=$HOME/priority-dev-vision/.env
 
 # Set dotenv_value to the value of the variable $1 in the .env, the last one when it is set twice. Return 1 when the file does not set it.
@@ -73,4 +72,4 @@ while [ "$i" -lt "$key_count" ]; do
   export "$key=$dotenv_value"
 done
 
-exec "$pi" --mode rpc --session "$session" "$@"
+exec "$pi" "$@"

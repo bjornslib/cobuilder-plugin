@@ -1,3 +1,6 @@
+import { createAssistantMessageEventStream } from "@earendil-works/pi-ai";
+import type { Models } from "@earendil-works/pi-ai/models";
+
 /** A secret value: a bare string is a host key value, shown as `[secret]`. A named value is shown as `[secret:NAME]`. */
 export type SecretValue = string | { name: string; value: string };
 
@@ -7,7 +10,7 @@ export type Redactor = { redact(text: string): string; add(values: SecretValue[]
 export const MIN_SECRET_LENGTH = 8;
 
 /** The name of the key variables that the host holds itself. */
-export const DEFAULT_KEY_NAMES = ["OPENROUTER_API_KEY", "OLLAMA_API_KEY"];
+export const DEFAULT_KEY_NAMES = ["OPENROUTER_API_KEY", "OLLAMA_API_KEY", "TELEGRAM_BOT_TOKEN", "WEB_PAGE_TOKEN"];
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -44,4 +47,33 @@ export function redactStrings<T>(redact: (text: string) => string, value: T): T 
 	if (Array.isArray(value)) return value.map((item) => redactStrings(redact, item)) as T;
 	if (typeof value === "object" && value !== null) return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, redactStrings(redact, item)])) as T;
 	return value;
+}
+
+/**
+ * `models` with each answer redacted before Durable stores it: the model never sees a held value, but it may write one that it was given by hand.
+ * `streamSimple` waits for the whole answer, then gives one event with the redacted message, so no partial answer holds half a value.
+ */
+export function redactModels(models: Models, redact: (text: string) => string): Models {
+	const streamSimple: Models["streamSimple"] = (model, context, options) => {
+		const shown = createAssistantMessageEventStream();
+		models
+			.streamSimple(model, context, options)
+			.result()
+			.then((message) => {
+				const redacted = redactStrings(redact, message);
+				if (redacted.stopReason === "error" || redacted.stopReason === "aborted") shown.push({ type: "error", reason: redacted.stopReason, error: redacted });
+				else shown.push({ type: "done", reason: redacted.stopReason, message: redacted });
+				shown.end(redacted);
+			});
+		return shown;
+	};
+	const completeSimple: Models["completeSimple"] = (model, context, options) => streamSimple(model, context, options).result();
+	return new Proxy(models, {
+		get(target, name) {
+			if (name === "streamSimple") return streamSimple;
+			if (name === "completeSimple") return completeSimple;
+			const member: unknown = Reflect.get(target, name, target);
+			return typeof member === "function" ? member.bind(target) : member;
+		},
+	});
 }

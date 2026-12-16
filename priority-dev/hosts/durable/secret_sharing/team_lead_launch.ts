@@ -9,7 +9,7 @@ export type LaunchOptions = {
 	envFile?: string;
 	/** The real pi program. Default `pi`. */
 	piPath?: string;
-	/** Arguments for pi after `--mode rpc --session <file>`, such as `--provider` and `--model`. */
+	/** Arguments for pi after `--mode rpc --session <file>` of a team lead, such as `--provider` and `--model`. An inspector does not use them. */
 	piArgs?: string[];
 };
 
@@ -20,12 +20,19 @@ function checkedNames(kind: string, names: string[]): string[] {
 	return names;
 }
 
-/**
- * The argv of one team lead: `bash -c` with a script that puts the vault files of `names` and the model key variables of `modelKeyEnv` into the
- * environment of pi, and nothing else of the vault or the .env, then runs `pi --mode rpc --session <sessionFile>`. The argv holds names and paths, never a value.
- */
-export function teamLeadArgv(o: LaunchOptions & { names: string[]; sessionFile: string }): string[] {
+/** `bash -c` with a script that puts the vault files of `names` and the model key variables of `modelKeyEnv` into the environment of pi, and nothing else of the vault or the .env, then runs pi with `args`. */
+function narrowedArgv(o: LaunchOptions & { names: string[]; args: string[] }): string[] {
 	const names = checkedNames("The secret name", o.names);
 	const keys = checkedNames("The model key name", o.modelKeyEnv);
-	return ["bash", "-c", SCRIPT, "team-lead-launch", o.vaultDir, o.envFile ?? "", o.piPath ?? "pi", o.sessionFile, String(names.length), String(keys.length), ...names, ...keys, ...(o.piArgs ?? [])];
+	return ["bash", "-c", SCRIPT, "narrowed-launch", o.vaultDir, o.envFile ?? "", o.piPath ?? "pi", String(names.length), String(keys.length), ...names, ...keys, ...o.args];
+}
+
+/** The argv of one team lead: the narrowed launch of `pi --mode rpc --session <sessionFile>` with the secrets of `names`. The argv holds names and paths, never a value. */
+export function teamLeadArgv(o: LaunchOptions & { names: string[]; sessionFile: string }): string[] {
+	return narrowedArgv({ ...o, args: ["--mode", "rpc", "--session", o.sessionFile, ...(o.piArgs ?? [])] });
+}
+
+/** The argv of one inspector: the narrowed launch of pi with `args`, the model keys, and no vault secret. */
+export function inspectorArgv(o: LaunchOptions, args: string[]): string[] {
+	return narrowedArgv({ ...o, names: [], args });
 }

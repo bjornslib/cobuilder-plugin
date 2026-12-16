@@ -6,7 +6,8 @@
 // --team-lead-task implies the route and starts one team lead with the task. With neither, the host runs with no team lead.
 // --vault-dir <absolute path on the team lead machine> (it needs --team-leads and --pi-path) turns on secrets by name: a goal or steer that holds secret:NAME
 // starts the team lead with only the vault file NAME and the model key variables of --model-key-env <NAME,NAME> (default OPENROUTER_API_KEY), read from the .env
-// of that machine, and the host redacts each value from everything that it shows. --pi-path is the real pi program, and each --pi-arg is one argument for it.
+// of that machine (--env-file <absolute path>, default the .env beside the vault folder), and the host redacts each value from everything that it shows.
+// The host learns every vault file and every .env value when it starts. inspect_workspace starts its inspector through the same narrowed launch, so --model-key-env must also name the key of --inspector-model. --pi-path is the real pi program, and each --pi-arg is one argument for it.
 // --policy names the policy file that the steer gate decides by, default <store file>.policy.json. A missing file gets a copy of
 // core/policy_execution/priority-policy.json once. The host reads the file again at each decision, so a hand edit needs no restart.
 // --telegram-allow names the Telegram user ids that the bot takes messages from. With TELEGRAM_BOT_TOKEN set, the host long polls the bot next
@@ -15,6 +16,7 @@
 // --telegram-all-jobs <username> (it needs --telegram-allow) sends the messages of every job, also of the web page, to the chat of that user.
 // The host learns the chat when that user writes to the bot, and it holds the messages until then.
 import { randomBytes } from "node:crypto";
+import { posix } from "node:path";
 import { register } from "node:module";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
@@ -110,7 +112,7 @@ async function startTelegram(host: Pick<OversightHost, "harness" | "orchestrator
 
 async function main(): Promise<void> {
 	const { values } = parseArgs({
-		options: { store: { type: "string" }, policy: { type: "string" }, port: { type: "string" }, model: { type: "string" }, "inspector-model": { type: "string" }, "team-leads": { type: "string" }, "team-lead-task": { type: "string" }, "telegram-allow": { type: "string" }, "telegram-all-jobs": { type: "string" }, "vault-dir": { type: "string" }, "model-key-env": { type: "string" }, "pi-path": { type: "string" }, "pi-arg": { type: "string", multiple: true } },
+		options: { store: { type: "string" }, policy: { type: "string" }, port: { type: "string" }, model: { type: "string" }, "inspector-model": { type: "string" }, "team-leads": { type: "string" }, "team-lead-task": { type: "string" }, "telegram-allow": { type: "string" }, "telegram-all-jobs": { type: "string" }, "vault-dir": { type: "string" }, "model-key-env": { type: "string" }, "env-file": { type: "string" }, "pi-path": { type: "string" }, "pi-arg": { type: "string", multiple: true } },
 	});
 	if (values.store === undefined) throw new Error(USAGE);
 	const telegramAllow = telegramAllowOf(values["telegram-allow"]);
@@ -122,7 +124,8 @@ async function main(): Promise<void> {
 	const vaultDir = values["vault-dir"];
 	if (vaultDir !== undefined && (values["pi-path"] === undefined || !vaultDir.startsWith("/"))) throw new Error("--vault-dir must be an absolute path, and it needs --pi-path");
 	const modelKeyEnv = (values["model-key-env"] ?? "OPENROUTER_API_KEY").split(",").map((name) => name.trim());
-	const launch = vaultDir === undefined ? undefined : { vaultDir, modelKeyEnv, piPath: values["pi-path"], piArgs: values["pi-arg"] };
+	const envFile = values["env-file"] ?? (vaultDir === undefined ? undefined : posix.join(posix.dirname(vaultDir), ".env"));
+	const launch = vaultDir === undefined ? undefined : { vaultDir, modelKeyEnv, envFile, piPath: values["pi-path"], piArgs: values["pi-arg"] };
 	const teamLeads = task === undefined && values["team-leads"] === undefined ? NO_TEAM_LEAD : await lightningTeamLeads(launch);
 	const [{ startOversightHost }, { serveWebPage }, { openPolicySource }, { createRedactor, DEFAULT_KEY_NAMES }] = await Promise.all([
 		import("../team_lead_oversight/oversight_host.ts"),
@@ -137,7 +140,7 @@ async function main(): Promise<void> {
 		model: values.model ?? DEFAULT_MODEL,
 		inspectorModel: values["inspector-model"],
 		...teamLeads,
-		...(vaultDir === undefined ? {} : { secrets: { vaultDir, redactor: createRedactor({ keyNames: [...DEFAULT_KEY_NAMES, ...modelKeyEnv] }) } }),
+		...(vaultDir === undefined || launch === undefined ? {} : { secrets: { vaultDir, launch, redactor: createRedactor({ keyNames: [...DEFAULT_KEY_NAMES, ...modelKeyEnv] }) } }),
 		policy,
 		decider: { fetch, env: process.env },
 		notifier: {

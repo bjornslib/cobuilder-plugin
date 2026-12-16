@@ -9,7 +9,7 @@ import { type AttentionItem } from "../attention_notification/attention_item.ts"
 import { attentionOnBlocked, type Notifier } from "../attention_notification/attention_notifier.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
 import { modelRef, realModels } from "../conversation_host/orchestrator_model.ts";
-import { startTeamLeadTool } from "../goal_delivery/start_team_lead_tool.ts";
+import { type StartTurn, startTeamLeadTool } from "../goal_delivery/start_team_lead_tool.ts";
 import type { PolicySource } from "../policy_source/policy_source.ts";
 import { steerGate, type GateDecision, type OrchestratorState } from "../steer_gate/steer_gate.ts";
 import { steerTeamLead, type SteerDeps, type SteerOutcome } from "../steer_delivery/steer_team_lead_tool.ts";
@@ -19,8 +19,10 @@ import type { TeamLeadRoute, TranscriptRef } from "../stop_delivery/team_lead_ro
 import { sessionTranscript } from "../transcript_lookup/session_transcript_tool.ts";
 import { DEFAULT_INSPECTOR_MODEL } from "../workspace_inspection/workspace_inspection.ts";
 import { inspectWorkspaceTool } from "../workspace_inspection/workspace_inspection_tool.ts";
-import { redactStrings, type Redactor } from "../secret_sharing/secret_redaction.ts";
-import { learnSecrets } from "../secret_sharing/secret_vault.ts";
+import { redactModels, redactStrings, type Redactor } from "../secret_sharing/secret_redaction.ts";
+import { secretNamesOfTurn } from "../secret_sharing/secret_names_of_turn.ts";
+import { learnSecrets, learnWholeVault, secretNames } from "../secret_sharing/secret_vault.ts";
+import type { LaunchOptions } from "../secret_sharing/team_lead_launch.ts";
 
 export const ORCHESTRATOR_INSTRUCTIONS =
 	"You are the orchestrator. A team lead is a coding agent that works on a task for you. Each time it stops, one <team-lead-data> block arrives. " +
@@ -63,8 +65,11 @@ export type OversightHostOptions = {
 	instructions?: string;
 	/** The model of the read-only inspector session of `inspect_workspace`. Omitted: DEFAULT_INSPECTOR_MODEL. */
 	inspectorModel?: string;
-	/** The vault on the machine of the team leads, and the redactor that learns the value of each secret that a started team lead names. Omitted: no redaction. */
-	secrets?: { vaultDir: string; redactor: Redactor };
+	/**
+	 * The vault on the machine of the team leads, and the redactor. When the host starts, the redactor learns every vault file, and every value of the .env at `launch.envFile`.
+	 * It also learns the value of each secret that a started team lead names. With `launch`, the inspector starts through the narrowed launch. Omitted: no redaction.
+	 */
+	secrets?: { vaultDir: string; redactor: Redactor; launch?: LaunchOptions };
 	now?(): number;
 	observe?(event: OversightEvent): void;
 };
@@ -75,8 +80,11 @@ export type StartedTeamLead = { childId: string; task: string; startedAt: number
 export type OversightHost = {
 	harness: Harness;
 	orchestratorId: string;
-	/** Start a team lead through the route. The host knows the team lead from then on: the steer gate lists it as a known team lead. */
-	startTeamLead(task: string): Promise<{ childId: string; sessionFile: string }>;
+	/**
+	 * Start a team lead through the route. The host knows the team lead from then on: the steer gate lists it as a known team lead.
+	 * It starts with the secrets that `secret:NAME` names in the task, and in `inputNames`.
+	 */
+	startTeamLead(task: string, inputNames?: string[]): Promise<{ childId: string; sessionFile: string }>;
 	/** The team leads that this host started, in start order. */
 	teamLeads(): StartedTeamLead[];
 	/** What a steer of the engineer's press needs besides the harness: the state, the route, the ports, and the clock of this host. */
@@ -104,7 +112,7 @@ function teamLeadMemory(): Memory {
 	return { refs, newest, started: new Map(), state };
 }
 
-function oversightTools(d: { start(task: string): Promise<{ childId: string }>; memory: Memory; ports: ProcessPort; route: TeamLeadRoute; notifier: Notifier; gate: NonNullable<SteerDeps["gate"]>; decider: OversightHostOptions["decider"]; now(): number; observe(event: OversightEvent): void; harness(): Harness; inspectorModel: string; redact(text: string): string }) {
+function oversightTools(d: { start(task: string, turn: StartTurn): Promise<{ childId: string }>; memory: Memory; ports: ProcessPort; route: TeamLeadRoute; notifier: Notifier; gate: NonNullable<SteerDeps["gate"]>; decider: OversightHostOptions["decider"]; now(): number; observe(event: OversightEvent): void; harness(): Harness; inspectorModel: string; launch?: LaunchOptions; redact(text: string): string }) {
 	const steer = defineTool({
 		name: "steer_team_lead",
 		description: "Send one steer to a team lead. The steer gate decides first, and a steer that it does not allow is not sent.",
@@ -159,7 +167,7 @@ function oversightTools(d: { start(task: string): Promise<{ childId: string }>; 
 			return { output: text(quoteTranscriptLines(childId, lines.map(d.redact)) + (truncated ? "\n(The result is cut at maxBytes.)" : "")) };
 		},
 	});
-	const inspect = inspectWorkspaceTool({ refs: d.memory.refs, ports: d.ports, inspectorModel: d.inspectorModel, redact: d.redact });
+	const inspect = inspectWorkspaceTool({ refs: d.memory.refs, ports: d.ports, inspectorModel: d.inspectorModel, redact: d.redact, ...(d.launch === undefined ? {} : { launch: d.launch }) });
 	const start = startTeamLeadTool({ start: d.start, harness: d.harness, now: d.now });
 	return defineExtension({ name: "team-lead-oversight", tools: [steer, transcript, inspect, start] });
 }
@@ -176,16 +184,22 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	const memory = teamLeadMemory();
 	const model = modelRef(options.model);
 	let harness: Harness | undefined;
+	const currentHarness = () => {
+		if (harness === undefined) throw new Error("The host has no harness yet");
+		return harness;
+	};
 	const redact = (value: string) => options.secrets?.redactor.redact(value) ?? value;
-	const startTeamLead = async (task: string) => {
-		if (options.secrets !== undefined) await learnSecrets(ports, options.secrets, task);
-		const started = await route.start(task);
+	const startTeamLead = async (task: string, inputNames: string[] = []) => {
+		const names = [...new Set([...secretNames(task), ...inputNames])];
+		if (options.secrets !== undefined) await learnSecrets(ports, options.secrets, names);
+		const started = await (options.secrets === undefined ? route.start(task) : route.start(task, { secrets: names }));
 		memory.refs.set(started.childId, { route: "R2a", sessionFile: started.sessionFile });
 		memory.started.set(started.childId, { childId: started.childId, task, startedAt: now() });
 		return started;
 	};
 	const tools = oversightTools({
-		start: startTeamLead,
+		// The model may leave `secret:NAME` out of its task, so the start adds the names of the engineer input that it answers.
+		start: async (task, turn) => startTeamLead(task, options.secrets === undefined ? [] : await secretNamesOfTurn(currentHarness(), turn.conversationId, turn.context)),
 		memory,
 		ports,
 		route,
@@ -196,15 +210,14 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		observe,
 		redact,
 		inspectorModel: options.inspectorModel ?? DEFAULT_INSPECTOR_MODEL,
-		harness: () => {
-			if (harness === undefined) throw new Error("The host has no harness yet");
-			return harness;
-		},
+		...(options.secrets?.launch === undefined ? {} : { launch: options.secrets.launch }),
+		harness: currentHarness,
 	});
+	if (options.secrets !== undefined) await learnWholeVault(ports, { vaultDir: options.secrets.vaultDir, envFile: options.secrets.launch?.envFile, redactor: options.secrets.redactor });
 	const registry = createRegistry();
 	registry.install(tools);
 	const storage = await openNodeSqliteStorage(options.storeFile);
-	harness = await Harness.open(storage, { models: options.models ?? realModels([model]), registry }, BACKGROUND_CONTEXT);
+	harness = await Harness.open(storage, { models: options.secrets === undefined ? (options.models ?? realModels([model])) : redactModels(options.models ?? realModels([model]), redact), registry }, BACKGROUND_CONTEXT);
 	const root = await harness.root(BACKGROUND_CONTEXT, { agent: { model, extensions: [tools], instructions: options.instructions ?? ORCHESTRATOR_INSTRUCTIONS } });
 	harness.resume();
 	const [opened, orchestratorId] = [harness, String(root.id)];
