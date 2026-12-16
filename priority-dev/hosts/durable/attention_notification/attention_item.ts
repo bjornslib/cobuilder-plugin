@@ -40,7 +40,11 @@ const AttentionCount = defineDoc<{ opened: number }>({
 
 /** Why the gate waits for the engineer, in one sentence for the page. A decider that answered is named, with its answer, its latency, and why. */
 function attentionReason(d: Pick<GateDecision, "verdict" | "ruleId" | "decidedBy">): string {
-	if (d.decidedBy !== undefined) return `Decider ${d.decidedBy.url} answered ${d.decidedBy.answer} in ${d.decidedBy.latencyMs} ms (${d.decidedBy.detail}).`;
+	if (d.decidedBy !== undefined) {
+		const { url, answer, latencyMs, detail } = d.decidedBy;
+		const why = detail === `verdict ${answer}` ? "" : ` (${detail})`;
+		return `Decider ${url} answered ${answer} in ${latencyMs} ms${why}.`;
+	}
 	if (d.verdict === "DENY") return `Rule ${d.ruleId} denies this steer.`;
 	return d.ruleId === "no-match" ? "No rule matched, so the gate asks you." : `Rule ${d.ruleId} asks you.`;
 }
