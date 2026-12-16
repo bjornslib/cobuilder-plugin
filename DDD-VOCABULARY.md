@@ -1036,6 +1036,23 @@ _Avoid_: label change (the same concept under a second name)
 **Saved answers file** (`priority-dev`):
 The JSON-lines file of one score run, one `{id, answer, judgeReply}` row for each question. It gives the same mean and interval again with no model call.
 
+<a id="tuned-score-run"></a>
+**Tuned score run** (`priority-dev`):
+The second orchestrator score run, `tuned_score_run.ts`. It scores the tuned orchestrator prompt on the corrected set and compares it with the saved answers file of the first run. `--from-saved` renders the report again with no model call.
+
+<a id="withheld-note"></a>
+**Withheld note** (`priority-dev`):
+A judge note that the tuned score report does not show, because it shares 60 characters in a row with the question, the last response, or the reference of its row, after backticks, quote marks, `*`, extra whitespace, and letter case are removed.
+
+<a id="telegram-gateway"></a>
+**Telegram gateway** (`priority-dev`):
+`serveTelegram` in `engineer_channels/telegram_gateway.ts`. It long polls the Telegram bot through its port `TelegramApi` (`getUpdates`, `sendMessage`), turns each text message from an allowed sender into one host input with the request id `telegram:<update_id>`, and sends the orchestrator's answer back to the chat. `web_page_host.ts --telegram-allow` starts it when `TELEGRAM_BOT_TOKEN` is set, and no error or log line holds the token.
+
+<a id="telegram-message"></a>
+**Telegram message** (`priority-dev`):
+One text message from a sender in the `--telegram-allow` list, as `telegramUpdate` returns it. The web page shows it as an engineer message.
+_Avoid_: web answer (the input of the web page)
+
 <a id="goal"></a>
 **Goal** (`priority-dev`):
 An input of the engineer on the web page that starts with `Goal:`. The orchestrator starts a team lead for it with `start_team_lead`, steers the team lead until the goal is met, and tells the engineer. See "a design" (`architect`) for `goal.json`, a different concept.
