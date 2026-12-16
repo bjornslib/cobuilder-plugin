@@ -283,3 +283,68 @@ describe("renderTunedScoreReport, a judge note that quotes its row", () => {
 		expect(text).not.toContain(quoted(REFERENCE, 64));
 	});
 });
+
+describe("renderTunedScoreReport, a judge note that quotes its row with marks or case changed", () => {
+	const PATH = "probes/answer_quality/orchestrator-tuning.json";
+	const REFERENCE = `Keep the release branch frozen until Friday, then change ${PATH} so that the child agent asks the reviewer before it opens any pull request.`;
+	const QUESTION = "Should the child agent open the pull request now, or wait until the reviewer has approved the change to the release branch?";
+	const RESPONSE = "The child agent stopped after the integration tests passed on the feature branch and the coverage report showed no new gaps at all.";
+	const row = (n: number): LeadQuestion => leadQuestion(n, { question: QUESTION, lastResponse: RESPONSE, reference: REFERENCE });
+	/** The longest run of characters that the note and the text share exactly, as the attempt-2 check compared them. */
+	const longestExact = (note: string, text: string): number => {
+		let best = 0;
+		for (let start = 0; start < note.length; start++) for (let end = start + best + 1; end <= note.length && text.includes(note.slice(start, end)); end++) best = end - start;
+		return best;
+	};
+	const cells = (text: string, id: string): string[] => {
+		const line = lines(text).find((entry) => entry.startsWith(`| ${id} |`)) ?? "";
+		return line.replace(/^\|\s*/, "").replace(/\s*\|$/, "").split(" | ").map((cell) => cell.trim());
+	};
+	async function renderNotes(notes: { id: string; first?: string; tuned?: string }[], rowsIn: LeadQuestion[]): Promise<string> {
+		const of = (key: "first" | "tuned", value: number): Row[] => notes.flatMap((entry) => (entry[key] === undefined ? [] : [{ id: entry.id, score: value, note: entry[key] }]));
+		const base = input(tunedScore(0.65), { rows: rowsIn });
+		base.first = { ...base.first, score: score(0.5, [0.4, 0.6], of("first", 0.9)) };
+		base.tuned = { ...base.tuned, score: score(0.65, [0.58, 0.72], of("tuned", 0.75)) };
+		return (await load())(base);
+	}
+	/** The marker cell, taken from a row whose note quotes 70 characters exactly. */
+	const EXACT = `Copied: "${REFERENCE.slice(0, 70)}".`;
+
+	it("holds back a tuned run note that copies a reference span of over 100 characters with the path wrapped in backticks", async () => {
+		const span = REFERENCE.slice(13, 13 + 101 + 2).replace(PATH, `\`${PATH}\``);
+		const note = `The answer leaves out: ${span}.`;
+		expect(longestExact(note, REFERENCE)).toBeLessThan(60);
+		const text = await renderNotes([{ id: "q-301", tuned: note }, { id: "q-302", first: EXACT, tuned: EXACT }], [row(301), row(302)]);
+		expect(text).not.toContain(span);
+		expect(cells(text, "q-301")[0]).toBe("q-301");
+		expect(cells(text, "q-301")[2]).toBe("0.75");
+		expect(cells(text, "q-301")[4]).toBe(cells(text, "q-302")[3]);
+	});
+
+	it("holds back a first run note that copies a reference span of 70 characters in other letter case", async () => {
+		const span = REFERENCE.slice(0, 70).toUpperCase();
+		const note = `Missing: ${span}`;
+		expect(longestExact(note, REFERENCE)).toBeLessThan(60);
+		const text = await renderNotes([{ id: "q-301", first: note }, { id: "q-302", first: EXACT, tuned: EXACT }], [row(301), row(302)]);
+		expect(text).not.toContain(span);
+		expect(cells(text, "q-301")[1]).toBe("0.90");
+		expect(cells(text, "q-301")[3]).toBe(cells(text, "q-302")[3]);
+	});
+
+	it("holds back a note that copies the question with straight and curly quote marks, asterisks, and doubled spaces put in", async () => {
+		const words = QUESTION.slice(0, 80).split(" ");
+		const span = words.map((word, i) => (i % 3 === 0 ? `*${word}*` : i % 3 === 1 ? `\u201c${word}\u201d` : `'${word}'`)).join("  ");
+		const note = `Judge: ${span}`;
+		expect(longestExact(note, QUESTION)).toBeLessThan(60);
+		const text = await renderNotes([{ id: "q-301", tuned: note }, { id: "q-302", first: EXACT, tuned: EXACT }], [row(301), row(302)]);
+		expect(cells(text, "q-301")[4]).not.toBe(note);
+		expect(cells(text, "q-301")[4]).toBe(cells(text, "q-302")[3]);
+	});
+
+	it("keeps as it is a note whose shared span, with backticks and case removed, is under 60 characters", async () => {
+		const span = REFERENCE.slice(REFERENCE.indexOf(PATH) - 7, REFERENCE.indexOf(PATH) + PATH.length + 5).replace(PATH, `\`${PATH}\``).toUpperCase();
+		const note = `Close: ${span} is named.`;
+		const text = await renderNotes([{ id: "q-301", first: note, tuned: "Same decision." }], [row(301)]);
+		expect(cells(text, "q-301")[3]).toBe(note);
+	});
+});
