@@ -18,7 +18,7 @@ It prints `Reference decider at http://127.0.0.1:<port>/decide`. It listens on `
 
 ## Model
 
-`--model` sets the model. The default is `ollama/gemma4:31b`. In the slice 6 live run, `gpt-oss:20b` never allowed a correct steer, and `gemma4:31b` allowed it on every call in about 1.5 s (`decider-record.md`). The `ollama/` prefix is optional.
+`--model` sets the model. The default is `ollama/gemma4:31b`. In the slice 6 live run, `gpt-oss:20b` never allowed a correct steer, and `gemma4:31b` allowed it on every call, in 1.5 to 3.8 s (`decider-record.md`). The `ollama/` prefix is optional.
 
 ## The rule for the host policy file
 
