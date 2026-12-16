@@ -17,10 +17,10 @@ beforeEach(() => {
 	resetOpened();
 });
 
-async function makeRoute(launch: typeof LAUNCH | undefined = LAUNCH) {
+async function makeRoute(launch: typeof LAUNCH | null = LAUNCH) {
 	const createRpcTeamLeadRoute = await loadCreateRpcTeamLeadRoute();
 	const { env } = fakeEnv("/work/box");
-	return createRpcTeamLeadRoute({ env, sessionDir: SESSION_DIR, leafId: async () => "leaf-1", ...(launch === undefined ? {} : { launch }) } as Parameters<typeof createRpcTeamLeadRoute>[0]);
+	return createRpcTeamLeadRoute({ env, sessionDir: SESSION_DIR, leafId: async () => "leaf-1", ...(launch === null ? {} : { launch }) } as Parameters<typeof createRpcTeamLeadRoute>[0]);
 }
 
 const argvOf = (index: number) => opened.calls[index]?.options.argv;
@@ -60,7 +60,7 @@ describe("a route with a launch setting", () => {
 
 describe("a route with no launch setting", () => {
 	it("starts pi as before", async () => {
-		const route = await makeRoute(undefined);
+		const route = await makeRoute(null);
 		const { sessionFile } = await route.start("Deploy with secret:API_TOKEN.");
 		expect(argvOf(0)).toEqual(["pi", "--mode", "rpc", "--session", sessionFile]);
 	});
