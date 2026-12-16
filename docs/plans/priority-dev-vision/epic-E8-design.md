@@ -40,7 +40,10 @@ serveTelegram(o: { host; api; allow; log?; setting?: TelegramSetting }): { close
 secretNames(text: string): string[];                                  // each `secret:NAME` in a goal or steer, NAME = [A-Z][A-Z0-9_]*
 teamLeadArgv(o: { names: string[]; vaultDir: string; modelKeyEnv: string[]; sessionFile: string; envFile?: string; piPath?: string; piArgs?: string[] }): string[];   // bash -c: load only the named secrets and the model key, then exec the real pi
 type Redactor = { redact(text: string): string; add(values: (string | { name: string; value: string })[]): void };   // a value of 8 or more characters becomes [secret:NAME] or [secret]; JSON-escaped forms too
-startOversightHost({ ..., secrets?: { vaultDir: string; redactor: Redactor } }) → host.redact(text)   // the quoted stop is redacted before it is admitted, so the store holds no printed value
+startOversightHost({ ..., secrets?: { vaultDir: string; redactor: Redactor; launch?: LaunchOptions } }) → host.redact(text)   // the quoted stop is redacted before it is admitted, so the store holds no printed value
+// The names a team lead starts with: those in the start_team_lead task and those in the engineer input of that turn (never a team-lead stop).
+// At start the host learns every vault file ([secret:NAME]) and every .env value of the team-lead machine ([secret]); key names add TELEGRAM_BOT_TOKEN and WEB_PAGE_TOKEN.
+// inspectorArgv(launch, args): inspect_workspace starts through the narrowed launch with the model keys only. redactModels redacts each orchestrator model answer before it is stored.
 // Secrets are fixed when a team lead starts. A steer that names a secret the team lead did not start with gives it nothing; a new job does.
 // Slice 25: the conversation view (read-only). serveWebPage takes redact?: (text) => text; the host passes host.redact.
 // A team lead's conversation holds its stops, the steers to it, and its gate, authorization, and attention entries. A gate entry comes from an authorization record (ALLOW) or an attention item (ASK, DENY).
