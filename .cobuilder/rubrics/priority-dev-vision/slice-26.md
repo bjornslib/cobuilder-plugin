@@ -8,7 +8,7 @@ Test command: `cd priority-dev && npm test --workspace hosts/durable`
 ## Criteria
 
 ### C1 — The sandbox confines the file system [CRITICAL]
-**Must be true:** With a sandbox setting, the team lead starts as `bwrap` around the real pi. Only the workspace and the session folder are read-write. The system folders, node, the Pi install, and the team-lead agent folder are read-only. The home folder, the `.env`, the vault folder, and other session files are not in the sandbox. The secrets of slice 24 still reach the environment by name only, and no value is in the argv. Without the setting, the start is as before.
+**Must be true:** With a sandbox setting, the team lead starts as `bwrap` around the real pi. Each team lead has its own work and session folders (`<jobsRoot>/<childId>/work` and `/session`), and only those two are read-write; another team lead's folders are not in its sandbox, and two team leads never share a workspace. The system folders, node, the Pi install, and the team-lead agent folder are read-only. The home folder, the `.env`, the vault folder, and other session files are not in the sandbox. The secrets of slice 24 still reach the environment by name only, and no value is in the argv. Without the setting, the start is as before.
 **Evidence to check:**
 - Tests of `sandboxArgv` and of the launch script with a fake `bwrap` that records its argv, and the route argv.
 - The live run: the team lead's attempts to read `~/priority-dev-vision/.env` and to write outside its folder both fail.
@@ -42,4 +42,3 @@ Test command: `cd priority-dev && npm test --workspace hosts/durable`
 ## Out of scope — do not penalise
 
 - Network limits.
-- A per-job workspace (the workspace folder stays the host's setting).
