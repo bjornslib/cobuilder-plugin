@@ -1,14 +1,14 @@
 # Boundary record for the cobuilder-packaging bounded context.
 # Machine-diffable architecture baseline — ../../standard.md §5.2.
 # Authoring procedure: skills/architecture/references/architecture-documentation.md.
-# Every edge below was checked against code. Re-verified as of 2026-10-13.
+# Every edge below was checked against code. Re-verified as of 2026-12-16.
 # The 2026-08-21 record described one plugin with commands/, skills/, scripts/, viewer/ at the root.
-# That shape is gone. This record describes the marketplace and its five plugins.
+# That shape is gone. This record describes the marketplace and its six plugins.
 
 id: cobuilder-packaging
 path: .claude-plugin
 name: "Plugin packaging and dispatch"
-verified_at: f71aa2f77c1c4adff3dad7ea019e36a2d826c0ae
+verified_at: 5c65a0d29448bdfa58b6cf6dafb5f5d39715b39c
 
 # What other contexts and operators may use: the install surface.
 public_interface:
@@ -57,7 +57,7 @@ forbidden_dependencies:
 
   - target: "duplicate plugin entry"
     from: .claude-plugin/marketplace.json
-    why: "Rule holding, not a smell: the plugins array lists each plugin once. Commit f4f9508 removed the duplicate artifact entry and added a test for it. Re-verified on 2026-10-13."
+    why: "Rule holding, not a smell: the plugins array lists each plugin once. Commit f4f9508 removed the duplicate artifact entry and added a test for it. Re-verified on 2026-12-16: marketplace.json lists six plugins once each, at architect 0.15.8, pr 0.10.3, artifact 0.13.2, implement 0.16.10, cobuilder-full-lifecycle 0.6.1, and cobuilder-memory 0.2.1."
 
   - target: "stale maps_to anchor in ADRs"
     from: docs/architecture/adr
