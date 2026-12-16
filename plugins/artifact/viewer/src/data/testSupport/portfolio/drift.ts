@@ -29,6 +29,7 @@ export const WARNINGS = [
   "The member ghost-program is unknown and counts nothing.",
 ];
 export const UNMATCHED = [41, 57];
+const UNMATCHED_ROWS = UNMATCHED.map((number) => ({ number, headRefName: `claude/pull-${number}`, mergedAt: "2026-12-01T00:00:00Z" }));
 export const INVALID_REASON = INVALID_PORTFOLIO.reason;
 export const INVALID_TITLE = INVALID_PORTFOLIO.title;
 
@@ -43,7 +44,7 @@ export const DEGRADED_PORTFOLIO = {
   evidence: { tracker: "unreadable", reason: "no database", merged_pull_requests: null },
   drift: [TABLE_DRIFT, BEHIND_DRIFT],
   warnings: WARNINGS,
-  unmatched_pull_requests: UNMATCHED,
+  unmatched_pull_requests: UNMATCHED_ROWS,
 };
 
 export const BARE_PORTFOLIO = {

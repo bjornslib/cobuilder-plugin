@@ -60,7 +60,7 @@
   "src/data/testSupport/bundle/projection.ts": "8a084f1b07782b9f9373b9ab7514099fc0f520fa43cdcb678d95b3e71ec02b06",
   "src/data/testSupport/bundle/ranges.ts": "3b157463e92b919797343bb65156bfd983e47af114d50d33c7528e6fa97c5548",
   "src/data/testSupport/bundle/sources.ts": "41f4bd9bd60d9f9347816e3b37dd2d65bcc03ad6061f35133c4b660f4bdabd70",
-  "src/data/testSupport/portfolio/drift.ts": "d432e9cc5072b2d78671191cb8082310402218b8ee5d79dc7b086f9ffdea14fd",
+  "src/data/testSupport/portfolio/drift.ts": "6938d3851102f5a5ec8906ea666393eca897163ae8f9d97767a2b8253b80adcb",
   "src/data/testSupport/portfolio/index.ts": "bb2c6695aa45564771e391051f54b94a6bd3f0d57687ec1b6a7462be22e0cafd",
   "src/data/testSupport/portfolio/load.ts": "a0e7faf7b7a8d7b9221b16a16195e219fbcab7598f886dbca52c371a8a01bf93",
   "src/data/testSupport/portfolio/page.ts": "00b75835d580933df7a40e2501f350b10e64e7075b5bd4b1e3884a3d5f10ab9d",
@@ -341,7 +341,7 @@
   "src/shell/portfolio/epicRows.tsx": "0e0b0c90a43921702cc7f3dfbb5b74b2f6f2c0e8cd87e2351f50349db4d0bb81",
   "src/shell/portfolio/evidenceHeader.tsx": "fc23ce48186b0cc547e8ff662ea311e144f5d54e666e021e98c0745e0a4e54e7",
   "src/shell/portfolio/memberTable.tsx": "67e0c3f9488f44ba7523b1af71d824b68d763c22a3ced1c1d242655f2cf93eb9",
-  "src/shell/portfolio/portfolioModel.ts": "799f939fa79d79e034e521b6a8f3c3bd85302f0908f8c58ca49c4ddd8dfa47d7",
+  "src/shell/portfolio/portfolioModel.ts": "6f5033abe3a92f5a7a59c48c2015b723a13760a44191007644393c1de952b7f0",
   "src/shell/rail.test.ts": "af0dccb4023e4da9918a055d053589a51ad7fec4dd12b800b86a09509f24cc7c",
   "src/shell/rail/RailGroupView.tsx": "dcf0ea27c7c809519abf13bb25330b83565291d631c5427ea2d1a0fc2a4a1343",
   "src/shell/rail/RailRowItem.tsx": "fc5c726e6f210166f74a6b3629bec56d657e95e224ff89f36874511178bc5a8e",
@@ -467,5 +467,6 @@
   "src/shell/testSupport/portfolio/chipQueries.ts": "2036354364d48a0ac7ff069a2918b0bb1a0c70bc2e611c2816343a59a0aa0cd0",
   "src/shell/testSupport/portfolio/chips.ts": "60e5df8cb35f142134ce517c3048b2e368173738d27200fe2a8fb9dde66f15cf",
   "src/shell/board/markChips.tsx": "f1d0afe923324080c197f6e7d8d0415f64a3da3ff0059b7aca1e9ada0e4967db",
-  "src/shell/board/boardEvidenceHeader.tsx": "1da4530c86c1fed1b39a4cc600ed9bc9314a1e5dd51f253b39ad42c37adf921e"
+  "src/shell/board/boardEvidenceHeader.tsx": "1da4530c86c1fed1b39a4cc600ed9bc9314a1e5dd51f253b39ad42c37adf921e",
+  "src/shell/portfolio/PortfolioUnmatchedPulls.test.tsx": "088b4b0dd7f0fbd41e3e3fc5b076201a8e89461092d2f03adc1efd2c64dcc45f"
 }
