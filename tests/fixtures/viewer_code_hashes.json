@@ -341,7 +341,7 @@
   "src/shell/portfolio/epicRows.tsx": "0e0b0c90a43921702cc7f3dfbb5b74b2f6f2c0e8cd87e2351f50349db4d0bb81",
   "src/shell/portfolio/evidenceHeader.tsx": "fc23ce48186b0cc547e8ff662ea311e144f5d54e666e021e98c0745e0a4e54e7",
   "src/shell/portfolio/memberTable.tsx": "67e0c3f9488f44ba7523b1af71d824b68d763c22a3ced1c1d242655f2cf93eb9",
-  "src/shell/portfolio/portfolioModel.ts": "50cd1f64f2e6947ed0a4977ab83931abb387cd1792148d3c357afe8554e71677",
+  "src/shell/portfolio/portfolioModel.ts": "799f939fa79d79e034e521b6a8f3c3bd85302f0908f8c58ca49c4ddd8dfa47d7",
   "src/shell/rail.test.ts": "af0dccb4023e4da9918a055d053589a51ad7fec4dd12b800b86a09509f24cc7c",
   "src/shell/rail/RailGroupView.tsx": "dcf0ea27c7c809519abf13bb25330b83565291d631c5427ea2d1a0fc2a4a1343",
   "src/shell/rail/RailRowItem.tsx": "fc5c726e6f210166f74a6b3629bec56d657e95e224ff89f36874511178bc5a8e",

@@ -81,7 +81,6 @@ export interface PortfolioEntity {
   score: PortfolioScore | null;
   hours: PortfolioHours | null;
   drift: PortfolioDrift[];
-  /** The index writes the `gh` row of each pull request. An older file may hold the bare number. */
-  unmatched_pull_requests: Array<number | { number: number }>;
+  unmatched_pull_requests: number[];
   warnings: string[];
 }

@@ -180,7 +180,7 @@ function problemsOf(portfolio: PortfolioEntity, rows: PortfolioRows, designIds: 
     repairSteps: valid ? repairStepsOf(portfolio) : [],
     drift: portfolio.drift.map(driftLineOf),
     warnings: portfolio.warnings,
-    unmatchedPullRequests: portfolio.unmatched_pull_requests.map((one) => (typeof one === "number" ? one : one.number)),
+    unmatchedPullRequests: portfolio.unmatched_pull_requests,
     programsInNoPortfolio: valid ? programsInNoPortfolioOf(rows, designIds) : [],
   };
 }
