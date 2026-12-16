@@ -1,5 +1,5 @@
 // The runnable web page: the oversight host of route R2a and the gateway in front of it, on this machine.
-// Usage: node web_page_host.ts --store <file> [--policy <file>] [--port 62600] [--model ollama/deepseek-v4-pro:0813] [--team-leads lightning] [--team-lead-task <text>] [--telegram-allow <id,id>] [--telegram-all-jobs <username>]
+// Usage: node web_page_host.ts --store <file> [--policy <file>] [--port 62600] [--model ollama/deepseek-v4-pro:0813] [--inspector-model <provider/model>] [--team-leads lightning] [--team-lead-task <text>] [--telegram-allow <id,id>] [--telegram-all-jobs <username>]
 // Env: OLLAMA_API_KEY (the orchestrator model), WEB_PAGE_TOKEN (the page token; a random one when unset), PROBE_MACHINE and PROBE_MACHINE_USER
 // (the ssh name and user of the machine of the team lead, default lightning). With --team-leads lightning, the host has the route to that machine,
 // and the orchestrator starts a team lead there as `pi --mode rpc` (the way probes/route_choice/route_trial_probe.ts starts it) for a goal of the page.
@@ -33,7 +33,7 @@ const DEFAULT_PORT = 62600;
 const DEFAULT_MODEL = "ollama/deepseek-v4-pro:0813";
 const CORE_POLICY_FILE = fileURLToPath(new URL("../../../core/policy_execution/priority-policy.json", import.meta.url));
 const USAGE =
-	"usage: node web_page_host.ts --store <file> [--policy <file>] [--port 62600] [--model <provider/model>] [--team-leads lightning] [--team-lead-task <text>] [--telegram-allow <id,id>] [--telegram-all-jobs <username>]";
+	"usage: node web_page_host.ts --store <file> [--policy <file>] [--port 62600] [--model <provider/model>] [--inspector-model <provider/model>] [--team-leads lightning] [--team-lead-task <text>] [--telegram-allow <id,id>] [--telegram-all-jobs <username>]";
 
 /** The route and the port of a host with no team lead: nothing starts, and nothing runs on another machine. */
 const NO_TEAM_LEAD: { route: TeamLeadRoute; ports: ProcessPort } = {
@@ -105,7 +105,7 @@ async function startTelegram(host: Pick<OversightHost, "harness" | "orchestrator
 
 async function main(): Promise<void> {
 	const { values } = parseArgs({
-		options: { store: { type: "string" }, policy: { type: "string" }, port: { type: "string" }, model: { type: "string" }, "team-leads": { type: "string" }, "team-lead-task": { type: "string" }, "telegram-allow": { type: "string" }, "telegram-all-jobs": { type: "string" } },
+		options: { store: { type: "string" }, policy: { type: "string" }, port: { type: "string" }, model: { type: "string" }, "inspector-model": { type: "string" }, "team-leads": { type: "string" }, "team-lead-task": { type: "string" }, "telegram-allow": { type: "string" }, "telegram-all-jobs": { type: "string" } },
 	});
 	if (values.store === undefined) throw new Error(USAGE);
 	const telegramAllow = telegramAllowOf(values["telegram-allow"]);
@@ -125,6 +125,7 @@ async function main(): Promise<void> {
 	const host = await startOversightHost({
 		storeFile: values.store,
 		model: values.model ?? DEFAULT_MODEL,
+		inspectorModel: values["inspector-model"],
 		...teamLeads,
 		policy,
 		decider: { fetch, env: process.env },
