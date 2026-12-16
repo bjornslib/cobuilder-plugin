@@ -11,6 +11,7 @@
 <body>
 <header id="header">
   <b>priority.dev</b>
+  <nav id="view-tabs" aria-label="View"><button type="button" id="view-tab-work" aria-pressed="true">Work</button><button type="button" id="view-tab-conversations" aria-pressed="false">Conversations</button></nav>
   <span class="pill" id="host-pill" role="status">● connecting</span>
   <span class="pill" id="lead-count">0 team leads</span>
   <span class="pill needs" id="need-count" hidden></span>
@@ -52,6 +53,14 @@
     <div id="activity"><p class="meta">Nothing done on its own yet.</p></div>
   </section>
 </main>
+
+<section id="conv-view" aria-label="Conversations" hidden>
+  <div class="col" id="conv-list" role="list"></div>
+  <div id="conv-body">
+    <div id="conv-kinds" role="group" aria-label="Filter by kind"></div>
+    <div id="conv-entries"></div>
+  </div>
+</section>
 
 <div id="page-gate" hidden>
   <p id="gate-text"></p>

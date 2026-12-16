@@ -1,8 +1,10 @@
 // The entry of the web page: the token, the link to the host, the header, and the team leads. It reads GET /api/state, posts answers to /api/answer,
 // and posts the Allow and Deny presses on an attention item to /api/item, and posts the answer switch to /api/policy.
+// The Conversations tab reads GET /api/conversations and GET /api/conversation/<id>, and opens on the fragment #conv=<id>&entry=<n>.
 import { mountAnswerSwitch } from "./answer_switch.js";
 import { mountCentreSplit } from "./centre_split.js";
 import { mountChatPane } from "./chat_pane.js";
+import { mountConversationPane } from "./conversation_pane.js";
 import { mountDigestPane } from "./digest_pane.js";
 import { clock, element } from "./page_dom.js";
 import { ACK_MS, firstTeamLead, linkStatus, orderTeamLeads, POLL_MS, retryWait, SEND_TIMEOUT_MS } from "./page_rules.js";
@@ -78,6 +80,43 @@ async function setAnswers(answers) {
 	} catch {
 		return null;
 	}
+}
+
+/** One GET of the conversation tab. Resolves the parsed JSON, or null when the host did not answer. */
+async function load(path) {
+	try {
+		const res = await api(path);
+		return res.ok ? await res.json() : null;
+	} catch {
+		return null;
+	}
+}
+
+/** The target of a #conv=<id>&entry=<n> fragment, or null when the fragment names no conversation. */
+function convTarget() {
+	const fragment = new URLSearchParams(location.hash.slice(1));
+	const conv = fragment.get("conv");
+	const entry = Number(fragment.get("entry"));
+	return conv === null ? null : { conv, ...(Number.isInteger(entry) && entry > 0 ? { entry } : {}) };
+}
+
+/** Show the work view or the conversation view. The gate of a refused token stays over both. */
+function showWork() {
+	if (!document.getElementById("page-gate").hidden) return;
+	document.getElementById("conv-view").hidden = true;
+	document.getElementById("page-main").hidden = false;
+	setTab("work");
+}
+
+async function showConversations(target) {
+	if (!document.getElementById("page-gate").hidden) return;
+	document.getElementById("page-main").hidden = true;
+	setTab("conversations");
+	await conversations.show(target);
+}
+
+function setTab(name) {
+	for (const tab of ["work", "conversations"]) document.getElementById(`view-tab-${tab}`).setAttribute("aria-pressed", String(tab === name));
 }
 
 /** Leaving a view moves the last-visit marker of its team lead (P1, P2). */
@@ -165,6 +204,7 @@ async function poll() {
 	const answered = await refresh();
 	if (link.refused) return;
 	const now = Date.now();
+	if (!document.getElementById("conv-view").hidden) conversations.refresh();
 	if (answered) {
 		if (link.wasDown) link.backUntil = now + ACK_MS;
 		Object.assign(link, { lastAnswerAt: now, tries: 0, wasDown: false });
@@ -183,6 +223,7 @@ const split = mountCentreSplit((mode) =>
 const chat = mountChatPane({ post, canSend, onSent: refresh });
 const answerSwitch = mountAnswerSwitch({ setAnswers });
 const digest = mountDigestPane({ post, press, canSend, onSent: refresh });
+const conversations = mountConversationPane({ load });
 
 document.getElementById("token-form").addEventListener("submit", (event) => {
 	event.preventDefault();
@@ -190,7 +231,11 @@ document.getElementById("token-form").addEventListener("submit", (event) => {
 	location.reload();
 });
 addEventListener("pagehide", leaveView);
+document.getElementById("view-tab-work").addEventListener("click", showWork);
+document.getElementById("view-tab-conversations").addEventListener("click", () => showConversations());
 addEventListener("hashchange", () => {
+	const target = convTarget();
+	if (target !== null) return showConversations(target);
 	const wanted = hashTeamLead();
 	if (knownTeamLead(wanted)) select(wanted);
 });
@@ -202,6 +247,9 @@ document.addEventListener("visibilitychange", () => {
 
 if (takeToken() === null) showGate("Open the page link that the host printed, or type the page token.", true);
 else {
+	// The fragment is read here, before the first state read: `select` rewrites the fragment to #tl=....
+	const opened = convTarget();
+	if (opened !== null) showConversations(opened);
 	poll();
 	setInterval(renderLink, LINK_CHECK_MS);
 }
