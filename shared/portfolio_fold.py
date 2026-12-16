@@ -171,6 +171,18 @@ def _integration_line(slices: list[dict], inputs: FoldInputs) -> dict | None:
     return {"branch": inputs.integration.branch, "merge_commits": inputs.integration.merge_commits, "matched_slices": matched}
 
 
+def _clash_warnings(slices: list[dict]) -> list[str]:
+    """One warning for each slice number that two counted members hold. The ids differ, so the counts stay separate."""
+    by_number: dict[int, list[str]] = {}
+    for row in slices:
+        by_number.setdefault(row["n"], []).append(row["id"])
+    return [
+        f"slice number {n} clashes in {', '.join(ids)}, and the counts stay separate"
+        for n, ids in sorted(by_number.items())
+        if len({i.split("/", 1)[0] for i in ids}) > 1
+    ]
+
+
 def fold_portfolio(inputs: FoldInputs) -> dict:
     """The index entity of one portfolio."""
     portfolio = inputs.portfolio
@@ -196,7 +208,10 @@ def fold_portfolio(inputs: FoldInputs) -> dict:
             "integration": _integration_line(slices, inputs),
         },
         "members": members, "slices": slices, "epics": epics,
-        "totals": {"slices": portfolio_rollup.totals(slices), "epics": portfolio_rollup.totals(epics)},
+        "totals": {
+            "slices": portfolio_rollup.totals(slices),
+            "epics": portfolio_rollup.totals(epics, portfolio_rollup.EPIC_STATES),
+        },
         "score": portfolio_rollup.score_line(slices, {k: v.score for k, v in inputs.tracker.slices.items()}),
         "hours": portfolio_rollup.hours_line(slices, inputs.hours),
         "warnings": [
@@ -207,8 +222,9 @@ def fold_portfolio(inputs: FoldInputs) -> dict:
             *(
                 f"unknown member {m.program}: no design, plan, or tracker record holds it, so it counts nothing"
                 for m in portfolio.members
-                if m.program in inputs.unknown_programs
+                if m.program in inputs.unknown_programs and m.left is None
             ),
+            *_clash_warnings(slices),
             *inputs.evidence_warnings,
         ],
     }
@@ -299,14 +315,29 @@ def collect_portfolio(
         and not (repo / "docs" / "plans" / p).is_dir()
     ]
     maps = [goal_epic_maps(p, goal) for p, goal in goal_files.items()]
+    bad_epics = [
+        f"the goal.json of {p} holds epics that is not a list, so the report ignores its epics"
+        for p, goal in goal_files.items()
+        if goal and goal.get("epics") is not None and not isinstance(goal["epics"], list)
+    ]
     evidence, warnings = read_pull_request_evidence(evidence_path or repo / EVIDENCE_FILE, evidence_path is not None)
     return fold_portfolio(FoldInputs(
         portfolio, plans, tracker, stages, unknown, evidence,
         {epic: branch for branches, _ in maps for epic, branch in branches.items()},
         {head: epic for _, designs in maps for head, epic in designs.items()},
-        (*warnings, *no_plan), read_integration_evidence(repo / EVIDENCE_FILE),
+        (*warnings, *no_plan, *bad_epics), read_integration_evidence(repo / EVIDENCE_FILE),
         {report["id"]: report for report in slice_hours.collect(repo)},
     ))
+
+
+def _invalid_entity(folder: str, reason: str | None) -> dict:
+    """The entity of an invalid file. It holds each key of a valid entity with an empty value, so a reader never fails."""
+    return {
+        "id": folder, "name": folder, "title": folder, "outcome": "", "status": "invalid", "reason": reason,
+        "evidence": {"tracker": "none", "reason": None, "merged_pull_requests": None},
+        "members": [], "slices": [], "epics": [], "totals": None, "score": None, "hours": None,
+        "drift": [], "unmatched_pull_requests": [], "warnings": [],
+    }
 
 
 def collect_portfolios(
@@ -319,7 +350,7 @@ def collect_portfolios(
         if only is not None and found.folder != only:
             continue
         if found.portfolio is None:
-            entities.append({"id": found.folder, "name": found.folder, "status": "invalid", "reason": found.reason})
+            entities.append(_invalid_entity(found.folder, found.reason))
             warnings.append(f"portfolio {found.folder} is invalid: {found.reason}")
             continue
         entity = collect_portfolio(repo, found.portfolio, snapshot=snapshot)

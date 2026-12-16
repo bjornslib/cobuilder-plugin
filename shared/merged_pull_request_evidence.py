@@ -115,7 +115,8 @@ def goal_epic_maps(program: str, goal: Mapping | None) -> tuple[dict[str, str], 
     """The epic branches of a goal.json, and its `design/<program>/<slug>` branches. Both map to epic ids."""
     branches: dict[str, str] = {}
     designs: dict[str, str] = {}
-    for epic in (goal or {}).get("epics") or []:
+    epics = (goal or {}).get("epics")
+    for epic in epics if isinstance(epics, list) else []:
         if not isinstance(epic, dict) or not epic.get("id"):
             continue
         epic_id = str(epic["id"]) if "/" in str(epic["id"]) else f"{program}/{epic['id']}"

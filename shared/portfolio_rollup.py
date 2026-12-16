@@ -6,15 +6,18 @@ from collections.abc import Iterable, Mapping
 from slice_state_rule import SLICE_STATES
 
 
-def state_counts(states: Iterable[str]) -> dict[str, int]:
-    """A count for each of the seven states."""
+EPIC_STATES = (*SLICE_STATES, "merged by pull request")
+
+
+def state_counts(states: Iterable[str], words: tuple[str, ...] = SLICE_STATES) -> dict[str, int]:
+    """A count for each of the seven slice states. An epic count also holds `merged by pull request`."""
     held = list(states)
-    return {state: held.count(state) for state in SLICE_STATES}
+    return {state: held.count(state) for state in words}
 
 
-def totals(rows: list[dict]) -> dict[str, int]:
-    """The seven-state counts of the rows, and the total. A cut row stays outside the total."""
-    counts = state_counts(row["state"] for row in rows)
+def totals(rows: list[dict], words: tuple[str, ...] = SLICE_STATES) -> dict[str, int]:
+    """The counts of the rows for each word, and the total. A cut row stays outside the total."""
+    counts = state_counts((row["state"] for row in rows), words)
     return {**counts, "total": sum(count for state, count in counts.items() if state != "cut")}
 
 

@@ -1,4 +1,4 @@
-"""The rules that run across portfolio files: one program in one portfolio, and a counts_as that names an epic."""
+"""The rules that run across portfolio files: one program in one portfolio, and a counts_as that names an epic of another member."""
 from __future__ import annotations
 
 from collections.abc import Callable
@@ -24,13 +24,20 @@ def _reason_of(found: PortfolioFile, held: dict[str, list[str]], epics_of: Calla
     if portfolio is None:
         return found.reason
     where = f"{found.folder}/portfolio.json"
+    listed = [m.program for m in portfolio.members]
+    for program in dict.fromkeys(listed):
+        if listed.count(program) > 1:
+            return f"{where}: program {program} is listed twice"
     for member in portfolio.members:
         others = [folder for folder in held[member.program] if folder != found.folder]
         if others:
             return f"{where}: program {member.program} is also in portfolio {', '.join(others)}"
-    epics = frozenset().union(*(epics_of(m.program) for m in portfolio.members))
     for member in portfolio.members:
-        if member.counts_as is not None and member.counts_as not in epics:
+        if member.counts_as is None:
+            continue
+        if member.counts_as in epics_of(member.program):
+            return f"{where}: counts_as {member.counts_as} of {member.program} names an epic of the member itself"
+        if member.counts_as not in frozenset().union(*(epics_of(m.program) for m in portfolio.members)):
             return f"{where}: counts_as {member.counts_as} of {member.program} names no epic of a member"
     return None
 

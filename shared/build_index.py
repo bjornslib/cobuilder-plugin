@@ -1200,10 +1200,19 @@ def apply_epic_lifecycle(epic_status: dict[str, str], epics: list[dict], stages:
 
 
 def apply_portfolio_epic_states(epic_status: dict[str, str], portfolios: list[dict]) -> None:
-    """Set the epic state of each epic that a valid portfolio counts. An epic outside every portfolio keeps its word."""
+    """Set the epic state of each epic that a valid portfolio counts. An epic outside every portfolio keeps its word.
+
+    The epic that a `counts_as` member delivers takes the word of the first epic of that member,
+    when the index holds a page for the delivered epic.
+    """
     for portfolio in portfolios:
+        words = {}
         for epic in portfolio.get("epics", []):
             epic_status[epic["id"]] = epic["state"]
+            words.setdefault(epic["member"], epic["state"])
+        for member in portfolio.get("members", []):
+            if member.get("counts_as") in epic_status and member["program"] in words and not member.get("left"):
+                epic_status[member["counts_as"]] = words[member["program"]]
 
 
 def _slice_order(record) -> tuple[str, int]:

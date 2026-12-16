@@ -1,6 +1,7 @@
 """The integration evidence: the `integration` section of `.cobuilder/merged-pull-requests.json`.
 
-The section holds the names of the branch refs that the integration branch contains. The command runs
+The section holds the names of the branch refs that a merge commit joined to the integration branch.
+A ref whose tip is on the first-parent line of the branch is a fresh branch, and the section leaves it out. The command runs
 local git only. A ref that a person deleted after its merge gives no evidence. No code reads the subject
 of a merge commit, so the section also holds the merge count, and a gap between the two counts shows.
 """
@@ -41,7 +42,10 @@ def _read_json(path: Path) -> dict:
 def write_integration_section(repo: Path, path: Path, branch: str, fetched: str) -> list[str]:
     """Rewrite the `integration` section and keep the other sections. Return the warnings. Raise ValueError on a git failure."""
     tip = _git(repo, "rev-parse", "--verify", f"{branch}^{{commit}}")
-    refs = _git(repo, "for-each-ref", "--merged", branch, "--format=%(refname:short)", "refs/heads", "refs/remotes")
+    listed = _git(repo, "for-each-ref", "--merged", branch, "--format=%(objectname) %(refname:short)", "refs/heads", "refs/remotes")
+    # A ref whose tip is on the first-parent line holds no work of its own, so it is no evidence.
+    line = frozenset(_git(repo, "rev-list", "--first-parent", branch).split())
+    refs = [name for tip, _, name in (row.partition(" ") for row in listed.splitlines()) if name and tip not in line]
     merges = int(_git(repo, "rev-list", "--merges", "--count", branch))
     warnings = []
     if _git(repo, "rev-parse", "--is-shallow-repository") == "true":
@@ -49,7 +53,7 @@ def write_integration_section(repo: Path, path: Path, branch: str, fetched: str)
     data = _read_json(path)
     data["integration"] = {
         "branch": branch, "tip": tip, "fetched": fetched, "merge_commits": merges,
-        "merged_refs": [line for line in refs.splitlines() if line],
+        "merged_refs": refs,
     }
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")

@@ -458,7 +458,8 @@
       "in progress": 2,
       "planned": 0,
       "unknown": 2,
-      "total": 5
+      "merged by pull request": 1,
+      "total": 6
     }
   },
   "score": {

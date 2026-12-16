@@ -33,10 +33,19 @@ def _state_of(states: Sequence[str]) -> str:
     return "planned"
 
 
+def _state_of_empty(lifecycle: str | None, tracker: str, pull_request_merged: bool) -> str:
+    """An epic with no slice row reads from its own lifecycle and the pull request evidence."""
+    if tracker != "ok" or lifecycle is None:
+        return "unknown"
+    if lifecycle == "closed":
+        return "merged" if pull_request_merged else "validated"
+    return "in progress" if lifecycle == "in_progress" else "planned"
+
+
 def read_epic(
     slice_states: Sequence[str], lifecycle: str | None, tracker: str, pull_request_merged: bool = False,
 ) -> EpicReading:
-    state = _state_of(slice_states)
+    state = _state_of(slice_states) if slice_states else _state_of_empty(lifecycle, tracker, pull_request_merged)
     if pull_request_merged and tracker != "ok" and state != "cut":
         return EpicReading(
             "merged by pull request", BOARD_STATE["merged by pull request"],
