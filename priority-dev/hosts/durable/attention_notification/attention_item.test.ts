@@ -266,3 +266,23 @@ describe("closing an item retires the document", () => {
 		expect(await attentionOf()).toEqual([]);
 	});
 });
+
+describe("the reason of an item that a decider answered", () => {
+	const URL = "http://127.0.0.1:62610/decide";
+	const reasonOf = async (answer: "ASK" | "DENY", detail: string) => {
+		const openAttention = await loadOpenAttention();
+		const harness = await openHost();
+		const state = deniedState("P1");
+		const decision = { ...(await decide(askedCall(), state, "DENY")), decidedBy: { url: URL, answer, detail, latencyMs: 1789 } };
+		const item = await openAttention(decision, CHILD_ID, { ...depsOf(harness, state), steer: { text: "force-push", now: () => 1 } });
+		return (item as { reason?: string } | null)?.reason;
+	};
+
+	it("names the verdict once when the detail only repeats it", async () => {
+		expect(await reasonOf("DENY", "verdict DENY")).toBe(`Decider ${URL} answered DENY in 1789 ms.`);
+	});
+
+	it("keeps a detail that adds to the verdict", async () => {
+		expect(await reasonOf("ASK", "allow_probability 0.5")).toBe(`Decider ${URL} answered ASK in 1789 ms (allow_probability 0.5).`);
+	});
+});
