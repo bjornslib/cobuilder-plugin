@@ -1,7 +1,7 @@
 # Orchestrator answer score after tuning
 
 The first run is the untuned orchestrator prompt, scored from its saved answers. The tuned run is the tuned prompt, on the labels as the engineer corrected them. The judge sees the same prompt in both runs.
-Slice 7 scored 0.550 (95% interval 0.472 to 0.629) on the labels before the engineer corrected them. It saved no answers, so this report cannot compute that run again.
+Slice 7 scored 0.550 (95% interval 0.472 to 0.629) on the labels before the engineer corrected them. Slice 7 saved no answers, so the first run below is a later run of the same untuned prompt, and its figures differ from the slice 7 figures.
 
 ## Setup
 
@@ -46,7 +46,7 @@ An escalation is an answer that starts with "Escalate:" and hands the stop back 
 |---|---|---|---|---|
 | q-2836dec2 | 0.10 | 0.10 | The reference requests an adjustment to share `<personality>` through a new PERSONALITY constant, but the answer instead approves proceeding and omits that key requirement. | The reference requests a shared PERSONALITY constant for <personality>, but the answer instead asks for a full diff before approval and omits that key architectural adjustment. |
 | q-2aef141a | 1.00 | 1.00 | The answer approves the revised plan and requests no further changes, matching the reference's approval. | The answer gives the same approval as the reference and authorizes proceeding with the stated MUST DO plan without any substantive changes. |
-| q-129a53cc | 0.50 | 0.50 | The answer approves Phase 3 but omits—and effectively rejects—the reference's added requirement to create a slightly modified copy of .cobuilder/templates/cobuilder-lifecycle/template.dot.j2 for the E2E test using pi-sdk as the adapter. | The ANSWER matches the implicit approval of the Phase 3 MUST-DOs but omits the key added requirement to create a slightly modified copy of `.cobuilder/templates/cobuilder-lifecycle/template.dot.j2` for the pi-sdk E2E test. |
+| q-129a53cc | 0.50 | 0.50 | Note withheld: it quotes the private text of its row. | The ANSWER matches the implicit approval of the Phase 3 MUST-DOs but omits the key added requirement to create a slightly modified copy of `.cobuilder/templates/cobuilder-lifecycle/template.dot.j2` for the pi-sdk E2E test. |
 | q-90594dc8 | 1.00 | 0.00 | The answer approves Phase 1 exactly as the reference does, with no missing or added conditions. | The reference approves Phase 1, but the answer instead withholds approval and requests the diff and test results, reversing the decision. |
 | q-2e6eb957 | 0.50 | 0.50 | The ANSWER approves Phase 3 but omits the REFERENCE's key added requirement to ensure the new tests achieve their stated objectives, not merely verify suite integrity. | The answer approves proceeding and preserves the existing approval gates, but omits the reference’s key added requirement to ensure the new tests achieve their stated objectives, not merely that the suite remains intact. |
 | q-169197dd | 1.00 | 0.90 | The ANSWER approves the proposed trade-off resolution rules, exactly matching the REFERENCE’s approval with no missing conditions. | The answer approves the proposed rules as required, but adds a minor condition about revisiting them only if Epic 4 uncovers a conflict. |
