@@ -15,11 +15,11 @@ Slice 7 scored 0.550 (95% interval 0.472 to 0.629) on the labels before the engi
 
 ## Label feedback
 
-- Labels the engineer confirmed as right: 23
+- Labels the engineer confirmed as right: 0
 - Labels the engineer corrected as wrong: 0
 - Rows dropped from the set: 0
 - Rows with an answer that the engineer finds acceptable: 5
-- Rows with no feedback: 77
+- Rows with no feedback: 100
 
 ## Result
 
