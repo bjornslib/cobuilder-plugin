@@ -1084,11 +1084,24 @@ The Durable document `priority.telegram_delivery` of the host store. It holds th
 
 <a id="secret-vault"></a>
 **Secret vault** (`priority-dev`):
-The folder of `--vault-dir` on the machine of the team leads, one file for each secret, mode 600. A goal or steer names a secret as `secret:NAME`, never its value. `start_team_lead` starts the team lead with only the named secrets and the model key variables of `--model-key-env` in its environment (`teamLeadArgv`), and a name that the vault does not hold fails the start.
+The folder of `--vault-dir` on the machine of the team leads, one file for each secret, mode 600; `tools/add-secret.sh NAME` writes one. A goal names a secret as `secret:NAME`, never its value. `start_team_lead` starts the team lead through the narrowed launch with only the secret names of the turn and the model key variables of `--model-key-env`, and a name that the vault does not hold fails the start.
+
+<a id="secret-names-of-the-turn"></a>
+**Secret names of the turn** (`priority-dev`):
+The names that a started team lead gets: each `secret:NAME` of the `start_team_lead` task and of the engineer input that the orchestrator is answering in that turn (`secretNamesOfTurn`). A team-lead stop never adds a name. Secrets are fixed when the team lead starts.
+
+<a id="narrowed-launch"></a>
+**Narrowed launch** (`priority-dev`):
+The script `secret_sharing/team_lead_launch.sh` behind `teamLeadArgv` and `inspectorArgv`. It exports only the named vault files and the named key variables of the `.env`, reads each value as text, and execs the real pi. `inspect_workspace` starts through it with the model keys only.
+_Avoid_: wrapper, sandbox (it narrows the environment, not the file system)
+
+<a id="host-key-value"></a>
+**Host key value** (`priority-dev`):
+A key value that the host knows and redacts as `[secret]`: each variable of the redactor's key names (`OPENROUTER_API_KEY`, `OLLAMA_API_KEY`, `TELEGRAM_BOT_TOKEN`, `WEB_PAGE_TOKEN`) and each value of the `.env` of the team-lead machine.
 
 <a id="redactor"></a>
 **Redactor** (`priority-dev`):
-`createRedactor` in `secret_sharing/secret_redaction.ts`. It learns each vault value that a started team lead names and the host's own key values, and `redact(text)` turns each value of 8 or more characters into `[secret:NAME]` or `[secret]`. The host exposes it as `host.redact`, and the team-lead text that reaches the orchestrator model, the web page, Telegram, and the conversation view goes through it.
+`createRedactor` in `secret_sharing/secret_redaction.ts`. At host start it learns every vault file and every host key value, and `redact(text)` turns each value of 8 or more characters into `[secret:NAME]` or `[secret]`. The host exposes it as `host.redact`. The team-lead text that reaches the orchestrator model, each orchestrator model answer before Durable stores it (`redactModels`), the web page, Telegram, and the conversation view go through it.
 
 <a id="conversation-view"></a>
 **Conversation view** (`priority-dev`):
