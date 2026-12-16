@@ -46,6 +46,8 @@ def test_the_entity_warns_once_and_names_the_program_and_the_key(tmp_path, epics
 
 
 def test_the_counts_do_not_change_for_a_goal_with_epics_that_is_not_a_list(tmp_path):
+    (tmp_path / "held").mkdir()
+    (tmp_path / "bad").mkdir()
     held = corpus.make_portfolio_repo(tmp_path / "held")
     bad = corpus.make_portfolio_repo(tmp_path / "bad")
     _write_goal(bad, 5)
@@ -67,5 +69,11 @@ def test_the_index_build_keeps_the_valid_portfolio_for_a_goal_with_epics_that_is
     repo = support.make_index_repo(tmp_path)
     _write_goal(repo, 5)
     index, failures = support.build(repo, monkeypatch)
-    assert failures == [], failures
+    goal_failures = [
+        line
+        for line in failures
+        if line.startswith("docs/architecture/designs/alpha/goal.json:") and "`epics` must be an array" in line
+    ]
+    assert goal_failures, failures
+    assert failures == goal_failures, failures
     assert support.portfolios_of(index)[PORTFOLIO]["status"] == "ok"

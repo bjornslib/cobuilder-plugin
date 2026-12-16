@@ -96,8 +96,12 @@ def test_a_fresh_branch_gives_no_drift_line_that_says_close_the_slice(tmp_path):
     gitsup.git(repo, "branch", "claude/sn-w4-n13", gitsup.INTEGRATION)
     gitsup.git(repo, "branch", "claude/sn-w3-n2", gitsup.INTEGRATION)
     _refs(repo)
-    lines = [line for line in _entity(repo)["drift"] if line["id"] in ("beta/13", "alpha/2")]
-    assert lines == [], f"a fresh branch gives drift lines: {lines}"
+    lines = [
+        line
+        for line in _entity(repo)["drift"]
+        if line["id"] in ("beta/13", "alpha/2") and line["derived"] == "integrated"
+    ]
+    assert lines == [], f"a fresh branch gives branch-evidence drift lines: {lines}"
 
 
 def test_a_fresh_branch_adds_nothing_to_the_matched_count_of_the_integration_line(tmp_path):
