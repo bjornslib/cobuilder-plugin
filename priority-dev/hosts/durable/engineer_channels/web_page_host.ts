@@ -4,6 +4,9 @@
 // (the ssh name and user of the machine of the team lead, default lightning). With --team-leads lightning, the host has the route to that machine,
 // and the orchestrator starts a team lead there as `pi --mode rpc` (the way probes/route_choice/route_trial_probe.ts starts it) for a goal of the page.
 // --team-lead-task implies the route and starts one team lead with the task. With neither, the host runs with no team lead.
+// --vault-dir <absolute path on the team lead machine> (it needs --team-leads and --pi-path) turns on secrets by name: a goal or steer that holds secret:NAME
+// starts the team lead with only the vault file NAME and the model key variables of --model-key-env <NAME,NAME> (default OPENROUTER_API_KEY), read from the .env
+// of that machine, and the host redacts each value from everything that it shows. --pi-path is the real pi program, and each --pi-arg is one argument for it.
 // --policy names the policy file that the steer gate decides by, default <store file>.policy.json. A missing file gets a copy of
 // core/policy_execution/priority-policy.json once. The host reads the file again at each decision, so a hand edit needs no restart.
 // --telegram-allow names the Telegram user ids that the bot takes messages from. With TELEGRAM_BOT_TOKEN set, the host long polls the bot next
@@ -17,6 +20,7 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { ProcessPort } from "../../../core/host_ports.ts";
+import type { LaunchOptions } from "../secret_sharing/team_lead_launch.ts";
 import type { TelegramSetting } from "../telegram_delivery/telegram_job_chat.ts";
 import type { TeamLeadRoute } from "../stop_delivery/team_lead_route.ts";
 import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
@@ -53,7 +57,7 @@ const NO_TEAM_LEAD: { route: TeamLeadRoute; ports: ProcessPort } = {
 };
 
 /** The route R2a on the machine of the team leads: Pi over ssh, and `priority read` from the copy of priority-dev on that machine. */
-async function lightningTeamLeads(): Promise<{ route: TeamLeadRoute; ports: ProcessPort }> {
+async function lightningTeamLeads(launch?: LaunchOptions): Promise<{ route: TeamLeadRoute; ports: ProcessPort }> {
 	const [{ remoteEnv }, { SESSION_DIR, wrapPriority }, { secondMachinePort }, { newestLeafId }, { createRpcTeamLeadRoute }] = await Promise.all([
 		import("../../../probes/remote_coding/durable_lead_remote_tools.ts"),
 		import("../../../probes/route_choice/route_trial_probe.ts"),
@@ -68,6 +72,7 @@ async function lightningTeamLeads(): Promise<{ route: TeamLeadRoute; ports: Proc
 		env,
 		sessionDir: SESSION_DIR,
 		leafId: (file) => newestLeafId(ports, file),
+		...(launch === undefined ? {} : { launch }),
 		onError: (error, childId) => console.error(`[route error] ${childId}: ${String(error).slice(0, 300)}`),
 	});
 	return { route, ports };
@@ -91,7 +96,7 @@ function telegramSettingOf(value: string | undefined, allow: Set<number> | undef
 }
 
 /** Start the long polling of the Telegram bot in front of `host`. Without TELEGRAM_BOT_TOKEN, Telegram is off. */
-async function startTelegram(host: Pick<OversightHost, "harness" | "orchestratorId">, allow: Set<number>, setting: TelegramSetting): Promise<TelegramGateway | undefined> {
+async function startTelegram(host: Pick<OversightHost, "harness" | "orchestratorId" | "redact">, allow: Set<number>, setting: TelegramSetting): Promise<TelegramGateway | undefined> {
 	const token = process.env.TELEGRAM_BOT_TOKEN;
 	if (!token) {
 		console.log("Telegram is off: TELEGRAM_BOT_TOKEN is not set.");
@@ -105,7 +110,7 @@ async function startTelegram(host: Pick<OversightHost, "harness" | "orchestrator
 
 async function main(): Promise<void> {
 	const { values } = parseArgs({
-		options: { store: { type: "string" }, policy: { type: "string" }, port: { type: "string" }, model: { type: "string" }, "inspector-model": { type: "string" }, "team-leads": { type: "string" }, "team-lead-task": { type: "string" }, "telegram-allow": { type: "string" }, "telegram-all-jobs": { type: "string" } },
+		options: { store: { type: "string" }, policy: { type: "string" }, port: { type: "string" }, model: { type: "string" }, "inspector-model": { type: "string" }, "team-leads": { type: "string" }, "team-lead-task": { type: "string" }, "telegram-allow": { type: "string" }, "telegram-all-jobs": { type: "string" }, "vault-dir": { type: "string" }, "model-key-env": { type: "string" }, "pi-path": { type: "string" }, "pi-arg": { type: "string", multiple: true } },
 	});
 	if (values.store === undefined) throw new Error(USAGE);
 	const telegramAllow = telegramAllowOf(values["telegram-allow"]);
@@ -114,11 +119,16 @@ async function main(): Promise<void> {
 	if (!Number.isInteger(port) || port < 0) throw new Error(`--port must be a whole number, not ${values.port}`);
 	if (values["team-leads"] !== undefined && values["team-leads"] !== "lightning") throw new Error(`--team-leads must be lightning, not ${values["team-leads"]}`);
 	const task = values["team-lead-task"];
-	const teamLeads = task === undefined && values["team-leads"] === undefined ? NO_TEAM_LEAD : await lightningTeamLeads();
-	const [{ startOversightHost }, { serveWebPage }, { openPolicySource }] = await Promise.all([
+	const vaultDir = values["vault-dir"];
+	if (vaultDir !== undefined && (values["pi-path"] === undefined || !vaultDir.startsWith("/"))) throw new Error("--vault-dir must be an absolute path, and it needs --pi-path");
+	const modelKeyEnv = (values["model-key-env"] ?? "OPENROUTER_API_KEY").split(",").map((name) => name.trim());
+	const launch = vaultDir === undefined ? undefined : { vaultDir, modelKeyEnv, piPath: values["pi-path"], piArgs: values["pi-arg"] };
+	const teamLeads = task === undefined && values["team-leads"] === undefined ? NO_TEAM_LEAD : await lightningTeamLeads(launch);
+	const [{ startOversightHost }, { serveWebPage }, { openPolicySource }, { createRedactor, DEFAULT_KEY_NAMES }] = await Promise.all([
 		import("../team_lead_oversight/oversight_host.ts"),
 		import("./web_gateway.ts"),
 		import("../policy_source/policy_source.ts"),
+		import("../secret_sharing/secret_redaction.ts"),
 	]);
 	const policy = openPolicySource({ file: values.policy ?? `${values.store}.policy.json`, defaultFile: CORE_POLICY_FILE, now: Date.now });
 	let telegram: TelegramGateway | undefined;
@@ -127,6 +137,7 @@ async function main(): Promise<void> {
 		model: values.model ?? DEFAULT_MODEL,
 		inspectorModel: values["inspector-model"],
 		...teamLeads,
+		...(vaultDir === undefined ? {} : { secrets: { vaultDir, redactor: createRedactor({ keyNames: [...DEFAULT_KEY_NAMES, ...modelKeyEnv] }) } }),
 		policy,
 		decider: { fetch, env: process.env },
 		notifier: {
@@ -137,7 +148,7 @@ async function main(): Promise<void> {
 		},
 	});
 	const token = process.env.WEB_PAGE_TOKEN || randomBytes(24).toString("base64url");
-	const gateway = await serveWebPage({ host, storeFile: values.store, token, port, policy });
+	const gateway = await serveWebPage({ host, storeFile: values.store, token, port, policy, redact: host.redact });
 	console.log(`Open the web page: ${gateway.url}#token=${encodeURIComponent(token)}`);
 	telegram = telegramAllow === undefined ? undefined : await startTelegram(host, telegramAllow, telegramSetting);
 	if (task !== undefined) console.log(`team lead started: ${(await host.startTeamLead(task)).childId}`);
