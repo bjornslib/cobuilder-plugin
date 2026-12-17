@@ -1,14 +1,35 @@
 # Start pi with only the named vault files and the named model key variables in its environment.
-# Arguments: vaultDir envFile piPath secretCount keyCount, then the secret names, the key names, and the arguments of pi.
-# A value is read as text and never run: a vault file is read whole, and a key is read from the .env by its name.
+# Arguments: vaultDir envFile piPath secretCount keyCount sandboxMode, sandbox paths, then secret names, key names, and pi arguments.
 set -eu
 vault=$1
 envfile=$2
 pi=$3
 secret_count=$4
 key_count=$5
-shift 5
+sandbox_mode=$6
+shift 6
 [ -n "$envfile" ] || envfile=$HOME/priority-dev-vision/.env
+read_only=()
+if [ "$sandbox_mode" != 0 ]; then
+  read_only_count=$1
+  shift
+  i=0
+  while [ "$i" -lt "$read_only_count" ]; do
+    read_only+=("$1")
+    shift
+    i=$((i + 1))
+  done
+  nvm=$1
+  template=$2
+  agent=$3
+  work=$4
+  session=$5
+  shift 5
+  if [ "$sandbox_mode" = 2 ]; then
+    work=$PWD
+    agent=${TMPDIR:-/tmp}/pi-inspector-$$.agent
+  fi
+fi
 
 # Set dotenv_value to the value of the variable $1 in the .env, the last one when it is set twice. Return 1 when the file does not set it.
 dotenv() {
@@ -60,11 +81,11 @@ while [ "$i" -lt "$key_count" ]; do
     exit 1
   fi
   case $dotenv_value in
-    \"*\")
+    \"*)
       dotenv_value=${dotenv_value#\"}
       dotenv_value=${dotenv_value%\"}
       ;;
-    \'*\')
+    \'*)
       dotenv_value=${dotenv_value#\'}
       dotenv_value=${dotenv_value%\'}
       ;;
@@ -72,4 +93,22 @@ while [ "$i" -lt "$key_count" ]; do
   export "$key=$dotenv_value"
 done
 
-exec "$pi" "$@"
+if [ "$sandbox_mode" = 0 ]; then
+  exec "$pi" "$@"
+fi
+
+if [ ! -d "$agent" ]; then
+  mkdir -p "$agent"
+  cp -R "$template/." "$agent/"
+fi
+
+bwrap_args=(bwrap --ro-bind-try /usr /usr --ro-bind-try /bin /bin --ro-bind-try /sbin /sbin --ro-bind-try /lib /lib --ro-bind-try /lib32 /lib32 --ro-bind-try /lib64 /lib64 --ro-bind-try /libx32 /libx32 --ro-bind-try /etc /etc --proc /proc --dev /dev --tmpfs /tmp)
+for path in "${read_only[@]}"; do bwrap_args+=(--ro-bind "$path" "$path"); done
+if [ "$sandbox_mode" = 1 ]; then
+  session_dir=$(dirname "$session")
+  bwrap_args+=(--bind "$work" "$work" --bind "$session_dir" "$session_dir")
+else
+  bwrap_args+=(--ro-bind "$work" "$work" --bind "$agent" "$agent")
+fi
+bwrap_args+=(--remount-ro / --setenv HOME "$work" --setenv PI_CODING_AGENT_DIR "$agent" --chdir "$work" --unshare-pid --die-with-parent -- bash -c '. "$1/nvm.sh"; shift; exec "$@"' inner "$nvm" "$pi" "$@")
+exec "${bwrap_args[@]}"

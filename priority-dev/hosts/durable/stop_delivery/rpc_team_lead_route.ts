@@ -1,5 +1,7 @@
+import { posix } from "node:path";
 import { randomUUID } from "node:crypto";
 import { StringDecoder } from "node:string_decoder";
+import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { openProcess, type RemoteExecutionEnv } from "@earendil-works/pi-env";
 import { type LaunchOptions, teamLeadArgv } from "../secret_sharing/team_lead_launch.ts";
 import { secretNames } from "../secret_sharing/secret_vault.ts";
@@ -10,7 +12,7 @@ type StopHandler = Parameters<TeamLeadRoute["onStop"]>[0];
 type SteerAnswer = "queued" | "refused";
 
 /** One team lead. `token` names its live Pi process, so that a replaced process can no longer speak for it. */
-type Lead = { sessionFile: string; secrets: string[]; process: RpcProcess | undefined; token: object; steers: ((answer: SteerAnswer) => void)[]; stops: Promise<void> };
+type Lead = { sessionFile: string; workDir: string; secrets: string[]; process: RpcProcess | undefined; token: object; steers: ((answer: SteerAnswer) => void)[]; stops: Promise<void> };
 
 const jsonLine = (value: object) => `${JSON.stringify(value)}\n`;
 
@@ -25,11 +27,13 @@ export function createRpcTeamLeadRoute(options: {
 	env: RemoteExecutionEnv;
 	sessionDir: string;
 	leafId(sessionFile: string): Promise<string>;
+	jobsRoot?: string;
 	/** Start each team lead with only its named secrets and the model key. Omitted: `pi --mode rpc --session <file>`. */
 	launch?: LaunchOptions;
 	/** Gets the error of a stop that the handler or `leafId` failed, and the id of the team lead. That stop is lost; the next one still runs. */
 	onError?(error: unknown, childId: string): void;
 }): TeamLeadRoute {
+	if (options.launch?.sandbox !== undefined && options.jobsRoot === undefined) throw new Error("A sandbox needs jobsRoot so each team lead has its own folders");
 	const leads = new Map<string, Lead>();
 	let handler: StopHandler | undefined;
 
@@ -77,8 +81,10 @@ export function createRpcTeamLeadRoute(options: {
 			}
 		};
 		const process = await openProcess(options.env.connection, {
-			cwd: options.env.cwd,
-			argv: options.launch === undefined ? ["pi", "--mode", "rpc", "--session", lead.sessionFile] : teamLeadArgv({ ...options.launch, names: lead.secrets, sessionFile: lead.sessionFile }),
+			cwd: lead.workDir,
+			argv: options.launch === undefined
+				? ["pi", "--mode", "rpc", "--session", lead.sessionFile]
+				: teamLeadArgv({ ...options.launch, names: lead.secrets, sessionFile: lead.sessionFile, workDir: lead.workDir }),
 			onStdout,
 		});
 		const ended = () => {
@@ -94,7 +100,14 @@ export function createRpcTeamLeadRoute(options: {
 	return {
 		async start(task, startOptions) {
 			const childId = `team-lead-${randomUUID()}`;
-			const lead: Lead = { sessionFile: `${options.sessionDir}/${childId}.jsonl`, secrets: startOptions?.secrets ?? secretNames(task), process: undefined, token: {}, steers: [], stops: Promise.resolve() };
+			const jobDir = options.jobsRoot === undefined ? undefined : posix.join(options.jobsRoot, childId);
+			const workDir = jobDir === undefined ? options.env.cwd : posix.join(jobDir, "work");
+			const sessionDir = jobDir === undefined ? options.sessionDir : posix.join(jobDir, "session");
+			if (jobDir !== undefined) {
+				await options.env.createDir(workDir, { recursive: true }, BACKGROUND_CONTEXT);
+				await options.env.createDir(sessionDir, { recursive: true }, BACKGROUND_CONTEXT);
+			}
+			const lead: Lead = { sessionFile: `${sessionDir}/${childId}.jsonl`, workDir, secrets: startOptions?.secrets ?? secretNames(task), process: undefined, token: {}, steers: [], stops: Promise.resolve() };
 			const process = await launch(childId, lead);
 			leads.set(childId, lead);
 			process.write(jsonLine({ type: "prompt", message: task }));

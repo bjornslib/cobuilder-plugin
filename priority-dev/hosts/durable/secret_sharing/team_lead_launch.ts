@@ -1,5 +1,9 @@
 import { readFileSync } from "node:fs";
 import { SECRET_NAME } from "./secret_vault.ts";
+import { teamLeadAgentDir } from "../team_lead_sandbox/team_lead_sandbox.ts";
+
+/** The optional bubblewrap settings for one team lead. */
+export type SandboxSetting = { readOnly: string[]; nvmDir: string; agentTemplateDir: string };
 
 /** What a launch needs besides the secrets of one team lead: where the vault is, which model key variables to pass, and which pi to run. */
 export type LaunchOptions = {
@@ -11,6 +15,7 @@ export type LaunchOptions = {
 	piPath?: string;
 	/** Arguments for pi after `--mode rpc --session <file>` of a team lead, such as `--provider` and `--model`. An inspector does not use them. */
 	piArgs?: string[];
+	sandbox?: SandboxSetting;
 };
 
 const SCRIPT = readFileSync(new URL("./team_lead_launch.sh", import.meta.url), "utf8");
@@ -20,19 +25,31 @@ function checkedNames(kind: string, names: string[]): string[] {
 	return names;
 }
 
-/** `bash -c` with a script that puts the vault files of `names` and the model key variables of `modelKeyEnv` into the environment of pi, and nothing else of the vault or the .env, then runs pi with `args`. */
-function narrowedArgv(o: LaunchOptions & { names: string[]; args: string[] }): string[] {
+/** `bash -c` with a script that puts the vault files of `names` and the model key variables of `modelKeyEnv` into the environment of pi, then runs pi. */
+function narrowedArgv(o: LaunchOptions & { names: string[]; args: string[]; workDir?: string; sessionFile?: string; inspector?: boolean }): string[] {
 	const names = checkedNames("The secret name", o.names);
 	const keys = checkedNames("The model key name", o.modelKeyEnv);
-	return ["bash", "-c", SCRIPT, "narrowed-launch", o.vaultDir, o.envFile ?? "", o.piPath ?? "pi", String(names.length), String(keys.length), ...names, ...keys, ...o.args];
+	const sandbox = o.sandbox;
+	if (sandbox !== undefined && !o.inspector && (o.workDir === undefined || o.sessionFile === undefined)) throw new Error("A sandboxed team lead needs a work folder and session file");
+	const metadata = sandbox === undefined ? ["0"] : [
+		o.inspector ? "2" : "1",
+		String(sandbox.readOnly.length),
+		...sandbox.readOnly,
+		sandbox.nvmDir,
+		sandbox.agentTemplateDir,
+		o.inspector ? "" : teamLeadAgentDir(o.sessionFile as string),
+		o.inspector ? "" : o.workDir as string,
+		o.inspector ? "" : o.sessionFile as string,
+	];
+	return ["bash", "-c", SCRIPT, "narrowed-launch", o.vaultDir, o.envFile ?? "", o.piPath ?? "pi", String(names.length), String(keys.length), ...metadata, ...names, ...keys, ...o.args];
 }
 
-/** The argv of one team lead: the narrowed launch of `pi --mode rpc --session <sessionFile>` with the secrets of `names`. The argv holds names and paths, never a value. */
-export function teamLeadArgv(o: LaunchOptions & { names: string[]; sessionFile: string }): string[] {
-	return narrowedArgv({ ...o, args: ["--mode", "rpc", "--session", o.sessionFile, ...(o.piArgs ?? [])] });
+/** The argv of one team lead: the narrowed launch of `pi --mode rpc --session <sessionFile>` with the secrets of `names`. */
+export function teamLeadArgv(o: LaunchOptions & { names: string[]; sessionFile: string; workDir?: string }): string[] {
+	return narrowedArgv({ ...o, args: ["--mode", "rpc", "--session", o.sessionFile, ...(o.sandbox === undefined ? [] : ["--tools", "+grep,+find,+ls"]), ...(o.piArgs ?? [])] });
 }
 
 /** The argv of one inspector: the narrowed launch of pi with `args`, the model keys, and no vault secret. */
 export function inspectorArgv(o: LaunchOptions, args: string[]): string[] {
-	return narrowedArgv({ ...o, names: [], args });
+	return narrowedArgv({ ...o, names: [], args, inspector: true });
 }
