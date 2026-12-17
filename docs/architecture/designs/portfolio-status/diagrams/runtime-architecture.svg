@@ -1,0 +1,212 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 640" font-family="ui-monospace, Menlo, Monaco, monospace" font-size="12" aria-labelledby="doc-title">
+  <title id="doc-title">Runtime architecture of the portfolio-status design (a prediction): the reader, the viewer page and the Kanban board, the session that runs gh and local git, the shared scripts and the fold, the index, the evidence file, the tracker store that may be missing, the authored portfolio file and plans, GitHub, and local git.</title>
+  <defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3D3D3A"/></marker></defs>
+  <g id="bound-client">
+    <title>client boundary: the browser, the viewer shell, the portfolio page, and the Kanban board</title>
+    <rect x="20" y="100" width="300" height="520" fill="none" stroke="#3D3D3A" stroke-width="1.5" rx="8"/>
+    <text x="32" y="120" fill="#87867F">client: browser and viewer shell</text>
+  </g>
+  <g id="bound-session">
+    <title>session boundary: the agent session that runs doctor, the refresh, gh, and the report</title>
+    <rect x="350" y="100" width="260" height="520" fill="none" stroke="#3D3D3A" stroke-width="1.5" rx="8"/>
+    <text x="362" y="120" fill="#87867F">session: the agent that runs gh and git</text>
+  </g>
+  <g id="bound-infra">
+    <title>infra boundary: shared scripts that build the index and fold the portfolio</title>
+    <rect x="640" y="100" width="330" height="520" fill="none" stroke="#3D3D3A" stroke-width="1.5" rx="8"/>
+    <text x="652" y="120" fill="#87867F">infra: shared/ scripts</text>
+  </g>
+  <g id="bound-data">
+    <title>data boundary: the derived index, the derived evidence file, and the tracker store</title>
+    <rect x="1000" y="100" width="230" height="520" fill="none" stroke="#3D3D3A" stroke-width="1.5" rx="8"/>
+    <text x="1012" y="120" fill="#87867F">data: index, tracker store, evidence file</text>
+  </g>
+  <g id="bound-authored">
+    <title>authored boundary: the docs district, source that people edit</title>
+    <rect x="1260" y="100" width="220" height="360" fill="none" stroke="#3D3D3A" stroke-width="1.5" rx="8"/>
+    <text x="1272" y="120" fill="#87867F">authored: docs/ district</text>
+  </g>
+  <g id="bound-external">
+    <title>external boundary: GitHub, read only through gh, and local git, read only through git for-each-ref, both in the session</title>
+    <rect x="1260" y="470" width="220" height="150" fill="none" stroke="#3D3D3A" stroke-width="1.5" rx="8" stroke-dasharray="6 4"/>
+    <text x="1272" y="490" fill="#87867F">external: GitHub, local git</text>
+  </g>
+  <g id="n-reader">
+    <title>Reader: asks for the status of a portfolio</title>
+    <rect x="38" y="135" width="264" height="50" fill="#F0EEE6" stroke="#3D3D3A" stroke-width="1.5" rx="10"/>
+    <text x="48" y="157" fill="#141413">Reader</text>
+    <text x="48" y="173" fill="#87867F" font-size="10">asks for the portfolio status</text>
+  </g>
+  <g id="n-page">
+    <title>shell/portfolio/: the proposed page at #/portfolio/&lt;name&gt;, drawn from index rows</title>
+    <rect x="38" y="215" width="264" height="64" fill="#E3DACC" stroke="#3D3D3A" stroke-width="1.5"/>
+    <text x="48" y="237" fill="#141413">shell/portfolio/</text>
+    <text x="48" y="253" fill="#87867F" font-size="10">page #/portfolio/&lt;name&gt;</text>
+    <rect x="248" y="261" width="46" height="13" fill="none" stroke="#B04A3F" stroke-width="1" rx="4"/>
+    <text x="253" y="271" fill="#B04A3F" font-size="9">pending</text>
+  </g>
+  <g id="n-data">
+    <title>src/data/: loadIndex and the joins, the one reader of the index</title>
+    <rect x="38" y="310" width="264" height="64" fill="#F0EEE6" stroke="#3D3D3A" stroke-width="1.5"/>
+    <text x="48" y="332" fill="#141413">src/data/</text>
+    <text x="48" y="348" fill="#87867F" font-size="10">loadIndex and the joins</text>
+  </g>
+  <g id="n-board">
+    <title>shell/board/: the Kanban board, gains the portfolio scope, reads portfolio rows</title>
+    <rect x="38" y="400" width="264" height="64" fill="#E3DACC" stroke="#3D3D3A" stroke-width="1.5"/>
+    <text x="48" y="422" fill="#141413">shell/board/</text>
+    <text x="48" y="438" fill="#87867F" font-size="10">portfolio scope, no state</text>
+    <rect x="248" y="446" width="46" height="13" fill="none" stroke="#B04A3F" stroke-width="1" rx="4"/>
+    <text x="253" y="456" fill="#B04A3F" font-size="9">pending</text>
+  </g>
+  <g id="n-session">
+    <title>Session: runs doctor, the refresh, gh, the integration command, and the report script</title>
+    <rect x="368" y="135" width="224" height="64" fill="#F0EEE6" stroke="#3D3D3A" stroke-width="1.5" rx="10"/>
+    <text x="378" y="157" fill="#141413">Session (agent)</text>
+    <text x="378" y="173" fill="#87867F" font-size="10">doctor, refresh, gh, git, report</text>
+  </g>
+  <g id="n-procedure">
+    <title>portfolio-report.md: the proposed session procedure</title>
+    <rect x="368" y="230" width="224" height="56" fill="#E3DACC" stroke="#3D3D3A" stroke-width="1.5"/>
+    <text x="378" y="252" fill="#141413">portfolio-report.md</text>
+    <text x="378" y="268" fill="#87867F" font-size="10">session procedure</text>
+    <rect x="538" y="268" width="46" height="13" fill="none" stroke="#B04A3F" stroke-width="1" rx="4"/>
+    <text x="543" y="278" fill="#B04A3F" font-size="9">pending</text>
+  </g>
+  <g id="n-build">
+    <title>build_index.py: writes the index, and degrades when the tracker store is unreadable</title>
+    <rect x="658" y="135" width="294" height="64" fill="#E3DACC" stroke="#3D3D3A" stroke-width="1.5" rx="10"/>
+    <text x="668" y="157" fill="#141413">build_index.py</text>
+    <text x="668" y="173" fill="#87867F" font-size="10">writes index; degrades, no refusal</text>
+    <rect x="898" y="181" width="46" height="13" fill="none" stroke="#B04A3F" stroke-width="1" rx="4"/>
+    <text x="903" y="191" fill="#B04A3F" font-size="9">pending</text>
+  </g>
+  <g id="n-report">
+    <title>portfolio_report.py: the proposed fold and text report</title>
+    <rect x="658" y="225" width="294" height="56" fill="#E3DACC" stroke="#3D3D3A" stroke-width="1.5" rx="10"/>
+    <text x="668" y="247" fill="#141413">portfolio_report.py</text>
+    <text x="668" y="263" fill="#87867F" font-size="10">fold + text report</text>
+    <rect x="898" y="263" width="46" height="13" fill="none" stroke="#B04A3F" stroke-width="1" rx="4"/>
+    <text x="903" y="273" fill="#B04A3F" font-size="9">pending</text>
+  </g>
+  <g id="n-portfolio">
+    <title>portfolio.py: the proposed reader and checks of the portfolio file</title>
+    <rect x="658" y="305" width="294" height="56" fill="#E3DACC" stroke="#3D3D3A" stroke-width="1.5"/>
+    <text x="668" y="327" fill="#141413">portfolio.py</text>
+    <text x="668" y="343" fill="#87867F" font-size="10">reads and checks the file</text>
+    <rect x="898" y="343" width="46" height="13" fill="none" stroke="#B04A3F" stroke-width="1" rx="4"/>
+    <text x="903" y="353" fill="#B04A3F" font-size="9">pending</text>
+  </g>
+  <g id="n-cli">
+    <title>tracker.py: doctor gains the key store</title>
+    <rect x="658" y="385" width="294" height="56" fill="#E3DACC" stroke="#3D3D3A" stroke-width="1.5" rx="10"/>
+    <text x="668" y="407" fill="#141413">tracker.py</text>
+    <text x="668" y="423" fill="#87867F" font-size="10">doctor gains store key</text>
+    <rect x="898" y="423" width="46" height="13" fill="none" stroke="#B04A3F" stroke-width="1" rx="4"/>
+    <text x="903" y="433" fill="#B04A3F" font-size="9">pending</text>
+  </g>
+  <g id="n-port">
+    <title>tracker_port/: reader.snapshot over the beads adapter, unchanged</title>
+    <rect x="658" y="465" width="294" height="56" fill="#F0EEE6" stroke="#3D3D3A" stroke-width="1.5"/>
+    <text x="668" y="487" fill="#141413">tracker_port/</text>
+    <text x="668" y="503" fill="#87867F" font-size="10">reader.snapshot, unchanged</text>
+  </g>
+  <g id="n-hours">
+    <title>slice_hours.py: reads the Hours section of slice reports, unchanged</title>
+    <rect x="658" y="545" width="294" height="56" fill="#F0EEE6" stroke="#3D3D3A" stroke-width="1.5"/>
+    <text x="668" y="567" fill="#141413">slice_hours.py</text>
+    <text x="668" y="583" fill="#87867F" font-size="10">hours, unchanged</text>
+  </g>
+  <g id="n-index">
+    <title>data/index.json: the built index, gains the entity portfolio</title>
+    <rect x="1018" y="135" width="194" height="64" fill="#E3DACC" stroke="#3D3D3A" stroke-width="1.5"/>
+    <text x="1028" y="157" fill="#141413">data/index.json</text>
+    <text x="1028" y="173" fill="#87867F" font-size="10">gains entity portfolio</text>
+    <rect x="1158" y="181" width="46" height="13" fill="none" stroke="#B04A3F" stroke-width="1" rx="4"/>
+    <text x="1163" y="191" fill="#B04A3F" font-size="9">pending</text>
+  </g>
+  <g id="n-evidence">
+    <title>merged-pull-requests.json: derived evidence file with pull requests and integration refs, ignored by git</title>
+    <rect x="1018" y="255" width="194" height="64" fill="#E3DACC" stroke="#3D3D3A" stroke-width="1.5"/>
+    <text x="1028" y="277" fill="#141413">.cobuilder/</text>
+    <text x="1028" y="293" fill="#87867F" font-size="10">merged-pull-requests.json</text>
+    <rect x="1158" y="301" width="46" height="13" fill="none" stroke="#B04A3F" stroke-width="1" rx="4"/>
+    <text x="1163" y="311" fill="#B04A3F" font-size="9">pending</text>
+  </g>
+  <g id="n-store">
+    <title>Tracker store: bd and Dolt, may be missing</title>
+    <rect x="1018" y="385" width="194" height="64" fill="#F0EEE6" stroke="#3D3D3A" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="1028" y="407" fill="#141413">Tracker store</text>
+    <text x="1028" y="423" fill="#87867F" font-size="10">bd + Dolt, may be missing</text>
+  </g>
+  <g id="n-pfile">
+    <title>portfolio.json: the proposed authored portfolio file</title>
+    <rect x="1278" y="135" width="184" height="64" fill="#E3DACC" stroke="#3D3D3A" stroke-width="1.5"/>
+    <text x="1288" y="157" fill="#141413">portfolio.json</text>
+    <text x="1288" y="173" fill="#87867F" font-size="10">one file for each portfolio</text>
+    <rect x="1408" y="181" width="46" height="13" fill="none" stroke="#B04A3F" stroke-width="1" rx="4"/>
+    <text x="1413" y="191" fill="#B04A3F" font-size="9">pending</text>
+  </g>
+  <g id="n-plans">
+    <title>docs/plans and slice reports: ids, names, order, hours</title>
+    <rect x="1278" y="255" width="184" height="64" fill="#F0EEE6" stroke="#3D3D3A" stroke-width="1.5"/>
+    <text x="1288" y="277" fill="#141413">docs/plans</text>
+    <text x="1288" y="293" fill="#87867F" font-size="10">ids, names, hours</text>
+  </g>
+  <g id="n-github">
+    <title>GitHub: merged pull requests, read with gh only</title>
+    <rect x="1278" y="498" width="184" height="52" fill="#F0EEE6" stroke="#3D3D3A" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="1288" y="520" fill="#141413">GitHub</text>
+    <text x="1288" y="536" fill="#87867F" font-size="10">merged pull requests</text>
+  </g>
+  <g id="n-localgit">
+    <title>Local git: branch refs of the integration branch, read with git for-each-ref only</title>
+    <rect x="1278" y="558" width="184" height="52" fill="#F0EEE6" stroke="#3D3D3A" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="1288" y="580" fill="#141413">Local git</text>
+    <text x="1288" y="596" fill="#87867F" font-size="10">integration branch refs</text>
+  </g>
+  <g id="edges">
+    <title>edges: every edge that crosses a boundary carries its protocol</title>
+    <line x1="170" y1="185" x2="170" y2="215" stroke="#3D3D3A" stroke-width="1" marker-end="url(#arrow)"/>
+    <text x="174" y="197" fill="#3D3D3A" font-size="9">open address</text>
+    <line x1="170" y1="279" x2="170" y2="310" stroke="#3D3D3A" stroke-width="1" marker-end="url(#arrow)"/>
+    <text x="174" y="291" fill="#3D3D3A" font-size="9">import</text>
+    <line x1="302" y1="342" x2="1018" y2="180" stroke="#3D3D3A" stroke-width="1" marker-end="url(#arrow)"/>
+    <text x="664" y="258" fill="#3D3D3A" font-size="9">fs read</text>
+    <line x1="170" y1="400" x2="170" y2="374" stroke="#3D3D3A" stroke-width="1" marker-end="url(#arrow)"/>
+    <text x="174" y="384" fill="#3D3D3A" font-size="9">import</text>
+    <line x1="592" y1="170" x2="658" y2="413" stroke="#3D3D3A" stroke-width="1" marker-end="url(#arrow)"/>
+    <text x="629" y="288" fill="#3D3D3A" font-size="9">uv run</text>
+    <line x1="592" y1="185" x2="658" y2="250" stroke="#3D3D3A" stroke-width="1" marker-end="url(#arrow)"/>
+    <text x="629" y="214" fill="#3D3D3A" font-size="9">uv run</text>
+    <line x1="592" y1="200" x2="1018" y2="285" stroke="#3D3D3A" stroke-width="1" marker-end="url(#arrow)"/>
+    <text x="809" y="239" fill="#3D3D3A" font-size="9">fs write</text>
+    <line x1="592" y1="190" x2="1278" y2="524" stroke="#3D3D3A" stroke-width="1" marker-end="url(#arrow)"/>
+    <text x="939" y="354" fill="#3D3D3A" font-size="9">gh CLI</text>
+    <line x1="592" y1="195" x2="1278" y2="584" stroke="#3D3D3A" stroke-width="1" marker-end="url(#arrow)"/>
+    <text x="939" y="386" fill="#3D3D3A" font-size="9">git CLI</text>
+    <line x1="805" y1="199" x2="805" y2="225" stroke="#3D3D3A" stroke-width="1" marker-end="url(#arrow)"/>
+    <text x="809" y="209" fill="#3D3D3A" font-size="9">python import</text>
+    <line x1="805" y1="281" x2="805" y2="305" stroke="#3D3D3A" stroke-width="1" marker-end="url(#arrow)"/>
+    <text x="809" y="290" fill="#3D3D3A" font-size="9">python import</text>
+    <line x1="900" y1="281" x2="900" y2="465" stroke="#3D3D3A" stroke-width="1" marker-end="url(#arrow)"/>
+    <text x="904" y="370" fill="#3D3D3A" font-size="9">python import</text>
+    <line x1="940" y1="281" x2="940" y2="545" stroke="#3D3D3A" stroke-width="1" marker-end="url(#arrow)"/>
+    <text x="944" y="410" fill="#3D3D3A" font-size="9">python import</text>
+    <line x1="952" y1="167" x2="1018" y2="167" stroke="#3D3D3A" stroke-width="1" marker-end="url(#arrow)"/>
+    <text x="989" y="164" fill="#3D3D3A" font-size="9">fs write</text>
+    <line x1="952" y1="493" x2="1018" y2="430" stroke="#3D3D3A" stroke-width="1" marker-end="url(#arrow)"/>
+    <text x="989" y="458" fill="#3D3D3A" font-size="9">bd subprocess</text>
+    <line x1="952" y1="260" x2="1018" y2="285" stroke="#3D3D3A" stroke-width="1" marker-end="url(#arrow)"/>
+    <text x="989" y="269" fill="#3D3D3A" font-size="9">fs read</text>
+    <line x1="952" y1="333" x2="1278" y2="190" stroke="#3D3D3A" stroke-width="1" marker-end="url(#arrow)"/>
+    <text x="1119" y="258" fill="#3D3D3A" font-size="9">fs read</text>
+    <line x1="952" y1="573" x2="1278" y2="300" stroke="#3D3D3A" stroke-width="1" marker-end="url(#arrow)"/>
+    <text x="1119" y="433" fill="#3D3D3A" font-size="9">fs read</text>
+  </g>
+  <g id="legend">
+    <title>legend: a pending badge marks an element that the design only proposes. A dashed border marks an external or missing store.</title>
+    <text x="20" y="30" fill="#141413">portfolio-status: a prediction from ADR-0055. No code exists.</text>
+    <text x="20" y="50" fill="#87867F" font-size="10">Tan fill and pending badge: proposed. Dashed border: external or maybe missing.</text>
+  </g>
+</svg>

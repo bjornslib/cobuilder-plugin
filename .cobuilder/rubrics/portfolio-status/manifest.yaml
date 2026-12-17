@@ -1,0 +1,32 @@
+feature: portfolio-status
+test_command: "uv run pytest tests -q && cd plugins/artifact/viewer && npm run typecheck && npm run test && npm run build"
+thresholds:
+  accept: 0.90
+  investigate: 0.70
+max_attempts: 3
+epics:
+  - { id: "E1", name: "An unreadable tracker degrades the build and never stops it", slices: [1, 2, 3] }
+  - { id: "E2", name: "The portfolio rolls up tracker and merged pull request evidence", slices: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13] }
+  - { id: "E3", name: "The portfolio status page", slices: [14, 15, 16] }
+  - { id: "E4", name: "The portfolio Kanban board", slices: [17, 18, 19, 20] }
+slices:
+  - { id: 1, name: "tracker.py doctor names an unreadable store", epic: "E1", weight: 0.03 }
+  - { id: 2, name: "The index build writes with an unreadable tracker", epic: "E1", weight: 0.06 }
+  - { id: 3, name: "A design with an unread stage shows on one card", epic: "E1", weight: 0.05 }
+  - { id: 4, name: "The report counts each epic and slice once from the tracker", epic: "E2", weight: 0.08 }
+  - { id: 5, name: "An invalid portfolio file exits 4 with its reason", epic: "E2", weight: 0.04 }
+  - { id: 6, name: "A merged pull request reads merged only for a whole closed epic", epic: "E2", weight: 0.07 }
+  - { id: 7, name: "A slice branch in the integration branch reads integrated", epic: "E2", weight: 0.07 }
+  - { id: 8, name: "Table drift shows as a line and changes no count", epic: "E2", weight: 0.04 }
+  - { id: 9, name: "The report rolls up score and hours", epic: "E2", weight: 0.04 }
+  - { id: 10, name: "With no tracker database, the report labels every figure", epic: "E2", weight: 0.06 }
+  - { id: 11, name: "The index holds the portfolio and one epic state", epic: "E2", weight: 0.08 }
+  - { id: 12, name: "The pull request refresh closes an epic only when every slice is closed", epic: "E2", weight: 0.04 }
+  - { id: 13, name: "A session answers what the status of the portfolio is", epic: "E2", weight: 0.04 }
+  - { id: 14, name: "The page lists the portfolios and the top bar opens it", epic: "E3", weight: 0.04 }
+  - { id: 15, name: "The page shows one portfolio with its members and epic rows", epic: "E3", weight: 0.05 }
+  - { id: 16, name: "The page shows drift, warnings, and the evidence repair steps", epic: "E3", weight: 0.04 }
+  - { id: 17, name: "The scoped board shows every epic in five columns", epic: "E4", weight: 0.05 }
+  - { id: 18, name: "The Cards switch lists every counted slice", epic: "E4", weight: 0.04 }
+  - { id: 19, name: "Chips, the evidence header, and the member filter", epic: "E4", weight: 0.04 }
+  - { id: 20, name: "The AWAMS-shaped fixture runs the whole chain to the board", epic: "E4", weight: 0.04 }
