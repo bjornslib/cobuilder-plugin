@@ -26,21 +26,24 @@ function checkedNames(kind: string, names: string[]): string[] {
 }
 
 /** `bash -c` with a script that puts the vault files of `names` and the model key variables of `modelKeyEnv` into the environment of pi, then runs pi. */
-function narrowedArgv(o: LaunchOptions & { names: string[]; args: string[]; workDir?: string; sessionFile?: string; inspector?: boolean }): string[] {
+function narrowedArgv(o: LaunchOptions & { names: string[]; args: string[]; workDir?: string; sessionFile?: string; folder?: string; inspector?: boolean }): string[] {
 	const names = checkedNames("The secret name", o.names);
 	const keys = checkedNames("The model key name", o.modelKeyEnv);
 	const sandbox = o.sandbox;
+	if (o.inspector && o.folder === undefined) throw new Error("An inspector needs a folder");
 	if (sandbox !== undefined && !o.inspector && (o.workDir === undefined || o.sessionFile === undefined)) throw new Error("A sandboxed team lead needs a work folder and session file");
-	const metadata = sandbox === undefined ? ["0"] : [
-		o.inspector ? "2" : "1",
-		String(sandbox.readOnly.length),
-		...sandbox.readOnly,
-		sandbox.nvmDir,
-		sandbox.agentTemplateDir,
-		o.inspector ? "" : teamLeadAgentDir(o.sessionFile as string),
-		o.inspector ? "" : o.workDir as string,
-		o.inspector ? "" : o.sessionFile as string,
-	];
+	const metadata = sandbox === undefined
+		? o.inspector ? ["3", o.folder as string] : ["0"]
+		: [
+				o.inspector ? "2" : "1",
+				String(sandbox.readOnly.length),
+				...sandbox.readOnly,
+				sandbox.nvmDir,
+				sandbox.agentTemplateDir,
+				o.inspector ? "" : teamLeadAgentDir(o.sessionFile as string),
+				o.inspector ? o.folder as string : o.workDir as string,
+				o.inspector ? "" : o.sessionFile as string,
+			];
 	return ["bash", "-c", SCRIPT, "narrowed-launch", o.vaultDir, o.envFile ?? "", o.piPath ?? "pi", String(names.length), String(keys.length), ...metadata, ...names, ...keys, ...o.args];
 }
 
@@ -49,7 +52,6 @@ export function teamLeadArgv(o: LaunchOptions & { names: string[]; sessionFile: 
 	return narrowedArgv({ ...o, args: ["--mode", "rpc", "--session", o.sessionFile, ...(o.sandbox === undefined ? [] : ["--tools", "+grep,+find,+ls"]), ...(o.piArgs ?? [])] });
 }
 
-/** The argv of one inspector: the narrowed launch of pi with `args`, the model keys, and no vault secret. */
-export function inspectorArgv(o: LaunchOptions, args: string[]): string[] {
-	return narrowedArgv({ ...o, names: [], args, inspector: true });
+export function inspectorArgv(o: LaunchOptions, args: string[], folder: string): string[] {
+	return narrowedArgv({ ...o, names: [], args, inspector: true, folder });
 }

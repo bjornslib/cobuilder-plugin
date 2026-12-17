@@ -1,5 +1,5 @@
 # Start pi with only the named vault files and the named model key variables in its environment.
-# Arguments: vaultDir envFile piPath secretCount keyCount sandboxMode, sandbox paths, then secret names, key names, and pi arguments.
+# Arguments: vaultDir envFile piPath secretCount keyCount sandboxMode, mode settings, then secret names, key names, and pi arguments.
 set -eu
 vault=$1
 envfile=$2
@@ -8,9 +8,13 @@ secret_count=$4
 key_count=$5
 sandbox_mode=$6
 shift 6
+if [ "$sandbox_mode" = 3 ]; then
+  folder=$1
+  shift
+fi
 [ -n "$envfile" ] || envfile=$HOME/priority-dev-vision/.env
 read_only=()
-if [ "$sandbox_mode" != 0 ]; then
+if [ "$sandbox_mode" = 1 ] || [ "$sandbox_mode" = 2 ]; then
   read_only_count=$1
   shift
   i=0
@@ -24,11 +28,11 @@ if [ "$sandbox_mode" != 0 ]; then
   agent=$3
   work=$4
   session=$5
-  shift 5
   if [ "$sandbox_mode" = 2 ]; then
-    work=$PWD
+    folder=$work
     agent=${TMPDIR:-/tmp}/pi-inspector-$$.agent
   fi
+  shift 5
 fi
 
 # Set dotenv_value to the value of the variable $1 in the .env, the last one when it is set twice. Return 1 when the file does not set it.
@@ -94,6 +98,10 @@ while [ "$i" -lt "$key_count" ]; do
 done
 
 if [ "$sandbox_mode" = 0 ]; then
+  exec "$pi" "$@"
+fi
+if [ "$sandbox_mode" = 3 ]; then
+  cd "$folder"
   exec "$pi" "$@"
 fi
 

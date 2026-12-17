@@ -18,9 +18,11 @@ const PREAMBLE =
  * The argv of one fresh `pi -p` inspector session: no session file, MCP, extension, or skill, and only INSPECTION_TOOLS.
  * With `launch`, it is the narrowed launch of the real pi: the model key variables and no vault secret.
  */
-export function inspectionArgv(question: string, model: string, launch?: LaunchOptions): string[] {
+export function inspectionArgv(question: string, model: string, launch: LaunchOptions | undefined, folder: string): string[] {
 	const args = ["-p", "--no-session", "--no-mcp", "--no-extensions", "--no-skills", "--tools", INSPECTION_TOOLS.join(","), "--model", model, `${PREAMBLE}${question}`];
-	return launch === undefined ? ["pi", ...args] : narrowedInspectorArgv(launch, args);
+	return launch === undefined
+		? ["bash", "-c", 'cd "$1" && shift && exec "$@"', "inspect", folder, "pi", ...args]
+		: narrowedInspectorArgv(launch, args, folder);
 }
 
 export type InspectionResult = { ok: true; answer: string } | { ok: false; reason: string };
@@ -28,7 +30,7 @@ export type InspectionResult = { ok: true; answer: string } | { ok: false; reaso
 /** Run one inspector session in `cwd`. The result states a failure (a nonzero exit, a blank answer, a timeout); the function never throws. */
 export async function inspectWorkspaceAt(ports: ProcessPort, cwd: string, question: string, options: { model: string; timeoutMs?: number; launch?: LaunchOptions }): Promise<InspectionResult> {
 	try {
-		const run = await ports.run(inspectionArgv(question, options.model, options.launch), { cwd, timeoutMs: options.timeoutMs ?? DEFAULT_TIMEOUT_MS });
+		const run = await ports.run(inspectionArgv(question, options.model, options.launch, cwd), { cwd, timeoutMs: options.timeoutMs ?? DEFAULT_TIMEOUT_MS });
 		if (run.exitCode !== 0) return { ok: false, reason: `pi exited with ${run.exitCode}: ${run.stderr.trim().split("\n").pop() ?? ""}` };
 		const answer = run.stdout.trim();
 		return answer === "" ? { ok: false, reason: "pi gave a blank answer" } : { ok: true, answer };

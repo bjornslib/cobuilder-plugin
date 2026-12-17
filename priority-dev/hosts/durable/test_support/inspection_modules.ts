@@ -50,6 +50,7 @@ export type PiReply = { exitCode: number; stdout: string; stderr?: string } | "t
 export function inspectionProcessPort(files: Record<string, string>, pi: PiReply = { exitCode: 0, stdout: `${INSPECTION_ANSWER}\n` }, readOutput: object = READ_OUTPUT) {
 	const base = fakeProcessPort(files, readOutput);
 	const calls: PortCall[] = [];
+	const isFolderLaunch = (argv: string[]) => argv[0] === "bash" && argv[1] === "-c" && argv[2] === 'cd "$1" && shift && exec "$@"';
 	const port: ProcessPort = {
 		async run(argv, options) {
 			calls.push({ argv: [...argv], cwd: options.cwd, timeoutMs: options.timeoutMs });
@@ -59,12 +60,18 @@ export function inspectionProcessPort(files: Record<string, string>, pi: PiReply
 				if (text === undefined) return { exitCode: 1, stdout: "", stderr: `head: ${argv.at(-1)}: No such file or directory` };
 				return { exitCode: 0, stdout: `${text.split("\n").slice(0, count).join("\n")}\n`, stderr: "" };
 			}
-			if (argv[0] === "pi") {
+			if (argv[0] === "pi" || isFolderLaunch(argv)) {
 				if (pi === "throw") throw new Error("the command timed out");
 				return { stderr: "", ...pi };
 			}
 			return base.port.run(argv, options);
 		},
 	};
-	return { port, calls, piCalls: () => calls.filter((call) => call.argv[0] === "pi") };
+	return {
+		port,
+		calls,
+		piCalls: () => calls.filter((call) => call.argv[0] === "pi" || isFolderLaunch(call.argv)).map((call) =>
+			isFolderLaunch(call.argv) ? { ...call, argv: call.argv.slice(5), cwd: call.argv[4] ?? call.cwd } : call,
+		),
+	};
 }
