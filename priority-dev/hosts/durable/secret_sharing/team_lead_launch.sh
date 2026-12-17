@@ -104,6 +104,9 @@ fi
 
 bwrap_args=(bwrap --ro-bind-try /usr /usr --ro-bind-try /bin /bin --ro-bind-try /sbin /sbin --ro-bind-try /lib /lib --ro-bind-try /lib32 /lib32 --ro-bind-try /lib64 /lib64 --ro-bind-try /libx32 /libx32 --ro-bind-try /etc /etc --proc /proc --dev /dev --tmpfs /tmp)
 for path in "${read_only[@]}"; do bwrap_args+=(--ro-bind "$path" "$path"); done
+# node comes from nvm: bind its real folder (on the studio ~/.nvm is a link into /system), and source nvm.sh from there.
+nvm=$(readlink -f "$nvm")
+bwrap_args+=(--ro-bind "$nvm" "$nvm")
 if [ "$sandbox_mode" = 1 ]; then
   session_dir=$(dirname "$session")
   bwrap_args+=(--bind "$work" "$work" --bind "$session_dir" "$session_dir")
