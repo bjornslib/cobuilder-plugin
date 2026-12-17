@@ -29,6 +29,8 @@ a gate, or a review result as a page instead of prose.
 
 Take the state of an epic, such as its branch, pull request, and state, with `tracker.py list-epics`. Do not read it from `goal.json`. [shared/tracker-usage.md](../../../../shared/tracker-usage.md) lists every operation.
 
+For a question about the status of a portfolio, follow [shared/portfolio-report.md](../../../../shared/portfolio-report.md).
+
 ## View mode
 
 This mode serves the `viewer/` folder of the currently selected bundle as

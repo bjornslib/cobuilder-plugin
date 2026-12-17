@@ -2,12 +2,12 @@
 # Machine-diffable architecture baseline — ../../standard.md §5.2.
 # Authoring procedure: plugins/architect/skills/architecture/references/architecture-documentation.md.
 # Every edge below was checked against code (grep of imports and path strings).
-# Grounded in code as of 2026-12-14.
+# Grounded in code as of 2026-12-16.
 
 id: shared
 path: shared
 name: "Shared kernel vendored into each plugin by symlink"
-verified_at: cf69aed75ec2109f2c8887e4bafd7ba71f297fa7
+verified_at: d294e940f652c872e663c02cd08e972bc0ae35e7
 
 public_interface:
   - _bundle_meta.SCHEMA_VERSION
@@ -27,7 +27,7 @@ public_interface:
   - gate_status
   - slice_table
   - tracker_port.reader
-  - "scripts run by shell: build_index.py, migrate_bundle.py, verify_bundle.py, boundary_check.py, prose_budget.py, validate_decision_state.py, migrate_png_assets_to_webp.py, tracker.py, habit_smells.py, strip_goal_stage.py, index_seal.py"
+  - "scripts run by shell: build_index.py, migrate_bundle.py, verify_bundle.py, boundary_check.py, prose_budget.py, validate_decision_state.py, migrate_png_assets_to_webp.py, tracker.py, habit_smells.py, strip_goal_stage.py, index_seal.py, portfolio_report.py"
   - "structure_signals.py and structure_evidence.py, run by shell"
   - structure.keys.finding_key
   - "skills/mermaid and skills/ste-writing"
@@ -93,8 +93,8 @@ modules:
     members: [build_index.py, verify_bundle.py, validate_decision_state.py, boundary_check.py, prose_budget.py, habit_smells.py]
     public_interface: []
     allowed_inbound: []
-    allowed_outbound: [bundle-meta, gate-parsers, tracker-port, index-seal-and-hours]
-    rule: "Run by shell, not imported by plugins. build_index.py imports _bundle_meta, prose_budget, slice_table, gate_status, slice_hours, index_seal, validate_decision_state, and tracker_port (projector, reader). verify_bundle.py imports _bundle_meta, boundary_check, and prose_budget. boundary_check.py, prose_budget.py, validate_decision_state.py, and habit_smells.py import no sibling module. build_index.py and validate_decision_state.py need PyYAML. habit_smells.py runs the habit-sensors tool and git by subprocess."
+    allowed_outbound: [bundle-meta, gate-parsers, tracker-port, index-seal-and-hours, portfolio]
+    rule: "Run by shell, not imported by plugins. build_index.py imports _bundle_meta, prose_budget, slice_table, gate_status, slice_hours, index_seal, validate_decision_state, portfolio_fold, and tracker_port (projector, reader). verify_bundle.py imports _bundle_meta, boundary_check, and prose_budget. boundary_check.py, prose_budget.py, validate_decision_state.py, and habit_smells.py import no sibling module. build_index.py and validate_decision_state.py need PyYAML. habit_smells.py runs the habit-sensors tool and git by subprocess."
 
   - id: migration
     path: shared
@@ -108,7 +108,7 @@ modules:
     path: shared
     members: [index_seal.py, slice_hours.py]
     public_interface: ["index_seal.seal_open_rubrics", "index_seal.seal_index_files", "slice_hours.collect"]
-    allowed_inbound: [index-and-verify, migration]
+    allowed_inbound: [index-and-verify, migration, portfolio]
     allowed_outbound: []
     rule: "Leaves: standard library only. index_seal.py empties the body of each open rubric in the record index, so the viewer files hold no blind rubric text. build_index.py calls seal_open_rubrics, and migrate_bundle.py calls seal_index_files on a bundle that an older build wrote. index_seal.py also runs by shell for a bundle with no story.json. slice_hours.py reads the Hours section of each docs/plans/<slug>/slice-reports/ file, and build_index.py calls collect for the slice_hours kind."
 
@@ -124,7 +124,7 @@ modules:
     path: shared
     members: [gate_status.py, slice_table.py]
     public_interface: [gate_status, slice_table]
-    allowed_inbound: [index-and-verify, tracker-port]
+    allowed_inbound: [index-and-verify, tracker-port, portfolio]
     allowed_outbound: []
     rule: "Leaves: standard library only. One parser for the gate block and the slice table, shared by build_index.py, tracker_port, verify_gate.py, and build_builds_view.py."
 
@@ -139,9 +139,17 @@ modules:
   - id: tracker-port
     path: shared/tracker_port
     public_interface: ["tracker_port.reader", "tracker_port.TrackerPort", "tracker_port.TrackerRecord", "tracker_port.project", "tracker_port.FakeAdapter"]
-    allowed_inbound: [index-and-verify, migration, tracker-cli]
+    allowed_inbound: [index-and-verify, migration, tracker-cli, portfolio]
     allowed_outbound: [bundle-meta, gate-parsers]
     rule: "The tracker port, its adapters (beads, files, fake), the projector, and the sync worker. Outside shared it is reached by import only through tracker_port.reader (verify_gate.py, build_builds_view.py). Imports of shared modules are limited to _bundle_meta (DESIGN_STAGES), gate_status, and slice_table. The bd command runs only in bd_runner.py, and bd sync runs only in BeadsAdapter.sync (see forbidden_dependencies for the two wording gaps). config.py is the one factory that builds a BeadsAdapter, a FilesAdapter, or a FakeAdapter."
+
+  - id: portfolio
+    path: shared
+    members: [portfolio.py, portfolio_fold.py, portfolio_membership.py, portfolio_report.py, portfolio_report_text.py, portfolio_rollup.py, member_plan.py, slice_state_rule.py, epic_state_rule.py, merged_pull_request_evidence.py, integration_evidence.py, table_drift.py]
+    public_interface: ["portfolio_fold.collect_portfolios", "portfolio_report.py (uv run shared/portfolio_report.py)"]
+    allowed_inbound: [index-and-verify]
+    allowed_outbound: [gate-parsers, tracker-port, index-seal-and-hours]
+    rule: "ADR-0055. The fold counts each epic and slice once, from the tracker only. build_index.py imports portfolio_fold, and portfolio_report.py runs by shell. portfolio_fold.py imports slice_hours, tracker_port.reader, and tracker_port.plan_texts. member_plan.py imports slice_table and tracker_port.plan_texts. slice_state_rule.py, epic_state_rule.py, table_drift.py, and portfolio_rollup.py are pure rules with no file read. integration_evidence.py runs git by subprocess. merged_pull_request_evidence.py reads .cobuilder/merged-pull-requests.json and uses no network."
 
   - id: shared-skills
     path: shared/skills
@@ -162,7 +170,7 @@ modules:
 verifies:
   - scripts
 
-# ADR-0048 and ADR-0055 are decided and not built. The code has no Linear adapter, portfolio.py, or portfolio_report.py yet.
+# ADR-0048 is decided and not built, and the code has no Linear adapter yet. ADR-0055 is built: the portfolio modules and portfolio_report.py are in shared.
 governed_by:
   - ADR-0048
   - ADR-0055

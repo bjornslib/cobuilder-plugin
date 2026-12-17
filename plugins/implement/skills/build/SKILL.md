@@ -250,6 +250,8 @@ Read and write slice state only through the tracker script. [shared/tracker-usag
 - `escalate <id> <score> <reason>` after an escalation.
 - `regenerate-status-files <program> --plans-dir <dir>` to refresh `00-status.md`.
 
+For a question about the status of a portfolio, follow [shared/portfolio-report.md](../../../../shared/portfolio-report.md).
+
 ## The approval protocol
 
 Run this protocol at every gate and before implementing an epic:

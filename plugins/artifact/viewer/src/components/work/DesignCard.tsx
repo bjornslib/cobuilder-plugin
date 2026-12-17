@@ -9,6 +9,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { stageWord } from "@/data/stageWord";
 import type { DesignRow } from "@/data/types";
 
 import { nextReadyText } from "./PrChip";
@@ -49,7 +50,7 @@ function CardHead({ design }: { design: DesignRow["design"] }) {
     <CardHeader>
       <CardName name={design.name} />
       <CardAction>
-        <StageBadge stage={design.stage} />
+        <StageBadge stage={stageWord(design)} />
       </CardAction>
       <CardOutcome outcome={design.outcome} />
     </CardHeader>

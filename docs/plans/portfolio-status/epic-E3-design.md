@@ -73,7 +73,7 @@ Rules of the address:
 Rules of the model:
 
 - The page model copies the state words of the entity. It never derives one. The state of an epic row is `entity.epics[].state`, and the test shows that it equals `joins.epic_status` for the epic id.
-- `href` of an epic row is `routeHref(member, "build", "epics/<epicId>")` when the index holds a design with the member id. It is null for a member that is a plan folder with no design, and the row shows no link.
+- `href` of an epic row is `routeHref(owner, "build", "epics/<epicId>")` when the index holds a design with the owner id. The owner is the prefix of the epic id, not the member that counts the epic. It is null for an owner that is a plan folder with no design, and the row shows no link.
 - The headline reads "20 of 45 slices merged, 8 integrated, 3 validated, 2 in progress, 12 planned, and 4 cut outside the total". The model builds it from `totals`, and it drops a state with a zero count. It states no percentage.
 - An invalid portfolio gives `status: "invalid"`, the reason, and no member counts.
 - The top bar link renders when the index holds at least one portfolio. The address still works with none, and the page shows the empty state: "No portfolio file exists in docs/architecture/portfolios."

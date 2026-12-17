@@ -41,6 +41,12 @@ Four phases, run in this order every time:
    not rebuild the index. Run `build_index.py` to refresh the rest, such as the
    slice hours. A second run seals nothing.
 
+   Index schema 1.7 holds two changes that the seal does not touch. The first
+   is the "portfolio" kind and the epic states in `joins.epic_status`. The
+   second is the unread stage. A design with no stage and an unreadable
+   tracker has `stage` null and `stage_source` "unread". An index that an
+   older build wrote never holds that value. Run `build_index.py` to get it.
+
 Refuses to run when the bundle's `bundle_format` or `schema_version` is
 newer than this plugin knows (an old plugin pointed at a bundle written by a
 newer one) — remediation is to update the plugin, never to guess forward.

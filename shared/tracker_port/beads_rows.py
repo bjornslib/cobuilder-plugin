@@ -7,7 +7,7 @@ import re
 from collections.abc import Sequence
 from typing import Any
 
-from .port import AdapterError, ArgumentError
+from .port import AdapterError, ArgumentError, DataFaultError
 from .record import TrackerRecord
 
 CB_VERSION = 1
@@ -37,13 +37,13 @@ def _cb_block(row: dict[str, Any]) -> dict[str, Any]:
     issue_id = row.get("id")
     cb = (row.get("metadata") or {}).get("cb")
     if not isinstance(cb, dict):
-        raise AdapterError(f"bd issue {issue_id} has no metadata.cb block")
+        raise DataFaultError(f"bd issue {issue_id} has no metadata.cb block")
     if cb.get("v") != CB_VERSION:
-        raise AdapterError(
+        raise DataFaultError(
             f"bd issue {issue_id} has metadata.cb.v = {cb.get('v')!r}; this adapter reads v{CB_VERSION}"
         )
     if cb.get("kind") not in KINDS:
-        raise AdapterError(f"bd issue {issue_id} has unknown metadata.cb.kind {cb.get('kind')!r}")
+        raise DataFaultError(f"bd issue {issue_id} has unknown metadata.cb.kind {cb.get('kind')!r}")
     return cb
 
 

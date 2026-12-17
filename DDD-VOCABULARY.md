@@ -111,12 +111,17 @@ _Avoid_: foreign issue (the beads adapter ignores a foreign issue and the `linea
 
 <a id="portfolio"></a>
 **Portfolio** (`cobuilder-packaging`):
-The group of member programs that one build spans. The file `docs/architecture/portfolios/<name>/portfolio.json` declares it. It holds no stage, no status, and no count, and the tracker holds no record of it (ADR-0055).
+The group of member programs that one build spans, declared in `docs/architecture/portfolios/<name>/portfolio.json`. It holds no stage, no status, and no count, and the tracker holds no record of it (ADR-0055).
 _Avoid_: uber-program (the working word of the design), parent program (a program holds epics, and a portfolio holds programs), initiative, project
+
+<a id="invalid-portfolio"></a>
+**Invalid portfolio** (`cobuilder-packaging`):
+A portfolio file that fails its shape or membership check. The index holds an entity with `status: "invalid"` and a reason, the build prints a warning, and the portfolio counts no epic.
+_Avoid_: broken portfolio
 
 <a id="member"></a>
 **Member** (`cobuilder-packaging`):
-One program that a portfolio lists. It joins by an added entry and leaves by a `left` date. A member that delivers an epic of another member names it in `counts_as`, so the report counts the epic once.
+One program that a portfolio lists. It joins by an added entry and leaves by a `left` date, and a member that delivers an epic of another member names it in `counts_as`, so the report counts the epic once.
 _Avoid_: child (a child is a record under a parent in the tracker, and a member is a file entry)
 
 <a id="portfolio-report"></a>
@@ -124,15 +129,75 @@ _Avoid_: child (a child is a record under a parent in the tracker, and a member 
 The fold of the tracker records, the merged pull request evidence, and the integration evidence over the members of one portfolio. It counts each slice as merged, integrated, validated, in progress, planned, cut, or unknown, and it names the evidence of each figure.
 _Avoid_: status table (a plan table holds hand-written State cells, and the report never reads one as evidence), roll-up (the act of folding, not the report)
 
+<a id="mark"></a>
+**Mark** (`cobuilder-packaging`):
+A short word that the portfolio report puts beside the state of a slice or an epic when the tracker shows a special case, such as `escalated`, `closed early`, or `partial merge`. A mark never changes a count of the report, but on the scoped board the mark `escalated` moves a slice to In progress.
+_Avoid_: flag, badge (a badge is a label on a card of the viewer)
+
+<a id="merged-pull-request-evidence"></a>
+**Merged pull request evidence** (`cobuilder-packaging`):
+The `pull_requests` section of `.cobuilder/merged-pull-requests.json`, which `portfolio_report.py evidence` writes from `gh pr list` JSON and which holds only the number, the head branch, and the merge date of each merged pull request. The portfolio report reads it to find the epics that a merged pull request reaches.
+_Avoid_: pull request cache (the file holds evidence for one report, and the report never reads a title or a body)
+
+<a id="partial-merge"></a>
+**Partial merge** (`cobuilder-packaging`):
+A mark on an epic when a merged pull request matches the epic but a slice of the epic that is not cut has not closed, so the epic does not read `merged`. It never changes a count.
+_Avoid_: half merge
+
+<a id="epic-state"></a>
+**Epic state** (`cobuilder-packaging`):
+The state of one epic in the portfolio report, read from its slices that are not cut, so an epic with only cut slices reads `cut`. The `board_state` field maps it to a column of the Epic board (`artifact`), and the scoped board maps the state word to one of its five columns.
+_Avoid_: epic status (the status of a design is a stage)
+
+<a id="merged-by-pull-request"></a>
+**Merged by pull request** (`cobuilder-packaging`):
+The epic state that the portfolio report uses when the tracker is unreadable and a merged pull request in the evidence file matches the epic. The epic board and the scoped board map it to Done.
+_Avoid_: merged alone (the state `merged` comes from the slices that the tracker holds)
+
 <a id="integration-branch"></a>
 **Integration branch** (`cobuilder-packaging`):
-The one named branch where the slice branches of a portfolio meet before they reach the main branch. The portfolio file names it. A slice whose branch ref the integration branch contains reads `integrated`, which sits between `validated` and `merged` (ADR-0055). Local git gives this evidence, and no commit subject is read.
+The one named branch, set in the portfolio file, where the slice branches of a portfolio meet before they reach the main branch. A slice whose branch ref it contains reads `integrated`, which sits between `validated` and `merged` (ADR-0055), and local git gives this evidence with no commit subject read.
 _Avoid_: trunk, release branch, base branch
 
 <a id="table-drift"></a>
 **Table drift** (`cobuilder-packaging`):
 A State cell of a plan table whose word differs from the state that the portfolio report derives. The report shows one drift line with one repair command, and the line changes no count.
 _Avoid_: drift alone (the `pr` term for a change that differs from its design), conflict (a difference that a seed reports)
+
+<a id="behind-line"></a>
+**Behind line** (`cobuilder-packaging`):
+A drift line of the portfolio report for a slice that reads `integrated` in the integration branch while the tracker holds an older state. It changes no count.
+_Avoid_: table drift (a State cell that differs from the derived state)
+
+<a id="closed-slice"></a>
+**Closed slice** (`cobuilder-packaging`):
+A counted slice that the portfolio report reads as `validated`, `integrated`, or `merged`. It differs from a slice with the tracker lifecycle `closed`, which can read `in progress` or `cut`.
+_Avoid_: finished slice (the report names states, not a finish)
+
+<a id="headline"></a>
+**Headline** (`cobuilder-packaging`):
+The line of the portfolio report that gives the count of slices in each state. It reads "k of n slices merged", then the other counted states, then the cut slices outside the total.
+_Avoid_: summary
+
+<a id="evidence-line"></a>
+**Evidence line** (`cobuilder-packaging`):
+The line of the portfolio report that names the tracker, the reason of an unreadable tracker, and the date of the merged pull request evidence file.
+_Avoid_: source line
+
+<a id="score-line"></a>
+**Score line** (`cobuilder-packaging`):
+The line of the portfolio report that gives the mean and the lowest validator score of the closed slices, the slice that holds the lowest, and the counts of unscored and escalated slices. The report prints it after the drift part.
+_Avoid_: score summary
+
+<a id="hours-line"></a>
+**Hours line** (`cobuilder-packaging`):
+The line of the portfolio report that gives the human hours and the AI hours of the closed slices, each as its own figure and never added. It ends with "known for k of m closed slices", and a closed slice with no slice report reads unknown, not zero.
+_Avoid_: hours total (the two figures are never added)
+
+<a id="unread-stage"></a>
+**Unread stage** (`cobuilder-packaging`):
+The state of a design that has no stage in `goal.json` while the tracker cannot be read. The index holds `stage: null` and `stage_source: "unread"`, and `verify_bundle.py` reports it as `unread:<id>`, not as `invalid`.
+_Avoid_: missing stage (a missing stage in a readable tracker stops the build)
 
 ## architect
 
@@ -548,7 +613,7 @@ These terms come from the `kanban-board` design (ADR-0050). The viewer lives in 
 
 <a id="kanban-board"></a>
 **Kanban board** (`artifact`):
-The full page of the viewer at `#/board`. It shows the program board, and then the epic board of one program.
+The full page of the viewer at `#/board`. It shows the program board, then the epic board of one program, and then the scoped board of one portfolio.
 _Avoid_: Work board (the drawer of ADR-0034, which lists programs by stage in one vertical read)
 
 <a id="program-board"></a>
@@ -561,6 +626,37 @@ _Avoid_: stage board (the name of a rejected prototype), overview
 The second level of the Kanban board, for one program. Its epics, or its slices, sit in the columns Planned, In progress, and Done.
 _Avoid_: focus board (the name of a rejected prototype), swim lane (the board has columns only)
 
+<a id="scoped-board"></a>
+**Scoped board** (`artifact`):
+The third level of the Kanban board, at `#/board?portfolio=<name>`, for one portfolio, with epics, or slices when the `cards` key holds `slices`, as cards in the five columns Planned, In progress, Done, Unknown, and Cut. The `portfolio` and `member` keys of the board address hold the portfolio and the Member filter, and each card shows its Mark chips under an Evidence header.
+_Avoid_: portfolio board (the Portfolio page and the Portfolio list are different pages)
+
+<a id="member-filter"></a>
+**Member filter** (`artifact`):
+The `member` key of the Scoped board address, which narrows the epics, the slices, and the counts to one member. A member that the portfolio does not hold shows a Board notice and the full board.
+_Avoid_: Find (the text field of the command row), filter alone
+
+<a id="mark-chip"></a>
+**Mark chip** (`artifact`):
+The small label that shows one mark of an epic or a slice on a card of the Scoped board. The chip of `table drift` also holds the repair command in a code span, with a button that copies the command.
+_Avoid_: badge, Marked chip (the chip on a Marked slice row of an epic page, a different thing)
+
+<a id="epic-column-map"></a>
+**Epic column map** (`artifact`):
+The map `portfolioColumnOf` that sends the state word of an epic to a column of the scoped board. It sends `planned`, `unknown`, and `cut` to the column of the same name, `in progress`, `validated`, and `integrated` to In progress, and `merged` and `merged by pull request` to Done, and a word that it lacks reads In progress.
+
+<a id="slice-column-map"></a>
+**Slice column map** (`artifact`):
+The map `portfolioSliceColumnOf` that sends the state and the marks of a slice to a column of the scoped board. It uses the Epic column map for the state, and a slice with the mark `escalated` sits in In progress.
+
+<a id="slice-group"></a>
+**Slice group** (`artifact`):
+The card of the scoped board on the slices grain. It holds the slices of one epic of one member that sit in one column, in slice number order, and its head shows the member tag, the epic id, and the count, and links to the epic page when the member is a design.
+
+<a id="slice-list"></a>
+**Slice list** (`artifact`):
+The collapsed list of the slices of one epic, inside an epic card of the scoped board. A toggle under the card opens it in place, and it adds no key to the board address.
+
 <a id="no-program-board"></a>
 **No program board** (`artifact`):
 The level of the Kanban board at `#/board?orphans=1`, which shows the slices whose plan names no design. The address key and the code call these slices orphan slices.
@@ -569,6 +665,11 @@ _Avoid_: orphan board (the board name stays No program, as the reader sees it)
 <a id="no-program-card"></a>
 **No program card** (`artifact`):
 The one card above the columns of the program board that counts the orphan slices and their plans. It opens the No program board, it never counts as a program, and it is absent when no orphan slice matches.
+_Avoid_: program card (the card of one program)
+
+<a id="unread-stage-card"></a>
+**Unread stage card** (`artifact`):
+The one card that lists every design with `stage: null`, drawn above the stage lanes of the Work drawer and above the columns of the program board. A reader sees the badge word `stage unread` for such a design (see Unread stage under `cobuilder-packaging`), and the card never counts as a program card.
 _Avoid_: program card (the card of one program)
 
 <a id="column-rail"></a>
@@ -593,7 +694,7 @@ _Avoid_: swim lane (the Kanban board has columns only)
 
 <a id="cards-grain"></a>
 **Cards grain** (`artifact`):
-The choice between epics and slices as the cards of the epic board. The Cards switch sets it, and the `cards` key of the board address holds it.
+The choice between epics and slices as the cards of the epic board and of the scoped board. The Cards switch sets it, and the `cards` key of the board address holds it.
 
 <a id="unjoined-slice"></a>
 **Unjoined slice** (`artifact`):
@@ -617,8 +718,40 @@ _Avoid_: slice history, audit trail
 
 <a id="board-notice"></a>
 **Board notice** (`artifact`):
-A short message in the status region at the top right of the Kanban board. It reports the copy result of a start prompt, or an address that names no program.
+A short message in the status region at the top right of the Kanban board. It reports the copy result of a start prompt, or an address that names no program, no portfolio, or no member of the portfolio, or a portfolio that is not valid.
 _Avoid_: toast, banner
+
+<a id="portfolio-list"></a>
+**Portfolio list** (`artifact`):
+The page at `#/portfolio` that lists each portfolio of the record index with its title, outcome, and status (`ok` or `invalid`, with the reason for an invalid one). The top bar Portfolios link opens it, and an address `#/portfolio/<name>` that names no portfolio shows it with a notice.
+_Avoid_: portfolio board (the scoped board of the Kanban board is a different page)
+
+<a id="portfolio-page"></a>
+**Portfolio page** (`artifact`):
+The page at `#/portfolio/<name>` that shows one portfolio with its title, outcome, Evidence header, headline, one section for each member, a Left section, and then the groups Table drift and behind lines, Warnings, and Programs in no portfolio. It opens an epic page from each epic row of a design member, and a valid portfolio links to its Scoped board and to the board of each member.
+_Avoid_: portfolio board (the scoped board of the Kanban board is a different page)
+
+<a id="epic-row"></a>
+**Epic row** (`artifact`):
+One line of a member section on the Portfolio page, with the epic id, the epic state, the marks, and the evidence. It links to the epic page when the member is a design, and it does not link when the member is a plan folder.
+_Avoid_: marked slice row (a slice row of an epic page)
+
+<a id="evidence-header"></a>
+**Evidence header** (`artifact`):
+The block above the headline of the Portfolio page and above the columns of the Scoped board. It holds the evidence line, the repair steps when the tracker is not readable, and, on the Scoped board, the `N warnings` link to the Portfolio page.
+_Avoid_: status banner
+
+<a id="repair-steps"></a>
+**Repair steps** (`artifact`):
+The ordered list that the Portfolio page shows under the evidence line when the tracker reads unreadable or none. It names the doctor command and the adapter note, and the page shows none for a readable tracker.
+
+<a id="programs-in-no-portfolio"></a>
+**Programs in no portfolio** (`artifact`):
+The group on the Portfolio page that lists each design that no member of any portfolio names, in name order. It shows only when at least one design is in no portfolio.
+
+<a id="portfolio-warning"></a>
+**Portfolio warning** (`artifact`):
+One line of the Warnings group of the Portfolio page, held in the `warnings` list of the index. A last line lists the numbers of merged pull requests that match no slice, and no line changes a count.
 
 <a id="start-prompt"></a>
 **Start prompt** (`artifact`):

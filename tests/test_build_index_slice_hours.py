@@ -194,4 +194,4 @@ def test_the_index_carries_the_slice_hours_entities(tmp_path):
     index, _, _, failures = build_index.build_index(tmp_path, tmp_path / ".cobuilder-architect" / "self")
     assert failures == []
     assert [e["id"] for e in index["entities"]["slice_hours"]] == ["widget/12"]
-    assert index["schema_version"] == "1.6"
+    assert index["schema_version"] == "1.7"

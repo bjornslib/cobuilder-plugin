@@ -88,7 +88,7 @@ A merged pull request reaches an epic through, in this order, a tracker `tracks`
 | `score` | `{ "mean", "lowest", "lowest_slice", "unscored", "escalated" }`. |
 | `hours` | `{ "human", "ai", "known", "closed" }`. The two figures stay apart. |
 | `drift[]` | `{ "id", "table_says", "derived", "repair" }`. A drift row changes no count. |
-| `unmatched_pull_requests[]` | Merged pull requests that reached no epic. |
+| `unmatched_pull_requests[]` | Merged pull requests that reached no epic. Each row holds `number`, `headRefName`, and `mergedAt` from `gh`. |
 | `warnings[]` | Unknown member, slice number clash, and an unreadable tracker. |
 
 A design entity gains `stage: null` and `stage_source: "unread"` when the tracker is unreadable and the design holds no stage.

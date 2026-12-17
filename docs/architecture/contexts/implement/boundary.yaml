@@ -2,12 +2,12 @@
 # Machine-diffable architecture baseline — ../../standard.md §5.2.
 # Authoring procedure: plugins/architect/skills/architecture/references/architecture-documentation.md.
 # Every edge below was checked against code (grep of imports, Skill calls, subprocess paths, and path strings).
-# Grounded in code as of 2026-12-14.
+# Grounded in code as of 2026-12-16.
 
 id: implement
 path: plugins/implement
 name: "Implement: four gates and a RED, GREEN, VALIDATE loop per slice"
-verified_at: cf69aed75ec2109f2c8887e4bafd7ba71f297fa7
+verified_at: 5c65a0d29448bdfa58b6cf6dafb5f5d39715b39c
 
 public_interface:
   - commands/start.md
@@ -31,7 +31,7 @@ context_map:
   - with: shared
     pattern: shared-kernel
     shared: [slice_table, gate_status, tracker_port.reader, structure_signals, structure.keys.finding_key]
-    note: "verify_gate.py adds the plugin's shared symlink to sys.path and imports slice_table, gate_status, and tracker_port.reader. structure_runner.py does the same and imports structure_signals and structure.keys.finding_key. The skill, the references, the VALIDATE agent, and slice-loop.js run shared/tracker.py, shared/build_index.py, and shared/structure_evidence.py by shell. The three tracker hooks start shared/tracker.py as a subprocess and import nothing from shared."
+    note: "verify_gate.py adds the plugin's shared symlink to sys.path and imports slice_table, gate_status, and tracker_port.reader. structure_runner.py does the same and imports structure_signals and structure.keys.finding_key. The skill, the references, the VALIDATE agent, and slice-loop.js run shared/tracker.py, shared/build_index.py, and shared/structure_evidence.py by shell. For a portfolio status question, the skill points to shared/portfolio-report.md, which runs shared/tracker.py and shared/portfolio_report.py by shell (ADR-0055). The three tracker hooks start shared/tracker.py as a subprocess and import nothing from shared."
   - with: architect
     pattern: open-host-service
     note: "commands/debug.md calls Skill(\"architecture\", args=\"debug ...\"). The skill reads a design record from docs/ when one exists. It names /architect:design by mode only."
@@ -71,7 +71,7 @@ modules:
     public_interface: [plugin.json]
     allowed_inbound: []
     allowed_outbound: []
-    rule: "Static JSON. Declares architect and artifact as dependencies. Version 0.16.9 must match marketplace.json."
+    rule: "Static JSON. Declares architect and artifact as dependencies. Version 0.16.10 must match marketplace.json."
 
   - id: commands
     path: plugins/implement/commands
@@ -86,7 +86,7 @@ modules:
     public_interface: ["Skill(\"implement:build\")"]
     allowed_inbound: [commands]
     allowed_outbound: [agents, scripts, shared-scripts, skill-design-to-code, slice-loop-workflow]
-    rule: "Owns the four gates and the slice loop. Calls Skill(\"cobuilder-artifacts\") by name. Reads and writes workflow state through shared/tracker.py only. Holds SKILL.md and 4 reference files (rubric-authoring, slice-loop, structure-judgment, validation-scoring). The goal-sync and hindsight-routine references are gone."
+    rule: "Owns the four gates and the slice loop. Calls Skill(\"cobuilder-artifacts\") by name. Reads and writes workflow state through shared/tracker.py only. SKILL.md links to shared/pull-request-refresh.md and to shared/portfolio-report.md. The portfolio link is read-only text, and the skill adds no script for it. Holds SKILL.md and 4 reference files (rubric-authoring, slice-loop, structure-judgment, validation-scoring). The goal-sync and hindsight-routine references are gone."
 
   - id: slice-loop-workflow
     path: plugins/implement/skills/build/workflows
@@ -148,3 +148,4 @@ verifies:
 
 governed_by:
   - ADR-0049
+  - ADR-0055

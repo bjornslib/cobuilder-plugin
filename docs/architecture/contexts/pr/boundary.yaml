@@ -2,12 +2,12 @@
 # Machine-diffable architecture baseline — ../../standard.md §5.2.
 # Authoring procedure: plugins/architect/skills/architecture/references/architecture-documentation.md.
 # Every edge below was checked against code (grep of imports, Skill calls, and path strings).
-# Grounded in code as of 2026-10-08.
+# Grounded in code as of 2026-12-16.
 
 id: pr
 path: plugins/pr
 name: "Odyssey: narrate merged PRs and assess a change before the PR opens"
-verified_at: d086be981401779ba4691faed31a6f64598df589
+verified_at: 5c65a0d29448bdfa58b6cf6dafb5f5d39715b39c
 
 public_interface:
   - commands/baseline.md
@@ -25,7 +25,7 @@ context_map:
   - with: shared
     pattern: shared-kernel
     shared: [_bundle_meta.read_plugin_version, _bundle_meta.require_compatible, _bundle_meta.stamp_generator, _bundle_meta.SCHEMA_VERSION, _manifest.rewrite_manifest]
-    note: "Five scripts add the plugin's shared symlink to sys.path and import these symbols. It also runs shared/migrate_bundle.py, build_index.py, and verify_bundle.py by shell."
+    note: "Five scripts add the plugin's shared symlink to sys.path and import these symbols. It also runs shared/migrate_bundle.py, build_index.py, and verify_bundle.py by shell. The Workflow state section of the odyssey skill and the generate and review commands run shared/tracker.py by shell to open and merge pull request records and to read epics. The scripts import nothing from the tracker."
   - with: architect
     pattern: open-host-service
     note: "Calls Skill(\"architect:architecture\") for the decisions mode and for 'describe <district>'. SMELL: it also cites architect files (see forbidden_dependencies)."
@@ -42,7 +42,7 @@ forbidden_dependencies:
     why: "SMELL: references/decision-records-lite.md (lines 11, 20, 24, 55), references/adr-template.md (lines 11, 15), and SKILL.md (line 31) tell Claude to read files inside the architecture skill of the architect plugin. The text at decision-records-lite.md:24 admits the path resolves only to odyssey's own cache. ADR candidate: move the ADR schema and template into shared."
 
   - target: "architect@cobuilder-plugin in plugin.json dependencies"
-    why: "SMELL: plugins/pr/.claude-plugin/plugin.json lists only artifact@cobuilder-plugin, but skills/odyssey/SKILL.md calls Skill(\"architect:architecture\") at line 337 and decision-records-lite.md:17. A pr install without architect fails at that call. ADR candidate: declare the dependency, or stop the call."
+    why: "SMELL: plugins/pr/.claude-plugin/plugin.json lists only artifact@cobuilder-plugin, but skills/odyssey/SKILL.md calls Skill(\"architect:architecture\") at line 350 and decision-records-lite.md:17. A pr install without architect fails at that call. ADR candidate: declare the dependency, or stop the call."
 
   - target: "Python import of another plugin's scripts"
     why: "Rule holding, not a smell: grep of 'from'/'import' lines in plugins/pr/scripts shows only the standard library, dotenv, google.genai, shared _bundle_meta, and shared _manifest."
@@ -56,7 +56,7 @@ modules:
     public_interface: [plugin.json]
     allowed_inbound: []
     allowed_outbound: []
-    rule: "Static JSON. Version 0.9.0 must match marketplace.json. See the SMELL on missing architect dependency."
+    rule: "Static JSON. Version 0.10.3 must match marketplace.json. See the SMELL on missing architect dependency."
 
   - id: commands
     path: plugins/pr/commands
@@ -71,7 +71,7 @@ modules:
     public_interface: ["Skill(\"pr:odyssey\")"]
     allowed_inbound: [commands]
     allowed_outbound: [scripts, shared-skills, shared-scripts]
-    rule: "SMELL: also reads architect files by name and calls Skill(\"architect:architecture\") (see forbidden_dependencies). Judgment lives in references/*.md (8 files and a stacks/ folder)."
+    rule: "SMELL: also reads architect files by name and calls Skill(\"architect:architecture\") (see forbidden_dependencies). Judgment lives in references/*.md (7 files and a stacks/ folder). The Workflow state section writes state through shared/tracker.py only. Generate mode runs open-pull-request after gh pr create. PR review mode runs set-pull-request-state, set-epic-state, and regenerate-status-files after a human merge. Generate mode pushes a feature branch without asking. It still asks before gh pr create. The skill never merges a pull request. This version has no pointer to shared/portfolio-report.md."
 
   - id: scripts
     path: plugins/pr/scripts

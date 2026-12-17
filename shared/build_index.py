@@ -60,6 +60,7 @@ from _bundle_meta import (  # noqa: E402
 )
 import prose_budget  # noqa: E402
 from index_seal import seal_open_rubrics  # noqa: E402
+import portfolio_fold  # noqa: E402
 import slice_hours  # noqa: E402
 import slice_table  # noqa: E402
 import gate_status  # noqa: E402
@@ -67,10 +68,13 @@ from tracker_port import projector, reader  # noqa: E402
 
 # Bumped to 1.4 when the index gained the "rubric" entity kind and the
 # .cobuilder/rubrics tracked subtree. Bumped to 1.6 for the "slice_hours" kind
-# and for rubric bodies that stay empty until the slice closes. Nothing gates
+# and for rubric bodies that stay empty until the slice closes. Bumped to 1.7 for the
+# "portfolio" kind and for the epic states in joins.epic_status. It also holds the
+# null stage: a design with no stage and an unread store has stage null and
+# stage_source "unread". Nothing gates
 # on this value; it names the shape for a reader, the way the module docstring
 # names the sources.
-INDEX_SCHEMA_VERSION = "1.6"
+INDEX_SCHEMA_VERSION = "1.7"
 
 SELF_BUNDLE = Path(".cobuilder-architect") / "self"
 ADR_SOURCE_SUBDIR = Path("docs") / "architecture" / "adr"
@@ -508,7 +512,9 @@ def resolve_design_stage(
     Returns (stage, stage_source). A stage outside DESIGN_STAGES raises
     ValueError with the source and the value; the caller reports it as a
     failure. No stage anywhere also raises ValueError, and its message names
-    the call that sets the stage.
+    the call that sets the stage. With an unreadable store (the listing call
+    failed), no stage anywhere returns (None, "unread") and the build goes on.
+    A data fault in a readable store does not give "unread".
     """
     tracker_record = snapshot.programs.get(design_id)
     tracker_stage = tracker_record.envelope.get("stage") if tracker_record else None
@@ -530,6 +536,8 @@ def resolve_design_stage(
         if goal_stage not in DESIGN_STAGES:
             raise ValueError(f"the goal.json stage of design {design_id} is not a design stage (got {goal_stage!r})")
         return str(goal_stage), "goal"
+    if snapshot.error_kind == "unreadable":
+        return None, "unread"
     raise ValueError(
         f"design {design_id} holds no stage. Run "
         f"`tracker.py set-program-stage {design_id} backlog --plans-dir docs/plans` to set one."
@@ -561,7 +569,10 @@ def collect_designs(
     tracker_epics = snapshot.epics if snapshot is not None else reader.epic_records(repo)
     tracker_error = snapshot.error if snapshot is not None else None
     if tracker_error:
-        warnings.append(f"the tracker could not be read: {tracker_error}")
+        warnings.append(
+            f"the tracker could not be read: {tracker_error}. "
+            'To repair it, follow the section "Unreadable store" in tracker-adapter-beads.md'
+        )
 
     for path in found:
         design_id = path.parent.name
@@ -583,10 +594,7 @@ def collect_designs(
         try:
             stage, stage_source = resolve_design_stage(design_id, goal.get("stage"), snapshot, warnings)
         except ValueError as error:
-            if tracker_error:
-                failures.append(f"{rel}: the tracker is unreadable, so no stage could be resolved: {error}")
-            else:
-                failures.append(f"{rel}: {error}")
+            failures.append(f"{rel}: {error}")
             continue
         design_entities.append(
             {
@@ -1191,6 +1199,22 @@ def apply_epic_lifecycle(epic_status: dict[str, str], epics: list[dict], stages:
             epic_status[epic["id"]] = "in_progress"
 
 
+def apply_portfolio_epic_states(epic_status: dict[str, str], portfolios: list[dict]) -> None:
+    """Set the epic state of each epic that a valid portfolio counts. An epic outside every portfolio keeps its word.
+
+    The epic that a `counts_as` member delivers takes the word of the first epic of that member,
+    when the index holds a page for the delivered epic.
+    """
+    for portfolio in portfolios:
+        words = {}
+        for epic in portfolio.get("epics", []):
+            epic_status[epic["id"]] = epic["state"]
+            words.setdefault(epic["member"], epic["state"])
+        for member in portfolio.get("members", []):
+            if member.get("counts_as") in epic_status and member["program"] in words and not member.get("left"):
+                epic_status[member["counts_as"]] = words[member["program"]]
+
+
 def _slice_order(record) -> tuple[str, int]:
     number = record.envelope.get("n")
     if number is None:
@@ -1244,7 +1268,9 @@ def resolve_design_tracker(
             )
             next_ready = None
         result[design_id] = {
-            "stage_source": design.get("stage_source") if readable else "goal",
+            "stage_source": "unread" if design.get("stage_source") == "unread" else (
+                design.get("stage_source") if readable else "goal"
+            ),
             "next_ready": next_ready,
             "pull_requests": _tracker_pull_requests(snapshot, design_id) if readable else [],
         }
@@ -1493,6 +1519,7 @@ def resolve_joins(
     refine_epic_status(epic_status, epic_to_pr, entities["pull_request"])
     stages = {design["id"]: design.get("stage") for design in entities.get("design", [])}
     apply_epic_lifecycle(epic_status, entities["epic"], stages)
+    apply_portfolio_epic_states(epic_status, entities.get("portfolio", []))
 
     adr_to_context, adr_to_district = resolve_adr_context_district(adrs_viewer)
 
@@ -1652,6 +1679,10 @@ def build_index(repo: Path, bundle_dir: Path) -> tuple[dict, dict, dict, list[st
 
     interaction_design_entities = discover_interaction_design_docs(repo)
 
+    portfolio_entities, portfolio_warnings = portfolio_fold.collect_portfolios(repo, tracker_snapshot)
+    for portfolio_warning in portfolio_warnings:
+        print(f"warning: {portfolio_warning}", file=sys.stderr)
+
     entities = {
         "adr": adr_entities,
         "design": design_entities,
@@ -1668,6 +1699,7 @@ def build_index(repo: Path, bundle_dir: Path) -> tuple[dict, dict, dict, list[st
         "interaction_design": interaction_design_entities,
         "rubric": seal_open_rubrics(collect_rubrics(repo), slice_entities),
         "slice_hours": slice_hours.collect(repo),
+        **({"portfolio": portfolio_entities} if portfolio_entities else {}),
     }
 
     joins, join_warnings = resolve_joins(repo, adrs_viewer, designs_viewer, entities, tracker_snapshot)

@@ -116,7 +116,7 @@ function foldLane(deck: Deck, lane: Lane, { isOpen, holdsSelection }: Flags): vo
 function LaneSection({ lane, deck }: LaneProps) {
   const scoped = laneRows(lane, deck.rows, deck.view.needleText);
   const isOpen = !deck.state.folded[lane.key];
-  const holdsSelection = deck.view.selected !== null && lane.stages.includes(deck.view.selected.design.stage);
+  const holdsSelection = deck.view.selected !== null && deck.view.selected.design.stage !== null && lane.stages.includes(deck.view.selected.design.stage);
   const onFold = () => foldLane(deck, lane, { isOpen, holdsSelection });
   return (
     <section aria-label={lane.label} className="mb-2 min-w-0">

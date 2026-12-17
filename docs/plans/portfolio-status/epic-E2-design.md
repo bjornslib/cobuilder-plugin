@@ -39,12 +39,12 @@ Inside the boundary: the new files of `shared/` named below, `shared/build_index
 | `tests/test_portfolio_table_drift.py` | 8 | yes |
 | `tests/test_portfolio_report_rollup.py` | 9 | yes |
 | `tests/test_portfolio_report_degraded.py` | 10 | yes |
-| `tests/test_build_index_portfolio.py`, `tests/test_portfolio_epic_status_words.py` | 11 | yes |
+| `tests/test_build_index_portfolio.py`, `tests/test_portfolio_epic_state_words.py` | 11 | yes |
 | `tests/test_build_index_design_tracker.py` | 11 | no, one assert |
 | `tests/test_portfolio_doc_references.py` | 12, 13 | yes |
 | `tests/fixtures/portfolio/` | 4 to 11 | yes |
 | `src/shell/board/status.ts` (`PLANNED_EPIC`, `DONE_EPIC`), `src/data/works/scope.ts`, `src/data/joins/answers.ts`, `src/shell/model/lists.ts`, `src/shell/drawer/DrawerBody.tsx`, `src/shell/drawer/detailPane.tsx`, `src/components/work/DesignCard.tsx`, and each other reader that RED finds | 11 | no |
-| `src/shell/board/programStatusWords.test.ts` | 11 | yes |
+| `src/shell/board/programEpicStateWords.test.ts` | 11 | yes |
 | `plugins/artifact/viewer/index.html` | 11 | no |
 
 A path that starts with `src/` sits under `plugins/artifact/viewer/`.
@@ -149,7 +149,7 @@ All tests run with `uv run pytest tests -q`. They build repos in `tmp_path` thro
 - Slice 8, `tests/test_portfolio_table_drift.py`. The cell `planned` on a closed slice gives one drift line with `tracker.py regenerate-status-files <program> --plans-dir docs/plans`. The counts equal the counts with the cell removed, for the fake adapter, the files adapter, and no adapter.
 - Slice 9, `tests/test_portfolio_report_rollup.py`. Mean, lowest, and the slice that holds the lowest. The unscored and escalated counts. Hours stay two figures. A slice with no report reads unknown hours.
 - Slice 10, `tests/test_portfolio_report_degraded.py`. With the failing shim: exit 0, the header, the repair steps, every slice unknown except an integration slice, and `merged by pull request` for a tracked epic. The "table says" column carries no count.
-- Slice 11, `tests/test_build_index_portfolio.py` and `tests/test_portfolio_epic_status_words.py`. The full key set of `contracts.md`, `status: "invalid"`, and the warning. `joins.epic_status` holds the fold state for each counted epic, and an epic outside every portfolio keeps its old word. The word list equals the list in `contracts.md`. In the viewer, `programStatusWords.test.ts` maps each word to one of the three program board columns, and each reader of `joins.epic_status` reads the fold words. A browser check on the built viewer opens the program board and an epic page of a counted epic. A repo with no portfolio file builds the same index. The golden tests pass.
+- Slice 11, `tests/test_build_index_portfolio.py` and `tests/test_portfolio_epic_state_words.py`. The full key set of `contracts.md`, `status: "invalid"`, and the warning. `joins.epic_status` holds the fold state for each counted epic, and an epic outside every portfolio keeps its old word. The word list equals the list in `contracts.md`. In the viewer, `programEpicStateWords.test.ts` maps each word to one of the three program board columns, and each reader of `joins.epic_status` reads the fold words. A browser check on the built viewer opens the program board and an epic page of a counted epic. A repo with no portfolio file builds the same index. The golden tests pass.
 - Slices 12 and 13, `tests/test_portfolio_doc_references.py`, and one blind pass for each file, scored against `.cobuilder/rubrics/portfolio-status/slice-12.md` and `slice-13.md`. The test reads each `tracker.py` operation and each subcommand that the two files name, and asserts that each exists. It asserts no wording.
 
 Guards that must stay green: `tests/test_build_index_port.py`, `tests/test_build_builds_view_port.py`, `tests/test_verify_gate_port.py`, `tests/test_epic_status_words.py`, `tests/test_tracker_docs.py`, `tests/test_tracker_usage_doc.py`, and `tests/test_habit_smells.py`.

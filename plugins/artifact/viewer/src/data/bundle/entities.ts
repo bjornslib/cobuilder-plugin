@@ -44,7 +44,7 @@ function emptyEntities(): Entities {
   return {
     adr: [], design: [], epic: [], context: [], district: [], boundary_rule: [],
     pull_request: [], slice: [], publication: [], product_doc: [], architecture_doc: [],
-    program_design: [], epic_design: [], interaction_design: [], rubric: [],
+    program_design: [], epic_design: [], interaction_design: [], rubric: [], portfolio: [],
   };
 }
 

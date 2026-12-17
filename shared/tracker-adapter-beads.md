@@ -18,6 +18,18 @@ Setup changes the repo. Tell the user these changes before you run any setup com
 
 Ask one question: "Set up beads in this repo? It adds one commit, `.beads/` files, and `.gitignore` lines. Reply yes or no." Recommended answer: yes, when the repo needs one shared backlog. With no answer, do nothing. A second clone needs the same question.
 
+## Unreadable store
+
+The `doctor` operation lists `store: ok` when bd reads the store. When bd fails to read the store, `doctor` lists `store: unreadable` and `store_reason`. The value of `store_reason` is the bd error text. A repo with `.beads/config.yaml` and no database gives this result. A missing bd binary gives it too, and the reason names the binary. The command still exits 0.
+
+To repair the store, follow these steps:
+
+1. Read `store_reason`. If it says the bd binary is missing, install bd 1.3.0. Then run `doctor` again.
+2. If it says the database is missing, ask the consent question from "Consent before setup". Do not run any setup command before the user answers.
+3. If the user answers yes, run `bd init`. Then run `doctor` again and check for `store: ok`.
+
+With no answer, do nothing. The index build still runs while the store is unreadable. A design with no stage shows as unread.
+
 ## Custom issue types
 
 > Replaced by ADR-0044.

@@ -33,4 +33,8 @@ export interface TopBarProps {
   nameId: string;
   /** True on the Kanban board page, so its top bar link carries `aria-current="page"`. */
   kanban: boolean;
+  /** True on a portfolio page, so its top bar link carries `aria-current="page"`. */
+  portfolio: boolean;
+  /** True when the index holds at least one portfolio. The link renders only then. */
+  portfolios: boolean;
 }
