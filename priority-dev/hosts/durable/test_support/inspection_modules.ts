@@ -1,5 +1,6 @@
 import type { ProcessPort } from "../../../core/host_ports.ts";
 import type { TranscriptRef } from "../stop_delivery/team_lead_route.ts";
+import type { LaunchOptions } from "../secret_sharing/team_lead_launch.ts";
 import { exportOf } from "./host_modules.ts";
 import { fakeProcessPort, READ_OUTPUT } from "./process_port.ts";
 
@@ -10,8 +11,8 @@ import { fakeProcessPort, READ_OUTPUT } from "./process_port.ts";
  *   - workspace_inspection/workspace_inspection_tool.ts: the Durable tool `inspect_workspace` that the oversight host offers.
  */
 export type InspectionResult = { ok: true; answer: string } | { ok: false; reason: string };
-export type InspectionArgv = (question: string, model: string) => string[];
-export type InspectWorkspaceAt = (ports: ProcessPort, cwd: string, question: string, options: { model: string; timeoutMs?: number }) => Promise<InspectionResult>;
+export type InspectionArgv = (question: string, model: string, launch: LaunchOptions | undefined, folder: string) => string[];
+export type InspectWorkspaceAt = (ports: ProcessPort, cwd: string, question: string, options: { model: string; timeoutMs?: number; launch?: LaunchOptions }) => Promise<InspectionResult>;
 export type TeamLeadFolder = (ports: ProcessPort, ref: TranscriptRef) => Promise<string | null>;
 export type QuoteInspection = (childId: string, question: string, result: InspectionResult) => string;
 export type Escape = (text: string) => string;

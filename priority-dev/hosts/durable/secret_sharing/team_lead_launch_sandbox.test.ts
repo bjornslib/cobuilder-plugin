@@ -174,7 +174,7 @@ describe("teamLeadArgv with no sandbox setting", () => {
 const INSPECTOR_ARGS = ["-p", "--no-session", "--no-mcp", "--no-extensions", "--no-skills", "--tools", "read,grep,find,ls", "--model", "some/model", "Which header does the deploy set?"];
 
 describe("inspectorArgv with a sandbox setting", () => {
-	const inspector = async () => (await loadSandboxedInspectorArgv())(f.sandboxedLaunchOptions, INSPECTOR_ARGS);
+	const inspector = async () => (await loadSandboxedInspectorArgv())(f.sandboxedLaunchOptions, INSPECTOR_ARGS, f.workDir);
 
 	it("is a bash -c script with no value in the argv, and it names no vault secret", async () => {
 		const argv = await inspector();
@@ -183,10 +183,11 @@ describe("inspectorArgv with a sandbox setting", () => {
 		expect(argv).not.toContain("SECRET_A");
 	});
 
-	it("binds the folder where it runs read-only, and no read-write bind holds the workspace or lies in it", async () => {
-		await f.launch(await inspector(), f.workDir);
+	it("binds the explicit folder read-only and chdirs there even when the process starts elsewhere", async () => {
+		await f.launch(await inspector(), f.home);
 		const { facts } = await theBwrapRun();
 		expect(facts.ro.map((bind) => bind.src)).toContain(f.workDir);
+		expect(facts.chdir).toBe(f.workDir);
 		for (const bind of facts.rw) {
 			expect(isInside(f.workDir, bind.src), `read-write bind ${bind.src} holds the workspace`).toBe(false);
 			expect(isInside(bind.src, f.workDir), `read-write bind ${bind.src} lies in the workspace`).toBe(false);
@@ -233,7 +234,7 @@ describe("inspectorArgv with a sandbox setting", () => {
 	it("does not run pi when bwrap refuses", async () => {
 		const failing = await openSandboxFixture({ bwrapFails: true });
 		try {
-			const argv = (await loadSandboxedInspectorArgv())(failing.sandboxedLaunchOptions, INSPECTOR_ARGS);
+			const argv = (await loadSandboxedInspectorArgv())(failing.sandboxedLaunchOptions, INSPECTOR_ARGS, failing.workDir);
 			await expect(failing.launch(argv, failing.workDir)).rejects.toThrow();
 			expect(await failing.seen()).toBeNull();
 		} finally {
@@ -244,7 +245,7 @@ describe("inspectorArgv with a sandbox setting", () => {
 
 describe("inspectorArgv with no sandbox setting", () => {
 	it("runs pi as before: no bwrap, and the arguments unchanged", async () => {
-		await f.launch((await loadSandboxedInspectorArgv())(f.launchOptions, INSPECTOR_ARGS), f.workDir);
+		await f.launch((await loadSandboxedInspectorArgv())(f.launchOptions, INSPECTOR_ARGS, f.workDir), f.workDir);
 		expect(await f.bwrapCalls()).toEqual([]);
 		expect((await f.seen())?.args).toEqual(INSPECTOR_ARGS);
 	});

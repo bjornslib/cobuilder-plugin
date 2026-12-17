@@ -17,8 +17,8 @@ import { exportOf } from "./host_modules.ts";
  *     (a restart keeps the copy), then runs `bwrap` with the options of `sandboxArgv({ workDir, sessionDir: dirname(sessionFile), agentDir, readOnly })`. Inside, it loads
  *     `<nvmDir>/nvm.sh` and runs pi with `--mode rpc --session <file>`, the built-in tools grep, find, and ls added to the defaults (`--tools +grep,+find,+ls`: Pi keeps the extension tools for an entry
  *     with a plus), and `piArgs`. `workDir` is required with a sandbox. A refusal of bwrap stops the start: no fallback to an unsandboxed pi. No value is in any argv.
- *   - `inspectorArgv(launch, args)`: with a sandbox, bwrap runs the inspector with the current folder (`$PWD`) bound read-only and no read-write bind of it. The inspector gets its own copy of the agent folder
- *     (a read-write bind outside the workspace), the model keys, and no vault secret. `args` reach pi unchanged.
+ *   - `inspectorArgv(launch, args, folder)`: with a sandbox, bwrap binds `folder` read-only and chdirs to it. The inspector gets its own copy of the agent folder
+ *     (a read-write bind outside the workspace), the model keys, and no vault secret. `folder` does not depend on `$PWD`.
  *
  * stop_delivery/rpc_team_lead_route.ts takes `jobsRoot?: string`. With it, each team lead has its own folders `<jobsRoot>/<childId>/work` (the process `cwd`) and
  * `<jobsRoot>/<childId>/session` (its session file and its agent copy). The route calls `env.createDir(path, { recursive: true }, context)` for both folders before it starts the process.
@@ -32,7 +32,7 @@ export type TeamLeadAgentDir = (sessionFile: string) => string;
 export type SandboxSetting = { readOnly: string[]; nvmDir: string; agentTemplateDir: string };
 export type SandboxedLaunch = { vaultDir: string; modelKeyEnv: string[]; envFile?: string; piPath?: string; piArgs?: string[]; sandbox?: SandboxSetting };
 export type SandboxedTeamLeadArgv = (o: SandboxedLaunch & { names: string[]; sessionFile: string; workDir?: string }) => string[];
-export type SandboxedInspectorArgv = (o: SandboxedLaunch, args: string[]) => string[];
+export type SandboxedInspectorArgv = (o: SandboxedLaunch, args: string[], folder: string) => string[];
 
 export const loadSandboxArgv = () => exportOf<SandboxArgv>("../team_lead_sandbox/sandbox_argv.ts", "sandboxArgv");
 export const loadTeamLeadAgentDir = () => exportOf<TeamLeadAgentDir>("../team_lead_sandbox/team_lead_agent_dir.ts", "teamLeadAgentDir");

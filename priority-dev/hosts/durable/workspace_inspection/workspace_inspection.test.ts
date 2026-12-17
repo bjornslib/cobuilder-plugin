@@ -1,3 +1,8 @@
+import { execFile } from "node:child_process";
+import { chmod, mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { promisify } from "node:util";
 import { describe, expect, it } from "vitest";
 import type { ProcessPort } from "../../../core/host_ports.ts";
 import {
@@ -11,6 +16,7 @@ import {
 } from "../test_support/inspection_modules.ts";
 import { sessionTextAt, TEAM_LEAD_FILE } from "../test_support/steer_gate_modules.ts";
 
+const exec = promisify(execFile);
 // Slice 21. A fresh `pi -p` session in the folder of the team lead answers one question of the orchestrator. It has only the read, grep, find,
 // and ls tools, and no session file, extension, skill, or MCP. The tests pin the argv, the result, and the folder; never the preamble wording.
 
@@ -25,16 +31,17 @@ describe("INSPECTION_TOOLS and inspectionArgv", () => {
 	});
 
 	it("gives the flags of the inspector session in order, then the model, then one prompt", async () => {
-		const argv = (await loadInspectionArgv())(QUESTION, MODEL);
-		expect(argv.slice(0, -1)).toEqual([...INSPECTOR_FLAGS, MODEL]);
-		expect(argv).toHaveLength(INSPECTOR_FLAGS.length + 2);
+		const argv = (await loadInspectionArgv())(QUESTION, MODEL, undefined, FOLDER);
+		expect(argv.slice(-INSPECTOR_FLAGS.length - 2)).toEqual([...INSPECTOR_FLAGS, MODEL, expect.any(String)]);
+		expect(argv).toContain(FOLDER);
+		expect(argv.length).toBeGreaterThan(INSPECTOR_FLAGS.length + 2);
 	});
 
 	it("puts the question into the prompt after a fixed preamble", async () => {
 		const inspectionArgv = await loadInspectionArgv();
-		const prompt = inspectionArgv(QUESTION, MODEL).at(-1) ?? "";
+		const prompt = inspectionArgv(QUESTION, MODEL, undefined, FOLDER).at(-1) ?? "";
 		const other = "Does src/queue.ts keep the newest stop?";
-		const otherPrompt = inspectionArgv(other, MODEL).at(-1) ?? "";
+		const otherPrompt = inspectionArgv(other, MODEL, undefined, FOLDER).at(-1) ?? "";
 		expect(prompt).toContain(QUESTION);
 		expect(prompt.length).toBeGreaterThan(QUESTION.length);
 		expect(prompt.indexOf(QUESTION)).toBeGreaterThan(0);
@@ -47,7 +54,33 @@ describe("inspectWorkspaceAt", () => {
 		const [inspectWorkspaceAt, inspectionArgv] = [await loadInspectWorkspaceAt(), await loadInspectionArgv()];
 		const fake = inspectionProcessPort({});
 		await inspectWorkspaceAt(fake.port, FOLDER, QUESTION, { model: MODEL });
-		expect(fake.calls).toEqual([{ argv: inspectionArgv(QUESTION, MODEL), cwd: FOLDER, timeoutMs: 300_000 }]);
+		expect(fake.calls).toEqual([{ argv: inspectionArgv(QUESTION, MODEL, undefined, FOLDER), cwd: FOLDER, timeoutMs: 300_000 }]);
+	});
+	it("runs the fake pi in the team lead folder when the process port ignores cwd", async () => {
+		const dir = await realpath(await mkdtemp(join(tmpdir(), "inspection-folder-")));
+		const folder = join(dir, "team-lead-work");
+		const bin = join(dir, "bin");
+		const pi = join(bin, "pi");
+		try {
+			await mkdir(folder);
+			await mkdir(bin);
+			await writeFile(pi, "#!/bin/sh\npwd\n");
+			await chmod(pi, 0o755);
+			const port: ProcessPort = {
+				async run(argv, options) {
+					const { stdout } = await exec(argv[0] ?? "", argv.slice(1), {
+						cwd: dir,
+						env: { ...process.env, PATH: `${bin}:${process.env.PATH ?? ""}` },
+						timeout: options.timeoutMs,
+					});
+					return { exitCode: 0, stdout, stderr: "" };
+				},
+			};
+			const result = await (await loadInspectWorkspaceAt())(port, folder, QUESTION, { model: MODEL });
+			expect(result).toEqual({ ok: true, answer: folder });
+		} finally {
+			await rm(dir, { recursive: true, force: true });
+		}
 	});
 
 	it("passes a timeout that the caller gives", async () => {
