@@ -16,6 +16,7 @@ fi
 [ -n "$envfile" ] || envfile=$HOME/priority-dev-vision/.env
 read_only=()
 writable=()
+token_named=0
 if [ "$sandbox_mode" = 1 ] || [ "$sandbox_mode" = 2 ] || [ "$sandbox_mode" = 4 ]; then
   read_only_count=$1
   shift
@@ -85,6 +86,7 @@ while [ "$i" -lt "$secret_count" ]; do
   export "$name=$value"
   if [ "$name" = GITHUB_PERSONAL_ACCESS_TOKEN ]; then
     export GH_TOKEN=$value GITHUB_TOKEN=$value
+    token_named=1
   fi
 done
 
@@ -117,13 +119,25 @@ if [ "$sandbox_mode" = 3 ]; then
   cd "$folder"
   exec "$pi" "$@"
 fi
-if [ "$sandbox_mode" = 4 ]; then
-  # git takes its credential from this helper, which reads GH_TOKEN, and it never prompts.
+# git_credentials: git takes its credential from a helper that reads GH_TOKEN, and it never prompts.
+git_credentials() {
   export GIT_CONFIG_COUNT=2
   export GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0=
   export GIT_CONFIG_KEY_1=credential.helper
   export GIT_CONFIG_VALUE_1='!f() { echo username=x-access-token; echo password=$GH_TOKEN; }; f'
   export GIT_TERMINAL_PROMPT=0
+}
+if [ "$sandbox_mode" = 4 ]; then
+  git_credentials
+fi
+# A team lead with the token gets the same git credential, gh's prompts off, and a commit identity unless its environment sets one.
+if [ "$sandbox_mode" = 1 ] && [ "$token_named" = 1 ]; then
+  git_credentials
+  export GH_PROMPT_DISABLED=1 GH_NO_UPDATE_NOTIFIER=1
+  team_lead_name="priority-dev team lead"
+  team_lead_email=team-lead@priority.dev
+  export GIT_AUTHOR_NAME=${GIT_AUTHOR_NAME:-$team_lead_name} GIT_COMMITTER_NAME=${GIT_COMMITTER_NAME:-$team_lead_name}
+  export GIT_AUTHOR_EMAIL=${GIT_AUTHOR_EMAIL:-$team_lead_email} GIT_COMMITTER_EMAIL=${GIT_COMMITTER_EMAIL:-$team_lead_email}
 fi
 
 bwrap_args=(bwrap --ro-bind-try /usr /usr --ro-bind-try /bin /bin --ro-bind-try /sbin /sbin --ro-bind-try /lib /lib --ro-bind-try /lib32 /lib32 --ro-bind-try /lib64 /lib64 --ro-bind-try /libx32 /libx32 --ro-bind-try /etc /etc --proc /proc --dev /dev --tmpfs /tmp)
