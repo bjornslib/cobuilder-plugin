@@ -36,3 +36,9 @@ slices:
   - {id: 17, name: "E9 Two goals, one report", weight: 0.03}
   - {id: 18, name: "E10 Tools in a sandbox", weight: 0.03}
   - {id: 19, name: "E0 The Pi host by capability", weight: 0.04, test_command: "cd priority-dev && npm test --workspace hosts/pi"}
+  - {id: 27, name: "E12 A job starts from a repo", weight: 0.03}
+  - {id: 28, name: "E12 Team leads push and open pull requests", weight: 0.03}
+  - {id: 29, name: "E12 Two team leads, one repo", weight: 0.02}
+  - {id: 30, name: "E11 A scenario runs by itself", weight: 0.03}
+  - {id: 31, name: "E11 The first five scenarios", weight: 0.02}
+  - {id: 32, name: "E11 A replay tests the orchestrator alone", weight: 0.02}

@@ -2,7 +2,7 @@
 
 Feature: priority-dev-vision
 Epic ID: priority-dev-vision/E11
-State: proposed on 2026-12-17. Waits for the engineer's approval. Not in the tracker.
+State: approved by the engineer on 2026-12-19.
 
 ## Scope and Intent
 

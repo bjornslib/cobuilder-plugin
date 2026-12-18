@@ -152,7 +152,7 @@
     {
       "id": "E11",
       "slug": "behaviour-scenarios",
-      "title": "Behaviour scenarios (proposed, waits for the engineer's approval): a runner checks the orchestrator and the team leads end to end.",
+      "title": "Behaviour scenarios: a runner checks the orchestrator and the team leads end to end.",
       "outcome": "A scenario file runs a goal on a throwaway host and checks files, tool calls, messages, and secrets with no hand.",
       "branch": "design/priority-dev-vision",
       "pr": null,
@@ -161,7 +161,7 @@
     {
       "id": "E12",
       "slug": "github-repos",
-      "title": "Team leads work on GitHub repos (proposed, waits for the engineer's approval): a shared mirror per repo, one worktree per team lead, and pushes and pull requests by the team leads.",
+      "title": "Team leads work on GitHub repos: a shared mirror for each repo, one worktree for each team lead, and pushes and pull requests by the team leads.",
       "outcome": "A goal names a repo, the team lead works on its own branch in a shared mirror, and it opens its own pull request.",
       "branch": "design/priority-dev-vision",
       "pr": null,
