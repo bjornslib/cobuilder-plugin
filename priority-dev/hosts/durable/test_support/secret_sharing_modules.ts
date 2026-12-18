@@ -135,7 +135,7 @@ export type OpenedSecretHost = {
  * The fake machine of `openSecretHost`: the commands of `inspectionProcessPort`, and three more that it records in `machine.calls`:
  *   - `ls <dir>`: the names of the files of `files` that sit in `dir`, one for each line; exit 2 when no file sits there.
  *   - `find <dir> ...`: the full paths of those files, one for each line; exit 1 when no file sits there.
- *   - `bash -c <script> ...`: a narrowed launch or a folder-scoped `pi` run. `calls` records the command that the test observes.
+ *   - `bash -c <script> ...`: a narrowed launch or a folder-scoped `pi` run, recorded with its raw argv.
  */
 function machineWith(machine: { port: ProcessPort; calls: PortCall[] }, files: Record<string, string>, reply: PiReply): ProcessPort {
 	const inDir = (dir: string) => Object.keys(files).filter((path) => path.startsWith(`${dir.replace(/\/$/, "")}/`) && !path.slice(dir.length + 1).includes("/"));
@@ -150,11 +150,7 @@ function machineWith(machine: { port: ProcessPort; calls: PortCall[] }, files: R
 				return { exitCode: 0, stdout: `${found.map((path) => (argv[0] === "ls" ? path.slice(dir.replace(/\/$/, "").length + 1) : path)).join("\n")}\n`, stderr: "" };
 			}
 			if (argv[0] === "bash" && argv[1] === "-c") {
-				if (argv[2] === 'cd "$1" && shift && exec "$@"') {
-					machine.calls.push({ argv: argv.slice(5), cwd: argv[4] ?? options.cwd, timeoutMs: options.timeoutMs });
-				} else {
-					record();
-				}
+				record();
 				if (reply === "throw") throw new Error("the command timed out");
 				return { stderr: "", ...reply };
 			}

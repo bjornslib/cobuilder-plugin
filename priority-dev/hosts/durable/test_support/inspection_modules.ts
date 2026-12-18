@@ -70,8 +70,6 @@ export function inspectionProcessPort(files: Record<string, string>, pi: PiReply
 	return {
 		port,
 		calls,
-		piCalls: () => calls.filter((call) => call.argv[0] === "pi" || isFolderLaunch(call.argv)).map((call) =>
-			isFolderLaunch(call.argv) ? { ...call, argv: call.argv.slice(5), cwd: call.argv[4] ?? call.cwd } : call,
-		),
+		piCalls: () => calls.filter((call) => call.argv[0] === "pi" || isFolderLaunch(call.argv)),
 	};
 }

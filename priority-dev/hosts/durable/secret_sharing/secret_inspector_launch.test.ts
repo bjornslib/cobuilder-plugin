@@ -87,11 +87,14 @@ describe("inspect_workspace with a launch setting", SCENE, () => {
 		expect(host.portCalls.filter((call) => call.argv[0] === "pi")).toEqual([]);
 	});
 });
-
 describe("inspect_workspace with no launch setting", SCENE, () => {
-	it("still runs the plain pi -p inspector", async () => {
+
+	it("still runs the folder-scoped pi -p inspector", async () => {
 		const { host, result } = await inspect({});
 		expect(result).toContain(INSPECTION_ANSWER);
-		expect(host.portCalls.filter((call) => call.argv[0] === "pi" && call.argv.some((arg) => arg.includes(QUESTION)))).toHaveLength(1);
+		const argv = host.portCalls.find((call) => call.argv.some((arg) => arg.includes(QUESTION)))?.argv ?? [];
+		expect(argv.slice(0, 4)).toEqual(["bash", "-c", 'cd "$1" && shift && exec "$@"', "inspect"]);
+		expect(argv[5]).toBe("pi");
+		expect(argv.join("\n")).toContain(QUESTION);
 	});
 });

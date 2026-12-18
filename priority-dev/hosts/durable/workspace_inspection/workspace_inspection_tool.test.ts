@@ -88,10 +88,11 @@ describe("inspect_workspace", () => {
 		await o.route.stop("m4");
 		const result = await firstToolResult(o);
 		const runs = o.fake.piCalls();
-		expect(runs).toHaveLength(1);
-		expect(runs[0]?.cwd).toBe(FOLDER);
-		expect(runs[0]?.argv.slice(0, -1)).toEqual([...INSPECTOR_FLAGS, DEFAULT_INSPECTOR_MODEL]);
-		expect(runs[0]?.argv.at(-1)).toContain(QUESTION);
+		const argv = runs[0]?.argv ?? [];
+		expect(argv.slice(0, 4)).toEqual(["bash", "-c", 'cd "$1" && shift && exec "$@"', "inspect"]);
+		expect(argv[4]).toBe(FOLDER);
+		expect(argv.slice(5, -1)).toEqual([...INSPECTOR_FLAGS, DEFAULT_INSPECTOR_MODEL]);
+		expect(argv.at(-1)).toContain(QUESTION);
 		expect(result).toContain(OPEN(CHILD_ID));
 		expect(result).toContain(CLOSE);
 		expect(result).toContain(INSPECTION_ANSWER);
@@ -101,7 +102,7 @@ describe("inspect_workspace", () => {
 		const o = await openHost((stop) => inspect(stop), { inspectorModel: "ollama/other-inspector" });
 		await o.route.stop("m4");
 		await firstToolResult(o);
-		expect(o.fake.piCalls().map((call) => call.argv[INSPECTOR_FLAGS.length])).toEqual(["ollama/other-inspector"]);
+		expect(o.fake.piCalls().map((call) => call.argv[INSPECTOR_FLAGS.length + 5])).toEqual(["ollama/other-inspector"]);
 	});
 
 	it("runs the inspection, and sends no steer and opens no attention item or authorization record", async () => {
