@@ -48,9 +48,9 @@ Later (not in this epic): a GitHub App with tokens of one hour, and a credential
 - Slice 28: a test runs the credential helper and `gh` with a fake token and a fake remote; the token is in no argv, log, or store row. A live pull request on the scratch repo.
 - Slice 29: two jobs on one fake repo see each other's branches; a live run with two pull requests.
 
-- A team lead can plant a credential helper, a `url.*.insteadOf` entry, or a hook in the shared mirror. These would run on the host if the host ran git there, so the host runs all its git in the sandbox (slice 27).
 ## Risks & Open Questions
 
+- A team lead can plant a credential helper, a `url.*.insteadOf` entry, or a hook in the shared mirror. These would run on the host if the host ran git there, so the host runs all its git in the sandbox (slice 27).
 - Team leads on one repo share the mirror's config and hooks. One lead's change there affects the others. The engineer accepts this with repo-scoped access.
 - The token can push to any branch that it reaches. Branch protection on `main` is advised.
 - A personal token expires on the date the engineer sets. The host reports a 401 as an escalation that names the token.
