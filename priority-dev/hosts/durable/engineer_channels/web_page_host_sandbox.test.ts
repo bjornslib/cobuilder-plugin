@@ -73,4 +73,16 @@ describe("web_page_host.ts sandbox options", { timeout: 30_000 }, () => {
 			expect(output, option).toMatch(new RegExp(`${option}[^\\n]*absolute`));
 		}
 	});
+
+	it("refuses --repos-root with no --sandbox: git runs only inside a sandbox", async () => {
+		const { code, output } = await runEntry([...without(GOOD, "--sandbox"), "--repos-root", "/teamspace/repos"]);
+		expect(code).toBe(1);
+		expect(output).toMatch(/--repos-root[^\n]*--sandbox/);
+	});
+
+	it("refuses a --repos-root that is not an absolute path", async () => {
+		const { code, output } = await runEntry([...GOOD, "--repos-root", "repos/relative"]);
+		expect(code).toBe(1);
+		expect(output).toMatch(/--repos-root[^\n]*absolute/);
+	});
 });

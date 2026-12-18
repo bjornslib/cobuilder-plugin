@@ -155,4 +155,16 @@ describe("teamLeadArgv", () => {
 			expect(() => teamLeadArgv({ ...base(), modelKeyEnv: [bad], names: [] }), `key name ${JSON.stringify(bad)}`).toThrow();
 		}
 	});
+
+	it("maps a named GitHub token to GH_TOKEN and GITHUB_TOKEN, and maps no other secret", async () => {
+		const token = "ghp_launch_token_4c8a";
+		await writeFile(join(vaultDir, "GITHUB_PERSONAL_ACCESS_TOKEN"), `${token}\n`, { mode: 0o600 });
+		const teamLeadArgv = await loadTeamLeadArgv();
+		const { env } = await launch(teamLeadArgv({ ...base(), names: ["GITHUB_PERSONAL_ACCESS_TOKEN", "SECRET_A"] }));
+		expect(env.GITHUB_PERSONAL_ACCESS_TOKEN).toBe(token);
+		expect(env.GH_TOKEN).toBe(token);
+		expect(env.GITHUB_TOKEN).toBe(token);
+		expect(env.SECRET_A).toBe(SECRET_A);
+		expect(Object.keys(env)).not.toContain("SECRET_B");
+	});
 });

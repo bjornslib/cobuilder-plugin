@@ -1,5 +1,6 @@
-# Start pi with only the named vault files and the named model key variables in its environment.
+# Start pi (or git) with only the named vault files and the named model key variables in its environment.
 # Arguments: vaultDir envFile piPath secretCount keyCount sandboxMode, mode settings, then secret names, key names, and pi arguments.
+# Modes: 0 pi, 1 team lead in bubblewrap, 2 inspector in bubblewrap, 3 pi in a folder, 4 git in bubblewrap (only its writable folders and its work folder).
 set -eu
 vault=$1
 envfile=$2
@@ -14,12 +15,21 @@ if [ "$sandbox_mode" = 3 ]; then
 fi
 [ -n "$envfile" ] || envfile=$HOME/priority-dev-vision/.env
 read_only=()
-if [ "$sandbox_mode" = 1 ] || [ "$sandbox_mode" = 2 ]; then
+writable=()
+if [ "$sandbox_mode" = 1 ] || [ "$sandbox_mode" = 2 ] || [ "$sandbox_mode" = 4 ]; then
   read_only_count=$1
   shift
   i=0
   while [ "$i" -lt "$read_only_count" ]; do
     read_only+=("$1")
+    shift
+    i=$((i + 1))
+  done
+  writable_count=$1
+  shift
+  i=0
+  while [ "$i" -lt "$writable_count" ]; do
+    writable+=("$1")
     shift
     i=$((i + 1))
   done
@@ -73,6 +83,9 @@ while [ "$i" -lt "$secret_count" ]; do
   value=${value%x}
   value=${value%$'\n'}
   export "$name=$value"
+  if [ "$name" = GITHUB_PERSONAL_ACCESS_TOKEN ]; then
+    export GH_TOKEN=$value GITHUB_TOKEN=$value
+  fi
 done
 
 i=0
@@ -104,14 +117,29 @@ if [ "$sandbox_mode" = 3 ]; then
   cd "$folder"
   exec "$pi" "$@"
 fi
+if [ "$sandbox_mode" = 4 ]; then
+  # git takes its credential from this helper, which reads GH_TOKEN, and it never prompts.
+  export GIT_CONFIG_COUNT=2
+  export GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0=
+  export GIT_CONFIG_KEY_1=credential.helper
+  export GIT_CONFIG_VALUE_1='!f() { echo username=x-access-token; echo password=$GH_TOKEN; }; f'
+  export GIT_TERMINAL_PROMPT=0
+fi
+
+bwrap_args=(bwrap --ro-bind-try /usr /usr --ro-bind-try /bin /bin --ro-bind-try /sbin /sbin --ro-bind-try /lib /lib --ro-bind-try /lib32 /lib32 --ro-bind-try /lib64 /lib64 --ro-bind-try /libx32 /libx32 --ro-bind-try /etc /etc --proc /proc --dev /dev --tmpfs /tmp)
+for path in ${read_only[@]+"${read_only[@]}"}; do bwrap_args+=(--ro-bind "$path" "$path"); done
+for path in ${writable[@]+"${writable[@]}"}; do
+  mkdir -p "$path"
+  bwrap_args+=(--bind "$path" "$path")
+done
+if [ "$sandbox_mode" = 4 ]; then
+  exec "${bwrap_args[@]}" --bind "$work" "$work" --remount-ro / --setenv HOME "$work" --chdir "$work" --unshare-pid --die-with-parent -- "$pi" "$@"
+fi
 
 if [ ! -d "$agent" ]; then
   mkdir -p "$agent"
   cp -R "$template/." "$agent/"
 fi
-
-bwrap_args=(bwrap --ro-bind-try /usr /usr --ro-bind-try /bin /bin --ro-bind-try /sbin /sbin --ro-bind-try /lib /lib --ro-bind-try /lib32 /lib32 --ro-bind-try /lib64 /lib64 --ro-bind-try /libx32 /libx32 --ro-bind-try /etc /etc --proc /proc --dev /dev --tmpfs /tmp)
-for path in "${read_only[@]}"; do bwrap_args+=(--ro-bind "$path" "$path"); done
 # node comes from nvm: bind its real folder (on the studio ~/.nvm is a link into /system), and source nvm.sh from there.
 nvm=$(readlink -f "$nvm")
 bwrap_args+=(--ro-bind "$nvm" "$nvm")

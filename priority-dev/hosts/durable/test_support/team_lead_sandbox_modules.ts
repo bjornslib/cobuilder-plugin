@@ -29,7 +29,7 @@ import { exportOf } from "./host_modules.ts";
  */
 export type SandboxArgv = (o: { workDir: string; sessionDir: string; agentDir: string; readOnly: string[]; inner: string[] }) => string[];
 export type TeamLeadAgentDir = (sessionFile: string) => string;
-export type SandboxSetting = { readOnly: string[]; nvmDir: string; agentTemplateDir: string };
+export type SandboxSetting = { readOnly: string[]; nvmDir: string; agentTemplateDir: string; writable?: string[] };
 export type SandboxedLaunch = { vaultDir: string; modelKeyEnv: string[]; envFile?: string; piPath?: string; piArgs?: string[]; sandbox?: SandboxSetting };
 export type SandboxedTeamLeadArgv = (o: SandboxedLaunch & { names: string[]; sessionFile: string; workDir?: string }) => string[];
 export type SandboxedInspectorArgv = (o: SandboxedLaunch, args: string[], folder: string) => string[];

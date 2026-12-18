@@ -7,6 +7,8 @@
 // --vault-dir <absolute path on the team lead machine> (it needs --team-leads and --pi-path) turns on secrets by name: a goal or steer that holds secret:NAME
 // starts the team lead with only the vault file NAME and the model key variables of --model-key-env <NAME,NAME> (default OPENROUTER_API_KEY), read from the .env
 // of that machine (--env-file <absolute path>, default the .env beside the vault folder), and the host redacts each value from everything that it shows.
+// --repos-root <absolute path on the team lead machine> (it needs --sandbox) keeps one shared mirror of each repo that a goal names as repo:owner/name under that folder,
+// and gives each such team lead a worktree of its repo on its own branch pl/<childId>.
 // The host learns every vault file and every .env value when it starts. inspect_workspace starts its inspector through the same narrowed launch, so --model-key-env must also name the key of --inspector-model. --pi-path is the real pi program, and each --pi-arg is one argument for it.
 // --policy names the policy file that the steer gate decides by, default <store file>.policy.json. A missing file gets a copy of
 // core/policy_execution/priority-policy.json once. The host reads the file again at each decision, so a hand edit needs no restart.
@@ -59,7 +61,7 @@ const NO_TEAM_LEAD: { route: TeamLeadRoute; ports: ProcessPort } = {
 };
 
 /** The route R2a on the machine of the team leads: Pi over ssh, and `priority read` from the copy of priority-dev on that machine. */
-async function lightningTeamLeads(launch?: LaunchOptions, jobsRoot?: string): Promise<{ route: TeamLeadRoute; ports: ProcessPort }> {
+async function lightningTeamLeads(launch?: LaunchOptions, jobsRoot?: string, reposRoot?: string): Promise<{ route: TeamLeadRoute; ports: ProcessPort }> {
 	const [{ remoteEnv }, { SESSION_DIR, wrapPriority }, { secondMachinePort }, { newestLeafId }, { createRpcTeamLeadRoute }] = await Promise.all([
 		import("../../../probes/remote_coding/durable_lead_remote_tools.ts"),
 		import("../../../probes/route_choice/route_trial_probe.ts"),
@@ -76,6 +78,7 @@ async function lightningTeamLeads(launch?: LaunchOptions, jobsRoot?: string): Pr
 		...(jobsRoot === undefined ? {} : { jobsRoot }),
 		leafId: (file) => newestLeafId(ports, file),
 		...(launch === undefined ? {} : { launch }),
+		...(reposRoot === undefined ? {} : { repos: { reposRoot, ports, exists: async (path: string) => (await ports.run(["test", "-e", path], { cwd: ".", timeoutMs: 60_000 })).exitCode === 0 } }),
 		onError: (error, childId) => console.error(`[route error] ${childId}: ${String(error).slice(0, 300)}`),
 	});
 	return { route, ports };
@@ -113,7 +116,7 @@ async function startTelegram(host: Pick<OversightHost, "harness" | "orchestrator
 
 async function main(): Promise<void> {
 	const { values } = parseArgs({
-		options: { store: { type: "string" }, policy: { type: "string" }, port: { type: "string" }, model: { type: "string" }, "inspector-model": { type: "string" }, "team-leads": { type: "string" }, "team-lead-task": { type: "string" }, "telegram-allow": { type: "string" }, "telegram-all-jobs": { type: "string" }, "vault-dir": { type: "string" }, "model-key-env": { type: "string" }, "env-file": { type: "string" }, "pi-path": { type: "string" }, "pi-arg": { type: "string", multiple: true }, sandbox: { type: "boolean" }, "jobs-root": { type: "string" }, "agent-template": { type: "string" }, "nvm-dir": { type: "string" }, "sandbox-ro": { type: "string", multiple: true } },
+		options: { store: { type: "string" }, policy: { type: "string" }, port: { type: "string" }, model: { type: "string" }, "inspector-model": { type: "string" }, "team-leads": { type: "string" }, "team-lead-task": { type: "string" }, "telegram-allow": { type: "string" }, "telegram-all-jobs": { type: "string" }, "vault-dir": { type: "string" }, "model-key-env": { type: "string" }, "env-file": { type: "string" }, "pi-path": { type: "string" }, "pi-arg": { type: "string", multiple: true }, sandbox: { type: "boolean" }, "jobs-root": { type: "string" }, "agent-template": { type: "string" }, "nvm-dir": { type: "string" }, "sandbox-ro": { type: "string", multiple: true }, "repos-root": { type: "string" } },
 	});
 	if (values.store === undefined) throw new Error(USAGE);
 	const telegramAllow = telegramAllowOf(values["telegram-allow"]);
@@ -128,13 +131,15 @@ async function main(): Promise<void> {
 	const agentTemplateDir = values["agent-template"];
 	const nvmDir = values["nvm-dir"];
 	const sandboxReadOnly = values["sandbox-ro"] ?? [];
-	for (const [option, paths] of [["--jobs-root", jobsRoot === undefined ? [] : [jobsRoot]], ["--agent-template", agentTemplateDir === undefined ? [] : [agentTemplateDir]], ["--nvm-dir", nvmDir === undefined ? [] : [nvmDir]], ["--sandbox-ro", sandboxReadOnly]] as const) {
+	const reposRoot = values["repos-root"];
+	for (const [option, paths] of [["--jobs-root", jobsRoot === undefined ? [] : [jobsRoot]], ["--agent-template", agentTemplateDir === undefined ? [] : [agentTemplateDir]], ["--nvm-dir", nvmDir === undefined ? [] : [nvmDir]], ["--sandbox-ro", sandboxReadOnly], ["--repos-root", reposRoot === undefined ? [] : [reposRoot]]] as const) {
 		for (const path of paths) if (!path.startsWith("/")) throw new Error(`${option} must be an absolute path, not ${path}`);
 	}
 	if (sandboxEnabled && jobsRoot === undefined) throw new Error("--sandbox needs --jobs-root");
 	if (sandboxEnabled && vaultDir === undefined) throw new Error("--sandbox needs --vault-dir");
 	if (sandboxEnabled && agentTemplateDir === undefined) throw new Error("--sandbox needs --agent-template");
 	if (sandboxEnabled && nvmDir === undefined) throw new Error("--sandbox needs --nvm-dir");
+	if (reposRoot !== undefined && !sandboxEnabled) throw new Error("--repos-root needs --sandbox: git runs only inside a sandbox");
 	if (vaultDir !== undefined && (values["pi-path"] === undefined || !vaultDir.startsWith("/"))) throw new Error("--vault-dir must be an absolute path, and it needs --pi-path");
 	const modelKeyEnv = (values["model-key-env"] ?? "OPENROUTER_API_KEY").split(",").map((name) => name.trim());
 	const envFile = values["env-file"] ?? (vaultDir === undefined ? undefined : posix.join(posix.dirname(vaultDir), ".env"));
@@ -142,7 +147,7 @@ async function main(): Promise<void> {
 		vaultDir, modelKeyEnv, envFile, piPath: values["pi-path"], piArgs: values["pi-arg"],
 		...(sandboxEnabled ? { sandbox: { readOnly: sandboxReadOnly, nvmDir: nvmDir as string, agentTemplateDir: agentTemplateDir as string } } : {}),
 	};
-	const teamLeads = task === undefined && values["team-leads"] === undefined ? NO_TEAM_LEAD : await lightningTeamLeads(launch, jobsRoot);
+	const teamLeads = task === undefined && values["team-leads"] === undefined ? NO_TEAM_LEAD : await lightningTeamLeads(launch, jobsRoot, reposRoot);
 	const [{ startOversightHost }, { serveWebPage }, { openPolicySource }, { createRedactor, DEFAULT_KEY_NAMES }] = await Promise.all([
 		import("../team_lead_oversight/oversight_host.ts"),
 		import("./web_gateway.ts"),

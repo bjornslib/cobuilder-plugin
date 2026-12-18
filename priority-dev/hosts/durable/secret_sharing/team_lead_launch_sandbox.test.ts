@@ -1,4 +1,4 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { isInside, parseBwrap, SYSTEM_FOLDERS } from "../test_support/bwrap_argv.ts";
@@ -142,6 +142,16 @@ describe("teamLeadArgv with a sandbox setting", () => {
 		await expect(f.launch(await teamLead(["NOT_IN_THE_VAULT"]))).rejects.toThrow();
 		expect(await f.bwrapCalls()).toEqual([]);
 		expect(await f.seen()).toBeNull();
+	});
+
+	it("binds each writable folder of the sandbox setting read-write, and not read-only", async () => {
+		const mirror = join(f.dir, "repos", "acme", "app.git");
+		await mkdir(mirror, { recursive: true });
+		const argv = (await loadSandboxedTeamLeadArgv())({ ...f.sandboxedLaunchOptions, sandbox: { ...f.sandbox, writable: [mirror] }, names: [], sessionFile: f.sessionFile, workDir: f.workDir });
+		await f.launch(argv);
+		const { facts } = await theBwrapRun();
+		expect(facts.rw.map((bind) => bind.src)).toContain(mirror);
+		expect(facts.ro.map((bind) => bind.src)).not.toContain(mirror);
 	});
 });
 

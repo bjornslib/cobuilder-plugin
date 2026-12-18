@@ -1,0 +1,52 @@
+import { describe, expect, it } from "vitest";
+import { loadRepoOf } from "../test_support/repo_workspace_modules.ts";
+
+// Slice 27, A job starts from a repo: repoOf reads the first `repo:owner/name` token of a goal or a task. A token is a whole word of the text.
+
+describe("repoOf", () => {
+	it("reads owner and name from a repo token in the middle of a goal", async () => {
+		const repoOf = await loadRepoOf();
+		expect(repoOf("Fix the failing build in repo:acme/app before Friday")).toEqual({ owner: "acme", name: "app" });
+	});
+
+	it("drops a .git suffix from the name", async () => {
+		const repoOf = await loadRepoOf();
+		expect(repoOf("Work in repo:acme/app.git")).toEqual({ owner: "acme", name: "app" });
+	});
+
+	it("keeps dots, dashes, and underscores inside the owner and the name", async () => {
+		const repoOf = await loadRepoOf();
+		expect(repoOf("repo:my-org_1.x/my.repo-2")).toEqual({ owner: "my-org_1.x", name: "my.repo-2" });
+	});
+
+	it("reads the first repo token when a goal names two", async () => {
+		const repoOf = await loadRepoOf();
+		expect(repoOf("Compare repo:acme/app with repo:acme/lib")).toEqual({ owner: "acme", name: "app" });
+	});
+
+	it("gives undefined for a text with no repo token", async () => {
+		const repoOf = await loadRepoOf();
+		expect(repoOf("Make the reader tests pass.")).toBeUndefined();
+		expect(repoOf("")).toBeUndefined();
+	});
+
+	it("gives undefined when the owner or the name is missing", async () => {
+		const repoOf = await loadRepoOf();
+		for (const text of ["repo:acme", "repo:acme/", "repo:/app", "repo:"]) expect(repoOf(text), text).toBeUndefined();
+	});
+
+	it("gives undefined for a dot-dot part, an empty name after the .git suffix, or an extra path part", async () => {
+		const repoOf = await loadRepoOf();
+		for (const text of ["repo:../app", "repo:acme/..", "repo:acme/.git", "repo:acme/app/extra"]) expect(repoOf(text), text).toBeUndefined();
+	});
+
+	it("gives undefined for an owner or a name that starts with a dash or a dot", async () => {
+		const repoOf = await loadRepoOf();
+		for (const text of ["repo:-acme/app", "repo:.acme/app", "repo:acme/-app"]) expect(repoOf(text), text).toBeUndefined();
+	});
+
+	it("needs a whole token: a word that ends in repo does not name a repo", async () => {
+		const repoOf = await loadRepoOf();
+		expect(repoOf("myrepo:acme/app")).toBeUndefined();
+	});
+});

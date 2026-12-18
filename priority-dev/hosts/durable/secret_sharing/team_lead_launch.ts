@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { SECRET_NAME } from "./secret_vault.ts";
 import { teamLeadAgentDir } from "../team_lead_sandbox/team_lead_sandbox.ts";
 
-/** The optional bubblewrap settings for one team lead. */
-export type SandboxSetting = { readOnly: string[]; nvmDir: string; agentTemplateDir: string };
+/** The optional bubblewrap settings for one team lead. `writable` folders are bound read-write: a team lead of a repo gets its mirror. */
+export type SandboxSetting = { readOnly: string[]; nvmDir: string; agentTemplateDir: string; writable?: string[] };
 
 /** What a launch needs besides the secrets of one team lead: where the vault is, which model key variables to pass, and which pi to run. */
 export type LaunchOptions = {
@@ -38,6 +38,8 @@ function narrowedArgv(o: LaunchOptions & { names: string[]; args: string[]; work
 				o.inspector ? "2" : "1",
 				String(sandbox.readOnly.length),
 				...sandbox.readOnly,
+				String((sandbox.writable ?? []).length),
+				...(sandbox.writable ?? []),
 				sandbox.nvmDir,
 				sandbox.agentTemplateDir,
 				o.inspector ? "" : teamLeadAgentDir(o.sessionFile as string),
@@ -54,4 +56,14 @@ export function teamLeadArgv(o: LaunchOptions & { names: string[]; sessionFile: 
 
 export function inspectorArgv(o: LaunchOptions, args: string[], folder: string): string[] {
 	return narrowedArgv({ ...o, names: [], args, inspector: true, folder });
+}
+
+/**
+ * The argv of one git command in a bubblewrap run (mode 4 of the script): the named vault secrets as environment, and `writable` and `workDir`
+ * bound read-write. Nothing else of the host is bound. The program is `git`, and `args` are its arguments.
+ */
+export function gitArgv(o: { vaultDir: string; names: string[]; writable: string[]; workDir: string; args: string[] }): string[] {
+	const names = checkedNames("The secret name", o.names);
+	// The metadata of mode 4: no read-only path, the writable paths, then nvm, template, agent (not used by git), the work folder, and no session.
+	return ["bash", "-c", SCRIPT, "narrowed-launch", o.vaultDir, "", "git", String(names.length), "0", "4", "0", String(o.writable.length), ...o.writable, "", "", "", o.workDir, "", ...names, ...o.args];
 }
