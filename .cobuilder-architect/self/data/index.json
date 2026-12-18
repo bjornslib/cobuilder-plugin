@@ -1,13 +1,13 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-18T02:12:55Z",
+  "built_at": "2026-12-18T22:41:57Z",
   "sources": {
-    "git_head": "028b864450e07eddea739c07d57c9c427634181e",
+    "git_head": "34b7a59afb1cbec4e08a785b16d6def3c0acec28",
     "trees": {
       "docs/architecture/adr": "sha256:26af82bdb64df7498ede9e01d4664aa3b2c47fd35eb9e3683f93560389ce8abb",
-      "docs/architecture/designs": "sha256:d7774a3c8ea7360094324712020a0b3be48db602ee75ee6195266251eb1b731d",
+      "docs/architecture/designs": "sha256:b244d596991a05fc7ddefcc6cab8f59ab1b487a6bfef23e11466dc2c1df873b4",
       "docs/architecture/contexts": "sha256:a646c1d534dcd9c37f5f0b0c14e0a687416b1c15f1a8eb9bab88f22ff2d32c04",
-      "docs/plans": "sha256:ba37199f205bd4e708e64e65fc5ca04471339da0124f3735ebf44d778daced2a",
+      "docs/plans": "sha256:1983e07072ca18f3eb6491122f0d54cb29fbd7c2130014d4b822e756472b2918",
       ".cobuilder/rubrics": "sha256:c81ddf7d5087b19b483274a9e9199f074ab6a025f74a3288e8da775aafc44465"
     }
   },
@@ -1829,6 +1829,17 @@
         "note": null,
         "title": null,
         "design_doc": "priority-dev-vision/E11"
+      },
+      {
+        "id": "priority-dev-vision/E12",
+        "design": "priority-dev-vision",
+        "epic_id": "E12",
+        "branch": null,
+        "pr": null,
+        "state": null,
+        "note": null,
+        "title": null,
+        "design_doc": "priority-dev-vision/E12"
       },
       {
         "id": "react-viewer/E1",
@@ -9877,6 +9888,15 @@
         "source_path": "docs/plans/priority-dev-vision/epic-E11-design.md"
       },
       {
+        "id": "priority-dev-vision/E12",
+        "epic_id": "E12",
+        "feature_slug": "priority-dev-vision",
+        "title": "Epic Technical Solution Design: E12 — Team leads work on GitHub repos (proposed)",
+        "body_md": "# Epic Technical Solution Design: E12 — Team leads work on GitHub repos (proposed)\n\nFeature: priority-dev-vision\nEpic ID: priority-dev-vision/E12\nState: proposed on 2026-12-19. Waits for the engineer's approval. Not in the tracker.\n\n## Scope and Intent\n\nA team lead today starts in an empty work folder. The engineer wants team leads to work on his GitHub repos, push their own branches, and open their own pull requests. Several team leads will later work on one repo together (agent swarms), so they share one copy of each repo.\n\nDecisions, 2026-12-19 (the engineer):\n\n- Team leads push and open pull requests themselves.\n- Team leads on one repo share one mirror of it, and each works in its own worktree of that mirror.\n- Access starts with a fine-grained personal token (`secret:GITHUB_TOKEN` in the vault). A GitHub App comes later.\n\n## Files Touched\n\n- `priority-dev/hosts/durable/repo_workspace/` — `repo_mirror.ts` (create or update the shared mirror, add a worktree), `repo_goal.ts` (read `repo:owner/name` from a goal), and their tests.\n- The launch of slices 24 and 26: the mirror is bound read-write into the sandbox, and `GITHUB_TOKEN` reaches the job by name.\n- `goal_delivery/start_team_lead_tool.ts`: the task may name a repo.\n\n## Types & Signatures\n\n```ts\nrepoOf(text: string): { owner: string; name: string } | null;          // `repo:owner/name` in the goal or the task\nensureMirror(ports, o: { reposRoot: string; repo; token: string }): Promise<{ mirror: string }>;   // reposRoot/<owner>/<name>.git, a bare clone, fetched at each start\naddWorktree(ports, o: { mirror: string; workDir: string; branch: string }): Promise<void>;          // branch pl/<childId> from the default branch\n// sandboxArgv adds --bind <mirror> <mirror>; the worktree's .git file points into the mirror.\n// git and gh in the sandbox read GITHUB_TOKEN: GH_TOKEN for gh, and a credential helper that echoes it for git over https.\n```\n\n## Slice Decomposition\n\n1. Slice 27, A job starts from a repo. A goal names `repo:owner/name`. The host creates or updates the shared mirror on the team-lead machine and adds a worktree on branch `pl/<childId>` in the job's work folder. The sandbox binds the mirror read-write. A goal with no repo starts in an empty folder as today.\n2. Slice 28, Team leads push and open pull requests. `GITHUB_TOKEN` reaches the job by name. `git push` and `gh pr create` work inside the sandbox. The pull request link reaches the engineer's Telegram chat. A live run opens a pull request on a scratch repo.\n3. Slice 29, Two team leads, one repo. Two jobs on the same repo each push their own branch and open their own pull request, and each sees the other's branch in the shared mirror.\n\nLater (not in this epic): a GitHub App with tokens of one hour, and a credential helper and `gh` shim in the sandbox that ask the host for a fresh token, because a job's environment is fixed when it starts.\n\n## Test Plan\n\n- Slice 27: tests with a fake process port pin the clone, the fetch, the worktree, the branch name, and the mirror bind; a goal with no repo is unchanged. A live run clones the scratch repo.\n- Slice 28: a test runs the credential helper and `gh` with a fake token and a fake remote; the token is in no argv, log, or store row. A live pull request on the scratch repo.\n- Slice 29: two jobs on one fake repo see each other's branches; a live run with two pull requests.\n\n## Risks & Open Questions\n\n- Team leads on one repo share the mirror's config and hooks. One lead's change there affects the others. The engineer accepts this with repo-scoped access.\n- The token can push to any branch that it reaches. Branch protection on `main` is advised.\n- A personal token expires on the date the engineer sets. The host reports a 401 as an escalation that names the token.\n- Two worktrees cannot check out the same branch. Each job has its own `pl/<childId>` branch.\n",
+        "approved_date": null,
+        "source_path": "docs/plans/priority-dev-vision/epic-E12-design.md"
+      },
+      {
         "id": "priority-dev-vision/E2",
         "epic_id": "E2",
         "feature_slug": "priority-dev-vision",
@@ -12742,7 +12762,8 @@
           "priority-dev-vision/E8",
           "priority-dev-vision/E9",
           "priority-dev-vision/E10",
-          "priority-dev-vision/E11"
+          "priority-dev-vision/E11",
+          "priority-dev-vision/E12"
         ]
       },
       "ADR-0041": {
@@ -12847,7 +12868,8 @@
           "priority-dev-vision/E8",
           "priority-dev-vision/E9",
           "priority-dev-vision/E10",
-          "priority-dev-vision/E11"
+          "priority-dev-vision/E11",
+          "priority-dev-vision/E12"
         ]
       },
       "ADR-0046": {
@@ -12953,7 +12975,8 @@
           "priority-dev-vision/E8",
           "priority-dev-vision/E9",
           "priority-dev-vision/E10",
-          "priority-dev-vision/E11"
+          "priority-dev-vision/E11",
+          "priority-dev-vision/E12"
         ]
       },
       "ADR-0052": {
@@ -12983,7 +13006,8 @@
           "priority-dev-vision/E8",
           "priority-dev-vision/E9",
           "priority-dev-vision/E10",
-          "priority-dev-vision/E11"
+          "priority-dev-vision/E11",
+          "priority-dev-vision/E12"
         ]
       },
       "ADR-0053": {
@@ -13013,7 +13037,8 @@
           "priority-dev-vision/E8",
           "priority-dev-vision/E9",
           "priority-dev-vision/E10",
-          "priority-dev-vision/E11"
+          "priority-dev-vision/E11",
+          "priority-dev-vision/E12"
         ]
       },
       "ADR-0054": {
@@ -13034,7 +13059,8 @@
           "priority-dev-vision/E8",
           "priority-dev-vision/E9",
           "priority-dev-vision/E10",
-          "priority-dev-vision/E11"
+          "priority-dev-vision/E11",
+          "priority-dev-vision/E12"
         ]
       },
       "ADR-0055": {
@@ -13055,7 +13081,8 @@
           "priority-dev-vision/E8",
           "priority-dev-vision/E9",
           "priority-dev-vision/E10",
-          "priority-dev-vision/E11"
+          "priority-dev-vision/E11",
+          "priority-dev-vision/E12"
         ]
       }
     },
@@ -13242,6 +13269,7 @@
       "priority-dev-vision/E9": "no-pull-request",
       "priority-dev-vision/E10": "no-pull-request",
       "priority-dev-vision/E11": "unstarted",
+      "priority-dev-vision/E12": "unstarted",
       "react-viewer/E1": "completed",
       "react-viewer/E2": "completed",
       "react-viewer/E3": "completed",

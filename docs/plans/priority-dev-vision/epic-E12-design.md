@@ -1,0 +1,52 @@
+# Epic Technical Solution Design: E12 — Team leads work on GitHub repos (proposed)
+
+Feature: priority-dev-vision
+Epic ID: priority-dev-vision/E12
+State: proposed on 2026-12-19. Waits for the engineer's approval. Not in the tracker.
+
+## Scope and Intent
+
+A team lead today starts in an empty work folder. The engineer wants team leads to work on his GitHub repos, push their own branches, and open their own pull requests. Several team leads will later work on one repo together (agent swarms), so they share one copy of each repo.
+
+Decisions, 2026-12-19 (the engineer):
+
+- Team leads push and open pull requests themselves.
+- Team leads on one repo share one mirror of it, and each works in its own worktree of that mirror.
+- Access starts with a fine-grained personal token (`secret:GITHUB_TOKEN` in the vault). A GitHub App comes later.
+
+## Files Touched
+
+- `priority-dev/hosts/durable/repo_workspace/` — `repo_mirror.ts` (create or update the shared mirror, add a worktree), `repo_goal.ts` (read `repo:owner/name` from a goal), and their tests.
+- The launch of slices 24 and 26: the mirror is bound read-write into the sandbox, and `GITHUB_TOKEN` reaches the job by name.
+- `goal_delivery/start_team_lead_tool.ts`: the task may name a repo.
+
+## Types & Signatures
+
+```ts
+repoOf(text: string): { owner: string; name: string } | null;          // `repo:owner/name` in the goal or the task
+ensureMirror(ports, o: { reposRoot: string; repo; token: string }): Promise<{ mirror: string }>;   // reposRoot/<owner>/<name>.git, a bare clone, fetched at each start
+addWorktree(ports, o: { mirror: string; workDir: string; branch: string }): Promise<void>;          // branch pl/<childId> from the default branch
+// sandboxArgv adds --bind <mirror> <mirror>; the worktree's .git file points into the mirror.
+// git and gh in the sandbox read GITHUB_TOKEN: GH_TOKEN for gh, and a credential helper that echoes it for git over https.
+```
+
+## Slice Decomposition
+
+1. Slice 27, A job starts from a repo. A goal names `repo:owner/name`. The host creates or updates the shared mirror on the team-lead machine and adds a worktree on branch `pl/<childId>` in the job's work folder. The sandbox binds the mirror read-write. A goal with no repo starts in an empty folder as today.
+2. Slice 28, Team leads push and open pull requests. `GITHUB_TOKEN` reaches the job by name. `git push` and `gh pr create` work inside the sandbox. The pull request link reaches the engineer's Telegram chat. A live run opens a pull request on a scratch repo.
+3. Slice 29, Two team leads, one repo. Two jobs on the same repo each push their own branch and open their own pull request, and each sees the other's branch in the shared mirror.
+
+Later (not in this epic): a GitHub App with tokens of one hour, and a credential helper and `gh` shim in the sandbox that ask the host for a fresh token, because a job's environment is fixed when it starts.
+
+## Test Plan
+
+- Slice 27: tests with a fake process port pin the clone, the fetch, the worktree, the branch name, and the mirror bind; a goal with no repo is unchanged. A live run clones the scratch repo.
+- Slice 28: a test runs the credential helper and `gh` with a fake token and a fake remote; the token is in no argv, log, or store row. A live pull request on the scratch repo.
+- Slice 29: two jobs on one fake repo see each other's branches; a live run with two pull requests.
+
+## Risks & Open Questions
+
+- Team leads on one repo share the mirror's config and hooks. One lead's change there affects the others. The engineer accepts this with repo-scoped access.
+- The token can push to any branch that it reaches. Branch protection on `main` is advised.
+- A personal token expires on the date the engineer sets. The host reports a 401 as an escalation that names the token.
+- Two worktrees cannot check out the same branch. Each job has its own `pl/<childId>` branch.

@@ -157,6 +157,15 @@
       "branch": "design/priority-dev-vision",
       "pr": null,
       "state": "planned"
+    },
+    {
+      "id": "E12",
+      "slug": "github-repos",
+      "title": "Team leads work on GitHub repos (proposed, waits for the engineer's approval): a shared mirror per repo, one worktree per team lead, and pushes and pull requests by the team leads.",
+      "outcome": "A goal names a repo, the team lead works on its own branch in a shared mirror, and it opens its own pull request.",
+      "branch": "design/priority-dev-vision",
+      "pr": null,
+      "state": "planned"
     }
   ],
   "stage": "review",
