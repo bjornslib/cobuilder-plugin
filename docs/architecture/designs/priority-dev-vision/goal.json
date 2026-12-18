@@ -148,6 +148,15 @@
       "branch": "design/priority-dev-vision",
       "pr": null,
       "state": "planned"
+    },
+    {
+      "id": "E11",
+      "slug": "behaviour-scenarios",
+      "title": "Behaviour scenarios (proposed, waits for the engineer's approval): a runner checks the orchestrator and the team leads end to end.",
+      "outcome": "A scenario file runs a goal on a throwaway host and checks files, tool calls, messages, and secrets with no hand.",
+      "branch": "design/priority-dev-vision",
+      "pr": null,
+      "state": "planned"
     }
   ],
   "stage": "review",

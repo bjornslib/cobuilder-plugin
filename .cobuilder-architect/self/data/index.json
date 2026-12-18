@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-18T00:30:31Z",
+  "built_at": "2026-12-18T02:12:55Z",
   "sources": {
-    "git_head": "463e55ca34984c12302a2cf8293d6fdcd3c14eb4",
+    "git_head": "028b864450e07eddea739c07d57c9c427634181e",
     "trees": {
       "docs/architecture/adr": "sha256:26af82bdb64df7498ede9e01d4664aa3b2c47fd35eb9e3683f93560389ce8abb",
-      "docs/architecture/designs": "sha256:86c65fa446230629d94741c21665cb71adfedbf445b07006ee2e3a073de03472",
+      "docs/architecture/designs": "sha256:d7774a3c8ea7360094324712020a0b3be48db602ee75ee6195266251eb1b731d",
       "docs/architecture/contexts": "sha256:a646c1d534dcd9c37f5f0b0c14e0a687416b1c15f1a8eb9bab88f22ff2d32c04",
-      "docs/plans": "sha256:7b5bf821bdf085c229b308deda552f7beba74a38218b2fb1b2aab97d818be6f9",
-      ".cobuilder/rubrics": "sha256:c02434e4761f000e272aa2fe792b66cc5f2af9893d7b237c9de32319e711410a"
+      "docs/plans": "sha256:ba37199f205bd4e708e64e65fc5ca04471339da0124f3735ebf44d778daced2a",
+      ".cobuilder/rubrics": "sha256:c81ddf7d5087b19b483274a9e9199f074ab6a025f74a3288e8da775aafc44465"
     }
   },
   "entities": {
@@ -1818,6 +1818,17 @@
         "state": "open",
         "note": null,
         "title": "Lightning sandboxes"
+      },
+      {
+        "id": "priority-dev-vision/E11",
+        "design": "priority-dev-vision",
+        "epic_id": "E11",
+        "branch": null,
+        "pr": null,
+        "state": null,
+        "note": null,
+        "title": null,
+        "design_doc": "priority-dev-vision/E11"
       },
       {
         "id": "react-viewer/E1",
@@ -8320,7 +8331,7 @@
         "title": "A team lead with every tool in its own folder",
         "ends_with": "A team lead runs in a bubblewrap sandbox on the studio with every Pi tool and the sub-agent extension: it reads, writes, and runs only inside its folder and its session folder, and it can start its own sub agents. A live run shows a sub agent's file in the workspace, and a read of the `.env` and a write outside the folder both fail",
         "score": "1.00",
-        "attempts": 2,
+        "attempts": 3,
         "state": "completed"
       },
       {
@@ -12730,7 +12741,8 @@
           "priority-dev-vision/E7",
           "priority-dev-vision/E8",
           "priority-dev-vision/E9",
-          "priority-dev-vision/E10"
+          "priority-dev-vision/E10",
+          "priority-dev-vision/E11"
         ]
       },
       "ADR-0041": {
@@ -12834,7 +12846,8 @@
           "priority-dev-vision/E7",
           "priority-dev-vision/E8",
           "priority-dev-vision/E9",
-          "priority-dev-vision/E10"
+          "priority-dev-vision/E10",
+          "priority-dev-vision/E11"
         ]
       },
       "ADR-0046": {
@@ -12939,7 +12952,8 @@
           "priority-dev-vision/E7",
           "priority-dev-vision/E8",
           "priority-dev-vision/E9",
-          "priority-dev-vision/E10"
+          "priority-dev-vision/E10",
+          "priority-dev-vision/E11"
         ]
       },
       "ADR-0052": {
@@ -12968,7 +12982,8 @@
           "priority-dev-vision/E7",
           "priority-dev-vision/E8",
           "priority-dev-vision/E9",
-          "priority-dev-vision/E10"
+          "priority-dev-vision/E10",
+          "priority-dev-vision/E11"
         ]
       },
       "ADR-0053": {
@@ -12997,7 +13012,8 @@
           "priority-dev-vision/E7",
           "priority-dev-vision/E8",
           "priority-dev-vision/E9",
-          "priority-dev-vision/E10"
+          "priority-dev-vision/E10",
+          "priority-dev-vision/E11"
         ]
       },
       "ADR-0054": {
@@ -13017,7 +13033,8 @@
           "priority-dev-vision/E7",
           "priority-dev-vision/E8",
           "priority-dev-vision/E9",
-          "priority-dev-vision/E10"
+          "priority-dev-vision/E10",
+          "priority-dev-vision/E11"
         ]
       },
       "ADR-0055": {
@@ -13037,7 +13054,8 @@
           "priority-dev-vision/E7",
           "priority-dev-vision/E8",
           "priority-dev-vision/E9",
-          "priority-dev-vision/E10"
+          "priority-dev-vision/E10",
+          "priority-dev-vision/E11"
         ]
       }
     },
@@ -13223,6 +13241,7 @@
       "priority-dev-vision/E8": "no-pull-request",
       "priority-dev-vision/E9": "no-pull-request",
       "priority-dev-vision/E10": "no-pull-request",
+      "priority-dev-vision/E11": "unstarted",
       "react-viewer/E1": "completed",
       "react-viewer/E2": "completed",
       "react-viewer/E3": "completed",
