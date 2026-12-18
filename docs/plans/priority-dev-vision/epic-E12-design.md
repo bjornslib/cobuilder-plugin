@@ -30,6 +30,8 @@ addWorktree(ports, o: { mirror: string; workDir: string; branch: string }): Prom
 // The token never enters a URL or a git config: the host clones and fetches with the same credential helper as the sandbox, which reads GITHUB_TOKEN from the environment of that one command.
 // sandboxArgv adds --bind <mirror> <mirror>; the worktree's .git file points into the mirror.
 // git and gh in the sandbox read GITHUB_TOKEN: GH_TOKEN for gh, and a credential helper that echoes it for git over https.
+// The host never runs git in a mirror outside the sandbox. A team lead can write the mirror's config, hooks, and info, so the clone, each fetch, and each worktree add run in a bwrap sandbox with the same binds as a team lead of that repo. A planted credential helper, url.*.insteadOf, or hook then reaches only what a team lead already holds.
+// Not chosen: read-only binds of <mirror>/config and hooks. `git push -u` and `git branch --set-upstream-to` write the mirror's config, so the team leads need it writable.
 ```
 
 ## Slice Decomposition
@@ -42,10 +44,11 @@ Later (not in this epic): a GitHub App with tokens of one hour, and a credential
 
 ## Test Plan
 
-- Slice 27: tests with a fake process port pin the clone (`--bare`, the plain URL), the fetch refspec, the worktree on `origin/<default>`, the branch name, and the mirror bind; a fetch leaves another job's local `pl/*` branch as it was; the mirror's `config` and `packed-refs` hold no token; a goal with no repo is unchanged. A live run clones the scratch repo.
+- Slice 27: tests with a fake process port pin the clone (`--bare`, the plain URL), the fetch refspec, the worktree on `origin/<default>`, the branch name, and the mirror bind; every git command of the host goes through the sandbox argv; a fetch leaves another job's local `pl/*` branch as it was; the mirror's `config` and `packed-refs` hold no token; a goal with no repo is unchanged. A test with real git and bwrap plants a credential helper, a `url.*.insteadOf` entry, and `reference-transaction` and `post-checkout` hooks in a mirror, and shows that none writes outside the sandbox's binds during a fetch or a worktree add. A live run clones the scratch repo.
 - Slice 28: a test runs the credential helper and `gh` with a fake token and a fake remote; the token is in no argv, log, or store row. A live pull request on the scratch repo.
 - Slice 29: two jobs on one fake repo see each other's branches; a live run with two pull requests.
 
+- A team lead can plant a credential helper, a `url.*.insteadOf` entry, or a hook in the shared mirror. These would run on the host if the host ran git there, so the host runs all its git in the sandbox (slice 27).
 ## Risks & Open Questions
 
 - Team leads on one repo share the mirror's config and hooks. One lead's change there affects the others. The engineer accepts this with repo-scoped access.
