@@ -24,8 +24,10 @@ Decisions, 2026-12-19 (the engineer):
 
 ```ts
 repoOf(text: string): { owner: string; name: string } | null;          // `repo:owner/name` in the goal or the task
-ensureMirror(ports, o: { reposRoot: string; repo; token: string }): Promise<{ mirror: string }>;   // reposRoot/<owner>/<name>.git, a bare clone, fetched at each start
-addWorktree(ports, o: { mirror: string; workDir: string; branch: string }): Promise<void>;          // branch pl/<childId> from the default branch
+ensureMirror(ports, o: { reposRoot: string; repo }): Promise<{ mirror: string }>;   // reposRoot/<owner>/<name>.git: `git clone --bare` of the plain https URL, then remote.origin.fetch = +refs/heads/*:refs/remotes/origin/*, fetched at each start
+addWorktree(ports, o: { mirror: string; workDir: string; branch: string }): Promise<void>;          // branch pl/<childId> from origin/<default branch>
+// Not --mirror: its +refs/*:refs/* fetch would overwrite or prune the unpushed pl/* branches of other jobs. A fetch only moves refs/remotes/origin/*.
+// The token never enters a URL or a git config: the host clones and fetches with the same credential helper as the sandbox, which reads GITHUB_TOKEN from the environment of that one command.
 // sandboxArgv adds --bind <mirror> <mirror>; the worktree's .git file points into the mirror.
 // git and gh in the sandbox read GITHUB_TOKEN: GH_TOKEN for gh, and a credential helper that echoes it for git over https.
 ```
@@ -40,7 +42,7 @@ Later (not in this epic): a GitHub App with tokens of one hour, and a credential
 
 ## Test Plan
 
-- Slice 27: tests with a fake process port pin the clone, the fetch, the worktree, the branch name, and the mirror bind; a goal with no repo is unchanged. A live run clones the scratch repo.
+- Slice 27: tests with a fake process port pin the clone (`--bare`, the plain URL), the fetch refspec, the worktree on `origin/<default>`, the branch name, and the mirror bind; a fetch leaves another job's local `pl/*` branch as it was; the mirror's `config` and `packed-refs` hold no token; a goal with no repo is unchanged. A live run clones the scratch repo.
 - Slice 28: a test runs the credential helper and `gh` with a fake token and a fake remote; the token is in no argv, log, or store row. A live pull request on the scratch repo.
 - Slice 29: two jobs on one fake repo see each other's branches; a live run with two pull requests.
 
