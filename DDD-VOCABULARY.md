@@ -1092,8 +1092,17 @@ The names that a started team lead gets: each `secret:NAME` of the `start_team_l
 
 <a id="narrowed-launch"></a>
 **Narrowed launch** (`priority-dev`):
-The script `secret_sharing/team_lead_launch.sh` behind `teamLeadArgv` and `inspectorArgv`. It exports only the named vault files and the named key variables of the `.env`, reads each value as text, and execs the real pi. `inspect_workspace` starts through it with the model keys only.
-_Avoid_: wrapper, sandbox (it narrows the environment, not the file system)
+The script `secret_sharing/team_lead_launch.sh` behind `teamLeadArgv` and `inspectorArgv`. It exports only the named vault files and the named key variables of the `.env`, reads each value as text, and execs the real pi, inside the team-lead sandbox when the host has `--sandbox`. `inspect_workspace` starts through it with the model keys only.
+_Avoid_: wrapper
+
+<a id="team-lead-sandbox"></a>
+**Team-lead sandbox** (`priority-dev`):
+The bubblewrap boundary of one team lead (`--sandbox`, `team_lead_sandbox/`): its own job folders read-write, the system, node, and the Pi install read-only, the root read-only, and no home folder, `.env`, vault, or other job. Every Pi tool and the sub-agent extension run inside it. The network stays open.
+
+<a id="job-folders"></a>
+**Job folders** (`priority-dev`):
+The two folders of one team lead on its machine: `<jobsRoot>/<childId>/work` (its workspace and cwd) and `<jobsRoot>/<childId>/session` (its session file and its copy of the team-lead agent folder). No team lead sees the job folders of another.
+_Avoid_: shared folder
 
 <a id="host-key-value"></a>
 **Host key value** (`priority-dev`):
