@@ -4,7 +4,7 @@ sequenceDiagram
     participant X as priority-board extension
     participant R as Route R2a (host)
     participant B as Board bridge
-    participant S as Seat team-lead-id
+    participant S as Seat (one for each team lead)
     participant T as Board tool (Durable Board)
     participant W as Wake rule
     participant O as Orchestrator
@@ -21,7 +21,7 @@ sequenceDiagram
     S-->>B: tool result
     B-->>R: BridgeResult, text in a board data block
     R-->>X: extension_ui_response value = JSON result (RPC pipe)
-    X-->>L: tool result: the thread id and the unread count
+    X-->>L: tool result: the thread id, in a board data block
     W->>T: scan for posts after the saved watermark
     W->>W: join posts of the same thread within 5 s
     W->>O: host input, request id board:messageId, post as quoted data
@@ -34,7 +34,7 @@ sequenceDiagram
         E->>G: press
     end
     L->>X: board { action: read, thread }
-    X->>R: extension_ui_request editor
+    X->>R: extension_ui_request editor (read_thread)
     R->>B: request of team lead id
     B->>S: host input
     S->>T: one board call

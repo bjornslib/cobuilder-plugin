@@ -108,6 +108,14 @@
       "evidence": "ADR-0054",
       "district": "scripts",
       "suggestion": "Map the address to the team lead in the seat registry, and compute the count from the board index if the spike shows that it can."
+    },
+    {
+      "kind": "prediction",
+      "severity": "concern",
+      "claim": "The first drafts used the action names of Board 0.14.0 and left the native write actions of the orchestrator's board tool open. A native post would reach a team lead with no gate.",
+      "evidence": "ADR-0054",
+      "district": "scripts",
+      "suggestion": "Use the 0.13.0 names (get_channels, list_threads, read_thread, read_post, search_posts, post, reply, set_status, agents_to_notify). Deny the native writes of the orchestrator's tool, and decide the mechanism in epic E2."
     }
   ],
   "boundary_checks": [

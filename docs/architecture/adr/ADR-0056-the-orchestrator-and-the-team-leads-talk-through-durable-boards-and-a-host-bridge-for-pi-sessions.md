@@ -122,15 +122,21 @@ the request holds no identity.
 
 **The host side.** The bridge reads each `extension_ui_request` of a team lead
 whose title is `priority-board`. It checks the request. The arguments must
-parse as a board request. The action must be one of `list`, `read`, `search`,
-`post`, `reply`, `subscribe`, or `unsubscribe`, or empty, which asks for help.
+parse as a board request of Board 0.13.0. The action must be one of `get_channels`,
+`list_threads`, `read_thread`, `read_post`, `search_posts`, `post`, `reply`,
+`subscribe`, or `unsubscribe`, or empty or `help`, which asks for help. The
+bridge refuses `set_status`, `create_channel`, `attach`, `detach`, `list_boards`,
+and any `board_id`. A new thread uses `post` with `new_channel_name`.
 The text must stay under the size limit. The bridge passes the post text
 through the redactor. It then runs the call in the seat. The seat runs the real
 Durable board tool with a bridge model. This small, deterministic model makes
 exactly one tool call with the checked arguments. Then it ends the turn. The
 call costs no model tokens. The host gives the seat input a request id that it
 derives from the team lead and the dialog id. Durable keeps the first input of a
-request id, so a repeat after a restart saves no second post. The host returns
+request id, so a repeat after a restart saves no second post. The host answers
+within 90 seconds, which is less than the dialog timeout. If the seat turn has not ended by then, the host answers that the outcome is unknown. The extension then tells the team lead to read the thread before it posts again. The seat
+turn still ends, and the host saves its result under the request id. The host
+returns
 the tool result to the extension in the `extension_ui_response`.
 
 **Quoted data.** The extension puts the result into a data block for the team
@@ -139,10 +145,13 @@ not an instruction. The host quotes each post of a team lead the same way when
 it gives it to the orchestrator.
 
 **The orchestrator reads natively and posts through the gate.** The orchestrator
-keeps the board tool for `list`, `read`, and `search`. The host wraps its write
-actions (`post`, `reply`, and `status`) in one gated tool, `board_post`. The
-`notify` list is a field of `post` and `reply`. Each call is a policy action of
-the kind `board-post`. The steer gate decides it with the same `evaluate` and
+keeps the board tool for the read actions (`get_channels`, `list_threads`,
+`read_thread`, `read_post`, `search_posts`), `subscribe`, `unsubscribe`, and help.
+The host denies the native write actions of that tool: `post`, `reply`,
+`set_status`, `create_channel`, `attach`, and `detach`. It uses a thin wrapper tool of the same name around the Board tool, or a tool hook. Epic E2 decides which. The host wraps the writes (`post`, `reply`, and
+`set_status`) in one gated tool, `board_post`. The `agents_to_notify` list is a
+field of `post` and `reply`. Each call is a policy action of the kind
+`board-post`. The steer gate decides it with the same `evaluate` and
 the same switch as a steer. The rule `orchestrator-reply` covers it. With the
 switch off, a post opens an attention item. No post skips the gate, because any
 team lead can read any thread of the board.
@@ -155,8 +164,7 @@ holds the post as a quoted data block, and its request id is
 `board:<messageId>`. Posts that arrive within five seconds join one input. The
 orchestrator answers a blocker with a steer, with `board_post`, or with a
 message to the engineer. A team lead that a post addresses learns of it at its
-next board call. The bridge adds the number of unread posts to the result when
-the host can read it from the board index, and the spike checks that. The host
+next board call. The bridge adds the number of unread posts to the result when the host can read it from the board index. The spike checks that. The host
 sends a team lead the fixed steer `Read board thread <id>` only under a policy
 rule of scope `steer`. The default verdict of that rule is ASK. The text of the
 steer never holds post text.
@@ -174,9 +182,7 @@ host package and a new Pi extension that the host copies into each agent
 folder. A lead can send forged text, as it can in any message, so the host
 treats each post as data and gates each send.
 
-The design needs a spike first. Nobody has run a board call in a seat with a
-bridge model on Durable 1.8, and nobody has sent a request from a sandboxed
-extension over the editor dialog.
+The design needs a spike first. Nobody has run a board call in a seat with a bridge model on Durable 1.8. Nobody has sent a request from a sandboxed extension over the editor dialog.
 
 ## Not decided
 

@@ -21,7 +21,6 @@ classDiagram
     }
     class BoardBridge {
         +handle(childId, dialogId, raw) BridgeResult
-        -saved Map
         -redact(text) string
     }
     class SeatRegistry {
@@ -51,12 +50,13 @@ classDiagram
         +flush() BoardDataBlock[]
     }
     class WakeRule {
-        +onPost(post) void
+        +scan(afterWatermark) void
+        +watermark string
         -admit(block, requestId) void
     }
     class BoardPostAction {
         +kind board-post
-        +payload action thread channel recipients text
+        +payload action thread_id channel_name agents_to_notify text
         +author orchestrator
     }
     class SteerGate {
