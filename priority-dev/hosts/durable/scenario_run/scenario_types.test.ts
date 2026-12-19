@@ -43,9 +43,33 @@ describe("parseScenario", () => {
 		["a zero time limit", { maxMinutes: 0 }, /maxMinutes/],
 		["a secret name in lower case", { secrets: ["api_key"] }, /secrets/],
 		["a secret name that starts with a digit", { secrets: ["1KEY"] }, /secrets/],
+		["an unknown channel", { channel: "email" }, /channel.*telegram/],
+		["an empty telegramSent pattern", { expect: [{ telegramSent: "" }] }, /expect\[0\].*non-empty/],
+		["a toolResult check with no contains", { expect: [{ toolResult: "inspect_workspace" }] }, /contains/],
+		["a toolResult check with an empty contains", { expect: [{ toolResult: "inspect_workspace", contains: "" }] }, /contains/],
+		["an empty toolResult tool name", { expect: [{ toolResult: "", contains: "from-sub-agent.txt" }] }, /expect\[0\].*non-empty/],
+		["a toolResult check with a second check key", { expect: [{ toolResult: "inspect_workspace", contains: "x", toolCalled: "inspect_workspace" }] }, /expect/],
 	])("rejects %s and names the field", async (_label, change, field) => {
 		const parseScenario = await loadParseScenario();
 		expect(() => parseScenario({ ...GOOD, ...change })).toThrow(field);
+	});
+
+	it("accepts the web channel", async () => {
+		const parseScenario = await loadParseScenario();
+		expect(parseScenario({ ...GOOD, channel: "web" })).toEqual({ ...GOOD, channel: "web" });
+	});
+
+	it("accepts the telegram channel with a telegramSent check", async () => {
+		const parseScenario = await loadParseScenario();
+		const value = { ...GOOD, channel: "telegram", expect: [{ telegramSent: "hello" }] };
+		expect(parseScenario(value)).toEqual(value);
+	});
+
+	it("accepts a toolResult check with its tool and its text", async () => {
+		const parseScenario = await loadParseScenario();
+		const value = { ...GOOD, expect: [{ toolResult: "inspect_workspace", contains: "from-sub-agent.txt" }] };
+		expect(() => parseScenario(value)).not.toThrow();
+		expect(parseScenario(value)).toEqual(value);
 	});
 
 	it("rejects a value that is not an object", async () => {

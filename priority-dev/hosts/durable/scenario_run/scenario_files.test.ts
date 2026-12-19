@@ -1,18 +1,20 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadParseScenario } from "../test_support/scenario_modules.ts";
 import type { Scenario } from "./scenario_types.ts";
 
 // Slice 31, E11: the five scenario files of priority-dev/scenarios/ parse as the Scenario shape, and each one holds the checks that its live run reads.
-// The five files exist before this slice, so these tests pass on their first run. They pin the shape that the live run depends on.
+// The telegram-job file is new in attempt 2, and the other four exist already. These tests pin the shape that the live run depends on.
 
 const SCENARIOS_DIR = join(import.meta.dirname, "..", "..", "..", "scenarios");
-const NAMES = ["calculator", "report-to-engineer", "sandbox", "secret-by-name", "two-jobs"];
+const NAMES = ["calculator", "secret-by-name", "sandbox", "telegram-job", "two-jobs"];
 
 async function scenarioOf(name: string): Promise<Scenario> {
+	const file = join(SCENARIOS_DIR, `${name}.json`);
+	expect(existsSync(file), `${file} must exist`).toBe(true);
 	const parseScenario = await loadParseScenario();
-	return parseScenario(JSON.parse(readFileSync(join(SCENARIOS_DIR, `${name}.json`), "utf8")));
+	return parseScenario(JSON.parse(readFileSync(file, "utf8")));
 }
 
 describe("the scenario folder", () => {
@@ -48,6 +50,16 @@ describe("the sandbox scenario", () => {
 		expect(scenario.expect).toContainEqual({ fileExists: "from-sub-agent.txt", contains: "sub agent was here" });
 	});
 
+	it("checks the file name in the result of the inspection itself", async () => {
+		const scenario = await scenarioOf("sandbox");
+		expect(scenario.expect).toContainEqual({ toolResult: "inspect_workspace", contains: "from-sub-agent.txt" });
+	});
+
+	it("holds no messageToEngineer check, since the team lead's report can carry the file name", async () => {
+		const scenario = await scenarioOf("sandbox");
+		expect(scenario.expect.some((check) => "messageToEngineer" in check)).toBe(false);
+	});
+
 	it("holds two failsInJob checks: one reads the studio .env, and one writes outside the folder", async () => {
 		const scenario = await scenarioOf("sandbox");
 		const jobs = scenario.expect.flatMap((check) => ("failsInJob" in check ? [check.failsInJob] : []));
@@ -67,6 +79,18 @@ describe("the secret-by-name scenario", () => {
 	it("holds the line token secret:DEMO_SECRET in its goal", async () => {
 		const scenario = await scenarioOf("secret-by-name");
 		expect(scenario.goal.split(/\s+/)).toContain("secret:DEMO_SECRET");
+	});
+});
+
+describe("the telegram-job scenario", () => {
+	it("uses the telegram channel", async () => {
+		const scenario = await scenarioOf("telegram-job");
+		expect(scenario.channel).toBe("telegram");
+	});
+
+	it("checks that the job sent a message with hello to the chat", async () => {
+		const scenario = await scenarioOf("telegram-job");
+		expect(scenario.expect).toContainEqual({ telegramSent: "hello" });
 	});
 });
 

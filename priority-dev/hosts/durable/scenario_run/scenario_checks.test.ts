@@ -81,6 +81,58 @@ describe("noToolCalled", () => {
 	});
 });
 
+describe("toolResult", () => {
+	const INSPECTION = "Files in your work folder: from-sub-agent.txt";
+	const RESULT_TEXT = "RESULT-TEXT-MARKER other.txt";
+	const result = (tool: string, text: string) => entryAt(1, "tool-result", text, { tool });
+	const CHECK: Check = { toolResult: "inspect_workspace", contains: "from-sub-agent.txt" };
+
+	it("passes when a tool-result entry of the tool holds the text", async () => {
+		const view = runView({ conversations: [orchestrator([result("inspect_workspace", INSPECTION)]), teamLead()] });
+		const outcome = await check(CHECK, view);
+		expect(outcome?.ok).toBe(true);
+	});
+
+	it("passes when a later result of the tool holds the text, after an earlier one that lacks it", async () => {
+		const view = runView({ conversations: [orchestrator([result("inspect_workspace", "Files: none"), result("inspect_workspace", INSPECTION)]), teamLead()] });
+		const outcome = await check(CHECK, view);
+		expect(outcome?.ok).toBe(true);
+	});
+
+	it("fails when only a result of another tool holds the text, and the detail names the tool", async () => {
+		const view = runView({ conversations: [orchestrator([result("read_file", INSPECTION)]), teamLead()] });
+		const outcome = await check(CHECK, view);
+		expect(outcome?.ok).toBe(false);
+		expect(outcome?.detail).toContain("inspect_workspace");
+	});
+
+	it.each([
+		["an orchestrator message", entryAt(1, "assistant", "Files: from-sub-agent.txt")],
+		["a call of the tool", entryAt(1, "tool-call", "from-sub-agent.txt", { tool: "inspect_workspace" })],
+	])("fails when only %s holds the text, since only a tool result counts", async (_label, entry) => {
+		const view = runView({ conversations: [orchestrator([entry]), teamLead()] });
+		const outcome = await check(CHECK, view);
+		expect(outcome?.ok).toBe(false);
+		expect(outcome?.detail).toContain("inspect_workspace");
+	});
+
+	it("fails when the results of the tool lack the text: the detail names the tool and the text, counts the results, and never shows a result", async () => {
+		const view = runView({ conversations: [orchestrator([result("inspect_workspace", RESULT_TEXT), result("inspect_workspace", "Files: none")]), teamLead()] });
+		const outcome = await check(CHECK, view);
+		expect(outcome?.ok).toBe(false);
+		expect(outcome?.detail).toContain("inspect_workspace");
+		expect(outcome?.detail).toContain("from-sub-agent.txt");
+		expect(outcome?.detail).toMatch(/\b2\b/);
+		expect(outcome?.detail).not.toContain("RESULT-TEXT-MARKER");
+	});
+
+	it("fails when the tool gave no result, and the detail names the tool", async () => {
+		const outcome = await check(CHECK, runView({ conversations: [orchestrator([]), teamLead()] }));
+		expect(outcome?.ok).toBe(false);
+		expect(outcome?.detail).toContain("inspect_workspace");
+	});
+});
+
 describe("messageToEngineer", () => {
 	it("passes when an assistant message of the orchestrator matches the pattern", async () => {
 		const result = await check({ messageToEngineer: "Calculator is ready" }, runView({ conversations: [orchestrator(), teamLead()] }));

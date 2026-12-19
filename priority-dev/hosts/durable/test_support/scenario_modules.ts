@@ -5,6 +5,7 @@ import type { RunView } from "../scenario_run/scenario_checks.ts";
 import type { RunPorts } from "../scenario_run/scenario_ports.ts";
 import type { Check, CheckResult, Scenario, ScenarioResult } from "../scenario_run/scenario_types.ts";
 import { exportOf } from "./host_modules.ts";
+import type { TelegramHost } from "./telegram_scenario_modules.ts";
 
 /**
  * The pinned contract of scenario_run/ (slice 30, E11, "A scenario runs by itself"). Each loader gives the function of its module, or fails an assertion
@@ -108,7 +109,7 @@ export type ScriptedOptions = {
 };
 
 export type Calls = {
-	starts: { port: number; storeFile: string; jobsRoot: string }[];
+	starts: { port: number; storeFile: string; jobsRoot: string; telegram?: TelegramHost }[];
 	stops: number;
 	removed: { jobsRoot: string; storeFile: string }[];
 	sleeps: number[];

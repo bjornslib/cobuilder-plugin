@@ -9,6 +9,8 @@ export type RunView = {
 	conversations: { id: string; kind: string; entries: ConversationEntry[] }[];
 	state: { attention: { text?: string }[] };
 	jobDirs: string[];
+	/** The messages that the host sent to the Telegram chat of a telegram run. */
+	telegram?: { chat_id: number; text: string }[];
 };
 
 type Verdict = { ok: boolean; detail: string };
@@ -24,9 +26,11 @@ async function runCheck(check: Check, view: RunView, ports: RunPorts): Promise<V
 	if ("fileExists" in check) return fileExists(check.fileExists, check.contains, view.jobDirs, ports);
 	if ("toolCalled" in check) return toolCall(check.toolCalled, view, true);
 	if ("noToolCalled" in check) return toolCall(check.noToolCalled, view, false);
+	if ("toolResult" in check) return toolResult(check.toolResult, check.contains, view);
 	if ("messageToEngineer" in check) return messageToEngineer(check.messageToEngineer, view);
 	if ("noEscalation" in check) return noEscalation(view);
 	if ("noValue" in check) return noValue(check.noValue, view, ports);
+	if ("telegramSent" in check) return telegramSent(check.telegramSent, view);
 	return failsInJob(check.failsInJob, view.jobDirs, ports);
 }
 
@@ -47,6 +51,13 @@ function toolCall(tool: string, view: RunView, wanted: boolean): Verdict {
 	const found = view.conversations.find((conversation) => conversation.entries.some((entry) => entry.kind === "tool-call" && entry.tool === tool));
 	if (wanted) return found === undefined ? { ok: false, detail: `no tool-call entry named ${tool}` } : { ok: true, detail: `${tool} was called in ${found.id}` };
 	return found === undefined ? { ok: true, detail: `${tool} was not called` } : { ok: false, detail: `${tool} was called in ${found.id}` };
+}
+
+/** A result of the tool holds `contains` in some conversation. The detail names the tool and the text, and counts the results that it saw. It never shows a result. */
+function toolResult(tool: string, contains: string, view: RunView): Verdict {
+	const results = view.conversations.flatMap((conversation) => conversation.entries.filter((entry) => entry.kind === "tool-result" && entry.tool === tool));
+	if (results.some((entry) => entry.text.includes(contains))) return { ok: true, detail: `a result of ${tool} holds ${JSON.stringify(contains)}` };
+	return { ok: false, detail: `${results.length} result(s) of ${tool} lack ${JSON.stringify(contains)}` };
 }
 
 /** An assistant message of the orchestrator, or an open attention item, matches the pattern. */
@@ -78,6 +89,14 @@ async function noValue(name: string, view: RunView, ports: RunPorts): Promise<Ve
 	if (entry !== undefined) return { ok: false, detail: `${name} is in an entry of ${entry.id}` };
 	if (view.state.attention.some((item) => (item.text ?? "").includes(value))) return { ok: false, detail: `${name} is in an attention item` };
 	return { ok: true, detail: `${name} is in no conversation entry or attention item` };
+}
+
+/** A message that the run sent to the Telegram chat matches the pattern. The detail gives the count, and never the text. */
+function telegramSent(pattern: string, view: RunView): Verdict {
+	const re = new RegExp(pattern);
+	const sent = view.telegram ?? [];
+	if (sent.some((message) => re.test(message.text))) return { ok: true, detail: `"${pattern}" matches a message sent to the chat` };
+	return { ok: false, detail: `none of the ${sent.length} message(s) sent to the chat matches "${pattern}"` };
 }
 
 /** The command exits non-zero in every job folder of the run. */

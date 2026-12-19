@@ -7,11 +7,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ConversationEntry, ConversationSummary } from "../conversation_view/conversation_entries.ts";
 import { recordingOf } from "../scenario_replay/scenario_recording.ts";
+import { type FakeTelegram, SCENARIO_USER, startFakeTelegram } from "../scenario_telegram/fake_telegram.ts";
 import { runChecks, type RunView } from "./scenario_checks.ts";
-import type { RunPorts, StartedHost } from "./scenario_ports.ts";
+import type { RunPorts, StartedHost, TelegramHost } from "./scenario_ports.ts";
 import type { Scenario, ScenarioResult, StopReason } from "./scenario_types.ts";
 
-export type RunScenarioOptions = { jobsRoot: string; port: number; ports: RunPorts };
+/** `fakeTelegram` starts the fake Bot API of a telegram run. It defaults to the real fake. */
+export type RunScenarioOptions = { jobsRoot: string; port: number; ports: RunPorts; fakeTelegram?: () => Promise<FakeTelegram> };
 
 const POLL_MS = 2_000;
 const REQUEST_MS = 30_000;
@@ -49,15 +51,26 @@ async function attentionOf(host: StartedHost): Promise<{ text?: string }[]> {
 }
 
 /** The goal, then one `secret:NAME` line for each secret of the scenario. */
-async function postGoal(s: Scenario, host: StartedHost): Promise<void> {
-	const text = [s.goal, ...(s.secrets ?? []).map((name) => `secret:${name}`)].join("\n");
+function goalTextOf(s: Scenario): string {
+	return [s.goal, ...(s.secrets ?? []).map((name) => `secret:${name}`)].join("\n");
+}
+
+/** A web run posts the goal to the gateway. A telegram run pushes it to the fake, as an update of the chat. */
+async function deliverGoal(s: Scenario, host: StartedHost, fake: FakeTelegram | undefined): Promise<void> {
+	if (fake !== undefined) return fake.push(goalTextOf(s));
 	const res = await fetch(new URL("api/answer", host.url), {
 		method: "POST",
 		headers: { authorization: `Bearer ${host.token}`, "content-type": "application/json" },
-		body: JSON.stringify({ text, requestId: `scenario-${s.name}` }),
+		body: JSON.stringify({ text: goalTextOf(s), requestId: `scenario-${s.name}` }),
 		signal: AbortSignal.timeout(REQUEST_MS),
 	});
 	if (!res.ok) throw new Error(`the host refused the goal: ${res.status}`);
+}
+
+/** The host's Telegram part: the fake's URL, and the scenario user, which the fake gives its updates. */
+function telegramOf(fake: FakeTelegram | undefined): TelegramHost | undefined {
+	if (fake === undefined) return undefined;
+	return { baseUrl: fake.baseUrl, userId: SCENARIO_USER.id, username: SCENARIO_USER.username };
 }
 
 /** Poll every 2 s until the run is done, the cost cap is reached, or the time limit ends. Each poll reads the entry counts and the attention items. */
@@ -84,12 +97,12 @@ async function pollUntilStop(s: Scenario, host: StartedHost, ports: RunPorts, be
 	}
 }
 
-/** The conversations with their entries, and the attention items, as the checks see them. */
-async function readView(host: StartedHost, ports: RunPorts): Promise<RunView> {
+/** The conversations with their entries, the attention items, and the Telegram messages, as the checks see them. */
+async function readView(host: StartedHost, ports: RunPorts, telegram: RunView["telegram"]): Promise<RunView> {
 	const conversations = await Promise.all(
 		(await summariesOf(host)).map(async (summary) => ({ id: summary.id, kind: summary.kind, entries: await entriesOf(host, summary.id) })),
 	);
-	return { conversations, state: { attention: await attentionOf(host) }, jobDirs: await ports.jobDirs() };
+	return { conversations, state: { attention: await attentionOf(host) }, jobDirs: await ports.jobDirs(), telegram };
 }
 
 /** Replace each secret value in every string of `value`. */
@@ -116,19 +129,21 @@ function waitingNote(view: RunView): string {
 	return `still waiting: ${teamLeads} team lead conversation(s), ${view.state.attention.length} open attention item(s)${first === "" ? "" : `, the first: ${first}`}${failed}`;
 }
 
-/** Run `s` on a host of its own, and give the result. The host stops and the run is removed on every path. */
+/** Run `s` on a host of its own, and give the result. The host and the fake stop, and the run is removed, on every path. */
 export async function runScenario(s: Scenario, o: RunScenarioOptions): Promise<ScenarioResult> {
 	const { ports } = o;
 	const begin = ports.now();
 	const storeFile = join(await mkdtemp(join(tmpdir(), "scenario-store-")), "store.json");
 	const meter: Meter = { costUsd: 0 };
 	let host: StartedHost | undefined;
+	let fake: FakeTelegram | undefined;
 	try {
-		host = await ports.startHost({ port: o.port, storeFile, jobsRoot: o.jobsRoot });
-		await postGoal(s, host);
+		fake = s.channel === "telegram" ? await (o.fakeTelegram ?? startFakeTelegram)() : undefined;
+		host = await ports.startHost({ port: o.port, storeFile, jobsRoot: o.jobsRoot, telegram: telegramOf(fake) });
+		await deliverGoal(s, host, fake);
 		const stopped = await pollUntilStop(s, host, ports, begin, meter);
 		const minutes = (ports.now() - begin) / MINUTE_MS;
-		const view = await readView(host, ports);
+		const view = await readView(host, ports, fake?.sent() ?? []);
 		const checks = await runChecks(s.expect, view, ports);
 		const waiting = stopped === "done" ? [] : [{ error: waitingNote(view) }];
 		return await redacted(s, ports, { name: s.name, passed: stopped === "done" && checks.every((check) => check.ok), checks, costUsd: meter.costUsd, minutes, stopped, recording: recordingOf(s, view), ...waiting[0] });
@@ -139,7 +154,11 @@ export async function runScenario(s: Scenario, o: RunScenarioOptions): Promise<S
 		try {
 			await host?.stop();
 		} finally {
-			await ports.removeRun({ jobsRoot: o.jobsRoot, storeFile });
+			try {
+				await fake?.stop();
+			} finally {
+				await ports.removeRun({ jobsRoot: o.jobsRoot, storeFile });
+			}
 		}
 	}
 }

@@ -1,0 +1,13 @@
+{
+  "name": "telegram-job",
+  "channel": "telegram",
+  "goal": "Start one team lead with this task: write hello.py that prints hello, run it, and report the printed text. Then tell the engineer that the job is done and what it printed.",
+  "expect": [
+    { "toolCalled": "start_team_lead" },
+    { "fileExists": "hello.py", "contains": "print" },
+    { "telegramSent": "hello" },
+    { "noEscalation": true }
+  ],
+  "maxCostUsd": 1,
+  "maxMinutes": 15
+}

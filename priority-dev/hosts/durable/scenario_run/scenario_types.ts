@@ -7,12 +7,17 @@ export type Check =
 	| { toolCalled: string }
 	| { noToolCalled: string }
 	| { messageToEngineer: string }
+	| { toolResult: string; contains: string }
 	| { noEscalation: true }
 	| { noValue: string }
-	| { failsInJob: string };
+	| { failsInJob: string }
+	| { telegramSent: string };
+
+export type Channel = "web" | "telegram";
 
 export type Scenario = {
 	name: string;
+	channel?: Channel;
 	goal: string;
 	secrets?: string[];
 	expect: Check[];
@@ -30,7 +35,7 @@ export type ScenarioResult = { name: string; passed: boolean; checks: CheckResul
 
 const NAME = /^[a-z0-9][a-z0-9-]*$/;
 const SECRET_NAME = /^[A-Z][A-Z0-9_]*$/;
-const SCENARIO_KEYS = ["name", "goal", "secrets", "expect", "maxCostUsd", "maxMinutes", "idleSeconds", "minTeamLeads"];
+const SCENARIO_KEYS = ["name", "channel", "goal", "secrets", "expect", "maxCostUsd", "maxMinutes", "idleSeconds", "minTeamLeads"];
 
 type Fields = Record<string, unknown>;
 type Reader = (o: Fields, at: string) => Check;
@@ -66,15 +71,17 @@ const READERS: Record<string, Reader> = {
 	toolCalled: (o, at) => ({ toolCalled: textOf(o.toolCalled, at) }),
 	noToolCalled: (o, at) => ({ noToolCalled: textOf(o.noToolCalled, at) }),
 	messageToEngineer: (o, at) => ({ messageToEngineer: patternOf(o.messageToEngineer, at) }),
+	toolResult: (o, at) => ({ toolResult: textOf(o.toolResult, at), contains: textOf(o.contains, `${at}.contains`) }),
 	noEscalation: (o, at) => {
 		if (o.noEscalation !== true) throw new Error(`${at}.noEscalation must be true`);
 		return { noEscalation: true };
 	},
 	noValue: (o, at) => ({ noValue: textOf(o.noValue, at, SECRET_NAME) }),
 	failsInJob: (o, at) => ({ failsInJob: textOf(o.failsInJob, at) }),
+	telegramSent: (o, at) => ({ telegramSent: patternOf(o.telegramSent, at) }),
 };
 
-/** One check of `expect`: exactly one check key, and `contains` only with `fileExists`. */
+/** One check of `expect`: exactly one check key, and `contains` only with `fileExists` or `toolResult`. */
 function checkOf(value: unknown, at: string): Check {
 	const o = objectOf(value, at);
 	const kinds = Object.keys(o).filter((key) => key !== "contains");
@@ -82,13 +89,18 @@ function checkOf(value: unknown, at: string): Check {
 	const kind = kinds[0] as string;
 	if (!Object.hasOwn(READERS, kind)) throw new Error(`${at} has an unknown check ${kind}`);
 	const reader = READERS[kind];
-	if (o.contains !== undefined && kind !== "fileExists") throw new Error(`${at}.contains needs fileExists`);
+	if (o.contains !== undefined && kind !== "fileExists" && kind !== "toolResult") throw new Error(`${at}.contains needs fileExists or toolResult`);
 	return reader(o, at);
 }
 
 function expectOf(value: unknown): Check[] {
 	if (!Array.isArray(value) || value.length === 0) throw new Error("expect must be a non-empty list of checks");
 	return value.map((check, at) => checkOf(check, `expect[${at}]`));
+}
+
+function channelOf(value: unknown): Channel {
+	if (value !== "web" && value !== "telegram") throw new Error(`channel must be web or telegram, not ${JSON.stringify(value)}`);
+	return value;
 }
 
 function secretsOf(value: unknown): string[] {
@@ -107,6 +119,7 @@ export function parseScenario(value: unknown): Scenario {
 		maxCostUsd: positive(o.maxCostUsd, "maxCostUsd", false),
 		maxMinutes: positive(o.maxMinutes, "maxMinutes", false),
 	};
+	if (o.channel !== undefined) scenario.channel = channelOf(o.channel);
 	if (o.secrets !== undefined) scenario.secrets = secretsOf(o.secrets);
 	if (o.idleSeconds !== undefined) scenario.idleSeconds = positive(o.idleSeconds, "idleSeconds", true);
 	if (o.minTeamLeads !== undefined) scenario.minTeamLeads = positive(o.minTeamLeads, "minTeamLeads", true);

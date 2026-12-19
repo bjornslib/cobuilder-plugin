@@ -56,6 +56,16 @@ describe("checkReplay, the checks that need no team lead", () => {
 		expect(outcome.passed).toBe(true);
 	});
 
+	it("skips a toolResult check with the reason that needs a team lead, as it skips fileExists", async () => {
+		const checkReplay = await loadCheckReplay();
+		const replayed = await replayWith(recording, (goal) => [startOf(goal)]);
+		const check: Check = { toolResult: "inspect_workspace", contains: "from-sub-agent.txt" };
+		const outcome = await checkReplay(recording, replayed, [check]);
+		expect(outcome.checks).toEqual([]);
+		expect(outcome.skipped).toEqual([{ check, reason: SKIPPED }]);
+		expect(outcome.passed).toBe(true);
+	});
+
 	it("fails a toolCalled check for a tool that the replay did not call", async () => {
 		const checkReplay = await loadCheckReplay();
 		const replayed = await replayWith(recording, (goal) => [startOf(goal)]);
