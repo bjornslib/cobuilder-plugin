@@ -1,8 +1,8 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-19T05:27:21Z",
+  "built_at": "2026-12-19T05:28:08Z",
   "sources": {
-    "git_head": "281322fd32861112330773e6bb6a3e1ac76b3e27",
+    "git_head": "b52e35a04e21f5307823a1e35bda512b8336cd6b",
     "trees": {
       "docs/architecture/adr": "sha256:26af82bdb64df7498ede9e01d4664aa3b2c47fd35eb9e3683f93560389ce8abb",
       "docs/architecture/designs": "sha256:2ccaab569f1af5afdecb58b1bbe845973bbf545d69ab17e9e0eb9d03ebf61360",
