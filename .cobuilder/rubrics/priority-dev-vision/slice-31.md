@@ -26,9 +26,9 @@ Test command: `cd priority-dev && npm test --workspace hosts/durable`
 - 0.0 — fewer
 
 ### C3 — The sandbox scenario can fail [CRITICAL]
-**Must be true:** Run against the code before the inspector-folder fix of slice 26, the sandbox scenario fails on the named check. The evidence shows that run.
+**Must be true:** Run against a sandbox that leaks (the leak switch `PRIORITY_LEAK_RO`, which adds a studio folder as a read-only bind of every team-lead sandbox), the sandbox scenario fails on its named checks. The evidence shows that run. (Changed 2026-12-19 by the engineer: a run on the code before the slice 26 inspector-folder fix passes live, because with one job the older inspector found the right folder too, so no live scenario can detect that fix. The record shows that run as well.)
 **Evidence to check:**
-- The evidence file with the failing report and the commit that it used.
+- The evidence file with the failing report of the leaking sandbox, and the report of the run on the older commit.
 **Scoring:**
 - 1.0 — shown
 - 0.0 — not shown

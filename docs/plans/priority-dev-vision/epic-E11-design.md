@@ -36,7 +36,7 @@ runScenario(s: Scenario, o: { jobsRoot: string; port: number }): Promise<{ passe
 ## Test Plan
 
 - Slice A: runner tests with a scripted model and a fake machine; one live scenario.
-- Slice B: each scenario passes live once, and the sandbox scenario fails on the code before the inspector-folder fix of slice 26.
+- Slice B: each scenario passes live once, and the sandbox scenario fails against a sandbox that leaks (changed 2026-12-19 by the engineer: a run on the code before the slice 26 inspector-folder fix passes live).
 - Slice C: a replay of one recorded run gives the same tool calls as the live run, for a scripted model; one live replay.
 
 ## Risks & Open Questions
