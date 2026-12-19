@@ -6,6 +6,7 @@ import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ConversationEntry, ConversationSummary } from "../conversation_view/conversation_entries.ts";
+import { recordingOf } from "../scenario_replay/scenario_recording.ts";
 import { runChecks, type RunView } from "./scenario_checks.ts";
 import type { RunPorts, StartedHost } from "./scenario_ports.ts";
 import type { Scenario, ScenarioResult, StopReason } from "./scenario_types.ts";
@@ -106,6 +107,15 @@ async function redacted(s: Scenario, ports: RunPorts, result: ScenarioResult): P
 	return redactDeep(result, values);
 }
 
+/** Why a run that did not end as done was still waiting: the team lead conversations, and the first open attention item. */
+function waitingNote(view: RunView): string {
+	const teamLeads = view.conversations.filter((conversation) => conversation.kind === "team-lead").length;
+	const first = (view.state.attention[0]?.text ?? "").replace(/\s+/g, " ").slice(0, 300);
+	const failure = view.conversations.flatMap((conversation) => conversation.entries).find((entry) => entry.text.includes("started: none"));
+	const failed = failure === undefined ? "" : `; a start failed: ${failure.text.replace(/\s+/g, " ").slice(0, 400)}`;
+	return `still waiting: ${teamLeads} team lead conversation(s), ${view.state.attention.length} open attention item(s)${first === "" ? "" : `, the first: ${first}`}${failed}`;
+}
+
 /** Run `s` on a host of its own, and give the result. The host stops and the run is removed on every path. */
 export async function runScenario(s: Scenario, o: RunScenarioOptions): Promise<ScenarioResult> {
 	const { ports } = o;
@@ -118,8 +128,10 @@ export async function runScenario(s: Scenario, o: RunScenarioOptions): Promise<S
 		await postGoal(s, host);
 		const stopped = await pollUntilStop(s, host, ports, begin, meter);
 		const minutes = (ports.now() - begin) / MINUTE_MS;
-		const checks = await runChecks(s.expect, await readView(host, ports), ports);
-		return await redacted(s, ports, { name: s.name, passed: stopped === "done" && checks.every((check) => check.ok), checks, costUsd: meter.costUsd, minutes, stopped });
+		const view = await readView(host, ports);
+		const checks = await runChecks(s.expect, view, ports);
+		const waiting = stopped === "done" ? [] : [{ error: waitingNote(view) }];
+		return await redacted(s, ports, { name: s.name, passed: stopped === "done" && checks.every((check) => check.ok), checks, costUsd: meter.costUsd, minutes, stopped, recording: recordingOf(s, view), ...waiting[0] });
 	} catch (error) {
 		const message = error instanceof Error ? error.message : String(error);
 		return await redacted(s, ports, { name: s.name, passed: false, checks: [], costUsd: meter.costUsd, minutes: (ports.now() - begin) / MINUTE_MS, stopped: "failed", error: message });

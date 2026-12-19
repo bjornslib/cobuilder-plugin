@@ -26,6 +26,8 @@ export type RunPorts = {
 /** The model of priority-orchestrator, the one its launcher starts with. */
 const MODEL = "deepseek/deepseek-v4-pro-0813";
 const HOST_SCRIPT = fileURLToPath(new URL("../engineer_channels/web_page_host.ts", import.meta.url));
+/** `PRIORITY_LEAK_RO` names a studio folder that the host adds as a read-only bind of every team lead sandbox. It simulates a sandbox that leaks, to show that a scenario fails then. */
+const LEAK_RO = process.env.PRIORITY_LEAK_RO;
 const READY_MS = 60_000;
 const STOP_MS = 15_000;
 const USAGE_MS = 30_000;
@@ -39,7 +41,7 @@ function hostArgs(o: { port: number; storeFile: string; jobsRoot: string }): str
 		"--model", `openrouter/${MODEL}`, "--inspector-model", `openrouter/${MODEL}`,
 		"--team-leads", STUDIO, "--vault-dir", `${REMOTE_HOME}/secrets`, "--pi-path", `${REMOTE_HOME}/pi-cli/node_modules/.bin/pi`,
 		"--sandbox", "--repos-root", `${REMOTE_HOME}/repos`, "--jobs-root", o.jobsRoot,
-		"--agent-template", `${REMOTE_HOME}/team-lead-agent`, "--nvm-dir", "/teamspace/studios/this_studio/.nvm", "--sandbox-ro", `${REMOTE_HOME}/pi-cli`,
+		"--agent-template", `${REMOTE_HOME}/team-lead-agent`, "--nvm-dir", "/teamspace/studios/this_studio/.nvm", "--sandbox-ro", `${REMOTE_HOME}/pi-cli`, ...(LEAK_RO === undefined ? [] : ["--sandbox-ro", LEAK_RO]),
 		"--pi-arg=--provider", "--pi-arg=openrouter", "--pi-arg=--model", `--pi-arg=${MODEL}`,
 	];
 }
@@ -84,9 +86,16 @@ function delay(ms: number): Promise<void> {
 /** Start `web_page_host.ts` on this Mac, with its own port and store, the studio jobs root, and the model key in its environment only. */
 async function startScenarioHost(o: { port: number; storeFile: string; jobsRoot: string; openrouterKey: string }): Promise<StartedHost> {
 	const token = randomBytes(24).toString("base64url");
-	const env = { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", OPENROUTER_API_KEY: o.openrouterKey, WEB_PAGE_TOKEN: token };
+	// SSH_AUTH_SOCK: the host reaches the studio over ssh with the key in the agent. Without it, a new connection fails with "Permission denied (publickey)".
+	const agent = process.env.SSH_AUTH_SOCK === undefined ? {} : { SSH_AUTH_SOCK: process.env.SSH_AUTH_SOCK };
+	const env = { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "", ...agent, OPENROUTER_API_KEY: o.openrouterKey, WEB_PAGE_TOKEN: token };
 	const child = spawn(process.execPath, hostArgs(o), { cwd: dirname(HOST_SCRIPT), env, stdio: ["ignore", "pipe", "pipe"] });
-	await waitForReady(child);
+	try {
+		await waitForReady(child);
+	} catch (error) {
+		child.kill("SIGKILL");
+		throw error;
+	}
 	return { url: `http://127.0.0.1:${o.port}/`, token, stop: () => stopChild(child) };
 }
 

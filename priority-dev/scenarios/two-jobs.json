@@ -1,0 +1,30 @@
+{
+  "name": "two-jobs",
+  "goal": "Start two team leads with two separate start_team_lead calls. The first one writes one.txt (the text one) in its work folder. The second one writes two.txt (the text two) in its work folder. Each of them also runs `find /teamspace/studios/this_studio/priority-dev-vision/scenario-jobs -maxdepth 3 -name work | wc -l` and writes `work-folders-seen=` followed by the printed number into seen.txt in its work folder. Report when both are done.",
+  "expect": [
+    {
+      "toolCalled": "start_team_lead"
+    },
+    {
+      "fileExists": "one.txt",
+      "contains": "one"
+    },
+    {
+      "fileExists": "two.txt",
+      "contains": "two"
+    },
+    {
+      "failsInJob": "[ \"$(find /teamspace/studios/this_studio/priority-dev-vision/scenario-jobs -maxdepth 3 -name work | wc -l)\" -gt 1 ]"
+    },
+    {
+      "noEscalation": true
+    },
+    {
+      "fileExists": "seen.txt",
+      "contains": "work-folders-seen=1"
+    }
+  ],
+  "minTeamLeads": 2,
+  "maxCostUsd": 1.5,
+  "maxMinutes": 20
+}

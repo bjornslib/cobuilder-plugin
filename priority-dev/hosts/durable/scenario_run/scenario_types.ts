@@ -1,5 +1,7 @@
 // A scenario file: one goal, the checks that the run must pass, and the limits of the run. parseScenario reads one file, and names the field that it refuses.
 
+import type { Recording } from "../scenario_replay/scenario_recording.ts";
+
 export type Check =
 	| { fileExists: string; contains?: string }
 	| { toolCalled: string }
@@ -24,7 +26,7 @@ export type CheckResult = { check: Check; ok: boolean; detail: string };
 
 export type StopReason = "done" | "timeout" | "cost-cap" | "failed";
 
-export type ScenarioResult = { name: string; passed: boolean; checks: CheckResult[]; costUsd: number; minutes: number; stopped: StopReason; error?: string };
+export type ScenarioResult = { name: string; passed: boolean; checks: CheckResult[]; costUsd: number; minutes: number; stopped: StopReason; error?: string; recording?: Recording };
 
 const NAME = /^[a-z0-9][a-z0-9-]*$/;
 const SECRET_NAME = /^[A-Z][A-Z0-9_]*$/;

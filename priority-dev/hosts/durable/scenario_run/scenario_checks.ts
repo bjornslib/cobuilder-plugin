@@ -61,7 +61,10 @@ function messageToEngineer(pattern: string, view: RunView): Verdict {
 
 /** No attention item is open, and no entry begins with `Escalate:`. */
 function noEscalation(view: RunView): Verdict {
-	if (view.state.attention.length > 0) return { ok: false, detail: `${view.state.attention.length} open attention item(s)` };
+	if (view.state.attention.length > 0) {
+		const first = (view.state.attention[0]?.text ?? "").replace(/\s+/g, " ").slice(0, 300);
+		return { ok: false, detail: `${view.state.attention.length} open attention item(s), the first: ${first}` };
+	}
 	const escalated = view.conversations.find((conversation) => conversation.entries.some((entry) => entry.text.trimStart().startsWith("Escalate:")));
 	if (escalated !== undefined) return { ok: false, detail: `an entry begins with Escalate: in ${escalated.id}` };
 	return { ok: true, detail: "no open attention item and no Escalate: entry" };

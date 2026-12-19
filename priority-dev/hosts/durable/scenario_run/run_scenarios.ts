@@ -9,6 +9,7 @@ import { parseArgs } from "node:util";
 import { runScenario } from "./scenario_run.ts";
 import { productionPorts } from "./scenario_ports.ts";
 import { writeReport } from "./scenario_report.ts";
+import { writeRecording } from "../scenario_replay/scenario_recording.ts";
 import { REMOTE_HOME } from "./scenario_remote.ts";
 import { parseScenario, type Scenario, type ScenarioResult } from "./scenario_types.ts";
 
@@ -38,6 +39,7 @@ async function runOne(scenario: Scenario, out: string): Promise<ScenarioResult> 
 	const jobsRoot = `${REMOTE_HOME}/scenario-jobs/${runId}`;
 	const result = await runScenario(scenario, { jobsRoot, port: await freePort(), ports: await productionPorts(jobsRoot) });
 	const paths = await writeReport(result, out);
+	if (result.recording !== undefined) await writeRecording(result.recording, out);
 	const verdict = result.passed ? "PASS" : "FAIL";
 	console.log(`${verdict} ${result.name} stopped=${result.stopped} cost=$${result.costUsd.toFixed(2)} minutes=${result.minutes.toFixed(1)} report=${paths.markdown}`);
 	return result;
