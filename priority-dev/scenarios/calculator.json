@@ -1,0 +1,7 @@
+{
+	"name": "calculator",
+	"goal": "Start one team lead with this task: write calculator.py with add, subtract, multiply, divide functions and a pytest file test_calculator.py, run the tests, and report.",
+	"expect": [{ "fileExists": "calculator.py" }, { "fileExists": "test_calculator.py" }, { "toolCalled": "start_team_lead" }, { "noEscalation": true }],
+	"maxCostUsd": 1,
+	"maxMinutes": 15
+}
