@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-18T22:45:14Z",
+  "built_at": "2026-12-19T05:27:21Z",
   "sources": {
-    "git_head": "285c97b612691593e9bae26764d306ed9a06845a",
+    "git_head": "281322fd32861112330773e6bb6a3e1ac76b3e27",
     "trees": {
       "docs/architecture/adr": "sha256:26af82bdb64df7498ede9e01d4664aa3b2c47fd35eb9e3683f93560389ce8abb",
-      "docs/architecture/designs": "sha256:b244d596991a05fc7ddefcc6cab8f59ab1b487a6bfef23e11466dc2c1df873b4",
+      "docs/architecture/designs": "sha256:2ccaab569f1af5afdecb58b1bbe845973bbf545d69ab17e9e0eb9d03ebf61360",
       "docs/architecture/contexts": "sha256:a646c1d534dcd9c37f5f0b0c14e0a687416b1c15f1a8eb9bab88f22ff2d32c04",
-      "docs/plans": "sha256:c59983ae9d5b34363ecf7eef4a4fbdfd7fdd607fe804a9f64c75c5592fbc2635",
-      ".cobuilder/rubrics": "sha256:c81ddf7d5087b19b483274a9e9199f074ab6a025f74a3288e8da775aafc44465"
+      "docs/plans": "sha256:e95bdaa6b4f67c0df275e9d9e8b0c5c4e6bf7738a6ce10b15df494e41055d35e",
+      ".cobuilder/rubrics": "sha256:50ab3c1d1cb4925efbd54d8b49fdb63f1c1a8575e899fa4c85f0c27746f647d7"
     }
   },
   "entities": {
@@ -1823,22 +1823,22 @@
         "id": "priority-dev-vision/E11",
         "design": "priority-dev-vision",
         "epic_id": "E11",
-        "branch": null,
+        "branch": "design/priority-dev-vision",
         "pr": null,
-        "state": null,
+        "state": "open",
         "note": null,
-        "title": null,
+        "title": "Behaviour scenarios",
         "design_doc": "priority-dev-vision/E11"
       },
       {
         "id": "priority-dev-vision/E12",
         "design": "priority-dev-vision",
         "epic_id": "E12",
-        "branch": null,
+        "branch": "design/priority-dev-vision",
         "pr": null,
-        "state": null,
+        "state": "open",
         "note": null,
-        "title": null,
+        "title": "Team leads work on GitHub repos",
         "design_doc": "priority-dev-vision/E12"
       },
       {
@@ -8346,6 +8346,66 @@
         "state": "completed"
       },
       {
+        "id": "priority-dev-vision/27",
+        "feature": "priority-dev-vision",
+        "n": 27,
+        "title": "A job starts from a repo",
+        "ends_with": "A goal that names `repo:owner/name` starts a team lead in a git worktree on branch `pl/<childId>` of one shared bare mirror of the repo, at `<reposRoot>/<owner>/<name>.git` on the team-lead machine. The mirror has a remote-tracking fetch refspec, so a fetch never changes another job's local `pl/*` branch. The host clones, fetches, and adds the worktree only inside a sandbox with the binds of a team lead of that repo, so a hook or a config entry that a team lead planted in the mirror never runs on the host. The token is in no URL and in no file of the mirror. The sandbox binds the mirror read-write. A goal with no repo starts as before. A live run clones the scratch repo",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-vision/28",
+        "feature": "priority-dev-vision",
+        "n": 28,
+        "title": "Team leads push and open pull requests",
+        "ends_with": "A job with a repo gets the vault secret `GITHUB_PERSONAL_ACCESS_TOKEN` as `GH_TOKEN` and `GITHUB_TOKEN`, by name, with no value in an argv, a log, the conversation view, or a store row. Inside the sandbox, `git push` and `gh pr create` work for that repo. The pull request link reaches the engineer's Telegram chat. A live run opens a pull request on the scratch repo",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-vision/29",
+        "feature": "priority-dev-vision",
+        "n": 29,
+        "title": "Two team leads, one repo",
+        "ends_with": "Two jobs on the same repo each push their own branch and open their own pull request. Each job sees the other's branch in the shared mirror after a fetch, and neither job's work folder holds the other's files. A live run opens two pull requests on the scratch repo",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-vision/30",
+        "feature": "priority-dev-vision",
+        "n": 30,
+        "title": "A scenario runs by itself",
+        "ends_with": "`runScenario` in `hosts/durable/scenario_run/` starts a throwaway host with its own port, store, and jobs root, sends the scenario goal, waits until the orchestrator reports or the time limit ends, runs the checks (`fileExists`, `toolCalled`, `noToolCalled`, `messageToEngineer`, `noEscalation`, `noValue`, `failsInJob`), stops at the cost cap, writes a JSON report and a markdown report, and cleans up. One live scenario passes",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-vision/31",
+        "feature": "priority-dev-vision",
+        "n": 31,
+        "title": "The first five scenarios",
+        "ends_with": "`priority-dev/scenarios/` holds five scenarios: a calculator goal, a secret by name, the sandbox, a Telegram job, and two jobs that never see each other's folders. Each passes live once. The sandbox scenario fails on the code before the inspector-folder fix of slice 26",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "priority-dev-vision/32",
+        "feature": "priority-dev-vision",
+        "n": 32,
+        "title": "A replay tests the orchestrator alone",
+        "ends_with": "Each scenario run records the team-lead stops. `hosts/durable/scenario_replay/` feeds them to a fresh host with the real orchestrator model and checks its tool calls and messages, with no team lead and no machine. A replay of one recorded run gives the same tool calls as the live run for a scripted model. One live replay passes",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
         "id": "review-link/1",
         "feature": "review-link",
         "n": 1,
@@ -9883,7 +9943,7 @@
         "epic_id": "E11",
         "feature_slug": "priority-dev-vision",
         "title": "Epic Technical Solution Design: E11 — Behaviour scenarios (proposed)",
-        "body_md": "# Epic Technical Solution Design: E11 — Behaviour scenarios (proposed)\n\nFeature: priority-dev-vision\nEpic ID: priority-dev-vision/E11\nState: proposed on 2026-12-17. Waits for the engineer's approval. Not in the tracker.\n\n## Scope and Intent\n\nThe orchestrator and the team leads are tested today by hand: the main agent sends a goal and reads the page, the store, and the job folder. A scenario run does the same with no hand: it starts a throwaway host, sends a goal, waits, and checks the result with deterministic checks. A replay of recorded team-lead stops then tests the orchestrator alone, at a low cost.\n\n## Files Touched\n\n- `priority-dev/scenarios/` — one file for each scenario: the goal, the checks, and the limits.\n- `priority-dev/hosts/durable/scenario_run/` — the runner and its checks.\n- `priority-dev/hosts/durable/scenario_replay/` — the replay of recorded stops (slice 3).\n\n## Types & Signatures\n\n```ts\ntype Scenario = { name: string; goal: string; secrets?: string[]; expect: Check[]; judge?: string; maxCostUsd: number; maxMinutes: number };\ntype Check =\n  | { fileExists: string; contains?: string }   // in the job's work folder, over ssh\n  | { toolCalled: string } | { noToolCalled: string }   // from the conversation view\n  | { messageToEngineer: string }                // a pattern\n  | { noEscalation: true } | { noValue: string } // a vault name: its value is nowhere\n  | { failsInJob: string };                      // a command that must fail inside the sandbox\nrunScenario(s: Scenario, o: { jobsRoot: string; port: number }): Promise<{ passed: boolean; checks: { check: Check; ok: boolean; detail: string }[]; costUsd: number; minutes: number }>;\n```\n\n## Slice Decomposition\n\n1. Slice A, A scenario runs by itself. A runner starts a throwaway host (its own port, store, and jobs root), sends the goal, waits until the orchestrator reports or the time limit ends, runs the checks, stops at the cost cap, writes a JSON and a markdown report, and cleans up.\n2. Slice B, The first five scenarios. The checks of the runs done by hand on 2026-12-16 and 2026-12-17: a calculator goal, a secret by name, the sandbox (a sub agent's file, a failed `.env` read, a failed write outside, and the orchestrator's check sees the file), a Telegram job, and two jobs that never see each other's folders.\n3. Slice C, A replay tests the orchestrator alone. Each scenario run records the team-lead stops. A replay feeds them to a fresh host with the real orchestrator model and checks its tool calls and messages, with no team lead and no machine.\n\n## Test Plan\n\n- Slice A: runner tests with a scripted model and a fake machine; one live scenario.\n- Slice B: each scenario passes live once, and the sandbox scenario fails on the code before the inspector-folder fix of slice 26.\n- Slice C: a replay of one recorded run gives the same tool calls as the live run, for a scripted model; one live replay.\n\n## Risks & Open Questions\n\n- A live scenario costs model calls. Each has a cap, and the runner stops at it.\n- A model is not deterministic. The checks test outcomes (files, tool calls, no values), not wording; an optional judge line covers the rest.\n- Open for the engineer: the cost cap per run, a Telegram trigger (`/test <name>`), and a schedule.\n",
+        "body_md": "# Epic Technical Solution Design: E11 — Behaviour scenarios (proposed)\n\nFeature: priority-dev-vision\nEpic ID: priority-dev-vision/E11\nState: approved by the engineer on 2026-12-19.\n\n## Scope and Intent\n\nThe orchestrator and the team leads are tested today by hand: the main agent sends a goal and reads the page, the store, and the job folder. A scenario run does the same with no hand: it starts a throwaway host, sends a goal, waits, and checks the result with deterministic checks. A replay of recorded team-lead stops then tests the orchestrator alone, at a low cost.\n\n## Files Touched\n\n- `priority-dev/scenarios/` — one file for each scenario: the goal, the checks, and the limits.\n- `priority-dev/hosts/durable/scenario_run/` — the runner and its checks.\n- `priority-dev/hosts/durable/scenario_replay/` — the replay of recorded stops (slice 3).\n\n## Types & Signatures\n\n```ts\ntype Scenario = { name: string; goal: string; secrets?: string[]; expect: Check[]; judge?: string; maxCostUsd: number; maxMinutes: number };\ntype Check =\n  | { fileExists: string; contains?: string }   // in the job's work folder, over ssh\n  | { toolCalled: string } | { noToolCalled: string }   // from the conversation view\n  | { messageToEngineer: string }                // a pattern\n  | { noEscalation: true } | { noValue: string } // a vault name: its value is nowhere\n  | { failsInJob: string };                      // a command that must fail inside the sandbox\nrunScenario(s: Scenario, o: { jobsRoot: string; port: number }): Promise<{ passed: boolean; checks: { check: Check; ok: boolean; detail: string }[]; costUsd: number; minutes: number }>;\n```\n\n## Slice Decomposition\n\n1. Slice A, A scenario runs by itself. A runner starts a throwaway host (its own port, store, and jobs root), sends the goal, waits until the orchestrator reports or the time limit ends, runs the checks, stops at the cost cap, writes a JSON and a markdown report, and cleans up.\n2. Slice B, The first five scenarios. The checks of the runs done by hand on 2026-12-16 and 2026-12-17: a calculator goal, a secret by name, the sandbox (a sub agent's file, a failed `.env` read, a failed write outside, and the orchestrator's check sees the file), a Telegram job, and two jobs that never see each other's folders.\n3. Slice C, A replay tests the orchestrator alone. Each scenario run records the team-lead stops. A replay feeds them to a fresh host with the real orchestrator model and checks its tool calls and messages, with no team lead and no machine.\n\n## Test Plan\n\n- Slice A: runner tests with a scripted model and a fake machine; one live scenario.\n- Slice B: each scenario passes live once, and the sandbox scenario fails on the code before the inspector-folder fix of slice 26.\n- Slice C: a replay of one recorded run gives the same tool calls as the live run, for a scripted model; one live replay.\n\n## Risks & Open Questions\n\n- A live scenario costs model calls. Each has a cap, and the runner stops at it.\n- A model is not deterministic. The checks test outcomes (files, tool calls, no values), not wording; an optional judge line covers the rest.\n- Open for the engineer: the cost cap per run, a Telegram trigger (`/test <name>`), and a schedule.\n",
         "approved_date": null,
         "source_path": "docs/plans/priority-dev-vision/epic-E11-design.md"
       },
@@ -9892,7 +9952,7 @@
         "epic_id": "E12",
         "feature_slug": "priority-dev-vision",
         "title": "Epic Technical Solution Design: E12 — Team leads work on GitHub repos (proposed)",
-        "body_md": "# Epic Technical Solution Design: E12 — Team leads work on GitHub repos (proposed)\n\nFeature: priority-dev-vision\nEpic ID: priority-dev-vision/E12\nState: proposed on 2026-12-19. Waits for the engineer's approval. Not in the tracker.\n\n## Scope and Intent\n\nA team lead today starts in an empty work folder. The engineer wants team leads to work on his GitHub repos, push their own branches, and open their own pull requests. Several team leads will later work on one repo together (agent swarms), so they share one copy of each repo.\n\nDecisions, 2026-12-19 (the engineer):\n\n- Team leads push and open pull requests themselves.\n- Team leads on one repo share one mirror of it, and each works in its own worktree of that mirror.\n- Access starts with a fine-grained personal token (`secret:GITHUB_TOKEN` in the vault). A GitHub App comes later.\n\n## Files Touched\n\n- `priority-dev/hosts/durable/repo_workspace/` — `repo_mirror.ts` (create or update the shared mirror, add a worktree), `repo_goal.ts` (read `repo:owner/name` from a goal), and their tests.\n- The launch of slices 24 and 26: the mirror is bound read-write into the sandbox, and `GITHUB_TOKEN` reaches the job by name.\n- `goal_delivery/start_team_lead_tool.ts`: the task may name a repo.\n\n## Types & Signatures\n\n```ts\nrepoOf(text: string): { owner: string; name: string } | null;          // `repo:owner/name` in the goal or the task\nensureMirror(ports, o: { reposRoot: string; repo }): Promise<{ mirror: string }>;   // reposRoot/<owner>/<name>.git: `git clone --bare` of the plain https URL, then remote.origin.fetch = +refs/heads/*:refs/remotes/origin/*, fetched at each start\naddWorktree(ports, o: { mirror: string; workDir: string; branch: string }): Promise<void>;          // branch pl/<childId> from origin/<default branch>\n// Not --mirror: its +refs/*:refs/* fetch would overwrite or prune the unpushed pl/* branches of other jobs. A fetch only moves refs/remotes/origin/*.\n// The token never enters a URL or a git config: the host clones and fetches with the same credential helper as the sandbox, which reads GITHUB_TOKEN from the environment of that one command.\n// sandboxArgv adds --bind <mirror> <mirror>; the worktree's .git file points into the mirror.\n// git and gh in the sandbox read GITHUB_TOKEN: GH_TOKEN for gh, and a credential helper that echoes it for git over https.\n// The host never runs git in a mirror outside the sandbox. A team lead can write the mirror's config, hooks, and info, so the clone, each fetch, and each worktree add run in a bwrap sandbox with the same binds as a team lead of that repo. A planted credential helper, url.*.insteadOf, or hook then reaches only what a team lead already holds.\n// Not chosen: read-only binds of <mirror>/config and hooks. `git push -u` and `git branch --set-upstream-to` write the mirror's config, so the team leads need it writable.\n```\n\n## Slice Decomposition\n\n1. Slice 27, A job starts from a repo. A goal names `repo:owner/name`. The host creates or updates the shared mirror on the team-lead machine and adds a worktree on branch `pl/<childId>` in the job's work folder. The sandbox binds the mirror read-write. A goal with no repo starts in an empty folder as today.\n2. Slice 28, Team leads push and open pull requests. `GITHUB_TOKEN` reaches the job by name. `git push` and `gh pr create` work inside the sandbox. The pull request link reaches the engineer's Telegram chat. A live run opens a pull request on a scratch repo.\n3. Slice 29, Two team leads, one repo. Two jobs on the same repo each push their own branch and open their own pull request, and each sees the other's branch in the shared mirror.\n\nLater (not in this epic): a GitHub App with tokens of one hour, and a credential helper and `gh` shim in the sandbox that ask the host for a fresh token, because a job's environment is fixed when it starts.\n\n## Test Plan\n\n- Slice 27: tests with a fake process port pin the clone (`--bare`, the plain URL), the fetch refspec, the worktree on `origin/<default>`, the branch name, and the mirror bind; every git command of the host goes through the sandbox argv; a fetch leaves another job's local `pl/*` branch as it was; the mirror's `config` and `packed-refs` hold no token; a goal with no repo is unchanged. A test with real git and bwrap plants a credential helper, a `url.*.insteadOf` entry, and `reference-transaction` and `post-checkout` hooks in a mirror, and shows that none writes outside the sandbox's binds during a fetch or a worktree add. A live run clones the scratch repo.\n- Slice 28: a test runs the credential helper and `gh` with a fake token and a fake remote; the token is in no argv, log, or store row. A live pull request on the scratch repo.\n- Slice 29: two jobs on one fake repo see each other's branches; a live run with two pull requests.\n\n## Risks & Open Questions\n\n- A team lead can plant a credential helper, a `url.*.insteadOf` entry, or a hook in the shared mirror. These would run on the host if the host ran git there, so the host runs all its git in the sandbox (slice 27).\n- Team leads on one repo share the mirror's config and hooks. One lead's change there affects the others. The engineer accepts this with repo-scoped access.\n- The token can push to any branch that it reaches. Branch protection on `main` is advised.\n- A personal token expires on the date the engineer sets. The host reports a 401 as an escalation that names the token.\n- Two worktrees cannot check out the same branch. Each job has its own `pl/<childId>` branch.\n",
+        "body_md": "# Epic Technical Solution Design: E12 — Team leads work on GitHub repos (proposed)\n\nFeature: priority-dev-vision\nEpic ID: priority-dev-vision/E12\nState: approved by the engineer on 2026-12-19. The vault name of the token is `GITHUB_PERSONAL_ACCESS_TOKEN`, a fine-grained token that expires on 2027-01-17.\n\n## Scope and Intent\n\nA team lead today starts in an empty work folder. The engineer wants team leads to work on his GitHub repos, push their own branches, and open their own pull requests. Several team leads will later work on one repo together (agent swarms), so they share one copy of each repo.\n\nDecisions, 2026-12-19 (the engineer):\n\n- Team leads push and open pull requests themselves.\n- Team leads on one repo share one mirror of it, and each works in its own worktree of that mirror.\n- Access starts with a fine-grained personal token (`secret:GITHUB_PERSONAL_ACCESS_TOKEN` in the vault). A job with a repo gets that secret with no `secret:` line in the goal, and sees it as `GH_TOKEN` and `GITHUB_TOKEN`. A GitHub App comes later.\n\n## Files Touched\n\n- `priority-dev/hosts/durable/repo_workspace/` — `repo_mirror.ts` (create or update the shared mirror, add a worktree), `repo_goal.ts` (read `repo:owner/name` from a goal), and their tests.\n- The launch of slices 24 and 26: the mirror is bound read-write into the sandbox, and `GITHUB_PERSONAL_ACCESS_TOKEN` reaches the job by name, as `GH_TOKEN` and `GITHUB_TOKEN`.\n- `goal_delivery/start_team_lead_tool.ts`: the task may name a repo.\n\n## Types & Signatures\n\n```ts\nrepoOf(text: string): { owner: string; name: string } | null;          // `repo:owner/name` in the goal or the task\nensureMirror(ports, o: { reposRoot: string; repo }): Promise<{ mirror: string }>;   // reposRoot/<owner>/<name>.git: `git clone --bare` of the plain https URL, then remote.origin.fetch = +refs/heads/*:refs/remotes/origin/*, fetched at each start\naddWorktree(ports, o: { mirror: string; workDir: string; branch: string }): Promise<void>;          // branch pl/<childId> from origin/<default branch>\n// Not --mirror: its +refs/*:refs/* fetch would overwrite or prune the unpushed pl/* branches of other jobs. A fetch only moves refs/remotes/origin/*.\n// The token never enters a URL or a git config: the host clones and fetches with the same credential helper as the sandbox, which reads GH_TOKEN from the environment of that one command.\n// sandboxArgv adds --bind <mirror> <mirror>; the worktree's .git file points into the mirror.\n// git and gh in the sandbox read the token: GH_TOKEN for gh, and a credential helper that echoes it for git over https.\n// The host never runs git in a mirror outside the sandbox. A team lead can write the mirror's config, hooks, and info, so the clone, each fetch, and each worktree add run in a bwrap sandbox with the same binds as a team lead of that repo. A planted credential helper, url.*.insteadOf, or hook then reaches only what a team lead already holds.\n// Not chosen: read-only binds of <mirror>/config and hooks. `git push -u` and `git branch --set-upstream-to` write the mirror's config, so the team leads need it writable.\n```\n\n## Slice Decomposition\n\n1. Slice 27, A job starts from a repo. A goal names `repo:owner/name`. The host creates or updates the shared mirror on the team-lead machine and adds a worktree on branch `pl/<childId>` in the job's work folder. The sandbox binds the mirror read-write. A goal with no repo starts in an empty folder as today.\n2. Slice 28, Team leads push and open pull requests. `GITHUB_PERSONAL_ACCESS_TOKEN` reaches the job by name, as `GH_TOKEN` and `GITHUB_TOKEN`. `git push` and `gh pr create` work inside the sandbox. The pull request link reaches the engineer's Telegram chat. A live run opens a pull request on a scratch repo.\n3. Slice 29, Two team leads, one repo. Two jobs on the same repo each push their own branch and open their own pull request, and each sees the other's branch in the shared mirror.\n\nLater (not in this epic): a GitHub App with tokens of one hour, and a credential helper and `gh` shim in the sandbox that ask the host for a fresh token, because a job's environment is fixed when it starts.\n\n## Test Plan\n\n- Slice 27: tests with a fake process port pin the clone (`--bare`, the plain URL), the fetch refspec, the worktree on `origin/<default>`, the branch name, and the mirror bind; every git command of the host goes through the sandbox argv; a fetch leaves another job's local `pl/*` branch as it was; the mirror's `config` and `packed-refs` hold no token; a goal with no repo is unchanged. A test with real git and bwrap plants a credential helper, a `url.*.insteadOf` entry, and `reference-transaction` and `post-checkout` hooks in a mirror, and shows that none writes outside the sandbox's binds during a fetch or a worktree add. A live run clones the scratch repo.\n- Slice 28: a test runs the credential helper and `gh` with a fake token and a fake remote; the token is in no argv, log, or store row. A live pull request on the scratch repo.\n- Slice 29: two jobs on one fake repo see each other's branches; a live run with two pull requests.\n\n## Risks & Open Questions\n\n- A team lead can plant a credential helper, a `url.*.insteadOf` entry, or a hook in the shared mirror. These would run on the host if the host ran git there, so the host runs all its git in the sandbox (slice 27).\n- Team leads on one repo share the mirror's config and hooks. One lead's change there affects the others. The engineer accepts this with repo-scoped access.\n- The token can push to any branch that it reaches. Branch protection on `main` is advised.\n- A personal token expires on the date the engineer sets. The host reports a 401 as an escalation that names the token.\n- Two worktrees cannot check out the same branch. Each job has its own `pl/<childId>` branch.\n",
         "approved_date": null,
         "source_path": "docs/plans/priority-dev-vision/epic-E12-design.md"
       },
@@ -11996,6 +12056,54 @@
         "source_path": ".cobuilder/rubrics/priority-dev-vision/slice-26.md"
       },
       {
+        "id": "priority-dev-vision/27",
+        "feature_slug": "priority-dev-vision",
+        "n": 27,
+        "title": "Slice 27 — A job starts from a repo",
+        "body_md": "# Rubric: Slice 27 — A job starts from a repo\n\nFeature: priority-dev-vision\nEpic: priority-dev-vision/E12\nSlice goal: A goal that names `repo:owner/name` starts a team lead in a git worktree on branch `pl/<childId>` of one shared bare mirror, with every host git command run inside the sandbox, and no token in the mirror\nTest command: `cd priority-dev && npm test --workspace hosts/durable`\n\n## Criteria\n\n### C1 — Shared bare mirror, tracked fetch [CRITICAL]\n**Must be true:** The mirror is `<reposRoot>/<owner>/<name>.git`, made by `git clone --bare` of the plain https URL, with `remote.origin.fetch` set to `+refs/heads/*:refs/remotes/origin/*` (never `--mirror`). A later fetch leaves another job's local `pl/*` branch as it was. Each job gets a worktree on a new branch `pl/<childId>` from `origin/<default branch>` in its work folder. A goal with no repo starts as before.\n**Evidence to check:**\n- A test with real git on a local bare remote: two jobs; a fetch after the second start keeps the first job's unpushed `pl/*` commit. Fake-process tests pin the clone argv and the refspec.\n**Scoring:**\n- 1.0 — tested with real git, including the kept `pl/*` branch\n- 0.5 — only argv tests\n- 0.0 — `--mirror`, or a fetch that moves local branches\n\n### C2 — The host runs git only inside the sandbox [CRITICAL]\n**Must be true:** Every git command of the host in a mirror (clone, fetch, worktree add) goes through the sandbox argv with the binds of a team lead of that repo. A credential helper, a `url.*.insteadOf` entry, and `reference-transaction` and `post-checkout` hooks planted in the mirror never run outside the sandbox's binds.\n**Evidence to check:**\n- A test with real git and bwrap (skipped with a named reason where bwrap is absent, and run on the studio) plants each item and shows that none writes outside the binds. A test that every host git call uses the sandbox argv.\n**Scoring:**\n- 1.0 — both tests, and the studio run\n- 0.5 — the argv test only\n- 0.0 — the host runs git in the mirror outside the sandbox\n\n### C3 — No token in the mirror, an argv, or a log [CRITICAL]\n**Must be true:** The token reaches git only through a credential helper that reads the environment of that one command. The mirror's `config`, `packed-refs`, and every argv hold no token value.\n**Evidence to check:**\n- A test with a fake token over a local remote: grep the mirror, the recorded argv, and the log for the value.\n**Scoring:**\n- 1.0 — none found\n- 0.0 — any found\n\n### C4 — Live clone\n**Must be true:** A live run on the studio starts a job whose goal names the scratch repo, and the job's work folder is a worktree on `pl/<childId>` of the shared mirror, which binds read-write in the sandbox.\n**Evidence to check:**\n- The evidence file: the commands and their output (no token value).\n**Scoring:**\n- 1.0 — shown\n- 0.5 — shown on a local remote only\n- 0.0 — not shown\n\n## Regression check\n\n- All tests that passed before this slice must still pass.\n- Files outside the slice scope must remain unchanged. Scope: priority-dev/hosts/durable/repo_workspace/ (new), the launch in team_lead_sandbox/ and goal_delivery/, and the evidence file of this slice.\n\n## Out of scope — do not penalise\n\n- Anything that the slice description does not name.\n",
+        "source_path": ".cobuilder/rubrics/priority-dev-vision/slice-27.md"
+      },
+      {
+        "id": "priority-dev-vision/28",
+        "feature_slug": "priority-dev-vision",
+        "n": 28,
+        "title": "Slice 28 — Team leads push and open pull requests",
+        "body_md": "# Rubric: Slice 28 — Team leads push and open pull requests\n\nFeature: priority-dev-vision\nEpic: priority-dev-vision/E12\nSlice goal: A job with a repo gets the vault token by name, and `git push` and `gh pr create` work inside the sandbox; the pull request link reaches the engineer's Telegram chat\nTest command: `cd priority-dev && npm test --workspace hosts/durable`\n\n## Criteria\n\n### C1 — The token reaches the job by name [CRITICAL]\n**Must be true:** A job whose goal names a repo gets `GITHUB_PERSONAL_ACCESS_TOKEN` from the vault as `GH_TOKEN` and `GITHUB_TOKEN` with no `secret:` line needed. The host's redaction of slice 24 hides the value everywhere the host shows text. A job with no repo does not get it.\n**Evidence to check:**\n- Tests: the environment of the start has the three names for a repo job and none for another job; a text with the value is redacted.\n**Scoring:**\n- 1.0 — tested both ways\n- 0.5 — only the repo case\n- 0.0 — the job lacks the token, or all jobs get it\n\n### C2 — git push and gh pr work in the sandbox [CRITICAL]\n**Must be true:** Inside the sandbox, `git push origin pl/<childId>` and `gh pr create` use the token: git through a credential helper that echoes `GH_TOKEN`, gh through its own environment. No value is in a file, a URL, or an argv.\n**Evidence to check:**\n- A test with a fake remote and a fake gh that record their environment and argv. The credential helper's file holds no value.\n**Scoring:**\n- 1.0 — both tested, no value anywhere\n- 0.5 — one of them\n- 0.0 — a value in a file or argv\n\n### C3 — The link reaches the engineer [CRITICAL]\n**Must be true:** The pull request link that the job creates reaches the engineer's Telegram chat through the existing job follow of slice 23, and is not redacted.\n**Evidence to check:**\n- A test with the fake Telegram port: the link text arrives once.\n**Scoring:**\n- 1.0 — tested\n- 0.0 — missing\n\n### C4 — Live pull request\n**Must be true:** A live run on the studio opens a pull request on the scratch repo with a file the team lead wrote, and the evidence shows its URL and that no token value is in the evidence or the host log.\n**Evidence to check:**\n- The evidence file, and `gh pr view` output.\n**Scoring:**\n- 1.0 — shown\n- 0.0 — not shown\n\n## Regression check\n\n- All tests that passed before this slice must still pass.\n- Files outside the slice scope must remain unchanged. Scope: priority-dev/hosts/durable/secret_sharing/, repo_workspace/, telegram_delivery/ if the link needs it, the sandbox env, and the evidence file of this slice.\n\n## Out of scope — do not penalise\n\n- Anything that the slice description does not name.\n",
+        "source_path": ".cobuilder/rubrics/priority-dev-vision/slice-28.md"
+      },
+      {
+        "id": "priority-dev-vision/29",
+        "feature_slug": "priority-dev-vision",
+        "n": 29,
+        "title": "Slice 29 — Two team leads, one repo",
+        "body_md": "# Rubric: Slice 29 — Two team leads, one repo\n\nFeature: priority-dev-vision\nEpic: priority-dev-vision/E12\nSlice goal: Two jobs on the same repo each push their own branch and open their own pull request, and each sees the other's branch after a fetch\nTest command: `cd priority-dev && npm test --workspace hosts/durable`\n\n## Criteria\n\n### C1 — Two jobs share one mirror [CRITICAL]\n**Must be true:** Two jobs on the same repo use the same mirror and have two worktrees on two branches. A fetch in one shows the other's pushed branch. The work folders hold no file of the other job, and a start of the second job does not disturb the first job's worktree or its local commits.\n**Evidence to check:**\n- A test with real git on a local bare remote: two jobs, a push from each, a fetch, and a check of both worktrees.\n**Scoring:**\n- 1.0 — tested\n- 0.5 — only the branches\n- 0.0 — a shared work folder, or a lost commit\n\n### C2 — Two pull requests live\n**Must be true:** A live run with two jobs on the scratch repo opens two pull requests, one for each branch, and each job reports its link.\n**Evidence to check:**\n- The evidence file with both URLs.\n**Scoring:**\n- 1.0 — shown\n- 0.0 — not shown\n\n### C3 — No token in the record\n**Must be true:** No token value appears in the evidence, a committed file, or the host log.\n**Evidence to check:**\n- `grep -c` of the value over those files.\n**Scoring:**\n- 1.0 — none\n- 0.0 — one found\n\n## Regression check\n\n- All tests that passed before this slice must still pass.\n- Files outside the slice scope must remain unchanged. Scope: priority-dev/hosts/durable/repo_workspace/ and the evidence file of this slice.\n\n## Out of scope — do not penalise\n\n- Anything that the slice description does not name.\n",
+        "source_path": ".cobuilder/rubrics/priority-dev-vision/slice-29.md"
+      },
+      {
+        "id": "priority-dev-vision/30",
+        "feature_slug": "priority-dev-vision",
+        "n": 30,
+        "title": "Slice 30 — A scenario runs by itself",
+        "body_md": "# Rubric: Slice 30 — A scenario runs by itself\n\nFeature: priority-dev-vision\nEpic: priority-dev-vision/E11\nSlice goal: `runScenario` starts a throwaway host, sends a goal, waits, runs deterministic checks, stops at a cost cap, writes reports, and cleans up\nTest command: `cd priority-dev && npm test --workspace hosts/durable`\n\n## Criteria\n\n### C1 — The runner starts and cleans a throwaway host [CRITICAL]\n**Must be true:** `runScenario(s, {jobsRoot, port})` starts a host with its own port, store folder, and jobs root, sends `s.goal`, waits until the orchestrator reports or `maxMinutes` ends, and then stops the host and removes what it made, also after a failure or a timeout.\n**Evidence to check:**\n- Tests with a scripted model and a fake machine: a normal run, a timeout, and a failing start; each leaves no process and no folder.\n**Scoring:**\n- 1.0 — all three, cleaned\n- 0.5 — the normal run only\n- 0.0 — a leftover\n\n### C2 — Seven deterministic checks [CRITICAL]\n**Must be true:** The checks `fileExists` (with `contains`), `toolCalled`, `noToolCalled`, `messageToEngineer`, `noEscalation`, `noValue`, and `failsInJob` each give `{check, ok, detail}` and read the files, the conversation view, and the job. `noValue` finds a vault value in no text of the host. A check never tests wording beyond its stated pattern.\n**Evidence to check:**\n- One passing and one failing test for each check, over a scripted run.\n**Scoring:**\n- 1.0 — all seven, both ways\n- 0.5 — five or six\n- 0.0 — fewer\n\n### C3 — Cost cap and reports [CRITICAL]\n**Must be true:** The runner stops a run when its cost reaches `maxCostUsd`, and it writes a JSON report and a markdown report with the checks, the cost, and the minutes. The reports hold no secret value.\n**Evidence to check:**\n- Tests: a scripted run over the cap stops and says so; the reports parse and hold the checks.\n**Scoring:**\n- 1.0 — both\n- 0.5 — one\n- 0.0 — none\n\n### C4 — One live scenario\n**Must be true:** One live scenario passes on the real host and the real models, with its report in the evidence.\n**Evidence to check:**\n- The evidence file.\n**Scoring:**\n- 1.0 — passes\n- 0.0 — not shown\n\n## Regression check\n\n- All tests that passed before this slice must still pass.\n- Files outside the slice scope must remain unchanged. Scope: priority-dev/hosts/durable/scenario_run/ (new) and the evidence file of this slice.\n\n## Out of scope — do not penalise\n\n- Anything that the slice description does not name.\n",
+        "source_path": ".cobuilder/rubrics/priority-dev-vision/slice-30.md"
+      },
+      {
+        "id": "priority-dev-vision/31",
+        "feature_slug": "priority-dev-vision",
+        "n": 31,
+        "title": "Slice 31 — The first five scenarios",
+        "body_md": "# Rubric: Slice 31 — The first five scenarios\n\nFeature: priority-dev-vision\nEpic: priority-dev-vision/E11\nSlice goal: Five scenario files pass live, and the sandbox scenario fails on the code before the slice 26 fix\nTest command: `cd priority-dev && npm test --workspace hosts/durable`\n\n## Criteria\n\n### C1 — Five scenarios [CRITICAL]\n**Must be true:** `priority-dev/scenarios/` holds five scenarios in the `Scenario` shape: a calculator goal, a secret by name, the sandbox (a sub agent's file, a failed `.env` read, a failed write outside, the orchestrator's check sees the file), a Telegram job, and two jobs that never see each other's folders. Each has checks of outcomes, a cost cap, and a time limit. A test loads all five and validates their shape.\n**Evidence to check:**\n- The loader test, and the five files.\n**Scoring:**\n- 1.0 — five, valid\n- 0.5 — three or four\n- 0.0 — fewer\n\n### C2 — Each passes live once [CRITICAL]\n**Must be true:** Each scenario passes on the real host in a live run, and the report of each is in the evidence.\n**Evidence to check:**\n- The evidence file with five reports.\n**Scoring:**\n- 1.0 — five pass\n- 0.5 — three or four\n- 0.0 — fewer\n\n### C3 — The sandbox scenario can fail [CRITICAL]\n**Must be true:** Run against the code before the inspector-folder fix of slice 26, the sandbox scenario fails on the named check. The evidence shows that run.\n**Evidence to check:**\n- The evidence file with the failing report and the commit that it used.\n**Scoring:**\n- 1.0 — shown\n- 0.0 — not shown\n\n### C4 — No secret in the record\n**Must be true:** No key, token, or vault value appears in a scenario file, a report, or the evidence.\n**Evidence to check:**\n- `grep -c` of the values.\n**Scoring:**\n- 1.0 — none\n- 0.0 — one found\n\n## Regression check\n\n- All tests that passed before this slice must still pass.\n- Files outside the slice scope must remain unchanged. Scope: priority-dev/scenarios/ (new), a small loader in scenario_run/, and the evidence file of this slice.\n\n## Out of scope — do not penalise\n\n- Anything that the slice description does not name.\n",
+        "source_path": ".cobuilder/rubrics/priority-dev-vision/slice-31.md"
+      },
+      {
+        "id": "priority-dev-vision/32",
+        "feature_slug": "priority-dev-vision",
+        "n": 32,
+        "title": "Slice 32 — A replay tests the orchestrator alone",
+        "body_md": "# Rubric: Slice 32 — A replay tests the orchestrator alone\n\nFeature: priority-dev-vision\nEpic: priority-dev-vision/E11\nSlice goal: A run records the team-lead stops, and a replay feeds them to a fresh host with the real orchestrator model and checks its tool calls and messages, with no team lead and no machine\nTest command: `cd priority-dev && npm test --workspace hosts/durable`\n\n## Criteria\n\n### C1 — Stops are recorded [CRITICAL]\n**Must be true:** Each scenario run writes the team-lead stops (the child readings and their order) next to its report, in a JSON file that holds no secret value.\n**Evidence to check:**\n- A test: a scripted run writes a recording that parses and holds each stop.\n**Scoring:**\n- 1.0 — tested\n- 0.0 — no recording\n\n### C2 — The replay gives the same tool calls [CRITICAL]\n**Must be true:** `replay(recording, {orchestrator})` starts a fresh host with no team lead and no machine, delivers each recorded stop in order, and checks the orchestrator's tool calls and messages against the checks of the scenario. For a scripted model the tool calls equal those of the recorded run.\n**Evidence to check:**\n- A test with a scripted model: record, replay, compare the tool calls.\n**Scoring:**\n- 1.0 — equal\n- 0.5 — the same names, other arguments\n- 0.0 — differ\n\n### C3 — One live replay\n**Must be true:** One live replay with the real orchestrator model passes its checks, with the report in the evidence, and it starts no team lead.\n**Evidence to check:**\n- The evidence file, and the store showing no child start.\n**Scoring:**\n- 1.0 — shown\n- 0.0 — not shown\n\n## Regression check\n\n- All tests that passed before this slice must still pass.\n- Files outside the slice scope must remain unchanged. Scope: priority-dev/hosts/durable/scenario_replay/ (new), the recording in scenario_run/, and the evidence file of this slice.\n\n## Out of scope — do not penalise\n\n- Anything that the slice description does not name.\n",
+        "source_path": ".cobuilder/rubrics/priority-dev-vision/slice-32.md"
+      },
+      {
         "id": "pull-request-refresh/1",
         "feature_slug": "pull-request-refresh",
         "n": 1,
@@ -13268,8 +13376,8 @@
       "priority-dev-vision/E8": "no-pull-request",
       "priority-dev-vision/E9": "no-pull-request",
       "priority-dev-vision/E10": "no-pull-request",
-      "priority-dev-vision/E11": "unstarted",
-      "priority-dev-vision/E12": "unstarted",
+      "priority-dev-vision/E11": "no-pull-request",
+      "priority-dev-vision/E12": "no-pull-request",
       "react-viewer/E1": "completed",
       "react-viewer/E2": "completed",
       "react-viewer/E3": "completed",
@@ -13534,6 +13642,12 @@
       "priority-dev-vision/25": "priority-dev-vision/E8",
       "priority-dev-vision/17": "priority-dev-vision/E9",
       "priority-dev-vision/18": "priority-dev-vision/E10",
+      "priority-dev-vision/27": "priority-dev-vision/E12",
+      "priority-dev-vision/28": "priority-dev-vision/E12",
+      "priority-dev-vision/29": "priority-dev-vision/E12",
+      "priority-dev-vision/30": "priority-dev-vision/E11",
+      "priority-dev-vision/31": "priority-dev-vision/E11",
+      "priority-dev-vision/32": "priority-dev-vision/E11",
       "review-link/1": "review-link/E1",
       "review-link/2": "review-link/E1",
       "review-link/3": "review-link/E1",

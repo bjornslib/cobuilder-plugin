@@ -931,7 +931,7 @@ _Avoid_: queued steer (a steer sent during a run)
 <a id="second-machine"></a>
 **Second machine** (`priority-dev`):
 The machine where a team lead runs its tools through pi-env while the Durable host runs on another machine. `remoteEnv` keeps one lazy pi-env connection for each second machine.
-_Avoid_: host (the Durable host process, or the host adapter code)
+_Avoid_: host (the Durable host process, or the host adapter code), studio (the name that scenario code uses for this machine)
 
 <a id="link-drop"></a>
 **Link drop** (`priority-dev`):
@@ -1092,7 +1092,7 @@ The names that a started team lead gets: each `secret:NAME` of the `start_team_l
 
 <a id="narrowed-launch"></a>
 **Narrowed launch** (`priority-dev`):
-The script `secret_sharing/team_lead_launch.sh` behind `teamLeadArgv` and `inspectorArgv`. It exports only the named vault files and the named key variables of the `.env`, reads each value as text, and execs the real pi, inside the team-lead sandbox when the host has `--sandbox`. `inspect_workspace` starts through it with the model keys only.
+The script `secret_sharing/team_lead_launch.sh` behind `teamLeadArgv` and `inspectorArgv`. It exports only the named vault files and the named key variables of the `.env`, reads each value as text, and execs the real pi (or `git` for a repo git command). For a repo job it also exports `GH_TOKEN` and `GITHUB_TOKEN` from the vault secret `GITHUB_PERSONAL_ACCESS_TOKEN`, git's credential helper (an environment setting that echoes `GH_TOKEN`), the prompt and update-notice switches of git and `gh`, and the commit identity `priority-dev team lead`, inside the team-lead sandbox when the host has `--sandbox`. `inspect_workspace` starts through it with the model keys only.
 _Avoid_: wrapper
 
 <a id="team-lead-sandbox"></a>
@@ -1101,7 +1101,7 @@ The bubblewrap boundary of one team lead (`--sandbox`, `team_lead_sandbox/`): it
 
 <a id="job-folders"></a>
 **Job folders** (`priority-dev`):
-The two folders of one team lead on its machine: `<jobsRoot>/<childId>/work` (its workspace and cwd) and `<jobsRoot>/<childId>/session` (its session file and its copy of the team-lead agent folder). No team lead sees the job folders of another.
+The two folders of one team lead on its machine: `<jobsRoot>/<childId>/work` (its workspace and cwd) and `<jobsRoot>/<childId>/session` (its session file and its copy of the team-lead agent folder). No team lead sees the job folders of another. A repo job's `work` folder is a job worktree, and the bound repo mirror is the one writable folder that jobs on one repo share.
 _Avoid_: shared folder
 
 <a id="host-key-value"></a>
@@ -1285,6 +1285,59 @@ The local HTTP service in `probes/reference_decider/` that answers the decider c
 <a id="decider-model"></a>
 **Decider model** (`priority-dev`):
 The model that the reference decider asks for one verdict on one decider request: an Ollama Cloud model, by default `ollama/gemma4:31b`. It stands in for a System One model, and it is not the orchestrator model or the judge.
+
+<a id="repo-reference"></a>
+**Repo reference** (`priority-dev`):
+The text `repo:<owner>/<name>` in a goal or a task (`repoOf` in `repo_workspace/`). It makes the job a repo job: the team lead starts in a worktree of the shared mirror of that repo, and it gets the vault secret `GITHUB_PERSONAL_ACCESS_TOKEN` with no `secret:` line.
+_Avoid_: repo line
+
+<a id="repo-mirror"></a>
+**Repo mirror** (`priority-dev`):
+The one bare clone of a repo on the team-lead machine, at `<reposRoot>/<owner>/<name>.git`. All repo jobs on that repo share it. It has the fetch refspec `+refs/heads/*:refs/remotes/origin/*`, so a fetch never changes the local `pl/*` branches of other jobs. A mirror clone (`git clone --mirror`) is not meant.
+_Avoid_: shared clone, cache
+
+<a id="job-worktree"></a>
+**Job worktree** (`priority-dev`):
+The `work` folder of a repo job: a git worktree of the repo mirror on the new branch `pl/<childId>`, from `origin/<default branch>`. The team lead commits, pushes, and opens its pull request from it.
+
+<a id="repo-git"></a>
+**Repo git** (`priority-dev`):
+One git command of the host in a repo mirror (clone, fetch, worktree add). It always runs inside a sandbox with the binds of a team lead of that repo (`repoGitArgv`), because a team lead can write the config and hooks of the mirror.
+_Avoid_: host git (a git command outside the sandbox)
+
+<a id="mirror-queue"></a>
+**Mirror queue** (`priority-dev`):
+The chain of calls (`onMirror`) that makes the git calls of the host on one repo mirror run one after the other. Calls on different mirrors run at the same time, and a failed call never blocks the next.
+
+<a id="scenario"></a>
+**Scenario** (`priority-dev`):
+A JSON file in `priority-dev/scenarios/`: one goal, the checks that the run must pass, a cost cap, and a time limit. `runScenario` runs it on a throwaway host with its own port, store, and jobs folder. Its `channel` is `web` or `telegram`.
+_Avoid_: test case, probe (a spike run)
+
+<a id="scenario-check"></a>
+**Scenario check** (`priority-dev`):
+One item of the `expect` list of a scenario: `fileExists`, `toolCalled`, `noToolCalled`, `toolResult`, `messageToEngineer`, `telegramSent`, `noEscalation`, `noValue`, or `failsInJob`. It gives `{check, ok, detail}`, and the detail never holds a secret value. `failsInJob` passes when its command exits non-zero in a sandbox that `sandboxArgv` builds for the job.
+
+<a id="recording"></a>
+**Recording** (`priority-dev`):
+The file `<name>.recording.json` that a scenario run writes: the goal, the team-lead stops that the orchestrator got (in order), and the names of its tool calls. Every text in it is redacted.
+
+<a id="replay"></a>
+**Replay** (`priority-dev`):
+A run of a recording on a fresh host with the real orchestrator model, a replay route, and no team lead and no machine (`scenario_replay/`). It runs only the scenario checks that need no team lead and reports the others as skipped. It fails when it starts more team leads than the recording holds.
+_Avoid_: replay result (the Live reading entry uses that for a different concept)
+
+<a id="replay-route"></a>
+**Replay route** (`priority-dev`):
+The team-lead route of a replay (`replayRoute`). It gives the recorded child ids in order, records each steer, answers `queued`, and starts no process.
+
+<a id="fake-telegram"></a>
+**Fake Telegram** (`priority-dev`):
+The local server in `scenario_telegram/` that acts as the Telegram Bot API for a scenario with `channel: "telegram"`. The host reaches it through `TELEGRAM_API_URL`. A scenario pushes its goal as an update from the allowed user, and the check `telegramSent` reads the messages that the host sent to the chat.
+
+<a id="leak-switch"></a>
+**Leak switch** (`priority-dev`):
+The variable `PRIORITY_LEAK_RO` of a scenario run. It adds one studio folder as a read-only bind of every team-lead sandbox, to show that a scenario fails when the sandbox leaks. `PRIORITY_HOST_CHECKOUT` is the older-host switch: it runs the host from another checkout.
 
 ## Cross-cutting
 
