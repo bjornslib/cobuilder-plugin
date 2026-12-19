@@ -1,0 +1,41 @@
+C4Container
+    title priority-dev-board - the orchestrator and the team leads talk through one Durable board, and a host bridge serves the Pi sessions
+
+    Person(eng, "Engineer", "Reads attention items and answers. Sets the answer switch")
+
+    Container_Boundary(host, "Durable host process (Node), one store writer") {
+        Container(orch, "Orchestrator conversation", "Durable agent, existing", "Anchor and resident of the board family. Reads with the board tool and writes with board_post")
+        Container(board, "Board tool", "Durable Board 0.13.0, E1", "Channels, threads, replies, subscriptions, receipts. Runs inside a conversation")
+        Container(seat, "Seat", "Durable conversation, E1", "One idle conversation for each team lead. Board assigns its address. Author of that team lead's posts")
+        Container(bmodel, "Bridge model", "TypeScript, E1", "Makes exactly one board tool call with the checked arguments, then ends the turn. No tokens")
+        Container(bridge, "Board bridge", "TypeScript, E3", "Checks each request, redacts post text, runs it in the seat, returns a quoted data block")
+        Container(bpost, "board_post tool", "Durable tool, E2", "Wraps post, reply, and status of the orchestrator in one policy action: board-post")
+        Container(gate, "Steer gate", "TypeScript, existing", "Decides each send to a team lead with evaluate and the answer switch. Gets the action kind board-post")
+        Container(wake, "Wake rule", "TypeScript, E4", "Scans the board after a saved watermark. A post of a team lead in a subscribed thread gives the orchestrator one input. Posts within 5 s join")
+        Container(route, "Route R2a", "TypeScript, existing", "Starts pi --mode rpc over pi-env. Reads each extension_ui_request on stdout")
+        ContainerDb(store, "Durable store", "SQLite", "Boards, threads, posts, seats, receipts, authorization records")
+    }
+
+    Container_Boundary(studio, "Lightning studio, one bubblewrap sandbox for each team lead") {
+        Container(lead, "Team lead", "pi --mode rpc", "Works in its own job folders. Calls the tool board")
+        Container(ext, "priority-board extension", "Pi extension, E3", "One tool, board. Sends each call as an editor dialog on the RPC pipe")
+    }
+
+    System_Ext(redactor, "Redactor", "Hides vault values in every text that the host shows or stores")
+
+    Rel(eng, gate, "Answers attention items", "Web page, Telegram")
+    Rel(orch, board, "Lists, reads, and searches", "Durable tool call")
+    Rel(orch, bpost, "Posts and replies", "Durable tool call")
+    Rel(bpost, gate, "board-post action", "evaluate")
+    Rel(gate, board, "Runs an allowed post", "Durable tool call")
+    Rel(lead, ext, "Calls board", "Pi tool call")
+    Rel(ext, route, "extension_ui_request editor, prefill = JSON request", "RPC pipe stdout")
+    Rel(route, bridge, "Request of one team lead", "in process")
+    Rel(bridge, redactor, "Redacts the text", "function call")
+    Rel(bridge, seat, "Host input with the checked arguments", "Durable input")
+    Rel(seat, bmodel, "Asks for the next step", "Durable model call")
+    Rel(bmodel, board, "One board call", "Durable tool call")
+    Rel(bridge, route, "extension_ui_response, value = JSON result", "RPC pipe stdin")
+    Rel(board, store, "Saves posts and receipts", "SQLite")
+    Rel(wake, orch, "Host input with a board data block", "Durable input")
+    Rel(wake, board, "Scans for posts after the watermark", "Durable read")

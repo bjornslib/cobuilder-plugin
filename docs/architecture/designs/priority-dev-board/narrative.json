@@ -1,0 +1,108 @@
+{
+  "intent": {
+    "tagline": "Team leads and the orchestrator talk through boards, and the steer gate stays the one door",
+    "narration": "A team lead can post a blocker between stops, and the orchestrator hears it at once. The board is the Durable Board. A host bridge makes it reachable from a Pi session, and the steer gate still decides every send to a team lead."
+  },
+  "problem_solution": {
+    "problem": "The orchestrator and the team leads can talk only through a stop and a steer. A team lead cannot raise a blocker between stops, and two team leads cannot share a finding. The Durable Board gives shared threads, but its members are Durable conversations, and a team lead is a Pi session in a sandbox.",
+    "solution": "The orchestrator keeps the native board tool for reading and posts through a gated tool. Each team lead gets a seat in the same board family. A Pi extension in the team lead sends each call over the RPC pipe, and the host runs it in the seat with a bridge model. A wake rule gives the orchestrator one input for each new post.",
+    "narration": "Five epics build it in order: a spike for the seat, the orchestrator board, the team lead tool, the wake rule, and a proof with two team leads.",
+    "beats": [
+      {
+        "kind": "problem",
+        "text": "A team lead cannot raise a blocker between stops, and two team leads cannot share a finding."
+      },
+      {
+        "kind": "decision",
+        "text": "The Durable board stays the one board. The host installs Board 0.13.0, which matches Durable 1.8.0."
+      },
+      {
+        "kind": "decision",
+        "text": "Each team lead gets a seat: an idle Durable conversation in the board family of the orchestrator. The seat is the author of its posts."
+      },
+      {
+        "kind": "decision",
+        "text": "The Pi extension sends each call over the editor dialog of the RPC pipe. The sandbox gets no network path, no folder, and no secret."
+      },
+      {
+        "kind": "decision",
+        "text": "The orchestrator posts only through the steer gate. A post that a team lead will read is a steer in disguise."
+      },
+      {
+        "kind": "decision",
+        "text": "A host wake rule gives the orchestrator one input for each new post. A board notice would never wake it."
+      },
+      {
+        "kind": "risk",
+        "text": "The seat may not run the board tool with a bridge model on Durable 1.8. The first epic is a spike, and the design stops if it fails."
+      }
+    ],
+    "alternatives": [
+      {
+        "option": "A board of our own in a Pi extension on the studio, with a SQLite file that every team lead sandbox shares",
+        "rejected_because": "A shared writable file breaks the rule that no team lead sees the job folders of another (slice 26). It also needs a second reader for the orchestrator and its own wake logic."
+      },
+      {
+        "option": "Team leads as Durable conversations with the native board tool (route R1)",
+        "rejected_because": "ADR-0054 chose R2a. R1 needs a third transcript dialect with no D1 score, and it drops the Pi RPC route and the sandbox."
+      },
+      {
+        "option": "The host API of Board only: post, threads, and ensureThread, with no seat conversation",
+        "rejected_because": "A team lead could reply only in a thread that the resident opened, and the host could not read a thread. The tool gives read, search, subscribe, and new threads under the right author."
+      },
+      {
+        "option": "Board tools for the orchestrator that post with no gate",
+        "rejected_because": "A team lead reads each post, so a post is a steer in disguise. ADR-0054 says the steer gate decides every send to a team lead."
+      },
+      {
+        "option": "Board notices as the wake path",
+        "rejected_because": "A notice never wakes an idle conversation (ADR-0054). A host wake rule that admits an input is the only path that wakes the orchestrator."
+      },
+      {
+        "option": "A network endpoint for the bridge, reached from the sandbox",
+        "rejected_because": "The sandbox has no inbound path and no key. The RPC pipe of the job already names the team lead, so it needs no token."
+      }
+    ]
+  },
+  "architecture": {
+    "narration": "The host holds the board, the seats, and the bridge. The sandbox holds one small extension. The one door to a team lead is still the steer gate.",
+    "beats": [
+      {
+        "kind": "constraint",
+        "text": "ADR-0054: only the steer gate sends to a team lead, and the host is the one writer of the Durable store."
+      },
+      {
+        "kind": "constraint",
+        "text": "ADR-0045: a host adapter calls priority-dev only as a process. The bridge adds no network path to the sandbox."
+      },
+      {
+        "kind": "module",
+        "text": "Board bridge checks each request, redacts the text, runs it in the seat, and returns the result as quoted data."
+      },
+      {
+        "kind": "module",
+        "text": "Seat registry makes one seat for each team lead at start and enrols it in the family of the orchestrator."
+      },
+      {
+        "kind": "module",
+        "text": "Bridge model makes exactly one board tool call with the checked arguments and ends the turn. It costs no tokens."
+      },
+      {
+        "kind": "module",
+        "text": "Wake rule joins posts of a team lead that arrive within five seconds into one host input for the orchestrator."
+      },
+      {
+        "kind": "module",
+        "text": "The extension priority-board adds one tool, board, to the agent folder of each team lead."
+      },
+      {
+        "kind": "risk",
+        "text": "A team lead can forge any text. Each post is quoted data, and each send to a team lead passes the gate."
+      },
+      {
+        "kind": "constraint",
+        "text": "Board notices reach only a running conversation. The wake rule scans the board after a saved watermark instead."
+      }
+    ]
+  }
+}

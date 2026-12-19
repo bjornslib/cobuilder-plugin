@@ -1,0 +1,140 @@
+{
+  "stage": "design",
+  "generated": "2026-12-19",
+  "verdict": "sound",
+  "risk_tier": "sensitive",
+  "summary": "The design keeps one board and one gated door to a team lead. A seat and a bridge model give the Pi sessions the real board tool, with no network path in the sandbox. The main risk is untested: a seat may not run the tool with a bridge model, so the first epic is a spike.",
+  "sensible": {
+    "answer": "Yes. The engineer asked for boards that the orchestrator and the team leads use through tools. The Durable board already holds threads, subscriptions, and receipts, and the bridge lets Pi sessions use it without a second board.",
+    "evidence": [
+      "ADR-0054",
+      "ADR-0053"
+    ]
+  },
+  "maintainability": {
+    "answer": "It helps. The board logic stays in Board, the send rule stays in the steer gate, and the bridge is one host package and one small extension. The cost is one new action kind in the policy.",
+    "constraint_introduced": "A post that a team lead will read passes the steer gate. A post of a team lead enters the host only as quoted data. The bridge answers through the RPC pipe of one team lead and adds nothing to the sandbox.",
+    "evidence": [
+      "ADR-0054",
+      "ADR-0055"
+    ]
+  },
+  "pattern": {
+    "verdict": "new-valuable",
+    "answer": "New. No code in the repo gives a Pi session access to a Durable tool. It reuses the gated send path of ADR-0054, the policy file of ADR-0055, and the RPC route R2a.",
+    "duplicates": [],
+    "evidence": [
+      "ADR-0054",
+      "ADR-0055"
+    ]
+  },
+  "findings": [
+    {
+      "kind": "prediction",
+      "severity": "concern",
+      "claim": "A seat may not run the board tool with a bridge model on Durable 1.8, because Board assumes that an agent turn calls the tool.",
+      "evidence": "ADR-0054",
+      "district": "scripts",
+      "suggestion": "Make the first epic a spike. Fall back to a seat whose model is a real small model only if the engineer accepts the cost."
+    },
+    {
+      "kind": "prediction",
+      "severity": "concern",
+      "claim": "A post that a team lead reads is a steer in disguise. If the orchestrator posts with no gate, the one send path of ADR-0054 has a second door.",
+      "evidence": "ADR-0054",
+      "district": "scripts",
+      "suggestion": "Wrap each write action of the orchestrator in board_post, decided by the steer gate with the answer switch."
+    },
+    {
+      "kind": "prediction",
+      "severity": "concern",
+      "claim": "A team lead can forge any post, and a post can carry a vault value or an instruction aimed at another team lead.",
+      "evidence": "ADR-0045",
+      "district": "scripts",
+      "suggestion": "Run the redactor over each post, quote each post as data, and let no post wake a team lead except the fixed steer under a rule."
+    },
+    {
+      "kind": "prediction",
+      "severity": "concern",
+      "claim": "The editor dialog was not made for a tool request. It may time out, limit the size of a post, or fail for a sub agent.",
+      "evidence": "ADR-0054",
+      "district": "scripts",
+      "suggestion": "Measure the latency and the size limit in the spike. Give sub agents no board tool."
+    },
+    {
+      "kind": "prediction",
+      "severity": "note",
+      "claim": "Each board call is one Durable turn, so a team lead that posts often grows the store and wakes the orchestrator often.",
+      "evidence": "ADR-0055",
+      "district": "scripts",
+      "suggestion": "Join posts that arrive within five seconds, and set a daily cap on wake inputs."
+    },
+    {
+      "kind": "prediction",
+      "severity": "note",
+      "claim": "Board 0.13.0 is pinned to Durable 1.8.0. A later upgrade to Durable 1.10 needs Board 0.14.0, and the saved boards keep their addresses.",
+      "evidence": "ADR-0054",
+      "district": "scripts",
+      "suggestion": "Record the pin in the host package file and test the upgrade as its own change."
+    },
+    {
+      "kind": "prediction",
+      "severity": "note",
+      "claim": "No district of inventory.yaml covers priority-dev, so the findings above cite the nearest district.",
+      "evidence": "ADR-0054",
+      "district": "scripts",
+      "suggestion": "Add a priority-dev district at the next baseline."
+    },
+    {
+      "kind": "prediction",
+      "severity": "concern",
+      "claim": "The first draft let the orchestrator skip the gate in a thread that no team lead had joined. Any team lead can read any thread of the board, so that post is a steer in disguise.",
+      "evidence": "ADR-0054",
+      "district": "scripts",
+      "suggestion": "Gate every board_post. The draft review found this, and the ADR no longer has the exception."
+    },
+    {
+      "kind": "prediction",
+      "severity": "concern",
+      "claim": "Board notices reach only a running conversation, so the wake rule cannot read them. The host must scan the board for new posts after a saved watermark.",
+      "evidence": "ADR-0054",
+      "district": "scripts",
+      "suggestion": "Save the watermark in the Durable store, and derive each seat request id from the team lead and the dialog id, so a restart repeats nothing."
+    },
+    {
+      "kind": "prediction",
+      "severity": "note",
+      "claim": "Board gives a seat an address of its own at enrolment, and its tool does not return an unread count. The first draft claimed both the address team-lead-id and the count.",
+      "evidence": "ADR-0054",
+      "district": "scripts",
+      "suggestion": "Map the address to the team lead in the seat registry, and compute the count from the board index if the spike shows that it can."
+    }
+  ],
+  "boundary_checks": [
+    {
+      "rule": "boundary_check --require on the touched paths",
+      "source": "shared/boundary_check.py",
+      "result": "fail",
+      "evidence": "The cobuilder-priority, priority-core, and priority-dev boundary records are stale, as for the designs before this one. Each touched path has a covering context. Refresh the records before the first build slice."
+    },
+    {
+      "rule": "A host adapter calls priority-dev only as a process",
+      "source": "ADR-0045",
+      "result": "ok",
+      "evidence": "The bridge lives in hosts/durable. The Pi extension talks to the host only over the RPC pipe of the team lead."
+    },
+    {
+      "rule": "Only the steer gate sends to a team lead",
+      "source": "ADR-0054",
+      "result": "ok",
+      "evidence": "board_post goes through the gate. The fixed steer Read board thread X needs a rule of scope steer, and its default verdict is ASK."
+    },
+    {
+      "rule": "The host is the one writer of the store",
+      "source": "ADR-0054",
+      "result": "ok",
+      "evidence": "Seats, posts, and receipts are written by the host process only."
+    }
+  ],
+  "regret_risk": "If the design ships as written and the seat approach is slow, the team lives with a Durable turn for each board call and a store that grows with the posts. The bridge model and the extension are small to remove, and the board data stays readable in the store."
+}

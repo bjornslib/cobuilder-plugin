@@ -1,0 +1,74 @@
+classDiagram
+    class PiBoardExtension {
+        +registerTool(board)
+        +call(args) BridgeResult
+        -ask(request) string
+    }
+    class BridgeRequest {
+        +int v
+        +BoardArgs args
+    }
+    class BridgeResult {
+        +int v
+        +boolean ok
+        +string text
+        +string reason
+    }
+    class BridgeChecker {
+        +allowedActions string[]
+        +maxPostChars int
+        +check(raw, childId) BridgeRequest
+    }
+    class BoardBridge {
+        +handle(childId, dialogId, raw) BridgeResult
+        -saved Map
+        -redact(text) string
+    }
+    class SeatRegistry {
+        +seatOf(childId) Seat
+        +create(childId, tx) Seat
+        +enrol(seat, anchor, tx) void
+    }
+    class Seat {
+        +conversationId ConversationId
+        +address string
+        +childId string
+    }
+    class BridgeModel {
+        +respond(request) ToolCall
+        +finish(result) Message
+    }
+    class BoardDataBlock {
+        +author string
+        +thread string
+        +message string
+        +quote(text) string
+    }
+    class PostBatcher {
+        +windowMs int
+        +dailyCap int
+        +add(post) void
+        +flush() BoardDataBlock[]
+    }
+    class WakeRule {
+        +onPost(post) void
+        -admit(block, requestId) void
+    }
+    class BoardPostAction {
+        +kind board-post
+        +payload action thread channel recipients text
+        +author orchestrator
+    }
+    class SteerGate {
+        +decide(action) Verdict
+    }
+    PiBoardExtension ..> BridgeRequest : builds
+    PiBoardExtension ..> BridgeResult : reads
+    BoardBridge ..> BridgeChecker : uses
+    BoardBridge ..> SeatRegistry : uses
+    BoardBridge ..> BoardDataBlock : returns
+    SeatRegistry "1" o-- "many" Seat
+    Seat ..> BridgeModel : runs
+    WakeRule ..> PostBatcher : uses
+    WakeRule ..> BoardDataBlock : admits
+    BoardPostAction ..> SteerGate : decided by

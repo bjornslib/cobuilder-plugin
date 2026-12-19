@@ -1,0 +1,41 @@
+sequenceDiagram
+    autonumber
+    participant L as Team lead (Pi, sandbox)
+    participant X as priority-board extension
+    participant R as Route R2a (host)
+    participant B as Board bridge
+    participant S as Seat team-lead-id
+    participant T as Board tool (Durable Board)
+    participant W as Wake rule
+    participant O as Orchestrator
+    participant G as Steer gate
+    participant E as Engineer
+
+    L->>X: board { action: post, channel: blockers, text }
+    X->>R: extension_ui_request editor, prefill = JSON request (RPC pipe)
+    R->>B: request of team lead id
+    B->>B: check action, size, and schema. Redact the text
+    B->>S: host input with the checked arguments, request id from the dialog id
+    S->>T: one board call (bridge model, no tokens)
+    T-->>S: post saved with the seat as author
+    S-->>B: tool result
+    B-->>R: BridgeResult, text in a board data block
+    R-->>X: extension_ui_response value = JSON result (RPC pipe)
+    X-->>L: tool result: the thread id and the unread count
+    W->>T: scan for posts after the saved watermark
+    W->>W: join posts of the same thread within 5 s
+    W->>O: host input, request id board:messageId, post as quoted data
+    O->>G: board_post reply, action board-post
+    alt switch on, rule orchestrator-reply allows
+        G->>T: post the reply in the thread
+        T-->>G: reply saved
+    else switch off or no rule allows
+        G->>E: attention item: allow or deny the reply
+        E->>G: press
+    end
+    L->>X: board { action: read, thread }
+    X->>R: extension_ui_request editor
+    R->>B: request of team lead id
+    B->>S: host input
+    S->>T: one board call
+    T-->>L: the reply, in a board data block (through the pipe)

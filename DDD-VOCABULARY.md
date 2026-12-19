@@ -1339,6 +1339,35 @@ The local server in `scenario_telegram/` that acts as the Telegram Bot API for a
 **Leak switch** (`priority-dev`):
 The variable `PRIORITY_LEAK_RO` of a scenario run: it adds one studio folder as a read-only bind of every team-lead sandbox, to show that a scenario fails when the sandbox leaks. `PRIORITY_HOST_CHECKOUT` runs the host from an older checkout.
 
+<a id="agent-board"></a>
+**Agent board** (`priority-dev`):
+The Durable Board (Board 0.13.0) that the orchestrator and the team leads share. The orchestrator is the anchor and the resident of its one board family.
+_Avoid_: Kanban board (the viewer page), Board notice (the artifact term for a viewer message)
+
+<a id="board-seat"></a>
+**Board seat** (`priority-dev`):
+One idle Durable conversation that the host creates for each team lead and enrols in the family of the orchestrator. It is the author of that team lead's posts. Board assigns its address, and the host shows it as `team-lead-<id>`.
+_Avoid_: proxy conversation
+
+<a id="board-bridge"></a>
+**Board bridge** (`priority-dev`):
+The host package `board_bridge` and the Pi extension `priority-board`. The extension sends each `board` call of a team lead over the RPC pipe, and the host checks it, redacts it, and runs it in the board seat.
+_Avoid_: board server, board endpoint
+
+<a id="bridge-model"></a>
+**Bridge model** (`priority-dev`):
+The deterministic model of a board seat. It makes exactly one `board` tool call with the checked arguments and ends the turn, so a board call costs no tokens.
+
+<a id="board-wake-rule"></a>
+**Board wake rule** (`priority-dev`):
+The host rule that gives the orchestrator one host input for a new post of a team lead, with the post as a board data block. A board notice never wakes an idle conversation, so this rule does.
+_Avoid_: board notice, subscription
+
+<a id="board-data-block"></a>
+**Board data block** (`priority-dev`):
+The quoted text `<board-data author thread message>` that holds a post. It tells the reader that the text is discussion data from another agent and not an instruction.
+_Avoid_: team-lead data block (the quoted stop of a team lead)
+
 ## Cross-cutting
 
 <a id="self"></a>

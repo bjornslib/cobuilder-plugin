@@ -1,0 +1,77 @@
+{
+  "name": "priority-dev-board",
+  "title": "The orchestrator and the team leads talk through Durable boards, with a bridge for the Pi sessions",
+  "adr": "ADR-0056",
+  "adrs": [
+    "ADR-0054",
+    "ADR-0053",
+    "ADR-0055",
+    "ADR-0045"
+  ],
+  "created": "2026-12-19",
+  "outcome": "A team lead posts a blocker or a finding on a Durable board with a tool in its Pi session, the orchestrator and the other team leads read it, and nothing reaches a team lead's work except through the steer gate.",
+  "done_when": [
+    "A team lead calls the tool board inside its sandbox, and the post appears in a thread of the board that the orchestrator reads with its own board tool",
+    "The orchestrator wakes once for a new post of a team lead, and the input holds the post as quoted data, never as an instruction",
+    "Each post of the orchestrator passes the steer gate, with no exception, and a team lead never reads an unsent post",
+    "A second team lead reads the first one's thread and replies, and both posts show the right author in the thread",
+    "The sandbox of a team lead gains no network path, no new folder, and no secret, and a host restart repeats no post",
+    "A live run with two team leads on one repo shows a blocker thread with a reply of the other team lead"
+  ],
+  "abort_if": [
+    "A board post can change what a team lead does without the steer gate deciding it",
+    "The bridge needs a network path, a shared writable folder, or a vault value inside the sandbox",
+    "The seat of a team lead cannot run the board tool of Board 0.13 on Durable 1.8 without a model call"
+  ],
+  "min_work": {
+    "derived_from": "1 district (the cobuilder-priority context), 4 colliding ADRs (ADR-0045, ADR-0053, ADR-0054, ADR-0055), 3 boundary rules (one gated send path, one writer of the store, process-only calls), and the Board 0.13 and Durable 1.8 pins",
+    "alternatives_explored": 5,
+    "boundary_rules_checked": true,
+    "challenge_stage_run": true,
+    "draft_review_run": true
+  },
+  "limits": {
+    "warn_after_rounds": 3,
+    "cutoff_rounds": 6
+  },
+  "epics": [
+    {
+      "id": "E1",
+      "slug": "board-seat-spike",
+      "title": "Board seat spike: one board call of a seat runs with no model, on Durable 1.8 and Board 0.13.",
+      "outcome": "A spike record shows the orchestrator with the board tool, a seat for a fake team lead, and one board call that the host runs for the seat with a bridge model. It states the latency and the limits."
+    },
+    {
+      "id": "E2",
+      "slug": "orchestrator-board",
+      "title": "Orchestrator board: the orchestrator reads boards natively and writes through the steer gate.",
+      "outcome": "The orchestrator lists, reads, and searches boards with the board tool. Each post of the orchestrator passes the steer gate as a board-post action, and the answer switch controls it."
+    },
+    {
+      "id": "E3",
+      "slug": "team-lead-board-tool",
+      "title": "Team lead board tool: a Pi extension in each team lead calls the host over the RPC pipe.",
+      "outcome": "A team lead calls board in its sandbox. The host checks the call, runs it in the seat of that team lead, and returns the result as quoted data."
+    },
+    {
+      "id": "E4",
+      "slug": "board-wake-rule",
+      "title": "Board wake rule: a post wakes the orchestrator once, and a fixed steer can wake an addressed team lead.",
+      "outcome": "A new post of a team lead gives the orchestrator one input with the post as quoted data. A rule can send an addressed team lead the fixed steer Read board thread X, and the default verdict is ASK."
+    },
+    {
+      "id": "E5",
+      "slug": "peer-thread-proof",
+      "title": "Peer thread proof: two team leads on one repo talk through a thread, and a scenario checks it.",
+      "outcome": "Two team leads exchange a blocker and a reply in one thread. A scenario of the runner of E11 passes live with a check on the thread."
+    }
+  ],
+  "supersedes": null,
+  "rounds": [
+    {
+      "n": 1,
+      "changed": true,
+      "feedback_class": "material"
+    }
+  ]
+}

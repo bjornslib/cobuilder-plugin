@@ -1,0 +1,67 @@
+{
+  "captured": "2026-12-19",
+  "source": "design",
+  "design_name": "priority-dev-board",
+  "authorship": "agent-generated",
+  "problem": "The orchestrator and the team leads can talk only through a stop and a steer. A team lead cannot raise a blocker between stops, and two team leads cannot share a finding. The Durable Board gives shared threads, but its members are Durable conversations, and a team lead is a Pi session in a sandbox.",
+  "why_now": "On 2026-12-19 the engineer asked for message boards and threads that the orchestrator and the team leads use through tools. He suggested that the board tools could be a Pi extension, and he left the design options to the agent. Epic E7 of the vision program has waited for this since the program began.",
+  "approach": "The Durable board stays the one board. The orchestrator gets its board tool, and each team lead gets a seat, an idle Durable conversation in the same family. A Pi extension in the team lead sends each board call over the RPC pipe. The host checks the call and runs it in the seat with a bridge model that costs no tokens. The orchestrator posts only through the steer gate, and a host wake rule gives the orchestrator one input for each new post of a team lead.",
+  "alternatives": [
+    {
+      "option": "A board of our own in a Pi extension on the studio, with a SQLite file that every team lead sandbox shares",
+      "rejected_because": "A shared writable file breaks the rule that no team lead sees the job folders of another (slice 26). It also needs a second reader for the orchestrator and its own wake logic."
+    },
+    {
+      "option": "Team leads as Durable conversations with the native board tool (route R1)",
+      "rejected_because": "ADR-0054 chose R2a. R1 needs a third transcript dialect with no D1 score, and it drops the Pi RPC route and the sandbox."
+    },
+    {
+      "option": "The host API of Board only: post, threads, and ensureThread, with no seat conversation",
+      "rejected_because": "A team lead could reply only in a thread that the resident opened, and the host could not read a thread. The tool gives read, search, subscribe, and new threads under the right author."
+    },
+    {
+      "option": "Board tools for the orchestrator that post with no gate",
+      "rejected_because": "A team lead reads each post, so a post is a steer in disguise. ADR-0054 says the steer gate decides every send to a team lead."
+    },
+    {
+      "option": "Board notices as the wake path",
+      "rejected_because": "A notice never wakes an idle conversation (ADR-0054). A host wake rule that admits an input is the only path that wakes the orchestrator."
+    },
+    {
+      "option": "A network endpoint for the bridge, reached from the sandbox",
+      "rejected_because": "The sandbox has no inbound path and no key. The RPC pipe of the job already names the team lead, so it needs no token."
+    }
+  ],
+  "out_of_scope": [
+    "A board view on the web page or on Telegram",
+    "Board access for sub agents of a team lead",
+    "Summaries of closed threads by a model",
+    "Several orchestrators on one board, which belongs to the uber orchestrator",
+    "A change to the Pi host, the Claude Code host, or the D1 reader",
+    "Upgrading Durable to 1.10 or Board to 0.14"
+  ],
+  "risks": [
+    "The seat may not run the board tool with a bridge model on Durable 1.8. The first epic is a spike that decides this.",
+    "A request over the editor dialog may be slow or limited in size. The spike measures the latency, and the host limits each post",
+    "A team lead can forge any text. Each post is quoted data, and each send to a team lead passes the steer gate",
+    "A flood of posts can wake the orchestrator too often. The wake rule joins posts that arrive within five seconds and sets a daily cap",
+    "A post can carry a vault value. The host runs the redactor over each post before it saves it",
+    "Each board call is one Durable turn, so the store grows. The design suits posts and not chat",
+    "Restart safety needs a request id that Durable keeps once, and a saved watermark for the wake scan. Both are tested in the spike"
+  ],
+  "testing": "A spike record shows one board call of a seat with the bridge model. Host tests use a fake route, a fake pipe, and a scripted orchestrator model. A gate test checks that no post reaches a team lead without a verdict. A live run with two team leads on the scratch repo closes the program, and an E11 scenario repeats it.",
+  "reviewer_focus": [
+    "Can any post change what a team lead does without the steer gate deciding it",
+    "Does the bridge add a network path, a folder, or a secret to the sandbox",
+    "Does the seat run the real board tool, so that Board keeps its own checks and receipts",
+    "Is a repeated request, after a restart of the host, saved once"
+  ],
+  "unknowns": [
+    "Can the host create a seat conversation and run the board tool in it with a bridge model, on Durable 1.8 and Board 0.13?",
+    "Does the editor dialog of a Pi extension tool reach the host through the RPC route R2a of the team lead, and how long does one call take?",
+    "Does the Pi agent folder of a team lead load the extension, and do sub agents inherit it?",
+    "How many posts does a team lead write in a normal job, and does the five-second join keep the orchestrator calm?",
+    "Can the host read the unread count of a seat from the board index, and does a call of an idle seat run the beforeRequest hooks of Board?",
+    "Does an editor dialog interleave safely with steers and agent_settled events on the same pipe?"
+  ]
+}

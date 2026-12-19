@@ -1,11 +1,11 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-19T05:37:40Z",
+  "built_at": "2026-12-19T06:39:14Z",
   "sources": {
-    "git_head": "c2b3b9fdffd8c2b95b6f9faa5ec5abd3673a58fa",
+    "git_head": "7eec101730dc3b3d8b0e23d65dbc023b0c429e1e",
     "trees": {
-      "docs/architecture/adr": "sha256:26af82bdb64df7498ede9e01d4664aa3b2c47fd35eb9e3683f93560389ce8abb",
-      "docs/architecture/designs": "sha256:2ccaab569f1af5afdecb58b1bbe845973bbf545d69ab17e9e0eb9d03ebf61360",
+      "docs/architecture/adr": "sha256:41df86ddabc6c194d5afa25250f703e05b3b7da8150127b2dffa56eb5d3e7cf8",
+      "docs/architecture/designs": "sha256:d3eba1e040c0be82e166f83f017682948b78bb6817b40ff8b9d5aa63c5248e7c",
       "docs/architecture/contexts": "sha256:a646c1d534dcd9c37f5f0b0c14e0a687416b1c15f1a8eb9bab88f22ff2d32c04",
       "docs/plans": "sha256:f7f0155ccc5a1d41d4219dbd921c8c1373e5d39c5349803a416070c22c85aaf5",
       ".cobuilder/rubrics": "sha256:384d2bfbf4e35f348a1ad0560defdf178e46f5d42fd9c13a5cf6c61f71c4cf20"
@@ -287,6 +287,11 @@
         "id": "ADR-0055",
         "title": "A policy rule can ask an HTTP decider, and one switch turns orchestrator answers on and off",
         "state": "decided"
+      },
+      {
+        "id": "ADR-0056",
+        "title": "The orchestrator and the team leads talk through Durable boards, and a host bridge serves the Pi sessions",
+        "state": "decided"
       }
     ],
     "design": [
@@ -448,6 +453,13 @@
         "id": "priority-ask-question",
         "name": "priority-ask-question",
         "outcome": "With the reader on, a main-loop AskUserQuestion call opens a question card in the pane at once, and the engine dialog does not open. A reading of that point fills in beside the questions. The person's choice in the pane answers the call, and the agent goes on.",
+        "stage": "review",
+        "stage_source": "tracker"
+      },
+      {
+        "id": "priority-dev-board",
+        "name": "priority-dev-board",
+        "outcome": "A team lead posts a blocker or a finding on a Durable board with a tool in its Pi session, the orchestrator and the other team leads read it, and nothing reaches a team lead's work except through the steer gate.",
         "stage": "review",
         "stage_source": "tracker"
       },
@@ -1487,6 +1499,56 @@
         "note": null,
         "title": "priority-ask-question/E3",
         "design_doc": "priority-ask-question/E3"
+      },
+      {
+        "id": "priority-dev-board/E1",
+        "design": "priority-dev-board",
+        "epic_id": "E1",
+        "branch": null,
+        "pr": null,
+        "state": null,
+        "note": null,
+        "title": null
+      },
+      {
+        "id": "priority-dev-board/E2",
+        "design": "priority-dev-board",
+        "epic_id": "E2",
+        "branch": null,
+        "pr": null,
+        "state": null,
+        "note": null,
+        "title": null
+      },
+      {
+        "id": "priority-dev-board/E3",
+        "design": "priority-dev-board",
+        "epic_id": "E3",
+        "branch": null,
+        "pr": null,
+        "state": null,
+        "note": null,
+        "title": null
+      },
+      {
+        "id": "priority-dev-board/E4",
+        "design": "priority-dev-board",
+        "epic_id": "E4",
+        "branch": null,
+        "pr": null,
+        "state": null,
+        "note": null,
+        "title": null
+      },
+      {
+        "id": "priority-dev-board/E5",
+        "design": "priority-dev-board",
+        "epic_id": "E5",
+        "branch": null,
+        "pr": null,
+        "state": null,
+        "note": null,
+        "title": null
       },
       {
         "id": "priority-dev-cc-plugin/E1",
@@ -12945,6 +13007,11 @@
           "priority-ask-question/E1",
           "priority-ask-question/E2",
           "priority-ask-question/E3",
+          "priority-dev-board/E1",
+          "priority-dev-board/E2",
+          "priority-dev-board/E3",
+          "priority-dev-board/E4",
+          "priority-dev-board/E5",
           "priority-dev-cc-plugin/E1",
           "priority-dev-cc-plugin/E2",
           "priority-dev-cc-plugin/E3",
@@ -13125,6 +13192,11 @@
           "policy-deciders/E1",
           "policy-deciders/E2",
           "policy-deciders/E3",
+          "priority-dev-board/E1",
+          "priority-dev-board/E2",
+          "priority-dev-board/E3",
+          "priority-dev-board/E4",
+          "priority-dev-board/E5",
           "priority-dev-pi-extension/E0",
           "priority-dev-pi-extension/E1",
           "priority-dev-pi-extension/E2",
@@ -13156,6 +13228,11 @@
           "policy-deciders/E1",
           "policy-deciders/E2",
           "policy-deciders/E3",
+          "priority-dev-board/E1",
+          "priority-dev-board/E2",
+          "priority-dev-board/E3",
+          "priority-dev-board/E4",
+          "priority-dev-board/E5",
           "priority-dev-vision/E0",
           "priority-dev-vision/E1",
           "priority-dev-vision/E2",
@@ -13178,6 +13255,35 @@
           "policy-deciders/E1",
           "policy-deciders/E2",
           "policy-deciders/E3",
+          "priority-dev-board/E1",
+          "priority-dev-board/E2",
+          "priority-dev-board/E3",
+          "priority-dev-board/E4",
+          "priority-dev-board/E5",
+          "priority-dev-vision/E0",
+          "priority-dev-vision/E1",
+          "priority-dev-vision/E2",
+          "priority-dev-vision/E3",
+          "priority-dev-vision/E4",
+          "priority-dev-vision/E5",
+          "priority-dev-vision/E6",
+          "priority-dev-vision/E7",
+          "priority-dev-vision/E8",
+          "priority-dev-vision/E9",
+          "priority-dev-vision/E10",
+          "priority-dev-vision/E11",
+          "priority-dev-vision/E12"
+        ]
+      },
+      "ADR-0056": {
+        "pr": null,
+        "via": "epic",
+        "path": [
+          "priority-dev-board/E1",
+          "priority-dev-board/E2",
+          "priority-dev-board/E3",
+          "priority-dev-board/E4",
+          "priority-dev-board/E5",
           "priority-dev-vision/E0",
           "priority-dev-vision/E1",
           "priority-dev-vision/E2",
@@ -13345,6 +13451,11 @@
       "priority-ask-question/E1": "unstarted",
       "priority-ask-question/E2": "unstarted",
       "priority-ask-question/E3": "unstarted",
+      "priority-dev-board/E1": "unstarted",
+      "priority-dev-board/E2": "unstarted",
+      "priority-dev-board/E3": "unstarted",
+      "priority-dev-board/E4": "unstarted",
+      "priority-dev-board/E5": "unstarted",
       "priority-dev-cc-plugin/E1": "unstarted",
       "priority-dev-cc-plugin/E2": "unstarted",
       "priority-dev-cc-plugin/E3": "unstarted",
@@ -13767,7 +13878,8 @@
       "ADR-0052": "cobuilder-packaging",
       "ADR-0053": "cobuilder-priority",
       "ADR-0054": "cobuilder-priority",
-      "ADR-0055": "cobuilder-priority"
+      "ADR-0055": "cobuilder-priority",
+      "ADR-0056": "cobuilder-priority"
     },
     "adr_to_district": {
       "ADR-0001": "scripts",
@@ -14858,6 +14970,11 @@
         "pull_requests": []
       },
       "priority-ask-question": {
+        "stage_source": "tracker",
+        "next_ready": null,
+        "pull_requests": []
+      },
+      "priority-dev-board": {
         "stage_source": "tracker",
         "next_ready": null,
         "pull_requests": []
