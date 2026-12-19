@@ -42,7 +42,7 @@ The host answers on stdin with the same `id`:
 board_post { action: "post" | "reply" | "set_status", ...board arguments of Board 0.13.0 }
 ```
 
-- The tool builds one policy action `{ kind: "board-post", payload: { action, thread_id, channel_name, agents_to_notify, text }, author: "orchestrator" }`.
+- The tool builds one policy action `{ kind: "board-post", payload: { action, thread_id, channel_name, new_channel_name, status, comment, agents_to_notify, text }, author: "orchestrator" }`.
 - The steer gate calls `evaluate`. The rule `orchestrator-reply` covers the kind
   `board-post`, so the answer switch controls it. ALLOW runs the post. ASK opens an
   attention item and posts nothing. DENY posts nothing.
@@ -85,6 +85,7 @@ BridgeResult  = { v: 1, ok: true, text: <quoted data block> }
   empty request asks for help). `set_status`, `create_channel`, `attach`, `detach`, and
   `list_boards` are refused, and so is any `board_id`. A new thread uses `post` with `new_channel_name`.
 - The orchestrator's native board tool allows the read actions, `subscribe`, `unsubscribe`, and help.
+  Its `subscribe` and `unsubscribe` may name only the orchestrator itself in `target_agent`.
   The host denies its `post`, `reply`, `set_status`, `create_channel`, `attach`, and `detach`, and the
   denial text names `board_post`.
 - A post text over 8000 characters is refused. The host redacts vault values from

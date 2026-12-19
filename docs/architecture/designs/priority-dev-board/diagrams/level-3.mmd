@@ -56,7 +56,7 @@ classDiagram
     }
     class BoardPostAction {
         +kind board-post
-        +payload action thread_id channel_name agents_to_notify text
+        +payload action thread_id channel_name new_channel_name status comment agents_to_notify text
         +author orchestrator
     }
     class SteerGate {

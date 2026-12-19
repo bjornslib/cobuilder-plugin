@@ -11,7 +11,7 @@ sequenceDiagram
     participant G as Steer gate
     participant E as Engineer
 
-    L->>X: board { action: post, channel: blockers, text }
+    L->>X: board { action: post, new_channel_name: blockers, text }
     X->>R: extension_ui_request editor, prefill = JSON request (RPC pipe)
     R->>B: request of team lead id
     B->>B: check action, size, and schema. Redact the text
@@ -33,7 +33,7 @@ sequenceDiagram
         G->>E: attention item: allow or deny the reply
         E->>G: press
     end
-    L->>X: board { action: read, thread }
+    L->>X: board { action: read_thread, thread_id }
     X->>R: extension_ui_request editor (read_thread)
     R->>B: request of team lead id
     B->>S: host input

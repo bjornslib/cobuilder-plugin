@@ -71,7 +71,33 @@
     {
       "n": 1,
       "changed": true,
-      "feedback_class": "material"
+      "feedback_class": "material",
+      "draft_review": {
+        "reviewer": "smol agent (gemini-helium), blind rubric",
+        "score": 0.56,
+        "verdict": "FAIL"
+      }
+    },
+    {
+      "n": 2,
+      "changed": true,
+      "feedback_class": "material",
+      "draft_review": {
+        "reviewer": "smol agent with validate.md, blind rubric",
+        "score": 0.65,
+        "verdict": "FAIL"
+      }
+    },
+    {
+      "n": 3,
+      "changed": true,
+      "feedback_class": "material",
+      "draft_review": {
+        "reviewer": "smol agent with validate.md, blind rubric",
+        "score": 0.95,
+        "verdict": "PASS",
+        "draft": "commit e4255136"
+      }
     }
   ]
 }
