@@ -2,12 +2,12 @@
 # Machine-diffable architecture baseline — ../../standard.md §5.2.
 # Authoring procedure: plugins/architect/skills/architecture/references/architecture-documentation.md.
 # Every edge below was checked against code (grep of imports and path strings).
-# Grounded in code as of 2026-11-14.
+# Grounded in code as of 2026-12-20.
 
 id: shared
 path: shared
 name: "Shared kernel vendored into each plugin by symlink"
-verified_at: 158ad7cfc2aeaa8dc72c5e62f2f6126ed42bf25c
+verified_at: 30e1d08297166e4a2d677526956d1c364f09dbbd
 
 public_interface:
   - _bundle_meta.SCHEMA_VERSION
@@ -28,6 +28,8 @@ public_interface:
   - "structure_signals.py and structure_evidence.py, run by shell"
   - structure.keys.finding_key
   - "skills/mermaid and skills/ste-writing"
+  - "structure-messages.json, read by path in implement structure_runner.py"
+  - "pull-request-refresh.md, linked by path from the architect design-mode reference and the implement build skill"
 
 # Shared is the base layer. It depends on no other context.
 allowed_dependencies: []
@@ -35,19 +37,19 @@ allowed_dependencies: []
 context_map:
   - with: architect
     pattern: shared-kernel
-    note: "Consumed by shell only: build_index, migrate_bundle, prose_budget, boundary_check, validate_decision_state, tracker, habit_smells, and structure_evidence in architect review mode."
+    note: "Consumed by shell only: build_index, migrate_bundle, verify_bundle, prose_budget, boundary_check, validate_decision_state, tracker, habit_smells, and structure_evidence in architect review mode. The design-mode reference links pull-request-refresh.md by path, and the skill reaches ste-writing by Skill call or by the shared path."
   - with: pr
     pattern: shared-kernel
-    note: "Consumed by import (_bundle_meta, _manifest) and by shell (migrate_bundle, build_index, verify_bundle, tracker)."
+    note: "Consumed by import (_bundle_meta, _manifest) and by shell (migrate_bundle, build_index, verify_bundle, prose_budget, boundary_check, tracker). The odyssey skill reaches mermaid and ste-writing by Skill call, with the shared path as the fallback."
   - with: artifact
     pattern: shared-kernel
-    note: "Consumed by import (_bundle_meta, ledger, gate_status, slice_table, tracker_port.reader) and by shell (build_index, migrate_bundle, tracker)."
+    note: "Consumed by import (_bundle_meta, ledger, gate_status, slice_table, tracker_port.reader) and by shell (build_index, migrate_bundle, tracker). A canvas reference names ste-lint.py by the shared path."
   - with: implement
     pattern: shared-kernel
-    note: "Consumed by import (slice_table, gate_status, tracker_port.reader in verify_gate.py) and by shell (build_index, tracker, structure_evidence in VALIDATE). The tracker hook scripts run tracker.py by subprocess. structure_runner.py imports structure_signals and structure.keys."
+    note: "Consumed by import (slice_table, gate_status, tracker_port.reader in verify_gate.py) and by shell (build_index, tracker, structure_evidence in VALIDATE). The tracker hook scripts run tracker.py by subprocess. structure_runner.py imports structure_signals and structure.keys, and reads structure-messages.json by path. The build skill links pull-request-refresh.md by path."
   - with: cobuilder-packaging
     pattern: shared-kernel
-    note: "The umbrella plugin cobuilder-full-lifecycle imports ledger in watch_feedback.py. Its install command and setup skill run tracker.py and structure_signals by shell."
+    note: "The umbrella plugin cobuilder-full-lifecycle imports ledger in watch_feedback.py. Its install command and setup skill run tracker.py, build_index, strip_goal_stage, and structure_signals by shell."
 
 forbidden_dependencies:
   - target: "plugins/<name>/ as Python import"
@@ -74,7 +76,7 @@ forbidden_dependencies:
     why: "SMELL: CACHE_PREFIX (line 22) names the plugin cache path in code. Line 145 skips any reference that starts with it. It is the same coupling as the artifact viewer smell, and the caller could pass the prefix in."
 
   - target: "authored content"
-    why: "CLAUDE.md principle 2: a script moves data and never authors judgment. build_index.py is the only writer of data/adrs.json and data/index.json (write_text calls at build_index.py lines 1739 and 1748)."
+    why: "CLAUDE.md principle 2: a script moves data and never authors judgment. build_index.py is the only writer of data/adrs.json and data/index.json (write_text calls at build_index.py lines 1746 and 1755). It also writes the matching index.js, adrs.js, and designs.js files."
 
 modules:
   - id: bundle-meta
@@ -91,7 +93,7 @@ modules:
     public_interface: []
     allowed_inbound: []
     allowed_outbound: [bundle-meta, gate-parsers, tracker-port]
-    rule: "Run by shell, not imported by plugins. build_index.py imports _bundle_meta, prose_budget, slice_table, gate_status, validate_decision_state, and tracker_port (projector, reader). verify_bundle.py imports _bundle_meta, boundary_check, and prose_budget. boundary_check.py, prose_budget.py, validate_decision_state.py, and habit_smells.py import no sibling module. build_index.py and validate_decision_state.py need PyYAML. habit_smells.py runs the habit-sensors tool and git by subprocess."
+    rule: "Run by shell, not imported by plugins. build_index.py imports _bundle_meta, prose_budget, slice_table, gate_status, validate_decision_state, and tracker_port (projector, reader). verify_bundle.py imports _bundle_meta, boundary_check, and prose_budget. boundary_check.py, prose_budget.py, validate_decision_state.py, and habit_smells.py import no sibling module. validate_decision_state.py loads skills/ste-writing/ste-lint.py by path. build_index.py and validate_decision_state.py need PyYAML. habit_smells.py runs the habit-sensors tool and git by subprocess."
 
   - id: migration
     path: shared
@@ -99,7 +101,7 @@ modules:
     public_interface: []
     allowed_inbound: []
     allowed_outbound: [bundle-meta, tracker-port]
-    rule: "SMELL: migrate_bundle.py probes the artifact plugin's viewer path (see forbidden_dependencies). migrate_bundle.py imports _bundle_meta. migrate_png_assets_to_webp.py imports _manifest. strip_goal_stage.py imports tracker_port.reader. Append a ladder step to change data or layout, and never call extract_story.py."
+    rule: "SMELL: migrate_bundle.py probes the artifact plugin's viewer path (see forbidden_dependencies). Its error text also names the commands /pr:baseline and /pr:generate, as text only. migrate_bundle.py imports _bundle_meta. migrate_png_assets_to_webp.py imports _manifest. strip_goal_stage.py imports tracker_port.reader. Append a ladder step to change data or layout, and never call extract_story.py."
 
   - id: ledger-and-gates
     path: shared
@@ -138,7 +140,7 @@ modules:
     public_interface: ["Skill(\"<plugin>:mermaid\")", "Skill(\"<plugin>:ste-writing\")"]
     allowed_inbound: []
     allowed_outbound: []
-    rule: "Leaf text. Reached through each plugin's shared symlink."
+    rule: "Leaf text. A caller makes a Skill call, and falls back to ${CLAUDE_PLUGIN_ROOT}/shared/skills/<name>/SKILL.md through the plugin's shared symlink. No plugin skills/ folder links to these skills."
 
   - id: structure-signals
     path: shared
@@ -146,7 +148,7 @@ modules:
     public_interface: [structure_signals, "structure.keys.finding_key"]
     allowed_inbound: []
     allowed_outbound: []
-    rule: "Leaf: standard library and its own modules. implement structure_runner.py imports it. architect runs structure_evidence.py --repo in architect review mode, and the install command runs structure_signals.py. structure/git.py runs git by subprocess. structure/boundary.py and structure/slice_edges.py read docs/architecture/contexts/*/boundary.yaml."
+    rule: "Leaf: the structure/ package (29 files) imports only the standard library and its own modules. structure_evidence.py also imports PyYAML when it loads, and the package reads boundary records with a line reader when it does not. implement structure_runner.py imports it. architect runs structure_evidence.py --repo in architect review mode, and the install command runs structure_signals.py. structure/git.py runs git by subprocess. structure/boundary.py and structure/slice_edges.py read docs/architecture/contexts/*/boundary.yaml."
 
 verifies:
   - scripts

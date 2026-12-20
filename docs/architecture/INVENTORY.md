@@ -8,14 +8,14 @@ Tracks the documentation status of each bounded context under
 | Context | Status | canvas.md | boundary.yaml | Governing ADRs | Last verified |
 |---|---|---|---|---|---|
 | `cobuilder-packaging` | documented | yes | yes | ADR-0016 (approved), ADR-0017 (approved), ADR-0024 (approved) | 2026-10-08 |
-| `architect` | documented | yes | yes | none anchored (see findings) | 2026-10-08 |
+| `architect` | documented | yes | yes | none anchored (see findings) | 2026-12-20 |
 | `pr` | documented | yes | yes | none anchored (see findings) | 2026-10-08 |
 | `artifact` | documented | yes | yes | none anchored (see findings) | 2026-11-14 |
 | `implement` | documented | yes | yes | ADR-0049 (decided). ADR-0025, ADR-0041, ADR-0042 anchor to cobuilder-packaging | 2026-11-10 |
-| `shared` | documented | yes | yes | none anchored (see findings) | 2026-11-14 |
+| `shared` | documented | yes | yes | none anchored (see findings) | 2026-12-20 |
 | `priority-dev` | documented | yes | yes | none anchored | 2026-11-10 |
 
-The six records above carry `verified_at: d086be981401779ba4691faed31a6f64598df589`. The `priority-dev` record carries `verified_at: 4cf849b`. The `artifact` record carries `verified_at: 51e300b0015c6197d59c4d349b64acff7b466273` (2026-11-14), after a re-check for the `kanban-board` design.
+The records above, except `architect`, `artifact`, `shared`, and `priority-dev`, carry `verified_at: d086be981401779ba4691faed31a6f64598df589`. The `priority-dev` record carries `verified_at: 4cf849b`. The `artifact` record carries `verified_at: 51e300b0015c6197d59c4d349b64acff7b466273` (2026-11-14), after a re-check for the `kanban-board` design. The `shared` record carries `verified_at: 30e1d08297166e4a2d677526956d1c364f09dbbd` (2026-12-20), after a full re-check of its edges. The `architect` record carries `verified_at: 30e1d08297166e4a2d677526956d1c364f09dbbd` (2026-12-20), after a re-check.
 
 ## Findings of 2026-11-10
 
