@@ -1,0 +1,217 @@
+{
+  "name": "findings-cleanup",
+  "title": "Fix the debt findings of the review of 2026-11-30",
+  "outcome": "The habit-sensors and structure scans report no debt finding in the 59 backlog groups, and the unit tests and the viewer build still pass.",
+  "done_when": [
+    "Re-running habit-sensors --all and structure_evidence.py --repo gives a debt count of 0 for each of the 59 groups when a sub agent judges the new record",
+    "Each fix epic ends with uv run pytest tests -q passing, and the viewer epics also end with npm run build and npm run test passing",
+    "uv run shared/habit_smells.py --repo . --branch master reports no new finding in a file that an epic changed",
+    "The cobuilder-memory epic ends with npx tsc -p plugins/cobuilder-memory --noEmit and claude plugin test plugins/cobuilder-memory passing",
+    "uv run shared/build_index.py and uv run shared/verify_bundle.py --bundle-dir .cobuilder-architect/self pass after the last epic",
+    "The sum of the findings of the ten epics is 326, and each of the 59 group slugs sits in exactly one epic"
+  ],
+  "abort_if": [
+    "A fix must change a public export, a command name, or a stored data shape that the backlog does not name",
+    "A sub agent rejudges more than one in ten debt findings of an epic as accepted or false before the work starts",
+    "A split of a file changes the output that a test or the committed viewer index.html pins",
+    "The scan after an epic shows more new findings than the epic removed"
+  ],
+  "created": "2026-12-20",
+  "stage": "backlog",
+  "source": "docs/architecture/review/review-backlog-2026-11-30.md",
+  "record": "docs/architecture/review/review-findings-2026-11-30.json",
+  "epics": [
+    {
+      "id": "E1",
+      "slug": "fix-errors-and-dead-code",
+      "title": "Fix hidden errors and remove dead code",
+      "outcome": "No swallowed exception hides an error, the inventory parser reads the documented shape, and no unused import or variable remains in the groups.",
+      "groups": [
+        "report-ste-lint-failures",
+        "fix-inventory-parser",
+        "split-generate-audio-main",
+        "remove-unused-names-in-tests",
+        "remove-unused-names-in-artifact-scripts",
+        "remove-legacy-work-board-app"
+      ],
+      "effort": {
+        "S": 22,
+        "M": 2
+      },
+      "finding_count": 24
+    },
+    {
+      "id": "E2",
+      "slug": "dedupe-shared-code",
+      "title": "Move duplicated script code and stack cards into one source",
+      "outcome": "Each duplicated helper and each stack card has one source, and every script and plugin imports or vendors that source.",
+      "groups": [
+        "share-resolve-repo",
+        "share-pr-script-git-helpers",
+        "share-window-payload-parser",
+        "dedupe-plugin-version-reader",
+        "share-stack-cards"
+      ],
+      "effort": {
+        "S": 7,
+        "M": 28
+      },
+      "finding_count": 35
+    },
+    {
+      "id": "E3",
+      "slug": "dedupe-test-helpers",
+      "title": "Share the repeated helpers of the test files",
+      "outcome": "Each repeated test helper, fake, and stub lives in one support module, and every test file imports it.",
+      "groups": [
+        "share-structure-test-helpers",
+        "dedupe-bd-call-count-test",
+        "reuse-list-only-runner-in-tests",
+        "share-fake-gh-test-helper",
+        "share-marker-names-helper",
+        "reuse-memory-test-stubs",
+        "share-memory-test-helpers"
+      ],
+      "effort": {
+        "S": 30,
+        "M": 2
+      },
+      "finding_count": 32
+    },
+    {
+      "id": "E4",
+      "slug": "type-memory-hooks",
+      "title": "Type the cobuilder-memory stubs and the Hindsight client",
+      "outcome": "The cobuilder-memory hooks and tests hold no explicit any in these groups, and the type check passes.",
+      "groups": [
+        "type-memory-test-stubs",
+        "type-the-mcp-call-stubs",
+        "type-the-hindsight-client"
+      ],
+      "effort": {
+        "S": 110,
+        "M": 7
+      },
+      "finding_count": 117
+    },
+    {
+      "id": "E5",
+      "slug": "restructure-viewer-folders",
+      "title": "Split the crowded folders of the viewer",
+      "outcome": "The shell and change folders of the viewer hold sub-folders for each group, and the viewer build and tests pass.",
+      "groups": [
+        "split-shell-app-folder",
+        "split-change-folder",
+        "move-shell-root-tests"
+      ],
+      "effort": {
+        "S": 3,
+        "M": 3
+      },
+      "finding_count": 6
+    },
+    {
+      "id": "E6",
+      "slug": "restructure-tracker-and-install",
+      "title": "Restructure the tracker port and the install command",
+      "outcome": "The beads adapter sits in one package, the slice prologue has one helper, and the install command holds only a short summary.",
+      "groups": [
+        "split-tracker-port-beads-package",
+        "share-beads-slice-prologue",
+        "thin-install-command"
+      ],
+      "effort": {
+        "S": 2,
+        "M": 2
+      },
+      "finding_count": 4
+    },
+    {
+      "id": "E7",
+      "slug": "split-artifact-and-pr-scripts",
+      "title": "Split the oversized scripts of the artifact and pr plugins",
+      "outcome": "No script of the artifact and pr plugins in these groups is over the file, function, or parameter limit.",
+      "groups": [
+        "share-pr-discovery",
+        "export-artifact-inputs-object",
+        "split-build-builds-view",
+        "split-export-artifact",
+        "split-export-artifact-main",
+        "split-generate-prompts"
+      ],
+      "effort": {
+        "S": 2,
+        "M": 5,
+        "L": 1
+      },
+      "finding_count": 8
+    },
+    {
+      "id": "E8",
+      "slug": "split-shared-and-plugin-scripts",
+      "title": "Split the oversized shared, architect, implement, and memory scripts",
+      "outcome": "No shared, architect, implement, or memory script in these groups is over the file, function, or complexity limit.",
+      "groups": [
+        "split-build-index",
+        "split-migrate-bundle",
+        "split-validate-decision-state",
+        "split-validate-record",
+        "split-rewrite-manifest",
+        "repair-status-plan-context",
+        "dedupe-unavailable-record-habit-smells",
+        "dedupe-habit-smells-collect",
+        "split-verify-gate",
+        "split-options-report-checks",
+        "split-memory-run"
+      ],
+      "effort": {
+        "S": 9,
+        "M": 4,
+        "L": 1
+      },
+      "finding_count": 14
+    },
+    {
+      "id": "E9",
+      "slug": "split-large-tests",
+      "title": "Split the oversized test files",
+      "outcome": "No test file in these groups is over the file or function limit, and the full test suite passes.",
+      "groups": [
+        "split-structure-tests-onto-shared-helpers",
+        "split-build-index-tests",
+        "extract-vocabulary-parser-helper",
+        "split-vocab-entry-parser",
+        "split-habit-coach-tests",
+        "split-habit-smells-verify-tests",
+        "split-server-watch-tests",
+        "split-slice-agent-tests-by-subject",
+        "move-version-bump-tests-to-packaging",
+        "split-tracker-program-create-tests"
+      ],
+      "effort": {
+        "S": 7,
+        "M": 4
+      },
+      "finding_count": 11
+    },
+    {
+      "id": "E10",
+      "slug": "trim-comments",
+      "title": "Trim the comments that only restate the code",
+      "outcome": "The comment groups hold no comment that restates the code, and each reworded comment is correct.",
+      "groups": [
+        "trim-restating-comments-memory-tests",
+        "trim-restating-comments-memory-hooks",
+        "trim-restating-comments-viewer-shell",
+        "remove-misplaced-sheet-layer-comment",
+        "reword-misleading-viewer-comments"
+      ],
+      "effort": {
+        "S": 75
+      },
+      "finding_count": 75
+    }
+  ],
+  "supersedes": null,
+  "rounds": 0
+}
