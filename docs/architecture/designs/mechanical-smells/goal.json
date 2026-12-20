@@ -46,7 +46,874 @@
       "id": "E2",
       "title": "The rest of the repo: cobuilder-memory, the Python scripts, the root tests, the duplicated code, and the remaining comments. A later pass cuts the slices. This epic holds the groups and their counts.",
       "outcome": "The 703 findings outside the viewer sit in named groups, each with a count and an approach, and a later pass cuts the slices.",
-      "slug": "remaining-findings"
+      "slug": "remaining-findings",
+      "backlog": "docs/architecture/review/review-backlog-2026-11-30.md",
+      "record": "docs/architecture/review/review-findings-2026-11-30.json",
+      "groups": [
+        {
+          "slug": "type-memory-test-stubs",
+          "count": 89,
+          "effort": {
+            "M": 5,
+            "S": 84
+          },
+          "findings": [
+            "explicit-any|plugins/cobuilder-memory/tests/check.test.ts:119",
+            "explicit-any|plugins/cobuilder-memory/tests/check.test.ts:119",
+            "explicit-any|plugins/cobuilder-memory/tests/check.test.ts:6",
+            "explicit-any|plugins/cobuilder-memory/tests/check.test.ts:6",
+            "explicit-any|plugins/cobuilder-memory/tests/check.test.ts:76",
+            "explicit-any|plugins/cobuilder-memory/tests/check.test.ts:76",
+            "explicit-any|plugins/cobuilder-memory/tests/check.test.ts:97",
+            "explicit-any|plugins/cobuilder-memory/tests/check.test.ts:97",
+            "explicit-any|plugins/cobuilder-memory/tests/fakes.ts:26",
+            "explicit-any|plugins/cobuilder-memory/tests/fakes.ts:28",
+            "explicit-any|plugins/cobuilder-memory/tests/fakes.ts:28",
+            "explicit-any|plugins/cobuilder-memory/tests/fakes.ts:29",
+            "explicit-any|plugins/cobuilder-memory/tests/fakes.ts:29",
+            "explicit-any|plugins/cobuilder-memory/tests/fakes.ts:33",
+            "explicit-any|plugins/cobuilder-memory/tests/fakes.ts:39",
+            "explicit-any|plugins/cobuilder-memory/tests/fakes.ts:40",
+            "explicit-any|plugins/cobuilder-memory/tests/fakes.ts:40",
+            "explicit-any|plugins/cobuilder-memory/tests/fakes.ts:49",
+            "explicit-any|plugins/cobuilder-memory/tests/fakes.ts:51",
+            "explicit-any|plugins/cobuilder-memory/tests/fakes.ts:51",
+            "explicit-any|plugins/cobuilder-memory/tests/fakes.ts:61",
+            "explicit-any|plugins/cobuilder-memory/tests/fakes.ts:61",
+            "explicit-any|plugins/cobuilder-memory/tests/fakes.ts:9",
+            "explicit-any|plugins/cobuilder-memory/tests/focus.test.ts:13",
+            "explicit-any|plugins/cobuilder-memory/tests/focus.test.ts:14",
+            "explicit-any|plugins/cobuilder-memory/tests/focus.test.ts:14",
+            "explicit-any|plugins/cobuilder-memory/tests/focus.test.ts:21",
+            "explicit-any|plugins/cobuilder-memory/tests/pane.test.ts:136",
+            "explicit-any|plugins/cobuilder-memory/tests/pane.test.ts:143",
+            "explicit-any|plugins/cobuilder-memory/tests/pane.test.ts:143",
+            "explicit-any|plugins/cobuilder-memory/tests/pane.test.ts:160",
+            "explicit-any|plugins/cobuilder-memory/tests/pane.test.ts:181",
+            "explicit-any|plugins/cobuilder-memory/tests/pane.test.ts:27",
+            "explicit-any|plugins/cobuilder-memory/tests/pane.test.ts:27",
+            "explicit-any|plugins/cobuilder-memory/tests/pane.test.ts:319",
+            "explicit-any|plugins/cobuilder-memory/tests/pane.test.ts:341",
+            "explicit-any|plugins/cobuilder-memory/tests/pane.test.ts:41",
+            "explicit-any|plugins/cobuilder-memory/tests/pane.test.ts:41",
+            "explicit-any|plugins/cobuilder-memory/tests/pane.test.ts:6",
+            "explicit-any|plugins/cobuilder-memory/tests/pane.test.ts:82",
+            "explicit-any|plugins/cobuilder-memory/tests/pane.test.ts:82",
+            "explicit-any|plugins/cobuilder-memory/tests/pane.test.ts:82",
+            "explicit-any|plugins/cobuilder-memory/tests/pane.test.ts:83",
+            "explicit-any|plugins/cobuilder-memory/tests/pane.test.ts:83",
+            "explicit-any|plugins/cobuilder-memory/tests/prompts.test.ts:107",
+            "explicit-any|plugins/cobuilder-memory/tests/prompts.test.ts:119",
+            "explicit-any|plugins/cobuilder-memory/tests/prompts.test.ts:12",
+            "explicit-any|plugins/cobuilder-memory/tests/prompts.test.ts:126",
+            "explicit-any|plugins/cobuilder-memory/tests/prompts.test.ts:16",
+            "explicit-any|plugins/cobuilder-memory/tests/prompts.test.ts:20",
+            "explicit-any|plugins/cobuilder-memory/tests/prompts.test.ts:24",
+            "explicit-any|plugins/cobuilder-memory/tests/prompts.test.ts:28",
+            "explicit-any|plugins/cobuilder-memory/tests/prompts.test.ts:29",
+            "explicit-any|plugins/cobuilder-memory/tests/prompts.test.ts:37",
+            "explicit-any|plugins/cobuilder-memory/tests/prompts.test.ts:37",
+            "explicit-any|plugins/cobuilder-memory/tests/prompts.test.ts:41",
+            "explicit-any|plugins/cobuilder-memory/tests/prompts.test.ts:5",
+            "explicit-any|plugins/cobuilder-memory/tests/prompts.test.ts:68",
+            "explicit-any|plugins/cobuilder-memory/tests/prompts.test.ts:74",
+            "explicit-any|plugins/cobuilder-memory/tests/prompts.test.ts:83",
+            "explicit-any|plugins/cobuilder-memory/tests/prompts.test.ts:92",
+            "explicit-any|plugins/cobuilder-memory/tests/register.test.ts:13",
+            "explicit-any|plugins/cobuilder-memory/tests/register.test.ts:18",
+            "explicit-any|plugins/cobuilder-memory/tests/register.test.ts:6",
+            "explicit-any|plugins/cobuilder-memory/tests/register.test.ts:7",
+            "explicit-any|plugins/cobuilder-memory/tests/register.test.ts:9",
+            "explicit-any|plugins/cobuilder-memory/tests/run.test.ts:14",
+            "explicit-any|plugins/cobuilder-memory/tests/run.test.ts:148",
+            "explicit-any|plugins/cobuilder-memory/tests/run.test.ts:177",
+            "explicit-any|plugins/cobuilder-memory/tests/run.test.ts:193",
+            "explicit-any|plugins/cobuilder-memory/tests/run.test.ts:259",
+            "explicit-any|plugins/cobuilder-memory/tests/run.test.ts:281",
+            "explicit-any|plugins/cobuilder-memory/tests/run.test.ts:308",
+            "explicit-any|plugins/cobuilder-memory/tests/run.test.ts:308",
+            "explicit-any|plugins/cobuilder-memory/tests/run.test.ts:317",
+            "explicit-any|plugins/cobuilder-memory/tests/run.test.ts:344",
+            "explicit-any|plugins/cobuilder-memory/tests/run.test.ts:359",
+            "explicit-any|plugins/cobuilder-memory/tests/run.test.ts:374",
+            "explicit-any|plugins/cobuilder-memory/tests/run.test.ts:377",
+            "explicit-any|plugins/cobuilder-memory/tests/run.test.ts:410",
+            "explicit-any|plugins/cobuilder-memory/tests/run.test.ts:415",
+            "explicit-any|plugins/cobuilder-memory/tests/run.test.ts:442",
+            "explicit-any|plugins/cobuilder-memory/tests/run.test.ts:51",
+            "explicit-any|plugins/cobuilder-memory/tests/run.test.ts:51",
+            "explicit-any|plugins/cobuilder-memory/tests/run.test.ts:518",
+            "explicit-any|plugins/cobuilder-memory/tests/run.test.ts:54",
+            "explicit-any|plugins/cobuilder-memory/tests/run.test.ts:55",
+            "explicit-any|plugins/cobuilder-memory/tests/run.test.ts:6",
+            "explicit-any|plugins/cobuilder-memory/tests/run.test.ts:83"
+          ]
+        },
+        {
+          "slug": "trim-restating-comments-memory-tests",
+          "count": 41,
+          "effort": {
+            "S": 41
+          },
+          "findings": [
+            "non-essential-comment|plugins/cobuilder-memory/tests/bank.test.ts:49",
+            "non-essential-comment|plugins/cobuilder-memory/tests/check.test.ts:4",
+            "non-essential-comment|plugins/cobuilder-memory/tests/check.test.ts:71",
+            "non-essential-comment|plugins/cobuilder-memory/tests/fakes.ts:38",
+            "non-essential-comment|plugins/cobuilder-memory/tests/fakes.ts:48",
+            "non-essential-comment|plugins/cobuilder-memory/tests/fakes.ts:69",
+            "non-essential-comment|plugins/cobuilder-memory/tests/fakes.ts:74",
+            "non-essential-comment|plugins/cobuilder-memory/tests/focus.test.ts:12",
+            "non-essential-comment|plugins/cobuilder-memory/tests/focus.test.ts:4",
+            "non-essential-comment|plugins/cobuilder-memory/tests/focus.test.ts:44",
+            "non-essential-comment|plugins/cobuilder-memory/tests/focus.test.ts:47",
+            "non-essential-comment|plugins/cobuilder-memory/tests/focus.test.ts:5",
+            "non-essential-comment|plugins/cobuilder-memory/tests/hindsight.test.ts:109",
+            "non-essential-comment|plugins/cobuilder-memory/tests/hindsight.test.ts:50",
+            "non-essential-comment|plugins/cobuilder-memory/tests/hindsight.test.ts:81",
+            "non-essential-comment|plugins/cobuilder-memory/tests/pane.test.ts:135",
+            "non-essential-comment|plugins/cobuilder-memory/tests/pane.test.ts:272",
+            "non-essential-comment|plugins/cobuilder-memory/tests/pane.test.ts:29",
+            "non-essential-comment|plugins/cobuilder-memory/tests/pane.test.ts:447",
+            "non-essential-comment|plugins/cobuilder-memory/tests/pane.test.ts:47",
+            "non-essential-comment|plugins/cobuilder-memory/tests/pane.test.ts:48",
+            "non-essential-comment|plugins/cobuilder-memory/tests/pane.test.ts:513",
+            "non-essential-comment|plugins/cobuilder-memory/tests/pane.test.ts:8",
+            "non-essential-comment|plugins/cobuilder-memory/tests/pane.test.ts:81",
+            "non-essential-comment|plugins/cobuilder-memory/tests/pane.test.ts:9",
+            "non-essential-comment|plugins/cobuilder-memory/tests/prompts.test.ts:67",
+            "non-essential-comment|plugins/cobuilder-memory/tests/register.test.ts:28",
+            "non-essential-comment|plugins/cobuilder-memory/tests/register.test.ts:4",
+            "non-essential-comment|plugins/cobuilder-memory/tests/run.test.ts:101",
+            "non-essential-comment|plugins/cobuilder-memory/tests/run.test.ts:165",
+            "non-essential-comment|plugins/cobuilder-memory/tests/run.test.ts:268",
+            "non-essential-comment|plugins/cobuilder-memory/tests/run.test.ts:28",
+            "non-essential-comment|plugins/cobuilder-memory/tests/run.test.ts:293",
+            "non-essential-comment|plugins/cobuilder-memory/tests/run.test.ts:307",
+            "non-essential-comment|plugins/cobuilder-memory/tests/run.test.ts:36",
+            "non-essential-comment|plugins/cobuilder-memory/tests/run.test.ts:426",
+            "non-essential-comment|plugins/cobuilder-memory/tests/run.test.ts:450",
+            "non-essential-comment|plugins/cobuilder-memory/tests/run.test.ts:454",
+            "non-essential-comment|plugins/cobuilder-memory/tests/run.test.ts:483",
+            "non-essential-comment|plugins/cobuilder-memory/tests/run.test.ts:507",
+            "non-essential-comment|plugins/cobuilder-memory/tests/run.test.ts:62"
+          ]
+        },
+        {
+          "slug": "trim-restating-comments-memory-hooks",
+          "count": 28,
+          "effort": {
+            "S": 28
+          },
+          "findings": [
+            "non-essential-comment|plugins/cobuilder-memory/hooks/bank.ts:6",
+            "non-essential-comment|plugins/cobuilder-memory/hooks/haiku.ts:49",
+            "non-essential-comment|plugins/cobuilder-memory/hooks/hindsight.ts:29",
+            "non-essential-comment|plugins/cobuilder-memory/hooks/hindsight.ts:77",
+            "non-essential-comment|plugins/cobuilder-memory/hooks/hindsight.ts:83",
+            "non-essential-comment|plugins/cobuilder-memory/hooks/memory-pane.tsx:138",
+            "non-essential-comment|plugins/cobuilder-memory/hooks/memory-pane.tsx:145",
+            "non-essential-comment|plugins/cobuilder-memory/hooks/memory-pane.tsx:151",
+            "non-essential-comment|plugins/cobuilder-memory/hooks/memory-pane.tsx:178",
+            "non-essential-comment|plugins/cobuilder-memory/hooks/memory-pane.tsx:190",
+            "non-essential-comment|plugins/cobuilder-memory/hooks/memory-pane.tsx:39",
+            "non-essential-comment|plugins/cobuilder-memory/hooks/memory-pane.tsx:73",
+            "non-essential-comment|plugins/cobuilder-memory/hooks/memory-pane.tsx:78",
+            "non-essential-comment|plugins/cobuilder-memory/hooks/memory-pane.tsx:94",
+            "non-essential-comment|plugins/cobuilder-memory/hooks/prompts.ts:24",
+            "non-essential-comment|plugins/cobuilder-memory/hooks/prompts.ts:37",
+            "non-essential-comment|plugins/cobuilder-memory/hooks/prompts.ts:54",
+            "non-essential-comment|plugins/cobuilder-memory/hooks/result.ts:3",
+            "non-essential-comment|plugins/cobuilder-memory/hooks/run.ts:110",
+            "non-essential-comment|plugins/cobuilder-memory/hooks/run.ts:116",
+            "non-essential-comment|plugins/cobuilder-memory/hooks/run.ts:12",
+            "non-essential-comment|plugins/cobuilder-memory/hooks/run.ts:139",
+            "non-essential-comment|plugins/cobuilder-memory/hooks/run.ts:14",
+            "non-essential-comment|plugins/cobuilder-memory/hooks/run.ts:154",
+            "non-essential-comment|plugins/cobuilder-memory/hooks/run.ts:160",
+            "non-essential-comment|plugins/cobuilder-memory/hooks/run.ts:18",
+            "non-essential-comment|plugins/cobuilder-memory/hooks/run.ts:33",
+            "non-essential-comment|plugins/cobuilder-memory/hooks/run.ts:34"
+          ]
+        },
+        {
+          "slug": "type-the-mcp-call-stubs",
+          "count": 22,
+          "effort": {
+            "S": 22
+          },
+          "findings": [
+            "explicit-any|plugins/cobuilder-memory/tests/bank.test.ts:10",
+            "explicit-any|plugins/cobuilder-memory/tests/bank.test.ts:10",
+            "explicit-any|plugins/cobuilder-memory/tests/bank.test.ts:25",
+            "explicit-any|plugins/cobuilder-memory/tests/bank.test.ts:26",
+            "explicit-any|plugins/cobuilder-memory/tests/bank.test.ts:26",
+            "explicit-any|plugins/cobuilder-memory/tests/bank.test.ts:40",
+            "explicit-any|plugins/cobuilder-memory/tests/bank.test.ts:41",
+            "explicit-any|plugins/cobuilder-memory/tests/bank.test.ts:41",
+            "explicit-any|plugins/cobuilder-memory/tests/bank.test.ts:9",
+            "explicit-any|plugins/cobuilder-memory/tests/hindsight.test.ts:115",
+            "explicit-any|plugins/cobuilder-memory/tests/hindsight.test.ts:115",
+            "explicit-any|plugins/cobuilder-memory/tests/hindsight.test.ts:132",
+            "explicit-any|plugins/cobuilder-memory/tests/hindsight.test.ts:132",
+            "explicit-any|plugins/cobuilder-memory/tests/hindsight.test.ts:14",
+            "explicit-any|plugins/cobuilder-memory/tests/hindsight.test.ts:15",
+            "explicit-any|plugins/cobuilder-memory/tests/hindsight.test.ts:15",
+            "explicit-any|plugins/cobuilder-memory/tests/hindsight.test.ts:150",
+            "explicit-any|plugins/cobuilder-memory/tests/hindsight.test.ts:150",
+            "explicit-any|plugins/cobuilder-memory/tests/hindsight.test.ts:40",
+            "explicit-any|plugins/cobuilder-memory/tests/hindsight.test.ts:40",
+            "explicit-any|plugins/cobuilder-memory/tests/hindsight.test.ts:86",
+            "explicit-any|plugins/cobuilder-memory/tests/hindsight.test.ts:86"
+          ]
+        },
+        {
+          "slug": "share-structure-test-helpers",
+          "count": 19,
+          "effort": {
+            "M": 2,
+            "S": 17
+          },
+          "findings": [
+            "duplicated-code|test_slice_loop_script.py:42~test_structure_duplicates.py:98",
+            "duplicated-code|test_slice_loop_script.py:42~test_structure_vocabulary.py:73",
+            "duplicated-code|test_structure_boundary.py:190~test_structure_names.py:131",
+            "duplicated-code|test_structure_boundary.py:297~test_structure_duplicates.py:150",
+            "duplicated-code|test_structure_boundary.py:300~test_structure_locality.py:121",
+            "duplicated-code|test_structure_boundary.py:55~test_structure_messages.py:31",
+            "duplicated-code|test_structure_boundary.py:55~test_structure_names.py:35",
+            "duplicated-code|test_structure_boundary.py:77~test_structure_evidence.py:98",
+            "duplicated-code|test_structure_boundary.py:98~test_structure_messages.py:58",
+            "duplicated-code|test_structure_drift.py:90~test_structure_evidence.py:55",
+            "duplicated-code|test_structure_duplicates.py:158~test_structure_locality.py:126",
+            "duplicated-code|test_structure_duplicates.py:81~test_structure_locality.py:49",
+            "duplicated-code|test_structure_duplicates.py:95~test_structure_evidence.py:87",
+            "duplicated-code|test_structure_messages.py:33~test_structure_signals.py:31",
+            "duplicated-code|test_structure_messages.py:47~test_structure_runner.py:102",
+            "duplicated-code|test_structure_messages.py:94~test_structure_runner.py:145",
+            "duplicated-code|test_structure_names.py:31~test_structure_signals.py:25",
+            "duplicated-code|test_structure_names.py:61~test_structure_signals.py:40",
+            "duplicated-code|test_structure_vocabulary.py:66~test_structure_vocabulary_duplicates.py:59"
+          ]
+        },
+        {
+          "slug": "share-stack-cards",
+          "count": 17,
+          "effort": {
+            "M": 17
+          },
+          "findings": [
+            "duplicated-code|architect/skills/architecture/references/stacks/README.md:25~pr/skills/odyssey/references/stacks/README.md:25",
+            "duplicated-code|architect/skills/architecture/references/stacks/README.md:36~pr/skills/odyssey/references/stacks/README.md:36",
+            "duplicated-code|architect/skills/architecture/references/stacks/README.md:9~pr/skills/odyssey/references/stacks/README.md:9",
+            "duplicated-code|architect/skills/architecture/references/stacks/generic.md:23~pr/skills/odyssey/references/stacks/generic.md:23",
+            "duplicated-code|architect/skills/architecture/references/stacks/nextjs.md:11~pr/skills/odyssey/references/stacks/nextjs.md:11",
+            "duplicated-code|architect/skills/architecture/references/stacks/nextjs.md:26~pr/skills/odyssey/references/stacks/nextjs.md:26",
+            "duplicated-code|architect/skills/architecture/references/stacks/python-fastapi.md:22~pr/skills/odyssey/references/stacks/python-fastapi.md:22",
+            "duplicated-code|architect/skills/architecture/references/stacks/python-fastapi.md:35~pr/skills/odyssey/references/stacks/python-fastapi.md:35",
+            "duplicated-code|architect/skills/architecture/references/stacks/python-fastapi.md:43~pr/skills/odyssey/references/stacks/python-fastapi.md:43",
+            "duplicated-code|architect/skills/architecture/references/stacks/python-fastapi.md:65~pr/skills/odyssey/references/stacks/python-fastapi.md:65",
+            "duplicated-code|architect/skills/architecture/references/stacks/python-fastapi.md:9~pr/skills/odyssey/references/stacks/python-fastapi.md:9",
+            "duplicated-code|architect/skills/architecture/references/stacks/react-typescript.md:19~pr/skills/odyssey/references/stacks/react-typescript.md:19",
+            "duplicated-code|architect/skills/architecture/references/stacks/react-typescript.md:42~pr/skills/odyssey/references/stacks/react-typescript.md:42",
+            "duplicated-code|architect/skills/architecture/references/stacks/react-typescript.md:53~pr/skills/odyssey/references/stacks/react-typescript.md:53",
+            "duplicated-code|architect/skills/architecture/references/stacks/react-typescript.md:65~pr/skills/odyssey/references/stacks/react-typescript.md:65",
+            "duplicated-code|architect/skills/architecture/references/stacks/react-typescript.md:77~pr/skills/odyssey/references/stacks/react-typescript.md:77",
+            "duplicated-code|architect/skills/architecture/references/stacks/react-typescript.md:9~pr/skills/odyssey/references/stacks/react-typescript.md:9"
+          ]
+        },
+        {
+          "slug": "remove-unused-names-in-tests",
+          "count": 13,
+          "effort": {
+            "S": 13
+          },
+          "findings": [
+            "unused-import|tests/test_ledger.py:10",
+            "unused-import|tests/test_ledger.py:27",
+            "unused-import|tests/test_ledger.py:7",
+            "unused-import|tests/test_record_gap_warnings.py:11",
+            "unused-import|tests/test_tracker_program_create.py:10",
+            "unused-import|tests/test_tracker_program_create.py:115",
+            "unused-import|tests/test_tracker_program_create.py:124",
+            "unused-variable|tests/test_ledger.py:109",
+            "unused-variable|tests/test_ledger.py:114",
+            "unused-variable|tests/test_ledger.py:204",
+            "unused-variable|tests/test_ledger.py:72",
+            "unused-variable|tests/test_server_watch.py:265",
+            "unused-variable|tests/test_server_watch.py:268"
+          ]
+        },
+        {
+          "slug": "share-resolve-repo",
+          "count": 8,
+          "effort": {
+            "M": 7,
+            "S": 1
+          },
+          "findings": [
+            "duplicate-group|plugins/artifact/scripts/export_artifact.py, plugins/artifact/scripts/export_index.py, plugins/pr/scripts/build_diagrams.py, plugins/pr/scripts/extract_diffs.py, plugins/pr/scripts/extract_story.py, plugins/pr/scripts/generate_audio.py, plugins/pr/scripts/generate_prompts.py, plugins/pr/scripts/render_review.py, shared/build_index.py, shared/validate_decision_state.py, shared/verify_bundle.py",
+            "duplicated-code|artifact/scripts/export_artifact.py:234~artifact/scripts/export_index.py:36",
+            "duplicated-code|artifact/scripts/export_artifact.py:234~build_index.py:88",
+            "duplicated-code|artifact/scripts/export_artifact.py:234~pr/scripts/build_diagrams.py:69",
+            "duplicated-code|artifact/scripts/export_artifact.py:234~pr/scripts/extract_diffs.py:76",
+            "duplicated-code|artifact/scripts/export_artifact.py:234~pr/scripts/extract_story.py:79",
+            "duplicated-code|artifact/scripts/export_artifact.py:234~pr/scripts/render_review.py:68",
+            "duplicated-code|artifact/scripts/export_artifact.py:235~validate_decision_state.py:190"
+          ]
+        },
+        {
+          "slug": "share-pr-script-git-helpers",
+          "count": 6,
+          "effort": {
+            "M": 4,
+            "S": 2
+          },
+          "findings": [
+            "duplicated-code|pr/scripts/build_diagrams.py:66~pr/scripts/generate_audio.py:42",
+            "duplicated-code|pr/scripts/extract_diffs.py:176~pr/scripts/extract_story.py:195",
+            "duplicated-code|pr/scripts/extract_diffs.py:199~pr/scripts/extract_story.py:219",
+            "duplicated-code|pr/scripts/extract_diffs.py:234~pr/scripts/extract_story.py:278",
+            "duplicated-code|pr/scripts/extract_diffs.py:81~pr/scripts/extract_story.py:84",
+            "duplicated-code|pr/scripts/extract_story.py:76~pr/scripts/generate_prompts.py:90"
+          ]
+        },
+        {
+          "slug": "type-the-hindsight-client",
+          "count": 6,
+          "effort": {
+            "M": 2,
+            "S": 4
+          },
+          "findings": [
+            "explicit-any|plugins/cobuilder-memory/hooks/hindsight.ts:103",
+            "explicit-any|plugins/cobuilder-memory/hooks/hindsight.ts:34",
+            "explicit-any|plugins/cobuilder-memory/hooks/hindsight.ts:37",
+            "explicit-any|plugins/cobuilder-memory/hooks/hindsight.ts:59",
+            "explicit-any|plugins/cobuilder-memory/hooks/hindsight.ts:61",
+            "explicit-any|plugins/cobuilder-memory/hooks/hindsight.ts:69"
+          ]
+        },
+        {
+          "slug": "trim-restating-comments-viewer-shell",
+          "count": 4,
+          "effort": {
+            "S": 4
+          },
+          "findings": [
+            "non-essential-comment|plugins/artifact/viewer/src/shell/Pager.test.tsx:89",
+            "non-essential-comment|plugins/artifact/viewer/src/shell/Sheet.close.test.tsx:67",
+            "non-essential-comment|plugins/artifact/viewer/src/shell/Sheet.test.tsx:91",
+            "non-essential-comment|plugins/artifact/viewer/src/shell/app/frame.tsx:96"
+          ]
+        },
+        {
+          "slug": "dedupe-bd-call-count-test",
+          "count": 3,
+          "effort": {
+            "S": 3
+          },
+          "findings": [
+            "duplicated-code|test_build_index_design_tracker.py:103~test_index_stage_source.py:208",
+            "duplicated-code|test_build_index_design_tracker.py:75~test_index_stage_source.py:181",
+            "duplicated-code|test_build_index_design_tracker.py:77~test_index_stage_source.py:183"
+          ]
+        },
+        {
+          "slug": "remove-unused-names-in-artifact-scripts",
+          "count": 3,
+          "effort": {
+            "S": 3
+          },
+          "findings": [
+            "unused-import|plugins/artifact/scripts/serve_bundle.py:18",
+            "unused-import|plugins/artifact/scripts/serve_bundle.py:19",
+            "unused-variable|plugins/artifact/scripts/build_canvas.py:101"
+          ]
+        },
+        {
+          "slug": "reuse-memory-test-stubs",
+          "count": 3,
+          "effort": {
+            "S": 3
+          },
+          "findings": [
+            "duplicated-code|cobuilder-memory/tests/check.test.ts:6~cobuilder-memory/tests/check.test.ts:97",
+            "duplicated-code|cobuilder-memory/tests/check.test.ts:93~cobuilder-memory/tests/check.test.ts:115",
+            "duplicated-code|cobuilder-memory/tests/check.test.ts:93~cobuilder-memory/tests/hindsight.test.ts:82"
+          ]
+        },
+        {
+          "slug": "share-memory-test-helpers",
+          "count": 3,
+          "effort": {
+            "S": 3
+          },
+          "findings": [
+            "duplicated-code|cobuilder-memory/tests/pane.test.ts:30~cobuilder-memory/tests/run.test.ts:63",
+            "duplicated-code|cobuilder-memory/tests/pane.test.ts:61~cobuilder-memory/tests/pane.test.ts:117",
+            "duplicated-code|cobuilder-memory/tests/pane.test.ts:88~cobuilder-memory/tests/run.test.ts:70"
+          ]
+        },
+        {
+          "slug": "split-generate-audio-main",
+          "count": 3,
+          "effort": {
+            "M": 2,
+            "S": 1
+          },
+          "findings": [
+            "high-complexity|plugins/pr/scripts/generate_audio.py:115",
+            "oversized-function|plugins/pr/scripts/generate_audio.py:115",
+            "swallowed-exception|plugins/pr/scripts/generate_audio.py:307"
+          ]
+        },
+        {
+          "slug": "split-shell-app-folder",
+          "count": 3,
+          "effort": {
+            "S": 3
+          },
+          "findings": [
+            "consumer-locality|plugins/artifact/viewer/src/shell/app/railKeys.ts",
+            "crowded-folder|plugins/artifact/viewer/src/shell/app",
+            "name-stem-cluster|plugins/artifact/viewer/src/shell/app|level"
+          ]
+        },
+        {
+          "slug": "dedupe-plugin-version-reader",
+          "count": 2,
+          "effort": {
+            "S": 2
+          },
+          "findings": [
+            "boundary-edge|shared/migrate_bundle.py|cobuilder-packaging",
+            "duplicate-group|shared/_bundle_meta.py, shared/migrate_bundle.py"
+          ]
+        },
+        {
+          "slug": "export-artifact-inputs-object",
+          "count": 2,
+          "effort": {
+            "M": 2
+          },
+          "findings": [
+            "too-many-parameters|plugins/artifact/scripts/export_artifact.py:417",
+            "too-many-parameters|plugins/artifact/scripts/export_artifact.py:512"
+          ]
+        },
+        {
+          "slug": "remove-legacy-work-board-app",
+          "count": 2,
+          "effort": {
+            "S": 2
+          },
+          "findings": [
+            "twin-name|app",
+            "twin-name|indexload"
+          ]
+        },
+        {
+          "slug": "repair-status-plan-context",
+          "count": 2,
+          "effort": {
+            "S": 2
+          },
+          "findings": [
+            "too-many-parameters|shared/tracker_port/repair_status.py:53",
+            "too-many-parameters|shared/tracker_port/repair_status.py:67"
+          ]
+        },
+        {
+          "slug": "report-ste-lint-failures",
+          "count": 2,
+          "effort": {
+            "S": 2
+          },
+          "findings": [
+            "swallowed-exception|shared/validate_decision_state.py:147",
+            "swallowed-exception|shared/validate_decision_state.py:153"
+          ]
+        },
+        {
+          "slug": "reuse-list-only-runner-in-tests",
+          "count": 2,
+          "effort": {
+            "S": 2
+          },
+          "findings": [
+            "duplicated-code|_beads_mapping_support.py:154~test_tracker_program_create.py:22",
+            "duplicated-code|_beads_support.py:159~test_tracker_program_create.py:24"
+          ]
+        },
+        {
+          "slug": "share-pr-discovery",
+          "count": 2,
+          "effort": {
+            "M": 2
+          },
+          "findings": [
+            "oversized-file|plugins/pr/scripts/extract_diffs.py",
+            "oversized-file|plugins/pr/scripts/extract_story.py"
+          ]
+        },
+        {
+          "slug": "share-window-payload-parser",
+          "count": 2,
+          "effort": {
+            "S": 2
+          },
+          "findings": [
+            "duplicated-code|artifact/scripts/export_artifact.py:336~artifact/scripts/export_artifact.py:367",
+            "duplicated-code|artifact/scripts/export_artifact.py:339~verify_bundle.py:255"
+          ]
+        },
+        {
+          "slug": "split-change-folder",
+          "count": 2,
+          "effort": {
+            "M": 2
+          },
+          "findings": [
+            "crowded-folder|plugins/artifact/viewer/src/shell/change",
+            "name-stem-cluster|plugins/artifact/viewer/src/shell/change|diff"
+          ]
+        },
+        {
+          "slug": "split-memory-run",
+          "count": 2,
+          "effort": {
+            "M": 2
+          },
+          "findings": [
+            "high-complexity|plugins/cobuilder-memory/hooks/run.ts:35",
+            "oversized-function|plugins/cobuilder-memory/hooks/run.ts:35"
+          ]
+        },
+        {
+          "slug": "split-structure-tests-onto-shared-helpers",
+          "count": 2,
+          "effort": {
+            "M": 2
+          },
+          "findings": [
+            "oversized-file|tests/test_structure_boundary.py",
+            "oversized-file|tests/test_structure_names.py"
+          ]
+        },
+        {
+          "slug": "split-tracker-port-beads-package",
+          "count": 2,
+          "effort": {
+            "M": 2
+          },
+          "findings": [
+            "crowded-folder|shared/tracker_port",
+            "name-stem-cluster|shared/tracker_port|beads"
+          ]
+        },
+        {
+          "slug": "split-validate-record",
+          "count": 2,
+          "effort": {
+            "S": 2
+          },
+          "findings": [
+            "high-complexity|shared/validate_decision_state.py:251",
+            "unused-variable|shared/validate_decision_state.py:349"
+          ]
+        },
+        {
+          "slug": "dedupe-habit-smells-collect",
+          "count": 1,
+          "effort": {
+            "S": 1
+          },
+          "findings": [
+            "oversized-function|shared/habit_smells.py:82"
+          ]
+        },
+        {
+          "slug": "dedupe-unavailable-record-habit-smells",
+          "count": 1,
+          "effort": {
+            "S": 1
+          },
+          "findings": [
+            "high-complexity|shared/habit_smells.py:82"
+          ]
+        },
+        {
+          "slug": "extract-vocabulary-parser-helper",
+          "count": 1,
+          "effort": {
+            "S": 1
+          },
+          "findings": [
+            "oversized-file|tests/test_ddd_vocabulary.py"
+          ]
+        },
+        {
+          "slug": "fix-inventory-parser",
+          "count": 1,
+          "effort": {
+            "S": 1
+          },
+          "findings": [
+            "high-complexity|plugins/pr/scripts/extract_story.py:381"
+          ]
+        },
+        {
+          "slug": "move-shell-root-tests",
+          "count": 1,
+          "effort": {
+            "M": 1
+          },
+          "findings": [
+            "crowded-folder|plugins/artifact/viewer/src/shell"
+          ]
+        },
+        {
+          "slug": "move-version-bump-tests-to-packaging",
+          "count": 1,
+          "effort": {
+            "S": 1
+          },
+          "findings": [
+            "oversized-file|tests/test_structure_install.py"
+          ]
+        },
+        {
+          "slug": "remove-misplaced-sheet-layer-comment",
+          "count": 1,
+          "effort": {
+            "S": 1
+          },
+          "findings": [
+            "non-essential-comment|plugins/artifact/viewer/src/shell/sheet/header.tsx:47"
+          ]
+        },
+        {
+          "slug": "reword-misleading-viewer-comments",
+          "count": 1,
+          "effort": {
+            "S": 1
+          },
+          "findings": [
+            "non-essential-comment|plugins/artifact/viewer/src/shell/rail/RailGroupView.tsx:110"
+          ]
+        },
+        {
+          "slug": "share-beads-slice-prologue",
+          "count": 1,
+          "effort": {
+            "S": 1
+          },
+          "findings": [
+            "duplicate-group|shared/tracker_port/beads_claim_next.py, shared/tracker_port/beads_ready.py"
+          ]
+        },
+        {
+          "slug": "share-fake-gh-test-helper",
+          "count": 1,
+          "effort": {
+            "S": 1
+          },
+          "findings": [
+            "duplicated-code|test_epic_state_in_tracker.py:52~test_index_stage_source.py:48"
+          ]
+        },
+        {
+          "slug": "share-marker-names-helper",
+          "count": 1,
+          "effort": {
+            "S": 1
+          },
+          "findings": [
+            "duplicated-code|test_export_artifact_markers.py:48~test_viewer_build.py:503"
+          ]
+        },
+        {
+          "slug": "split-build-builds-view",
+          "count": 1,
+          "effort": {
+            "S": 1
+          },
+          "findings": [
+            "oversized-file|plugins/artifact/scripts/build_builds_view.py"
+          ]
+        },
+        {
+          "slug": "split-build-index",
+          "count": 1,
+          "effort": {
+            "L": 1
+          },
+          "findings": [
+            "oversized-file|shared/build_index.py"
+          ]
+        },
+        {
+          "slug": "split-build-index-tests",
+          "count": 1,
+          "effort": {
+            "M": 1
+          },
+          "findings": [
+            "oversized-file|tests/test_build_index.py"
+          ]
+        },
+        {
+          "slug": "split-export-artifact",
+          "count": 1,
+          "effort": {
+            "L": 1
+          },
+          "findings": [
+            "oversized-file|plugins/artifact/scripts/export_artifact.py"
+          ]
+        },
+        {
+          "slug": "split-export-artifact-main",
+          "count": 1,
+          "effort": {
+            "M": 1
+          },
+          "findings": [
+            "oversized-function|plugins/artifact/scripts/export_artifact.py:629"
+          ]
+        },
+        {
+          "slug": "split-generate-prompts",
+          "count": 1,
+          "effort": {
+            "S": 1
+          },
+          "findings": [
+            "oversized-file|plugins/pr/scripts/generate_prompts.py"
+          ]
+        },
+        {
+          "slug": "split-habit-coach-tests",
+          "count": 1,
+          "effort": {
+            "M": 1
+          },
+          "findings": [
+            "oversized-file|tests/test_habit_coach.py"
+          ]
+        },
+        {
+          "slug": "split-habit-smells-verify-tests",
+          "count": 1,
+          "effort": {
+            "S": 1
+          },
+          "findings": [
+            "oversized-file|tests/test_habit_smells.py"
+          ]
+        },
+        {
+          "slug": "split-migrate-bundle",
+          "count": 1,
+          "effort": {
+            "M": 1
+          },
+          "findings": [
+            "oversized-file|shared/migrate_bundle.py"
+          ]
+        },
+        {
+          "slug": "split-options-report-checks",
+          "count": 1,
+          "effort": {
+            "S": 1
+          },
+          "findings": [
+            "high-complexity|plugins/architect/scripts/check_options_report.py:159"
+          ]
+        },
+        {
+          "slug": "split-rewrite-manifest",
+          "count": 1,
+          "effort": {
+            "S": 1
+          },
+          "findings": [
+            "high-complexity|shared/_manifest.py:19"
+          ]
+        },
+        {
+          "slug": "split-server-watch-tests",
+          "count": 1,
+          "effort": {
+            "S": 1
+          },
+          "findings": [
+            "oversized-file|tests/test_server_watch.py"
+          ]
+        },
+        {
+          "slug": "split-slice-agent-tests-by-subject",
+          "count": 1,
+          "effort": {
+            "S": 1
+          },
+          "findings": [
+            "oversized-file|tests/test_slice_agents.py"
+          ]
+        },
+        {
+          "slug": "split-tracker-program-create-tests",
+          "count": 1,
+          "effort": {
+            "S": 1
+          },
+          "findings": [
+            "oversized-file|tests/test_tracker_program_create.py"
+          ]
+        },
+        {
+          "slug": "split-validate-decision-state",
+          "count": 1,
+          "effort": {
+            "M": 1
+          },
+          "findings": [
+            "oversized-file|shared/validate_decision_state.py"
+          ]
+        },
+        {
+          "slug": "split-verify-gate",
+          "count": 1,
+          "effort": {
+            "S": 1
+          },
+          "findings": [
+            "oversized-file|plugins/implement/scripts/verify_gate.py"
+          ]
+        },
+        {
+          "slug": "split-vocab-entry-parser",
+          "count": 1,
+          "effort": {
+            "S": 1
+          },
+          "findings": [
+            "oversized-function|tests/test_ddd_vocabulary.py:47"
+          ]
+        },
+        {
+          "slug": "thin-install-command",
+          "count": 1,
+          "effort": {
+            "S": 1
+          },
+          "findings": [
+            "co-change|plugins/cobuilder-full-lifecycle/commands/install.md, plugins/cobuilder-full-lifecycle/skills/cobuilder-setup/SKILL.md"
+          ]
+        }
+      ]
     }
   ],
   "supersedes": null,

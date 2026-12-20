@@ -1175,11 +1175,11 @@
    "judgment": {
     "judgment": "debt",
     "confidence": "medium",
-    "reason": "The call result is typed any, so every caller reads untyped fields. A raw reply type would check them.",
+    "reason": "The call function returns the parsed Hindsight reply as any, and each caller then reads fields with no check.",
     "evidence": "plugins/cobuilder-memory/hooks/hindsight.ts:34",
-    "fix": "Define a RawReply type for the parsed Hindsight reply and use it in Outcome.",
-    "effort": "S",
-    "group": "type-the-hindsight-replies"
+    "fix": "Return Outcome<unknown> or a HindsightReply type, and narrow in each caller.",
+    "effort": "M",
+    "group": "type-the-hindsight-client"
    }
   },
   {
@@ -1192,13 +1192,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "accepted",
-    "confidence": "medium",
-    "reason": "The MCP call result has no host type here, and the code reads it defensively with optional chaining and String().",
+    "judgment": "debt",
+    "confidence": "low",
+    "reason": "The reply of $.mcp.call has the shape content[0].text plus isError, and a small local McpReply type would state it.",
     "evidence": "plugins/cobuilder-memory/hooks/hindsight.ts:37",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Declare an McpReply type for content and isError, and drop the any.",
+    "effort": "S",
+    "group": "type-the-hindsight-client"
    }
   },
   {
@@ -1213,11 +1213,11 @@
    "judgment": {
     "judgment": "debt",
     "confidence": "medium",
-    "reason": "unwrap returns any for parsed JSON. unknown plus a guard, or a reply type, is easy and safer.",
+    "reason": "The unwrap function returns parsed JSON as any, so every caller loses type checks on server fields.",
     "evidence": "plugins/cobuilder-memory/hooks/hindsight.ts:59",
-    "fix": "Return a RawReply or unknown from unwrap and narrow it in call.",
-    "effort": "S",
-    "group": "type-the-hindsight-replies"
+    "fix": "Return unknown from unwrap and narrow it where the fields are read.",
+    "effort": "M",
+    "group": "type-the-hindsight-client"
    }
   },
   {
@@ -1230,13 +1230,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "accepted",
-    "confidence": "medium",
-    "reason": "JSON.parse output is untyped at the server boundary, and the next line checks the shape before use.",
+    "judgment": "debt",
+    "confidence": "low",
+    "reason": "The data variable annotation only repeats what JSON.parse returns, and unknown with a typeof check would be safer.",
     "evidence": "plugins/cobuilder-memory/hooks/hindsight.ts:61",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Declare data as unknown and keep the typeof check on result.",
+    "effort": "S",
+    "group": "type-the-hindsight-client"
    }
   },
   {
@@ -1251,11 +1251,11 @@
    "judgment": {
     "judgment": "debt",
     "confidence": "high",
-    "reason": "toHit takes the raw recall record as any. A small RawHit type with optional fields is easy.",
+    "reason": "The toHit parameter holds one raw recall record, and a RawHit type of text, occurred_start, mentioned_at, and document_id fits.",
     "evidence": "plugins/cobuilder-memory/hooks/hindsight.ts:69",
-    "fix": "Add a RawHit type with optional text, occurred_start, mentioned_at, document_id and use it.",
+    "fix": "Declare a RawHit type and use it for the toHit parameter.",
     "effort": "S",
-    "group": "type-the-hindsight-replies"
+    "group": "type-the-hindsight-client"
    }
   },
   {
@@ -1270,11 +1270,11 @@
    "judgment": {
     "judgment": "debt",
     "confidence": "high",
-    "reason": "The search record callback param is any. A small RawPage type with optional fields is easy.",
+    "reason": "The map callback parameter holds one raw knowledge-base record with id, name, snippet, and updated_at, so a RawPageHit type fits.",
     "evidence": "plugins/cobuilder-memory/hooks/hindsight.ts:103",
-    "fix": "Add a RawPage type with optional id, name, snippet, updated_at and use it.",
+    "fix": "Declare a RawPageHit type and use it for the callback parameter.",
     "effort": "S",
-    "group": "type-the-hindsight-replies"
+    "group": "type-the-hindsight-client"
    }
   },
   {
@@ -1287,13 +1287,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "reason": "The calls array collects mcp.call events, and the test reads args.bank_id from each, so McpCall fits.",
     "evidence": "plugins/cobuilder-memory/tests/bank.test.ts:9",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Export an McpCall type from fakes.ts and use it for the calls array.",
+    "effort": "S",
+    "group": "type-the-mcp-call-stubs"
    }
   },
   {
@@ -1306,13 +1306,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The handler engine parameter is unused and can be unknown.",
     "evidence": "plugins/cobuilder-memory/tests/bank.test.ts:10",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the handler event as McpCall and the first parameter as EngineInterface or unknown.",
+    "effort": "S",
+    "group": "type-the-mcp-call-stubs"
    }
   },
   {
@@ -1325,13 +1325,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "reason": "The handler pushes e into calls, so the same McpCall type serves the event and the array.",
     "evidence": "plugins/cobuilder-memory/tests/bank.test.ts:10",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the handler event as McpCall and the first parameter as EngineInterface or unknown.",
+    "effort": "S",
+    "group": "type-the-mcp-call-stubs"
    }
   },
   {
@@ -1344,9 +1344,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "judgment": "accepted",
+    "confidence": "medium",
+    "reason": "The cast hides missing fields of the host command input, whose type the test cannot import.",
     "evidence": "plugins/cobuilder-memory/tests/bank.test.ts:14",
     "fix": null,
     "effort": null,
@@ -1363,13 +1363,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "This calls array only has its length checked, but it still holds mcp.call events that McpCall types.",
     "evidence": "plugins/cobuilder-memory/tests/bank.test.ts:25",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Export an McpCall type from fakes.ts and use it for the calls array.",
+    "effort": "S",
+    "group": "type-the-mcp-call-stubs"
    }
   },
   {
@@ -1382,13 +1382,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The handler engine parameter in the no-repo stub is unused and can be unknown.",
     "evidence": "plugins/cobuilder-memory/tests/bank.test.ts:26",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the handler event as McpCall and the first parameter as EngineInterface or unknown.",
+    "effort": "S",
+    "group": "type-the-mcp-call-stubs"
    }
   },
   {
@@ -1401,13 +1401,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "reason": "The handler pushes the event into calls, so McpCall types it.",
     "evidence": "plugins/cobuilder-memory/tests/bank.test.ts:26",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the handler event as McpCall and the first parameter as EngineInterface or unknown.",
+    "effort": "S",
+    "group": "type-the-mcp-call-stubs"
    }
   },
   {
@@ -1420,9 +1420,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "judgment": "accepted",
+    "confidence": "medium",
+    "reason": "The cast hides missing fields of the host command input, whose type the test cannot import.",
     "evidence": "plugins/cobuilder-memory/tests/bank.test.ts:30",
     "fix": null,
     "effort": null,
@@ -1439,13 +1439,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The calls array in the unknown-placeholder test holds mcp.call events, so McpCall fits.",
     "evidence": "plugins/cobuilder-memory/tests/bank.test.ts:40",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Export an McpCall type from fakes.ts and use it for the calls array.",
+    "effort": "S",
+    "group": "type-the-mcp-call-stubs"
    }
   },
   {
@@ -1458,13 +1458,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The handler engine parameter is unused and can be unknown.",
     "evidence": "plugins/cobuilder-memory/tests/bank.test.ts:41",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the handler event as McpCall and the first parameter as EngineInterface or unknown.",
+    "effort": "S",
+    "group": "type-the-mcp-call-stubs"
    }
   },
   {
@@ -1477,13 +1477,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "reason": "The handler pushes the event into calls, so McpCall types it.",
     "evidence": "plugins/cobuilder-memory/tests/bank.test.ts:41",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the handler event as McpCall and the first parameter as EngineInterface or unknown.",
+    "effort": "S",
+    "group": "type-the-mcp-call-stubs"
    }
   },
   {
@@ -1496,9 +1496,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "judgment": "accepted",
+    "confidence": "medium",
+    "reason": "The cast hides missing fields of the host command input, whose type the test cannot import.",
     "evidence": "plugins/cobuilder-memory/tests/bank.test.ts:45",
     "fix": null,
     "effort": null,
@@ -1515,9 +1515,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "judgment": "accepted",
+    "confidence": "medium",
+    "reason": "The on parameter of stubTools is the host harness registrar, with no importable type in the repo.",
     "evidence": "plugins/cobuilder-memory/tests/check.test.ts:5",
     "fix": null,
     "effort": null,
@@ -1534,13 +1534,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The first handler parameter is unused, as the _$ name shows, so unknown costs nothing.",
     "evidence": "plugins/cobuilder-memory/tests/check.test.ts:6",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the unused parameter as unknown.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -1553,13 +1553,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
-    "evidence": "plugins/cobuilder-memory/tests/check.test.ts:6",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The mcp.call event is read only for e.tool in the stub, so { tool: string } fits.",
+    "evidence": "plugins/cobuilder-memory/tests/check.test.ts:7",
+    "fix": "Type the event parameter as { tool: string }.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -1572,9 +1572,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "judgment": "accepted",
+    "confidence": "medium",
+    "reason": "The $ parameter of runCheck is the host test engine, and its type cannot be imported here.",
     "evidence": "plugins/cobuilder-memory/tests/check.test.ts:22",
     "fix": null,
     "effort": null,
@@ -1591,9 +1591,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "judgment": "accepted",
+    "confidence": "medium",
+    "reason": "The command.run argument is cast to the host input type, which the plugin cannot import.",
     "evidence": "plugins/cobuilder-memory/tests/check.test.ts:23",
     "fix": null,
     "effort": null,
@@ -1610,13 +1610,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The inline stub ignores its first handler parameter, so unknown fits.",
     "evidence": "plugins/cobuilder-memory/tests/check.test.ts:76",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the unused parameter as unknown.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -1629,13 +1629,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
-    "evidence": "plugins/cobuilder-memory/tests/check.test.ts:76",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The inline stub reads only e.tool at lines 77 to 82, so { tool: string } fits.",
+    "evidence": "plugins/cobuilder-memory/tests/check.test.ts:77",
+    "fix": "Type the event parameter as { tool: string }.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -1648,13 +1648,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The reflect-error stub ignores its first handler parameter, so unknown fits.",
     "evidence": "plugins/cobuilder-memory/tests/check.test.ts:97",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the unused parameter as unknown.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -1667,13 +1667,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
-    "evidence": "plugins/cobuilder-memory/tests/check.test.ts:97",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The reflect-error stub reads only e.tool at lines 98 to 106, so { tool: string } fits.",
+    "evidence": "plugins/cobuilder-memory/tests/check.test.ts:98",
+    "fix": "Type the event parameter as { tool: string }.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -1686,13 +1686,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The plain-text reply stub ignores its first handler parameter, so unknown fits.",
     "evidence": "plugins/cobuilder-memory/tests/check.test.ts:119",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the unused parameter as unknown.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -1705,13 +1705,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
-    "evidence": "plugins/cobuilder-memory/tests/check.test.ts:119",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The plain-text reply stub reads only e.tool at lines 120 to 128, so { tool: string } fits.",
+    "evidence": "plugins/cobuilder-memory/tests/check.test.ts:120",
+    "fix": "Type the event parameter as { tool: string }.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -1724,13 +1724,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "stubRepo takes on as any, while hooks/register.ts shows on() is a typed host function that the stub can reuse.",
     "evidence": "plugins/cobuilder-memory/tests/fakes.ts:9",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the on parameter once with the host on() signature, shared by every stub, so each handler gets contextual types.",
+    "effort": "M",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -1743,13 +1743,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "stubStore takes on as any, the same untyped on parameter as the other stubs.",
     "evidence": "plugins/cobuilder-memory/tests/fakes.ts:26",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the on parameter once with the host on() signature, shared by every stub, so each handler gets contextual types.",
+    "effort": "M",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -1762,13 +1762,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The store.get handler annotates the host param $ as any, which the typed on() would supply.",
     "evidence": "plugins/cobuilder-memory/tests/fakes.ts:28",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Drop the handler annotations once on is typed.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -1781,13 +1781,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The store.get handler annotates the event e as any, and it reads only e.key, which the host event type holds.",
     "evidence": "plugins/cobuilder-memory/tests/fakes.ts:28",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Drop the handler annotations once on is typed.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -1800,13 +1800,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The store.set handler annotates the host param $ as any.",
     "evidence": "plugins/cobuilder-memory/tests/fakes.ts:29",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Drop the handler annotations once on is typed.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -1819,13 +1819,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The store.set handler annotates the event e as any, and it reads e.key and e.value.",
     "evidence": "plugins/cobuilder-memory/tests/fakes.ts:29",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Drop the handler annotations once on is typed.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -1838,13 +1838,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "stubSession takes on as any, the same untyped on parameter.",
     "evidence": "plugins/cobuilder-memory/tests/fakes.ts:33",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the on parameter once with the host on() signature, shared by every stub, so each handler gets contextual types.",
+    "effort": "M",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -1857,13 +1857,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "stubHaiku takes on as any, the same untyped on parameter.",
     "evidence": "plugins/cobuilder-memory/tests/fakes.ts:39",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the on parameter once with the host on() signature, shared by every stub, so each handler gets contextual types.",
+    "effort": "M",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -1876,13 +1876,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The model.complete handler annotates the host param $ as any.",
     "evidence": "plugins/cobuilder-memory/tests/fakes.ts:40",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Drop the handler annotations once on is typed.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -1895,13 +1895,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The model.complete handler annotates the event e as any, and it reads e.model and e.effort.",
     "evidence": "plugins/cobuilder-memory/tests/fakes.ts:40",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Drop the handler annotations once on is typed.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -1914,13 +1914,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "stubHaikuSteps takes on as any, the same untyped on parameter.",
     "evidence": "plugins/cobuilder-memory/tests/fakes.ts:49",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the on parameter once with the host on() signature, shared by every stub, so each handler gets contextual types.",
+    "effort": "M",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -1933,13 +1933,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The model.complete handler in stubHaikuSteps annotates the host param $ as any.",
     "evidence": "plugins/cobuilder-memory/tests/fakes.ts:51",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Drop the handler annotations once on is typed.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -1952,13 +1952,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The same handler annotates the event e as any, and it reads only e.prompt.",
     "evidence": "plugins/cobuilder-memory/tests/fakes.ts:51",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Drop the handler annotations once on is typed.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -1971,13 +1971,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "reason": "settle returns a Promise of any, so every caller loses the result type. A generic T gives each caller its own type.",
     "evidence": "plugins/cobuilder-memory/tests/fakes.ts:61",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Make settle generic over T and return { value: T | undefined; error: string }.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -1990,13 +1990,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "reason": "The settle result field value is typed any, the same loss of type as the call param.",
     "evidence": "plugins/cobuilder-memory/tests/fakes.ts:61",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Make settle generic over T and return { value: T | undefined; error: string }.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -2009,13 +2009,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "stubHindsight takes on as any, the same untyped on parameter as in fakes.ts.",
     "evidence": "plugins/cobuilder-memory/tests/focus.test.ts:13",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the on parameter once with the host on() signature, shared by every stub, so each handler gets contextual types.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -2028,13 +2028,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The mcp.call handler annotates the host param $ as any.",
     "evidence": "plugins/cobuilder-memory/tests/focus.test.ts:14",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Drop the handler annotations once on is typed.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -2047,13 +2047,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The mcp.call handler annotates the event e as any, and it reads e.tool, which the host event type holds.",
     "evidence": "plugins/cobuilder-memory/tests/focus.test.ts:14",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Drop the handler annotations once on is typed.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -2066,13 +2066,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "consult takes the test param $ as any, but hooks already use EngineInterface from 'claude-code' for $.",
     "evidence": "plugins/cobuilder-memory/tests/focus.test.ts:21",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the param as EngineInterface.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -2085,9 +2085,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "judgment": "accepted",
+    "confidence": "low",
+    "reason": "The args object names a plugin tool and a focus field that the host tool.call input type may not list, so the cast stands in for it.",
     "evidence": "plugins/cobuilder-memory/tests/focus.test.ts:23",
     "fix": null,
     "effort": null,
@@ -2104,13 +2104,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "reason": "The calls array holds the recorded mcp.call events, which have a known shape of server, tool, and args.",
     "evidence": "plugins/cobuilder-memory/tests/hindsight.test.ts:14",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Export an McpCall type from fakes.ts and use it for the calls array.",
+    "effort": "S",
+    "group": "type-the-mcp-call-stubs"
    }
   },
   {
@@ -2123,13 +2123,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The unused first handler parameter is the engine and can be unknown or EngineInterface.",
     "evidence": "plugins/cobuilder-memory/tests/hindsight.test.ts:15",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the handler event as McpCall and the first parameter as EngineInterface or unknown.",
+    "effort": "S",
+    "group": "type-the-mcp-call-stubs"
    }
   },
   {
@@ -2142,13 +2142,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "reason": "The handler event e holds the mcp.call event, and the test reads only tool and args from it.",
     "evidence": "plugins/cobuilder-memory/tests/hindsight.test.ts:15",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the handler event as McpCall and the first parameter as EngineInterface or unknown.",
+    "effort": "S",
+    "group": "type-the-mcp-call-stubs"
    }
   },
   {
@@ -2161,9 +2161,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "judgment": "accepted",
+    "confidence": "medium",
+    "reason": "The cast hides missing fields of the host tool-call input, whose type the test cannot import.",
     "evidence": "plugins/cobuilder-memory/tests/hindsight.test.ts:19",
     "fix": null,
     "effort": null,
@@ -2180,13 +2180,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The unused first handler parameter in the refusal stub is the engine and can be unknown.",
     "evidence": "plugins/cobuilder-memory/tests/hindsight.test.ts:40",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the handler event as McpCall and the first parameter as EngineInterface or unknown.",
+    "effort": "S",
+    "group": "type-the-mcp-call-stubs"
    }
   },
   {
@@ -2199,13 +2199,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test stub or helper, where a precise type adds no safety.",
+    "reason": "This handler reads only e.tool, so a small McpCall type covers the event.",
     "evidence": "plugins/cobuilder-memory/tests/hindsight.test.ts:40",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the handler event as McpCall and the first parameter as EngineInterface or unknown.",
+    "effort": "S",
+    "group": "type-the-mcp-call-stubs"
    }
   },
   {
@@ -2218,9 +2218,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "judgment": "accepted",
+    "confidence": "medium",
+    "reason": "The tool.call input cast hides missing fields of a host type, and the same cast repeats in the run and pane tests.",
     "evidence": "plugins/cobuilder-memory/tests/hindsight.test.ts:44",
     "fix": null,
     "effort": null,
@@ -2237,9 +2237,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "judgment": "accepted",
+    "confidence": "medium",
+    "reason": "The cast hides missing fields of the host tool-call input, whose type the test cannot import.",
     "evidence": "plugins/cobuilder-memory/tests/hindsight.test.ts:72",
     "fix": null,
     "effort": null,
@@ -2256,13 +2256,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The handler engine parameter is unused and can be unknown.",
     "evidence": "plugins/cobuilder-memory/tests/hindsight.test.ts:86",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the handler event as McpCall and the first parameter as EngineInterface or unknown.",
+    "effort": "S",
+    "group": "type-the-mcp-call-stubs"
    }
   },
   {
@@ -2275,13 +2275,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "reason": "The handler reads e.tool for four tool names, and McpCall types that field.",
     "evidence": "plugins/cobuilder-memory/tests/hindsight.test.ts:86",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the handler event as McpCall and the first parameter as EngineInterface or unknown.",
+    "effort": "S",
+    "group": "type-the-mcp-call-stubs"
    }
   },
   {
@@ -2294,9 +2294,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "judgment": "accepted",
+    "confidence": "medium",
+    "reason": "The command.run cast hides missing fields of the host command input for memory-check.",
     "evidence": "plugins/cobuilder-memory/tests/hindsight.test.ts:97",
     "fix": null,
     "effort": null,
@@ -2313,13 +2313,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The recall-missing stub has an unused engine parameter that can be unknown.",
     "evidence": "plugins/cobuilder-memory/tests/hindsight.test.ts:115",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the handler event as McpCall and the first parameter as EngineInterface or unknown.",
+    "effort": "S",
+    "group": "type-the-mcp-call-stubs"
    }
   },
   {
@@ -2332,13 +2332,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "reason": "The event only supplies e.tool, so McpCall covers it.",
     "evidence": "plugins/cobuilder-memory/tests/hindsight.test.ts:115",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the handler event as McpCall and the first parameter as EngineInterface or unknown.",
+    "effort": "S",
+    "group": "type-the-mcp-call-stubs"
    }
   },
   {
@@ -2351,9 +2351,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "judgment": "accepted",
+    "confidence": "medium",
+    "reason": "The cast hides missing fields of the host tool-call input, whose type the test cannot import.",
     "evidence": "plugins/cobuilder-memory/tests/hindsight.test.ts:119",
     "fix": null,
     "effort": null,
@@ -2370,13 +2370,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The reflect-error stub has an unused engine parameter that can be unknown.",
     "evidence": "plugins/cobuilder-memory/tests/hindsight.test.ts:132",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the handler event as McpCall and the first parameter as EngineInterface or unknown.",
+    "effort": "S",
+    "group": "type-the-mcp-call-stubs"
    }
   },
   {
@@ -2389,13 +2389,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "reason": "The event only supplies e.tool, so McpCall covers it.",
     "evidence": "plugins/cobuilder-memory/tests/hindsight.test.ts:132",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the handler event as McpCall and the first parameter as EngineInterface or unknown.",
+    "effort": "S",
+    "group": "type-the-mcp-call-stubs"
    }
   },
   {
@@ -2408,9 +2408,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "judgment": "accepted",
+    "confidence": "medium",
+    "reason": "The cast hides missing fields of the host tool-call input, whose type the test cannot import.",
     "evidence": "plugins/cobuilder-memory/tests/hindsight.test.ts:136",
     "fix": null,
     "effort": null,
@@ -2427,13 +2427,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The long-refusal stub has an unused engine parameter that can be unknown.",
     "evidence": "plugins/cobuilder-memory/tests/hindsight.test.ts:150",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the handler event as McpCall and the first parameter as EngineInterface or unknown.",
+    "effort": "S",
+    "group": "type-the-mcp-call-stubs"
    }
   },
   {
@@ -2446,13 +2446,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "reason": "The event only supplies e.tool, so McpCall covers it.",
     "evidence": "plugins/cobuilder-memory/tests/hindsight.test.ts:150",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the handler event as McpCall and the first parameter as EngineInterface or unknown.",
+    "effort": "S",
+    "group": "type-the-mcp-call-stubs"
    }
   },
   {
@@ -2465,9 +2465,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "judgment": "accepted",
+    "confidence": "medium",
+    "reason": "The cast hides missing fields of the host tool-call input, whose type the test cannot import.",
     "evidence": "plugins/cobuilder-memory/tests/hindsight.test.ts:154",
     "fix": null,
     "effort": null,
@@ -2484,13 +2484,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The rest parameter of the declared global setTimeout callback is any[], but the one caller passes a resolve function, so unknown[] fits.",
     "evidence": "plugins/cobuilder-memory/tests/pane.test.ts:6",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Change the callback parameter type to unknown[] in the setTimeout declaration.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -2503,13 +2503,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The Reply handler takes an any event, but stubHindsight only reads e.tool, so a small named event type fits.",
     "evidence": "plugins/cobuilder-memory/tests/pane.test.ts:27",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the Reply parameter as { tool: string } and its return as unknown.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -2522,13 +2522,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The Reply return is any, but each reply returns an mcpBody result that the mcp.call handler passes on, so unknown is enough.",
     "evidence": "plugins/cobuilder-memory/tests/pane.test.ts:27",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the Reply return as unknown.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -2541,9 +2541,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "judgment": "accepted",
+    "confidence": "medium",
+    "reason": "The on parameter is the host test harness registrar from claude-code/testing, and the repo holds no declaration of its type.",
     "evidence": "plugins/cobuilder-memory/tests/pane.test.ts:40",
     "fix": null,
     "effort": null,
@@ -2560,13 +2560,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The first handler parameter is never read, since it is named _$, so unknown costs nothing.",
     "evidence": "plugins/cobuilder-memory/tests/pane.test.ts:41",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the unused parameter as unknown.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -2579,13 +2579,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
-    "evidence": "plugins/cobuilder-memory/tests/pane.test.ts:41",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The mcp.call event is only read for its tool name at line 42, so { tool: string } fits.",
+    "evidence": "plugins/cobuilder-memory/tests/pane.test.ts:42",
+    "fix": "Type the event parameter as { tool: string }.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -2598,9 +2598,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "judgment": "accepted",
+    "confidence": "medium",
+    "reason": "The on parameter of stubModel is the host harness registrar, and its type cannot be imported in this repo.",
     "evidence": "plugins/cobuilder-memory/tests/pane.test.ts:49",
     "fix": null,
     "effort": null,
@@ -2617,9 +2617,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "judgment": "accepted",
+    "confidence": "medium",
+    "reason": "The ui parameter is the mounted pane handle that the host returns from ui.mount, and its type is not importable here.",
     "evidence": "plugins/cobuilder-memory/tests/pane.test.ts:77",
     "fix": null,
     "effort": null,
@@ -2636,9 +2636,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "judgment": "accepted",
+    "confidence": "medium",
+    "reason": "The on parameter of stubOpen is the host harness registrar, and its type cannot be imported in this repo.",
     "evidence": "plugins/cobuilder-memory/tests/pane.test.ts:82",
     "fix": null,
     "effort": null,
@@ -2655,13 +2655,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
-    "evidence": "plugins/cobuilder-memory/tests/pane.test.ts:82",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "reason": "The opens list holds ui.open events, and the tests read only id and title, so a two-field type fits.",
+    "evidence": "plugins/cobuilder-memory/tests/pane.test.ts:168",
+    "fix": "Declare one PaneOpen type with id and title and use it for each opens list.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -2674,13 +2674,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
-    "evidence": "plugins/cobuilder-memory/tests/pane.test.ts:82",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The answer callback receives the ui.open event, which stubOpen pushes into opens, so it can take the same PaneOpen type.",
+    "evidence": "plugins/cobuilder-memory/tests/pane.test.ts:86",
+    "fix": "Type the answer parameter as PaneOpen.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -2693,13 +2693,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The answer callback returns either { value: { isPlaced } } or { deny }, a small union that the file can name.",
     "evidence": "plugins/cobuilder-memory/tests/pane.test.ts:82",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the answer return as unknown, or as a union of the two reply shapes.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -2712,13 +2712,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The unused first parameter of the ui.open handler is named _$, so unknown costs nothing.",
     "evidence": "plugins/cobuilder-memory/tests/pane.test.ts:83",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the unused parameter as unknown.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -2731,13 +2731,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
-    "evidence": "plugins/cobuilder-memory/tests/pane.test.ts:83",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The ui.open event goes into opens and answer, and the tests read only id and title from it.",
+    "evidence": "plugins/cobuilder-memory/tests/pane.test.ts:85",
+    "fix": "Type the event parameter as PaneOpen.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -2750,9 +2750,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "judgment": "accepted",
+    "confidence": "medium",
+    "reason": "The $ parameter of consult is the host test engine, and the harness type for it is not importable here.",
     "evidence": "plugins/cobuilder-memory/tests/pane.test.ts:91",
     "fix": null,
     "effort": null,
@@ -2769,9 +2769,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "judgment": "accepted",
+    "confidence": "medium",
+    "reason": "The cast passes a partial tool call to the host $.tool.call, and the hook itself casts the event the same way at register.ts:47.",
     "evidence": "plugins/cobuilder-memory/tests/pane.test.ts:92",
     "fix": null,
     "effort": null,
@@ -2788,9 +2788,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "judgment": "accepted",
+    "confidence": "medium",
+    "reason": "The $ parameter of mountPane is the host test engine, with no importable type.",
     "evidence": "plugins/cobuilder-memory/tests/pane.test.ts:97",
     "fix": null,
     "effort": null,
@@ -2807,9 +2807,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "judgment": "accepted",
+    "confidence": "medium",
+    "reason": "The return value is the pane handle from the host ui.mount, and the repo cannot name its type.",
     "evidence": "plugins/cobuilder-memory/tests/pane.test.ts:97",
     "fix": null,
     "effort": null,
@@ -2826,9 +2826,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "judgment": "accepted",
+    "confidence": "medium",
+    "reason": "The empty props object is cast to satisfy the host ui.mount argument type, which the repo cannot import.",
     "evidence": "plugins/cobuilder-memory/tests/pane.test.ts:103",
     "fix": null,
     "effort": null,
@@ -2845,9 +2845,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "judgment": "accepted",
+    "confidence": "medium",
+    "reason": "The whole mount argument is cast to the host ui.mount input type, which holds fields the plugin test does not need to model.",
     "evidence": "plugins/cobuilder-memory/tests/pane.test.ts:106",
     "fix": null,
     "effort": null,
@@ -2864,9 +2864,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "judgment": "accepted",
+    "confidence": "medium",
+    "reason": "The ui parameter of hasText is the host pane handle, and its find method has no importable type.",
     "evidence": "plugins/cobuilder-memory/tests/pane.test.ts:112",
     "fix": null,
     "effort": null,
@@ -2883,13 +2883,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "reason": "The leaves function narrows node with typeof checks before it reads it, so unknown works with no other change.",
     "evidence": "plugins/cobuilder-memory/tests/pane.test.ts:136",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Change the node parameter of leaves to unknown.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -2902,13 +2902,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "reason": "The rowOf node is checked as an object before use, and leaves already accepts it, so unknown fits.",
     "evidence": "plugins/cobuilder-memory/tests/pane.test.ts:143",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Change the node parameter of rowOf to unknown.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -2921,13 +2921,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
-    "evidence": "plugins/cobuilder-memory/tests/pane.test.ts:143",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "reason": "The rowOf result only goes back into leaves, which takes unknown, so the any return adds nothing.",
+    "evidence": "plugins/cobuilder-memory/tests/pane.test.ts:78",
+    "fix": "Change the rowOf return type to unknown.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -2940,13 +2940,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "reason": "The opens list collects ui.open events and the test reads only id and title at lines 168 and 169.",
     "evidence": "plugins/cobuilder-memory/tests/pane.test.ts:160",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Use the PaneOpen type for the opens list.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -2959,13 +2959,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "reason": "This opens list holds ui.open events, and the test reads only id and title at lines 189 to 200.",
     "evidence": "plugins/cobuilder-memory/tests/pane.test.ts:181",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Use the PaneOpen type for the opens list.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -2978,9 +2978,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "judgment": "accepted",
+    "confidence": "medium",
+    "reason": "The command.run argument is cast to the host input type, which the plugin cannot import to build a full value.",
     "evidence": "plugins/cobuilder-memory/tests/pane.test.ts:186",
     "fix": null,
     "effort": null,
@@ -2997,13 +2997,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "reason": "This opens list holds ui.open events and the test only checks its length at line 326.",
     "evidence": "plugins/cobuilder-memory/tests/pane.test.ts:319",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Use the PaneOpen type for the opens list.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3016,9 +3016,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "judgment": "accepted",
+    "confidence": "medium",
+    "reason": "The tool.call argument is cast to the host input type, as the hook does at register.ts:47.",
     "evidence": "plugins/cobuilder-memory/tests/pane.test.ts:324",
     "fix": null,
     "effort": null,
@@ -3035,13 +3035,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "reason": "This opens list holds ui.open events and the test only checks its length at line 347.",
     "evidence": "plugins/cobuilder-memory/tests/pane.test.ts:341",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Use the PaneOpen type for the opens list.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3054,9 +3054,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "accepted",
     "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "reason": "The cast adds a focus field that the host tool.call type does not declare, and register.ts:47 reads it with the same cast.",
     "evidence": "plugins/cobuilder-memory/tests/pane.test.ts:524",
     "fix": null,
     "effort": null,
@@ -3073,13 +3073,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The base prompt stub is cast to any, but hooks/prompts.ts:1 already imports PromptSubmitInput, so the cast can use that type.",
     "evidence": "plugins/cobuilder-memory/tests/prompts.test.ts:5",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Import PromptSubmitInput from 'claude-code', as hooks/prompts.ts does, and cast the typed prompt object to it.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3092,13 +3092,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "A partial prompt with a bridge origin is cast to any, while shouldStore takes PromptSubmitInput.",
     "evidence": "plugins/cobuilder-memory/tests/prompts.test.ts:12",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Import PromptSubmitInput from 'claude-code', as hooks/prompts.ts does, and cast the typed prompt object to it.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3111,13 +3111,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "A partial prompt with an sdk origin is cast to any, while shouldStore takes PromptSubmitInput.",
     "evidence": "plugins/cobuilder-memory/tests/prompts.test.ts:16",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Import PromptSubmitInput from 'claude-code', as hooks/prompts.ts does, and cast the typed prompt object to it.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3130,13 +3130,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "A partial prompt with a plugin origin is cast to any, while shouldStore takes PromptSubmitInput.",
     "evidence": "plugins/cobuilder-memory/tests/prompts.test.ts:20",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Import PromptSubmitInput from 'claude-code', as hooks/prompts.ts does, and cast the typed prompt object to it.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3149,13 +3149,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "A partial meta prompt is cast to any, while shouldStore takes PromptSubmitInput.",
     "evidence": "plugins/cobuilder-memory/tests/prompts.test.ts:24",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Import PromptSubmitInput from 'claude-code', as hooks/prompts.ts does, and cast the typed prompt object to it.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3168,13 +3168,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "A slash-command text stub is cast to any, while shouldStore takes PromptSubmitInput.",
     "evidence": "plugins/cobuilder-memory/tests/prompts.test.ts:28",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Import PromptSubmitInput from 'claude-code', as hooks/prompts.ts does, and cast the typed prompt object to it.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3187,13 +3187,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "A slash-command name stub is cast to any, while shouldStore takes PromptSubmitInput.",
     "evidence": "plugins/cobuilder-memory/tests/prompts.test.ts:29",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Import PromptSubmitInput from 'claude-code', as hooks/prompts.ts does, and cast the typed prompt object to it.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3206,13 +3206,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The on() handler params are annotated any, but on() is typed in hooks/register.ts:41, so the annotation can go and the host types flow in.",
     "evidence": "plugins/cobuilder-memory/tests/prompts.test.ts:37",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Drop the annotation on the handler parameter and let on() infer it.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3225,13 +3225,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The event param e is annotated any in the same handler, and it reads only e.text, which the prompt.submit event type holds.",
     "evidence": "plugins/cobuilder-memory/tests/prompts.test.ts:37",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Drop the annotation on the handler parameter and let on() infer it.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3244,13 +3244,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test file as a stub cast or handler parameter for the claude-code/testing harness, so typing it gains nothing.",
+    "judgment": "debt",
+    "confidence": "low",
+    "reason": "A partial prompt.submit input is cast to any, which may stand in for a host type that requires more fields than the test sets.",
     "evidence": "plugins/cobuilder-memory/tests/prompts.test.ts:41",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Cast to the host prompt.submit input type, or build a full PromptSubmitInput stub.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3263,13 +3263,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "reason": "turns() returns any[], but its objects are plain user messages that match SessionMessage, which hooks/prompts.ts:1 already imports.",
     "evidence": "plugins/cobuilder-memory/tests/prompts.test.ts:68",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Return SessionMessage[] from turns().",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3282,13 +3282,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The turns() result is cast to any before sessionTail, which takes readonly SessionMessage[].",
     "evidence": "plugins/cobuilder-memory/tests/prompts.test.ts:74",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the literal as SessionMessage[] and remove the cast.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3301,13 +3301,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "Same cast of the turns() result to any, a second test.",
     "evidence": "plugins/cobuilder-memory/tests/prompts.test.ts:83",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the literal as SessionMessage[] and remove the cast.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3320,13 +3320,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "Same cast of the turns() result to any, and the typed return also makes messages[5].text type-check.",
     "evidence": "plugins/cobuilder-memory/tests/prompts.test.ts:92",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the literal as SessionMessage[] and remove the cast.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3339,13 +3339,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The mapped message literals are cast to any, but they have role, text, and toolUses, the SessionMessage shape.",
     "evidence": "plugins/cobuilder-memory/tests/prompts.test.ts:107",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the literal as SessionMessage[] and remove the cast.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3358,13 +3358,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "A one-message array literal is cast to any, while sessionTail takes SessionMessage[].",
     "evidence": "plugins/cobuilder-memory/tests/prompts.test.ts:119",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the literal as SessionMessage[] and remove the cast.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3377,13 +3377,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "An assistant message literal is cast to any, while sessionTail takes SessionMessage[].",
     "evidence": "plugins/cobuilder-memory/tests/prompts.test.ts:126",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the literal as SessionMessage[] and remove the cast.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3396,13 +3396,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The tools array stores tool.register events, which the test reads only for name and inputSchema, so a small local type fits.",
     "evidence": "plugins/cobuilder-memory/tests/register.test.ts:6",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Declare a Registered type with name and inputSchema and type the array with it.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3415,13 +3415,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The commands array stores command.register events, which the test reads only for name.",
     "evidence": "plugins/cobuilder-memory/tests/register.test.ts:7",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the array with a type that holds name.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3434,9 +3434,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "judgment": "accepted",
+    "confidence": "medium",
+    "reason": "The first handler argument is the harness engine object, and its type is not importable here.",
     "evidence": "plugins/cobuilder-memory/tests/register.test.ts:9",
     "fix": null,
     "effort": null,
@@ -3453,13 +3453,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The tool.register event is pushed to tools and read for name, so the Registered type fits it.",
     "evidence": "plugins/cobuilder-memory/tests/register.test.ts:9",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the event argument with the Registered type.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3472,9 +3472,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "judgment": "accepted",
+    "confidence": "medium",
+    "reason": "The first handler argument is the harness engine object, and its type is not importable here.",
     "evidence": "plugins/cobuilder-memory/tests/register.test.ts:13",
     "fix": null,
     "effort": null,
@@ -3491,13 +3491,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The command.register event is pushed to commands and read for name, so a name-bearing type fits it.",
     "evidence": "plugins/cobuilder-memory/tests/register.test.ts:13",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the event argument with the name-bearing type.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3510,9 +3510,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "judgment": "accepted",
+    "confidence": "medium",
+    "reason": "The first handler argument of the session.start stub is the harness engine object, and its type is not importable here.",
     "evidence": "plugins/cobuilder-memory/tests/register.test.ts:18",
     "fix": null,
     "effort": null,
@@ -3529,13 +3529,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "The session.start handler reads only e.cwd, so an inline { cwd: string } type replaces any.",
     "evidence": "plugins/cobuilder-memory/tests/register.test.ts:18",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the event argument as { cwd: string }.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3548,9 +3548,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "judgment": "accepted",
+    "confidence": "medium",
+    "reason": "The cast supplies a partial session.start input to the harness hook, whose parameter type the repo cannot import.",
     "evidence": "plugins/cobuilder-memory/tests/register.test.ts:20",
     "fix": null,
     "effort": null,
@@ -3567,13 +3567,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "reason": "The setTimeout stub declares rest args as any[], but the callers pass only a resolve function, so unknown[] fits.",
     "evidence": "plugins/cobuilder-memory/tests/run.test.ts:6",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Change the rest parameter type from any[] to unknown[].",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3586,9 +3586,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "judgment": "accepted",
+    "confidence": "medium",
+    "reason": "The first handler argument is the engine object that the claude-code/testing harness passes, and the repo has no import for its type.",
     "evidence": "plugins/cobuilder-memory/tests/run.test.ts:14",
     "fix": null,
     "effort": null,
@@ -3605,13 +3605,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "reason": "The mcp.call event argument only needs a tool name, a server, and args, so a small local event type replaces any.",
     "evidence": "plugins/cobuilder-memory/tests/run.test.ts:14",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Add an McpCall event type in fakes.ts and use it for the handler event.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3624,9 +3624,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "judgment": "accepted",
+    "confidence": "medium",
+    "reason": "The cast adapts a partial tool call input to the harness tool.call type, which the repo cannot import.",
     "evidence": "plugins/cobuilder-memory/tests/run.test.ts:24",
     "fix": null,
     "effort": null,
@@ -3643,13 +3643,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "reason": "The Reply parameter is the mcp.call event, and the tests read only tool and args from it, so the McpCall type fits.",
     "evidence": "plugins/cobuilder-memory/tests/run.test.ts:51",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the Reply parameter with the shared McpCall type.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3662,13 +3662,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "Every Reply returns the output of mcpBody or a deny object, which fakes.ts can export as one result type.",
     "evidence": "plugins/cobuilder-memory/tests/run.test.ts:51",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Export an McpResult type from fakes.ts and use it as the Reply return type.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3681,9 +3681,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "judgment": "accepted",
+    "confidence": "medium",
+    "reason": "The on parameter is the harness handler registrar, and its type comes from claude-code/testing, which the repo does not hold.",
     "evidence": "plugins/cobuilder-memory/tests/run.test.ts:54",
     "fix": null,
     "effort": null,
@@ -3700,13 +3700,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "reason": "The calls array stores each mcp.call event, so it takes the McpCall type instead of any[].",
     "evidence": "plugins/cobuilder-memory/tests/run.test.ts:54",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the calls parameter as McpCall[].",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3719,9 +3719,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "judgment": "accepted",
+    "confidence": "medium",
+    "reason": "The first handler argument is the harness engine object, and its type is not importable here.",
     "evidence": "plugins/cobuilder-memory/tests/run.test.ts:55",
     "fix": null,
     "effort": null,
@@ -3738,13 +3738,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "reason": "The handler event is pushed to calls and read for e.tool, so it is an McpCall.",
     "evidence": "plugins/cobuilder-memory/tests/run.test.ts:55",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the event argument as McpCall.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3757,9 +3757,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "judgment": "accepted",
+    "confidence": "medium",
+    "reason": "The consult helper takes the harness engine object $, and its test-only type is not importable here.",
     "evidence": "plugins/cobuilder-memory/tests/run.test.ts:73",
     "fix": null,
     "effort": null,
@@ -3776,9 +3776,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "judgment": "accepted",
+    "confidence": "medium",
+    "reason": "The cast gives a partial tool call input to the harness tool.call, whose parameter type the repo cannot import.",
     "evidence": "plugins/cobuilder-memory/tests/run.test.ts:74",
     "fix": null,
     "effort": null,
@@ -3795,13 +3795,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "reason": "The calls array here is passed to stubHindsight, which records mcp.call events, so McpCall[] fits.",
     "evidence": "plugins/cobuilder-memory/tests/run.test.ts:83",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type calls as McpCall[].",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3814,13 +3814,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "reason": "The calls array holds recorded mcp.call events and the test reads reads[0].args, which McpCall covers.",
     "evidence": "plugins/cobuilder-memory/tests/run.test.ts:148",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type calls as McpCall[].",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3833,13 +3833,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "reason": "The test only calls calls.some on tool names, so McpCall[] is enough.",
     "evidence": "plugins/cobuilder-memory/tests/run.test.ts:177",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type calls as McpCall[].",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3852,13 +3852,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "reason": "The test only calls calls.some on tool names, so McpCall[] is enough.",
     "evidence": "plugins/cobuilder-memory/tests/run.test.ts:193",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type calls as McpCall[].",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3871,13 +3871,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "reason": "The calls array records mcp.call events through stubHindsight, and the test reads only the tool name.",
     "evidence": "plugins/cobuilder-memory/tests/run.test.ts:259",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type calls as McpCall[].",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3890,13 +3890,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "reason": "The calls array records mcp.call events through stubHindsight, and the test reads only the tool name.",
     "evidence": "plugins/cobuilder-memory/tests/run.test.ts:281",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type calls as McpCall[].",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3909,13 +3909,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "reason": "The reflectCalls helper filters recorded mcp.call events, so its parameter is McpCall[].",
     "evidence": "plugins/cobuilder-memory/tests/run.test.ts:308",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the calls parameter as McpCall[].",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3928,13 +3928,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "reason": "The helper returns a filtered subset of the same events, so McpCall[] is the return type.",
     "evidence": "plugins/cobuilder-memory/tests/run.test.ts:308",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the return as McpCall[].",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3947,13 +3947,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "reason": "The calls array holds mcp.call events, and the test reads reflects[0].args, which McpCall types.",
     "evidence": "plugins/cobuilder-memory/tests/run.test.ts:317",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type calls as McpCall[].",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3966,13 +3966,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "reason": "The calls array holds mcp.call events, and the test maps c.args.query from them.",
     "evidence": "plugins/cobuilder-memory/tests/run.test.ts:344",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type calls as McpCall[].",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -3985,13 +3985,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "reason": "The calls array holds mcp.call events, and the test reads only its length and tool names.",
     "evidence": "plugins/cobuilder-memory/tests/run.test.ts:359",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type calls as McpCall[].",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -4004,13 +4004,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "reason": "The calls array holds mcp.call events, and the test reads only tool names from it.",
     "evidence": "plugins/cobuilder-memory/tests/run.test.ts:374",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type calls as McpCall[].",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -4023,13 +4023,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "reason": "The slow wrapper receives the mcp.call event and passes it to the reply function, so it is an McpCall.",
     "evidence": "plugins/cobuilder-memory/tests/run.test.ts:377",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the wrapper argument as McpCall.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -4042,13 +4042,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "reason": "The calls array holds mcp.call events, and the test reads only the reflect call count.",
     "evidence": "plugins/cobuilder-memory/tests/run.test.ts:410",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type calls as McpCall[].",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -4061,13 +4061,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "reason": "The reply function reads only e.args.query from the mcp.call event, so McpCall types it.",
     "evidence": "plugins/cobuilder-memory/tests/run.test.ts:415",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the argument as McpCall.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -4080,13 +4080,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "reason": "The calls array holds mcp.call events, and the test reads only the reflect call count.",
     "evidence": "plugins/cobuilder-memory/tests/run.test.ts:442",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type calls as McpCall[].",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -4099,9 +4099,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "judgment": "accepted",
+    "confidence": "medium",
+    "reason": "The first handler argument is the harness engine object, and its type is not importable here.",
     "evidence": "plugins/cobuilder-memory/tests/run.test.ts:518",
     "fix": null,
     "effort": null,
@@ -4118,13 +4118,13 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
+    "judgment": "debt",
     "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "reason": "The handler reads only e.tool from the mcp.call event, so McpCall types it.",
     "evidence": "plugins/cobuilder-memory/tests/run.test.ts:518",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Type the event argument as McpCall.",
+    "effort": "S",
+    "group": "type-memory-test-stubs"
    }
   },
   {
@@ -4137,9 +4137,9 @@
     "source": "eslint:@typescript-eslint/no-explicit-any"
    },
    "judgment": {
-    "judgment": "false",
-    "confidence": "high",
-    "reason": "The any sits in a test stub or a test cast, where a strict type adds no safety.",
+    "judgment": "accepted",
+    "confidence": "medium",
+    "reason": "The cast gives a partial tool call input to the harness tool.call, whose parameter type the repo cannot import.",
     "evidence": "plugins/cobuilder-memory/tests/run.test.ts:532",
     "fix": null,
     "effort": null,
@@ -4253,7 +4253,7 @@
    "judgment": {
     "judgment": "accepted",
     "confidence": "high",
-    "reason": "One test file for the memory pane, with each case sharing one set of fakes.",
+    "reason": "22 cases all draw or open the one memory pane. They share the stubs and the helpers in the top 150 lines, so a split gains nothing.",
     "evidence": "plugins/cobuilder-memory/tests/pane.test.ts:155",
     "fix": null,
     "effort": null,
@@ -4272,8 +4272,8 @@
    "judgment": {
     "judgment": "accepted",
     "confidence": "high",
-    "reason": "One test file for the memory run, with each case sharing one set of fakes.",
-    "evidence": "plugins/cobuilder-memory/tests/run.test.ts:8",
+    "reason": "One consult run is the subject. The recall, page, and reflect cases share the stubHindsight, defaults, and consult helpers, so one reason to change.",
+    "evidence": "plugins/cobuilder-memory/tests/run.test.ts:53",
     "fix": null,
     "effort": null,
     "group": null
@@ -13793,8 +13793,8 @@
    "judgment": {
     "judgment": "accepted",
     "confidence": "high",
-    "reason": "One test file for one linter script, and a split would only cut one test module in two.",
-    "evidence": ".claude/skills/ste-writing/test_ste_lint.py:21",
+    "reason": "About 20 classes each test one lint rule of ste-lint.py through one loader and the same lint function, so the file has one reason to change.",
+    "evidence": ".claude/skills/ste-writing/test_ste_lint.py:39",
     "fix": null,
     "effort": null,
     "group": null
@@ -13933,8 +13933,8 @@
    "judgment": {
     "judgment": "accepted",
     "confidence": "high",
-    "reason": "One test file for the memory pane, with each case sharing one set of fakes.",
-    "evidence": "plugins/cobuilder-memory/tests/pane.test.ts:155",
+    "reason": "Same file as FL003. All cases test the memory pane with one shared set of stubs and marks.",
+    "evidence": "plugins/cobuilder-memory/tests/pane.test.ts:209",
     "fix": null,
     "effort": null,
     "group": null
@@ -13953,8 +13953,8 @@
    "judgment": {
     "judgment": "accepted",
     "confidence": "high",
-    "reason": "One test file for the memory run, with each case sharing one set of fakes.",
-    "evidence": "plugins/cobuilder-memory/tests/run.test.ts:8",
+    "reason": "Same file as FL004. The slice 2 and slice 3 cases both call consult through the same stubs, so a split would copy the helpers.",
+    "evidence": "plugins/cobuilder-memory/tests/run.test.ts:302",
     "fix": null,
     "effort": null,
     "group": null
@@ -14332,9 +14332,9 @@
    },
    "judgment": {
     "judgment": "accepted",
-    "confidence": "medium",
-    "reason": "One test file for one subject, and a split would be a Modular Mirage.",
-    "evidence": "tests/test_agent_use.py:1",
+    "confidence": "high",
+    "reason": "The cases test agent_use.py and its verify_gate --slice call, over one Layout fixture and one attempt-file writer.",
+    "evidence": "tests/test_agent_use.py:68",
     "fix": null,
     "effort": null,
     "group": null
@@ -14353,8 +14353,8 @@
    "judgment": {
     "judgment": "accepted",
     "confidence": "medium",
-    "reason": "One test file for one subject, and a split would be a Modular Mirage.",
-    "evidence": "tests/test_boundary_check.py:1",
+    "reason": "All cases test boundary_check.py over one git helper set. The root-path group has its own repo maker, but it tests the same script.",
+    "evidence": "tests/test_boundary_check.py:220",
     "fix": null,
     "effort": null,
     "group": null
@@ -14373,8 +14373,8 @@
    "judgment": {
     "judgment": "accepted",
     "confidence": "medium",
-    "reason": "One test file for one subject, and a split would be a Modular Mirage.",
-    "evidence": "tests/test_build_builds_view.py:1",
+    "reason": "The file mirrors the 331-line build_builds_view.py module, with readers and render cases. A split would copy the SLICES and plan fixtures.",
+    "evidence": "tests/test_build_builds_view.py:244",
     "fix": null,
     "effort": null,
     "group": null
@@ -14412,9 +14412,9 @@
    },
    "judgment": {
     "judgment": "accepted",
-    "confidence": "medium",
-    "reason": "One test file for one subject, and a split would be a Modular Mirage.",
-    "evidence": "tests/test_build_index_gate_docs.py:1",
+    "confidence": "high",
+    "reason": "Each case tests how build_index projects gate documents from one plan folder. All use the same write helpers and git repo setup.",
+    "evidence": "tests/test_build_index_gate_docs.py:17",
     "fix": null,
     "effort": null,
     "group": null
@@ -14431,13 +14431,13 @@
     "lines": 426
    },
    "judgment": {
-    "judgment": "accepted",
+    "judgment": "debt",
     "confidence": "medium",
-    "reason": "One test file for one subject, and a split would be a Modular Mirage.",
-    "evidence": "tests/test_ddd_vocabulary.py:1",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "reason": "About 225 lines are a glossary parser that another test file imports, and five tests check the parser while three check the real glossary.",
+    "evidence": "tests/test_ddd_vocabulary.py:47",
+    "fix": "Move the parser and its helpers to a helper module in tests/ and import it from both test files.",
+    "effort": "S",
+    "group": "extract-vocabulary-parser-helper"
    }
   },
   {
@@ -14452,9 +14452,9 @@
    },
    "judgment": {
     "judgment": "accepted",
-    "confidence": "medium",
-    "reason": "One test file for one subject, and a split would be a Modular Mirage.",
-    "evidence": "tests/test_deny_git_stash_hook.py:1",
+    "confidence": "high",
+    "reason": "All cases test one hook script, deny-git-stash.py, through the same two run helpers, and 218 lines is near the limit.",
+    "evidence": "tests/test_deny_git_stash_hook.py:22",
     "fix": null,
     "effort": null,
     "group": null
@@ -14472,9 +14472,9 @@
    },
    "judgment": {
     "judgment": "accepted",
-    "confidence": "medium",
-    "reason": "One test file for one subject, and a split would be a Modular Mirage.",
-    "evidence": "tests/test_epic_state_in_tracker.py:1",
+    "confidence": "high",
+    "reason": "Both contract groups test how epic state reaches the tracker through the same make_repo and build helpers, and the file is only 207 lines.",
+    "evidence": "tests/test_epic_state_in_tracker.py:35",
     "fix": null,
     "effort": null,
     "group": null
@@ -14492,9 +14492,9 @@
    },
    "judgment": {
     "judgment": "accepted",
-    "confidence": "medium",
-    "reason": "One test file for one subject, and a split would be a Modular Mirage.",
-    "evidence": "tests/test_export_artifact_markers.py:1",
+    "confidence": "high",
+    "reason": "Every group tests the marker handling of one script, export_artifact.py, over shared bundle and viewer helpers.",
+    "evidence": "tests/test_export_artifact_markers.py:66",
     "fix": null,
     "effort": null,
     "group": null
@@ -14531,13 +14531,13 @@
     "lines": 290
    },
    "judgment": {
-    "judgment": "accepted",
+    "judgment": "debt",
     "confidence": "medium",
-    "reason": "One test file for one subject, and a split would be a Modular Mirage.",
-    "evidence": "tests/test_habit_smells.py:1",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "reason": "Lines 219 to 289 test the verify_bundle habit.smells key with their own fixtures, apart from the habit_smells.py scan tests above.",
+    "evidence": "tests/test_habit_smells.py:219",
+    "fix": "Move the verify_bundle habit.smells cases and their bundle helpers to tests/test_verify_bundle_habit_smells.py.",
+    "effort": "S",
+    "group": "split-habit-smells-verify-tests"
    }
   },
   {
@@ -14552,9 +14552,9 @@
    },
    "judgment": {
     "judgment": "accepted",
-    "confidence": "medium",
-    "reason": "One test file for one subject, and a split would be a Modular Mirage.",
-    "evidence": "tests/test_index_stage_source.py:1",
+    "confidence": "high",
+    "reason": "Six stage cases and one counting test all check how build_index reads the design stage, over the same corpora and build helper.",
+    "evidence": "tests/test_index_stage_source.py:42",
     "fix": null,
     "effort": null,
     "group": null
@@ -14573,8 +14573,8 @@
    "judgment": {
     "judgment": "accepted",
     "confidence": "medium",
-    "reason": "One test file for one subject, and a split would be a Modular Mirage.",
-    "evidence": "tests/test_intent_level_key.py:1",
+    "reason": "One rename of the intent level key is checked in each reader. The readers share the read and compact helpers, so one reason to change.",
+    "evidence": "tests/test_intent_level_key.py:128",
     "fix": null,
     "effort": null,
     "group": null
@@ -14593,8 +14593,8 @@
    "judgment": {
     "judgment": "accepted",
     "confidence": "medium",
-    "reason": "One test file for one subject, and a split would be a Modular Mirage.",
-    "evidence": "tests/test_ledger.py:1",
+    "reason": "All cases test the 316-line ledger.py. The ULID factory cases at the end test a private part of the same module.",
+    "evidence": "tests/test_ledger.py:219",
     "fix": null,
     "effort": null,
     "group": null
@@ -14612,9 +14612,9 @@
    },
    "judgment": {
     "judgment": "accepted",
-    "confidence": "medium",
-    "reason": "One test file for one subject, and a split would be a Modular Mirage.",
-    "evidence": "tests/test_migrate_bundle.py:1",
+    "confidence": "high",
+    "reason": "The C2 to C6 groups all test migrate_bundle.py with the shared bundle makers, and the file is only 255 lines.",
+    "evidence": "tests/test_migrate_bundle.py:19",
     "fix": null,
     "effort": null,
     "group": null
@@ -14632,8 +14632,8 @@
    },
    "judgment": {
     "judgment": "accepted",
-    "confidence": "medium",
-    "reason": "One regression test with its checker kept beside it, and the checker has no other user.",
+    "confidence": "high",
+    "reason": "The checker takes about 160 lines of the file and no other file imports it. The evasion tests need it beside them.",
     "evidence": "tests/test_pillar_boundaries.py:168",
     "fix": null,
     "effort": null,
@@ -14652,9 +14652,9 @@
    },
    "judgment": {
     "judgment": "accepted",
-    "confidence": "medium",
-    "reason": "One test file for one subject, and a split would be a Modular Mirage.",
-    "evidence": "tests/test_plugin_manifests.py:1",
+    "confidence": "high",
+    "reason": "Manifest, install surface, and marketplace checks share the plugin_dirs and check_install_surface helpers, and the file is only 234 lines.",
+    "evidence": "tests/test_plugin_manifests.py:37",
     "fix": null,
     "effort": null,
     "group": null
@@ -14671,13 +14671,13 @@
     "lines": 378
    },
    "judgment": {
-    "judgment": "accepted",
+    "judgment": "debt",
     "confidence": "medium",
-    "reason": "One test file for one subject, and a split would be a Modular Mirage.",
-    "evidence": "tests/test_server_watch.py:1",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "reason": "TestServer and TestServeSubprocess test serve_bundle.py. TestWatchCommand tests watch_feedback.py, a script in another plugin, with its own fixture.",
+    "evidence": "tests/test_server_watch.py:135",
+    "fix": "Split the file into one test file for the feedback server and one for the watch command and its end-to-end loop.",
+    "effort": "S",
+    "group": "split-server-watch-tests"
    }
   },
   {
@@ -14691,13 +14691,13 @@
     "lines": 514
    },
    "judgment": {
-    "judgment": "accepted",
-    "confidence": "low",
-    "reason": "One test file for the slice agent contracts, and its cases share the agent and loop file readers.",
-    "evidence": "tests/test_slice_agents.py:38",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "judgment": "debt",
+    "confidence": "medium",
+    "reason": "Three sections from three slices: agent frontmatter, slice-loop spawn contracts, and the vocabulary agent plus design-mode headings. Each has its own subject and reason to change.",
+    "evidence": "tests/test_slice_agents.py:338",
+    "fix": "Split into agent-frontmatter, slice-loop-contract, and vocabulary-agent test files that share the agent path constants.",
+    "effort": "S",
+    "group": "split-slice-agent-tests-by-subject"
    }
   },
   {
@@ -14712,8 +14712,8 @@
    },
    "judgment": {
     "judgment": "accepted",
-    "confidence": "medium",
-    "reason": "One test file for one subject, and a split would be a Modular Mirage.",
+    "confidence": "high",
+    "reason": "One subject, the slice base in the scripted loop. Fixtures already sit in _slice_loop_support, and the file is only 35 lines over the limit.",
     "evidence": "tests/test_slice_loop_script.py:1",
     "fix": null,
     "effort": null,
@@ -14732,9 +14732,9 @@
    },
    "judgment": {
     "judgment": "accepted",
-    "confidence": "medium",
-    "reason": "One test file for one subject, and a split would be a Modular Mirage.",
-    "evidence": "tests/test_sparse_design_corpus.py:1",
+    "confidence": "high",
+    "reason": "Four cases make one claim about sparse designs. About half the lines are docstrings, and the cases share the subject helpers.",
+    "evidence": "tests/test_sparse_design_corpus.py:54",
     "fix": null,
     "effort": null,
     "group": null
@@ -14751,13 +14751,13 @@
     "lines": 698
    },
    "judgment": {
-    "judgment": "accepted",
+    "judgment": "debt",
     "confidence": "medium",
-    "reason": "One test file for the import reader and the boundary edge of one module, sharing its tree helpers.",
+    "reason": "About 250 lines of local helpers serve six sections: layout, import groups, reference resolution, boundary edges, not_analysed lines, command. References and edges change for different reasons.",
     "evidence": "tests/test_structure_boundary.py:54",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "fix": "Move the repeated git and tree helpers into _structure_repo_support, then split into references-and-groups and boundary-edge test files.",
+    "effort": "M",
+    "group": "split-structure-tests-onto-shared-helpers"
    }
   },
   {
@@ -14772,9 +14772,9 @@
    },
    "judgment": {
     "judgment": "accepted",
-    "confidence": "medium",
-    "reason": "One test file for one subject, and a split would be a Modular Mirage.",
-    "evidence": "tests/test_structure_config_limits.py:1",
+    "confidence": "high",
+    "reason": "One subject, the Config limits. The 40-line DEFAULTS table and parametrized bad-value cases account for the size, and every case varies one limit.",
+    "evidence": "tests/test_structure_config_limits.py:37",
     "fix": null,
     "effort": null,
     "group": null
@@ -14792,9 +14792,9 @@
    },
    "judgment": {
     "judgment": "accepted",
-    "confidence": "medium",
-    "reason": "One test file for one subject, and a split would be a Modular Mirage.",
-    "evidence": "tests/test_structure_drift.py:1",
+    "confidence": "high",
+    "reason": "One subject, drift.py event kinds and surface reading. Data tables for the kind cases make up much of the size.",
+    "evidence": "tests/test_structure_drift.py:138",
     "fix": null,
     "effort": null,
     "group": null
@@ -14812,9 +14812,9 @@
    },
    "judgment": {
     "judgment": "accepted",
-    "confidence": "medium",
-    "reason": "One test file for one subject, and a split would be a Modular Mirage.",
-    "evidence": "tests/test_structure_duplicates.py:1",
+    "confidence": "high",
+    "reason": "One subject, duplicate-block detection. The fixture text blocks are long, and every case builds the same git packet.",
+    "evidence": "tests/test_structure_duplicates.py:164",
     "fix": null,
     "effort": null,
     "group": null
@@ -14833,8 +14833,8 @@
    "judgment": {
     "judgment": "accepted",
     "confidence": "medium",
-    "reason": "One test file for one subject, and a split would be a Modular Mirage.",
-    "evidence": "tests/test_structure_evidence.py:1",
+    "reason": "One subject, the evidence packet. Cases cover file lists, drift, edges, and the entry point on one shared git fixture, and tests of other parts already moved out.",
+    "evidence": "tests/test_structure_evidence.py:229",
     "fix": null,
     "effort": null,
     "group": null
@@ -14851,13 +14851,13 @@
     "lines": 275
    },
    "judgment": {
-    "judgment": "accepted",
-    "confidence": "medium",
-    "reason": "One test file for one subject, and a split would be a Modular Mirage.",
-    "evidence": "tests/test_structure_install.py:1",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "judgment": "debt",
+    "confidence": "low",
+    "reason": "Install-config cases share helpers, but the plugin-version section at the end reads git history and has a different subject and fixture.",
+    "evidence": "tests/test_structure_install.py:228",
+    "fix": "Move the two version-bump tests to a packaging test file, and keep the install cases here.",
+    "effort": "S",
+    "group": "move-version-bump-tests-to-packaging"
    }
   },
   {
@@ -14872,9 +14872,9 @@
    },
    "judgment": {
     "judgment": "accepted",
-    "confidence": "medium",
-    "reason": "One test file for one subject, and a split would be a Modular Mirage.",
-    "evidence": "tests/test_structure_locality.py:1",
+    "confidence": "high",
+    "reason": "One subject, consumer locality entries. Each negative case builds a control file, so the cases share one fixture set and one rule.",
+    "evidence": "tests/test_structure_locality.py:132",
     "fix": null,
     "effort": null,
     "group": null
@@ -14891,13 +14891,13 @@
     "lines": 724
    },
    "judgment": {
-    "judgment": "accepted",
+    "judgment": "debt",
     "confidence": "medium",
-    "reason": "One test file for the name rules of one module, sharing about 20 helpers, and a split would only copy them.",
-    "evidence": "tests/test_structure_names.py:34",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "reason": "The largest test file: 160 lines of helpers copied from sibling files, then token rules, cluster, generic name, config limits, exclusions, and command options.",
+    "evidence": "tests/test_structure_names.py:162",
+    "fix": "Move the helpers into _structure_repo_support, then split by subject: name rules and cluster, config limits, and the command options.",
+    "effort": "M",
+    "group": "split-structure-tests-onto-shared-helpers"
    }
   },
   {
@@ -14913,8 +14913,8 @@
    "judgment": {
     "judgment": "accepted",
     "confidence": "medium",
-    "reason": "One test file for one subject, and a split would be a Modular Mirage.",
-    "evidence": "tests/test_structure_runner.py:1",
+    "reason": "One subject, structure_runner. Render and session-record cases share 190 lines of fixtures, so a split would copy them.",
+    "evidence": "tests/test_structure_runner.py:47",
     "fix": null,
     "effort": null,
     "group": null
@@ -14933,8 +14933,8 @@
    "judgment": {
     "judgment": "accepted",
     "confidence": "medium",
-    "reason": "One test file for one subject, and a split would be a Modular Mirage.",
-    "evidence": "tests/test_structure_signals.py:1",
+    "reason": "One subject, the file list, new-file rule, and crowded signal of one module. Helpers are small and shared by every case.",
+    "evidence": "tests/test_structure_signals.py:83",
     "fix": null,
     "effort": null,
     "group": null
@@ -14952,9 +14952,9 @@
    },
    "judgment": {
     "judgment": "accepted",
-    "confidence": "medium",
-    "reason": "One test file for one subject, and a split would be a Modular Mirage.",
-    "evidence": "tests/test_structure_vocabulary.py:1",
+    "confidence": "high",
+    "reason": "One subject, the vocabulary leads of the packet. All cases share the _scenario helper, and the file is only 57 lines over.",
+    "evidence": "tests/test_structure_vocabulary.py:84",
     "fix": null,
     "effort": null,
     "group": null
@@ -14972,9 +14972,9 @@
    },
    "judgment": {
     "judgment": "accepted",
-    "confidence": "medium",
-    "reason": "One test file for one subject, and a split would be a Modular Mirage.",
-    "evidence": "tests/test_tracker_contract.py:1",
+    "confidence": "high",
+    "reason": "One contract suite that runs the same cases on every adapter. Its fixtures sit in _tracker_contract_support, and the file is 17 lines over.",
+    "evidence": "tests/test_tracker_contract.py:22",
     "fix": null,
     "effort": null,
     "group": null
@@ -14991,13 +14991,13 @@
     "lines": 350
    },
    "judgment": {
-    "judgment": "accepted",
+    "judgment": "debt",
     "confidence": "medium",
-    "reason": "One test file for one subject, and a split would be a Modular Mirage.",
-    "evidence": "tests/test_tracker_program_create.py:1",
-    "fix": null,
-    "effort": null,
-    "group": null
+    "reason": "Three subjects with three runner doubles: duplicate cb-id refusal and doctor, program creation from plan texts, and seed over a held program.",
+    "evidence": "tests/test_tracker_program_create.py:229",
+    "fix": "Split into a duplicate-cb-id test file and a program-create test file, each with its own runner double.",
+    "effort": "S",
+    "group": "split-tracker-program-create-tests"
    }
   },
   {
@@ -15012,9 +15012,9 @@
    },
    "judgment": {
     "judgment": "accepted",
-    "confidence": "medium",
-    "reason": "One test file for one subject, and a split would be a Modular Mirage.",
-    "evidence": "tests/test_tracker_program_stage_status.py:1",
+    "confidence": "high",
+    "reason": "One rule, stage to bd status, checked on fake, files, and real bd. The file is only 5 lines over.",
+    "evidence": "tests/test_tracker_program_stage_status.py:28",
     "fix": null,
     "effort": null,
     "group": null
@@ -15033,8 +15033,8 @@
    "judgment": {
     "judgment": "accepted",
     "confidence": "medium",
-    "reason": "One test file for one subject, and a split would be a Modular Mirage.",
-    "evidence": "tests/test_verify_gate.py:1",
+    "reason": "One script, verify_gate.py, with parsing, 4b, and exit-code cases on shared make_plan helpers. The 2b cases already moved out.",
+    "evidence": "tests/test_verify_gate.py:64",
     "fix": null,
     "effort": null,
     "group": null
@@ -15052,9 +15052,9 @@
    },
    "judgment": {
     "judgment": "accepted",
-    "confidence": "medium",
-    "reason": "One test file for one subject, and a split would be a Modular Mirage.",
-    "evidence": "tests/test_verify_gate_2b.py:1",
+    "confidence": "high",
+    "reason": "One subject, the Gate 2b group of verify_gate.py. Cases share make_plan and run_main, and the file is 22 lines over.",
+    "evidence": "tests/test_verify_gate_2b.py:72",
     "fix": null,
     "effort": null,
     "group": null
@@ -15073,8 +15073,8 @@
    "judgment": {
     "judgment": "accepted",
     "confidence": "medium",
-    "reason": "One claim about build reproducibility, with its helpers shared by every case.",
-    "evidence": "tests/test_viewer_build.py:229",
+    "reason": "One claim, build reproducibility. Cases rely on a collection-time snapshot of the committed bytes, and a split would spread that shared state.",
+    "evidence": "tests/test_viewer_build.py:458",
     "fix": null,
     "effort": null,
     "group": null
@@ -15092,8 +15092,8 @@
    },
    "judgment": {
     "judgment": "accepted",
-    "confidence": "medium",
-    "reason": "One test file for the shipped viewer, with six large cases that share the region helpers.",
+    "confidence": "low",
+    "reason": "Six cases read one shipped viewer file through shared region helpers. The size is in the large cases, not in mixed subjects.",
     "evidence": "tests/test_viewer_modes.py:31",
     "fix": null,
     "effort": null,
