@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-11-22T21:10:18Z",
+  "built_at": "2026-12-20T23:26:18Z",
   "sources": {
-    "git_head": "a8ebb658b08d8dd7de98bd1f6625e7b1df2f7aa2",
+    "git_head": "9e268b6169d4a44d4e438bc813db66b5c7200059",
     "trees": {
-      "docs/architecture/adr": "sha256:1c4ea6d7ab9064d5474d27c331c20bbc6a2b7717ed18633eae51b683d54d44a1",
-      "docs/architecture/designs": "sha256:924f0d3e9e8d6ff84f99d48d393c4182c80e836115254ad608baf8bbfee38094",
-      "docs/architecture/contexts": "sha256:25b459acc38cdd0114ffbfe7a68c00b8c9724defe9af6a48a236526a58a39b03",
+      "docs/architecture/adr": "sha256:638094c65b20746e46b2f6efaa211c5af3a15c89582f3cd818b688f8cc80c8da",
+      "docs/architecture/designs": "sha256:950ce63479149c04619597104d733f74a71ea8851338ca9faeb5a61b8442099e",
+      "docs/architecture/contexts": "sha256:5e8702545be4a006f9bde37e870f88c6acc3e03f6807eb4712c5f0acf2ede3bf",
       "docs/plans": "sha256:f37c5d9010974f55f2774874057351c471af0c616b1ac45d13ae38f2ee10a38b",
-      ".cobuilder/rubrics": "sha256:caa39a23e8ae76305e4f0daa828236de4172bd3a24eb3e666e756887e32b554a"
+      ".cobuilder/rubrics": "sha256:aab8275f39f1c5b39ee72b1549c4d4164cab256369a8caee2b4bbc2d629b09f2"
     }
   },
   "entities": {
@@ -257,6 +257,11 @@
         "id": "ADR-0050",
         "title": "the Kanban board is a full page beside the Work drawer",
         "state": "decided"
+      },
+      {
+        "id": "ADR-0051",
+        "title": "the technical report shows each finding type with examples and marks",
+        "state": "decided"
       }
     ],
     "design": [
@@ -308,6 +313,13 @@
         "outcome": "An engineer can design a change with the plugin before writing it, and the resulting intent, ADR, and diagrams carry through to the pull request that implements it.",
         "stage": "implemented",
         "stage_source": "tracker"
+      },
+      {
+        "id": "findings-cleanup",
+        "name": "findings-cleanup",
+        "outcome": "The habit-sensors and structure scans report no debt finding in the 59 backlog groups, and the unit tests and the viewer build still pass.",
+        "stage": "backlog",
+        "stage_source": "goal"
       },
       {
         "id": "gate-doc-surfacing",
@@ -412,6 +424,13 @@
         "name": "react-viewer",
         "outcome": "A reader opens the bundle on three goal-shaped surfaces instead of five record-type tabs, an engineer changes one surface by opening one typed React component, and the file that ships is still one self-contained HTML page that publishes as an Artifact unchanged.",
         "stage": "superseded",
+        "stage_source": "tracker"
+      },
+      {
+        "id": "review-findings-feedback",
+        "name": "review-findings-feedback",
+        "outcome": "The technical review report shows each finding type as one block with a count, three examples, and a closed list of all findings. A person marks each finding fix, drop, or undecided, and a gate checks the marks before the backlog step reads them.",
+        "stage": "decided",
         "stage_source": "tracker"
       },
       {
@@ -859,6 +878,106 @@
         "title": "design-mode/E1"
       },
       {
+        "id": "findings-cleanup/E1",
+        "design": "findings-cleanup",
+        "epic_id": "E1",
+        "branch": null,
+        "pr": null,
+        "state": null,
+        "note": null,
+        "title": null
+      },
+      {
+        "id": "findings-cleanup/E2",
+        "design": "findings-cleanup",
+        "epic_id": "E2",
+        "branch": null,
+        "pr": null,
+        "state": null,
+        "note": null,
+        "title": null
+      },
+      {
+        "id": "findings-cleanup/E3",
+        "design": "findings-cleanup",
+        "epic_id": "E3",
+        "branch": null,
+        "pr": null,
+        "state": null,
+        "note": null,
+        "title": null
+      },
+      {
+        "id": "findings-cleanup/E4",
+        "design": "findings-cleanup",
+        "epic_id": "E4",
+        "branch": null,
+        "pr": null,
+        "state": null,
+        "note": null,
+        "title": null
+      },
+      {
+        "id": "findings-cleanup/E5",
+        "design": "findings-cleanup",
+        "epic_id": "E5",
+        "branch": null,
+        "pr": null,
+        "state": null,
+        "note": null,
+        "title": null
+      },
+      {
+        "id": "findings-cleanup/E6",
+        "design": "findings-cleanup",
+        "epic_id": "E6",
+        "branch": null,
+        "pr": null,
+        "state": null,
+        "note": null,
+        "title": null
+      },
+      {
+        "id": "findings-cleanup/E7",
+        "design": "findings-cleanup",
+        "epic_id": "E7",
+        "branch": null,
+        "pr": null,
+        "state": null,
+        "note": null,
+        "title": null
+      },
+      {
+        "id": "findings-cleanup/E8",
+        "design": "findings-cleanup",
+        "epic_id": "E8",
+        "branch": null,
+        "pr": null,
+        "state": null,
+        "note": null,
+        "title": null
+      },
+      {
+        "id": "findings-cleanup/E9",
+        "design": "findings-cleanup",
+        "epic_id": "E9",
+        "branch": null,
+        "pr": null,
+        "state": null,
+        "note": null,
+        "title": null
+      },
+      {
+        "id": "findings-cleanup/E10",
+        "design": "findings-cleanup",
+        "epic_id": "E10",
+        "branch": null,
+        "pr": null,
+        "state": null,
+        "note": null,
+        "title": null
+      },
+      {
         "id": "gate-doc-surfacing/E1",
         "design": "gate-doc-surfacing",
         "epic_id": "E1",
@@ -1040,7 +1159,7 @@
         "epic_id": "E1",
         "branch": "design/kanban-board",
         "pr": null,
-        "state": "in_progress",
+        "state": "closed",
         "note": null,
         "title": "The Kanban board",
         "design_doc": "kanban-board/E1"
@@ -1081,9 +1200,9 @@
         "epic_id": "E1",
         "branch": null,
         "pr": null,
-        "state": null,
+        "state": "open",
         "note": null,
-        "title": null,
+        "title": "The adapter reads the plan",
         "design_doc": "linear-tracker-adapter/E1"
       },
       {
@@ -1092,9 +1211,9 @@
         "epic_id": "E2",
         "branch": null,
         "pr": null,
-        "state": null,
+        "state": "open",
         "note": null,
-        "title": null,
+        "title": "The adapter writes progress",
         "design_doc": "linear-tracker-adapter/E2"
       },
       {
@@ -1103,9 +1222,9 @@
         "epic_id": "E3",
         "branch": null,
         "pr": null,
-        "state": null,
+        "state": "open",
         "note": null,
-        "title": null,
+        "title": "Ready and claim",
         "design_doc": "linear-tracker-adapter/E3"
       },
       {
@@ -1114,9 +1233,9 @@
         "epic_id": "E4",
         "branch": null,
         "pr": null,
-        "state": null,
+        "state": "open",
         "note": null,
-        "title": null,
+        "title": "Two authors",
         "design_doc": "linear-tracker-adapter/E4"
       },
       {
@@ -1125,9 +1244,9 @@
         "epic_id": "E5",
         "branch": null,
         "pr": null,
-        "state": null,
+        "state": "open",
         "note": null,
-        "title": null,
+        "title": "The docs and the rules",
         "design_doc": "linear-tracker-adapter/E5"
       },
       {
@@ -1136,9 +1255,9 @@
         "epic_id": "E6",
         "branch": null,
         "pr": null,
-        "state": null,
+        "state": "open",
         "note": null,
-        "title": null
+        "title": "The live smoke test"
       },
       {
         "id": "linear-tracker-adapter/E7",
@@ -1146,9 +1265,9 @@
         "epic_id": "E7",
         "branch": null,
         "pr": null,
-        "state": null,
+        "state": "open",
         "note": null,
-        "title": null
+        "title": "The install offer"
       },
       {
         "id": "maintainable-viewer/E1",
@@ -1196,7 +1315,7 @@
         "epic_id": "E1",
         "branch": null,
         "pr": null,
-        "state": "open",
+        "state": "closed",
         "note": null,
         "title": "The viewer",
         "design_doc": "mechanical-smells/E1"
@@ -1440,6 +1559,36 @@
         "state": "closed",
         "note": "The comment mechanism does not work today, and the engineer confirmed it on 2026-09-07. Three causes, all verified in the tree. First, LEDGER_AVAILABLE at viewer/index.html line 1399 tests only whether fetch exists in the browser, which is always true, so it never tells a reviewer that no ledger server is listening. Second, a failed POST falls back to localStorage and shows 'Will sync when server is reachable', although nothing syncs: no code reads that key back. Third, a published Artifact cannot reach any server, because the Artifact CSP blocks fetch, so every comment left where review actually happens is written to one browser's localStorage and lost. This epic also settles ADR-0019's anchoring under React, which owns the DOM the anchor walk uses. The transport is decided: the served viewer keeps POST /feedback under --allow-write, and the published Artifact marks comments read-only and exports them for paste-back through the copy-as-markdown path that already exists. The Artifact platform's own storage is rejected, because it would make the published page behave differently from the served one, which is the split ADR-0001 exists to prevent.",
         "title": "react-viewer/E9"
+      },
+      {
+        "id": "review-findings-feedback/E1",
+        "design": "review-findings-feedback",
+        "epic_id": "E1",
+        "branch": null,
+        "pr": null,
+        "state": null,
+        "note": null,
+        "title": null
+      },
+      {
+        "id": "review-findings-feedback/E2",
+        "design": "review-findings-feedback",
+        "epic_id": "E2",
+        "branch": null,
+        "pr": null,
+        "state": null,
+        "note": null,
+        "title": null
+      },
+      {
+        "id": "review-findings-feedback/E3",
+        "design": "review-findings-feedback",
+        "epic_id": "E3",
+        "branch": null,
+        "pr": null,
+        "state": null,
+        "note": null,
+        "title": null
       },
       {
         "id": "review-flight-deck/F0",
@@ -1860,7 +2009,7 @@
         "detail": {
           "target": "pr skill odyssey: SKILL.md, references/interview-guide.md, references/review-mode.md, references/pr-description-template.md, references/decision-records-lite.md",
           "from": "plugins/architect/skills/architecture",
-          "why": "SMELL: design mode tells Claude to read files inside the odyssey skill of the pr plugin. Grep counts 10 mentions of 'odyssey' in references/design-mode.md, 8 in SKILL.md (Hub resolution at line 85, odyssey PR review mode step 4 at line 163), and 1 in references/decision-records.md. A name in prose is not an import, but the file path inside another plugin's cache cannot resolve when pr is not installed. The pr plugin is not in architect's manifest dependencies. ADR candidate: copy the interview, assessment, and PR-template text into architect or into shared."
+          "why": "SMELL: design mode tells Claude to read files inside the odyssey skill of the pr plugin: SKILL.md, references/interview-guide.md, review-mode.md, pr-description-template.md, decision-records-lite.md, and baseline-derivation.md. Grep counts 10 mentions of 'odyssey' in references/design-mode.md, 8 in SKILL.md (Hub resolution at line 90, odyssey PR review mode step 4 at line 169, baseline-derivation.md at line 429), and 1 in references/decision-records.md (an ADR example, not a read). A name in prose is not an import, but the file path inside another plugin's cache cannot resolve when pr is not installed. The pr plugin is not in architect's manifest dependencies. ADR candidate: copy the interview, assessment, and PR-template text into architect or into shared."
         }
       },
       {
@@ -1868,9 +2017,9 @@
         "context": "architect",
         "kind": "forbidden-dependency",
         "detail": {
-          "target": "scripts of shared imported as Python",
+          "target": "modules of shared imported as Python",
           "from": "plugins/architect/scripts",
-          "why": "Rule holding, not a smell: the four architect scripts (check_design_svg, check_options_report, compute_scores, html_to_pdf) import no sibling plugin and no shared module. Grep of their imports shows only the standard library and playwright."
+          "why": "Rule holding, not a smell: the four architect scripts (check_design_svg, check_options_report, compute_scores, html_to_pdf) import no sibling plugin and no shared module. Grep of their imports shows only the standard library, and a lazy playwright import in html_to_pdf."
         }
       },
       {
@@ -1894,7 +2043,7 @@
           ],
           "allowed_inbound": [],
           "allowed_outbound": [],
-          "rule": "Static JSON. Declares dependency artifact@cobuilder-plugin only. Version 0.12.0 must match marketplace.json."
+          "rule": "Static JSON. Declares dependency artifact@cobuilder-plugin only. Version 0.15.6 matches marketplace.json."
         }
       },
       {
@@ -1916,7 +2065,7 @@
           "allowed_outbound": [
             "skill-architecture"
           ],
-          "rule": "Each command makes one Skill(\"architecture\", args=\"<mode> $ARGUMENTS\") call. Verified by grep: five files, five calls. Describe and decisions have no command file."
+          "rule": "Each command makes one Skill(\"architecture\", args=\"<mode> $ARGUMENTS\") call. Verified by grep: five files, five calls. Describe and decisions have no command file. The implement plugin has its own debug command with the same call (see canvas)."
         }
       },
       {
@@ -1937,7 +2086,7 @@
             "shared-skills",
             "shared-scripts"
           ],
-          "rule": "SMELL: also reads the odyssey skill of pr by name and file (see forbidden_dependencies). Calls Skill(\"cobuilder-artifacts\") by name for the viewer. Judgment lives in references/*.md (19 files)."
+          "rule": "SMELL: also reads the odyssey skill of pr by name and file (see forbidden_dependencies). Calls Skill(\"cobuilder-artifacts\") by name for the viewer. Judgment lives in 15 top-level references/*.md files, and in the books, corpus, reports, stacks, and templates folders. Also runs shared/structure_evidence.py and shared/tracker.py."
         }
       },
       {
@@ -1972,15 +2121,12 @@
             "mermaid",
             "ste-writing"
           ],
-          "public_interface": [
-            "Skill(\"mermaid\")",
-            "Skill(\"ste-writing\")"
-          ],
+          "public_interface": [],
           "allowed_inbound": [
             "skill-architecture"
           ],
           "allowed_outbound": [],
-          "rule": "A symlink into shared/. The architect context owns none of this text."
+          "rule": "A path inside the shared symlink. The plugin has no skills/mermaid or skills/ste-writing directory, so it does not publish them. The skill calls Skill(\"ste-writing\") with no prefix, and falls back to reading ${CLAUDE_PLUGIN_ROOT}/shared/skills/ste-writing/SKILL.md. The architect context owns none of this text."
         }
       },
       {
@@ -1995,7 +2141,7 @@
             "skill-architecture"
           ],
           "allowed_outbound": [],
-          "rule": "A symlink to ../../shared. The skill runs build_index, migrate_bundle, prose_budget, boundary_check, validate_decision_state, and habit_smells from here, by shell."
+          "rule": "A symlink to ../../shared. The skill runs build_index, migrate_bundle, prose_budget, boundary_check, habit_smells, structure_evidence, and tracker from here, by shell."
         }
       },
       {
@@ -2005,7 +2151,7 @@
         "detail": {
           "with": "shared",
           "pattern": "conformist",
-          "note": "Runs shared/build_index.py, migrate_bundle.py, prose_budget.py, boundary_check.py, validate_decision_state.py, and habit_smells.py by 'uv run' through the plugin's shared symlink. It imports none of them as Python."
+          "note": "Runs shared/build_index.py, migrate_bundle.py, prose_budget.py, boundary_check.py, habit_smells.py, structure_evidence.py, and tracker.py by 'uv run' through the plugin's shared symlink. It names shared/verify_bundle.py and shared/validate_decision_state.py in prose only. It reads shared/prose-budget.md, tracker-usage.md, pull-request-refresh.md, and the ste-writing skill files as text. It imports none of them as Python."
         }
       },
       {
@@ -2025,7 +2171,7 @@
         "detail": {
           "with": "pr",
           "pattern": "partnership",
-          "note": "pr:generate and pr:review call the decisions and describe modes by Skill name. SMELL: design mode also reads the odyssey skill's files (see forbidden_dependencies)."
+          "note": "pr calls the decisions mode (references/decision-records-lite.md line 17) and the describe mode (skills/odyssey/SKILL.md line 350) by Skill(\"architect:architecture\"). SMELL: design mode also reads the odyssey skill's files (see forbidden_dependencies), and the pr references cite architect files by name."
         }
       },
       {
@@ -3111,7 +3257,7 @@
         "kind": "forbidden-dependency",
         "detail": {
           "target": "authored content",
-          "why": "CLAUDE.md principle 2: a script moves data and never authors judgment. build_index.py is the only writer of data/adrs.json and data/index.json (write_text calls at build_index.py lines 1739 and 1748)."
+          "why": "CLAUDE.md principle 2: a script moves data and never authors judgment. build_index.py is the only writer of data/adrs.json and data/index.json (write_text calls at build_index.py lines 1746 and 1755). It also writes the matching index.js, adrs.js, and designs.js files."
         }
       },
       {
@@ -3164,7 +3310,7 @@
             "gate-parsers",
             "tracker-port"
           ],
-          "rule": "Run by shell, not imported by plugins. build_index.py imports _bundle_meta, prose_budget, slice_table, gate_status, validate_decision_state, and tracker_port (projector, reader). verify_bundle.py imports _bundle_meta, boundary_check, and prose_budget. boundary_check.py, prose_budget.py, validate_decision_state.py, and habit_smells.py import no sibling module. build_index.py and validate_decision_state.py need PyYAML. habit_smells.py runs the habit-sensors tool and git by subprocess."
+          "rule": "Run by shell, not imported by plugins. build_index.py imports _bundle_meta, prose_budget, slice_table, gate_status, validate_decision_state, and tracker_port (projector, reader). verify_bundle.py imports _bundle_meta, boundary_check, and prose_budget. boundary_check.py, prose_budget.py, validate_decision_state.py, and habit_smells.py import no sibling module. validate_decision_state.py loads skills/ste-writing/ste-lint.py by path. build_index.py and validate_decision_state.py need PyYAML. habit_smells.py runs the habit-sensors tool and git by subprocess."
         }
       },
       {
@@ -3185,7 +3331,7 @@
             "bundle-meta",
             "tracker-port"
           ],
-          "rule": "SMELL: migrate_bundle.py probes the artifact plugin's viewer path (see forbidden_dependencies). migrate_bundle.py imports _bundle_meta. migrate_png_assets_to_webp.py imports _manifest. strip_goal_stage.py imports tracker_port.reader. Append a ladder step to change data or layout, and never call extract_story.py."
+          "rule": "SMELL: migrate_bundle.py probes the artifact plugin's viewer path (see forbidden_dependencies). Its error text also names the commands /pr:baseline and /pr:generate, as text only. migrate_bundle.py imports _bundle_meta. migrate_png_assets_to_webp.py imports _manifest. strip_goal_stage.py imports tracker_port.reader. Append a ladder step to change data or layout, and never call extract_story.py."
         }
       },
       {
@@ -3294,7 +3440,7 @@
           ],
           "allowed_inbound": [],
           "allowed_outbound": [],
-          "rule": "Leaf text. Reached through each plugin's shared symlink."
+          "rule": "Leaf text. A caller makes a Skill call, and falls back to ${CLAUDE_PLUGIN_ROOT}/shared/skills/<name>/SKILL.md through the plugin's shared symlink. No plugin skills/ folder links to these skills."
         }
       },
       {
@@ -3315,7 +3461,7 @@
           ],
           "allowed_inbound": [],
           "allowed_outbound": [],
-          "rule": "Leaf: standard library and its own modules. implement structure_runner.py imports it. architect runs structure_evidence.py --repo in architect review mode, and the install command runs structure_signals.py. structure/git.py runs git by subprocess. structure/boundary.py and structure/slice_edges.py read docs/architecture/contexts/*/boundary.yaml."
+          "rule": "Leaf: the structure/ package (29 files) imports only the standard library and its own modules. structure_evidence.py also imports PyYAML when it loads, and the package reads boundary records with a line reader when it does not. implement structure_runner.py imports it. architect runs structure_evidence.py --repo in architect review mode, and the install command runs structure_signals.py. structure/git.py runs git by subprocess. structure/boundary.py and structure/slice_edges.py read docs/architecture/contexts/*/boundary.yaml."
         }
       },
       {
@@ -3325,7 +3471,7 @@
         "detail": {
           "with": "architect",
           "pattern": "shared-kernel",
-          "note": "Consumed by shell only: build_index, migrate_bundle, prose_budget, boundary_check, validate_decision_state, tracker, habit_smells, and structure_evidence in architect review mode."
+          "note": "Consumed by shell only: build_index, migrate_bundle, verify_bundle, prose_budget, boundary_check, validate_decision_state, tracker, habit_smells, and structure_evidence in architect review mode. The design-mode reference links pull-request-refresh.md by path, and the skill reaches ste-writing by Skill call or by the shared path."
         }
       },
       {
@@ -3335,7 +3481,7 @@
         "detail": {
           "with": "pr",
           "pattern": "shared-kernel",
-          "note": "Consumed by import (_bundle_meta, _manifest) and by shell (migrate_bundle, build_index, verify_bundle, tracker)."
+          "note": "Consumed by import (_bundle_meta, _manifest) and by shell (migrate_bundle, build_index, verify_bundle, prose_budget, boundary_check, tracker). The odyssey skill reaches mermaid and ste-writing by Skill call, with the shared path as the fallback."
         }
       },
       {
@@ -3345,7 +3491,7 @@
         "detail": {
           "with": "artifact",
           "pattern": "shared-kernel",
-          "note": "Consumed by import (_bundle_meta, ledger, gate_status, slice_table, tracker_port.reader) and by shell (build_index, migrate_bundle, tracker)."
+          "note": "Consumed by import (_bundle_meta, ledger, gate_status, slice_table, tracker_port.reader) and by shell (build_index, migrate_bundle, tracker). A canvas reference names ste-lint.py by the shared path."
         }
       },
       {
@@ -3355,7 +3501,7 @@
         "detail": {
           "with": "implement",
           "pattern": "shared-kernel",
-          "note": "Consumed by import (slice_table, gate_status, tracker_port.reader in verify_gate.py) and by shell (build_index, tracker, structure_evidence in VALIDATE). The tracker hook scripts run tracker.py by subprocess. structure_runner.py imports structure_signals and structure.keys."
+          "note": "Consumed by import (slice_table, gate_status, tracker_port.reader in verify_gate.py) and by shell (build_index, tracker, structure_evidence in VALIDATE). The tracker hook scripts run tracker.py by subprocess. structure_runner.py imports structure_signals and structure.keys, and reads structure-messages.json by path. The build skill links pull-request-refresh.md by path."
         }
       },
       {
@@ -3365,7 +3511,7 @@
         "detail": {
           "with": "cobuilder-packaging",
           "pattern": "shared-kernel",
-          "note": "The umbrella plugin cobuilder-full-lifecycle imports ledger in watch_feedback.py. Its install command and setup skill run tracker.py and structure_signals by shell."
+          "note": "The umbrella plugin cobuilder-full-lifecycle imports ledger in watch_feedback.py. Its install command and setup skill run tracker.py, build_index, strip_goal_stage, and structure_signals by shell."
         }
       }
     ],
@@ -4659,11 +4805,141 @@
         "state": "planned"
       },
       {
+        "id": "linear-tracker-adapter/1",
+        "feature": "linear-tracker-adapter",
+        "n": 1,
+        "title": "Tracer bullet: the contract read cases pass on the linear adapter",
+        "ends_with": "`linear` joins `ADAPTER_BUILDERS` and `READ_ADAPTER_BUILDERS`, and a ledger marks each case that a later slice owns. The cases for reads, text fields, the envelope round trip, capabilities, projector parity, and migrate pass on `linear`. `tracker.py doctor` over the adapter reports `rich_envelope` true and the other three flags false.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "linear-tracker-adapter/2",
+        "feature": "linear-tracker-adapter",
+        "n": 2,
+        "title": "A close counts only with proof, and archived issues stay in the read",
+        "ends_with": "A test moves a slice to Done in `FakeLinear` with no passing score. The record reads as open, and the next slice stays blocked. A canceled slice reads as closed only with the outcome skipped. An archived closed slice stays in a full read and counts as a closed blocker. An issue with no envelope lists as unplanned and is never ready.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "linear-tracker-adapter/3",
+        "feature": "linear-tracker-adapter",
+        "n": 3,
+        "title": "The key, the request budget, and prepare",
+        "ends_with": "A full read of 265 issues makes no more than 8 requests. A stubbed rate-limit answer gives exit 3 with the reset time, and `doctor` shows `requests_left` and `reset_at`. A missing `LINEAR_API_KEY` gives exit 3 and names the variable. `tracker.py prepare` checks the key, the team, and the four mapped states, and it creates a missing label.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "linear-tracker-adapter/4",
+        "feature": "linear-tracker-adapter",
+        "n": 4,
+        "title": "A slice result shows in Linear",
+        "ends_with": "`set-slice-state`, `record-attempt`, `escalate`, `skip-slice`, and `add-note` change `FakeLinear`. The workflow state moves through the map, and a renamed state of the same type still maps. The attachment title shows the state word, score, and attempts. An envelope with scalars, a path, and a list of paths round-trips with no difference.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "linear-tracker-adapter/5",
+        "feature": "linear-tracker-adapter",
+        "n": 5,
+        "title": "Program, epic, and pull request state show in Linear",
+        "ends_with": "The program, epic, and gate cases of the contract suites pass on `linear`: stage, lifecycle follow-through, gate value, and epic state. The program issue shows its gate dates and stage. An epic keeps its branch. A pull request is a linked issue that never blocks, and a merge closes it.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "linear-tracker-adapter/6",
+        "feature": "linear-tracker-adapter",
+        "n": 6,
+        "title": "Next-ready follows the slice and epic order",
+        "ends_with": "The ready, pull request, and `sync` cases of the contract suites pass on `linear`. A slice is ready when it is open and unclaimed, each blocker is closed, and its epic has no open blocker or future defer date. A pull request and an unplanned issue are never ready.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "linear-tracker-adapter/7",
+        "feature": "linear-tracker-adapter",
+        "n": 7,
+        "title": "One claim wins, and a crashed claim can end",
+        "ends_with": "Two claims on one slice in `FakeLinear` give the slice to the earlier server time, with a nonce tie-break. Only the winner writes the assignee. The loser and a held slice get a refusal, and `claim-next` takes the next ready slice. `set-slice-state open` removes the claim and the assignee. A half-made claim on a slice that is not in progress, and older than two minutes, does not block a new claim. `doctor` lists each held claim with its age, so a person can end the claim of a crashed session. The `LINEAR_PENDING` ledger is empty.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "linear-tracker-adapter/8",
+        "feature": "linear-tracker-adapter",
+        "n": 8,
+        "title": "A change by a person shows at the next sync",
+        "ends_with": "A reorder, a rename, or a re-parent in `FakeLinear` shows in `plan_changes` with the field, old value, and new value, and `sync` posts one comment. A write by CoBuilder alone raises none. `tracker.py sync` prints `plan_changes` when it is set.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "linear-tracker-adapter/9",
+        "feature": "linear-tracker-adapter",
+        "n": 9,
+        "title": "The seed keeps the plan of Linear, and shared code skips unplanned issues",
+        "ends_with": "A second `seed-from-files` run changes nothing and reports a differing plan field as a conflict. `projector.py` and `regenerate-status-files` skip an unplanned issue without error, and they rewrite the state lines from Linear records.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "linear-tracker-adapter/10",
+        "feature": "linear-tracker-adapter",
+        "n": 10,
+        "title": "The docs and the boundary match the code",
+        "ends_with": "`shared/tracker-adapter-linear.md` exists and names the recommended team settings and the manual release path: `set-slice-state <id> open` for a crashed claim on a slice in progress. `tracker-usage.md` lists the Linear config keys. The `tracker-port` members in `boundary.yaml` include `linear*.py`, and `boundary_check.py --require` prints `shared: ok`. A grep test finds no Linear API call outside `linear*.py` and no key in the repo.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "linear-tracker-adapter/11",
+        "feature": "linear-tracker-adapter",
+        "n": 11,
+        "title": "Principle 7 allows the tracker call",
+        "ends_with": "CLAUDE.md principle 7 names the API call of the configured tracker adapter as a third outside action. A blind agent that gets the changed file and a Linear task treats the call as allowed and still asks before a push.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "linear-tracker-adapter/12",
+        "feature": "linear-tracker-adapter",
+        "n": 12,
+        "title": "The unverified rows pass in a test workspace",
+        "ends_with": "`tests/test_tracker_linear_live.py` runs in a test workspace. It passes six rows: the claim order, the repeated create, the three-level chain, the login map, the archived read by id, and the metadata size. The default run skips it. The recorded responses are checked in, and a default-run test replays them against `LinearClient`. `FakeLinear` matches the result.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "linear-tracker-adapter/13",
+        "feature": "linear-tracker-adapter",
+        "n": 13,
+        "title": "Setup offers linear and runs prepare after approval",
+        "ends_with": "`cobuilder-setup` offers `linear` beside `beads` and `files`, asks for the team and project, checks the key, and asks approval before `prepare`. `tests/test_install_tracker_config.py` passes with the new choice.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
         "id": "mechanical-smells/1",
         "feature": "mechanical-smells",
         "n": 1,
         "title": "Tracer bullet: the logic layer",
-        "ends_with": "`habit-sensors` reports no finding for those five files. The viewer tests pass, the exported names of `model.ts` and the data layer match the list taken before the slice, and the committed `index.html` rebuilds byte-identically.",
+        "ends_with": "`habit-sensors` reports no finding, other than `non-essential-comment`, for those five files. The viewer tests pass, the exported names of `model.ts` and the data layer match the list taken before the slice, and the committed `index.html` rebuilds byte-identically.",
         "score": "1.00",
         "attempts": 1,
         "state": "completed"
@@ -4673,7 +4949,7 @@
         "feature": "mechanical-smells",
         "n": 2,
         "title": "The atoms and sections: split `shell/atoms.tsx`, `shell/sections.tsx`, and the three `shell/panels/*` files",
-        "ends_with": "`habit-sensors` reports no finding for those five files. The seven section renderers and the atom vocabulary import from their old files, and the section tests pass.",
+        "ends_with": "`habit-sensors` reports no finding, other than `non-essential-comment`, for those five files. The seven section renderers and the atom vocabulary import from their old files, and the section tests pass.",
         "score": "1.00",
         "attempts": 1,
         "state": "completed"
@@ -4683,7 +4959,7 @@
         "feature": "mechanical-smells",
         "n": 3,
         "title": "The change surface: split the five `shell/change/*` files, `shell/DiagramTiles.tsx`, and `shell/Pager.tsx`, and fix the `react-hooks/exhaustive-deps` finding",
-        "ends_with": "`habit-sensors` reports no finding for those seven files, the change-view tests pass, and the diagram tiles still render.",
+        "ends_with": "`habit-sensors` reports no finding, other than `non-essential-comment`, for those seven files, the change-view tests pass, and the diagram tiles still render.",
         "score": "1.00",
         "attempts": 1,
         "state": "completed"
@@ -4693,7 +4969,7 @@
         "feature": "mechanical-smells",
         "n": 4,
         "title": "The shell and chrome: split `ShellApp`, the sheet, the drawer, the rail, the top bar, the hooks, the work board, and the long tail of 17 files. Fix the `jsx-a11y/media-has-caption` finding and the 2 non-null assertions in `shell/App.tsx`",
-        "ends_with": "`habit-sensors` reports no finding for those 17 files, `ShellApp` and `Theme` still export from `shell/App.tsx`, and the full viewer suite and the build pass.",
+        "ends_with": "`habit-sensors` reports no finding, other than `non-essential-comment`, for those 17 files, `ShellApp` and `Theme` still export from `shell/App.tsx`, and the full viewer suite and the build pass.",
         "score": "1.00",
         "attempts": 2,
         "state": "completed"
@@ -4703,7 +4979,7 @@
         "feature": "mechanical-smells",
         "n": 5,
         "title": "The viewer test files: split large `describe` blocks by concern in the 20 `*.test.*` files. Remove the 2 `any`, the 10 non-null assertions, and the 8 duplicate imports",
-        "ends_with": "`habit-sensors` reports no finding for the 20 test files, apart from each recorded 13-to-30-line callback. The test count and every assertion stay the same, and the suite passes.",
+        "ends_with": "`habit-sensors` reports no finding, other than `non-essential-comment`, for the 20 test files, apart from each recorded 13-to-30-line callback. The test count and every assertion stay the same, and the suite passes.",
         "score": "1.00",
         "attempts": 1,
         "state": "completed"
@@ -4712,8 +4988,8 @@
         "id": "mechanical-smells/6",
         "feature": "mechanical-smells",
         "n": 6,
-        "title": "The comments in viewer source: review each of the 658 flagged comments in 42 files. Delete it, or keep it reworded when it explains why",
-        "ends_with": "`habit-sensors` reports no `non-essential-comment` finding for the 42 source files. A reviewer sample of at least 20 deleted comments finds no more than one that explained why.",
+        "title": "The comments in viewer source: review each flagged comment in the viewer source files. Delete the ones that restate the code, the dividers, and dead code. Keep each comment that explains why, reworded shorter where that helps, and record it",
+        "ends_with": "The sensor reports no `non-essential-comment` finding beyond the kept-comments records for the source files, and the viewer code is unchanged once comments are stripped. A reviewer sample finds at most one lost why-comment among 20 deleted ones, and at most two restatements among 20 kept ones.",
         "score": "1.00",
         "attempts": 1,
         "state": "completed"
@@ -4722,8 +4998,8 @@
         "id": "mechanical-smells/7",
         "feature": "mechanical-smells",
         "n": 7,
-        "title": "The comments in viewer tests: review each of the 422 flagged comments in 20 files, with the same rule",
-        "ends_with": "`habit-sensors` reports no `non-essential-comment` finding for the 20 test files, and the reviewer sample meets the same limit. The viewer then reports no finding apart from the recorded residual.",
+        "title": "The comments in viewer tests: the same review for the `*.test.*` files and the `testSupport` files",
+        "ends_with": "The sensor reports no `non-essential-comment` finding beyond the records, the test code is unchanged once comments are stripped, and the reviewer samples meet the same limits. The viewer then reports no finding apart from the kept why-comments and the recorded residuals.",
         "score": "1.00",
         "attempts": 1,
         "state": "completed"
@@ -4849,10 +5125,70 @@
         "state": "completed"
       },
       {
+        "id": "policy-deciders/1",
+        "feature": "policy-deciders",
+        "n": 1,
+        "title": "The policy file is the control",
+        "ends_with": "`web_page_host.ts --policy <file>` copies the core policy file once to a missing path and never rewrites the core file. A host test edits the file by hand: with `orchestrator-reply` at ASK, the next orchestrator reply opens an attention item, and at ALLOW it reaches the team lead under that rule, with no restart. A file that does not load gives ASK for each reply, and `GET /api/state` shows `answerSwitch` as `on`, `off`, `custom`, or `error`",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "policy-deciders/2",
+        "feature": "policy-deciders",
+        "n": 2,
+        "title": "The switch on the page",
+        "ends_with": "The page has the switch \"Orchestrator answers for me\". `POST /api/policy` with the page token sets the verdict of `orchestrator-reply` to ALLOW or ASK, writes by rename, and appends one log line with the time and the author `engineer`. A live run shows an orchestrator reply reach the team lead with the switch on, and open an attention item with the switch off",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "policy-deciders/3",
+        "feature": "policy-deciders",
+        "n": 3,
+        "title": "A rule asks a decider",
+        "ends_with": "A file rule with `\"verdict\": \"DECIDE\"` and a `decider` loads and validates. `evaluate` stays pure and sync, and it returns ASK with a `decider` field. A DENY rule and an ASK rule win before the decider rule, and the two ADR-0053 guards run first. The policy hash covers the decider. `sync-core` runs, and the Pi and Claude Code tests pass with no assertion changed",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "policy-deciders/4",
+        "feature": "policy-deciders",
+        "n": 4,
+        "title": "The gate asks the decider",
+        "ends_with": "The steer tool calls the decider for a `decider` field with a fake decider. ALLOW sends the steer. DENY opens an attention item with the verdict DENY. A timeout, a network error, a non-2xx reply, bad JSON, an unknown verdict, and an unset `auth_env` variable each give ASK and send nothing. The authorization record and the attention item name the decider, its answer, and its latency. No key appears in a record",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "policy-deciders/5",
+        "feature": "policy-deciders",
+        "n": 5,
+        "title": "A reference decider",
+        "ends_with": "`probes/reference_decider/decider_server.ts` serves `POST /decide` over `node:http`, asks a model for a JSON-only reply, and answers the decider contract. A contract test runs the decider call of slice 4 against it with a stub model. A reply that is not JSON gives ASK",
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
+      },
+      {
+        "id": "policy-deciders/6",
+        "feature": "policy-deciders",
+        "n": 6,
+        "title": "The decider decides a live steer",
+        "ends_with": "`decider-record.md` shows a live run on the web page host with the reference decider and an Ollama Cloud model: one steer allowed and one steer denied by the decider, each with its authorization record or attention item, the answer, and the latency. The record states the model, the timeout, and the latency that it measured",
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
+      },
+      {
         "id": "priority-ask-question/1",
         "feature": "priority-ask-question",
         "n": 1,
-        "title": "**Probe mod**",
+        "title": "Probe mod",
         "ends_with": "`claude --plugin-dir priority-dev/probes/ask-hold` loads a mod. `/ask-probe hold` and `/ask-probe pass` set the mode. In hold mode, a main-loop AskUserQuestion call opens a pane with each question, its options, a shape choice, and Send, and Send returns that shape as the tool's result. Each event writes one line to `probe.jsonl`. The mod tests pass",
         "score": "0.917",
         "attempts": 1,
@@ -4862,7 +5198,7 @@
         "id": "priority-ask-question/2",
         "feature": "priority-ask-question",
         "n": 2,
-        "title": "**Probe record**",
+        "title": "Probe record",
         "ends_with": "`probe-record.md` states, from a live run: if the call stayed open for two minutes, which answer shape the agent received, what a refused shape showed, and if the transcript held the `tool_use` at the catch. Each answer quotes its `probe.jsonl` line",
         "score": "1.00",
         "attempts": 3,
@@ -4872,7 +5208,7 @@
         "id": "priority-ask-question/3",
         "feature": "priority-ask-question",
         "n": 3,
-        "title": "**Open-question input**",
+        "title": "Open-question input",
         "ends_with": "`uv run priority interpret <transcript> --open-question q.json` builds a brief with an `OPEN QUESTION` section and prints a reading with `stop_kind: question`. Without the flag, the brief equals the stored snapshot and `stop_kind` is `turn_end`",
         "score": "1.00",
         "attempts": 1,
@@ -4882,17 +5218,267 @@
         "id": "priority-ask-question/4",
         "feature": "priority-ask-question",
         "n": 4,
-        "title": "**Question in the reader**",
+        "title": "Question in the reader",
         "ends_with": "The probe's hold, card, and answer move into `cobuilder-priority`. With the reader on, a main-loop AskUserQuestion call opens the pane with each question, its options, and one Other input. Send returns `{ questions, answers }`. A question job runs `priority interpret --open-question`, and the reading fills in under the card with `stop_kind: question`. The \"What will be sent\" block of `question-card.svg` frames every draft in the pane. The mark stores the answers. Esc refuses with no `$` call, and a failed child opens the dialog. `claude plugin test plugins/cobuilder-priority` passes",
         "score": "0.929",
         "attempts": 1,
         "state": "completed"
       },
       {
+        "id": "priority-dev-pi-extension/1",
+        "feature": "priority-dev-pi-extension",
+        "n": 1,
+        "title": "Plugin from the priority-dev marketplace",
+        "ends_with": "`/plugin marketplace add ./priority-dev` lists `cobuilder-priority`, and `/plugin install cobuilder-priority@priority-dev` installs it from `priority-dev/hosts/claude-code`. `/cobuilder-priority:install` writes the reader settings under the new key. The cobuilder-plugin marketplace and the umbrella install no longer name the plugin. `claude plugin test priority-dev/hosts/claude-code` and `uv run pytest tests -q` pass",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-pi-extension/2",
+        "feature": "priority-dev-pi-extension",
+        "n": 2,
+        "title": "Python files named by their result",
+        "ends_with": "Every file of `priority-dev/src/priority` and `priority-dev/tests` sits at its path in the layout of `02-architecture.md`. `uv run --project priority-dev pytest priority-dev/tests -q` passes with the same test count as before. The saved D1 program loads, and `priority interpret` prints the same reading for a stored transcript. The structure record shows no twin-name finding under `priority-dev/src`",
+        "score": "1.00",
+        "attempts": 3,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-pi-extension/3",
+        "feature": "priority-dev-pi-extension",
+        "n": 3,
+        "title": "Probe extension",
+        "ends_with": "`priority-dev/probes/host-probe` loads in Pi with `pi install` and in OMP with `omp plugin link`. It writes one line to `probe.jsonl` for each stop event, pane draw, key, and question call, and it can hold a question call. Its tests pass",
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-pi-extension/4",
+        "feature": "priority-dev-pi-extension",
+        "n": 4,
+        "title": "Probe record",
+        "ends_with": "`probe-record.md` answers, from a live run in each host and quoting its `probe.jsonl` lines: how many stop events fire per turn, whether the overlay pane draws and takes `alt+p`, whether the OMP `ask` call can be held and answered, and the first line of an OMP session file",
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-pi-extension/5",
+        "feature": "priority-dev-pi-extension",
+        "n": 5,
+        "title": "Claude Code through the transcript writer",
+        "ends_with": "The brief builder reads only a priority transcript. A Claude Code session goes through `host_transcript_dialect.py`, `from_claude_code.py`, and `priority_dev_transcript_writer.py`, and the 56 scored briefs stay byte-identical. A Bash call of `priority read` and its result do not reach the next brief",
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-pi-extension/6",
+        "feature": "priority-dev-pi-extension",
+        "n": 6,
+        "title": "A Pi or OMP session gives a brief",
+        "ends_with": "`uv run priority brief <pi-session.jsonl>` prints a stop brief of the active branch. A compaction or branch summary shows as a summary line, never a client error. A `priority_read` tool call and its result do not reach the brief. The digest store keys on the session id",
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-pi-extension/7",
+        "feature": "priority-dev-pi-extension",
+        "n": 7,
+        "title": "One Reading for one session file",
+        "ends_with": "`uv run priority read <session-file>` prints one Reading with the digest, the steps, `host`, `dialect`, and `score_holds`, for a Pi, OMP, or Claude Code session file, with no dialect flag. Only the digest brief can shrink. An over-budget interpreter brief gives an abstain. A bad file exits 1 before any model call",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-pi-extension/8",
+        "feature": "priority-dev-pi-extension",
+        "n": 8,
+        "title": "Score holds for Claude Code",
+        "ends_with": "`program-scores.json` holds the 56-stop Claude Code score of D1. `priority read` on a Claude Code file prints `score_holds: true`, on a Pi file `false`, and with another program `false`",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-pi-extension/9",
+        "feature": "priority-dev-pi-extension",
+        "n": 9,
+        "title": "Pi and OMP score",
+        "ends_with": "A labelled sample of Pi and OMP stops from at least 5 sessions exists. A score report gives D1's score and the interval of its difference from 0.654. `program-scores.json` gets the `pi` entry, and `priority read` on a Pi file prints the matching `score_holds`. When the score is clearly below 0.654, the report says that abort gate 3 fires",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-pi-extension/10",
+        "feature": "priority-dev-pi-extension",
+        "n": 10,
+        "title": "Cards and drafts from the core",
+        "ends_with": "`priority-dev/core/cards_generation` gives the card view and the draft text. Every golden reading in `core/golden_readings` gives its expected card and draft in the core tests and in the Claude Code plugin tests. The 25 Claude Code test files pass unchanged",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-pi-extension/11",
+        "feature": "priority-dev-pi-extension",
+        "n": 11,
+        "title": "Reader queue from the core",
+        "ends_with": "The Claude Code plugin runs each stop through `core/queue_reader`: one reading at a time, the newest waiting stop only, and a pending record that a reload restores. It reaches the process, store, and clock only through `core/host_ports.ts`. The plugin tests pass unchanged, and the boundary records cover `priority-dev/core` and `priority-dev/hosts`",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-pi-extension/12",
+        "feature": "priority-dev-pi-extension",
+        "n": 12,
+        "title": "A stop gives a card in the pane",
+        "ends_with": "In Pi and in OMP, `/priority-on` turns the reader on, and a turn end gives one reading, once, in the pane at the right. The status line shows the running and done states. `alt+p` focuses the pane. With the reader off, a turn end runs nothing",
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-pi-extension/13",
+        "feature": "priority-dev-pi-extension",
+        "n": 13,
+        "title": "Send the chosen steps",
+        "ends_with": "In the pane, the engineer selects steps, reads the draft, and presses `s` to send it or `e` to edit it. The mark records `sent`, and a verdict and a note can be added. Marks and readings follow the session branch after a reload. A notify step shows above the editor, and a reading that needs the engineer raises a toast",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-pi-extension/14",
+        "feature": "priority-dev-pi-extension",
+        "n": 14,
+        "title": "The priority_read tool",
+        "ends_with": "A coding agent in Pi or OMP calls `priority_read` and gets one Reading in `details`, with no pane drawn. With no `session_file`, it reads the current session. The next brief of that session leaves the call out",
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-pi-extension/15",
+        "feature": "priority-dev-pi-extension",
+        "n": 15,
+        "title": "A Pi question in the pane",
+        "ends_with": "With the reader on, an `AskUserQuestion` call in Pi opens the question card in the pane, holds the call, and Send returns the answers. The reading fills in under the card with `stop_kind: question`. When the hold fails, the host dialog opens and the reading shows beside it",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-pi-extension/16",
+        "feature": "priority-dev-pi-extension",
+        "n": 16,
+        "title": "An OMP question",
+        "ends_with": "When probe E1 shows that OMP's `ask` call can be held, an `ask` call with `questions[]` opens the question card and Send answers it, and an HTML-only call gets no reading. When the probe shows it cannot, the OMP dialog opens as usual and the reader adds nothing. A test covers the branch that the probe chose",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-pi-extension/17",
+        "feature": "priority-dev-pi-extension",
+        "n": 17,
+        "title": "A working route",
+        "ends_with": "`probe-record.md` names one route, from a live run, by which a child started with PiHarness gives the orchestrator a Reading of its stop. A container child that runs the Pi package is tried first",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-pi-extension/18",
+        "feature": "priority-dev-pi-extension",
+        "n": 18,
+        "title": "evaluate decides",
+        "ends_with": "`core/policy_execution` evaluates an action against `priority-policy.json`. Table tests over the golden readings pass: the first DENY wins, then ASK, then ALLOW, no match gives ASK, a question stop gives ASK, and an ALLOW needs the newest Reading with `score_holds`, no `needs_human`, and no abstain. Each decision holds the rule id, the policy hash, the action hash, and the state digest",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-pi-extension/19",
+        "feature": "priority-dev-pi-extension",
+        "n": 19,
+        "title": "The orchestrator notifies",
+        "ends_with": "A child's stop sends `child.reading`. The advisor proposes an action, `evaluate` decides, and an ASK or DENY opens an attention item that a notifier sends to the engineer",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-pi-extension/20",
+        "feature": "priority-dev-pi-extension",
+        "n": 20,
+        "title": "The orchestrator answers",
+        "ends_with": "An allowed action reaches the child with `submit`, `steer`, or `signal`, after the actuator writes the authorization record and runs `evaluate` again. A changed draft or a second send with the same action hash sends nothing",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-pi-extension/21",
+        "feature": "priority-dev-pi-extension",
+        "n": 21,
+        "title": "The Claude Code plugin reads with one command",
+        "ends_with": "The plugin runs each stop through `priority read` and the core's one-command read. The two-command read and the three re-export files are gone. The plugin tests import from the core and pass. A reading in Claude Code shows the same card and draft as before for the golden readings, and carries `host`, `dialect`, and `score_holds`",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-pi-extension/22",
+        "feature": "priority-dev-pi-extension",
+        "n": 22,
+        "title": "Varied labels, split by session",
+        "ends_with": "New Claude Code, Pi, and OMP sessions are labelled and confirmed, with stops that use `reply`, `continue_until`, and `ask_human` role `do`. Each host's sessions are split by session into train and holdout. The 37 Pi/OMP stops of slice 9 stay in the holdout",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "priority-dev-pi-extension/23",
+        "feature": "priority-dev-pi-extension",
+        "n": 23,
+        "title": "D1 recompiled and rescored",
+        "ends_with": "D1 is recompiled on the train part only. A score report gives its score on each host's holdout, beside the current D1, and `program-scores.json` gets the new program's entries",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "priority-dev-pi-extension/24",
+        "feature": "priority-dev-pi-extension",
+        "n": 24,
+        "title": "The editor keeps the keyboard",
+        "ends_with": "In Pi and in OMP, `/priority-on` and `/priority-pane` leave the focus in the editor, so typed text reaches the prompt. Only `alt+p` (`alt+shift+r` in OMP) and a held question move the focus to the pane. `esc` gives the focus back in the legacy, kitty, and modifyOtherKeys encodings, and a release or repeat of `esc` never hides the pane. Live captures in Pi and OMP send the kitty `esc`",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-pi-extension/25",
+        "feature": "priority-dev-pi-extension",
+        "n": 25,
+        "title": "A click focuses the pane, and the border names the move",
+        "ends_with": "In Pi, a left mouse press on the pane moves the focus to it, and a click in the editor gives it back. The pane follows each focus change through the `focused` property that Pi sets. The bottom border of the pane shows the one move that applies now: `alt+p or click: focus`, or `esc: back to editor`. In OMP the widget border shows `alt+shift+r: open card` and the card modal shows `esc: close`. Live captures in Pi and OMP",
+        "score": "0.90",
+        "attempts": 2,
+        "state": "completed"
+      },
+      {
         "id": "priority-dev-spike/1",
         "feature": "priority-dev-spike",
         "n": 1,
-        "title": "**Model probe**",
+        "title": "Model probe",
         "ends_with": "`uv run python priority-dev/probes/model_probe.py <transcript> [--model interpreter\\|digest] [--repeat N]` runs the model on three redacted real transcripts and prints the five facts, an action kind, a quote, and whether the quote is in the text, plus the agreement across repeats. `probes/model-probe.md` states the JSON validity, the rate-limit count, the agreement, and one full prompt with its replies. The call log stores the prompt text",
         "score": "0.875",
         "attempts": 5,
@@ -4902,7 +5488,7 @@
         "id": "priority-dev-spike/2",
         "feature": "priority-dev-spike",
         "n": 2,
-        "title": "**Hook command and scratch-session probe**",
+        "title": "Hook command and scratch-session probe",
         "ends_with": "The command `priority-hook` reads a hook event on stdin and appends one line, with `$TMUX_PANE` and a time, to a local file. An installer writes marked entries for Stop, PermissionRequest, and PreToolUse on AskUserQuestion into the settings file of a scratch project, and the uninstall removes only those entries. A scratch Claude Code session in a tmux pane triggers each event. `probes/hook-probe.md` states whether `$TMUX_PANE` was set, the fields seen, the transcript lag after Stop, what the transcript holds when `/goal` clears, and whether the permission dialog shows while a PermissionRequest hook waits and closes after an allow. A failing hook exits 0 within 5 seconds, and the bypass file makes every hook a no-op",
         "score": "1.00",
         "attempts": 1,
@@ -4912,7 +5498,7 @@
         "id": "priority-dev-spike/3",
         "feature": "priority-dev-spike",
         "n": 3,
-        "title": "**Tmux paste probe**",
+        "title": "Tmux paste probe",
         "ends_with": "`probes/tmux-probe.md` states, for 10 trials in an idle pane and 10 in a busy pane, whether a paste is lost and how newlines arrive. It uses `tmux load-buffer` and `paste-buffer`, and only on the scratch pane",
         "score": "1.00",
         "attempts": 1,
@@ -4922,7 +5508,7 @@
         "id": "priority-dev-spike/4",
         "feature": "priority-dev-spike",
         "n": 4,
-        "title": "**Stop brief**",
+        "title": "Stop brief",
         "ends_with": "`uv run priority brief fixtures/run-3.jsonl --stop 2` prints a stop brief that equals the stored snapshot. Replies group by message id, results pair by id, a duplicate message id is handled, and a planted key is redacted. A client message never becomes the stop: it fills a `CLIENT MESSAGE:` section, and the run stays full after a bare `continue`. Nothing is clipped below the size budget, and the final reply, the human ask, and the last three exchanges are never clipped. Over the budget, the builder gives an Abstain `brief_too_large`, never a cut",
         "score": "1.00",
         "attempts": 3,
@@ -4932,7 +5518,7 @@
         "id": "priority-dev-spike/5",
         "feature": "priority-dev-spike",
         "n": 5,
-        "title": "**Interpret a stop**",
+        "title": "Interpret a stop",
         "ends_with": "`uv run priority interpret` runs Triage, Pick, Fill, and Card on the interpreter model through DSPy. Pick returns one to three steps, and Fill runs once for each step. It prints an Interpretation with a Proposal of one to three steps, or an Abstain. Code checks the kind and the quote of each step. A step that fails a check gives an Abstain that names the step. Each call is stored with its model id, prompt hash, and raw reply",
         "score": "1.00",
         "attempts": 1,
@@ -4942,7 +5528,7 @@
         "id": "priority-dev-spike/6",
         "feature": "priority-dev-spike",
         "n": 6,
-        "title": "**Digest a run**",
+        "title": "Digest a run",
         "ends_with": "`uv run priority digest` calls the digest model and prints a RunDigest that validates. The next stop brief of the same session carries it as `previous`. A brief over the size budget has its largest older tool inputs and results shortened by the digest model, and the brief records each one. Over the budget after that, it is still an Abstain",
         "score": "1.00",
         "attempts": 1,
@@ -4952,7 +5538,7 @@
         "id": "priority-dev-spike/7",
         "feature": "priority-dev-spike",
         "n": 7,
-        "title": "**Replay report with failure drills**",
+        "title": "Replay report with failure drills",
         "ends_with": "`uv run priority replay fixtures/` writes `report.md` with the valid-output rate, the quote-found rate, the abstain reasons, the kinds picked, the count of proposals for each step count, and the characters, seconds, and cost for each stage. A replay at the event rate of 5 sessions counts the rate-limit errors. An injected 429, malformed JSON, empty quote, and timeout each end as an Abstain with a logged reason",
         "score": "1.00",
         "attempts": 1,
@@ -4962,7 +5548,7 @@
         "id": "priority-dev-spike/8",
         "feature": "priority-dev-spike",
         "n": 8,
-        "title": "**Append and read**",
+        "title": "Append and read",
         "ends_with": "`uv run priority log append` twice with one idempotency key stores one row, and `priority log read --from 0` lists rows in order",
         "score": "—",
         "attempts": 0,
@@ -4972,7 +5558,7 @@
         "id": "priority-dev-spike/9",
         "feature": "priority-dev-spike",
         "n": 9,
-        "title": "**Ingest and follow**",
+        "title": "Ingest and follow",
         "ends_with": "`POST /events` stores an event. A reader that follows the log gets it within one second and resumes from its cursor after a restart",
         "score": "—",
         "attempts": 0,
@@ -4982,7 +5568,7 @@
         "id": "priority-dev-spike/10",
         "feature": "priority-dev-spike",
         "n": 10,
-        "title": "**Interpret from the log**",
+        "title": "Interpret from the log",
         "ends_with": "A `run.stopped` event in the log leads to a `fact.run_digest` event and an `interpretation` event, written by the interpreter service",
         "score": "—",
         "attempts": 0,
@@ -4992,7 +5578,7 @@
         "id": "priority-dev-spike/11",
         "feature": "priority-dev-spike",
         "n": 11,
-        "title": "**Hooks and tail to the log**",
+        "title": "Hooks and tail to the log",
         "ends_with": "A Stop hook in the scratch session leads to a `run.stopped` event in the log with `last_assistant_message` and the pane id. The tailer posts transcript records with `file:offset` keys, and a host restart adds no duplicate",
         "score": "—",
         "attempts": 0,
@@ -5002,7 +5588,7 @@
         "id": "priority-dev-spike/12",
         "feature": "priority-dev-spike",
         "n": 12,
-        "title": "**Send a signed command**",
+        "title": "Send a signed command",
         "ends_with": "A signed command pastes text into the scratch pane at an empty prompt, and `command.confirmed` follows. An unsigned command is refused, and a command for a changed prompt gives `command.unknown`",
         "score": "—",
         "attempts": 0,
@@ -5012,7 +5598,7 @@
         "id": "priority-dev-spike/13",
         "feature": "priority-dev-spike",
         "n": 13,
-        "title": "**Answer from a held hook**",
+        "title": "Answer from a held hook",
         "ends_with": "A PermissionRequest hook waits, a stub command returns allow, and the scratch session runs the tool with no dialog",
         "score": "—",
         "attempts": 0,
@@ -5022,7 +5608,7 @@
         "id": "priority-dev-spike/14",
         "feature": "priority-dev-spike",
         "n": 14,
-        "title": "**Notify for a done stop**",
+        "title": "Notify for a done stop",
         "ends_with": "`notify` is an action kind. For a stop that Triage calls done, `priority interpret` prints an Interpretation with one `notify` step. Code builds the step from the final reply, with no Pick or Fill call, and the excerpt is an exact part of the final reply",
         "score": "0.90",
         "attempts": 1,
@@ -5032,7 +5618,7 @@
         "id": "priority-dev-spike/15",
         "feature": "priority-dev-spike",
         "n": 15,
-        "title": "**Labelled fixture set**",
+        "title": "Labelled fixture set",
         "ends_with": "`uv run priority fixtures check` passes on 10 real sessions and about 50 stops. Every stop has a label that the engineer confirmed. The split lists the train sessions and the held-out sessions, and no session is in both. Git ignores the real files",
         "score": "1.00",
         "attempts": 1,
@@ -5042,7 +5628,7 @@
         "id": "priority-dev-spike/16",
         "feature": "priority-dev-spike",
         "n": 16,
-        "title": "**Metric and baseline**",
+        "title": "Metric and baseline",
         "ends_with": "`uv run priority eval --split train` and `--split holdout` print a score for each fact, the step kinds, and the grounding, and an overall score. `probes/eval-baseline.md` states both scores, the spread over three repeats, and the cost",
         "score": "1.00",
         "attempts": 3,
@@ -5052,7 +5638,7 @@
         "id": "priority-dev-spike/17",
         "feature": "priority-dev-spike",
         "n": 17,
-        "title": "**One-call variant**",
+        "title": "One-call variant",
         "ends_with": "`uv run priority eval --variant combined` runs Triage and one call that writes the steps, the payloads, and the card. `probes/eval-variant.md` compares it with the split chain on the same stops: score, calls, characters, seconds, and cost. It states which one the next slice uses",
         "score": "0.90",
         "attempts": 2,
@@ -5062,7 +5648,7 @@
         "id": "priority-dev-spike/18",
         "feature": "priority-dev-spike",
         "n": 18,
-        "title": "**Optimiser comparison**",
+        "title": "Optimiser comparison",
         "ends_with": "`uv run priority optimise --optimiser gepa` and `--optimiser miprov2` compile the chosen interpreter on the train sessions only. `probes/optimiser-report.md` gives the held-out score before and after for each, with BootstrapFewShot as the cheap baseline, the cost of each run, and the saved programs",
         "score": "0.70",
         "attempts": 2,
@@ -5072,7 +5658,7 @@
         "id": "priority-dev-spike/19",
         "feature": "priority-dev-spike",
         "n": 19,
-        "title": "**Judge-scored payload flow**",
+        "title": "Judge-scored payload flow",
         "ends_with": "The label-free gate, `Decide.questions`, the judge module, and the metric wiring run end to end on made-up fixtures with a stub judge: each gate fault abstains with a named 0-score note, a multi-question payload parses, readers use the list, the judge returns a clamped score with per-part notes, and per-stop rows carry the payload score",
         "score": "1.00",
         "attempts": 2,
@@ -5082,7 +5668,7 @@
         "id": "priority-dev-spike/20",
         "feature": "priority-dev-spike",
         "n": 20,
-        "title": "**Reference payloads and judge validation**",
+        "title": "Reference payloads and judge validation",
         "ends_with": "Every stop has an engineer-confirmed reference payload drafted from the brief only. The judge scores the payload only, and it clears an agreement bar against human grades. `probes/optimiser-report.md` rescores every arm under the new metric. The live runs need slice 21",
         "score": "0.786",
         "attempts": 2,
@@ -5092,7 +5678,7 @@
         "id": "priority-dev-spike/21",
         "feature": "priority-dev-spike",
         "n": 21,
-        "title": "**One typed call**",
+        "title": "One typed call",
         "ends_with": "One predictor, `ProposeStop`, reads the stop brief and returns the status, `needs_human`, 0 to 3 typed steps, and one priority (P1, P2, or P3) for the whole payload. Schema validation is the only gate. Eval and GEPA score the same prediction object, and GEPA tunes one component. The chain, its routing, and its gates are gone. Design: `priority-dev/probes/program-flow-v2.svg`",
         "score": "1.00",
         "attempts": 1,
@@ -5102,7 +5688,7 @@
         "id": "priority-dev-spike/22",
         "feature": "priority-dev-spike",
         "n": 22,
-        "title": "**Complete reflection evidence**",
+        "title": "Complete reflection evidence",
         "ends_with": "An optimiser run on made-up fixtures with stub models keeps its reflection prompts and candidate stats on disk. In the saved prompt, each stop that failed to parse shows its raw reply, the validation error, the judge note, and the score 0, and every other stop shows its score. Closes gaps 2, 3, and 7",
         "score": "1.00",
         "attempts": 1,
@@ -5112,7 +5698,7 @@
         "id": "priority-dev-spike/23",
         "feature": "priority-dev-spike",
         "n": 23,
-        "title": "**Whole proposals from the reflection model**",
+        "title": "Whole proposals from the reflection model",
         "ends_with": "An optimiser run on made-up fixtures saves a proposal longer than 4000 characters unchanged. `priority optimise` prints the reflection model id, which comes from the `REFLECTION_*` settings (default NVIDIA Mistral), and a judge set to Mercury 3 leaves it unchanged. Closes gaps 1 and 6",
         "score": "0.90",
         "attempts": 1,
@@ -5122,7 +5708,7 @@
         "id": "priority-dev-spike/24",
         "feature": "priority-dev-spike",
         "n": 24,
-        "title": "**General instructions only**",
+        "title": "General instructions only",
         "ends_with": "The rendered `ProposeStop` prompt shows an example with a non-null `agent_recommendation`. The reflection model is told to write general rules, and a proposal that quotes an option label or a file name from a trainset reference is rejected with a printed reason. Closes gaps 8 and 9",
         "score": "1.00",
         "attempts": 1,
@@ -5132,7 +5718,7 @@
         "id": "priority-dev-spike/25",
         "feature": "priority-dev-spike",
         "n": 25,
-        "title": "**Compact stop brief**",
+        "title": "Compact stop brief",
         "ends_with": "First, a digest report on Mercury 3 covers at least three human-chat training sessions with three or more stops each (such as `fe9bb39f` and `fece50d8`). It shows a valid `RunDigest` per stop, `PREVIOUS RUN:` in each later brief, a filled `HUMAN ASKED:`, and one shrink call. Then `priority eval --brief compact` builds each stop brief from the human message, the digest of the run, and the final reply, and a report gives the size of both brief forms per stop and the arm A score on the test set for both forms. The live runs need the engineer's go. Answers gap 10",
         "score": "1.00",
         "attempts": 3,
@@ -5142,7 +5728,7 @@
         "id": "priority-dev-spike/26",
         "feature": "priority-dev-spike",
         "n": 26,
-        "title": "**Live smoke run**",
+        "title": "Live smoke run",
         "ends_with": "A live optimiser run with a valset of 1 or 2 sessions, a minibatch of 3 trainset stops that scored low on C2 (at least one a parse failure), and a `max_metric_calls` that covers the seed score on the valset plus two minibatch runs. It uses the brief form that slice 25 chose. The call logs show Mercury 3 as task model and judge, and at least one NVIDIA Mistral reflection call; the slice fails if no reflection call shows. The saved reflection prompt holds each stop with its score, and the failed stop with its error text. The proposal is saved whole. The run finishes with no model or judge failure. The live run needs the engineer's go",
         "score": "0.875",
         "attempts": 4,
@@ -5152,7 +5738,7 @@
         "id": "priority-dev-spike/27",
         "feature": "priority-dev-spike",
         "n": 27,
-        "title": "**Optimiser run C3**",
+        "title": "Optimiser run C3",
         "ends_with": "`priority optimise` prints the trainset, valset, and minibatch sizes in the glossary terms. Arm C3 is seeded from a copy of C2 with its cut sentence repaired, with a larger valset and minibatch (gaps 4 and 5). A report compares arm A, run again after slice 24, with C3 on the test set. Starts only after slice 26 passes. The live runs need the engineer's go",
         "score": "1.00",
         "attempts": 1,
@@ -5162,7 +5748,7 @@
         "id": "priority-dev-spike/28",
         "feature": "priority-dev-spike",
         "n": 28,
-        "title": "**Proposer prompt and reference material**",
+        "title": "Proposer prompt and reference material",
         "ends_with": "`priority optimise --proposer v2` passes `PROPOSER_BASE`, `GENERAL_RULES`, a schema reference built from the code, and `max_chars=6000` to the dspy `InstructionProposer`; `--proposer v1` keeps the E7 proposer. The run prints the proposer and each reflection file records it",
         "score": "1.00",
         "attempts": 1,
@@ -5172,7 +5758,7 @@
         "id": "priority-dev-spike/29",
         "feature": "priority-dev-spike",
         "n": 29,
-        "title": "**Reference and structural diff in the feedback**",
+        "title": "Reference and structural diff in the feedback",
         "ends_with": "With `--proposer v2`, each stop's feedback holds the score line, the judge notes, a `Structure:` block from `structure_diff`, and a `Reference:` block with the reference answer. The diff holds no payload text. The score value does not change",
         "score": "1.00",
         "attempts": 1,
@@ -5182,7 +5768,7 @@
         "id": "priority-dev-spike/30",
         "feature": "priority-dev-spike",
         "n": 30,
-        "title": "**Live smoke run of the v2 proposer**",
+        "title": "Live smoke run of the v2 proposer",
         "ends_with": "One live run on the slice 26 setup shows the v2 input in the reflection files, proposals within 6000 characters, and the number of proposals that the trainset-detail check rejected",
         "score": "1.00",
         "attempts": 1,
@@ -5192,9 +5778,329 @@
         "id": "priority-dev-spike/31",
         "feature": "priority-dev-spike",
         "n": 31,
-        "title": "**Arms D1 and D2**",
+        "title": "Arms D1 and D2",
         "ends_with": "D1 (`--proposer v1`) and D2 (`--proposer v2`) run with the same seed program, seed, valset, minibatch, and budget. `probes/proposer-report.md` compares D1, D2, and arm A on the 56 test-set stops",
         "score": "0.50",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-vision/1",
+        "feature": "priority-dev-vision",
+        "n": 1,
+        "title": "The orchestrator wakes",
+        "ends_with": "`spike-record.md` shows, from a live run on the Lightning box, that an Agents report and an admitted host input each wake the idle orchestrator. The record names the pinned versions and the npm names",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-vision/2",
+        "feature": "priority-dev-vision",
+        "n": 2,
+        "title": "A host kill keeps every report",
+        "ends_with": "After `kill -9` during a team-lead task and a restart, the record shows the orchestrator and the team lead resume, and each report arrives once",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-vision/3",
+        "feature": "priority-dev-vision",
+        "n": 3,
+        "title": "Waiting-work report",
+        "ends_with": "`waiting_work_report.ts` prints the conversations, the pending steers, and the attention items of a store as JSON, and it opens the store read-only beside a running host",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-vision/4",
+        "feature": "priority-dev-vision",
+        "n": 4,
+        "title": "pi-env tools of a Durable team lead",
+        "ends_with": "The record shows a Durable team lead run a shell tool and a file edit on the second machine through pi-env, and states what a dropped link does to a running tool. A Lightning sandbox target is a bonus line",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-vision/5",
+        "feature": "priority-dev-vision",
+        "n": 5,
+        "title": "A Pi session over pi-env",
+        "ends_with": "The record shows the host start `pi --mode rpc` on the second machine through `openProcess`, send a prompt, read `agent_settled`, and send one `steer`. It states what a dropped link and a restart on the session file do",
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-vision/6",
+        "feature": "priority-dev-vision",
+        "n": 6,
+        "title": "Labelled team-lead questions",
+        "ends_with": "`team_lead_questions.jsonl` holds at least 80 team-lead questions from real Pi stops, each with a reference answer that the engineer confirmed. The judge model and its prompt are named",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-vision/7",
+        "feature": "priority-dev-vision",
+        "n": 7,
+        "title": "The orchestrator score",
+        "ends_with": "`score-report.md` gives the judge score of the orchestrator on every question, with an interval, and says whether it reaches 0.60. Under 0.60 the report names abort gate 2",
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-vision/8",
+        "feature": "priority-dev-vision",
+        "n": 8,
+        "title": "A stop reaches the orchestrator",
+        "ends_with": "An R2a stop gives one `ChildReading` with the Reading, the full last response, and `transcriptRef`, inside the quoted data block. A repeat stop gives the same request id and no second input. `session_transcript` returns raw lines of the session file",
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-vision/9",
+        "feature": "priority-dev-vision",
+        "n": 9,
+        "title": "The steer gate decides each steer",
+        "ends_with": "`steer_team_lead` sends a steer only on ALLOW, after it writes the authorization record and checks `readingHash`. ASK or DENY sends nothing. After a restart the same steer is not sent twice",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-vision/10",
+        "feature": "priority-dev-vision",
+        "n": 10,
+        "title": "The probe names a route",
+        "ends_with": "`probe-record.md` names the route from a live run, with the D1 score on its stops. If R2a fails a check, the record shows the R1 or R2b run that replaced it",
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-vision/11",
+        "feature": "priority-dev-vision",
+        "n": 11,
+        "title": "evaluate decides the steer",
+        "ends_with": "`core/policy_execution` evaluates a steer against `priority-policy.json`. The ADR-0053 table tests pass over the golden readings, and the steer gate calls evaluate with no change to the steer tool",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-vision/12",
+        "feature": "priority-dev-vision",
+        "n": 12,
+        "title": "The orchestrator notifies",
+        "ends_with": "An ASK or DENY opens one attention item for each action hash, and a notifier sends it at level N0, N1, or N2",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-vision/13",
+        "feature": "priority-dev-vision",
+        "n": 13,
+        "title": "The orchestrator answers",
+        "ends_with": "On a fixed set of stops, the orchestrator sends its own chosen steer through the gate, and the authorization record holds `followsD1`. The rule `orchestrator-reply` in `priority-policy.json` lets a reply of the orchestrator pass the gate, also on a stop that asks for a person, and a change of its verdict to ASK sends each reply to the engineer again. A run log counts the stops that it closed and the stops that it sent to the engineer",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-vision/14",
+        "feature": "priority-dev-vision",
+        "n": 14,
+        "title": "A blocker gets an answer",
+        "ends_with": "A team lead posts a blocker, the wake rule wakes the receiver, the receiver replies, and the thread holds both posts",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "priority-dev-vision/15",
+        "feature": "priority-dev-vision",
+        "n": 15,
+        "title": "Telegram reaches the orchestrator",
+        "ends_with": "An authenticated Telegram message reaches the orchestrator with a request id from its update id, and the answer returns. An unknown sender gets no input",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-vision/16",
+        "feature": "priority-dev-vision",
+        "n": 16,
+        "title": "The web page",
+        "ends_with": "The web page from the Gate 2b design shows the conversation and the open attention items, and an answer there reaches the orchestrator. Allow on an item sends its steer to the team lead as the engineer's press, and Deny sends nothing; both close the item and tell the orchestrator",
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-vision/17",
+        "feature": "priority-dev-vision",
+        "n": 17,
+        "title": "Two goals, one report",
+        "ends_with": "The uber orchestrator gives a goal to each of two orchestrators, both finish, and it reports both to the engineer",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "priority-dev-vision/18",
+        "feature": "priority-dev-vision",
+        "n": 18,
+        "title": "Tools in a sandbox",
+        "ends_with": "A team lead's tools run in a Lightning sandbox that the host starts and stops, and the record states the start time and the cost",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "priority-dev-vision/19",
+        "feature": "priority-dev-vision",
+        "n": 19,
+        "title": "The Pi host by capability",
+        "ends_with": "Each file of `hosts/pi` sits in `stop_reading/`, `reader_pane/`, `question_hold/`, `draft_sending/`, or `test_support/`, with its test beside it. The root holds only `index.ts`, `engine_ports.ts`, the vendored `core/`, `package.json`, and `README.md`. Every Pi and OMP test passes with no assertion changed",
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-vision/20",
+        "feature": "priority-dev-vision",
+        "n": 20,
+        "title": "The orchestrator score after tuning",
+        "ends_with": "`score-report.md` gives a second run on the labels as the engineer corrected them, with orchestrator instructions built from his answers in sessions outside the set. It shows both runs with their intervals, and says whether the tuned run reaches 0.60. Under 0.60 the report names abort gate 2 again. The report counts the answers that escalate to the engineer in each run, and it flags each escalation on a row whose corrected reference is an answer, not an escalation",
+        "score": "1.00",
+        "attempts": 3,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-vision/21",
+        "feature": "priority-dev-vision",
+        "n": 21,
+        "title": "The orchestrator inspects the workspace",
+        "ends_with": "`inspect_workspace` in `hosts/durable/workspace_inspection/` starts a fresh `pi -p` session in the folder of the team lead, with only the read, grep, find, and ls tools, and no session file, extension, skill, or MCP. Its answer comes back inside a quoted data block. `inspection-report.md` gives a run of the tuned orchestrator that may inspect once for each stop, in the workspace as it was at the newest commit before the stop, beside the tuned run with both intervals. It counts the inspections and the rows with no workspace, and says whether the run reaches 0.60",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "priority-dev-vision/22",
+        "feature": "priority-dev-vision",
+        "n": 22,
+        "title": "A goal reaches success",
+        "ends_with": "The engineer gives the orchestrator a goal on the web page. The orchestrator starts a team lead with `start_team_lead`, steers it, and the team lead finishes. A live run log shows each steer, the rule that allowed it, and the number of presses and answers that the engineer gave",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-vision/23",
+        "feature": "priority-dev-vision",
+        "n": 23,
+        "title": "Telegram follows a job",
+        "ends_with": "A job that the engineer starts on Telegram sends each later message to him, each escalation, and each attention item to his chat, and a job from the web page sends none. With `--telegram-all-jobs bjorn_u`, every job sends to that user's chat once he has written to the bot. A live run shows a team lead's result reach the chat with no question from the engineer",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-vision/24",
+        "feature": "priority-dev-vision",
+        "n": 24,
+        "title": "Secrets by name",
+        "ends_with": "A goal or steer names a vault secret as `secret:NAME`, and the team lead starts with only the named secrets and the model key in its environment. The host redacts every vault and key value from the text that reaches the orchestrator model, the web page, Telegram, and the conversation view. A live run shows a team lead use a vault secret whose value appears nowhere the host shows or stores",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-vision/25",
+        "feature": "priority-dev-vision",
+        "n": 25,
+        "title": "The conversation view",
+        "ends_with": "A read-only tab on the web page lists each Durable conversation of the store and shows its entries in order, with tool calls and results, gate decisions, authorization records, and attention items, a filter by kind, and a link for each entry. A live check shows the orchestrator's tool calls of a real job",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-vision/26",
+        "feature": "priority-dev-vision",
+        "n": 26,
+        "title": "A team lead with every tool in its own folder",
+        "ends_with": "A team lead runs in a bubblewrap sandbox on the studio with every Pi tool and the sub-agent extension: it reads, writes, and runs only inside its folder and its session folder, and it can start its own sub agents. A live run shows a sub agent's file in the workspace, and a read of the `.env` and a write outside the folder both fail",
+        "score": "1.00",
+        "attempts": 3,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-vision/27",
+        "feature": "priority-dev-vision",
+        "n": 27,
+        "title": "A job starts from a repo",
+        "ends_with": "A goal that names `repo:owner/name` starts a team lead in a git worktree on branch `pl/<childId>` of one shared bare mirror of the repo, at `<reposRoot>/<owner>/<name>.git` on the team-lead machine. The mirror has a remote-tracking fetch refspec, so a fetch never changes another job's local `pl/*` branch. The host clones, fetches, and adds the worktree only inside a sandbox with the binds of a team lead of that repo, so a hook or a config entry that a team lead planted in the mirror never runs on the host. The token is in no URL and in no file of the mirror. The sandbox binds the mirror read-write. A goal with no repo starts as before. A live run clones the scratch repo",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-vision/28",
+        "feature": "priority-dev-vision",
+        "n": 28,
+        "title": "Team leads push and open pull requests",
+        "ends_with": "A job with a repo gets the vault secret `GITHUB_PERSONAL_ACCESS_TOKEN` as `GH_TOKEN` and `GITHUB_TOKEN`, by name, with no value in an argv, a log, the conversation view, or a store row. Inside the sandbox, `git push` and `gh pr create` work for that repo. The pull request link reaches the engineer's Telegram chat. A live run opens a pull request on the scratch repo",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-vision/29",
+        "feature": "priority-dev-vision",
+        "n": 29,
+        "title": "Two team leads, one repo",
+        "ends_with": "Two jobs on the same repo each push their own branch and open their own pull request. Each job sees the other's branch in the shared mirror after a fetch, and neither job's work folder holds the other's files. A live run opens two pull requests on the scratch repo",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-vision/30",
+        "feature": "priority-dev-vision",
+        "n": 30,
+        "title": "A scenario runs by itself",
+        "ends_with": "`runScenario` in `hosts/durable/scenario_run/` starts a throwaway host with its own port, store, and jobs root, sends the scenario goal, waits until the orchestrator reports or the time limit ends, runs the checks (`fileExists`, `toolCalled`, `noToolCalled`, `messageToEngineer`, `noEscalation`, `noValue`, `failsInJob`), stops at the cost cap, writes a JSON report and a markdown report, and cleans up. One live scenario passes",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-vision/31",
+        "feature": "priority-dev-vision",
+        "n": 31,
+        "title": "The first five scenarios",
+        "ends_with": "`priority-dev/scenarios/` holds five scenarios: a calculator goal, a secret by name, the sandbox, a Telegram job, and two jobs that never see each other's folders. Each passes live once. The sandbox scenario fails on the code before the inspector-folder fix of slice 26",
+        "score": "1.00",
+        "attempts": 3,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-vision/32",
+        "feature": "priority-dev-vision",
+        "n": 32,
+        "title": "A replay tests the orchestrator alone",
+        "ends_with": "Each scenario run records the team-lead stops. `hosts/durable/scenario_replay/` feeds them to a fresh host with the real orchestrator model and checks its tool calls and messages, with no team lead and no machine. A replay of one recorded run gives the same tool calls as the live run for a scripted model. One live replay passes",
+        "score": "1.00",
         "attempts": 1,
         "state": "completed"
       },
@@ -5313,7 +6219,7 @@
         "feature": "structure-coaching",
         "n": 1,
         "title": "Tracer bullet: a crowded folder reaches GREEN",
-        "ends_with": "A GREEN write of a new file into a crowded folder gives a coach message that names the folder, its file count, and the limit. A write of an old file gives no structure text. The spike transcript is kept.",
+        "ends_with": "A GREEN write of a new file into a crowded folder gives a coach message that names the folder, its file count, and the limit. A write of an old file gives no structure text. The tracer transcript is kept.",
         "score": "1.00",
         "attempts": 1,
         "state": "completed"
@@ -5382,8 +6288,8 @@
         "id": "structure-coaching/8",
         "feature": "structure-coaching",
         "n": 8,
-        "title": "VALIDATE writes the Structure block: contract drift, cohesion, and each new dependency against `boundary.yaml`",
-        "ends_with": "A blind VALIDATE on a fixture slice writes the block with the three judgments outside `overall_score`, and a FAIL puts the block in the feedback file.",
+        "title": "Tracer: VALIDATE writes the Structure block",
+        "ends_with": "`structure_evidence.py` prints a packet for a fixture repo, where a changed raise gives one event with its untouched callers and a moved function gives none. A blind VALIDATE writes the block with the three judgments outside `overall_score`, and a FAIL puts it in the feedback file.",
         "score": "1.00",
         "attempts": 1,
         "state": "completed"
@@ -5393,7 +6299,7 @@
         "feature": "structure-coaching",
         "n": 9,
         "title": "The replay with the signals on and off, and the hand label of the findings",
-        "ends_with": "`evaluation.md` holds, for each condition, three runs or more of five slices, the follow-on success rate, the folder growth, and the precision of each signal, with a decision on scored criteria.",
+        "ends_with": "`evaluation.md` holds, for each condition, three runs or more of five slices, the follow-on success rate, the four secondary measures, and the precision of each signal, with a decision on the abort rule and on scored criteria.",
         "score": "1.00",
         "attempts": 1,
         "state": "completed"
@@ -8067,7 +8973,7 @@
         "path": []
       },
       "ADR-0011": {
-        "pr": 11,
+        "pr": null,
         "via": "epic",
         "path": [
           "cobuilder-implement/E1",
@@ -8080,7 +8986,7 @@
         ]
       },
       "ADR-0012": {
-        "pr": 11,
+        "pr": null,
         "via": "epic",
         "path": [
           "cobuilder-implement/E1",
@@ -8097,7 +9003,7 @@
         ]
       },
       "ADR-0013": {
-        "pr": 11,
+        "pr": null,
         "via": "epic",
         "path": [
           "cobuilder-implement/E1",
@@ -8116,14 +9022,14 @@
         ]
       },
       "ADR-0014": {
-        "pr": 11,
+        "pr": null,
         "via": "epic",
         "path": [
           "design-mode/E1"
         ]
       },
       "ADR-0015": {
-        "pr": 11,
+        "pr": null,
         "via": "epic",
         "path": [
           "cobuilder-implement/E1",
@@ -8165,14 +9071,14 @@
         "path": []
       },
       "ADR-0021": {
-        "pr": 16,
+        "pr": null,
         "via": "epic",
         "path": [
           "book-index-tiering/E1"
         ]
       },
       "ADR-0022": {
-        "pr": 19,
+        "pr": null,
         "via": "epic",
         "path": [
           "gate-doc-surfacing/E1",
@@ -8184,7 +9090,7 @@
         ]
       },
       "ADR-0023": {
-        "pr": 21,
+        "pr": null,
         "via": "epic",
         "path": [
           "build-workflow-polish/E1",
@@ -8272,7 +9178,7 @@
         ]
       },
       "ADR-0027": {
-        "pr": 21,
+        "pr": null,
         "via": "epic",
         "path": [
           "cobuilder-viewer/E1",
@@ -8299,7 +9205,7 @@
         ]
       },
       "ADR-0028": {
-        "pr": 21,
+        "pr": null,
         "via": "epic",
         "path": [
           "cobuilder-viewer/E1",
@@ -8324,7 +9230,7 @@
         ]
       },
       "ADR-0029": {
-        "pr": 43,
+        "pr": null,
         "via": "epic",
         "path": [
           "beads-storage/E1",
@@ -8372,7 +9278,7 @@
         ]
       },
       "ADR-0031": {
-        "pr": 43,
+        "pr": null,
         "via": "epic",
         "path": [
           "beads-storage/E1",
@@ -8408,7 +9314,7 @@
         ]
       },
       "ADR-0034": {
-        "pr": 58,
+        "pr": null,
         "via": "epic",
         "path": [
           "kanban-board/E1",
@@ -8417,7 +9323,7 @@
         ]
       },
       "ADR-0035": {
-        "pr": 26,
+        "pr": null,
         "via": "epic",
         "path": [
           "options-mode/E1"
@@ -8442,6 +9348,9 @@
           "habit-smells/E3",
           "mechanical-smells/E1",
           "mechanical-smells/E2",
+          "review-findings-feedback/E1",
+          "review-findings-feedback/E2",
+          "review-findings-feedback/E3",
           "structure-coaching/E1",
           "structure-coaching/E2",
           "structure-coaching/E3",
@@ -8459,7 +9368,7 @@
         "path": []
       },
       "ADR-0040": {
-        "pr": 43,
+        "pr": null,
         "via": "epic",
         "path": [
           "beads-storage/E1",
@@ -8506,7 +9415,7 @@
         ]
       },
       "ADR-0043": {
-        "pr": 43,
+        "pr": null,
         "via": "epic",
         "path": [
           "beads-storage/E1",
@@ -8520,7 +9429,7 @@
         ]
       },
       "ADR-0044": {
-        "pr": 43,
+        "pr": null,
         "via": "epic",
         "path": [
           "beads-storage/E1",
@@ -8545,11 +9454,14 @@
         "via": "epic",
         "path": [
           "mechanical-smells/E1",
-          "mechanical-smells/E2"
+          "mechanical-smells/E2",
+          "review-findings-feedback/E1",
+          "review-findings-feedback/E2",
+          "review-findings-feedback/E3"
         ]
       },
       "ADR-0047": {
-        "pr": 43,
+        "pr": null,
         "via": "epic",
         "path": [
           "beads-storage/E1",
@@ -8571,7 +9483,7 @@
         ]
       },
       "ADR-0048": {
-        "pr": 43,
+        "pr": null,
         "via": "epic",
         "path": [
           "beads-storage/E1",
@@ -8595,6 +9507,9 @@
         "pr": null,
         "via": "epic",
         "path": [
+          "review-findings-feedback/E1",
+          "review-findings-feedback/E2",
+          "review-findings-feedback/E3",
           "structure-coaching/E1",
           "structure-coaching/E2",
           "structure-coaching/E3",
@@ -8607,63 +9522,23 @@
         ]
       },
       "ADR-0050": {
-        "pr": 58,
+        "pr": null,
         "via": "epic",
         "path": [
           "kanban-board/E1"
         ]
+      },
+      "ADR-0051": {
+        "pr": null,
+        "via": "epic",
+        "path": [
+          "review-findings-feedback/E1",
+          "review-findings-feedback/E2",
+          "review-findings-feedback/E3"
+        ]
       }
     },
-    "epic_to_pull_request": {
-      "beads-storage/E1": 43,
-      "beads-storage/E2": 43,
-      "beads-storage/E3": 43,
-      "beads-storage/E4": 43,
-      "beads-storage/E5": 50,
-      "beads-storage/E7": 51,
-      "beads-storage/E8": 52,
-      "book-index-tiering/E1": 16,
-      "cobuilder-implement/E1": 11,
-      "cobuilder-implement/E2": 12,
-      "cobuilder-memory/E1": 40,
-      "cobuilder-viewer/E1": 21,
-      "cobuilder-viewer/E2": 21,
-      "cobuilder-viewer/E3": 21,
-      "cobuilder-viewer/E4": 21,
-      "cobuilder-viewer/E5": 21,
-      "cobuilder-viewer/E6": 21,
-      "cobuilder-viewer/E7": 21,
-      "cobuilder-viewer/E8": 21,
-      "cobuilder-viewer/E9": 21,
-      "cobuilder-viewer/E10": 21,
-      "cobuilder-viewer/E11": 21,
-      "cobuilder-viewer/E12": 21,
-      "cobuilder-viewer/E13": 21,
-      "cobuilder-viewer/E14": 21,
-      "cobuilder-viewer/E15": 21,
-      "cobuilder-viewer/E16": 21,
-      "cobuilder-viewer/E17": 21,
-      "cobuilder-viewer/E18": 21,
-      "cobuilder-viewer/E19": 21,
-      "design-mode/E1": 11,
-      "gate-doc-surfacing/E1": 19,
-      "gate-doc-surfacing/E2": 19,
-      "kanban-board/E1": 58,
-      "nexus-borrowings/E1": 29,
-      "nexus-borrowings/E2": 29,
-      "nexus-borrowings/E3": 29,
-      "nexus-borrowings/E4": 29,
-      "options-mode/E1": 26,
-      "plugin-split/E1": 11,
-      "plugin-split/E2": 11,
-      "plugin-split/E3": 11,
-      "plugin-split/E4": 11,
-      "plugin-split/E5": 11,
-      "plugin-split/E6": 11,
-      "plugin-split/E8": 18,
-      "work-drawer/E1": 25,
-      "work-drawer/E2": 25
-    },
+    "epic_to_pull_request": {},
     "epic_status": {
       "beads-storage/E1": "completed",
       "beads-storage/E2": "completed",
@@ -8673,38 +9548,48 @@
       "beads-storage/E6": "unstarted",
       "beads-storage/E7": "completed",
       "beads-storage/E8": "completed",
-      "book-index-tiering/E1": "open",
+      "book-index-tiering/E1": "unknown",
       "build-workflow-polish/E1": "completed",
       "build-workflow-polish/E2": "completed",
       "build-workflow-polish/E3": "completed",
       "build-workflow-polish/E4": "completed",
-      "cobuilder-implement/E1": "merged",
-      "cobuilder-implement/E2": "merged",
+      "cobuilder-implement/E1": "unknown",
+      "cobuilder-implement/E2": "unknown",
       "cobuilder-memory/E1": "completed",
       "cobuilder-memory/E2": "completed",
       "cobuilder-memory/E3": "completed",
-      "cobuilder-viewer/E1": "open",
-      "cobuilder-viewer/E2": "open",
-      "cobuilder-viewer/E3": "open",
-      "cobuilder-viewer/E4": "open",
-      "cobuilder-viewer/E5": "open",
-      "cobuilder-viewer/E6": "open",
-      "cobuilder-viewer/E7": "open",
-      "cobuilder-viewer/E8": "open",
-      "cobuilder-viewer/E9": "open",
-      "cobuilder-viewer/E10": "open",
-      "cobuilder-viewer/E11": "open",
-      "cobuilder-viewer/E12": "open",
-      "cobuilder-viewer/E13": "open",
-      "cobuilder-viewer/E14": "open",
-      "cobuilder-viewer/E15": "open",
-      "cobuilder-viewer/E16": "open",
-      "cobuilder-viewer/E17": "open",
-      "cobuilder-viewer/E18": "open",
-      "cobuilder-viewer/E19": "open",
+      "cobuilder-viewer/E1": "unknown",
+      "cobuilder-viewer/E2": "unknown",
+      "cobuilder-viewer/E3": "unknown",
+      "cobuilder-viewer/E4": "unknown",
+      "cobuilder-viewer/E5": "unknown",
+      "cobuilder-viewer/E6": "unknown",
+      "cobuilder-viewer/E7": "unknown",
+      "cobuilder-viewer/E8": "unknown",
+      "cobuilder-viewer/E9": "unknown",
+      "cobuilder-viewer/E10": "unknown",
+      "cobuilder-viewer/E11": "unknown",
+      "cobuilder-viewer/E12": "unknown",
+      "cobuilder-viewer/E13": "unknown",
+      "cobuilder-viewer/E14": "unknown",
+      "cobuilder-viewer/E15": "unknown",
+      "cobuilder-viewer/E16": "unknown",
+      "cobuilder-viewer/E17": "unknown",
+      "cobuilder-viewer/E18": "unknown",
+      "cobuilder-viewer/E19": "unknown",
       "design-mode/E1": "completed",
-      "gate-doc-surfacing/E1": "open",
-      "gate-doc-surfacing/E2": "open",
+      "findings-cleanup/E1": "unstarted",
+      "findings-cleanup/E2": "unstarted",
+      "findings-cleanup/E3": "unstarted",
+      "findings-cleanup/E4": "unstarted",
+      "findings-cleanup/E5": "unstarted",
+      "findings-cleanup/E6": "unstarted",
+      "findings-cleanup/E7": "unstarted",
+      "findings-cleanup/E8": "unstarted",
+      "findings-cleanup/E9": "unstarted",
+      "findings-cleanup/E10": "unstarted",
+      "gate-doc-surfacing/E1": "unknown",
+      "gate-doc-surfacing/E2": "unknown",
       "gate-state-resolution/E1": "unstarted",
       "habit-smells/E1": "unstarted",
       "habit-smells/E2": "unstarted",
@@ -8720,7 +9605,7 @@
       "interaction-design-gate/E1": "unstarted",
       "interaction-design-gate/E2": "unstarted",
       "interaction-design-gate/E3": "unstarted",
-      "kanban-board/E1": "in_progress",
+      "kanban-board/E1": "completed",
       "lean-bundle-diffs/E1": "unstarted",
       "lean-bundle-diffs/E2": "unstarted",
       "lean-bundle-diffs/E3": "completed",
@@ -8735,7 +9620,7 @@
       "maintainable-viewer/E2": "completed",
       "maintainable-viewer/E3": "completed",
       "maintainable-viewer/E4": "completed",
-      "mechanical-smells/E1": "unstarted",
+      "mechanical-smells/E1": "completed",
       "mechanical-smells/E2": "unstarted",
       "nexus-borrowings/E1": "completed",
       "nexus-borrowings/E2": "completed",
@@ -8759,6 +9644,9 @@
       "react-viewer/E7": "completed",
       "react-viewer/E8": "completed",
       "react-viewer/E9": "completed",
+      "review-findings-feedback/E1": "unstarted",
+      "review-findings-feedback/E2": "unstarted",
+      "review-findings-feedback/E3": "unstarted",
       "review-flight-deck/F0": "completed",
       "review-flight-deck/F1": "completed",
       "review-flight-deck/F2": "completed",
@@ -8766,7 +9654,7 @@
       "review-flight-deck/F4": "completed",
       "review-flight-deck/F5": "completed",
       "review-flight-deck/F6": "completed",
-      "review-link/E1": "no-pull-request",
+      "review-link/E1": "unknown",
       "slice-agents-and-vocabulary/E1": "unstarted",
       "slice-agents-and-vocabulary/E2": "unstarted",
       "slice-agents-and-vocabulary/E3": "unstarted",
@@ -8785,8 +9673,8 @@
       "ubiquitous-language/E3": "unstarted",
       "ubiquitous-language/E4": "unstarted",
       "ubiquitous-language/E5": "unstarted",
-      "work-drawer/E1": "open",
-      "work-drawer/E2": "open"
+      "work-drawer/E1": "unknown",
+      "work-drawer/E2": "unknown"
     },
     "slice_to_epic": {
       "beads-storage/1": "beads-storage/E1",
@@ -9036,7 +9924,8 @@
       "ADR-0047": "tracker-port",
       "ADR-0048": "shared",
       "ADR-0049": "implement",
-      "ADR-0050": "artifact"
+      "ADR-0050": "artifact",
+      "ADR-0051": "architect"
     },
     "adr_to_district": {
       "ADR-0001": "scripts",
@@ -9846,6 +10735,11 @@
         "next_ready": null,
         "pull_requests": []
       },
+      "findings-cleanup": {
+        "stage_source": "goal",
+        "next_ready": null,
+        "pull_requests": []
+      },
       "gate-doc-surfacing": {
         "stage_source": "tracker",
         "next_ready": null,
@@ -9883,7 +10777,7 @@
           {
             "ref": "pr-58",
             "number": 58,
-            "state": "open",
+            "state": "merged",
             "epics": [
               "kanban-board/E1"
             ]
@@ -9897,7 +10791,7 @@
       },
       "linear-tracker-adapter": {
         "stage_source": "tracker",
-        "next_ready": null,
+        "next_ready": "linear-tracker-adapter/1",
         "pull_requests": []
       },
       "maintainable-viewer": {
@@ -9912,7 +10806,7 @@
           {
             "ref": "55",
             "number": null,
-            "state": "open",
+            "state": "merged",
             "epics": [
               "mechanical-smells/E1"
             ]
@@ -9939,6 +10833,11 @@
         "next_ready": null,
         "pull_requests": []
       },
+      "review-findings-feedback": {
+        "stage_source": "tracker",
+        "next_ready": null,
+        "pull_requests": []
+      },
       "review-flight-deck": {
         "stage_source": "tracker",
         "next_ready": null,
@@ -9961,7 +10860,7 @@
           {
             "ref": "pr-57",
             "number": 57,
-            "state": "open",
+            "state": "merged",
             "epics": [
               "structure-coaching/E2",
               "structure-coaching/E1",

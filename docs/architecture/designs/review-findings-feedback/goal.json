@@ -18,6 +18,7 @@
   ],
   "min_work": {
     "challenge_stage_run": true,
+    "draft_review_run": true,
     "note": "Decided in chat on 2026-12-20. The page always runs JavaScript, so the design has no checklist fallback."
   },
   "limits": {

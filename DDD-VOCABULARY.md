@@ -230,6 +230,38 @@ _Avoid_: recorded residual (the `oversized-function` exception in section 7 of t
 
 A row of a `kept-comments/` table (File, Kept, Original) records the kept count for each file. A test fails when a file holds more findings than its Kept value.
 
+<a id="joined-findings-record"></a>
+**Joined findings record** (`architect`):
+The JSON file `review-findings.json` beside the review reports. It holds one row for each habit finding and each structure finding, with its review key, its judgment, and its mark (ADR-0051).
+_Avoid_: findings catalog (the record of ADR-0046), structure findings record (the input from `structure_evidence.py --repo`), habit-smells record (the other input)
+
+<a id="review-key"></a>
+**Review key** (`architect`):
+The stable key of one row of the joined findings record. A habit finding gets its type, its path, and a hash of its source line, and a structure finding keeps its finding key.
+_Avoid_: finding key alone (the `implement` key of one structure finding, see Session record), id (a position in one scan, such as `HC001`)
+
+<a id="finding-type-block"></a>
+**Finding type block** (`architect`):
+The block of the technical report for one finding type. It holds the count, the judgment mix, three example findings, and a closed list of all findings of the type.
+_Avoid_: Structure block (the VALIDATE section of an attempt file), smell group (all findings of one smell kind in one scan, which the block shows)
+
+<a id="mark"></a>
+**Mark** (`architect`):
+The choice of a person for one finding: `fix`, `drop`, or `undecided`. Every mark starts as `undecided`, only a person sets `fix` or `drop`, and no score reads it.
+_Avoid_: judgment (the value that a sub agent gives), verdict (an `assessment.json` field), feedback (a comment in the feedback ledger)
+
+<a id="marks-file"></a>
+**Marks file** (`architect`):
+The JSON file that the page script of the technical report builds, with each `fix` or `drop` mark and the file hash of its finding. The person pastes it into the chat, and the agent saves it beside the reports.
+_Avoid_: feedback file (the name in the report proposal), ledger (the comment store of the bundle)
+
+<a id="marks-gate"></a>
+**Marks gate** (`architect`):
+The `gate` command of `shared/review_findings.py`, with its modules in `shared/review_findings_lib/`. It checks a marks file against the joined findings record and writes the checked marks into the record.
+_Avoid_: Gate 4a / 4b / 4c, Gate 2b (the approval gates of `implement`), gate field (a program envelope scalar)
+
+The backlog step reads only the checked `fix` marks.
+
 ## pr
 
 <a id="district"></a>

@@ -1,0 +1,37 @@
+{
+  "intent": {
+    "tagline": "See each finding type. Mark each finding. The score stays the same.",
+    "narration": "A review scan holds about 1,000 findings, and the report shows a count and ten files for each large group. This design shows three examples and the full list of each type. A person marks each finding before the backlog step reads it.",
+    "beats": []
+  },
+  "problem_solution": {
+    "problem": "The scan of 2026-11-30 found 996 findings. The report shows one count and the top 10 files for a large group. A reader cannot see what a finding looks like. The first judgment pass was wrong for most explicit-any findings, and the reader has no way to say so.",
+    "solution": "The technical report shows each finding type as one block: a count, the judgment mix, three examples, and a closed list. Each row has a mark. A page script builds a marks file, and a gate checks it against a joined record. The backlog step reads only the checked marks.",
+    "narration": "The report stays one HTML file with no server. Scripts move the findings, the judgments, and the marks. Sub agents and the person judge. No score reads a mark.",
+    "beats": [
+      { "kind": "problem", "text": "The ids of the scan are positions, so they change on each run. A mark on a position id is lost on the next scan." },
+      { "kind": "constraint", "text": "ADR-0038 caps a large group at one count and the top 10 files. This design amends that rule for the technical report only." },
+      { "kind": "decision", "text": "Each habit finding gets a review key from its type, its path, and a hash of its source line. A structure finding keeps its key (ADR-0049)." },
+      { "kind": "decision", "text": "Each row has the mark fix, drop, or undecided, and starts at undecided. Only a person sets fix or drop, so the paste stays short." },
+      { "kind": "decision", "text": "The marks gate fails on a duplicate key, and reports an unknown key or a changed file hash as stale. It warns on a different scan commit. It never turns undecided into fix." },
+      { "kind": "risk", "text": "It is not known whether habit-sensors gives the same findings on two runs. If the keys do not match, a person marks the same findings again." }
+    ],
+    "alternatives": [
+      { "option": "Checklist files on a pushed branch", "rejected_because": "The person needs a git edit path, and a deleted line reads as a reject." },
+      { "option": "A message-hash id and a replay", "rejected_because": "272 findings have no message and 186 share one, so the hash fails." },
+      { "option": "A direct disk write from the page", "rejected_because": "The picker works in Chromium only, and a cloud session cannot read the disk." },
+      { "option": "The feedback ledger and the POST route", "rejected_because": "The ledger holds comments, and the report has no server." },
+      { "option": "A viewer page with live marks", "rejected_because": "It crosses the plugin seam and needs a viewer build." }
+    ]
+  },
+  "architecture": {
+    "narration": "Three commands of the new CLI shared/review_findings.py use the package shared/review_findings_lib/. join builds the record, render writes the HTML block, and gate checks the marks. The agent moves the marks file from the chat to disk.",
+    "beats": [
+      { "kind": "read", "text": "join reads habit-smells.json, structure-findings.json, and the judgment files of the sub agents, also in the old shape. It writes the joined findings record, with no mark yet." },
+      { "kind": "render", "text": "render writes one finding type block for each type into the technical report, with an inline page script. The founder report keeps the top-10 rule." },
+      { "kind": "route", "text": "The person sets marks on the page and copies the marks file. The person pastes it into the chat, and the agent saves it beside the reports." },
+      { "kind": "rule", "text": "gate checks the marks file against the record. On a pass, it writes the effective marks into the record and prints the stale keys and the warnings." },
+      { "kind": "boundary", "text": "The backlog step reads only marks that a gate passed. No score input reads a judgment or a mark, and no command writes a judgment." }
+    ]
+  }
+}

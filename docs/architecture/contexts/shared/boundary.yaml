@@ -26,6 +26,7 @@ public_interface:
   - tracker_port.reader
   - "scripts run by shell: build_index.py, migrate_bundle.py, verify_bundle.py, boundary_check.py, prose_budget.py, validate_decision_state.py, migrate_png_assets_to_webp.py, tracker.py, habit_smells.py, strip_goal_stage.py"
   - "structure_signals.py and structure_evidence.py, run by shell"
+  - "review_findings.py, run by shell, with its package review_findings_lib (proposed by ADR-0051, not yet in code)"
   - structure.keys.finding_key
   - "skills/mermaid and skills/ste-writing"
   - "structure-messages.json, read by path in implement structure_runner.py"
