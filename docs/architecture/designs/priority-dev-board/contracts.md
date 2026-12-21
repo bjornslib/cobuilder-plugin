@@ -298,9 +298,16 @@ E5 adds the kind `board-steer` and the file rule
 - `isSteer` stays unchanged for `board-steer`. A file rule with no `scope` gets
   `when: isNotSteer`, so the `board-steer` rule would never match if `isSteer`
   accepted it.
-- E5 widens the `when` of the `unknown-team-lead` DENY rule to
-  `(isSteer(action) || action.kind === 'board-steer') && childId not in state.teamLeads`.
-  The host passes `State.teamLeads` when it evaluates a `board-steer`. So a steer to
-  a child that is not a team lead of the orchestrator is denied.
+- E5 adds `board-steer` to the `kinds` of the `unknown-team-lead` DENY rule.
+  `evaluate` skips a rule whose `kinds` lacks the action kind before it reads
+  `when`, so the kind must be in the list. Its `when` becomes
+  `(isSteer(action) || action.kind === 'board-steer') && !(state.teamLeads ?? []).includes(action.payload.childId)`,
+  with no `steerWhen` wrapper. The host passes `State.teamLeads` when it evaluates
+  a `board-steer`. So a steer to a child that is not a team lead of the
+  orchestrator is denied.
+- When the switch rule holds a decider, a `board-post` goes to that decider. E2
+  states whether the decider accepts the kind `board-post`.
+- The core change reaches `hosts/pi/core` and `hosts/claude-code/core` through
+  `npm run sync-core`. That is a byte copy, and it changes no host behaviour.
 
 The pure core gains no network call and no new verdict.

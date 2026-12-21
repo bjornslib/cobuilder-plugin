@@ -27,11 +27,11 @@
   ],
   "min_work": {
     "derived_from": "1 district (the cobuilder-priority context), 4 colliding ADRs (ADR-0045, ADR-0053, ADR-0054, ADR-0055), 3 boundary rules (one gated send path, one writer of the store, process-only calls), and the Board 0.13 and Durable 1.8 pins",
-    "alternatives_explored": 5,
+    "alternatives_explored": 6,
     "boundary_rules_checked": true,
     "challenge_stage_run": true,
     "draft_review_run": true,
-    "revision": "Rounds: 1 smol 0.56 FAIL; 2 smol 0.65 FAIL; 3 smol 0.95 PASS (later judged wrong); 4 smol 1.00 PASS; 5 reviewer 0.64 FAIL. Rounds 6 to 14 recorded in rounds; round 14 passed the restart rule. Round 15, the first full-design round since round 8, scored 0.70 FAIL; its gaps are fixed, and round 16 scored 0.77 FAIL, round 17 scored 0.92 FAIL, round 18 scored 0.88 FAIL; their gaps are fixed, and round 19 scores the full design."
+    "revision": "Rounds: 1 smol 0.56 FAIL; 2 smol 0.65 FAIL; 3 smol 0.95 PASS (later judged wrong); 4 smol 1.00 PASS; 5 reviewer 0.64 FAIL. Rounds 6 to 14 recorded in rounds; round 14 passed the restart rule. Round 15, the first full-design round since round 8, scored 0.70 FAIL; its gaps are fixed, and round 16 scored 0.77 FAIL, round 17 scored 0.92 FAIL, round 18 scored 0.88 FAIL, round 19 scored 0.91 FAIL. Round 20 scored the full design 1.00 PASS; advisory notes 1-5 were applied after it without a re-score."
   },
   "limits": {
     "warn_after_rounds": 3,
@@ -42,14 +42,14 @@
       "id": "E1",
       "slug": "board-seat-spike",
       "title": "Board seat spike: one board call runs in a team lead seat with a bridge model, on Durable 1.8 and Board 0.13.",
-      "outcome": "A spike record shows the sandboxed dialog round trip, template loading, dialog interleaving, address discovery, and a seat-before-first-prompt hook, and it states the latency and the limits. Refresh the stale boundary records before E2 starts: E2 does not start until boundary_check passes. The crash check forces a kill between the Durable commit and the \"done\" write, restarts the host, and confirms that the post appears once on the board, not twice. Before it starts the lead again, it confirms that the orchestrator gets one board-pending input that names the first request id, while no new post appears on the board. It restarts the host again with no post in between, and confirms that the orchestrator gets no second copy. It kills the host after the restart write and before the orchestrator send, restarts it, and confirms that the orchestrator gets the input once. It kills the host after the send and before the orchestrator_notified write, restarts it, confirms at most one repeat, then restarts again with no post in between and confirms no further copy. Then it starts the team lead again with the same id, then makes one more board call from it, and confirms that the call runs, that its own result is intact, and that its pending_outcomes holds outcome unknown: the host restarted during the call with the first call's request id. It confirms that a further call does not repeat it, and that a later post wake does not name the outcome again. It repeats the check with a second kill before the extension_ui_response reaches stdin, and confirms that the outcome is still delivered once. It also confirms that the store holds one pending outcome for the call after two restarts. It kills the host after the extension_ui_response write and before the lead_reported write, restarts, starts the lead again, and confirms that the notice shows once more, then not again. Last, it kills the host with one call queued behind another on the same seat. It confirms that the queued call gets not run: the host restarted in pending_outcomes, and that its post never appears on the board, and that the orchestrator's board-pending input names the queued call with not run: the host restarted. It kills the host after the in-flight write and before the Durable commit, restarts it, and confirms that the post never appears, also after the seat conversation reloads, and that the call gets outcome unknown: the host restarted during the call on both paths. It queues a call behind a call that holds the seat for more than 90 seconds, and confirms that the queued call gets ok: false with outcome unknown, that its state becomes unknown, that its post never appears, and that a restart gives it no pending outcome.",
+      "outcome": "A spike record shows the sandboxed dialog round trip, template loading, dialog interleaving, address discovery, and a seat-before-first-prompt hook, and it states the latency and the limits. It records whether a team lead's sub agents inherit the extension (the ADR says they get no board tool), the character set of Board 0.13 thread ids against the steer pattern, and whether Durable resumes an in-flight seat turn after a restart; if it does, E3 cancels the seat's open turn in the restart write before the scheduler starts. Refresh the stale boundary records before E2 starts: E2 does not start until boundary_check passes. The crash check forces a kill between the Durable commit and the \"done\" write, restarts the host, and confirms that the post appears once on the board, not twice. Before it starts the lead again, it confirms that the orchestrator gets one board-pending input that names the first request id, while no new post appears on the board. It restarts the host again with no post in between, and confirms that the orchestrator gets no second copy. It kills the host after the restart write and before the orchestrator send, restarts it, and confirms that the orchestrator gets the input once. It kills the host after the send and before the orchestrator_notified write, restarts it, confirms at most one repeat, then restarts again with no post in between and confirms no further copy. Then it starts the team lead again with the same id, then makes one more board call from it, and confirms that the call runs, that its own result is intact, and that its pending_outcomes holds outcome unknown: the host restarted during the call with the first call's request id. It confirms that a further call does not repeat it, and that a later post wake does not name the outcome again. It repeats the check with a second kill before the extension_ui_response reaches stdin, and confirms that the outcome is still delivered once. It also confirms that the store holds one pending outcome for the call after two restarts. It kills the host after the extension_ui_response write and before the lead_reported write, restarts, starts the lead again, and confirms that the notice shows once more, then not again. Last, it kills the host with one call queued behind another on the same seat. It confirms that the queued call gets not run: the host restarted in pending_outcomes, and that its post never appears on the board, and that the orchestrator's board-pending input names the queued call with not run: the host restarted. It kills the host after the in-flight write and before the Durable commit, restarts it, and confirms that the post never appears, also after the seat conversation reloads, and that the call gets outcome unknown: the host restarted during the call on both paths. It queues a call behind a call that holds the seat for more than 90 seconds, and confirms that the queued call gets ok: false with outcome unknown, that its state becomes unknown, that its post never appears, and that a restart gives it no pending outcome.",
       "branch": null
     },
     {
       "id": "E2",
       "slug": "orchestrator-board",
       "title": "Orchestrator board: the orchestrator reads boards with its native board tool and posts only through the steer gate.",
-      "outcome": "A board-post kind, which isSteer accepts with no childId, and a migration that adds board-post to the kinds list of orchestrator-reply, hold each orchestrator post so that an Allow press executes it. The native board tool has its writes denied (a wrapper by default, or a tool hook; E2 decides): post, reply, set_status, create_channel, attach, and detach.",
+      "outcome": "A board-post kind, which isSteer accepts with no childId, and a migration that adds board-post to the kinds list of orchestrator-reply, hold each orchestrator post so that an Allow press executes it. The native board tool has its writes denied (a wrapper by default, or a tool hook; E2 decides): post, reply, set_status, create_channel, attach, and detach. Its subscribe and unsubscribe may name only the orchestrator itself.",
       "branch": null
     },
     {
@@ -70,7 +70,7 @@
       "id": "E5",
       "slug": "board-wake-lead",
       "title": "Board wake lead: a post that names a team lead wakes it with the fixed steer Read board thread X, under the board-steer rule.",
-      "outcome": "The same wake scan as E4, with one watermark, sends each team lead that a post names in agents_to_notify the fixed steer Read board thread X. The fixed steer kind board-steer carries no post text, its dedupe key includes the thread's last message id, and its own rule (kind only, no scope, outside REACHES_CHILD, author host) gives ALLOW while the host enforces the fixed text, and E5 widens the when of the unknown-team-lead DENY rule to cover board-steer while isSteer stays unchanged. The host refuses a board-steer whose text fails the pattern, and any other kind that sends to a team lead with no rule gets ASK. Each lead gets at most 10 board-steer sends per hour; over the cap the steer is dropped and the post stays on the board.",
+      "outcome": "The same wake scan as E4, with one watermark, sends each team lead that a post names in agents_to_notify the fixed steer Read board thread X. The fixed steer kind board-steer carries no post text, its dedupe key includes the thread's last message id, and its own rule (kind only, no scope, outside REACHES_CHILD, author host) gives ALLOW while the host enforces the fixed text, and E5 adds board-steer to the kinds of the unknown-team-lead DENY rule and replaces its steerWhen with a when that also accepts board-steer, while isSteer stays unchanged. The host refuses a board-steer whose text fails the pattern, and any other kind that sends to a team lead with no rule gets ASK. Each lead gets at most 10 board-steer sends per hour; over the cap the steer is dropped and the post stays on the board.",
       "branch": null
     },
     {
@@ -282,6 +282,28 @@
         "score": 0.88,
         "verdict": "FAIL",
         "note": "C3, C4 at 0.5: unknown-team-lead kind add did nothing (when needs isSteer); ASK scope unclear; orchestrator posts had no 8000 limit; join wording differed across files; fixed after this round"
+      }
+    },
+    {
+      "n": 19,
+      "changed": true,
+      "feedback_class": "material",
+      "draft_review": {
+        "reviewer": "reviewer, blind rubric, full design",
+        "score": 0.91,
+        "verdict": "FAIL",
+        "note": "C4 at 0.5: unknown-team-lead needs board-steer in its kinds, because evaluate filters kinds before when; assessment ASK scope stale; fixed after this round"
+      }
+    },
+    {
+      "n": 20,
+      "changed": true,
+      "feedback_class": "minor",
+      "draft_review": {
+        "reviewer": "reviewer, blind rubric, full design",
+        "score": 1.0,
+        "verdict": "PASS",
+        "note": "All criteria at 1.0. Advisory notes 1-5 (alternatives count, E2 owns orchestrator subscribe limit, E1 records sub-agent inheritance, thread id format, Durable seat-turn resume with E3 fallback) applied after the round without a re-score; notes 6-7 are diagram layout only"
       }
     }
   ]

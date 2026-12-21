@@ -229,8 +229,8 @@ the host does not use them. The host scans the board for posts after a
 watermark that it saves in the store. The scan uses the board store read that
 E1 names. A post of a team lead that names the orchestrator in `agents_to_notify`
 gives the orchestrator one host input (E4). A post that names no orchestrator
-does not wake it. This rule covers post wakes only. The orchestrator reads it on its next board read or turn
-stop. The input holds the post as a quoted data block, and its request id is
+does not wake it. This rule covers post wakes only. The orchestrator reads it on its next board read.
+The input holds the post as a quoted data block, and its request id is
 `board:<messageId>`. The join window is a fixed window of 5 seconds from the first
 post of a group. Posts of the same lead in the same thread inside that window join
 it. Per lead, at most 30 board calls per minute. The cap is 50 wake inputs per day
@@ -259,10 +259,14 @@ fixed text, and it checks the text before it calls `evaluate`. `board-steer` sta
 out of `REACHES_CHILD`, so the ADR-0053 guards do not turn its ALLOW into ASK. The
 guards protect free text from an agent, and this text holds none. `Action.author`
 gains the value `host`. `isSteer` stays unchanged for `board-steer`, because a
-file rule with no `scope` gets `isNotSteer` and would never match. E5 widens the
-`when` of the `unknown-team-lead` DENY rule to
-`(isSteer(action) || action.kind === 'board-steer') && childId not in state.teamLeads`,
-and the host passes `State.teamLeads` when it evaluates a `board-steer`. Per
+file rule with no `scope` gets `isNotSteer` and would never match. E5 adds
+`board-steer` to the `kinds` of the `unknown-team-lead` DENY rule, because
+`evaluate` skips a rule whose `kinds` lacks the action kind before it reads `when`.
+Its `when` becomes
+`(isSteer(action) || action.kind === 'board-steer') && !(state.teamLeads ?? []).includes(action.payload.childId)`,
+with no `steerWhen` wrapper. The host passes `State.teamLeads` when it evaluates a
+`board-steer`. The core change reaches the host copies of the core through
+`npm run sync-core`, a byte copy that changes no host behaviour. Per
 lead, at most 10 `board-steer` sends per hour. Over the cap, the host drops the
 steer, and the post stays on the board for the next read.
 The dedupe key is `(lead, threadId, last message id of the thread)`. The
