@@ -20,6 +20,8 @@ EXPECTED_SMELLS = {"unsafe-eval": 2, "empty-block": 2, "bare-except": 1, "duplic
 EXPECTED_TYPES = {**EXPECTED_SMELLS, "duplicated-code": 1, "structure:name-stem-cluster": 1}
 INCOMPLETE = {"smell": "incomplete-run", "issues": []}
 STRUCTURE = structure_record([structure_finding("name-stem-cluster|shared|alpha", "name-stem-cluster", ALPHA)])
+# The six keys 02-architecture.md names for habit-scan-all.json.
+SIX_KEYS = {"tool", "scope", "available", "available_reason", "run_complete", "findings"}
 
 STUB = """\
 #!/usr/bin/env python3
@@ -28,6 +30,25 @@ with open(os.environ["SCAN_CALL_FILE"], "w") as f:
     json.dump({"argv": sys.argv[1:], "cwd": os.getcwd()}, f)
 with open(OUT_FILE) as f:
     sys.stdout.write(f.read())
+"""
+
+# A stub that records its call, then fails with a non-zero exit.
+FAILING_STUB = """\
+#!/usr/bin/env python3
+import json, os, sys
+with open(os.environ["SCAN_CALL_FILE"], "w") as f:
+    json.dump({"argv": sys.argv[1:], "cwd": os.getcwd()}, f)
+sys.stderr.write("stub: simulated failure\\n")
+sys.exit(3)
+"""
+
+# A stub that records its call, then prints stdout that is not a JSON array.
+GARBAGE_STUB = """\
+#!/usr/bin/env python3
+import json, os, sys
+with open(os.environ["SCAN_CALL_FILE"], "w") as f:
+    json.dump({"argv": sys.argv[1:], "cwd": os.getcwd()}, f)
+sys.stdout.write("this is not a JSON array\\n")
 """
 
 
@@ -64,6 +85,16 @@ def empty_path(tmp_path: Path) -> str:
     folder = tmp_path / "empty-path"
     folder.mkdir()
     return str(folder)
+
+
+def raw_stub(body: str, folder: Path) -> str:
+    """Put a habit-sensors stub with the given body in front of PATH. Return the PATH value."""
+    bin_dir = folder / "bin"
+    bin_dir.mkdir(parents=True)
+    tool = bin_dir / "habit-sensors"
+    tool.write_text(body, encoding="utf-8")
+    tool.chmod(0o755)
+    return f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}"
 
 
 def run_scan(root: Path, work: Path, path_value: str) -> tuple[subprocess.CompletedProcess, Path, Path]:
@@ -115,7 +146,7 @@ def test_record_holds_every_group_of_the_tool_output_unchanged(tmp_path):
 def test_incomplete_run_group_sets_run_complete_false_and_is_not_a_smell(tmp_path):
     root, payload = sample_repo(tmp_path), full_payload() + [INCOMPLETE]
     proc, out, _ = run_scan(root, tmp_path / "work", stubbed_path(payload, tmp_path / "stub"))
-    assert proc.returncode == 0, proc.stderr
+    assert proc.returncode == 1, proc.stderr
     record = load_record(out)
     assert record["run_complete"] is False
     assert record["findings"] == payload
@@ -126,7 +157,7 @@ def test_incomplete_run_group_sets_run_complete_false_and_is_not_a_smell(tmp_pat
 def test_missing_tool_writes_a_record_with_available_false(tmp_path):
     root = sample_repo(tmp_path)
     proc, out, _ = run_scan(root, tmp_path / "work", empty_path(tmp_path))
-    assert proc.returncode == 0, proc.stderr
+    assert proc.returncode == 1, proc.stderr
     assert out.exists(), "no habit-scan-all.json written"
     record = load_record(out)
     assert record["available"] is False
@@ -184,7 +215,7 @@ def test_join_refuses_an_incomplete_scan_record(tmp_path):
     root = sample_repo(tmp_path)
     scan_proc, scan_out, _ = run_scan(root, tmp_path / "scan",
                                       stubbed_path(full_payload() + [INCOMPLETE], tmp_path / "stub"))
-    assert scan_proc.returncode == 0, scan_proc.stderr
+    assert scan_proc.returncode == 1, scan_proc.stderr
     join_proc, record_out = run_join(root, scan_out, tmp_path / "join")
     assert join_proc.returncode == 1, join_proc.stderr
     assert not record_out.exists(), record_out
@@ -193,7 +224,63 @@ def test_join_refuses_an_incomplete_scan_record(tmp_path):
 def test_join_refuses_a_scan_record_from_a_missing_tool(tmp_path):
     root = sample_repo(tmp_path)
     scan_proc, scan_out, _ = run_scan(root, tmp_path / "scan", empty_path(tmp_path))
-    assert scan_proc.returncode == 0, scan_proc.stderr
+    assert scan_proc.returncode == 1, scan_proc.stderr
     join_proc, record_out = run_join(root, scan_out, tmp_path / "join")
     assert join_proc.returncode == 1, join_proc.stderr
     assert not record_out.exists(), record_out
+
+
+# The 2026-12-21 design change: scan exits 1 when available or run_complete is false,
+# writes the record in every case, and a successful record holds available_reason null.
+
+def test_successful_record_holds_the_six_keys_with_a_null_available_reason(tmp_path):
+    root = sample_repo(tmp_path)
+    proc, out, _ = run_scan(root, tmp_path / "work", stubbed_path(full_payload(), tmp_path / "stub"))
+    assert proc.returncode == 0, proc.stderr
+    record = load_record(out)
+    assert SIX_KEYS <= set(record), sorted(record)
+    assert record["available_reason"] is None, record["available_reason"]
+
+
+def test_missing_tool_gives_a_reason_exit_one_and_a_written_record(tmp_path):
+    root = sample_repo(tmp_path)
+    proc, out, _ = run_scan(root, tmp_path / "work", empty_path(tmp_path))
+    assert proc.returncode == 1, proc.stderr
+    assert out.exists(), "no habit-scan-all.json written"
+    record = load_record(out)
+    assert record["available"] is False
+    reason = record["available_reason"]
+    assert isinstance(reason, str) and reason.strip(), record
+    assert proc.stderr.strip(), "no reason on stderr"
+
+
+def test_incomplete_run_exits_one_and_writes_the_record(tmp_path):
+    root, payload = sample_repo(tmp_path), full_payload() + [INCOMPLETE]
+    proc, out, _ = run_scan(root, tmp_path / "work", stubbed_path(payload, tmp_path / "stub"))
+    assert proc.returncode == 1, proc.stderr
+    assert out.exists(), "no habit-scan-all.json written"
+    record = load_record(out)
+    assert record["run_complete"] is False
+    assert proc.stderr.strip(), "no reason on stderr"
+
+
+def test_tool_exiting_non_zero_gives_available_false_exit_one_and_a_written_record(tmp_path):
+    root = sample_repo(tmp_path)
+    proc, out, _ = run_scan(root, tmp_path / "work", raw_stub(FAILING_STUB, tmp_path / "stub"))
+    assert proc.returncode == 1, proc.stderr
+    assert out.exists(), "no habit-scan-all.json written"
+    record = load_record(out)
+    assert record["available"] is False
+    reason = record["available_reason"]
+    assert isinstance(reason, str) and reason.strip(), record
+    assert proc.stderr.strip(), "no reason on stderr"
+
+
+def test_tool_printing_no_json_array_gives_available_false_exit_one_and_a_written_record(tmp_path):
+    root = sample_repo(tmp_path)
+    proc, out, _ = run_scan(root, tmp_path / "work", raw_stub(GARBAGE_STUB, tmp_path / "stub"))
+    assert proc.returncode == 1, proc.stderr
+    assert out.exists(), "no habit-scan-all.json written"
+    record = load_record(out)
+    assert record["available"] is False
+    assert proc.stderr.strip(), "no reason on stderr"

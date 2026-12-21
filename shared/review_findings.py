@@ -13,8 +13,9 @@ finding starts with the judgment `unjudged` and the mark null. The command exits
 writes no record when the habit record is incomplete or git fails. It exits 2 for a usage
 error. The record commit is the `commit` of the structure record, or HEAD when that is null.
 
-`scan` runs `habit-sensors --all` in the repo and writes the full-tree habit record. It exits 0
-even when the tool is missing, and the record then holds `available` false.
+`scan` runs `habit-sensors --all` in the repo and writes the full-tree habit record. It writes
+the record in every case, and exits 1 with the reason on stderr when `available` or
+`run_complete` is false.
 """
 from __future__ import annotations
 
@@ -73,6 +74,10 @@ def _scan(args: argparse.Namespace) -> int:
         print(f"review_findings: {exc}", file=sys.stderr)
         return 1
     print(json.dumps({"ok": True, "available": record["available"], "run_complete": record["run_complete"]}))
+    if record["available"] is not True or record["run_complete"] is not True:
+        reason = record.get("available_reason") or "the scan run did not complete"
+        print(f"review_findings: {reason}", file=sys.stderr)
+        return 1
     return 0
 
 
