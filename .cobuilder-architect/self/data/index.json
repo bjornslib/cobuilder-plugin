@@ -1,11 +1,11 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-21T09:06:41Z",
+  "built_at": "2026-12-21T21:27:44Z",
   "sources": {
-    "git_head": "a533907331fc75639c9bab0e560d398ae58ef04e",
+    "git_head": "33af8fdccc07822570333d1134d0167ce8aa33b2",
     "trees": {
       "docs/architecture/adr": "sha256:2d02a54b72702161e0f24b2376419b48a369f928c0e7b0df77cf39ad58b198c2",
-      "docs/architecture/designs": "sha256:00644b6fd14bbad94054eb3562f016349d517b88497773dfe762c5f65cb58e36",
+      "docs/architecture/designs": "sha256:92e550e62d5052432e6614f04490f9f17a1ad581064e42a558f59f6376e70d98",
       "docs/architecture/contexts": "sha256:a646c1d534dcd9c37f5f0b0c14e0a687416b1c15f1a8eb9bab88f22ff2d32c04",
       "docs/plans": "sha256:f7f0155ccc5a1d41d4219dbd921c8c1373e5d39c5349803a416070c22c85aaf5",
       ".cobuilder/rubrics": "sha256:384d2bfbf4e35f348a1ad0560defdf178e46f5d42fd9c13a5cf6c61f71c4cf20"
@@ -8525,7 +8525,7 @@
         "ends_with": "`render --into` puts one `section[data-type]` for each type between the marker pair. Each block has three example rows outside a closed list of all rows, and each row has its key and its recommended mark checked. The report loads no other file",
         "score": "—",
         "attempts": 0,
-        "state": "planned"
+        "state": "in_progress"
       },
       {
         "id": "review-findings-feedback/5",
