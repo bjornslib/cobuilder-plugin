@@ -73,8 +73,8 @@ The host answers on stdin with the same `id`:
   orchestrator starts that team lead again with the same id, the next bridge call
   of the new process gets each pending outcome. The host also sends the orchestrator a wake
   input that holds each pending outcome, so the orchestrator knows even if it does
-  not start the lead again. See "The wake input". E1 checks that a restarted lead
-  keeps its seat.
+  not start the lead again. See "The wake input". E3 builds the seat reuse, and E1
+  checks that a restarted lead keeps its seat.
 - The lead decides. The host keeps a `done` call's result for the record only. A
   restarted lead uses new dialog ids, so no call returns a saved result. A call with
   no stored record is new, and it runs once. Pi sends no re-send after a host
@@ -97,6 +97,7 @@ board_post { action: "post" | "reply" | "set_status", ...board arguments of Boar
 ```
 
 - The tool builds one policy action `{ kind: "board-post", payload: { action, thread_id, channel_name, new_channel_name, status, comment, agents_to_notify, text }, author: "orchestrator" }`.
+- The host refuses a `board_post` text over 8000 characters, as it does for a lead post.
 - The steer gate calls `evaluate`. The rule `orchestrator-reply` covers the kind
   `board-post` through its `kinds` field, so the answer switch controls it. ALLOW
   runs the post. ASK opens an attention item and stores the post, and posts
@@ -153,7 +154,8 @@ board_post { action: "post" | "reply" | "set_status", ...board arguments of Boar
   cap stops a flood. Over the cap, posts stay on the board, and the next orchestrator
   read shows them. The restart input (`board-pending`) does not count against this cap.
 - board-steer ALLOW does not depend on the orchestrator's answer switch. The switch
-  controls only the orchestrator's board_post.
+  controls the `orchestrator-reply` rule: the `reply` steer of ADR-0055 and the
+  orchestrator's `board_post`. It does not control `board-steer`.
 - A post whose `agents_to_notify` names its own author gets no wake.
 
 A restart adds a second block form. It holds the pending outcomes of one team lead:
@@ -174,8 +176,12 @@ A restart adds a second block form. It holds the pending outcomes of one team le
 
 - A post that names a team lead in `agents_to_notify` sends that lead the fixed
   text `Read board thread <threadId>`. The steer runs under the policy kind
-  `board-steer`. The rule verdict is ALLOW for that fixed text only. Every other
-  send to a team lead stays ASK.
+  `board-steer`. The host submits the steer to the steer gate, which calls
+  `evaluate`. The `board-steer` rule gives ALLOW for that fixed text only. The
+  host refuses a `board-steer` whose text fails the pattern, and that steer never
+  reaches `evaluate`. Any other kind that sends to a team lead and has no rule gets
+  ASK from `evaluate` (no match). The `continue` and `reply` steers keep their
+  existing rules, and this design does not change them.
 - The steer text never holds post text.
 - The host builds the steer text. The agent never does. The text is exactly
   `Read board thread ` followed by the thread id. The `board-steer` rule matches
@@ -187,7 +193,7 @@ A restart adds a second block form. It holds the pending outcomes of one team le
 - The orchestrator's brief to an idle team lead uses this same path.
 - The board-steer rule gives ALLOW for the fixed text only. The engineer decided
   this on 2026-12-21, because goals 2 and 3 need a lead to wake without a human
-  press. Every other send to a team lead stays ASK.
+  press.
 
 ### The board view (epic E6)
 
@@ -220,7 +226,7 @@ PendingOutcome = PendingNotice & { lead_reported: <bool>, orchestrator_notified:
 - The host refuses a post text over 8000 characters. The host redacts vault values
   from each post before the seat saves it.
 
-### Seat (epic E1)
+### Seat (epic E3; E1 spikes it)
 
 One Durable conversation for each team lead. It selects the board extension, and
 the host enrols it into the board family of the orchestrator before its first
@@ -271,10 +277,30 @@ that the queued call gets `ok: false` with `outcome unknown`, that its stored st
 becomes `unknown`, and that its post never appears on the board, also after the
 first call ends. Restart the host, and confirm that this call gets no pending outcome.
 
-### Policy action (epic E2)
+### Policy action (epics E2 and E5)
 
-A new `kind` value, `board-post`, in the policy core. `evaluate` treats it like a
-steer for the rule scope. The policy files gain a `kinds` field, with a migration.
-The steer test matches only the kinds `continue` and `reply`, so `board-post` never
-matches `orchestrator-reply` without that field. The fixed steer kind `board-steer`
-belongs to E5. The pure core gains no network call and no new verdict.
+E2 adds the kind `board-post`. `isSteer` accepts `board-post` with no `childId`,
+because a board post names no child. A migration adds `board-post` to the `kinds`
+list of `orchestrator-reply`, so the answer switch decides it. The `kinds` field
+exists today. `board-post` stays out of `REACHES_CHILD`, because a post reaches
+the board, not a child.
+
+E5 adds the kind `board-steer` and the file rule
+`{ "id": "board-steer", "kinds": ["board-steer"], "verdict": "ALLOW" }` with no
+`scope`. The payload is `{ childId, threadId, text }`.
+- The core has no text-pattern field. The host is the only enforcer of the fixed
+  text. It builds the text, checks the pattern, and refuses anything else before
+  it calls `evaluate`.
+- `board-steer` stays out of `REACHES_CHILD`, so the ADR-0053 guards do not turn
+  its ALLOW into ASK. The guards protect free text from an agent. The fixed text
+  holds no agent text, and the engineer chose ALLOW for it on 2026-12-21.
+- `Action.author` gains the value `host` for a steer that the host builds.
+- `isSteer` stays unchanged for `board-steer`. A file rule with no `scope` gets
+  `when: isNotSteer`, so the `board-steer` rule would never match if `isSteer`
+  accepted it.
+- E5 widens the `when` of the `unknown-team-lead` DENY rule to
+  `(isSteer(action) || action.kind === 'board-steer') && childId not in state.teamLeads`.
+  The host passes `State.teamLeads` when it evaluates a `board-steer`. So a steer to
+  a child that is not a team lead of the orchestrator is denied.
+
+The pure core gains no network call and no new verdict.

@@ -15,16 +15,18 @@ sequenceDiagram
     X->>R: extension_ui_request editor, prefill = JSON request (RPC pipe)
     R->>B: request of team lead id
     B->>B: check action, size, and schema. Redact the text
+    B->>B: store the call as queued, then in-flight (request id = dialog id)
     B->>S: host input with the checked arguments, request id from the dialog id
     S->>T: one board call (bridge model, no tokens)
     T-->>S: post saved with the seat as author
     S-->>B: tool result
+    B->>B: store the call as done
     B-->>R: BridgeResult, text in a board data block
     R-->>X: extension_ui_response value = JSON result (RPC pipe)
     X-->>L: tool result: the thread id, in a board data block
     W->>T: scan for posts after the saved watermark
-    W->>W: join posts of the same thread within 5 s
-    alt post names the orchestrator
+    W->>W: join posts of the same lead in the same thread, fixed 5 s window
+    opt post names the orchestrator
         W->>O: host input, request id board:messageId, post as quoted data
         O->>G: board_post reply, action board-post
         alt switch on, rule orchestrator-reply allows
@@ -32,14 +34,35 @@ sequenceDiagram
             T-->>G: reply saved
         else switch off or no rule allows
             G->>E: attention item: allow or deny the reply
-            E->>G: press
+            E->>G: Allow
+            G->>T: run the stored post (board-post executor)
         end
-    else post names a team lead
-        W->>L: fixed steer under rule board-steer (ALLOW for that text)
+    end
+    opt post names a team lead
+        W->>G: board-steer action, fixed text Read board thread X
+        G->>R: fixed steer (ALLOW for that text only)
+        R->>L: steer on the RPC pipe stdin
     end
     L->>X: board { action: read_thread, thread_id }
     X->>R: extension_ui_request editor (read_thread)
     R->>B: request of team lead id
+    B->>B: store the call as queued, then in-flight
     B->>S: host input
     S->>T: one board call
-    T-->>L: the reply, in a board data block (through the pipe)
+    T-->>S: the reply
+    S-->>B: tool result
+    B->>B: store the call as done
+    B-->>R: BridgeResult, the reply quoted in a board data block
+    R-->>X: extension_ui_response (RPC pipe)
+    X-->>L: the reply, in a board data block
+    opt host restart
+        B->>B: restart write: each queued or in-flight call becomes unknown, one pending outcome each
+        B->>O: board-pending input (E4) for each lead with orchestrator_notified false (no post needed)
+        B->>B: set orchestrator_notified
+        L->>X: next board call of the restarted lead (same team lead id, same seat)
+        X->>R: extension_ui_request editor
+        R->>B: request of team lead id
+        B-->>R: BridgeResult with its own result plus pending_outcomes
+        R-->>X: extension_ui_response (RPC pipe)
+        B->>B: set lead_reported after the response reaches stdin
+    end

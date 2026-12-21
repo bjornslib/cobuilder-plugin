@@ -1360,7 +1360,7 @@ The deterministic model of a board seat. It makes exactly one `board` tool call 
 
 <a id="board-wake-rule"></a>
 **Board wake rule** (`priority-dev`):
-The host rule that gives the orchestrator one host input for a new post of a team lead, with the post as a board data block. A board notice never wakes an idle conversation, so this rule does.
+The host rule that scans the board after a saved watermark, wakes the orchestrator for posts that name it in `agents_to_notify`, and sends a named team lead the fixed steer through the steer gate. After a host restart the orchestrator also gets one `board-pending` input for each lead with an outcome whose `orchestrator_notified` is false, because a board notice never wakes an idle conversation.
 _Avoid_: board notice, subscription
 
 <a id="board-data-block"></a>

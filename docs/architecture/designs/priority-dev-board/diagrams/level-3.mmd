@@ -33,6 +33,7 @@ classDiagram
     class BridgeChecker {
         +allowedActions string[]
         +maxPostChars int
+        +callsPerMinute int
         +check(raw, childId) BridgeRequest
     }
     class BoardBridge {
@@ -48,6 +49,8 @@ classDiagram
         +conversationId ConversationId
         +address string
         +childId string
+        +pending_outcomes PendingOutcome[]
+        +last_read_message_id string
     }
     class BridgeModel {
         +respond(request) ToolCall
@@ -86,6 +89,9 @@ classDiagram
     }
     class LeadSteer {
         +kind board-steer
+        +childId string
+        +threadId string
+        +author host
         +text string
         +dedupeKey(lead, threadId, lastMessageId) string
     }
@@ -110,4 +116,5 @@ classDiagram
     PendingOutcome --|> PendingNotice : store form
     BoardBridge ..> SeatCall : stores before run
     SeatCall ..> PendingOutcome : records on restart
-    WakeRule ..> PendingNotice : sends board-pending
+    BoardBridge ..> PendingNotice : sends board-pending (E4)
+    LeadSteer ..> SteerGate : decided by

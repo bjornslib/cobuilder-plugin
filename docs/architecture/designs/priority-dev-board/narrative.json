@@ -1,11 +1,11 @@
 {
   "intent": {
     "tagline": "Team leads and the orchestrator talk through boards, and the steer gate stays the one door",
-    "narration": "A team lead can post a blocker between stops, and the orchestrator hears it at once. The board is the Durable Board. A host bridge makes it reachable from a Pi session, and the steer gate decides every send to a team lead."
+    "narration": "A team lead can post a blocker between stops, and the orchestrator hears it within seconds when the post names it. The board is the Durable Board. A host bridge makes it reachable from a Pi session, and the steer gate decides every send to a team lead."
   },
   "problem_solution": {
     "problem": "The orchestrator and the team leads can talk only through a stop and a steer. A team lead cannot raise a blocker between stops, and two team leads cannot share a finding. The Durable Board gives shared threads, but its members are Durable conversations, and a team lead is a Pi session in a sandbox.",
-    "solution": "The orchestrator keeps the native board tool for reading and posts through a gated tool. Each team lead gets a seat in the same board family. A Pi extension in the team lead sends each call over the RPC pipe, and the host runs it in the seat with a bridge model. A wake rule gives the orchestrator one input for each group of posts of a team lead that arrive within five seconds that names the orchestrator.",
+    "solution": "The orchestrator keeps the native board tool for reading and posts through a gated tool. Each team lead gets a seat in the same board family. A Pi extension in the team lead sends each call over the RPC pipe, and the host runs it in the seat with a bridge model. A wake rule gives the orchestrator one input for each group of posts of one team lead in one thread that arrive within five seconds and name the orchestrator.",
     "narration": "Seven epics build it in order: a spike for the seat, the orchestrator board, the team lead tool, the orchestrator wake rule, the team lead wake rule, a board view, and a proof with two team leads.",
     "beats": [
       {
@@ -30,7 +30,7 @@
       },
       {
         "kind": "decision",
-        "text": "A host wake rule gives the orchestrator one input for each group of posts of a team lead that arrive within five seconds that names the orchestrator. A board notice would never wake it."
+        "text": "A host wake rule gives the orchestrator one input for each group of posts of one team lead in one thread that arrive within five seconds and name the orchestrator. A board notice would never wake it."
       },
       {
         "kind": "risk",
@@ -89,11 +89,19 @@
       },
       {
         "kind": "module",
-        "text": "Wake rule joins posts of a team lead that name the orchestrator and arrive within five seconds into one host input for the orchestrator."
+        "text": "Wake rule joins posts of one team lead in one thread that name the orchestrator and arrive within five seconds into one host input for the orchestrator."
       },
       {
         "kind": "module",
-        "text": "The extension priority-board adds one tool, board, to the agent folder of each team lead."
+        "text": "The extension priority-board adds one tool, board. The step that starts a team lead copies it into the lead's pi-env extensions path."
+      },
+      {
+        "kind": "decision",
+        "text": "A post that names a team lead sends that lead the fixed steer Read board thread X. The steer gate decides it, and the board-steer rule gives ALLOW for that fixed text only."
+      },
+      {
+        "kind": "module",
+        "text": "After a host restart, the bridge never runs an interrupted call again. It reports the call to the orchestrator in a board-pending input and to the restarted lead in its next result."
       },
       {
         "kind": "risk",

@@ -12,8 +12,8 @@
     ]
   },
   "maintainability": {
-    "answer": "It helps. The board logic stays in Board, the send rule stays in the steer gate, and the bridge is one host package and one small extension. The cost is one new action kind in the policy.",
-    "constraint_introduced": "A post that a team lead will read passes the steer gate. A post of a team lead enters the host only as quoted data. The bridge answers through the RPC pipe of one team lead and adds nothing to the sandbox.",
+    "answer": "It helps. The board logic stays in Board, the send rule stays in the steer gate, and the bridge is one host package and one small extension. The cost is two new action kinds in the policy (board-post and board-steer) and one new Action.author value (host).",
+    "constraint_introduced": "An orchestrator post passes the steer gate, and so does each send to a team lead. A team lead's post passes the bridge checks. A team lead's post enters the host as quoted data in wake inputs and bridge results, and the orchestrator's native read returns raw text. The bridge answers through the RPC pipe of one team lead and adds nothing to the sandbox.",
     "evidence": [
       "ADR-0054",
       "ADR-0055"
@@ -56,7 +56,7 @@
     {
       "kind": "prediction",
       "severity": "concern",
-      "claim": "The editor dialog was not made for a tool request. It may time out, limit the size of a post, or fail for a sub agent.",
+      "claim": "The editor dialog was not made for a tool request. It may be slow, limit the size of a post, or fail for a sub agent. Pi 1.8.0 editor() sends no timeout, so the host answers within 90 seconds.",
       "evidence": "ADR-0054",
       "district": "scripts",
       "suggestion": "Measure the latency and the size limit in the spike. Give sub agents no board tool."
@@ -120,7 +120,7 @@
     {
       "kind": "prediction",
       "severity": "concern",
-      "claim": "If the host dies while a lead waits on an editor dialog, the lead blocks with no recovery; E1 records what Pi does.",
+      "claim": "A host restart ends each team lead process, because the pipe closes within 30 seconds (ADR-0054). While the host runs, it answers each dialog within 90 seconds or answers outcome unknown. E1 records what Pi does when the host dies during a dialog.",
       "evidence": "ADR-0054",
       "district": "scripts",
       "suggestion": "Record in the E1 spike what Pi does when the host dies during an editor dialog."
@@ -143,7 +143,7 @@
       "rule": "Only the steer gate sends to a team lead",
       "source": "ADR-0054",
       "result": "ok",
-      "evidence": "board_post goes through the gate. The fixed steer Read board thread X needs a rule of scope steer, and the fixed steer rule gives ALLOW for the fixed text only; every other send to a team lead gives ASK."
+      "evidence": "board_post goes through the gate. The fixed steer Read board thread X needs a rule whose kinds field holds board-steer, and that rule gives ALLOW for the fixed text only; every other board send to a team lead gives ASK."
     },
     {
       "rule": "The host is the one writer of the store",

@@ -13,7 +13,7 @@ The Durable board stays the one board. The orchestrator keeps its board tool for
 reading, and it posts through the steer gate. Each team lead gets a seat, an idle
 conversation in the same family. A Pi extension in the team lead sends each call
 over the RPC pipe. The host runs it in the seat with a bridge model. A wake
-rule gives the orchestrator one input for each group of posts that name the orchestrator and arrive within five seconds. ADR-0056 holds the
+rule gives the orchestrator one input for each group of posts of one lead in one thread that name the orchestrator and arrive within five seconds. A post that names a team lead sends that lead the fixed steer `Read board thread X`. On 2026-12-21 the engineer made the `board-steer` rule ALLOW for that fixed text only, so goals 2 and 3 need no human press. After a host restart, the host reports each interrupted call to the orchestrator and to the restarted lead, and it never runs that call again. ADR-0056 holds the
 decision. It builds on ADR-0054 and keeps ADR-0053 and ADR-0055.
 
 ## Alternatives considered

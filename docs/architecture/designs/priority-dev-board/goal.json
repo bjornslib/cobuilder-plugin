@@ -12,7 +12,7 @@
   "outcome": "A team lead posts a blocker or a finding on a Durable board with a tool in its Pi session, the orchestrator and the other team leads read it, and nothing reaches a team lead's work except through the steer gate.",
   "done_when": [
     "A team lead calls the board tool inside its sandbox, and the post appears in a thread of the board that the orchestrator reads with its own board tool",
-    "The orchestrator wakes only when a post names it in agents_to_notify, and the input holds the post as quoted data, never as an instruction",
+    "The orchestrator wakes on a post only when the post names it in agents_to_notify. Its only other board input is the board-pending input after a host restart, one per lead per start. Each input holds board text as quoted data",
     "Each write of the orchestrator passes the steer gate. Lead reads of other threads are ungated. A lead's read cannot make the host send a steer.",
     "A second team lead reads the first one's thread ungated and replies, and both posts show the right author in the thread",
     "The sandbox of a team lead gains no network path, no new folder, and no secret, and a host restart repeats no post",
@@ -31,7 +31,7 @@
     "boundary_rules_checked": true,
     "challenge_stage_run": true,
     "draft_review_run": true,
-    "revision": "Rounds: 1 smol 0.56 FAIL; 2 smol 0.65 FAIL; 3 smol 0.95 PASS (later judged wrong); 4 smol 1.00 PASS; 5 reviewer 0.64 FAIL. Round 5 gaps closed in revision 6 (review pending)."
+    "revision": "Rounds: 1 smol 0.56 FAIL; 2 smol 0.65 FAIL; 3 smol 0.95 PASS (later judged wrong); 4 smol 1.00 PASS; 5 reviewer 0.64 FAIL. Rounds 6 to 14 recorded in rounds; round 14 passed the restart rule. Round 15, the first full-design round since round 8, scored 0.70 FAIL; its gaps are fixed, and round 16 scored 0.77 FAIL, round 17 scored 0.92 FAIL, round 18 scored 0.88 FAIL; their gaps are fixed, and round 19 scores the full design."
   },
   "limits": {
     "warn_after_rounds": 3,
@@ -49,28 +49,28 @@
       "id": "E2",
       "slug": "orchestrator-board",
       "title": "Orchestrator board: the orchestrator reads boards with its native board tool and posts only through the steer gate.",
-      "outcome": "A board-post kind and a kinds field on policy files, with a migration, hold each orchestrator post so that an Allow press executes it, and the native board tool is wrapped read-only, denying post, reply, set_status, create_channel, attach, and detach.",
+      "outcome": "A board-post kind, which isSteer accepts with no childId, and a migration that adds board-post to the kinds list of orchestrator-reply, hold each orchestrator post so that an Allow press executes it. The native board tool has its writes denied (a wrapper by default, or a tool hook; E2 decides): post, reply, set_status, create_channel, attach, and detach.",
       "branch": null
     },
     {
       "id": "E3",
       "slug": "team-lead-board-tool",
       "title": "Team lead board tool: a Pi extension in each team lead calls the host over the RPC pipe, and the host answers within 90 seconds, which bounds the wait for each dialog; the per-lead rate limit and the 8000 character limit also apply.",
-      "outcome": "A team lead calls board in its sandbox, and the host runs it in that lead's seat under a per-lead rate limit, with a request id for each reply, and it refuses subscribe or unsubscribe on any seat but the lead's own.",
+      "outcome": "A team lead calls board in its sandbox, and the host runs it in that lead's seat under a per-lead rate limit, with a request id for each reply, and it refuses subscribe or unsubscribe on any seat but the lead's own. It stores each call as queued, then in-flight, then done, or unknown; a call still queued at 90 seconds becomes unknown and never runs. A host restart gives each interrupted call one pending outcome that the restarted lead gets in BridgeResult.pending_outcomes, marked lead_reported once the response reaches stdin. It creates the seat at the first start and reuses it by team lead id after a host restart, with its pending_outcomes list.",
       "branch": null
     },
     {
       "id": "E4",
       "slug": "board-wake-orchestrator",
       "title": "Board wake orchestrator: a post that names the orchestrator in agents_to_notify wakes it once, with a saved watermark and a daily cap.",
-      "outcome": "The orchestrator wakes once for each group of posts that name it in agents_to_notify, joined within 5 seconds, at most 50 times a day, and over the cap the posts stay on the board for the next orchestrator read.",
+      "outcome": "The orchestrator wakes once for each group of posts that name it in agents_to_notify, from one lead in one thread joined within 5 seconds, at most 50 times a day, and over the cap the posts stay on the board for the next orchestrator read. After a host restart, the host sends the orchestrator one board-pending input per lead with unsent outcomes, outside the daily cap, and marks each outcome orchestrator_notified.",
       "branch": null
     },
     {
       "id": "E5",
       "slug": "board-wake-lead",
       "title": "Board wake lead: a post that names a team lead wakes it with the fixed steer Read board thread X, under the board-steer rule.",
-      "outcome": "The same wake scan as E4, with one watermark, sends each team lead that a post names in agents_to_notify the fixed steer Read board thread X. The fixed steer kind board-steer carries no post text, its dedupe key includes the thread's last message id, and its own rule gives ALLOW for the fixed text only, while every other send to a team lead stays ASK. Each lead gets at most 10 board-steer sends per hour; over the cap the steer is dropped and the post stays on the board.",
+      "outcome": "The same wake scan as E4, with one watermark, sends each team lead that a post names in agents_to_notify the fixed steer Read board thread X. The fixed steer kind board-steer carries no post text, its dedupe key includes the thread's last message id, and its own rule (kind only, no scope, outside REACHES_CHILD, author host) gives ALLOW while the host enforces the fixed text, and E5 widens the when of the unknown-team-lead DENY rule to cover board-steer while isSteer stays unchanged. The host refuses a board-steer whose text fails the pattern, and any other kind that sends to a team lead with no rule gets ASK. Each lead gets at most 10 board-steer sends per hour; over the cap the steer is dropped and the post stays on the board.",
       "branch": null
     },
     {
@@ -238,6 +238,50 @@
         "score": 1.0,
         "verdict": "PASS",
         "note": "R1-R7 at 1.0. Advisory notes 1-3 (lead-mark crash check, at most one repeat, seat reuse) applied after the round without a re-score; notes 4-5 open"
+      }
+    },
+    {
+      "n": 15,
+      "changed": true,
+      "feedback_class": "material",
+      "draft_review": {
+        "reviewer": "reviewer, blind rubric, full design",
+        "score": 0.7,
+        "verdict": "FAIL",
+        "note": "First full-design round since round 8. Steer drawn without the gate in all diagrams; board-pending missing from goal, E4, level-1, svg; restart parts owned by no build epic; stale quoted-data and hears-at-once claims; fixed after this round"
+      }
+    },
+    {
+      "n": 16,
+      "changed": true,
+      "feedback_class": "material",
+      "draft_review": {
+        "reviewer": "reviewer, blind rubric, full design",
+        "score": 0.77,
+        "verdict": "FAIL",
+        "note": "Round-15 gaps closed. Open: assessment steer-gate line, ADR-0055 reply switch scope, seat reuse owned by no build epic, 8000-character edge, level-2 read path skipped the bridge, ADR history; fixed after this round"
+      }
+    },
+    {
+      "n": 17,
+      "changed": true,
+      "feedback_class": "material",
+      "draft_review": {
+        "reviewer": "reviewer, blind rubric, full design",
+        "score": 0.92,
+        "verdict": "FAIL",
+        "note": "C4 at 0.5: board-steer did not fit the existing evaluate (no pattern field, isSteer, REACHES_CHILD guards, author); ASK and switch statements unscoped; kinds field called new; fixed after this round"
+      }
+    },
+    {
+      "n": 18,
+      "changed": true,
+      "feedback_class": "material",
+      "draft_review": {
+        "reviewer": "reviewer, blind rubric, full design",
+        "score": 0.88,
+        "verdict": "FAIL",
+        "note": "C3, C4 at 0.5: unknown-team-lead kind add did nothing (when needs isSteer); ASK scope unclear; orchestrator posts had no 8000 limit; join wording differed across files; fixed after this round"
       }
     }
   ]
