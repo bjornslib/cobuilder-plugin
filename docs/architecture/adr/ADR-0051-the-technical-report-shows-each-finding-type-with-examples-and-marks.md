@@ -2,7 +2,7 @@
 title: "ADR-0051: the technical report shows each finding type with examples and marks"
 status: active
 type: architecture
-last_verified: 2026-12-20
+last_verified: 2026-12-21
 owner: bjornslib
 id: ADR-0051
 source_pr: null
@@ -11,7 +11,7 @@ state: decided
 groups: [workflow, architect, review]
 approved_by: ""
 problem: "A review scan holds about 1,000 findings. The report shows one count and the top 10 files for a large group. A reader cannot see what a finding looks like, and cannot say which findings are worth a fix."
-decision: "The technical report shows each finding type as one block: a count, the judgment mix, three examples, and a closed list of all findings. Each row has a mark: fix, drop, or undecided. Every mark starts as undecided, and only a person sets fix or drop. A script in shared/ joins the findings, the judgments, and the marks into one record with a stable key for each finding. A page script builds a marks file that the person pastes into the chat. A gate command checks the marks against the record. The backlog step reads only the checked marks, and the score does not change. This amends the group rule of ADR-0038 for the technical report only."
+decision: "The technical report shows each finding type as one block: a count, the judgment mix, three examples, and a closed list of all findings. Each row has a mark: fix, drop, or undecided. Each row starts at the mark that its judgment recommends, and only the marks file that a person copies and pastes sets a mark. A script in shared/ joins the findings, the judgments, and the marks into one record with a stable key for each finding. A page script builds a marks file that the person pastes into the chat. A gate command checks the marks against the record. The backlog step reads only the checked marks, and the score does not change. This amends the group rule of ADR-0038 for the technical report only."
 maps_to:
   context: architect
   modules: [shared/review_findings.py, shared/review_findings_lib/, plugins/architect/skills/architecture/SKILL.md, plugins/architect/skills/architecture/references/structure-review.md, plugins/architect/skills/architecture/references/reports/architecture-review-TECHNICAL-TEMPLATE.html]
@@ -40,13 +40,14 @@ alternatives:
   - option: "A viewer page in plugins/artifact with live marks"
     rejected_because: "The page crosses the plugin seam, needs a viewer build, and the artifact skill says review reports do not go through it."
 delivers:
-  capability: "A person reads three examples of each finding type, opens the full list, and marks each finding fix, drop, or undecided. The backlog step reads only the marks that the gate checked."
+  capability: "A person reads three examples of each finding type, opens the full list, confirms or changes the recommended mark of each finding (fix, drop, or undecided). The backlog step reads only the marks that the gate checked."
   benefit: "A person checks the judgments of the sub agents before a backlog starts, so a wrong judgment does not become work."
   beneficiary: [developer, reviewer]
   enables: ["A later run keeps a saved judgment for the same key and file hash", "A later design that carries marks across scans"]
 provenance: authored
 history:
   - { state: decided, date: 2026-12-20, by: engineer, note: "Decided in chat on 2026-12-20. The engineer approved intent.json and assessment.json. The page always runs JavaScript, so the design has no checklist fallback." }
+  - { state: decided, date: 2026-12-21, by: engineer, note: "Revised in place, as the record is still a draft with no approval. Each row now starts at the mark that its judgment recommends, so a person confirms the marks instead of setting each one. This replaces the first value undecided for every row. The engineer accepts that the marks file can hold about 1,000 entries. The gate, the joined record, and the score do not change." }
 related_decisions:
   - { type: amends, target: ADR-0038 }
   - { type: depends-on, target: ADR-0046 }
@@ -92,8 +93,8 @@ A reader of today's report cannot see what a finding looks like. The reader also
 1. **The joined findings record.** A script in `shared/` joins the habit findings, the structure findings, and the judgments into one record. The record sits beside `habit-smells.json` and `structure-findings.json`, and it does not replace them.
 2. **The review key.** Each habit finding gets a key from its type, its path, and a hash of its source line. A suffix `#n` separates equal findings. A structure finding keeps its key from the structure findings record. The key needs no new dependency.
 3. **The finding type block.** The technical report shows one block for each finding type. The block holds the count, the judgment mix, three example findings, and a closed list of all findings of the type.
-4. **The mark.** Each row shows its judgment and a mark: `fix`, `drop`, or `undecided`. Every mark starts as `undecided`, whatever the judgment is. Only a person sets `fix` or `drop`.
-5. **The marks file.** An inline script in the page builds the marks file. The file lists only the marks that a person set to `fix` or `drop`, with the file hash of each finding. The person copies it and pastes it into the chat.
+4. **The mark.** Each row shows its judgment and a mark: `fix`, `drop`, or `undecided`. Each radio group starts at the mark that the judgment of its row recommends: `debt` gives `fix`, `false` and `accepted` give `drop`, and `unjudged` gives `undecided`. The row carries this value in `data-recommended` and shows it next to the judgment. The page only preselects. Only the marks file that the person copies and pastes sets a mark.
+5. **The marks file.** An inline script in the page builds the marks file. The file lists each row whose checked mark is `fix` or `drop`, with the file hash of each finding. A preselected row is included, so the file can hold about 1,000 entries. The engineer accepts this length. The person copies it and pastes it into the chat.
 6. **The marks gate.** A gate command checks the marks file against the record. The gate parses the file with an `object_pairs_hook`, so a duplicate key fails the check. An unknown key is stale. A mark whose file hash differs from the record is stale. A marks file from a different scan commit gives a warning. An `undecided` mark never becomes `fix`.
 7. **The backlog step.** "Propose a backlog design" reads only the `fix` marks that the gate checked.
 8. **The score.** No score reads a mark or a judgment.

@@ -41,10 +41,12 @@ table in `contracts.md`:
 - Three example rows outside the `<details>` element. The `<details>`
   element has no `open` attribute, and it holds one row for each finding,
   sorted by judgment and then by key.
-- Each row holds `data-key`, `data-judgment`, and `data-file-sha`. Each row
-  shows its path and line, its message, and the judgment reason. Its radio
-  group has the values `fix`, `drop`, and `undecided`, with `undecided`
-  checked.
+- Each row holds `data-key`, `data-judgment`, `data-recommended`, and
+  `data-file-sha`. Each row shows its path and line, its message, the
+  judgment reason, and the recommended mark. Its radio group has the values
+  `fix`, `drop`, and `undecided`, with the recommended mark checked: `debt`
+  gives `fix`, `false` and `accepted` give `drop`, and `unjudged` gives
+  `undecided`. The page only preselects. The gate reads only the marks file.
 - An example row and its copy in the list share one radio group name, so a
   mark set in one place shows in the other.
 - `render` reads `page.css` and `page.js` from its own folder and inlines
@@ -72,12 +74,14 @@ table in `contracts.md`:
   section, count three rows outside `<details>`, or all rows when the type
   has fewer than three. Count `data-count` rows inside `<details>`. Check
   that each `data-key` is a key of the record, and that each radio group has
-  `undecided` checked. Check that no `src` or `href` names another file. A
+  the recommended mark of its judgment checked, the same value as
+  `data-recommended`. Check that no `src` or `href` names another file. A
   second render gives the same bytes. A report with no marker pair, or with
   two, exits 1 and does not change.
 - `test_review_findings_page.py` (slice 5, with `node` on PATH): run
   `node --check` on `page.js`. Call `buildMarks` with rows of `fix`, `drop`,
-  and `undecided`, and check that the result lists only the first two. Call
+  and `undecided`, and check that the result lists only the first two. A
+  `fix` row that is still at its preselected mark gives an entry. Call
   `copyText` with a clipboard that rejects, and check that the box gets the
   text and loses `hidden`.
 - `test_review_findings_refs.py` (slice 6): each `review_findings.py`

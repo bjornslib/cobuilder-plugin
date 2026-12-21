@@ -54,6 +54,7 @@ error exits 2. No command writes a judgment or a mark of its own.
 - **New: the full-tree habit record**, `habit-scan-all.json`. It holds the
   raw finding groups of `habit-sensors --all`, with the keys `tool`, `scope`,
   `available`, `available_reason`, `run_complete`, and `findings`.
+  `available_reason` is null when the tool runs.
 - **Read, not changed:** `habit-smells.json`, `structure-findings.json`, and
   `review-findings-2026-11-30.json`. No migration rewrites the old judgment
   file.
@@ -84,7 +85,9 @@ record, a judgment, or a mark to `compute_scores.py`.
 ## External
 
 - `habit-sensors` on PATH, for the `scan` command. A missing tool gives a
-  record with `available: false`, as `habit_smells.py` does.
+  record with `available: false`, as `habit_smells.py` does. The `scan`
+  command writes the record in each case. It exits 1 when `available` or
+  `run_complete` is false, because the scan did not do its job.
 - `git` on PATH, for the commit and the blob hash of each file.
 - The browser clipboard, for the Copy button. The page shows a text box when
   the clipboard refuses the write.

@@ -12,12 +12,12 @@ Score rule: each criterion has a weight, and the weights sum to 1.0. A CRITICAL 
 
 ### C1 - The marks file lists only fix and drop rows [CRITICAL]
 **Weight:** 0.25
-**Must be true:** `buildMarks` gives `{"schema": 1, "record", "record_commit", "marks"}`. `marks` has one entry for each distinct key whose checked mark is `fix` or `drop`. Each entry holds `mark` and `file_sha`. An `undecided` row gives no entry. `record_commit` is the `data-record-commit` of the page.
+**Must be true:** `buildMarks` gives `{"schema": 1, "record", "record_commit", "marks"}`. `marks` has one entry for each distinct key whose checked mark is `fix` or `drop`. Each entry holds `mark` and `file_sha`. An `undecided` row gives no entry. A row still at its preselected `fix` or `drop` gives an entry. `record_commit` is the `data-record-commit` of the page.
 **Evidence to check:**
 - Run `uv run pytest tests/test_review_findings_page.py -q`. The test must run `node`, not skip, in this container.
 - Read the test. It must call `buildMarks` with rows of all three marks.
 **Scoring:**
-- 1.0 - the test runs under node and checks the shape, the two kept marks, and the absent `undecided` row.
+- 1.0 - the test runs under node and checks the shape, the two kept marks, the absent `undecided` row, and an entry for a row left at its preselected mark.
 - 0.5 - the shape holds, but `file_sha` or `record_commit` is not checked.
 - 0.0 - an `undecided` row reaches `marks`, or the test skips.
 

@@ -65,7 +65,9 @@ a judgment. Sub agents write the judgment files, and `join` only copies them.
    into a temporary repo.
 3. **A full-tree scan feeds the join.** It needs slice 1 and the answer to
    decision 1 of `03-program-design.md`. The record shape matches
-   `habit-smells.json`, so `sources.habit_findings` reads both.
+   `habit-smells.json`, so `sources.habit_findings` reads both. The scan
+   writes the record in each case, and exits 1 when `available` or
+   `run_complete` is false.
 
 ## Test Plan
 
@@ -84,9 +86,12 @@ a judgment. Sub agents write the judgment files, and `join` only copies them.
   entry `id` has no effect. The value `maybe` exits 1. Two entries for one
   key exit 1. An entry with no matching finding is in `unmatched`.
 - `test_review_findings_scan.py` (slice 3): a PATH stub records its
-  arguments, and the test reads `--all` there. An `incomplete-run` group sets
-  `run_complete` false. An empty PATH gives `available: false`. A join with
-  the scan record as its habit source gives one finding for each issue.
+  arguments, and the test reads `--all` there. A run that succeeds gives
+  all six keys, with `available_reason` null. An `incomplete-run` group sets
+  `run_complete` false. An empty PATH gives `available: false` and a reason.
+  A stub that exits non-zero gives `available: false`. Each of these three
+  cases exits 1 and still writes the record. A join with the scan record as
+  its habit source gives one finding for each issue.
 
 ## Risks & Open Questions
 

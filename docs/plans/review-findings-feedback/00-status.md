@@ -19,4 +19,6 @@ Memory (before Gate 3, or Gate 2): absent
 
 ## Notes for a fresh session
 - The engineer pre-approved all gates in chat on 2026-12-20. Gate 2b is n/a (declined): no design was supplied.
-- The agent types implement:red, implement:green and implement:validate are not callable here. A general-purpose subagent runs each role with the role file as its brief. RED and GREEN use haiku at high effort. VALIDATE uses opus at medium effort.
+- In the local pi session, the role files are callable as the agent types red, green, validate, and vocabulary, through links in the main checkout's .pi/agents/. From 2026-12-21, RED and GREEN use the local Qwen4 Cloudroom model (llama-server=http://127.0.0.1:8080/davidondrej/Qwen4-35B-A3B-Cloudroom-GGUF:3bit). VALIDATE uses Sonnet 5.5 at medium effort, and vocabulary uses Haiku at high effort.
+- 2026-12-21, decision D1: scan writes its record in each case and exits 1 when available or run_complete is false. Slice 3 runs again from RED, and its rubric C2 changed.
+- 2026-12-21, decision D2: each row starts at the mark its judgment recommends (debt to fix, false or accepted to drop, unjudged to undecided). Copy lists every fix and drop row, preselected rows included. The gate does not change. ADR-0051 was revised in place, and the slice 4 and 5 rubrics changed.

@@ -18,19 +18,20 @@ Precondition: decision 1 of `03-program-design.md` keeps its default. When the e
 - Run `uv run pytest tests/test_review_findings_scan.py -q`.
 - Read the test. A stub `habit-sensors` on PATH must record its arguments, and the test must read `--all` from that record.
 **Scoring:**
-- 1.0 - the stub sees `--all`, and the record has all six keys and every group.
+- 1.0 - the stub sees `--all`, and the record has all six keys and every group. A test asserts `available_reason` is present and null on a run that succeeds.
 - 0.5 - the stub sees `--all`, but a key or a group is missing.
 - 0.0 - the test does not stub the tool, or `--all` is absent.
 
-### C2 - An incomplete or missing tool shows in the record [CRITICAL]
+### C2 - An incomplete or missing tool shows in the record and exits 1 [CRITICAL]
 **Weight:** 0.20
-**Must be true:** An `incomplete-run` group sets `run_complete` false. A PATH with no `habit-sensors` gives `available: false` and a reason. The scan does not fail with a traceback in either case.
+**Must be true:** An `incomplete-run` group sets `run_complete` false. A PATH with no `habit-sensors` gives `available: false` and a non-empty reason. A tool that exits non-zero gives `available: false`. In each of the three cases, `scan` writes the record and exits 1, with no traceback. A run that succeeds exits 0.
 **Evidence to check:**
-- Run `uv run pytest tests/test_review_findings_scan.py -q -v` and find the two cases.
+- Run `uv run pytest tests/test_review_findings_scan.py -q -v` and find the three cases. Each test must assert the exit code and read the written record.
+- Run `PATH=/usr/bin:/bin uv run shared/review_findings.py scan --repo . --out "$(mktemp -d)/s.json"; echo $?` and read the file.
 **Scoring:**
-- 1.0 - both cases pass.
-- 0.5 - one case passes.
-- 0.0 - neither case exists, or a missing tool raises.
+- 1.0 - all three cases pass, each asserts exit 1 and a written record, and the missing-tool test asserts a non-empty reason.
+- 0.5 - each case sets the record right, but a case exits 0, writes no record, or has no test of its exit code.
+- 0.0 - a case has no test, or a missing tool raises.
 
 ### C3 - Join reads the scan record as its habit source [CRITICAL]
 **Weight:** 0.20

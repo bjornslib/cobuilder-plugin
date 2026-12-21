@@ -76,8 +76,9 @@ the same marks.
 | `<details>` with no `open` attribute | One in each section | The closed list of all findings of the type |
 | `data-key="<review key>"` | On each finding row | The key of the row in the record |
 | `data-judgment` | On each finding row | The judgment value of the row |
+| `data-recommended` | On each finding row | The recommended mark of the row |
 | `data-file-sha` | On each finding row | The `file_sha` of the row in the record |
-| A radio group with the values `fix`, `drop`, and `undecided` | On each finding row | The mark of the row |
+| A radio group with the values `fix`, `drop`, and `undecided` | On each finding row | The mark of the row. The group starts at the recommended mark of the row |
 
 Three example rows sit outside the `<details>` element. The `<details>`
 element holds one row for each finding of the type, so the examples also
@@ -86,8 +87,10 @@ appear there.
 ### The page script
 
 The script is inline, and the page loads no other file. Each radio group
-starts at `undecided`. A Copy button builds the marks file from each row with
-the mark `fix` or `drop`. Each entry holds the `file_sha` of its row. The
+starts at the recommended mark of its row, and the row shows that mark next to
+its judgment. A Copy button builds the marks file from each row whose checked
+mark is `fix` or `drop`. A preselected row is included, so the file can hold
+about 1,000 entries. Each entry holds the `file_sha` of its row. The
 script writes the file to the clipboard. When the clipboard refuses the write,
 the page shows the file text in a text box, so the person can copy it by hand.
 
@@ -155,8 +158,19 @@ The person pastes the file into the chat. The agent saves it as
 
 ### The first value of a mark
 
-Every mark starts as `undecided`, whatever the judgment is. The judgment does
-not set a mark. Only a person sets `fix` or `drop`, through the marks file.
+The page preselects a recommended mark for each row, from the judgment of the
+row.
+
+| Judgment | Recommended mark |
+|---|---|
+| `debt` | `fix` |
+| `false` | `drop` |
+| `accepted` | `drop` |
+| `unjudged` | `undecided` |
+
+The recommended mark is a start for the person. It is not a mark. The gate
+never reads a judgment and never derives a mark. Only the marks file that the
+person copies and pastes sets a mark.
 
 The effective mark of a finding is its checked entry in the marks file. A
 finding with no entry, or with a stale entry, keeps `undecided`. The backlog
@@ -171,6 +185,7 @@ gate passed.
 | A marks file with a duplicate key fails the gate, and the record does not change | 3 |
 | A mark whose `file_sha` differs from the record goes in `stale`, and its finding stays `undecided` | 3 |
 | A join of a finding judged `debt` gives the mark `undecided`, and only a marks file sets `fix` | 3 |
+| A row judged `debt` renders with `fix` checked and `data-recommended` set to `fix`, and a row judged `unjudged` renders with `undecided` checked | 2 |
 
 ### What the score reads
 

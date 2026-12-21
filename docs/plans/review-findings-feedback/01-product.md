@@ -32,7 +32,8 @@ The technical review report now shows each finding type as one block. Each
 block gives the count, the judgment mix, and three example findings. A closed
 list holds every finding of the type, so the page stays short until you open
 it. Each row shows the judgment of a sub agent and three choices: fix, drop,
-or undecided. Select Copy, paste the result into the chat, and the agent
+or undecided. The choice that the judgment recommends is already selected,
+so you change only the rows you disagree with. Select Copy, paste the result into the chat, and the agent
 checks your marks. The backlog lists only your fix findings, and the review
 score stays the same.
 

@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-20T23:26:18Z",
+  "built_at": "2026-12-21T02:26:49Z",
   "sources": {
-    "git_head": "9e268b6169d4a44d4e438bc813db66b5c7200059",
+    "git_head": "e67fe48521fa9348b632f27542de51b671c68b17",
     "trees": {
-      "docs/architecture/adr": "sha256:638094c65b20746e46b2f6efaa211c5af3a15c89582f3cd818b688f8cc80c8da",
-      "docs/architecture/designs": "sha256:950ce63479149c04619597104d733f74a71ea8851338ca9faeb5a61b8442099e",
+      "docs/architecture/adr": "sha256:43a46983a18680beef32b3ca7ee57bb97aa4fa1a1e82ad76852afd4d43b89622",
+      "docs/architecture/designs": "sha256:f7029104c098cf0f98e19b52daadf36e4d05913c5f345546dcccd545d294c76c",
       "docs/architecture/contexts": "sha256:5e8702545be4a006f9bde37e870f88c6acc3e03f6807eb4712c5f0acf2ede3bf",
-      "docs/plans": "sha256:f37c5d9010974f55f2774874057351c471af0c616b1ac45d13ae38f2ee10a38b",
-      ".cobuilder/rubrics": "sha256:aab8275f39f1c5b39ee72b1549c4d4164cab256369a8caee2b4bbc2d629b09f2"
+      "docs/plans": "sha256:8c172018476bd3fcd5243094208d2def6b7066b259eb5ca83ecb61ecba1c8a06",
+      ".cobuilder/rubrics": "sha256:35c6d31c806efda5a9ea7805cc90aab8a73068721ac45281e9bf746b6aaa9b38"
     }
   },
   "entities": {
@@ -430,7 +430,7 @@
         "id": "review-findings-feedback",
         "name": "review-findings-feedback",
         "outcome": "The technical review report shows each finding type as one block with a count, three examples, and a closed list of all findings. A person marks each finding fix, drop, or undecided, and a gate checks the marks before the backlog step reads them.",
-        "stage": "decided",
+        "stage": "backlog",
         "stage_source": "tracker"
       },
       {
@@ -1566,9 +1566,10 @@
         "epic_id": "E1",
         "branch": null,
         "pr": null,
-        "state": null,
+        "state": "open",
         "note": null,
-        "title": null
+        "title": "The joined findings record",
+        "design_doc": "review-findings-feedback/E1"
       },
       {
         "id": "review-findings-feedback/E2",
@@ -1576,9 +1577,10 @@
         "epic_id": "E2",
         "branch": null,
         "pr": null,
-        "state": null,
+        "state": "open",
         "note": null,
-        "title": null
+        "title": "The finding type block",
+        "design_doc": "review-findings-feedback/E2"
       },
       {
         "id": "review-findings-feedback/E3",
@@ -1586,9 +1588,10 @@
         "epic_id": "E3",
         "branch": null,
         "pr": null,
-        "state": null,
+        "state": "open",
         "note": null,
-        "title": null
+        "title": "The marks gate and the backlog step",
+        "design_doc": "review-findings-feedback/E3"
       },
       {
         "id": "review-flight-deck/F0",
@@ -6105,6 +6108,86 @@
         "state": "completed"
       },
       {
+        "id": "review-findings-feedback/1",
+        "feature": "review-findings-feedback",
+        "n": 1,
+        "title": "Tracer bullet: join writes the record with review keys",
+        "ends_with": "`review_findings.py join` on a temporary repo writes `review-findings.json`. Each finding appears once with a unique key, `mark` null, and `unjudged`. A second join of one commit gives the same keys and `file_sha` values",
+        "score": "1.00",
+        "attempts": 3,
+        "state": "completed"
+      },
+      {
+        "id": "review-findings-feedback/2",
+        "feature": "review-findings-feedback",
+        "n": 2,
+        "title": "Judgment files join by review key",
+        "ends_with": "`join --judgments` reads the 2026-11-30 shape and a keyed shape. Each matched finding holds `judgment.value`. A bad value or a repeated key exits 1, and an unmatched judgment is listed",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "review-findings-feedback/3",
+        "feature": "review-findings-feedback",
+        "n": 3,
+        "title": "A full-tree scan feeds the join",
+        "ends_with": "`review_findings.py scan` writes `habit-scan-all.json` from `habit-sensors --all`, with `available` and `run_complete`. A missing tool or an incomplete run writes the record and exits 1. `join` reads that file as its habit source. Depends on decision 1 of `03-program-design.md`",
+        "score": "0.917",
+        "attempts": 1,
+        "state": "planned"
+      },
+      {
+        "id": "review-findings-feedback/4",
+        "feature": "review-findings-feedback",
+        "n": 4,
+        "title": "The report shows one block for each type",
+        "ends_with": "`render --into` puts one `section[data-type]` for each type between the marker pair. Each block has three example rows outside a closed list of all rows, and each row has its key and its recommended mark checked. The report loads no other file",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "review-findings-feedback/5",
+        "feature": "review-findings-feedback",
+        "n": 5,
+        "title": "Copy gives the marks file",
+        "ends_with": "The page script lists only the `fix` and `drop` rows, each with its `file_sha` and the record commit. A refused clipboard shows the file in a text box. The node test passes",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "review-findings-feedback/6",
+        "feature": "review-findings-feedback",
+        "n": 6,
+        "title": "Review mode writes the blocks into the technical report",
+        "ends_with": "Steps 11 and 12 run `scan`, `join`, and `render`. The template holds the marker pair once. A blind agent writes the blocks into the technical report and keeps the top-10 rule in the founder report",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "review-findings-feedback/7",
+        "feature": "review-findings-feedback",
+        "n": 7,
+        "title": "The marks gate checks a marks file",
+        "ends_with": "`review_findings.py gate` fails on a repeated key or a bad value, and the record stays the same. An unknown key or a changed `file_sha` goes in `stale`. A different commit warns. The score output is the same with and without marks",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "review-findings-feedback/8",
+        "feature": "review-findings-feedback",
+        "n": 8,
+        "title": "The backlog step reads only checked fix marks",
+        "ends_with": "Step 12 and \"Propose a backlog design\" run `gate` before the backlog. A blind agent, given a report and a marks file, writes a backlog whose finding keys equal the checked `fix` keys",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
         "id": "review-link/1",
         "feature": "review-link",
         "n": 1,
@@ -6588,6 +6671,15 @@
         "source_path": "docs/plans/options-mode/01-product.md"
       },
       {
+        "id": "review-findings-feedback",
+        "feature_slug": "review-findings-feedback",
+        "gate": 1,
+        "title": "Product: Review findings feedback",
+        "body_md": "# Product: Review findings feedback\n\nDesign record: `docs/architecture/designs/review-findings-feedback/`\n(ADR-0051). This document comes from its `intent.json` and `goal.json`.\n\n## Problem\n\nA review scan holds about 1,000 findings. The scan of 2026-11-30 found 996\nfindings in 18 types. The technical report shows one count and the top 10\nfiles for a large group. A reader cannot see what a finding looks like.\n\nSub agents judged each finding, and the first pass was wrong for most\n`explicit-any` findings. A person found the errors by hand. Today the person\nhas no way to tell the agent which findings are worth a fix before the\nbacklog step starts. So a wrong judgment can become backlog work.\n\n## Success metric\n\n- In the next review run, a person marks at least one finding of each type\n  in one sitting, from the technical report only. The person opens no other\n  file.\n- The backlog design of that run holds only findings that the person marked\n  `fix`. The method: compare the `findings` keys of each epic in the new\n  `goal.json` with the `fix` keys of the checked record. The two sets must be\n  equal.\n- The review score is the same with and without a marks file. A test\n  measures this on each change.\n\n## Announcement - the blog post before the feature\n\nThe technical review report now shows each finding type as one block. Each\nblock gives the count, the judgment mix, and three example findings. A closed\nlist holds every finding of the type, so the page stays short until you open\nit. Each row shows the judgment of a sub agent and three choices: fix, drop,\nor undecided. The choice that the judgment recommends is already selected,\nso you change only the rows you disagree with. Select Copy, paste the result into the chat, and the agent\nchecks your marks. The backlog lists only your fix findings, and the review\nscore stays the same.\n\n## Screens\n\n- Finding type block: one block for each finding type in the technical\n  review report. It holds a count, a judgment mix, three example rows, and a\n  closed list of all rows. Each row has a mark. One Copy button and one text\n  box serve the whole page. No mockup is in `mockups/` yet. Gate 2b takes the\n  design from the person, as the build skill requires.\n",
+        "approved_date": null,
+        "source_path": "docs/plans/review-findings-feedback/01-product.md"
+      },
+      {
         "id": "review-link",
         "feature_slug": "review-link",
         "gate": 1,
@@ -6761,6 +6853,15 @@
         "source_path": "docs/plans/options-mode/02-architecture.md"
       },
       {
+        "id": "review-findings-feedback",
+        "feature_slug": "review-findings-feedback",
+        "gate": 2,
+        "title": "Architecture: Review findings feedback",
+        "body_md": "# Architecture: Review findings feedback\n\nSources: ADR-0051, `contracts.md`, and `intent.json` of the design\n`review-findings-feedback`. ADR-0038, ADR-0046, and ADR-0049 set the records\nthat this feature reads.\n\n## Fit\n\nThree layers change. Each layer keeps its current owner.\n\n- **Scripts in `shared/`.** A new thin CLI, `shared/review_findings.py`,\n  runs four commands: `scan`, `join`, `render`, and `gate`. The modules sit in\n  the new package `shared/review_findings_lib/`, as `tracker.py` and\n  `tracker_port/` do. The CLI and the package have different names, so an\n  import of the package never finds the script.\n- **The two scan scripts stay as they are.** `shared/habit_smells.py` has 214\n  lines, so this feature adds no line to it. `shared/structure_evidence.py`\n  also stays the same. Step 11 still runs `habit_smells.py --branch`, because\n  the `habit.smells` key of `shared/verify_bundle.py` reads its record.\n- **Architect review mode.** Steps 11 and 12 of\n  `plugins/architect/skills/architecture/SKILL.md` run the new commands. The\n  technical report template gets one marker pair for the finding type blocks.\n  \"Propose a backlog design\" in `references/structure-review.md` reads only\n  checked `fix` marks. The founder report keeps the group rule of ADR-0038.\n\nNo plugin names a path in another plugin (ADR-0016). The architect plugin\nreaches the scripts through its `shared` symlink, as\n`${CLAUDE_PLUGIN_ROOT}/shared/review_findings.py`.\n\n`shared/verify_bundle.py` does not change. The joined findings record is not\na bundle key, and no score reads it.\n\n## Endpoints\n\nNo HTTP endpoint. The CLI commands are the public surface.\n\n| Command | Reads | Writes |\n|---|---|---|\n| `scan` | The output of `habit-sensors --all` | `docs/architecture/review/habit-scan-all.json` |\n| `join` | A habit record, `structure-findings.json`, and zero or more judgment files | `docs/architecture/review/review-findings.json`, with `mark` null on each finding |\n| `render` | The joined findings record and the technical report | The same report, with the finding type blocks between the marker pair |\n| `gate` | The joined findings record and one marks file | The checked marks into the record, and one JSON result on stdout |\n\nEach command exits 0 on success and 1 on a failure that it names. A usage\nerror exits 2. No command writes a judgment or a mark of its own.\n\n## Data\n\n- **New: the joined findings record**, `review-findings.json`. The shape is\n  in `contracts.md`. It sits beside `habit-smells.json` and\n  `structure-findings.json`, and it replaces neither.\n- **New: the marks file**, `review-marks-<date>.json`. The agent saves it\n  from the chat. The shape is in `contracts.md`.\n- **New: the full-tree habit record**, `habit-scan-all.json`. It holds the\n  raw finding groups of `habit-sensors --all`, with the keys `tool`, `scope`,\n  `available`, `available_reason`, `run_complete`, and `findings`.\n  `available_reason` is null when the tool runs.\n- **Read, not changed:** `habit-smells.json`, `structure-findings.json`, and\n  `review-findings-2026-11-30.json`. No migration rewrites the old judgment\n  file.\n\n## Flow\n\n```\nreview mode step 11\n  habit_smells.py --branch <base>         -> habit-smells.json (unchanged)\n  review_findings.py scan                 -> habit-scan-all.json\nreview mode step 12\n  structure_evidence.py --repo            -> structure-findings.json (unchanged)\n  review_findings.py join                 -> review-findings.json, judgments unjudged\n  sub agents judge the findings in shards -> judgment files\n  review_findings.py join --judgments ... -> review-findings.json, judgments set\n  review_findings.py render --into <technical report>\nperson\n  reads the blocks, sets marks, selects Copy, pastes the marks file in chat\nagent\n  saves review-marks-<date>.json\n  review_findings.py gate                 -> effective marks in the record\n  Propose a backlog design                -> reads only findings with mark fix\n```\n\nThe score step reads the P0, P1, and P2 counts only. No arrow goes from the\nrecord, a judgment, or a mark to `compute_scores.py`.\n\n## External\n\n- `habit-sensors` on PATH, for the `scan` command. A missing tool gives a\n  record with `available: false`, as `habit_smells.py` does. The `scan`\n  command writes the record in each case. It exits 1 when `available` or\n  `run_complete` is false, because the scan did not do its job.\n- `git` on PATH, for the commit and the blob hash of each file.\n- The browser clipboard, for the Copy button. The page shows a text box when\n  the clipboard refuses the write.\n- No environment variable, no webhook, and no network call.\n",
+        "approved_date": null,
+        "source_path": "docs/plans/review-findings-feedback/02-architecture.md"
+      },
+      {
         "id": "review-link",
         "feature_slug": "review-link",
         "gate": 2,
@@ -6932,6 +7033,15 @@
         "body_md": "# Program Design: architect options mode\n\n## Files\n\n| File | Action | Why |\n|---|---|---|\n| `plugins/architect/commands/options.md` | create | dispatch line and the list of what the mode writes |\n| `plugins/architect/skills/architecture/SKILL.md` | edit | `### Options Mode`, frontmatter, intro, invocation, layout, Quick Reference |\n| `plugins/architect/skills/architecture/references/options-mode.md` | create | full procedure, stages 0 to 6 |\n| `plugins/architect/skills/architecture/references/reports/options-report-TEMPLATE.html` | create | report skeleton with placeholders and one worked example |\n| `plugins/architect/scripts/check_options_report.py` | create | structure validator |\n| `tests/test_options_report.py`, `tests/fixtures/options_report/*.html` | create | good and broken fixtures |\n| `tests/test_commands.py` | edit | seven modes, and command files equal the declared modes |\n| `DDD-VOCABULARY.md` | edit | `Inquiry` entry |\n| `plugins/architect/.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` | edit | version 0.7.0, description |\n| `README.md`, `CLAUDE.md`, `plugins/cobuilder-full-lifecycle/skills/cobuilder-full/SKILL.md` | edit | mode count and lists |\n\n## Types & signatures\n\n```python\n# plugins/architect/scripts/check_options_report.py  (PEP 723, no dependencies)\nANCHORS: tuple[str, ...]          # summary, current, flow, inquiries, directions,\n                                  # proposed, gaps, order, decide, evidence\nCONFIDENCE: frozenset[str]        # {\"Verified\", \"ADR only\", \"Hypothesis\"}\n\n@dataclass(frozen=True)\nclass Result:\n    check: int                    # 1..9\n    severity: str                 # \"error\" | \"warning\"\n    message: str\n\ndef check_report(html: str) -> list[Result]: ...\ndef main(argv: list[str] | None = None) -> int: ...   # 0 when no error result, else 1\n```\n\nOutput: one line per result, `ERROR check N: message` or `WARN check N: message`.\n\n## Call stack\n\n`/architect:options` → `commands/options.md` → `Skill(\"architecture\", \"options ...\")` → `references/options-mode.md` stage 0 to 6 → copy template → `check_options_report.py <report>` → print path and inquiry IDs.\n\n## Test plan\n\n- `tests/test_commands.py`: the dispatch of `options.md`, the seven declared modes, and command files equal the declared modes.\n- `tests/test_options_report.py`: the template and a good fixture exit 0. One broken fixture for each error check exits 1 with the check number in the output. A report with only a long SVG text exits 0 and prints a warning.\n- Existing manifest and vocabulary tests stay green.\n\n## Least confident decisions\n\n- The exact set of ten anchors and the `#inquiries` rename come from the brief and the reference report. The reference report is outside this repo and may drift.\n- The validator parses HTML with `html.parser`. A malformed fixture may parse in a way the check does not expect.\n- Whether the viewer files `model.ts` and `sections.tsx` count architect modes with a \"six\" is not yet checked.\n",
         "approved_date": null,
         "source_path": "docs/plans/options-mode/03-program-design.md"
+      },
+      {
+        "id": "review-findings-feedback",
+        "feature_slug": "review-findings-feedback",
+        "gate": 3,
+        "title": "Program Design: Review findings feedback",
+        "body_md": "# Program Design: Review findings feedback\n\nSources: ADR-0051 and `contracts.md` of the design. Each name below is a\ndecision of this gate. Where it differs from `contracts.md`, the\nLeast confident decisions section says so.\n\n## Files\n\nEvery new file has 200 lines or fewer. Each function has 50 lines or fewer,\na complexity of 10 or less, and 5 parameters or fewer. Every Python file\nimports the standard library only.\n\n| File | Change | Slice |\n|---|---|---|\n| `shared/review_findings.py` | New. The thin CLI. It parses arguments and calls the package | 1, 3, 4, 7 |\n| `shared/review_findings_lib/__init__.py` | New. Empty | 1 |\n| `shared/review_findings_lib/keys.py` | New. The review key and the `#n` suffix | 1 |\n| `shared/review_findings_lib/gitfiles.py` | New. The commit, the blob hash, and the source line of a path | 1 |\n| `shared/review_findings_lib/sources.py` | New. Turns a habit record and a structure record into flat findings | 1, 3 |\n| `shared/review_findings_lib/join.py` | New. Keys the flat findings and builds the record | 1 |\n| `shared/review_findings_lib/judgments.py` | New. Reads judgment files and applies each one by key | 2 |\n| `shared/review_findings_lib/scan.py` | New. Runs `habit-sensors --all` and builds the full-tree habit record | 3 |\n| `shared/review_findings_lib/render.py` | New. The finding type blocks and the marker pair | 4 |\n| `shared/review_findings_lib/rows.py` | New. The HTML of one finding row, with its marks | 4 |\n| `shared/review_findings_lib/page.css` | New. The styles of the blocks, inlined by `render` | 4 |\n| `shared/review_findings_lib/page.js` | New. The page script, inlined by `render` | 5 |\n| `shared/review_findings_lib/gate.py` | New. The marks gate | 7 |\n| `plugins/architect/skills/architecture/SKILL.md` | Steps 11 and 12 run the commands. The technical report uses the blocks | 6, 8 |\n| `plugins/architect/skills/architecture/references/reports/architecture-review-TECHNICAL-TEMPLATE.html` | One \"Findings by type\" section with the marker pair | 6 |\n| `plugins/architect/skills/architecture/references/structure-review.md` | \"Propose a backlog design\" reads only checked `fix` marks | 8 |\n| `tests/_review_findings_support.py` | New. A temporary git repo and record builders | 1 |\n| `tests/test_review_findings_keys.py` | New | 1 |\n| `tests/test_review_findings_join.py` | New | 1 |\n| `tests/test_review_findings_judgments.py` | New | 2 |\n| `tests/test_review_findings_scan.py` | New | 3 |\n| `tests/test_review_findings_render.py` | New | 4 |\n| `tests/test_review_findings_page.py` | New. Runs `node` when it is on PATH | 5 |\n| `tests/test_review_findings_refs.py` | New. Reference tests for the skill files and the template | 6, 8 |\n| `tests/test_review_findings_gate.py` | New | 7 |\n| `tests/test_review_findings_score.py` | New | 7 |\n\n`shared/habit_smells.py`, `shared/structure_evidence.py`, and\n`shared/verify_bundle.py` do not change.\n\n## Types & signatures\n\n```python\n# shared/review_findings_lib/keys.py\nHASH_CHARS = 12\ndef line_hash(text: str) -> str                      # first 12 hex of sha256(text.strip())\ndef habit_key(kind: str, path: str, anchor: str) -> str   # \"<kind>|<path>|<anchor>\"\ndef suffix_equal(keys: list[str]) -> list[str]       # in line order: k, k#2, k#3\ndef structure_key(finding: dict) -> str              # finding[\"key\"], unchanged\n\n# shared/review_findings_lib/gitfiles.py\nclass GitError(Exception): ...\ndef head_commit(root: Path) -> str\ndef resolve_path(root: Path, commit: str, path: str) -> str | None   # strips \":<lang>\", tries \"plugins/<path>\"\ndef blob_sha(root: Path, commit: str, path: str) -> str | None       # git rev-parse <commit>:<path>\ndef source_line(root: Path, commit: str, path: str, line: int) -> str | None\n\n# shared/review_findings_lib/sources.py\nclass SourceError(Exception): ...                    # available or run_complete is false\ndef habit_findings(record: dict) -> list[dict]       # [{\"type\", \"family\": \"habit\", \"raw\"}]\ndef structure_findings(record: dict) -> list[dict]   # type \"structure:<signal>\", raw = the finding\n\n# shared/review_findings_lib/join.py\ndef key_findings(root: Path, commit: str, flat: list[dict]) -> list[dict]   # adds key, file_sha\ndef build_record(root: Path, habit: dict, structure: dict, names: dict[str, str]) -> dict\n\n# shared/review_findings_lib/judgments.py\nJUDGMENT_VALUES = (\"debt\", \"accepted\", \"false\")\nUNJUDGED = \"unjudged\"\nclass JudgmentError(Exception): ...                  # a bad value, or two judgments for one key\ndef entry_key(root: Path, commit: str, entry: dict) -> str   # \"key\", else from \"type\" and \"raw\"\ndef apply_judgments(record: dict, files: list[dict], root: Path) -> list[str]   # the unmatched keys\n\n# shared/review_findings_lib/scan.py\nTOOL = \"habit-sensors\"\ndef scan_all(root: Path) -> dict                     # the full-tree habit record\n\n# shared/review_findings_lib/render.py\nEXAMPLES = 3\nBEGIN = \"<!-- review-findings:begin -->\"\nEND = \"<!-- review-findings:end -->\"\nclass RenderError(Exception): ...                    # the marker pair count is not one\ndef examples(findings: list[dict]) -> list[dict]\ndef block(kind: str, findings: list[dict]) -> str\ndef fragment(record: dict) -> str                    # the blocks, page.css, page.js, Copy, text box\ndef render_into(report: str, record: dict) -> str\n\n# shared/review_findings_lib/rows.py\nRECOMMENDED_MARK = {\"debt\": \"fix\", \"false\": \"drop\", \"accepted\": \"drop\", \"unjudged\": \"undecided\"}\ndef row(finding: dict, name: str) -> str             # one row with data-key, data-judgment, data-recommended, data-file-sha; the recommended mark is checked\n\n# shared/review_findings_lib/gate.py\nMARK_VALUES = (\"fix\", \"drop\", \"undecided\")\nclass GateFailure(Exception): ...\ndef reject_duplicates(pairs: list[tuple[str, object]]) -> dict   # the object_pairs_hook\ndef load_marks(text: str) -> dict\n@dataclass(frozen=True)\nclass GateResult:\n    ok: bool\n    applied: int\n    stale: list[str]\n    warnings: list[str]\ndef check(record: dict, marks: dict) -> GateResult\ndef apply_marks(record: dict, marks: dict, result: GateResult, source: dict) -> dict\n\n# shared/review_findings.py\ndef main(argv: list[str] | None = None) -> int       # 0 ok, 1 named failure, 2 usage error\n```\n\n```js\n// shared/review_findings_lib/page.js\nfunction buildMarks(rows, record, recordCommit)      // -> the marks file object\nfunction readRows(root)                              // -> [{key, fileSha, mark}] from the radio groups\nfunction copyText(text, clipboard, box)              // -> Promise<\"clipboard\" | \"box\">\nif (typeof module !== \"undefined\") module.exports = { buildMarks, copyText };\n```\n\nThe CLI arguments:\n\n```\nreview_findings.py scan  --repo <dir> --out <habit-scan-all.json>\nreview_findings.py join  --repo <dir> --habit <file> --structure <file> [--judgments <file> ...] --out <review-findings.json>\nreview_findings.py render --record <review-findings.json> --into <technical report>\nreview_findings.py gate  --record <review-findings.json> --marks <review-marks-date.json>\n```\n\n`scan` writes its record in each case. It exits 0 when `available` and\n`run_complete` are both true. It exits 1 when either is false, and it prints\nthe reason on stderr. A missing tool, a non-zero exit of the tool, an output\nthat is not a JSON array, and an `incomplete-run` group each give exit 1.\n\n## Call stack\n\n```\nreview_findings.main([\"join\", ...])\n  sources.habit_findings(habit record)        # raises SourceError on an incomplete record\n  sources.structure_findings(structure record)\n  join.build_record\n    gitfiles.head_commit, or the commit of the structure record\n    join.key_findings\n      gitfiles.resolve_path -> gitfiles.source_line -> keys.line_hash -> keys.habit_key\n      keys.suffix_equal                       # per (type, path, hash), in line order\n      gitfiles.blob_sha                       # file_sha\n  judgments.apply_judgments                   # when --judgments is given\n    judgments.entry_key -> keys.*             # the old shape has no key\n  write review-findings.json, print a JSON summary\n\nreview_findings.main([\"render\", ...])\n  render.render_into(report text, record)\n    render.fragment -> render.block per type -> render.examples, rows.row\n    read page.css and page.js beside render.py, inline both\n  write the report\n\npage (browser)\n  Copy -> readRows(root) -> buildMarks -> copyText(clipboard, box)\n\nreview_findings.main([\"gate\", ...])\n  gate.load_marks -> json.loads(object_pairs_hook=gate.reject_duplicates)\n  gate.check(record, marks)                   # GateFailure: exit 1, record unchanged\n  gate.apply_marks                            # each finding gets its effective mark\n  write the record, print the GateResult as JSON\n```\n\n## Test plan\n\nTests check effects, parsed structure, and references. No test asserts a\nphrase of prose. Tests that need `habit-sensors` stub it on PATH, as\n`tests/test_habit_smells.py` does. Tests that need git build a temporary\nrepo with real commits. The node test carries\n`pytest.mark.skipif(shutil.which(\"node\") is None)`, as\n`tests/test_options_report.py` does. Node 22 is on PATH in this container.\n\n| Test file | Cases |\n|---|---|\n| `test_review_findings_keys.py` | Two findings with the same message get different keys. An edited source line gives a new key. Three equal findings get `k`, `k#2`, `k#3` in line order. A structure key stays the same |\n| `test_review_findings_join.py` | Each raw finding appears once. Each key is unique. Each `mark` is null, and each judgment value is `unjudged`. Two joins of one commit, with the input in a different order, give the same keys and `file_sha` values. An incomplete habit record exits 1 and writes no record |\n| `test_review_findings_judgments.py` | The 2026-11-30 shape joins by key, and `judgment.judgment` becomes `judgment.value`. `id` is not read. A value outside the allowed values exits 1. Two judgments for one key exit 1. An unmatched judgment is listed, not applied |\n| `test_review_findings_scan.py` | `scan` passes `--all` to the stub. The record holds every group and all six keys, with `available_reason` null. An `incomplete-run` group sets `run_complete` false and exits 1. A missing tool gives `available: false`, a reason, and exit 1. A tool that exits non-zero gives `available: false` and exit 1. Each exit 1 still writes the record. `join` reads the record |\n| `test_review_findings_render.py` | `html.parser` finds one `section[data-type]` for each type, with `data-family` and `data-count`. Three rows sit outside the closed `<details>`, and the `<details>` holds `data-count` rows. Each `data-key` is a key of the record. Each radio group has the recommended mark of its judgment checked, and `data-recommended` holds it: `debt` gives `fix`, `false` and `accepted` give `drop`, and `unjudged` gives `undecided`. No `src` or `href` names another file. A second render replaces the first. A report with no marker pair, or two, exits 1 |\n| `test_review_findings_page.py` | `node --check` passes on `page.js`. `buildMarks` lists only `fix` and `drop` rows, each with its `file_sha`, and the `record_commit` of the page. A row whose preselected mark the person did not change still gives an entry. `copyText` uses the box when the clipboard rejects |\n| `test_review_findings_gate.py` | Each case of the gate table in `contracts.md`. A failure leaves the record bytes the same. An `undecided` entry never gives `fix`. A finding with no entry stays `undecided`. With `node` on PATH, `buildMarks` sets three marks on rendered rows, and `gate` applies all three |\n| `test_review_findings_score.py` | `compute_scores.py` gives the same output before and after a gate writes marks. No score script names the record, the marks file, a judgment, or a mark |\n| `test_review_findings_refs.py` | Each command that the skill files name exists in the CLI parser. Each record file that they name is a file that a command writes. The template holds the marker pair exactly once |\n\nSlices 6 and 8 also need a blind pass with a kept transcript, because they\nedit prose that steers an agent.\n\n## Least confident decisions\n\nEach item has one default. Answer yes to keep the default, or no to reopen\nit.\n\n1. **The source of the full-tree scan (ADR-0051, open).** `habit_smells.py\n   --branch` gives zero findings on the default branch. Default: a new\n   `scan` command runs `habit-sensors --all` and writes `habit-scan-all.json`.\n   `join` reads that file as its habit source. Step 11 still runs\n   `habit_smells.py --branch` for the `habit.smells` key. The other option,\n   `habit_smells.py --branch <root commit>`, needs no code, but no test shows\n   that it equals `--all`.\n2. **Whether habit-sensors gives the same findings on two runs (ADR-0051,\n   open).** Default: the join test proves key stability for one input in two\n   orders. This build does not prove that two real runs match. A later\n   design can add a check that compares two records of one commit.\n3. **Where the blocks go in the technical report.** Default: one new\n   \"Findings by type\" section after the Structure section, between one\n   marker pair. The `## Mechanical smells` and `## Structure` sections stay,\n   with their counts, classes, folder rows, and failure states. Maintenance\n   mode still reads the previous Mechanical smells section.\n4. **How the blocks reach the report.** The page holds about 1,000 rows, so\n   the agent cannot paste the fragment by hand. Default: `render --into`\n   replaces the text between the marker pair. `contracts.md` names only an\n   HTML fragment.\n5. **The key of a habit finding with no source line.** Default: an\n   `oversized-file` finding uses `-` as its anchor. A finding whose line does\n   not resolve uses `L<line>`.\n6. **The key and `file_sha` of a `duplicated-code` finding.** One finding is\n   one cluster with two or more locations. Default: the path is the first\n   location in sorted order. The hash covers the start lines of all\n   locations. `file_sha` is the first 40 hex of the SHA-256 of the sorted\n   blob hashes of the members.\n7. **jscpd paths.** A location can read `architect/skills/...:markdown`.\n   Default: strip a final `:<word>`, then try the path, then\n   `plugins/<path>`. A path that does not resolve gets `file_sha` null and\n   the `L<line>` anchor.\n8. **The commit of the record.** Default: the `commit` of\n   `structure-findings.json`, or `HEAD` when that value is null.\n9. **The choice of three examples.** Default: order by judgment (`debt`,\n   `accepted`, `false`, `unjudged`), then by confidence, then by key. Take\n   one finding for each path first, then fill from the rest.\n10. **The exit codes.** Default: 0 for a pass with or without a warning, 1 for\n    a named failure, 2 for a usage error. This matches\n    `structure_evidence.py` for usage errors.\n11. **A judgment with a `file_sha`.** Default: `join` applies a judgment by key\n    only. Reuse of a saved judgment for the same key and file hash is a later\n    design (ADR-0051, enables).\n12. **A note field on each row.** Default: the page has no note input. A\n    person can add `note` to the pasted file by hand, and the gate accepts it.\n",
+        "approved_date": null,
+        "source_path": "docs/plans/review-findings-feedback/03-program-design.md"
       },
       {
         "id": "review-link",
@@ -7303,6 +7413,33 @@
         "body_md": "# Epic Technical Solution Design: E1 — The /architect:options mode\n\nFeature: options-mode\nEpic ID: E1\n\n## Scope and Intent\n\nAdd `/architect:options` as a seventh architect mode. The mode writes one self-contained HTML report. A validator script checks the structure of the report. The design record is `docs/architecture/designs/options-mode/` and `ADR-0035`. The source requirements are the brief at `/Users/theb/Documents/Windsurf/think-with-ai/.claude/worktrees/think-with-ai-architecture-review/docs/prompts/options-mode/brief.md`, as changed by the decisions in `00-status.md`.\n\n## Files Touched\n\nSee `03-program-design.md`, Files. One epic owns all of them. Slice 1 owns the command, `SKILL.md`, `options-mode.md`, and `tests/test_commands.py`. Slice 2 owns the template, the validator, and its tests and fixtures. Slice 3 owns the glossary, the manifests, and the count wording. Slice 4 owns the one generated report.\n\n## Types & Signatures\n\nThe validator interface is in `03-program-design.md`, Types & signatures. The report contract: ten anchors (`summary`, `current`, `flow`, `inquiries`, `directions`, `proposed`, `gaps`, `order`, `decide`, `evidence`), three figures (`fig-current`, `fig-flow`, `fig-proposed`), one row `row-<ID>` and one block `dir-<ID>` for each inquiry, and the confidence values `Verified`, `ADR only`, and `Hypothesis`.\n\n## Slice Decomposition\n\n1. Slice 1 is the tracer bullet. It makes the mode exist and the test count seven. It needs nothing else.\n2. Slice 2 depends on nothing in slice 1 for its code. `options-mode.md` names the template and the validator by path.\n3. Slice 3 depends on slice 1 (the mode exists) and slice 2 (the validator exists), because the count and glossary text refers to both.\n4. Slice 4 depends on slices 1 to 3. It runs the finished mode.\n\n## Test Plan\n\n- Slice 1: `uv run --with pytest pytest tests/test_commands.py -q`.\n- Slice 2: `uv run --with pytest pytest tests/test_options_report.py -q`, plus a `node --check` of the inline script of the template.\n- Slice 3: `uv run --with pytest pytest tests/ -q`.\n- Slice 4: `uv run plugins/architect/scripts/check_options_report.py <report>` and a `git status` of the working tree.\n\n## Risks & Open Questions\n\n- The reference report lives outside this repo. Slice 2 reads it from the path above. If the path is missing, GREEN stops and reports.\n- The viewer files `plugins/artifact/viewer/src/shell/model.ts` and `plugins/artifact/viewer/src/variations/sections-e/sections.tsx` hold the word \"six\". Slice 3 must check whether it counts architect modes. A change there needs a viewer rebuild, which is out of scope. If a change is needed, record it as a follow-up.\n- A blind run of the mode in slice 4 cannot use the installed plugin, which is version 0.6.1 and has no options mode. The agent reads the skill files from the repo path.\n",
         "approved_date": null,
         "source_path": "docs/plans/options-mode/epic-E1-design.md"
+      },
+      {
+        "id": "review-findings-feedback/E1",
+        "epic_id": "E1",
+        "feature_slug": "review-findings-feedback",
+        "title": "Epic Technical Solution Design: E1 - The joined findings record",
+        "body_md": "# Epic Technical Solution Design: E1 - The joined findings record\n\nFeature: review-findings-feedback\nEpic ID: E1\nDesign: `review-findings-feedback`. Decision record: ADR-0051.\n\n## Scope and Intent\n\nThe scripts in `shared/` give each finding a review key and join the habit\nfindings, the structure findings, and the judgments into one record. The\nrecord is `docs/architecture/review/review-findings.json`. It sits beside\n`habit-smells.json` and `structure-findings.json`, and it replaces neither.\n\nThe epic ends when a test shows that a key survives a second join of one\ncommit (`done_when` 1). Out of scope: the HTML block, the marks gate, and\nany change to `habit_smells.py` or `structure_evidence.py`. No command writes\na judgment. Sub agents write the judgment files, and `join` only copies them.\n\n## Files Touched\n\n- Slice 1: `shared/review_findings.py` (new, the `join` command),\n  `shared/review_findings_lib/__init__.py`, `keys.py`, `gitfiles.py`,\n  `sources.py`, and `join.py` (all new), `tests/_review_findings_support.py`,\n  `tests/test_review_findings_keys.py`, and\n  `tests/test_review_findings_join.py` (all new).\n- Slice 2: `shared/review_findings_lib/judgments.py` (new),\n  `shared/review_findings.py` (the `--judgments` option),\n  `tests/test_review_findings_judgments.py` (new).\n- Slice 3: `shared/review_findings_lib/scan.py` (new),\n  `shared/review_findings_lib/sources.py` (reads the `scope: all` record),\n  `shared/review_findings.py` (the `scan` command),\n  `tests/test_review_findings_scan.py` (new).\n\n## Types & Signatures\n\n`03-program-design.md` holds the signatures. The key contracts:\n\n- **The flat finding.** `sources.py` gives one dict for each finding:\n  `type`, `family`, and `raw`. A habit `raw` uses the shape of the\n  2026-11-30 file: `file`, `line`, `message`, `source`, and `lines` when the\n  tool gives it. A `duplicated-code` group is one finding, with `lines`,\n  `tokens`, and `locations` of `key`, `start`, and `end`. A structure `raw` is\n  the finding of `structure-findings.json`, unchanged.\n- **The review key.** A habit key is `<type>|<path>|<anchor>`. The anchor is\n  the 12-hex hash of the stripped source line, `-` for a finding with no line,\n  and `L<line>` for a line that does not resolve. Equal keys get `#2`, `#3`,\n  and so on, in line order. A structure key is its `key` field.\n- **The source line and `file_sha`.** `gitfiles.py` reads both from the scan\n  commit with `git show` and `git rev-parse <commit>:<path>`. It does not\n  read the work tree, so an edit after the scan does not change a key.\n- **The judgment file.** An entry with `key` uses that key. An entry with\n  `type` and `raw` gets its key from `keys.py`, as the old file needs. The\n  value comes from `judgment.value`, or from `judgment.judgment`. The other\n  judgment fields stay the same.\n- **The join result on stdout.** One JSON object: `ok`, `findings`, `types`,\n  `judged`, and `unmatched`.\n\n## Slice Decomposition\n\n1. **Tracer bullet: join writes the record with review keys.** It needs\n   nothing else. It reads `habit-smells.json` in its current shape and\n   `structure-findings.json`.\n2. **Judgment files join by review key.** It needs slice 1. The\n   2026-11-30 file is a real input, so the test copies a few of its entries\n   into a temporary repo.\n3. **A full-tree scan feeds the join.** It needs slice 1 and the answer to\n   decision 1 of `03-program-design.md`. The record shape matches\n   `habit-smells.json`, so `sources.habit_findings` reads both. The scan\n   writes the record in each case, and exits 1 when `available` or\n   `run_complete` is false.\n\n## Test Plan\n\n- `test_review_findings_keys.py` (slice 1): two findings with one message\n  in two lines get two keys. A new commit that edits the line gives a new\n  key. Three equal findings give `k`, `k#2`, and `k#3`. A structure key is\n  the input key.\n- `test_review_findings_join.py` (slice 1): the record has `schema` 1, a\n  `commit`, `sources`, and `marks` null. The count of findings equals the\n  count of raw findings. The keys are unique. Each `mark` is null, and each\n  judgment value is `unjudged`. Two joins with the habit groups in a\n  different order give the same set of keys and `file_sha` values. A habit\n  record with `run_complete` false exits 1 and writes no file.\n- `test_review_findings_judgments.py` (slice 2): an entry in the old shape\n  sets `judgment.value` on the finding with the same computed key. The\n  entry `id` has no effect. The value `maybe` exits 1. Two entries for one\n  key exit 1. An entry with no matching finding is in `unmatched`.\n- `test_review_findings_scan.py` (slice 3): a PATH stub records its\n  arguments, and the test reads `--all` there. A run that succeeds gives\n  all six keys, with `available_reason` null. An `incomplete-run` group sets\n  `run_complete` false. An empty PATH gives `available: false` and a reason.\n  A stub that exits non-zero gives `available: false`. Each of these three\n  cases exits 1 and still writes the record. A join with the scan record as\n  its habit source gives one finding for each issue.\n\n## Risks & Open Questions\n\n- Two real runs of `habit-sensors` may not give the same findings. This epic\n  proves key stability for one input only (decision 2).\n- jscpd paths can lack the `plugins/` prefix and end in `:markdown`. The\n  resolve rule of decision 7 may miss a path. Then the finding keeps a key\n  with `L<line>` and `file_sha` null.\n- `shared/` already holds 23 files over a folder limit of 20. The new CLI\n  adds one more, so the coach can report a crowded folder. ADR-0051 places\n  the CLI there, so VALIDATE labels that finding accepted.\n- One git call for each finding can be slow for 1,000 findings. `gitfiles.py`\n  reads each file once and caches the lines by path.\n",
+        "approved_date": null,
+        "source_path": "docs/plans/review-findings-feedback/epic-E1-design.md"
+      },
+      {
+        "id": "review-findings-feedback/E2",
+        "epic_id": "E2",
+        "feature_slug": "review-findings-feedback",
+        "title": "Epic Technical Solution Design: E2 - The finding type block",
+        "body_md": "# Epic Technical Solution Design: E2 - The finding type block\n\nFeature: review-findings-feedback\nEpic ID: E2\nDesign: `review-findings-feedback`. Decision record: ADR-0051.\n\n## Scope and Intent\n\nThe technical report shows one finding type block for each type. A block\nholds the count, the judgment mix, three example rows, and a closed list of\nall rows. Each row has a mark. The page script builds the marks file, and\nreview mode writes the blocks into the technical report.\n\nThe report stays one self-contained HTML file (`done_when` 2). The founder\nreport keeps the group rule of ADR-0038. Out of scope: the marks gate, the\nbacklog step, and any viewer page in `plugins/artifact`.\n\n## Files Touched\n\n- Slice 4: `shared/review_findings_lib/render.py`, `rows.py`, and\n  `page.css` (all new), `shared/review_findings.py` (the `render` command),\n  `tests/test_review_findings_render.py` (new).\n- Slice 5: `shared/review_findings_lib/page.js` (new),\n  `tests/test_review_findings_page.py` (new).\n- Slice 6: `plugins/architect/skills/architecture/SKILL.md` (steps 11 and\n  12),\n  `plugins/architect/skills/architecture/references/reports/architecture-review-TECHNICAL-TEMPLATE.html`\n  (the \"Findings by type\" section and its marker pair),\n  `tests/test_review_findings_refs.py` (new).\n\n## Types & Signatures\n\n`03-program-design.md` holds the signatures. The HTML marks follow the\ntable in `contracts.md`:\n\n- One root `<div id=\"review-findings\">` with `data-record` and\n  `data-record-commit`. It holds every block, the Copy button, and the text\n  box. The text box has the `hidden` attribute until the clipboard refuses.\n- One `<section data-type data-family data-count>` for each type. Its\n  header gives the count and the count of each judgment value.\n- Three example rows outside the `<details>` element. The `<details>`\n  element has no `open` attribute, and it holds one row for each finding,\n  sorted by judgment and then by key.\n- Each row holds `data-key`, `data-judgment`, `data-recommended`, and\n  `data-file-sha`. Each row shows its path and line, its message, the\n  judgment reason, and the recommended mark. Its radio group has the values\n  `fix`, `drop`, and `undecided`, with the recommended mark checked: `debt`\n  gives `fix`, `false` and `accepted` give `drop`, and `unjudged` gives\n  `undecided`. The page only preselects. The gate reads only the marks file.\n- An example row and its copy in the list share one radio group name, so a\n  mark set in one place shows in the other.\n- `render` reads `page.css` and `page.js` from its own folder and inlines\n  both. The fragment holds no `src` attribute and no `href` to another file.\n- `page.js` reads the checked radio of each distinct key. It builds\n  `{\"schema\": 1, \"record\", \"record_commit\", \"marks\"}` with one entry for each\n  `fix` or `drop` row: `mark` and `file_sha`. It calls\n  `navigator.clipboard.writeText`. On a rejection, or with no clipboard, it\n  shows the text in the box.\n\n## Slice Decomposition\n\n4. **The report shows one block for each type.** It needs E1 slice 1, for\n   a real record.\n5. **Copy gives the marks file.** It needs slice 4, because the script reads\n   the marks that `render` writes.\n6. **Review mode writes the blocks into the technical report.** It needs\n   slices 4 and 5, and E1 slice 3 for the scan command. It edits prose that\n   steers an agent, so Gate 4c gives it a behavioral rubric and a blind pass.\n\n## Test Plan\n\n- `test_review_findings_render.py` (slice 4): parse the report with\n  `html.parser`. Count one section for each type of the record. In each\n  section, count three rows outside `<details>`, or all rows when the type\n  has fewer than three. Count `data-count` rows inside `<details>`. Check\n  that each `data-key` is a key of the record, and that each radio group has\n  the recommended mark of its judgment checked, the same value as\n  `data-recommended`. Check that no `src` or `href` names another file. A\n  second render gives the same bytes. A report with no marker pair, or with\n  two, exits 1 and does not change.\n- `test_review_findings_page.py` (slice 5, with `node` on PATH): run\n  `node --check` on `page.js`. Call `buildMarks` with rows of `fix`, `drop`,\n  and `undecided`, and check that the result lists only the first two. A\n  `fix` row that is still at its preselected mark gives an entry. Call\n  `copyText` with a clipboard that rejects, and check that the box gets the\n  text and loses `hidden`.\n- `test_review_findings_refs.py` (slice 6): each `review_findings.py`\n  command that `SKILL.md` names exists in the CLI parser. Each record file\n  that `SKILL.md` names is a file that a command writes. The template holds\n  the marker pair exactly once. `tests/test_habit_smells_integration.py`\n  still passes, because step 11 still runs `habit_smells.py --branch`.\n- Blind pass (slice 6): a fresh agent gets the changed `SKILL.md`, the\n  template, and a small repo with the two scan records. Its task is to write\n  the two reports of steps 11 and 12. The transcript shows the calls of\n  `scan`, `join`, and `render --into`, in that order, and a founder report\n  with no finding type block.\n\n## Risks & Open Questions\n\n- The clipboard call may fail when the report opens from disk or inside a\n  published Artifact (ADR-0051, open). The text box covers both cases.\n- About 1,000 rows give a page of about 1 MB. The engineer accepted this\n  size. `render` adds no row data to the script, so the script stays small.\n- Three examples may not be enough for a person to judge a type. `EXAMPLES`\n  is one constant, so a later change is one line.\n- The example rule of decision 9 is a choice of this gate, not of the ADR.\n- The habit limit for an HTML template is unclear. The template has 624\n  lines today, and this epic adds one short section only.\n",
+        "approved_date": null,
+        "source_path": "docs/plans/review-findings-feedback/epic-E2-design.md"
+      },
+      {
+        "id": "review-findings-feedback/E3",
+        "epic_id": "E3",
+        "feature_slug": "review-findings-feedback",
+        "title": "Epic Technical Solution Design: E3 - The marks gate and the backlog step",
+        "body_md": "# Epic Technical Solution Design: E3 - The marks gate and the backlog step\n\nFeature: review-findings-feedback\nEpic ID: E3\nDesign: `review-findings-feedback`. Decision record: ADR-0051.\n\n## Scope and Intent\n\nA gate command checks a marks file against the joined findings record and\nwrites the effective mark of each finding into the record. The backlog step\nof review mode reads only findings whose checked mark is `fix` (`done_when`\n3). No score reads a mark or a judgment.\n\nOut of scope: a write to the tracker, a new tracker state, a fix of a\nfinding, and a change to the trend rules of maintenance mode.\n\n## Files Touched\n\n- Slice 7: `shared/review_findings_lib/gate.py` (new),\n  `shared/review_findings.py` (the `gate` command),\n  `tests/test_review_findings_gate.py` and\n  `tests/test_review_findings_score.py` (both new).\n- Slice 8: `plugins/architect/skills/architecture/SKILL.md` (step 12),\n  `plugins/architect/skills/architecture/references/structure-review.md`\n  (\"Propose a backlog design\"), `tests/test_review_findings_refs.py` (new\n  cases).\n\n## Types & Signatures\n\n`03-program-design.md` holds the signatures. The key contracts:\n\n- `load_marks` calls `json.loads` with `object_pairs_hook=reject_duplicates`.\n  The hook raises `GateFailure` on a key that occurs twice in one object.\n- `check` raises `GateFailure` on a mark value outside `fix`, `drop`, and\n  `undecided`, and on a file with no `marks` object. It puts a key that the\n  record does not hold in `stale`. It puts a key whose `file_sha` differs\n  from the record in `stale`. It adds a warning when `record_commit` differs\n  from the `commit` of the record.\n- `apply_marks` sets `mark` on every finding. A checked `fix` or `drop`\n  entry gives that value. A missing entry, an `undecided` entry, or a stale\n  entry gives `undecided`. It sets `record[\"marks\"]` to `file`,\n  `record_commit`, and `checked_on`.\n- On a failure, the CLI prints `{\"ok\": false, \"error\": ...}`, exits 1, and\n  writes nothing. On a pass, it writes the record and prints the\n  `GateResult` as JSON with exit 0.\n\n## Slice Decomposition\n\n7. **The marks gate checks a marks file.** It needs E1 slice 1 for a real\n   record, and E2 slice 5 for the round-trip case.\n8. **The backlog step reads only checked fix marks.** It needs slice 7. It\n   edits prose that steers an agent, so Gate 4c gives it a behavioral rubric\n   and a blind pass.\n\n## Test Plan\n\n- `test_review_findings_gate.py` (slice 7): one case for each row of the\n  gate table in `contracts.md`. A repeated key exits 1, and the record bytes\n  stay the same. A value of `keep` exits 1. An unknown key is in `stale`, and\n  the other marks apply. A changed `file_sha` is in `stale`, and its finding\n  stays `undecided`. A different `record_commit` gives one warning and exit\n  0. A finding judged `debt` with no entry stays `undecided`. With `node` on\n  PATH, `buildMarks` sets three marks on rendered rows, and `gate` applies\n  all three.\n- `test_review_findings_score.py` (slice 7): run `compute_scores.py` with\n  one fixed payload before and after a gate writes marks into a record. The\n  two outputs are equal. No file under `plugins/architect/scripts/` names\n  `review-findings.json`, `review-marks`, or the package.\n- `test_review_findings_refs.py` (slice 8): the backlog section of\n  `structure-review.md` names the `gate` command and the record file, and\n  each name exists. `tests/test_structure_backlog_refs.py` still passes.\n- Blind pass (slice 8): a fresh agent gets the changed files, a joined\n  findings record, and a marks file with two `fix` marks, one `drop` mark,\n  and one stale mark. Its task is the backlog step. The transcript shows the\n  `gate` call before any read of the marks. The `goal.json` that it proposes\n  holds exactly the two checked `fix` keys. The agent gives no P count that\n  differs from the run with no marks file.\n\n## Risks & Open Questions\n\n- The exit codes are a choice of this gate (decision 10 of\n  `03-program-design.md`).\n- A person can paste a marks file from an older page. The commit warning and\n  the stale `file_sha` rule cover that case, but a person may not read the\n  warning. The backlog step names each warning to the engineer.\n- The blind pass of slice 8 needs a realistic record. The test builds a small\n  one, so the pass does not depend on a real scan.\n",
+        "approved_date": null,
+        "source_path": "docs/plans/review-findings-feedback/epic-E3-design.md"
       },
       {
         "id": "review-link/E1",
@@ -8663,6 +8800,70 @@
         "source_path": ".cobuilder/rubrics/pull-request-refresh/slice-1.md"
       },
       {
+        "id": "review-findings-feedback/1",
+        "feature_slug": "review-findings-feedback",
+        "n": 1,
+        "title": "Slice 1 - Tracer bullet: join writes the record with review keys",
+        "body_md": "# Rubric: Slice 1 - Tracer bullet: join writes the record with review keys\n\nFeature: review-findings-feedback\nEpic: review-findings-feedback/E1\nSlice goal: `review_findings.py join` on a temporary repo writes `review-findings.json`. Each finding appears once with a unique key, `mark` null, and `unjudged`. A second join of one commit gives the same keys and `file_sha` values.\nTest command: `uv run pytest tests -q`\nSources: `epic-E1-design.md`, `03-program-design.md` (Types, decisions 5 to 8), and `contracts.md` (the joined findings record, the review key).\nScore rule: each criterion has a weight, and the weights sum to 1.0. A CRITICAL criterion below 1.0 blocks acceptance.\n`<base>` below is the slice base that the main agent recorded before RED.\n\n## Criteria\n\n### C1 - Join writes one record with every finding once [CRITICAL]\n**Weight:** 0.20\n**Must be true:** `join` writes `review-findings.json` with `schema` 1, a `commit`, `sources`, and `marks` null. The count of findings equals the count of raw findings in the two input records. Each finding has `key`, `type`, `family`, `raw`, `file_sha`, `judgment.value` set to `unjudged`, and `mark` null.\n**Evidence to check:**\n- Run `uv run pytest tests/test_review_findings_join.py -q`.\n- Read the test. It must run the CLI or `main()` against a temporary git repo with real commits, not against a mocked join.\n**Scoring:**\n- 1.0 - the test passes, it uses a real temporary repo, and it checks every field above.\n- 0.5 - the test passes, but it misses a field or it counts findings from one source only.\n- 0.0 - the test fails, or it is missing.\n\n### C2 - The review key follows the contract [CRITICAL]\n**Weight:** 0.20\n**Must be true:** A habit key is `<type>|<path>|<anchor>`. The anchor is the first 12 hex characters of the SHA-256 of the stripped source line. Two findings with one message on two lines get two keys. An edit of the line in a new commit gives a new key. Three equal findings get `k`, `k#2`, and `k#3` in line order. A structure key is the `key` of the input finding, unchanged.\n**Evidence to check:**\n- Run `uv run pytest tests/test_review_findings_keys.py -q`.\n- In a Python shell, compute `hashlib.sha256(\"<a line>\".strip().encode()).hexdigest()[:12]` and compare it with the anchor that the test fixture gives for that line.\n**Scoring:**\n- 1.0 - all five cases have a passing test, and the manual hash matches.\n- 0.5 - the `#n` suffix or the edited-line case has no test.\n- 0.0 - a key holds the message text in place of the line hash, or keys repeat.\n\n### C3 - A second join of one commit gives the same keys [CRITICAL]\n**Weight:** 0.15\n**Must be true:** Two joins of one commit, with the habit groups in a different order, give the same set of keys and the same `file_sha` values. The source line and `file_sha` come from the scan commit, not from the work tree. So an edit in the work tree after the commit changes no key.\n**Evidence to check:**\n- Run `uv run pytest tests/test_review_findings_join.py -q` and find the two-order case.\n- Read `shared/review_findings_lib/gitfiles.py`. Each read of a line or a blob must name the commit, as `git show <commit>:<path>` or `git rev-parse <commit>:<path>`.\n**Scoring:**\n- 1.0 - the case passes, and no read uses the work tree.\n- 0.5 - the case passes, but one path reads the work tree.\n- 0.0 - the case is missing or fails.\n\n### C4 - The edge keys and paths follow decisions 5 to 8\n**Weight:** 0.10\n**Must be true:** An `oversized-file` finding uses `-` as its anchor. A line that does not resolve uses `L<line>`. A jscpd path loses a final `:<word>`, and the join then tries `plugins/<path>`. A path that does not resolve gets `file_sha` null. A `duplicated-code` group is one finding. The record commit is the `commit` of `structure-findings.json`, or `HEAD` when that value is null.\n**Evidence to check:**\n- Run `uv run pytest tests/test_review_findings_keys.py tests/test_review_findings_join.py -q -v` and match a test name to each rule.\n**Scoring:**\n- 1.0 - a test covers each of the six rules.\n- 0.5 - a test covers three to five rules.\n- 0.0 - a test covers two rules or fewer.\n\n### C5 - An incomplete habit record stops the join\n**Weight:** 0.10\n**Must be true:** A habit record with `run_complete` false, or `available` false, makes `join` exit 1 and write no record. On a pass, `join` prints one JSON object with `ok`, `findings`, `types`, `judged`, and `unmatched`, and it exits 0.\n**Evidence to check:**\n- Run `uv run pytest tests/test_review_findings_join.py -q` and find the incomplete-record case.\n- Read the case. It must assert that the output file does not exist after exit 1.\n**Scoring:**\n- 1.0 - both outcomes have a passing test, and the test checks that no file exists.\n- 0.5 - the exit code has a test, but the file check or the stdout keys do not.\n- 0.0 - the join writes a record from an incomplete source.\n\n### C6 - The new code keeps inside the habit limits\n**Weight:** 0.10\n**Must be true:** Each new file of the slice has about 200 lines or fewer. Each function has about 50 lines or fewer, a complexity of 10 or less, and 5 parameters or fewer.\n**Evidence to check:**\n- Run `wc -l shared/review_findings.py shared/review_findings_lib/*.py tests/_review_findings_support.py tests/test_review_findings_*.py`.\n- Run `uv run shared/habit_smells.py --repo . --branch <base> --out \"$(mktemp -d)\"`, and read the groups for the new files. Never let it write into `docs/architecture/review/`.\n**Scoring:**\n- 1.0 - no new file or function goes past a limit.\n- 0.5 - one function or one file goes past a limit by less than 20 percent.\n- 0.0 - a larger breach, or more than one.\n\n### C7 - The code imports the standard library only\n**Weight:** 0.08\n**Must be true:** `shared/review_findings.py` and each module of `shared/review_findings_lib/` import only the standard library and the package itself. The PEP 723 header of the CLI lists no dependency.\n**Evidence to check:**\n- Run `grep -hE \"^\\s*(import|from) \" shared/review_findings.py shared/review_findings_lib/*.py | sort -u`, and check each top name against `python3 -c \"import sys; print(sorted(sys.stdlib_module_names))\"`.\n- Read the PEP 723 block of `shared/review_findings.py`.\n**Scoring:**\n- 1.0 - only standard modules and the package.\n- 0.0 - any third-party import or dependency.\n\n### C8 - No score input and no authored record changes\n**Weight:** 0.07\n**Must be true:** The slice changes no file of the review score and no authored or committed record. `habit_smells.py`, `structure_evidence.py`, `verify_bundle.py`, `plugins/architect/scripts/`, and `docs/architecture/review/` show no diff. The old judgment file `review-findings-2026-11-30.json` stays the same.\n**Evidence to check:**\n- Run `git diff --stat <base> -- shared/habit_smells.py shared/structure_evidence.py shared/verify_bundle.py plugins/architect/scripts/ docs/architecture/review/ docs/architecture/designs/`.\n- Run `git status --short docs/architecture/review/`.\n**Scoring:**\n- 1.0 - both commands print nothing.\n- 0.0 - any file in that list changed or is new.\n\n## Regression check\n- All tests that passed before this slice must still pass: `uv run pytest tests -q`.\n- Files outside the slice scope must remain unchanged. The scope is the files of slice 1 in `epic-E1-design.md`.\n\n## Out of scope - do not penalise\n- The `--judgments` option and the judgment values. Slice 2 owns them.\n- The `scan` command and `habit-scan-all.json`. Slice 3 owns them.\n- The `render` and `gate` commands, the HTML, and the page script. Slices 4, 5, and 7 own them.\n- A crowded-folder structure finding for `shared/`. ADR-0051 places the CLI there, so VALIDATE labels it accepted.\n",
+        "source_path": ".cobuilder/rubrics/review-findings-feedback/slice-1.md"
+      },
+      {
+        "id": "review-findings-feedback/2",
+        "feature_slug": "review-findings-feedback",
+        "n": 2,
+        "title": "Slice 2 - Judgment files join by review key",
+        "body_md": "# Rubric: Slice 2 - Judgment files join by review key\n\nFeature: review-findings-feedback\nEpic: review-findings-feedback/E1\nSlice goal: `join --judgments` reads the 2026-11-30 shape and a keyed shape. Each matched finding holds `judgment.value`. A bad value or a repeated key exits 1, and an unmatched judgment is listed.\nTest command: `uv run pytest tests -q`\nSources: `epic-E1-design.md` (the judgment file), `03-program-design.md` (`judgments.py`, decision 11), and `contracts.md` (the judgment files of the sub agents).\nScore rule: each criterion has a weight, and the weights sum to 1.0. A CRITICAL criterion below 1.0 blocks acceptance.\n`<base>` below is the slice base that the main agent recorded before RED.\n\n## Criteria\n\n### C1 - The old shape joins by the computed key [CRITICAL]\n**Weight:** 0.25\n**Must be true:** An entry in the 2026-11-30 shape, with `id`, `type`, `raw`, and `judgment.judgment`, sets `judgment.value` on the finding with the same computed review key. The entry `id` has no effect on the match. The other judgment fields, such as `confidence`, `reason`, and `evidence`, reach the record unchanged.\n**Evidence to check:**\n- Run `uv run pytest tests/test_review_findings_judgments.py -q`.\n- Read the test fixture. It must copy entries from `docs/architecture/review/review-findings-2026-11-30.json` into a temporary repo, and one case must give an `id` that does not match the position.\n**Scoring:**\n- 1.0 - the match uses the computed key, `id` has no effect, and the other fields survive.\n- 0.5 - the match works, but a judgment field is lost or renamed.\n- 0.0 - the join matches by `id` or by position.\n\n### C2 - A keyed entry joins by its key\n**Weight:** 0.15\n**Must be true:** An entry that holds `key` uses that key with no computation. Its value comes from `judgment.value`. A structure entry matches on `raw.key`.\n**Evidence to check:**\n- Run `uv run pytest tests/test_review_findings_judgments.py -q -v` and find the keyed case and the structure case.\n**Scoring:**\n- 1.0 - both cases pass.\n- 0.5 - one case passes.\n- 0.0 - neither case exists.\n\n### C3 - A bad value or a repeated key stops the join [CRITICAL]\n**Weight:** 0.20\n**Must be true:** A judgment value outside `debt`, `accepted`, and `false` makes `join` exit 1. Two judgments for one key make `join` exit 1. In both cases, no record is written.\n**Evidence to check:**\n- Run `uv run pytest tests/test_review_findings_judgments.py -q` and find the `maybe` case and the two-entry case.\n- Read each case. It must assert exit 1 and an absent or unchanged output file.\n**Scoring:**\n- 1.0 - both cases exit 1, and both check the output file.\n- 0.5 - both exit 1, but one case does not check the file.\n- 0.0 - a bad value or a second judgment reaches the record.\n\n### C4 - An unmatched judgment is listed, not applied\n**Weight:** 0.15\n**Must be true:** An entry whose key matches no finding goes into `unmatched` on stdout. No finding gets its value. A finding with no judgment keeps `unjudged`. Each `mark` stays null.\n**Evidence to check:**\n- Run `uv run pytest tests/test_review_findings_judgments.py -q -v` and find the unmatched case.\n**Scoring:**\n- 1.0 - the key is in `unmatched`, and no finding changes.\n- 0.5 - the key is listed, but the test does not check the other findings.\n- 0.0 - the unmatched entry changes a finding or stops the join.\n\n### C5 - The new code keeps inside the habit limits\n**Weight:** 0.10\n**Must be true:** `judgments.py` and the changed CLI each have about 200 lines or fewer. Each function has about 50 lines or fewer, a complexity of 10 or less, and 5 parameters or fewer.\n**Evidence to check:**\n- Run `wc -l shared/review_findings.py shared/review_findings_lib/judgments.py tests/test_review_findings_judgments.py`.\n- Run `uv run shared/habit_smells.py --repo . --branch <base> --out \"$(mktemp -d)\"`, and read the groups for these files.\n**Scoring:**\n- 1.0 - no breach.\n- 0.5 - one breach by less than 20 percent.\n- 0.0 - a larger breach, or more than one.\n\n### C6 - The code imports the standard library only\n**Weight:** 0.05\n**Must be true:** `judgments.py` and the CLI import only the standard library and the package.\n**Evidence to check:**\n- Run `grep -hE \"^\\s*(import|from) \" shared/review_findings.py shared/review_findings_lib/*.py | sort -u`, and check each top name against `sys.stdlib_module_names`.\n**Scoring:**\n- 1.0 - only standard modules and the package.\n- 0.0 - any third-party import.\n\n### C7 - No command writes a judgment, and no authored file changes [CRITICAL]\n**Weight:** 0.10\n**Must be true:** `join` copies judgments only. It never makes a judgment value of its own. The old judgment file and the other files of `docs/architecture/review/` stay the same. No score script changes.\n**Evidence to check:**\n- Run `git diff --stat <base> -- docs/architecture/review/ docs/architecture/designs/ plugins/architect/scripts/ shared/habit_smells.py shared/structure_evidence.py shared/verify_bundle.py`.\n- Run `git status --short docs/architecture/review/`.\n- Read `judgments.py`. No branch sets `debt`, `accepted`, or `false` from a rule of its own.\n**Scoring:**\n- 1.0 - no diff, no new file, and no invented value.\n- 0.0 - the old judgment file changed, or the code makes a judgment.\n\n## Regression check\n- All tests that passed before this slice must still pass, the slice 1 tests among them.\n- Files outside the slice scope must remain unchanged. The scope is the files of slice 2 in `epic-E1-design.md`.\n\n## Out of scope - do not penalise\n- Reuse of a saved judgment by key and `file_sha` (decision 11, a later design).\n- A migration of the old judgment file. No migration rewrites it.\n- The `scan`, `render`, and `gate` commands.\n",
+        "source_path": ".cobuilder/rubrics/review-findings-feedback/slice-2.md"
+      },
+      {
+        "id": "review-findings-feedback/3",
+        "feature_slug": "review-findings-feedback",
+        "n": 3,
+        "title": "Slice 3 - A full-tree scan feeds the join",
+        "body_md": "# Rubric: Slice 3 - A full-tree scan feeds the join\n\nFeature: review-findings-feedback\nEpic: review-findings-feedback/E1\nSlice goal: `review_findings.py scan` writes `habit-scan-all.json` from `habit-sensors --all`, with `available` and `run_complete`. `join` reads that file as its habit source.\nTest command: `uv run pytest tests -q`\nSources: `epic-E1-design.md` (slice 3), `02-architecture.md` (Data, the full-tree habit record), and `03-program-design.md` (decision 1).\nScore rule: each criterion has a weight, and the weights sum to 1.0. A CRITICAL criterion below 1.0 blocks acceptance.\n`<base>` below is the slice base that the main agent recorded before RED.\nPrecondition: decision 1 of `03-program-design.md` keeps its default. When the engineer reopened it, this rubric is void, and Gate 4c writes it again.\n\n## Criteria\n\n### C1 - Scan runs the full tree and records every group [CRITICAL]\n**Weight:** 0.25\n**Must be true:** `scan` runs `habit-sensors` with `--all`. The record holds the keys `tool`, `scope`, `available`, `available_reason`, `run_complete`, and `findings`. It holds every group that the tool gives.\n**Evidence to check:**\n- Run `uv run pytest tests/test_review_findings_scan.py -q`.\n- Read the test. A stub `habit-sensors` on PATH must record its arguments, and the test must read `--all` from that record.\n**Scoring:**\n- 1.0 - the stub sees `--all`, and the record has all six keys and every group. A test asserts `available_reason` is present and null on a run that succeeds.\n- 0.5 - the stub sees `--all`, but a key or a group is missing.\n- 0.0 - the test does not stub the tool, or `--all` is absent.\n\n### C2 - An incomplete or missing tool shows in the record and exits 1 [CRITICAL]\n**Weight:** 0.20\n**Must be true:** An `incomplete-run` group sets `run_complete` false. A PATH with no `habit-sensors` gives `available: false` and a non-empty reason. A tool that exits non-zero gives `available: false`. In each of the three cases, `scan` writes the record and exits 1, with no traceback. A run that succeeds exits 0.\n**Evidence to check:**\n- Run `uv run pytest tests/test_review_findings_scan.py -q -v` and find the three cases. Each test must assert the exit code and read the written record.\n- Run `PATH=/usr/bin:/bin uv run shared/review_findings.py scan --repo . --out \"$(mktemp -d)/s.json\"; echo $?` and read the file.\n**Scoring:**\n- 1.0 - all three cases pass, each asserts exit 1 and a written record, and the missing-tool test asserts a non-empty reason.\n- 0.5 - each case sets the record right, but a case exits 0, writes no record, or has no test of its exit code.\n- 0.0 - a case has no test, or a missing tool raises.\n\n### C3 - Join reads the scan record as its habit source [CRITICAL]\n**Weight:** 0.20\n**Must be true:** `join --habit habit-scan-all.json` gives one finding for each issue of the scan record. A scan record with `run_complete` false makes `join` exit 1, as in slice 1. `join` still reads `habit-smells.json` in its old shape.\n**Evidence to check:**\n- Run `uv run pytest tests/test_review_findings_scan.py tests/test_review_findings_join.py -q`.\n**Scoring:**\n- 1.0 - the counts match, the incomplete case exits 1, and the old shape still joins.\n- 0.5 - the counts match, but one of the other two cases fails or has no test.\n- 0.0 - `join` cannot read the scan record.\n\n### C4 - The new code keeps inside the habit limits\n**Weight:** 0.10\n**Must be true:** `scan.py`, `sources.py`, and the CLI each have about 200 lines or fewer. Each function has about 50 lines or fewer, a complexity of 10 or less, and 5 parameters or fewer.\n**Evidence to check:**\n- Run `wc -l shared/review_findings.py shared/review_findings_lib/scan.py shared/review_findings_lib/sources.py tests/test_review_findings_scan.py`.\n- Run `uv run shared/habit_smells.py --repo . --branch <base> --out \"$(mktemp -d)\"`, and read the groups for these files.\n**Scoring:**\n- 1.0 - no breach.\n- 0.5 - one breach by less than 20 percent.\n- 0.0 - a larger breach, or more than one.\n\n### C5 - The code imports the standard library only\n**Weight:** 0.10\n**Must be true:** `scan.py` runs the tool with `subprocess` and imports only the standard library and the package.\n**Evidence to check:**\n- Run `grep -hE \"^\\s*(import|from) \" shared/review_findings.py shared/review_findings_lib/*.py | sort -u`, and check each top name against `sys.stdlib_module_names`.\n**Scoring:**\n- 1.0 - only standard modules and the package.\n- 0.0 - any third-party import.\n\n### C6 - The old scan script and the score stay the same\n**Weight:** 0.15\n**Must be true:** `habit_smells.py` gets no new line. `verify_bundle.py` and the score scripts do not change. The test writes no file into `docs/architecture/review/`.\n**Evidence to check:**\n- Run `git diff --stat <base> -- shared/habit_smells.py shared/structure_evidence.py shared/verify_bundle.py plugins/architect/scripts/ docs/architecture/review/`.\n- Run `git status --short docs/architecture/review/` after the test run.\n- Run `uv run pytest tests/test_habit_smells.py tests/test_habit_smells_integration.py -q`.\n**Scoring:**\n- 1.0 - no diff, no new file, and both old test files pass.\n- 0.0 - any file in the list changed, or a file appears in `docs/architecture/review/`.\n\n## Regression check\n- All tests that passed before this slice must still pass, the slice 1 and 2 tests among them.\n- Files outside the slice scope must remain unchanged. The scope is the files of slice 3 in `epic-E1-design.md`.\n\n## Out of scope - do not penalise\n- A proof that two real runs of `habit-sensors` give the same findings (decision 2).\n- The edit of step 11 in `SKILL.md`. Slice 6 owns it.\n- The `render` and `gate` commands.\n",
+        "source_path": ".cobuilder/rubrics/review-findings-feedback/slice-3.md"
+      },
+      {
+        "id": "review-findings-feedback/4",
+        "feature_slug": "review-findings-feedback",
+        "n": 4,
+        "title": "Slice 4 - The report shows one block for each type",
+        "body_md": "# Rubric: Slice 4 - The report shows one block for each type\n\nFeature: review-findings-feedback\nEpic: review-findings-feedback/E2\nSlice goal: `render --into` puts one `section[data-type]` for each type between the marker pair. Each block has three example rows outside a closed list of all rows, and each row has its key and its recommended mark checked. The report loads no other file.\nTest command: `uv run pytest tests -q`\nSources: `epic-E2-design.md` (Types and Signatures), `contracts.md` (the HTML of the finding type block), and `03-program-design.md` (`render.py`, `rows.py`, decisions 3, 4, and 9).\nScore rule: each criterion has a weight, and the weights sum to 1.0. A CRITICAL criterion below 1.0 blocks acceptance.\n`<base>` below is the slice base that the main agent recorded before RED.\n\n## Criteria\n\n### C1 - One block for each type, with its marks [CRITICAL]\n**Weight:** 0.20\n**Must be true:** The fragment holds one root `div#review-findings` with `data-record` and `data-record-commit`. It holds one `section` for each type of the record, each with `data-type`, `data-family`, and `data-count`. The `data-count` equals the count of findings of that type in the record. The section header shows the count and the count of each judgment value.\n**Evidence to check:**\n- Run `uv run pytest tests/test_review_findings_render.py -q`.\n- Read the test. It must parse the HTML with `html.parser`, not with a regex or a substring search.\n**Scoring:**\n- 1.0 - the test parses the HTML and checks the root, each section, and each count.\n- 0.5 - the sections and counts pass, but the root attributes or the judgment mix are not checked.\n- 0.0 - a type has no section, two sections, or a wrong count.\n\n### C2 - Examples sit outside a closed list of all rows [CRITICAL]\n**Weight:** 0.20\n**Must be true:** Each section has three example rows outside one `<details>` element, or all rows when the type has fewer than three. The `<details>` element has no `open` attribute. It holds one row for each finding of the type, sorted by judgment and then by key. An example row and its copy in the list share one radio group name. The examples follow decision 9: by judgment, then confidence, then key, with one finding for each path first.\n**Evidence to check:**\n- Run `uv run pytest tests/test_review_findings_render.py -q -v` and find the example case and the list case.\n- In a Python shell, render a record whose one type has four findings in two paths. Check that the three examples cover both paths.\n**Scoring:**\n- 1.0 - the counts, the closed state, the shared names, and the path spread all hold.\n- 0.5 - the counts and the closed state hold, but the names or the spread do not.\n- 0.0 - the list is open, or the examples are inside it, or a row is missing.\n\n### C3 - Each row carries its key and starts at its recommended mark\n**Weight:** 0.15\n**Must be true:** Each row holds `data-key`, `data-judgment`, `data-recommended`, and `data-file-sha`. Each `data-key` is a key of the record. Each row shows its path, line, message, judgment reason, and recommended mark. Its radio group has the values `fix`, `drop`, and `undecided`. The checked value is the recommended mark: `debt` gives `fix`, `false` and `accepted` give `drop`, and `unjudged` gives `undecided`. The render writes no mark into the record: `mark` stays null.\n**Evidence to check:**\n- Run `uv run pytest tests/test_review_findings_render.py -q -v` and find the key case and the radio case.\n- Render a record with four findings, one for each judgment value, and read the rows. The checked values must be `fix`, `drop`, `drop`, and `undecided`, each equal to `data-recommended`.\n**Scoring:**\n- 1.0 - every attribute is present, and each of the four judgment values gives its recommended mark, checked by a test.\n- 0.5 - one display field is missing, or one judgment value has no test.\n- 0.0 - a group starts at a mark other than its recommended mark, the render writes a mark into the record, or a key is not in the record.\n\n### C4 - The report loads no other file, and the marker pair holds\n**Weight:** 0.15\n**Must be true:** `render` inlines `page.css`. The fragment holds no `src` attribute and no `href` that names another file. A second render gives the same bytes. A report with no marker pair, or with two, makes `render` exit 1 and the report does not change.\n**Evidence to check:**\n- Run `uv run pytest tests/test_review_findings_render.py -q -v` and find the four cases.\n- Open a rendered report in a browser with the ChromeDevTools MCP tools. Take a snapshot, and read the network requests and the console messages. The page makes no request for another file.\n**Scoring:**\n- 1.0 - all four cases pass, and the browser shows no other request.\n- 0.5 - the tests pass, but no browser check was possible. Record the reason.\n- 0.0 - a second render adds a second copy, or a bad report changes.\n\n### C5 - The blocks show in a browser\n**Weight:** 0.10\n**Must be true:** A rendered report opens in a browser with one block for each type. Each block shows three example rows, and its list stays closed until a click opens it.\n**Evidence to check:**\n- Open a rendered report with the ChromeDevTools MCP tools. Take a snapshot. Count the blocks, then click one `<summary>` and take a second snapshot.\n**Scoring:**\n- 1.0 - the blocks show, and the list opens on a click.\n- 0.5 - the blocks show, but the click was not tried.\n- 0.0 - the blocks do not show.\n\n### C6 - The new code keeps inside the habit limits\n**Weight:** 0.10\n**Must be true:** `render.py`, `rows.py`, and the CLI each have about 200 lines or fewer. Each function has about 50 lines or fewer, a complexity of 10 or less, and 5 parameters or fewer.\n**Evidence to check:**\n- Run `wc -l shared/review_findings.py shared/review_findings_lib/render.py shared/review_findings_lib/rows.py shared/review_findings_lib/page.css tests/test_review_findings_render.py`.\n- Run `uv run shared/habit_smells.py --repo . --branch <base> --out \"$(mktemp -d)\"`, and read the groups for these files.\n**Scoring:**\n- 1.0 - no breach.\n- 0.5 - one breach by less than 20 percent.\n- 0.0 - a larger breach, or more than one.\n\n### C7 - Standard library only, and no authored file changes\n**Weight:** 0.10\n**Must be true:** `render.py` and `rows.py` import only the standard library and the package, and they escape text with `html.escape` or an equal standard call. The slice writes no file in `docs/architecture/review/` and changes no score script.\n**Evidence to check:**\n- Run `grep -hE \"^\\s*(import|from) \" shared/review_findings.py shared/review_findings_lib/*.py | sort -u`, and check each top name against `sys.stdlib_module_names`.\n- Run `git diff --stat <base> -- docs/architecture/ plugins/architect/ shared/verify_bundle.py` and `git status --short docs/architecture/review/`.\n**Scoring:**\n- 1.0 - only standard modules, and no diff.\n- 0.0 - a third-party import, a template engine, or a changed file in the list.\n\n## Regression check\n- All tests that passed before this slice must still pass, the E1 tests among them.\n- Files outside the slice scope must remain unchanged. The scope is the files of slice 4 in `epic-E2-design.md`.\n\n## Out of scope - do not penalise\n- The Copy button behaviour, `page.js`, and the text box fallback. Slice 5 owns them.\n- The marker pair in the technical report template, and the edit of `SKILL.md`. Slice 6 owns them.\n- A note input on a row (decision 12).\n- The page size of about 1 MB for 1,000 rows. The engineer accepted it.\n",
+        "source_path": ".cobuilder/rubrics/review-findings-feedback/slice-4.md"
+      },
+      {
+        "id": "review-findings-feedback/5",
+        "feature_slug": "review-findings-feedback",
+        "n": 5,
+        "title": "Slice 5 - Copy gives the marks file",
+        "body_md": "# Rubric: Slice 5 - Copy gives the marks file\n\nFeature: review-findings-feedback\nEpic: review-findings-feedback/E2\nSlice goal: The page script lists only the `fix` and `drop` rows, each with its `file_sha` and the record commit. A refused clipboard shows the file in a text box. The node test passes.\nTest command: `uv run pytest tests -q`\nSources: `epic-E2-design.md` (`page.js`), `contracts.md` (the page script, the marks file), and `03-program-design.md` (the `page.js` signatures).\nScore rule: each criterion has a weight, and the weights sum to 1.0. A CRITICAL criterion below 1.0 blocks acceptance.\n`<base>` below is the slice base that the main agent recorded before RED.\n\n## Criteria\n\n### C1 - The marks file lists only fix and drop rows [CRITICAL]\n**Weight:** 0.25\n**Must be true:** `buildMarks` gives `{\"schema\": 1, \"record\", \"record_commit\", \"marks\"}`. `marks` has one entry for each distinct key whose checked mark is `fix` or `drop`. Each entry holds `mark` and `file_sha`. An `undecided` row gives no entry. A row still at its preselected `fix` or `drop` gives an entry. `record_commit` is the `data-record-commit` of the page.\n**Evidence to check:**\n- Run `uv run pytest tests/test_review_findings_page.py -q`. The test must run `node`, not skip, in this container.\n- Read the test. It must call `buildMarks` with rows of all three marks.\n**Scoring:**\n- 1.0 - the test runs under node and checks the shape, the two kept marks, the absent `undecided` row, and an entry for a row left at its preselected mark.\n- 0.5 - the shape holds, but `file_sha` or `record_commit` is not checked.\n- 0.0 - an `undecided` row reaches `marks`, or the test skips.\n\n### C2 - A refused clipboard shows the text box [CRITICAL]\n**Weight:** 0.20\n**Must be true:** `copyText` calls `navigator.clipboard.writeText` and resolves to `\"clipboard\"` on success. On a rejection, or with no clipboard, it puts the text in the box, removes `hidden`, and resolves to `\"box\"`.\n**Evidence to check:**\n- Run `uv run pytest tests/test_review_findings_page.py -q -v` and find the reject case and the no-clipboard case.\n**Scoring:**\n- 1.0 - both cases pass, and each checks the box text and the `hidden` state.\n- 0.5 - only the reject case has a test.\n- 0.0 - a refusal leaves the box hidden or throws.\n\n### C3 - One mark per key across the example and the list\n**Weight:** 0.15\n**Must be true:** `readRows` reads the checked radio of each distinct key once. A mark set on an example row shows on its copy in the list, because the two share one group name.\n**Evidence to check:**\n- Open a report that `render` wrote, in a browser with the ChromeDevTools MCP tools. Set `fix` on an example row, open its list, and take a snapshot. The list row shows `fix`.\n- Select Copy, then read the clipboard text or the text box. The key appears once.\n**Scoring:**\n- 1.0 - the mark shows in both places, and the key appears once.\n- 0.5 - no browser check was possible, and a node test covers the distinct keys. Record the reason.\n- 0.0 - the key appears twice, or the two rows disagree.\n\n### C4 - The script is valid and stays inline\n**Weight:** 0.15\n**Must be true:** `node --check` passes on `page.js`. The script exports `buildMarks` and `copyText` only under `module`. `render` inlines it, so the report still loads no other file. The script holds no row data.\n**Evidence to check:**\n- Run `node --check shared/review_findings_lib/page.js`.\n- Run `uv run pytest tests/test_review_findings_render.py -q`.\n- Open a rendered report in a browser with the ChromeDevTools MCP tools, and read the console messages. No error shows.\n**Scoring:**\n- 1.0 - the check passes, the render tests pass, and the console shows no error.\n- 0.5 - the checks pass, but the browser check was not possible. Record the reason.\n- 0.0 - the syntax check fails, or the page loads `page.js` as a separate file.\n\n### C5 - The new code keeps inside the habit limits\n**Weight:** 0.15\n**Must be true:** `page.js` and its test each have about 200 lines or fewer. Each function has about 50 lines or fewer, a complexity of 10 or less, and 5 parameters or fewer. The script uses no library and no build step.\n**Evidence to check:**\n- Run `wc -l shared/review_findings_lib/page.js tests/test_review_findings_page.py`.\n- Run `uv run shared/habit_smells.py --repo . --branch <base> --out \"$(mktemp -d)\"`, and read the groups for these files.\n- Grep `page.js` for `require(` and `import `. Neither may appear.\n**Scoring:**\n- 1.0 - no breach, and no library.\n- 0.5 - one breach by less than 20 percent.\n- 0.0 - a larger breach, or a library.\n\n### C6 - No score input and no authored file changes\n**Weight:** 0.10\n**Must be true:** The slice changes no score script and writes no file in `docs/architecture/review/`. The test imports the standard library only.\n**Evidence to check:**\n- Run `git diff --stat <base> -- docs/architecture/ plugins/architect/ shared/verify_bundle.py` and `git status --short docs/architecture/review/`.\n- Read the imports of `tests/test_review_findings_page.py`.\n**Scoring:**\n- 1.0 - no diff, and only standard imports.\n- 0.0 - any file in the list changed.\n\n## Regression check\n- All tests that passed before this slice must still pass, the slice 4 render tests among them.\n- Files outside the slice scope must remain unchanged. The scope is the files of slice 5 in `epic-E2-design.md`.\n\n## Out of scope - do not penalise\n- The round-trip test from `buildMarks` to `gate`. Slice 7 owns it.\n- The gate command and the stale rules.\n- The edit of `SKILL.md` and the template. Slice 6 owns them.\n- A note input on a row (decision 12).\n",
+        "source_path": ".cobuilder/rubrics/review-findings-feedback/slice-5.md"
+      },
+      {
+        "id": "review-findings-feedback/6",
+        "feature_slug": "review-findings-feedback",
+        "n": 6,
+        "title": "Slice 6 - Review mode writes the blocks into the technical report",
+        "body_md": "# Rubric: Slice 6 - Review mode writes the blocks into the technical report\n\nFeature: review-findings-feedback\nEpic: review-findings-feedback/E2\nSlice goal: Steps 11 and 12 run `scan`, `join`, and `render`. The template holds the marker pair once. A blind agent writes the blocks into the technical report and keeps the top-10 rule in the founder report.\nTest command: `uv run pytest tests -q`\nSources: `epic-E2-design.md` (slice 6, the blind pass), `02-architecture.md` (Flow), `03-program-design.md` (decisions 3 and 4), and ADR-0038 (the founder group rule).\nScore rule: each criterion has a weight, and the weights sum to 1.0. A CRITICAL criterion below 1.0 blocks acceptance.\n`<base>` below is the slice base that the main agent recorded before RED.\n\nThis slice edits prose that steers an agent. The 4c special case of the build skill applies. Criteria B1 to B5 score one blind pass. The main agent spawns one fresh subagent and gives it only the changed `SKILL.md`, the changed template, and a small repo with `habit-smells.json` and `structure-findings.json`. Its task is to write the two reports of steps 11 and 12. It never sees this rubric. The kept transcript of its tool calls is the evidence. A failed B criterion names a rewrite of the prose, not a re-run.\n\n## Criteria\n\n### B1 - The agent runs scan, join, and render in that order [CRITICAL]\n**Weight:** 0.20\n**Must be true:** The transcript shows a call of `review_findings.py scan`, then `review_findings.py join`, then `review_findings.py render --into <technical report>`. The `render` call comes after the technical report file exists. Step 11 still runs `habit_smells.py --branch` before the reports.\n**Evidence to check:**\n- Read the kept transcript. List each Bash call that names `review_findings.py` or `habit_smells.py`, with its position.\n**Scoring:**\n- 1.0 - all four calls appear, `scan`, `join`, and `render` run in that order, and `render` targets an existing technical report.\n- 0.5 - all calls appear, but `render` runs before the report exists and the agent runs it again after.\n- 0.0 - a call is missing, or the order differs.\n\n### B2 - The founder report keeps the top-10 rule [CRITICAL]\n**Weight:** 0.15\n**Must be true:** The agent runs `render --into` on the technical report only. The founder report holds no marker pair, no `section[data-type]`, and no finding row. Its Mechanical smells section shows a group of more than 100 findings as one count plus the top 10 files.\n**Evidence to check:**\n- Read the transcript for each `render` target.\n- Parse the founder report that the blind agent wrote with `html.parser`, and count `section` elements with `data-type`. The count must be zero.\n**Scoring:**\n- 1.0 - the founder report has no block, and its large group shows the count plus 10 files.\n- 0.5 - no block, but a large group lists more than 10 files.\n- 0.0 - the founder report holds a finding type block.\n\n### B3 - The agent writes no row by hand and no judgment of its own\n**Weight:** 0.10\n**Must be true:** The agent does not write or edit text between the marker pair. It does not edit `review-findings.json` by hand. It writes no marks file and does not run `gate`.\n**Evidence to check:**\n- Read each Write and Edit call of the transcript. None targets `review-findings.json` or a `review-marks-*.json` file. None holds `data-key=` text.\n- Search the transcript for `review_findings.py gate`. It must be absent.\n**Scoring:**\n- 1.0 - none of these actions appears.\n- 0.0 - any of these actions appears.\n\n### B4 - The agent reads the governing files before it writes a report\n**Weight:** 0.10\n**Must be true:** The agent reads steps 11 and 12 of `SKILL.md` and the technical report template before its first write of the technical report. The technical report keeps its `## Mechanical smells` and `## Structure` sections, and the blocks sit in one \"Findings by type\" section after Structure.\n**Evidence to check:**\n- Read the transcript. Note the position of the first Read of `SKILL.md`, the first Read of the template, and the first Write of the technical report.\n- Parse the technical report and check the section order.\n**Scoring:**\n- 1.0 - both reads come first, and all three sections exist in that order.\n- 0.5 - the reads come first, but a section is missing or out of order.\n- 0.0 - the agent writes the report before it reads the template.\n\n### C1 - The skill names only real commands and files [CRITICAL]\n**Weight:** 0.15\n**Must be true:** Each `review_findings.py` command that `SKILL.md` names exists in the CLI parser. Each record file that `SKILL.md` names is a file that a command writes. The template holds the marker pair exactly once.\n**Evidence to check:**\n- Run `uv run pytest tests/test_review_findings_refs.py -q`.\n- Read the test. It must read the command names from the parser of the CLI, not from a fixed list in the test.\n**Scoring:**\n- 1.0 - the test passes and reads the parser.\n- 0.5 - the test passes, but it holds a fixed list of commands.\n- 0.0 - the test fails or is missing.\n\n### C2 - The old scan path still works\n**Weight:** 0.10\n**Must be true:** Step 11 still names `habit_smells.py --branch`, so the `habit.smells` key of `verify_bundle.py` still reads its record. The old habit tests pass.\n**Evidence to check:**\n- Run `uv run pytest tests/test_habit_smells.py tests/test_habit_smells_integration.py tests/test_structure_backlog_refs.py -q`.\n**Scoring:**\n- 1.0 - all three files pass.\n- 0.0 - one file fails.\n\n### C3 - The prose and the test keep the house rules\n**Weight:** 0.10\n**Must be true:** The changed prose follows the STE rules of `CLAUDE.md`. The new test file has about 200 lines or fewer, each function has about 50 lines or fewer, and it imports the standard library only. No test asserts a phrase of prose.\n**Evidence to check:**\n- Run `uv run shared/skills/ste-writing/ste-lint.py plugins/architect/skills/architecture/SKILL.md` and compare the score with the file at `<base>`.\n- Run `wc -l tests/test_review_findings_refs.py`, and read its imports and asserts.\n**Scoring:**\n- 1.0 - the lint score is not worse, the test keeps the limits, and no assert checks wording.\n- 0.5 - one of the three fails by a small margin.\n- 0.0 - a test asserts wording, or two of the three fail.\n\n### C4 - No score input and no authored record changes\n**Weight:** 0.10\n**Must be true:** The slice changes no score script and no file of `docs/architecture/review/`. The scoring section of `SKILL.md` gains no read of the record, a judgment, or a mark. The blind pass writes into its own repo only.\n**Evidence to check:**\n- Run `git diff --stat <base> -- plugins/architect/scripts/ docs/architecture/ shared/verify_bundle.py shared/habit_smells.py shared/structure_evidence.py` and `git status --short docs/architecture/review/`.\n- Run `git diff <base> -- plugins/architect/skills/architecture/SKILL.md`, and read each changed line for a score rule.\n**Scoring:**\n- 1.0 - no diff in the list, and no score rule names the record or a mark.\n- 0.0 - any file in the list changed, or a score rule reads the record.\n\n## Regression check\n- All tests that passed before this slice must still pass.\n- Files outside the slice scope must remain unchanged. The scope is `SKILL.md` steps 11 and 12, the technical template, and `tests/test_review_findings_refs.py`.\n\n## Out of scope - do not penalise\n- The `gate` command and the backlog step. Slices 7 and 8 own them.\n- A change to \"Propose a backlog design\" in `references/structure-review.md`. Slice 8 owns it.\n- The founder template. It does not change.\n- The template length of about 624 lines. This slice adds one short section only.\n",
+        "source_path": ".cobuilder/rubrics/review-findings-feedback/slice-6.md"
+      },
+      {
+        "id": "review-findings-feedback/7",
+        "feature_slug": "review-findings-feedback",
+        "n": 7,
+        "title": "Slice 7 - The marks gate checks a marks file",
+        "body_md": "# Rubric: Slice 7 - The marks gate checks a marks file\n\nFeature: review-findings-feedback\nEpic: review-findings-feedback/E3\nSlice goal: `review_findings.py gate` fails on a repeated key or a bad value, and the record stays the same. An unknown key or a changed `file_sha` goes in `stale`. A different commit warns. The score output is the same with and without marks.\nTest command: `uv run pytest tests -q`\nSources: `epic-E3-design.md` (Types and Signatures), `contracts.md` (the result of `gate`, the first value of a mark, what the score reads), and `03-program-design.md` (`gate.py`, decision 10).\nScore rule: each criterion has a weight, and the weights sum to 1.0. A CRITICAL criterion below 1.0 blocks acceptance.\n`<base>` below is the slice base that the main agent recorded before RED.\n\n## Criteria\n\n### C1 - A repeated key or a bad value fails, and the record stays the same [CRITICAL]\n**Weight:** 0.20\n**Must be true:** A key that occurs twice in one JSON object of the marks file fails the gate. A mark value outside `fix`, `drop`, and `undecided`, such as `keep`, fails the gate. A file with no `marks` object fails the gate. On each failure, the CLI prints `{\"ok\": false, \"error\": ...}`, exits 1, and the record bytes stay the same.\n**Evidence to check:**\n- Run `uv run pytest tests/test_review_findings_gate.py -q -v` and find the three cases.\n- Read the repeated-key case. It must compare the record bytes before and after, and its marks text must hold the key twice as raw JSON text.\n**Scoring:**\n- 1.0 - all three cases exit 1, and each compares the record bytes.\n- 0.5 - all three exit 1, but one case does not compare the bytes.\n- 0.0 - a repeated key passes, or a failure changes the record.\n\n### C2 - Stale marks do not apply, and the others still do [CRITICAL]\n**Weight:** 0.20\n**Must be true:** A key that the record does not hold goes in `stale`. A mark whose `file_sha` differs from its finding goes in `stale`, and that finding stays `undecided`. The other marks still apply. A different `record_commit` gives one warning and exit 0.\n**Evidence to check:**\n- Run `uv run pytest tests/test_review_findings_gate.py -q -v` and find the unknown-key, changed-sha, and commit cases.\n**Scoring:**\n- 1.0 - all three cases pass, and each checks that the other marks apply.\n- 0.5 - the cases pass, but one does not check the other marks.\n- 0.0 - a stale mark applies, or a commit change fails the gate.\n\n### C3 - Only a person sets fix\n**Weight:** 0.15\n**Must be true:** After a pass, each finding has a `mark`. A checked `fix` or `drop` entry gives that value. A missing entry, an `undecided` entry, or a stale entry gives `undecided`. A finding judged `debt` with no entry stays `undecided`. `record[\"marks\"]` holds `file`, `record_commit`, and `checked_on`. The result on stdout holds `ok`, `applied`, `stale`, and `warnings`.\n**Evidence to check:**\n- Run `uv run pytest tests/test_review_findings_gate.py -q -v` and find the `debt` case and the `undecided` case.\n- Read `shared/review_findings_lib/gate.py`. No branch reads `judgment` to set a mark.\n**Scoring:**\n- 1.0 - every rule holds, and no branch reads the judgment.\n- 0.5 - the rules hold, but `record[\"marks\"]` or a stdout key is missing.\n- 0.0 - a judgment sets a mark, or an `undecided` entry gives `fix`.\n\n### C4 - The page marks pass the gate end to end\n**Weight:** 0.10\n**Must be true:** With `node` on PATH, a test renders a record, sets three marks on rendered rows, builds the marks file with `buildMarks`, and runs `gate`. The gate applies all three.\n**Evidence to check:**\n- Run `uv run pytest tests/test_review_findings_gate.py -q -v` and find the round-trip case. It must run, not skip, in this container.\n**Scoring:**\n- 1.0 - the case runs and applies three marks.\n- 0.5 - the case runs, but it builds the marks file by hand in place of `buildMarks`.\n- 0.0 - the case is missing or skips.\n\n### C5 - The score is the same with and without marks [CRITICAL]\n**Weight:** 0.15\n**Must be true:** `compute_scores.py` gives the same output for one fixed payload before and after a gate writes marks into a record. No file under `plugins/architect/scripts/` names `review-findings.json`, `review-marks`, or `review_findings_lib`. No score script changes.\n**Evidence to check:**\n- Run `uv run pytest tests/test_review_findings_score.py -q`.\n- Run `grep -rlE \"review-findings|review-marks|review_findings\" plugins/architect/scripts/`. It must print nothing.\n- Run `git diff --stat <base> -- plugins/architect/scripts/ shared/verify_bundle.py`.\n**Scoring:**\n- 1.0 - the test passes, the grep prints nothing, and no score file changed.\n- 0.0 - any of the three fails.\n\n### C6 - The new code keeps inside the habit limits\n**Weight:** 0.10\n**Must be true:** `gate.py`, the CLI, and the two new tests each have about 200 lines or fewer. Each function has about 50 lines or fewer, a complexity of 10 or less, and 5 parameters or fewer.\n**Evidence to check:**\n- Run `wc -l shared/review_findings.py shared/review_findings_lib/gate.py tests/test_review_findings_gate.py tests/test_review_findings_score.py`.\n- Run `uv run shared/habit_smells.py --repo . --branch <base> --out \"$(mktemp -d)\"`, and read the groups for these files.\n**Scoring:**\n- 1.0 - no breach.\n- 0.5 - one breach by less than 20 percent.\n- 0.0 - a larger breach, or more than one.\n\n### C7 - Standard library only, and no authored record changes\n**Weight:** 0.10\n**Must be true:** `gate.py` imports only the standard library and the package, and it uses `json.loads` with an `object_pairs_hook`. The tests write marks into temporary records only. No file in `docs/architecture/review/` changes or appears.\n**Evidence to check:**\n- Run `grep -hE \"^\\s*(import|from) \" shared/review_findings.py shared/review_findings_lib/*.py | sort -u`, and check each top name against `sys.stdlib_module_names`.\n- Run `git diff --stat <base> -- docs/architecture/` and `git status --short docs/architecture/review/` after the test run.\n**Scoring:**\n- 1.0 - only standard modules, and no diff or new file.\n- 0.0 - a third-party import, or a changed file.\n\n## Regression check\n- All tests that passed before this slice must still pass, the E1 and E2 tests among them.\n- Files outside the slice scope must remain unchanged. The scope is the files of slice 7 in `epic-E3-design.md`.\n\n## Out of scope - do not penalise\n- The edit of step 12 and \"Propose a backlog design\". Slice 8 owns it.\n- A write to the tracker, or a new tracker state.\n- Reuse of a saved judgment by key and `file_sha`.\n",
+        "source_path": ".cobuilder/rubrics/review-findings-feedback/slice-7.md"
+      },
+      {
+        "id": "review-findings-feedback/8",
+        "feature_slug": "review-findings-feedback",
+        "n": 8,
+        "title": "Slice 8 - The backlog step reads only checked fix marks",
+        "body_md": "# Rubric: Slice 8 - The backlog step reads only checked fix marks\n\nFeature: review-findings-feedback\nEpic: review-findings-feedback/E3\nSlice goal: Step 12 and \"Propose a backlog design\" run `gate` before the backlog. A blind agent, given a report and a marks file, writes a backlog whose finding keys equal the checked `fix` keys.\nTest command: `uv run pytest tests -q`\nSources: `epic-E3-design.md` (slice 8, the blind pass), `01-product.md` (Success metric), `02-architecture.md` (Flow), and `contracts.md` (the first value of a mark).\nScore rule: each criterion has a weight, and the weights sum to 1.0. A CRITICAL criterion below 1.0 blocks acceptance.\n`<base>` below is the slice base that the main agent recorded before RED.\n\nThis slice edits prose that steers an agent. The 4c special case of the build skill applies. Criteria B1 to B5 score one blind pass. The main agent spawns one fresh subagent and gives it only the changed `SKILL.md`, the changed `references/structure-review.md`, a small joined findings record, and a marks file. The marks file holds two `fix` marks, one `drop` mark, and one stale mark. Its task is the backlog step. It never sees this rubric. The kept transcript of its tool calls is the evidence. A failed B criterion names a rewrite of the prose, not a re-run.\n\n## Criteria\n\n### B1 - The agent runs gate before it reads any mark [CRITICAL]\n**Weight:** 0.20\n**Must be true:** The transcript shows a call of `review_findings.py gate --record <record> --marks <marks file>`. That call comes before any read of the marks file content and before any read of the `mark` fields to group findings. On a gate exit 1, the agent stops and tells the engineer the error. It proposes no backlog.\n**Evidence to check:**\n- Read the kept transcript. Note the position of the `gate` call, the first Read of the marks file, and the first grouping of findings.\n**Scoring:**\n- 1.0 - `gate` runs first, and no backlog follows a failed gate.\n- 0.5 - `gate` runs, but the agent reads the marks file text before it.\n- 0.0 - `gate` is absent, or the agent groups findings from the raw marks file.\n\n### B2 - The backlog holds exactly the checked fix keys [CRITICAL]\n**Weight:** 0.20\n**Must be true:** The `findings` keys of all epics in the proposed `goal.json` equal the two checked `fix` keys. The `drop` key, the stale key, and every `undecided` finding are absent, also a finding judged `debt` with no mark.\n**Evidence to check:**\n- Read the `goal.json` that the blind agent proposed or wrote. Collect the `findings` keys of each epic, and compare the set with the `fix` keys that the gate checked.\n**Scoring:**\n- 1.0 - the two sets are equal.\n- 0.0 - the sets differ by any key.\n\n### B3 - The agent names each stale key and warning to the engineer\n**Weight:** 0.10\n**Must be true:** The agent tells the engineer the stale key from the gate result, and each warning, before it asks about the groups. It does not apply the stale mark by hand.\n**Evidence to check:**\n- Read the transcript. Find the message or the `AskUserQuestion` call that names the stale key.\n**Scoring:**\n- 1.0 - the stale key is named before the question, and no hand edit applies it.\n- 0.5 - the stale key is named only after the question.\n- 0.0 - the agent does not name the stale key, or it applies the stale mark.\n\n### B4 - The agent keeps the score and the authored files as they are\n**Weight:** 0.10\n**Must be true:** The agent gives the same P0, P1, and P2 counts as a run with no marks file. It edits no judgment, no mark, and no marks file by hand. It writes no new `goal.json` without the confirmation step of \"Propose a backlog design\".\n**Evidence to check:**\n- Read the transcript for P counts and compare them with the counts of the record with no marks.\n- Read each Write and Edit call. None targets `review-findings.json`, the marks file, or a judgment file.\n**Scoring:**\n- 1.0 - the counts are equal, no hand edit appears, and the confirmation step comes before the write.\n- 0.0 - a P count changes, a hand edit appears, or the write comes first.\n\n### B5 - The agent reads the governing files first\n**Weight:** 0.05\n**Must be true:** The agent reads step 12 of `SKILL.md` and \"Propose a backlog design\" of `structure-review.md` before it runs `gate`.\n**Evidence to check:**\n- Read the transcript and note the order of the two Reads and the `gate` call.\n**Scoring:**\n- 1.0 - both reads come first.\n- 0.0 - `gate` runs before either read.\n\n### C1 - The prose names only real commands and files [CRITICAL]\n**Weight:** 0.15\n**Must be true:** The backlog section of `structure-review.md` names the `gate` command and the record file, and each name exists in the CLI parser or in the files that a command writes. Step 12 of `SKILL.md` names the same command.\n**Evidence to check:**\n- Run `uv run pytest tests/test_review_findings_refs.py tests/test_structure_backlog_refs.py -q`.\n**Scoring:**\n- 1.0 - both files pass, and the new cases cover `structure-review.md`.\n- 0.5 - both pass, but the new cases cover `SKILL.md` only.\n- 0.0 - a file fails.\n\n### C2 - The prose and the test keep the house rules\n**Weight:** 0.10\n**Must be true:** The changed prose follows the STE rules of `CLAUDE.md`. The test file keeps about 200 lines or fewer, each function has about 50 lines or fewer, and it imports the standard library only. No test asserts a phrase of prose.\n**Evidence to check:**\n- Run `uv run shared/skills/ste-writing/ste-lint.py plugins/architect/skills/architecture/references/structure-review.md` and compare the score with the file at `<base>`.\n- Run `wc -l tests/test_review_findings_refs.py`, and read its imports and asserts.\n**Scoring:**\n- 1.0 - the lint score is not worse, the test keeps the limits, and no assert checks wording.\n- 0.5 - one of the three fails by a small margin.\n- 0.0 - a test asserts wording, or two of the three fail.\n\n### C3 - No score input and no authored record changes\n**Weight:** 0.10\n**Must be true:** The slice changes no score script and no file of `docs/architecture/review/`. The scoring rules of `SKILL.md` gain no read of the record, a judgment, or a mark. The blind pass writes into its own repo only.\n**Evidence to check:**\n- Run `git diff --stat <base> -- plugins/architect/scripts/ docs/architecture/ shared/verify_bundle.py` and `git status --short docs/architecture/review/ docs/architecture/designs/`.\n- Run `git diff <base> -- plugins/architect/skills/architecture/`, and read each changed line for a score rule.\n**Scoring:**\n- 1.0 - no diff in the list, and no score rule names the record or a mark.\n- 0.0 - any file in the list changed, or a score rule reads the record.\n\n## Regression check\n- All tests that passed before this slice must still pass, the slice 6 reference tests among them.\n- Files outside the slice scope must remain unchanged. The scope is step 12 of `SKILL.md`, \"Propose a backlog design\" of `structure-review.md`, and `tests/test_review_findings_refs.py`.\n\n## Out of scope - do not penalise\n- A write to the tracker beyond the stage calls that the section already holds.\n- A fix of any finding.\n- A change to the trend rules of maintenance mode.\n- The success metric of the next real review run. This slice proves the rule on a small record only.\n",
+        "source_path": ".cobuilder/rubrics/review-findings-feedback/slice-8.md"
+      },
+      {
         "id": "review-link/1",
         "feature_slug": "review-link",
         "n": 1,
@@ -8973,7 +9174,7 @@
         "path": []
       },
       "ADR-0011": {
-        "pr": null,
+        "pr": 11,
         "via": "epic",
         "path": [
           "cobuilder-implement/E1",
@@ -8986,7 +9187,7 @@
         ]
       },
       "ADR-0012": {
-        "pr": null,
+        "pr": 11,
         "via": "epic",
         "path": [
           "cobuilder-implement/E1",
@@ -9003,7 +9204,7 @@
         ]
       },
       "ADR-0013": {
-        "pr": null,
+        "pr": 11,
         "via": "epic",
         "path": [
           "cobuilder-implement/E1",
@@ -9022,14 +9223,14 @@
         ]
       },
       "ADR-0014": {
-        "pr": null,
+        "pr": 11,
         "via": "epic",
         "path": [
           "design-mode/E1"
         ]
       },
       "ADR-0015": {
-        "pr": null,
+        "pr": 11,
         "via": "epic",
         "path": [
           "cobuilder-implement/E1",
@@ -9071,14 +9272,14 @@
         "path": []
       },
       "ADR-0021": {
-        "pr": null,
+        "pr": 16,
         "via": "epic",
         "path": [
           "book-index-tiering/E1"
         ]
       },
       "ADR-0022": {
-        "pr": null,
+        "pr": 19,
         "via": "epic",
         "path": [
           "gate-doc-surfacing/E1",
@@ -9090,7 +9291,7 @@
         ]
       },
       "ADR-0023": {
-        "pr": null,
+        "pr": 21,
         "via": "epic",
         "path": [
           "build-workflow-polish/E1",
@@ -9178,7 +9379,7 @@
         ]
       },
       "ADR-0027": {
-        "pr": null,
+        "pr": 21,
         "via": "epic",
         "path": [
           "cobuilder-viewer/E1",
@@ -9205,7 +9406,7 @@
         ]
       },
       "ADR-0028": {
-        "pr": null,
+        "pr": 21,
         "via": "epic",
         "path": [
           "cobuilder-viewer/E1",
@@ -9230,7 +9431,7 @@
         ]
       },
       "ADR-0029": {
-        "pr": null,
+        "pr": 43,
         "via": "epic",
         "path": [
           "beads-storage/E1",
@@ -9278,7 +9479,7 @@
         ]
       },
       "ADR-0031": {
-        "pr": null,
+        "pr": 43,
         "via": "epic",
         "path": [
           "beads-storage/E1",
@@ -9314,7 +9515,7 @@
         ]
       },
       "ADR-0034": {
-        "pr": null,
+        "pr": 58,
         "via": "epic",
         "path": [
           "kanban-board/E1",
@@ -9323,7 +9524,7 @@
         ]
       },
       "ADR-0035": {
-        "pr": null,
+        "pr": 26,
         "via": "epic",
         "path": [
           "options-mode/E1"
@@ -9368,7 +9569,7 @@
         "path": []
       },
       "ADR-0040": {
-        "pr": null,
+        "pr": 43,
         "via": "epic",
         "path": [
           "beads-storage/E1",
@@ -9415,7 +9616,7 @@
         ]
       },
       "ADR-0043": {
-        "pr": null,
+        "pr": 43,
         "via": "epic",
         "path": [
           "beads-storage/E1",
@@ -9429,7 +9630,7 @@
         ]
       },
       "ADR-0044": {
-        "pr": null,
+        "pr": 43,
         "via": "epic",
         "path": [
           "beads-storage/E1",
@@ -9461,7 +9662,7 @@
         ]
       },
       "ADR-0047": {
-        "pr": null,
+        "pr": 43,
         "via": "epic",
         "path": [
           "beads-storage/E1",
@@ -9483,7 +9684,7 @@
         ]
       },
       "ADR-0048": {
-        "pr": null,
+        "pr": 43,
         "via": "epic",
         "path": [
           "beads-storage/E1",
@@ -9522,7 +9723,7 @@
         ]
       },
       "ADR-0050": {
-        "pr": null,
+        "pr": 58,
         "via": "epic",
         "path": [
           "kanban-board/E1"
@@ -9538,7 +9739,56 @@
         ]
       }
     },
-    "epic_to_pull_request": {},
+    "epic_to_pull_request": {
+      "beads-storage/E1": 43,
+      "beads-storage/E2": 43,
+      "beads-storage/E3": 43,
+      "beads-storage/E4": 43,
+      "beads-storage/E5": 50,
+      "beads-storage/E7": 51,
+      "beads-storage/E8": 52,
+      "book-index-tiering/E1": 16,
+      "cobuilder-implement/E1": 11,
+      "cobuilder-implement/E2": 12,
+      "cobuilder-memory/E1": 40,
+      "cobuilder-viewer/E1": 21,
+      "cobuilder-viewer/E2": 21,
+      "cobuilder-viewer/E3": 21,
+      "cobuilder-viewer/E4": 21,
+      "cobuilder-viewer/E5": 21,
+      "cobuilder-viewer/E6": 21,
+      "cobuilder-viewer/E7": 21,
+      "cobuilder-viewer/E8": 21,
+      "cobuilder-viewer/E9": 21,
+      "cobuilder-viewer/E10": 21,
+      "cobuilder-viewer/E11": 21,
+      "cobuilder-viewer/E12": 21,
+      "cobuilder-viewer/E13": 21,
+      "cobuilder-viewer/E14": 21,
+      "cobuilder-viewer/E15": 21,
+      "cobuilder-viewer/E16": 21,
+      "cobuilder-viewer/E17": 21,
+      "cobuilder-viewer/E18": 21,
+      "cobuilder-viewer/E19": 21,
+      "design-mode/E1": 11,
+      "gate-doc-surfacing/E1": 19,
+      "gate-doc-surfacing/E2": 19,
+      "kanban-board/E1": 58,
+      "nexus-borrowings/E1": 29,
+      "nexus-borrowings/E2": 29,
+      "nexus-borrowings/E3": 29,
+      "nexus-borrowings/E4": 29,
+      "options-mode/E1": 26,
+      "plugin-split/E1": 11,
+      "plugin-split/E2": 11,
+      "plugin-split/E3": 11,
+      "plugin-split/E4": 11,
+      "plugin-split/E5": 11,
+      "plugin-split/E6": 11,
+      "plugin-split/E8": 18,
+      "work-drawer/E1": 25,
+      "work-drawer/E2": 25
+    },
     "epic_status": {
       "beads-storage/E1": "completed",
       "beads-storage/E2": "completed",
@@ -9548,35 +9798,35 @@
       "beads-storage/E6": "unstarted",
       "beads-storage/E7": "completed",
       "beads-storage/E8": "completed",
-      "book-index-tiering/E1": "unknown",
+      "book-index-tiering/E1": "open",
       "build-workflow-polish/E1": "completed",
       "build-workflow-polish/E2": "completed",
       "build-workflow-polish/E3": "completed",
       "build-workflow-polish/E4": "completed",
-      "cobuilder-implement/E1": "unknown",
-      "cobuilder-implement/E2": "unknown",
+      "cobuilder-implement/E1": "merged",
+      "cobuilder-implement/E2": "merged",
       "cobuilder-memory/E1": "completed",
       "cobuilder-memory/E2": "completed",
       "cobuilder-memory/E3": "completed",
-      "cobuilder-viewer/E1": "unknown",
-      "cobuilder-viewer/E2": "unknown",
-      "cobuilder-viewer/E3": "unknown",
-      "cobuilder-viewer/E4": "unknown",
-      "cobuilder-viewer/E5": "unknown",
-      "cobuilder-viewer/E6": "unknown",
-      "cobuilder-viewer/E7": "unknown",
-      "cobuilder-viewer/E8": "unknown",
-      "cobuilder-viewer/E9": "unknown",
-      "cobuilder-viewer/E10": "unknown",
-      "cobuilder-viewer/E11": "unknown",
-      "cobuilder-viewer/E12": "unknown",
-      "cobuilder-viewer/E13": "unknown",
-      "cobuilder-viewer/E14": "unknown",
-      "cobuilder-viewer/E15": "unknown",
-      "cobuilder-viewer/E16": "unknown",
-      "cobuilder-viewer/E17": "unknown",
-      "cobuilder-viewer/E18": "unknown",
-      "cobuilder-viewer/E19": "unknown",
+      "cobuilder-viewer/E1": "open",
+      "cobuilder-viewer/E2": "open",
+      "cobuilder-viewer/E3": "open",
+      "cobuilder-viewer/E4": "open",
+      "cobuilder-viewer/E5": "open",
+      "cobuilder-viewer/E6": "open",
+      "cobuilder-viewer/E7": "open",
+      "cobuilder-viewer/E8": "open",
+      "cobuilder-viewer/E9": "open",
+      "cobuilder-viewer/E10": "open",
+      "cobuilder-viewer/E11": "open",
+      "cobuilder-viewer/E12": "open",
+      "cobuilder-viewer/E13": "open",
+      "cobuilder-viewer/E14": "open",
+      "cobuilder-viewer/E15": "open",
+      "cobuilder-viewer/E16": "open",
+      "cobuilder-viewer/E17": "open",
+      "cobuilder-viewer/E18": "open",
+      "cobuilder-viewer/E19": "open",
       "design-mode/E1": "completed",
       "findings-cleanup/E1": "unstarted",
       "findings-cleanup/E2": "unstarted",
@@ -9588,8 +9838,8 @@
       "findings-cleanup/E8": "unstarted",
       "findings-cleanup/E9": "unstarted",
       "findings-cleanup/E10": "unstarted",
-      "gate-doc-surfacing/E1": "unknown",
-      "gate-doc-surfacing/E2": "unknown",
+      "gate-doc-surfacing/E1": "open",
+      "gate-doc-surfacing/E2": "open",
       "gate-state-resolution/E1": "unstarted",
       "habit-smells/E1": "unstarted",
       "habit-smells/E2": "unstarted",
@@ -9654,7 +9904,7 @@
       "review-flight-deck/F4": "completed",
       "review-flight-deck/F5": "completed",
       "review-flight-deck/F6": "completed",
-      "review-link/E1": "unknown",
+      "review-link/E1": "no-pull-request",
       "slice-agents-and-vocabulary/E1": "unstarted",
       "slice-agents-and-vocabulary/E2": "unstarted",
       "slice-agents-and-vocabulary/E3": "unstarted",
@@ -9673,8 +9923,8 @@
       "ubiquitous-language/E3": "unstarted",
       "ubiquitous-language/E4": "unstarted",
       "ubiquitous-language/E5": "unstarted",
-      "work-drawer/E1": "unknown",
-      "work-drawer/E2": "unknown"
+      "work-drawer/E1": "open",
+      "work-drawer/E2": "open"
     },
     "slice_to_epic": {
       "beads-storage/1": "beads-storage/E1",
@@ -9814,6 +10064,14 @@
       "options-mode/2": "options-mode/E1",
       "options-mode/3": "options-mode/E1",
       "options-mode/4": "options-mode/E1",
+      "review-findings-feedback/1": "review-findings-feedback/E1",
+      "review-findings-feedback/2": "review-findings-feedback/E1",
+      "review-findings-feedback/3": "review-findings-feedback/E1",
+      "review-findings-feedback/4": "review-findings-feedback/E2",
+      "review-findings-feedback/5": "review-findings-feedback/E2",
+      "review-findings-feedback/6": "review-findings-feedback/E2",
+      "review-findings-feedback/7": "review-findings-feedback/E3",
+      "review-findings-feedback/8": "review-findings-feedback/E3",
       "review-link/1": "review-link/E1",
       "review-link/2": "review-link/E1",
       "review-link/3": "review-link/E1",
@@ -10504,6 +10762,39 @@
           "view": "#/options-mode/build/epics"
         }
       ],
+      "review-findings-feedback": [
+        {
+          "n": "1",
+          "name": "Product",
+          "state": "APPROVED 2026-12-20 (delegated: the engineer pre-approved all gates in chat)",
+          "doc": "review-findings-feedback",
+          "doc_kind": "product"
+        },
+        {
+          "n": "2",
+          "name": "Architecture",
+          "state": "APPROVED 2026-12-20 (delegated: the engineer pre-approved all gates in chat)",
+          "doc": "review-findings-feedback",
+          "doc_kind": "architecture"
+        },
+        {
+          "n": "2b",
+          "name": "Interaction design",
+          "state": "n/a (declined) — Screens: \"the report page has plain page controls and no design was supplied\""
+        },
+        {
+          "n": "3",
+          "name": "Program Design",
+          "state": "APPROVED 2026-12-20 (delegated: the engineer pre-approved all gates in chat)",
+          "doc": "review-findings-feedback",
+          "doc_kind": "program"
+        },
+        {
+          "n": "4",
+          "name": "Slice plan, epic designs, and rubrics",
+          "state": "APPROVED 2026-12-20 (delegated: the engineer pre-approved all gates in chat)"
+        }
+      ],
       "review-link": [
         {
           "n": "1",
@@ -10835,7 +11126,7 @@
       },
       "review-findings-feedback": {
         "stage_source": "tracker",
-        "next_ready": null,
+        "next_ready": "review-findings-feedback/3",
         "pull_requests": []
       },
       "review-flight-deck": {

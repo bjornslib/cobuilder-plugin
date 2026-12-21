@@ -12,7 +12,7 @@
       { "kind": "problem", "text": "The ids of the scan are positions, so they change on each run. A mark on a position id is lost on the next scan." },
       { "kind": "constraint", "text": "ADR-0038 caps a large group at one count and the top 10 files. This design amends that rule for the technical report only." },
       { "kind": "decision", "text": "Each habit finding gets a review key from its type, its path, and a hash of its source line. A structure finding keeps its key (ADR-0049)." },
-      { "kind": "decision", "text": "Each row has the mark fix, drop, or undecided, and starts at undecided. Only a person sets fix or drop, so the paste stays short." },
+      { "kind": "decision", "text": "Each row has the mark fix, drop, or undecided, and starts at the mark that its judgment recommends. Only the marks file that the person copies and pastes sets a mark, so the person confirms the rows and does not mark each one." },
       { "kind": "decision", "text": "The marks gate fails on a duplicate key, and reports an unknown key or a changed file hash as stale. It warns on a different scan commit. It never turns undecided into fix." },
       { "kind": "risk", "text": "It is not known whether habit-sensors gives the same findings on two runs. If the keys do not match, a person marks the same findings again." }
     ],

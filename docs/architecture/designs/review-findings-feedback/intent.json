@@ -5,7 +5,7 @@
   "authorship": "agent-assisted",
   "problem": "A review scan holds about 1,000 findings. The report shows one count and the top 10 files for a large group. A reader cannot see what a finding looks like, and cannot say which findings are worth a fix.",
   "why_now": "The scan of 2026-11-30 found 996 findings. Sub agents judged each one, and the first pass was wrong for most explicit-any findings. A person must check the judgments before a backlog starts.",
-  "approach": "The technical report shows each finding type as one block: a count, the judgment mix, three example findings, and a closed list of all findings. Each row shows its judgment and has a mark: fix, drop, or undecided. A script in shared/ joins the findings, the judgments, and the marks into one record, with a stable key for each finding. A script in the page builds a marks file, and the person pastes it into the chat. A gate command checks the marks against the record. The backlog step reads only the checked marks, and the score does not change.",
+  "approach": "The technical report shows each finding type as one block: a count, the judgment mix, three examples, and a closed list. Each row shows its judgment and has a mark: fix, drop, or undecided, and starts at its recommended mark. A script in shared/ joins the findings, judgments, and marks into one record, with a stable key for each finding. A page script builds a marks file, and the person pastes it into the chat. A gate command checks the marks against the record. The backlog step reads only the checked marks, and the score does not change.",
   "alternatives": [
     {
       "option": "Checklist files for each type on a pushed branch, read through git diff",
@@ -47,7 +47,7 @@
     "A key from the text of the source line breaks when a person edits that line. The gate reports the mark as stale, which is the right result",
     "The page holds about 1,000 rows, so it grows to about 1 MB. The engineer accepts this size",
     "One scan needs about 20 sub agents to judge the findings. A saved judgment with the same key and file hash avoids a repeat",
-    "A marks file that lists every finding is long to paste. The file lists only marks that differ from the judgment",
+    "The page preselects the recommended mark of each row, so the marks file lists every fix and drop row and can hold about 1,000 entries. The engineer accepts this length",
     "The scanner may give a different finding set on a second run, so keys may not match across scans"
   ],
   "unknowns": [

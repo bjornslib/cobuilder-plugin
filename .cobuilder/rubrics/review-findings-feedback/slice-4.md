@@ -2,7 +2,7 @@
 
 Feature: review-findings-feedback
 Epic: review-findings-feedback/E2
-Slice goal: `render --into` puts one `section[data-type]` for each type between the marker pair. Each block has three example rows outside a closed list of all rows, and each row has its key and an `undecided` mark. The report loads no other file.
+Slice goal: `render --into` puts one `section[data-type]` for each type between the marker pair. Each block has three example rows outside a closed list of all rows, and each row has its key and its recommended mark checked. The report loads no other file.
 Test command: `uv run pytest tests -q`
 Sources: `epic-E2-design.md` (Types and Signatures), `contracts.md` (the HTML of the finding type block), and `03-program-design.md` (`render.py`, `rows.py`, decisions 3, 4, and 9).
 Score rule: each criterion has a weight, and the weights sum to 1.0. A CRITICAL criterion below 1.0 blocks acceptance.
@@ -32,16 +32,16 @@ Score rule: each criterion has a weight, and the weights sum to 1.0. A CRITICAL 
 - 0.5 - the counts and the closed state hold, but the names or the spread do not.
 - 0.0 - the list is open, or the examples are inside it, or a row is missing.
 
-### C3 - Each row carries its key and starts undecided
+### C3 - Each row carries its key and starts at its recommended mark
 **Weight:** 0.15
-**Must be true:** Each row holds `data-key`, `data-judgment`, and `data-file-sha`. Each `data-key` is a key of the record. Each row shows its path, line, message, and judgment reason. Its radio group has the values `fix`, `drop`, and `undecided`, and `undecided` is checked whatever the judgment is.
+**Must be true:** Each row holds `data-key`, `data-judgment`, `data-recommended`, and `data-file-sha`. Each `data-key` is a key of the record. Each row shows its path, line, message, judgment reason, and recommended mark. Its radio group has the values `fix`, `drop`, and `undecided`. The checked value is the recommended mark: `debt` gives `fix`, `false` and `accepted` give `drop`, and `unjudged` gives `undecided`. The render writes no mark into the record: `mark` stays null.
 **Evidence to check:**
 - Run `uv run pytest tests/test_review_findings_render.py -q -v` and find the key case and the radio case.
-- Render a record with one finding judged `debt`, and read its row. The checked value must be `undecided`.
+- Render a record with four findings, one for each judgment value, and read the rows. The checked values must be `fix`, `drop`, `drop`, and `undecided`, each equal to `data-recommended`.
 **Scoring:**
-- 1.0 - every attribute is present, and every group starts at `undecided`.
-- 0.5 - one display field is missing.
-- 0.0 - a group starts at `fix` or `drop`, or a key is not in the record.
+- 1.0 - every attribute is present, and each of the four judgment values gives its recommended mark, checked by a test.
+- 0.5 - one display field is missing, or one judgment value has no test.
+- 0.0 - a group starts at a mark other than its recommended mark, the render writes a mark into the record, or a key is not in the record.
 
 ### C4 - The report loads no other file, and the marker pair holds
 **Weight:** 0.15

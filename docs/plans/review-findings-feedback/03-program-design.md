@@ -90,7 +90,8 @@ def fragment(record: dict) -> str                    # the blocks, page.css, pag
 def render_into(report: str, record: dict) -> str
 
 # shared/review_findings_lib/rows.py
-def row(finding: dict, name: str) -> str             # one row with data-key, data-judgment, data-file-sha
+RECOMMENDED_MARK = {"debt": "fix", "false": "drop", "accepted": "drop", "unjudged": "undecided"}
+def row(finding: dict, name: str) -> str             # one row with data-key, data-judgment, data-recommended, data-file-sha; the recommended mark is checked
 
 # shared/review_findings_lib/gate.py
 MARK_VALUES = ("fix", "drop", "undecided")
@@ -126,6 +127,11 @@ review_findings.py join  --repo <dir> --habit <file> --structure <file> [--judgm
 review_findings.py render --record <review-findings.json> --into <technical report>
 review_findings.py gate  --record <review-findings.json> --marks <review-marks-date.json>
 ```
+
+`scan` writes its record in each case. It exits 0 when `available` and
+`run_complete` are both true. It exits 1 when either is false, and it prints
+the reason on stderr. A missing tool, a non-zero exit of the tool, an output
+that is not a JSON array, and an `incomplete-run` group each give exit 1.
 
 ## Call stack
 
@@ -173,9 +179,9 @@ repo with real commits. The node test carries
 | `test_review_findings_keys.py` | Two findings with the same message get different keys. An edited source line gives a new key. Three equal findings get `k`, `k#2`, `k#3` in line order. A structure key stays the same |
 | `test_review_findings_join.py` | Each raw finding appears once. Each key is unique. Each `mark` is null, and each judgment value is `unjudged`. Two joins of one commit, with the input in a different order, give the same keys and `file_sha` values. An incomplete habit record exits 1 and writes no record |
 | `test_review_findings_judgments.py` | The 2026-11-30 shape joins by key, and `judgment.judgment` becomes `judgment.value`. `id` is not read. A value outside the allowed values exits 1. Two judgments for one key exit 1. An unmatched judgment is listed, not applied |
-| `test_review_findings_scan.py` | `scan` passes `--all` to the stub. The record holds every group. An `incomplete-run` group sets `run_complete` false. A missing tool gives `available: false`. `join` reads the record |
-| `test_review_findings_render.py` | `html.parser` finds one `section[data-type]` for each type, with `data-family` and `data-count`. Three rows sit outside the closed `<details>`, and the `<details>` holds `data-count` rows. Each `data-key` is a key of the record. Each radio group has `undecided` checked. No `src` or `href` names another file. A second render replaces the first. A report with no marker pair, or two, exits 1 |
-| `test_review_findings_page.py` | `node --check` passes on `page.js`. `buildMarks` lists only `fix` and `drop` rows, each with its `file_sha`, and the `record_commit` of the page. `copyText` uses the box when the clipboard rejects |
+| `test_review_findings_scan.py` | `scan` passes `--all` to the stub. The record holds every group and all six keys, with `available_reason` null. An `incomplete-run` group sets `run_complete` false and exits 1. A missing tool gives `available: false`, a reason, and exit 1. A tool that exits non-zero gives `available: false` and exit 1. Each exit 1 still writes the record. `join` reads the record |
+| `test_review_findings_render.py` | `html.parser` finds one `section[data-type]` for each type, with `data-family` and `data-count`. Three rows sit outside the closed `<details>`, and the `<details>` holds `data-count` rows. Each `data-key` is a key of the record. Each radio group has the recommended mark of its judgment checked, and `data-recommended` holds it: `debt` gives `fix`, `false` and `accepted` give `drop`, and `unjudged` gives `undecided`. No `src` or `href` names another file. A second render replaces the first. A report with no marker pair, or two, exits 1 |
+| `test_review_findings_page.py` | `node --check` passes on `page.js`. `buildMarks` lists only `fix` and `drop` rows, each with its `file_sha`, and the `record_commit` of the page. A row whose preselected mark the person did not change still gives an entry. `copyText` uses the box when the clipboard rejects |
 | `test_review_findings_gate.py` | Each case of the gate table in `contracts.md`. A failure leaves the record bytes the same. An `undecided` entry never gives `fix`. A finding with no entry stays `undecided`. With `node` on PATH, `buildMarks` sets three marks on rendered rows, and `gate` applies all three |
 | `test_review_findings_score.py` | `compute_scores.py` gives the same output before and after a gate writes marks. No score script names the record, the marks file, a judgment, or a mark |
 | `test_review_findings_refs.py` | Each command that the skill files name exists in the CLI parser. Each record file that they name is a file that a command writes. The template holds the marker pair exactly once |

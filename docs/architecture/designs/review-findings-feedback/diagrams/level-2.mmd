@@ -21,7 +21,7 @@ sequenceDiagram
     Agent-->>Person: gives the path of the technical report
 
     Person->>Page: reads three examples and opens the closed list
-    Person->>Page: sets fix or drop on some rows, and the other rows stay undecided
+    Person->>Page: reads the preselected marks and changes the ones that they disagree with
     Person->>Page: selects Copy
     alt the clipboard accepts the write
         Page-->>Person: the marks file is on the clipboard
