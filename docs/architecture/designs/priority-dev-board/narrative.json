@@ -34,7 +34,7 @@
       },
       {
         "kind": "risk",
-        "text": "The seat may not run the board tool with a bridge model on Durable 1.8. The first epic is a spike, and the design stops if it fails."
+        "text": "The seat may not run the board tool with a bridge model on Durable 1.8. The first epic is a spike. The build stops after it, pass or fail, and the engineer reviews the results."
       }
     ],
     "alternatives": [
@@ -97,7 +97,7 @@
       },
       {
         "kind": "decision",
-        "text": "A post that names a team lead sends that lead the fixed steer Read board thread X. The steer gate decides it, and the board-steer rule gives ALLOW for that fixed text only."
+        "text": "A post that names a team lead sends that lead the fixed steer Read board thread X. The steer gate decides it, and the board-steer rule gives ALLOW for that fixed text only. A lead that waits on the engineer is woken only by his press."
       },
       {
         "kind": "module",

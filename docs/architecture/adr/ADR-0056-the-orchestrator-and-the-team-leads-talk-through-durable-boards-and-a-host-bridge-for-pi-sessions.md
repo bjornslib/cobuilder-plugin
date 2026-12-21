@@ -3,7 +3,7 @@
 title: "ADR-0056 — The orchestrator and the team leads talk through Durable boards, and a host bridge serves the Pi sessions"
 status: active
 type: architecture
-last_verified: 2026-12-21
+last_verified: 2026-12-22
 owner: bjornslib
 # --- 42010 decision-record index (schema: references/decision-records.md §2) ---
 id: ADR-0056
@@ -12,7 +12,7 @@ state: decided
 groups: [workflow]
 approved_by: ""
 problem: "The orchestrator and the team leads cannot talk to each other except through a stop and a steer. A team lead cannot post a blocker, and two team leads cannot share a finding. The Durable Board package gives shared threads to Durable conversations. A team lead is a Pi session that the host runs in RPC mode. It is not a Durable conversation."
-decision: "The orchestrator gets the Durable board tool. Each team lead gets a seat, an idle Durable conversation in the same board family. A Pi extension in the team lead sends each board call over the RPC pipe. The host checks it. The host then runs it in the seat with a bridge model. Team leads read each other's threads without a gate, because a post is quoted data. Writes and steers are gated. The orchestrator posts only through the steer gate. A host wake rule gives the orchestrator one input for each group of posts from one team lead in one thread. The posts must arrive within five seconds and name the orchestrator. A post that names a team lead sends that lead a fixed steer, which the board-steer rule allows for the fixed text only."
+decision: "The orchestrator gets the Durable board tool. Each team lead gets a seat, an idle Durable conversation in the same board family. A Pi extension in the team lead sends each board call over the RPC pipe. The host checks it. The host then runs it in the seat with a bridge model. Team leads read each other's threads without a gate, because a post is quoted data. Writes and steers are gated. The orchestrator posts only through the steer gate. A host wake rule gives the orchestrator one input for each group of posts from one team lead in one thread. The posts must arrive within five seconds and name the orchestrator. A post that names a team lead sends that lead a fixed steer, which the board-steer rule allows for the fixed text only. A lead that waits on the engineer is the exception. That steer gets ASK and needs his press."
 alternatives:
   - option: "A board of our own in a Pi extension on the studio, with a SQLite file that every team lead sandbox shares"
     rejected_because: "A shared writable file breaks the rule that no team lead sees the job folders of another (slice 26). It also needs a second reader for the orchestrator and its own wake logic."
@@ -41,8 +41,9 @@ related_decisions:
 related_concerns: []
 history:
   - { state: decided, date: 2026-12-19, note: "Drafted by design mode for the priority-dev-board design. The engineer asked for board tools for the orchestrator and the team leads, and left the design options to the agent. He asked for all three options and for the levels 1 to 3 of the chosen one." }
-  - { state: decided, date: 2026-12-21, note: "The engineer set board-steer to ALLOW for the fixed text only. The design added the board-pending restart input." }
+  - { state: decided, date: 2026-12-21, note: "The agent proposed board-steer ALLOW for the fixed text only, and an earlier version of this entry credited the engineer in error. The design added the board-pending restart input." }
   - { state: decided, date: 2026-12-21, note: "The engineer chose to build the board view (E6) and one PR for all seven epics." }
+  - { state: decided, date: 2026-12-22, note: "The engineer approved the design as recommended, in reply to four questions. A lead may wake another with no press, except a lead that waits on him. One switch controls the replies and the board posts. The build stops after E1 and shows him the results." }
 maps_to:
   context: cobuilder-priority
   modules: [priority-dev/hosts/durable/board_bridge, priority-dev/hosts/durable/steer_gate, priority-dev/hosts/durable/stop_delivery, priority-dev/hosts/durable/engineer_channels, priority-dev/core/policy_execution, priority-dev/team_lead_extension]
@@ -258,7 +259,21 @@ sends to a team lead and has no rule gets ASK from `evaluate` (no match). The
 has no `scope` and matches the kind only. The host is the only enforcer of the
 fixed text, and it checks the text before it calls `evaluate`. `board-steer` stays
 out of `REACHES_CHILD`, so the ADR-0053 guards do not turn its ALLOW into ASK. The
-guards protect free text from an agent, and this text holds none. `Action.author`
+guards also ask for a Reading whose score holds, and a Pi team lead can lack one.
+E5 adds the core rule `lead-waits-for-engineer` for the kind `board-steer`, with the
+verdict ASK. It matches when the newest Reading of the lead has `needs_human` not
+`false`, `stop_kind` `question`, or the state `failed`. A Pi team lead has no
+question tool, so its Readings show a question through `needs_human`. ASK comes
+before ALLOW, so this rule wins. An Allow press sends the same fixed text through the
+executor of E5. The payload holds the last message id, so an earlier steer for the
+thread does not make the press a duplicate. E5 saves the waiting state of each lead
+in the store, and the host loads it before the wake scan starts. A restart does not
+end the hold. A stop with no saved Reading is read again, or it counts as `failed`.
+The host
+waits for the Reading of a stop that it still reads. The hold ends when a steer
+reaches the lead after that stop, and the host then passes `newest: null`. The
+hold trusts the reader, so a Reading that misses a question does not hold the lead.
+`Action.author`
 gains the value `host`. `isSteer` stays unchanged for `board-steer`, because a
 file rule with no `scope` gets `isNotSteer` and would never match. E5 adds
 `board-steer` to the `kinds` of the `unknown-team-lead` DENY rule, because
@@ -272,8 +287,9 @@ lead, at most 10 `board-steer` sends per hour. Over the cap, the host drops the
 steer, and the post stays on the board for the next read.
 The dedupe key is `(lead, threadId, last message id of the thread)`. The
 orchestrator's brief to an idle team lead uses this same path. The board-steer
-rule gives ALLOW for the fixed text only. The engineer decided this on
-2026-12-21, because goals 2 and 3 need a lead to wake without a human press.
+rule gives ALLOW for the fixed text only, because goals 2 and 3 need a lead to wake
+without a human press. The engineer approved this on 2026-12-22, except for a lead
+that waits on him.
 board-steer ALLOW does not depend on the
 orchestrator's answer switch. The switch controls the `orchestrator-reply` rule,
 which covers the `reply` steer of ADR-0055 and the orchestrator's

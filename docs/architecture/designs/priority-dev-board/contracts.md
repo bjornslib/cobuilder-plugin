@@ -188,12 +188,31 @@ A restart adds a second block form. It holds the pending outcomes of one team le
   the kind `board-steer` and this pattern: `^Read board thread [A-Za-z0-9_-]{1,64}$`.
   The host refuses anything else.
 - Per lead, at most 10 `board-steer` sends per hour. Over the cap, the host drops
-  the steer. The post stays on the board, and the next read shows it.
+  the steer. The post stays on the board, and the next read shows it. An Allow press
+  of the engineer is exempt from this cap.
 - Dedupe key: `(lead, threadId, last message id of the thread)`.
 - The orchestrator's brief to an idle team lead uses this same path.
-- The board-steer rule gives ALLOW for the fixed text only. The engineer decided
-  this on 2026-12-21, because goals 2 and 3 need a lead to wake without a human
-  press.
+- The agent proposed the ALLOW, because goals 2 and 3 need a lead to wake without a
+  human press. The engineer approved it on 2026-12-22 with one exception: a lead
+  that waits on the engineer is not woken without his press.
+- A lead waits on the engineer when its newest Reading has `needs_human` true or
+  `stop_kind` `question`. A Pi team lead has no question tool, so its Readings show
+  a question through `needs_human`. In that case the verdict is ASK. The host opens
+  an attention item, and an Allow press sends the same fixed text.
+- The press runs the stored `board-steer` through the executor of E5. An earlier
+  steer for the same thread does not make it a duplicate. This executor also sends
+  when `newest` is `null` or `failed`.
+- A stop whose Reading is not in yet holds the steer until the Reading arrives. When
+  the read fails, the host passes a Reading with state `failed`, and the verdict is
+  ASK. A Reading that abstains with `needs_human` null also gives ASK.
+- The hold ends when a steer reaches the lead after that stop. The host then
+  passes `newest: null`, because the lead works again. A lead that has not stopped
+  yet also has `newest: null`, and it gets ALLOW.
+- E5 saves the waiting state of each lead in the store: the newest Reading, a read in
+  progress, and the end of the hold. After a host restart, the host loads this state
+  before the wake scan starts. It reads a stop with no saved Reading again, or it
+  counts that stop as `failed`. A restart does not end the hold.
+- The hold trusts the reader. A Reading that misses a question does not hold the lead.
 
 ### The board view (epic E6)
 
@@ -287,13 +306,20 @@ the board, not a child.
 
 E5 adds the kind `board-steer` and the file rule
 `{ "id": "board-steer", "kinds": ["board-steer"], "verdict": "ALLOW" }` with no
-`scope`. The payload is `{ childId, threadId, text }`.
+`scope`. The payload is `{ childId, threadId, lastMessageId, text }`, so the action
+hash follows the dedupe key.
 - The core has no text-pattern field. The host is the only enforcer of the fixed
   text. It builds the text, checks the pattern, and refuses anything else before
   it calls `evaluate`.
 - `board-steer` stays out of `REACHES_CHILD`, so the ADR-0053 guards do not turn
-  its ALLOW into ASK. The guards protect free text from an agent. The fixed text
-  holds no agent text, and the engineer chose ALLOW for it on 2026-12-21.
+  its ALLOW into ASK. The guards also ask for a Reading whose score holds, and a Pi
+  team lead can lack one. The rule `lead-waits-for-engineer` covers the case that
+  the engineer kept for himself on 2026-12-22.
+- E5 adds the core rule `lead-waits-for-engineer`: kinds `['board-steer']`, verdict
+  ASK. Its `when` is true when `state.newest` is not null and one of these holds:
+  `stop_kind` is `question`, the Reading state is `failed`, or `needs_human` is not
+  `false`. ASK comes before ALLOW in `evaluate`, so this rule wins over
+  `board-steer`. The host passes the newest Reading of the lead that it wakes.
 - `Action.author` gains the value `host` for a steer that the host builds.
 - `isSteer` stays unchanged for `board-steer`. A file rule with no `scope` gets
   `when: isNotSteer`, so the `board-steer` rule would never match if `isSteer`

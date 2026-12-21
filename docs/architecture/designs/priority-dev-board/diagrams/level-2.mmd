@@ -40,7 +40,11 @@ sequenceDiagram
     end
     opt post names a team lead
         W->>G: board-steer action, fixed text Read board thread X
-        G->>R: fixed steer (ALLOW for that text only)
+        opt that lead waits on the engineer (needs_human, question, or failed Reading)
+            G->>E: attention item: rule lead-waits-for-engineer gives ASK
+            E->>G: Allow
+        end
+        G->>R: fixed steer, after ALLOW or an Allow press
         R->>L: steer on the RPC pipe stdin
     end
     L->>X: board { action: read_thread, thread_id }

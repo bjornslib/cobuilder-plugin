@@ -1,11 +1,11 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-21T21:27:44Z",
+  "built_at": "2026-12-21T21:40:13Z",
   "sources": {
-    "git_head": "33af8fdccc07822570333d1134d0167ce8aa33b2",
+    "git_head": "5ef8182a4a238dd39571eeb085038109bb928675",
     "trees": {
-      "docs/architecture/adr": "sha256:2d02a54b72702161e0f24b2376419b48a369f928c0e7b0df77cf39ad58b198c2",
-      "docs/architecture/designs": "sha256:92e550e62d5052432e6614f04490f9f17a1ad581064e42a558f59f6376e70d98",
+      "docs/architecture/adr": "sha256:1c765aeaaa8a10f53a840fdb438bf23bc8cf898acbd559fae71c66c17fd66e88",
+      "docs/architecture/designs": "sha256:c50a51ff3ab1eecc44b7e42009a3d474c9858f9c97a14cd72a1bbb45a4400867",
       "docs/architecture/contexts": "sha256:a646c1d534dcd9c37f5f0b0c14e0a687416b1c15f1a8eb9bab88f22ff2d32c04",
       "docs/plans": "sha256:f7f0155ccc5a1d41d4219dbd921c8c1373e5d39c5349803a416070c22c85aaf5",
       ".cobuilder/rubrics": "sha256:384d2bfbf4e35f348a1ad0560defdf178e46f5d42fd9c13a5cf6c61f71c4cf20"
@@ -460,7 +460,7 @@
         "id": "priority-dev-board",
         "name": "priority-dev-board",
         "outcome": "A team lead posts a blocker or a finding on a Durable board with a tool in its Pi session, the orchestrator and the other team leads read it, and nothing reaches a team lead's work except through the steer gate.",
-        "stage": "review",
+        "stage": "approved",
         "stage_source": "tracker"
       },
       {

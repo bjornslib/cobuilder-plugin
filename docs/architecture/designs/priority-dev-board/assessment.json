@@ -143,7 +143,7 @@
       "rule": "Only the steer gate sends to a team lead",
       "source": "ADR-0054",
       "result": "ok",
-      "evidence": "board_post goes through the gate. The fixed steer Read board thread X needs a rule whose kinds field holds board-steer, and that rule gives ALLOW for the fixed text only; the host refuses a board-steer whose text fails the pattern, and any other kind that sends to a team lead with no rule gets ASK (no match)."
+      "evidence": "board_post goes through the gate. The fixed steer Read board thread X needs a rule whose kinds field holds board-steer, and that rule gives ALLOW for the fixed text only, while the rule lead-waits-for-engineer gives ASK for a lead that waits on the engineer; the host refuses a board-steer whose text fails the pattern, and any other kind that sends to a team lead with no rule gets ASK (no match)."
     },
     {
       "rule": "The host is the one writer of the store",
