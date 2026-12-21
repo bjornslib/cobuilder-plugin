@@ -14,34 +14,17 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from habit_smells import SENTINEL_SMELL, group_findings
+from habit_smells import SENTINEL_SMELL, group_findings, stated_interpreter
 
 TOOL = "habit-sensors"
 SCOPE = "all"
 TIMEOUT_SECONDS = 600
-SHEBANG_LINES = 5
 TAIL_CHARS = 200
 
 
 def _unavailable(reason: str) -> dict:
     return {"tool": TOOL, "scope": SCOPE, "available": False, "available_reason": reason,
             "run_complete": False, "smells": {}, "count_basis": "issues", "findings": []}
-
-
-def _stated_interpreter(tool_path: str) -> str | None:
-    """Return the python that the tool's shebang names, read from its first few lines."""
-    try:
-        with open(tool_path, encoding="utf-8", errors="replace") as handle:
-            for _ in range(SHEBANG_LINES):
-                line = handle.readline()
-                if not line:
-                    return None
-                if line.startswith("#!") and "python" in line:
-                    name = line[2:].split()[-1].split("/")[-1]
-                    return shutil.which(name) or name
-    except OSError:
-        return None
-    return None
 
 
 def _run(tool_path: str, root: Path) -> subprocess.CompletedProcess:
@@ -51,7 +34,7 @@ def _run(tool_path: str, root: Path) -> subprocess.CompletedProcess:
     try:
         return subprocess.run(cmd, **options)
     except OSError:
-        interpreter = _stated_interpreter(tool_path)
+        interpreter = stated_interpreter(Path(tool_path))
         if interpreter is None:
             raise
         return subprocess.run([interpreter, *cmd], **options)
