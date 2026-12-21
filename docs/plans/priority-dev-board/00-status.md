@@ -3,14 +3,18 @@
 These gates cover epic E1 only. The engineer reviews the outcome of E1 before
 E2 starts, pass or fail. E2 to E7 then get their own gates.
 
-- Gate 1 — Product: pending
-- Gate 2 — Architecture: pending
-- Gate 2b — Interaction design: n/a (no UI) — Screens: "no UI in E1"
-- Gate 3 — Program Design: pending
-- Gate 4 — Slice plan, epic designs, and rubrics: pending
-  - 4a Slice plan: pending
-  - 4b Epic technical solution designs: pending
-  - 4c Blind rubrics: pending
+- Gate 1 — Product: APPROVED 2026-12-22
+  view: #/priority-dev-board/build/plan/product
+- Gate 2 — Architecture: APPROVED 2026-12-22
+  view: #/priority-dev-board/build/plan/architecture
+- Gate 2b — Interaction design: n/a
+- Gate 3 — Program Design: APPROVED 2026-12-22
+  view: #/priority-dev-board/build/plan/program
+- Gate 4 — Slice plan, epic designs, and rubrics: APPROVED 2026-12-22
+  view: #/priority-dev-board/build/epics
+  - 4a Slice plan: APPROVED 2026-12-22
+  - 4b Epic technical solution designs: APPROVED 2026-12-22
+  - 4c Blind rubrics: APPROVED 2026-12-22
 
 Design mode: priority-dev-board
 Memory (Gate 1): absent

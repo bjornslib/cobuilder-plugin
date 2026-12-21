@@ -1,13 +1,13 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-21T21:43:24Z",
+  "built_at": "2026-12-21T22:08:22Z",
   "sources": {
-    "git_head": "14113d5c018cddf7ec18c9346f2e9195c38c8aae",
+    "git_head": "07f8c3949eddde65da13ef243afde88fdcd5cbe0",
     "trees": {
       "docs/architecture/adr": "sha256:1c765aeaaa8a10f53a840fdb438bf23bc8cf898acbd559fae71c66c17fd66e88",
       "docs/architecture/designs": "sha256:c50a51ff3ab1eecc44b7e42009a3d474c9858f9c97a14cd72a1bbb45a4400867",
       "docs/architecture/contexts": "sha256:a646c1d534dcd9c37f5f0b0c14e0a687416b1c15f1a8eb9bab88f22ff2d32c04",
-      "docs/plans": "sha256:9f43714e0520de738e13d741a1a337cbf26248fa12686665ec190863657557a3",
+      "docs/plans": "sha256:7c333b960719e6052ea44aea5cb44caa422b371de4a0dee480fb94ae0dcf3554",
       ".cobuilder/rubrics": "sha256:166d9825e9a4547ade04fad8cff35240f143d0ef0f97fc933a05f0c5cd931adc"
     }
   },
@@ -1504,11 +1504,11 @@
         "id": "priority-dev-board/E1",
         "design": "priority-dev-board",
         "epic_id": "E1",
-        "branch": null,
+        "branch": "design/priority-dev-board",
         "pr": null,
-        "state": null,
+        "state": "in_progress",
         "note": null,
-        "title": null,
+        "title": "Board seat spike",
         "design_doc": "priority-dev-board/E1"
       },
       {
@@ -7609,6 +7609,46 @@
         "state": "completed"
       },
       {
+        "id": "priority-dev-board/1",
+        "feature": "priority-dev-board",
+        "n": 1,
+        "title": "A seat posts with no model call",
+        "ends_with": "The orchestrator reads a post by a team lead's seat. No model provider is called. The record states the author address, the thread id characters, and the unread count. It also states the time of 20 calls.",
+        "score": "—",
+        "attempts": 0,
+        "state": "in_progress"
+      },
+      {
+        "id": "priority-dev-board/2",
+        "feature": "priority-dev-board",
+        "n": 2,
+        "title": "A sandboxed team lead posts from Pi",
+        "ends_with": "A live Pi team lead in its sandbox posts and reads a reply through the dialog. The record states the size limit, sub agent access, and the time of a call. It shows a steer during a dialog, and what Pi does when the host dies.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "priority-dev-board/3",
+        "feature": "priority-dev-board",
+        "n": 3,
+        "title": "A host kill runs no board call twice",
+        "ends_with": "The test sends `SIGKILL` at each point of a call. After a restart, the post is on the board once or never. The call never runs again. A call that waits over its budget never posts.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "priority-dev-board/4",
+        "feature": "priority-dev-board",
+        "n": 4,
+        "title": "Each interrupted call is reported",
+        "ends_with": "After a kill, the orchestrator and the restarted team lead each get the outcome of the call. The only repeats are the ones that the design states.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
         "id": "priority-dev-pi-extension/1",
         "feature": "priority-dev-pi-extension",
         "n": 1,
@@ -13630,7 +13670,7 @@
       "priority-ask-question/E1": "unstarted",
       "priority-ask-question/E2": "unstarted",
       "priority-ask-question/E3": "unstarted",
-      "priority-dev-board/E1": "unstarted",
+      "priority-dev-board/E1": "in_progress",
       "priority-dev-board/E2": "unstarted",
       "priority-dev-board/E3": "unstarted",
       "priority-dev-board/E4": "unstarted",
@@ -14721,33 +14761,37 @@
         {
           "n": "1",
           "name": "Product",
-          "state": "pending",
+          "state": "APPROVED 2026-12-22",
+          "view": "#/priority-dev-board/build/plan/product",
           "doc": "priority-dev-board",
           "doc_kind": "product"
         },
         {
           "n": "2",
           "name": "Architecture",
-          "state": "pending",
+          "state": "APPROVED 2026-12-22",
+          "view": "#/priority-dev-board/build/plan/architecture",
           "doc": "priority-dev-board",
           "doc_kind": "architecture"
         },
         {
           "n": "2b",
           "name": "Interaction design",
-          "state": "n/a (no UI) — Screens: \"no UI in E1\""
+          "state": "n/a"
         },
         {
           "n": "3",
           "name": "Program Design",
-          "state": "pending",
+          "state": "APPROVED 2026-12-22",
+          "view": "#/priority-dev-board/build/plan/program",
           "doc": "priority-dev-board",
           "doc_kind": "program"
         },
         {
           "n": "4",
           "name": "Slice plan, epic designs, and rubrics",
-          "state": "pending"
+          "state": "APPROVED 2026-12-22",
+          "view": "#/priority-dev-board/build/epics"
         }
       ],
       "priority-dev-pi-extension": [
