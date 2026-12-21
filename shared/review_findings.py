@@ -7,6 +7,7 @@
 
 Usage: uv run shared/review_findings.py join --repo <dir> --habit <file> --structure <file> [--judgments <file> ...] --out <record.json>
        uv run shared/review_findings.py scan --repo <dir> --out <habit-scan-all.json>
+       uv run shared/review_findings.py render --record <review-findings.json> --into <technical report>
 
 Each finding gets a review key and the blob hash of its file at the record commit. Every
 finding starts with the judgment `unjudged` and the mark null. The command exits 1 and
@@ -16,6 +17,11 @@ error. The record commit is the `commit` of the structure record, or HEAD when t
 `scan` runs `habit-sensors --all` in the repo and writes the full-tree habit record. It writes
 the record in every case, and exits 1 with the reason on stderr when `available` or
 `run_complete` is false.
+
+`render` writes one finding type block for each type of the record between the marker pair of
+the technical report. It inlines the page styles and the page script, and writes no mark into
+the record. It exits 1 when the record is unreadable or the report holds no marker pair, or more
+than one.
 """
 from __future__ import annotations
 
@@ -24,7 +30,7 @@ import json
 import sys
 from pathlib import Path
 
-from review_findings_lib import gitfiles, join, judgments, scan, sources
+from review_findings_lib import gitfiles, join, judgments, render, scan, sources
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -40,6 +46,9 @@ def _parser() -> argparse.ArgumentParser:
     joiner.add_argument("--judgments", nargs="+", type=Path, default=[], metavar="FILE",
                         help="judgment files to apply by review key")
     joiner.add_argument("--out", required=True, type=Path, help="where to write the joined record")
+    renderer = commands.add_parser("render", help="write the finding type blocks into the technical report")
+    renderer.add_argument("--record", required=True, type=Path, help="the joined findings record")
+    renderer.add_argument("--into", required=True, type=Path, help="the technical report to render into")
     return parser
 
 
@@ -81,10 +90,26 @@ def _scan(args: argparse.Namespace) -> int:
     return 0
 
 
+def _render(args: argparse.Namespace) -> int:
+    try:
+        record = _load(args.record)
+        report = args.into.read_text(encoding="utf-8")
+        text = render.render_into(report, record, args.record.name)
+        args.into.write_text(text, encoding="utf-8")
+        sections = len({finding["type"] for finding in record.get("findings", [])})
+    except (render.RenderError, OSError, ValueError) as exc:
+        print(f"review_findings: {exc}", file=sys.stderr)
+        return 1
+    print(json.dumps({"ok": True, "sections": sections}))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     if args.command == "scan":
         return _scan(args)
+    if args.command == "render":
+        return _render(args)
     return _join(args)
 
 
