@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-21T02:26:49Z",
+  "built_at": "2026-12-21T03:24:37Z",
   "sources": {
-    "git_head": "e67fe48521fa9348b632f27542de51b671c68b17",
+    "git_head": "0587f0d455aac651c592e5691233b501c1ab1ac0",
     "trees": {
       "docs/architecture/adr": "sha256:43a46983a18680beef32b3ca7ee57bb97aa4fa1a1e82ad76852afd4d43b89622",
       "docs/architecture/designs": "sha256:f7029104c098cf0f98e19b52daadf36e4d05913c5f345546dcccd545d294c76c",
       "docs/architecture/contexts": "sha256:5e8702545be4a006f9bde37e870f88c6acc3e03f6807eb4712c5f0acf2ede3bf",
-      "docs/plans": "sha256:8c172018476bd3fcd5243094208d2def6b7066b259eb5ca83ecb61ecba1c8a06",
-      ".cobuilder/rubrics": "sha256:35c6d31c806efda5a9ea7805cc90aab8a73068721ac45281e9bf746b6aaa9b38"
+      "docs/plans": "sha256:a71fd1ab8507f84f94d999202e1c54b2602931dd925ffed155b423c23c12de2e",
+      ".cobuilder/rubrics": "sha256:e3bdb2a6a61f6ef2cc49343f8310be69995189d650aff50f72edf90fa1a53e4d"
     }
   },
   "entities": {
@@ -6133,9 +6133,9 @@
         "n": 3,
         "title": "A full-tree scan feeds the join",
         "ends_with": "`review_findings.py scan` writes `habit-scan-all.json` from `habit-sensors --all`, with `available` and `run_complete`. A missing tool or an incomplete run writes the record and exits 1. `join` reads that file as its habit source. Depends on decision 1 of `03-program-design.md`",
-        "score": "0.917",
-        "attempts": 1,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
       },
       {
         "id": "review-findings-feedback/4",
@@ -11126,7 +11126,7 @@
       },
       "review-findings-feedback": {
         "stage_source": "tracker",
-        "next_ready": "review-findings-feedback/3",
+        "next_ready": null,
         "pull_requests": []
       },
       "review-flight-deck": {
