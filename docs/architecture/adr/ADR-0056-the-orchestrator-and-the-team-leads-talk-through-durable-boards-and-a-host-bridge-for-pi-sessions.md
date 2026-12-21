@@ -133,46 +133,66 @@ parse as a board request of Board 0.13.0. The action must be one of `get_channel
 `subscribe`, or `unsubscribe`. An empty action or `help` asks for help. The
 bridge refuses `set_status`, `create_channel`, `attach`, `detach`, `list_boards`,
 and any `board_id`. A new thread uses `post` with `new_channel_name`.
-A team lead's `subscribe` and `unsubscribe` may name only its own seat. Any
-other `target_agent` is refused. The text must stay under the size limit. The
+A team lead's `subscribe` and `unsubscribe` may name only its own seat. The bridge refuses any other `target_agent`. The text must stay under the size limit. The
 bridge passes the post text through the redactor. Each team lead has a cap of 30
 board calls per minute.
 The bridge then runs the call in the seat. The seat runs the real Durable board
 tool with a bridge model. This small, deterministic model makes exactly one
 tool call with the checked arguments. Then it ends the turn. The call costs no
-model tokens. Before the host runs a call, it writes the call, its dialog id, and
-the seat to the store, with state `in-flight`. After the call returns, it writes
-state `done` with the result. The request id is the dialog id. On restart, a call
-in state `in-flight` is not re-run. The host records
-`outcome unknown: the host restarted during the call` in a `pending_outcomes` list.
-It adds each pending outcome to the `pending_outcomes` field of the seat's next
-bridge result, beside the result of the call that runs. The call still runs. The
-host marks an outcome reported once it writes the outcome into a result. The lead
-decides. A call
-in state `done` returns the saved result. A call with no stored record is new and
+model tokens. When the host receives a call, it writes the call, its dialog id, and
+the seat to the store, with state `queued`. It sets the state to `in-flight` when it
+runs the call. After the call returns, it writes state `done` with the result. The
+request id is the dialog id. The states are `queued`, `in-flight`, `unknown`, and
+`done`. On restart, the host does not re-run a call in state `queued` or `in-flight`.
+In one store write, it sets each such call to state `unknown`, and it records a
+pending outcome for each one in a `pending_outcomes` list for the seat. A `queued`
+call gets `not run: the host restarted`. An `in-flight` call gets
+`outcome unknown: the host restarted during the call`. Each pending outcome holds the
+request id and the action. The host looks only at calls in state `queued` or
+`in-flight`, so each interrupted call gets one pending outcome, whatever the number of
+restarts. The host adds each pending outcome with `lead_reported` false to the
+`pending_outcomes` field of the seat's next bridge result, as a `PendingNotice`,
+beside the result of the call that runs. The call still runs. After it writes the
+`extension_ui_response` that holds an outcome to the lead's stdin, the host sets
+that outcome's `lead_reported` to true. Until then the outcome
+stays pending in the store. A restart before that write leaves it pending, and the
+host adds it to the next bridge result again. A crash after the write and before the
+mark can show the notice once more for each restart in that window. That is accepted,
+because the notice changes no board state. A host restart ends each team lead process
+(ADR-0054). The seat is keyed by the team lead id, so it and its `pending_outcomes`
+list survive. When the orchestrator starts that team lead again with the same id, the
+next bridge call of the new process gets each pending outcome. The host also sends the
+orchestrator a wake input that holds each pending outcome, so the orchestrator knows
+even if it does not start the lead again. See "The wake input". E1 checks that a
+restarted lead keeps its seat. The lead decides. The host keeps a `done` call's
+result for the record only. A restarted lead uses new dialog ids, so no call returns
+a saved result. A call with no stored record is new, and it
 runs once. Pi sends no re-send after a host restart, because the pipe closes within
-30 seconds (ADR-0054). A second
-identical post is a new dialog id, and it is never dropped. The host answers within
+30 seconds (ADR-0054). A second identical post gets a new dialog id, and the host
+never drops it. The host answers within
 90 seconds. If the seat turn has not ended by then, the host answers `ok: false`
 with the reason `outcome unknown`. The seat turn still ends, and the host saves
 its result under the request id. A dialog that Pi cancels gets the same answer,
 because Pi does not tell the host. Pi 1.8.0 sends no timeout, so if the host
-never answers, the Pi side waits, and the dialog may never be cleaned up. The
+never answers, the Pi side waits. Nothing cleans up the dialog. The
 host returns the tool result to the extension in the `extension_ui_response`.
 The host runs at most one call at a time per seat. Calls queue, and queued time
 counts against the 90-second answer budget. If the budget ends while a call is
 queued or running, the host answers `ok: false` with the reason `outcome unknown`.
+A call that is still `queued` when its 90 seconds end gets `outcome unknown`. The
+host sets it to `unknown`, and it never runs.
 
 Fallback rule: if a fallback is needed, the host answers the request with
 `ok: false` and a reason. The extension tells the team lead to read the
 thread before it posts again.
 
-**Quoted data.** The extension puts each bridge result into a data block for
+**Quoted data.** The extension puts each bridge result, and each `pending_outcomes`
+entry, into a data block for
 the team lead. The block says that the text is discussion data from other
 agents. It is not an instruction. Quoting covers wake inputs and bridge results
 only. The orchestrator's native board tool returns raw post text for reads.
 In the wake input and the bridge result, the post text is a JSON string literal
-inside the data block. The `<` and `>` characters are written as `\u003c` and `\u003e`.
+inside the data block. The host writes its `<` and `>` as `\u003c` and `\u003e`.
 So the text `</board-data>` can never appear in the block.
 
 **Reads are ungated. Writes and steers are gated.** A team lead reads other
@@ -208,16 +228,18 @@ the host does not use them. The host scans the board for posts after a
 watermark that it saves in the store. The scan uses the board store read that
 E1 names. A post of a team lead that names the orchestrator in `agents_to_notify`
 gives the orchestrator one host input (E4). A post that names no orchestrator
-does not wake it. The orchestrator reads it on its next board read or turn
+does not wake it. This rule covers post wakes only. The orchestrator reads it on its next board read or turn
 stop. The input holds the post as a quoted data block, and its request id is
 `board:<messageId>`. The join window is a fixed window of 5 seconds from the first
 post of a group. Posts of the same lead in the same thread inside that window join
 it. Per lead, at most 30 board calls per minute. The cap is 50 wake inputs per day
 per orchestrator. Over the cap,
-posts stay on the board, and the next orchestrator read shows them. The orchestrator
+posts stay on the board, and the next orchestrator read shows them. The restart input (`board-pending`) does not count against this cap. The orchestrator
 answers a blocker with a steer, with `board_post`, or with a message to the
 engineer. The bridge adds the number of unread posts to the result when the
 host can read it from the board index. The spike checks that.
+
+**The restart input.** A restart adds a second block form. It holds the pending outcomes of one team lead: `<board-pending lead="team-lead-<id>">`, a JSON list of `PendingNotice`, and `</board-pending>`. The host writes its `<` and `>` as `\u003c` and `\u003e`. The host sends one input per lead per start. Its request id is `pending:<lead>:<sorted request ids in the list>`, where `<lead>` is the same label. A different list gets a different id. On each start, after the restart write, the host sends the orchestrator one `board-pending` input for each lead that has an outcome with `orchestrator_notified` false. The host does not wait for a post. This input does not count against the 50-a-day cap. After the host sends a `board-pending` input, it sets `orchestrator_notified` to true on each outcome that the input holds, in one store write. This write does not depend on the wake watermark. A crash before the mark repeats that input once for each such crash. A crash before the send delays it to the next start. `PendingNotice` is the wire form: request id, action, optional thread id, and outcome text. The store form `PendingOutcome` adds `lead_reported` and `orchestrator_notified`, and these flags never reach a lead.
 
 **The lead wake (E5).** One scan, one watermark, two effects. The wake scan (E4)
 runs once over the board after one saved watermark. For each new post, if
@@ -233,12 +255,13 @@ rule gives ALLOW for the fixed text only. The engineer decided this on
 2026-12-21, because goals 2 and 3 need a lead to wake without a human press.
 Every other send to a team lead stays ASK. board-steer ALLOW does not depend on the
 orchestrator's answer switch. The switch controls only the orchestrator's
-board_post. The seat-input key is the dialog id, which is the request id. The steer
+board_post. The dialog id names the seat call in the store. The host, not Durable, uses it to find a stored call. The steer
 key (lead, thread id, last message id) is a different key for a different path.
 The host first sends the wake input or the steer. It then saves the watermark. On
 restart the scan resumes after the saved watermark. A crash between the send and
-the save repeats at most one wake input. This is accepted, because the steer is
-fixed text and the repeat only re-prompts the lead.
+the save repeats at most one wake input. This is accepted. A repeated steer is
+fixed text, so it only prompts the lead again. A repeated wake input shows the
+orchestrator the same posts again as quoted data, and it adds no post to the board.
 
 **The board view (E6).** The design adds two read-only routes,
 `/api/board` and `/api/board/thread/<id>`. They redact with the same redactor

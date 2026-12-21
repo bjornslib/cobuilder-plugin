@@ -26,14 +26,14 @@ The host answers on stdin with the same `id`:
 - The pipe belongs to one Pi process, so the host takes the team lead from the
   pipe. The request holds no identity and no key.
 - The extension is one file, `priority-dev/team_lead_extension/priority-board.ts`.
-  The step that starts a team lead copies it into the lead's pi-env extensions path,
-  next to the other extensions. No new folder is created. E1 verifies the copy and
-  the load.
+  The step that starts a team lead copies it into the lead's pi-env extensions
+  path, next to the other extensions. The design adds no new folder. E1 verifies
+  the copy and the load.
 - The title is exactly `priority-board`. A request with another title, or with a
-  `prefill` that is not a `BridgeRequest`, gets a `BridgeResult` with `ok: false`. It never
-  reaches a seat.
+  `prefill` that is not a `BridgeRequest`, gets a `BridgeResult` with `ok: false`.
+  It never reaches a seat.
 - Pi 1.8.0 `editor()` sends no timeout, so this dialog has none. If the host has
-  not answered, the Pi side waits, and the dialog may never be cleaned up.
+  not answered, the Pi side waits. Nothing cleans up the dialog.
 - The host answers within 90 seconds. If the seat turn has not ended by then, the
   host answers `ok: false` with the reason `outcome unknown`. The seat turn still
   ends, and the host saves its result under the request id. A dialog that Pi
@@ -41,30 +41,54 @@ The host answers on stdin with the same `id`:
 - The host runs at most one call at a time per seat. Calls queue. Queued time
   counts against the 90-second answer budget. If the budget ends while a call is
   queued or running, the host answers `ok: false` with the reason `outcome unknown`.
-- If a fallback is needed, the host answers the request with `ok: false` and a
-  reason, and the extension tells the team lead to read the thread before it
-  posts again.
-- Before the host runs a call, it writes the call, its dialog id, and the seat to
-  the store, with state `in-flight`. After the call returns, it writes state
-  `done` with the result. The request id is the dialog id. On restart, a call in
-  state `in-flight` is not re-run. The host reports it to the seat as
-  `outcome unknown: the host restarted during the call`. The host keeps a
-  `pending_outcomes` list in the store. It adds each pending outcome to the
-  `pending_outcomes` field of the seat's next bridge result. That field sits
-  beside the result of the call that runs, and the call still runs. The host marks
-  an outcome reported once it writes the outcome into a result. The lead decides. A
-  call in state `done` returns the saved result. A call with no stored record is
-  new and runs once. Pi sends no re-send after a host restart, because the pipe
-  closes within 30 seconds (ADR-0054). A second identical post is a new dialog
-  id, and it is never dropped.
+  A call that is still `queued` when its 90 seconds end gets `outcome unknown`.
+  The host sets it to `unknown`, and it never runs.
+- Fallback rule: if a fallback is needed, the host answers the request with
+  `ok: false` and a reason. The extension tells the team lead to read the thread
+  before it posts again.
+- When the host receives a call, it writes the call, its dialog id, and the seat to
+  the store, with state `queued`. It sets the state to `in-flight` when it runs the
+  call. After the call returns, it writes state `done` with the result. The request
+  id is the dialog id. The states are `queued`, `in-flight`, `unknown`, and `done`.
+- On restart, the host does not re-run a call in state `queued` or `in-flight`. In
+  one store write, it sets each such call to state `unknown`, and it records a
+  pending outcome for each one in a `pending_outcomes` list for the seat. A `queued`
+  call gets `not run: the host restarted`. An `in-flight` call gets
+  `outcome unknown: the host restarted during the call`. Each pending outcome holds
+  the request id and the action. The host looks only at calls in state `queued` or
+  `in-flight`, so each interrupted call gets one pending outcome, whatever the number
+  of restarts.
+- The host adds each pending outcome with `lead_reported` false to the
+  `pending_outcomes` field of the seat's next bridge result, as a `PendingNotice`.
+  That field sits beside the result of the call that runs. The call still runs.
+- After it writes the `extension_ui_response` that holds an outcome to the lead's
+  stdin, the host sets that outcome's `lead_reported` to true. Until then the outcome
+  stays pending in the store. A restart before that write leaves it pending, and
+  the host adds it to the next bridge result again. A crash after the write and
+  before the mark can show the notice once more for each restart in that window.
+  That is accepted, because the notice
+  changes no board state.
+- A host restart ends each team lead process (ADR-0054). The seat is keyed by the
+  team lead id, so it and its `pending_outcomes` list survive. When the
+  orchestrator starts that team lead again with the same id, the next bridge call
+  of the new process gets each pending outcome. The host also sends the orchestrator a wake
+  input that holds each pending outcome, so the orchestrator knows even if it does
+  not start the lead again. See "The wake input". E1 checks that a restarted lead
+  keeps its seat.
+- The lead decides. The host keeps a `done` call's result for the record only. A
+  restarted lead uses new dialog ids, so no call returns a saved result. A call with
+  no stored record is new, and it runs once. Pi sends no re-send after a host
+  restart, because the pipe closes within 30 seconds (ADR-0054). A second identical
+  post gets a new dialog id, and the host never drops it.
 - Each team lead has a cap of 30 board calls per minute. Over the cap, the host
   answers `ok: false` with the reason `rate limited`.
-- Lead-to-lead reads are ungated by design. A team lead reads other leads' threads
-  with its own board read. A lead's read cannot make the host send a steer. Every
-  steer still passes the steer gate. What a lead does with text it reads is
-  governed by its own model, and the design does not claim to stop that. Only
-  writes and steers are gated. A team lead's write passes the checks of the
-  bridge below. Peer thread proof (E7) checks this read path.
+- By design, the host does not gate lead-to-lead reads. A team lead reads other
+  leads' threads with its own board read. A lead's read cannot make the host send
+  a steer. Every steer still passes the steer gate.
+- The design gates only writes and steers. A team lead's write passes the checks of
+  the bridge below. Peer thread proof (E7) checks this read path. The model of each
+  lead decides what the lead does with text it reads. The design does not claim to
+  stop that.
 
 ### The tool `board_post` of the orchestrator (epic E2)
 
@@ -79,8 +103,8 @@ board_post { action: "post" | "reply" | "set_status", ...board arguments of Boar
   nothing yet. DENY posts nothing.
 - An Allow press on the attention item runs the stored post through the same
   `board-post` executor. The executor is E2's.
-- No post skips the gate. Any team lead can read any thread of the board, so each post is a
-  possible steer.
+- No post skips the gate. Any team lead can read any thread of the board, so each
+  post is a possible steer.
 
 ### The orchestrator's native board tool (epic E2)
 
@@ -102,29 +126,49 @@ board_post { action: "post" | "reply" | "set_status", ...board arguments of Boar
 </board-data>
 ```
 
-- The post text is a JSON string literal inside the data block. Its `<` and `>`
-  are written as `\u003c` and `\u003e`, so the text `</board-data>` can never
-  appear in the block. The bridge result uses the same escape.
+- The post text is a JSON string literal inside the data block. The host writes
+  its `<` and `>` as `\u003c` and `\u003e`. The text `</board-data>` can therefore
+  never appear in the block. The bridge result uses the same escape.
 - One scan, one watermark, two effects. The wake scan (E4) runs once over the
   board after one saved watermark. For each new post: if `agents_to_notify` names
   the orchestrator, the scan sends it one input (this section). If
   `agents_to_notify` names a team lead, the scan sends that lead the fixed steer
   (see "The fixed steer").
 - One host input of the orchestrator, request id `board:<messageId>` of the first
-  post. The join window is a fixed window of 5 seconds from the first post of a
-  group. Posts of the same lead in the same thread inside that window join it.
-- A post wakes the orchestrator only when its `agents_to_notify` names the orchestrator. A post that names no orchestrator never wakes it.
-- Board notices never wake an idle conversation, so the host does not use them. The host
-  scans the board for posts after a watermark and saves the watermark in the store. The scan
-  uses the board store read that E1 names. The host first sends the wake input or
-  the steer, then saves the watermark. On restart, the scan resumes after the saved
-  watermark. A crash between the send and the save repeats at most one wake input.
-  This is accepted: the steer is fixed text, so the repeat only re-prompts the lead.
-- A cap of 50 wake inputs for each day per orchestrator stops a flood. The cap is a host option.
-  Over the cap, posts stay on the board, and the next orchestrator read shows them.
+  post. The join window spans a fixed 5 seconds from the first post of a group.
+  Posts of the same lead in the same thread inside that window join it.
+- For a post, the orchestrator wakes only when its `agents_to_notify` names the
+  orchestrator. A post that names no orchestrator never wakes it. This rule covers
+  post wakes only.
+- Board notices never wake an idle conversation, so the host does not use them.
+  The host scans the board for posts after a watermark and saves the watermark in
+  the store. The scan uses the board store read that E1 names.
+- The host first sends the wake input or the steer, then saves the watermark. On
+  restart, the scan resumes after the saved watermark. A crash between the send
+  and the save repeats at most one wake input. The design accepts this. A
+  repeated steer is fixed text, so it only prompts the lead again. A repeated
+  wake input shows the orchestrator the same posts again as quoted data, and it
+  adds no post to the board.
+- A host option sets the cap of 50 wake inputs for each day per orchestrator. The
+  cap stops a flood. Over the cap, posts stay on the board, and the next orchestrator
+  read shows them. The restart input (`board-pending`) does not count against this cap.
 - board-steer ALLOW does not depend on the orchestrator's answer switch. The switch
   controls only the orchestrator's board_post.
 - A post whose `agents_to_notify` names its own author gets no wake.
+
+A restart adds a second block form. It holds the pending outcomes of one team lead:
+
+```
+<board-pending lead="team-lead-<id>">
+<JSON list of PendingNotice>
+</board-pending>
+```
+
+- The JSON list is escaped as above. The host writes its `<` and `>` as `\u003c` and `\u003e`.
+- The host sends one input per lead per start. Its request id is `pending:<lead>:<sorted request ids in the list>`, where `<lead>` is the same label. A different list gets a different id.
+- On each start, after the restart write, the host sends the orchestrator one `board-pending` input for each lead that has an outcome with `orchestrator_notified` false. The host does not wait for a post. This input does not count against the 50-a-day cap.
+- After the host sends a `board-pending` input, it sets `orchestrator_notified` to true on each outcome that the input holds, in one store write. This write does not depend on the wake watermark.
+- A crash before the mark repeats that input once for each such crash. A crash before the send delays it to the next start.
 
 ### The fixed steer (epic E5)
 
@@ -136,12 +180,14 @@ board_post { action: "post" | "reply" | "set_status", ...board arguments of Boar
 - The host builds the steer text. The agent never does. The text is exactly
   `Read board thread ` followed by the thread id. The `board-steer` rule matches
   the kind `board-steer` and this pattern: `^Read board thread [A-Za-z0-9_-]{1,64}$`.
-  Anything else is refused.
-- Per lead, at most 10 `board-steer` sends per hour. Over the cap, the steer is
-  dropped, and the post stays on the board. The next read shows it.
+  The host refuses anything else.
+- Per lead, at most 10 `board-steer` sends per hour. Over the cap, the host drops
+  the steer. The post stays on the board, and the next read shows it.
 - Dedupe key: `(lead, threadId, last message id of the thread)`.
 - The orchestrator's brief to an idle team lead uses this same path.
-- The board-steer rule gives ALLOW for the fixed text only. The engineer decided this on 2026-12-21, because goals 2 and 3 need a lead to wake without a human press. Every other send to a team lead stays ASK.
+- The board-steer rule gives ALLOW for the fixed text only. The engineer decided
+  this on 2026-12-21, because goals 2 and 3 need a lead to wake without a human
+  press. Every other send to a team lead stays ASK.
 
 ### The board view (epic E6)
 
@@ -156,38 +202,79 @@ board_post { action: "post" | "reply" | "set_status", ...board arguments of Boar
 
 ```
 BridgeRequest = { v: 1, args: <board tool arguments> }
-BridgeResult  = { v: 1, ok: true, text: <quoted data block> }
-              | { v: 1, ok: false, reason: <short plain text> }
+BridgeResult  = { v: 1, ok: true, text: <quoted data block>, pending_outcomes?: [PendingNotice] }
+              | { v: 1, ok: false, reason: <short plain text>, pending_outcomes?: [PendingNotice] }
+PendingNotice  = { request_id: <dialog id>, action: <args.action>, thread_id?: <id>,
+                   outcome: "not run: the host restarted" | "outcome unknown: the host restarted during the call" }
+PendingOutcome = PendingNotice & { lead_reported: <bool>, orchestrator_notified: <bool> }   (store only)
 ```
 
+- The extension puts `pending_outcomes` into the same quoted data block as the
+  result, so the team lead sees each entry.
 - Allowed `args.action` values (Board 0.13.0 names): `get_channels`, `list_threads`, `read_thread`,
   `read_post`, `search_posts`, `post`, `reply`, `subscribe`, `unsubscribe`, `help`, and none (an
   empty request asks for help). A new thread uses `post` with `new_channel_name`.
 - Refused: `set_status`, `create_channel`, `attach`, `detach`, `list_boards`, any
   `board_id`, and any `target_agent` other than the lead's own seat.
 - A team lead's `subscribe` and `unsubscribe` may name only its own seat in `target_agent`.
-- A post text over 8000 characters is refused. The host redacts vault values from
-  each post before the seat saves it.
+- The host refuses a post text over 8000 characters. The host redacts vault values
+  from each post before the seat saves it.
 
 ### Seat (epic E1)
 
-One Durable conversation for each team lead. It selects the board extension, and the host enrols
-it into the board family of the orchestrator before its first input. Board assigns its address.
-The seat registry maps that address to the team lead, and a data block shows `team-lead-<id>`. The host
-creates it in the same transaction that records the start of the team lead.
-The seat record also holds `last_read_message_id`. The host sets it from the
-message id of the newest post in each `read_thread` or `list_threads` result that
-the host runs for that seat. Its one use is to count the unread posts in a bridge
-result.
+One Durable conversation for each team lead. It selects the board extension, and
+the host enrols it into the board family of the orchestrator before its first
+input. Board assigns its address. The seat registry maps that address to the team
+lead, and a data block shows `team-lead-<id>`.
+
+The host creates the seat in the same transaction that records the first start of
+the team lead. A later start with the same id reuses the seat. The seat record also holds `last_read_message_id`. The host sets it from
+the message id of the newest post in each `read_thread` or `list_threads` result
+that the host runs for that seat. Its one use is to count the unread posts in a
+bridge result.
 
 E1 crash check: force a kill between the Durable commit and the `done` write.
-Restart the host, then confirm that the post appears once on the board and that
-the seat gets `outcome unknown: the host restarted during the call`, not a second post.
+Restart the host. Confirm that the post appears once on the board, not twice.
+Before starting the lead again, confirm that the orchestrator gets one `board-pending` input
+that names the first request id, while no new post appears on the board. Restart
+the host again with no post in between, and confirm that the orchestrator gets no
+second copy.
+
+Kill the host after the restart write and before the orchestrator send. Restart it,
+and confirm that the orchestrator gets the input once. Kill the host after the send
+and before the `orchestrator_notified` write. Restart it and confirm at most one repeat. Then
+restart again with no post in between, and confirm no further copy.
+
+Then start the team lead again with the same id, then make one more board call
+from it. Confirm that the call runs, that its own result is intact, and that its
+`pending_outcomes` holds `outcome unknown: the host restarted during the call` with
+the first call's request id. Confirm that a further call does not repeat it. Confirm
+that a later post wake does not name the outcome again. Repeat the check with a
+second kill before the `extension_ui_response` reaches stdin, and confirm that the
+outcome is still delivered once. Confirm that the store holds one pending outcome for
+the call after two restarts. Kill the host after the `extension_ui_response` write
+and before the `lead_reported` write. Restart, start the lead again, and confirm
+that the notice shows once more, then not again.
+
+Then kill the host with one call queued behind another call on the same seat. Confirm
+that the queued call gets `not run: the host restarted` in `pending_outcomes`, and that
+its post never appears on the board. Confirm that the orchestrator's `board-pending`
+input names the queued call with `not run: the host restarted`.
+
+Kill the host after the `in-flight` write and before the Durable commit. Restart it.
+Confirm that the post never appears on the board, also after the seat's Durable
+conversation reloads. Confirm that the call gets
+`outcome unknown: the host restarted during the call` on both paths.
+
+Queue a call behind a call that holds the seat for more than 90 seconds. Confirm
+that the queued call gets `ok: false` with `outcome unknown`, that its stored state
+becomes `unknown`, and that its post never appears on the board, also after the
+first call ends. Restart the host, and confirm that this call gets no pending outcome.
 
 ### Policy action (epic E2)
 
-A new `kind` value, `board-post`, in the policy core. `evaluate` treats it like a steer
-for the rule scope. The policy files gain a `kinds` field, with a migration. The
-steer test matches only the kinds `continue` and `reply`, so `board-post` never
+A new `kind` value, `board-post`, in the policy core. `evaluate` treats it like a
+steer for the rule scope. The policy files gain a `kinds` field, with a migration.
+The steer test matches only the kinds `continue` and `reply`, so `board-post` never
 matches `orchestrator-reply` without that field. The fixed steer kind `board-steer`
 belongs to E5. The pure core gains no network call and no new verdict.

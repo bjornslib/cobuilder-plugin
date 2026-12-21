@@ -99,7 +99,7 @@
       "claim": "Board notices reach only a running conversation, so the wake rule cannot read them. The host must scan the board for new posts after a saved watermark.",
       "evidence": "ADR-0054",
       "district": "scripts",
-      "suggestion": "Save the watermark in the Durable store. Store each seat call (the call, its dialog id, and the seat) before the host runs it, and use the dialog id as the request id, so a restart resumes the stored call under the same id and repeats nothing."
+      "suggestion": "Save the watermark in the Durable store. Store each seat call (the call, its dialog id, and the seat) with its state before the host runs it, so the restart write marks it unknown and never runs a queued or in-flight call. It reports the outcome to the orchestrator in a board-pending input and to the restarted lead in its next bridge result."
     },
     {
       "kind": "prediction",

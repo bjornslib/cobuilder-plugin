@@ -48,7 +48,7 @@
     "A flood of posts can wake the orchestrator too often. The wake rule joins posts that arrive within five seconds and sets a daily cap",
     "A post can carry a vault value. The host runs the redactor over each post before it saves it",
     "Each board call is one Durable turn, so the store grows. The design suits posts and not chat",
-    "Restart safety needs a request id that Durable keeps once, and a saved watermark for the wake scan. Both are tested in the spike",
+    "Restart safety needs each seat call stored as queued, then in-flight, before it runs and never run after a restart, with its outcome sent to the orchestrator in a board-pending input and to the restarted lead in pending_outcomes, and a saved watermark for the wake scan. Both are tested in the spike",
     "A slow host can commit a post after the extension reported a timeout. The host answers within 90 seconds and says when the outcome is unknown"
   ],
   "testing": "A spike record shows one board call of a seat with the bridge model. Host tests use a fake route, a fake pipe, and a scripted orchestrator model. A gate test checks that no post reaches a team lead without a verdict. A live run with two team leads on the scratch repo closes the program, and the peer-thread-proof epic repeats it.",
@@ -56,7 +56,7 @@
     "Can any post change what a team lead does without the steer gate deciding it",
     "Does the bridge add a network path, a folder, or a secret to the sandbox",
     "Does the seat run the real board tool, so that Board keeps its own checks and receipts",
-    "Is a repeated request, after a restart of the host, saved once"
+    "After a host restart, is an in-flight call run at most once, and is its outcome reported?"
   ],
   "unknowns": [
     "Can the host create a seat conversation and run the board tool in it with a bridge model, on Durable 1.8 and Board 0.13?",

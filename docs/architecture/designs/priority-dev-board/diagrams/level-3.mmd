@@ -13,6 +13,22 @@ classDiagram
         +boolean ok
         +string text
         +string reason
+        +PendingNotice[] pending_outcomes
+    }
+    class PendingNotice {
+        +string request_id
+        +string action
+        +string thread_id
+        +string outcome
+    }
+    class PendingOutcome {
+        +boolean lead_reported
+        +boolean orchestrator_notified
+    }
+    class SeatCall {
+        +string dialogId
+        +string state
+        +restartWrite() PendingOutcome
     }
     class BridgeChecker {
         +allowedActions string[]
@@ -90,3 +106,8 @@ classDiagram
     BoardPostAction ..> SteerGate : decided by
     BoardPostAction ..> HeldPost : held when ASK
     BoardView ..> BoardDataBlock : uses
+    BridgeResult ..> PendingNotice : carries
+    PendingOutcome --|> PendingNotice : store form
+    BoardBridge ..> SeatCall : stores before run
+    SeatCall ..> PendingOutcome : records on restart
+    WakeRule ..> PendingNotice : sends board-pending

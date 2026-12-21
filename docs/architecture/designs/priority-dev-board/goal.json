@@ -42,7 +42,7 @@
       "id": "E1",
       "slug": "board-seat-spike",
       "title": "Board seat spike: one board call runs in a team lead seat with a bridge model, on Durable 1.8 and Board 0.13.",
-      "outcome": "A spike record shows the sandboxed dialog round trip, template loading, dialog interleaving, address discovery, and a seat-before-first-prompt hook, and it states the latency and the limits. Refresh the stale boundary records before E2 starts: E2 does not start until boundary_check passes. The crash check forces a kill between the Durable commit and the \"done\" write, restarts the host, and confirms that the post appears once and the seat gets \"outcome unknown\", not a second post.",
+      "outcome": "A spike record shows the sandboxed dialog round trip, template loading, dialog interleaving, address discovery, and a seat-before-first-prompt hook, and it states the latency and the limits. Refresh the stale boundary records before E2 starts: E2 does not start until boundary_check passes. The crash check forces a kill between the Durable commit and the \"done\" write, restarts the host, and confirms that the post appears once on the board, not twice. Before it starts the lead again, it confirms that the orchestrator gets one board-pending input that names the first request id, while no new post appears on the board. It restarts the host again with no post in between, and confirms that the orchestrator gets no second copy. It kills the host after the restart write and before the orchestrator send, restarts it, and confirms that the orchestrator gets the input once. It kills the host after the send and before the orchestrator_notified write, restarts it, confirms at most one repeat, then restarts again with no post in between and confirms no further copy. Then it starts the team lead again with the same id, then makes one more board call from it, and confirms that the call runs, that its own result is intact, and that its pending_outcomes holds outcome unknown: the host restarted during the call with the first call's request id. It confirms that a further call does not repeat it, and that a later post wake does not name the outcome again. It repeats the check with a second kill before the extension_ui_response reaches stdin, and confirms that the outcome is still delivered once. It also confirms that the store holds one pending outcome for the call after two restarts. It kills the host after the extension_ui_response write and before the lead_reported write, restarts, starts the lead again, and confirms that the notice shows once more, then not again. Last, it kills the host with one call queued behind another on the same seat. It confirms that the queued call gets not run: the host restarted in pending_outcomes, and that its post never appears on the board, and that the orchestrator's board-pending input names the queued call with not run: the host restarted. It kills the host after the in-flight write and before the Durable commit, restarts it, and confirms that the post never appears, also after the seat conversation reloads, and that the call gets outcome unknown: the host restarted during the call on both paths. It queues a call behind a call that holds the seat for more than 90 seconds, and confirms that the queued call gets ok: false with outcome unknown, that its state becomes unknown, that its post never appears, and that a restart gives it no pending outcome.",
       "branch": null
     },
     {
@@ -125,6 +125,7 @@
       "n": 4,
       "changed": null,
       "feedback_class": null,
+      "note": "changed and feedback_class not recorded",
       "draft_review": {
         "reviewer": "smol agent, blind rubric (judged unreliable)",
         "score": 1.0,
@@ -133,8 +134,8 @@
     },
     {
       "n": 5,
-      "changed": null,
-      "feedback_class": null,
+      "changed": true,
+      "feedback_class": "material",
       "draft_review": {
         "reviewer": "reviewer, blind rubric",
         "score": 0.64,
@@ -143,8 +144,8 @@
     },
     {
       "n": 6,
-      "changed": null,
-      "feedback_class": null,
+      "changed": true,
+      "feedback_class": "material",
       "draft_review": {
         "reviewer": "reviewer, blind rubric",
         "score": 0.8,
@@ -153,25 +154,91 @@
     },
     {
       "n": 7,
-      "changed": null,
-      "feedback_class": null,
+      "changed": true,
+      "feedback_class": "material",
       "draft_review": {
-      "reviewer": "reviewer, blind rubric",
-      "score": 0.95,
-      "verdict": "FAIL",
-      "note": "CRITICAL C4 (restart idempotency) at 0.5 before fix"
+        "reviewer": "reviewer, blind rubric",
+        "score": 0.95,
+        "verdict": "FAIL",
+        "note": "CRITICAL C4 (restart idempotency) at 0.5 before fix"
+      }
+    },
+    {
+      "n": 8,
+      "changed": true,
+      "feedback_class": "material",
+      "draft_review": {
+        "reviewer": "reviewer, blind rubric",
+        "score": 0.97,
+        "verdict": "PASS",
+        "note": "scored before the pending_outcomes change; the PASS does not cover the restart notice sentence"
+      }
+    },
+    {
+      "n": 9,
+      "changed": true,
+      "feedback_class": "material",
+      "draft_review": {
+        "reviewer": "reviewer, blind rubric, restart rule only",
+        "score": 0.67,
+        "verdict": "FAIL",
+        "note": "R2, R4, R5, R6 at 0.5; fixed after this round"
+      }
+    },
+    {
+      "n": 10,
+      "changed": true,
+      "feedback_class": "material",
+      "draft_review": {
+        "reviewer": "reviewer, blind rubric, restart rule only",
+        "score": 0.79,
+        "verdict": "FAIL",
+        "note": "R2, R4, R7 at 0.5; fixed after this round"
+      }
+    },
+    {
+      "n": 11,
+      "changed": true,
+      "feedback_class": "material",
+      "draft_review": {
+        "reviewer": "reviewer, blind rubric, restart rule only",
+        "score": 0.79,
+        "verdict": "FAIL",
+        "note": "R2, R4, R7 at 0.5: orchestrator path had no data model or delivery mark; fixed after this round"
+      }
+    },
+    {
+      "n": 12,
+      "changed": true,
+      "feedback_class": "material",
+      "draft_review": {
+        "reviewer": "reviewer, blind rubric, restart rule only",
+        "score": 0.79,
+        "verdict": "FAIL",
+        "note": "R2, R4, R7 at 0.5: no resend trigger, lead mark had no field, orchestrator mark tied to watermark; fixed after this round"
+      }
+    },
+    {
+      "n": 13,
+      "changed": true,
+      "feedback_class": "material",
+      "draft_review": {
+        "reviewer": "reviewer, blind rubric, restart rule only",
+        "score": 0.93,
+        "verdict": "FAIL",
+        "note": "R7 at 0.5: E1 lacked the queued-budget check and the kill before the Durable commit; fixed after this round"
+      }
+    },
+    {
+      "n": 14,
+      "changed": true,
+      "feedback_class": "minor",
+      "draft_review": {
+        "reviewer": "reviewer, blind rubric, restart rule only",
+        "score": 1.0,
+        "verdict": "PASS",
+        "note": "R1-R7 at 1.0. Advisory notes 1-3 (lead-mark crash check, at most one repeat, seat reuse) applied after the round without a re-score; notes 4-5 open"
+      }
     }
-  },
-  {
-    "n": 8,
-    "changed": true,
-    "feedback_class": "material",
-    "draft_review": {
-      "reviewer": "reviewer, blind rubric",
-      "score": 0.97,
-      "verdict": "PASS",
-      "note": "scored before the pending_outcomes change; the PASS does not cover the restart notice sentence"
-    }
-  }
-]
+  ]
 }

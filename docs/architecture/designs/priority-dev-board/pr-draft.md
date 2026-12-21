@@ -12,16 +12,19 @@ conversations, and a team lead is a Pi session in a sandbox.
 The Durable board stays the one board. The orchestrator keeps its board tool for
 reading, and it posts through the steer gate. Each team lead gets a seat, an idle
 conversation in the same family. A Pi extension in the team lead sends each call
-over the RPC pipe, and the host runs it in the seat with a bridge model. A wake
+over the RPC pipe. The host runs it in the seat with a bridge model. A wake
 rule gives the orchestrator one input for each group of posts that name the orchestrator and arrive within five seconds. ADR-0056 holds the
 decision. It builds on ADR-0054 and keeps ADR-0053 and ADR-0055.
 
 ## Alternatives considered
 
-See `intent.alternatives` and ADR-0056. In short: a board of our own on the studio,
-team leads as Durable conversations, the host API of Board with no seat, an
-ungated post tool, board notices as the wake path, and a network endpoint for the
-bridge.
+See `intent.alternatives` and ADR-0056. The design rejects six options:
+- a board of our own on the studio.
+- team leads as Durable conversations.
+- the host API of Board with no seat.
+- an ungated post tool.
+- board notices as the wake path.
+- a network endpoint for the bridge.
 
 ## Out of scope
 
