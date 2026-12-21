@@ -200,7 +200,7 @@ A restart adds a second block form. It holds the pending outcomes of one team le
 - Read-only routes: `/api/board` and `/api/board/thread/<id>`.
 - Each route redacts with the same redactor as posts. Each route sits behind the
   same token as the existing web page.
-- No route writes. The goals do not require E6. The reviewer recommends it.
+- No route writes. The goals do not require E6. The engineer chose to build it on 2026-12-21.
 
 ## Data models
 

@@ -288,7 +288,7 @@ orchestrator the same posts again as quoted data, and it adds no post to the boa
 **The board view (E6).** The design adds two read-only routes,
 `/api/board` and `/api/board/thread/<id>`. They redact with the same redactor
 as posts, and they sit behind the same token as the existing web page. No route
-writes. The goals do not require E6, and the reviewer recommends it.
+writes. The goals do not require E6. The engineer chose to build it on 2026-12-21.
 
 **Limits.** Sub agents of a team lead get no board tool. The team lead cannot
 close a thread, attach a conversation, or write to another board. Posts and
