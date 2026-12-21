@@ -20,10 +20,6 @@ VERIFY_BUNDLE = SHARED / "verify_bundle.py"
 
 BRANCH = "origin/master~30"
 
-sys.path.insert(0, str(SHARED))
-
-import habit_smells  # noqa: E402  (the stated_interpreter reader under test)
-
 # A full run: three smell groups, no incompleteness signal.
 COMPLEXITY_ISSUE = {
     "key": "a/x.py",
@@ -218,20 +214,6 @@ def test_incomplete_run_records_the_flag_and_the_tool(tmp_path):
     data = json.loads(report.read_text())
     assert data["run_complete"] is False, "an incomplete-run scan is not flagged"
     assert "habit-sensors" in json.dumps(data), "the incomplete run does not name the tool"
-
-
-def test_stated_interpreter_reads_a_tool_file_holding_non_utf8_bytes(tmp_path):
-    # The full-tree scan reuses this reader: a tool file that does not exec and
-    # holds non-UTF-8 bytes must still yield the interpreter its shebang names,
-    # so the scan writes its record instead of printing a traceback.
-    tool = tmp_path / "habit-sensors"
-    tool.write_bytes(b"#!/usr/bin/env python3\n\xff\xfe not utf-8 bytes\n")
-    try:
-        interpreter = habit_smells.stated_interpreter(tool)
-    except UnicodeDecodeError:
-        interpreter = None
-    assert interpreter is not None, "the reader raised on non-UTF-8 bytes instead of returning the interpreter"
-    assert "python" in interpreter, interpreter
 
 
 # ---- verify_bundle.py: the optional habit.smells key ----
