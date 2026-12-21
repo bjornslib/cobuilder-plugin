@@ -5,7 +5,7 @@
   "authorship": "agent-generated",
   "problem": "The orchestrator and the team leads can talk only through a stop and a steer. A team lead cannot raise a blocker between stops, and two team leads cannot share a finding. The Durable Board gives shared threads, but its members are Durable conversations, and a team lead is a Pi session in a sandbox.",
   "why_now": "On 2026-12-19 the engineer asked for message boards and threads that the orchestrator and the team leads use through tools. He suggested that the board tools could be a Pi extension, and he left the design options to the agent. Epic E7 of the vision program has waited for this since the program began.",
-  "approach": "The Durable board stays the one board. The orchestrator gets its board tool, and each team lead gets a seat, an idle Durable conversation in the same family. A Pi extension in the team lead sends each board call over the RPC pipe. The host checks the call and runs it in the seat with a bridge model that costs no tokens. The orchestrator posts only through the steer gate, and a host wake rule gives the orchestrator one input for each new post of a team lead.",
+  "approach": "The Durable board stays the one board, and the host installs Board 0.13.0. The orchestrator gets its board tool, and each team lead gets a seat, an idle Durable conversation in the same family. A Pi extension in the team lead sends each board call over the RPC pipe. The host checks the call and runs it in the seat with a bridge model that costs no tokens. The orchestrator posts only through the steer gate. A host wake rule gives the orchestrator one input for each group of posts of a team lead that arrive within five seconds that names the orchestrator in agents_to_notify. The same rule wakes a team lead with the fixed steer Read board thread X under the board-steer rule, which ALLOWs the fixed text only. Lead to lead reads stay ungated, because posts are quoted data and cannot steer.",
   "alternatives": [
     {
       "option": "A board of our own in a Pi extension on the studio, with a SQLite file that every team lead sandbox shares",
@@ -33,12 +33,13 @@
     }
   ],
   "out_of_scope": [
-    "A board view on the web page or on Telegram",
+    "A board view on Telegram",
     "Board access for sub agents of a team lead",
     "Summaries of closed threads by a model",
     "Several orchestrators on one board, which belongs to the uber orchestrator",
     "A change to the Pi host, the Claude Code host, or the D1 reader",
-    "Upgrading Durable to 1.10 or Board to 0.14"
+    "Upgrading Durable to 1.10 or Board to 0.14",
+    "Ticket intake (G1)"
   ],
   "risks": [
     "The seat may not run the board tool with a bridge model on Durable 1.8. The first epic is a spike that decides this.",
@@ -50,7 +51,7 @@
     "Restart safety needs a request id that Durable keeps once, and a saved watermark for the wake scan. Both are tested in the spike",
     "A slow host can commit a post after the extension reported a timeout. The host answers within 90 seconds and says when the outcome is unknown"
   ],
-  "testing": "A spike record shows one board call of a seat with the bridge model. Host tests use a fake route, a fake pipe, and a scripted orchestrator model. A gate test checks that no post reaches a team lead without a verdict. A live run with two team leads on the scratch repo closes the program, and an E11 scenario repeats it.",
+  "testing": "A spike record shows one board call of a seat with the bridge model. Host tests use a fake route, a fake pipe, and a scripted orchestrator model. A gate test checks that no post reaches a team lead without a verdict. A live run with two team leads on the scratch repo closes the program, and the peer-thread-proof epic repeats it.",
   "reviewer_focus": [
     "Can any post change what a team lead does without the steer gate deciding it",
     "Does the bridge add a network path, a folder, or a secret to the sandbox",

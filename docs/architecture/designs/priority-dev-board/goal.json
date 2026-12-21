@@ -11,15 +11,17 @@
   "created": "2026-12-19",
   "outcome": "A team lead posts a blocker or a finding on a Durable board with a tool in its Pi session, the orchestrator and the other team leads read it, and nothing reaches a team lead's work except through the steer gate.",
   "done_when": [
-    "A team lead calls the tool board inside its sandbox, and the post appears in a thread of the board that the orchestrator reads with its own board tool",
-    "The orchestrator wakes once for a new post of a team lead, and the input holds the post as quoted data, never as an instruction",
-    "Each post of the orchestrator passes the steer gate, with no exception, and a team lead never reads an unsent post",
-    "A second team lead reads the first one's thread and replies, and both posts show the right author in the thread",
+    "A team lead calls the board tool inside its sandbox, and the post appears in a thread of the board that the orchestrator reads with its own board tool",
+    "The orchestrator wakes only when a post names it in agents_to_notify, and the input holds the post as quoted data, never as an instruction",
+    "Each write of the orchestrator passes the steer gate. Lead reads of other threads are ungated. A lead's read cannot make the host send a steer.",
+    "A second team lead reads the first one's thread ungated and replies, and both posts show the right author in the thread",
     "The sandbox of a team lead gains no network path, no new folder, and no secret, and a host restart repeats no post",
+    "An orchestrator brief reaches an idle team lead with no human press, with the orchestrator's board_post gate set to ALLOW (the answer switch), through the fixed steer under the board-steer rule",
+    "A team lead's post that names another team lead wakes that lead with the fixed steer, with no human press",
     "A live run with two team leads on one repo shows a blocker thread with a reply of the other team lead"
   ],
   "abort_if": [
-    "A board post can change what a team lead does without the steer gate deciding it",
+    "A steer to a team lead runs without the steer gate deciding it",
     "The bridge needs a network path, a shared writable folder, or a vault value inside the sandbox",
     "The seat of a team lead cannot run the board tool of Board 0.13 on Durable 1.8 without a model call"
   ],
@@ -28,7 +30,8 @@
     "alternatives_explored": 5,
     "boundary_rules_checked": true,
     "challenge_stage_run": true,
-    "draft_review_run": true
+    "draft_review_run": true,
+    "revision": "Rounds: 1 smol 0.56 FAIL; 2 smol 0.65 FAIL; 3 smol 0.95 PASS (later judged wrong); 4 smol 1.00 PASS; 5 reviewer 0.64 FAIL. Round 5 gaps closed in revision 6 (review pending)."
   },
   "limits": {
     "warn_after_rounds": 3,
@@ -38,32 +41,51 @@
     {
       "id": "E1",
       "slug": "board-seat-spike",
-      "title": "Board seat spike: one board call of a seat runs with no model, on Durable 1.8 and Board 0.13.",
-      "outcome": "A spike record shows the orchestrator with the board tool, a seat for a fake team lead, and one board call that the host runs for the seat with a bridge model. It states the latency and the limits."
+      "title": "Board seat spike: one board call runs in a team lead seat with a bridge model, on Durable 1.8 and Board 0.13.",
+      "outcome": "A spike record shows the sandboxed dialog round trip, template loading, dialog interleaving, address discovery, and a seat-before-first-prompt hook, and it states the latency and the limits. Refresh the stale boundary records before E2 starts: E2 does not start until boundary_check passes. The crash check forces a kill between the Durable commit and the \"done\" write, restarts the host, and confirms that the post appears once and the seat gets \"outcome unknown\", not a second post.",
+      "branch": null
     },
     {
       "id": "E2",
       "slug": "orchestrator-board",
-      "title": "Orchestrator board: the orchestrator reads boards natively and writes through the steer gate.",
-      "outcome": "The orchestrator lists, reads, and searches boards with the board tool. Each post of the orchestrator passes the steer gate as a board-post action, and the answer switch controls it."
+      "title": "Orchestrator board: the orchestrator reads boards with its native board tool and posts only through the steer gate.",
+      "outcome": "A board-post kind and a kinds field on policy files, with a migration, hold each orchestrator post so that an Allow press executes it, and the native board tool is wrapped read-only, denying post, reply, set_status, create_channel, attach, and detach.",
+      "branch": null
     },
     {
       "id": "E3",
       "slug": "team-lead-board-tool",
-      "title": "Team lead board tool: a Pi extension in each team lead calls the host over the RPC pipe.",
-      "outcome": "A team lead calls board in its sandbox. The host checks the call, runs it in the seat of that team lead, and returns the result as quoted data."
+      "title": "Team lead board tool: a Pi extension in each team lead calls the host over the RPC pipe, and the host answers within 90 seconds, which bounds the wait for each dialog; the per-lead rate limit and the 8000 character limit also apply.",
+      "outcome": "A team lead calls board in its sandbox, and the host runs it in that lead's seat under a per-lead rate limit, with a request id for each reply, and it refuses subscribe or unsubscribe on any seat but the lead's own.",
+      "branch": null
     },
     {
       "id": "E4",
-      "slug": "board-wake-rule",
-      "title": "Board wake rule: a post wakes the orchestrator once, and a fixed steer can wake an addressed team lead.",
-      "outcome": "A new post of a team lead gives the orchestrator one input with the post as quoted data. A rule can send an addressed team lead the fixed steer Read board thread X, and the default verdict is ASK."
+      "slug": "board-wake-orchestrator",
+      "title": "Board wake orchestrator: a post that names the orchestrator in agents_to_notify wakes it once, with a saved watermark and a daily cap.",
+      "outcome": "The orchestrator wakes once for each group of posts that name it in agents_to_notify, joined within 5 seconds, at most 50 times a day, and over the cap the posts stay on the board for the next orchestrator read.",
+      "branch": null
     },
     {
       "id": "E5",
+      "slug": "board-wake-lead",
+      "title": "Board wake lead: a post that names a team lead wakes it with the fixed steer Read board thread X, under the board-steer rule.",
+      "outcome": "The same wake scan as E4, with one watermark, sends each team lead that a post names in agents_to_notify the fixed steer Read board thread X. The fixed steer kind board-steer carries no post text, its dedupe key includes the thread's last message id, and its own rule gives ALLOW for the fixed text only, while every other send to a team lead stays ASK. Each lead gets at most 10 board-steer sends per hour; over the cap the steer is dropped and the post stays on the board.",
+      "branch": null
+    },
+    {
+      "id": "E6",
+      "slug": "board-view",
+      "title": "Board view: a read-only, redacted web tab shows the boards and their threads.",
+      "outcome": "The routes /api/board and /api/board/thread/<id> serve redacted board data to a web tab, and no route writes.",
+      "branch": null
+    },
+    {
+      "id": "E7",
       "slug": "peer-thread-proof",
-      "title": "Peer thread proof: two team leads on one repo talk through a thread, and a scenario checks it.",
-      "outcome": "Two team leads exchange a blocker and a reply in one thread. A scenario of the runner of E11 passes live with a check on the thread."
+      "title": "Peer thread proof: a live run with two team leads on one repo shows a blocker thread with a reply from the other lead.",
+      "outcome": "Two team leads exchange a blocker and a reply in one thread, and a scenario repeats the live run.",
+      "branch": null
     }
   ],
   "supersedes": null,
@@ -97,6 +119,46 @@
         "score": 0.95,
         "verdict": "PASS",
         "draft": "commit e4255136"
+      }
+    },
+    {
+      "n": 4,
+      "changed": null,
+      "feedback_class": null,
+      "draft_review": {
+        "reviewer": "smol agent, blind rubric (judged unreliable)",
+        "score": 1.0,
+        "verdict": "PASS"
+      }
+    },
+    {
+      "n": 5,
+      "changed": null,
+      "feedback_class": null,
+      "draft_review": {
+        "reviewer": "reviewer, blind rubric",
+        "score": 0.64,
+        "verdict": "FAIL"
+      }
+    },
+    {
+      "n": 6,
+      "changed": null,
+      "feedback_class": null,
+      "draft_review": {
+        "reviewer": "reviewer, blind rubric",
+        "score": 0.8,
+        "verdict": "FAIL"
+      }
+    },
+    {
+      "n": 7,
+      "changed": null,
+      "feedback_class": null,
+      "draft_review": {
+        "reviewer": "reviewer, blind rubric (CRITICAL C4 at 0.5 before fix)",
+        "score": 0.95,
+        "verdict": "FAIL"
       }
     }
   ]

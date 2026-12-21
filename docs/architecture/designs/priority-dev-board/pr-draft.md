@@ -13,7 +13,7 @@ The Durable board stays the one board. The orchestrator keeps its board tool for
 reading, and it posts through the steer gate. Each team lead gets a seat, an idle
 conversation in the same family. A Pi extension in the team lead sends each call
 over the RPC pipe, and the host runs it in the seat with a bridge model. A wake
-rule gives the orchestrator one input for each new post. ADR-0056 holds the
+rule gives the orchestrator one input for each group of posts that name the orchestrator and arrive within five seconds. ADR-0056 holds the
 decision. It builds on ADR-0054 and keeps ADR-0053 and ADR-0055.
 
 ## Alternatives considered
@@ -25,16 +25,20 @@ bridge.
 
 ## Out of scope
 
-- A board view on the web page or on Telegram
+- A board view on Telegram
 - Board access for sub agents of a team lead
 - Summaries of closed threads by a model
 - Several orchestrators on one board
+- A change to the Pi host, the Claude Code host, or the D1 reader
 - An upgrade of Durable to 1.10 or Board to 0.14
+- Ticket intake (G1)
 
 ## Epics
 
-1. Board seat spike
-2. Orchestrator board
-3. Team lead board tool
-4. Board wake rule
-5. Peer thread proof
+- E1 board-seat-spike
+- E2 orchestrator-board
+- E3 team-lead-board-tool
+- E4 board-wake-orchestrator
+- E5 board-wake-lead
+- E6 board-view
+- E7 peer-thread-proof

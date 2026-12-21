@@ -99,7 +99,7 @@
       "claim": "Board notices reach only a running conversation, so the wake rule cannot read them. The host must scan the board for new posts after a saved watermark.",
       "evidence": "ADR-0054",
       "district": "scripts",
-      "suggestion": "Save the watermark in the Durable store, and derive each seat request id from the team lead and the dialog id, so a restart repeats nothing."
+      "suggestion": "Save the watermark in the Durable store. Store each seat call (the call, its dialog id, and the seat) before the host runs it, and use the dialog id as the request id, so a restart resumes the stored call under the same id and repeats nothing."
     },
     {
       "kind": "prediction",
@@ -116,6 +116,14 @@
       "evidence": "ADR-0054",
       "district": "scripts",
       "suggestion": "Use the 0.13.0 names (get_channels, list_threads, read_thread, read_post, search_posts, post, reply, set_status, agents_to_notify). Deny the native writes of the orchestrator's tool, and decide the mechanism in epic E2."
+    },
+    {
+      "kind": "prediction",
+      "severity": "concern",
+      "claim": "If the host dies while a lead waits on an editor dialog, the lead blocks with no recovery; E1 records what Pi does.",
+      "evidence": "ADR-0054",
+      "district": "scripts",
+      "suggestion": "Record in the E1 spike what Pi does when the host dies during an editor dialog."
     }
   ],
   "boundary_checks": [
@@ -135,7 +143,7 @@
       "rule": "Only the steer gate sends to a team lead",
       "source": "ADR-0054",
       "result": "ok",
-      "evidence": "board_post goes through the gate. The fixed steer Read board thread X needs a rule of scope steer, and its default verdict is ASK."
+      "evidence": "board_post goes through the gate. The fixed steer Read board thread X needs a rule of scope steer, and the fixed steer rule gives ALLOW for the fixed text only; every other send to a team lead gives ASK."
     },
     {
       "rule": "The host is the one writer of the store",

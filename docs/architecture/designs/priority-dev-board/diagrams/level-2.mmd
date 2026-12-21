@@ -24,14 +24,18 @@ sequenceDiagram
     X-->>L: tool result: the thread id, in a board data block
     W->>T: scan for posts after the saved watermark
     W->>W: join posts of the same thread within 5 s
-    W->>O: host input, request id board:messageId, post as quoted data
-    O->>G: board_post reply, action board-post
-    alt switch on, rule orchestrator-reply allows
-        G->>T: post the reply in the thread
-        T-->>G: reply saved
-    else switch off or no rule allows
-        G->>E: attention item: allow or deny the reply
-        E->>G: press
+    alt post names the orchestrator
+        W->>O: host input, request id board:messageId, post as quoted data
+        O->>G: board_post reply, action board-post
+        alt switch on, rule orchestrator-reply allows
+            G->>T: post the reply in the thread
+            T-->>G: reply saved
+        else switch off or no rule allows
+            G->>E: attention item: allow or deny the reply
+            E->>G: press
+        end
+    else post names a team lead
+        W->>L: fixed steer under rule board-steer (ALLOW for that text)
     end
     L->>X: board { action: read_thread, thread_id }
     X->>R: extension_ui_request editor (read_thread)

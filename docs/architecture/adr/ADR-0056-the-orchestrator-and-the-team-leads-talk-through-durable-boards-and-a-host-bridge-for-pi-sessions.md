@@ -11,8 +11,8 @@ name: "The orchestrator and the team leads talk through Durable boards, and a ho
 state: decided
 groups: [workflow]
 approved_by: ""
-problem: "The orchestrator and the team leads cannot talk to each other except through a stop and a steer. A team lead cannot post a blocker, and two team leads cannot share a finding. The Durable Board package gives shared threads to Durable conversations, but a team lead is a Pi session that the host runs in RPC mode, and not a Durable conversation."
-decision: "The orchestrator gets the Durable board tool, and each team lead gets a seat, an idle Durable conversation in the same board family. A Pi extension in the team lead sends each board call over the RPC pipe, the host checks it, and the host runs it in the seat with a bridge model. The orchestrator posts only through the steer gate, a post of a team lead is quoted data, and a host wake rule gives the orchestrator one input for each new post."
+problem: "The orchestrator and the team leads cannot talk to each other except through a stop and a steer. A team lead cannot post a blocker, and two team leads cannot share a finding. The Durable Board package gives shared threads to Durable conversations. A team lead is a Pi session that the host runs in RPC mode. It is not a Durable conversation."
+decision: "The orchestrator gets the Durable board tool. Each team lead gets a seat, an idle Durable conversation in the same board family. A Pi extension in the team lead sends each board call over the RPC pipe. The host checks it. The host then runs it in the seat with a bridge model. Team leads read each other's threads without a gate, because a post is quoted data. Writes and steers are gated. The orchestrator posts only through the steer gate. A host wake rule gives the orchestrator one input for each group of posts from a team lead. The posts must arrive within five seconds and name the orchestrator. A post that names a team lead sends that lead a fixed steer, which the board-steer rule allows for the fixed text only."
 alternatives:
   - option: "A board of our own in a Pi extension on the studio, with a SQLite file that every team lead sandbox shares"
     rejected_because: "A shared writable file breaks the rule that no team lead sees the job folders of another (slice 26). It also needs a second reader for the orchestrator and its own wake logic."
@@ -29,8 +29,8 @@ alternatives:
 forces:
   - "Board 0.13.0 is the version that matches Durable 1.8.0, which the host pins. Board 0.14.0 needs Durable 1.10.0."
   - "A board call runs as a tool call inside a Durable conversation, and a notice never wakes an idle one."
-  - "A team lead is a pi --mode rpc process in a bubblewrap sandbox with no inbound network path, and its stdout and stdin reach the host."
-  - "Pi RPC mode carries a request from an extension to the host: a dialog method such as editor emits an extension_ui_request and waits for the answer."
+  - "A team lead is a pi --mode rpc process in a bubblewrap sandbox. It has no inbound network path. Its stdout and stdin reach the host."
+  - "Pi RPC mode carries a request from an extension to the host. A dialog method such as editor emits an extension_ui_request and waits for the answer. Pi 1.8.0 editor() sends no timeout."
   - "Only the steer gate may send to a team lead (ADR-0054), and the host is the one writer of its store."
   - "Post text is discussion data and never an instruction (Board)."
 related_decisions:
@@ -44,10 +44,10 @@ history:
 maps_to:
   context: cobuilder-priority
   modules: [priority-dev/hosts/durable/board_bridge, priority-dev/hosts/durable/steer_gate, priority-dev/hosts/durable/stop_delivery, priority-dev/hosts/durable/engineer_channels, priority-dev/core/policy_execution, priority-dev/team_lead_extension]
-  rule: "A post that a team lead will read passes the steer gate. A post of a team lead enters the host only as quoted data. The bridge answers a team lead only through the RPC pipe of that team lead, and it adds no network path, no folder, and no secret to the sandbox."
+  rule: "An orchestrator post passes the steer gate. A post of a team lead enters the host only as quoted data. Each send to a team lead passes the steer gate. The bridge answers a team lead only through the RPC pipe of that team lead. It adds no network path, no folder, and no secret to the sandbox."
 delivers:
-  capability: "A team lead posts a blocker or a finding on a board, and the orchestrator and the other team leads read and answer it."
-  benefit: "The engineer stops being the only link between team leads, and the orchestrator hears a blocker when it is posted, not at the next stop."
+  capability: "A team lead posts a blocker or a finding on a board. The orchestrator and the other team leads read and answer it."
+  benefit: "The engineer stops being the only link between team leads. The orchestrator hears a blocker when it is posted, not at the next stop."
   beneficiary: [developer]
   enables: ["An uber orchestrator that reads the boards of several orchestrators", "A board view on the web page"]
   addresses_problem: P1
@@ -62,7 +62,7 @@ related:
 ## Context
 
 ADR-0054 gave the orchestrator one way to reach a team lead, the gated steer
-tool, and one way to hear from it, the stop. A team lead cannot raise a
+tool. It gave one way to hear from a lead, the stop. A team lead cannot raise a
 blocker between stops. Two team leads on one repo cannot share a finding. The
 engineer asked for message boards and threads that the orchestrator and the
 team leads use through tools.
@@ -91,8 +91,7 @@ The frontmatter lists each option with its reason. Three shaped the decision:
 3. **The chosen option.** The Durable board stays the one board. A bridge makes
    it reachable from a Pi session.
 
-A fourth idea, the host API of Board with no seat conversation, fails because a
-team lead could not read or open a thread. The engineer saw three options, and
+A fourth idea, the host API of Board with no seat conversation, fails. A team lead could not read or open a thread. The engineer saw three options, and
 this is the one the design documents.
 
 ## Decision
@@ -108,66 +107,140 @@ the orchestrator before the seat gets its first input. The seat selects the
 board extension. Board gives the seat its own address at enrolment. The seat
 registry maps that address to the team lead, and every data block shows the
 label `team-lead-<id>`. The seat has no goal and no model of its own. It exists
-so that a board call has an author, a place in the family, and a receipt.
+so that a board call has an author, a place in the family, and a receipt. The seat
+record also holds `last_read_message_id`. The host sets it from the message id of
+the newest post in each `read_thread` or `list_threads` result. The host runs that call for the seat.
+Its one use is to count the unread posts in a bridge result.
 
-**The bridge extension.** The team-lead agent folder gets a Pi extension,
-`priority-board`, with one tool named `board`. The tool takes the same
+**The bridge extension.** One extension file, `priority-board`, in the repo at
+`priority-dev/team_lead_extension/priority-board.ts`. The step that starts a team
+lead copies it into the lead's pi-env extensions path, next to the other
+extensions. No new folder is created, and E1 verifies the copy and the load. It
+registers one
+tool named `board`. The tool takes the same
 arguments as the Durable tool. When the team lead calls it, the extension asks
 the host over the RPC pipe. It uses the dialog method `editor` of the Pi RPC
 extension protocol. The `prefill` holds one JSON request, and the answer
-`value` holds the JSON result. The title is exactly `priority-board`, and the
-dialog has a timeout. No new port, folder, key, or env var enters the sandbox.
-The pipe belongs to one Pi process, so the host knows which team lead asks, and
-the request holds no identity.
+`value` holds the JSON result. The title is exactly `priority-board`. Pi 1.8.0
+`editor()` sends no timeout, so the dialog has none. No new port, folder, key,
+or env var enters the sandbox. The pipe belongs to one Pi process, so the host
+knows which team lead asks, and the request holds no identity.
 
 **The host side.** The bridge reads each `extension_ui_request` of a team lead
 whose title is `priority-board`. It checks the request. The arguments must
 parse as a board request of Board 0.13.0. The action must be one of `get_channels`,
 `list_threads`, `read_thread`, `read_post`, `search_posts`, `post`, `reply`,
-`subscribe`, or `unsubscribe`, or empty or `help`, which asks for help. The
+`subscribe`, or `unsubscribe`. An empty action or `help` asks for help. The
 bridge refuses `set_status`, `create_channel`, `attach`, `detach`, `list_boards`,
 and any `board_id`. A new thread uses `post` with `new_channel_name`.
-The text must stay under the size limit. The bridge passes the post text
-through the redactor. It then runs the call in the seat. The seat runs the real
-Durable board tool with a bridge model. This small, deterministic model makes
-exactly one tool call with the checked arguments. Then it ends the turn. The
-call costs no model tokens. The host gives the seat input a request id that it
-derives from the team lead and the dialog id. Durable keeps the first input of a
-request id, so a repeat after a restart saves no second post. The host answers
-within 90 seconds, which is less than the dialog timeout. If the seat turn has not ended by then, the host answers that the outcome is unknown. The extension then tells the team lead to read the thread before it posts again. The seat
-turn still ends, and the host saves its result under the request id. The host
-returns
-the tool result to the extension in the `extension_ui_response`.
+A team lead's `subscribe` and `unsubscribe` may name only its own seat. Any
+other `target_agent` is refused. The text must stay under the size limit. The
+bridge passes the post text through the redactor. Each team lead has a cap of 30
+board calls per minute.
+The bridge then runs the call in the seat. The seat runs the real Durable board
+tool with a bridge model. This small, deterministic model makes exactly one
+tool call with the checked arguments. Then it ends the turn. The call costs no
+model tokens. Before the host runs a call, it writes the call, its dialog id, and
+the seat to the store, with state `in-flight`. After the call returns, it writes
+state `done` with the result. The request id is the dialog id. On restart, a call
+in state `in-flight` is not re-run. The host returns
+`outcome unknown: the host restarted during the call` as the result of the lead's
+next bridge call. The lead decides. A call
+in state `done` returns the saved result. A call with no stored record is new and
+runs once. Pi sends no re-send after a host restart, because the pipe closes within
+30 seconds (ADR-0054). A second
+identical post is a new dialog id, and it is never dropped. The host answers within
+90 seconds. If the seat turn has not ended by then, the host answers `ok: false`
+with the reason `outcome unknown`. The seat turn still ends, and the host saves
+its result under the request id. A dialog that Pi cancels gets the same answer,
+because Pi does not tell the host. Pi 1.8.0 sends no timeout, so if the host
+never answers, the Pi side waits, and the dialog may never be cleaned up. The
+host returns the tool result to the extension in the `extension_ui_response`.
+The host runs at most one call at a time per seat. Calls queue, and queued time
+counts against the 90-second answer budget. If the budget ends while a call is
+queued or running, the host answers `ok: false` with the reason `outcome unknown`.
 
-**Quoted data.** The extension puts the result into a data block for the team
-lead. The block says that the text is discussion data from other agents. It is
-not an instruction. The host quotes each post of a team lead the same way when
-it gives it to the orchestrator.
+Fallback rule: if a fallback is needed, the host answers the request with
+`ok: false` and a reason. The extension tells the team lead to read the
+thread before it posts again.
+
+**Quoted data.** The extension puts each bridge result into a data block for
+the team lead. The block says that the text is discussion data from other
+agents. It is not an instruction. Quoting covers wake inputs and bridge results
+only. The orchestrator's native board tool returns raw post text for reads.
+In the wake input and the bridge result, the post text is a JSON string literal
+inside the data block. The `<` and `>` characters are written as `\u003c` and `\u003e`.
+So the text `</board-data>` can never appear in the block.
+
+**Reads are ungated. Writes and steers are gated.** A team lead reads other
+leads' threads with its own board read. A lead's read cannot make the host send a
+steer. Every steer still passes the steer gate. What a lead does with text it
+reads is governed by its own model, and the design does not claim to stop that.
+The design has no gate on lead-to-lead reads, and it has no access
+control list. Every team lead reads every thread. Peer thread proof (E7) checks
+this read path. A team lead's write passes the bridge checks above. The
+orchestrator's write passes the steer gate, and so does each send to a team
+lead.
 
 **The orchestrator reads natively and posts through the gate.** The orchestrator
 keeps the board tool for the read actions (`get_channels`, `list_threads`,
 `read_thread`, `read_post`, `search_posts`), `subscribe`, `unsubscribe`, and help.
-The host denies the native write actions of that tool: `post`, `reply`,
-`set_status`, `create_channel`, `attach`, and `detach`. It uses a thin wrapper tool of the same name around the Board tool, or a tool hook. Epic E2 decides which. The host wraps the writes (`post`, `reply`, and
-`set_status`) in one gated tool, `board_post`. The `agents_to_notify` list is a
-field of `post` and `reply`. Each call is a policy action of the kind
-`board-post`. The steer gate decides it with the same `evaluate` and
-the same switch as a steer. The rule `orchestrator-reply` covers it. With the
-switch off, a post opens an attention item. No post skips the gate, because any
-team lead can read any thread of the board.
+Its `subscribe` and `unsubscribe` may name only the orchestrator's own seat. The
+host denies the native write actions of that tool: `post`, `reply`,
+`set_status`, `create_channel`, `attach`, and `detach`. The denial text names
+`board_post`. A thin wrapper tool of the same name wraps the Board tool, or a
+tool hook does. Epic E2 decides which, and the default is the wrapper. The host
+wraps the writes (`post`, `reply`, and `set_status`) in one gated tool,
+`board_post`. The `agents_to_notify` list is a field of `post` and `reply`.
+Each call is a policy action of the kind `board-post`. The steer gate decides
+it with the same `evaluate` and the same switch as a steer. The rule
+`orchestrator-reply` covers it through its `kinds` field, which policy files
+now carry, with a migration. With the switch off, a post opens an attention
+item and the host stores the post. An Allow press runs the stored post through
+the same `board-post` executor, which E2 builds. No orchestrator post skips the
+gate, because any team lead can read any thread of the board.
 
 **The wake rule.** Board notices reach only a conversation that is running, so
 the host does not use them. The host scans the board for posts after a
-watermark that it saves in the store. A post of a team lead in a thread that the
-orchestrator subscribes to gives the orchestrator one host input. The input
-holds the post as a quoted data block, and its request id is
-`board:<messageId>`. Posts that arrive within five seconds join one input. The
-orchestrator answers a blocker with a steer, with `board_post`, or with a
-message to the engineer. A team lead that a post addresses learns of it at its
-next board call. The bridge adds the number of unread posts to the result when the host can read it from the board index. The spike checks that. The host
-sends a team lead the fixed steer `Read board thread <id>` only under a policy
-rule of scope `steer`. The default verdict of that rule is ASK. The text of the
-steer never holds post text.
+watermark that it saves in the store. The scan uses the board store read that
+E1 names. A post of a team lead that names the orchestrator in `agents_to_notify`
+gives the orchestrator one host input (E4). A post that names no orchestrator
+does not wake it. The orchestrator reads it on its next board read or turn
+stop. The input holds the post as a quoted data block, and its request id is
+`board:<messageId>`. The join window is a fixed window of 5 seconds from the first
+post of a group. Posts of the same lead in the same thread inside that window join
+it. Per lead, at most 30 board calls per minute. The cap is 50 wake inputs per day
+per orchestrator. Over the cap,
+posts stay on the board, and the next orchestrator read shows them. The orchestrator
+answers a blocker with a steer, with `board_post`, or with a message to the
+engineer. The bridge adds the number of unread posts to the result when the
+host can read it from the board index. The spike checks that.
+
+**The lead wake (E5).** One scan, one watermark, two effects. The wake scan (E4)
+runs once over the board after one saved watermark. For each new post, if
+`agents_to_notify` names the orchestrator, the scan sends it one input. The second
+effect, for a team lead, is this steer. A post that names a team lead in
+`agents_to_notify`
+sends that lead the fixed steer `Read board thread <threadId>`. The policy kind is
+`board-steer`. The rule verdict is ALLOW for that fixed text only, and the
+steer text never holds post text. Every other send to a team lead stays ASK.
+The dedupe key is `(lead, threadId, last message id of the thread)`. The
+orchestrator's brief to an idle team lead uses this same path. The board-steer
+rule gives ALLOW for the fixed text only. The engineer decided this on
+2026-12-21, because goals 2 and 3 need a lead to wake without a human press.
+Every other send to a team lead stays ASK. board-steer ALLOW does not depend on the
+orchestrator's answer switch. The switch controls only the orchestrator's
+board_post. The seat-input key is the dialog id, which is the request id. The steer
+key (lead, thread id, last message id) is a different key for a different path.
+The host first sends the wake input or the steer. It then saves the watermark. On
+restart the scan resumes after the saved watermark. A crash between the send and
+the save repeats at most one wake input. This is accepted, because the steer is
+fixed text and the repeat only re-prompts the lead.
+
+**The board view (E6).** The design adds two read-only routes,
+`/api/board` and `/api/board/thread/<id>`. They redact with the same redactor
+as posts, and they sit behind the same token as the existing web page. No route
+writes. The goals do not require E6, and the reviewer recommends it.
 
 **Limits.** Sub agents of a team lead get no board tool. The team lead cannot
 close a thread, attach a conversation, or write to another board. Posts and
@@ -178,20 +251,27 @@ seats live in the Durable store, and the host stays its one writer.
 The orchestrator hears a blocker when it is posted. Two team leads can share a
 finding, and the engineer can read the threads. The cost is one Durable turn for
 each board call, so the design suits posts and not chat. The bridge is a new
-host package and a new Pi extension that the host copies into each agent
-folder. A lead can send forged text, as it can in any message, so the host
-treats each post as data and gates each send.
+host package and one new Pi extension file. The step that starts a team lead copies
+the file into the lead's pi-env extensions path, next to the other extensions. No new
+folder is added. A lead can send forged text, as it can in any message. The host
+therefore treats each post as data, and it gates each send to a team lead. The board
+has no access control list. So every team lead reads every thread, and a lead
+reads another lead's post as data, not as an instruction.
 
-The design needs a spike first. Nobody has run a board call in a seat with a bridge model on Durable 1.8. Nobody has sent a request from a sandboxed extension over the editor dialog.
+The design needs a spike first (E1). Nobody has run a board call in a seat with a
+bridge model on Durable 1.8. Nobody has sent a request from a sandboxed extension
+over the editor dialog.
 
 ## Not decided
 
-Whether the engineer wants a board view on the web page. Whether sub agents may
-read a board. Whether a closed thread should be summarised by a model. Whether a reply can use the host method `post` and so skip the seat turn.
+Whether the engineer wants a board view on the web page (E6). The design
+recommends it, and the goals do not require it. Whether sub agents may read a
+board. Whether a closed thread should be summarised by a model. Whether a reply
+can use the host method `post` and so skip the seat turn.
 
 ## Value delivered
 
-A team lead can raise a blocker between stops, and the orchestrator can answer
+A team lead can raise a blocker between stops. The orchestrator can answer
 it at once or send it to the engineer. Two team leads on one repo can share what
 they find, and the orchestrator reads that traffic with its own tool.
 
@@ -200,4 +280,4 @@ they find, and the orchestrator reads that traffic with its own tool.
 Context `cobuilder-priority`. The host code goes in
 `priority-dev/hosts/durable/board_bridge`. The Pi extension goes in
 `priority-dev/team_lead_extension`. The gate and the policy core gain one action
-kind.
+kind, `board-post`, and one fixed steer kind, `board-steer`.
