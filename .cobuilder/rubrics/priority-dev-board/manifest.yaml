@@ -1,0 +1,11 @@
+feature: priority-dev-board
+test_command: "cd priority-dev && npm test --workspace probes/board_seat"
+thresholds:
+  accept: 0.90
+  investigate: 0.70
+max_attempts: 3
+slices:
+  - {id: 1, name: "E1 A seat posts with no model call", weight: 0.30}
+  - {id: 2, name: "E1 A sandboxed team lead posts from Pi", weight: 0.25}
+  - {id: 3, name: "E1 A host kill runs no board call twice", weight: 0.25}
+  - {id: 4, name: "E1 Each interrupted call is reported", weight: 0.20}
