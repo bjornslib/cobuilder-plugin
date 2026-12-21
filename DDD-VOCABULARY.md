@@ -216,6 +216,13 @@ _Avoid_: habit-sensors (the external tool the script calls, not the file)
 
 `verify_bundle.py` reads the file as the optional `habit.smells` key.
 
+<a id="full-tree-habit-record"></a>
+**Full-tree habit record** (`architect`):
+The JSON file `habit-scan-all.json` that `review_findings.py scan` writes beside the review reports. It holds the output of `habit-sensors --all` for the whole repository, in the shape of the habit-smells record with `scope` set to `all`.
+_Avoid_: whole-repository scan (the same record; use this name), habit-smells record (the branch-scoped file of `habit_smells.py`), habit-sensors (the external tool)
+
+The join reads it as its habit source (ADR-0051). The scan writes the record in each case, and exits 1 when `available` or `run_complete` is false.
+
 <a id="recorded-residual"></a>
 **Recorded residual** (`architect`):
 One `oversized-function` sensor finding of 13 to 30 lines. It is one render unit, one test case, or one setup unit.
