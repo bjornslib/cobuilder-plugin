@@ -42,6 +42,7 @@ related_concerns: []
 history:
   - { state: decided, date: 2026-12-19, note: "Drafted by design mode for the priority-dev-board design. The engineer asked for board tools for the orchestrator and the team leads, and left the design options to the agent. He asked for all three options and for the levels 1 to 3 of the chosen one." }
   - { state: decided, date: 2026-12-21, note: "The engineer set board-steer to ALLOW for the fixed text only. The design added the board-pending restart input." }
+  - { state: decided, date: 2026-12-21, note: "The engineer chose to build the board view (E6) and one PR for all seven epics." }
 maps_to:
   context: cobuilder-priority
   modules: [priority-dev/hosts/durable/board_bridge, priority-dev/hosts/durable/steer_gate, priority-dev/hosts/durable/stop_delivery, priority-dev/hosts/durable/engineer_channels, priority-dev/core/policy_execution, priority-dev/team_lead_extension]
@@ -313,8 +314,7 @@ over the editor dialog.
 
 ## Not decided
 
-Whether the engineer wants a board view on the web page (E6). The design
-recommends it, and the goals do not require it. Whether sub agents may read a
+Whether sub agents may read a
 board. Whether a closed thread should be summarised by a model. Whether a reply
 can use the host method `post` and so skip the seat turn.
 
