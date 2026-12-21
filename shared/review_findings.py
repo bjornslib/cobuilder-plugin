@@ -5,7 +5,7 @@
 # ///
 """Join the habit and structure findings of one review into one keyed record.
 
-Usage: uv run shared/review_findings.py join --repo <dir> --habit <file> --structure <file> --out <record.json>
+Usage: uv run shared/review_findings.py join --repo <dir> --habit <file> --structure <file> [--judgments <file> ...] --out <record.json>
 
 Each finding gets a review key and the blob hash of its file at the record commit. Every
 finding starts with the judgment `unjudged` and the mark null. The command exits 1 and
@@ -19,7 +19,7 @@ import json
 import sys
 from pathlib import Path
 
-from review_findings_lib import gitfiles, join, sources
+from review_findings_lib import gitfiles, join, judgments, sources
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -29,6 +29,8 @@ def _parser() -> argparse.ArgumentParser:
     joiner.add_argument("--repo", required=True, type=Path, help="the git repo that the scan read")
     joiner.add_argument("--habit", required=True, type=Path, help="the habit record")
     joiner.add_argument("--structure", required=True, type=Path, help="the structure record")
+    joiner.add_argument("--judgments", nargs="+", type=Path, default=[], metavar="FILE",
+                        help="judgment files to apply by review key")
     joiner.add_argument("--out", required=True, type=Path, help="where to write the joined record")
     return parser
 
@@ -41,7 +43,8 @@ def _join(args: argparse.Namespace) -> int:
     names = {"habit": args.habit.name, "structure": args.structure.name}
     try:
         record = join.build_record(args.repo, _load(args.habit), _load(args.structure), names)
-    except (sources.SourceError, gitfiles.GitError) as exc:
+        unmatched = judgments.apply_judgments(record, [_load(p) for p in args.judgments], args.repo)
+    except (sources.SourceError, gitfiles.GitError, judgments.JudgmentError, OSError, ValueError) as exc:
         print(f"review_findings: {exc}", file=sys.stderr)
         return 1
     args.out.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
@@ -49,9 +52,8 @@ def _join(args: argparse.Namespace) -> int:
     for finding in record["findings"]:
         types[finding["type"]] = types.get(finding["type"], 0) + 1
     judged = sum(1 for f in record["findings"] if f["judgment"]["value"] != join.UNJUDGED)
-    # Slice 1 reads no judgment file, so no judgment can be unmatched.
     summary = {"ok": True, "findings": len(record["findings"]), "types": types,
-               "judged": judged, "unmatched": []}
+               "judged": judged, "unmatched": unmatched}
     print(json.dumps(summary))
     return 0
 
