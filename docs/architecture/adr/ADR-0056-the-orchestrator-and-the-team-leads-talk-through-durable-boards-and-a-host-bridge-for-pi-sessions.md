@@ -143,9 +143,12 @@ tool call with the checked arguments. Then it ends the turn. The call costs no
 model tokens. Before the host runs a call, it writes the call, its dialog id, and
 the seat to the store, with state `in-flight`. After the call returns, it writes
 state `done` with the result. The request id is the dialog id. On restart, a call
-in state `in-flight` is not re-run. The host returns
-`outcome unknown: the host restarted during the call` as the result of the lead's
-next bridge call. The lead decides. A call
+in state `in-flight` is not re-run. The host records
+`outcome unknown: the host restarted during the call` in a `pending_outcomes` list.
+It adds each pending outcome to the `pending_outcomes` field of the seat's next
+bridge result, beside the result of the call that runs. The call still runs. The
+host marks an outcome reported once it writes the outcome into a result. The lead
+decides. A call
 in state `done` returns the saved result. A call with no stored record is new and
 runs once. Pi sends no re-send after a host restart, because the pipe closes within
 30 seconds (ADR-0054). A second

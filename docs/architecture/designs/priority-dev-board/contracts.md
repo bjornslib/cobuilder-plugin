@@ -48,9 +48,11 @@ The host answers on stdin with the same `id`:
   the store, with state `in-flight`. After the call returns, it writes state
   `done` with the result. The request id is the dialog id. On restart, a call in
   state `in-flight` is not re-run. The host reports it to the seat as
-  `outcome unknown: the host restarted during the call`. The host returns that
-  text as the result of the lead's next board call, so the lead learns it on its
-  next bridge call. The lead decides. A
+  `outcome unknown: the host restarted during the call`. The host keeps a
+  `pending_outcomes` list in the store. It adds each pending outcome to the
+  `pending_outcomes` field of the seat's next bridge result. That field sits
+  beside the result of the call that runs, and the call still runs. The host marks
+  an outcome reported once it writes the outcome into a result. The lead decides. A
   call in state `done` returns the saved result. A call with no stored record is
   new and runs once. Pi sends no re-send after a host restart, because the pipe
   closes within 30 seconds (ADR-0054). A second identical post is a new dialog

@@ -1,11 +1,11 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-21T04:25:57Z",
+  "built_at": "2026-12-21T04:30:42Z",
   "sources": {
-    "git_head": "64108dd69ec41412b01a832575d47603086e1a7a",
+    "git_head": "9102bafb29b233b2860c4c8dd2b79871322d194b",
     "trees": {
-      "docs/architecture/adr": "sha256:1564856550b2368795ad0b15e9dde87804e8b6b095ca0f5f68eb877d50375882",
-      "docs/architecture/designs": "sha256:51883f46c9a611384c3839b2fb4662ffbbe426351a3343cce187ae6fb2e93295",
+      "docs/architecture/adr": "sha256:063ec020131c3a32e34ae51482e4668fa5aee50db4f950777232f5eab8498012",
+      "docs/architecture/designs": "sha256:ce4aec5be87b5d272b5d9bbf390c58009ca3ba77bfeeecac4090e69755d94755",
       "docs/architecture/contexts": "sha256:a646c1d534dcd9c37f5f0b0c14e0a687416b1c15f1a8eb9bab88f22ff2d32c04",
       "docs/plans": "sha256:f7f0155ccc5a1d41d4219dbd921c8c1373e5d39c5349803a416070c22c85aaf5",
       ".cobuilder/rubrics": "sha256:384d2bfbf4e35f348a1ad0560defdf178e46f5d42fd9c13a5cf6c61f71c4cf20"

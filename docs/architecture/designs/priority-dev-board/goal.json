@@ -156,10 +156,22 @@
       "changed": null,
       "feedback_class": null,
       "draft_review": {
-        "reviewer": "reviewer, blind rubric (CRITICAL C4 at 0.5 before fix)",
-        "score": 0.95,
-        "verdict": "FAIL"
-      }
+      "reviewer": "reviewer, blind rubric",
+      "score": 0.95,
+      "verdict": "FAIL",
+      "note": "CRITICAL C4 (restart idempotency) at 0.5 before fix"
     }
-  ]
+  },
+  {
+    "n": 8,
+    "changed": true,
+    "feedback_class": "material",
+    "draft_review": {
+      "reviewer": "reviewer, blind rubric",
+      "score": 0.97,
+      "verdict": "PASS",
+      "note": "scored before the pending_outcomes change; the PASS does not cover the restart notice sentence"
+    }
+  }
+]
 }
