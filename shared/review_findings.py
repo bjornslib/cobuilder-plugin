@@ -6,11 +6,15 @@
 """Join the habit and structure findings of one review into one keyed record.
 
 Usage: uv run shared/review_findings.py join --repo <dir> --habit <file> --structure <file> [--judgments <file> ...] --out <record.json>
+       uv run shared/review_findings.py scan --repo <dir> --out <habit-scan-all.json>
 
 Each finding gets a review key and the blob hash of its file at the record commit. Every
 finding starts with the judgment `unjudged` and the mark null. The command exits 1 and
 writes no record when the habit record is incomplete or git fails. It exits 2 for a usage
 error. The record commit is the `commit` of the structure record, or HEAD when that is null.
+
+`scan` runs `habit-sensors --all` in the repo and writes the full-tree habit record. It exits 0
+even when the tool is missing, and the record then holds `available` false.
 """
 from __future__ import annotations
 
@@ -19,12 +23,15 @@ import json
 import sys
 from pathlib import Path
 
-from review_findings_lib import gitfiles, join, judgments, sources
+from review_findings_lib import gitfiles, join, judgments, scan, sources
 
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="review_findings.py", description=__doc__.splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
+    scanner = commands.add_parser("scan", help="run habit-sensors --all and write the full-tree habit record")
+    scanner.add_argument("--repo", required=True, type=Path, help="the git repo to scan")
+    scanner.add_argument("--out", required=True, type=Path, help="where to write the habit record")
     joiner = commands.add_parser("join", help="key the findings and write the joined record")
     joiner.add_argument("--repo", required=True, type=Path, help="the git repo that the scan read")
     joiner.add_argument("--habit", required=True, type=Path, help="the habit record")
@@ -58,8 +65,21 @@ def _join(args: argparse.Namespace) -> int:
     return 0
 
 
+def _scan(args: argparse.Namespace) -> int:
+    record = scan.scan_all(args.repo)
+    try:
+        args.out.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    except OSError as exc:
+        print(f"review_findings: {exc}", file=sys.stderr)
+        return 1
+    print(json.dumps({"ok": True, "available": record["available"], "run_complete": record["run_complete"]}))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
+    if args.command == "scan":
+        return _scan(args)
     return _join(args)
 
 
