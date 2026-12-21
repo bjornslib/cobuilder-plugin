@@ -9,7 +9,7 @@ Test command: `uv run pytest tests -q`
 | # | Epic | Slice | Ends with | Score | State |
 |---|---|---|---|---|---|
 | | **`review-findings-feedback/E1` - The joined findings record.** The shared/ scripts give each finding a review key and join the findings, the judgments, and the marks into one record. | | | | |
-| 1 | `review-findings-feedback/E1` | Tracer bullet: join writes the record with review keys | `review_findings.py join` on a temporary repo writes `review-findings.json`. Each finding appears once with a unique key, `mark` null, and `unjudged`. A second join of one commit gives the same keys and `file_sha` values | — | pending |
+| 1 | `review-findings-feedback/E1` | Tracer bullet: join writes the record with review keys | `review_findings.py join` on a temporary repo writes `review-findings.json`. Each finding appears once with a unique key, `mark` null, and `unjudged`. A second join of one commit gives the same keys and `file_sha` values | 1 (attempt 3) | done |
 | 2 | `review-findings-feedback/E1` | Judgment files join by review key | `join --judgments` reads the 2026-11-30 shape and a keyed shape. Each matched finding holds `judgment.value`. A bad value or a repeated key exits 1, and an unmatched judgment is listed | — | pending |
 | 3 | `review-findings-feedback/E1` | A full-tree scan feeds the join | `review_findings.py scan` writes `habit-scan-all.json` from `habit-sensors --all`, with `available` and `run_complete`. `join` reads that file as its habit source. Depends on decision 1 of `03-program-design.md` | — | pending |
 | | **`review-findings-feedback/E2` - The finding type block.** The report shows one block for each finding type, and the page script builds the marks file. | | | | |

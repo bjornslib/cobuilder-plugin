@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.10"
+# dependencies = []
+# ///
+"""Join the habit and structure findings of one review into one keyed record.
+
+Usage: uv run shared/review_findings.py join --repo <dir> --habit <file> --structure <file> --out <record.json>
+
+Each finding gets a review key and the blob hash of its file at the record commit. Every
+finding starts with the judgment `unjudged` and the mark null. The command exits 1 and
+writes no record when the habit record is incomplete or git fails. It exits 2 for a usage
+error. The record commit is the `commit` of the structure record, or HEAD when that is null.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+from review_findings_lib import gitfiles, join, sources
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="review_findings.py", description=__doc__.splitlines()[0])
+    commands = parser.add_subparsers(dest="command", required=True)
+    joiner = commands.add_parser("join", help="key the findings and write the joined record")
+    joiner.add_argument("--repo", required=True, type=Path, help="the git repo that the scan read")
+    joiner.add_argument("--habit", required=True, type=Path, help="the habit record")
+    joiner.add_argument("--structure", required=True, type=Path, help="the structure record")
+    joiner.add_argument("--out", required=True, type=Path, help="where to write the joined record")
+    return parser
+
+
+def _load(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _join(args: argparse.Namespace) -> int:
+    names = {"habit": args.habit.name, "structure": args.structure.name}
+    try:
+        record = join.build_record(args.repo, _load(args.habit), _load(args.structure), names)
+    except (sources.SourceError, gitfiles.GitError) as exc:
+        print(f"review_findings: {exc}", file=sys.stderr)
+        return 1
+    args.out.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    types: dict[str, int] = {}
+    for finding in record["findings"]:
+        types[finding["type"]] = types.get(finding["type"], 0) + 1
+    judged = sum(1 for f in record["findings"] if f["judgment"]["value"] != join.UNJUDGED)
+    # Slice 1 reads no judgment file, so no judgment can be unmatched.
+    summary = {"ok": True, "findings": len(record["findings"]), "types": types,
+               "judged": judged, "unmatched": []}
+    print(json.dumps(summary))
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _parser().parse_args(argv)
+    return _join(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
