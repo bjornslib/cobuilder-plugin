@@ -33,15 +33,16 @@ Score rule: each criterion has a weight, and the weights sum to 1.0. A CRITICAL 
 
 ### C3 - No other behaviour changes, and the code keeps inside the habit limits
 **Weight:** 0.30
-**Must be true:** The full suite passes, with the scan and habit-smells tests of the base all still present. `habit_smells.py` changes only in `stated_interpreter`. The feedback command reports no finding on a file of this pass.
+**Must be true:** The full suite passes, with the scan and habit-smells tests of the base all still present. `habit_smells.py` changes only in `stated_interpreter`. The pass adds no habit finding: each finding that the feedback command reports on a file of this pass also exists at `<base>`. A test file name spells its subject correctly.
 **Evidence to check:**
 - Run the test command, and run `git diff <base> --stat`.
-- Run the feedback command.
+- Run the feedback command with `--base <base>`, and compare each finding with the same file at `<base>`. A finding in code that the pass did not change existed before the pass.
 **Scoring:**
-- 1.0 - the suite passes, the diff stays in scope, and the feedback command reports no finding.
-- 0.5 - one habit finding on a file of this pass.
+- 1.0 - the suite passes, the diff stays in scope, and the pass adds no habit finding.
+- 0.5 - the pass adds one habit finding.
 - 0.0 - a test fails, a base test is gone, or a file outside the scope changed.
 
 ## Out of scope - do not penalise
 - The folder-crowding advice for `tests/` and `shared/`.
+- The findings that `shared/habit_smells.py` held at `<base>`: `collect` complexity, `collect` statement count, and the file length. The engineer recorded them as a backlog item on 2026-12-21. C3 first counted them, and that wording was wrong.
 - Names in files that this pass does not touch.
