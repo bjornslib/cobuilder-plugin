@@ -47,6 +47,14 @@ GARBAGE_STUB = "#!/usr/bin/env python3\n" + RECORD_CALL + """\
 sys.stdout.write("this is not a JSON array\\n")
 """
 
+# A stub the OS cannot exec: its shebang sits below the first line, so exec fails
+# with ENOEXEC and the scan must fall back to the python the shebang names. The
+# coding line lets python run the file despite the non-UTF-8 bytes it holds.
+NO_EXEC_STUB = """\
+# -*- coding: latin-1 -*-
+#!/usr/bin/env python3
+"""
+
 
 def full_payload() -> list:
     """Return a full run: three habit smells and one duplicated-code group with two members."""
@@ -81,6 +89,27 @@ def stubbed_path(payload: list, folder: Path) -> str:
     out_file = folder / "payload.json"
     out_file.write_text(json.dumps(payload), encoding="utf-8")
     return raw_stub(f"OUT_FILE = {str(out_file)!r}\n" + STUB, folder)
+
+
+def non_executable_stub(payload: list, folder: Path) -> str:
+    """Put a habit-sensors stub on PATH that the OS cannot exec (its shebang sits
+    below the first line) and that holds non-UTF-8 bytes. Return the PATH value."""
+    bin_dir = folder / "bin"
+    bin_dir.mkdir(parents=True)
+    out_file = folder / "payload.json"
+    out_file.write_text(json.dumps(payload), encoding="utf-8")
+    body = (NO_EXEC_STUB
+            + f"OUT_FILE = {str(out_file)!r}\n"
+            + RECORD_CALL
+            + """\
+with open(OUT_FILE) as f:
+    sys.stdout.write(f.read())
+"""
+            + "# trailing bytes: \xff\xfe\n")
+    tool = bin_dir / "habit-sensors"
+    tool.write_bytes(body.encode("latin-1"))
+    tool.chmod(0o755)
+    return f"{bin_dir}{os.pathsep}{os.environ.get('PATH', '')}"
 
 
 def empty_path(tmp_path: Path) -> str:

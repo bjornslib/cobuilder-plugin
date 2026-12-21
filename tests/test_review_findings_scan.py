@@ -1,8 +1,8 @@
 """The scan command runs the tool and writes the record (slice 3 of review-findings-feedback, epic E1).
 
 `scan` runs `habit-sensors --all` in the repo given by --repo. A run that succeeds
-writes the full record: every group of the tool output, all six keys, and
-`available_reason` null. Each case stubs `habit-sensors` on PATH, which records
+writes the full-tree habit record: every group of the tool output, all six keys,
+and `available_reason` null. Each case stubs `habit-sensors` on PATH, which records
 its argv and cwd, then runs the real CLI.
 """
 from __future__ import annotations

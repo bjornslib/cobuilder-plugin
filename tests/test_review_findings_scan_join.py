@@ -1,8 +1,8 @@
-"""Join reads the scan record as its habit source (slice 3 of review-findings-feedback, epic E1).
+"""Join reads the full-tree habit record as its habit source (slice 3 of review-findings-feedback, epic E1).
 
-`join --habit habit-scan-all.json` gives one finding for each issue of the scan
-record, the same findings a habit-smells record gives, and it refuses a scan
-record that is incomplete or from a missing tool.
+`join --habit habit-scan-all.json` gives one finding for each issue of the
+full-tree habit record, the same findings a habit-smells record gives, and it
+refuses a full-tree habit record that is incomplete or from a missing tool.
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from _review_findings_scan_support import (
 EXPECTED_TYPES = {**EXPECTED_SMELLS, "duplicated-code": 1, "structure:name-stem-cluster": 1}
 
 
-def test_join_reads_the_scan_record_as_its_habit_source(tmp_path):
+def test_join_reads_the_full_tree_habit_record_as_its_habit_source(tmp_path):
     root = sample_repo(tmp_path)
     scan_proc, scan_out, _ = run_scan(root, tmp_path / "scan", stubbed_path(full_payload(), tmp_path / "stub"))
     assert scan_proc.returncode == 0, scan_proc.stderr
@@ -28,7 +28,7 @@ def test_join_reads_the_scan_record_as_its_habit_source(tmp_path):
     assert load_record(record_out)["sources"]["habit"] == "habit-scan-all.json"
 
 
-def test_join_of_scan_record_gives_the_findings_of_a_habit_smells_record(tmp_path):
+def test_join_of_the_full_tree_habit_record_gives_the_findings_of_a_habit_smells_record(tmp_path):
     root = sample_repo(tmp_path)
     scan_proc, scan_out, _ = run_scan(root, tmp_path / "scan", stubbed_path(full_payload(), tmp_path / "stub"))
     assert scan_proc.returncode == 0, scan_proc.stderr
@@ -44,7 +44,7 @@ def test_join_of_scan_record_gives_the_findings_of_a_habit_smells_record(tmp_pat
     assert findings == load_record(from_smells)["findings"]
 
 
-def test_join_refuses_an_incomplete_scan_record(tmp_path):
+def test_join_refuses_an_incomplete_full_tree_habit_record(tmp_path):
     root = sample_repo(tmp_path)
     scan_proc, scan_out, _ = run_scan(root, tmp_path / "scan",
                                       stubbed_path(full_payload() + [INCOMPLETE], tmp_path / "stub"))
@@ -54,7 +54,7 @@ def test_join_refuses_an_incomplete_scan_record(tmp_path):
     assert not record_out.exists(), record_out
 
 
-def test_join_refuses_a_scan_record_from_a_missing_tool(tmp_path):
+def test_join_refuses_a_full_tree_habit_record_from_a_missing_tool(tmp_path):
     root = sample_repo(tmp_path)
     scan_proc, scan_out, _ = run_scan(root, tmp_path / "scan", empty_path(tmp_path))
     assert scan_proc.returncode == 1, scan_proc.stderr
