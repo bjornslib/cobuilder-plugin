@@ -18,7 +18,7 @@ Test command: `uv run pytest tests -q`
 | 6 | `review-findings-feedback/E2` | Review mode writes the blocks into the technical report | Steps 11 and 12 run `scan`, `join`, and `render`. The template holds the marker pair once. A blind agent writes the blocks into the technical report and keeps the top-10 rule in the founder report | 1 (attempt 3) | done |
 | | **`review-findings-feedback/E3` - The marks gate and the backlog step.** A gate command checks a marks file against the record, and the backlog step reads only the checked marks. | | | | |
 | 7 | `review-findings-feedback/E3` | The marks gate checks a marks file | `review_findings.py gate` fails on a repeated key or a bad value, and the record stays the same. An unknown key or a changed `file_sha` goes in `stale`. A different commit warns. The score output is the same with and without marks | 1 (attempt 1) | done |
-| 8 | `review-findings-feedback/E3` | The backlog step reads only checked fix marks | Step 12 and "Propose a backlog design" run `gate` before the backlog. A blind agent, given a report and a marks file, writes a backlog whose finding keys equal the checked `fix` keys | — | pending |
+| 8 | `review-findings-feedback/E3` | The backlog step reads only checked fix marks | Step 12 and "Propose a backlog design" run `gate` before the backlog. A blind agent, given a report and a marks file, writes a backlog whose finding keys equal the checked `fix` keys | 1 (attempt 2) | done |
 
 ## Slices that edit prose that steers an agent
 

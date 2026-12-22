@@ -24,6 +24,8 @@ They are `architect`, `pr`, `artifact`, `implement`, the umbrella `cobuilder-ful
 **Command** (`cobuilder-packaging`):
 A thin dispatcher file under a plugin's `commands/*.md`. Its only job is one `Skill(...)` call into the same plugin.
 
+A script such as `tracker.py` or `review_findings.py` has subcommands, and a subcommand is not a Command.
+
 <a id="skill"></a>
 **Skill** (`cobuilder-packaging`):
 An auto-discovered directory under a plugin's `skills/`. The shared skills `mermaid` and `ste-writing` reach each plugin that needs them through a symlink.
@@ -294,7 +296,7 @@ _Avoid_: feedback file (the name in the report proposal), ledger (the comment st
 
 <a id="marks-gate"></a>
 **Marks gate** (`architect`):
-The `gate` command of `shared/review_findings.py`, with its modules in `shared/review_findings_lib/`. It checks a marks file against the joined findings record and writes the checked marks into the record.
+The `gate` subcommand of `shared/review_findings.py`, with its modules in `shared/review_findings_lib/`. It checks a marks file against the joined findings record and writes the checked marks into the record.
 _Avoid_: Gate 4a / 4b / 4c, Gate 2b (the approval gates of `implement`), gate field (a program envelope scalar)
 
 The backlog step reads only the checked `fix` marks.

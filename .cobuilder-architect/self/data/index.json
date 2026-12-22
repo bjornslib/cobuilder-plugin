@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-22T22:08:10Z",
+  "built_at": "2026-12-22T23:14:49Z",
   "sources": {
-    "git_head": "6fe3d695e9163f8ac20a896b89264c42b1256acd",
+    "git_head": "33e7767963a4eea28761eacd8b7b28d5690e86b4",
     "trees": {
       "docs/architecture/adr": "sha256:43a46983a18680beef32b3ca7ee57bb97aa4fa1a1e82ad76852afd4d43b89622",
       "docs/architecture/designs": "sha256:b944f0f5b6ebc0758a8048708c59e5f5a33afa005817f7d4e7591b93ea551c3a",
       "docs/architecture/contexts": "sha256:5e8702545be4a006f9bde37e870f88c6acc3e03f6807eb4712c5f0acf2ede3bf",
-      "docs/plans": "sha256:1416ca36b9aeee8525f39f892eed5bbecb20683676babb06b99bcd89906419d4",
-      ".cobuilder/rubrics": "sha256:146d39b060f15312cdbe2e2c6ce97c799ec0121614bcc9de0a83954aa56604f2"
+      "docs/plans": "sha256:bbd4d2c02747c1b12f938072d8038af5d5172c6121318111af1a0114731fa92c",
+      ".cobuilder/rubrics": "sha256:140d5be48beae0e858df672b6959447af0f36acc65604f73d0b39c91c393d317"
     }
   },
   "entities": {
@@ -6413,9 +6413,9 @@
         "n": 8,
         "title": "The backlog step reads only checked fix marks",
         "ends_with": "Step 12 and \"Propose a backlog design\" run `gate` before the backlog. A blind agent, given a report and a marks file, writes a backlog whose finding keys equal the checked `fix` keys",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
       },
       {
         "id": "review-link/1",
