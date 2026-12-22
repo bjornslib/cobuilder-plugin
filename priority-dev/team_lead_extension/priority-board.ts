@@ -1,5 +1,9 @@
 // The Pi extension of a team lead: one tool, `board`. A call is one `editor` dialog on stdout, and the host answers it on stdin
-// (contracts.md, "The RPC request of a team lead"). The file is copied alone into the lead's agent folder, so it imports nothing.
+// (contracts.md, "The RPC request of a team lead"). The file is copied alone into the lead's agent folder, so it has no relative import.
+// It imports only Node built-ins and Pi itself, which Pi gives to every extension.
+import { readdirSync, readFileSync } from "node:fs";
+import { basename, join } from "node:path";
+import { getAgentDir, parseFrontmatter } from "@earendil-works/pi-coding-agent";
 
 type Notice = { request_id: string; action: string; thread_id?: string; outcome: string };
 type Result = { v: 1; ok: true; text: string; pending_outcomes?: Notice[] } | { v: 1; ok: false; reason: string; pending_outcomes?: Notice[] };
@@ -53,6 +57,75 @@ function toolText(result: Result): string {
 	return notices === "" ? result.text : `${result.text.slice(0, end)}${notices}${result.text.slice(end)}`;
 }
 
+/** A file that does not exist gives `undefined`. Every other failure throws with the path, so the call is blocked. */
+function readIfPresent<T>(path: string, read: () => T): T | undefined {
+	try {
+		return read();
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+		throw new Error(`${path}: ${String(error)}`);
+	}
+}
+
+type AgentFile = { path: string; name: string; inherits: boolean; disabled: boolean };
+
+/** The agent type files of the user and of the project, named as pi-subagents 0.27.0 names them (`custom-agents.ts`). */
+function agentFiles(): AgentFile[] {
+	const cwd = process.cwd();
+	const folders = [join(getAgentDir(), "agents"), join(cwd, ".agents", "agents"), join(cwd, ".pi", "agents")];
+	return folders.flatMap((folder) =>
+		(readIfPresent(folder, () => readdirSync(folder)) ?? [])
+			.filter((file) => file.endsWith(".md"))
+			.flatMap((file) => {
+				const path = join(folder, file);
+				const fields = readIfPresent(path, () => parseFrontmatter(readFileSync(path, "utf8").replace(/^\uFEFF/, "")).frontmatter);
+				if (fields === undefined) return [];
+				const declared = typeof fields.name === "string" ? fields.name.trim() : "";
+				// pi-subagents skips a file whose declared name holds ":".
+				if (declared.includes(":")) return [];
+				return [{ path, name: declared || basename(file, ".md"), inherits: fields.inherit_context === true, disabled: fields.enabled === false }];
+			}),
+	);
+}
+
+/** The `fallbackSubagent` of both settings files. pi-subagents takes the project one; this check takes both. */
+function fallbackTypes(): string[] {
+	return [join(getAgentDir(), "subagents.json"), join(process.cwd(), ".pi", "subagents.json")].flatMap((path) => {
+		const settings = readIfPresent(path, () => JSON.parse(readFileSync(path, "utf8")) as { fallbackSubagent?: unknown } | null);
+		return typeof settings?.fallbackSubagent === "string" ? [settings.fallbackSubagent.trim()] : [];
+	});
+}
+
+/**
+ * The type file that would copy the conversation when pi-subagents runs `requested`. A type name ignores case. A missing, unknown, or
+ * disabled type runs the fallback type, so those files count too unless an enabled file has exactly the requested name.
+ */
+function inheritingFile(requested: string): string | undefined {
+	const files = agentFiles();
+	const named = (name: string) => files.filter((file) => file.name.toLowerCase() === name.toLowerCase());
+	const matches = named(requested);
+	const certain = matches.some((file) => file.name === requested) && !matches.some((file) => file.disabled);
+	const candidates = certain ? matches : [...matches, ...["general-purpose", ...fallbackTypes()].flatMap(named)];
+	return candidates.find((file) => file.inherits)?.path;
+}
+
+/** Why an `Agent` call would copy the lead's conversation, or `undefined` when it would not. */
+function copyReason(input: Record<string, unknown>): string | undefined {
+	if (input.inherit_context === true) {
+		return "inherit_context would copy board messages to the sub agent. Call Agent without it, and put what the sub agent needs in the prompt.";
+	}
+	// A resume continues the sub agent's own session. pi-subagents copies no conversation into it.
+	if (typeof input.resume === "string" && input.resume !== "") return undefined;
+	try {
+		const path = inheritingFile(typeof input.subagent_type === "string" ? input.subagent_type.trim() : "");
+		if (path === undefined) return undefined;
+		return `${path} sets inherit_context, which would copy board messages to the sub agent. Pick another agent type.`;
+	} catch (error) {
+		const why = error instanceof Error ? error.message : String(error);
+		return `cannot check the agent type files for inherit_context, so no new sub agent starts. ${why}`;
+	}
+}
+
 /**
  * Only the team lead runs in `--mode rpc`. A sub agent session of pi-subagents loads this file again from the same agent folder in mode
  * print, so it gets no tool. It inherits `promptSnippet` and `promptGuidelines`, so the tool sets neither.
@@ -74,7 +147,8 @@ export default function priorityBoard(pi: Pi): void {
 	});
 	// A copy of the lead's conversation holds the board results that the lead read.
 	pi.on("tool_call", (event, ctx) => {
-		if (ctx.mode !== "rpc" || event.toolName !== "Agent" || event.input.inherit_context !== true) return undefined;
-		return { block: true, reason: "inherit_context would copy board messages to the sub agent. Call Agent without it, and put what the sub agent needs in the prompt." };
+		if (ctx.mode !== "rpc" || event.toolName !== "Agent") return undefined;
+		const reason = copyReason(event.input);
+		return reason === undefined ? undefined : { block: true, reason };
 	});
 }

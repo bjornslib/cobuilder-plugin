@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { type BoardTool, loadExtension, type SessionContext, type ToolCall, type ToolResult } from "./test_support/pi_lead_modules.ts";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { type BoardTool, leadFolders, loadExtension, type SessionContext, type ToolCall, type ToolResult } from "./test_support/pi_lead_modules.ts";
 
 const BLOCK = '<board-data lead="alpha" thread="t1">\n"Parser rejects the new format"\n</board-data>';
 
@@ -39,6 +39,24 @@ async function call(answer: string | undefined, params: Record<string, unknown> 
 
 const notice = { request_id: "dialog-9", action: "post", thread_id: "</board-data>", outcome: "outcome unknown: the host restarted during the call" };
 
+let folders: Awaited<ReturnType<typeof leadFolders>>;
+beforeEach(async () => {
+	// Load first: the module loader cannot resolve the file under the mocked work folder.
+	await loadExtension();
+	folders = await leadFolders();
+	vi.stubEnv("PI_CODING_AGENT_DIR", folders.agentDir);
+	vi.spyOn(process, "cwd").mockReturnValue(folders.cwd);
+});
+afterEach(async () => {
+	vi.unstubAllEnvs();
+	vi.restoreAllMocks();
+	await folders.remove();
+});
+
+const agentFile = (frontmatter: string) => `---\n${frontmatter}\n---\nDo the work.\n`;
+const INHERITS = agentFile("inherit_context: true");
+const agentCall = async (input: Record<string, unknown>) => (await startSession("rpc")).toolCall({ toolName: "Agent", input });
+
 describe("the priority-board Pi extension", () => {
 	it("gives a sub agent session (mode print) no board tool", async () => {
 		expect((await startSession("print")).tools).toEqual([]);
@@ -64,6 +82,63 @@ describe("the priority-board Pi extension", () => {
 		expect(lead.toolCall({ toolName: "bash", input: { inherit_context: true } })).toBeUndefined();
 		const other = await startSession("print");
 		expect(other.toolCall({ toolName: "Agent", input: { inherit_context: true } })).toBeUndefined();
+	});
+
+	it.each(["agent/agents", "work/.pi/agents", "work/.agents/agents"])("blocks an agent type whose file in %s copies the conversation", async (dir) => {
+		await folders.write(`${dir}/reviewer.md`, INHERITS);
+		const result = await agentCall({ prompt: "p", subagent_type: "reviewer" });
+		expect(result?.block).toBe(true);
+		expect(result?.reason).toMatch(/inherit_context.*another agent type/s);
+	});
+
+	it("blocks when any file of the name sets it, even one that another file overrides", async () => {
+		await folders.write("agent/agents/reviewer.md", INHERITS);
+		await folders.write("work/.pi/agents/reviewer.md", agentFile("inherit_context: false"));
+		expect((await agentCall({ subagent_type: "reviewer" }))?.block).toBe(true);
+	});
+
+	it("takes the type from the frontmatter name before the file name, and ignores case and outer spaces", async () => {
+		await folders.write("work/.pi/agents/some-file.md", `\uFEFF---\r\nname: "Code Reviewer"\r\ninherit_context: true # why\r\n---\r\n`);
+		expect((await agentCall({ subagent_type: " code reviewer " }))?.block).toBe(true);
+		expect(await agentCall({ subagent_type: "some-file" })).toBeUndefined();
+	});
+
+	it("lets a type run when its own file does not copy the conversation", async () => {
+		await folders.write("work/.pi/agents/reviewer.md", agentFile('description: d\ninherit_context: "true"'));
+		await folders.write("work/.pi/agents/other.md", INHERITS);
+		await folders.write("work/.pi/agents/general-purpose.md", INHERITS);
+		await folders.write("work/.pi/agents/notes.txt", INHERITS);
+		expect(await agentCall({ subagent_type: "reviewer" })).toBeUndefined();
+	});
+
+	it.each([undefined, "", "no-such-type"])("checks general-purpose, the type that runs for subagent_type %j", async (subagent_type) => {
+		await folders.write("agent/agents/general-purpose.md", INHERITS);
+		expect((await agentCall({ subagent_type }))?.block).toBe(true);
+	});
+
+	it("checks the fallback type when the named type is disabled", async () => {
+		await folders.write("work/.pi/agents/reviewer.md", agentFile("enabled: false"));
+		await folders.write("work/.pi/agents/helper.md", INHERITS);
+		await folders.write("work/.pi/subagents.json", JSON.stringify({ fallbackSubagent: "helper" }));
+		expect((await agentCall({ subagent_type: "reviewer" }))?.block).toBe(true);
+	});
+
+	it("lets a resume run, which starts no new conversation copy", async () => {
+		await folders.write("agent/agents/reviewer.md", INHERITS);
+		expect(await agentCall({ subagent_type: "reviewer", resume: "a1" })).toBeUndefined();
+		expect((await agentCall({ subagent_type: "reviewer", resume: "" }))?.block).toBe(true);
+	});
+
+	it.each([
+		["an agent file that does not parse", "work/.pi/agents/broken.md", agentFile("name: [")],
+		["an agent file that cannot be read", "work/.pi/agents/broken.md/x", ""],
+		["an agent folder that cannot be listed", "agent/agents", ""],
+		["a settings file that does not parse", "agent/subagents.json", "{"],
+	])("blocks on %s, and names it", async (_case, file, content) => {
+		await folders.write(file, content);
+		const result = await agentCall({ subagent_type: "reviewer" });
+		expect(result?.block).toBe(true);
+		expect(result?.reason).toContain(file.replace(/\/x$/, ""));
 	});
 
 	it("registers one tool, board, with an object schema", async () => {

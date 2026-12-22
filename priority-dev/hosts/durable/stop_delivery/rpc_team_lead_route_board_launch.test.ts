@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { lstat, mkdir, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeEnv, opened, resetOpened } from "../../../probes/remote_coding/test_support/fake_open_process.ts";
@@ -87,6 +87,66 @@ describe("the launch of a sandboxed team lead", () => {
 		expect(restarted).toEqual(today);
 		expect(await textOf(extension)).toBe(await readFile(SOURCE, "utf8"));
 		expect(await textOf(join(teamLeadAgentDir(sessionFile), "kept.json"))).toBe("{}");
+	});
+});
+
+// The script writes into the agent folder outside the sandbox, and the lead can leave a link there between two starts.
+describe("the restart of a sandboxed team lead that left a link in its agent folder", () => {
+	/** Start a lead, let `plant` replace a part of its agent folder, restart it, and return its agent folder. */
+	async function restartedAfter(plant: (agentDir: string) => Promise<void>): Promise<string> {
+		const { route, childId, sessionFile } = await startLead(f.sandboxedLaunchOptions);
+		const agentDir = teamLeadAgentDir(sessionFile);
+		await f.launch(argvOf(0));
+		await plant(agentDir);
+		await route.restart(childId);
+		await f.launch(argvOf(1));
+		return agentDir;
+	}
+
+	/** A folder outside the agent folder, with a file of the name of the extension. */
+	async function otherFolder(): Promise<string> {
+		const folder = join(f.dir, "other");
+		await mkdir(folder);
+		await writeFile(join(folder, "priority-board.ts"), "not the extension");
+		return folder;
+	}
+
+	async function expectRealExtension(agentDir: string): Promise<void> {
+		for (const path of [agentDir, join(agentDir, "extensions"), join(agentDir, EXTENSION)]) expect((await lstat(path)).isSymbolicLink()).toBe(false);
+		expect(await textOf(join(agentDir, EXTENSION))).toBe(await readFile(SOURCE, "utf8"));
+	}
+
+	it("writes nothing through a linked extensions folder", async () => {
+		const other = await otherFolder();
+		const agentDir = await restartedAfter(async (agent) => {
+			await rm(join(agent, "extensions"), { recursive: true });
+			await symlink(other, join(agent, "extensions"));
+		});
+		expect(await filesOf(other)).toEqual(["priority-board.ts"]);
+		expect(await textOf(join(other, "priority-board.ts"))).toBe("not the extension");
+		await expectRealExtension(agentDir);
+	});
+
+	it("writes nothing through a linked extension file", async () => {
+		const target = join(await otherFolder(), "priority-board.ts");
+		const agentDir = await restartedAfter(async (agent) => {
+			await rm(join(agent, EXTENSION));
+			await symlink(target, join(agent, EXTENSION));
+		});
+		expect(await textOf(target)).toBe("not the extension");
+		await expectRealExtension(agentDir);
+	});
+
+	it("writes nothing through a linked agent folder, and copies the template again", async () => {
+		const other = await otherFolder();
+		const agentDir = await restartedAfter(async (agent) => {
+			await rm(agent, { recursive: true });
+			await symlink(other, agent);
+		});
+		expect(await filesOf(other)).toEqual(["priority-board.ts"]);
+		expect(await textOf(join(other, "priority-board.ts"))).toBe("not the extension");
+		expect(await filesOf(agentDir)).toEqual([...(await filesOf(f.template)), EXTENSION].sort());
+		await expectRealExtension(agentDir);
 	});
 });
 

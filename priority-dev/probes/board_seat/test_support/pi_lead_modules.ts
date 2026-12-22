@@ -1,3 +1,6 @@
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import { exportOf } from "./board_seat_modules.ts";
 import type { BoardFamilyHost } from "../board_family_contract.ts";
 import type { LaunchOptions } from "../../../hosts/durable/secret_sharing/team_lead_launch.ts";
@@ -36,3 +39,21 @@ export const EXTENSION_FILE = new URL("../../../team_lead_extension/priority-boa
 export const loadExtension = () => exportOf<PriorityBoardExtension>("../../../team_lead_extension/priority-board.ts", "default");
 export const loadAnswerBoardDialog = () => exportOf<AnswerBoardDialog>("../pi_dialog_answer.ts", "answerBoardDialog");
 export const loadPrepareSandboxedLead = () => exportOf<PrepareSandboxedLead>("../board_runs/sandboxed_lead_run.ts", "prepareSandboxedLead");
+
+/** Real temp folders for one lead: its agent folder (`PI_CODING_AGENT_DIR`) and its work folder. */
+export async function leadFolders() {
+	const root = await mkdtemp(join(tmpdir(), "lead-agents-"));
+	const agentDir = join(root, "agent");
+	const cwd = join(root, "work");
+	await mkdir(agentDir, { recursive: true });
+	await mkdir(cwd);
+	return {
+		agentDir,
+		cwd,
+		write: async (file: string, content: string) => {
+			await mkdir(dirname(join(root, file)), { recursive: true });
+			await writeFile(join(root, file), content);
+		},
+		remove: () => rm(root, { recursive: true, force: true }),
+	};
+}

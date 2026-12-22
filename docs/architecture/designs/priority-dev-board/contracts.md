@@ -17,6 +17,9 @@ section holds.
   not report it.
 - The Pi extension registers `board` only in RPC mode. In that mode it also blocks
   an `Agent` call with `inherit_context` true.
+- It also blocks an `Agent` call when a type file that can run sets
+  `inherit_context: true`. It reads the user folder and both project folders. If
+  it cannot read or parse a file, it blocks the call. A resume call runs.
 - A sandboxed launch puts the extension in the agent folder of the lead. A launch
   without a sandbox gives it to Pi with `-e`, and only when the route has a jobs
   root.
@@ -24,8 +27,9 @@ section holds.
 
 Open gaps:
 
-- An agent type file with `inherit_context: true` still copies the lead
-  conversation to a sub agent. The block reads only the arguments of the call.
+- The block does not read agent type files that a Pi package gives.
+- A prompt that starts with `@<type>` can start a sub agent without an `Agent`
+  call, so the block does not see it.
 - Nothing can start the same team lead again after a host restart. So a pending
   outcome cannot reach that lead.
 
