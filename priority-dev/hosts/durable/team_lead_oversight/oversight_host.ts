@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { Models } from "@earendil-works/pi-ai/models";
-import { createRegistry, defineExtension, defineTool, Harness } from "@earendil-works/pi-durable";
+import { type ConversationId, createRegistry, defineExtension, defineTool, Harness } from "@earendil-works/pi-durable";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { arr, bool, int, obj, opt, str } from "@earendil-works/pi-schema";
 import { createBoard } from "@howaboua/pi-durable-board";
@@ -16,6 +16,8 @@ import { heldPostPressTask, type HeldPostPressTask } from "../orchestrator_board
 import { readOnlyBoard } from "../orchestrator_board/read_only_board.ts";
 import { type StartTurn, startTeamLeadTool } from "../goal_delivery/start_team_lead_tool.ts";
 import type { PolicySource } from "../policy_source/policy_source.ts";
+import { withSeatModel } from "../team_lead_board/bridge_model.ts";
+import { teamLeadBoard } from "../team_lead_board/team_lead_board.ts";
 import { boardPostGate, steerGate, type GateDecision, type OrchestratorState } from "../steer_gate/steer_gate.ts";
 import { steerTeamLead, type SteerDeps, type SteerOutcome } from "../steer_delivery/steer_team_lead_tool.ts";
 import { childReadingRequestId, readStop, type ChildReading } from "../stop_delivery/child_reading.ts";
@@ -198,12 +200,14 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		return harness;
 	};
 	const redact = (value: string) => options.secrets?.redactor.redact(value) ?? value;
+	let leadBoard: ReturnType<typeof teamLeadBoard> | undefined;
 	const startTeamLead = async (task: string, inputNames: string[] = []) => {
 		const names = [...new Set([...secretNames(task), ...inputNames])];
 		if (options.secrets !== undefined) await learnSecrets(ports, options.secrets, names);
 		const started = await (options.secrets === undefined ? route.start(task) : route.start(task, { secrets: names }));
 		memory.refs.set(started.childId, { route: "R2a", sessionFile: started.sessionFile });
 		memory.started.set(started.childId, { childId: started.childId, task, startedAt: now() });
+		await leadBoard?.open(started.childId);
 		return started;
 	};
 	const board = createBoard({ summary: false });
@@ -228,18 +232,22 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	if (options.secrets !== undefined) await learnWholeVault(ports, { vaultDir: options.secrets.vaultDir, envFile: options.secrets.launch?.envFile, redactor: options.secrets.redactor });
 	const registry = createRegistry();
 	registry.install(tools);
-	const boardExtension = readOnlyBoard(board);
+	let rootId: ConversationId | undefined;
+	const boardExtension = readOnlyBoard(board, (id) => id === rootId);
 	registry.install(boardExtension);
 	const boardPress = heldPostPressTask(board.tool);
 	registry.install(defineExtension({ name: "held-post-press", tasks: [boardPress] }));
 	const storage = await openNodeSqliteStorage(options.storeFile);
-	harness = await Harness.open(storage, { models: options.secrets === undefined ? (options.models ?? realModels([model])) : redactModels(options.models ?? realModels([model]), redact), registry }, BACKGROUND_CONTEXT);
+	harness = await Harness.open(storage, { models: withSeatModel(options.secrets === undefined ? (options.models ?? realModels([model])) : redactModels(options.models ?? realModels([model]), redact)), registry }, BACKGROUND_CONTEXT);
 	board.bind(harness, storage);
 	const extensions = [tools, boardExtension];
 	const root = await harness.root(BACKGROUND_CONTEXT, { agent: { model, extensions, instructions: options.instructions ?? ORCHESTRATOR_INSTRUCTIONS } });
 	// `root` sets the agent only when it makes the conversation, so a root of an older store gets the selection here.
 	await root.configure({ extensions }, BACKGROUND_CONTEXT);
+	rootId = root.id;
+	leadBoard = teamLeadBoard({ harness, storage, board, extension: boardExtension, orchestratorId: root.id, now, redact });
 	harness.resume();
+	route.onBoard?.(leadBoard);
 	const [opened, orchestratorId] = [harness, String(root.id)];
 
 	const admitted = new Set<string>();

@@ -17,7 +17,7 @@ const AGENT = { model: { provider: "faux", modelId: "scripted" }, instructions: 
 
 export type BoardResult = { isError: boolean; text: string; details: Record<string, unknown> };
 
-export function boardModel(): { models: Models; offered: Set<string> } {
+export function boardModel(): { models: Models; offered: Set<string>; requests(): number } {
 	const faux = fauxProvider({ provider: "faux", models: [{ id: "scripted" }] });
 	const models = createModels();
 	models.setProvider(faux.provider);
@@ -30,7 +30,7 @@ export function boardModel(): { models: Models; offered: Set<string> } {
 		return fauxAssistantMessage(fauxText("Heard"));
 	};
 	faux.setResponses(Array.from({ length: 200 }, () => router));
-	return { models, offered };
+	return { models, offered, requests: () => faux.state.callCount };
 }
 
 async function conversationOf(harness: Harness, id: string | ConversationId) {
