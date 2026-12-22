@@ -27,12 +27,6 @@ export const STEER_RESULT: Record<SteerOutcome, string> = {
 
 /** The tools of the orchestrator. `steering` is the steer of the host, which ends the hold of a waiting lead. */
 export function oversightTools(d: { start(task: string, turn: StartTurn): Promise<{ childId: string }>; memory: Pick<Memory, "refs" | "state">; ports: ProcessPort; route: TeamLeadRoute; steering: Pick<TeamLeadRoute, "steer">; notifier: Notifier; gate: NonNullable<SteerDeps["gate"]>; decider: OversightHostOptions["decider"]; now(): number; observe(event: OversightEvent): void; harness(): Harness; inspectorModel: string; launch?: LaunchOptions; redact(text: string): string; board: ReturnType<typeof createBoard>; policy?: PolicySource }) {
-	const notifier: Notifier = {
-		send: async (item) => {
-			d.observe({ kind: "attention_opened", item });
-			await d.notifier.send(item);
-		},
-	};
 	const steer = defineTool({
 		name: "steer_team_lead",
 		description: "Send one steer to a team lead. The steer gate decides first, and a steer that it does not allow is not sent.",
@@ -60,7 +54,7 @@ export function oversightTools(d: { start(task: string, turn: StartTurn): Promis
 					decided.push(decision);
 					d.observe({ kind: "steer_decided", childId: call.childId, decision });
 				},
-				onBlocked: attentionOnBlocked({ harness, state: d.memory.state, notifier, steer: { text: call.text, now: d.now } }),
+				onBlocked: attentionOnBlocked({ harness, state: d.memory.state, notifier: d.notifier, steer: { text: call.text, now: d.now } }),
 			});
 			const decision = decided[0];
 			if (decision !== undefined && outcome === "sent") d.observe({ kind: "steer_sent", childId: call.childId, actionHash: decision.actionHash });
@@ -83,6 +77,6 @@ export function oversightTools(d: { start(task: string, turn: StartTurn): Promis
 	});
 	const inspect = inspectWorkspaceTool({ refs: d.memory.refs, ports: d.ports, inspectorModel: d.inspectorModel, redact: d.redact, ...(d.launch === undefined ? {} : { launch: d.launch }) });
 	const start = startTeamLeadTool({ start: d.start, harness: d.harness, now: d.now });
-	const post = boardPostTool({ board: d.board, gate: (args) => boardPostGate(args, d.memory.state(), d.policy?.current()), harness: d.harness, state: d.memory.state, notifier, now: d.now, redact: d.redact });
+	const post = boardPostTool({ board: d.board, gate: (args) => boardPostGate(args, d.memory.state(), d.policy?.current()), harness: d.harness, state: d.memory.state, notifier: d.notifier, now: d.now, redact: d.redact });
 	return defineExtension({ name: "team-lead-oversight", tools: [steer, transcript, inspect, start, post, restartTeamLeadTool({ route: d.route, known: (childId) => d.memory.refs.has(childId) })] });
 }

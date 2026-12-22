@@ -1,6 +1,7 @@
 // The wake host with three started team leads that can stop: each has its own session file, and the fake `priority read` of it
 // prints, fails, or hangs as the scene says. It imports no test runner, so the killable child process uses it too.
 import { existsSync } from "node:fs";
+import type { OversightEvent } from "../team_lead_oversight/oversight_host.ts";
 import type { ProcessPort } from "../../../core/host_ports.ts";
 import { corePolicyData, editByHand, loadOpenPolicySource } from "../test_support/policy_source_modules.ts";
 import { fakeProcessPort } from "../test_support/process_port.ts";
@@ -25,6 +26,7 @@ export type WaitingSceneOptions = {
 	read?: Read;
 	/** Runs when a `priority read` starts. */
 	reading?(childId: string): void;
+	observe?(event: OversightEvent): void;
 };
 
 export async function startWaitingHost(storeFile: string, clock: TestClock, options: WaitingSceneOptions = {}) {
@@ -60,6 +62,7 @@ export async function startWaitingHost(storeFile: string, clock: TestClock, opti
 	const host = await startWakeHost(storeFile, clock, {
 		policy,
 		ports,
+		observe: options.observe,
 		route: {
 			start: async () => {
 				const childId = LEADS[started++]!;

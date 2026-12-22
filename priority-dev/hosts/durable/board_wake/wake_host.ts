@@ -9,7 +9,7 @@ import { readSavedThreads } from "@howaboua/pi-durable-board";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import type { ProcessPort } from "../../../core/host_ports.ts";
 import type { PolicySource } from "../policy_source/policy_source.ts";
-import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
+import type { OversightEvent, OversightHost } from "../team_lead_oversight/oversight_host.ts";
 import type { TeamLeadRoute } from "../test_support/stop_delivery_modules.ts";
 import { fakeNotifier } from "../test_support/attention_modules.ts";
 import { fakeRoute, loadStartOversightHost } from "../test_support/oversight_modules.ts";
@@ -75,7 +75,7 @@ function machine(port: ProcessPort = fakeProcessPort({}, {}).port): ProcessPort 
 	};
 }
 
-export type WakeHostOptions = { dailyCap?: number; route?: Partial<TeamLeadRoute>; policy?: PolicySource; ports?: ProcessPort };
+export type WakeHostOptions = { dailyCap?: number; route?: Partial<TeamLeadRoute>; policy?: PolicySource; ports?: ProcessPort; observe?(event: OversightEvent): void };
 
 export async function startWakeHost(storeFile: string, clock: TestClock, options: WakeHostOptions = {}) {
 	const startOversightHost = await loadStartOversightHost();
@@ -88,6 +88,7 @@ export async function startWakeHost(storeFile: string, clock: TestClock, options
 		route: { ...fakeRoute().route, onBoard: (next: TeamLeadBoard) => void (board = next), ...options.route },
 		...(options.policy === undefined ? {} : { policy: options.policy }),
 		ports: machine(options.ports),
+		observe: options.observe,
 		notifier: (await fakeNotifier(storeFile)).notifier,
 		secrets: { vaultDir: VAULT_DIR, redactor: createRedactor({ env: {} }) },
 		now: clock.now,

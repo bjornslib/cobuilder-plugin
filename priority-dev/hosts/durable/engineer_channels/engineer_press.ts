@@ -12,8 +12,8 @@ export type PressOutcome = "sent" | "duplicate" | "stale" | "denied" | "unknown"
 /** The rule id of the authorization record of a steer that the engineer allowed. */
 export const PRESS_RULE_ID = "engineer-press";
 
-/** The action hashes of the held board steers that a press sends now, so a second press sends nothing. */
-const sending = new Set<string>();
+/** The steer items that a press works on now, so a second press of one does nothing, whatever it decides. A held board post has its own claim. */
+const pressing = new Set<string>();
 
 const pressRequestId = (actionHash: string, decision: PressDecision) => `press:${actionHash}:${decision}`;
 
@@ -23,22 +23,30 @@ const pressRequestId = (actionHash: string, decision: PressDecision) => `press:$
  * A held board steer sends its stored line with neither check and no hour cap: the engineer allows this one post.
  * A sent, duplicate, or denied press closes the item and tells the orchestrator once. A stale Allow keeps the item open and tells nobody.
  * An action hash with no open item gives "unknown" and does nothing. An item with no team lead is a held board post.
+ * A press that arrives while another works on the same steer item gives "duplicate".
  */
 export async function pressItem(host: OversightHost, actionHash: string, decision: PressDecision): Promise<PressOutcome> {
 	const item = await findAttention(host.harness, actionHash);
 	if (item === undefined) return "unknown";
 	if (item.childId === undefined) return pressHeldPost(host, actionHash, item.number as number, decision);
+	if (pressing.has(actionHash)) return "duplicate";
+	pressing.add(actionHash);
+	try {
+		return await pressSteer(host, actionHash, decision);
+	} finally {
+		pressing.delete(actionHash);
+	}
+}
+
+async function pressSteer(host: OversightHost, actionHash: string, decision: PressDecision): Promise<PressOutcome> {
+	// Read again: a press that ended since the read above has closed the item.
+	const item = await findAttention(host.harness, actionHash);
+	if (item?.childId === undefined) return "unknown";
 	const held = await findHeldSteer(host.harness, actionHash);
 	let outcome: PressOutcome = "denied";
 	if (decision === "allow" && held !== undefined) {
-		if (sending.has(actionHash)) return "duplicate";
-		sending.add(actionHash);
-		try {
-			if ((await sendLeadSteer(held, host.steering.route)) === "refused") throw new Error(`The route refused the steer for team lead ${held.childId}`);
-			await closeHeldSteer(host.harness, actionHash);
-		} finally {
-			sending.delete(actionHash);
-		}
+		if ((await sendLeadSteer(held, host.steering.route)) === "refused") throw new Error(`The route refused the steer for team lead ${held.childId}`);
+		await closeHeldSteer(host.harness, actionHash);
 		outcome = "sent";
 	} else if (decision === "allow") {
 		const call = { childId: item.childId, text: item.text ?? "", followsD1: false, readingHash: item.readingHash };
