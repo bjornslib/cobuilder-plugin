@@ -4,14 +4,17 @@ import { redactStrings } from "../secret_sharing/secret_redaction.ts";
 import { escapeAttribute } from "../stop_delivery/team_lead_data_quote.ts";
 import type { BridgeResult } from "./bridge_result.ts";
 import { runSeatCall, type SeatDeps, seatOf, type SeatResult, unreadAndMark } from "./seat.ts";
+import { seatCallQueue } from "./seat_calls/seat_call_queue.ts";
+import { seatCallStore } from "./seat_calls/seat_call_store.ts";
 import type { BoardArgs, TeamLeadBoard } from "./team_lead_board_contract.ts";
 
 /** The longest post text of a team lead, in characters. */
 const MAX_TEXT_CHARS = 8000;
 const CALLS_PER_MINUTE = 30;
+const DEFAULT_BUDGET_MS = 90_000;
 const ALLOWED = new Set(["get_channels", "list_threads", "read_thread", "read_post", "search_posts", "post", "reply", "subscribe", "unsubscribe", "help"]);
 
-export type TeamLeadBoardDeps = SeatDeps & { now(): number; redact(text: string): string };
+export type TeamLeadBoardDeps = SeatDeps & { now(): number; redact(text: string): string; budgetMs?: number | undefined };
 
 /** The refusals of contracts.md that need no seat. */
 function refusal(args: BoardArgs): string | undefined {
@@ -70,22 +73,23 @@ async function answer(d: TeamLeadBoardDeps, childId: string, dialogId: string, a
 
 /** The board of the team leads, and `open`, which makes the seat of a started team lead. The work of one team lead runs one at a time. */
 export function teamLeadBoard(d: TeamLeadBoardDeps): TeamLeadBoard & { open(childId: string): Promise<void> } {
-	const tails = new Map<string, Promise<unknown>>();
-	const inTurn = <T>(childId: string, work: () => Promise<T>): Promise<T> => {
-		const next = (tails.get(childId) ?? Promise.resolve()).then(work, work);
-		tails.set(childId, next);
-		return next;
-	};
+	const store = seatCallStore(d.harness);
+	const queue = seatCallQueue(store, d.budgetMs ?? DEFAULT_BUDGET_MS);
 	const underCap = rateCap(d.now);
+	/** A refused call is not stored. */
+	const resultOf = async (childId: string, dialogId: string, args: BoardArgs): Promise<BridgeResult> => {
+		if (!underCap(childId)) return { v: 1, ok: false, reason: "rate limited" };
+		const reason = refusal(args);
+		if (reason !== undefined) return { v: 1, ok: false, reason };
+		return queue.call(childId, dialogId, args, () => answer(d, childId, dialogId, args));
+	};
 	return {
 		callBoard: async (childId, dialogId, args) => {
-			if (!underCap(childId)) return { v: 1, ok: false, reason: "rate limited" };
-			const reason = refusal(args);
-			if (reason !== undefined) return { v: 1, ok: false, reason };
-			return inTurn(childId, () => answer(d, childId, dialogId, args));
+			const result = await resultOf(childId, dialogId, args);
+			const notices = await store.pendingNotices(childId);
+			return notices.length === 0 ? result : { ...result, pending_outcomes: notices };
 		},
-		// No outcome is pending: the store of calls and their outcomes is not built yet.
-		markLeadReported: async () => {},
-		open: (childId) => inTurn(childId, async () => void (await seatOf(d, childId))),
+		markLeadReported: (childId, requestIds) => store.markReported(childId, requestIds),
+		open: (childId) => queue.serial(childId, async () => void (await seatOf(d, childId))),
 	};
 }

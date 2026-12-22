@@ -35,7 +35,7 @@ function machine(): ProcessPort {
 	};
 }
 
-export async function startSeatHost(store: string, extra: { now?: () => number; vault?: boolean } = {}) {
+export async function startSeatHost(store: string, extra: { now?: () => number; vault?: boolean; boardBudgetMs?: number } = {}) {
 	const startOversightHost = await loadStartOversightHost();
 	const createRedactor = extra.vault === true ? await loadCreateRedactor() : undefined;
 	const model = boardModel();
@@ -50,6 +50,7 @@ export async function startSeatHost(store: string, extra: { now?: () => number; 
 		ports: machine(),
 		notifier: notifications.notifier,
 		...(extra.now === undefined ? {} : { now: extra.now }),
+		...(extra.boardBudgetMs === undefined ? {} : { boardBudgetMs: extra.boardBudgetMs }),
 		...(createRedactor === undefined ? {} : { secrets: { vaultDir: VAULT_DIR, redactor: createRedactor({ env: {} }) } }),
 	} as Parameters<typeof startOversightHost>[0]);
 	let closed = false;
@@ -71,6 +72,8 @@ export async function startSeatHost(store: string, extra: { now?: () => number; 
 		close,
 		/** One board dialog of a team lead process. */
 		call: (childId: string, args: BoardArgs): Promise<BridgeResult> => board!.callBoard(childId, randomUUID(), args),
+		/** What the route does after it wrote a response that holds these pending outcomes. */
+		markLeadReported: (childId: string, requestIds: string[]) => board!.markLeadReported(childId, requestIds),
 	};
 }
 

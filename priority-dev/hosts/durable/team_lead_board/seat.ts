@@ -36,6 +36,11 @@ export async function seatOf(d: SeatDeps, childId: string): Promise<Conversation
 	return id;
 }
 
+/** The conversation of each stored seat. */
+export async function seatConversations(harness: Harness): Promise<ConversationId[]> {
+	return Object.values((await harness.snapshot(Seats, BACKGROUND_CONTEXT))?.seats ?? {}).map((seat) => seat.conversationId);
+}
+
 export type SeatResult = { ok: true; text: string; details: unknown } | { ok: false; reason: string };
 
 /** Make one `board` call in a seat, and answer with the tool result of this submission only. */

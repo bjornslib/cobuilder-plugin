@@ -17,6 +17,7 @@ import { readOnlyBoard } from "../orchestrator_board/read_only_board.ts";
 import { type StartTurn, startTeamLeadTool } from "../goal_delivery/start_team_lead_tool.ts";
 import type { PolicySource } from "../policy_source/policy_source.ts";
 import { withSeatModel } from "../team_lead_board/bridge_model.ts";
+import { endInterruptedCalls } from "../team_lead_board/seat_calls/interrupted_calls.ts";
 import { teamLeadBoard } from "../team_lead_board/team_lead_board.ts";
 import { boardPostGate, steerGate, type GateDecision, type OrchestratorState } from "../steer_gate/steer_gate.ts";
 import { steerTeamLead, type SteerDeps, type SteerOutcome } from "../steer_delivery/steer_team_lead_tool.ts";
@@ -79,6 +80,8 @@ export type OversightHostOptions = {
 	 */
 	secrets?: { vaultDir: string; redactor: Redactor; launch?: LaunchOptions };
 	now?(): number;
+	/** The longest wait for the answer to a board call of a team lead, from its arrival. Omitted: 90 seconds. */
+	boardBudgetMs?: number;
 	observe?(event: OversightEvent): void;
 };
 
@@ -245,7 +248,8 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	// `root` sets the agent only when it makes the conversation, so a root of an older store gets the selection here.
 	await root.configure({ extensions }, BACKGROUND_CONTEXT);
 	rootId = root.id;
-	leadBoard = teamLeadBoard({ harness, storage, board, extension: boardExtension, orchestratorId: root.id, now, redact });
+	leadBoard = teamLeadBoard({ harness, storage, board, extension: boardExtension, orchestratorId: root.id, now, redact, budgetMs: options.boardBudgetMs });
+	await endInterruptedCalls(harness);
 	harness.resume();
 	route.onBoard?.(leadBoard);
 	const [opened, orchestratorId] = [harness, String(root.id)];
