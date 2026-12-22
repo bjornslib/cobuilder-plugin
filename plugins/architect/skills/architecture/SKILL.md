@@ -315,8 +315,26 @@ hand-off.
     - The section never changes the review score.
     - When a finding holds the judgment `debt`, follow "Propose a backlog design" in `references/structure-review.md`. When the engineer does not decline, that section writes `docs/architecture/designs/<name>/goal.json`.
     - Join the findings. Run `uv run "${CLAUDE_PLUGIN_ROOT}/shared/review_findings.py" join --repo . --habit docs/architecture/review/habit-scan-all.json --structure docs/architecture/review/structure-findings.json --out docs/architecture/review/review-findings.json` from the repo toplevel. The join gives each finding a review key. Every judgment starts at `unjudged`.
-    - Judge the findings. Send the findings to sub agents in shards. Each sub agent writes one judgment file. Run the join again with `--judgments` and the judgment files. The second join sets the judgment value of each matched finding.
-    - Render the blocks. Write the technical report first. Then run `uv run "${CLAUDE_PLUGIN_ROOT}/shared/review_findings.py" render --record docs/architecture/review/review-findings.json --into <technical report>`. The render command writes one block for each finding type into the "Findings by type" section of the technical report, between the marker pair. That section sits after the `## Mechanical smells` and `## Structure` sections. The founder report holds no blocks. It keeps the top 10 rule for a large group.
+    - Judge the findings. Split the findings into shards of about 50 findings each. Send each shard to one sub agent. Each sub agent reads the source code of every finding in its shard. The sub agent gives each finding one judgment value: `debt`, `accepted`, or `false`. No script writes a judgment. The sub agent writes one judgment file per shard in `docs/architecture/review/`. Run the join again with `--judgments` and the judgment files. The second join sets the judgment value of each matched finding. A judgment file holds this shape.
+
+      ```json
+      {
+        "findings": [
+          {
+            "type": "unsafe-eval",
+            "raw": {"file": "src/app.py", "line": 42, "message": "eval of user input"},
+            "judgment": {"value": "debt", "reason": "eval of user input in a handler"}
+          },
+          {
+            "type": "empty-block",
+            "raw": {"file": "src/app.py", "line": 10, "message": "empty block"},
+            "judgment": {"value": "accepted", "reason": "intentional placeholder"}
+          }
+        ]
+      }
+      ```
+
+    - Render the blocks. Write the technical report first. Then run `uv run "${CLAUDE_PLUGIN_ROOT}/shared/review_findings.py" render --record docs/architecture/review/review-findings.json --into <technical report>`. The render command writes one block for each finding type into the "Findings by type" section of the technical report, between the marker pair. That section sits after the `## Mechanical smells` and `## Structure` sections. Give the section the number that follows the sections before it. The founder report holds no blocks. It keeps the top 10 rule for a large group.
 
 Survivors enter the normal P0/P1/P2 severity flow below. The scoring rubric, impact taxonomy, size categorisation, and both report templates need no changes.
 

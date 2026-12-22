@@ -1,9 +1,9 @@
 """Reference tests for slice 6 of review-findings-feedback (epic E2).
 
-Review mode steps 11 and 12 run `scan`, `join`, and `render`, and the
-technical report template holds the marker pair once. The tests read the
-command names from the CLI parser and the record file names from the prose.
-They check references and structure, never a phrase of prose.
+Architect review mode steps 11 and 12 run `scan`, `join`, and `render`, the
+template holds the marker pair once, and the skill holds a judgment-file
+example. The tests read the command names from the CLI parser and the record
+file names from the prose, checking structure, never a phrase of prose.
 
 Run with: uv run pytest tests/test_review_findings_refs.py -q
 """
@@ -15,8 +15,10 @@ import re
 import sys
 from pathlib import Path
 
+from _review_findings_judgment_refs_support import judgment_blocks, join_with_judgments, put_keys
 from _review_findings_render_support import BEGIN, END, make_report, run_render
 from _review_findings_scan_support import full_payload, run_join, run_scan, sample_repo, stubbed_path
+from _review_findings_support import load_record, write_json
 from test_habit_smells_integration import review_mode
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -100,21 +102,21 @@ def _written_by_commands(tmp_path: Path, named: set[str]) -> set[str]:
 def test_skill_names_the_scan_join_and_render_commands():
     named = _named_commands()
     assert {"scan", "join", "render"} <= named, (
-        f"review mode does not run scan, join, and render; names {sorted(named)}"
+        f"Architect review mode does not run scan, join, and render; names {sorted(named)}"
     )
 
 
 def test_every_command_skill_names_exists_in_the_parser():
     named = _named_commands()
-    assert named, "review mode names no review_findings.py command"
+    assert named, "Architect review mode names no review_findings.py command"
     commands = _parser_commands()
     assert named <= commands, (
-        f"review mode names commands the parser lacks: {sorted(named - commands)}"
+        f"Architect review mode names commands the parser lacks: {sorted(named - commands)}"
     )
 
 
 def test_render_runs_with_an_into_target():
-    assert "--into" in _skill_text(), "review mode does not give render a --into target"
+    assert "--into" in _skill_text(), "Architect review mode does not give render a --into target"
 
 
 # ---- The record files the skill names ----
@@ -125,7 +127,7 @@ def test_the_commands_write_the_record_files_skill_names(tmp_path):
     written = _written_by_commands(tmp_path, named)
     unnamed = written - named
     assert not unnamed, (
-        f"commands write record files review mode does not name: {sorted(unnamed)}"
+        f"commands write record files Architect review mode does not name: {sorted(unnamed)}"
     )
 
 
@@ -134,7 +136,7 @@ def test_every_record_file_skill_names_is_written_by_a_command(tmp_path):
     written = _written_by_commands(tmp_path, named)
     unwritten = named - written
     assert not unwritten, (
-        f"review mode names record files no command writes: {sorted(unwritten)}"
+        f"Architect review mode names record files no command writes: {sorted(unwritten)}"
     )
 
 
@@ -148,10 +150,51 @@ def test_template_holds_the_marker_pair_exactly_once():
     assert text.index(BEGIN) < text.index(END), "the begin marker sits after the end marker"
 
 
+# ---- The judgment file example of the skill ----
+
+
+def test_skill_holds_a_fenced_json_example_of_a_judgment_file():
+    blocks = judgment_blocks()
+    assert blocks, "SKILL.md holds no fenced json example of a judgment file"
+    for entry in blocks[0]["findings"]:
+        assert isinstance(entry, dict), f"a judgment example entry is not an object: {entry!r}"
+        assert isinstance(entry.get("judgment"), dict), f"the entry {entry.get('key')!r} holds no judgment"
+        assert "key" in entry or ("type" in entry and "raw" in entry), (
+            f"the entry {entry.get('key')!r} names neither a key nor a type and a raw value")
+
+
+def test_the_judgment_example_joins_by_key_and_sets_each_judgment(tmp_path):
+    blocks = judgment_blocks()
+    assert blocks, "SKILL.md holds no fenced json example of a judgment file"
+    root = sample_repo(tmp_path)
+    scan_proc, scan_out, _ = run_scan(root, tmp_path / "scan", stubbed_path(full_payload(), tmp_path / "stub"))
+    assert scan_proc.returncode == 0, scan_proc.stderr
+    join_dir = tmp_path / "join"
+    join_proc, record_path = run_join(root, scan_out, join_dir)
+    assert join_proc.returncode == 0, join_proc.stderr
+    data = blocks[0]
+    put_keys(data, load_record(record_path)["findings"])
+    judgment_file = write_json(tmp_path / "judgment-file.json", data)
+    out = tmp_path / "joined" / "review-findings.json"
+    out.parent.mkdir(parents=True)
+    proc = join_with_judgments(root, scan_out, join_dir / "structure-findings.json", judgment_file, out)
+    assert proc.returncode == 0, proc.stderr
+
+    joined = load_record(out)
+    by_key = {finding["key"]: finding for finding in joined["findings"]}
+    for entry in data["findings"]:
+        finding = by_key.get(entry["key"])
+        assert finding is not None, f"the joined record holds no finding for the key {entry['key']!r}"
+        judgment = entry["judgment"]
+        expected = judgment.get("value", judgment.get("judgment"))
+        assert finding["judgment"]["value"] == expected, (
+            f"the finding {entry['key']!r} holds judgment {finding['judgment']['value']!r}, want {expected!r}")
+
+
 # ---- The habit-hooks step survives the new steps ----
 
 
 def test_review_mode_still_runs_habit_smells_with_branch():
     text = _skill_text()
-    assert "habit_smells.py" in text, "review mode no longer runs habit_smells.py"
-    assert "--branch" in text, "review mode no longer passes --branch"
+    assert "habit_smells.py" in text, "Architect review mode no longer runs habit_smells.py"
+    assert "--branch" in text, "Architect review mode no longer passes --branch"
