@@ -17,9 +17,10 @@ from pathlib import Path
 import pytest
 
 from _review_findings_dom_support import call_copy_flow, dom_row_from_parsed
-from _review_findings_gate_support import (GHOST_KEY, assert_gate_failure, duplicate_marks_text,
-                                           entry, gate_result, joined, keys_of_type, marks_file,
-                                           marks_of, raw_marks_file, run_gate, sha_of)
+from _review_findings_gate_support import (GHOST_KEY, RECORD_NAME, assert_gate_failure,
+                                           duplicate_marks_text, entry, gate_result, joined,
+                                           keys_of_type, marks_file, marks_of, raw_marks_file,
+                                           run_gate, sha_of)
 from _review_findings_html_support import parse
 from _review_findings_render_support import build_record, make_report, run_render
 from _review_findings_support import load_record, write_json
@@ -42,6 +43,29 @@ def test_a_mark_value_outside_the_allowed_values_fails_the_gate_and_the_record_s
     key = keys_of_type(record, "bare-except")[0]
     marks = marks_file(tmp_path, {key: entry("keep", sha_of(record, key))}, record["commit"])
     assert_gate_failure(record_path, marks)
+
+
+def test_a_marks_file_with_no_marks_object_fails_the_gate_and_the_record_stays_the_same(tmp_path):
+    _root, record_path, record = joined(tmp_path)
+    marks = write_json(tmp_path / "review-marks-nomarks.json",
+                       {"schema": 1, "record": RECORD_NAME, "record_commit": record["commit"]})
+    assert_gate_failure(record_path, marks)
+
+
+def test_a_record_whose_findings_is_not_a_list_fails_the_gate_and_the_record_stays_the_same(tmp_path):
+    _root, record_path, record = joined(tmp_path)
+    key = keys_of_type(record, "unsafe-eval")[0]
+    marks = marks_file(tmp_path, {key: entry("fix", sha_of(record, key))}, record["commit"])
+    broken = json.loads(record_path.read_text(encoding="utf-8"))
+    broken["findings"] = 3
+    write_json(record_path, broken)
+    before = record_path.read_bytes()
+    proc = run_gate(record_path, marks)
+    assert proc.returncode == 1, f"gate exits {proc.returncode}, want 1: {proc.stderr}"
+    result = json.loads(proc.stdout) if proc.stdout.strip() else {}
+    assert result.get("ok") is False, f"the result is not ok false: {proc.stdout!r}"
+    assert "Traceback" not in proc.stderr, f"the gate raised on stderr: {proc.stderr}"
+    assert record_path.read_bytes() == before, "the gate wrote the record on a failure"
 
 
 def test_an_unknown_key_goes_in_stale_and_the_other_marks_apply(tmp_path):

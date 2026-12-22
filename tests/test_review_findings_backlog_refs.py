@@ -1,6 +1,6 @@
 """Reference tests for slice 8 of review-findings-feedback (epic E3).
 
-The backlog step of architect review mode reads only findings whose checked
+The backlog step of Architect review mode reads only findings whose checked
 mark is `fix`. The "Propose a backlog design" section of structure-review.md
 and step 12 of SKILL.md name the `gate` command and the joined findings
 record. These tests check that every command the two name exists in the CLI
@@ -131,6 +131,6 @@ def test_the_record_files_the_backlog_section_names_are_written_by_commands(tmp_
 def test_review_step_12_names_the_gate_command():
     named = _named_commands(_review_step_12())
     assert "gate" in named, (
-        "review mode step 12 does not name the gate command; "
+        "Architect review mode step 12 does not name the gate command; "
         f"it names {sorted(named)}"
     )

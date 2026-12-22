@@ -2,8 +2,9 @@
 
 The gate reads the marks file with `json.loads` and an `object_pairs_hook` that fails on a
 key that occurs twice in one object. A mark value outside `fix`, `drop`, and `undecided`,
-or a file with no `marks` object, raises `GateFailure`. A key that the record does not
-hold, or a key whose `file_sha` differs from the record, goes in `stale`. A `record_commit`
+a file with no `marks` object, or a record whose `findings` is not a list, raises
+`GateFailure`. A key that the record does not hold, or a key whose `file_sha` differs
+from the record, goes in `stale`. A `record_commit`
 that differs from the commit of the record gives one warning. `apply_marks` sets the
 effective mark of every finding and the `marks` block of the record.
 """
@@ -18,7 +19,8 @@ APPLIED_MARKS = ("fix", "drop")
 
 
 class GateFailure(Exception):
-    """The marks file is not legal: a key occurs twice, a mark value is not allowed, or no marks object."""
+    """The marks file or the record is not legal: a key occurs twice, a mark value is not
+    allowed, no marks object, or the findings of the record are not a list."""
 
 
 @dataclass(frozen=True)
@@ -71,12 +73,15 @@ def _stale(key: str, entry: dict, by_key: dict) -> bool:
 def check(record: dict, marks: dict) -> GateResult:
     """Check the marks file against the record and return the result.
 
-    Raise GateFailure on a mark value that is not allowed. A key that is stale goes in the
-    result; a `record_commit` that differs from the record gives one warning. The marks
-    still apply on a warning and on stale keys.
+    Raise GateFailure on a mark value that is not allowed or on a record whose `findings`
+    is not a list. A key that is stale goes in the result; a `record_commit` that differs
+    from the record gives one warning. The marks still apply on a warning and on stale keys.
     """
     entries = _entries(marks)
-    by_key = {finding["key"]: finding for finding in record.get("findings", [])}
+    findings = record.get("findings", [])
+    if not isinstance(findings, list):
+        raise GateFailure("the record holds no findings list")
+    by_key = {finding["key"]: finding for finding in findings}
     stale: list[str] = []
     applied = 0
     for key, entry in entries.items():
