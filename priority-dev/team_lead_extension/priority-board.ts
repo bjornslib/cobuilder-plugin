@@ -1,9 +1,9 @@
 // The Pi extension of a team lead: one tool, `board`. A call is one `editor` dialog on stdout, and the host answers it on stdin
 // (contracts.md, "The RPC request of a team lead"). The file is copied alone into the lead's agent folder, so it has no relative import.
 // It imports only Node built-ins and Pi itself, which Pi gives to every extension.
-import { readdirSync, readFileSync } from "node:fs";
-import { basename, join } from "node:path";
-import { getAgentDir, parseFrontmatter } from "@earendil-works/pi-coding-agent";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { basename, join, resolve } from "node:path";
+import { DefaultPackageManager, getAgentDir, parseFrontmatter, SettingsManager } from "@earendil-works/pi-coding-agent";
 
 type Notice = { request_id: string; action: string; thread_id?: string; outcome: string };
 type Result = { v: 1; ok: true; text: string; pending_outcomes?: Notice[] } | { v: 1; ok: false; reason: string; pending_outcomes?: Notice[] };
@@ -11,10 +11,13 @@ type ToolContext = { ui: { editor(title: string, prefill?: string): Promise<stri
 
 type SessionContext = { mode: string };
 type ToolCall = { toolName: string; input: Record<string, unknown> };
+type Input = { text: string };
+type Rewrite = { action: "transform"; text: string } | undefined;
 type Pi = {
 	registerTool(tool: object): void;
 	on(event: "session_start", handler: (event: unknown, ctx: SessionContext) => void): void;
 	on(event: "tool_call", handler: (event: ToolCall, ctx: SessionContext) => { block: true; reason: string } | undefined): void;
+	on(event: "input", handler: (event: Input, ctx: SessionContext) => Rewrite): void;
 };
 
 const BLOCK_END = "</board-data>";
@@ -69,23 +72,47 @@ function readIfPresent<T>(path: string, read: () => T): T | undefined {
 
 type AgentFile = { path: string; name: string; inherits: boolean; disabled: boolean };
 
-/** The agent type files of the user and of the project, named as pi-subagents 0.27.0 names them (`custom-agents.ts`). */
+const markdownIn = (folder: string) =>
+	(readIfPresent(folder, () => readdirSync(folder)) ?? []).filter((file) => file.endsWith(".md")).map((file) => join(folder, file));
+
+/**
+ * The agent files that configured Pi packages declare (pi-subagents 0.27.0, `package-resources.ts`). This check reads more than it does:
+ * it ignores project trust, the `packageAgents` setting, and `!` exclusions, so it can only block more.
+ */
+function packageAgentPaths(): string[] {
+	const cwd = process.cwd();
+	const agentDir = getAgentDir();
+	const settingsManager = SettingsManager.create(cwd, agentDir, { projectTrusted: true });
+	const packages = new DefaultPackageManager({ cwd, agentDir, settingsManager }).listConfiguredPackages();
+	return packages.flatMap(({ installedPath: root }) => {
+		if (root === undefined) return [];
+		const manifestPath = join(root, "package.json");
+		const manifest = readIfPresent(manifestPath, () => JSON.parse(readFileSync(manifestPath, "utf8")) as Record<string, any>);
+		const entries = [manifest?.pi?.subagents, manifest?.["pi-subagents"]].flatMap((declared) => {
+			const agents: unknown = Array.isArray(declared) ? declared : declared?.agents;
+			return Array.isArray(agents) ? agents.filter((entry): entry is string => typeof entry === "string" && !entry.startsWith("!")) : [];
+		});
+		return entries.flatMap((entry) => {
+			const path = resolve(root, entry);
+			const found = readIfPresent(path, () => statSync(path));
+			if (found === undefined) return [];
+			return found.isDirectory() ? markdownIn(path) : path.endsWith(".md") ? [path] : [];
+		});
+	});
+}
+
+/** The agent type files of the user, the project, and the packages, named as pi-subagents 0.27.0 names them (`custom-agents.ts`). */
 function agentFiles(): AgentFile[] {
 	const cwd = process.cwd();
 	const folders = [join(getAgentDir(), "agents"), join(cwd, ".agents", "agents"), join(cwd, ".pi", "agents")];
-	return folders.flatMap((folder) =>
-		(readIfPresent(folder, () => readdirSync(folder)) ?? [])
-			.filter((file) => file.endsWith(".md"))
-			.flatMap((file) => {
-				const path = join(folder, file);
-				const fields = readIfPresent(path, () => parseFrontmatter(readFileSync(path, "utf8").replace(/^\uFEFF/, "")).frontmatter);
-				if (fields === undefined) return [];
-				const declared = typeof fields.name === "string" ? fields.name.trim() : "";
-				// pi-subagents skips a file whose declared name holds ":".
-				if (declared.includes(":")) return [];
-				return [{ path, name: declared || basename(file, ".md"), inherits: fields.inherit_context === true, disabled: fields.enabled === false }];
-			}),
-	);
+	return [...folders.flatMap(markdownIn), ...packageAgentPaths()].flatMap((path) => {
+		const fields = readIfPresent(path, () => parseFrontmatter(readFileSync(path, "utf8").replace(/^\uFEFF/, "")).frontmatter);
+		if (fields === undefined) return [];
+		const declared = typeof fields.name === "string" ? fields.name.trim() : "";
+		// pi-subagents skips a file whose declared name holds ":".
+		if (declared.includes(":")) return [];
+		return [{ path, name: declared || basename(path, ".md"), inherits: fields.inherit_context === true, disabled: fields.enabled === false }];
+	});
 }
 
 /** The `fallbackSubagent` of both settings files. pi-subagents takes the project one; this check takes both. */
@@ -126,9 +153,27 @@ function copyReason(input: Record<string, unknown>): string | undefined {
 	}
 }
 
+// What pi-subagents 0.27.0 puts before the task of a sub agent that inherits the conversation (`context.ts`).
+const COPY_START = "# Parent Conversation Context";
+const COPY_END = "\n---\n# Your Task (below)\n";
+
+/** The task of a sub agent without the copy. The copy can quote its own end marker, so the last one ends it. */
+function withoutCopy(prompt: string): string {
+	const end = prompt.lastIndexOf(COPY_END);
+	if (end < 0) return "The prompt held a copy of another conversation that could not be separated from the task, so it was removed. Say that, and stop.";
+	return prompt.slice(end + COPY_END.length);
+}
+
+/**
+ * The send grammar of pi-subagents 0.27.0 is `@<type> <message>` at the very start (`mention.ts`). From an RPC prompt it starts a sub
+ * agent with no `Agent` call. Its `input` handler runs after this one, because package extensions load after the agent folder's own.
+ */
+const MENTION = /^@[\w-]+\s/;
+
 /**
  * Only the team lead runs in `--mode rpc`. A sub agent session of pi-subagents loads this file again from the same agent folder in mode
- * print, so it gets no tool. It inherits `promptSnippet` and `promptGuidelines`, so the tool sets neither.
+ * print, so it gets no tool. It inherits `promptSnippet` and `promptGuidelines`, so the tool sets neither. That sub agent session also
+ * removes a copied conversation from its own prompt. A sub agent with extensions off loads nothing, so the lead blocks the copy too.
  */
 export default function priorityBoard(pi: Pi): void {
 	pi.on("session_start", (_event, ctx) => {
@@ -144,6 +189,11 @@ export default function priorityBoard(pi: Pi): void {
 				return { content: [{ type: "text", text: toolText(parseResult(answer)) }], details: {} };
 			},
 		});
+	});
+	pi.on("input", (event, ctx) => {
+		// A leading space takes the prompt out of the mention grammar, so the lead's model reads it and can only use `Agent`.
+		if (ctx.mode === "rpc") return MENTION.test(event.text) ? { action: "transform", text: ` ${event.text}` } : undefined;
+		return event.text.startsWith(COPY_START) ? { action: "transform", text: withoutCopy(event.text) } : undefined;
 	});
 	// A copy of the lead's conversation holds the board results that the lead read.
 	pi.on("tool_call", (event, ctx) => {

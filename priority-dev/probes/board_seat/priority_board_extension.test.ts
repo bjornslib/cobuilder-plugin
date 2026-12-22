@@ -13,7 +13,9 @@ async function startSession(mode: SessionContext["mode"]) {
 		on: (event: string, handler: (event: any, ctx: SessionContext) => any) => (handlers[event] = handler),
 	});
 	handlers.session_start?.({}, { mode });
-	return { tools, toolCall: (event: ToolCall) => handlers.tool_call?.(event, { mode }) };
+	/** The prompt text that goes on after the `input` handler, as Pi applies its result. */
+	const input = (text: string): string => handlers.input?.({ type: "input", text, source: "rpc" }, { mode })?.text ?? text;
+	return { tools, input, toolCall: (event: ToolCall) => handlers.tool_call?.(event, { mode }) };
 }
 
 const registeredTools = async () => (await startSession("rpc")).tools;
@@ -60,6 +62,48 @@ const agentCall = async (input: Record<string, unknown>) => (await startSession(
 describe("the priority-board Pi extension", () => {
 	it("gives a sub agent session (mode print) no board tool", async () => {
 		expect((await startSession("print")).tools).toEqual([]);
+	});
+
+	// The text that pi-subagents 0.27.0 puts before the task (`context.ts`, `agent-runner.ts`).
+	const COPY = `# Parent Conversation Context\nThe following is the conversation history.\n\n[Assistant]: BOARD-SECRET\n\n---\n# Your Task (below)\n`;
+
+	it("removes the copied conversation from the prompt of a sub agent, whatever route started it", async () => {
+		const child = await startSession("print");
+		expect(child.input(`${COPY}Do the work.`)).toBe("Do the work.");
+		// The copy can quote its own end marker, so the last one ends it.
+		expect(child.input(`${COPY}[Assistant]: more BOARD-SECRET\n\n---\n# Your Task (below)\nDo the work.`)).toBe("Do the work.");
+		expect(child.input("Do the work.")).toBe("Do the work.");
+	});
+
+	it("gives a sub agent none of the copy when the copy has no end marker", async () => {
+		const child = await startSession("print");
+		expect(child.input("# Parent Conversation Context\n[Assistant]: BOARD-SECRET")).not.toContain("BOARD-SECRET");
+	});
+
+	// The send grammar of pi-subagents 0.27.0 (`mention.ts`): a match starts a sub agent with no `Agent` call.
+	const PI_SUBAGENTS_MENTION = /^@([\w-]+)\s+([\s\S]+)$/;
+
+	it.each(["@explore look at it", "@agent-reviewer\ncheck"])("keeps the lead's prompt %j from starting a sub agent with no Agent call", async (prompt) => {
+		const text = (await startSession("rpc")).input(prompt);
+		expect(text).not.toMatch(PI_SUBAGENTS_MENTION);
+		expect(text).toContain(prompt);
+	});
+
+	it("leaves every other prompt of the lead as it is", async () => {
+		const lead = await startSession("rpc");
+		for (const prompt of ["ask @explore later", "@src/foo.ts summarize", "@explore"]) expect(lead.input(prompt)).toBe(prompt);
+	});
+
+	it.each([
+		["a folder", "pi", { subagents: { agents: ["./agents"] } }],
+		["a single file", "pi-subagents", ["./agents/reviewer.md"]],
+	])("blocks an agent type that an installed Pi package gives as %s", async (_case, key, declared) => {
+		await folders.write("agent/pack/package.json", JSON.stringify({ name: "pack", [key]: declared }));
+		await folders.write("agent/pack/agents/reviewer.md", INHERITS);
+		await folders.write("agent/settings.json", JSON.stringify({ packages: ["./pack"] }));
+		const result = await agentCall({ subagent_type: "reviewer" });
+		expect(result?.block).toBe(true);
+		expect(result?.reason).toContain("reviewer.md");
 	});
 
 	it("sets no prompt text that a sub agent would inherit", async () => {

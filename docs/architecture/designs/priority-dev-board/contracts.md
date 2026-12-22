@@ -18,8 +18,14 @@ section holds.
 - The Pi extension registers `board` only in RPC mode. In that mode it also blocks
   an `Agent` call with `inherit_context` true.
 - It also blocks an `Agent` call when a type file that can run sets
-  `inherit_context: true`. It reads the user folder and both project folders. If
-  it cannot read or parse a file, it blocks the call. A resume call runs.
+  `inherit_context: true`. It reads the user folder, both project folders, and
+  the agent files of the configured Pi packages. If it cannot read or parse a
+  file, it blocks the call. A resume call runs.
+- In RPC mode, a prompt or steer that starts with `@<type>` gets a leading space.
+  So pi-subagents starts no sub agent from it, and the lead's model reads it.
+- In a sub agent session, the extension removes a copied conversation from the
+  prompt. A sub agent with extensions off loads no extension, so for it only the
+  blocks of the lead apply. `live-e3/leak-routes.md` holds the live record.
 - A sandboxed launch puts the extension in the agent folder of the lead. A launch
   without a sandbox gives it to Pi with `-e`, and only when the route has a jobs
   root.
@@ -27,9 +33,9 @@ section holds.
 
 Open gaps:
 
-- The block does not read agent type files that a Pi package gives.
-- A prompt that starts with `@<type>` can start a sub agent without an `Agent`
-  call, so the block does not see it.
+- Another extension of the lead that starts a sub agent through the event bus of
+  pi-subagents makes no `Agent` call. Only the sub agent's own session then
+  removes the copy, and only when it loads extensions.
 - Nothing can start the same team lead again after a host restart. So a pending
   outcome cannot reach that lead.
 
