@@ -201,7 +201,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	const storage = await openNodeSqliteStorage(options.storeFile);
 	harness = await Harness.open(storage, { models: withSeatModel(options.secrets === undefined ? (options.models ?? realModels([model])) : redactModels(options.models ?? realModels([model]), redact)), registry }, BACKGROUND_CONTEXT);
 	board.bind(harness, storage);
-	await waiting.start();
+	await waiting.start(memory.newest);
 	const extensions = [tools, boardExtension];
 	const root = await harness.root(BACKGROUND_CONTEXT, { agent: { model, extensions, instructions: options.instructions ?? ORCHESTRATOR_INSTRUCTIONS } });
 	// `root` sets the agent only when it makes the conversation, so a root of an older store gets the selection here.

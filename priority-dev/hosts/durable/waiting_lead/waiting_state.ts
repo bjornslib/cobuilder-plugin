@@ -1,4 +1,5 @@
 // The waiting state of each team lead, kept in the store: its newest Reading, a read in progress, and the end of the hold.
+// It also keeps the whole ChildReading of the newest stop, so that a later host run has it again.
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { defineDoc, type Harness, type Transaction } from "@earendil-works/pi-durable";
 import type { State } from "../../../core/policy_execution/evaluate.ts";
@@ -9,8 +10,8 @@ import type { TeamLeadRoute } from "../stop_delivery/team_lead_route.ts";
 /** The newest Reading of a lead as the policy reads it. Null: the lead never stopped, or a steer reached it since its stop. */
 export type NewestReading = State["newest"];
 
-/** `stop` counts the stops of the lead, so a late read or a late steer of an older stop changes nothing. */
-type WaitingLead = { stop: number; reading: boolean; newest: NewestReading };
+/** `stop` counts the stops of the lead, so a late read or a late steer of an older stop changes nothing. `child` is absent while a read runs, and after a read that did not finish. */
+type WaitingLead = { stop: number; reading: boolean; newest: NewestReading; child?: ChildReading };
 
 const WaitingLeads = defineDoc<{ leads: Record<string, WaitingLead> }>({
 	kind: "priority.waiting_leads",
@@ -35,10 +36,13 @@ export function waitingState(d: { harness(): Harness; route: Pick<TeamLeadRoute,
 	const change = <T>(run: (leads: Record<string, WaitingLead>) => T) =>
 		d.harness().commit(async (tx) => run((await tx.doc(WaitingLeads)).leads), BACKGROUND_CONTEXT);
 
-	const settle = (childId: string, stop: number, newest: NewestReading) =>
+	const settle = (childId: string, stop: number, newest: NewestReading, child?: ChildReading) =>
 		change((leads) => {
 			const lead = leads[childId];
-			if (lead?.stop !== stop || !lead.reading) return;
+			if (lead?.stop !== stop) return;
+			// A steer that reached the lead during the read ends the hold, but the Reading of the stop stays.
+			if (child !== undefined) lead.child = child;
+			if (!lead.reading) return;
 			lead.reading = false;
 			lead.newest = newest;
 		});
@@ -51,6 +55,7 @@ export function waitingState(d: { harness(): Harness; route: Pick<TeamLeadRoute,
 				// Read it again: only the value of the document records a change.
 				const lead = leads[childId]!;
 				lead.reading = true;
+				delete lead.child;
 				return ++lead.stop;
 			});
 			let read: ChildReading;
@@ -61,7 +66,8 @@ export function waitingState(d: { harness(): Harness; route: Pick<TeamLeadRoute,
 				throw error;
 			}
 			// The store takes JSON only, and a Reading holds fields that are undefined. No secret value goes into the store.
-			await settle(childId, stop, { reading: redactStrings(d.redact, JSON.parse(JSON.stringify(read.reading))), readingHash: read.readingHash });
+			const child: ChildReading = redactStrings(d.redact, JSON.parse(JSON.stringify(read)));
+			await settle(childId, stop, { reading: child.reading, readingHash: child.readingHash }, child);
 			return read;
 		},
 		/** The route's steer. A steer that reaches the lead ends the hold of the stop before it. */
@@ -78,10 +84,12 @@ export function waitingState(d: { harness(): Harness; route: Pick<TeamLeadRoute,
 			}
 			return answer;
 		},
-		/** At the start of a host, a read that an earlier host did not finish counts as failed. */
-		async start(): Promise<void> {
+		/** At the start of a host, a read that an earlier host did not finish counts as failed, and each stored ChildReading goes into `restored`. */
+		async start(restored: Map<string, ChildReading>): Promise<void> {
 			await change((leads) => {
-				for (const lead of Object.values(leads)) {
+				for (const [childId, lead] of Object.entries(leads)) {
+					// A copy: the document must not be reachable after the commit.
+					if (lead.child !== undefined) restored.set(childId, JSON.parse(JSON.stringify(lead.child)));
 					if (!lead.reading) continue;
 					lead.reading = false;
 					lead.newest = failedReading(d.now());
