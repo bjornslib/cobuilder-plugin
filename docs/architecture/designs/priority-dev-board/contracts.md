@@ -297,6 +297,13 @@ A restart adds a second block form. It holds the pending outcomes of one team le
 - Each route redacts with the same redactor as posts. Each route sits behind the
   same token as the existing web page.
 - No route writes. The goals do not require E6. The engineer chose to build it on 2026-12-21.
+- `GET /api/board` gives `{threads: [{id, channel, title, author, replies,
+  participants, createdAt, lastAt, last: {author, line}}]}`, newest `lastAt`
+  first. `title` and `line` are first lines of at most 80 characters.
+- `GET /api/board/thread/<id>` gives `{id, channel, posts: [{id, author,
+  createdAt, text}]}`, oldest first. An unknown id is 404.
+- `Author` is `{address, kind: "orchestrator" | "team-lead", name, task?}`.
+- Text is redacted before it is cut to a first line.
 
 ### Board-first prompts (epic E8)
 

@@ -26,3 +26,5 @@ slices:
   - {id: 19, name: "E8 Leads and the orchestrator talk on the board", weight: 1.0, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core --workspace probes/board_seat"}
   - {id: 20, name: "E4 A restarted host keeps each lead's newest Reading", weight: 0.3, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core"}
   - {id: 21, name: "E7 A scenario proves a peer thread", weight: 1.0, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core"}
+  - {id: 22, name: "E6 The host serves the boards read-only", weight: 0.45, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core"}
+  - {id: 23, name: "E6 The page shows the boards", weight: 0.55, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core"}

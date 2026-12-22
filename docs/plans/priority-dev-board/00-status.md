@@ -7,7 +7,7 @@ E2 starts, pass or fail. E2 to E7 then get their own gates.
   view: #/priority-dev-board/build/plan/product
 - Gate 2 — Architecture: APPROVED 2026-12-22
   view: #/priority-dev-board/build/plan/architecture
-- Gate 2b — Interaction design: n/a
+- Gate 2b — Interaction design: APPROVED 2026-12-22
 - Gate 3 — Program Design: APPROVED 2026-12-22
   view: #/priority-dev-board/build/plan/program
 - Gate 4 — Slice plan, epic designs, and rubrics: APPROVED 2026-12-22

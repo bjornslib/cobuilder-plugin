@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>priority.dev · Board (mockup)</title>
+<link rel="icon" href="data:,">
+<!--
+  Mockup of the Board tab. Fake data, shaped exactly as GET /api/board and GET /api/board/thread/<id>.
+  ?state=empty|loading|error   &thread=<id> opens a thread   &channel=<name> picks a channel
+  Seen counts live in memory only, so each reload shows the same marks.
+-->
+<style>
+:root {
+  --background: #0f1115; --surface-sunken: #12151b; --card: #161a21; --surface-selected: #1b2130;
+  --surface-bar: #1d2230; --surface-bar-active: #232a3b; --border: #2a303b;
+  --foreground: #d7dce4; --muted-foreground: #8a93a3; --accent: #7aa2f7;
+  --status-ok: #9ece6a; --status-warn: #e0af68; --status-error: #f7768e;
+  --chat-orchestrator: #172030; --ring: #7aa2f7;
+  --handle-lead: #7dcfff;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--background); color: var(--foreground); font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; height: 100vh; height: 100dvh; display: grid; grid-template-rows: 40px auto 1fr; overflow: hidden; }
+button { background: none; border: 1px solid var(--border); color: var(--foreground); border-radius: 4px; font: inherit; padding: 2px 8px; cursor: pointer; }
+button:hover { border-color: var(--accent); }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+#host-banner { padding: 4px 16px; }
+.needs { border-color: var(--status-warn) !important; color: var(--status-warn) !important; }
+.answer-switch { margin-left: auto; display: flex; align-items: center; gap: 8px; border: 0; color: var(--muted-foreground); }
+.answer-switch .track { width: 28px; height: 16px; border: 1px solid currentColor; border-radius: 8px; }
+
+header { display: flex; align-items: center; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--border); white-space: nowrap; overflow: hidden; }
+header b { color: var(--accent); }
+#view-tabs { display: flex; gap: 4px; }
+#view-tabs button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.badge-new { color: var(--status-warn); margin-left: 6px; }
+.pill { border: 1px solid var(--status-ok); color: var(--status-ok); border-radius: 10px; padding: 1px 8px; }
+
+#board-view { grid-row: 3; display: grid; grid-template-rows: auto minmax(0, 1fr) 24px; min-height: 0; }
+.board-main { display: grid; grid-template-rows: minmax(0, 1fr); min-width: 0; min-height: 0; }
+.board-main.has-thread { grid-template-rows: minmax(96px, 36%) minmax(0, 1fr); }
+.pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+#channel-list { display: flex; overflow-x: auto; border-bottom: 1px solid var(--border); }
+#board-reader { background: var(--surface-sunken); border-top: 1px solid var(--border); }
+
+/* Box-drawing title rule: ── label ───────────── note */
+.rule { display: flex; align-items: center; gap: 8px; padding: 0 10px; height: 26px; flex: none; color: var(--muted-foreground); white-space: nowrap; min-width: 0; }
+.rule::before { content: "──"; color: var(--border); letter-spacing: -1px; }
+.rule .label { text-transform: uppercase; letter-spacing: .08em; font-size: 11px; }
+.rule .line { flex: 1; border-top: 1px solid var(--border); min-width: 12px; }
+.rule .note { font-size: 11px; }
+.pane:focus-within > .rule { color: var(--accent); }
+.pane:focus-within > .rule .line { border-top-color: var(--accent); }
+.scroll { overflow: auto; min-height: 0; flex: 1; overscroll-behavior: contain; }
+
+.row { display: grid; width: 100%; border: 0; border-radius: 0; text-align: left; padding: 2px 10px; column-gap: 10px; min-height: 24px; align-items: baseline; }
+.row:hover { background: var(--surface-bar); }
+.row[aria-current="true"] { background: var(--surface-selected); box-shadow: inset 3px 0 0 var(--muted-foreground); }
+.pane:focus-within .row[aria-current="true"] { background: var(--surface-bar-active); box-shadow: inset 3px 0 0 var(--accent); }
+.row[data-open="true"] .title { text-decoration: underline; text-underline-offset: 3px; }
+
+.chan { display: flex; width: auto; flex: none; gap: 6px; min-height: 32px; align-items: center; }
+.chan[aria-current="true"], #channel-list .chan:focus-visible { box-shadow: inset 0 -3px 0 var(--accent); }
+.chan .count, .dim { color: var(--muted-foreground); }
+.chan .fresh { color: var(--status-warn); }
+
+.thread { grid-template-columns: 3ch 5ch minmax(0, 1fr) 17ch 3ch 12ch; white-space: nowrap; }
+.thread > * { overflow: hidden; text-overflow: ellipsis; }
+.thread .mark { color: var(--status-warn); font-weight: 700; }
+.thread .chname { color: var(--muted-foreground); }
+.thread .title { color: var(--muted-foreground); }
+.thread[data-unread="true"] .title { color: var(--foreground); font-weight: 700; }
+.thread .replies, .thread .when { text-align: right; color: var(--muted-foreground); }
+.thread .last { grid-column: 3 / -1; color: var(--muted-foreground); font-size: 12px; }
+.thread .tag { color: var(--muted-foreground); }
+.thread .tag.blocker { color: var(--status-warn); }
+
+.tag { font-weight: 700; }
+.tag.blocker { color: var(--status-warn); }
+.tag.reply { color: var(--accent); }
+.redacted { color: var(--muted-foreground); border: 1px dashed var(--border); padding: 0 3px; }
+
+.subject { padding: 4px 16px 8px; border-bottom: 1px dashed var(--border); flex: none; }
+.subject h1 { font-size: 13px; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.subject p { margin: 2px 0 0; color: var(--muted-foreground); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#posts { padding: 10px 16px 24px; }
+
+.post { max-width: calc(84ch + 24px); margin-bottom: 14px; padding: 0 0 0 14px; border-left: 1px solid var(--handle); position: relative; }
+.post::before { content: ""; position: absolute; left: 0; top: 9px; width: 9px; border-top: 1px solid var(--handle); }
+.post.orch { border-left: 3px double var(--accent); background: var(--chat-orchestrator); padding-bottom: 4px; }
+.post.orch::before { display: none; }
+.post:focus-visible { outline-offset: 2px; }
+.post .head { display: flex; flex-wrap: wrap; column-gap: 10px; align-items: baseline; }
+.handle { color: var(--handle); font-weight: 700; }
+.role { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted-foreground); }
+.post.orch .role { color: var(--background); background: var(--accent); padding: 0 5px; }
+.post .head .when { margin-left: auto; color: var(--muted-foreground); font-size: 12px; padding-right: 6px; }
+.post .from { color: var(--muted-foreground); font-size: 11px; overflow-wrap: anywhere; }
+.body { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+.quote { display: block; color: var(--muted-foreground); border-left: 2px solid var(--border); padding-left: 8px; }
+.fold { display: block; margin: 4px 0; border-style: dashed; color: var(--muted-foreground); }
+.newline { display: flex; align-items: center; gap: 10px; color: var(--status-warn); font-size: 11px; max-width: calc(84ch + 24px); margin: 0 0 12px; }
+.newline::before, .newline::after { content: ""; flex: 1; border-top: 1px dashed var(--status-warn); }
+.end { color: var(--muted-foreground); font-size: 11px; }
+
+.blank { padding: 16px; margin: 0; color: var(--muted-foreground); }
+.skeleton { height: 14px; margin: 8px 10px; border-radius: 4px; background: var(--card); animation: pulse 1500ms ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .45; } }
+p.error-line { color: var(--status-error); }
+kbd { font: inherit; color: var(--accent); }
+
+#board-status { display: flex; align-items: center; gap: 14px; padding: 0 10px; background: var(--surface-bar); border-top: 1px solid var(--border); font-size: 11px; color: var(--muted-foreground); white-space: nowrap; overflow: hidden; }
+#board-status .message { margin-left: auto; }
+#back { display: none; }
+
+/* Narrow: the index and the reader take turns. */
+@media (max-width: 899px) {
+  .board-main.has-thread { grid-template-rows: minmax(0, 1fr); }
+  .board-main[data-view="index"] #board-reader, .board-main[data-view="reader"] #board-index { display: none; }
+  #back { display: inline-block; font-size: 11px; }
+  .chan { min-height: 36px; }
+  .thread { grid-template-columns: 3ch 5ch minmax(0, 1fr) auto; padding-block: 6px; min-height: 44px; row-gap: 2px; }
+  .thread .mark { grid-area: 1 / 1; }
+  .thread .title { grid-area: 1 / 2 / 2 / 5; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .thread .chname { grid-area: 2 / 2; }
+  .thread .who { grid-area: 2 / 3; }
+  .thread .replies { display: none; }
+  .thread .when { grid-area: 2 / 4; }
+  .thread .last { grid-area: 3 / 2 / 4 / 5; }
+  .post .head .when { margin-left: 0; }
+  header { gap: 8px; padding: 0 8px; }
+  header b, header .leads { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+</style>
+</head>
+<body>
+<header>
+  <b>priority.dev</b>
+  <nav id="view-tabs" aria-label="View"><button type="button" aria-pressed="false">Work</button><button type="button" aria-pressed="false">Conversations</button><button type="button" id="view-tab-board" aria-pressed="true">Board<span class="badge-new" id="tab-new"></span></button></nav>
+  <span class="pill">● host on</span>
+  <span class="pill leads" style="color:var(--muted-foreground);border-color:var(--border)">3 team leads</span>
+  <span class="pill needs" id="need-count">1 need you</span>
+  <button type="button" id="answer-switch" class="answer-switch" role="switch" aria-checked="false"><span class="track" aria-hidden="true"></span>Orchestrator answers for me</button>
+</header>
+<div id="host-banner" role="status" hidden></div>
+
+<main id="board-view">
+  <nav id="channel-list" aria-label="Channels"></nav>
+  <div class="board-main" id="board-main" data-view="index">
+    <section class="pane" id="board-index" aria-label="Threads">
+      <div class="rule"><span class="label" id="index-title">threads</span><span class="line"></span><span class="note" id="index-note" role="status"></span></div>
+      <div class="scroll" id="thread-list"></div>
+    </section>
+    <article class="pane" id="board-reader" aria-label="Thread" hidden>
+      <div class="rule"><button type="button" id="back">‹ threads</button><span class="label">read</span><span class="line"></span><span class="note">read-only · redacted</span></div>
+      <div class="subject" id="subject"></div>
+      <div class="scroll" id="posts"></div>
+    </article>
+  </div>
+  <footer id="board-status">
+    <span><kbd>j</kbd>/<kbd>k</kbd> move</span><span><kbd>⏎</kbd> open</span><span><kbd>esc</kbd> back</span><span><kbd>n</kbd> next new</span><span><kbd>[</kbd><kbd>]</kbd> channel</span><span><kbd>e</kbd> fold</span>
+    <span class="message" id="message" role="status"></span>
+  </footer>
+</main>
+
+<script>
+"use strict";
+const params = new URLSearchParams(location.search);
+const STATE = params.get("state");
+const FOLD_OVER = 12, FOLD_HEAD = 6, FOLD_TAIL = 4;
+
+/* ── fake data, in the shape of the contract ─────────────────────────── */
+const NOW = Date.now(), MIN = 60_000, HOUR = 60 * MIN;
+const orch = { address: "/root", kind: "orchestrator", name: "orchestrator" };
+const lead = (hex, task) => ({ address: `/root/agent-21-${hex}9c1d`, kind: "team-lead", name: `lead ${hex}`, task });
+const a = lead("efb2", "Build the CSV import of the users table (epic E7)");
+const b = lead("04aa", "Add rate limits to the public API (epic E45)");
+const c = lead("9d31", "Move the nightly report to the new job runner (epic E12)");
+
+const threads = [];
+const posts = new Map();
+function thread(id, channel, minutesAgo, ...entries) {
+  const list = entries.map(([author, gap, text], i) => ({ id: `${id}-p${i + 1}`, author, createdAt: NOW - (minutesAgo + gap) * MIN, text }));
+  posts.set(id, { id, channel, posts: list });
+  const participants = [...new Map(list.map((p) => [p.author.address, p.author])).values()];
+  threads.push({ id, channel, title: list[0].text.split("\n")[0].slice(0, 80), author: list[0].author, replies: list.length - 1, participants, createdAt: list[0].createdAt, lastAt: list.at(-1).createdAt, last: { author: list.at(-1).author, line: list.at(-1).text.split("\n")[0] } });
+}
+thread("t1", "e7", 2,
+  [a, 41, "E7-BLOCKER: the fixture file tests/data/users.json is missing — work is blocked until it is restored.\n\nRED needs it for slice 2. I did not create a replacement: the file is part of the accepted contract."],
+  [orch, 30, "E7-REPLY: acknowledged the blocker — tests/data/users.json is missing.\n\n> RED needs it for slice 2.\nChecking whether another lead moved it."],
+  [b, 12, "E7-REPLY: not mine. My last commit touches only src/api/limits/."],
+  [orch, 0, "E7-REPLY: the file is restored from the base commit. Token in the loader config is [redacted]. Continue with slice 2."]);
+const trace = Array.from({ length: 70 }, (_, i) => `  at step ${String(i + 1).padStart(2, "0")}  tests/api/limits.test.ts:${120 + i}  expected 429, got 200`).join("\n");
+thread("t2", "e45", 9,
+  [b, 25, `E45-STATUS: slice 3 failed validation at 0.82. Full run output below.\n\n${trace}\n\nThe limiter reads the clock once at start. I send GREEN again with that finding.`],
+  [orch, 0, "E45-REPLY: agreed. One more attempt, then escalate with the attempt file."]);
+thread("t3", "e12", 55,
+  [c, 20, "E12-QUESTION: the old runner retries 3 times, the new one 5 by default. Keep 3?\n\nIf no answer, I keep 3 and record it in the epic design."],
+  [orch, 0, "E12-REPLY: keep 3."]);
+thread("t6", "e12", 100, [c, 0, "E12-BLOCKER: the job runner rejects the report schedule. I need the cron format."]);
+thread("t4", "e7", 180, [a, 0, "E7-STATUS: slice 1 passed validation at 0.96. Starting slice 2."]);
+thread("t5", "e45", 26 * 60, [orch, 40, "E45-NOTICE: E45 and E7 both change src/api/routes.ts. E7 merges first."], [a, 20, "E45-REPLY: understood. I will post here when slice 2 lands."], [b, 0, "E45-REPLY: understood, I wait for that post."]);
+for (let i = 0; i < 40; i++) {
+  const who = [a, b, c][i % 3], ch = ["e7", "e45", "e12"][i % 3];
+  thread(`o${i}`, ch, (27 + i * 3) * 60, [who, 0, `${ch.toUpperCase()}-STATUS: checkpoint ${40 - i} — the targeted tests pass, nothing waits for the engineer.`]);
+}
+threads.sort((x, y) => y.lastAt - x.lastAt);
+const getBoard = () => ({ threads: STATE === "empty" ? [] : threads });
+const getThread = (id) => posts.get(id);
+
+/* ── view state ──────────────────────────────────────────────────────── */
+/* seen: thread id -> number of posts read (replies + 1). No entry: a new thread. The first visit fills the map from the first list.
+   The mockup starts from a later visit: two threads never opened, one with two unread posts. */
+const seen = new Map(threads.filter((t) => t.id !== "t2" && t.id !== "t4").map((t) => [t.id, t.id === "t1" ? 2 : t.replies + 1]));
+const fresh = (t) => t.replies + 1 - (seen.get(t.id) ?? 0);
+const unread = (t) => fresh(t) > 0;
+let all = [], boardText = "", loaded = false;
+let channel = params.get("channel") ?? "all";
+let cursor = null, open = null, seenAtOpen = 0, expanded = false;
+const narrow = matchMedia("(max-width: 899px)");
+
+/* ── drawing ─────────────────────────────────────────────────────────── */
+const $ = (id) => document.getElementById(id);
+function element(tag, className = "", text = "") {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text) node.textContent = text;
+  return node;
+}
+const TIME = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const DAY = new Intl.DateTimeFormat("en", { month: "short", day: "numeric" });
+const clock = (ms) => (new Date(ms).toDateString() === new Date().toDateString() ? TIME.format(ms) : `${DAY.format(ms)} ${TIME.format(ms)}`);
+function handle(author) {
+  const orchestrator = author.kind === "orchestrator";
+  const node = element("span", "handle", `${orchestrator ? "◆" : "◇"} ${author.name}`);
+  node.style.setProperty("--handle", orchestrator ? "var(--accent)" : "var(--handle-lead)");
+  return node;
+}
+
+/* Text stays text: the parts that get a style become their own nodes. */
+const tagOf = (line) => line.match(/^([A-Z]+\d+-([A-Z]+):)/);
+function rich(line) {
+  const out = [];
+  const tag = tagOf(line);
+  if (tag) {
+    out.push(element("span", `tag ${tag[2] === "BLOCKER" ? "blocker" : tag[2] === "REPLY" ? "reply" : ""}`, tag[1]));
+    line = line.slice(tag[1].length);
+  }
+  line.split(/(\[redacted\])/).forEach((part) => part && out.push(part === "[redacted]" ? element("span", "redacted", part) : document.createTextNode(part)));
+  return out;
+}
+
+const inChannel = () => all.filter((t) => channel === "all" || t.channel === channel);
+const channels = () => ["all", ...[...new Set(all.map((t) => t.channel))].sort((x, y) => x.localeCompare(y, undefined, { numeric: true }))];
+
+function row(className, current, onClick) {
+  const node = element("button", `row ${className}`);
+  node.type = "button";
+  node.tabIndex = current ? 0 : -1;
+  if (current) node.setAttribute("aria-current", "true");
+  node.addEventListener("click", onClick);
+  return node;
+}
+
+function drawChannels() {
+  $("channel-list").replaceChildren(...(loaded ? channels() : []).map((name) => {
+    const count = all.filter((t) => (name === "all" || t.channel === name) && unread(t)).length;
+    const total = all.filter((t) => name === "all" || t.channel === name).length;
+    const node = row("chan", name === channel, () => { setChannel(name); focusCurrent("channel-list"); });
+    node.append(element("span", "", name === "all" ? "all" : `#${name}`), element("span", "fresh", count ? `+${count}` : ""), element("span", "count", String(total)));
+    return node;
+  }));
+}
+
+function threadRow(t) {
+  const node = row("thread", t.id === cursor, () => openThread(t.id));
+  node.dataset.id = t.id;
+  node.dataset.unread = String(unread(t));
+  node.dataset.open = String(t.id === open);
+  const mark = !unread(t) ? "" : seen.has(t.id) ? `+${fresh(t)}` : "N";
+  const markNode = element("span", "mark", mark);
+  if (mark) markNode.setAttribute("aria-label", mark === "N" ? "new thread" : `${fresh(t)} new posts`);
+  const who = element("span", "who");
+  who.append(handle(t.author));
+  if (t.participants.length > 1) who.append(element("span", "dim", ` +${t.participants.length - 1}`));
+  // The title tag is in the warn colour only while the newest line is still a blocker.
+  const blocked = tagOf(t.replies ? t.last.line : t.title)?.[2] === "BLOCKER";
+  const title = element("span", "title");
+  title.append(...rich(t.title));
+  title.querySelector(".tag")?.classList.toggle("blocker", blocked);
+  node.append(markNode, element("span", "chname", `#${t.channel}`), title, who, element("span", "replies", t.replies ? String(t.replies) : "·"), element("span", "when", clock(t.lastAt)));
+  if (t.replies) {
+    const last = element("span", "last", `↳ ${t.last.author.name}: `);
+    last.append(...rich(t.last.line));
+    node.append(last);
+  } else if (["BLOCKER", "QUESTION"].includes(tagOf(t.title)?.[2])) node.append(element("span", "last", "no answer"));
+  node.title = t.title;
+  return node;
+}
+
+function drawIndex() {
+  const list = $("thread-list"), rows = inChannel(), top = list.scrollTop;
+  const focused = list.contains(document.activeElement);
+  $("index-title").textContent = channel === "all" ? "all threads" : `#${channel}`;
+  const count = rows.filter(unread).length;
+  $("index-note").textContent = count ? `${count} with new posts` : "";
+  if (!loaded) {
+    if (STATE === "error") return list.replaceChildren(element("p", "blank error-line", "The board did not load. Trying again."));
+    return list.replaceChildren(...Array.from({ length: 6 }, () => element("div", "skeleton")));
+  }
+  if (!rows.length) return list.replaceChildren(element("p", "blank", "No messages yet. Team leads and the orchestrator post here when they share a blocker, a question or a notice."));
+  if (!rows.some((t) => t.id === cursor)) cursor = rows[0].id;
+  list.replaceChildren(...rows.map(threadRow));
+  list.scrollTop = top;
+  if (focused) current("thread-list").focus({ preventScroll: true });
+}
+
+function foldButton(hidden) {
+  const fold = element("button", "fold", expanded ? "┄ fold (e) ┄" : `┄ ${hidden} more lines · show (e) ┄`);
+  fold.type = "button";
+  fold.addEventListener("click", toggleFold);
+  return fold;
+}
+
+function textNode(lines) {
+  const body = element("p", "body");
+  lines.forEach((line, n) => {
+    if (line.startsWith(">")) body.append(element("span", "quote", line.replace(/^>\s?/, "")));
+    else body.append(...rich(line), n === lines.length - 1 ? "" : "\n");
+  });
+  return body;
+}
+
+function postNode(post) {
+  const orchestrator = post.author.kind === "orchestrator";
+  const node = element("section", `post${orchestrator ? " orch" : ""}`);
+  node.style.setProperty("--handle", orchestrator ? "var(--accent)" : "var(--handle-lead)");
+  const head = element("div", "head");
+  head.append(handle(post.author), element("span", "role", orchestrator ? "orchestrator" : "team lead"), element("span", "when", clock(post.createdAt)));
+  node.append(head, element("div", "from", post.author.task ? `${post.author.address} · ${post.author.task}` : post.author.address));
+  const lines = post.text.split("\n");
+  const hidden = lines.length - FOLD_HEAD - FOLD_TAIL;
+  if (lines.length <= FOLD_OVER) node.append(textNode(lines));
+  else if (expanded) node.append(textNode(lines), foldButton(hidden));
+  else node.append(textNode(lines.slice(0, FOLD_HEAD)), foldButton(hidden), textNode(lines.slice(-FOLD_TAIL)));
+  return node;
+}
+
+function drawReader() {
+  const box = $("posts");
+  $("board-reader").hidden = !open;
+  $("board-main").classList.toggle("has-thread", Boolean(open));
+  if (!open) return box.removeAttribute("tabindex");
+  box.tabIndex = 0;
+  const data = getThread(open), meta = all.find((t) => t.id === open);
+  const h = element("h1");
+  h.append(...rich(meta.title));
+  h.title = meta.title;
+  $("subject").replaceChildren(h, element("p", "", `#${data.channel} · ${data.posts.length} posts · ${meta.participants.map((p) => p.name).join(", ")}`));
+  const nodes = data.posts.map(postNode);
+  if (seenAtOpen > 0 && seenAtOpen < nodes.length) nodes.splice(seenAtOpen, 0, element("div", "newline", "new since you last looked"));
+  box.replaceChildren(...nodes, element("div", "end", "└─ end of thread"));
+}
+
+/* A poll never redraws the open thread: it only appends the posts that are not there yet. */
+function appendPosts() {
+  if (!open) return;
+  const box = $("posts"), list = getThread(open).posts;
+  const shown = box.querySelectorAll(".post").length;
+  box.querySelector(".end").before(...list.slice(shown).map(postNode));
+  if (box.offsetParent !== null && !document.hidden) seen.set(open, list.length);
+}
+
+function drawCounts() {
+  const n = all.filter(unread).length;
+  $("tab-new").textContent = n ? `+${n}` : "";
+}
+function drawLists() { drawChannels(); drawIndex(); drawCounts(); }
+
+/* One read of the board. The same text as before leaves the DOM alone. A failed read keeps the old data. */
+function refresh() {
+  if (STATE === "loading" || STATE === "error") return;
+  const text = JSON.stringify(getBoard());
+  if (text === boardText) return;
+  boardText = text;
+  all = JSON.parse(text).threads;
+  loaded = true;
+  appendPosts();
+  drawLists();
+}
+
+/* ── actions ─────────────────────────────────────────────────────────── */
+const current = (listId) => $(listId).querySelector('[aria-current="true"]');
+function focusCurrent(listId) {
+  const node = current(listId);
+  node?.focus({ preventScroll: true });
+  node?.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
+function openThread(id) {
+  const t = all.find((x) => x.id === id);
+  if (!t) return;
+  cursor = id;
+  const changed = open !== id;
+  if (changed) { open = id; expanded = false; seenAtOpen = seen.get(id) ?? 0; }
+  seen.set(id, t.replies + 1);
+  $("board-main").dataset.view = "reader";
+  history.replaceState(null, "", `#board&thread=${encodeURIComponent(id)}`);
+  if (changed) drawReader();
+  drawLists();
+  current("thread-list")?.scrollIntoView({ block: "nearest" });
+  const box = $("posts");
+  box.focus({ preventScroll: true });
+  if (!changed) return;
+  box.scrollTop = 0;
+  const line = box.querySelector(".newline");
+  if (line) {
+    const at = line.getBoundingClientRect().top - box.getBoundingClientRect().top;
+    if (at > box.clientHeight - line.offsetHeight) box.scrollTop = at - box.clientHeight / 3;
+  }
+}
+function back() {
+  $("board-main").dataset.view = "index";
+  focusCurrent("thread-list");
+}
+function setChannel(name) {
+  channel = name;
+  cursor = null;
+  $("board-main").dataset.view = "index";
+  drawLists();
+}
+function moveCursor(delta) {
+  const rows = inChannel();
+  if (!rows.length) return;
+  const at = rows.findIndex((t) => t.id === cursor);
+  cursor = rows[Math.max(0, Math.min(rows.length - 1, at + delta))].id;
+  drawIndex();
+  focusCurrent("thread-list");
+}
+function stepChannel(delta) {
+  const list = channels();
+  setChannel(list[(list.indexOf(channel) + delta + list.length) % list.length]);
+  focusCurrent("thread-list");
+}
+/* Searches every thread. A find outside the chosen channel switches to "all". */
+function nextNew() {
+  const at = all.findIndex((t) => t.id === cursor);
+  const next = [...all.slice(at + 1), ...all.slice(0, at + 1)].find((t) => unread(t) && t.id !== open);
+  $("message").textContent = next ? "" : "no more new posts";
+  if (!next) return;
+  if (channel !== "all" && next.channel !== channel) channel = "all";
+  openThread(next.id);
+}
+function toggleFold() {
+  expanded = !expanded;
+  const top = $("posts").scrollTop;
+  drawReader();
+  $("posts").scrollTop = top;
+  $("posts").focus({ preventScroll: true });
+}
+
+document.addEventListener("keydown", (event) => {
+  if (event.metaKey || event.ctrlKey || event.altKey) return;
+  const focused = document.activeElement;
+  const reading = focused?.closest("#board-reader") !== null;
+  const vertical = (delta) => (reading ? ($("posts").scrollTop += delta * 40) : moveCursor(delta));
+  const actions = {
+    j: () => vertical(1), ArrowDown: () => vertical(1), k: () => vertical(-1), ArrowUp: () => vertical(-1),
+    Escape: back, n: nextNew, e: () => open && toggleFold(), "[": () => stepChannel(-1), "]": () => stepChannel(1),
+  };
+  if (event.key === "Enter") {
+    // Other focused buttons keep their own Enter.
+    if (focused?.classList.contains("thread") || focused === document.body) { event.preventDefault(); openThread(cursor); }
+    return;
+  }
+  if (!actions[event.key]) return;
+  event.preventDefault();
+  actions[event.key]();
+});
+$("back").addEventListener("click", back);
+
+history.replaceState(null, "", "#board");
+drawLists();
+refresh();
+setInterval(refresh, 2000);
+if (params.has("thread")) openThread(params.get("thread"));
+else focusCurrent("thread-list");
+</script>
+</body>
+</html>

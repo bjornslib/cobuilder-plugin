@@ -200,3 +200,15 @@ member line is part of the `text` of `BridgeResult`.
 - Sub agents inherit `promptSnippet` and `promptGuidelines`, but not a custom
   prompt section. A live run of E3 showed this.
 - Tests: two seats on one store, a restart, and both Pi modes.
+
+## Epic E6: board view
+
+`contracts.md`, "The board view", holds the two shapes.
+
+- The host reads the saved threads of Board (`readSavedThreads`) with the
+  orchestrator as the root. It writes nothing.
+- A post author is a board address. `/root` is the orchestrator. Another address
+  maps to its team lead through the seat registry.
+- The page keeps the post count that the engineer has seen for each thread in
+  `localStorage`.
+- Tests: a real host and store for the routes, a fake DOM for the page.

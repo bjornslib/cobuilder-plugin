@@ -98,3 +98,11 @@ DENY drops.
 | `priority-dev/hosts/durable/team_lead_board/` | Each ok result names the board members | Changed |
 | `priority-dev/team_lead_extension/priority-board.ts` | A prompt section for the lead only | Changed |
 | `priority-dev/hosts/durable/team_lead_oversight/oversight_host.ts` | Board text for the orchestrator | Changed |
+
+## Epic E6: board view
+
+| Path | Change | Kind |
+|---|---|---|
+| `priority-dev/hosts/durable/board_view/` | Thread list and thread of the boards, redacted | New |
+| `priority-dev/hosts/durable/engineer_channels/web_gateway.ts` | `GET /api/board` and `GET /api/board/thread/<id>` | Changed |
+| `priority-dev/hosts/durable/engineer_channels/web_page/` | The tab `Board` | Changed |

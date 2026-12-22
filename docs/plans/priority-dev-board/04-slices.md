@@ -1,6 +1,6 @@
 # Slices: priority-dev-board
 
-Gate 4a for epics E1 to E5, E7, and E8. E6 gets its slices later. Slices 2 and 3
+Gate 4a for epics E1 to E8. Slices 2 and 3
 need slice 1. Slice 4 needs slice 3. Slices 5 to 8 run in order.
 
 Test command: `cd priority-dev && npm test --workspace probes/board_seat`
@@ -35,6 +35,9 @@ Rubrics path: `.cobuilder/rubrics/priority-dev-board/`.
 | 16 | `priority-dev-board/E5` | **The policy decides a board steer** | `board-steer` is ALLOW for a known lead that does not wait, ASK for one that waits, and DENY for an unknown lead. | 1 (attempt 1) | done |
 | 17 | `priority-dev-board/E5` | **A post that names a team lead wakes it** | A named idle lead gets the fixed line once, at most 10 an hour, with no post text. | 1 (attempt 2) | done |
 | 18 | `priority-dev-board/E5` | **A lead that waits on you needs your press** | A lead that asked you something gets no steer without your Allow, also after a restart. | 1 (attempt 1) | done |
+| | **`priority-dev-board/E6` — Board view.** The engineer reads the boards on the web page. | | | | |
+| 22 | `priority-dev-board/E6` | **The host serves the boards read-only** | Two routes give the threads and one thread, redacted, behind the token. No route writes. | — | pending |
+| 23 | `priority-dev-board/E6` | **The page shows the boards** | A terminal-style tab lists threads, shows one, marks what is new, and works by keyboard. | — | pending |
 | | **`priority-dev-board/E7` — Peer thread proof.** Two team leads exchange a blocker and a reply. | | | | |
 | 21 | `priority-dev-board/E7` | **A scenario proves a peer thread** | Two team leads on one repo exchange a blocker and a reply in one thread, and a scenario repeats the live run. | 1 (attempt 1) | done |
 | | **`priority-dev-board/E8` — Board-first prompts.** Leads and the orchestrator talk on the board between stops. | | | | |
