@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-22T01:16:54Z",
+  "built_at": "2026-12-22T03:07:24Z",
   "sources": {
-    "git_head": "4a5b3d10ca07c62f003775ca98758328713632c2",
+    "git_head": "8359dda7b549fc6e292d646494fd633e9dc57b28",
     "trees": {
       "docs/architecture/adr": "sha256:43a46983a18680beef32b3ca7ee57bb97aa4fa1a1e82ad76852afd4d43b89622",
-      "docs/architecture/designs": "sha256:f7029104c098cf0f98e19b52daadf36e4d05913c5f345546dcccd545d294c76c",
+      "docs/architecture/designs": "sha256:a697e123524b640824ec605d8c7b637357d9633b94808809e5378299ffe9e50f",
       "docs/architecture/contexts": "sha256:5e8702545be4a006f9bde37e870f88c6acc3e03f6807eb4712c5f0acf2ede3bf",
-      "docs/plans": "sha256:6be0031fa295fc3a939da01545555a1fef7d500e4481bd3535f10eb17fe31905",
-      ".cobuilder/rubrics": "sha256:57fdebd8e6ed08c842c8a4d59cfad7e53ac63225d0ee62cd3de98d4a1b62b4a3"
+      "docs/plans": "sha256:063a0231ef44fafdc53deddacf37dcd00b577a7f4094a3c04f00ef77501776d9",
+      ".cobuilder/rubrics": "sha256:a4aeb8775b903996f5defec7a24e5cf9987a852b7c5267c7758a1184010c1504"
     }
   },
   "entities": {
@@ -5233,9 +5233,9 @@
         "n": 1,
         "title": "A seat posts with no model call",
         "ends_with": "The orchestrator reads a post by a team lead's seat. No model provider is called. The record states the author address, the thread id characters, and the unread count. It also states the time of 20 calls.",
-        "score": "0.70",
-        "attempts": 1,
-        "state": "in_progress"
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
       },
       {
         "id": "priority-dev-board/2",
@@ -5243,9 +5243,9 @@
         "n": 2,
         "title": "A sandboxed team lead posts from Pi",
         "ends_with": "A live Pi team lead in its sandbox posts and reads a reply through the dialog. The record states the size limit, sub agent access, and the time of a call. It shows a steer during a dialog, and what Pi does when the host dies.",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
       },
       {
         "id": "priority-dev-board/3",
@@ -5253,9 +5253,9 @@
         "n": 3,
         "title": "A host kill runs no board call twice",
         "ends_with": "The test sends `SIGKILL` at each point of a call. After a restart, the post is on the board once or never. The call never runs again. A call that waits over its budget never posts.",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "0.90",
+        "attempts": 1,
+        "state": "completed"
       },
       {
         "id": "priority-dev-board/4",
@@ -5263,6 +5263,46 @@
         "n": 4,
         "title": "Each interrupted call is reported",
         "ends_with": "After a kill, the orchestrator and the restarted team lead each get the outcome of the call. The only repeats are the ones that the design states.",
+        "score": "0.90",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-board/5",
+        "feature": "priority-dev-board",
+        "n": 5,
+        "title": "The orchestrator reads the board and cannot write through it",
+        "ends_with": "Its own board tool reads threads on the live host. Each write through that tool is refused and changes nothing.",
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-board/6",
+        "feature": "priority-dev-board",
+        "n": 6,
+        "title": "An orchestrator post passes the gate",
+        "ends_with": "With the answer switch on, a post appears. With it off, an attention item holds the post and nothing appears.",
+        "score": "—",
+        "attempts": 0,
+        "state": "in_progress"
+      },
+      {
+        "id": "priority-dev-board/7",
+        "feature": "priority-dev-board",
+        "n": 7,
+        "title": "An Allow press posts the held post",
+        "ends_with": "An Allow press posts the held text once. A second press or a Deny posts nothing more.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "priority-dev-board/8",
+        "feature": "priority-dev-board",
+        "n": 8,
+        "title": "A host restart posts nothing twice",
+        "ends_with": "After `SIGKILL` during a post, the post is on the board once. A held post can still be allowed.",
         "score": "—",
         "attempts": 0,
         "state": "planned"
@@ -6193,9 +6233,9 @@
         "n": 5,
         "title": "Copy gives the marks file",
         "ends_with": "The page script lists only the `fix` and `drop` rows, each with its `file_sha` and the record commit. A refused clipboard shows the file in a text box. The node test passes",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
       },
       {
         "id": "review-findings-feedback/6",
@@ -7468,7 +7508,7 @@
         "epic_id": "E2",
         "feature_slug": "review-findings-feedback",
         "title": "Epic Technical Solution Design: E2 - The finding type block",
-        "body_md": "# Epic Technical Solution Design: E2 - The finding type block\n\nFeature: review-findings-feedback\nEpic ID: E2\nDesign: `review-findings-feedback`. Decision record: ADR-0051.\n\n## Scope and Intent\n\nThe technical report shows one finding type block for each type. A block\nholds the count, the judgment mix, three example rows, and a closed list of\nall rows. Each row has a mark. The page script builds the marks file, and\nreview mode writes the blocks into the technical report.\n\nThe report stays one self-contained HTML file (`done_when` 2). The founder\nreport keeps the group rule of ADR-0038. Out of scope: the marks gate, the\nbacklog step, and any viewer page in `plugins/artifact`.\n\n## Files Touched\n\n- Slice 4: `shared/review_findings_lib/render.py`, `rows.py`, and\n  `page.css` (all new), `shared/review_findings.py` (the `render` command),\n  `tests/test_review_findings_render.py` (new).\n- Slice 5: `shared/review_findings_lib/page.js` (new),\n  `tests/test_review_findings_page.py` (new).\n- Slice 6: `plugins/architect/skills/architecture/SKILL.md` (steps 11 and\n  12),\n  `plugins/architect/skills/architecture/references/reports/architecture-review-TECHNICAL-TEMPLATE.html`\n  (the \"Findings by type\" section and its marker pair),\n  `tests/test_review_findings_refs.py` (new).\n\n## Types & Signatures\n\n`03-program-design.md` holds the signatures. The HTML marks follow the\ntable in `contracts.md`:\n\n- One root `<div id=\"review-findings\">` with `data-record` and\n  `data-record-commit`. It holds every block, the Copy button, and the text\n  box. The text box has the `hidden` attribute until the clipboard refuses.\n- One `<section data-type data-family data-count>` for each type. Its\n  header gives the count and the count of each judgment value.\n- Three example rows outside the `<details>` element. The `<details>`\n  element has no `open` attribute, and it holds one row for each finding,\n  sorted by judgment and then by key.\n- Each row holds `data-key`, `data-judgment`, `data-recommended`, and\n  `data-file-sha`. Each row shows its path and line, its message, the\n  judgment reason, and the recommended mark. Its radio group has the values\n  `fix`, `drop`, and `undecided`, with the recommended mark checked: `debt`\n  gives `fix`, `false` and `accepted` give `drop`, and `unjudged` gives\n  `undecided`. The page only preselects. The gate reads only the marks file.\n- An example row and its copy in the list share one radio group name, so a\n  mark set in one place shows in the other.\n- `render` reads `page.css` and `page.js` from its own folder and inlines\n  both. The fragment holds no `src` attribute and no `href` to another file.\n- `page.js` reads the checked radio of each distinct key. It builds\n  `{\"schema\": 1, \"record\", \"record_commit\", \"marks\"}` with one entry for each\n  `fix` or `drop` row: `mark` and `file_sha`. It calls\n  `navigator.clipboard.writeText`. On a rejection, or with no clipboard, it\n  shows the text in the box.\n\n## Slice Decomposition\n\n4. **The report shows one block for each type.** It needs E1 slice 1, for\n   a real record.\n5. **Copy gives the marks file.** It needs slice 4, because the script reads\n   the marks that `render` writes.\n6. **Review mode writes the blocks into the technical report.** It needs\n   slices 4 and 5, and E1 slice 3 for the scan command. It edits prose that\n   steers an agent, so Gate 4c gives it a behavioral rubric and a blind pass.\n\n## Test Plan\n\n- `test_review_findings_render.py` (slice 4): parse the report with\n  `html.parser`. Count one section for each type of the record. In each\n  section, count three rows outside `<details>`, or all rows when the type\n  has fewer than three. Count `data-count` rows inside `<details>`. Check\n  that each `data-key` is a key of the record, and that each radio group has\n  the recommended mark of its judgment checked, the same value as\n  `data-recommended`. Check that no `src` or `href` names another file. A\n  second render gives the same bytes. A report with no marker pair, or with\n  two, exits 1 and does not change.\n- `test_review_findings_page.py` (slice 5, with `node` on PATH): run\n  `node --check` on `page.js`. Call `buildMarks` with rows of `fix`, `drop`,\n  and `undecided`, and check that the result lists only the first two. A\n  `fix` row that is still at its preselected mark gives an entry. Call\n  `copyText` with a clipboard that rejects, and check that the box gets the\n  text and loses `hidden`.\n- `test_review_findings_refs.py` (slice 6): each `review_findings.py`\n  command that `SKILL.md` names exists in the CLI parser. Each record file\n  that `SKILL.md` names is a file that a command writes. The template holds\n  the marker pair exactly once. `tests/test_habit_smells_integration.py`\n  still passes, because step 11 still runs `habit_smells.py --branch`.\n- Blind pass (slice 6): a fresh agent gets the changed `SKILL.md`, the\n  template, and a small repo with the two scan records. Its task is to write\n  the two reports of steps 11 and 12. The transcript shows the calls of\n  `scan`, `join`, and `render --into`, in that order, and a founder report\n  with no finding type block.\n\n## Risks & Open Questions\n\n- The clipboard call may fail when the report opens from disk or inside a\n  published Artifact (ADR-0051, open). The text box covers both cases.\n- About 1,000 rows give a page of about 1 MB. The engineer accepted this\n  size. `render` adds no row data to the script, so the script stays small.\n- Three examples may not be enough for a person to judge a type. `EXAMPLES`\n  is one constant, so a later change is one line.\n- The example rule of decision 9 is a choice of this gate, not of the ADR.\n- The habit limit for an HTML template is unclear. The template has 624\n  lines today, and this epic adds one short section only.\n",
+        "body_md": "# Epic Technical Solution Design: E2 - The finding type block\n\nFeature: review-findings-feedback\nEpic ID: E2\nDesign: `review-findings-feedback`. Decision record: ADR-0051.\n\n## Scope and Intent\n\nThe technical report shows one finding type block for each type. A block\nholds the count, the judgment mix, three example rows, and a closed list of\nall rows. Each row has a mark. The page script builds the marks file, and\nreview mode writes the blocks into the technical report.\n\nThe report stays one self-contained HTML file (`done_when` 2). The founder\nreport keeps the group rule of ADR-0038. Out of scope: the marks gate, the\nbacklog step, and any viewer page in `plugins/artifact`.\n\n## Files Touched\n\n- Slice 4: `shared/review_findings_lib/render.py`, `rows.py`, and\n  `page.css` (all new), `shared/review_findings.py` (the `render` command),\n  `tests/test_review_findings_render.py` (new).\n- Slice 5: `shared/review_findings_lib/page.js` (new),\n  `tests/test_review_findings_page.py` (new).\n- Slice 6: `plugins/architect/skills/architecture/SKILL.md` (steps 11 and\n  12),\n  `plugins/architect/skills/architecture/references/reports/architecture-review-TECHNICAL-TEMPLATE.html`\n  (the \"Findings by type\" section and its marker pair),\n  `tests/test_review_findings_refs.py` (new).\n\n## Types & Signatures\n\n`03-program-design.md` holds the signatures. The HTML marks follow the\ntable in `contracts.md`:\n\n- One root `<div id=\"review-findings\">` with `data-record` and\n  `data-record-commit`. It holds every block, the Copy button, and the text\n  box. The text box has the `hidden` attribute until the clipboard refuses.\n- One `<section data-type data-family data-count>` for each type. Its\n  header gives the count and the count of each judgment value.\n- Three example rows outside the `<details>` element. The `<details>`\n  element has no `open` attribute, and it holds one row for each finding,\n  sorted by judgment and then by key.\n- Each row holds `data-key`, `data-judgment`, `data-recommended`, and\n  `data-file-sha`. Each row shows its path and line, its message, the\n  judgment reason, and the recommended mark. Its radio group has the values\n  `fix`, `drop`, and `undecided`, with the recommended mark checked: `debt`\n  gives `fix`, `false` and `accepted` give `drop`, and `unjudged` gives\n  `undecided`. The page only preselects. The gate reads only the marks file.\n- An example row and its copy in the list each have their own radio group,\n  with different names, so both show a mark. `page.js` copies a change on one\n  to the other. It leaves the text of the recommended mark as `render` wrote\n  it. A group holds one selected button, so one shared group cannot show the\n  mark in both places.\n- `render` reads `page.css` and `page.js` from its own folder and inlines\n  both. The fragment holds no `src` attribute and no `href` to another file.\n- `page.js` reads the checked radio of each distinct key. It builds\n  `{\"schema\": 1, \"record\", \"record_commit\", \"marks\"}` with one entry for each\n  `fix` or `drop` row: `mark` and `file_sha`. It calls\n  `navigator.clipboard.writeText`. On a rejection, or with no clipboard, it\n  shows the text in the box.\n\n## Slice Decomposition\n\n4. **The report shows one block for each type.** It needs E1 slice 1, for\n   a real record.\n5. **Copy gives the marks file.** It needs slice 4, because the script reads\n   the marks that `render` writes.\n6. **Review mode writes the blocks into the technical report.** It needs\n   slices 4 and 5, and E1 slice 3 for the scan command. It edits prose that\n   steers an agent, so Gate 4c gives it a behavioral rubric and a blind pass.\n\n## Test Plan\n\n- `test_review_findings_render.py` (slice 4): parse the report with\n  `html.parser`. Count one section for each type of the record. In each\n  section, count three rows outside `<details>`, or all rows when the type\n  has fewer than three. Count `data-count` rows inside `<details>`. Check\n  that each `data-key` is a key of the record, and that each radio group has\n  the recommended mark of its judgment checked, the same value as\n  `data-recommended`. Check that no two rows share a radio group name. Check that no `src` or `href` names another file. A\n  second render gives the same bytes. A report with no marker pair, or with\n  two, exits 1 and does not change.\n- `test_review_findings_page.py` (slice 5, with `node` on PATH): run\n  `node --check` on `page.js`. Call `buildMarks` with rows of `fix`, `drop`,\n  and `undecided`, and check that the result lists only the first two. A\n  `fix` row that is still at its preselected mark gives an entry. Call\n  `copyText` with a clipboard that rejects, and check that the box gets the\n  text and loses `hidden`.\n- `test_review_findings_refs.py` (slice 6): each `review_findings.py`\n  command that `SKILL.md` names exists in the CLI parser. Each record file\n  that `SKILL.md` names is a file that a command writes. The template holds\n  the marker pair exactly once. `tests/test_habit_smells_integration.py`\n  still passes, because step 11 still runs `habit_smells.py --branch`.\n- Blind pass (slice 6): a fresh agent gets the changed `SKILL.md`, the\n  template, and a small repo with the two scan records. Its task is to write\n  the two reports of steps 11 and 12. The transcript shows the calls of\n  `scan`, `join`, and `render --into`, in that order, and a founder report\n  with no finding type block.\n\n## Risks & Open Questions\n\n- The clipboard call may fail when the report opens from disk or inside a\n  published Artifact (ADR-0051, open). The text box covers both cases.\n- About 1,000 rows give a page of about 1 MB. The engineer accepted this\n  size. `render` adds no row data to the script, so the script stays small.\n- Three examples may not be enough for a person to judge a type. `EXAMPLES`\n  is one constant, so a later change is one line.\n- The example rule of decision 9 is a choice of this gate, not of the ADR.\n- The habit limit for an HTML template is unclear. The template has 624\n  lines today, and this epic adds one short section only.\n",
         "approved_date": null,
         "source_path": "docs/plans/review-findings-feedback/epic-E2-design.md"
       },

@@ -47,8 +47,11 @@ table in `contracts.md`:
   `fix`, `drop`, and `undecided`, with the recommended mark checked: `debt`
   gives `fix`, `false` and `accepted` give `drop`, and `unjudged` gives
   `undecided`. The page only preselects. The gate reads only the marks file.
-- An example row and its copy in the list share one radio group name, so a
-  mark set in one place shows in the other.
+- An example row and its copy in the list each have their own radio group,
+  with different names, so both show a mark. `page.js` copies a change on one
+  to the other. It leaves the text of the recommended mark as `render` wrote
+  it. A group holds one selected button, so one shared group cannot show the
+  mark in both places.
 - `render` reads `page.css` and `page.js` from its own folder and inlines
   both. The fragment holds no `src` attribute and no `href` to another file.
 - `page.js` reads the checked radio of each distinct key. It builds
@@ -75,7 +78,7 @@ table in `contracts.md`:
   has fewer than three. Count `data-count` rows inside `<details>`. Check
   that each `data-key` is a key of the record, and that each radio group has
   the recommended mark of its judgment checked, the same value as
-  `data-recommended`. Check that no `src` or `href` names another file. A
+  `data-recommended`. Check that no two rows share a radio group name. Check that no `src` or `href` names another file. A
   second render gives the same bytes. A report with no marker pair, or with
   two, exits 1 and does not change.
 - `test_review_findings_page.py` (slice 5, with `node` on PATH): run

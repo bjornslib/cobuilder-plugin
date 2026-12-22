@@ -257,6 +257,11 @@ _Avoid_: finding key alone (the `implement` key of one structure finding, see Se
 The block of the technical report for one finding type. It holds the count, the judgment mix, three example findings, and a closed list of all findings of the type.
 _Avoid_: Structure block (the VALIDATE section of an attempt file), smell group (all findings of one smell kind in one scan, which the block shows)
 
+<a id="finding-copy"></a>
+**Finding copy** (`architect`):
+One rendered row of one finding. An example finding has two copies, one among the examples and one in the closed list, and the page script keeps their marks the same.
+_Avoid_: duplicate (the `implement` signal for repeated code)
+
 <a id="mark"></a>
 **Mark** (`architect`):
 The choice of a person for one finding: `fix`, `drop`, or `undecided`. Only the marks file sets a mark, each row starts at the recommended mark of its judgment, and no score reads it.

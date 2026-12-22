@@ -82,7 +82,8 @@ the same marks.
 
 Three example rows sit outside the `<details>` element. The `<details>`
 element holds one row for each finding of the type, so the examples also
-appear there.
+appear there. Each of the two rows of an example has its own radio group. The
+page script keeps the two groups at the same mark.
 
 ### The page script
 
