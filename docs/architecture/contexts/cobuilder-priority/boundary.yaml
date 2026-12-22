@@ -357,7 +357,7 @@ modules:
   - id: durable_attention_item
     path: priority-dev/hosts/durable/attention_notification/attention_item.ts
     public_interface: [ATTENTION_ITEM_KIND, AttentionItem, AttentionDeps, openAttention, closeAttention, retireAttention, BlockedSteer, findAttention]
-    allowed_inbound: [durable_attention_notifier, durable_oversight_host, durable_conversation_entries, durable_decision_run_log, durable_engineer_press, durable_telegram_outbox, durable_web_page_state, durable_press_held_post, durable_press_task]
+    allowed_inbound: [durable_attention_notifier, durable_oversight_host, durable_conversation_entries, durable_decision_run_log, durable_engineer_press, durable_telegram_outbox, durable_web_page_state, durable_press_held_post, durable_press_task, durable_board_post_tool]
     allowed_outbound: [durable_steer_gate, durable_attention_level]
     rule: "The session-scope Durable document family priority.attention_item, keyed by the action hash. openAttention opens one item for an ASK or a DENY and gives null when the action hash has an item. closeAttention retires it (retireAttention does so inside a commit of the caller), and the waiting-work report lists each item that is not retired. An item with no childId is a held board post. Engine-bound (pi-durable, chord)."
   - id: durable_attention_notifier
@@ -670,7 +670,7 @@ modules:
     path: priority-dev/hosts/durable/orchestrator_board/board_post_tool.ts
     public_interface: [BoardPostDeps, boardPostTool]
     allowed_inbound: [durable_oversight_host]
-    allowed_outbound: [durable_attention_notifier, durable_secret_redaction, durable_steer_gate, durable_held_post, durable_run_board_post]
+    allowed_outbound: [durable_attention_notifier, durable_attention_item, durable_press_held_post, durable_secret_redaction, durable_steer_gate, durable_held_post, durable_run_board_post]
     rule: "The orchestrator tool board_post (post, reply, set_status; 8000 characters; arguments redacted). The gate decides first: ALLOW posts, ASK stores the held post and then opens its attention item, DENY saves nothing. A task document marks a committed post, so a rerun does not ask the gate again. Engine-bound (pi-durable, pi-schema; Board types)."
   - id: durable_held_post
     path: priority-dev/hosts/durable/orchestrator_board/held_post.ts
@@ -699,7 +699,7 @@ modules:
   - id: durable_press_held_post
     path: priority-dev/hosts/durable/orchestrator_board/press_held_post.ts
     public_interface: [settleEarlierPresses, pressHeldPost]
-    allowed_inbound: [durable_engineer_press, durable_oversight_host]
+    allowed_inbound: [durable_engineer_press, durable_oversight_host, durable_board_post_tool]
     allowed_outbound: [durable_attention_item, durable_host_input, durable_engineer_press, durable_oversight_host, durable_held_post]
     rule: "Allow claims the held post and makes its press task in one commit, so a second press gets the same task; Deny drops it. The orchestrator is told how the press ended once, also after a restart (settleEarlierPresses). Imports of engineer_press and oversight_host are types only. Engine-bound (pi-durable, chord)."
   - id: durable_web_page
