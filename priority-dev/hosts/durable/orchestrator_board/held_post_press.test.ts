@@ -5,6 +5,7 @@ import type { Harness } from "@earendil-works/pi-durable";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { type PressDecision, pressItem } from "../engineer_channels/engineer_press.ts";
 import { webPageState } from "../engineer_channels/web_page_state.ts";
+import { HeldPosts } from "./held_post.ts";
 import { createTelegramOutbox } from "../telegram_delivery/telegram_outbox.ts";
 import { CHILD_ID, REPLY_TEXT } from "../test_support/steer_gate_modules.ts";
 import { context, textsOf, waitUntil } from "../test_support/transcript_reader.ts";
@@ -196,6 +197,27 @@ describe("presses that post nothing", () => {
 		await settle();
 		expect(await savedPosts(s.h)).toEqual(posts);
 		expect(attentionItems(s.h)).toHaveLength(1);
+	});
+});
+
+describe("a press on the leftover item of a decided post", () => {
+	const CASES = (["posted", "denied"] as const).flatMap((state) => (["allow", "deny"] as const).map((decision) => [decision, state] as const));
+
+	it.each(CASES)("%s on a %s post closes the item and posts nothing", async (decision, state) => {
+		const s = await scene();
+		const item = await held(s, reply(s));
+		await s.h.harness.commit(async (tx) => {
+			(await tx.doc(HeldPosts, item.actionHash, { actionHash: item.actionHash, args: { action: "reply" }, state: "held" })).state = state;
+		}, context);
+		const posts = await savedPosts(s.h);
+		const inputs = (await inputsOf(s)).length;
+
+		expect(await press(s, item.actionHash, decision)).toBe("unknown");
+
+		expect(attentionItems(s.h)).toEqual([]);
+		expect(await newInputs(s, inputs)).toEqual([]);
+		expect(await savedPosts(s.h)).toEqual(posts);
+		expect(heldPosts(s.h)).toEqual([expect.objectContaining({ state })]);
 	});
 });
 

@@ -312,7 +312,9 @@ E2 adds the kind `board-post`. `isSteer` accepts `board-post` with no `childId`,
 because a board post names no child. A migration adds `board-post` to the `kinds`
 list of `orchestrator-reply`, so the answer switch decides it. The `kinds` field
 exists today. `board-post` stays out of `REACHES_CHILD`, because a post reaches
-the board, not a child.
+the board, not a child. A file rule with no `scope` also applies to `board-post`,
+so a DENY or ASK rule of the engineer holds it. An unscoped ALLOW cannot override
+`orchestrator-reply` at ASK.
 
 E5 adds the kind `board-steer` and the file rule
 `{ "id": "board-steer", "kinds": ["board-steer"], "verdict": "ALLOW" }` with no

@@ -35,6 +35,16 @@ function tell(p: Press, decision: PressDecision, told: string): Promise<void> {
 const heldPost = (p: Press) => p.host.harness.snapshot(HeldPosts, p.actionHash, BACKGROUND_CONTEXT);
 
 /**
+ * True when the post still waits for a press. A decided post has no press left to take, so the same commit retires its
+ * leftover item. Only for a press with no task of its own: a press task handles the item itself.
+ */
+async function stillHeld(tx: Transaction, actionHash: string, seen: NonNullable<Awaited<ReturnType<typeof heldPost>>>): Promise<boolean> {
+	if ((await tx.doc(HeldPosts, actionHash, seen)).state === "held") return true;
+	await retireAttention(tx, actionHash);
+	return false;
+}
+
+/**
  * Claim the held post for one Allow, and make its task in the same commit. A later Allow gets the same task, with `first` false.
  * Undefined: the post is not held any more, so nothing may post it.
  */
@@ -44,7 +54,7 @@ async function claim(p: Press) {
 		const presses = await tx.doc(Presses);
 		const taken = presses.tasks[pressKey(p)];
 		if (taken !== undefined) return { taskId: taken as TaskId<null>, first: false };
-		if (seen === undefined || (await tx.doc(HeldPosts, p.actionHash, seen)).state !== "held") return undefined;
+		if (seen === undefined || !(await stillHeld(tx, p.actionHash, seen))) return undefined;
 		const input = { actionHash: p.actionHash, args: structuredClone(seen.args) };
 		const conversationId = Number(p.host.orchestratorId) as ConversationId;
 		const taskId = await tx.createTask(p.host.boardPress, input, { ownership: { kind: "conversation" }, conversationId, background: true });
@@ -115,9 +125,8 @@ async function deny(p: Press): Promise<PressOutcome> {
 		if (seen === undefined) return false;
 		const presses = await tx.doc(Presses);
 		if (presses.tasks[pressKey(p)] !== undefined) return false;
-		const held = await tx.doc(HeldPosts, p.actionHash, seen);
-		if (held.state !== "held") return false;
-		held.state = "denied";
+		if (!(await stillHeld(tx, p.actionHash, seen))) return false;
+		(await tx.doc(HeldPosts, p.actionHash, seen)).state = "denied";
 		presses.denied = { ...presses.denied, [pressKey(p)]: true };
 		await retireAttention(tx, p.actionHash);
 		return true;

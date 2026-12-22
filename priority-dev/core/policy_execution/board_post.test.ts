@@ -4,8 +4,8 @@
 import { describe, expect, test } from 'vitest'
 import { action, CHILD, holdingReading, stateOf, steer, type State } from '../test_support/policy_scenes'
 import { evaluate, type Action } from './evaluate'
-import { policyFromFile, PRIORITY_POLICY, type Policy } from './priority_policy'
-import type { FileRule } from './policy_file'
+import { policyFromFile, type Policy } from './priority_policy'
+import { parsePolicyFile, type FileRule } from './policy_file'
 
 const DECIDER = { url: 'https://decider.example/decide', timeout_ms: 800, allow_at: 0.9 }
 
@@ -22,7 +22,9 @@ const replyRule = (verdict: FileRule['verdict']): FileRule => ({
   scope: 'steer',
   ...(verdict === 'DECIDE' ? { decider: DECIDER } : {}),
 })
-const policyWith = (verdict: FileRule['verdict']): Policy => policyFromFile({ version: 1, rules: [replyRule(verdict)] })
+// The path of a real policy file: its text, parsed, then loaded.
+const policyFromFileText = (rules: FileRule[]): Policy => policyFromFile(parsePolicyFile(JSON.stringify({ version: 1, rules })))
+const policyWith = (verdict: FileRule['verdict']): Policy => policyFromFileText([replyRule(verdict)])
 
 describe('evaluate decides a board-post of the orchestrator by the rule orchestrator-reply', () => {
   test('with the default policy it is ALLOW, with no Reading and no team lead in the state', () => {
@@ -37,9 +39,20 @@ describe('evaluate decides a board-post of the orchestrator by the rule orchestr
     expect(evaluate(post, NO_READING, policyWith('DECIDE'))).toMatchObject({ verdict: 'ASK', rule_id: 'orchestrator-reply', decider: DECIDER })
   })
 
-  test('a DENY rule of the policy wins over the ALLOW of orchestrator-reply', () => {
-    const policy: Policy = { version: 1, rules: [...PRIORITY_POLICY.rules, { id: 'no-posts', kinds: ['board-post'], verdict: 'DENY' }] }
-    expect(evaluate(post, NO_READING, policy)).toMatchObject({ verdict: 'DENY', rule_id: 'no-posts' })
+  test.each(['DENY', 'ASK'] as const)('an unscoped %s rule of the policy file wins over the ALLOW of orchestrator-reply', (verdict) => {
+    const policy = policyFromFileText([replyRule('ALLOW'), { id: 'no-posts', kinds: ['board-post'], verdict }])
+    expect(evaluate(post, NO_READING, policy)).toMatchObject({ verdict, rule_id: 'no-posts' })
+  })
+
+  test('an unscoped ALLOW rule cannot override orchestrator-reply at ASK', () => {
+    const policy = policyFromFileText([replyRule('ASK'), { id: 'posts-pass', kinds: ['board-post'], verdict: 'ALLOW' }])
+    expect(evaluate(post, NO_READING, policy)).toMatchObject({ verdict: 'ASK', rule_id: 'orchestrator-reply' })
+  })
+
+  test('an unscoped DENY rule for reply leaves a reply steer to a child alone', async () => {
+    const policy = policyFromFileText([replyRule('ALLOW'), { id: 'no-replies', kinds: ['reply'], verdict: 'DENY' }])
+    const state = stateOf(await holdingReading())
+    expect(evaluate(steer({ text: 'My own words.' }, 'reply'), state, policy)).toMatchObject({ verdict: 'ALLOW', rule_id: 'orchestrator-reply' })
   })
 })
 

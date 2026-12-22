@@ -12,15 +12,16 @@ export type Verdict = 'ALLOW' | 'ASK' | 'DENY'
 export type Rule = { id: string; kinds: string[]; verdict: RuleVerdict; scope?: 'steer'; decider?: DeciderRule; when?: (action: Action, state: State) => boolean }
 export type Policy = { version: 1; rules: Rule[] }
 
-// A file rule with no scope applies to every action that is not a steer, as the steers belong to the rules of the unpressed steer.
+// A file rule with no scope applies to every action that is not a steer to a child, as those steers belong to the rules of the unpressed steer.
+// It applies to a `board-post` too: a post counts as a steer only for the rules with scope "steer".
 // evaluate applies a file rule with scope "steer" only to a steer that the orchestrator wrote.
-const isNotSteer = (action: Action): boolean => !isSteer(action)
+const isNotChildSteer = (action: Action): boolean => action.kind === 'board-post' || !isSteer(action)
 
 /** The policy of the data of a policy file: the rules of the unpressed steer, then the rules of the file. */
 export function policyFromFile(file: PolicyFile): Policy {
   return {
     version: 1,
-    rules: [...UNPRESSED_STEER_RULES, ...file.rules.map((rule): Rule => (rule.scope === 'steer' ? { ...rule } : { ...rule, when: isNotSteer }))],
+    rules: [...UNPRESSED_STEER_RULES, ...file.rules.map((rule): Rule => (rule.scope === 'steer' ? { ...rule } : { ...rule, when: isNotChildSteer }))],
   }
 }
 
