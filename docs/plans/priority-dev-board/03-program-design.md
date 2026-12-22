@@ -92,3 +92,45 @@ type HeldPost = { actionHash: string; args: BoardPostArgs; state: "held" | "post
 2. The native tool must keep the Board hooks while its writes are denied.
 3. A rerun of an interrupted `board_post` must not post again.
 4. The decider is not asked for `board-post`. A DECIDE rule gives ASK.
+
+## Epic E3: team lead board tool
+
+### Files
+
+The files of `02-architecture.md`, section E3. The spike code in
+`probes/board_seat/` is the source to copy from. Product code never imports it.
+
+### Types & signatures
+
+`team_lead_board/team_lead_board_contract.ts` holds the interface between the host
+and the route:
+
+```ts
+type TeamLeadBoard = {
+  callBoard(childId: string, dialogId: string, args: BoardArgs): Promise<BridgeResult>;
+  markLeadReported(childId: string, requestIds: string[]): Promise<void>;
+};
+TeamLeadRoute.onBoard?(board: TeamLeadBoard): void;
+```
+
+The host creates a seat at the first call or start of a team lead, keyed by `childId`.
+
+### Call stack
+
+Route stdout event → `board_dialog` → `TeamLeadBoard.callBoard` → call store → seat
+queue → seat turn → Board tool → `extension_ui_response` → `markLeadReported`.
+
+### Test plan
+
+- Real Durable 1.8.0 and real Board 0.13.0, a scripted orchestrator model, no network.
+- Route tests with the fake second machine that the route tests use now.
+- Restart tests with a child process and `SIGKILL`.
+- One live run on the second machine for slice 11.
+- Command: `cd priority-dev && npm test --workspace hosts/durable --workspace core --workspace probes/board_seat`
+
+### Least confident decisions
+
+1. How to keep `board` away from sub agents. A probe decides before slice 11.
+2. A seat model must not change the orchestrator model.
+3. After a host restart, no tool starts the same team lead again. E3 keeps its seat
+   and its notices, and E4 tells the orchestrator.

@@ -35,3 +35,9 @@ answer switch on, its post appears at once. With the switch off, you get an atte
 item that shows the post, and nothing appears until you press Allow.
 
 E2 changes the existing attention card only in what it says. There is no new screen.
+
+## Epic E3: the team leads on the board
+
+A team lead gets a `board` tool. It posts, replies, reads, and subscribes under its
+own name. Its sub agents get no such tool and see no board message. The sandbox of a
+team lead gets no new network path, folder, or secret. There is no new screen.

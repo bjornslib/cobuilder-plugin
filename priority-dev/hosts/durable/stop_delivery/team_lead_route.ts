@@ -1,3 +1,5 @@
+import type { TeamLeadBoard } from "../team_lead_board/team_lead_board_contract.ts";
+
 /** Which way a team lead reaches the host: R1 (a Durable conversation), R2a (`pi --mode rpc` that the host starts), R2b (a free-standing Pi session with the Pi package). */
 export type Route = "R1" | "R2a" | "R2b";
 
@@ -11,4 +13,6 @@ export type TeamLeadRoute = {
 	onStop(handler: (stop: { childId: string; leafId: string }) => Promise<void>): void;
 	steer(childId: string, text: string): Promise<"queued" | "refused">;
 	restart(childId: string): Promise<void>;
+	/** The host gives the route the board of the team leads. A route with no board answers each board dialog with `ok: false`. */
+	onBoard?(board: TeamLeadBoard): void;
 };

@@ -1,6 +1,6 @@
 # Slices: priority-dev-board
 
-Gate 4a for epics E1 and E2. E3 to E7 get their slices later. Slices 2 and 3
+Gate 4a for epics E1 to E3. E4 to E7 get their slices later. Slices 2 and 3
 need slice 1. Slice 4 needs slice 3. Slices 5 to 8 run in order.
 
 Test command: `cd priority-dev && npm test --workspace probes/board_seat`
@@ -21,3 +21,8 @@ Rubrics path: `.cobuilder/rubrics/priority-dev-board/`.
 | 6 | `priority-dev-board/E2` | **An orchestrator post passes the gate** | With the answer switch on, a post appears. With it off, an attention item holds the post and nothing appears. | 1 (attempt 1) | done |
 | 7 | `priority-dev-board/E2` | **An Allow press posts the held post** | An Allow press posts the held text once. A second press or a Deny posts nothing more. | 1 (attempt 1) | done |
 | 8 | `priority-dev-board/E2` | **A host restart posts nothing twice** | After `SIGKILL` during a post, the post is on the board once. A held post can still be allowed. | 1 (attempt 1) | done |
+| | **`priority-dev-board/E3` — Team lead board tool.** Each team lead posts and reads on the board under its own name. | | | | |
+| 9 | `priority-dev-board/E3` | **A team lead's board call runs in its own seat** | The host runs a lead's call under the lead's name. The orchestrator reads the post. Refused calls change nothing. |  | pending |
+| 10 | `priority-dev-board/E3` | **A team lead process is answered over its pipe** | A board dialog of a team lead process gets the result of its call. The lead starts with the extension in its agent folder. |  | pending |
+| 11 | `priority-dev-board/E3` | **A sub agent gets no board tool** | A live team lead uses `board` through the real host. Its sub agent has no `board` tool. |  | pending |
+| 12 | `priority-dev-board/E3` | **A host restart runs no call twice and reports it** | After `SIGKILL`, no call runs twice. The next call of the lead shows what was interrupted. |  | pending |

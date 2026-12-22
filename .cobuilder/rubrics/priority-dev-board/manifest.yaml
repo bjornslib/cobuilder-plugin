@@ -13,3 +13,7 @@ slices:
   - {id: 6, name: "E2 An orchestrator post passes the gate", weight: 0.35, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core"}
   - {id: 7, name: "E2 An Allow press posts the held post", weight: 0.25, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core"}
   - {id: 8, name: "E2 A host restart posts nothing twice", weight: 0.2, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core"}
+  - {id: 9, name: "E3 A team lead's board call runs in its own seat", weight: 0.3, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core --workspace probes/board_seat"}
+  - {id: 10, name: "E3 A team lead process is answered over its pipe", weight: 0.25, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core --workspace probes/board_seat"}
+  - {id: 11, name: "E3 A sub agent gets no board tool", weight: 0.2, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core --workspace probes/board_seat"}
+  - {id: 12, name: "E3 A host restart runs no call twice and reports it", weight: 0.25, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core --workspace probes/board_seat"}

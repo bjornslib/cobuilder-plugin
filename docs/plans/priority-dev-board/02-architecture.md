@@ -51,3 +51,16 @@ none. The spike uses the stdin and stdout pipe of `pi --mode rpc`.
 
 Flow: `board_post` builds one action, the gate runs `evaluate`, ALLOW runs the post,
 ASK stores it and opens an attention item, DENY posts nothing.
+
+## Epic E3: team lead board tool
+
+| Module | Role | Change |
+|---|---|---|
+| `priority-dev/hosts/durable/team_lead_board/` | Seats, the call checks, the bridge model, the call store, pending outcomes | New |
+| `priority-dev/hosts/durable/stop_delivery/` | The route answers board dialogs and copies the extension for each team lead | Changed |
+| `priority-dev/hosts/durable/team_lead_oversight/oversight_host.ts` | Gives the route the board of the team leads | Changed |
+| `priority-dev/hosts/durable/orchestrator_board/` | The write refusal applies to the orchestrator conversation only | Changed |
+| `priority-dev/team_lead_extension/priority-board.ts` | The `board` tool of the team lead only | Changed for sub agents |
+
+Flow: `board` → `editor` dialog on the pipe → route → `TeamLeadBoard.callBoard` →
+checks → seat → bridge model → Board tool → dialog response.
