@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-22T01:20:02Z",
+  "built_at": "2026-12-22T02:05:43Z",
   "sources": {
-    "git_head": "47e52a5631c3d05554461796b7fb5e01fced32fe",
+    "git_head": "7e80feb4ffbee39f41e4423a28f436ba0a893e95",
     "trees": {
       "docs/architecture/adr": "sha256:19925821f49032231754ac781a8e6d58eaaca5c3e5cab733c94ce727f187bf19",
       "docs/architecture/designs": "sha256:67912e7ab50677d494c85ca941d777b71ad8272b72de6427972ef0784bfb19b9",
       "docs/architecture/contexts": "sha256:a646c1d534dcd9c37f5f0b0c14e0a687416b1c15f1a8eb9bab88f22ff2d32c04",
-      "docs/plans": "sha256:0f87cc71462fef6a80043e3329230a7f433bc9abe6706e942e218481fade0116",
-      ".cobuilder/rubrics": "sha256:8cbc48a148a3fec2280c5bc00e76d65ff6db8e0ab24d913c52985f10183ff9c9"
+      "docs/plans": "sha256:0c22c2fe7e5572877280de6cd48b636131c547131253ec7cb3e45040022b8331",
+      ".cobuilder/rubrics": "sha256:305fdd31ec9d8a10323501131ada1e69130d394a51286a4e3407f72d21b86ca1"
     }
   },
   "entities": {
@@ -7624,9 +7624,9 @@
         "n": 2,
         "title": "A sandboxed team lead posts from Pi",
         "ends_with": "A live Pi team lead in its sandbox posts and reads a reply through the dialog. The record states the size limit, sub agent access, and the time of a call. It shows a steer during a dialog, and what Pi does when the host dies.",
-        "score": "—",
-        "attempts": 0,
-        "state": "in_progress"
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
       },
       {
         "id": "priority-dev-board/3",
@@ -7634,9 +7634,9 @@
         "n": 3,
         "title": "A host kill runs no board call twice",
         "ends_with": "The test sends `SIGKILL` at each point of a call. After a restart, the post is on the board once or never. The call never runs again. A call that waits over its budget never posts.",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "0.90",
+        "attempts": 1,
+        "state": "completed"
       },
       {
         "id": "priority-dev-board/4",
@@ -7644,9 +7644,9 @@
         "n": 4,
         "title": "Each interrupted call is reported",
         "ends_with": "After a kill, the orchestrator and the restarted team lead each get the outcome of the call. The only repeats are the ones that the design states.",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "0.90",
+        "attempts": 1,
+        "state": "completed"
       },
       {
         "id": "priority-dev-pi-extension/1",

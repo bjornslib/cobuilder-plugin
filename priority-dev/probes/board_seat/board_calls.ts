@@ -51,6 +51,10 @@ export function quoteBlock(leadId: string, args: BoardArgs, text: string, unread
 	const thread = typeof args.thread_id === "string" ? args.thread_id : "";
 	const attributes = [`lead="${leadId}"`, `thread="${thread}"`];
 	if (unread !== undefined) attributes.push(`unread="${unread}"`);
-	const body = JSON.stringify(text).replaceAll("<", "\\u003c").replaceAll(">", "\\u003e");
-	return `<board-data ${attributes.join(" ")}>\n${body}\n</board-data>`;
+	return `<board-data ${attributes.join(" ")}>\n${quoteJson(text)}\n</board-data>`;
+}
+
+/** JSON for a data block: with `<` and `>` escaped, the value cannot close the block. */
+export function quoteJson(value: unknown): string {
+	return JSON.stringify(value).replaceAll("<", "\\u003c").replaceAll(">", "\\u003e");
 }

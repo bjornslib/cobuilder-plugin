@@ -23,9 +23,9 @@ Memory (before Gate 3, or Gate 2): absent
 ## Slices
 
 - [x] Slice 1 — A seat posts with no model call   score: 1 on attempt 2   note: —
-- [ ] Slice 2 — A sandboxed team lead posts from Pi   score: —   note: —
-- [ ] Slice 3 — A host kill runs no board call twice   score: —   note: —
-- [ ] Slice 4 — Each interrupted call is reported   score: —   note: —
+- [x] Slice 2 — A sandboxed team lead posts from Pi   score: 1 on attempt 1   note: —
+- [x] Slice 3 — A host kill runs no board call twice   score: 0.9 on attempt 1   note: —
+- [x] Slice 4 — Each interrupted call is reported   score: 0.9 on attempt 1   note: —
 
 ## Escalated
 

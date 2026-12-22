@@ -46,3 +46,13 @@ node board_runs/host_kill_run.ts [dir]
 ```
 
 `dir` defaults to a new temp folder; give an empty one, because each kill point makes its store in it. For each of `queued`, `before-commit`, and `after-commit`, the run starts a child host that kills itself with `SIGKILL` at that point, restarts it, makes one new call, restarts it again, and prints the call states, the post counts, and the pending outcomes. For `before-commit`, it also opens a copy of the killed store with Durable alone, to see whether the open turn runs again. A run takes a few seconds.
+
+## Run the pending report (slice 4)
+
+From `priority-dev/probes/board_seat`, with no network and no key:
+
+```sh
+node board_runs/pending_report_run.ts [dir]
+```
+
+`dir` defaults to a new temp folder; give an empty one. A child host dies with three open calls of two leads. For each scenario (`restart-only`, `after-restart-write`, `after-orchestrator-send`, `before-response`, `after-response`), the run copies that store, kills one more host at the named point, restarts it, makes two board calls of alpha, restarts it again, and prints the `board-pending` inputs of the orchestrator, the pending outcomes of both calls, and the stored delivery marks. A last `after-commit` scenario uses its own store: the child host dies between the Durable commit of `first` and its `done` write, and the run also prints how many times `first` is on the board.

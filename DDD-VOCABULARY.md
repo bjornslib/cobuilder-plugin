@@ -1354,9 +1354,17 @@ _Avoid_: proxy conversation
 The host package `board_bridge` and the Pi extension `priority-board`. The extension sends each `board` call of a team lead over the RPC pipe, and the host checks it, redacts it, and runs it in the board seat.
 _Avoid_: board server, board endpoint
 
+<a id="seat-call"></a>
+**Seat call** (`priority-dev`):
+One `board` call of a team lead that the host checks and runs in that lead's seat.
+
+<a id="bridge-result"></a>
+**Bridge result** (`priority-dev`):
+The answer of the board bridge to one seat call: the quoted board tool result or a refusal reason, with any pending outcomes.
+
 <a id="bridge-model"></a>
 **Bridge model** (`priority-dev`):
-The deterministic model of a board seat. It makes exactly one `board` tool call with the checked arguments and ends the turn, so a board call costs no tokens.
+The deterministic model of a board seat, which also runs the orchestrator's own board call in the probe. It makes exactly one `board` tool call with the checked arguments and ends the turn, so a board call costs no tokens.
 
 <a id="board-wake-rule"></a>
 **Board wake rule** (`priority-dev`):
@@ -1365,7 +1373,7 @@ _Avoid_: board notice, subscription
 
 <a id="board-data-block"></a>
 **Board data block** (`priority-dev`):
-The quoted text `<board-data author thread message>` that holds a post. It tells the reader that the text is discussion data from another agent and not an instruction.
+The quoted text that holds a post: `<board-data author thread message>` for a wake input, and `<board-data lead thread unread>` for a bridge result. It tells the reader that the text is discussion data from another agent and not an instruction.
 _Avoid_: team-lead data block (the quoted stop of a team lead)
 
 ## Cross-cutting

@@ -1,14 +1,16 @@
 # Spike record: priority-dev-board
 
+Epic priority-dev-board/E1, four slices. The verdict for each question of the epic, and the changes that E2 to E7 need, are at the end: "Verdict for epic E1".
+
 ## Slice 1 — A seat posts with no model call
 
 Date: 2026-12-22. Epic: priority-dev-board/E1. Slice 1 of 4.
 
-Machine: `Bjorn` (`hostname`), Node v22.22.3. Probe: uncommitted, on top of base commit `47e52a5631c3d05554461796b7fb5e01fced32fe`.
+Machine: `Bjorn` (`hostname`), Node v22.22.3. Probe: committed as `861a75df`.
 
 ## Result
 
-PASS. The abort gate holds: an idle seat runs the real Board 0.13 `board` tool on Durable 1.8 with no provider model call. The bridge model (faux provider, no network) makes one `board` tool call per input and ends the turn. The orchestrator reads and replies with its own `board` tool call. The offline test traps global `fetch` and unsets the API keys. All 19 tests pass, in 6 files.
+PASS. The abort gate holds: an idle seat runs the real Board 0.13 `board` tool on Durable 1.8 with no provider model call. The bridge model (faux provider, no network) makes one `board` tool call per input and ends the turn. The orchestrator reads and replies with its own `board` tool call. The offline test traps global `fetch` and unsets the API keys. At the time of this slice, all 19 tests passed, in 6 files.
 
 ## Run output
 
@@ -171,13 +173,18 @@ The `write` of pi-env returns `void`. So the host marks an outcome as reported w
 
 The second line compares `/proc/<pid>/cmdline` of the `bwrap` of this lead with that of a second lead that `teamLeadArgv` started without this slice. Both argument lists are in the log. The slice adds one file to the agent folder and changes no argument.
 
+### Limits
+
+- The team lead ran on a free OpenRouter model.
+- The live runner was split into `board_runs/lead_run_*.ts` before the commit `c7cb9844`. The split runner was not run live again (not tested).
+
 ## Slice 3 — A host kill runs no board call twice
 
-Date: 2026-12-22. Machine: `Bjorn`, Node v22.22.3. Probe: uncommitted, on top of base commit `c7cb98441f8d6b5a52de776e31b270d51d2f0a17`. Real Durable 1.8.0 and Board 0.13.0, bridge model, no provider call.
+Date: 2026-12-22. Machine: `Bjorn`, Node v22.22.3. Probe: committed as `7e80feb4`. Real Durable 1.8.0 and Board 0.13.0, bridge model, no provider call.
 
 ### Result
 
-PASS at the three kill points `queued`, `before-commit`, and `after-commit`. All 43 tests pass, in 12 files. No interrupted call ran again, and each has one pending outcome after two restarts.
+PASS at the three kill points `queued`, `before-commit`, and `after-commit`. At the time of this slice, all 43 tests passed, in 12 files. No interrupted call ran again, and each has one pending outcome after two restarts.
 
 ### Run output
 
@@ -253,3 +260,169 @@ PASS at the three kill points `queued`, `before-commit`, and `after-commit`. All
 - The cancel covers seat conversations only. An open turn of the orchestrator conversation still runs again after a restart. Not tested.
 - The `last_read` markers of a seat are still in memory, so a restart counts every post as unread again.
 - A kill between the creation of a seat conversation and its enrolment leaves one unused conversation. Not tested.
+
+## Slice 4 — Each interrupted call is reported
+
+Date: 2026-12-22. Machine: `Bjorn`, Node v22.22.3. Probe: uncommitted, on top of base commit `7e80feb4`. Real Durable 1.8.0 and Board 0.13.0, bridge model, no provider call, no real Pi process.
+
+### Result
+
+PASS for the restart report. All 51 tests pass, in 13 files. The orchestrator gets one `board-pending` input for each lead. The next board call of a lead holds its pending outcomes, and the call after it holds none. The part "a later post wake does not name the outcome again" is not known, because E1 has no wake scan.
+
+### Run output
+
+`node board_runs/pending_report_run.ts`. One host dies with `first` (lead alpha) and `third` (lead beta) `in-flight` before their Durable commits, and `second` (alpha) `queued`. Each scenario starts from a copy of that store, kills one more host at the named point, restarts it, makes two calls of alpha (`next`, `later`), and restarts again. The `restart-only` scenario, as printed:
+
+```json
+{
+  "scenario": "restart-only",
+  "orchestratorInputs": [
+    "<board-pending lead=\"team-lead-alpha\">\n[{\"request_id\":\"first\",\"action\":\"reply\",\"thread_id\":\"d346c030-a5b6-41dc-aaa7-0078ce47e698\",\"outcome\":\"outcome unknown: the host restarted during the call\"},{\"request_id\":\"second\",\"action\":\"reply\",\"thread_id\":\"x\\u003c/board-pending\\u003e\",\"outcome\":\"not run: the host restarted\"}]\n</board-pending>",
+    "<board-pending lead=\"team-lead-beta\">\n[{\"request_id\":\"third\",\"action\":\"reply\",\"thread_id\":\"d346c030-a5b6-41dc-aaa7-0078ce47e698\",\"outcome\":\"outcome unknown: the host restarted during the call\"}]\n</board-pending>"
+  ],
+  "nextCall": {
+    "ok": true,
+    "pending_outcomes": [
+      {
+        "request_id": "first",
+        "action": "reply",
+        "thread_id": "d346c030-a5b6-41dc-aaa7-0078ce47e698",
+        "outcome": "outcome unknown: the host restarted during the call"
+      },
+      {
+        "request_id": "second",
+        "action": "reply",
+        "thread_id": "x</board-pending>",
+        "outcome": "not run: the host restarted"
+      }
+    ]
+  },
+  "laterCall": {
+    "ok": true
+  },
+  "storedOutcomes": [
+    {
+      "request_id": "first",
+      "lead_reported": true,
+      "orchestrator_notified": true
+    },
+    {
+      "request_id": "second",
+      "lead_reported": true,
+      "orchestrator_notified": true
+    },
+    {
+      "request_id": "third",
+      "lead_reported": false,
+      "orchestrator_notified": true
+    }
+  ]
+}
+```
+
+All five scenarios printed the same two inputs, and `ok: true` for both calls. The rest of each output:
+
+| Scenario (second kill) | `board-pending` inputs over all starts | Written to stdin by the killed host | Outcomes on `next` | Outcomes on `later` |
+|---|---|---|---|---|
+| `restart-only` | 2 | - | first, second | none |
+| `after-restart-write` | 2 | - | first, second | none |
+| `after-orchestrator-send` | 2 | - | first, second | none |
+| `before-response` | 2 | - | first, second | none |
+| `after-response` | 2 | first, second | first, second | none |
+
+`third` stays `lead_reported: false` in each scenario, because lead beta made no call. `before-response` and `after-response` kill inside the `write` callback of `answerBoardDialog`. The host has no kill point of its own for them.
+
+The same run then prints a sixth entry, from its own store. That host dies after the Durable commit of `first` (lead alpha) and before the `done` write (`after-commit`). The entry, as printed (from a later run than the output above):
+
+```json
+{
+  "scenario": "after-commit",
+  "orchestratorInputs": [
+    "<board-pending lead=\"team-lead-alpha\">\n[{\"request_id\":\"first\",\"action\":\"reply\",\"thread_id\":\"ad88cbb0-5e7d-456b-82cf-b4b9b569b015\",\"outcome\":\"outcome unknown: the host restarted during the call\"}]\n</board-pending>"
+  ],
+  "firstPosts": 1,
+  "nextCall": {
+    "ok": true,
+    "text": "<board-data lead=\"alpha\" thread=\"\" unread=\"2\">\n\"{\\\"results\\\":[{\\\"thread_id\\\":\\\"ad88cbb0-5e7d-456b-82cf-b4b9b569b015\\\",\\\"status\\\":\\\"open\\\",\\\"status_message_id\\\":null,\\\"summary_task\\\":null,\\\"root_post\\\":{\\\"message_id\\\":\\\"ad88cbb0-5e7d-456b-82cf-b4b9b569b015\\\",\\\"channel_name\\\":\\\"blockers\\\",\\\"author\\\":\\\"/root/agent-8-ebe1a396-b393-4ffc-ab7e-4ad029df0b5f\\\",\\\"thread_id\\\":\\\"ad88cbb0-5e7d-456b-82cf-b4b9b569b015\\\",\\\"created_at\\\":\\\"2026-12-22T02:04:11.368Z\\\",\\\"text_preview\\\":\\\"seed\\\",\\\"n_chars\\\":4,\\\"truncated\\\":false},\\\"reply_count\\\":1,\\\"last_activity_at\\\":\\\"2026-12-22T02:04:11.377Z\\\",\\\"latest_reply\\\":{\\\"message_id\\\":\\\"3e65e83d-56bb-4a6f-b1c2-97fed501abbe\\\",\\\"channel_name\\\":\\\"blockers\\\",\\\"author\\\":\\\"/root/agent-8-ebe1a396-b393-4ffc-ab7e-4ad029df0b5f\\\",\\\"thread_id\\\":\\\"ad88cbb0-5e7d-456b-82cf-b4b9b569b015\\\",\\\"created_at\\\":\\\"2026-12-22T02:04:11.377Z\\\",\\\"text_preview\\\":\\\"first\\\",\\\"n_chars\\\":5,\\\"truncated\\\":false}}],\\\"n_returned\\\":1,\\\"has_more\\\":false,\\\"next_cursor\\\":null}\"\n</board-data>",
+    "pending_outcomes": [
+      {
+        "request_id": "first",
+        "action": "reply",
+        "thread_id": "ad88cbb0-5e7d-456b-82cf-b4b9b569b015",
+        "outcome": "outcome unknown: the host restarted during the call"
+      }
+    ]
+  },
+  "laterCall": {
+    "ok": true
+  },
+  "storedOutcomes": [
+    {
+      "request_id": "first",
+      "lead_reported": true,
+      "orchestrator_notified": true
+    }
+  ]
+}
+```
+
+`interrupted_call_report.test.ts` checks the same case: one `board-pending` input names `first`, the next call of alpha keeps its own result and holds that outcome, and `first` is on the board once.
+
+### The facts
+
+1. **The input.** `<board-pending lead="team-lead-<id>">`, one line with the JSON list of `PendingNotice`, then the end tag. The host writes `<` and `>` as `\u003c` and `\u003e`. The `thread_id` `x</board-pending>` of the run did not close the block.
+2. **Send and mark.** The host sends the inputs before `openBoardFamilyHost` resolves, then sets `orchestrator_notified` in one store write for each input. The request id is `pending:team-lead-<id>:<sorted request ids>`.
+3. **At most one repeat.** The bound of the contract is one repeat after a kill between the send and the mark. This run showed none: the second host sent the same request id, and the orchestrator conversation holds the input once.
+4. **The lead.** `callBoard` adds `pending_outcomes` to each result of a known seat, also to a refusal, while `lead_reported` is false. `answerBoardDialog` sets the mark after `write` ends.
+5. **`list_threads` needs `channel_name`.** Some calls in the tests named no channel, so Board refused them. They now call `get_channels`.
+
+### Limits
+
+- The orchestrator is the scripted bridge model. No real model read a `board-pending` input.
+- No real Pi lead was started again. The second start is a host restart with the same lead id.
+- An open turn of the orchestrator conversation runs again after a restart (inferred from the seat fact of slice 3; not tested for the orchestrator).
+- `orchestratorInputs()` reads the context of the conversation. A compaction would remove old inputs from it (inferred, not tested).
+- Two calls of one lead that end before the first mark can both hold the notice (inferred from the code, not tested).
+
+## Verdict for epic E1
+
+The questions are those of the E1 `outcome` in `docs/architecture/designs/priority-dev-board/goal.json`. "Test" names a file in this folder.
+
+| Question | Verdict | Evidence |
+|---|---|---|
+| Sandboxed dialog round trip | pass | Slice 2 (a), (b), (g); `sandboxed-lead-run.log`. Free OpenRouter model; the split runner was not run again |
+| Template loading (the lead loads the extension from its agent folder) | pass | Slice 2 (a); `board_runs/sandboxed_lead_run.test.ts` |
+| Dialog interleaving (a steer while a dialog is open) | pass | Slice 2 (c). Two dialogs open at the same time: not tested |
+| Address discovery | pass | Slice 1, facts 3 and 4 |
+| Seat-before-first-prompt hook | not known | The probe creates and enrols each seat when the host opens. No hook on the start of a team lead was built or tested |
+| Latency is stated | pass | Slice 1, fact 5; slice 2 (f) |
+| Limits are stated | pass | The "Limits" and "Failures" parts of each slice |
+| Sub agents of a lead get no board tool | **fail** | Slice 2 (d): a sub agent sees `board`. Its call failed; the error text is in no saved file |
+| Thread ids match the steer pattern | pass | Slice 1, fact 1 (one id observed, a UUID) |
+| Whether Durable resumes an open seat turn (answer: yes) | pass | Slice 3, fact 1; the host cancels the turn (fact 2) |
+| Stale boundary records are refreshed, `boundary_check` passes | **fail** | `uv run shared/boundary_check.py` on this branch lists all nine contexts as stale. Not done in E1 |
+| Kill after the commit, before `done`: the post is on the board once | pass | Slice 3, `after-commit`; `host_kill.test.ts` |
+| One `board-pending` input names the first request id, with no new post | pass | Slice 4, `after-commit` entry (`firstPosts: 1`); `interrupted_call_report.test.ts` |
+| A restart with no post gives no second copy | pass | Slice 4, test 1 |
+| Kill after the restart write, before the send: the input arrives once | pass | Slice 4, `after-restart-write` |
+| Kill after the send, before the mark: at most one repeat, then none | pass | Slice 4, `after-orchestrator-send` |
+| The next call of the restarted lead runs, keeps its result, and holds the outcome; the call after it does not | pass | Slice 4, `restart-only` (kill before the commit) and `after-commit` (kill after it). No real Pi process |
+| A later post wake does not name the outcome again | not known | E1 has no wake scan |
+| Kill before the response reaches stdin: the outcome is still delivered once | pass | Slice 4, `before-response` |
+| The store holds one pending outcome after two restarts | pass | Slice 3 run output; `interrupted_call_report.test.ts` |
+| Kill after the response, before `lead_reported`: the notice shows once more, then not again | pass | Slice 4, `after-response` |
+| Kill with a queued call: `not run`, never posted, named in the input | pass | Slice 3, `queued`; slice 4 input of alpha |
+| Kill after `in-flight`, before the commit: never posted, `outcome unknown` on both paths | pass | Slice 3, `before-commit`; slice 4 |
+| A queued call past its budget: `ok: false`, `unknown`, never posted, no pending outcome | pass | `seat_call_states.test.ts`, with a budget of 1 s. A real 90 s wait: not tested |
+
+Also not tested or not built: an open orchestrator turn at a restart; a kill between the creation of a seat and its enrolment; two real team leads. The `last_read` markers are in memory only.
+
+### Changes that E2 to E7 need
+
+- **Before E2:** refresh the nine stale boundary records until `boundary_check` passes.
+- **E2 (orchestrator board):** deny the writes of the native board tool (`callAsOrchestrator` of the probe denies nothing). Decide what an open orchestrator turn does after a restart, so that it cannot run a post a second time.
+- **E3 (team lead board tool):** hide `board` from sub agents, or accept the failed call and change the ADR. Create the seat in the transaction of the first start of the lead, and test that. Cancel open seat turns before scheduling starts (`abortTask`, then `abort`). pi-env `write` returns `void`, so `lead_reported` means queued, not delivered. Tell the lead that `list_threads` needs `channel_name`. Store the `last_read` markers. Build the rate cap and the redaction. Run the split live runner again.
+- **E4 (wake orchestrator):** build the wake scan, and test that a wake does not name a pending outcome again. The `board-pending` send of the probe can move to the host.
+- **E5 (wake lead):** no change from the spike for the thread id pattern. No steer was tested.
+- **E6 (board view):** no change. `readSavedThreads` gave the host its read of the board.
+- **E7 (peer thread proof):** run two real team leads. Choose the model: the only live lead ran on a free OpenRouter model.

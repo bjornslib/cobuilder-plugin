@@ -13,8 +13,9 @@ import type {
 	BridgeResult,
 	OpenBoardFamilyHost,
 } from "./board_family_contract.ts";
+import { notifyOrchestrator, orchestratorInputs, withPendingOutcomes } from "./seat_calls/pending_outcomes.ts";
 import { seatCallQueue, type SeatCallQueue } from "./seat_calls/seat_call_queue.ts";
-import { cancelOpenTurns, seatCallStore } from "./seat_calls/seat_call_store.ts";
+import { cancelOpenTurns, type SeatCallStore, seatCallStore } from "./seat_calls/seat_call_store.ts";
 
 const MODEL = { provider: "faux", modelId: "bridge" } as const;
 const ORCHESTRATOR_INSTRUCTIONS =
@@ -46,11 +47,13 @@ type HostState = {
 	budgetMs: number;
 	seats: Map<string, Seat>;
 	queue: SeatCallQueue;
+	store: SeatCallStore;
 };
 
 /**
  * Open the host: the board, the orchestrator, and one enrolled seat per lead id.
  * The restart write and the cancel of open seat turns come before scheduling starts.
+ * The orchestrator gets its `board-pending` inputs before the host resolves.
  */
 export const openBoardFamilyHost = (async (o) => {
 	const storage = await openNodeSqliteStorage(o.storeFile);
@@ -78,14 +81,15 @@ export const openBoardFamilyHost = (async (o) => {
 	harness.resume();
 	// Before the first seat call: a lookup inside one would wait outside its budget and its stored state.
 	await Promise.all([...seats].map(async ([leadId, seat]) => (seat.agentName = await seatAddress(harness, leadId, seat))));
-	const state: HostState = { storage, harness, orchestratorId: root.id, budgetMs, seats, queue };
+	const state: HostState = { storage, harness, orchestratorId: root.id, budgetMs, seats, queue, store };
+	await notifyOrchestrator({ ...state, at: o.at });
 	return {
 		/** The system prompt of every model request, for the record's Board hooks fact. */
 		systemPrompts: bridge.systemPrompts,
 		callBoard: (leadId: string, dialogId: string, args: BoardArgs) => callBoard(state, leadId, dialogId, args),
 		callAsOrchestrator: (dialogId: string, args: BoardArgs) => callAsOrchestrator(state, dialogId, args),
-		markLeadReported: async () => {},
-		orchestratorInputs: async (): Promise<string[]> => [],
+		markLeadReported: (leadId: string, requestIds: string[]) => store.markOutcomes(leadId, requestIds, "lead_reported"),
+		orchestratorInputs: () => orchestratorInputs(state),
 		boardPosts: () => boardPosts(state),
 		seatCalls: store.calls,
 		pendingOutcomes: store.pendingOutcomes,
@@ -97,10 +101,15 @@ export const openBoardFamilyHost = (async (o) => {
 	};
 }) satisfies OpenBoardFamilyHost;
 
-/** One refusal check, then one queued seat call. A refusal, a failed turn, and a Board error are all `ok: false`. */
+/** One answer to a lead: the result of its call, and the outcomes it did not get yet. */
 async function callBoard(state: HostState, leadId: string, dialogId: string, args: BoardArgs): Promise<BridgeResult> {
 	const seat = state.seats.get(leadId);
 	if (seat === undefined) return { v: 1, ok: false, reason: `unknown seat "${leadId}"` };
+	return withPendingOutcomes(state.store, leadId, await seatCall(state, leadId, seat, dialogId, args));
+}
+
+/** One refusal check, then one queued seat call. A refusal, a failed turn, and a Board error are all `ok: false`. */
+async function seatCall(state: HostState, leadId: string, seat: Seat, dialogId: string, args: BoardArgs): Promise<BridgeResult> {
 	const refusal = refuseReason(seat, args);
 	if (refusal !== undefined) return { v: 1, ok: false, reason: refusal };
 	return state.queue.call(leadId, dialogId, args, async () => {

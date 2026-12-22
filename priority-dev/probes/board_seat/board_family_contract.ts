@@ -39,8 +39,8 @@ export type SeatCallState = "queued" | "in-flight" | "unknown" | "done";
 
 export type PendingOutcome = PendingNotice & { lead_reported: boolean; orchestrator_notified: boolean };
 
-/** A point of one seat call, named after the state write before it is stored. */
-export type KillPoint = "queued" | "before-commit" | "after-commit";
+/** A point where a test kills the host: three of one seat call, and two of the restart report. */
+export type KillPoint = "queued" | "before-commit" | "after-commit" | "after-restart-write" | "after-orchestrator-send";
 export type KillHook = (point: KillPoint, requestId: string) => void | Promise<void>;
 
 export type BoardPostRow = { threadId: string; author: string; text: string };

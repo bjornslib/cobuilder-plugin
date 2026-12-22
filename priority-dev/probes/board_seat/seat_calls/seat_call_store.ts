@@ -44,6 +44,14 @@ export function seatCallStore(harness: Harness) {
 		expire: (requestId: string) => move(requestId, "queued", { state: "unknown" }),
 		calls: async () => Object.values((await read())?.calls ?? {}).map(({ requestId, leadId, state }) => ({ requestId, leadId, state })),
 		pendingOutcomes: async (leadId: string): Promise<PendingOutcome[]> => [...((await read())?.outcomes[leadId] ?? [])],
+		outcomesByLead: async () => Object.entries((await read())?.outcomes ?? {}),
+		/** One store write sets one delivery mark on the named outcomes of a lead. */
+		markOutcomes: (leadId: string, requestIds: string[], mark: "lead_reported" | "orchestrator_notified") =>
+			harness.commit(async (tx) => {
+				for (const outcome of (await tx.doc(SeatCallDoc)).outcomes[leadId] ?? []) {
+					if (requestIds.includes(outcome.request_id)) outcome[mark] = true;
+				}
+			}, BACKGROUND_CONTEXT),
 
 		/** Each `queued` or `in-flight` call of an earlier host becomes `unknown`, with one pending outcome. */
 		restartWrite: () =>

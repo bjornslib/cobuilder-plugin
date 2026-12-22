@@ -11,7 +11,7 @@ import {
 /** The prefix of the one input line that carries a board call to the bridge model. */
 export const BOARD_REQUEST_PREFIX = "BOARD_CALL ";
 
-function messageText(message: Message | undefined): string {
+export function messageText(message: Message | undefined): string {
 	if (message === undefined) return "";
 	if (message.role === "assistant") {
 		return message.content.map((block) => (block.type === "text" ? block.text : "")).join("");
