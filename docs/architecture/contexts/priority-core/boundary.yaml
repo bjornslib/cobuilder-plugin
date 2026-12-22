@@ -6,7 +6,8 @@
 id: priority-core
 path: priority-dev/core
 name: "priority-core: the engine-free code that every host of the priority reader shares"
-verified_at: 9c393822160e7501da6629c5644a7c13ea24f8a5
+# Checked on 2026-12-22 (HEAD 35f21fe9) for epic E5 of priority-dev-board: the board-steer kind: its rules in priority_policy.ts and unpressed_steer_rules.ts, the policy file, and the host author of Action. No new import edge.
+verified_at: 35f21fe987b25b7785d48e036b9a3d9ffdc132bf
 
 public_interface:
   - "priority-dev/core/host_ports.ts (ProcessPort, StorePort, ClockPort, Ports)"

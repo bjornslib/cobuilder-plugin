@@ -11,7 +11,8 @@ path: priority-dev
 name: "priority.dev: stop-brief interpreter, evaluation, optimiser, and replay for coding sessions"
 # Checked on 2026-12-22 (HEAD f30e553e): only team_lead_extension/priority-board.ts, its test, and one durable launch test changed; the import lines of the extension were checked again.
 # Checked on 2026-12-22 (HEAD 55f0ea4f): the import lines of the non-test files of probes and of team_lead_extension/priority-board.ts. The Python package did not change.
-verified_at: 55f0ea4fa91ffaa1ad29b58e334b29730e1adf02
+# Checked on 2026-12-22 (HEAD 35f21fe9) for epic E5 of priority-dev-board: no file of this record changed (no .py file, probe, scenario, tool, or team_lead_extension file). The changes are under core/ and hosts/.
+verified_at: 35f21fe987b25b7785d48e036b9a3d9ffdc132bf
 
 public_interface:
   - "console script: priority = priority.cli:main (the only entry point other contexts use, as a process; see the cli_contract block)"
