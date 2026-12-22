@@ -16,11 +16,15 @@ export const HeldPosts = defineDocFamily<HeldPost, HeldPost>({
 	checkpointWhen: () => false,
 });
 
-/** Keep a post as held, and run `also` in the same commit. The same post asked again after a press is held again. */
-export async function holdPost(harness: Harness, actionHash: string, args: BoardPostArgs, also: (tx: Transaction) => Promise<void>): Promise<void> {
-	await harness.commit(async (tx) => {
+/**
+ * Keep a post as held, and answer its state. `markTask` runs in the same commit: it marks the task that holds the post, and answers
+ * whether that task held it before. Such a task does not hold a post again after an Allow or a Deny. Another task does.
+ */
+export async function holdPost(harness: Harness, actionHash: string, args: BoardPostArgs, markTask: (tx: Transaction) => Promise<boolean>): Promise<HeldPost["state"]> {
+	return harness.commit(async (tx) => {
 		const held = await tx.doc(HeldPosts, actionHash, { actionHash, args, state: "held" });
+		if ((await markTask(tx)) && held.state !== "held") return held.state;
 		held.state = "held";
-		await also(tx);
+		return held.state;
 	}, BACKGROUND_CONTEXT);
 }

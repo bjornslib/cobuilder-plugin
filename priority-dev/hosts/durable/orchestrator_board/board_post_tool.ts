@@ -44,14 +44,22 @@ function checkedArgs(args: { action: string; text?: string; comment?: string }, 
 	return redactStrings(redact, args) as BoardPostArgs;
 }
 
-/** Store the held post first, then open its attention item, so an open item always has its post. */
-async function hold(d: BoardPostDeps, decision: GateDecision, args: BoardPostArgs, taskId: ToolExecutionApi["taskId"]): Promise<void> {
+/**
+ * Store the held post first, then open its attention item, so an open item always has its post. Answers the state of the post:
+ * other than `held`, this task held it before and the engineer decided it since, so no item opens.
+ */
+async function hold(d: BoardPostDeps, decision: GateDecision, args: BoardPostArgs, taskId: ToolExecutionApi["taskId"]): Promise<HeldPost["state"]> {
 	const harness = d.harness();
-	await holdPost(harness, decision.actionHash, args, async (tx) => {
-		(await tx.doc(Committed, taskId)).held = true;
+	const held = await holdPost(harness, decision.actionHash, args, async (tx) => {
+		const committed = await tx.doc(Committed, taskId);
+		const before = committed.held === true;
+		committed.held = true;
+		return before;
 	});
+	if (held !== "held") return held;
 	const onBlocked = attentionOnBlocked({ harness, state: d.state, notifier: d.notifier, steer: { text: postSummary(args), now: d.now } });
 	await onBlocked(decision);
+	return held;
 }
 
 /**
@@ -144,7 +152,8 @@ export function boardPostTool(d: BoardPostDeps) {
 				}
 			}
 			if (decision.verdict === "DENY") return said(`Board post outcome: denied by the rule ${decision.ruleId}. Nothing was posted.`);
-			await hold(d, decision, args, api.taskId);
+			const held = await hold(d, decision, args, api.taskId);
+			if (held !== "held") return said(held === "posted" ? ON_BOARD : CLOSED);
 			return said(`Board post outcome: held by the rule ${decision.ruleId}. Nothing was posted, and an attention item is open for the engineer. Do not try again.`);
 		},
 	});
