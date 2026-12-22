@@ -39,12 +39,14 @@ function rateCap(now: () => number): (childId: string) => boolean {
 	};
 }
 
-/** One quoted data block. `<` and `>` are escaped in the JSON string, so no post text can close the block. */
+/** `text` as a JSON string literal with no `<` or `>`, so no post text can close a data block. */
+export const quoteJson = (text: string) => JSON.stringify(text).replaceAll("<", "\\u003c").replaceAll(">", "\\u003e");
+
+/** One quoted data block. */
 function dataBlock(childId: string, args: BoardArgs, text: string, unread: number | undefined): string {
 	const thread = typeof args["thread_id"] === "string" ? args["thread_id"] : "";
 	const marks = unread === undefined ? "" : ` unread="${unread}"`;
-	const quoted = JSON.stringify(text).replaceAll("<", "\\u003c").replaceAll(">", "\\u003e");
-	return `<board-data lead="${escapeAttribute(childId)}" thread="${escapeAttribute(thread)}"${marks}>\n${quoted}\n</board-data>`;
+	return `<board-data lead="${escapeAttribute(childId)}" thread="${escapeAttribute(thread)}"${marks}>\n${quoteJson(text)}\n</board-data>`;
 }
 
 /** A team lead may name only its own seat as `target_agent`. Board assigns the address, and `help` of the seat names it. */

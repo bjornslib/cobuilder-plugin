@@ -8,6 +8,7 @@ import { createBoard } from "@howaboua/pi-durable-board";
 import type { ProcessPort } from "../../../core/host_ports.ts";
 import { type AttentionItem } from "../attention_notification/attention_item.ts";
 import { attentionOnBlocked, type Notifier } from "../attention_notification/attention_notifier.ts";
+import { boardWake, type WakeOptions } from "../board_wake/board_wake.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
 import { modelRef, realModels } from "../conversation_host/orchestrator_model.ts";
 import { boardPostTool } from "../orchestrator_board/board_post_tool.ts";
@@ -83,6 +84,8 @@ export type OversightHostOptions = {
 	 */
 	secrets?: { vaultDir: string; redactor: Redactor; launch?: LaunchOptions };
 	now?(): number;
+	/** The timers and the daily cap of the orchestrator's wake for board posts. */
+	wake?: WakeOptions;
 	/** The longest wait for the answer to a board call of a team lead, from its arrival. Omitted: 90 seconds. */
 	boardBudgetMs?: number;
 	observe?(event: OversightEvent): void;
@@ -222,7 +225,10 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		await leadBoard?.open(childId);
 		return { childId, sessionFile };
 	};
-	const board = createBoard({ summary: false });
+	const plainBoard = createBoard({ summary: false });
+	const wake = boardWake({ ...options.wake, now, redact });
+	// Each post goes through this one `board` tool, so no post misses the outbox.
+	const board = { ...plainBoard, tool: wake.tool(plainBoard.tool) };
 	const tools = oversightTools({
 		board,
 		...(options.policy === undefined ? {} : { policy: options.policy }),
@@ -260,6 +266,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	leadBoard = teamLeadBoard({ harness, storage, board, extension: boardExtension, orchestratorId: root.id, now, redact, budgetMs: options.boardBudgetMs });
 	await endInterruptedCalls(harness);
 	harness.resume();
+	await wake.start(harness, String(root.id));
 	route.onBoard?.(leadBoard);
 	const [opened, orchestratorId] = [harness, String(root.id)];
 

@@ -1,5 +1,5 @@
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import { type ConversationId, defineDoc, type Extension, type Harness, type Storage } from "@earendil-works/pi-durable";
+import { type ConversationId, defineDoc, type Extension, type Harness, type Storage, type Transaction } from "@earendil-works/pi-durable";
 import { type createBoard, readSavedThreads } from "@howaboua/pi-durable-board";
 import { BOARD_CALL, SEAT_MODEL } from "./bridge_model.ts";
 import type { BoardArgs } from "./team_lead_board_contract.ts";
@@ -75,4 +75,9 @@ export async function unreadAndMark(d: SeatDeps, childId: string, args: BoardArg
 		}
 		return unread;
 	}, BACKGROUND_CONTEXT);
+}
+
+/** The id of the team lead whose seat this conversation is, when it is one. */
+export async function leadOfSeat(tx: Transaction, conversationId: ConversationId): Promise<string | undefined> {
+	return Object.entries((await tx.doc(Seats)).seats).find(([, seat]) => seat.conversationId === conversationId)?.[0];
 }

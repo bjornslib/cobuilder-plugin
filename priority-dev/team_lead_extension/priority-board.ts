@@ -37,7 +37,7 @@ const PARAMETERS = {
 		text: text("The post text, at most 8000 characters"),
 		query: text("The search text"),
 		target_agent: text("Your own board address, for subscribe and unsubscribe"),
-		agents_to_notify: { type: "array", items: { type: "string" } },
+		agents_to_notify: { type: "array", items: { type: "string" }, description: "With post or reply: board addresses to notify. The orchestrator is /root" },
 	},
 };
 

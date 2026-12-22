@@ -71,6 +71,12 @@ const INHERITS = agentFile("inherit_context: true");
 const agentCall = async (input: Record<string, unknown>) => (await startSession("rpc")).toolCall({ toolName: "Agent", input });
 
 describe("the priority-board Pi extension", () => {
+	it("tells the lead in the schema of agents_to_notify that the orchestrator is /root", async () => {
+		const [tool] = await registeredTools();
+		const parameters = (tool as unknown as { parameters: { properties: { agents_to_notify: { description?: string } } } }).parameters;
+		expect(parameters.properties.agents_to_notify.description ?? "").toMatch(/(^|\s|`)\/root($|[\s`.,;)])/);
+	});
+
 	it("gives a sub agent session (mode print) no board tool", async () => {
 		expect((await startSession("print")).tools).toEqual([]);
 	});
