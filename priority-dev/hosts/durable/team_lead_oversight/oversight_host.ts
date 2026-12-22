@@ -232,7 +232,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		return { childId, sessionFile };
 	};
 	const plainBoard = createBoard({ summary: false });
-	const wake = boardWake({ ...options.wake, now, redact });
+	const wake = boardWake({ ...options.wake, now, redact, route, state: memory.state, policy: () => options.policy?.current() });
 	// Each post goes through this one `board` tool, so no post misses the outbox.
 	const board = { ...plainBoard, tool: wake.tool(plainBoard.tool) };
 	const tools = oversightTools({

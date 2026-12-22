@@ -8,6 +8,8 @@ import type { ConversationId } from "@earendil-works/pi-durable";
 import { readSavedThreads } from "@howaboua/pi-durable-board";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import type { ProcessPort } from "../../../core/host_ports.ts";
+import type { PolicySource } from "../policy_source/policy_source.ts";
+import type { TeamLeadRoute } from "../test_support/stop_delivery_modules.ts";
 import { fakeNotifier } from "../test_support/attention_modules.ts";
 import { fakeRoute, loadStartOversightHost } from "../test_support/oversight_modules.ts";
 import { fakeProcessPort } from "../test_support/process_port.ts";
@@ -72,7 +74,9 @@ function machine(): ProcessPort {
 	};
 }
 
-export async function startWakeHost(storeFile: string, clock: TestClock, options: { dailyCap?: number } = {}) {
+export type WakeHostOptions = { dailyCap?: number; route?: Partial<TeamLeadRoute>; policy?: PolicySource };
+
+export async function startWakeHost(storeFile: string, clock: TestClock, options: WakeHostOptions = {}) {
 	const startOversightHost = await loadStartOversightHost();
 	const createRedactor = await loadCreateRedactor();
 	let board: TeamLeadBoard | undefined;
@@ -80,7 +84,8 @@ export async function startWakeHost(storeFile: string, clock: TestClock, options
 		storeFile,
 		model: SCRIPTED_MODEL,
 		models: wakeModel(),
-		route: { ...fakeRoute().route, onBoard: (next: TeamLeadBoard) => void (board = next) },
+		route: { ...fakeRoute().route, onBoard: (next: TeamLeadBoard) => void (board = next), ...options.route },
+		...(options.policy === undefined ? {} : { policy: options.policy }),
 		ports: machine(),
 		notifier: (await fakeNotifier(storeFile)).notifier,
 		secrets: { vaultDir: VAULT_DIR, redactor: createRedactor({ env: {} }) },
@@ -90,6 +95,7 @@ export async function startWakeHost(storeFile: string, clock: TestClock, options
 	return {
 		harness: host.harness,
 		orchestratorId: host.orchestratorId,
+		startTeamLead: host.startTeamLead,
 		/** One board dialog of a team lead process. */
 		async call(childId: string, args: BoardArgs): Promise<string> {
 			const result: BridgeResult = await board!.callBoard(childId, randomUUID(), args);

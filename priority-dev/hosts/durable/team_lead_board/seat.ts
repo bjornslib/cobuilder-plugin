@@ -77,6 +77,23 @@ export async function unreadAndMark(d: SeatDeps, childId: string, args: BoardArg
 	}, BACKGROUND_CONTEXT);
 }
 
+/** The address of each member of a board. Board keeps this document and does not export it; this reads it and never writes it. */
+const BoardMembers = defineDoc<{ members: Record<string, { agentName: string }>; ownerFolders: Record<string, string> }>({
+	kind: "howaboua.agents.board.members",
+	version: 1,
+	scope: "session",
+	initial: () => ({ members: {}, ownerFolders: {} }),
+	checkpointWhen: () => false,
+});
+
+/** The ids of the team leads whose seats have one of these board addresses. */
+export async function leadsAt(tx: Transaction, addresses: string[]): Promise<string[]> {
+	const { members } = await tx.doc(BoardMembers);
+	return Object.entries((await tx.doc(Seats)).seats)
+		.filter(([, seat]) => addresses.includes(members[String(seat.conversationId)]?.agentName ?? ""))
+		.map(([childId]) => childId);
+}
+
 /** The id of the team lead whose seat this conversation is, when it is one. */
 export async function leadOfSeat(tx: Transaction, conversationId: ConversationId): Promise<string | undefined> {
 	return Object.entries((await tx.doc(Seats)).seats).find(([, seat]) => seat.conversationId === conversationId)?.[0];

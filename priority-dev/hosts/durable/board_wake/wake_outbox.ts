@@ -1,16 +1,17 @@
 import { defineDoc, type ToolExecutionApi } from "@earendil-works/pi-durable";
 import type { createBoard } from "@howaboua/pi-durable-board";
-import { leadOfSeat } from "../team_lead_board/seat.ts";
+import { leadOfSeat, leadsAt } from "../team_lead_board/seat.ts";
+import { keepLeadSteers } from "./lead_steers/lead_steers.ts";
 
 type BoardTool = ReturnType<typeof createBoard>["tool"];
 
 /** The board address of the orchestrator. */
 export const ORCHESTRATOR_ADDRESS = "/root";
 
-/** One post that names a member. `group` is the message id of the first post of a frozen group. */
+/** One post that names the orchestrator. `group` is the message id of the first post of a frozen group. */
 export type WakeEntry = { id: string; thread: string; author: string; notify: string[]; text: string; at: number; group?: string };
 
-/** The posts whose wake is not yet sent, and the count of wake inputs of one day (days since the epoch). */
+/** The posts whose orchestrator wake is not yet sent, and the count of wake inputs of one day (days since the epoch). */
 export const WakeOutbox = defineDoc<{ entries: Record<string, WakeEntry>; day: number; sent: number }>({
 	kind: "priority.board_wake_outbox",
 	version: 1,
@@ -38,14 +39,22 @@ function named(names: string[], author: string): string[] {
 	return [...new Set(full)].filter((address) => address !== author);
 }
 
-export type OutboxDeps = { now(): number; redact(text: string): string; posted(entry: WakeEntry): void };
+export type OutboxDeps = {
+	now(): number;
+	redact(text: string): string;
+	/** Runs after the commit of a post that names the orchestrator. */
+	posted(entry: WakeEntry): void;
+	/** Runs after the commit of a post that names a team lead. */
+	namedLeads(): void;
+};
 
-/** The `board` tool that writes the outbox entry of a post in the same commit as the post, then calls `posted`. */
+/** The `board` tool that keeps the wakes of a post in the same commit as the post, then calls `posted` and `namedLeads`. */
 export function outboxTool(tool: BoardTool, d: OutboxDeps): BoardTool {
 	const execute: BoardTool["execute"] = async (input, api, context) => {
 		const args = input as Args;
 		if (!WRITES.has(args.action ?? "") || !args.agents_to_notify?.length) return tool.execute(input, api, context);
 		let written: WakeEntry | undefined;
+		let leads = false;
 		const commit: ToolExecutionApi["commit"] = async (change, ...rest) => {
 			const value = await api.commit(async (tx) => {
 				const result = await change(tx);
@@ -54,6 +63,12 @@ export function outboxTool(tool: BoardTool, d: OutboxDeps): BoardTool {
 				const notify = named(args.agents_to_notify!, post.author);
 				if (stored.stored || notify.length === 0) return result;
 				stored.stored = true;
+				const childIds = await leadsAt(tx, notify);
+				if (childIds.length > 0) {
+					await keepLeadSteers(tx, childIds, post.thread_id, post.message_id);
+					leads = true;
+				}
+				if (!notify.includes(ORCHESTRATOR_ADDRESS)) return result;
 				written = {
 					id: post.message_id,
 					thread: post.thread_id,
@@ -66,6 +81,7 @@ export function outboxTool(tool: BoardTool, d: OutboxDeps): BoardTool {
 				return result;
 			}, ...rest);
 			if (written !== undefined) d.posted(written);
+			if (leads) d.namedLeads();
 			return value;
 		};
 		return tool.execute(input, Object.assign(Object.create(api), { commit }) as ToolExecutionApi, context);

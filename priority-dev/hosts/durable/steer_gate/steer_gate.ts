@@ -68,3 +68,9 @@ export function boardPostGate(args: Record<string, unknown>, state: Orchestrator
 	const decision = evaluate({ kind: "board-post", payload: args, author: "orchestrator" }, { newest: null, readingHash: "", teamLeads: state.teamLeads }, policy);
 	return { verdict: decision.verdict, ruleId: decision.rule_id, actionHash: decision.action_hash, readingHash: "" };
 }
+
+/** Decide one steer of the host that wakes a team lead for a board thread. It answers no Reading, so `newest` is null. */
+export function boardSteerGate(payload: Record<string, unknown>, state: OrchestratorState, policy: Policy = PRIORITY_POLICY): GateDecision {
+	const decision = evaluate({ kind: "board-steer", payload, author: "host" }, { newest: null, readingHash: "", teamLeads: state.teamLeads }, policy);
+	return { verdict: decision.verdict, ruleId: decision.rule_id, actionHash: decision.action_hash, readingHash: "" };
+}
