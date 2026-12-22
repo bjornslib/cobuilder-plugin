@@ -1,13 +1,13 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-22T05:27:37Z",
+  "built_at": "2026-12-22T08:06:59Z",
   "sources": {
-    "git_head": "7a38d389f9964be08a25038357c4d1ad84a2d85f",
+    "git_head": "ca2c4651e05b469085c61154d8b5cae70fad7f09",
     "trees": {
       "docs/architecture/adr": "sha256:f30ee435fa176f03d640a9caecad8779d13f34ac24eb3816f9dc43f80eee0e7b",
-      "docs/architecture/designs": "sha256:1fad286130ce754c22a4c89a471f3d4c690f2c0ff79ef15c45e0cd96b43d5ed1",
-      "docs/architecture/contexts": "sha256:bdbb1900fe8ecd2475f0b2d483787ced19f30cfb0a7fc5bc1dfe0dcbe7b58d43",
-      "docs/plans": "sha256:a5c74b62221a751099d7afa491ff818f519e01e1e937de6a08c8b4a5a0051b66",
+      "docs/architecture/designs": "sha256:e259ab2cf31cedfa40c0c93a78e078ff6e343b2cc0e1858618f0fb19267edb2b",
+      "docs/architecture/contexts": "sha256:792a0b3f0120e8091a037e51347eef5b9bd9c4e83d607ce7014071a954c52b90",
+      "docs/plans": "sha256:ce054b72cd82571509f5f5990f47f573c247e7f8cdd0bb0c50641c3155b0aedf",
       ".cobuilder/rubrics": "sha256:07daa3c328c2a8740b1d06007b842e02d1eeafe5224d4de4d0f2aebf56d7d6e7"
     }
   },
@@ -7361,7 +7361,7 @@
             "as text)"
           ],
           "allowed_outbound": [],
-          "rule": "A Pi extension that is copied alone into the agent folder of a team lead, so it imports nothing. The Durable host installs it for each sandboxed team lead, and for a team lead with its own job folder; probes/board_seat also copies and tests it."
+          "rule": "A Pi extension that is copied alone into the agent folder of a team lead, so it has no relative import: it imports only node:fs, node:path, and @earendil-works/pi-coding-agent, which Pi gives every extension. It reads the agent type files of the user, project, and package folders. The Durable host installs it for each sandboxed team lead, and for a team lead with its own job folder; probes/board_seat also copies and tests it."
         }
       },
       {
