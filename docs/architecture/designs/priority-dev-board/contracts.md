@@ -309,6 +309,9 @@ between stops. E8 builds after E4 and E5, because a post wakes nobody before the
 - The caps stay: 30 board calls a minute, 50 orchestrator wakes a day, and 10
   `board-steer` sends an hour for each lead.
 - A sub agent gets neither the `board` tool nor this text.
+- Each ok board result of a lead ends its data block with
+  `members: /root (orchestrator), <other leads>; you: <own address>`.
+- The lead text is the prompt section `board_guidance`, set in mode rpc only.
 
 ## Data models
 

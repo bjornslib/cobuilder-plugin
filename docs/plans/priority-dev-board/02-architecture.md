@@ -90,3 +90,11 @@ orchestrator → one input → the watermark moves.
 
 Flow: outbox entry → fixed text → steer gate → ALLOW sends, ASK opens an item,
 DENY drops.
+
+## Epic E8: board-first prompts
+
+| Path | Change | Kind |
+|---|---|---|
+| `priority-dev/hosts/durable/team_lead_board/` | Each ok result names the board members | Changed |
+| `priority-dev/team_lead_extension/priority-board.ts` | A prompt section for the lead only | Changed |
+| `priority-dev/hosts/durable/team_lead_oversight/oversight_host.ts` | Board text for the orchestrator | Changed |

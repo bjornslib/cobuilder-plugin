@@ -1,6 +1,6 @@
 # Slices: priority-dev-board
 
-Gate 4a for epics E1 to E5. E6 to E8 get their slices later. Slices 2 and 3
+Gate 4a for epics E1 to E5 and E8. E6 and E7 get their slices later. Slices 2 and 3
 need slice 1. Slice 4 needs slice 3. Slices 5 to 8 run in order.
 
 Test command: `cd priority-dev && npm test --workspace probes/board_seat`
@@ -27,10 +27,12 @@ Rubrics path: `.cobuilder/rubrics/priority-dev-board/`.
 | 11 | `priority-dev-board/E3` | **A sub agent gets no board tool** | A live team lead uses `board` through the real host. Its sub agent has no `board` tool. | 1 (attempt 2) | done |
 | 12 | `priority-dev-board/E3` | **A host restart runs no call twice and reports it** | After `SIGKILL`, no call runs twice. The next call of the lead names the calls that the kill stopped. | 1 (attempt 2) | done |
 | | **`priority-dev-board/E4` — Orchestrator wake.** The orchestrator wakes for board posts that name it, and can restart a lead. | | | | |
-| 13 | `priority-dev-board/E4` | **The orchestrator starts a stopped team lead again** | After a host restart, `restart_team_lead` runs the same lead on its session file, with its seat and its notices. |  | pending |
-| 14 | `priority-dev-board/E4` | **A post that names the orchestrator wakes it once** | An idle orchestrator gets one quoted input for a group of posts that name it, also across a host kill. |  | pending |
-| 15 | `priority-dev-board/E4` | **A restart reports each interrupted call to the orchestrator** | After a restart, one `board-pending` input for each lead names the interrupted calls. |  | pending |
+| 13 | `priority-dev-board/E4` | **The orchestrator starts a stopped team lead again** | After a host restart, `restart_team_lead` runs the same lead on its session file, with its seat and its notices. | 1 (attempt 1) | done |
+| 14 | `priority-dev-board/E4` | **A post that names the orchestrator wakes it once** | An idle orchestrator gets one quoted input for a group of posts that name it, also across a host kill. | 1 (attempt 2) | done |
+| 15 | `priority-dev-board/E4` | **A restart reports each interrupted call to the orchestrator** | After a restart, one `board-pending` input for each lead names the interrupted calls. | 1 (attempt 1) | done |
 | | **`priority-dev-board/E5` — Team lead wake.** A post wakes the named team lead with one fixed line. | | | | |
-| 16 | `priority-dev-board/E5` | **The policy decides a board steer** | `board-steer` is ALLOW for a known lead that does not wait, ASK for one that waits, and DENY for an unknown lead. |  | pending |
-| 17 | `priority-dev-board/E5` | **A post that names a team lead wakes it** | A named idle lead gets the fixed line once, at most 10 an hour, with no post text. |  | pending |
-| 18 | `priority-dev-board/E5` | **A lead that waits on you needs your press** | A lead that asked you something gets no steer without your Allow, also after a restart. |  | pending |
+| 16 | `priority-dev-board/E5` | **The policy decides a board steer** | `board-steer` is ALLOW for a known lead that does not wait, ASK for one that waits, and DENY for an unknown lead. | 1 (attempt 1) | done |
+| 17 | `priority-dev-board/E5` | **A post that names a team lead wakes it** | A named idle lead gets the fixed line once, at most 10 an hour, with no post text. | 1 (attempt 2) | done |
+| 18 | `priority-dev-board/E5` | **A lead that waits on you needs your press** | A lead that asked you something gets no steer without your Allow, also after a restart. | 1 (attempt 1) | done |
+| | **`priority-dev-board/E8` — Board-first prompts.** Leads and the orchestrator talk on the board between stops. | | | | |
+| 19 | `priority-dev-board/E8` | **Leads and the orchestrator talk on the board** | A lead learns whom it can name, and both are told to post between stops. A sub agent gets none of it. | — | pending |

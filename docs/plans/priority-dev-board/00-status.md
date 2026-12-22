@@ -34,12 +34,12 @@ Memory (before Gate 3, or Gate 2): absent
 - [x] Slice 10 — A team lead process is answered over its pipe   score: 1 on attempt 1   note: —
 - [x] Slice 11 — A sub agent gets no board tool   score: 1 on attempt 2   note: —
 - [x] Slice 12 — A host restart runs no call twice and reports it   score: 1 on attempt 2   note: —
-- [ ] Slice 13 — The orchestrator starts a stopped team lead again   score: —   note: —
-- [ ] Slice 14 — A post that names the orchestrator wakes it once   score: —   note: —
-- [ ] Slice 15 — A restart reports each interrupted call to the orchestrator   score: —   note: —
-- [ ] Slice 16 — The policy decides a board steer   score: —   note: —
-- [ ] Slice 17 — A post that names a team lead wakes it   score: —   note: —
-- [ ] Slice 18 — A lead that waits on you needs your press   score: —   note: —
+- [x] Slice 13 — The orchestrator starts a stopped team lead again   score: 1 on attempt 1   note: —
+- [x] Slice 14 — A post that names the orchestrator wakes it once   score: 1 on attempt 2   note: —
+- [x] Slice 15 — A restart reports each interrupted call to the orchestrator   score: 1 on attempt 1   note: —
+- [x] Slice 16 — The policy decides a board steer   score: 1 on attempt 1   note: —
+- [x] Slice 17 — A post that names a team lead wakes it   score: 1 on attempt 2   note: —
+- [x] Slice 18 — A lead that waits on you needs your press   score: 1 on attempt 1   note: —
 
 ## Escalated
 

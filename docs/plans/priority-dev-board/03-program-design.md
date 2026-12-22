@@ -190,3 +190,13 @@ type BoardSteerAction = { kind: "board-steer"; payload: { childId: string; threa
 2. Entries saved before E5 name leads and are still unsent. E5 drops them, so no
    stale steer goes out.
 3. A lead that does not run gets no steer. The post stays on the board.
+
+## Epic E8: board-first prompts
+
+`contracts.md`, "Board-first prompts", holds the rules. No type changes: the
+member line is part of the `text` of `BridgeResult`.
+
+- The addresses come from the seat registry and from the member record of Board.
+- Sub agents inherit `promptSnippet` and `promptGuidelines`, but not a custom
+  prompt section. A live run of E3 showed this.
+- Tests: two seats on one store, a restart, and both Pi modes.
