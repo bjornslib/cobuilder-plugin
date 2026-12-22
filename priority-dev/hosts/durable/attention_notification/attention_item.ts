@@ -9,9 +9,10 @@ export const ATTENTION_ITEM_KIND = "priority.attention_item";
 /**
  * One attention item: the ASK or DENY of the steer gate that waits for the engineer. A host that knows the steer adds what the page shows:
  * the steer text, the reason, a number that counts every item that the store opened, and the time it opened (ms since the epoch).
+ * An item with no `childId` is a held board post of the orchestrator: no team lead, and its `text` is the post.
  */
 export type AttentionItem = {
-	childId: string;
+	childId?: string;
 	level: AttentionLevel;
 	verdict: "ASK" | "DENY";
 	ruleId: string;
@@ -62,12 +63,12 @@ const AttentionItems = defineDocFamily<AttentionItem, AttentionItem>({
  * Open the attention item of an ASK or a DENY, keyed by its action hash. Returns the item, or null when the action hash
  * already has an open item (nothing is then written). Throws on an ALLOW, which waits for nobody.
  */
-export async function openAttention(d: GateDecision, childId: string, deps: AttentionDeps): Promise<AttentionItem | null> {
+export async function openAttention(d: GateDecision, childId: string | undefined, deps: AttentionDeps): Promise<AttentionItem | null> {
 	if (d.verdict === "ALLOW") throw new Error(`An ALLOW decision opens no attention item (action ${d.actionHash})`);
 	if ((await deps.harness.snapshot(AttentionItems, d.actionHash, BACKGROUND_CONTEXT)) !== undefined) return null;
 	const item: AttentionItem = {
-		childId,
-		level: attentionLevel(deps.state().newestReadings[childId]),
+		...(childId === undefined ? {} : { childId }),
+		level: attentionLevel(childId === undefined ? undefined : deps.state().newestReadings[childId]),
 		verdict: d.verdict,
 		ruleId: d.ruleId,
 		actionHash: d.actionHash,

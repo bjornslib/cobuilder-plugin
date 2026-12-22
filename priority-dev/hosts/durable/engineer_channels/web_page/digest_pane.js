@@ -4,8 +4,11 @@ import { orderItems } from "./page_rules.js";
 
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 
-/** The text that an answer to an item sends to the orchestrator. It names the item and its steer. */
-const answerText = (item, text) => `About attention item #${item.number} (the steer "${item.text}"): ${text}`;
+/** An item with no team lead is a held board post. */
+const isBoardPost = (item) => item.childId === undefined;
+
+/** The text that an answer to an item sends to the orchestrator. It names the item and its steer or board post. */
+const answerText = (item, text) => `About attention item #${item.number} (the ${isBoardPost(item) ? "board post" : "steer"} "${item.text}"): ${text}`;
 
 /**
  * Mount the digest. `post(body)` sends one answer and resolves true when the host took it, `press(actionHash, decision)` presses Allow or Deny on
@@ -73,7 +76,7 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 		presses.set(hash, "pressing");
 		draw(last, true);
 		const outcome = await press(hash, decision);
-		if (outcome === null) presses.set(hash, was === "stale" ? "stale" : "failed");
+		if (outcome === null || outcome === "error") presses.set(hash, was === "stale" ? "stale" : "failed");
 		else if (outcome === "stale") presses.set(hash, "stale");
 		else {
 			presses.delete(hash);
@@ -98,7 +101,7 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 		kind.append(element("span", "chip", item.level));
 		const head = element("div", "head");
 		head.append(kind, element("span", "meta", clock(item.time)));
-		card.append(head, element("div", "", `The orchestrator wants to steer: "${item.text}"`), element("div", "meta", item.reason));
+		card.append(head, element("div", isBoardPost(item) ? "board-post" : "", `The orchestrator wants to ${isBoardPost(item) ? "post on the board" : "steer"}: "${item.text}"`), element("div", "meta", item.reason));
 		if (box !== undefined) {
 			card.append(...answerBox(item, box));
 			return card;
@@ -138,7 +141,7 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 			lastVisit.textContent = lead === undefined ? "" : visitedAt === null ? "first visit" : `last visit ${clock(visitedAt)}`;
 			span.textContent = lead === undefined ? "" : `${visitedAt === null ? "first visit" : clock(visitedAt)} → ${clock(openedAt)} · ${lead.task} · ${lead.status}`;
 			summary.textContent =
-				lead === undefined
+				lead === undefined && items.length === 0
 					? "No team lead is running. You can still talk to the orchestrator below."
 					: items.length === 0
 						? "Nothing needs you."

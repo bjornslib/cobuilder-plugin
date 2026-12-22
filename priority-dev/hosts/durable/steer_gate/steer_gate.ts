@@ -62,3 +62,9 @@ export function steerGate(call: SteerCall, state: OrchestratorState, policy: Pol
 		...(decision.decider === undefined ? {} : { decider: decision.decider }),
 	};
 }
+
+/** Decide one board post of the orchestrator by `evaluate`. It names no team lead and answers no Reading. A DECIDE rule stays ASK: no decider goes with it. */
+export function boardPostGate(args: Record<string, unknown>, state: OrchestratorState, policy: Policy = PRIORITY_POLICY): GateDecision {
+	const decision = evaluate({ kind: "board-post", payload: args, author: "orchestrator" }, { newest: null, readingHash: "", teamLeads: state.teamLeads }, policy);
+	return { verdict: decision.verdict, ruleId: decision.rule_id, actionHash: decision.action_hash, readingHash: "" };
+}

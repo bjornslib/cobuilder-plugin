@@ -171,7 +171,7 @@ function render() {
 	const list = document.getElementById("lead-list");
 	list.replaceChildren(...(leads.length === 0 ? [element("p", "meta", "No team leads yet. Give the orchestrator a goal.")] : leads.map(leadRow)));
 	const lead = leads.find((candidate) => candidate.id === selected);
-	const items = state.attention.filter((item) => item.childId === selected);
+	const items = state.attention.filter((item) => item.childId === selected || item.childId === undefined);
 	digest.render({ lead, items, visitedAt: view.visitedAt, openedAt: view.openedAt });
 	document.getElementById("chat-title").textContent = lead === undefined ? "Conversation" : `Conversation — ${lead.id}`;
 	document.getElementById("activity-lead").textContent = lead?.id ?? "";

@@ -31,10 +31,11 @@ export function textParts(text: string): string[] {
 	return rest === "" ? parts : [...parts, rest];
 }
 
-/** The text of the Telegram message for an attention item: the team lead, what it asks, the steer that waits, and the reason. */
+/** The text of the Telegram message for an attention item: who asks, the steer or the board post that waits, and the reason. */
 function attentionText(item: AttentionItem): string {
-	const lines = [`Team lead ${item.childId} needs you (${item.level}, ${item.verdict} by ${item.ruleId}).`];
-	if (item.text !== undefined) lines.push(`The steer that waits: ${item.text}`);
+	const board = item.childId === undefined;
+	const lines = [`${board ? "A board post of the orchestrator" : `Team lead ${item.childId}`} needs you (${item.level}, ${item.verdict} by ${item.ruleId}).`];
+	if (item.text !== undefined) lines.push(`The ${board ? "post" : "steer"} that waits: ${item.text}`);
 	if (item.reason !== undefined) lines.push(item.reason);
 	return lines.join("\n");
 }
@@ -164,7 +165,7 @@ export async function createTelegramOutbox(o: TelegramOutboxOptions): Promise<Te
 			async send(item) {
 				const key = `attention:${item.actionHash}`;
 				if (record.value.pending.some((p) => p.key === key)) return;
-				await record.change((r) => void r.pending.push({ key, text: o.host.redact(attentionText(item)), about: item.childId }));
+				await record.change((r) => void r.pending.push({ key, text: o.host.redact(attentionText(item)), about: item.childId ?? null }));
 				poke();
 			},
 		},

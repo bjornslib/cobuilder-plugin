@@ -17,8 +17,8 @@ export type StateMessage = { kind: string; sender: string; time: number; text: s
 
 export type StateTeamLead = { id: string; task: string; status: "needs you" | "working" | "done" | "lost link"; lastActivity: number | null; openItems: number };
 
-/** An open attention item, with the steer text, the reason, the number, and the time always set. */
-export type StateAttention = Required<AttentionItem>;
+/** An open attention item, with the text, the reason, the number, and the time always set. A held board post has no `childId`. */
+export type StateAttention = Required<Omit<AttentionItem, "childId">> & Pick<AttentionItem, "childId">;
 
 /** The JSON of `GET /api/state`. `answerSwitch` is the state of the rule orchestrator-reply in the policy file, when the host has one. */
 export type WebPageState = { messages: StateMessage[]; teamLeads: StateTeamLead[]; attention: StateAttention[]; answerSwitch?: AnswerSwitch };

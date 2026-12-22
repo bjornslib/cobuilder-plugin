@@ -102,6 +102,7 @@ textarea:hover { border-color: #3d5180; }
 .entry .head .kind { color: var(--accent); }
 .entry .head .tool { color: var(--foreground); }
 .entry .text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.item .board-post { white-space: pre-wrap; overflow-wrap: anywhere; }
 .entry.k-gate .head .kind, .entry.k-attention .head .kind { color: var(--status-warn); }
 .entry.k-authorization .head .kind { color: var(--status-ok); }
 @media (max-width: 1099px) { main { grid-template-columns: 190px 1fr 250px; } }

@@ -166,7 +166,7 @@ async function main(): Promise<void> {
 		decider: { fetch, env: process.env },
 		notifier: {
 			send: async (item) => {
-				console.log(`attention item: ${item.verdict} ${item.level} for ${item.childId}`);
+				console.log(`attention item: ${item.verdict} ${item.level} for ${item.childId ?? "a board post"}`);
 				await telegram?.notifier.send(item);
 			},
 		},
