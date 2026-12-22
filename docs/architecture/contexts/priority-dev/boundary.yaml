@@ -2,12 +2,13 @@
 # Machine-diffable architecture baseline — ../../standard.md §5.2.
 # Edges checked against code: AST import graph of priority-dev/src/priority and grep of path strings. Grounded as of 2026-11-23 (commit d5e49a42), and checked again on 2026-12-12 for slice 8 of priority-dev-vision: the import graph of every .py file under priority-dev/src/priority, module-level and lazy imports both.
 # Checked on 2026-12-22 (HEAD d66af6f1): the AST import graph of src/priority again, grep of path strings, and every import line of team_lead_extension/ and probes/board_seat/.
+# Checked on 2026-12-22 (HEAD f0f0874a) for epic E2 of priority-dev-board: no file of this record changed (no .py file, probe, scenario, tool, or test under priority-dev). The changes are under core/ and hosts/, and in package-lock.json, which adds @howaboua/pi-durable-board to the Durable host. The neighbour claims on hosts/durable were checked again.
 # The record describes the Python package and the folders of priority-dev that no other record holds: team_lead_extension/, probes/ (with probes/board_seat/), scenarios/, tools/, and tests/. The three hosts under priority-dev/hosts have their own record, cobuilder-priority, and the engine-free core has priority-core. Any commit under priority-dev makes this record stale, so verified_at names the newest commit that the check covers.
 
 id: priority-dev
 path: priority-dev
 name: "priority.dev: stop-brief interpreter, evaluation, optimiser, and replay for coding sessions"
-verified_at: d66af6f12e2afd1352f6dcb2860eef63660e0e27
+verified_at: f0f0874a3f800785edb7d9c84a77661b4ebeed03
 
 public_interface:
   - "console script: priority = priority.cli:main (the only entry point other contexts use, as a process; see the cli_contract block)"
