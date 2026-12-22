@@ -28,16 +28,22 @@ command above, then connect again. Stop the studio when the live runs end.
 
 ### After each start
 
-A studio start can leave the two Pi installs without `node_modules`. Then no
-team lead starts. Install them again, and check the version:
+The studio keeps its disk, but the two Pi installs come back without
+`node_modules`. The studio's `~/.lightning_studio/on_start.sh` runs
+`~/priority-dev-vision/bin/studio_on_start.sh`, a copy of
+`tools/studio_on_start.sh`, and that installs them again. It takes about a minute.
+Start a host only after this prints a version:
 
 ```
-ssh lightning '. ~/.nvm/nvm.sh && cd ~/priority-dev-vision/pi-cli && npm ci --no-audit --no-fund'
-ssh lightning '. ~/.nvm/nvm.sh && cd ~/priority-dev-vision/team-lead-agent/npm && npm ci --omit=peer --legacy-peer-deps --no-audit --no-fund'
 ssh lightning '. ~/.nvm/nvm.sh && ~/priority-dev-vision/pi-cli/node_modules/.bin/pi --version'
 ```
 
-Start a host only after the last command prints a version.
+The log of the start is in `~/.lightning_studio/logs/`. When you change
+`tools/studio_on_start.sh`, copy it to the studio again:
+
+```
+ssh lightning 'cat > ~/priority-dev-vision/bin/studio_on_start.sh' < tools/studio_on_start.sh
+```
 
 ### Keys
 
