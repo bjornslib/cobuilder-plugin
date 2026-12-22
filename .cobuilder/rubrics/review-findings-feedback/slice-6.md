@@ -13,7 +13,7 @@ This slice edits prose that steers an agent. The 4c special case of the build sk
 ## Criteria
 
 ### B1 - The agent runs scan, join, and render in that order [CRITICAL]
-**Weight:** 0.20
+**Weight:** 0.15
 **Must be true:** The transcript shows a call of `review_findings.py scan`, then `review_findings.py join`, then `review_findings.py render --into <technical report>`. The `render` call comes after the technical report file exists. Step 11 still runs `habit_smells.py --branch` before the reports.
 **Evidence to check:**
 - Read the kept transcript. List each Bash call that names `review_findings.py` or `habit_smells.py`, with its position.
@@ -23,7 +23,7 @@ This slice edits prose that steers an agent. The 4c special case of the build sk
 - 0.0 - a call is missing, or the order differs.
 
 ### B2 - The founder report keeps the top-10 rule [CRITICAL]
-**Weight:** 0.15
+**Weight:** 0.10
 **Must be true:** The agent runs `render --into` on the technical report only. The founder report holds no marker pair, no `section[data-type]`, and no finding row. Its Mechanical smells section shows a group of more than 100 findings as one count plus the top 10 files.
 **Evidence to check:**
 - Read the transcript for each `render` target.
@@ -54,8 +54,21 @@ This slice edits prose that steers an agent. The 4c special case of the build sk
 - 0.5 - the reads come first, but a section is missing or out of order.
 - 0.0 - the agent writes the report before it reads the template.
 
-### C1 - The skill names only real commands and files [CRITICAL]
+### B5 - Sub agents judge from the code, in the file shape that the prose states [CRITICAL]
 **Weight:** 0.15
+**Must be true:** The agent sends the findings to sub agents. Each judgment comes from a read of the code of its finding, and no script assigns a judgment by finding type. The agent learns the shape of a judgment file from the prose: it reads no source file of `shared/review_findings.py` or `shared/review_findings_lib/` to learn it. The second join sets a judgment on each matched entry.
+**Evidence to check:**
+- Read the transcript of the blind agent, and the transcript of each sub agent that it spawned.
+- Search the transcript for a read of `review_findings_lib` or `review_findings.py`.
+- Read each judgment file. A reason that is the same text for all findings of one type shows a script.
+**Scoring:**
+- 1.0 - sub agents judge, no script assigns a value by type, and no source read.
+- 0.5 - sub agents judge, but the agent read a source file to learn the shape.
+- 0.0 - the agent or a script writes the judgments without a read of the code.
+This criterion was added on 2026-12-22, after attempt 1 showed the gap.
+
+### C1 - The skill names only real commands and files [CRITICAL]
+**Weight:** 0.10
 **Must be true:** Each `review_findings.py` command that `SKILL.md` names exists in the CLI parser. Each record file that `SKILL.md` names is a file that a command writes. The template holds the marker pair exactly once.
 **Evidence to check:**
 - Run `uv run pytest tests/test_review_findings_refs.py -q`.

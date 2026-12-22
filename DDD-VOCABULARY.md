@@ -257,6 +257,11 @@ _Avoid_: finding key alone (the `implement` key of one structure finding, see Se
 The block of the technical report for one finding type. It holds the count, the judgment mix, three example findings, and a closed list of all findings of the type.
 _Avoid_: Structure block (the VALIDATE section of an attempt file), smell group (all findings of one smell kind in one scan, which the block shows)
 
+<a id="judgment-file"></a>
+**Judgment file** (`architect`):
+The JSON file that one sub agent writes for its shard of findings, with a review key and a judgment for each. The join reads it through `--judgments` (ADR-0051).
+_Avoid_: marks file (the choice of a person), judgment (the value of one finding, not the file)
+
 <a id="finding-copy"></a>
 **Finding copy** (`architect`):
 One rendered row of one finding. An example finding has two copies, one among the examples and one in the closed list, and the page script keeps their marks the same.
