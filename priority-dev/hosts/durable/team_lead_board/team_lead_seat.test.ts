@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { boardState, orchestratorCall } from "../orchestrator_board/board_scene.ts";
+import { boardState, looseConversation, orchestratorCall } from "../orchestrator_board/board_scene.ts";
 import { TOKEN } from "../test_support/secret_sharing_modules.ts";
-import { blockData, LEAD_A, LEAD_B, post, savedPosts, startSeatHost, storeFile } from "./seat_scene.ts";
+import { blockData, conversationCount, LEAD_A, LEAD_B, post, savedPosts, startSeatHost, storeFile } from "./seat_scene.ts";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -124,5 +124,70 @@ describe("a team lead's board call runs in its own seat", () => {
 		expect(write.isError, write.text).toBe(true);
 		expect(write.text).toContain("board_post");
 		expect((await savedPosts(h)).map((saved) => saved.text).sort()).toEqual(["Posted beside the refusal.", row.text]);
+	});
+
+	it("refuses a write that Board itself would accept, and nothing changes", async () => {
+		const h = await startSeatHost(storeFile());
+		const own = await post(h, LEAD_A, "The first finding.");
+		const loose = await looseConversation(h.harness);
+		const boardId = String((await orchestratorCall(h, { action: "help" })).details["board_id"]);
+		expect(boardId).not.toBe("undefined");
+		const before = await boardState(h, [loose]);
+		const refused = [
+			{ action: "set_status", thread_id: own.threadId, status: "completed", comment: "Done." },
+			{ action: "create_channel", channel_name: "private" },
+			{ action: "attach", target: String(loose) },
+			{ action: "detach", target: String(loose) },
+		];
+		// The reason names the team lead rule, so a refusal that comes from Board does not pass.
+		for (const args of refused) expect(await h.call(LEAD_A, args), args.action).toEqual({ v: 1, ok: false, reason: `a team lead cannot ${args.action}` });
+		for (const args of [{ action: "get_channels", board_id: boardId }, { action: "post", new_channel_name: "elsewhere", text: "With a board_id.", board_id: boardId }]) {
+			expect(await h.call(LEAD_A, args), args.action).toEqual({ v: 1, ok: false, reason: "a team lead cannot name a board_id" });
+		}
+		expect(await boardState(h, [loose])).toEqual(before);
+	});
+
+	it("lets a team lead reply to a thread of another team lead", async () => {
+		const h = await startSeatHost(storeFile());
+		const first = await post(h, LEAD_A, "The parser accepts the new format.");
+		expect(await h.call(LEAD_B, { action: "reply", thread_id: first.threadId, text: "Confirmed by the writer." })).toMatchObject({ v: 1, ok: true });
+		const reply = (await savedPosts(h)).find((row) => row.text === "Confirmed by the writer.");
+		expect(reply?.threadId).toBe(first.threadId);
+		expect(reply?.author).not.toBe(first.author);
+	});
+
+	it("counts the unread posts of a thread for each team lead, and marks them read", async () => {
+		const h = await startSeatHost(storeFile());
+		const first = await post(h, LEAD_A, "The first finding.");
+		const unread = async (childId: string, args = { action: "read_thread", thread_id: first.threadId } as Record<string, string>) => {
+			const result = await h.call(childId, args);
+			blockData(result, childId);
+			return / unread="(\d+)"/.exec(result.ok ? result.text : "")?.[1];
+		};
+		expect(await unread(LEAD_B)).toBe("1");
+		expect(await unread(LEAD_B)).toBe("0");
+		await h.call(LEAD_A, { action: "reply", thread_id: first.threadId, text: "A second post." });
+		await h.call(LEAD_A, { action: "reply", thread_id: first.threadId, text: "A third post." });
+		expect(await unread(LEAD_B, { action: "list_threads", channel_name: "findings" })).toBe("2");
+		expect(await unread(LEAD_B)).toBe("0");
+		// The mark of one team lead is not the mark of another.
+		expect(await unread(LEAD_A)).toBe("3");
+	});
+
+	it("makes the seat of a team lead when the team lead starts", async () => {
+		const h = await startSeatHost(storeFile());
+		const before = await conversationCount(h);
+		const { childId } = await h.startTeamLead("Fix the parser.");
+		expect(await conversationCount(h)).toBe(before + 1);
+		await post(h, childId, "The first call uses that seat.");
+		expect(await conversationCount(h)).toBe(before + 1);
+	});
+
+	it("accepts a team lead's own address as target_agent", async () => {
+		const h = await startSeatHost(storeFile());
+		const own = await post(h, LEAD_A, "The first finding.");
+		for (const action of ["unsubscribe", "subscribe"]) {
+			expect(await h.call(LEAD_A, { action, thread_id: own.threadId, target_agent: own.author }), action).toMatchObject({ v: 1, ok: true });
+		}
 	});
 });

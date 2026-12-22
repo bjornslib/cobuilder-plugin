@@ -17,20 +17,24 @@ const AGENT = { model: { provider: "faux", modelId: "scripted" }, instructions: 
 
 export type BoardResult = { isError: boolean; text: string; details: Record<string, unknown> };
 
-export function boardModel(): { models: Models; offered: Set<string>; requests(): number } {
+export function boardModel(): { models: Models; offered: Set<string>; schemas: Map<string, unknown>; requests(): number } {
 	const faux = fauxProvider({ provider: "faux", models: [{ id: "scripted" }] });
 	const models = createModels();
 	models.setProvider(faux.provider);
 	const offered = new Set<string>();
+	const schemas = new Map<string, unknown>();
 	const router: FauxResponseFactory = async ({ messages }) => {
-		for (const message of messages) if (message.role === "system") for (const tool of message.toolsAdded ?? []) offered.add(tool.name);
+		for (const message of messages) if (message.role === "system") for (const tool of message.toolsAdded ?? []) {
+			offered.add(tool.name);
+			schemas.set(tool.name, tool.parameters);
+		}
 		const last = [...messages].reverse().find((message) => message.role !== "system");
 		const text = messageText(last);
 		if (last?.role === "user" && text.startsWith(CALL)) return fauxAssistantMessage(fauxToolCall("board", JSON.parse(text.slice(CALL.length))), { stopReason: "toolUse" });
 		return fauxAssistantMessage(fauxText("Heard"));
 	};
 	faux.setResponses(Array.from({ length: 200 }, () => router));
-	return { models, offered, requests: () => faux.state.callCount };
+	return { models, offered, schemas, requests: () => faux.state.callCount };
 }
 
 async function conversationOf(harness: Harness, id: string | ConversationId) {
@@ -62,7 +66,7 @@ export async function startHost(storeFile: string) {
 	const { port } = fakeProcessPort({}, {});
 	const notifications = await fakeNotifier(storeFile);
 	const host = await startOversightHost({ storeFile, model: SCRIPTED_MODEL, models: model.models, route: fakeRoute().route, ports: port, notifier: notifications.notifier });
-	return { harness: host.harness, orchestratorId: host.orchestratorId, offered: model.offered, storeFile };
+	return { harness: host.harness, orchestratorId: host.orchestratorId, offered: model.offered, schemas: model.schemas, storeFile };
 }
 
 export type Host = Awaited<ReturnType<typeof startHost>>;

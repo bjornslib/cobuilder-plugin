@@ -30,7 +30,17 @@ async function openHost(): Promise<Host> {
 	return host;
 }
 
+// The fields of Board's help for the actions that the orchestrator has. A model can pass only what the schema names.
+const READ_FIELDS = ["action", "channel_name", "thread_id", "message_id", "query", "author", "after_message_id", "board_id", "target_agent", "full", "sort", "recent_first", "limit", "cursor", "max_chars_per_post", "offset_chars", "limit_chars"];
+
 describe("the orchestrator reads the board", () => {
+	it("is offered a board tool that declares the fields of its actions", async () => {
+		const host = await openHost();
+		await orchestratorCall(host, { action: "help" });
+		const { properties } = host.schemas.get("board") as { properties: Record<string, unknown> };
+		expect(Object.keys(properties)).toEqual(expect.arrayContaining(READ_FIELDS));
+	});
+
 	it("lists the threads of a channel and reads one thread", async () => {
 		const host = await openHost();
 		const { threadId } = await seedThread(host.harness, host.orchestratorId);

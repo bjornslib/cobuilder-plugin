@@ -63,6 +63,8 @@ export async function startSeatHost(store: string, extra: { now?: () => number; 
 		harness: host.harness,
 		orchestratorId: host.orchestratorId,
 		offered: model.offered,
+		/** The host's own start of a team lead, through the fake route. */
+		startTeamLead: (task: string) => host.startTeamLead(task),
 		/** The model requests of the scripted provider, which is the only provider that the host was given. */
 		modelRequests: model.requests,
 		storeFile: store,
@@ -80,6 +82,8 @@ export async function savedPosts(h: SeatHost) {
 	await storage.close(context);
 	return threads.flatMap((thread) => thread.posts.map((post) => ({ threadId: thread.threadId, author: post.author, text: post.text })));
 }
+
+export const conversationCount = (h: SeatHost) => h.harness.commit(async (tx) => (await tx.scanConversations({}, 100)).items.length, context);
 
 /** The post of one lead into a channel of the test. It must succeed. */
 export async function post(h: SeatHost, childId: string, text: string) {
