@@ -36,6 +36,6 @@ Rubrics path: `.cobuilder/rubrics/priority-dev-board/`.
 | 17 | `priority-dev-board/E5` | **A post that names a team lead wakes it** | A named idle lead gets the fixed line once, at most 10 an hour, with no post text. | 1 (attempt 2) | done |
 | 18 | `priority-dev-board/E5` | **A lead that waits on you needs your press** | A lead that asked you something gets no steer without your Allow, also after a restart. | 1 (attempt 1) | done |
 | | **`priority-dev-board/E7` — Peer thread proof.** Two team leads exchange a blocker and a reply. | | | | |
-| 21 | `priority-dev-board/E7` | **A scenario proves a peer thread** | Two team leads on one repo exchange a blocker and a reply in one thread, and a scenario repeats the live run. |  | pending |
+| 21 | `priority-dev-board/E7` | **A scenario proves a peer thread** | Two team leads on one repo exchange a blocker and a reply in one thread, and a scenario repeats the live run. | 1 (attempt 1) | done |
 | | **`priority-dev-board/E8` — Board-first prompts.** Leads and the orchestrator talk on the board between stops. | | | | |
 | 19 | `priority-dev-board/E8` | **Leads and the orchestrator talk on the board** | A lead learns whom it can name, and both are told to post between stops. A sub agent gets none of it. | — | pending |
