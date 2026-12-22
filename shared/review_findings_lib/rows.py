@@ -55,5 +55,5 @@ def row(finding: dict, name: str) -> str:
     ]
     if reason:
         parts.append(f' <span class="rf-reason">{escape(reason)}</span>')
-    parts.append(f' <span class="rf-mark">{recommended}</span> {_radios(finding, name)}</div>')
+    parts.append(f' <span class="rf-recommended">{recommended}</span> {_radios(finding, name)}</div>')
     return "".join(parts)

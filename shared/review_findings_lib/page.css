@@ -39,7 +39,7 @@
   flex: 1 1 240px;
 }
 #review-findings .rf-judgment,
-#review-findings .rf-mark {
+#review-findings .rf-recommended {
   padding: 0 6px;
   border-radius: 10px;
   background: #eef1f4;
@@ -72,4 +72,7 @@
   min-height: 120px;
   font-family: ui-monospace, monospace;
   font-size: 12px;
+}
+#review-findings textarea[hidden] {
+  display: none;
 }
