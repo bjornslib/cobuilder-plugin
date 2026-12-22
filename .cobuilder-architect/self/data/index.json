@@ -1,12 +1,12 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-22T03:53:25Z",
+  "built_at": "2026-12-22T04:00:01Z",
   "sources": {
-    "git_head": "77a0073f4698622feefa12f5d4e0c353d28380d5",
+    "git_head": "029eaa48f028c99d5acd78747f787fe2939ef279",
     "trees": {
       "docs/architecture/adr": "sha256:f9b72bba83f33746c01674d8180e733212845e7da3ac664f6b2ae4e509740cab",
-      "docs/architecture/designs": "sha256:5daa3aeebe5a1f31ad33fe4c8d1fbdd9538bca8e0f5dc7b105504f878459d784",
-      "docs/architecture/contexts": "sha256:cd01d764c3afacef1f3d829c8dd3f11233f99ef0e2fd0278fec44a06f3bd5b17",
+      "docs/architecture/designs": "sha256:b078306b3287e56f0f1431af2be1f8b2ec2ce9b29ce9522995ba2362527581cf",
+      "docs/architecture/contexts": "sha256:733532aa0063cc32c05480de1a79b0fe86b62efe346613e03e6817590e2e4108",
       "docs/plans": "sha256:13696ca31cb3065ef00050d1c8c59fdcaf2b6adb85178d79a2630fe216119367",
       ".cobuilder/rubrics": "sha256:4e49bf9079b0d9b6b99bf1ed475308f36fd4d4a47679673beba9656b1bd1e1e4"
     }
@@ -6789,7 +6789,7 @@
             "unpressed_steer_rules",
             "policy_file"
           ],
-          "rule": "The policy of priority.dev: the rules of the unpressed steer, then the rules of priority-policy.json, which carry the starting verdicts of schemas.md section 4. A file rule with no scope skips a steer; the rule with scope steer (orchestrator-reply) allows a reply and a board-post of the orchestrator. It reads the file with node:fs, because the plugin test engine refuses JSON imports. Edges to evaluate are types only."
+          "rule": "The policy of priority.dev: the rules of the unpressed steer, then the rules of priority-policy.json, which carry the starting verdicts of schemas.md section 4. A file rule with no scope skips a steer to a child and applies to a board-post; the rule with scope steer (orchestrator-reply) allows a reply and a board-post of the orchestrator. It reads the file with node:fs, because the plugin test engine refuses JSON imports. Edges to evaluate are types only."
         }
       },
       {
