@@ -35,6 +35,14 @@ export type BridgeResult =
 	| { v: 1; ok: true; text: string; pending_outcomes?: PendingNotice[] }
 	| { v: 1; ok: false; reason: string; pending_outcomes?: PendingNotice[] };
 
+export type SeatCallState = "queued" | "in-flight" | "unknown" | "done";
+
+export type PendingOutcome = PendingNotice & { lead_reported: boolean; orchestrator_notified: boolean };
+
+/** A point of one seat call, named after the state write before it is stored. */
+export type KillPoint = "queued" | "before-commit" | "after-commit";
+export type KillHook = (point: KillPoint, requestId: string) => void | Promise<void>;
+
 export type BoardPostRow = { threadId: string; author: string; text: string };
 
 /** The pinned contract of `board_family_host.ts`, per `docs/plans/priority-dev-board/03-program-design.md`. */
@@ -45,6 +53,8 @@ export type BoardFamilyHost = {
 	markLeadReported(leadId: string, requestIds: string[]): Promise<void>;
 	orchestratorInputs(): Promise<string[]>;
 	boardPosts(): Promise<BoardPostRow[]>;
+	seatCalls(): Promise<{ requestId: string; leadId: string; state: SeatCallState }[]>;
+	pendingOutcomes(leadId: string): Promise<PendingOutcome[]>;
 	close(): Promise<void>;
 };
 
@@ -52,4 +62,5 @@ export type OpenBoardFamilyHost = (o: {
 	storeFile: string;
 	leadIds: string[];
 	budgetMs?: number;
+	at?: KillHook;
 }) => Promise<BoardFamilyHost>;

@@ -36,3 +36,13 @@ LIGHTNING_TEAMSPACE=language-model lightning studio stop agencheck-voice
 ```
 
 `PROBE_MODEL` names the team lead model as `provider/model` (default `openrouter/nvidia/nemotron-3-ultra-550b-a55b:free`). The launch passes only `<PROVIDER>_API_KEY` of the `.env` of the second machine to Pi. A run takes about three minutes. It makes a fresh run folder `~/priority-dev-vision/board-seat-slice2-<ms>` and writes `sandboxed-lead-run.log` here, over the earlier one. The script is the entry point; the other `board_runs/lead_run_*.ts` files hold its parts.
+
+## Run the host kill (slice 3)
+
+From `priority-dev/probes/board_seat`, with no network and no key:
+
+```sh
+node board_runs/host_kill_run.ts [dir]
+```
+
+`dir` defaults to a new temp folder; give an empty one, because each kill point makes its store in it. For each of `queued`, `before-commit`, and `after-commit`, the run starts a child host that kills itself with `SIGKILL` at that point, restarts it, makes one new call, restarts it again, and prints the call states, the post counts, and the pending outcomes. For `before-commit`, it also opens a copy of the killed store with Durable alone, to see whether the open turn runs again. A run takes a few seconds.

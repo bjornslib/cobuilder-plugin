@@ -8,17 +8,18 @@ export type CallOutcome =
 	| { ok: true; text: string; details: unknown }
 	| { ok: false; reason: string };
 
-type CallTarget = { harness: Harness; conversationId: ConversationId; budgetMs: number };
+type CallTarget = { harness: Harness; conversationId: ConversationId; budgetMs?: number };
 
 /** Submit one board call to a conversation and read the board tool result of that submission only. */
 export async function executeBoardCall(target: CallTarget, requestId: string, args: BoardArgs): Promise<CallOutcome> {
 	const conversation = await target.harness.conversation(target.conversationId, BACKGROUND_CONTEXT);
 	if (conversation === undefined) return { ok: false, reason: "the conversation does not exist" };
 	const submission = await conversation.submit(
-		{ type: "input", content: BOARD_REQUEST_PREFIX + JSON.stringify(args), requestId, whenBusy: "followUp" },
+		{ type: "input", content: BOARD_REQUEST_PREFIX + JSON.stringify({ id: requestId, args }), requestId, whenBusy: "followUp" },
 		BACKGROUND_CONTEXT,
 	);
-	const record = await withinBudget(submission.wait(BACKGROUND_CONTEXT), target.budgetMs);
+	const settled = submission.wait(BACKGROUND_CONTEXT);
+	const record = target.budgetMs === undefined ? await settled : await withinBudget(settled, target.budgetMs);
 	if (record === undefined) return { ok: false, reason: "the call did not end within the budget" };
 	if (record.status !== "done" || record.type !== "input") {
 		return { ok: false, reason: `the turn failed: ${record.status === "unanswered" ? record.reason : record.status}` };
@@ -35,7 +36,7 @@ export async function executeBoardCall(target: CallTarget, requestId: string, ar
 }
 
 /** The settled value of `wait`, or undefined when the budget ends first. */
-async function withinBudget<T>(wait: Promise<T>, budgetMs: number): Promise<T | undefined> {
+export async function withinBudget<T>(wait: Promise<T>, budgetMs: number): Promise<T | undefined> {
 	const budget = Promise.withResolvers<undefined>();
 	const timer = setTimeout(() => budget.resolve(undefined), budgetMs);
 	try {

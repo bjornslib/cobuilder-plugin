@@ -170,3 +170,86 @@ The `write` of pi-env returns `void`. So the host marks an outcome as reported w
 ```
 
 The second line compares `/proc/<pid>/cmdline` of the `bwrap` of this lead with that of a second lead that `teamLeadArgv` started without this slice. Both argument lists are in the log. The slice adds one file to the agent folder and changes no argument.
+
+## Slice 3 — A host kill runs no board call twice
+
+Date: 2026-12-22. Machine: `Bjorn`, Node v22.22.3. Probe: uncommitted, on top of base commit `c7cb98441f8d6b5a52de776e31b270d51d2f0a17`. Real Durable 1.8.0 and Board 0.13.0, bridge model, no provider call.
+
+### Result
+
+PASS at the three kill points `queued`, `before-commit`, and `after-commit`. All 43 tests pass, in 12 files. No interrupted call ran again, and each has one pending outcome after two restarts.
+
+### Run output
+
+`node board_runs/host_kill_run.ts`, with fresh stores in a temp folder:
+
+```json
+{
+  "kills": [
+    {
+      "point": "queued",
+      "calls": [
+        {
+          "requestId": "first",
+          "stateAfterRestart": "unknown",
+          "postsAfterSecondRestart": 0,
+          "outcomes": [
+            "outcome unknown: the host restarted during the call"
+          ]
+        },
+        {
+          "requestId": "second",
+          "stateAfterRestart": "unknown",
+          "postsAfterSecondRestart": 0,
+          "outcomes": [
+            "not run: the host restarted"
+          ]
+        }
+      ]
+    },
+    {
+      "point": "before-commit",
+      "calls": [
+        {
+          "requestId": "first",
+          "stateAfterRestart": "unknown",
+          "postsAfterSecondRestart": 0,
+          "outcomes": [
+            "outcome unknown: the host restarted during the call"
+          ]
+        }
+      ]
+    },
+    {
+      "point": "after-commit",
+      "calls": [
+        {
+          "requestId": "first",
+          "stateAfterRestart": "unknown",
+          "postsAfterSecondRestart": 1,
+          "outcomes": [
+            "outcome unknown: the host restarted during the call"
+          ]
+        }
+      ]
+    }
+  ],
+  "durableResumesOpenTurn": true,
+  "openTurnHandling": "Without the restart write, the killed call had 0 post(s) 1 s after harness.conversation(id), and 1 after conversation.waitForIdle. The host marks each open seat task with harness.abortTask before scheduling starts, then calls conversation.abort and waits for the abort handlers."
+}
+```
+
+### The facts
+
+1. **Durable resumes an open seat turn.** On a copy of the store killed at `before-commit`, Durable alone (no restart write) posted the call after `conversation.waitForIdle`, which starts scheduling. One second after `harness.conversation(id)`, with scheduling not started, there was no post. So in this run, loading the handle did not run the turn; the start of scheduling did.
+2. **What the host does.** At open, before scheduling starts: the restart write (one commit: each `queued` or `in-flight` call becomes `unknown` and gets one pending outcome), then `harness.abortTask` on each open task of a seat conversation, then `conversation.abort`. Only then `harness.resume()`.
+3. **Seats persist.** The document `board.seats` holds the conversation of each lead id, so a restarted lead posts with the same author.
+4. **The `after-commit` call.** The post is on the board once. The call is `unknown`, and its outcome says `outcome unknown`, because the `done` write did not happen.
+5. **Bridge input.** The input line is now `BOARD_CALL {"id": <request id>, "args": ...}`, so the bridge model can name the call at the `before-commit` point. The slice 1 and slice 2 run output above was not captured again after this change.
+
+### Failures and limits
+
+- A first version of the restart write lost the first pending outcome of each lead: `(outcomes[lead] ??= []).push(...)` pushed to the plain array, not to the stored draft. The run showed empty `outcomes`. Fixed, and the output above is from after the fix.
+- The cancel covers seat conversations only. An open turn of the orchestrator conversation still runs again after a restart. Not tested.
+- The `last_read` markers of a seat are still in memory, so a restart counts every post as unread again.
+- A kill between the creation of a seat conversation and its enrolment leaves one unused conversation. Not tested.

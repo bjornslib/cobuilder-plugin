@@ -48,10 +48,10 @@ export type BridgeModel = {
 /**
  * The deterministic bridge model of the seats and the orchestrator. It calls no provider and makes one board tool call per BOARD_CALL input:
  *   - the tool result of that call: one short text that ends the turn
- *   - a `BOARD_CALL <json>` input: one `board` tool call with those arguments
+ *   - a `BOARD_CALL {"id", "args"}` input: `beforeBoardCall` with the id, then one `board` tool call with the arguments
  *   - any other input: one short text
  */
-export function bridgeModel(): BridgeModel {
+export function bridgeModel(beforeBoardCall?: (requestId: string) => void | Promise<void>): BridgeModel {
 	const faux = fauxProvider({ provider: "faux", models: [{ id: "bridge" }] });
 	const models = createModels();
 	models.setProvider(faux.provider);
@@ -64,7 +64,8 @@ export function bridgeModel(): BridgeModel {
 		if (last?.role === "toolResult") return fauxAssistantMessage(fauxText("Board call done."));
 		const text = messageText(last);
 		if (text.startsWith(BOARD_REQUEST_PREFIX)) {
-			const args = JSON.parse(text.slice(BOARD_REQUEST_PREFIX.length)) as JsonObject;
+			const { id, args } = JSON.parse(text.slice(BOARD_REQUEST_PREFIX.length)) as { id: string; args: JsonObject };
+			await beforeBoardCall?.(id);
 			return fauxAssistantMessage(fauxToolCall("board", args), { stopReason: "toolUse" });
 		}
 		return fauxAssistantMessage(fauxText("Heard."));
