@@ -3,8 +3,9 @@
 Each case runs `shared/review_findings_lib/page.js` under node: `node --check`, `buildMarks` on
 rows of `fix`, `drop`, and `undecided`, and `copyText` with a clipboard that accepts, refuses,
 or is absent. The Copy flow cases run the whole flow under a stub DOM and under the real
-rendered report, so `readRows` runs for real. The script is inline in the report and loads no
-other file (slice 4 owns that).
+rendered report, so `readRows` runs for real. The sync case changes the radio of one copy of a
+key and fires the change event, so the mark sync runs for real. The script is inline in the
+report and loads no other file (slice 4 owns that).
 """
 from __future__ import annotations
 
@@ -13,10 +14,12 @@ import shutil
 
 import pytest
 
+from _review_findings_dom_support import (call_copy_flow, call_sync_flow, dom_row,
+                                          dom_row_from_parsed, sync_row)
+from _review_findings_html_support import parse
 from _review_findings_page_support import (COMMIT, MAKE_BOX, RECORD_NAME, call_build_marks,
-                                           call_copy_flow, call_copy_text, dom_row,
-                                           dom_row_from_parsed, node_check, row, run_page)
-from _review_findings_render_support import build_record, make_report, parse, run_render
+                                           call_copy_text, node_check, row, run_page)
+from _review_findings_render_support import build_record, make_report, run_render
 
 pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node is not on PATH")
 
@@ -157,3 +160,18 @@ def test_a_mark_set_on_the_example_row_reaches_the_marks_file_in_either_copy_ord
     second = call_copy_flow(tmp_path, [listed, example])
     marks = json.loads(second["text"])["marks"]
     assert marks.get(key) == {"mark": "drop", "file_sha": UNDECIDED_SHA}, marks
+
+
+def test_a_change_on_one_copy_reaches_the_other_copy_and_keeps_the_recommended_text(tmp_path):
+    # One key, two rows as render gives them: the example row and its copy in the closed list.
+    # Each row holds its own radio group name, and both start at the recommended mark of the
+    # row. A change on either copy shows on the other, in both directions. The chip text of
+    # the recommended mark stays what render wrote it.
+    key = "habit|sync.py|" + "4" * 12
+    rows = [sync_row(key, FIX_SHA, "mark-" + key + "-example", "fix", "fix"),
+            sync_row(key, FIX_SHA, "mark-" + key + "-list", "fix", "fix")]
+    for copy, mark in ((0, "drop"), (1, "undecided")):
+        out = call_sync_flow(tmp_path, rows, copy, mark)
+        assert out[copy]["checked"] == mark, out
+        assert out[1 - copy]["checked"] == mark, out
+        assert [item["chip"] for item in out] == ["fix", "fix"], out

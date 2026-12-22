@@ -65,30 +65,28 @@ function readRows(root) {
   return rows;
 }
 
-function writeMark(row, mark) {
-  // The node test DOM gives rows no setAttribute; the page script tolerates it.
-  if (typeof row.setAttribute === "function") {
-    row.setAttribute("data-mark", mark);
+function setMark(row, mark) {
+  for (const radio of row.querySelectorAll('input[type="radio"]')) {
+    radio.checked = radio.value === mark;
   }
 }
 
-function showChip(row, mark) {
-  const chip = row.querySelector(".rf-recommended");
-  if (chip) {
-    chip.textContent = mark;
-  }
-}
-
-// The example copy and the list copy of one key share one radio group, so the browser
-// holds the check in one copy only. Sync mirrors the mark of every key onto both copies.
-function syncMarks(root) {
+// Each copy of a key holds its own radio group name, so a browser check lives in one
+// copy only. Sync mirrors the mark of every key onto all of its copies. A change on
+// one copy shows on the other, in both directions. The chip text of the recommended
+// mark stays what render wrote it.
+function syncMarks(root, changed) {
   const copies = copiesByKey(root);
-  for (const key of Object.keys(copies)) {
+  const keys = changed ? [changed.getAttribute("data-key")] : Object.keys(copies);
+  for (const key of keys) {
     const group = copies[key];
-    const mark = checkedMark(markedRow(group));
+    if (!group) {
+      continue;
+    }
+    const source = changed || markedRow(group);
+    const mark = checkedMark(source);
     for (const row of group) {
-      writeMark(row, mark);
-      showChip(row, mark);
+      setMark(row, mark);
     }
   }
 }
@@ -109,7 +107,10 @@ if (typeof document !== "undefined") {
     if (root) {
       wireCopyButton(root);
       syncMarks(root);
-      document.addEventListener("change", () => syncMarks(root));
+      document.addEventListener("change", (event) => {
+        const target = event.target || {};
+        syncMarks(root, target.closest ? target.closest(".rf-row") : null);
+      });
     }
   });
 }

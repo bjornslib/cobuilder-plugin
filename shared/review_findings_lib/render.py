@@ -72,8 +72,9 @@ def _mix(items: list[dict]) -> str:
     return ", ".join(f"{value}: {counts[value]}" for value in sorted(counts))
 
 
-def _row(finding: dict) -> str:
-    return rows.row(finding, f"mark-{finding['key']}")
+def _row(finding: dict, suffix: str) -> str:
+    # Each copy of a key holds its own radio group name, so both copies show the mark.
+    return rows.row(finding, f"mark-{finding['key']}-{suffix}")
 
 
 def block(kind: str, findings: list[dict]) -> str:
@@ -85,8 +86,8 @@ def block(kind: str, findings: list[dict]) -> str:
         f'<h3>{escape(kind)} <span class="rf-count">{len(items)}</span></h3>'
         f'<p class="rf-mix">{escape(_mix(items))}</p>'
     )
-    shown = "".join(_row(finding) for finding in examples(items))
-    listed = "".join(_row(finding) for finding in items)
+    shown = "".join(_row(finding, "example") for finding in examples(items))
+    listed = "".join(_row(finding, "list") for finding in items)
     return f"{head}{shown}<details><summary>All {len(items)}</summary>{listed}</details></section>"
 
 

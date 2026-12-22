@@ -8,18 +8,10 @@ import json
 
 import pytest
 
+from _review_findings_html_support import parse, radio_groups
 from _review_findings_render_support import (
     BEGIN, COMMIT, END, MARK_VALUES, RECOMMENDED, _finding, build_record, findings_by_type,
-    make_report, parse, run_render)
-
-
-def radio_groups(row: dict) -> list[tuple[str | None, list, list]]:
-    """Return the radio groups of one row as (name, values, checked values)."""
-    groups: dict[str | None, list[dict]] = {}
-    for radio in row["radios"]:
-        groups.setdefault(radio["name"], []).append(radio)
-    return [(name, [r["value"] for r in radios], [r["value"] for r in radios if r["checked"]])
-            for name, radios in groups.items()]
+    make_report, run_render)
 
 
 def _rendered(tmp_path, pairs: int = 1):
@@ -123,15 +115,21 @@ def test_radio_group_starts_at_the_recommended_mark_of_its_judgment(tmp_path, ju
         assert checked == [RECOMMENDED[judgment]] == [attrs["data-recommended"]], attrs
 
 
-def test_example_row_and_list_row_of_one_key_share_one_radio_group(tmp_path):
+def test_no_two_rows_share_a_radio_group_name(tmp_path):
+    # Each copy of a key holds its own radio group name, so both copies can show the
+    # recommended mark: one group holds only one selected button.
     parsed, _, _ = _rendered(tmp_path)
     by_key: dict[str, list[dict]] = {}
     for row in parsed.rows:
         by_key.setdefault(row["attrs"]["data-key"], []).append(row)
-    shared = {key: rows for key, rows in by_key.items() if len(rows) > 1}
-    assert shared, "no key has a row in both the examples and the list"
-    for key, rows in shared.items():
-        assert len({name for row in rows for name, _, _ in radio_groups(row)}) == 1, key
+    paired = {key: rows for key, rows in by_key.items() if len(rows) > 1}
+    assert paired, "no key has a row in both the examples and the list"
+    owners: dict[str, set[int]] = {}
+    for index, row in enumerate(parsed.rows):
+        for name, _, _ in radio_groups(row):
+            owners.setdefault(name, set()).add(index)
+    shared = {name: sorted(rows) for name, rows in owners.items() if len(rows) > 1}
+    assert not shared, shared
 
 
 def test_each_row_carries_the_file_sha_of_its_finding(tmp_path):
