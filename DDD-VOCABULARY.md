@@ -244,7 +244,7 @@ _Avoid_: findings catalog (the record of ADR-0046), structure findings record (t
 
 <a id="finding-family"></a>
 **Finding family** (`architect`):
-The source of one row of the joined findings record: `habit` or `structure`. The record holds it as `family`, and the rendered block holds it as `data-family`.
+The kind of scan that gave one row of the joined findings record: `habit` or `structure`. The record holds it as `family`, and the rendered block holds it as `data-family`.
 _Avoid_: name family (the `implement` term for a group of files that share a first name token)
 
 <a id="review-key"></a>
@@ -392,7 +392,7 @@ _Avoid_: cluster for a group of two
 
 A crowded-folder finding lists the family in its `families` fact. A name family of `cluster_min` files or more, with no sub-folder of that name, is also a name-stem cluster.
 
-The `architect` context uses the word for the source of a joined finding. See Finding family.
+The `architect` context uses the word for the kind of scan that gave a joined finding. See Finding family.
 
 <a id="import-group"></a>
 **Import group** (`implement`):
