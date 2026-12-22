@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-22T21:07:38Z",
+  "built_at": "2026-12-22T22:08:10Z",
   "sources": {
-    "git_head": "f7e8b9fed3a0ecedcbcf0be052e76fbdcbc08ee7",
+    "git_head": "6fe3d695e9163f8ac20a896b89264c42b1256acd",
     "trees": {
       "docs/architecture/adr": "sha256:43a46983a18680beef32b3ca7ee57bb97aa4fa1a1e82ad76852afd4d43b89622",
-      "docs/architecture/designs": "sha256:a697e123524b640824ec605d8c7b637357d9633b94808809e5378299ffe9e50f",
+      "docs/architecture/designs": "sha256:b944f0f5b6ebc0758a8048708c59e5f5a33afa005817f7d4e7591b93ea551c3a",
       "docs/architecture/contexts": "sha256:5e8702545be4a006f9bde37e870f88c6acc3e03f6807eb4712c5f0acf2ede3bf",
-      "docs/plans": "sha256:4aad9db2771a87a66b9a4f1e5dccdf05d471bebb35387dbf1f4d6a337cfeec6b",
-      ".cobuilder/rubrics": "sha256:753ae27faeb304b98a0b670744d0b3c627e325df42dc7093b219061962c304da"
+      "docs/plans": "sha256:1416ca36b9aeee8525f39f892eed5bbecb20683676babb06b99bcd89906419d4",
+      ".cobuilder/rubrics": "sha256:146d39b060f15312cdbe2e2c6ce97c799ec0121614bcc9de0a83954aa56604f2"
     }
   },
   "entities": {
@@ -6403,9 +6403,9 @@
         "n": 7,
         "title": "The marks gate checks a marks file",
         "ends_with": "`review_findings.py gate` fails on a repeated key or a bad value, and the record stays the same. An unknown key or a changed `file_sha` goes in `stale`. A different commit warns. The score output is the same with and without marks",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
       },
       {
         "id": "review-findings-feedback/8",

@@ -272,6 +272,16 @@ _Avoid_: duplicate (the `implement` signal for repeated code)
 The choice of a person for one finding: `fix`, `drop`, or `undecided`. Only the marks file sets a mark, each row starts at the recommended mark of its judgment, and no score reads it.
 _Avoid_: judgment (the value that a sub agent gives), verdict (an `assessment.json` field), feedback (a comment in the feedback ledger)
 
+<a id="effective-mark"></a>
+**Effective mark** (`architect`):
+The mark that a row of the joined findings record holds after the marks gate passes. It is the checked `fix` or `drop` entry of the marks file, and it is `undecided` when the entry is missing, stale, or `undecided`.
+_Avoid_: recommended mark (the preselection from a judgment, which the gate never reads)
+
+<a id="stale-key"></a>
+**Stale key** (`architect`):
+A key of the marks file that the record does not hold, or whose `file_sha` differs from the `file_sha` of its finding. The marks gate lists it in `stale`, and its mark does not apply.
+_Avoid_: stale boundary (the `boundary.stale` result of `verify_bundle.py`)
+
 <a id="recommended-mark"></a>
 **Recommended mark** (`architect`):
 The mark that the judgment of one finding preselects on its row: `debt` gives `fix`, `false` and `accepted` give `drop`, and `unjudged` gives `undecided`. The row holds it in `data-recommended`, and the page only preselects.
