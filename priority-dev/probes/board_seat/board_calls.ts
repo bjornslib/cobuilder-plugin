@@ -1,12 +1,11 @@
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import type { JsonValue } from "@earendil-works/chord/json";
 import type { ConversationId, Harness } from "@earendil-works/pi-durable";
 import { BOARD_REQUEST_PREFIX } from "./bridge_model.ts";
 import type { BoardArgs } from "./board_family_contract.ts";
 
 /** The verdict of one board call: the tool result of this submission, or why there is none. */
 export type CallOutcome =
-	| { ok: true; text: string; details: JsonValue | undefined }
+	| { ok: true; text: string; details: unknown }
 	| { ok: false; reason: string };
 
 type CallTarget = { harness: Harness; conversationId: ConversationId; budgetMs: number };

@@ -24,3 +24,15 @@ The steps of the run:
 6. Read the saved thread and print the JSON.
 
 A run takes about one second. It exits non-zero on a refusal, a failed turn, or a Board error.
+## Run the sandboxed team lead (slice 2)
+
+`board_runs/sandboxed_lead_run.ts` runs the board host on this Mac and one Pi 1.8.0 team lead in bubblewrap on the second machine. It needs the second machine setup of `probes/route_choice/run.md` (Pi in `~/priority-dev-vision/pi-cli`, the agent template, the `.env`, `~/.pi/agent/models.json`) and the trusted host key of `probes/remote_coding/run.md`.
+
+```sh
+LIGHTNING_TEAMSPACE=language-model lightning studio start agencheck-voice
+cd priority-dev/probes/board_seat
+node board_runs/sandboxed_lead_run.ts
+LIGHTNING_TEAMSPACE=language-model lightning studio stop agencheck-voice
+```
+
+`PROBE_MODEL` names the team lead model as `provider/model` (default `openrouter/nvidia/nemotron-3-ultra-550b-a55b:free`). The launch passes only `<PROVIDER>_API_KEY` of the `.env` of the second machine to Pi. A run takes about three minutes. It makes a fresh run folder `~/priority-dev-vision/board-seat-slice2-<ms>` and writes `sandboxed-lead-run.log` here, over the earlier one. The script is the entry point; the other `board_runs/lead_run_*.ts` files hold its parts.

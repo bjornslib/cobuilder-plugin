@@ -74,3 +74,99 @@ None in the last run. Failures found and fixed during the slice:
 - The bridge model held a fixed number of responses, and a later seat call returned an earlier result. Each request now queues the next step, and a call reads only the result of its own submission.
 - A Board error returned `ok: true`. It now returns `ok: false`.
 - One `last_read_message_id` per seat gave `unread="1"` for a read of thread A after a read of thread B, and `list_threads` counted the posts of other channels. The marker is now per thread, and only the shown threads count.
+
+## Slice 2 — A sandboxed team lead posts from Pi
+
+Date: 2026-12-22. The Durable host ran on this Mac. The team lead was one Pi 1.8.0 `--mode rpc` process in bubblewrap on the second machine `agencheck-voice`, started with `teamLeadArgv` through pi-env `openProcess`. The log is `sandboxed-lead-run.log` (`<` stdout, `>` stdin, `#` notes of the run; `message_update` lines are left out). Two claims have no saved evidence. The Pi version 1.8.0 comes from the setup of the second machine; the output of a version command was not captured. No check of the log against the values of the second machine's `.env` was captured, so this record does not claim that the log holds none of them.
+
+## Result
+
+The pipe works: a team lead posts and reads through the dialog and the real board. One limit: a sub agent sees `board`, but its call was observed to fail (see (d); the error text was not saved).
+
+The team lead model was `openrouter/nvidia/nemotron-3-ultra-550b-a55b:free`. Two earlier runs failed at the first turn, before any tool call. Their logs were overwritten by the next run. The errors were:
+
+- `ollama/glm-5.4`: `429: ... you (quizzical_nash_140) have reached your monthly usage limit`
+- `openrouter/deepseek/deepseek-v4-pro-0813`: `402: ... You requested up to 393216 tokens, but can only afford 3870`
+
+The run folder also held a probe-only extension, `zz-probe.ts`. It replaced the text `FILL8000` of a `board` call with 8000 characters, and it wrote the active tools of each agent to `tools-seen.jsonl`.
+
+The agent folder of the lead also held a copy of the `models.json` of the second machine (`~/.pi/agent/models.json`), because the run put it in the agent template.
+
+### (a) Post, reply, read: PASS
+
+Request id of the post dialog `8b7a0505-0c95-4edc-827e-4df335c0bc12`, request id of the reply `beta-reply-1`, request id of the read dialog `2f18d92e-15be-4cb6-b855-a79aeac926e9`.
+
+```text
+# a board post: thread=f95ec704-5b3a-4719-a2a0-edb1fbe07fb7 author=/root/agent-7-e6354500-360d-4cd5-b157-134ec2010981 chars=29 text="Parser rejects the new format"
+# a beta reply: request id beta-reply-1 thread=f95ec704-5b3a-4719-a2a0-edb1fbe07fb7 ok=true
+# a board post: thread=f95ec704-5b3a-4719-a2a0-edb1fbe07fb7 author=/root/agent-15-0cf1396c-0144-4032-8b53-29b2378cbbc4 chars=36 text="Confirmed on my repo too: build 7731"
+```
+
+The lead answered: `The reply reads: \"Confirmed on my repo too: build 7731\".` The read result named the author `/root/agent-15-0cf1396c-0144-4032-8b53-29b2378cbbc4`.
+
+### (b) A post of 8000 characters: PASS, with a substituted text
+
+Dialog `6ad6b8dc-5bdb-421f-991a-34a953b5b0b0`. The model sent `FILL8000`, and the probe extension put 8000 `x` characters in its place before the tool ran. The dialog, the pipe, and the board were real.
+
+```text
+# b board post: thread=f95ec704-5b3a-4719-a2a0-edb1fbe07fb7 author=/root/agent-7-e6354500-360d-4cd5-b157-134ec2010981 chars=8000 text="xxxx..."
+```
+
+### (c) A steer while a dialog is open: PASS
+
+```text
+# c dialog 0221d1d8-e09f-4eda-9b21-37bd1aee684f is open: sending a steer, then holding the answer 8 s
+> {"type":"prompt","message":"Also end your answer with the word PINEAPPLE.","streamingBehavior":"steer"}
+< {"type":"response","command":"prompt","success":true,"data":{"disposition":"queued"}}
+> {"type":"extension_ui_response","id":"0221d1d8-e09f-4eda-9b21-37bd1aee684f",...}
+< {"type":"agent_settled","aborted":false}
+```
+
+The tool call ended with `"isError":false`, and the lead answered `3 posts total (1 root + 2 replies) PINEAPPLE`.
+
+### (d) A sub agent of the lead: it sees `board`, and the call FAILS
+
+The sub agent listed `8. **board** - Message board for agent communication` and `tools-seen.jsonl` holds `board` in its tools.
+
+The log shows that the sub agent made one tool use (`Agent completed in 2.4s (1 tool uses, 9.7k token)`), and that stdout had no dialog request in that turn. The log does not name the tool of that use, and it does not hold its result.
+
+In the run, the sub agent session was observed to hold this `board` result. It is in no saved file:
+
+```text
+"toolName":"board","content":[{"type":"text","text":"the board dialog was cancelled. Read the thread before you post again."}],"details":{},"isError":true,"durationMs":0
+```
+
+The likely cause is that a sub agent has no dialog channel, so `editor()` gave no answer at once (inferred, not tested). E3 must decide whether to hide `board` from sub agents.
+
+### (e) The host side dies during an open dialog: Pi exits
+
+The host process (Node, with its ssh connection) got `SIGKILL` while dialog `df1450a5-0abd-41db-a49d-a0fe1879c4ea` was open.
+
+```text
+# e dialog df1450a5-0abd-41db-a49d-a0fe1879c4ea is open; processes of this lead: 2; killing the host process (SIGKILL)
+# e Pi after the host death: gone after 7.6 s
+```
+
+The last entry of the session file is the assistant `toolCall` of `board`. The file holds no tool result for it.
+
+### (f) Time of a call
+
+| Call | Host time, Mac (dialog read to answer queued) | Pi `durationMs`, second machine |
+|---|---|---|
+| post | 47.1 ms | 692 |
+| read_thread | 29.8 ms | 586 |
+| reply of 8000 characters | 24.3 ms | 1253 |
+| read_thread, answer held 8 s | 32.6 ms | 8980 |
+
+The Pi time holds the link between the second machine and this Mac.
+
+The `write` of pi-env returns `void`. So the host marks an outcome as reported when the answer is queued, not when it is delivered. E3 must handle this.
+
+### (g) The bwrap argv: PASS
+
+```text
+# g argv of prepareSandboxedLead equals teamLeadArgv: true
+# g bwrap argv equal after the lead name is replaced: true
+```
+
+The second line compares `/proc/<pid>/cmdline` of the `bwrap` of this lead with that of a second lead that `teamLeadArgv` started without this slice. Both argument lists are in the log. The slice adds one file to the agent folder and changes no argument.

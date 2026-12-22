@@ -1,5 +1,4 @@
-import type { Message } from "@earendil-works/pi-ai";
-import type { JsonObject } from "@earendil-works/chord/json";
+import type { JsonObject, Message } from "@earendil-works/pi-ai";
 import { createModels, type Models } from "@earendil-works/pi-ai/models";
 import {
 	fauxAssistantMessage,
