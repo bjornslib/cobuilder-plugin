@@ -94,6 +94,18 @@ export async function leadsAt(tx: Transaction, addresses: string[]): Promise<str
 		.map(([childId]) => childId);
 }
 
+/** The id of the team lead of each board address that a seat has. */
+export async function leadAddresses(harness: Harness): Promise<Map<string, string>> {
+	const members = (await harness.snapshot(BoardMembers, BACKGROUND_CONTEXT))?.members ?? {};
+	const seats = (await harness.snapshot(Seats, BACKGROUND_CONTEXT))?.seats ?? {};
+	return new Map(
+		Object.entries(seats).flatMap(([childId, seat]) => {
+			const address = members[String(seat.conversationId)]?.agentName;
+			return address === undefined ? [] : [[address, childId] as const];
+		}),
+	);
+}
+
 /** The id of the team lead whose seat this conversation is, when it is one. */
 export async function leadOfSeat(tx: Transaction, conversationId: ConversationId): Promise<string | undefined> {
 	return Object.entries((await tx.doc(Seats)).seats).find(([, seat]) => seat.conversationId === conversationId)?.[0];

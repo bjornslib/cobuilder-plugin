@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { extname, join, normalize, sep } from "node:path";
+import { boardView } from "../board_view/board_view.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
 import { conversationView, type Redact } from "../conversation_view/conversation_route.ts";
 import { AnswerSwitchRefused } from "../policy_source/answer_switch.ts";
@@ -101,7 +102,7 @@ async function route(req: IncomingMessage, res: ServerResponse, o: ServeWebPageO
 	if (!path.startsWith("/api/")) return req.method === "GET" ? servePageFile(path, res) : send(res, 405, "text/plain", "method not allowed");
 	if (!bearerMatches(req.headers.authorization, o.token)) return sendJson(res, 401, { error: "The host refused this page." });
 	if (path === "/api/state" && req.method === "GET") return sendJson(res, 200, await webPageState(o.host, o.storeFile, o.policy));
-	const view = await conversationView(req.method, req.url ?? "/", o);
+	const view = (await conversationView(req.method, req.url ?? "/", o)) ?? (await boardView(req.method, req.url ?? "/", o));
 	if (view !== null) return sendJson(res, view.status, view.body);
 	if (path === "/api/answer" && req.method === "POST") return admitAnswer(req, res, o);
 	if (path === "/api/item" && req.method === "POST") return admitPress(req, res, o);
@@ -110,7 +111,7 @@ async function route(req: IncomingMessage, res: ServerResponse, o: ServeWebPageO
 }
 
 /**
- * Serve the web page in front of one oversight host: `GET /` and the static files of `web_page/`, `GET /api/state`, the read-only `GET /api/conversations` and `GET /api/conversation/<id>`, `POST /api/answer`, `POST /api/item`, and `POST /api/policy` when the host has a policy file.
+ * Serve the web page in front of one oversight host: `GET /` and the static files of `web_page/`, `GET /api/state`, the read-only `GET /api/conversations`, `GET /api/conversation/<id>`, `GET /api/board` and `GET /api/board/thread/<id>`, `POST /api/answer`, `POST /api/item`, and `POST /api/policy` when the host has a policy file.
  * Each API call needs `Authorization: Bearer <token>`, and the page files never hold the token. Listens on 127.0.0.1 unless `hostname` says otherwise.
  */
 export async function serveWebPage(o: ServeWebPageOptions): Promise<WebGateway> {

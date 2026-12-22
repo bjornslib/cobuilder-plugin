@@ -303,6 +303,7 @@ A restart adds a second block form. It holds the pending outcomes of one team le
 - `GET /api/board/thread/<id>` gives `{id, channel, posts: [{id, author,
   createdAt, text}]}`, oldest first. An unknown id is 404.
 - `Author` is `{address, kind: "orchestrator" | "team-lead", name, task?}`.
+- `createdAt` and `lastAt` are milliseconds since the epoch.
 - Text is redacted before it is cut to a first line.
 
 ### Board-first prompts (epic E8)

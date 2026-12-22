@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { Models } from "@earendil-works/pi-ai/models";
-import { type ConversationId, createRegistry, defineExtension, Harness } from "@earendil-works/pi-durable";
+import { type ConversationId, createRegistry, defineExtension, Harness, type Storage } from "@earendil-works/pi-durable";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { createBoard } from "@howaboua/pi-durable-board";
 import type { ProcessPort } from "../../../core/host_ports.ts";
@@ -94,6 +94,8 @@ export type StartedTeamLead = { childId: string; task: string; startedAt: number
 
 export type OversightHost = {
 	harness: Harness;
+	/** The store of `harness`. The board view of the web page reads the saved threads from it. */
+	storage: Storage;
 	orchestratorId: string;
 	/**
 	 * Start a team lead through the route. The host knows the team lead from then on: the steer gate lists it as a known team lead.
@@ -237,6 +239,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 
 	const host = {
 		harness: opened,
+		storage,
 		orchestratorId,
 		startTeamLead,
 		teamLeads: () => [...memory.started.values()].map((lead) => ({ ...lead, ...(memory.newest.has(lead.childId) ? { newest: memory.newest.get(lead.childId) } : {}) })),
