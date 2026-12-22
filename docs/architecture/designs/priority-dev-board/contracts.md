@@ -90,6 +90,10 @@ The host answers on stdin with the same `id`:
   lead decides what the lead does with text it reads. The design does not claim to
   stop that.
 
+**Sub agents (epic E3).** A sub agent of a team lead gets no board tool and sees no
+board message. Only the team lead does. The engineer chose this on 2026-12-22. E1
+found that a sub agent sees the tool, so E3 hides it.
+
 ### The tool `board_post` of the orchestrator (epic E2)
 
 ```

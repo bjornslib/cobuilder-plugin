@@ -58,3 +58,37 @@ calls `callBoard`, writes `extension_ui_response`, then calls `markLeadReported`
 2. Board assumes that an agent turn calls its tool. The bridge model may need more than one step.
 3. A sub agent of a team lead may load the extension from the same agent folder.
 4. A kill between two stores of one step may leave a state that the four names do not cover.
+
+## Epic E2: orchestrator board
+
+### Files
+
+The files of `02-architecture.md`, section E2. Each new file sits with its test.
+`priority-dev/hosts/durable/package.json` adds `@howaboua/pi-durable-board` 0.13.0.
+
+### Types & signatures
+
+```ts
+type BoardPostArgs = { action: "post" | "reply" | "set_status"; thread_id?: string; channel_name?: string; new_channel_name?: string; status?: string; comment?: string; agents_to_notify?: string[]; text?: string };
+type BoardPostAction = { kind: "board-post"; payload: BoardPostArgs; author: "orchestrator" };
+type HeldPost = { actionHash: string; args: BoardPostArgs; state: "held" | "posted" | "denied" };
+```
+
+### Call stack
+
+`board_post` → steer gate → `evaluate` → executor → Board tool.
+`pressItem` → executor → Board tool.
+
+### Test plan
+
+- Real Durable 1.8.0 and real Board 0.13.0, a scripted model, no network.
+- Restart tests start a child process and send `SIGKILL`.
+- Command: `cd priority-dev && npm test --workspace hosts/durable --workspace core`
+
+### Least confident decisions
+
+1. An Allow press has no tool task. The host must call the Board tool with an
+   execution interface of its own, and mark the held post in the same commit.
+2. The native tool must keep the Board hooks while its writes are denied.
+3. A rerun of an interrupted `board_post` must not post again.
+4. The decider is not asked for `board-post`. A DECIDE rule gives ASK.

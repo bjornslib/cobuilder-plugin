@@ -1,7 +1,7 @@
 # Slices: priority-dev-board
 
-Gate 4a for epic E1 only. E2 to E7 get their slices after the engineer reviews
-the outcome of E1. Slices 2 and 3 need slice 1. Slice 4 needs slice 3.
+Gate 4a for epics E1 and E2. E3 to E7 get their slices later. Slices 2 and 3
+need slice 1. Slice 4 needs slice 3. Slices 5 to 8 run in order.
 
 Test command: `cd priority-dev && npm test --workspace probes/board_seat`
 
@@ -16,3 +16,8 @@ Rubrics path: `.cobuilder/rubrics/priority-dev-board/`.
 | 2 | `priority-dev-board/E1` | **A sandboxed team lead posts from Pi** | A live Pi team lead in its sandbox posts and reads a reply through the dialog. The record states the size limit, sub agent access, and the time of a call. It shows a steer during a dialog, and what Pi does when the host dies. | 1 (attempt 1) | done |
 | 3 | `priority-dev-board/E1` | **A host kill runs no board call twice** | The test sends `SIGKILL` at each point of a call. After a restart, the post is on the board once or never. The call never runs again. A call that waits over its budget never posts. | 0.9 (attempt 1) | done |
 | 4 | `priority-dev-board/E1` | **Each interrupted call is reported** | After a kill, the orchestrator and the restarted team lead each get the outcome of the call. The only repeats are the ones that the design states. | 0.9 (attempt 1) | done |
+| | **`priority-dev-board/E2` — Orchestrator board.** The orchestrator reads the board and posts only through the gate. | | | | |
+| 5 | `priority-dev-board/E2` | **The orchestrator reads the board and cannot write through it** | Its own board tool reads threads on the live host. Each write through that tool is refused and changes nothing. | — | pending |
+| 6 | `priority-dev-board/E2` | **An orchestrator post passes the gate** | With the answer switch on, a post appears. With it off, an attention item holds the post and nothing appears. | — | pending |
+| 7 | `priority-dev-board/E2` | **An Allow press posts the held post** | An Allow press posts the held text once. A second press or a Deny posts nothing more. | — | pending |
+| 8 | `priority-dev-board/E2` | **A host restart posts nothing twice** | After `SIGKILL` during a post, the post is on the board once. A held post can still be allowed. | — | pending |

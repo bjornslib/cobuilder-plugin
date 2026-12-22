@@ -9,3 +9,7 @@ slices:
   - {id: 2, name: "E1 A sandboxed team lead posts from Pi", weight: 0.25}
   - {id: 3, name: "E1 A host kill runs no board call twice", weight: 0.25}
   - {id: 4, name: "E1 Each interrupted call is reported", weight: 0.20}
+  - {id: 5, name: "E2 The orchestrator reads the board and cannot write through it", weight: 0.2, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core"}
+  - {id: 6, name: "E2 An orchestrator post passes the gate", weight: 0.35, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core"}
+  - {id: 7, name: "E2 An Allow press posts the held post", weight: 0.25, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core"}
+  - {id: 8, name: "E2 A host restart posts nothing twice", weight: 0.2, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core"}

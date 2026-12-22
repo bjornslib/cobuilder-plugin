@@ -37,3 +37,17 @@ none. The spike uses the stdin and stdout pipe of `pi --mode rpc`.
 - `@howaboua/pi-durable-board` 0.13.0, pinned. It needs Durable 1.8.0, which the repo already pins.
 - Slice 2 runs on the Lightning studio with Pi 1.8.0 and bubblewrap. It uses the model key that the studio holds, `OLLAMA_API_KEY`. It costs a few short model turns.
 - Slices 1, 3, and 4 run on this Mac with no model provider and no key.
+
+## Epic E2: orchestrator board
+
+| Module | Role | Change |
+|---|---|---|
+| `priority-dev/hosts/durable/orchestrator_board/` | Board on the live host, the native tool with denied writes, `board_post`, the held post | New |
+| `priority-dev/hosts/durable/team_lead_oversight/oversight_host.ts` | Installs the board for the orchestrator, also in a store that exists | Changed |
+| `priority-dev/hosts/durable/engineer_channels/engineer_press.ts` | An Allow press runs the held post | Changed |
+| `priority-dev/hosts/durable/attention_notification/` | An item can hold a board post | Changed |
+| `priority-dev/hosts/durable/policy_source/` | Adds `board-post` to `orchestrator-reply` in a policy file that exists | Changed |
+| `priority-dev/core/policy_execution/` | `isSteer` accepts `board-post`; the rule file lists it | Changed, then `npm run sync-core` |
+
+Flow: `board_post` builds one action, the gate runs `evaluate`, ALLOW runs the post,
+ASK stores it and opens an attention item, DENY posts nothing.

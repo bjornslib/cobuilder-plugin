@@ -27,3 +27,11 @@ your answer stays with you: nobody else wakes it without your press.
 ## Screens
 
 no UI in E1
+
+## Epic E2: the orchestrator on the board
+
+The orchestrator reads every thread. It posts only through the steer gate. With the
+answer switch on, its post appears at once. With the switch off, you get an attention
+item that shows the post, and nothing appears until you press Allow.
+
+E2 changes the existing attention card only in what it says. There is no new screen.

@@ -31,6 +31,8 @@ Memory (before Gate 3, or Gate 2): absent
 
 ## Notes for a fresh session
 
+- 2026-12-22: the engineer wrote "Right. I don't want sub agents to see the messages, only the team lead. Yes, plan and implement E2." The agent took this as approval to plan and build E2. He did not read the E2 gate documents or rubrics. The gate dates above are for E1.
+
 - 2026-12-22: the engineer approved the design "as recommended" and asked to see the outcome of E1.
 - Glossary: `DDD-VOCABULARY.md` exists. Tracker: beads, native mapping. Habit coach: works.
 - E2 also waits for current boundary records (`shared/boundary_check.py`).

@@ -44,6 +44,7 @@ history:
   - { state: decided, date: 2026-12-21, note: "The agent proposed board-steer ALLOW for the fixed text only, and an earlier version of this entry credited the engineer in error. The design added the board-pending restart input." }
   - { state: decided, date: 2026-12-21, note: "The engineer chose to build the board view (E6) and one PR for all seven epics." }
   - { state: decided, date: 2026-12-22, note: "The engineer approved the design as recommended, in reply to four questions. A lead may wake another with no press, except a lead that waits on him. One switch controls the replies and the board posts. The build stops after E1 and shows him the results." }
+  - { state: decided, date: 2026-12-22, note: "The engineer chose that only a team lead sees board messages. A sub agent of a team lead gets no board tool." }
 maps_to:
   context: cobuilder-priority
   modules: [priority-dev/hosts/durable/board_bridge, priority-dev/hosts/durable/steer_gate, priority-dev/hosts/durable/stop_delivery, priority-dev/hosts/durable/engineer_channels, priority-dev/core/policy_execution, priority-dev/team_lead_extension]
@@ -306,7 +307,7 @@ orchestrator the same posts again as quoted data, and it adds no post to the boa
 as posts, and they sit behind the same token as the existing web page. No route
 writes. The goals do not require E6. The engineer chose to build it on 2026-12-21.
 
-**Limits.** Sub agents of a team lead get no board tool. The team lead cannot
+**Limits.** Sub agents of a team lead get no board tool and see no board message. Only the team lead does. The engineer chose this on 2026-12-22. E1 found that a sub agent sees the tool, so E3 must hide it. The team lead still writes what it wants into the task of a sub agent. The team lead cannot
 close a thread, attach a conversation, or write to another board. Posts and
 seats live in the Durable store, and the host stays its one writer.
 
@@ -330,8 +331,7 @@ over the editor dialog.
 
 ## Not decided
 
-Whether sub agents may read a
-board. Whether a closed thread should be summarised by a model. Whether a reply
+Whether a closed thread should be summarised by a model. Whether a reply
 can use the host method `post` and so skip the seat turn.
 
 ## Value delivered
