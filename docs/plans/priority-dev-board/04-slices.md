@@ -1,6 +1,6 @@
 # Slices: priority-dev-board
 
-Gate 4a for epics E1 to E3. E4 to E7 get their slices later. Slices 2 and 3
+Gate 4a for epics E1 to E4. E5 to E8 get their slices later. Slices 2 and 3
 need slice 1. Slice 4 needs slice 3. Slices 5 to 8 run in order.
 
 Test command: `cd priority-dev && npm test --workspace probes/board_seat`
@@ -26,3 +26,7 @@ Rubrics path: `.cobuilder/rubrics/priority-dev-board/`.
 | 10 | `priority-dev-board/E3` | **A team lead process is answered over its pipe** | A board dialog of a team lead process gets the result of its call. The lead starts with the extension in its agent folder. | 1 (attempt 1) | done |
 | 11 | `priority-dev-board/E3` | **A sub agent gets no board tool** | A live team lead uses `board` through the real host. Its sub agent has no `board` tool. | 1 (attempt 2) | done |
 | 12 | `priority-dev-board/E3` | **A host restart runs no call twice and reports it** | After `SIGKILL`, no call runs twice. The next call of the lead names the calls that the kill stopped. | 1 (attempt 2) | done |
+| | **`priority-dev-board/E4` — Orchestrator wake.** The orchestrator wakes for board posts that name it, and can restart a lead. | | | | |
+| 13 | `priority-dev-board/E4` | **The orchestrator starts a stopped team lead again** | After a host restart, `restart_team_lead` runs the same lead on its session file, with its seat and its notices. |  | pending |
+| 14 | `priority-dev-board/E4` | **A post that names the orchestrator wakes it once** | An idle orchestrator gets one quoted input for a group of posts that name it, also across a host kill. |  | pending |
+| 15 | `priority-dev-board/E4` | **A restart reports each interrupted call to the orchestrator** | After a restart, one `board-pending` input for each lead names the interrupted calls. |  | pending |

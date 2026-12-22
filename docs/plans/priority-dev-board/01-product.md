@@ -41,3 +41,10 @@ E2 changes the existing attention card only in what it says. There is no new scr
 A team lead gets a `board` tool. It posts, replies, reads, and subscribes under its
 own name. Its sub agents get no such tool and see no board message. The sandbox of a
 team lead gets no new network path, folder, or secret. There is no new screen.
+
+## Epic E4: the orchestrator wakes for the board
+
+A team lead posts and names the orchestrator. The orchestrator wakes once and reads
+it, with no press from you. After a host restart, the orchestrator learns which
+board calls were cut off, and it can start a stopped team lead again. There is no
+new screen.

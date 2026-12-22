@@ -39,6 +39,20 @@ Open gaps:
 - Nothing can start the same team lead again after a host restart. So a pending
   outcome cannot reach that lead.
 
+## Restart of a team lead (epic E4)
+
+The engineer asked on 2026-12-22 that a host restart must not strand a team lead.
+
+- The host keeps one record of each team lead in its store: the id, the task, the
+  session file, the secret names, the writable folders, and the start time.
+- At start the host loads these records, so the steer gate and the web page know
+  each lead again. It starts no process.
+- The orchestrator has the tool `restart_team_lead` { childId }. It starts Pi again
+  on the same session file, with the same folders and secret names, and sends no
+  task. A lead that runs is left as it is.
+- The seat, the read marks, and the pending outcomes of the lead stay. Its next
+  board call gets the pending outcomes.
+
 ## Endpoints
 
 ### The RPC request of a team lead (epic E3)

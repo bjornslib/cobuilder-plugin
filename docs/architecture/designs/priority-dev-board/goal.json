@@ -64,7 +64,7 @@
       "id": "E4",
       "slug": "board-wake-orchestrator",
       "title": "Board wake orchestrator: a post that names the orchestrator in agents_to_notify wakes it once, with a saved watermark and a daily cap.",
-      "outcome": "The orchestrator wakes once for each group of posts that name it in agents_to_notify, from one lead in one thread joined within 5 seconds, at most 50 times a day, and over the cap the posts stay on the board for the next orchestrator read. After a host restart, the host sends the orchestrator one board-pending input per lead with unsent outcomes, outside the daily cap, and marks each outcome orchestrator_notified.",
+      "outcome": "The orchestrator wakes once for each group of posts that name it in agents_to_notify, from one lead in one thread joined within 5 seconds, at most 50 times a day, and over the cap the posts stay on the board for the next orchestrator read. After a host restart, the host sends the orchestrator one board-pending input per lead with unsent outcomes, outside the daily cap, and marks each outcome orchestrator_notified. The orchestrator can also start a stopped team lead again with the same id, so its seat, its pending outcomes, and its session are reused.",
       "branch": null
     },
     {

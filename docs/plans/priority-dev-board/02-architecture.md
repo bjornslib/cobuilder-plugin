@@ -64,3 +64,16 @@ ASK stores it and opens an attention item, DENY posts nothing.
 
 Flow: `board` → `editor` dialog on the pipe → route → `TeamLeadBoard.callBoard` →
 checks → seat → bridge model → Board tool → dialog response.
+
+## Epic E4: orchestrator wake and lead restart
+
+| Module | Role | Change |
+|---|---|---|
+| `priority-dev/hosts/durable/team_lead_registry/` | The stored record of each team lead, and the restart tool | New |
+| `priority-dev/hosts/durable/stop_delivery/` | The route takes over a lead from its record | Changed |
+| `priority-dev/hosts/durable/board_wake/` | The wake scan, the watermark, the caps, and the `board-pending` input | New |
+| `priority-dev/hosts/durable/team_lead_oversight/oversight_host.ts` | Loads the records and starts the wake | Changed |
+| `priority-dev/hosts/durable/team_lead_board/` and `orchestrator_board/` | Record each post that names the orchestrator | Changed |
+
+Flow: a post commits → the scan finds posts after the watermark that name the
+orchestrator → one input → the watermark moves.

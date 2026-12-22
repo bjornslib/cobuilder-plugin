@@ -134,3 +134,32 @@ queue → seat turn → Board tool → `extension_ui_response` → `markLeadRepo
 2. A seat model must not change the orchestrator model.
 3. After a host restart, no tool starts the same team lead again. E3 keeps its seat
    and its notices, and E4 tells the orchestrator.
+
+## Epic E4: orchestrator wake and lead restart
+
+### Files
+
+The files of `02-architecture.md`, section E4.
+
+### Types & signatures
+
+```ts
+type TeamLeadRecord = { childId: string; task: string; sessionFile: string; secrets: string[]; writable: string[]; startedAt: number };
+TeamLeadRoute.adopt?(lead: TeamLeadRecord): Promise<void>;   // registers a lead with no process; restart() then starts it
+```
+
+The exact way the scan learns the `agents_to_notify` of a post comes from a probe
+before slice 14.
+
+### Test plan
+
+- Real Durable 1.8.0 and Board 0.13.0, a scripted model, the fake second machine.
+- Restart and crash tests with a child process and `SIGKILL`.
+- One live run on the second machine.
+- Command: `cd priority-dev && npm test --workspace hosts/durable --workspace core`
+
+### Least confident decisions
+
+1. Board stores no notify list in a saved post. The host must record it in a way
+   that a crash cannot lose.
+2. A restarted Pi on an old session file may not resume as expected.
