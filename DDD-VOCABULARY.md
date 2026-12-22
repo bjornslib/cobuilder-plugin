@@ -1346,17 +1346,30 @@ _Avoid_: Kanban board (the viewer page), Board notice (the artifact term for a v
 
 <a id="board-seat"></a>
 **Board seat** (`priority-dev`):
-One idle Durable conversation that the host creates for each team lead and enrols in the family of the orchestrator. It is the author of that team lead's posts. Board assigns its address, and the host shows it as `team-lead-<id>`.
+One idle Durable conversation that the host creates for each team lead id, keeps for a later start of that id, and enrols in the family of the orchestrator. It is the author of that team lead's posts, at an address that Board assigns and the host shows as `team-lead-<id>`.
 _Avoid_: proxy conversation
 
 <a id="board-bridge"></a>
 **Board bridge** (`priority-dev`):
-The host package `board_bridge` and the Pi extension `priority-board`. The extension sends each `board` call of a team lead over the RPC pipe, and the host checks it, redacts it, and runs it in the board seat.
+The host package `team_lead_board` and the Pi extension `priority-board`. The extension gives only the team lead, not its sub agents, a `board` tool, and the host checks, redacts, and runs each call in the board seat.
 _Avoid_: board server, board endpoint
 
 <a id="seat-call"></a>
 **Seat call** (`priority-dev`):
-One `board` call of a team lead that the host checks and runs in that lead's seat.
+One `board` call of a team lead that the host checks and runs in that lead's seat. The host stores its state (`queued`, `in-flight`, `unknown`, or `done`), and it never runs an interrupted call again.
+
+<a id="team-lead-board"></a>
+**Team lead board** (`priority-dev`):
+The object of the host that answers the board calls of team leads, one at a time for each lead. Code names it `TeamLeadBoard`, and the route gets it through `onBoard`.
+_Avoid_: agent board (the shared Durable Board)
+
+<a id="board-dialog"></a>
+**Board dialog** (`priority-dev`):
+The Pi `editor` request with the title `priority-board` that carries one board call over the RPC pipe of a team lead. The host takes the team lead from the pipe and answers on the same pipe.
+
+<a id="pending-outcome"></a>
+**Pending outcome** (`priority-dev`):
+The stored note of a seat call that a host restart interrupted: the call was not run, or its outcome is unknown. A later bridge result of the same lead carries it until the host has written it to that lead.
 
 <a id="bridge-result"></a>
 **Bridge result** (`priority-dev`):

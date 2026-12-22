@@ -88,7 +88,7 @@ flowchart LR
 ## 8. The other two hosts
 
 - **Pi and OMP package** (`hosts/pi`): the same reader as an extension. It takes the core through `hosts/pi/core`.
-- **Durable host** (`hosts/durable`): one orchestrator on Pi Durable that reads each team lead stop, gates each steer by the core policy, and reaches the engineer by web page and Telegram. It imports `priority-dev/core` directly. Its orchestrator reads the Agent board (`orchestrator_board/`) and posts on it only through `board_post`, which the same policy gates; a held post waits for the press of the engineer.
+- **Durable host** (`hosts/durable`): one orchestrator on Pi Durable that reads each team lead stop, gates each steer by the core policy, and reaches the engineer by web page and Telegram. It imports `priority-dev/core` directly. Its orchestrator reads the Agent board (`orchestrator_board/`) and posts on it only through `board_post`, which the same policy gates; a held post waits for the press of the engineer. A team lead reads and posts on the board through one `board` tool, which the host answers in a seat conversation (`team_lead_board/`). The steer gate does not decide those posts. The launch reads `team_lead_extension/priority-board.ts` as text and installs it.
 - **As found:** `hosts/durable/engineer_channels/web_page_host.ts` imports files of `priority-dev/probes/`, and those probes import the host back. No forbidden rule covers this edge.
 
 ## Governing decisions

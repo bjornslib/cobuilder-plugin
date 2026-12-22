@@ -12,7 +12,7 @@ related:
 
 # Bounded Context Canvas — priority-dev
 
-> Documents `priority-dev/` to the [Architecture Documentation Standard](../../standard.md). Grounded in code as of 2026-12-22 (commit `d66af6f1`, branch `design/priority-dev-board`): AST import graph of `src/priority`, grep of path strings, and the import lines of `team_lead_extension` and `probes/board_seat`.
+> Documents `priority-dev/` to the [Architecture Documentation Standard](../../standard.md). Grounded in code as of 2026-12-22 (commit `d66af6f1`, branch `design/priority-dev-board`): AST import graph of `src/priority`, grep of path strings, and the import lines of `team_lead_extension` and `probes/board_seat`. Checked again for epic E3 at commit `76134ecf`: `team_lead_extension` and `probes/board_seat`.
 
 ## 1. Name & purpose
 
@@ -22,7 +22,7 @@ related:
 
 - **Support domain.** It supports the design work of the family. It does not decide a design.
 - **Model trait:** a Python package with one console script, `priority`. The package has 60 Python files (9 of them `__init__.py`) and 5444 lines.
-- **Also in this context:** `team_lead_extension/priority-board.ts` (the Pi tool `board` of a team lead, copied alone, with no imports), `probes/` (spikes; `probes/board_seat` imports `hosts/durable` and Board 0.13), `scenarios/`, `tools/`, and `tests/`. `hosts/` belongs to `cobuilder-priority`, and `core/` to `priority-core`.
+- **Also in this context:** `team_lead_extension/priority-board.ts` (the Pi tool `board` of a team lead, copied alone, with no imports; the Durable host installs it, it registers the tool only in mode rpc, and it blocks an Agent call with `inherit_context`), `probes/` (spikes; `probes/board_seat` imports `hosts/durable` and Board 0.13), `scenarios/`, `tools/`, and `tests/`. `hosts/` belongs to `cobuilder-priority`, and `core/` to `priority-core`.
 
 ## 3. Ubiquitous language
 
@@ -35,7 +35,7 @@ related:
 
 ## 4. Inbound and outbound
 
-- **Inbound.** No Python import from outside `priority-dev/`. The `priority` command is the only entry point of the package for the hosts. `priority-dev/hosts/claude-code` (hooks `engine_ports.ts`, `reader.ts`, `ask.ts`, and the core's `priority_process.ts`) starts `uv run priority ...` as a process in the folder that its `priority_dev_dir` option names, and parses stdout as JSON. `hosts/pi` and `hosts/durable` run `priority read` the same way. Integration pattern: Open Host Service, with each host as a downstream client. The Durable host also reads `scenarios/`, and loads `probes/remote_coding` and `probes/route_choice`.
+- **Inbound.** No Python import from outside `priority-dev/`. The `priority` command is the only entry point of the package for the hosts. `priority-dev/hosts/claude-code` (hooks `engine_ports.ts`, `reader.ts`, `ask.ts`, and the core's `priority_process.ts`) starts `uv run priority ...` as a process in the folder that its `priority_dev_dir` option names, and parses stdout as JSON. `hosts/pi` and `hosts/durable` run `priority read` the same way. Integration pattern: Open Host Service, with each host as a downstream client. The Durable host also reads `scenarios/`, and loads `probes/remote_coding` and `probes/route_choice`, and reads `team_lead_extension/priority-board.ts` as text.
 - **Outbound.** Third-party packages only: `dspy==3.4.1`, plus `litellm` and `pydantic` through dspy. No plugin, no `shared/` path.
 
 ## 5. Boundary facts (checked in code)

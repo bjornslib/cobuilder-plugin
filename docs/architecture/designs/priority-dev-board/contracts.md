@@ -2,8 +2,32 @@
 
 Every entry is a prediction, not a check. These contracts extend the steer gate
 and the RPC route of ADR-0054 and the policy of ADR-0055. The host code goes in
-`priority-dev/hosts/durable/board_bridge`. The Pi extension goes in
+`priority-dev/hosts/durable/team_lead_board`. The Pi extension goes in
 `priority-dev/team_lead_extension`.
+
+## Settled by E3
+
+These entries are checked against the code. Where an entry below differs, this
+section holds.
+
+- A `post` with a `new_channel_name` that already exists goes into that channel.
+- Of the arguments of a seat call, the store keeps only the action and the thread
+  id. It keeps them with the team lead id, the state, and the result.
+- A seat call that throws is stored `done` with a failure. A later restart does
+  not report it.
+- The Pi extension registers `board` only in RPC mode. In that mode it also blocks
+  an `Agent` call with `inherit_context` true.
+- A sandboxed launch puts the extension in the agent folder of the lead. A launch
+  without a sandbox gives it to Pi with `-e`, and only when the route has a jobs
+  root.
+- The orchestrator's `board` tool declares its read and subscribe parameters.
+
+Open gaps:
+
+- An agent type file with `inherit_context: true` still copies the lead
+  conversation to a sub agent. The block reads only the arguments of the call.
+- Nothing can start the same team lead again after a host restart. So a pending
+  outcome cannot reach that lead.
 
 ## Endpoints
 
@@ -26,9 +50,8 @@ The host answers on stdin with the same `id`:
 - The pipe belongs to one Pi process, so the host takes the team lead from the
   pipe. The request holds no identity and no key.
 - The extension is one file, `priority-dev/team_lead_extension/priority-board.ts`.
-  The step that starts a team lead copies it into the lead's pi-env extensions
-  path, next to the other extensions. The design adds no new folder. E1 verifies
-  the copy and the load.
+  The launch script writes it into the `extensions` folder of the lead's agent
+  folder. See "Settled by E3".
 - The title is exactly `priority-board`. A request with another title, or with a
   `prefill` that is not a `BridgeRequest`, gets a `BridgeResult` with `ok: false`.
   It never reaches a seat.
