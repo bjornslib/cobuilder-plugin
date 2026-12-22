@@ -400,7 +400,7 @@ The questions are those of the E1 `outcome` in `docs/architecture/designs/priori
 | Sub agents of a lead get no board tool | **fail** | Slice 2 (d): a sub agent sees `board`. Its call failed; the error text is in no saved file |
 | Thread ids match the steer pattern | pass | Slice 1, fact 1 (one id observed, a UUID) |
 | Whether Durable resumes an open seat turn (answer: yes) | pass | Slice 3, fact 1; the host cancels the turn (fact 2) |
-| Stale boundary records are refreshed, `boundary_check` passes | **fail** | `uv run shared/boundary_check.py` on this branch lists all nine contexts as stale. Not done in E1 |
+| Stale boundary records are refreshed, `boundary_check` passes | pass | After slice 4: each of the nine records was checked again against the code, and `uv run shared/boundary_check.py` lists none as stale |
 | Kill after the commit, before `done`: the post is on the board once | pass | Slice 3, `after-commit`; `host_kill.test.ts` |
 | One `board-pending` input names the first request id, with no new post | pass | Slice 4, `after-commit` entry (`firstPosts: 1`); `interrupted_call_report.test.ts` |
 | A restart with no post gives no second copy | pass | Slice 4, test 1 |
@@ -419,7 +419,7 @@ Also not tested or not built: an open orchestrator turn at a restart; a kill bet
 
 ### Changes that E2 to E7 need
 
-- **Before E2:** refresh the nine stale boundary records until `boundary_check` passes.
+- **Before E2:** run `boundary_check` again, and refresh any record that a later commit made stale.
 - **E2 (orchestrator board):** deny the writes of the native board tool (`callAsOrchestrator` of the probe denies nothing). Decide what an open orchestrator turn does after a restart, so that it cannot run a post a second time.
 - **E3 (team lead board tool):** hide `board` from sub agents, or accept the failed call and change the ADR. Create the seat in the transaction of the first start of the lead, and test that. Cancel open seat turns before scheduling starts (`abortTask`, then `abort`). pi-env `write` returns `void`, so `lead_reported` means queued, not delivered. Tell the lead that `list_threads` needs `channel_name`. Store the `last_read` markers. Build the rate cap and the redaction. Run the split live runner again.
 - **E4 (wake orchestrator):** build the wake scan, and test that a wake does not name a pending outcome again. The `board-pending` send of the probe can move to the host.
