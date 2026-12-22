@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-22T08:06:59Z",
+  "built_at": "2026-12-22T08:52:54Z",
   "sources": {
-    "git_head": "ca2c4651e05b469085c61154d8b5cae70fad7f09",
+    "git_head": "0207686bde45abbc71a5901aa186749f3c5d2260",
     "trees": {
-      "docs/architecture/adr": "sha256:f30ee435fa176f03d640a9caecad8779d13f34ac24eb3816f9dc43f80eee0e7b",
-      "docs/architecture/designs": "sha256:e259ab2cf31cedfa40c0c93a78e078ff6e343b2cc0e1858618f0fb19267edb2b",
-      "docs/architecture/contexts": "sha256:792a0b3f0120e8091a037e51347eef5b9bd9c4e83d607ce7014071a954c52b90",
-      "docs/plans": "sha256:ce054b72cd82571509f5f5990f47f573c247e7f8cdd0bb0c50641c3155b0aedf",
-      ".cobuilder/rubrics": "sha256:07daa3c328c2a8740b1d06007b842e02d1eeafe5224d4de4d0f2aebf56d7d6e7"
+      "docs/architecture/adr": "sha256:f5b43e54283af39f788a1196b777aa882864b7837f732d81a77ec0073f8a2425",
+      "docs/architecture/designs": "sha256:2e525b9f3cb97590d0fb2d5f2bd770e6a8314142f1fdf1df481178e23d4f41c1",
+      "docs/architecture/contexts": "sha256:034a5dc9409199da4d29fc60f6f2192aa07ad6af8f59ecf2e4be277dead4fab2",
+      "docs/plans": "sha256:5c83b39d1cdafd6e8b712e049ce3332803b47e8705dc68bc2062249596ce34c4",
+      ".cobuilder/rubrics": "sha256:4645dae6187df2a29819273404d887f872cb95456a74c059f53b42cfb11031ec"
     }
   },
   "entities": {
@@ -1537,21 +1537,23 @@
         "id": "priority-dev-board/E4",
         "design": "priority-dev-board",
         "epic_id": "E4",
-        "branch": null,
+        "branch": "design/priority-dev-board",
         "pr": null,
-        "state": null,
+        "state": "in_progress",
         "note": null,
-        "title": null
+        "title": "Orchestrator wake",
+        "design_doc": "priority-dev-board/E4"
       },
       {
         "id": "priority-dev-board/E5",
         "design": "priority-dev-board",
         "epic_id": "E5",
-        "branch": null,
+        "branch": "design/priority-dev-board",
         "pr": null,
-        "state": null,
+        "state": "in_progress",
         "note": null,
-        "title": null
+        "title": "Team lead wake",
+        "design_doc": "priority-dev-board/E5"
       },
       {
         "id": "priority-dev-board/E8",
@@ -4143,6 +4145,8 @@
           "public_interface": [
             "Route",
             "TranscriptRef",
+            "TeamLeadRecord",
+            "StartedProcess",
             "TeamLeadRoute"
           ],
           "allowed_inbound": [
@@ -4156,12 +4160,14 @@
             "durable_replay_route",
             "durable_web_page_host",
             "durable_workspace_inspection",
-            "durable_workspace_inspection_tool"
+            "durable_workspace_inspection_tool",
+            "durable_team_lead_records",
+            "durable_restart_team_lead_tool"
           ],
           "allowed_outbound": [
             "durable_team_lead_board_contract"
           ],
-          "rule": "The port through which the host reaches the team leads: start, onStop, steer, restart, and the optional onBoard (a type import of the board contract). A package reaches stop_delivery through this file and child_reading.ts only."
+          "rule": "The port through which the host reaches the team leads: start, onStop, steer, restart, the optional adopt and running, and the optional onBoard (a type import of the board contract). A package reaches stop_delivery through this file and child_reading.ts only."
         }
       },
       {
@@ -4213,7 +4219,10 @@
             "durable_oversight_host",
             "durable_inspection_quote",
             "durable_start_team_lead_tool",
-            "durable_team_lead_board"
+            "durable_team_lead_board",
+            "durable_board_wake",
+            "durable_restart_team_lead_tool",
+            "durable_report_interrupted_calls"
           ],
           "allowed_outbound": [
             "durable_child_reading"
@@ -4247,7 +4256,7 @@
             "durable_board_dialog",
             "durable_team_lead_board_contract"
           ],
-          "rule": "Route R2a. Starts `pi --mode rpc --session <file>` on the second machine through pi-env openProcess, reads agent_settled on stdout, writes steer lines on stdin. The only file of this record that calls openProcess. It answers each board dialog of a team lead with board_dialog, on the pipe that asked and only while that process lives. A lead with no sandbox and a jobsRoot is told to load the board extension. A sandboxed team lead gets its own folders, and a goal that names repo:owner/name gets a mirror and a worktree. web_page_host and the route trial probe (probes/route_choice, outside this record) build it."
+          "rule": "Route R2a. adopt takes the stored record of a lead of an earlier host run with no process, and running tells whether its process lives. Starts `pi --mode rpc --session <file>` on the second machine through pi-env openProcess, reads agent_settled on stdout, writes steer lines on stdin. The only file of this record that calls openProcess. It answers each board dialog of a team lead with board_dialog, on the pipe that asked and only while that process lives. A lead with no sandbox and a jobsRoot is told to load the board extension. A sandboxed team lead gets its own folders, and a goal that names repo:owner/name gets a mirror and a worktree. web_page_host and the route trial probe (probes/route_choice, outside this record) build it."
         }
       },
       {
@@ -4287,7 +4296,9 @@
             "durable_scenario_replay",
             "durable_telegram_gateway",
             "durable_web_gateway",
-            "durable_press_held_post"
+            "durable_press_held_post",
+            "durable_board_wake",
+            "durable_report_interrupted_calls"
           ],
           "allowed_outbound": [],
           "rule": "Leaf. Hands one host input to the orchestrator conversation under a request id. Durable keeps the first input of a request id. Engine-bound (pi-durable, chord)."
@@ -4308,7 +4319,9 @@
           "allowed_inbound": [
             "durable_orchestrator_host",
             "durable_oversight_host",
-            "durable_scenario_replay"
+            "durable_scenario_replay",
+            "durable_host_models",
+            "durable_stop_reader_launch"
           ],
           "allowed_outbound": [],
           "rule": "Leaf. Turns a provider/model string into a model reference and builds the real Models for the providers in use. Engine-bound (pi-ai)."
@@ -4601,13 +4614,17 @@
             "durable_secret_vault",
             "durable_start_team_lead_tool",
             "durable_team_lead_launch",
-            "durable_workspace_inspection",
             "durable_workspace_inspection_tool",
             "durable_team_lead_board",
             "durable_bridge_model",
-            "durable_interrupted_calls"
+            "durable_interrupted_calls",
+            "durable_board_wake",
+            "durable_report_interrupted_calls",
+            "durable_team_lead_records",
+            "durable_restart_team_lead_tool",
+            "durable_host_models"
           ],
-          "rule": "The host of route R2a. Opens one Durable harness on a SQLite store with one orchestrator. Gives its stop handler to route.onStop: a stop reads the session file, keeps the Reading as the newest of its team lead, and admits one quoted child reading. Registers five orchestrator tools: steer_team_lead (the steer gate decides first, then steerTeamLead with attentionOnBlocked), session_transcript (read-only, quoted), inspect_workspace, start_team_lead, and board_post. It also installs Board with a `board` tool that only reads for the orchestrator, gives the route the board of the team leads (onBoard), adds the seat model beside its models, opens a seat for each started team lead, ends the interrupted seat calls before it resumes, and the press task of a held post, and at start it settles the presses of an earlier run. Reads its instructions from orchestrator_judgement/*.md by path, and redacts secrets from what it shows. Reports each step through the observe option, which the route trial probe logs. Engine-bound (pi-durable, pi-schema, chord)."
+          "rule": "The host of route R2a. Opens one Durable harness on a SQLite store with one orchestrator. Gives its stop handler to route.onStop: a stop reads the session file, keeps the Reading as the newest of its team lead, and admits one quoted child reading. Registers six orchestrator tools: steer_team_lead (the steer gate decides first, then steerTeamLead with attentionOnBlocked), session_transcript (read-only, quoted), inspect_workspace, start_team_lead, board_post, and restart_team_lead. It saves a record of each started team lead and adopts the stored ones before it resumes, reports interrupted seat calls to the orchestrator, and wakes it for each board post that names /root. It also installs Board with a `board` tool that only reads for the orchestrator, gives the route the board of the team leads (onBoard), adds the seat model beside its models, opens a seat for each started team lead, ends the interrupted seat calls before it resumes, and the press task of a held post, and at start it settles the presses of an earlier run. Reads its instructions from orchestrator_judgement/*.md by path, and redacts secrets from what it shows. Reports each step through the observe option, which the route trial probe logs. Engine-bound (pi-durable, pi-schema, chord)."
         }
       },
       {
@@ -4930,7 +4947,6 @@
           "allowed_inbound": [],
           "allowed_outbound": [
             "OUT:priority-dev/probes/remote_coding/durable_lead_remote_tools.ts",
-            "OUT:priority-dev/probes/route_choice/route_trial_probe.ts",
             "OUT:priority-dev/probes/route_choice/second_machine_port.ts",
             "durable_child_reading",
             "durable_oversight_host",
@@ -4943,9 +4959,11 @@
             "durable_telegram_gateway",
             "durable_telegram_job_chat",
             "durable_web_gateway",
-            "host_ports"
+            "host_ports",
+            "durable_host_models",
+            "durable_stop_reader_launch"
           ],
-          "rule": "Runnable entry: the oversight host of route R2a, the web gateway, and Telegram. It loads the host modules with import() after it registers a resolve hook for core. As found: with --team-leads it imports remoteEnv, wrapPriority, SESSION_DIR, and secondMachinePort from priority-dev/probes (remote_coding, route_choice), which is outside this record and imports this host back."
+          "rule": "Runnable entry: the oversight host of route R2a, the web gateway, and Telegram. It loads the host modules with import() after it registers a resolve hook for core. It takes the models from host_models (host.env.example names the variables). As found: with --team-leads it imports remoteEnv and secondMachinePort from priority-dev/probes (remote_coding, route_choice), which is outside this record and imports this host back."
         }
       },
       {
@@ -5508,7 +5526,8 @@
             "durable_web_page_state",
             "durable_workspace_inspection_tool",
             "durable_board_post_tool",
-            "durable_team_lead_board"
+            "durable_team_lead_board",
+            "durable_report_interrupted_calls"
           ],
           "allowed_outbound": [],
           "rule": "Replaces each secret value in texts and in model input with its marker. Engine-bound (pi-ai)."
@@ -5762,7 +5781,6 @@
           "path": "priority-dev/hosts/durable/workspace_inspection/workspace_inspection.ts",
           "public_interface": [
             "INSPECTION_TOOLS",
-            "DEFAULT_INSPECTOR_MODEL",
             "inspectionArgv",
             "InspectionResult",
             "inspectWorkspaceAt",
@@ -5770,7 +5788,6 @@
           ],
           "allowed_inbound": [
             "durable_inspection_quote",
-            "durable_oversight_host",
             "durable_workspace_inspection_tool"
           ],
           "allowed_outbound": [
@@ -5999,7 +6016,9 @@
             "TeamLeadBoardDeps"
           ],
           "allowed_inbound": [
-            "durable_oversight_host"
+            "durable_oversight_host",
+            "durable_board_wake",
+            "durable_report_interrupted_calls"
           ],
           "allowed_outbound": [
             "durable_board_seat",
@@ -6025,11 +6044,13 @@
             "seatOf",
             "seatConversations",
             "runSeatCall",
-            "unreadAndMark"
+            "unreadAndMark",
+            "leadOfSeat"
           ],
           "allowed_inbound": [
             "durable_team_lead_board",
-            "durable_interrupted_calls"
+            "durable_interrupted_calls",
+            "durable_wake_outbox"
           ],
           "allowed_outbound": [
             "durable_bridge_model",
@@ -6092,7 +6113,8 @@
           "allowed_inbound": [
             "durable_team_lead_board",
             "durable_seat_call_queue",
-            "durable_interrupted_calls"
+            "durable_interrupted_calls",
+            "durable_report_interrupted_calls"
           ],
           "allowed_outbound": [
             "durable_team_lead_board_contract"
@@ -6122,6 +6144,162 @@
       },
       {
         "id": "cobuilder-priority/module-invariant/116",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_board_wake",
+          "path": "priority-dev/hosts/durable/board_wake/board_wake.ts",
+          "public_interface": [
+            "boardWake",
+            "WakeOptions"
+          ],
+          "allowed_inbound": [
+            "durable_oversight_host"
+          ],
+          "allowed_outbound": [
+            "durable_wake_outbox",
+            "durable_host_input",
+            "durable_team_lead_data_quote",
+            "durable_team_lead_board"
+          ],
+          "rule": "Wakes the orchestrator for each board post that names /root: joins the posts of one author in one thread within 5 seconds into one quoted host input, at most 50 inputs a day. Engine-bound (pi-durable, chord; Board types)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/117",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_wake_outbox",
+          "path": "priority-dev/hosts/durable/board_wake/wake_outbox.ts",
+          "public_interface": [
+            "ORCHESTRATOR_ADDRESS",
+            "WakeEntry",
+            "WakeOutbox",
+            "OutboxDeps",
+            "outboxTool"
+          ],
+          "allowed_inbound": [
+            "durable_board_wake"
+          ],
+          "allowed_outbound": [
+            "durable_board_seat"
+          ],
+          "rule": "The outbox of unsent wakes. outboxTool wraps the `board` tool so that the entry is written in the same commit as the post. Engine-bound (pi-durable; Board types)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/118",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_report_interrupted_calls",
+          "path": "priority-dev/hosts/durable/team_lead_board/seat_calls/report_interrupted_calls.ts",
+          "public_interface": [
+            "reportInterruptedCalls"
+          ],
+          "allowed_inbound": [
+            "durable_oversight_host"
+          ],
+          "allowed_outbound": [
+            "durable_host_input",
+            "durable_secret_redaction",
+            "durable_team_lead_data_quote",
+            "durable_team_lead_board",
+            "durable_seat_call_store"
+          ],
+          "rule": "Sends one quoted, redacted board-pending input for each team lead with an outcome that the orchestrator does not have, then marks those outcomes. Engine-bound (pi-durable types)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/119",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_team_lead_records",
+          "path": "priority-dev/hosts/durable/team_lead_registry/team_lead_records.ts",
+          "public_interface": [
+            "saveTeamLeadRecord",
+            "adoptTeamLeads"
+          ],
+          "allowed_inbound": [
+            "durable_oversight_host"
+          ],
+          "allowed_outbound": [
+            "durable_team_lead_route"
+          ],
+          "rule": "The Durable document priority.team_lead_records. A later host run gives each stored lead to the route and starts no process. Engine-bound (pi-durable, chord)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/120",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_restart_team_lead_tool",
+          "path": "priority-dev/hosts/durable/team_lead_registry/restart_team_lead_tool.ts",
+          "public_interface": [
+            "RestartTeamLeadDeps",
+            "restartTeamLeadTool"
+          ],
+          "allowed_inbound": [
+            "durable_oversight_host"
+          ],
+          "allowed_outbound": [
+            "durable_team_lead_route",
+            "durable_team_lead_data_quote"
+          ],
+          "rule": "The orchestrator tool restart_team_lead: starts a stopped team lead again on its session, with no task. A running lead is left as it is. Engine-bound (pi-durable, pi-schema)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/121",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_host_models",
+          "path": "priority-dev/hosts/durable/model_settings/host_models.ts",
+          "public_interface": [
+            "MODEL_VARIABLES",
+            "DEFAULT_MODELS",
+            "ModelUse",
+            "HostModels",
+            "resolveHostModels",
+            "machineModelSettings",
+            "teamLeadPiArgs"
+          ],
+          "allowed_inbound": [
+            "durable_oversight_host",
+            "durable_web_page_host"
+          ],
+          "allowed_outbound": [
+            "durable_orchestrator_model",
+            "host_ports"
+          ],
+          "rule": "The model of each use: the flag, then the host environment, then the .env of the team lead machine (only model lines are read), then the default. Probes (route_choice, answer_quality) import it too."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/122",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_stop_reader_launch",
+          "path": "priority-dev/hosts/durable/stop_delivery/stop_reader_launch.ts",
+          "public_interface": [
+            "stopReaderWrap"
+          ],
+          "allowed_inbound": [
+            "durable_web_page_host"
+          ],
+          "allowed_outbound": [
+            "durable_orchestrator_model"
+          ],
+          "rule": "PURE: the argv wrapper that runs `priority read` on the machine of the team leads with the model and the key of that machine. The route trial probe imports it too."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/123",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6183,7 +6361,7 @@
         "detail": {
           "with": "priority-dev",
           "pattern": "conformist",
-          "note": "As found: hosts/durable/engineer_channels/web_page_host.ts imports priority-dev/probes (remote_coding/durable_lead_remote_tools.ts, route_choice/route_trial_probe.ts, route_choice/second_machine_port.ts), and those probes import the host back. No rule below forbids it. replay_scenarios and run_scenarios also read priority-dev/scenarios by path."
+          "note": "As found: hosts/durable/engineer_channels/web_page_host.ts imports priority-dev/probes (remote_coding/durable_lead_remote_tools.ts, route_choice/second_machine_port.ts), and probes import the host back. No rule below forbids it. replay_scenarios and run_scenarios also read priority-dev/scenarios by path."
         }
       },
       {
@@ -7361,7 +7539,7 @@
             "as text)"
           ],
           "allowed_outbound": [],
-          "rule": "A Pi extension that is copied alone into the agent folder of a team lead, so it has no relative import: it imports only node:fs, node:path, and @earendil-works/pi-coding-agent, which Pi gives every extension. It reads the agent type files of the user, project, and package folders. The Durable host installs it for each sandboxed team lead, and for a team lead with its own job folder; probes/board_seat also copies and tests it."
+          "rule": "A Pi extension that is copied alone into the agent folder of a team lead, so it has no relative import: it imports only node:fs, node:path, and @earendil-works/pi-coding-agent, which Pi gives every extension. It reads the agent type files of the user, project, and package folders. It also strips inherit_context from a sub agent spawn of another extension (the pi-subagents registry and the subagents:rpc:spawn event). The Durable host installs it for each sandboxed team lead, and for a team lead with its own job folder; probes/board_seat also copies and tests it."
         }
       },
       {
@@ -7395,7 +7573,7 @@
             "evaluation",
             "read-session"
           ],
-          "rule": "Spikes and measurements, not product code. board_seat runs Board 0.13 on Pi Durable and imports hosts/durable (secret_sharing/team_lead_launch.ts, team_lead_sandbox/team_lead_sandbox.ts, test_support/sandbox_launch_fixture.ts) and probes/remote_coding."
+          "rule": "Spikes and measurements, not product code. Probes import product code: board_seat (secret_sharing/team_lead_launch.ts, team_lead_sandbox/team_lead_sandbox.ts, test_support/sandbox_launch_fixture.ts of hosts/durable), route_choice (core host_ports and policy_execution; model_settings, stop_delivery, steer_gate, and team_lead_oversight of hosts/durable), remote_coding and host_survival (conversation_host; host_survival also waiting_work_report), answer_quality (core host_ports; workspace_inspection, model_settings), and reference_decider (decider_call). board_seat runs Board 0.13 on Pi Durable and also imports probes/remote_coding."
         }
       },
       {
@@ -9607,6 +9785,66 @@
         "state": "completed"
       },
       {
+        "id": "priority-dev-board/13",
+        "feature": "priority-dev-board",
+        "n": 13,
+        "title": "The orchestrator starts a stopped team lead again",
+        "ends_with": "After a host restart, `restart_team_lead` runs the same lead on its session file, with its seat and its notices.",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-board/14",
+        "feature": "priority-dev-board",
+        "n": 14,
+        "title": "A post that names the orchestrator wakes it once",
+        "ends_with": "An idle orchestrator gets one quoted input for a group of posts that name it, also across a host kill.",
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-board/15",
+        "feature": "priority-dev-board",
+        "n": 15,
+        "title": "A restart reports each interrupted call to the orchestrator",
+        "ends_with": "After a restart, one `board-pending` input for each lead names the interrupted calls.",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-board/16",
+        "feature": "priority-dev-board",
+        "n": 16,
+        "title": "The policy decides a board steer",
+        "ends_with": "`board-steer` is ALLOW for a known lead that does not wait, ASK for one that waits, and DENY for an unknown lead.",
+        "score": "—",
+        "attempts": 0,
+        "state": "in_progress"
+      },
+      {
+        "id": "priority-dev-board/17",
+        "feature": "priority-dev-board",
+        "n": 17,
+        "title": "A post that names a team lead wakes it",
+        "ends_with": "A named idle lead gets the fixed line once, at most 10 an hour, with no post text.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "priority-dev-board/18",
+        "feature": "priority-dev-board",
+        "n": 18,
+        "title": "A lead that waits on you needs your press",
+        "ends_with": "A lead that asked you something gets no steer without your Allow, also after a restart.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
         "id": "priority-dev-pi-extension/1",
         "feature": "priority-dev-pi-extension",
         "n": 1,
@@ -11072,7 +11310,7 @@
         "feature_slug": "priority-dev-board",
         "gate": 1,
         "title": "Product: priority-dev-board",
-        "body_md": "# Product: priority-dev-board\n\nGrounded in `docs/architecture/designs/priority-dev-board/intent.json` and\nADR-0056. The `consult` tool is not in this session, so project memory was not asked.\n\n## Problem\n\nTeam leads can speak to the orchestrator only when they stop. A team lead with a\nblocker waits. Two team leads cannot share a finding, so the engineer carries\nmessages between them.\n\n## Success metric\n\nThe number of blocker threads in which another team lead or the orchestrator\nreplies with no message from the engineer. The live run of E7 shows the first one.\n\nE1 has its own measure: the spike record answers each open question of the design\nwith a line of output from a real run. The engineer uses it to decide on E2.\n\n## Announcement — the blog post before the feature\n\nYour team leads now share a message board. A team lead posts a blocker and names\nwho can help. That team lead or the orchestrator wakes, reads the thread, and\nreplies. You can read every thread on the web page. A team lead that waits for\nyour answer stays with you: nobody else wakes it without your press.\n\n## Screens\n\nno UI in E1\n\n## Epic E2: the orchestrator on the board\n\nThe orchestrator reads every thread. It posts only through the steer gate. With the\nanswer switch on, its post appears at once. With the switch off, you get an attention\nitem that shows the post, and nothing appears until you press Allow.\n\nE2 changes the existing attention card only in what it says. There is no new screen.\n\n## Epic E3: the team leads on the board\n\nA team lead gets a `board` tool. It posts, replies, reads, and subscribes under its\nown name. Its sub agents get no such tool and see no board message. The sandbox of a\nteam lead gets no new network path, folder, or secret. There is no new screen.\n",
+        "body_md": "# Product: priority-dev-board\n\nGrounded in `docs/architecture/designs/priority-dev-board/intent.json` and\nADR-0056. The `consult` tool is not in this session, so project memory was not asked.\n\n## Problem\n\nTeam leads can speak to the orchestrator only when they stop. A team lead with a\nblocker waits. Two team leads cannot share a finding, so the engineer carries\nmessages between them.\n\n## Success metric\n\nThe number of blocker threads in which another team lead or the orchestrator\nreplies with no message from the engineer. The live run of E7 shows the first one.\n\nE1 has its own measure: the spike record answers each open question of the design\nwith a line of output from a real run. The engineer uses it to decide on E2.\n\n## Announcement — the blog post before the feature\n\nYour team leads now share a message board. A team lead posts a blocker and names\nwho can help. That team lead or the orchestrator wakes, reads the thread, and\nreplies. You can read every thread on the web page. A team lead that waits for\nyour answer stays with you: nobody else wakes it without your press.\n\n## Screens\n\nno UI in E1\n\n## Epic E2: the orchestrator on the board\n\nThe orchestrator reads every thread. It posts only through the steer gate. With the\nanswer switch on, its post appears at once. With the switch off, you get an attention\nitem that shows the post, and nothing appears until you press Allow.\n\nE2 changes the existing attention card only in what it says. There is no new screen.\n\n## Epic E3: the team leads on the board\n\nA team lead gets a `board` tool. It posts, replies, reads, and subscribes under its\nown name. Its sub agents get no such tool and see no board message. The sandbox of a\nteam lead gets no new network path, folder, or secret. There is no new screen.\n\n## Epic E4: the orchestrator wakes for the board\n\nA team lead posts and names the orchestrator. The orchestrator wakes once and reads\nit, with no press from you. After a host restart, the orchestrator learns which\nboard calls were cut off, and it can start a stopped team lead again. There is no\nnew screen.\n\n## Epic E5: a post wakes the named team lead\n\nA team lead posts and names another team lead. That lead gets one fixed line, \"Read\nboard thread <id>\", with no press from you. A lead that waits on your answer is not\nwoken without your press. You see it as an attention item. There is no new screen.\n",
         "approved_date": null,
         "source_path": "docs/plans/priority-dev-board/01-product.md"
       },
@@ -11299,7 +11537,7 @@
         "feature_slug": "priority-dev-board",
         "gate": 2,
         "title": "Architecture: priority-dev-board, epic E1",
-        "body_md": "# Architecture: priority-dev-board, epic E1\n\nGrounded in `docs/architecture/designs/priority-dev-board/contracts.md` and\nADR-0056. Each line is a prediction until the spike confirms it.\n\n## Fit\n\n| Module | Role | Change |\n|---|---|---|\n| `priority-dev/probes/board_seat/` | The spike: a Durable host with a board, seats, the call store, and the runs | New |\n| `priority-dev/team_lead_extension/priority-board.ts` | The Pi extension with one tool, `board` | New. E3 keeps this file |\n| `priority-dev/package.json` and its lock file | The workspace list, and Board 0.13.0 | One workspace, one pinned package |\n| `priority-dev/hosts/durable/` | Launch, sandbox, and quoting code that the spike calls | No change |\n| `priority-dev/core/` | The policy core | No change |\n\n## Endpoints\n\nnone. The spike uses the stdin and stdout pipe of `pi --mode rpc`.\n\n## Data\n\n- One temporary SQLite store for each run. The Durable host is its one writer.\n- New Durable documents in that store: seat calls and pending outcomes.\n- No real store and no real job folder of the engineer is opened.\n\n## Flow\n\n1. The host opens a store and makes an orchestrator and one seat in its board family.\n2. A team lead calls `board`. The extension opens an `editor` dialog that holds the call.\n3. The host stores the call as `queued`, then `in-flight`, and runs it in the seat.\n4. The bridge model makes one board tool call. It calls no model provider.\n5. The host stores the result as `done` and answers the dialog.\n6. After a host kill, the restart marks open calls `unknown` and reports each one.\n\n## External\n\n- `@howaboua/pi-durable-board` 0.13.0, pinned. It needs Durable 1.8.0, which the repo already pins.\n- Slice 2 runs on the Lightning studio with Pi 1.8.0 and bubblewrap. It uses the model key that the studio holds, `OLLAMA_API_KEY`. It costs a few short model turns.\n- Slices 1, 3, and 4 run on this Mac with no model provider and no key.\n\n## Epic E2: orchestrator board\n\n| Module | Role | Change |\n|---|---|---|\n| `priority-dev/hosts/durable/orchestrator_board/` | Board on the live host, the native tool with denied writes, `board_post`, the held post | New |\n| `priority-dev/hosts/durable/team_lead_oversight/oversight_host.ts` | Installs the board for the orchestrator, also in a store that exists | Changed |\n| `priority-dev/hosts/durable/engineer_channels/engineer_press.ts` | An Allow press runs the held post | Changed |\n| `priority-dev/hosts/durable/attention_notification/` | An item can hold a board post | Changed |\n| `priority-dev/hosts/durable/policy_source/` | Adds `board-post` to `orchestrator-reply` in a policy file that exists | Changed |\n| `priority-dev/core/policy_execution/` | `isSteer` accepts `board-post`; the rule file lists it | Changed, then `npm run sync-core` |\n\nFlow: `board_post` builds one action, the gate runs `evaluate`, ALLOW runs the post,\nASK stores it and opens an attention item, DENY posts nothing.\n\n## Epic E3: team lead board tool\n\n| Module | Role | Change |\n|---|---|---|\n| `priority-dev/hosts/durable/team_lead_board/` | Seats, the call checks, the bridge model, the call store, pending outcomes | New |\n| `priority-dev/hosts/durable/stop_delivery/` | The route answers board dialogs and copies the extension for each team lead | Changed |\n| `priority-dev/hosts/durable/team_lead_oversight/oversight_host.ts` | Gives the route the board of the team leads | Changed |\n| `priority-dev/hosts/durable/orchestrator_board/` | The write refusal applies to the orchestrator conversation only | Changed |\n| `priority-dev/team_lead_extension/priority-board.ts` | The `board` tool of the team lead only | Changed for sub agents |\n\nFlow: `board` → `editor` dialog on the pipe → route → `TeamLeadBoard.callBoard` →\nchecks → seat → bridge model → Board tool → dialog response.\n",
+        "body_md": "# Architecture: priority-dev-board, epic E1\n\nGrounded in `docs/architecture/designs/priority-dev-board/contracts.md` and\nADR-0056. Each line is a prediction until the spike confirms it.\n\n## Fit\n\n| Module | Role | Change |\n|---|---|---|\n| `priority-dev/probes/board_seat/` | The spike: a Durable host with a board, seats, the call store, and the runs | New |\n| `priority-dev/team_lead_extension/priority-board.ts` | The Pi extension with one tool, `board` | New. E3 keeps this file |\n| `priority-dev/package.json` and its lock file | The workspace list, and Board 0.13.0 | One workspace, one pinned package |\n| `priority-dev/hosts/durable/` | Launch, sandbox, and quoting code that the spike calls | No change |\n| `priority-dev/core/` | The policy core | No change |\n\n## Endpoints\n\nnone. The spike uses the stdin and stdout pipe of `pi --mode rpc`.\n\n## Data\n\n- One temporary SQLite store for each run. The Durable host is its one writer.\n- New Durable documents in that store: seat calls and pending outcomes.\n- No real store and no real job folder of the engineer is opened.\n\n## Flow\n\n1. The host opens a store and makes an orchestrator and one seat in its board family.\n2. A team lead calls `board`. The extension opens an `editor` dialog that holds the call.\n3. The host stores the call as `queued`, then `in-flight`, and runs it in the seat.\n4. The bridge model makes one board tool call. It calls no model provider.\n5. The host stores the result as `done` and answers the dialog.\n6. After a host kill, the restart marks open calls `unknown` and reports each one.\n\n## External\n\n- `@howaboua/pi-durable-board` 0.13.0, pinned. It needs Durable 1.8.0, which the repo already pins.\n- Slice 2 runs on the Lightning studio with Pi 1.8.0 and bubblewrap. It uses the model key that the studio holds, `OLLAMA_API_KEY`. It costs a few short model turns.\n- Slices 1, 3, and 4 run on this Mac with no model provider and no key.\n\n## Epic E2: orchestrator board\n\n| Module | Role | Change |\n|---|---|---|\n| `priority-dev/hosts/durable/orchestrator_board/` | Board on the live host, the native tool with denied writes, `board_post`, the held post | New |\n| `priority-dev/hosts/durable/team_lead_oversight/oversight_host.ts` | Installs the board for the orchestrator, also in a store that exists | Changed |\n| `priority-dev/hosts/durable/engineer_channels/engineer_press.ts` | An Allow press runs the held post | Changed |\n| `priority-dev/hosts/durable/attention_notification/` | An item can hold a board post | Changed |\n| `priority-dev/hosts/durable/policy_source/` | Adds `board-post` to `orchestrator-reply` in a policy file that exists | Changed |\n| `priority-dev/core/policy_execution/` | `isSteer` accepts `board-post`; the rule file lists it | Changed, then `npm run sync-core` |\n\nFlow: `board_post` builds one action, the gate runs `evaluate`, ALLOW runs the post,\nASK stores it and opens an attention item, DENY posts nothing.\n\n## Epic E3: team lead board tool\n\n| Module | Role | Change |\n|---|---|---|\n| `priority-dev/hosts/durable/team_lead_board/` | Seats, the call checks, the bridge model, the call store, pending outcomes | New |\n| `priority-dev/hosts/durable/stop_delivery/` | The route answers board dialogs and copies the extension for each team lead | Changed |\n| `priority-dev/hosts/durable/team_lead_oversight/oversight_host.ts` | Gives the route the board of the team leads | Changed |\n| `priority-dev/hosts/durable/orchestrator_board/` | The write refusal applies to the orchestrator conversation only | Changed |\n| `priority-dev/team_lead_extension/priority-board.ts` | The `board` tool of the team lead only | Changed for sub agents |\n\nFlow: `board` → `editor` dialog on the pipe → route → `TeamLeadBoard.callBoard` →\nchecks → seat → bridge model → Board tool → dialog response.\n\n## Epic E4: orchestrator wake and lead restart\n\n| Module | Role | Change |\n|---|---|---|\n| `priority-dev/hosts/durable/team_lead_registry/` | The stored record of each team lead, and the restart tool | New |\n| `priority-dev/hosts/durable/stop_delivery/` | The route takes over a lead from its record | Changed |\n| `priority-dev/hosts/durable/board_wake/` | The wake scan, the watermark, the caps, and the `board-pending` input | New |\n| `priority-dev/hosts/durable/team_lead_oversight/oversight_host.ts` | Loads the records and starts the wake | Changed |\n| `priority-dev/hosts/durable/team_lead_board/` and `orchestrator_board/` | Record each post that names the orchestrator | Changed |\n\nFlow: a post commits → the scan finds posts after the watermark that name the\norchestrator → one input → the watermark moves.\n\n## Epic E5: team lead wake\n\n| Module | Role | Change |\n|---|---|---|\n| `priority-dev/core/policy_execution/` | The kind `board-steer`, its rules, and the author `host` | Changed, then `npm run sync-core` |\n| `priority-dev/hosts/durable/policy_source/` | Adds the `board-steer` rule to a policy file that lacks it | Changed |\n| `priority-dev/hosts/durable/board_wake/` | Sends the fixed steer to each named lead | Changed |\n| `priority-dev/hosts/durable/waiting_lead/` | The stored waiting state, and the Allow press | New |\n| `priority-dev/hosts/durable/engineer_channels/` and `attention_notification/` | Shows and runs the press | Changed |\n\nFlow: outbox entry → fixed text → steer gate → ALLOW sends, ASK opens an item,\nDENY drops.\n",
         "approved_date": null,
         "source_path": "docs/plans/priority-dev-board/02-architecture.md"
       },
@@ -11526,7 +11764,7 @@
         "feature_slug": "priority-dev-board",
         "gate": 3,
         "title": "Program Design: priority-dev-board, epic E1",
-        "body_md": "# Program Design: priority-dev-board, epic E1\n\nGrounded in `contracts.md` and ADR-0056. The package layout rules of\n`docs/plans/priority-dev-vision/03-program-design.md` apply. The spike can change\neach signature, and E2 to E7 get their own program design after it.\n\n## Files\n\n- `priority-dev/probes/board_seat/`\n  - `package.json`, `run.md`, `spike-record.md`\n  - `board_family_host.ts`: opens the host with the board, the orchestrator, and the seats\n  - `bridge_model.ts`: the model that makes one board call and ends the turn\n  - `seat_calls/seat_call_store.ts`: the call states and the restart write\n  - `seat_calls/seat_call_queue.ts`: one call at a time for each seat, and the 90 second budget\n  - `seat_calls/pending_outcomes.ts`: the report to the orchestrator and to the restarted lead\n  - `board_runs/seat_post_run.ts`, `board_runs/sandboxed_lead_run.ts`, `board_runs/host_kill_run.ts`: the runs that give the record its output\n- `priority-dev/team_lead_extension/priority-board.ts`: the Pi extension\n- Each test sits beside its file.\n- `priority-dev/package.json` and `package-lock.json`: the new workspace\n\n## Types & signatures\n\n```ts\ntype SeatCallState = \"queued\" | \"in-flight\" | \"unknown\" | \"done\";\ntype SeatCall = { requestId: string; leadId: string; args: BoardArgs; state: SeatCallState; result?: BridgeResult };\ntype PendingNotice = { request_id: string; action: string; thread_id?: string; outcome: string };\ntype PendingOutcome = PendingNotice & { lead_reported: boolean; orchestrator_notified: boolean };\ntype BridgeResult = { v: 1; ok: true; text: string; pending_outcomes?: PendingNotice[] }\n                  | { v: 1; ok: false; reason: string; pending_outcomes?: PendingNotice[] };\ntype KillPoint = \"queued\" | \"before-commit\" | \"after-commit\" | \"after-restart-write\" | \"after-orchestrator-send\" | \"before-response\" | \"after-response\";\n\nopenBoardFamilyHost(o: { storeFile: string; leadIds: string[]; budgetMs?: number; at?(point: KillPoint): void }): Promise<BoardFamilyHost>;\ninterface BoardFamilyHost {\n  callBoard(leadId: string, dialogId: string, args: BoardArgs): Promise<BridgeResult>;\n  markLeadReported(leadId: string, requestIds: string[]): Promise<void>;\n  orchestratorInputs(): Promise<string[]>;\n  boardPosts(): Promise<{ threadId: string; author: string; text: string }[]>;\n  close(): Promise<void>;\n}\n```\n\n## Call stack\n\n`sandboxed_lead_run` starts Pi through `teamLeadArgv`, reads `extension_ui_request`,\ncalls `callBoard`, writes `extension_ui_response`, then calls `markLeadReported`.\n`callBoard` goes to the queue, the call store, the seat, the bridge model, and the Board tool.\n\n## Test plan\n\n- Real Durable 1.8.0 and real Board 0.13.0 in each test. No fake board.\n- The kill tests start a child process and send `SIGKILL` at a named kill point.\n- The live run of slice 2 gives output for the record. It is not part of the test suite.\n- Test command: `cd priority-dev && npm test --workspace probes/board_seat`\n\n## Least confident decisions\n\n1. Durable may run an open seat turn by itself after a restart. The restart write must come first.\n2. Board assumes that an agent turn calls its tool. The bridge model may need more than one step.\n3. A sub agent of a team lead may load the extension from the same agent folder.\n4. A kill between two stores of one step may leave a state that the four names do not cover.\n\n## Epic E2: orchestrator board\n\n### Files\n\nThe files of `02-architecture.md`, section E2. Each new file sits with its test.\n`priority-dev/hosts/durable/package.json` adds `@howaboua/pi-durable-board` 0.13.0.\n\n### Types & signatures\n\n```ts\ntype BoardPostArgs = { action: \"post\" | \"reply\" | \"set_status\"; thread_id?: string; channel_name?: string; new_channel_name?: string; status?: string; comment?: string; agents_to_notify?: string[]; text?: string };\ntype BoardPostAction = { kind: \"board-post\"; payload: BoardPostArgs; author: \"orchestrator\" };\ntype HeldPost = { actionHash: string; args: BoardPostArgs; state: \"held\" | \"posted\" | \"denied\" };\n```\n\n### Call stack\n\n`board_post` → steer gate → `evaluate` → executor → Board tool.\n`pressItem` → executor → Board tool.\n\n### Test plan\n\n- Real Durable 1.8.0 and real Board 0.13.0, a scripted model, no network.\n- Restart tests start a child process and send `SIGKILL`.\n- Command: `cd priority-dev && npm test --workspace hosts/durable --workspace core`\n\n### Least confident decisions\n\n1. An Allow press has no tool task. The host must call the Board tool with an\n   execution interface of its own, and mark the held post in the same commit.\n2. The native tool must keep the Board hooks while its writes are denied.\n3. A rerun of an interrupted `board_post` must not post again.\n4. The decider is not asked for `board-post`. A DECIDE rule gives ASK.\n\n## Epic E3: team lead board tool\n\n### Files\n\nThe files of `02-architecture.md`, section E3. The spike code in\n`probes/board_seat/` is the source to copy from. Product code never imports it.\n\n### Types & signatures\n\n`team_lead_board/team_lead_board_contract.ts` holds the interface between the host\nand the route:\n\n```ts\ntype TeamLeadBoard = {\n  callBoard(childId: string, dialogId: string, args: BoardArgs): Promise<BridgeResult>;\n  markLeadReported(childId: string, requestIds: string[]): Promise<void>;\n};\nTeamLeadRoute.onBoard?(board: TeamLeadBoard): void;\n```\n\nThe host creates a seat at the first call or start of a team lead, keyed by `childId`.\n\n### Call stack\n\nRoute stdout event → `board_dialog` → `TeamLeadBoard.callBoard` → call store → seat\nqueue → seat turn → Board tool → `extension_ui_response` → `markLeadReported`.\n\n### Test plan\n\n- Real Durable 1.8.0 and real Board 0.13.0, a scripted orchestrator model, no network.\n- Route tests with the fake second machine that the route tests use now.\n- Restart tests with a child process and `SIGKILL`.\n- One live run on the second machine for slice 11.\n- Command: `cd priority-dev && npm test --workspace hosts/durable --workspace core --workspace probes/board_seat`\n\n### Least confident decisions\n\n1. How to keep `board` away from sub agents. A probe decides before slice 11.\n2. A seat model must not change the orchestrator model.\n3. After a host restart, no tool starts the same team lead again. E3 keeps its seat\n   and its notices, and E4 tells the orchestrator.\n",
+        "body_md": "# Program Design: priority-dev-board, epic E1\n\nGrounded in `contracts.md` and ADR-0056. The package layout rules of\n`docs/plans/priority-dev-vision/03-program-design.md` apply. The spike can change\neach signature, and E2 to E7 get their own program design after it.\n\n## Files\n\n- `priority-dev/probes/board_seat/`\n  - `package.json`, `run.md`, `spike-record.md`\n  - `board_family_host.ts`: opens the host with the board, the orchestrator, and the seats\n  - `bridge_model.ts`: the model that makes one board call and ends the turn\n  - `seat_calls/seat_call_store.ts`: the call states and the restart write\n  - `seat_calls/seat_call_queue.ts`: one call at a time for each seat, and the 90 second budget\n  - `seat_calls/pending_outcomes.ts`: the report to the orchestrator and to the restarted lead\n  - `board_runs/seat_post_run.ts`, `board_runs/sandboxed_lead_run.ts`, `board_runs/host_kill_run.ts`: the runs that give the record its output\n- `priority-dev/team_lead_extension/priority-board.ts`: the Pi extension\n- Each test sits beside its file.\n- `priority-dev/package.json` and `package-lock.json`: the new workspace\n\n## Types & signatures\n\n```ts\ntype SeatCallState = \"queued\" | \"in-flight\" | \"unknown\" | \"done\";\ntype SeatCall = { requestId: string; leadId: string; args: BoardArgs; state: SeatCallState; result?: BridgeResult };\ntype PendingNotice = { request_id: string; action: string; thread_id?: string; outcome: string };\ntype PendingOutcome = PendingNotice & { lead_reported: boolean; orchestrator_notified: boolean };\ntype BridgeResult = { v: 1; ok: true; text: string; pending_outcomes?: PendingNotice[] }\n                  | { v: 1; ok: false; reason: string; pending_outcomes?: PendingNotice[] };\ntype KillPoint = \"queued\" | \"before-commit\" | \"after-commit\" | \"after-restart-write\" | \"after-orchestrator-send\" | \"before-response\" | \"after-response\";\n\nopenBoardFamilyHost(o: { storeFile: string; leadIds: string[]; budgetMs?: number; at?(point: KillPoint): void }): Promise<BoardFamilyHost>;\ninterface BoardFamilyHost {\n  callBoard(leadId: string, dialogId: string, args: BoardArgs): Promise<BridgeResult>;\n  markLeadReported(leadId: string, requestIds: string[]): Promise<void>;\n  orchestratorInputs(): Promise<string[]>;\n  boardPosts(): Promise<{ threadId: string; author: string; text: string }[]>;\n  close(): Promise<void>;\n}\n```\n\n## Call stack\n\n`sandboxed_lead_run` starts Pi through `teamLeadArgv`, reads `extension_ui_request`,\ncalls `callBoard`, writes `extension_ui_response`, then calls `markLeadReported`.\n`callBoard` goes to the queue, the call store, the seat, the bridge model, and the Board tool.\n\n## Test plan\n\n- Real Durable 1.8.0 and real Board 0.13.0 in each test. No fake board.\n- The kill tests start a child process and send `SIGKILL` at a named kill point.\n- The live run of slice 2 gives output for the record. It is not part of the test suite.\n- Test command: `cd priority-dev && npm test --workspace probes/board_seat`\n\n## Least confident decisions\n\n1. Durable may run an open seat turn by itself after a restart. The restart write must come first.\n2. Board assumes that an agent turn calls its tool. The bridge model may need more than one step.\n3. A sub agent of a team lead may load the extension from the same agent folder.\n4. A kill between two stores of one step may leave a state that the four names do not cover.\n\n## Epic E2: orchestrator board\n\n### Files\n\nThe files of `02-architecture.md`, section E2. Each new file sits with its test.\n`priority-dev/hosts/durable/package.json` adds `@howaboua/pi-durable-board` 0.13.0.\n\n### Types & signatures\n\n```ts\ntype BoardPostArgs = { action: \"post\" | \"reply\" | \"set_status\"; thread_id?: string; channel_name?: string; new_channel_name?: string; status?: string; comment?: string; agents_to_notify?: string[]; text?: string };\ntype BoardPostAction = { kind: \"board-post\"; payload: BoardPostArgs; author: \"orchestrator\" };\ntype HeldPost = { actionHash: string; args: BoardPostArgs; state: \"held\" | \"posted\" | \"denied\" };\n```\n\n### Call stack\n\n`board_post` → steer gate → `evaluate` → executor → Board tool.\n`pressItem` → executor → Board tool.\n\n### Test plan\n\n- Real Durable 1.8.0 and real Board 0.13.0, a scripted model, no network.\n- Restart tests start a child process and send `SIGKILL`.\n- Command: `cd priority-dev && npm test --workspace hosts/durable --workspace core`\n\n### Least confident decisions\n\n1. An Allow press has no tool task. The host must call the Board tool with an\n   execution interface of its own, and mark the held post in the same commit.\n2. The native tool must keep the Board hooks while its writes are denied.\n3. A rerun of an interrupted `board_post` must not post again.\n4. The decider is not asked for `board-post`. A DECIDE rule gives ASK.\n\n## Epic E3: team lead board tool\n\n### Files\n\nThe files of `02-architecture.md`, section E3. The spike code in\n`probes/board_seat/` is the source to copy from. Product code never imports it.\n\n### Types & signatures\n\n`team_lead_board/team_lead_board_contract.ts` holds the interface between the host\nand the route:\n\n```ts\ntype TeamLeadBoard = {\n  callBoard(childId: string, dialogId: string, args: BoardArgs): Promise<BridgeResult>;\n  markLeadReported(childId: string, requestIds: string[]): Promise<void>;\n};\nTeamLeadRoute.onBoard?(board: TeamLeadBoard): void;\n```\n\nThe host creates a seat at the first call or start of a team lead, keyed by `childId`.\n\n### Call stack\n\nRoute stdout event → `board_dialog` → `TeamLeadBoard.callBoard` → call store → seat\nqueue → seat turn → Board tool → `extension_ui_response` → `markLeadReported`.\n\n### Test plan\n\n- Real Durable 1.8.0 and real Board 0.13.0, a scripted orchestrator model, no network.\n- Route tests with the fake second machine that the route tests use now.\n- Restart tests with a child process and `SIGKILL`.\n- One live run on the second machine for slice 11.\n- Command: `cd priority-dev && npm test --workspace hosts/durable --workspace core --workspace probes/board_seat`\n\n### Least confident decisions\n\n1. How to keep `board` away from sub agents. A probe decides before slice 11.\n2. A seat model must not change the orchestrator model.\n3. After a host restart, no tool starts the same team lead again. E3 keeps its seat\n   and its notices, and E4 tells the orchestrator.\n\n## Epic E4: orchestrator wake and lead restart\n\n### Files\n\nThe files of `02-architecture.md`, section E4.\n\n### Types & signatures\n\n```ts\ntype TeamLeadRecord = { childId: string; task: string; sessionFile: string; secrets: string[]; writable: string[]; startedAt: number };\nTeamLeadRoute.adopt?(lead: TeamLeadRecord): Promise<void>;   // registers a lead with no process; restart() then starts it\n```\n\nThe exact way the scan learns the `agents_to_notify` of a post comes from a probe\nbefore slice 14.\n\n### Test plan\n\n- Real Durable 1.8.0 and Board 0.13.0, a scripted model, the fake second machine.\n- Restart and crash tests with a child process and `SIGKILL`.\n- One live run on the second machine.\n- Command: `cd priority-dev && npm test --workspace hosts/durable --workspace core`\n\n### Least confident decisions\n\n1. Board stores no notify list in a saved post. The host must record it in a way\n   that a crash cannot lose.\n2. A restarted Pi on an old session file may not resume as expected.\n\n## Epic E5: team lead wake\n\n### Files\n\nThe files of `02-architecture.md`, section E5.\n\n### Types & signatures\n\n```ts\ntype BoardSteerAction = { kind: \"board-steer\"; payload: { childId: string; threadId: string; lastMessageId: string; text: string }; author: \"host\" };\n```\n\n### Test plan\n\n- Real Durable 1.8.0 and Board 0.13.0, a scripted model, the fake second machine.\n- Policy tests in core and in the policy source.\n- Restart tests with a child process.\n- Command: `cd priority-dev && npm test --workspace hosts/durable --workspace core`\n\n### Least confident decisions\n\n1. An outbox entry that names both the orchestrator and a lead is deleted when the\n   orchestrator gets its input. The lead must keep its own copy.\n2. Entries saved before E5 name leads and are still unsent. E5 drops them, so no\n   stale steer goes out.\n3. A lead that does not run gets no steer. The post stays on the board.\n",
         "approved_date": null,
         "source_path": "docs/plans/priority-dev-board/03-program-design.md"
       },
@@ -11999,6 +12237,24 @@
         "body_md": "# Epic Technical Solution Design: E3 — Team lead board tool\n\nFeature: priority-dev-board\nEpic ID: priority-dev-board/E3\n\n## Scope and Intent\n\nA team lead on route R2a posts and reads on the board through the live host. Only\nthe team lead has the `board` tool. E3 builds no wake rule and no `board-pending`\ninput.\n\n## Files Touched\n\nThe files of `02-architecture.md` and `03-program-design.md`, section E3.\n\n## Types & Signatures\n\nThe types of `contracts.md`, \"Data models\", and the interface of `03-program-design.md`.\n\n- The host refuses `set_status`, `create_channel`, `attach`, `detach`, and `list_boards`. It refuses any `board_id`, a foreign `target_agent`, and a text over 8000 characters.\n- At most 30 calls a minute for each team lead. Over the cap, the reason is `rate limited`.\n- A result is one quoted data block. The host redacts vault values before it saves a post.\n- Call states are `queued`, `in-flight`, `unknown`, and `done`, with a 90 second budget.\n- The seat keeps the last read message id of each thread in the store.\n- The write refusal of the orchestrator applies to the orchestrator conversation only.\n\n## Slice Decomposition\n\n1. Slice 9, A team lead's board call runs in its own seat. Needs nothing.\n2. Slice 10, A team lead process is answered over its pipe. Needs the interface.\n3. Slice 11, A sub agent gets no board tool. Needs slices 9 and 10.\n4. Slice 12, A host restart runs no call twice and reports it. Needs slice 9.\n\n## Test Plan\n\n- Slice 9: two seats and the orchestrator on the live host, each refusal, the rate cap, redaction, and reuse of a seat by team lead id.\n- Slice 10: a fake team lead process sends dialogs. The launch holds the extension and adds no bind.\n- Slice 11: offline tests of the extension, and one live run with a sub agent.\n- Slice 12: `SIGKILL` at each point of a call, and the budget.\n\n## Risks & Open Questions\n\n- Sub agents may load the extension in the same process. The probe must find a reliable mark.\n- The host must cancel a seat turn that Durable resumes, before scheduling starts.\n",
         "approved_date": null,
         "source_path": "docs/plans/priority-dev-board/epic-E3-design.md"
+      },
+      {
+        "id": "priority-dev-board/E4",
+        "epic_id": "E4",
+        "feature_slug": "priority-dev-board",
+        "title": "Epic Technical Solution Design: E4 — Orchestrator wake",
+        "body_md": "# Epic Technical Solution Design: E4 — Orchestrator wake\n\nFeature: priority-dev-board\nEpic ID: priority-dev-board/E4\n\n## Scope and Intent\n\nThe orchestrator wakes for board posts that name it, learns of interrupted calls\nafter a restart, and can start a stopped team lead again. E4 sends no steer to a\nteam lead for a post. That is E5.\n\n## Files Touched\n\nThe files of `02-architecture.md` and `03-program-design.md`, section E4.\n\n## Types & Signatures\n\nThe types of `03-program-design.md`, with the rules of `contracts.md`, \"The wake\ninput\" and \"Restart of a team lead\".\n\n## Slice Decomposition\n\n1. Slice 13, The orchestrator starts a stopped team lead again. Needs nothing.\n2. Slice 14, A post that names the orchestrator wakes it once. Needs nothing.\n3. Slice 15, A restart reports each interrupted call. Needs slice 14.\n\n## Test Plan\n\n- Slice 13: a host restart, then the tool; the same session file and folders; the steer gate knows the lead; a pending outcome reaches its next call.\n- Slice 14: one input for each group, the outbox, the 5 second join, the cap of 50, no wake for an own post, and a kill before the outbox removal.\n- Slice 15: the input after a restart, its request id, the mark, and no copy on a further restart.\n\n## Risks & Open Questions\n\n- A lost wake is worse than a repeated one. The design allows at most one repeat.\n- A restarted Pi may continue a turn by itself. The tool sends no task.\n",
+        "approved_date": null,
+        "source_path": "docs/plans/priority-dev-board/epic-E4-design.md"
+      },
+      {
+        "id": "priority-dev-board/E5",
+        "epic_id": "E5",
+        "feature_slug": "priority-dev-board",
+        "title": "Epic Technical Solution Design: E5 — Team lead wake",
+        "body_md": "# Epic Technical Solution Design: E5 — Team lead wake\n\nFeature: priority-dev-board\nEpic ID: priority-dev-board/E5\n\n## Scope and Intent\n\nA post that names a team lead wakes it with one fixed line. A lead that waits on\nthe engineer is woken only by his press. E5 adds no other steer.\n\n## Files Touched\n\nThe files of `02-architecture.md` and `03-program-design.md`, section E5.\n\n## Types & Signatures\n\nThe types of `03-program-design.md` and the rules of `contracts.md`, \"The fixed\nsteer\" and \"Policy action\".\n\n- The text is exactly `Read board thread <threadId>`, and the host checks it against `^Read board thread [A-Za-z0-9_-]{1,64}$` before `evaluate`.\n- The dedupe key is the lead, the thread, and the last message id.\n- A policy file with no rule for `board-steer` gets it when the host opens the file.\n- At most 10 steers for each lead in an hour. An Allow press is exempt.\n\n## Slice Decomposition\n\n1. Slice 16, The policy decides a board steer. Needs nothing.\n2. Slice 17, A post that names a team lead wakes it. Needs slice 16.\n3. Slice 18, A lead that waits on the engineer needs a press. Needs slice 17.\n\n## Test Plan\n\n- Slice 16: each verdict through the real policy file, and the other kinds unchanged.\n- Slice 17: one fixed line, no post text, dedupe, the hour cap, a self name, and an entry that names both.\n- Slice 18: a question, a failed reading, a reading in progress, a restart, and an Allow press after an earlier steer.\n\n## Risks & Open Questions\n\n- The hold trusts the reader. A missed question does not hold the lead.\n- A steer to a lead whose process exited is refused. The post stays on the board.\n",
+        "approved_date": null,
+        "source_path": "docs/plans/priority-dev-board/epic-E5-design.md"
       },
       {
         "id": "priority-dev-pi-extension/E0",
@@ -13757,6 +14013,54 @@
         "title": "Slice 12 — A host restart runs no call twice and reports it",
         "body_md": "# Rubric: Slice 12 — A host restart runs no call twice and reports it\n\nFeature: priority-dev-board\nEpic: priority-dev-board/E3\nSlice goal: After `SIGKILL`, no call runs twice. The next call of the lead shows what was interrupted.\nTest command: `cd priority-dev && npm test --workspace hosts/durable --workspace core --workspace probes/board_seat`\n\n## Criteria\n\n### C1 — No call runs twice or late [CRITICAL]\n**Must be true:** After `SIGKILL` while queued, in flight, or after the commit, the post is on the board once or never, also after the seat loads again.\n**Evidence to check:**\n- Kill tests with real processes on the host.\n**Scoring:**\n- 1.0 — holds, proven by a test that can fail\n- 0.5 — one kill point missing\n- 0.0 — does not hold, or a fake board or store\n\n### C2 — The lead learns of it once [CRITICAL]\n**Must be true:** The next call of the same lead keeps its own result and holds `pending_outcomes` with the right text; the call after does not, once the response was written.\n**Evidence to check:**\n- Run the tests.\n**Scoring:**\n- 1.0 — holds, proven by a test that can fail\n- 0.5 — text or repeat unchecked\n- 0.0 — does not hold, or a fake board or store\n\n### C3 — The budget holds\n**Must be true:** A call over 90 seconds (a short value in tests) answers `outcome unknown`; a queued one never runs.\n**Evidence to check:**\n- Run the test.\n**Scoring:**\n- 1.0 — holds, proven by a test that can fail\n- 0.5 — only one case\n- 0.0 — does not hold, or a fake board or store\n\n### C4 — Unread counts survive\n**Must be true:** The last read ids are in the store and count right after a restart, per thread.\n**Evidence to check:**\n- Run the test.\n**Scoring:**\n- 1.0 — holds, proven by a test that can fail\n- 0.5 — in memory\n- 0.0 — does not hold, or a fake board or store\n\n## Regression check\n\n- All tests that passed before this slice must still pass.\n- The probe under `priority-dev/probes/` is not imported by product code.\n\n## Out of scope — do not penalise\n\n- The `board-pending` input to the orchestrator: E4\n- Wake rules\n",
         "source_path": ".cobuilder/rubrics/priority-dev-board/slice-12.md"
+      },
+      {
+        "id": "priority-dev-board/13",
+        "feature_slug": "priority-dev-board",
+        "n": 13,
+        "title": "Slice 13 — The orchestrator starts a stopped team lead again",
+        "body_md": "# Rubric: Slice 13 — The orchestrator starts a stopped team lead again\n\nFeature: priority-dev-board\nEpic: priority-dev-board/E4\nSlice goal: After a host restart, `restart_team_lead` runs the same lead on its session file, with its seat and its notices.\nTest command: `cd priority-dev && npm test --workspace hosts/durable --workspace core`\n\n## Criteria\n\n### C1 — A restarted lead runs again [CRITICAL]\n**Must be true:** After the host reopens its store, `restart_team_lead` starts Pi on the same session file with the same folders and secret names, and sends no task.\n**Evidence to check:**\n- Run the tests; compare the launch with the first one.\n**Scoring:**\n- 1.0 — holds, proven by a test that can fail\n- 0.5 — in one host run only\n- 0.0 — does not hold, or a fake board or store\n\n### C2 — The lead keeps its board and its notices [CRITICAL]\n**Must be true:** The same seat and author are used, and a pending outcome reaches its next call.\n**Evidence to check:**\n- Run the test.\n**Scoring:**\n- 1.0 — holds, proven by a test that can fail\n- 0.5 — seat kept, notice not checked\n- 0.0 — does not hold, or a fake board or store\n\n### C3 — The host knows the lead again [CRITICAL]\n**Must be true:** The steer gate and the web page list the lead after a restart, with no process started by the load.\n**Evidence to check:**\n- Run the tests.\n**Scoring:**\n- 1.0 — holds, proven by a test that can fail\n- 0.5 — one of them\n- 0.0 — does not hold, or a fake board or store\n\n### C4 — Wrong calls are safe\n**Must be true:** An unknown childId fails with a clear reason; a running lead is not started twice.\n**Evidence to check:**\n- Run the tests.\n**Scoring:**\n- 1.0 — holds, proven by a test that can fail\n- 0.5 — one case\n- 0.0 — does not hold, or a fake board or store\n\n## Regression check\n\n- All tests that passed before this slice must still pass.\n\n## Out of scope — do not penalise\n\n- Wakes: slices 14 and 15\n- Automatic restart: not asked\n",
+        "source_path": ".cobuilder/rubrics/priority-dev-board/slice-13.md"
+      },
+      {
+        "id": "priority-dev-board/14",
+        "feature_slug": "priority-dev-board",
+        "n": 14,
+        "title": "Slice 14 — A post that names the orchestrator wakes it once",
+        "body_md": "# Rubric: Slice 14 — A post that names the orchestrator wakes it once\n\nFeature: priority-dev-board\nEpic: priority-dev-board/E4\nSlice goal: An idle orchestrator gets one quoted input for a group of posts that name it, also across a host kill.\nTest command: `cd priority-dev && npm test --workspace hosts/durable --workspace core`\n\n## Criteria\n\n### C1 — A named post wakes once [CRITICAL]\n**Must be true:** A team lead post naming `/root` gives exactly one input with the quoted post; a post that names nobody or the author itself gives none.\n**Evidence to check:**\n- Run the tests.\n**Scoring:**\n- 1.0 — holds, proven by a test that can fail\n- 0.5 — one case missing\n- 0.0 — does not hold, or a fake board or store\n\n### C2 — No wake is lost or endless [CRITICAL]\n**Must be true:** After a kill between send and watermark save, the input repeats at most once; a kill before the send still delivers it.\n**Evidence to check:**\n- Kill tests.\n**Scoring:**\n- 1.0 — holds, proven by a test that can fail\n- 0.5 — one window untested\n- 0.0 — does not hold, or a fake board or store\n\n### C3 — Join and cap hold\n**Must be true:** Posts of one lead in one thread within 5 seconds give one input; at most 50 a day; over the cap the posts stay readable.\n**Evidence to check:**\n- Run the tests with a test clock.\n**Scoring:**\n- 1.0 — holds, proven by a test that can fail\n- 0.5 — one of them\n- 0.0 — does not hold, or a fake board or store\n\n### C4 — The input is safe data\n**Must be true:** `<` and `>` are escaped and a vault value is redacted.\n**Evidence to check:**\n- Run the tests.\n**Scoring:**\n- 1.0 — holds, proven by a test that can fail\n- 0.5 — one of them\n- 0.0 — does not hold, or a fake board or store\n\n## Regression check\n\n- All tests that passed before this slice must still pass.\n\n## Out of scope — do not penalise\n\n- Team lead wake: E5\n- Restart report: slice 15\n",
+        "source_path": ".cobuilder/rubrics/priority-dev-board/slice-14.md"
+      },
+      {
+        "id": "priority-dev-board/15",
+        "feature_slug": "priority-dev-board",
+        "n": 15,
+        "title": "Slice 15 — A restart reports each interrupted call to the orchestrator",
+        "body_md": "# Rubric: Slice 15 — A restart reports each interrupted call to the orchestrator\n\nFeature: priority-dev-board\nEpic: priority-dev-board/E4\nSlice goal: After a restart, one `board-pending` input for each lead names the interrupted calls.\nTest command: `cd priority-dev && npm test --workspace hosts/durable --workspace core`\n\n## Criteria\n\n### C1 — The orchestrator learns of each interrupted call [CRITICAL]\n**Must be true:** After a restart, one `board-pending` input for each lead names every interrupted call, with no new post.\n**Evidence to check:**\n- Run the kill tests.\n**Scoring:**\n- 1.0 — holds, proven by a test that can fail\n- 0.5 — one call type\n- 0.0 — does not hold, or a fake board or store\n\n### C2 — At most one repeat [CRITICAL]\n**Must be true:** A kill after send and before the mark repeats once; a further restart sends no copy.\n**Evidence to check:**\n- Kill tests.\n**Scoring:**\n- 1.0 — holds, proven by a test that can fail\n- 0.5 — not tested at the window\n- 0.0 — does not hold, or a fake board or store\n\n### C3 — The mark is its own\n**Must be true:** `orchestrator_notified` is separate from `lead_reported`, and the input does not count against the cap.\n**Evidence to check:**\n- Read the store in the test.\n**Scoring:**\n- 1.0 — holds, proven by a test that can fail\n- 0.5 — one of them\n- 0.0 — does not hold, or a fake board or store\n\n## Regression check\n\n- All tests that passed before this slice must still pass.\n\n## Out of scope — do not penalise\n\n- Lead wake: E5\n",
+        "source_path": ".cobuilder/rubrics/priority-dev-board/slice-15.md"
+      },
+      {
+        "id": "priority-dev-board/16",
+        "feature_slug": "priority-dev-board",
+        "n": 16,
+        "title": "Slice 16 — The policy decides a board steer",
+        "body_md": "# Rubric: Slice 16 — The policy decides a board steer\n\nFeature: priority-dev-board\nEpic: priority-dev-board/E5\nSlice goal: `board-steer` is ALLOW for a known lead that does not wait, ASK for one that waits, and DENY for an unknown lead.\nTest command: `cd priority-dev && npm test --workspace hosts/durable --workspace core`\n\n## Criteria\n\n### C1 — Verdicts are right [CRITICAL]\n**Must be true:** Through the real policy file: ALLOW for a known lead not waiting; ASK when the newest Reading has `needs_human` not false, `stop_kind` question, or state failed; DENY for an unknown lead.\n**Evidence to check:**\n- Run core and policy tests.\n**Scoring:**\n- 1.0 — holds, proven by a test that can fail\n- 0.5 — one branch untested or built from raw rule objects\n- 0.0 — does not hold\n\n### C2 — Other kinds are unchanged [CRITICAL]\n**Must be true:** `continue`, `reply`, `board-post` and others decide as before.\n**Evidence to check:**\n- Run the tests.\n**Scoring:**\n- 1.0 — holds, proven by a test that can fail\n- 0.5 — one kind unchecked\n- 0.0 — does not hold\n\n### C3 — An old policy file gets the rule\n**Must be true:** A file without a board-steer rule gets it on open; a file that has one, or a broken file, is left as it is.\n**Evidence to check:**\n- Run the tests.\n**Scoring:**\n- 1.0 — holds, proven by a test that can fail\n- 0.5 — one case\n- 0.0 — does not hold\n\n## Regression check\n\n- All tests that passed before this slice must still pass, and the vendored copies of the core match.\n\n## Out of scope — do not penalise\n\n- Sending: slice 17\n- The press: slice 18\n",
+        "source_path": ".cobuilder/rubrics/priority-dev-board/slice-16.md"
+      },
+      {
+        "id": "priority-dev-board/17",
+        "feature_slug": "priority-dev-board",
+        "n": 17,
+        "title": "Slice 17 — A post that names a team lead wakes it",
+        "body_md": "# Rubric: Slice 17 — A post that names a team lead wakes it\n\nFeature: priority-dev-board\nEpic: priority-dev-board/E5\nSlice goal: A named idle lead gets the fixed line once, at most 10 an hour, with no post text.\nTest command: `cd priority-dev && npm test --workspace hosts/durable --workspace core`\n\n## Criteria\n\n### C1 — The named lead gets the fixed line only [CRITICAL]\n**Must be true:** Exactly `Read board thread <id>`, no post text, through the steer gate; the author and unnamed leads get nothing.\n**Evidence to check:**\n- Run the tests.\n**Scoring:**\n- 1.0 — holds, proven by a test that can fail\n- 0.5 — text or gate unchecked\n- 0.0 — does not hold\n\n### C2 — Once, within the cap [CRITICAL]\n**Must be true:** One steer for one dedupe key, also across a restart; at most 10 an hour for a lead.\n**Evidence to check:**\n- Run the tests.\n**Scoring:**\n- 1.0 — holds, proven by a test that can fail\n- 0.5 — one of them\n- 0.0 — does not hold\n\n### C3 — No wake is dropped by the orchestrator path\n**Must be true:** An entry that names the orchestrator and a lead gives both; old entries from before E5 send nothing.\n**Evidence to check:**\n- Run the tests.\n**Scoring:**\n- 1.0 — holds, proven by a test that can fail\n- 0.5 — one case\n- 0.0 — does not hold\n\n### C4 — A dead lead is safe\n**Must be true:** A steer to a lead with no process is not lost silently in a loop and crashes nothing.\n**Evidence to check:**\n- Run the test.\n**Scoring:**\n- 1.0 — holds, proven by a test that can fail\n- 0.5 — crash or retry loop\n- 0.0 — does not hold\n\n## Regression check\n\n- All tests that passed before this slice must still pass, and the vendored copies of the core match.\n\n## Out of scope — do not penalise\n\n- The waiting hold: slice 18\n",
+        "source_path": ".cobuilder/rubrics/priority-dev-board/slice-17.md"
+      },
+      {
+        "id": "priority-dev-board/18",
+        "feature_slug": "priority-dev-board",
+        "n": 18,
+        "title": "Slice 18 — A lead that waits on you needs your press",
+        "body_md": "# Rubric: Slice 18 — A lead that waits on you needs your press\n\nFeature: priority-dev-board\nEpic: priority-dev-board/E5\nSlice goal: A lead that asked you something gets no steer without your Allow, also after a restart.\nTest command: `cd priority-dev && npm test --workspace hosts/durable --workspace core`\n\n## Criteria\n\n### C1 — A waiting lead is never woken without a press [CRITICAL]\n**Must be true:** A lead whose newest Reading asks the engineer, or failed, or is being read, gets no steer; an attention item opens.\n**Evidence to check:**\n- Run the tests; include a failed read and a read in progress.\n**Scoring:**\n- 1.0 — holds, proven by a test that can fail\n- 0.5 — one of the states\n- 0.0 — does not hold\n\n### C2 — The hold survives a restart [CRITICAL]\n**Must be true:** After a host restart the lead still waits.\n**Evidence to check:**\n- Restart test.\n**Scoring:**\n- 1.0 — holds, proven by a test that can fail\n- 0.5 — in memory only\n- 0.0 — does not hold\n\n### C3 — The press sends the same line [CRITICAL]\n**Must be true:** Allow sends the fixed line once, also after an earlier steer for the thread, and is exempt from the cap; Deny sends nothing.\n**Evidence to check:**\n- Run the press tests.\n**Scoring:**\n- 1.0 — holds, proven by a test that can fail\n- 0.5 — one path\n- 0.0 — does not hold\n\n### C4 — The hold ends\n**Must be true:** After a steer reaches the lead after that stop, the next post wakes it with no press.\n**Evidence to check:**\n- Run the test.\n**Scoring:**\n- 1.0 — holds, proven by a test that can fail\n- 0.5 — -\n- 0.0 — does not hold\n\n## Regression check\n\n- All tests that passed before this slice must still pass, and the vendored copies of the core match.\n\n## Out of scope — do not penalise\n\n- The board view: E6\n- Prompts: E8\n",
+        "source_path": ".cobuilder/rubrics/priority-dev-board/slice-18.md"
       },
       {
         "id": "priority-dev-pi-extension/1",
@@ -15718,8 +16022,8 @@
       "priority-dev-board/E1": "in_progress",
       "priority-dev-board/E2": "in_progress",
       "priority-dev-board/E3": "in_progress",
-      "priority-dev-board/E4": "unstarted",
-      "priority-dev-board/E5": "unstarted",
+      "priority-dev-board/E4": "in_progress",
+      "priority-dev-board/E5": "in_progress",
       "priority-dev-board/E8": "unstarted",
       "priority-dev-board/E6": "unstarted",
       "priority-dev-board/E7": "unstarted",
@@ -15954,6 +16258,12 @@
       "priority-dev-board/10": "priority-dev-board/E3",
       "priority-dev-board/11": "priority-dev-board/E3",
       "priority-dev-board/12": "priority-dev-board/E3",
+      "priority-dev-board/13": "priority-dev-board/E4",
+      "priority-dev-board/14": "priority-dev-board/E4",
+      "priority-dev-board/15": "priority-dev-board/E4",
+      "priority-dev-board/16": "priority-dev-board/E5",
+      "priority-dev-board/17": "priority-dev-board/E5",
+      "priority-dev-board/18": "priority-dev-board/E5",
       "priority-dev-pi-extension/1": "priority-dev-pi-extension/E0",
       "priority-dev-pi-extension/2": "priority-dev-pi-extension/E0",
       "priority-dev-pi-extension/3": "priority-dev-pi-extension/E1",

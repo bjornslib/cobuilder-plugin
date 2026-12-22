@@ -4420,6 +4420,11 @@
         "state": "decided",
         "date": "2026-12-22",
         "note": "The engineer asked for a small epic, E8: prompts that make team leads and the orchestrator use the board between stops. It builds after E4 and E5."
+      },
+      {
+        "state": "decided",
+        "date": "2026-12-22",
+        "note": "The engineer asked that the host can start a stopped team lead again, and that team lead models use OpenRouter through settings of each host. E4 includes the restart."
       }
     ],
     "related": [
