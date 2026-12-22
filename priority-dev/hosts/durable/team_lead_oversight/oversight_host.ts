@@ -28,7 +28,7 @@ import type { TeamLeadRecord, TeamLeadRoute, TranscriptRef } from "../stop_deliv
 import { sessionTranscript } from "../transcript_lookup/session_transcript_tool.ts";
 import { restartTeamLeadTool } from "../team_lead_registry/restart_team_lead_tool.ts";
 import { adoptTeamLeads, saveTeamLeadRecord } from "../team_lead_registry/team_lead_records.ts";
-import { DEFAULT_INSPECTOR_MODEL } from "../workspace_inspection/workspace_inspection.ts";
+import { DEFAULT_MODELS } from "../model_settings/host_models.ts";
 import { inspectWorkspaceTool } from "../workspace_inspection/workspace_inspection_tool.ts";
 import { redactModels, redactStrings, type Redactor } from "../secret_sharing/secret_redaction.ts";
 import { secretNamesOfTurn } from "../secret_sharing/secret_names_of_turn.ts";
@@ -76,7 +76,7 @@ export type OversightHostOptions = {
 	policy?: PolicySource;
 	/** The instructions of the orchestrator. Omitted: `ORCHESTRATOR_INSTRUCTIONS`. A spike that reads the steps another way says so here. */
 	instructions?: string;
-	/** The model of the read-only inspector session of `inspect_workspace`. Omitted: DEFAULT_INSPECTOR_MODEL. */
+	/** The model of the read-only inspector session of `inspect_workspace`. Omitted: DEFAULT_MODELS.inspector. */
 	inspectorModel?: string;
 	/**
 	 * The vault on the machine of the team leads, and the redactor. When the host starts, the redactor learns every vault file, and every value of the .env at `launch.envFile`.
@@ -243,7 +243,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		now,
 		observe,
 		redact,
-		inspectorModel: options.inspectorModel ?? DEFAULT_INSPECTOR_MODEL,
+		inspectorModel: options.inspectorModel ?? DEFAULT_MODELS.inspector,
 		...(options.secrets?.launch === undefined ? {} : { launch: options.secrets.launch }),
 		harness: currentHarness,
 	});

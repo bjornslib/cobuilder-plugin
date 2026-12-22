@@ -1,6 +1,6 @@
 // Probe: route R2a, live. The Durable host runs on this machine. One team lead is `pi --mode rpc` on the second machine, started through pi-env.
 // A stop of Pi reaches the orchestrator as a child reading, and the orchestrator decides a steer. The probe logs one line for each step (`describeRouteStep`).
-// Env: OLLAMA_API_KEY (required: the orchestrator model and `priority read` use it; the team lead reads its own copy on the second machine),
+// Env: OLLAMA_API_KEY (required: the orchestrator model; `priority read` and the team lead use the keys on the second machine),
 // PROBE_MACHINE (the ssh name, default lightning), PROBE_MACHINE_USER, PROBE_MODEL (the orchestrator, default ollama/deepseek-v4-pro:0813).
 // See run.md.
 import { createHash } from "node:crypto";
@@ -12,7 +12,9 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { LiveDoc, type ConversationId, type Harness } from "@earendil-works/pi-durable";
-import { createRpcTeamLeadRoute } from "../../hosts/durable/stop_delivery/rpc_team_lead_route.ts";
+import { createRpcTeamLeadRoute, DEFAULT_SESSION_DIR as SESSION_DIR } from "../../hosts/durable/stop_delivery/rpc_team_lead_route.ts";
+import { DEFAULT_MODELS } from "../../hosts/durable/model_settings/host_models.ts";
+import { stopReaderWrap } from "../../hosts/durable/stop_delivery/stop_reader_launch.ts";
 import { newestLeafId } from "../../hosts/durable/stop_delivery/child_reading.ts";
 import { ORCHESTRATOR_INSTRUCTIONS, startOversightHost, type OversightEvent } from "../../hosts/durable/team_lead_oversight/oversight_host.ts";
 import { remoteEnv } from "../remote_coding/durable_lead_remote_tools.ts";
@@ -24,20 +26,8 @@ import { spikeSteerGate } from "./spike_rule_list.ts";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const D1_PROGRAM = join(HERE, "../programs/gepa-armC3s-seeded-budget5-seed7.json");
 const SCORES_FILE = join(HERE, "../../program-scores.json");
-/** Where the team leads of the probe keep their session files, on the second machine. */
-export const SESSION_DIR = "/tmp/priority-dev-route-choice";
 const TEAM_LEAD_MODEL = "ollama/glm-5.4";
-
-/**
- * `priority read` runs on the second machine, from the copy of priority-dev that sits there. The model settings of that copy are the Ollama endpoint
- * (the `inception` provider with an endpoint override) and the key that the `.env` of the machine holds. The key never leaves the machine.
- */
-const PRIORITY_READ_SCRIPT =
-	'cd "$HOME/priority-dev-vision/priority-dev" && set -a && . "$HOME/priority-dev-vision/.env" && set +a && ' +
-	'export LLM_PROVIDER=inception LLM_BASE_URL=https://ollama.com/v1 LLM_MODEL=glm-5.4 LLM_API_KEY="$OLLAMA_API_KEY" && ' +
-	'exec uv run priority read --program probes/programs/gepa-armC3s-seeded-budget5-seed7.json "$@"';
-
-export const wrapPriority = (argv: readonly string[]): readonly string[] => (argv[0] === "priority" ? ["bash", "-c", PRIORITY_READ_SCRIPT, "bash", ...argv.slice(2)] : argv);
+const wrapPriority = stopReaderWrap(DEFAULT_MODELS.stopReader);
 
 /** The D1 score of the D1 program on one dialect, from `program-scores.json`: null when the file has no entry. */
 function d1ScoreOn(dialect: string): { score: number | null; stops: number | null } {

@@ -165,6 +165,16 @@ you start the host:
 tmux set -g extended-keys on
 ```
 
+## Models of the live host
+
+`hosts/durable/engineer_channels/web_page_host.ts` takes the model of the
+orchestrator, the inspector, the stop reader, and the team lead from
+`PRIORITY_..._MODEL` variables. The defaults are OpenRouter models. For each
+model, a command line flag wins over the environment of the host machine, which
+wins over `~/priority-dev-vision/.env` on the machine of the team leads, which
+wins over the default. `hosts/durable/host.env.example` lists the variables and
+the key that each provider needs.
+
 ## Test
 
 ```sh

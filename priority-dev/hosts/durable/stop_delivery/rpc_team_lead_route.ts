@@ -29,6 +29,8 @@ export type RouteOptions = {
 	jobsRoot?: string;
 	/** Start each team lead with only its named secrets and the model key. Omitted: `pi --mode rpc --session <file>`. */
 	launch?: LaunchOptions;
+	/** The pi arguments of a team lead that starts with no `launch`, such as `--provider` and `--model`. With `launch`, its `piArgs` hold them. */
+	piArgs?: string[];
 	/** Gets the error of a stop that the handler or `leafId` failed, and the id of the team lead. That stop is lost; the next one still runs. */
 	onError?(error: unknown, childId: string): void;
 	/** Shared mirrors for a goal that names `repo:owner/name`. That team lead gets a worktree of the repo, and it needs `launch` with a sandbox. */
@@ -40,6 +42,9 @@ type Lead = { sessionFile: string; workDir: string; secrets: string[]; writable:
 
 /** The state of one route: its options, its team leads, the stop handler, and the board. */
 type Hub = { options: RouteOptions; leads: Map<string, Lead>; handler: StopHandler | undefined; board: TeamLeadBoard | undefined };
+
+/** Where the team leads of a route with no jobs folder keep their session files, on their machine. */
+export const DEFAULT_SESSION_DIR = "/tmp/priority-dev-route-choice";
 
 const jsonLine = (value: object) => `${JSON.stringify(value)}\n`;
 const GIT_TIMEOUT_MS = 600_000;
@@ -77,7 +82,7 @@ function withWritable(launch: LaunchOptions, writable: string[]): LaunchOptions 
 
 /** The argv of one team lead process. A lead with no sandbox and its own job folder is told to load the board extension. */
 function leadArgv(options: RouteOptions, lead: Lead): string[] {
-	if (options.launch === undefined) return ["pi", "--mode", "rpc", "--session", lead.sessionFile];
+	if (options.launch === undefined) return ["pi", "--mode", "rpc", "--session", lead.sessionFile, ...(options.piArgs ?? [])];
 	return teamLeadArgv({ ...withWritable(options.launch, lead.writable), names: lead.secrets, sessionFile: lead.sessionFile, workDir: lead.workDir, boardExtension: options.jobsRoot !== undefined });
 }
 

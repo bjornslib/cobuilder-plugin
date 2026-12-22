@@ -1,6 +1,8 @@
 // The runnable web page: the oversight host of route R2a and the gateway in front of it, on this machine.
-// Usage: node web_page_host.ts --store <file> [--policy <file>] [--port 62600] [--model ollama/deepseek-v4-pro:0813] [--inspector-model <provider/model>] [--team-leads lightning] [--team-lead-task <text>] [--telegram-allow <id,id>] [--telegram-all-jobs <username>]
-// Env: OLLAMA_API_KEY (the orchestrator model), WEB_PAGE_TOKEN (the page token; a random one when unset), PROBE_MACHINE and PROBE_MACHINE_USER
+// Usage: node web_page_host.ts --store <file> [--policy <file>] [--port 62600] [--model <provider/model>] [--inspector-model <provider/model>] [--team-leads lightning] [--team-lead-task <text>] [--telegram-allow <id,id>] [--telegram-all-jobs <username>]
+// Models: model_settings/host_models.ts. For each, the flag (--model, --inspector-model, --pi-arg=--provider/--model for the team lead) wins over the
+// PRIORITY_..._MODEL variable of this machine, which wins over that variable in the .env of the machine of the team leads, which wins over the default.
+// Env: OPENROUTER_API_KEY (the orchestrator model, when its provider is openrouter), WEB_PAGE_TOKEN (the page token; a random one when unset), PROBE_MACHINE and PROBE_MACHINE_USER
 // (the ssh name and user of the machine of the team lead, default lightning). With --team-leads lightning, the host has the route to that machine,
 // and the orchestrator starts a team lead there as `pi --mode rpc` (the way probes/route_choice/route_trial_probe.ts starts it) for a goal of the page.
 // --team-lead-task implies the route and starts one team lead with the task. With neither, the host runs with no team lead.
@@ -25,6 +27,7 @@ import { parseArgs } from "node:util";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { ProcessPort } from "../../../core/host_ports.ts";
 import type { LaunchOptions } from "../secret_sharing/team_lead_launch.ts";
+import type { HostModels } from "../model_settings/host_models.ts";
 import type { TelegramSetting } from "../telegram_delivery/telegram_job_chat.ts";
 import type { TeamLeadRoute } from "../stop_delivery/team_lead_route.ts";
 import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
@@ -38,7 +41,6 @@ register(
 );
 
 const DEFAULT_PORT = 62600;
-const DEFAULT_MODEL = "ollama/deepseek-v4-pro:0813";
 const CORE_POLICY_FILE = fileURLToPath(new URL("../../../core/policy_execution/priority-policy.json", import.meta.url));
 const USAGE =
 	"usage: node web_page_host.ts --store <file> [--policy <file>] [--port 62600] [--model <provider/model>] [--inspector-model <provider/model>] [--team-leads lightning] [--team-lead-task <text>] [--telegram-allow <id,id>] [--telegram-all-jobs <username>]";
@@ -60,28 +62,35 @@ const NO_TEAM_LEAD: { route: TeamLeadRoute; ports: ProcessPort } = {
 	},
 };
 
+type TeamLeadSetting = { launch?: LaunchOptions; envFile?: string; jobsRoot?: string; reposRoot?: string; flags: Partial<HostModels> };
+
 /** The route R2a on the machine of the team leads: Pi over ssh, and `priority read` from the copy of priority-dev on that machine. */
-async function lightningTeamLeads(launch?: LaunchOptions, jobsRoot?: string, reposRoot?: string): Promise<{ route: TeamLeadRoute; ports: ProcessPort }> {
-	const [{ remoteEnv }, { SESSION_DIR, wrapPriority }, { secondMachinePort }, { newestLeafId }, { createRpcTeamLeadRoute }] = await Promise.all([
+async function lightningTeamLeads(o: TeamLeadSetting): Promise<{ route: TeamLeadRoute; ports: ProcessPort; models: HostModels }> {
+	const { jobsRoot, reposRoot } = o;
+	const [{ remoteEnv }, { secondMachinePort }, { newestLeafId }, { createRpcTeamLeadRoute, DEFAULT_SESSION_DIR }, { stopReaderWrap }, { machineModelSettings, resolveHostModels, teamLeadPiArgs }] = await Promise.all([
 		import("../../../probes/remote_coding/durable_lead_remote_tools.ts"),
-		import("../../../probes/route_choice/route_trial_probe.ts"),
 		import("../../../probes/route_choice/second_machine_port.ts"),
 		import("../stop_delivery/child_reading.ts"),
 		import("../stop_delivery/rpc_team_lead_route.ts"),
+		import("../stop_delivery/stop_reader_launch.ts"),
+		import("../model_settings/host_models.ts"),
 	]);
 	const env = remoteEnv({ host: process.env.PROBE_MACHINE ?? "lightning", user: process.env.PROBE_MACHINE_USER ?? "s_01k9xgh7h66t2p78ew1t90t100" });
-	for (const dir of [env.cwd, SESSION_DIR]) await env.createDir(dir, { recursive: true }, BACKGROUND_CONTEXT);
-	const ports = secondMachinePort(env, wrapPriority);
+	for (const dir of [env.cwd, DEFAULT_SESSION_DIR]) await env.createDir(dir, { recursive: true }, BACKGROUND_CONTEXT);
+	const models = resolveHostModels({ flags: o.flags, env: process.env, machine: await machineModelSettings(secondMachinePort(env), o.envFile) });
+	const ports = secondMachinePort(env, stopReaderWrap(models.stopReader, o.envFile));
+	const piArgs = teamLeadPiArgs(models.teamLead, o.launch?.piArgs ?? []);
+	const launch = o.launch === undefined ? undefined : { ...o.launch, piArgs };
 	const route = createRpcTeamLeadRoute({
 		env,
-		sessionDir: SESSION_DIR,
+		sessionDir: DEFAULT_SESSION_DIR,
 		...(jobsRoot === undefined ? {} : { jobsRoot }),
 		leafId: (file) => newestLeafId(ports, file),
-		...(launch === undefined ? {} : { launch }),
+		...(launch === undefined ? { piArgs } : { launch }),
 		...(reposRoot === undefined ? {} : { repos: { reposRoot, ports, exists: async (path: string) => (await ports.run(["test", "-e", path], { cwd: ".", timeoutMs: 60_000 })).exitCode === 0 } }),
 		onError: (error, childId) => console.error(`[route error] ${childId}: ${String(error).slice(0, 300)}`),
 	});
-	return { route, ports };
+	return { route, ports, models };
 }
 
 /** The Telegram user ids of `--telegram-allow <id,id>`, or undefined without the option. */
@@ -147,7 +156,13 @@ async function main(): Promise<void> {
 		vaultDir, modelKeyEnv, envFile, piPath: values["pi-path"], piArgs: values["pi-arg"],
 		...(sandboxEnabled ? { sandbox: { readOnly: sandboxReadOnly, nvmDir: nvmDir as string, agentTemplateDir: agentTemplateDir as string } } : {}),
 	};
-	const teamLeads = task === undefined && values["team-leads"] === undefined ? NO_TEAM_LEAD : await lightningTeamLeads(launch, jobsRoot, reposRoot);
+	const { resolveHostModels } = await import("../model_settings/host_models.ts");
+	const flags = { orchestrator: values.model, inspector: values["inspector-model"] };
+	const teamLeads = task === undefined && values["team-leads"] === undefined
+		? { ...NO_TEAM_LEAD, models: resolveHostModels({ flags, env: process.env }) }
+		: await lightningTeamLeads({ launch, envFile, jobsRoot, reposRoot, flags });
+	const { route, ports, models } = teamLeads;
+	console.log(`models: ${Object.entries(models).map(([use, model]) => `${use}=${model}`).join(" ")}`);
 	const [{ startOversightHost }, { serveWebPage }, { openPolicySource }, { createRedactor, DEFAULT_KEY_NAMES }] = await Promise.all([
 		import("../team_lead_oversight/oversight_host.ts"),
 		import("./web_gateway.ts"),
@@ -158,9 +173,10 @@ async function main(): Promise<void> {
 	let telegram: TelegramGateway | undefined;
 	const host = await startOversightHost({
 		storeFile: values.store,
-		model: values.model ?? DEFAULT_MODEL,
-		inspectorModel: values["inspector-model"],
-		...teamLeads,
+		model: models.orchestrator,
+		inspectorModel: models.inspector,
+		route,
+		ports,
 		...(vaultDir === undefined || launch === undefined ? {} : { secrets: { vaultDir, launch, redactor: createRedactor({ keyNames: [...DEFAULT_KEY_NAMES, ...modelKeyEnv] }) } }),
 		policy,
 		decider: { fetch, env: process.env },

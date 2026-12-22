@@ -38,12 +38,15 @@ export async function learnSecrets(ports: ProcessPort, o: { vaultDir: string; re
 	o.redactor.add(Object.entries(values).map(([name, value]) => ({ name, value })));
 }
 
-/** The value of each `NAME=value` line of a dotenv text. `export` and one pair of quotes around the value are dropped. A comment or another line gives nothing. */
+/**
+ * The value of each `NAME=value` line of a dotenv text. `export` and one pair of quotes around the value are dropped. A comment or another line gives nothing,
+ * and so does a model setting of the host (`PRIORITY_..._MODEL`): a model name is not a secret.
+ */
 export function dotenvValues(text: string): string[] {
 	const values: string[] = [];
 	for (const line of text.split("\n")) {
 		const found = /^\s*(?:export\s+)?[A-Za-z_][A-Za-z0-9_]*=(.*?)\r?$/.exec(line);
-		if (found !== null) values.push((found[1] as string).replace(/^(["'])(.*)\1$/, "$2"));
+		if (found !== null && !/^\s*(?:export\s+)?PRIORITY_[A-Z_]+_MODEL=/.test(line)) values.push((found[1] as string).replace(/^(["'])(.*)\1$/, "$2"));
 	}
 	return values;
 }

@@ -5,8 +5,6 @@ import type { TranscriptRef } from "../stop_delivery/team_lead_route.ts";
 /** The only tools of the inspector session. None of them writes a file or runs a command. */
 export const INSPECTION_TOOLS = ["read", "grep", "find", "ls"];
 
-/** The model of the inspector session when the caller names none. */
-export const DEFAULT_INSPECTOR_MODEL = "ollama/deepseek-v4-pro:cloud";
 const DEFAULT_TIMEOUT_MS = 300_000;
 const HEAD_TIMEOUT_MS = 60_000;
 

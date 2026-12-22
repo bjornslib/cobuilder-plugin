@@ -90,6 +90,14 @@ describe("start", () => {
 		expect(argv.slice(at, at + 4)).toEqual(["--mode", "rpc", "--session", sessionFile]);
 	});
 
+	it("passes `piArgs` to a team lead that starts with no launch", async () => {
+		const createRpcTeamLeadRoute = await loadCreateRpcTeamLeadRoute();
+		const { env } = fakeEnv("/work/box");
+		const route = createRpcTeamLeadRoute({ env, sessionDir: SESSION_DIR, leafId: async () => "leaf-1", piArgs: ["--provider", "openrouter", "--model", "a/b"] });
+		const { sessionFile } = await route.start("Fix the reader");
+		expect(opened.calls[0]?.options.argv).toEqual(["pi", "--mode", "rpc", "--session", sessionFile, "--provider", "openrouter", "--model", "a/b"]);
+	});
+
 	it("gives a child id and a session file in the session folder, one pair for each team lead", async () => {
 		const { route } = await makeRoute();
 		const first = await route.start("Task one");
