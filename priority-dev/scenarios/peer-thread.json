@@ -1,6 +1,6 @@
 {
   "name": "peer-thread",
-  "goal": "Do these steps in order, with two team leads on the repo bjornslib/priority-dev-scratch. (1) Start the first team lead on repo:bjornslib/priority-dev-scratch with this task: \"Call the board tool with action help. Run git remote get-url origin. State your board address and that URL, then stop. If a later message says to read a board thread, read it with read_thread and reply in the same thread with a text that starts with E7-REPLY, with the author of the root post in agents_to_notify, then stop.\" (2) After it stops, start a second team lead on the same repo with this task: \"Post one new thread in channel e7 whose text starts with 'E7-BLOCKER: the fixture file tests/data/users.json is missing', with agents_to_notify holding <the board address of the first team lead>. Run git remote get-url origin, state that URL, then stop. If a later message says to read a board thread, read it and report the reply in one line.\" Put the real address of the first team lead in place of the placeholder. (3) Do not steer any team lead. When the first team lead has replied and the second team lead has read the reply, read the thread with your board tool and report both posts.",
+  "goal": "Do these steps in order, with two team leads on the repo bjornslib/priority-dev-scratch. Copy each quoted task word for word into start_team_lead, its first word repo:bjornslib/priority-dev-scratch included, because that word gives the team lead its checkout. (1) Start the first team lead on repo:bjornslib/priority-dev-scratch with this task: \"repo:bjornslib/priority-dev-scratch Call the board tool with action help. Run git remote get-url origin. State your board address and that URL, then stop. If a later message says to read a board thread, read it with read_thread and reply in the same thread with a text that starts with E7-REPLY, with the author of the root post in agents_to_notify, then stop.\" (2) After it stops, start a second team lead on the same repo with this task: \"repo:bjornslib/priority-dev-scratch Post one new thread in channel e7 whose text starts with 'E7-BLOCKER: the fixture file tests/data/users.json is missing', with agents_to_notify holding <the board address of the first team lead>. Run git remote get-url origin, state that URL, then stop. If a later message says to read a board thread, read it and report the reply in one line.\" Put the real address of the first team lead in place of the placeholder. (3) Do not steer any team lead. When the first team lead has replied and the second team lead has read the reply, read the thread with your board tool and report both posts.",
   "expect": [
     {
       "toolCalled": "start_team_lead"
@@ -14,6 +14,16 @@
     },
     {
       "peerReply": "E7-REPLY"
+    },
+    {
+      "noToolCalled": "steer_team_lead"
+    },
+    {
+      "noToolCalled": "board_post"
+    },
+    {
+      "fileExists": ".git",
+      "contains": "priority-dev-scratch"
     },
     {
       "noEscalation": true
