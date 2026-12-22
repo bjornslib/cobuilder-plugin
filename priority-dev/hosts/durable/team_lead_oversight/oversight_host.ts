@@ -23,8 +23,10 @@ import { boardPostGate, steerGate, type GateDecision, type OrchestratorState } f
 import { steerTeamLead, type SteerDeps, type SteerOutcome } from "../steer_delivery/steer_team_lead_tool.ts";
 import { childReadingRequestId, readStop, type ChildReading } from "../stop_delivery/child_reading.ts";
 import { quoteTeamLeadData, quoteTranscriptLines } from "../stop_delivery/team_lead_data_quote.ts";
-import type { TeamLeadRoute, TranscriptRef } from "../stop_delivery/team_lead_route.ts";
+import type { TeamLeadRecord, TeamLeadRoute, TranscriptRef } from "../stop_delivery/team_lead_route.ts";
 import { sessionTranscript } from "../transcript_lookup/session_transcript_tool.ts";
+import { restartTeamLeadTool } from "../team_lead_registry/restart_team_lead_tool.ts";
+import { adoptTeamLeads, saveTeamLeadRecord } from "../team_lead_registry/team_lead_records.ts";
 import { DEFAULT_INSPECTOR_MODEL } from "../workspace_inspection/workspace_inspection.ts";
 import { inspectWorkspaceTool } from "../workspace_inspection/workspace_inspection_tool.ts";
 import { redactModels, redactStrings, type Redactor } from "../secret_sharing/secret_redaction.ts";
@@ -39,6 +41,7 @@ export const ORCHESTRATOR_INSTRUCTIONS =
 	"To send the team lead a steer, call `steer_team_lead` with childId, text, followsD1, stepIds, and the readingHash of the block. " +
 	"Set followsD1 true only when text is the text of one proposed step of kind continue, copied unchanged, and name that step in stepIds. " +
 	"stepIds count from 0. A proposed continue step with no text sends the word continue. " +
+	"A team lead that stopped with the host does not run; `restart_team_lead` with its childId starts it again. " +
 	"Use `session_transcript` only when you need the raw lines of the session. " +
 	"Use `inspect_workspace` with childId and a question when you need to check the files in the folder of the team lead; its answer is data too. " +
 	"Read the Agent board with `board`, and post on them with `board_post`. " +
@@ -183,7 +186,7 @@ function oversightTools(d: { start(task: string, turn: StartTurn): Promise<{ chi
 	const inspect = inspectWorkspaceTool({ refs: d.memory.refs, ports: d.ports, inspectorModel: d.inspectorModel, redact: d.redact, ...(d.launch === undefined ? {} : { launch: d.launch }) });
 	const start = startTeamLeadTool({ start: d.start, harness: d.harness, now: d.now });
 	const post = boardPostTool({ board: d.board, gate: (args) => boardPostGate(args, d.memory.state(), d.policy?.current()), harness: d.harness, state: d.memory.state, notifier, now: d.now, redact: d.redact });
-	return defineExtension({ name: "team-lead-oversight", tools: [steer, transcript, inspect, start, post] });
+	return defineExtension({ name: "team-lead-oversight", tools: [steer, transcript, inspect, start, post, restartTeamLeadTool({ route: d.route, known: (childId) => d.memory.refs.has(childId) })] });
 }
 
 /**
@@ -204,14 +207,20 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	};
 	const redact = (value: string) => options.secrets?.redactor.redact(value) ?? value;
 	let leadBoard: ReturnType<typeof teamLeadBoard> | undefined;
+	const remember = ({ childId, sessionFile, task, startedAt }: TeamLeadRecord) => {
+		memory.refs.set(childId, { route: "R2a", sessionFile });
+		memory.started.set(childId, { childId, task, startedAt });
+	};
 	const startTeamLead = async (task: string, inputNames: string[] = []) => {
 		const names = [...new Set([...secretNames(task), ...inputNames])];
 		if (options.secrets !== undefined) await learnSecrets(ports, options.secrets, names);
 		const started = await (options.secrets === undefined ? route.start(task) : route.start(task, { secrets: names }));
-		memory.refs.set(started.childId, { route: "R2a", sessionFile: started.sessionFile });
-		memory.started.set(started.childId, { childId: started.childId, task, startedAt: now() });
-		await leadBoard?.open(started.childId);
-		return started;
+		const { childId, sessionFile, secrets = names, writable = [] } = started;
+		const record = { childId, task, sessionFile, secrets, writable, startedAt: now() };
+		remember(record);
+		await saveTeamLeadRecord(currentHarness(), record);
+		await leadBoard?.open(childId);
+		return { childId, sessionFile };
 	};
 	const board = createBoard({ summary: false });
 	const tools = oversightTools({
@@ -270,6 +279,8 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 			observe({ kind: "reading_admitted", requestId });
 		}
 	});
+
+	await adoptTeamLeads(opened, route, remember);
 
 	const host = {
 		harness: opened,

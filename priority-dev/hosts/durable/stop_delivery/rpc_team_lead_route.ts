@@ -11,7 +11,7 @@ import { type LaunchOptions, teamLeadArgv } from "../secret_sharing/team_lead_la
 import { secretNames } from "../secret_sharing/secret_vault.ts";
 import type { TeamLeadBoard } from "../team_lead_board/team_lead_board_contract.ts";
 import { answerBoardDialog } from "./board_dialog.ts";
-import type { TeamLeadRoute } from "./team_lead_route.ts";
+import type { TeamLeadRecord, TeamLeadRoute } from "./team_lead_route.ts";
 
 type RpcProcess = Awaited<ReturnType<typeof openProcess>>;
 type StopHandler = Parameters<TeamLeadRoute["onStop"]>[0];
@@ -146,11 +146,20 @@ async function prepareRepo(setting: { repos: ReposSetting; launch: LaunchOptions
 	return mirror;
 }
 
-async function startLead(hub: Hub, task: string, startOptions: StartOptions): Promise<{ childId: string; sessionFile: string }> {
+/** The job folder of a team lead, when it has one, and the folder that its Pi runs in. */
+function jobFolders(options: RouteOptions, childId: string): { jobDir: string | undefined; workDir: string } {
+	const jobDir = options.jobsRoot === undefined ? undefined : posix.join(options.jobsRoot, childId);
+	return { jobDir, workDir: jobDir === undefined ? options.env.cwd : posix.join(jobDir, "work") };
+}
+
+function newLead(o: Pick<Lead, "sessionFile" | "workDir" | "secrets" | "writable">): Lead {
+	return { ...o, process: undefined, token: {}, steers: [], stops: Promise.resolve() };
+}
+
+async function startLead(hub: Hub, task: string, startOptions: StartOptions): ReturnType<TeamLeadRoute["start"]> {
 	const { options } = hub;
 	const childId = `team-lead-${randomUUID()}`;
-	const jobDir = options.jobsRoot === undefined ? undefined : posix.join(options.jobsRoot, childId);
-	const workDir = jobDir === undefined ? options.env.cwd : posix.join(jobDir, "work");
+	const { jobDir, workDir } = jobFolders(options, childId);
 	const sessionDir = jobDir === undefined ? options.sessionDir : posix.join(jobDir, "session");
 	if (jobDir !== undefined) {
 		await options.env.createDir(workDir, { recursive: true }, BACKGROUND_CONTEXT);
@@ -160,19 +169,19 @@ async function startLead(hub: Hub, task: string, startOptions: StartOptions): Pr
 	const repoSetting = options.repos === undefined || options.launch === undefined ? undefined : { repos: options.repos, launch: options.launch };
 	const repo = repoSetting === undefined ? undefined : repoOf(task);
 	const secrets = startOptions?.secrets ?? secretNames(task);
-	const lead: Lead = { sessionFile, workDir, secrets: repo === undefined ? secrets : [...new Set([...secrets, TOKEN_NAME])], writable: [], process: undefined, token: {}, steers: [], stops: Promise.resolve() };
+	const lead = newLead({ sessionFile, workDir, secrets: repo === undefined ? secrets : [...new Set([...secrets, TOKEN_NAME])], writable: [] });
 	if (repoSetting !== undefined && repo !== undefined) lead.writable = [await prepareRepo(repoSetting, { repo, childId, sessionFile, workDir })];
 	const process = await launch(hub, childId, lead);
 	hub.leads.set(childId, lead);
 	process.write(jsonLine({ type: "prompt", message: task }));
-	return { childId, sessionFile };
+	return { childId, sessionFile, secrets: lead.secrets, writable: lead.writable };
 }
 
 /**
  * Route R2a. Each team lead is one `pi --mode rpc --session <file>` process on the second machine, started through pi-env `openProcess`.
  * A stop is the `agent_settled` event on stdout. A steer is one `prompt` line with `streamingBehavior: "steer"` on stdin: Pi starts a run with it at a stop,
  * and queues it as a steer during a run. A plain `steer` line only queues, and an idle Pi never delivers it. The steer is answered when Pi answers.
- * A restart starts a new process on the same session file and sends no task.
+ * A restart starts a new process on the same session file and sends no task. `adopt` takes the stored record of a lead of an earlier host run, with no process.
  * With `launch`, each team lead starts through `teamLeadArgv`, with the secrets that `start` names, or else those that its task names as `secret:NAME`, and keeps them at a restart.
  * A board dialog of a team lead is answered on the pipe that asked, and only while that process lives.
  * With `repos`, a task that names `repo:owner/name` gets the shared mirror of that repo and a worktree on `pl/<childId>`, before its Pi starts.
@@ -206,5 +215,9 @@ export function createRpcTeamLeadRoute(options: RouteOptions): TeamLeadRoute {
 			lead.process = undefined;
 			await launch(hub, childId, lead);
 		},
+		async adopt({ childId, sessionFile, secrets, writable }) {
+			if (!hub.leads.has(childId)) hub.leads.set(childId, newLead({ sessionFile, workDir: jobFolders(options, childId).workDir, secrets: [...secrets], writable: [...writable] }));
+		},
+		running: (childId) => hub.leads.get(childId)?.process !== undefined,
 	};
 }
