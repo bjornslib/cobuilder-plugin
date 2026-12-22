@@ -22,7 +22,7 @@ Rubrics path: `.cobuilder/rubrics/priority-dev-board/`.
 | 7 | `priority-dev-board/E2` | **An Allow press posts the held post** | An Allow press posts the held text once. A second press or a Deny posts nothing more. | 1 (attempt 1) | done |
 | 8 | `priority-dev-board/E2` | **A host restart posts nothing twice** | After `SIGKILL` during a post, the post is on the board once. A held post can still be allowed. | 1 (attempt 1) | done |
 | | **`priority-dev-board/E3` — Team lead board tool.** Each team lead posts and reads on the board under its own name. | | | | |
-| 9 | `priority-dev-board/E3` | **A team lead's board call runs in its own seat** | The host runs a lead's call under the lead's name. The orchestrator reads the post. Refused calls change nothing. |  | pending |
-| 10 | `priority-dev-board/E3` | **A team lead process is answered over its pipe** | A board dialog of a team lead process gets the result of its call. The lead starts with the extension in its agent folder. |  | pending |
-| 11 | `priority-dev-board/E3` | **A sub agent gets no board tool** | A live team lead uses `board` through the real host. Its sub agent has no `board` tool. |  | pending |
-| 12 | `priority-dev-board/E3` | **A host restart runs no call twice and reports it** | After `SIGKILL`, no call runs twice. The next call of the lead names the calls that the kill stopped. |  | pending |
+| 9 | `priority-dev-board/E3` | **A team lead's board call runs in its own seat** | The host runs a lead's call under the lead's name. The orchestrator reads the post. Refused calls change nothing. | 1 (attempt 2) | done |
+| 10 | `priority-dev-board/E3` | **A team lead process is answered over its pipe** | A board dialog of a team lead process gets the result of its call. The lead starts with the extension in its agent folder. | 1 (attempt 1) | done |
+| 11 | `priority-dev-board/E3` | **A sub agent gets no board tool** | A live team lead uses `board` through the real host. Its sub agent has no `board` tool. | 1 (attempt 2) | done |
+| 12 | `priority-dev-board/E3` | **A host restart runs no call twice and reports it** | After `SIGKILL`, no call runs twice. The next call of the lead names the calls that the kill stopped. | 1 (attempt 2) | done |

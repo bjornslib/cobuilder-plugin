@@ -30,10 +30,10 @@ Memory (before Gate 3, or Gate 2): absent
 - [x] Slice 6 — An orchestrator post passes the gate   score: 1 on attempt 1   note: —
 - [x] Slice 7 — An Allow press posts the held post   score: 1 on attempt 1   note: —
 - [x] Slice 8 — A host restart posts nothing twice   score: 1 on attempt 1   note: —
-- [ ] Slice 9 — A team lead's board call runs in its own seat   score: —   note: —
-- [ ] Slice 10 — A team lead process is answered over its pipe   score: —   note: —
-- [ ] Slice 11 — A sub agent gets no board tool   score: —   note: —
-- [ ] Slice 12 — A host restart runs no call twice and reports it   score: —   note: —
+- [x] Slice 9 — A team lead's board call runs in its own seat   score: 1 on attempt 2   note: —
+- [x] Slice 10 — A team lead process is answered over its pipe   score: 1 on attempt 1   note: —
+- [x] Slice 11 — A sub agent gets no board tool   score: 1 on attempt 2   note: —
+- [x] Slice 12 — A host restart runs no call twice and reports it   score: 1 on attempt 2   note: —
 
 ## Escalated
 
