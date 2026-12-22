@@ -29,11 +29,14 @@ afterEach(async () => {
 
 const replyRule = (verdict: string, more: Record<string, unknown> = {}): Rule => ({ id: "orchestrator-reply", kinds: ["reply"], verdict, scope: "steer", ...more });
 
+/** The rule that the host appends to a file with none, so these fixtures hold it. */
+const BOARD_STEER: Rule = { id: "board-steer", kinds: ["board-steer"], verdict: "ALLOW" };
+
 /** A file that the engineer edited: fields and rules that the core file does not hold. */
 const oldFile = (reply: Rule) => ({
 	version: 1,
 	note: "mine",
-	rules: [{ id: "continue-nudge", kinds: ["continue"], verdict: "ASK" }, reply, { id: "my-rule", kinds: ["notify"], verdict: "DENY", note: "no pings" }],
+	rules: [{ id: "continue-nudge", kinds: ["continue"], verdict: "ASK" }, reply, { id: "my-rule", kinds: ["notify"], verdict: "DENY", note: "no pings" }, BOARD_STEER],
 });
 
 async function openSource(): Promise<PolicySource> {
@@ -72,7 +75,7 @@ describe("opening a policy file with no board-post in orchestrator-reply", () =>
 describe("opening a policy file that needs no change", () => {
 	// One line, which no rewrite by the host gives.
 	it.each([
-		["has no rule orchestrator-reply", JSON.stringify({ version: 1, rules: [{ id: "my-rule", kinds: ["reply"], verdict: "ASK" }] })],
+		["has no rule orchestrator-reply", JSON.stringify({ version: 1, rules: [{ id: "my-rule", kinds: ["reply"], verdict: "ASK" }, BOARD_STEER] })],
 		["lists board-post already", JSON.stringify(oldFile({ ...replyRule("ASK"), kinds: ["reply", "board-post"] }))],
 		["is not JSON", BROKEN_JSON],
 		["holds an invalid rule", JSON.stringify(oldFile(replyRule("MAYBE")))],

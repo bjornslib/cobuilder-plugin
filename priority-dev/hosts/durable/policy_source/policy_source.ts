@@ -1,7 +1,7 @@
 import { constants, copyFileSync, existsSync, readFileSync, statSync } from "node:fs";
 import { type PolicyFile, parsePolicyFile } from "../../../core/policy_execution/policy_file.ts";
 import { type Policy, policyFromFile } from "../../../core/policy_execution/priority_policy.ts";
-import { addBoardPostKind, AnswerSwitchRefused, writeAnswers } from "./answer_switch.ts";
+import { addBoardPostKind, addBoardSteerRule, AnswerSwitchRefused, writeAnswers } from "./answer_switch.ts";
 import { appendPolicyChange } from "./policy_change_log.ts";
 
 /** The state of the rule orchestrator-reply in the policy file: on for ALLOW or DECIDE, off for ASK, custom for another verdict or no rule, error when the file did not load. */
@@ -38,12 +38,13 @@ function load(file: string): Loaded {
 
 /**
  * Open the policy file `file`. When it is missing, copy `defaultFile` to it once; `defaultFile` is never written.
- * A file of an earlier version gets `board-post` in the kinds of orchestrator-reply.
+ * A file of an earlier version gets `board-post` in the kinds of orchestrator-reply, and the rule `board-steer`.
  * A file that does not parse or validate gives the policy with no file rules and the answer switch `error`, and `log` gets the reason once for each change of the file.
  */
 export function openPolicySource(o: { file: string; defaultFile: string; now(): number; log?(message: string): void }): PolicySource {
 	if (!existsSync(o.file)) copyFileSync(o.defaultFile, o.file, constants.COPYFILE_EXCL);
 	addBoardPostKind(o.file);
+	addBoardSteerRule(o.file);
 	const log = o.log ?? ((message: string) => console.error(message));
 	let seen: string | undefined;
 	let loaded: Loaded = { policy: NO_FILE_RULES, state: "error" };

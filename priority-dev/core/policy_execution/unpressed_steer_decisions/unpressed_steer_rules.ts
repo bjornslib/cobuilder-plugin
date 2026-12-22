@@ -1,4 +1,5 @@
 // The five rules of the unpressed steer, as rules of the policy. They apply to a steer to a child: a `continue` or `reply` action whose payload holds a `childId`.
+// `unknown-team-lead` also applies to a `board-steer`.
 // The first DENY wins, then the first ASK, then the first ALLOW. The ALLOW still passes the two ADR-0053 guards of evaluate, so it needs `score_holds`.
 import type { Action, State } from '../evaluate'
 import type { Rule } from '../priority_policy'
@@ -22,9 +23,9 @@ const steerWhen = (test: (action: Action, state: State) => boolean) => (action: 
 export const UNPRESSED_STEER_RULES: Rule[] = [
   {
     id: 'unknown-team-lead',
-    kinds: ['continue', 'reply'],
+    kinds: ['continue', 'reply', 'board-steer'],
     verdict: 'DENY',
-    when: steerWhen((action, state) => !(state.teamLeads ?? []).includes(action.payload.childId as string)),
+    when: (action, state) => (isSteer(action) || action.kind === 'board-steer') && !(state.teamLeads ?? []).includes(action.payload.childId as string),
   },
   {
     id: 'needs-human-or-abstain',

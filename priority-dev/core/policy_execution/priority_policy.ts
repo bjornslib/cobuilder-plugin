@@ -1,4 +1,4 @@
-// The policy of priority.dev: the rules of priority-policy.json, and the rules of the unpressed steer.
+// The policy of priority.dev: the rules of priority-policy.json, the rules of the unpressed steer, and the rule of the fixed steer.
 import { readFileSync } from 'node:fs'
 import type { Action, State } from './evaluate'
 import { parsePolicyFile, type DeciderRule, type PolicyFile, type RuleVerdict } from './policy_file'
@@ -17,11 +17,23 @@ export type Policy = { version: 1; rules: Rule[] }
 // evaluate applies a file rule with scope "steer" only to a steer that the orchestrator wrote.
 const isNotChildSteer = (action: Action): boolean => action.kind === 'board-post' || !isSteer(action)
 
-/** The policy of the data of a policy file: the rules of the unpressed steer, then the rules of the file. */
+// The host wakes a team lead with a fixed line. The engineer keeps a lead that waits on him: a question, a failed read, or needs_human not false.
+const LEAD_WAITS_FOR_ENGINEER: Rule = {
+  id: 'lead-waits-for-engineer',
+  kinds: ['board-steer'],
+  verdict: 'ASK',
+  when: (_action, state) => {
+    if (state.newest === null) return false
+    const { stop_kind, state: readState, result } = state.newest.reading
+    return stop_kind === 'question' || readState === 'failed' || result?.needs_human !== false
+  },
+}
+
+/** The policy of the data of a policy file: the rules of the unpressed steer, the rule of the fixed steer, then the rules of the file. */
 export function policyFromFile(file: PolicyFile): Policy {
   return {
     version: 1,
-    rules: [...UNPRESSED_STEER_RULES, ...file.rules.map((rule): Rule => (rule.scope === 'steer' ? { ...rule } : { ...rule, when: isNotChildSteer }))],
+    rules: [...UNPRESSED_STEER_RULES, LEAD_WAITS_FOR_ENGINEER, ...file.rules.map((rule): Rule => (rule.scope === 'steer' ? { ...rule } : { ...rule, when: isNotChildSteer }))],
   }
 }
 
