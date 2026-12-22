@@ -284,6 +284,13 @@ A restart adds a second block form. It holds the pending outcomes of one team le
   counts that stop as `failed`. A restart does not end the hold.
 - The hold trusts the reader. A Reading that misses a question does not hold the lead.
 
+### Readings after a restart (epic E4)
+
+- The host saves the newest Reading of each team lead, redacted, and restores it
+  when it adopts the lead. A steer on that stop is not stale.
+- A new stop removes the saved Reading before the read starts, so a kill during a
+  read restores nothing.
+
 ### The board view (epic E6)
 
 - Read-only routes: `/api/board` and `/api/board/thread/<id>`.

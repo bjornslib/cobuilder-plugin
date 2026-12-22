@@ -30,6 +30,7 @@ Rubrics path: `.cobuilder/rubrics/priority-dev-board/`.
 | 13 | `priority-dev-board/E4` | **The orchestrator starts a stopped team lead again** | After a host restart, `restart_team_lead` runs the same lead on its session file, with its seat and its notices. | 1 (attempt 1) | done |
 | 14 | `priority-dev-board/E4` | **A post that names the orchestrator wakes it once** | An idle orchestrator gets one quoted input for a group of posts that name it, also across a host kill. | 1 (attempt 2) | done |
 | 15 | `priority-dev-board/E4` | **A restart reports each interrupted call to the orchestrator** | After a restart, one `board-pending` input for each lead names the interrupted calls. | 1 (attempt 1) | done |
+| 20 | `priority-dev-board/E4` | **A restarted host keeps each lead's newest Reading** | After a restart, a steer on a lead's last stop is sent, and a finished lead does not show as working. |  | pending |
 | | **`priority-dev-board/E5` — Team lead wake.** A post wakes the named team lead with one fixed line. | | | | |
 | 16 | `priority-dev-board/E5` | **The policy decides a board steer** | `board-steer` is ALLOW for a known lead that does not wait, ASK for one that waits, and DENY for an unknown lead. | 1 (attempt 1) | done |
 | 17 | `priority-dev-board/E5` | **A post that names a team lead wakes it** | A named idle lead gets the fixed line once, at most 10 an hour, with no post text. | 1 (attempt 2) | done |

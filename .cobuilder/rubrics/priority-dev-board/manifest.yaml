@@ -24,3 +24,4 @@ slices:
   - {id: 17, name: "E5 A post that names a team lead wakes it", weight: 0.35, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core"}
   - {id: 18, name: "E5 A lead that waits on you needs your press", weight: 0.35, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core"}
   - {id: 19, name: "E8 Leads and the orchestrator talk on the board", weight: 1.0, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core --workspace probes/board_seat"}
+  - {id: 20, name: "E4 A restarted host keeps each lead's newest Reading", weight: 0.3, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core"}
