@@ -54,7 +54,8 @@ parser keeps the last duplicate in silence, so the hook is necessary.
 | `record_commit` differs from the commit of the record | A warning in `warnings`. The marks still apply |
 | A finding with the effective mark `undecided` | It stays `undecided`. The gate never changes it to `fix` |
 
-The result on stdout is one JSON object.
+The result on stdout is one JSON object, for a pass and for a fail. A fail
+holds `ok` false and `error`.
 
 ```json
 {"ok": true, "applied": 12, "stale": ["<key>"], "warnings": ["record_commit differs"]}
@@ -117,7 +118,7 @@ the page shows the file text in a text box, so the person can copy it by hand.
 |---|---|
 | `commit` | The commit of the scan |
 | `sources` | The file names of the two input records |
-| `marks` | Null until a gate passes. Then it holds `file`, `record_commit`, and `checked_on` of the marks file that the gate read |
+| `marks` | Null until a gate passes. Then `file` is the path of the marks file that the gate read, `record_commit` is the commit that the marks file names, and `checked_on` is the date of the check, as `YYYY-MM-DD` |
 | `findings[].key` | The review key. It is unique in the record |
 | `findings[].type` | The type of the finding. A structure type keeps the prefix `structure:`, as in the scan of 2026-11-30 |
 | `findings[].family` | `habit` or `structure` |

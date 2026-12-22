@@ -20,7 +20,7 @@ SKILL = REPO_ROOT / "plugins" / "architect" / "skills" / "architecture" / "SKILL
 JSON_BLOCK_RE = re.compile(r"```json\s*\n(.*?)```", re.S)
 
 
-def judgment_blocks() -> list[dict]:
+def judgment_file_blocks() -> list[dict]:
     """Return each fenced json block of SKILL.md that parses as a judgment file.
 
     A judgment file is a JSON object with a non-empty `findings` list, the shape
@@ -55,10 +55,10 @@ def put_keys(data: dict, findings: list[dict]) -> None:
         entry["key"] = key
 
 
-def join_with_judgments(root: Path, habit: Path, structure: Path, judgment: Path,
+def join_with_judgments(root: Path, habit: Path, structure: Path, judgment_file: Path,
                         out: Path) -> subprocess.CompletedProcess:
     """Run `join` with one judgment file. Return the process."""
     cmd = [sys.executable, str(REVIEW_FINDINGS), "join", "--repo", str(root),
            "--habit", str(habit), "--structure", str(structure),
-           "--judgments", str(judgment), "--out", str(out)]
+           "--judgments", str(judgment_file), "--out", str(out)]
     return subprocess.run(cmd, capture_output=True, text=True)

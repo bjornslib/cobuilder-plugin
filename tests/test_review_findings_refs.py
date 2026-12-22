@@ -15,7 +15,7 @@ import re
 import sys
 from pathlib import Path
 
-from _review_findings_judgment_refs_support import judgment_blocks, join_with_judgments, put_keys
+from _review_findings_judgment_file_refs_support import judgment_file_blocks, join_with_judgments, put_keys
 from _review_findings_render_support import BEGIN, END, make_report, run_render
 from _review_findings_scan_support import full_payload, run_join, run_scan, sample_repo, stubbed_path
 from _review_findings_support import load_record, write_json
@@ -154,7 +154,7 @@ def test_template_holds_the_marker_pair_exactly_once():
 
 
 def test_skill_holds_a_fenced_json_example_of_a_judgment_file():
-    blocks = judgment_blocks()
+    blocks = judgment_file_blocks()
     assert blocks, "SKILL.md holds no fenced json example of a judgment file"
     for entry in blocks[0]["findings"]:
         assert isinstance(entry, dict), f"a judgment example entry is not an object: {entry!r}"
@@ -164,7 +164,7 @@ def test_skill_holds_a_fenced_json_example_of_a_judgment_file():
 
 
 def test_the_judgment_example_joins_by_key_and_sets_each_judgment(tmp_path):
-    blocks = judgment_blocks()
+    blocks = judgment_file_blocks()
     assert blocks, "SKILL.md holds no fenced json example of a judgment file"
     root = sample_repo(tmp_path)
     scan_proc, scan_out, _ = run_scan(root, tmp_path / "scan", stubbed_path(full_payload(), tmp_path / "stub"))

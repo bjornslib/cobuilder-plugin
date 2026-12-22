@@ -8,6 +8,7 @@
 Usage: uv run shared/review_findings.py join --repo <dir> --habit <file> --structure <file> [--judgments <file> ...] --out <record.json>
        uv run shared/review_findings.py scan --repo <dir> --out <habit-scan-all.json>
        uv run shared/review_findings.py render --record <review-findings.json> --into <technical report>
+       uv run shared/review_findings.py gate  --record <review-findings.json> --marks <review-marks-date.json>
 
 Each finding gets a review key and the blob hash of its file at the record commit. Every
 finding starts with the judgment `unjudged` and the mark null. The command exits 1 and
@@ -22,15 +23,23 @@ the record in every case, and exits 1 with the reason on stderr when `available`
 the technical report. It inlines the page styles and the page script, and writes no mark into
 the record. It exits 1 when the record is unreadable or the report holds no marker pair, or more
 than one.
+
+`gate` checks one marks file against the record. It fails on a key that occurs twice, a mark
+value outside fix, drop, and undecided, or a file with no marks object: it prints
+{"ok": false, "error": ...} on stdout, exits 1, and writes no record. On a pass it sets the
+effective mark of every finding and the marks block, writes the record, prints the result as
+JSON, and exits 0. A stale key or a differing record_commit never fails the gate.
 """
 from __future__ import annotations
 
 import argparse
+import dataclasses
+import datetime
 import json
 import sys
 from pathlib import Path
 
-from review_findings_lib import gitfiles, join, judgments, render, scan, sources
+from review_findings_lib import gate, gitfiles, join, judgments, render, scan, sources
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -49,6 +58,9 @@ def _parser() -> argparse.ArgumentParser:
     renderer = commands.add_parser("render", help="write the finding type blocks into the technical report")
     renderer.add_argument("--record", required=True, type=Path, help="the joined findings record")
     renderer.add_argument("--into", required=True, type=Path, help="the technical report to render into")
+    gater = commands.add_parser("gate", help="check the marks file and write the effective marks into the record")
+    gater.add_argument("--record", required=True, type=Path, help="the joined findings record")
+    gater.add_argument("--marks", required=True, type=Path, help="the marks file to check")
     return parser
 
 
@@ -104,12 +116,30 @@ def _render(args: argparse.Namespace) -> int:
     return 0
 
 
+def _gate(args: argparse.Namespace) -> int:
+    try:
+        record = _load(args.record)
+        marks = gate.load_marks(args.marks.read_text(encoding="utf-8"))
+        result = gate.check(record, marks)
+        source = {"file": str(args.marks), "record_commit": marks.get("record_commit"),
+                  "checked_on": datetime.date.today().isoformat()}
+        gate.apply_marks(record, marks, result, source)
+        args.record.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    except (gate.GateFailure, OSError, ValueError) as exc:
+        print(json.dumps({"ok": False, "error": str(exc)}))
+        return 1
+    print(json.dumps(dataclasses.asdict(result)))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     if args.command == "scan":
         return _scan(args)
     if args.command == "render":
         return _render(args)
+    if args.command == "gate":
+        return _gate(args)
     return _join(args)
 
 
