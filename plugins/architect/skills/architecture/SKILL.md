@@ -315,20 +315,22 @@ hand-off.
     - The section never changes the review score.
     - When a finding holds the judgment `debt`, follow "Propose a backlog design" in `references/structure-review.md`. When the engineer does not decline, that section writes `docs/architecture/designs/<name>/goal.json`.
     - Join the findings. Run `uv run "${CLAUDE_PLUGIN_ROOT}/shared/review_findings.py" join --repo . --habit docs/architecture/review/habit-scan-all.json --structure docs/architecture/review/structure-findings.json --out docs/architecture/review/review-findings.json` from the repo toplevel. The join gives each finding a review key. Every judgment starts at `unjudged`.
-    - Judge the findings. Split the findings into shards of about 50 findings each. Send each shard to one sub agent. Each sub agent reads the source code of every finding in its shard. The sub agent gives each finding one judgment value: `debt`, `accepted`, or `false`. No script writes a judgment. The sub agent writes one judgment file per shard in `docs/architecture/review/`. Run the join again with `--judgments` and the judgment files. The second join sets the judgment value of each matched finding. A judgment file holds this shape.
+    - Judge the findings. Split the findings into shards of about 50 findings each. Send each shard to one sub agent. Each sub agent reads the source code of every finding in its shard at the file and line that the record names. The sub agent gives each finding one judgment value: `debt`, `accepted`, or `false`. No script writes a judgment. Write each reason by hand from the code you read at that file and line. Do not set a value or a reason with a loop or a template for a finding type. A reason names a fact of that finding's code. Two findings of one type do not share one reason text unless the sub agent read the same fact at each line. Tell each sub agent this rule in its task. The judgment and the reason of each finding come from the code at that finding's file and line. No loop or template sets them by finding type. The sub agent writes one judgment file per shard in `docs/architecture/review/`. Run the join again with `--judgments` and the judgment files. The second join sets the judgment value of each matched finding. Copy `key`, `type`, and `raw` from the finding in `review-findings.json` without a change. The join matches each entry by `key`. Add `judgment` with `value` and `reason`.
 
       ```json
       {
         "findings": [
           {
+            "key": "unsafe-eval|shared/alpha.py|fa9b91187362",
             "type": "unsafe-eval",
-            "raw": {"file": "src/app.py", "line": 42, "message": "eval of user input"},
-            "judgment": {"value": "debt", "reason": "eval of user input in a handler"}
+            "raw": {"column": 1, "file": "shared/alpha.py", "line": 2, "message": "eval of input", "source": "ruff:S307"},
+            "judgment": {"value": "debt", "reason": "eval runs the value of a variable as code at this line"}
           },
           {
+            "key": "empty-block|shared/alpha.py|d74ff0ee8da3",
             "type": "empty-block",
-            "raw": {"file": "src/app.py", "line": 10, "message": "empty block"},
-            "judgment": {"value": "accepted", "reason": "intentional placeholder"}
+            "raw": {"column": 1, "file": "shared/alpha.py", "line": 3, "message": "empty block", "source": "ruff:S307"},
+            "judgment": {"value": "accepted", "reason": "the block holds only pass as a deliberate placeholder"}
           }
         ]
       }

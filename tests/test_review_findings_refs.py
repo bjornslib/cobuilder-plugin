@@ -159,8 +159,8 @@ def test_skill_holds_a_fenced_json_example_of_a_judgment_file():
     for entry in blocks[0]["findings"]:
         assert isinstance(entry, dict), f"a judgment example entry is not an object: {entry!r}"
         assert isinstance(entry.get("judgment"), dict), f"the entry {entry.get('key')!r} holds no judgment"
-        assert "key" in entry or ("type" in entry and "raw" in entry), (
-            f"the entry {entry.get('key')!r} names neither a key nor a type and a raw value")
+        assert isinstance(entry.get("key"), str) and entry.get("key") and "type" in entry and "raw" in entry, (
+            f"the entry {entry!r} holds no non-empty key beside a type and a raw value; the join matches by key")
 
 
 def test_the_judgment_example_joins_by_key_and_sets_each_judgment(tmp_path):
