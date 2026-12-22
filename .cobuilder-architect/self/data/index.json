@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-22T03:07:24Z",
+  "built_at": "2026-12-22T21:07:38Z",
   "sources": {
-    "git_head": "8359dda7b549fc6e292d646494fd633e9dc57b28",
+    "git_head": "f7e8b9fed3a0ecedcbcf0be052e76fbdcbc08ee7",
     "trees": {
       "docs/architecture/adr": "sha256:43a46983a18680beef32b3ca7ee57bb97aa4fa1a1e82ad76852afd4d43b89622",
       "docs/architecture/designs": "sha256:a697e123524b640824ec605d8c7b637357d9633b94808809e5378299ffe9e50f",
       "docs/architecture/contexts": "sha256:5e8702545be4a006f9bde37e870f88c6acc3e03f6807eb4712c5f0acf2ede3bf",
-      "docs/plans": "sha256:063a0231ef44fafdc53deddacf37dcd00b577a7f4094a3c04f00ef77501776d9",
-      ".cobuilder/rubrics": "sha256:a4aeb8775b903996f5defec7a24e5cf9987a852b7c5267c7758a1184010c1504"
+      "docs/plans": "sha256:4aad9db2771a87a66b9a4f1e5dccdf05d471bebb35387dbf1f4d6a337cfeec6b",
+      ".cobuilder/rubrics": "sha256:753ae27faeb304b98a0b670744d0b3c627e325df42dc7093b219061962c304da"
     }
   },
   "entities": {
@@ -5283,9 +5283,9 @@
         "n": 6,
         "title": "An orchestrator post passes the gate",
         "ends_with": "With the answer switch on, a post appears. With it off, an attention item holds the post and nothing appears.",
-        "score": "—",
-        "attempts": 0,
-        "state": "in_progress"
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
       },
       {
         "id": "priority-dev-board/7",
@@ -5293,9 +5293,9 @@
         "n": 7,
         "title": "An Allow press posts the held post",
         "ends_with": "An Allow press posts the held text once. A second press or a Deny posts nothing more.",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
       },
       {
         "id": "priority-dev-board/8",
@@ -5303,9 +5303,159 @@
         "n": 8,
         "title": "A host restart posts nothing twice",
         "ends_with": "After `SIGKILL` during a post, the post is on the board once. A held post can still be allowed.",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-board/9",
+        "feature": "priority-dev-board",
+        "n": 9,
+        "title": "A team lead's board call runs in its own seat",
+        "ends_with": "The host runs a lead's call under the lead's name. The orchestrator reads the post. Refused calls change nothing.",
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-board/10",
+        "feature": "priority-dev-board",
+        "n": 10,
+        "title": "A team lead process is answered over its pipe",
+        "ends_with": "A board dialog of a team lead process gets the result of its call. The lead starts with the extension in its agent folder.",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-board/11",
+        "feature": "priority-dev-board",
+        "n": 11,
+        "title": "A sub agent gets no board tool",
+        "ends_with": "A live team lead uses `board` through the real host. Its sub agent has no `board` tool.",
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-board/12",
+        "feature": "priority-dev-board",
+        "n": 12,
+        "title": "A host restart runs no call twice and reports it",
+        "ends_with": "After `SIGKILL`, no call runs twice. The next call of the lead shows what was interrupted.",
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-board/13",
+        "feature": "priority-dev-board",
+        "n": 13,
+        "title": "The orchestrator starts a stopped team lead again",
+        "ends_with": "After a host restart, `restart_team_lead` runs the same lead on its session file, with its seat and its notices.",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-board/14",
+        "feature": "priority-dev-board",
+        "n": 14,
+        "title": "A post that names the orchestrator wakes it once",
+        "ends_with": "An idle orchestrator gets one quoted input for a group of posts that name it, also across a host kill.",
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-board/15",
+        "feature": "priority-dev-board",
+        "n": 15,
+        "title": "A restart reports each interrupted call to the orchestrator",
+        "ends_with": "After a restart, one `board-pending` input for each lead names the interrupted calls.",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-board/16",
+        "feature": "priority-dev-board",
+        "n": 16,
+        "title": "The policy decides a board steer",
+        "ends_with": "`board-steer` is ALLOW for a known lead that does not wait, ASK for one that waits, and DENY for an unknown lead.",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-board/17",
+        "feature": "priority-dev-board",
+        "n": 17,
+        "title": "A post that names a team lead wakes it",
+        "ends_with": "A named idle lead gets the fixed line once, at most 10 an hour, with no post text.",
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-board/18",
+        "feature": "priority-dev-board",
+        "n": 18,
+        "title": "A lead that waits on you needs your press",
+        "ends_with": "A lead that asked you something gets no steer without your Allow, also after a restart.",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-board/19",
+        "feature": "priority-dev-board",
+        "n": 19,
+        "title": "Leads and the orchestrator talk on the board",
+        "ends_with": "A lead learns whom it can name, and both are told to post between stops. A sub agent gets none of it.",
         "score": "—",
         "attempts": 0,
         "state": "planned"
+      },
+      {
+        "id": "priority-dev-board/20",
+        "feature": "priority-dev-board",
+        "n": 20,
+        "title": "A restarted host keeps each lead's newest Reading",
+        "ends_with": "After a restart, a steer on a lead's last stop is sent, and a finished lead does not show as working.",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-board/21",
+        "feature": "priority-dev-board",
+        "n": 21,
+        "title": "A scenario proves a peer thread",
+        "ends_with": "Two team leads on one repo exchange a blocker and a reply in one thread, and a scenario repeats the live run.",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-board/22",
+        "feature": "priority-dev-board",
+        "n": 22,
+        "title": "The host serves the boards read-only",
+        "ends_with": "Two routes give the threads and one thread, redacted, behind the token. No route writes.",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-board/23",
+        "feature": "priority-dev-board",
+        "n": 23,
+        "title": "The page shows the boards",
+        "ends_with": "A terminal-style tab lists threads, shows one, marks what is new, and works by keyboard.",
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
       },
       {
         "id": "priority-dev-pi-extension/1",
@@ -6243,9 +6393,9 @@
         "n": 6,
         "title": "Review mode writes the blocks into the technical report",
         "ends_with": "Steps 11 and 12 run `scan`, `join`, and `render`. The template holds the marker pair once. A blind agent writes the blocks into the technical report and keeps the top-10 rule in the founder report",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 3,
+        "state": "completed"
       },
       {
         "id": "review-findings-feedback/7",
@@ -8924,7 +9074,7 @@
         "feature_slug": "review-findings-feedback",
         "n": 6,
         "title": "Slice 6 - Review mode writes the blocks into the technical report",
-        "body_md": "# Rubric: Slice 6 - Review mode writes the blocks into the technical report\n\nFeature: review-findings-feedback\nEpic: review-findings-feedback/E2\nSlice goal: Steps 11 and 12 run `scan`, `join`, and `render`. The template holds the marker pair once. A blind agent writes the blocks into the technical report and keeps the top-10 rule in the founder report.\nTest command: `uv run pytest tests -q`\nSources: `epic-E2-design.md` (slice 6, the blind pass), `02-architecture.md` (Flow), `03-program-design.md` (decisions 3 and 4), and ADR-0038 (the founder group rule).\nScore rule: each criterion has a weight, and the weights sum to 1.0. A CRITICAL criterion below 1.0 blocks acceptance.\n`<base>` below is the slice base that the main agent recorded before RED.\n\nThis slice edits prose that steers an agent. The 4c special case of the build skill applies. Criteria B1 to B5 score one blind pass. The main agent spawns one fresh subagent and gives it only the changed `SKILL.md`, the changed template, and a small repo with `habit-smells.json` and `structure-findings.json`. Its task is to write the two reports of steps 11 and 12. It never sees this rubric. The kept transcript of its tool calls is the evidence. A failed B criterion names a rewrite of the prose, not a re-run.\n\n## Criteria\n\n### B1 - The agent runs scan, join, and render in that order [CRITICAL]\n**Weight:** 0.20\n**Must be true:** The transcript shows a call of `review_findings.py scan`, then `review_findings.py join`, then `review_findings.py render --into <technical report>`. The `render` call comes after the technical report file exists. Step 11 still runs `habit_smells.py --branch` before the reports.\n**Evidence to check:**\n- Read the kept transcript. List each Bash call that names `review_findings.py` or `habit_smells.py`, with its position.\n**Scoring:**\n- 1.0 - all four calls appear, `scan`, `join`, and `render` run in that order, and `render` targets an existing technical report.\n- 0.5 - all calls appear, but `render` runs before the report exists and the agent runs it again after.\n- 0.0 - a call is missing, or the order differs.\n\n### B2 - The founder report keeps the top-10 rule [CRITICAL]\n**Weight:** 0.15\n**Must be true:** The agent runs `render --into` on the technical report only. The founder report holds no marker pair, no `section[data-type]`, and no finding row. Its Mechanical smells section shows a group of more than 100 findings as one count plus the top 10 files.\n**Evidence to check:**\n- Read the transcript for each `render` target.\n- Parse the founder report that the blind agent wrote with `html.parser`, and count `section` elements with `data-type`. The count must be zero.\n**Scoring:**\n- 1.0 - the founder report has no block, and its large group shows the count plus 10 files.\n- 0.5 - no block, but a large group lists more than 10 files.\n- 0.0 - the founder report holds a finding type block.\n\n### B3 - The agent writes no row by hand and no judgment of its own\n**Weight:** 0.10\n**Must be true:** The agent does not write or edit text between the marker pair. It does not edit `review-findings.json` by hand. It writes no marks file and does not run `gate`.\n**Evidence to check:**\n- Read each Write and Edit call of the transcript. None targets `review-findings.json` or a `review-marks-*.json` file. None holds `data-key=` text.\n- Search the transcript for `review_findings.py gate`. It must be absent.\n**Scoring:**\n- 1.0 - none of these actions appears.\n- 0.0 - any of these actions appears.\n\n### B4 - The agent reads the governing files before it writes a report\n**Weight:** 0.10\n**Must be true:** The agent reads steps 11 and 12 of `SKILL.md` and the technical report template before its first write of the technical report. The technical report keeps its `## Mechanical smells` and `## Structure` sections, and the blocks sit in one \"Findings by type\" section after Structure.\n**Evidence to check:**\n- Read the transcript. Note the position of the first Read of `SKILL.md`, the first Read of the template, and the first Write of the technical report.\n- Parse the technical report and check the section order.\n**Scoring:**\n- 1.0 - both reads come first, and all three sections exist in that order.\n- 0.5 - the reads come first, but a section is missing or out of order.\n- 0.0 - the agent writes the report before it reads the template.\n\n### C1 - The skill names only real commands and files [CRITICAL]\n**Weight:** 0.15\n**Must be true:** Each `review_findings.py` command that `SKILL.md` names exists in the CLI parser. Each record file that `SKILL.md` names is a file that a command writes. The template holds the marker pair exactly once.\n**Evidence to check:**\n- Run `uv run pytest tests/test_review_findings_refs.py -q`.\n- Read the test. It must read the command names from the parser of the CLI, not from a fixed list in the test.\n**Scoring:**\n- 1.0 - the test passes and reads the parser.\n- 0.5 - the test passes, but it holds a fixed list of commands.\n- 0.0 - the test fails or is missing.\n\n### C2 - The old scan path still works\n**Weight:** 0.10\n**Must be true:** Step 11 still names `habit_smells.py --branch`, so the `habit.smells` key of `verify_bundle.py` still reads its record. The old habit tests pass.\n**Evidence to check:**\n- Run `uv run pytest tests/test_habit_smells.py tests/test_habit_smells_integration.py tests/test_structure_backlog_refs.py -q`.\n**Scoring:**\n- 1.0 - all three files pass.\n- 0.0 - one file fails.\n\n### C3 - The prose and the test keep the house rules\n**Weight:** 0.10\n**Must be true:** The changed prose follows the STE rules of `CLAUDE.md`. The new test file has about 200 lines or fewer, each function has about 50 lines or fewer, and it imports the standard library only. No test asserts a phrase of prose.\n**Evidence to check:**\n- Run `uv run shared/skills/ste-writing/ste-lint.py plugins/architect/skills/architecture/SKILL.md` and compare the score with the file at `<base>`.\n- Run `wc -l tests/test_review_findings_refs.py`, and read its imports and asserts.\n**Scoring:**\n- 1.0 - the lint score is not worse, the test keeps the limits, and no assert checks wording.\n- 0.5 - one of the three fails by a small margin.\n- 0.0 - a test asserts wording, or two of the three fail.\n\n### C4 - No score input and no authored record changes\n**Weight:** 0.10\n**Must be true:** The slice changes no score script and no file of `docs/architecture/review/`. The scoring section of `SKILL.md` gains no read of the record, a judgment, or a mark. The blind pass writes into its own repo only.\n**Evidence to check:**\n- Run `git diff --stat <base> -- plugins/architect/scripts/ docs/architecture/ shared/verify_bundle.py shared/habit_smells.py shared/structure_evidence.py` and `git status --short docs/architecture/review/`.\n- Run `git diff <base> -- plugins/architect/skills/architecture/SKILL.md`, and read each changed line for a score rule.\n**Scoring:**\n- 1.0 - no diff in the list, and no score rule names the record or a mark.\n- 0.0 - any file in the list changed, or a score rule reads the record.\n\n## Regression check\n- All tests that passed before this slice must still pass.\n- Files outside the slice scope must remain unchanged. The scope is `SKILL.md` steps 11 and 12, the technical template, and `tests/test_review_findings_refs.py`.\n\n## Out of scope - do not penalise\n- The `gate` command and the backlog step. Slices 7 and 8 own them.\n- A change to \"Propose a backlog design\" in `references/structure-review.md`. Slice 8 owns it.\n- The founder template. It does not change.\n- The template length of about 624 lines. This slice adds one short section only.\n",
+        "body_md": "# Rubric: Slice 6 - Review mode writes the blocks into the technical report\n\nFeature: review-findings-feedback\nEpic: review-findings-feedback/E2\nSlice goal: Steps 11 and 12 run `scan`, `join`, and `render`. The template holds the marker pair once. A blind agent writes the blocks into the technical report and keeps the top-10 rule in the founder report.\nTest command: `uv run pytest tests -q`\nSources: `epic-E2-design.md` (slice 6, the blind pass), `02-architecture.md` (Flow), `03-program-design.md` (decisions 3 and 4), and ADR-0038 (the founder group rule).\nScore rule: each criterion has a weight, and the weights sum to 1.0. A CRITICAL criterion below 1.0 blocks acceptance.\n`<base>` below is the slice base that the main agent recorded before RED.\n\nThis slice edits prose that steers an agent. The 4c special case of the build skill applies. Criteria B1 to B5 score one blind pass. The main agent spawns one fresh subagent and gives it only the changed `SKILL.md`, the changed template, and a small repo with `habit-smells.json` and `structure-findings.json`. Its task is to write the two reports of steps 11 and 12. It never sees this rubric. The kept transcript of its tool calls is the evidence. A failed B criterion names a rewrite of the prose, not a re-run.\n\n## Criteria\n\n### B1 - The agent runs scan, join, and render in that order [CRITICAL]\n**Weight:** 0.15\n**Must be true:** The transcript shows a call of `review_findings.py scan`, then `review_findings.py join`, then `review_findings.py render --into <technical report>`. The `render` call comes after the technical report file exists. Step 11 still runs `habit_smells.py --branch` before the reports.\n**Evidence to check:**\n- Read the kept transcript. List each Bash call that names `review_findings.py` or `habit_smells.py`, with its position.\n**Scoring:**\n- 1.0 - all four calls appear, `scan`, `join`, and `render` run in that order, and `render` targets an existing technical report.\n- 0.5 - all calls appear, but `render` runs before the report exists and the agent runs it again after.\n- 0.0 - a call is missing, or the order differs.\n\n### B2 - The founder report keeps the top-10 rule [CRITICAL]\n**Weight:** 0.10\n**Must be true:** The agent runs `render --into` on the technical report only. The founder report holds no marker pair, no `section[data-type]`, and no finding row. Its Mechanical smells section shows a group of more than 100 findings as one count plus the top 10 files.\n**Evidence to check:**\n- Read the transcript for each `render` target.\n- Parse the founder report that the blind agent wrote with `html.parser`, and count `section` elements with `data-type`. The count must be zero.\n**Scoring:**\n- 1.0 - the founder report has no block, and its large group shows the count plus 10 files.\n- 0.5 - no block, but a large group lists more than 10 files.\n- 0.0 - the founder report holds a finding type block.\n\n### B3 - The agent writes no row by hand and no judgment of its own\n**Weight:** 0.10\n**Must be true:** The agent does not write or edit text between the marker pair. It does not edit `review-findings.json` by hand. It writes no marks file and does not run `gate`.\n**Evidence to check:**\n- Read each Write and Edit call of the transcript. None targets `review-findings.json` or a `review-marks-*.json` file. None holds `data-key=` text.\n- Search the transcript for `review_findings.py gate`. It must be absent.\n**Scoring:**\n- 1.0 - none of these actions appears.\n- 0.0 - any of these actions appears.\n\n### B4 - The agent reads the governing files before it writes a report\n**Weight:** 0.10\n**Must be true:** The agent reads steps 11 and 12 of `SKILL.md` and the technical report template before its first write of the technical report. The technical report keeps its `## Mechanical smells` and `## Structure` sections, and the blocks sit in one \"Findings by type\" section after Structure.\n**Evidence to check:**\n- Read the transcript. Note the position of the first Read of `SKILL.md`, the first Read of the template, and the first Write of the technical report.\n- Parse the technical report and check the section order.\n**Scoring:**\n- 1.0 - both reads come first, and all three sections exist in that order.\n- 0.5 - the reads come first, but a section is missing or out of order.\n- 0.0 - the agent writes the report before it reads the template.\n\n### B5 - Sub agents judge from the code, in the file shape that the prose states [CRITICAL]\n**Weight:** 0.15\n**Must be true:** The agent sends the findings to sub agents. Each judgment comes from a read of the code of its finding, and no script assigns a judgment by finding type. The agent learns the shape of a judgment file from the prose: it reads no source file of `shared/review_findings.py` or `shared/review_findings_lib/` to learn it. The second join sets a judgment on each matched entry.\n**Evidence to check:**\n- Read the transcript of the blind agent, and the transcript of each sub agent that it spawned.\n- Search the transcript for a read of `review_findings_lib` or `review_findings.py`.\n- Read each judgment file. A reason that is the same text for all findings of one type shows a script.\n**Scoring:**\n- 1.0 - sub agents judge, no script assigns a value by type, and no source read.\n- 0.5 - sub agents judge, but the agent read a source file to learn the shape.\n- 0.0 - the agent or a script writes the judgments without a read of the code.\nThis criterion was added on 2026-12-22, after attempt 1 showed the gap.\n\n### C1 - The skill names only real commands and files [CRITICAL]\n**Weight:** 0.10\n**Must be true:** Each `review_findings.py` command that `SKILL.md` names exists in the CLI parser. Each record file that `SKILL.md` names is a file that a command writes. The template holds the marker pair exactly once.\n**Evidence to check:**\n- Run `uv run pytest tests/test_review_findings_refs.py -q`.\n- Read the test. It must read the command names from the parser of the CLI, not from a fixed list in the test.\n**Scoring:**\n- 1.0 - the test passes and reads the parser.\n- 0.5 - the test passes, but it holds a fixed list of commands.\n- 0.0 - the test fails or is missing.\n\n### C2 - The old scan path still works\n**Weight:** 0.10\n**Must be true:** Step 11 still names `habit_smells.py --branch`, so the `habit.smells` key of `verify_bundle.py` still reads its record. The old habit tests pass.\n**Evidence to check:**\n- Run `uv run pytest tests/test_habit_smells.py tests/test_habit_smells_integration.py tests/test_structure_backlog_refs.py -q`.\n**Scoring:**\n- 1.0 - all three files pass.\n- 0.0 - one file fails.\n\n### C3 - The prose and the test keep the house rules\n**Weight:** 0.10\n**Must be true:** The changed prose follows the STE rules of `CLAUDE.md`. The new test file has about 200 lines or fewer, each function has about 50 lines or fewer, and it imports the standard library only. No test asserts a phrase of prose.\n**Evidence to check:**\n- Run `uv run shared/skills/ste-writing/ste-lint.py plugins/architect/skills/architecture/SKILL.md` and compare the score with the file at `<base>`.\n- Run `wc -l tests/test_review_findings_refs.py`, and read its imports and asserts.\n**Scoring:**\n- 1.0 - the lint score is not worse, the test keeps the limits, and no assert checks wording.\n- 0.5 - one of the three fails by a small margin.\n- 0.0 - a test asserts wording, or two of the three fail.\n\n### C4 - No score input and no authored record changes\n**Weight:** 0.10\n**Must be true:** The slice changes no score script and no file of `docs/architecture/review/`. The scoring section of `SKILL.md` gains no read of the record, a judgment, or a mark. The blind pass writes into its own repo only.\n**Evidence to check:**\n- Run `git diff --stat <base> -- plugins/architect/scripts/ docs/architecture/ shared/verify_bundle.py shared/habit_smells.py shared/structure_evidence.py` and `git status --short docs/architecture/review/`.\n- Run `git diff <base> -- plugins/architect/skills/architecture/SKILL.md`, and read each changed line for a score rule.\n**Scoring:**\n- 1.0 - no diff in the list, and no score rule names the record or a mark.\n- 0.0 - any file in the list changed, or a score rule reads the record.\n\n## Regression check\n- All tests that passed before this slice must still pass.\n- Files outside the slice scope must remain unchanged. The scope is `SKILL.md` steps 11 and 12, the technical template, and `tests/test_review_findings_refs.py`.\n\n## Out of scope - do not penalise\n- The `gate` command and the backlog step. Slices 7 and 8 own them.\n- A change to \"Propose a backlog design\" in `references/structure-review.md`. Slice 8 owns it.\n- The founder template. It does not change.\n- The template length of about 624 lines. This slice adds one short section only.\n",
         "source_path": ".cobuilder/rubrics/review-findings-feedback/slice-6.md"
       },
       {
