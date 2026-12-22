@@ -375,7 +375,7 @@ It runs through the RED, GREEN, and VALIDATE loop. The slice is complete when VA
 The `PostToolUse` hook, `plugins/implement/scripts/habit_coach.py`. It runs habit-hooks from the git root after each file that the GREEN agent writes, and it passes the findings back as advice.
 _Avoid_: linter (a linter fails a build, and the coach only advises), reviewer (the draft review judges a design, not a written file)
 
-It never blocks a write. `habit_coach.py --check` proves that the coach works. The check runs one tracked source file through the same path.
+It never blocks a write. `habit_coach.py --check` proves that the coach works. The check runs one tracked source file through the same path. In a repo with TypeScript files, it also fails when ESLint would ignore one of them or resolve a config for only some files.
 
 <a id="gate-4a-4b-4c"></a>
 **Gate 4a / 4b / 4c** (`implement`):

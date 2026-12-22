@@ -27,6 +27,9 @@ source file that it finds. The habit-hooks typescript plugin scans only
 .ts and .tsx files, so the check skips .js and .jsx files. A .js file
 would give a false failure.
 
+When the repo has TypeScript files, the check also asks ESLint how it
+resolves them. See eslint_check.py.
+
 It prints one line. It exits with 0 when the
 coach reports, and with 1 and a reason when it does not. The check ignores
 stdin.
@@ -197,6 +200,13 @@ def check(root: str, runner=run_habit_hooks, stdout=sys.stdout) -> int:
 
     code, text = runner(probe)
     if code == 1 or (code == 0 and not is_unscanned(text)):
+        # Imported here so that a fault in this module never stops the hook.
+        import eslint_check
+
+        drift = eslint_check.problem(root)
+        if drift is not None:
+            stdout.write(f"coaching check failed: {drift}\n")
+            return 1
         stdout.write(f"coaching works: habit-hooks ran on {probe}.\n")
         return 0
 
