@@ -1,10 +1,13 @@
+import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { defineDoc, defineTool, type Harness, type ToolExecutionApi } from "@earendil-works/pi-durable";
 import { arr, obj, opt, str } from "@earendil-works/pi-schema";
 import type { createBoard } from "@howaboua/pi-durable-board";
+import { findAttention, retireAttention } from "../attention_notification/attention_item.ts";
 import { attentionOnBlocked, type Notifier } from "../attention_notification/attention_notifier.ts";
 import { redactStrings } from "../secret_sharing/secret_redaction.ts";
 import type { GateDecision, OrchestratorState } from "../steer_gate/steer_gate.ts";
-import { holdPost } from "./held_post.ts";
+import { type HeldPost, HeldPosts, holdPost } from "./held_post.ts";
+import { claimedByPress } from "./press_held_post.ts";
 import { type BoardPostArgs, runBoardPost } from "./run_board_post.ts";
 
 /** The longest post text or status comment, in characters: the same as for a post of a team lead. */
@@ -42,15 +45,20 @@ function checkedArgs(args: { action: string; text?: string; comment?: string }, 
 }
 
 /** Store the held post first, then open its attention item, so an open item always has its post. */
-async function hold(d: BoardPostDeps, decision: GateDecision, args: BoardPostArgs): Promise<void> {
+async function hold(d: BoardPostDeps, decision: GateDecision, args: BoardPostArgs, taskId: ToolExecutionApi["taskId"]): Promise<void> {
 	const harness = d.harness();
-	await holdPost(harness, decision.actionHash, args);
+	await holdPost(harness, decision.actionHash, args, async (tx) => {
+		(await tx.doc(Committed, taskId)).held = true;
+	});
 	const onBlocked = attentionOnBlocked({ harness, state: d.state, notifier: d.notifier, steer: { text: postSummary(args), now: d.now } });
 	await onBlocked(decision);
 }
 
-/** Set in the commit of the post of one `board_post` task, so a rerun of that task knows that it posted. */
-const Committed = defineDoc<{ posted: boolean }>({
+/**
+ * What one `board_post` task did, so a rerun of that task knows it: `posted` is set in the commit of its post,
+ * and `held` in the commit that holds its post.
+ */
+const Committed = defineDoc<{ posted: boolean; held?: boolean }>({
 	kind: "priority.board_post_committed",
 	version: 1,
 	scope: "task",
@@ -58,18 +66,44 @@ const Committed = defineDoc<{ posted: boolean }>({
 	checkpointWhen: () => false,
 });
 
-/** `api` with a commit that also marks this task as posted. */
-function marking(api: ToolExecutionApi): ToolExecutionApi {
+const said = (value: string) => ({ output: [{ type: "text" as const, text: value }] });
+
+const ON_BOARD = "Board post outcome: the engineer allowed this post. Do not post it again.";
+const CLOSED = "Board post outcome: denied. The held post was closed with nothing posted, and it stays closed. Do not try again.";
+
+/** A held post that this call must not post: the engineer already decided it. The message is the tool result. */
+class Decided extends Error {}
+
+/** The held post with the action hash of a call, and the number of its open item. */
+type Earlier = { post: Readonly<HeldPost>; number: number | undefined } | undefined;
+
+async function earlierHold(harness: Harness, actionHash: string): Promise<Earlier> {
+	const post = await harness.snapshot(HeldPosts, actionHash, BACKGROUND_CONTEXT);
+	if (post === undefined) return undefined;
+	return { post, number: (await findAttention(harness, actionHash))?.number };
+}
+
+/**
+ * `api` with a commit that also marks this task as posted. A held post of the same text is posted by that commit too, and its
+ * item retired, so no Allow posts it again. The commit throws `Decided` when an Allow or a Deny came first.
+ */
+function marking(api: ToolExecutionApi, earlier: Earlier, heldByThisTask: boolean): ToolExecutionApi {
 	const commit: ToolExecutionApi["commit"] = (change, ...rest) =>
 		api.commit(async (tx) => {
+			const held = earlier && (await tx.doc(HeldPosts, earlier.post.actionHash, earlier.post));
+			if (held?.state === "held") {
+				if (earlier?.number !== undefined && (await claimedByPress(tx, held.actionHash, earlier.number))) throw new Decided(ON_BOARD);
+			} else if (held && heldByThisTask) throw new Decided(held.state === "posted" ? ON_BOARD : CLOSED);
 			const value = await change(tx);
 			(await tx.doc(Committed, api.taskId)).posted = true;
+			if (held?.state === "held") {
+				held.state = "posted";
+				await retireAttention(tx, held.actionHash);
+			}
 			return value;
 		}, ...rest);
 	return Object.assign(Object.create(api), { commit });
 }
-
-const said = (value: string) => ({ output: [{ type: "text" as const, text: value }] });
 
 /**
  * The tool `board_post` of the orchestrator. The steer gate decides first: ALLOW posts, ASK holds the post and asks the engineer,
@@ -93,13 +127,24 @@ export function boardPostTool(d: BoardPostDeps) {
 		executionMode: "sequential",
 		execute: async (raw, api, context) => {
 			const args = checkedArgs(raw, d.redact);
-			const post = () => runBoardPost(d.board.tool, args, marking(api), context);
 			// A rerun after the commit of the post: Board answers from its receipt, and the gate must not decide again.
-			if ((await d.harness().snapshot(Committed, api.taskId, context))?.posted) return post();
+			const done = await d.harness().snapshot(Committed, api.taskId, context);
+			if (done?.posted) return runBoardPost(d.board.tool, args, api, context);
+			const heldByThisTask = done?.held === true;
 			const decision = d.gate(args);
-			if (decision.verdict === "ALLOW") return post();
+			const earlier = await earlierHold(d.harness(), decision.actionHash);
+			// A rerun of a call whose held post the engineer decided meanwhile: the decision stands, whatever the gate says now.
+			if (heldByThisTask && earlier && earlier.post.state !== "held") return said(earlier.post.state === "posted" ? ON_BOARD : CLOSED);
+			if (decision.verdict === "ALLOW") {
+				try {
+					return await runBoardPost(d.board.tool, args, marking(api, earlier, heldByThisTask), context);
+				} catch (error) {
+					if (error instanceof Decided) return said(error.message);
+					throw error;
+				}
+			}
 			if (decision.verdict === "DENY") return said(`Board post outcome: denied by the rule ${decision.ruleId}. Nothing was posted.`);
-			await hold(d, decision, args);
+			await hold(d, decision, args, api.taskId);
 			return said(`Board post outcome: held by the rule ${decision.ruleId}. Nothing was posted, and an attention item is open for the engineer. Do not try again.`);
 		},
 	});

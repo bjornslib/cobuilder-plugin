@@ -1,13 +1,16 @@
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import { type ConversationId, defineDoc, type TaskId } from "@earendil-works/pi-durable";
+import { type ConversationId, defineDoc, type TaskId, type Transaction } from "@earendil-works/pi-durable";
 import { findAttention, retireAttention } from "../attention_notification/attention_item.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
 import type { PressDecision, PressOutcome } from "../engineer_channels/engineer_press.ts";
 import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
 import { HeldPosts } from "./held_post.ts";
 
-/** The press task of each allowed attention item. The item number is in the key, so a post that is held again gets a new task. */
-const Presses = defineDoc<{ tasks: Record<string, number> }>({
+/**
+ * The presses of the engineer on held posts: the press task of each Allow, and each Deny. The item number is in the key,
+ * so a post that is held again gets a new press. A store from before the Deny record has no `denied`.
+ */
+const Presses = defineDoc<{ tasks: Record<string, number>; denied?: Record<string, true> }>({
 	kind: "priority.held_post_presses",
 	version: 1,
 	scope: "session",
@@ -17,7 +20,12 @@ const Presses = defineDoc<{ tasks: Record<string, number> }>({
 
 type Press = { host: OversightHost; actionHash: string; number: number };
 
-const pressKey = (p: Press) => `${p.actionHash}#${p.number}`;
+const pressKey = (p: { actionHash: string; number: number }) => `${p.actionHash}#${p.number}`;
+
+/** True when an Allow already claimed this item, so its press task posts it. */
+export async function claimedByPress(tx: Transaction, actionHash: string, number: number): Promise<boolean> {
+	return (await tx.doc(Presses)).tasks[pressKey({ actionHash, number })] !== undefined;
+}
 
 function tell(p: Press, decision: PressDecision, told: string): Promise<void> {
 	return admitHostInput(p.host.harness, p.host.orchestratorId, told, `press:${pressKey(p)}:${decision}`);
@@ -81,29 +89,41 @@ async function allow(p: Press): Promise<PressOutcome> {
 	return posted ? "sent" : "error";
 }
 
-/** After a restart, no press call waits for the tasks of the earlier Allows, so wait for each again and tell how it ended. */
+const tellDenied = (p: Press) => tell(p, "deny", `The engineer denied attention item #${p.number} on the web page. Nothing was posted on the board.`);
+
+/** The press that a key of `Presses` names. */
+function pressOf(host: OversightHost, key: string): Press {
+	const [actionHash, number] = key.split("#") as [string, string];
+	return { host, actionHash, number: Number(number) };
+}
+
+/**
+ * After a restart, no press call waits for the tasks of the earlier Allows, and a Deny may not have reached the orchestrator.
+ * Wait for each task again and tell how it ended, and tell each Deny. The request id of a telling keeps it to once.
+ */
 export async function settleEarlierPresses(host: OversightHost): Promise<void> {
 	const presses = await host.harness.snapshot(Presses, BACKGROUND_CONTEXT);
-	const settled = Object.entries(presses?.tasks ?? {}).map(([key, taskId]) => {
-		const [actionHash, number] = key.split("#") as [string, string];
-		return settle({ host, actionHash, number: Number(number) }, taskId as TaskId<null>);
-	});
-	await Promise.all(settled);
+	const allowed = Object.entries(presses?.tasks ?? {}).map(([key, taskId]) => settle(pressOf(host, key), taskId as TaskId<null>));
+	const denied = Object.keys(presses?.denied ?? {}).map((key) => tellDenied(pressOf(host, key)));
+	await Promise.all([...allowed, ...denied]);
 }
 
 /** Drop the held post and close its item in one commit, unless an Allow claimed it first. */
 async function deny(p: Press): Promise<PressOutcome> {
 	const seen = await heldPost(p);
 	const dropped = await p.host.harness.commit(async (tx) => {
-		if (seen === undefined || (await tx.doc(Presses)).tasks[pressKey(p)] !== undefined) return false;
+		if (seen === undefined) return false;
+		const presses = await tx.doc(Presses);
+		if (presses.tasks[pressKey(p)] !== undefined) return false;
 		const held = await tx.doc(HeldPosts, p.actionHash, seen);
 		if (held.state !== "held") return false;
 		held.state = "denied";
+		presses.denied = { ...presses.denied, [pressKey(p)]: true };
 		await retireAttention(tx, p.actionHash);
 		return true;
 	}, BACKGROUND_CONTEXT);
 	if (!dropped) return "unknown";
-	await tell(p, "deny", `The engineer denied attention item #${p.number} on the web page. Nothing was posted on the board.`);
+	await tellDenied(p);
 	return "denied";
 }
 

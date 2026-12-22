@@ -62,7 +62,8 @@ function machine(): ProcessPort {
 	};
 }
 
-export async function startPostHost(storeFile: string) {
+/** `send` replaces the fake notifier, so a test can keep a call inside its hold. */
+export async function startPostHost(storeFile: string, send?: () => Promise<void>) {
 	const startOversightHost = await loadStartOversightHost();
 	const openPolicySource = await loadOpenPolicySource();
 	const createRedactor = await loadCreateRedactor();
@@ -77,7 +78,7 @@ export async function startPostHost(storeFile: string) {
 		models: model.models,
 		route: fake.route,
 		ports: machine(),
-		notifier: notifications.notifier,
+		notifier: send === undefined ? notifications.notifier : { send },
 		now: () => NOW,
 		policy,
 		secrets: { vaultDir: VAULT_DIR, redactor: createRedactor({ env: {} }) },

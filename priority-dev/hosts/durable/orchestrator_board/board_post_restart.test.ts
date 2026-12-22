@@ -42,7 +42,9 @@ type Held = { number: number; actionHash: string };
  * Run the child until it is dead by SIGKILL: by its own kill point, or by this process once it prints READY.
  * Returns the held post that it printed, if it held one.
  */
-async function killedHost(scenario: "tool" | "allow-press" | "held" | "denied", point?: Point): Promise<Held> {
+type Scenario = "tool" | "allow-press" | "held" | "denied" | "deny-press" | "holding" | "holding-denied" | "holding-allowed" | "holding-allow-press";
+
+async function killedHost(scenario: Scenario, point?: Point): Promise<Held> {
 	const child = spawn(process.execPath, ["--import", RESOLVE_TS, SCRIPT, storeFile, scenario, ...(point === undefined ? [] : [point])], {
 		stdio: ["ignore", "pipe", "pipe"],
 		env: { ...process.env, POST_TEXT: TEXT },
@@ -177,6 +179,84 @@ describe("a host restart and a held post", () => {
 		expect(await added(h)).toEqual([]);
 		expect(attentionItems(h)).toEqual([]);
 		expect(heldPosts(h)).toEqual([expect.objectContaining({ actionHash: held.actionHash, state: "denied" })]);
+	});
+});
+
+/** The engineer switches the answers on while the host is down, so the gate would now allow the post. */
+const answersOn = () => editByHand(`${storeFile}.policy.json`, corePolicyData());
+
+// The host dies after the post is held and before the tool result is recorded, so the call runs again.
+describe("a rerun of a board_post call that had held its post", () => {
+	it("with the answers switched on: posts once and closes the item, so an Allow posts nothing more", { timeout: TIMEOUT }, async () => {
+		const held = await killedHost("holding");
+		answersOn();
+		const h = await restart();
+		await finishedTurn(h);
+		expect(await press(h, held.actionHash, "allow")).toBe("unknown");
+		await settle();
+		expect(await added(h)).toHaveLength(1);
+		expect(attentionItems(h)).toEqual([]);
+		expect(heldPosts(h)).toEqual([expect.objectContaining({ actionHash: held.actionHash, state: "posted" })]);
+	});
+
+	it.each(["on", "off"])("after a Deny, with the answers %s: posts nothing, opens no item, and tells the orchestrator it was denied", { timeout: TIMEOUT }, async (answers) => {
+		const held = await killedHost("holding-denied");
+		if (answers === "on") answersOn();
+		const h = await restart();
+		const results = await finishedTurn(h);
+		await settle();
+		expect(await added(h)).toEqual([]);
+		expect(attentionItems(h)).toEqual([]);
+		expect(heldPosts(h)).toEqual([expect.objectContaining({ actionHash: held.actionHash, state: "denied" })]);
+		expect(results[0]).toMatch(/denied/i);
+		expect(await toldAbout(h, held.number)).toHaveLength(1);
+	});
+
+	it.each(["on", "off"])("after an Allow posted it, with the answers %s: no second post and no new item", { timeout: TIMEOUT }, async (answers) => {
+		await killedHost("holding-allowed");
+		if (answers === "on") answersOn();
+		const h = await restart();
+		const results = await finishedTurn(h);
+		await settle();
+		expect(await added(h)).toHaveLength(1);
+		expect(attentionItems(h)).toEqual([]);
+		expect(results[0]).not.toMatch(/nothing was posted/i);
+	});
+
+	it("while the press task of an Allow has not posted yet, with the answers on: one post", { timeout: TIMEOUT }, async () => {
+		const held = await killedHost("holding-allow-press", "before-commit");
+		answersOn();
+		const h = await restart();
+		await finishedTurn(h);
+		await waitUntil(
+			() => toldAbout(h, held.number),
+			(told) => told.length > 0,
+			10_000,
+		);
+		await settle();
+		expect(await added(h)).toHaveLength(1);
+		expect(attentionItems(h)).toEqual([]);
+	});
+});
+
+describe("a host kill between a Deny and the telling", () => {
+	it("tells the orchestrator once, also after a further restart", { timeout: TIMEOUT }, async () => {
+		const held = await killedHost("deny-press");
+		const first = await restart();
+		await waitUntil(
+			() => toldAbout(first, held.number),
+			(told) => told.length > 0,
+			5_000,
+		);
+		await settle();
+		await first.harness.close(context);
+		open.length = 0;
+		const h = await restart();
+		await settle();
+		const told = await toldAbout(h, held.number);
+		expect(told).toHaveLength(1);
+		expect(told[0]).toMatch(/denied/i);
+		expect(await added(h)).toEqual([]);
 	});
 });
 

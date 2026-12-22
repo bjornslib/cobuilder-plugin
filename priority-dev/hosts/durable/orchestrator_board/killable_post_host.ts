@@ -4,6 +4,12 @@
 //   allow-press  a post is held, the engineer presses Allow, and the process kills itself at the kill point of the board commit
 //   held         a post is held; the process prints READY and waits to be killed
 //   denied       a post is held and denied; the process prints READY and waits to be killed
+//   deny-press   a post is held, the engineer presses Deny, and the process kills itself between the Deny commit and the telling
+// In the `holding` scenarios the notifier never answers, so the post is held and its item open, but the tool result is not recorded:
+//   holding             the process prints READY
+//   holding-denied      the engineer presses Deny, then READY
+//   holding-allowed     the engineer presses Allow, the press posts, then READY
+//   holding-allow-press the engineer presses Allow, and the process kills itself at the kill point of the board commit
 // It prints `ITEM <number> <actionHash>` for a held post.
 import { DatabaseSync } from "node:sqlite";
 import { pressItem } from "../engineer_channels/engineer_press.ts";
@@ -33,28 +39,44 @@ function armKill(): void {
 	};
 }
 
-const h = await startPostHost(storeFile);
+const notified = Promise.withResolvers<void>();
+const hang = () => {
+	notified.resolve();
+	return new Promise<void>(() => {});
+};
+const h = await startPostHost(storeFile, scenario.startsWith("holding") ? hang : undefined);
 const { threadId } = await seedThread(h.harness, h.orchestratorId);
 const post = `BOARD_POST ${JSON.stringify({ action: "reply", thread_id: threadId, text: process.env["POST_TEXT"] })}`;
+
+/** Stay alive with the store open, for the parent to kill. */
+async function ready(): Promise<never> {
+	console.log("READY");
+	setInterval(() => {}, 1000);
+	return new Promise<never>(() => {});
+}
 
 if (scenario === "tool") {
 	armKill();
 	await submitText(h.harness, h.orchestratorId, post);
 } else {
 	await h.policy.setAnswers(false, "engineer");
-	await submitText(h.harness, h.orchestratorId, post);
+	const turn = submitText(h.harness, h.orchestratorId, post);
+	await (scenario.startsWith("holding") ? notified.promise : turn);
 	const item = attentionItems(h).find((found) => found.childId === undefined) as { number: number; actionHash: string } | undefined;
 	if (item === undefined) throw new Error("The call held no post");
 	console.log(`ITEM ${item.number} ${item.actionHash}`);
 	const press = (decision: "allow" | "deny") => pressItem(h.host as unknown as Parameters<typeof pressItem>[0], item.actionHash, decision);
-	if (scenario === "allow-press") {
+	if (scenario === "allow-press" || scenario === "holding-allow-press") {
 		armKill();
 		await press("allow");
 	} else {
-		if (scenario === "denied") await press("deny");
-		console.log("READY");
-		setInterval(() => {}, 1000);
-		await new Promise(() => {});
+		if (scenario === "deny-press") {
+			// The telling is the first use of the conversation after the Deny commit.
+			h.harness.conversation = () => process.kill(process.pid, "SIGKILL") as never;
+		}
+		if (scenario === "denied" || scenario === "deny-press" || scenario === "holding-denied") await press("deny");
+		if (scenario === "holding-allowed") await press("allow");
+		await ready();
 	}
 }
 console.error(`The kill point ${point} of ${scenario} was never reached`);
