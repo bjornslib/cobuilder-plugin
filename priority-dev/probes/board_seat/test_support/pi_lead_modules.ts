@@ -17,6 +17,7 @@ export type SessionContext = { mode: "tui" | "rpc" | "json" | "print" };
 export type ToolCall = { toolName: string; input: Record<string, unknown> };
 export type ToolCallBlock = { block?: boolean; reason?: string };
 export type PriorityBoardPi = {
+	events: { on(channel: string, handler: (data: any) => void): void };
 	registerTool(tool: BoardTool): void;
 	on(event: "session_start", handler: (event: unknown, ctx: SessionContext) => void): void;
 	on(event: "tool_call", handler: (event: ToolCall, ctx: SessionContext) => ToolCallBlock | undefined): void;

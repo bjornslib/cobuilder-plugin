@@ -13,7 +13,10 @@ type SessionContext = { mode: string };
 type ToolCall = { toolName: string; input: Record<string, unknown> };
 type Input = { text: string };
 type Rewrite = { action: "transform"; text: string } | undefined;
+type SpawnOptions = { inheritContext?: unknown } | undefined;
+type Registry = { spawn(pi: unknown, ctx: unknown, type: string, prompt: string, options?: SpawnOptions): string };
 type Pi = {
+	events: { on(channel: string, handler: (data: unknown) => void): void };
 	registerTool(tool: object): void;
 	on(event: "session_start", handler: (event: unknown, ctx: SessionContext) => void): void;
 	on(event: "tool_call", handler: (event: ToolCall, ctx: SessionContext) => { block: true; reason: string } | undefined): void;
@@ -170,14 +173,35 @@ function withoutCopy(prompt: string): string {
  */
 const MENTION = /^@[\w-]+\s/;
 
+/** The options of a spawn that no `Agent` call asked for, without the request to copy the conversation. */
+const noCopy = (options: SpawnOptions): SpawnOptions => (options?.inheritContext ? { ...options, inheritContext: false } : options);
+
+/**
+ * Another extension starts a sub agent with no `Agent` call through `globalThis[Symbol.for("pi-subagents:manager")].spawn`
+ * (pi-subagents 0.27.0, `index.ts`). The root session owns that slot and fills it before any `session_start`.
+ */
+function guardRegistry(): void {
+	const registry = (globalThis as { [key: symbol]: unknown })[Symbol.for("pi-subagents:manager")] as Registry | undefined;
+	if (registry === undefined) return;
+	const spawn = registry.spawn;
+	registry.spawn = (pi, ctx, type, prompt, options) => spawn(pi, ctx, type, prompt, noCopy(options));
+}
+
 /**
  * Only the team lead runs in `--mode rpc`. A sub agent session of pi-subagents loads this file again from the same agent folder in mode
  * print, so it gets no tool. It inherits `promptSnippet` and `promptGuidelines`, so the tool sets neither. That sub agent session also
  * removes a copied conversation from its own prompt. A sub agent with extensions off loads nothing, so the lead blocks the copy too.
  */
 export default function priorityBoard(pi: Pi): void {
+	// The other spawn with no `Agent` call is the `subagents:rpc:spawn` event. The bus calls its listeners in the order they were added,
+	// with one shared object, and pi-subagents adds its own at `session_start`. So this one, added at load, can change the options first.
+	pi.events.on("subagents:rpc:spawn", (data) => {
+		const request = data as { options?: SpawnOptions } | undefined;
+		if (request?.options?.inheritContext) request.options = noCopy(request.options);
+	});
 	pi.on("session_start", (_event, ctx) => {
 		if (ctx.mode !== "rpc") return;
+		guardRegistry();
 		pi.registerTool({
 			name: "board",
 			label: "Board",

@@ -1,3 +1,4 @@
+import { EventEmitter } from "node:events";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type BoardTool, leadFolders, loadExtension, type SessionContext, type ToolCall, type ToolResult } from "./test_support/pi_lead_modules.ts";
 
@@ -8,14 +9,24 @@ async function startSession(mode: SessionContext["mode"]) {
 	const extension = await loadExtension();
 	const tools: BoardTool[] = [];
 	const handlers: Record<string, (event: any, ctx: SessionContext) => any> = {};
+	const bus = new EventEmitter();
 	extension({
+		events: { on: (channel, handler) => bus.on(channel, handler) },
 		registerTool: (tool) => tools.push(tool),
 		on: (event: string, handler: (event: any, ctx: SessionContext) => any) => (handlers[event] = handler),
 	});
+	// pi-subagents binds its RPC handler at its own `session_start`, after every extension factory has run.
+	const spawned: unknown[] = [];
 	handlers.session_start?.({}, { mode });
+	bus.on("subagents:rpc:spawn", (request: { options?: unknown }) => spawned.push(request.options));
+	/** The options that pi-subagents reads when another extension asks for a sub agent over the event bus. */
+	const rpcSpawn = (options?: Record<string, unknown>) => {
+		bus.emit("subagents:rpc:spawn", { requestId: "r1", type: "explore", prompt: "p", options });
+		return spawned.at(-1);
+	};
 	/** The prompt text that goes on after the `input` handler, as Pi applies its result. */
 	const input = (text: string): string => handlers.input?.({ type: "input", text, source: "rpc" }, { mode })?.text ?? text;
-	return { tools, input, toolCall: (event: ToolCall) => handlers.tool_call?.(event, { mode }) };
+	return { tools, input, rpcSpawn, toolCall: (event: ToolCall) => handlers.tool_call?.(event, { mode }) };
 }
 
 const registeredTools = async () => (await startSession("rpc")).tools;
@@ -117,6 +128,30 @@ describe("the priority-board Pi extension", () => {
 		const result = toolCall({ toolName: "Agent", input: { prompt: "p", inherit_context: true } });
 		expect(result?.block).toBe(true);
 		expect(result?.reason).toMatch(/inherit_context/);
+	});
+
+	it("takes inherit_context out of a spawn that another extension asks for over the event bus", async () => {
+		const lead = await startSession("rpc");
+		expect(lead.rpcSpawn({ inheritContext: true, isolated: true })).toEqual({ inheritContext: false, isolated: true });
+		expect(lead.rpcSpawn({ isolated: true })).toEqual({ isolated: true });
+		expect(lead.rpcSpawn()).toBeUndefined();
+	});
+
+	it("takes inherit_context out of a spawn through the manager registry of pi-subagents", async () => {
+		const key = Symbol.for("pi-subagents:manager");
+		const spawned: unknown[][] = [];
+		const registry = { spawn: (...args: unknown[]) => `id-${spawned.push(args)}` };
+		// pi-subagents fills the slot in its factory, so it is there before any `session_start`.
+		(globalThis as any)[key] = registry;
+		try {
+			await startSession("rpc");
+			expect(registry.spawn("pi", "ctx", "explore", "p", { inheritContext: true, isolated: true })).toBe("id-1");
+			expect(spawned[0]).toEqual(["pi", "ctx", "explore", "p", { inheritContext: false, isolated: true }]);
+			registry.spawn("pi", "ctx", "explore", "p");
+			expect(spawned[1]).toEqual(["pi", "ctx", "explore", "p", undefined]);
+		} finally {
+			delete (globalThis as any)[key];
+		}
 	});
 
 	it("lets every other tool call run", async () => {

@@ -26,6 +26,13 @@ section holds.
 - In a sub agent session, the extension removes a copied conversation from the
   prompt. A sub agent with extensions off loads no extension, so for it only the
   blocks of the lead apply. `live-e3/leak-routes.md` holds the live record.
+- Another extension of the lead can start a sub agent with no `Agent` call: with
+  the `subagents:rpc:spawn` event of pi-subagents, or with the `spawn` of its
+  manager registry. The extension of the lead takes `inherit_context` out of both.
+  Its event listener is added at load, before the one of pi-subagents. It wraps
+  the registry at `session_start`. The other spawns of pi-subagents 0.27.0 that
+  make no `Agent` call (schedules, workflows, nested agents) copy no conversation
+  of the lead.
 - A sandboxed launch puts the extension in the agent folder of the lead. A launch
   without a sandbox gives it to Pi with `-e`, and only when the route has a jobs
   root.
@@ -33,9 +40,9 @@ section holds.
 
 Open gaps:
 
-- Another extension of the lead that starts a sub agent through the event bus of
-  pi-subagents makes no `Agent` call. Only the sub agent's own session then
-  removes the copy, and only when it loads extensions.
+- Another extension of the lead runs in the lead's process. The blocks above do
+  not stop one that reads the conversation itself, or that keeps its own
+  reference to the registry's `spawn` before `session_start`.
 - Nothing can start the same team lead again after a host restart. So a pending
   outcome cannot reach that lead.
 
