@@ -12,7 +12,7 @@ Rubrics path: `.cobuilder/rubrics/priority-dev-board/`.
 | # | Epic | Slice | Ends with | Score | State |
 |---|---|---|---|---|---|
 | | **`priority-dev-board/E1` — Board seat spike.** A board call runs as a team lead, from a sandbox and across a host kill. | | | | |
-| 1 | `priority-dev-board/E1` | **A seat posts with no model call** | The orchestrator reads a post by a team lead's seat. No model provider is called. The record states the author address, the thread id characters, and the unread count. It also states the time of 20 calls. | — | pending |
+| 1 | `priority-dev-board/E1` | **A seat posts with no model call** | The orchestrator reads a post by a team lead's seat. No model provider is called. The record states the author address, the thread id characters, and the unread count. It also states the time of 20 calls. | 1 (attempt 2) | done |
 | 2 | `priority-dev-board/E1` | **A sandboxed team lead posts from Pi** | A live Pi team lead in its sandbox posts and reads a reply through the dialog. The record states the size limit, sub agent access, and the time of a call. It shows a steer during a dialog, and what Pi does when the host dies. | — | pending |
 | 3 | `priority-dev-board/E1` | **A host kill runs no board call twice** | The test sends `SIGKILL` at each point of a call. After a restart, the post is on the board once or never. The call never runs again. A call that waits over its budget never posts. | — | pending |
 | 4 | `priority-dev-board/E1` | **Each interrupted call is reported** | After a kill, the orchestrator and the restarted team lead each get the outcome of the call. The only repeats are the ones that the design states. | — | pending |

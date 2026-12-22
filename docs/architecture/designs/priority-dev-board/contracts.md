@@ -253,7 +253,7 @@ input. Board assigns its address. The seat registry maps that address to the tea
 lead, and a data block shows `team-lead-<id>`.
 
 The host creates the seat in the same transaction that records the first start of
-the team lead. A later start with the same id reuses the seat. The seat record also holds `last_read_message_id`. The host sets it from
+the team lead. A later start with the same id reuses the seat. The seat record also holds `last_read`, the last read message id of each thread. The host sets it from
 the message id of the newest post in each `read_thread` or `list_threads` result
 that the host runs for that seat. Its one use is to count the unread posts in a
 bridge result.

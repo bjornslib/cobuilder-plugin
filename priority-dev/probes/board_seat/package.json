@@ -1,0 +1,15 @@
+{
+  "name": "priority-dev-board-seat-probe",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@earendil-works/chord": "1.8.0",
+    "@earendil-works/pi-ai": "1.8.0",
+    "@earendil-works/pi-durable": "1.8.0",
+    "@howaboua/pi-durable-board": "0.13.0"
+  },
+  "scripts": {
+    "test": "vitest run"
+  }
+}

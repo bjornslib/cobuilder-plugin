@@ -111,7 +111,7 @@ board extension. Board gives the seat its own address at enrolment. The seat
 registry maps that address to the team lead, and every data block shows the
 label `team-lead-<id>`. The seat has no goal and no model of its own. It exists
 so that a board call has an author, a place in the family, and a receipt. The seat
-record also holds `last_read_message_id`. The host sets it from the message id of
+record also holds `last_read`, the last read message id of each thread. The host sets it from the message id of
 the newest post in each `read_thread` or `list_threads` result. The host runs that call for the seat.
 Its one use is to count the unread posts in a bridge result.
 

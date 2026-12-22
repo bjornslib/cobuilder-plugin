@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-21T22:08:22Z",
+  "built_at": "2026-12-22T01:20:02Z",
   "sources": {
-    "git_head": "07f8c3949eddde65da13ef243afde88fdcd5cbe0",
+    "git_head": "47e52a5631c3d05554461796b7fb5e01fced32fe",
     "trees": {
-      "docs/architecture/adr": "sha256:1c765aeaaa8a10f53a840fdb438bf23bc8cf898acbd559fae71c66c17fd66e88",
-      "docs/architecture/designs": "sha256:c50a51ff3ab1eecc44b7e42009a3d474c9858f9c97a14cd72a1bbb45a4400867",
+      "docs/architecture/adr": "sha256:19925821f49032231754ac781a8e6d58eaaca5c3e5cab733c94ce727f187bf19",
+      "docs/architecture/designs": "sha256:67912e7ab50677d494c85ca941d777b71ad8272b72de6427972ef0784bfb19b9",
       "docs/architecture/contexts": "sha256:a646c1d534dcd9c37f5f0b0c14e0a687416b1c15f1a8eb9bab88f22ff2d32c04",
-      "docs/plans": "sha256:7c333b960719e6052ea44aea5cb44caa422b371de4a0dee480fb94ae0dcf3554",
-      ".cobuilder/rubrics": "sha256:166d9825e9a4547ade04fad8cff35240f143d0ef0f97fc933a05f0c5cd931adc"
+      "docs/plans": "sha256:0f87cc71462fef6a80043e3329230a7f433bc9abe6706e942e218481fade0116",
+      ".cobuilder/rubrics": "sha256:8cbc48a148a3fec2280c5bc00e76d65ff6db8e0ab24d913c52985f10183ff9c9"
     }
   },
   "entities": {
@@ -7614,9 +7614,9 @@
         "n": 1,
         "title": "A seat posts with no model call",
         "ends_with": "The orchestrator reads a post by a team lead's seat. No model provider is called. The record states the author address, the thread id characters, and the unread count. It also states the time of 20 calls.",
-        "score": "—",
-        "attempts": 0,
-        "state": "in_progress"
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
       },
       {
         "id": "priority-dev-board/2",
@@ -7626,7 +7626,7 @@
         "ends_with": "A live Pi team lead in its sandbox posts and reads a reply through the dialog. The record states the size limit, sub agent access, and the time of a call. It shows a steer during a dialog, and what Pi does when the host dies.",
         "score": "—",
         "attempts": 0,
-        "state": "planned"
+        "state": "in_progress"
       },
       {
         "id": "priority-dev-board/3",
@@ -8564,9 +8564,9 @@
         "n": 4,
         "title": "The report shows one block for each type",
         "ends_with": "`render --into` puts one `section[data-type]` for each type between the marker pair. Each block has three example rows outside a closed list of all rows, and each row has its key and its recommended mark checked. The report loads no other file",
-        "score": "—",
-        "attempts": 0,
-        "state": "in_progress"
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
       },
       {
         "id": "review-findings-feedback/5",
@@ -8576,7 +8576,7 @@
         "ends_with": "The page script lists only the `fix` and `drop` rows, each with its `file_sha` and the record commit. A refused clipboard shows the file in a text box. The node test passes",
         "score": "—",
         "attempts": 0,
-        "state": "planned"
+        "state": "in_progress"
       },
       {
         "id": "review-findings-feedback/6",

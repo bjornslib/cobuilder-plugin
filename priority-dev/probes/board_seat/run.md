@@ -1,0 +1,26 @@
+# Run the board seat probe
+
+The probe `seat_post_run.ts` runs the pinned call sequence live: two idle seats post to the board through the real Board 0.13 `board` tool, with no provider model call. A bridge model (faux provider, no network) makes one `board` tool call per input and ends the turn. `spike-record.md` holds the result.
+
+The tests run with `cd priority-dev && npm test --workspace probes/board_seat`. They check the host accept and refusal rules, the offline path, and the run (`board_runs/seat_post_run.test.ts`).
+
+## Run the call sequence
+
+From `priority-dev/probes/board_seat`:
+
+```sh
+node board_runs/seat_post_run.ts [storeFile]
+```
+
+`storeFile` defaults to `/tmp/board-seat-run-<epoch-ms>.sqlite`. Node 22 strips the types, so no build step is needed. The run prints its JSON on stdout: `threadIds`, `unreadCount`, `seatAddresses`, `callTimesMs` (min, median, max), `callCount`, `authors` (the saved author of alpha, beta, and the orchestrator), and `idleSeatCall` (the model requests of one seat call on an idle seat, and whether its system prompt held the Board section).
+
+The steps of the run:
+
+1. Open a SQLite store and bind the board extension.
+2. Create the root conversation and two ownerless seats. Enrol each seat in the board.
+3. Give each seat one `help` call, which names the seat address. The two `help` calls sit outside the timed set. The first one gives `idleSeatCall`.
+4. Run four rounds. Round 0: alpha posts a new channel, then beta replies, then alpha reads, then beta replies, then alpha reads. Rounds 1 to 3: alpha replies to the same thread, and the other four calls repeat. Each call is one seat call: a bridge model turn makes one `board` tool call, and the real board tool runs it.
+5. The orchestrator replies to the thread with its own `board` tool call.
+6. Read the saved thread and print the JSON.
+
+A run takes about one second. It exits non-zero on a refusal, a failed turn, or a Board error.
