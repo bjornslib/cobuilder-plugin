@@ -1,5 +1,6 @@
 # Start pi (or git) with only the named vault files and the named model key variables in its environment.
-# Arguments: vaultDir envFile piPath secretCount keyCount sandboxMode, mode settings, then secret names, key names, and pi arguments.
+# Arguments: vaultDir envFile piPath secretCount keyCount sandboxMode extensionFile extensionText, mode settings, then secret names, key names, and pi arguments.
+# An extensionFile that is not empty gets extensionText before pi starts.
 # Modes: 0 pi, 1 team lead in bubblewrap, 2 inspector in bubblewrap, 3 pi in a folder, 4 git in bubblewrap (only its writable folders and its work folder).
 set -eu
 vault=$1
@@ -8,7 +9,9 @@ pi=$3
 secret_count=$4
 key_count=$5
 sandbox_mode=$6
-shift 6
+extension_file=$7
+extension_text=$8
+shift 8
 if [ "$sandbox_mode" = 3 ]; then
   folder=$1
   shift
@@ -112,7 +115,19 @@ while [ "$i" -lt "$key_count" ]; do
   export "$key=$dotenv_value"
 done
 
+# The team lead can write in its agent folder, and this runs outside its sandbox: follow no link that it left there.
+install_extension() {
+  [ -n "$extension_file" ] || return 0
+  local folder
+  folder=$(dirname "$extension_file")
+  if [ -L "$folder" ]; then rm -f "$folder"; fi
+  mkdir -p "$folder"
+  rm -f "$extension_file"
+  printf '%s' "$extension_text" > "$extension_file"
+}
+
 if [ "$sandbox_mode" = 0 ]; then
+  install_extension
   exec "$pi" "$@"
 fi
 if [ "$sandbox_mode" = 3 ]; then
@@ -150,10 +165,12 @@ if [ "$sandbox_mode" = 4 ]; then
   exec "${bwrap_args[@]}" --bind "$work" "$work" --remount-ro / --setenv HOME "$work" --chdir "$work" --unshare-pid --die-with-parent -- "$pi" "$@"
 fi
 
+if [ -L "$agent" ]; then rm -f "$agent"; fi
 if [ ! -d "$agent" ]; then
   mkdir -p "$agent"
   cp -R "$template/." "$agent/"
 fi
+install_extension
 # node comes from nvm: bind its real folder (on the studio ~/.nvm is a link into /system), and source nvm.sh from there.
 nvm=$(readlink -f "$nvm")
 bwrap_args+=(--ro-bind "$nvm" "$nvm")

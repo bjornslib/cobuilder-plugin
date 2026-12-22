@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { posix } from "node:path";
 import { SECRET_NAME } from "./secret_vault.ts";
 import { teamLeadAgentDir } from "../team_lead_sandbox/team_lead_sandbox.ts";
 
@@ -19,6 +20,10 @@ export type LaunchOptions = {
 };
 
 const SCRIPT = readFileSync(new URL("./team_lead_launch.sh", import.meta.url), "utf8");
+/** The Pi extension that gives a team lead its `board` tool. The script writes this text into the agent folder of the lead. */
+const BOARD_EXTENSION = readFileSync(new URL("../../../team_lead_extension/priority-board.ts", import.meta.url), "utf8");
+
+const boardExtensionFile = (sessionFile: string) => posix.join(teamLeadAgentDir(sessionFile), "extensions", "priority-board.ts");
 
 function checkedNames(kind: string, names: string[]): string[] {
 	for (const name of names) if (!SECRET_NAME.test(name)) throw new Error(`${kind} ${JSON.stringify(name)} is not [A-Z][A-Z0-9_]*`);
@@ -26,7 +31,7 @@ function checkedNames(kind: string, names: string[]): string[] {
 }
 
 /** `bash -c` with a script that puts the vault files of `names` and the model key variables of `modelKeyEnv` into the environment of pi, then runs pi. */
-function narrowedArgv(o: LaunchOptions & { names: string[]; args: string[]; workDir?: string; sessionFile?: string; folder?: string; inspector?: boolean }): string[] {
+function narrowedArgv(o: LaunchOptions & { names: string[]; args: string[]; workDir?: string; sessionFile?: string; folder?: string; inspector?: boolean; extensionFile?: string }): string[] {
 	const names = checkedNames("The secret name", o.names);
 	const keys = checkedNames("The model key name", o.modelKeyEnv);
 	const sandbox = o.sandbox;
@@ -46,12 +51,20 @@ function narrowedArgv(o: LaunchOptions & { names: string[]; args: string[]; work
 				o.inspector ? o.folder as string : o.workDir as string,
 				o.inspector ? "" : o.sessionFile as string,
 			];
-	return ["bash", "-c", SCRIPT, "narrowed-launch", o.vaultDir, o.envFile ?? "", o.piPath ?? "pi", String(names.length), String(keys.length), ...metadata, ...names, ...keys, ...o.args];
+	const extension = o.extensionFile === undefined ? ["", ""] : [o.extensionFile, BOARD_EXTENSION];
+	const [mode, ...settings] = metadata as [string, ...string[]];
+	return ["bash", "-c", SCRIPT, "narrowed-launch", o.vaultDir, o.envFile ?? "", o.piPath ?? "pi", String(names.length), String(keys.length), mode, ...extension, ...settings, ...names, ...keys, ...o.args];
 }
 
-/** The argv of one team lead: the narrowed launch of `pi --mode rpc --session <sessionFile>` with the secrets of `names`. */
-export function teamLeadArgv(o: LaunchOptions & { names: string[]; sessionFile: string; workDir?: string }): string[] {
-	return narrowedArgv({ ...o, args: ["--mode", "rpc", "--session", o.sessionFile, ...(o.sandbox === undefined ? [] : ["--tools", "+grep,+find,+ls"]), ...(o.piArgs ?? [])] });
+/**
+ * The argv of one team lead: the narrowed launch of `pi --mode rpc --session <sessionFile>` with the secrets of `names`.
+ * A sandboxed lead gets the board extension in its own agent folder, where its Pi finds it. A lead with no sandbox uses the agent folder
+ * of the machine, so with `boardExtension` its Pi is given the file with `-e`, and no other Pi session on the machine gets the tool.
+ */
+export function teamLeadArgv(o: LaunchOptions & { names: string[]; sessionFile: string; workDir?: string; boardExtension?: boolean }): string[] {
+	const extensionFile = o.sandbox !== undefined || o.boardExtension === true ? boardExtensionFile(o.sessionFile) : undefined;
+	const flags = o.sandbox !== undefined ? ["--tools", "+grep,+find,+ls"] : extensionFile === undefined ? [] : ["-e", extensionFile];
+	return narrowedArgv({ ...o, extensionFile, args: ["--mode", "rpc", "--session", o.sessionFile, ...flags, ...(o.piArgs ?? [])] });
 }
 
 export function inspectorArgv(o: LaunchOptions, args: string[], folder: string): string[] {
@@ -65,5 +78,5 @@ export function inspectorArgv(o: LaunchOptions, args: string[], folder: string):
 export function gitArgv(o: { vaultDir: string; names: string[]; writable: string[]; workDir: string; args: string[] }): string[] {
 	const names = checkedNames("The secret name", o.names);
 	// The metadata of mode 4: no read-only path, the writable paths, then nvm, template, agent (not used by git), the work folder, and no session.
-	return ["bash", "-c", SCRIPT, "narrowed-launch", o.vaultDir, "", "git", String(names.length), "0", "4", "0", String(o.writable.length), ...o.writable, "", "", "", o.workDir, "", ...names, ...o.args];
+	return ["bash", "-c", SCRIPT, "narrowed-launch", o.vaultDir, "", "git", String(names.length), "0", "4", "", "", "0", String(o.writable.length), ...o.writable, "", "", "", o.workDir, "", ...names, ...o.args];
 }

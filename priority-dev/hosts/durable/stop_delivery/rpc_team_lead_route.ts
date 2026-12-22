@@ -9,6 +9,8 @@ import { repoGitArgv, TOKEN_NAME } from "../repo_workspace/repo_git.ts";
 import { addWorktree, ensureMirror, type GitRun, mirrorPath } from "../repo_workspace/repo_mirror.ts";
 import { type LaunchOptions, teamLeadArgv } from "../secret_sharing/team_lead_launch.ts";
 import { secretNames } from "../secret_sharing/secret_vault.ts";
+import type { TeamLeadBoard } from "../team_lead_board/team_lead_board_contract.ts";
+import { answerBoardDialog } from "./board_dialog.ts";
 import type { TeamLeadRoute } from "./team_lead_route.ts";
 
 type RpcProcess = Awaited<ReturnType<typeof openProcess>>;
@@ -36,8 +38,8 @@ export type RouteOptions = {
 /** One team lead. `token` names its live Pi process, so that a replaced process can no longer speak for it. `writable` is the mirror of a repo job. */
 type Lead = { sessionFile: string; workDir: string; secrets: string[]; writable: string[]; process: RpcProcess | undefined; token: object; steers: ((answer: SteerAnswer) => void)[]; stops: Promise<void> };
 
-/** The state of one route: its options, its team leads, and the stop handler. */
-type Hub = { options: RouteOptions; leads: Map<string, Lead>; handler: StopHandler | undefined };
+/** The state of one route: its options, its team leads, the stop handler, and the board. */
+type Hub = { options: RouteOptions; leads: Map<string, Lead>; handler: StopHandler | undefined; board: TeamLeadBoard | undefined };
 
 const jsonLine = (value: object) => `${JSON.stringify(value)}\n`;
 const GIT_TIMEOUT_MS = 600_000;
@@ -46,18 +48,20 @@ function refuseSteers(lead: Lead): void {
 	for (const answer of lead.steers.splice(0)) answer("refused");
 }
 
+function report(hub: Hub, error: unknown, childId: string): void {
+	try {
+		hub.options.onError?.(error, childId);
+	} catch {
+		// the hook of the host failed: the work of this team lead still goes on
+	}
+}
+
 // The stops of one team lead run one after the other, so the handler sees them in order, each with the newest leaf.
 // A failed stop goes to `onError` and does not stop the next one. A failing `onError` cannot stop it either.
 function queueStop(hub: Hub, childId: string, lead: Lead): void {
 	lead.stops = lead.stops
 		.then(async () => hub.handler?.({ childId, leafId: await hub.options.leafId(lead.sessionFile) }))
-		.catch((error: unknown) => {
-			try {
-				hub.options.onError?.(error, childId);
-			} catch {
-				// the hook of the host failed: the stops of this team lead still go on
-			}
-		});
+		.catch((error: unknown) => report(hub, error, childId));
 }
 
 function onEvent(hub: Hub, childId: string, lead: Lead, event: StopEvent): void {
@@ -71,11 +75,29 @@ function withWritable(launch: LaunchOptions, writable: string[]): LaunchOptions 
 	return { ...launch, sandbox: { ...launch.sandbox, writable } };
 }
 
+/** The argv of one team lead process. A lead with no sandbox and its own job folder is told to load the board extension. */
+function leadArgv(options: RouteOptions, lead: Lead): string[] {
+	if (options.launch === undefined) return ["pi", "--mode", "rpc", "--session", lead.sessionFile];
+	return teamLeadArgv({ ...withWritable(options.launch, lead.writable), names: lead.secrets, sessionFile: lead.sessionFile, workDir: lead.workDir, boardExtension: options.jobsRoot !== undefined });
+}
+
 /** Start Pi on the session file of `lead`. Events come only from the newest process of the lead. */
 async function launch(hub: Hub, childId: string, lead: Lead): Promise<RpcProcess> {
 	const { options } = hub;
 	const token = {};
 	lead.token = token;
+	const running = Promise.withResolvers<RpcProcess>();
+	let exited = false;
+	const write = async (line: string) => {
+		const process = await running.promise;
+		if (exited || lead.token !== token) return false;
+		process.write(line);
+		return true;
+	};
+	const onDialog = (event: object) => {
+		const onError = (error: unknown) => report(hub, error, childId);
+		answerBoardDialog(event, { board: hub.board, childId, write, onError }).catch(onError);
+	};
 	const decoder = new StringDecoder("utf8");
 	let rest = "";
 	const onStdout = (bytes: Uint8Array) => {
@@ -86,7 +108,9 @@ async function launch(hub: Hub, childId: string, lead: Lead): Promise<RpcProcess
 		for (const line of lines) {
 			try {
 				const event: unknown = JSON.parse(line.endsWith("\r") ? line.slice(0, -1) : line);
-				if (typeof event === "object" && event !== null && !Array.isArray(event)) onEvent(hub, childId, lead, event);
+				if (typeof event !== "object" || event === null || Array.isArray(event)) continue;
+				onEvent(hub, childId, lead, event);
+				onDialog(event);
 			} catch {
 				// not JSON: noise on stdout
 			}
@@ -94,12 +118,12 @@ async function launch(hub: Hub, childId: string, lead: Lead): Promise<RpcProcess
 	};
 	const process = await openProcess(options.env.connection, {
 		cwd: lead.workDir,
-		argv: options.launch === undefined
-			? ["pi", "--mode", "rpc", "--session", lead.sessionFile]
-			: teamLeadArgv({ ...withWritable(options.launch, lead.writable), names: lead.secrets, sessionFile: lead.sessionFile, workDir: lead.workDir }),
+		argv: leadArgv(options, lead),
 		onStdout,
 	});
+	running.resolve(process);
 	const ended = () => {
+		exited = true;
 		if (lead.token !== token) return;
 		lead.process = undefined;
 		refuseSteers(lead);
@@ -150,16 +174,20 @@ async function startLead(hub: Hub, task: string, startOptions: StartOptions): Pr
  * and queues it as a steer during a run. A plain `steer` line only queues, and an idle Pi never delivers it. The steer is answered when Pi answers.
  * A restart starts a new process on the same session file and sends no task.
  * With `launch`, each team lead starts through `teamLeadArgv`, with the secrets that `start` names, or else those that its task names as `secret:NAME`, and keeps them at a restart.
+ * A board dialog of a team lead is answered on the pipe that asked, and only while that process lives.
  * With `repos`, a task that names `repo:owner/name` gets the shared mirror of that repo and a worktree on `pl/<childId>`, before its Pi starts.
  */
 export function createRpcTeamLeadRoute(options: RouteOptions): TeamLeadRoute {
 	if (options.launch?.sandbox !== undefined && options.jobsRoot === undefined) throw new Error("A sandbox needs jobsRoot so each team lead has its own folders");
 	if (options.repos !== undefined && options.launch?.sandbox === undefined) throw new Error("A repos setting needs a sandboxed launch: git runs only inside a sandbox");
-	const hub: Hub = { options, leads: new Map(), handler: undefined };
+	const hub: Hub = { options, leads: new Map(), handler: undefined, board: undefined };
 	return {
 		start: (task, startOptions) => startLead(hub, task, startOptions),
 		onStop(next) {
 			hub.handler = next;
+		},
+		onBoard(board) {
+			hub.board = board;
 		},
 		async steer(childId, text) {
 			const lead = hub.leads.get(childId);
