@@ -6,7 +6,7 @@ import type { Rule } from '../priority_policy'
 // The longest steer that the policy lets pass, in characters.
 export const MAX_STEER_CHARS = 4000
 
-// A `board-post` is a steer too, and it names no child: the file rule with scope "steer" decides it. No rule below lists its kind.
+// `isSteer` counts a `board-post` for the steer scope. It names no child: the file rule with scope "steer" decides it. No rule below lists its kind.
 export const isSteer = (action: Action): boolean =>
   action.kind === 'board-post' || ((action.kind === 'continue' || action.kind === 'reply') && typeof action.payload.childId === 'string')
 

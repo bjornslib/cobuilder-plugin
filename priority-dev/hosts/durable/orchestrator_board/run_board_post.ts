@@ -3,7 +3,7 @@ import type { createBoard } from "@howaboua/pi-durable-board";
 type BoardTool = ReturnType<typeof createBoard>["tool"];
 
 /**
- * The posting executor: run one `board_post` once on Board, with the unrefused `board` tool. The conversation of `api` is the author,
+ * Run one `board_post` once on Board, with the unrefused `board` tool. The conversation of `api` is the author,
  * and Board keys its mutation receipt by `api.taskId`, so a rerun of the same task posts nothing again.
  */
 export function runBoardPost(tool: BoardTool, args: BoardPostArgs, api: Parameters<BoardTool["execute"]>[1], context: Parameters<BoardTool["execute"]>[2]) {

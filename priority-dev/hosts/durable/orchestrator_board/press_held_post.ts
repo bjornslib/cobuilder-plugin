@@ -1,6 +1,6 @@
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { type ConversationId, defineDoc, type TaskId } from "@earendil-works/pi-durable";
-import { closeAttention, findAttention, retireAttention } from "../attention_notification/attention_item.ts";
+import { findAttention, retireAttention } from "../attention_notification/attention_item.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
 import type { PressDecision, PressOutcome } from "../engineer_channels/engineer_press.ts";
 import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
@@ -23,18 +23,21 @@ function tell(p: Press, decision: PressDecision, told: string): Promise<void> {
 	return admitHostInput(p.host.harness, p.host.orchestratorId, told, `press:${pressKey(p)}:${decision}`);
 }
 
+/** Read the held post before a commit: a snapshot inside `harness.commit` can wait on the commit itself. */
+const heldPost = (p: Press) => p.host.harness.snapshot(HeldPosts, p.actionHash, BACKGROUND_CONTEXT);
+
 /**
  * Claim the held post for one Allow, and make its task in the same commit. A later Allow gets the same task, with `first` false.
  * Undefined: the post is not held any more, so nothing may post it.
  */
-function claim(p: Press) {
+async function claim(p: Press) {
+	const seen = await heldPost(p);
 	return p.host.harness.commit(async (tx) => {
 		const presses = await tx.doc(Presses);
 		const taken = presses.tasks[pressKey(p)];
 		if (taken !== undefined) return { taskId: taken as TaskId<null>, first: false };
-		const held = await p.host.harness.snapshot(HeldPosts, p.actionHash, BACKGROUND_CONTEXT);
-		if (held?.state !== "held") return undefined;
-		const input = { actionHash: p.actionHash, args: structuredClone(held.args) };
+		if (seen === undefined || (await tx.doc(HeldPosts, p.actionHash, seen)).state !== "held") return undefined;
+		const input = { actionHash: p.actionHash, args: structuredClone(seen.args) };
 		const conversationId = Number(p.host.orchestratorId) as ConversationId;
 		const taskId = await tx.createTask(p.host.boardPress, input, { ownership: { kind: "conversation" }, conversationId, background: true });
 		presses.tasks[pressKey(p)] = taskId;
@@ -42,42 +45,60 @@ function claim(p: Press) {
 	}, BACKGROUND_CONTEXT);
 }
 
-/** Board refused the allowed post: close the item, so nothing tries it again. A new attempt is a new `board_post`. */
-async function refused(p: Press, reason: string): Promise<void> {
-	if ((await findAttention(p.host.harness, p.actionHash))?.number === p.number) {
-		await denyHeld(p);
-		await closeAttention(p.host.harness, p.actionHash);
-	}
-	await tell(p, "allow", `The engineer allowed attention item #${p.number} on the web page, but the board refused the post, so nothing was posted: ${reason}`);
+/** The press posted nothing: deny the post and close its item in one commit, so nothing tries it again. A new attempt is a new `board_post`. */
+async function dropUnposted(p: Press): Promise<void> {
+	if ((await findAttention(p.host.harness, p.actionHash))?.number !== p.number) return;
+	const seen = await heldPost(p);
+	if (seen === undefined) return;
+	await p.host.harness.commit(async (tx) => {
+		const held = await tx.doc(HeldPosts, p.actionHash, seen);
+		if (held.state !== "held") return;
+		held.state = "denied";
+		await retireAttention(tx, p.actionHash);
+	}, BACKGROUND_CONTEXT);
 }
 
-async function denyHeld(p: Press): Promise<void> {
-	const held = await p.host.harness.snapshot(HeldPosts, p.actionHash, BACKGROUND_CONTEXT);
-	if (held === undefined) return;
-	await p.host.harness.commit(async (tx) => {
-		(await tx.doc(HeldPosts, p.actionHash, held)).state = "denied";
-	}, BACKGROUND_CONTEXT);
+/** Wait for the press task, then tell the orchestrator how it ended. A repeat tells nothing twice. True: the post is on the board. */
+async function settle(p: Press, taskId: TaskId<null>): Promise<boolean> {
+	const { outcome } = (await p.host.harness.waitForTask(taskId, BACKGROUND_CONTEXT)).state;
+	const allowed = `The engineer allowed attention item #${p.number} on the web page`;
+	if (outcome.status === "completed") {
+		await tell(p, "allow", `${allowed}. The post is on the board.`);
+		return true;
+	}
+	await dropUnposted(p);
+	const why = "error" in outcome && outcome.error !== undefined ? outcome.error.message : outcome.status;
+	const ended = outcome.status === "aborted" ? "the post was aborted, so nothing was posted." : `the board refused the post, so nothing was posted: ${why}`;
+	await tell(p, "allow", `${allowed}, but ${ended}`);
+	return false;
 }
 
 async function allow(p: Press): Promise<PressOutcome> {
 	const claimed = await claim(p);
 	if (claimed === undefined) return "unknown";
-	const { outcome } = (await p.host.harness.waitForTask(claimed.taskId, BACKGROUND_CONTEXT)).state;
-	if (outcome.status !== "completed") {
-		await refused(p, "error" in outcome && outcome.error !== undefined ? outcome.error.message : outcome.status);
-		return claimed.first ? "error" : "duplicate";
-	}
-	await tell(p, "allow", `The engineer allowed attention item #${p.number} on the web page. The post is on the board.`);
-	return claimed.first ? "sent" : "duplicate";
+	const posted = await settle(p, claimed.taskId);
+	if (!claimed.first) return "duplicate";
+	return posted ? "sent" : "error";
+}
+
+/** After a restart, no press call waits for the tasks of the earlier Allows, so wait for each again and tell how it ended. */
+export async function settleEarlierPresses(host: OversightHost): Promise<void> {
+	const presses = await host.harness.snapshot(Presses, BACKGROUND_CONTEXT);
+	const settled = Object.entries(presses?.tasks ?? {}).map(([key, taskId]) => {
+		const [actionHash, number] = key.split("#") as [string, string];
+		return settle({ host, actionHash, number: Number(number) }, taskId as TaskId<null>);
+	});
+	await Promise.all(settled);
 }
 
 /** Drop the held post and close its item in one commit, unless an Allow claimed it first. */
 async function deny(p: Press): Promise<PressOutcome> {
+	const seen = await heldPost(p);
 	const dropped = await p.host.harness.commit(async (tx) => {
-		if ((await tx.doc(Presses)).tasks[pressKey(p)] !== undefined) return false;
-		const held = await p.host.harness.snapshot(HeldPosts, p.actionHash, BACKGROUND_CONTEXT);
-		if (held?.state !== "held") return false;
-		(await tx.doc(HeldPosts, p.actionHash, held)).state = "denied";
+		if (seen === undefined || (await tx.doc(Presses)).tasks[pressKey(p)] !== undefined) return false;
+		const held = await tx.doc(HeldPosts, p.actionHash, seen);
+		if (held.state !== "held") return false;
+		held.state = "denied";
 		await retireAttention(tx, p.actionHash);
 		return true;
 	}, BACKGROUND_CONTEXT);

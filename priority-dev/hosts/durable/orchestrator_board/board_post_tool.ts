@@ -1,4 +1,4 @@
-import { defineTool, type Harness } from "@earendil-works/pi-durable";
+import { defineDoc, defineTool, type Harness, type ToolExecutionApi } from "@earendil-works/pi-durable";
 import { arr, obj, opt, str } from "@earendil-works/pi-schema";
 import type { createBoard } from "@howaboua/pi-durable-board";
 import { attentionOnBlocked, type Notifier } from "../attention_notification/attention_notifier.ts";
@@ -49,6 +49,26 @@ async function hold(d: BoardPostDeps, decision: GateDecision, args: BoardPostArg
 	await onBlocked(decision);
 }
 
+/** Set in the commit of the post of one `board_post` task, so a rerun of that task knows that it posted. */
+const Committed = defineDoc<{ posted: boolean }>({
+	kind: "priority.board_post_committed",
+	version: 1,
+	scope: "task",
+	initial: () => ({ posted: false }),
+	checkpointWhen: () => false,
+});
+
+/** `api` with a commit that also marks this task as posted. */
+function marking(api: ToolExecutionApi): ToolExecutionApi {
+	const commit: ToolExecutionApi["commit"] = (change, ...rest) =>
+		api.commit(async (tx) => {
+			const value = await change(tx);
+			(await tx.doc(Committed, api.taskId)).posted = true;
+			return value;
+		}, ...rest);
+	return Object.assign(Object.create(api), { commit });
+}
+
 const said = (value: string) => ({ output: [{ type: "text" as const, text: value }] });
 
 /**
@@ -58,7 +78,7 @@ const said = (value: string) => ({ output: [{ type: "text" as const, text: value
 export function boardPostTool(d: BoardPostDeps) {
 	return defineTool({
 		name: "board_post",
-		description: "Post on the team board: a new post, a reply in a thread, or the status of a thread. The steer gate decides first.",
+		description: "Post on the Agent board: a new post, a reply in a thread, or the status of a thread. The steer gate decides first.",
 		parameters: obj({
 			action: str(),
 			thread_id: opt(str()),
@@ -73,8 +93,11 @@ export function boardPostTool(d: BoardPostDeps) {
 		executionMode: "sequential",
 		execute: async (raw, api, context) => {
 			const args = checkedArgs(raw, d.redact);
+			const post = () => runBoardPost(d.board.tool, args, marking(api), context);
+			// A rerun after the commit of the post: Board answers from its receipt, and the gate must not decide again.
+			if ((await d.harness().snapshot(Committed, api.taskId, context))?.posted) return post();
 			const decision = d.gate(args);
-			if (decision.verdict === "ALLOW") return runBoardPost(d.board.tool, args, api, context);
+			if (decision.verdict === "ALLOW") return post();
 			if (decision.verdict === "DENY") return said(`Board post outcome: denied by the rule ${decision.ruleId}. Nothing was posted.`);
 			await hold(d, decision, args);
 			return said(`Board post outcome: held by the rule ${decision.ruleId}. Nothing was posted, and an attention item is open for the engineer. Do not try again.`);
