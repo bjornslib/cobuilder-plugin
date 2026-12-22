@@ -124,6 +124,20 @@ const OldOutbox = defineDoc<{ entries: Record<string, object>; day: number; sent
 	checkpointWhen: () => false,
 });
 
+/** A store whose host sent one steer and died by SIGKILL inside the send. */
+async function killedInSend(poster: "lead" | "orchestrator"): Promise<string> {
+	const store = storeFile();
+	const resolveTs = `data:text/javascript,import{registerHooks}from"node:module";registerHooks({resolve(s,c,next){try{return next(s,c)}catch(e){if(s.startsWith("."))return next(s+".ts",c);throw e}}})`;
+	const child = spawn(process.execPath, ["--import", resolveTs, join(import.meta.dirname, "killable_steer_host.ts"), store, poster], { stdio: ["ignore", "pipe", "pipe"], timeout: 60_000 });
+	let output = "";
+	child.stdout.on("data", (chunk: Buffer) => (output += chunk));
+	child.stderr.on("data", (chunk: Buffer) => (output += chunk));
+	const signal = await new Promise<NodeJS.Signals | null>((resolve) => child.once("close", (_code, ended) => resolve(ended)));
+	expect(output, "the dead host sent the steer").toContain("STEER ");
+	expect(signal, output).toBe("SIGKILL");
+	return store;
+}
+
 describe("the wake of a lead across a restart", () => {
 	it("sends the steer that was still pending when the host closed", { timeout: TIMEOUT }, async () => {
 		const h = await open();
@@ -143,24 +157,25 @@ describe("the wake of a lead across a restart", () => {
 		await h.close();
 		const next = await open(h.store, testClock(START + 60_000));
 		await expectSteers(next, [], "of the old entry");
+		expect(await next.inputs()).toEqual([]);
 		const fresh = await post(next, "after E5", [next.addresses[B]!]);
 		await expectSteers(next, [line(B, fresh.threadId)]);
 	});
 
-	it("does not steer again after a kill that follows the send", { timeout: TIMEOUT }, async () => {
-		const store = storeFile();
-		const resolveTs = `data:text/javascript,import{registerHooks}from"node:module";registerHooks({resolve(s,c,next){try{return next(s,c)}catch(e){if(s.startsWith("."))return next(s+".ts",c);throw e}}})`;
-		const child = spawn(process.execPath, ["--import", resolveTs, join(import.meta.dirname, "killable_steer_host.ts"), store], { stdio: ["ignore", "pipe", "pipe"], timeout: 60_000 });
-		let output = "";
-		child.stdout.on("data", (chunk: Buffer) => (output += chunk));
-		child.stderr.on("data", (chunk: Buffer) => (output += chunk));
-		const signal = await new Promise<NodeJS.Signals | null>((resolve) => child.once("close", (_code, ended) => resolve(ended)));
-		expect(output, "the dead host sent the steer").toContain("STEER ");
-		expect(signal, output).toBe("SIGKILL");
-
+	it("does not steer again after a kill inside the send", { timeout: TIMEOUT }, async () => {
+		const store = await killedInSend("lead");
 		const next = await open(store, testClock(START + 60_000));
 		await expectSteers(next, [], "after the restart");
 		const fresh = await post(next, "after the kill", [next.addresses[B]!]);
 		await expectSteers(next, [line(B, fresh.threadId)]);
+	});
+
+	it("steers once for a post whose task runs again after the send", { timeout: TIMEOUT }, async () => {
+		const store = await killedInSend("orchestrator");
+		const next = await open(store, testClock(START + 60_000));
+		// The post has its tool result only when the task that the dead host left open has run again.
+		await expect.poll(next.answers, { timeout: 10_000 }).toBe(1);
+		await expectSteers(next, [], "after the rerun");
+		expect((await next.posts()).filter((row) => row.text === "survives the kill")).toHaveLength(1);
 	});
 });
