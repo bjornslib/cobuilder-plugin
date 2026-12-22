@@ -10,15 +10,11 @@ EXAMPLES = 3
 BEGIN = "<!-- review-findings:begin -->"
 END = "<!-- review-findings:end -->"
 JUDGMENT_ORDER = {"debt": 0, "accepted": 1, "false": 2, "unjudged": 3}
+CONFIDENCE_RANK = {"high": 0, "medium": 1, "low": 2}
 
 
 class RenderError(Exception):
     """The report holds no marker pair, or more than one."""
-
-
-def _judgment(finding: dict) -> str:
-    value = (finding.get("judgment") or {}).get("value")
-    return str(value) if value in JUDGMENT_ORDER else "unjudged"
 
 
 def _path_of(finding: dict) -> str:
@@ -26,13 +22,19 @@ def _path_of(finding: dict) -> str:
     return str(raw.get("file") or raw.get("path") or finding["key"])
 
 
+def _confidence_rank(finding: dict) -> int:
+    """Return the rank of the confidence of a finding: high, medium, low, then the rest."""
+    value = str((finding.get("judgment") or {}).get("confidence") or "")
+    return CONFIDENCE_RANK.get(value, len(CONFIDENCE_RANK))
+
+
 def _example_order(finding: dict) -> tuple:
-    confidence = str((finding.get("judgment") or {}).get("confidence") or "")
-    return (JUDGMENT_ORDER.get(_judgment(finding), 9), confidence, str(finding["key"]))
+    judgment = rows.judgment_of(finding)
+    return (JUDGMENT_ORDER.get(judgment, 9), _confidence_rank(finding), str(finding["key"]))
 
 
 def _list_order(finding: dict) -> tuple:
-    return (JUDGMENT_ORDER.get(_judgment(finding), 9), str(finding["key"]))
+    return (JUDGMENT_ORDER.get(rows.judgment_of(finding), 9), str(finding["key"]))
 
 
 def examples(findings: list[dict]) -> list[dict]:
@@ -65,7 +67,7 @@ def _group_by_type(findings: list[dict]) -> dict[str, list[dict]]:
 def _mix(items: list[dict]) -> str:
     counts: dict[str, int] = {}
     for item in items:
-        value = _judgment(item)
+        value = rows.judgment_of(item)
         counts[value] = counts.get(value, 0) + 1
     return ", ".join(f"{value}: {counts[value]}" for value in sorted(counts))
 

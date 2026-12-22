@@ -8,9 +8,10 @@ MARK_VALUES = ("fix", "drop", "undecided")
 UNJUDGED = "unjudged"
 
 
-def _judgment(finding: dict) -> str:
+def judgment_of(finding: dict) -> str:
+    """Return the judgment value of a finding, or UNJUDGED when it is absent or unknown."""
     value = (finding.get("judgment") or {}).get("value")
-    return str(value) if value else UNJUDGED
+    return str(value) if isinstance(value, str) and value in RECOMMENDED_MARK else UNJUDGED
 
 
 def _location(finding: dict) -> str:
@@ -30,7 +31,7 @@ def _reason(finding: dict) -> str:
 
 
 def _radios(finding: dict, name: str) -> str:
-    recommended = RECOMMENDED_MARK[_judgment(finding)]
+    recommended = RECOMMENDED_MARK[judgment_of(finding)]
     safe = escape(name)
     return "".join(
         f'<label><input type="radio" name="{safe}" value="{value}"'
@@ -41,7 +42,7 @@ def _radios(finding: dict, name: str) -> str:
 
 def row(finding: dict, name: str) -> str:
     """Return the HTML of one finding row. Its radio group starts at the recommended mark."""
-    judgment = _judgment(finding)
+    judgment = judgment_of(finding)
     recommended = RECOMMENDED_MARK[judgment]
     reason = _reason(finding)
     parts = [

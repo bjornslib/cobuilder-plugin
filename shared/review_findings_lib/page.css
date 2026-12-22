@@ -63,6 +63,9 @@
   background: #f6f8fa;
   cursor: pointer;
 }
+#review-findings [hidden] {
+  display: none;
+}
 #review-findings textarea {
   display: block;
   width: 100%;

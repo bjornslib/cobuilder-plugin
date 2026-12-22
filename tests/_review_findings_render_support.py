@@ -1,9 +1,7 @@
 """Shared fixtures for the render tests (slice 4 of review-findings-feedback, epic E2).
 
-A case writes a joined record in the shape of contracts.md and an HTML report that holds the
-marker pair, then runs the real render CLI. ReportParser collects the marks of the contract —
-sections, rows, radio groups, closed lists, and the root — with html.parser, so a test checks
-structure, never a phrase of prose. A missing render command fails on the exit-code assertion.
+A case writes a joined record and an HTML report that holds the marker pair, then runs the real render CLI.
+ReportParser collects the marks of the contract with html.parser, so a test checks structure, never prose.
 """
 from __future__ import annotations
 
@@ -49,6 +47,7 @@ class ReportParser(HTMLParser):
         self.buttons, self.styles, self.scripts = 0, 0, 0
         self.textareas: list[dict] = []
         self.file_attrs: list[tuple[str, str, str]] = []
+        self._capture: dict | None = None
 
     def _open(self, tag: str) -> dict | None:
         for open_tag, attrs in reversed(self.stack):
@@ -75,6 +74,9 @@ class ReportParser(HTMLParser):
                 self.file_attrs.append((tag, name, str(data[name])))
         self._mark(tag, data)
         self._row_marks(data)
+        classes = set(str(data.get("class", "")).split()) & {"rf-count", "rf-mix"}
+        if classes:
+            self._capture = {"kind": "count" if "rf-count" in classes else "mix", "tag": tag, "text": ""}
         if tag == "input" and data.get("type") == "radio":
             row = self._row()
             if row is not None:
@@ -97,6 +99,10 @@ class ReportParser(HTMLParser):
         elif tag == "script":
             self.scripts += 1
 
+    def handle_data(self, data: str) -> None:
+        if self._capture is not None:
+            self._capture["text"] += data
+
     def _row_marks(self, data: dict) -> None:
         if "data-key" not in data:
             return
@@ -108,6 +114,10 @@ class ReportParser(HTMLParser):
             section["rows"].append(row)
 
     def handle_endtag(self, tag: str) -> None:
+        if self._capture is not None and tag == self._capture["tag"]:
+            header = (self._section() or {}).setdefault("header", {})
+            header[self._capture["kind"]] = self._capture["text"].strip()
+            self._capture = None
         for index in range(len(self.stack) - 1, -1, -1):
             if self.stack[index][0] == tag:
                 del self.stack[index:]
@@ -131,10 +141,8 @@ def _finding(index: int, type_: str, path: str, line: int, judgment: str) -> dic
 
 
 def sample_findings() -> list[dict]:
-    """Return 11 findings over six types: one type of four, one of three, four of one.
-
-    Every judgment value appears, so every recommended mark has a row to check.
-    """
+    """Return 11 findings over six types: one of four, one of three, four of one. Every
+    judgment value appears, so every recommended mark has a row to check."""
     return [
         _finding(1, "unsafe-eval", "shared/alpha.py", 2, "debt"),
         _finding(2, "unsafe-eval", "shared/alpha.py", 4, "false"),

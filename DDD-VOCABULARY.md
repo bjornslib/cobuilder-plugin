@@ -242,6 +242,11 @@ A row of a `kept-comments/` table (File, Kept, Original) records the kept count 
 The JSON file `review-findings.json` beside the review reports. It holds one row for each habit finding and each structure finding, with its review key, its judgment, and its mark (ADR-0051).
 _Avoid_: findings catalog (the record of ADR-0046), structure findings record (the input from `structure_evidence.py --repo`), habit-smells record (the other input)
 
+<a id="finding-family"></a>
+**Finding family** (`architect`):
+The source of one row of the joined findings record: `habit` or `structure`. The record holds it as `family`, and the rendered block holds it as `data-family`.
+_Avoid_: name family (the `implement` term for a group of files that share a first name token)
+
 <a id="review-key"></a>
 **Review key** (`architect`):
 The stable key of one row of the joined findings record. A habit finding gets its type, its path, and a hash of its source line, and a structure finding keeps its finding key.
@@ -254,8 +259,13 @@ _Avoid_: Structure block (the VALIDATE section of an attempt file), smell group 
 
 <a id="mark"></a>
 **Mark** (`architect`):
-The choice of a person for one finding: `fix`, `drop`, or `undecided`. Every mark starts as `undecided`, only a person sets `fix` or `drop`, and no score reads it.
+The choice of a person for one finding: `fix`, `drop`, or `undecided`. Only the marks file sets a mark, each row starts at the recommended mark of its judgment, and no score reads it.
 _Avoid_: judgment (the value that a sub agent gives), verdict (an `assessment.json` field), feedback (a comment in the feedback ledger)
+
+<a id="recommended-mark"></a>
+**Recommended mark** (`architect`):
+The mark that the judgment of one finding preselects on its row: `debt` gives `fix`, `false` and `accepted` give `drop`, and `unjudged` gives `undecided`. The row holds it in `data-recommended`, and the page only preselects.
+_Avoid_: mark (the choice of a person, which only the marks file sets)
 
 <a id="marks-file"></a>
 **Marks file** (`architect`):
@@ -381,6 +391,8 @@ A group of two or more non-test files in one folder that share a first name toke
 _Avoid_: cluster for a group of two
 
 A crowded-folder finding lists the family in its `families` fact. A name family of `cluster_min` files or more, with no sub-folder of that name, is also a name-stem cluster.
+
+The `architect` context uses the word for the source of a joined finding. See Finding family.
 
 <a id="import-group"></a>
 **Import group** (`implement`):
