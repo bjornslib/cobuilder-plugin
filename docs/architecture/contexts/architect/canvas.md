@@ -3,16 +3,16 @@ title: "Bounded Context Canvas — architect"
 status: draft
 type: architecture
 id: BCC-ARCHITECT-001
-last_verified: 2026-10-08
+last_verified: 2026-12-22
 owner: bjoerns
 related:
-  - ../../standard.md
+  - ../../../../plugins/architect/skills/architecture/references/standard.md
   - "docs/architecture/contexts/architect/boundary.yaml"
 ---
 
 # Bounded Context Canvas — architect
 
-> Documents `plugins/architect` to the [Architecture Documentation Standard](../../standard.md). Grounded in code as of 2026-10-08 (commit `d086be9`). Full treatment. The plugin holds one skill, five commands, and four scripts.
+> Documents `plugins/architect` to the [Architecture Documentation Standard](../../../../plugins/architect/skills/architecture/references/standard.md). Checked against code on 2026-12-22 (commit `d66af6f`) by diff, grep, and folder listing. Full treatment. The plugin holds one skill, five commands, and four scripts.
 
 ## 1. Name & purpose
 
@@ -21,7 +21,7 @@ related:
 ## 2. Strategic classification
 
 - **Core domain.** It holds the design judgment of the family: interview, challenge, draft, and review.
-- **Model trait:** a skill with modes. Commands are thin. Judgment lives in 19 reference files. Four scripts only check and score.
+- **Model trait:** a skill with modes. Commands are thin. Judgment lives in 15 top-level reference files and their folders. Four scripts only check, score, and convert.
 
 ## 3. Ubiquitous language
 
@@ -60,7 +60,7 @@ related:
 
 | Depends on | Integration pattern |
 |------------|--------------------|
-| shared | Conformist. Runs `build_index`, `migrate_bundle`, `prose_budget`, `boundary_check`, and `validate_decision_state` by `uv run`. No Python import. |
+| shared | Conformist. Runs `build_index`, `migrate_bundle`, `prose_budget`, `boundary_check`, `validate_decision_state`, `habit_smells`, `structure_evidence`, and `tracker` by `uv run`. No Python import. |
 | artifact | Open host service. `Skill("cobuilder-artifacts", args="view")` serves the bundle and gives the review link. |
 | pr | **SMELL.** Design mode reads the odyssey skill's `SKILL.md` and five reference files by name. See Recorded smells. |
 
@@ -84,11 +84,11 @@ flowchart TB
     harness["Claude Code harness"]
     subgraph arch["architect plugin"]
         cmds["commands: 5 dispatchers"]
-        skill["skills/architecture<br/>7 modes + 19 references"]
-        scr["scripts: 4 checkers"]
+        skill["skills/architecture<br/>7 modes + 15 references"]
+        scr["scripts: 4 helpers"]
         link["shared symlink"]
     end
-    shared["shared context<br/>build_index, migrate_bundle"]
+    shared["shared context<br/>build_index, tracker, ..."]
     art["artifact plugin<br/>cobuilder-artifacts"]
     pr["pr plugin<br/>odyssey skill"]
     docs[("docs/architecture/")]
@@ -135,9 +135,9 @@ flowchart LR
 
 ## Recorded smells (→ ADR candidates)
 
-1. **Design mode reads the pr plugin's odyssey skill by file.** `references/design-mode.md` has 10 mentions, `SKILL.md` has 8 (Hub resolution at line 85, PR review mode step 4 at line 163), and `references/decision-records.md` has 1. They name `interview-guide.md`, `review-mode.md`, `pr-description-template.md`, and `decision-records-lite.md`. The pr plugin is not in the architect manifest, so the files may not exist. ADR candidate: move the shared text to `shared/`.
+1. **Design mode reads the pr plugin's odyssey skill by file.** `references/design-mode.md` has 10 mentions and `SKILL.md` has 6 lines (Hub resolution at line 90, PR review mode step 4 at line 169). They name `interview-guide.md`, `review-mode.md`, `pr-description-template.md`, and `decision-records-lite.md`. The pr plugin is not in the architect manifest, so the files may not exist. ADR candidate: move the shared text to `shared/`.
 2. **Unprefixed cross-plugin Skill names.** architect calls `Skill("cobuilder-artifacts")` with no `artifact:` prefix. The pr plugin prefixes its calls. Low risk, but the form should match.
 
 ## Governing decisions
 
-ADR-0011 (design mode), ADR-0015 (self-only modes), ADR-0035 (options proposes, design decides), and ADR-0036 (design runtime structure, contracts, draft review). All four anchor to `cobuilder-packaging`, so `governed_by` here stays empty. See the packaging record for the re-anchor candidate.
+ADR-0011 (design mode), ADR-0015 (self-only modes), ADR-0035 (options proposes, design decides), and ADR-0036 (design runtime structure, contracts, draft review). ADR-0035 and ADR-0036 anchor to `cobuilder-packaging`, and ADR-0011 and ADR-0015 anchor to a district only, so `governed_by` here stays empty. See the packaging record for the re-anchor candidate.

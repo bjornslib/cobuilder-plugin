@@ -1,12 +1,12 @@
 # Boundary record for the priority-core bounded context.
 # Machine-diffable architecture baseline — ../../standard.md §5.2.
-# Edges checked against code: every import line of priority-dev/core (non-test files), and a grep for a global clock, process, file, or network call. Grounded as of 2026-12-13 (slice 11 of priority-dev-vision); the earlier check was 2026-11-30 (slice 11 of priority-dev-pi-extension).
+# Edges checked against code: every import line of priority-dev/core (non-test files), the import lines of its consumers under priority-dev, and a grep for a global clock, process, file, or network call. Checked on 2026-12-22 (HEAD d66af6f1); earlier checks 2026-12-13 (slice 11 of priority-dev-vision) and 2026-11-30 (slice 11 of priority-dev-pi-extension).
 # One record has one `path`, so the core and the hosts need two records: this one takes priority-dev/core, and cobuilder-priority takes priority-dev/hosts/claude-code (epic E5, Risks 6).
 
 id: priority-core
 path: priority-dev/core
 name: "priority-core: the engine-free code that every host of the priority reader shares"
-verified_at: 1b267a05
+verified_at: d66af6f12e2afd1352f6dcb2860eef63660e0e27
 
 public_interface:
   - "priority-dev/core/host_ports.ts (ProcessPort, StorePort, ClockPort, Ports)"
@@ -15,21 +15,25 @@ public_interface:
   - "priority-dev/core/queue_reader/priority_process.ts (runPriority, ReaderSettings)"
   - "priority-dev/core/cards_generation/ (the Reading types, plain names, answer labels, draft text, act state, card view)"
   - "priority-dev/core/policy_execution/evaluate.ts (evaluate, Action, State, Decision)"
-  - "priority-dev/core/policy_execution/priority_policy.ts (PRIORITY_POLICY, Policy, Rule, Verdict), with its rules as data in priority-policy.json"
+  - "priority-dev/core/policy_execution/policy_file.ts (parsePolicyFile, PolicyFile, FileRule, DeciderRule, RuleVerdict, PolicyFileError)"
+  - "priority-dev/core/policy_execution/priority_policy.ts (PRIORITY_POLICY, policyFromFile, Policy, Rule, Verdict), with its rules as data in priority-policy.json"
   - "priority-dev/core/policy_execution/unpressed_steer_decisions/unpressed_steer_rules.ts (UNPRESSED_STEER_RULES, isSteer, continueStepSent, MAX_STEER_CHARS)"
 
 # The core holds no engine. A host builds the three ports from its engine and hands them in.
 allowed_dependencies:
-  - "no package at run time (types and relative imports inside priority-dev/core only)"
+  - "no package at run time: relative imports inside priority-dev/core, plus node:crypto (evaluate.ts) and node:fs (priority_policy.ts)"
 
 context_map:
   - with: cobuilder-priority
     pattern: open-host-service
-    note: "The Claude Code plugin imports the core through hosts/claude-code/core, a committed copy that `npm run sync-core` writes, and builds the ports in hooks/engine_ports.ts. The Pi package (E6, for Pi and OMP) takes the same core through hosts/pi/core, builds its ports in engine_ports.ts, and uses readWithOneCommand."
+    note: "The Claude Code plugin imports the core through hosts/claude-code/core, a committed copy that `npm run sync-core` writes, and builds the ports in hooks/engine_ports.ts. The Pi package (E6, for Pi and OMP) takes the same core through hosts/pi/core, builds its ports in engine_ports.ts, and uses readWithOneCommand. The Durable host imports the source files with no copy (host_ports, reading, and policy_execution), and its web_page_host.ts reads priority-policy.json by path."
+  - with: priority-dev
+    pattern: conformist
+    note: "runPriority starts `uv run priority ...` through the process port and reads the JSON. The TypeScript probes under priority-dev/probes import host_ports and policy_execution."
 
 forbidden_dependencies:
   - target: "priority-dev/hosts as an import or a file read"
-    why: "The core never names a host. A host reaches the core, and the core reaches nothing back. A grep of priority-dev/core finds no import of a host path."
+    why: "The core never names a host. A host reaches the core, and the core reaches nothing back. A grep of the non-test files of priority-dev/core finds no host path."
   - target: "a global clock, process, file, or network call in host_ports.ts and queue_reader/*.ts"
     why: "The ports are the only way in. core/queue_reader/ports_only.test.ts reads the source for Date, a timer, the global process, a spawn, fetch, and a dynamic load."
 
@@ -37,7 +41,7 @@ modules:
   - id: host_ports
     path: priority-dev/core/host_ports.ts
     public_interface: [ProcessPort, StorePort, ClockPort, Ports]
-    allowed_inbound: [priority_process, pending_record, reader_queue]
+    allowed_inbound: [priority_process, pending_record, reader_queue]  # and the hosts and probes
     allowed_outbound: []
     rule: "Leaf. Types only, no runtime code. The three ports of a host."
   - id: priority_process
@@ -61,27 +65,46 @@ modules:
   - id: reading
     path: priority-dev/core/cards_generation/reading.ts
     public_interface: [Reading, ReadingResult, Digest, DigestAbstain, Mark, Question, Act, Sent, Verdict, Host, Dialect]
-    allowed_inbound: [pending_record, reader_queue, evaluate]
+    allowed_inbound: [pending_record, reader_queue, evaluate, cards_generation]
     allowed_outbound: []
     rule: "Leaf. Types only. The shapes of a reading that every host reads."
+  - id: cards_generation
+    path: priority-dev/core/cards_generation
+    members: [act_state.ts, answer_labels.ts, card_view.ts, draft_text.ts, held_question.ts, plain_names.ts]
+    public_interface: [actForReading, actAfter, markAfter, answersOf, cardView, bandLine, draftOf, heldAfter, answerOf, questionView, plain names]
+    allowed_inbound: [reader_queue]
+    allowed_outbound: [reading]
+    rule: "PURE. The card view, draft text, selection, and held-question state of every host. reader_queue takes answer_labels only; card_view imports draft_text and plain_names."
+  - id: golden_readings
+    path: priority-dev/core/golden_readings
+    public_interface: [loadGolden, GoldenCase]
+    allowed_inbound: []
+    allowed_outbound: []
+    rule: "Fixtures that the tests of the core and of each host read."
   - id: evaluate
     path: priority-dev/core/policy_execution/evaluate.ts
     public_interface: [evaluate, Action, State, Decision]
     allowed_inbound: [priority_policy, unpressed_steer_rules]
-    allowed_outbound: [reading, priority_policy]
-    rule: "PURE. Decides one action by the policy: the first DENY wins, then ASK, then ALLOW, and no match gives ASK. A rule that throws gives DENY with its rule id. Two guards turn an ALLOW for an action that reaches the child into ASK: a question stop, and a Reading that is not the newest, has no score_holds, needs a human, or abstains. The Decision holds three hashes: the policy, the action (kind and payload), and the state. The one runtime import is node:crypto."
+    allowed_outbound: [reading, priority_policy, policy_file, unpressed_steer_rules]
+    rule: "PURE. Decides one action by the policy: the first DENY wins, then ASK, then DECIDE, then ALLOW, and no match gives ASK. A DECIDE rule gives ASK with its decider, which the host asks. A rule that throws gives DENY with its rule id. Two guards turn an ALLOW or a DECIDE for an action that reaches the child into ASK with no decider, unless a rule with scope steer gave it: a question stop, and a Reading that is not the newest, has no score_holds, needs a human, or abstains. A rule with scope steer applies only to a steer that the orchestrator wrote. The Decision holds three hashes: the policy, the action (kind and payload), and the state. The runtime imports are node:crypto, priority_policy, and isSteer."
+  - id: policy_file
+    path: priority-dev/core/policy_execution/policy_file.ts
+    public_interface: [parsePolicyFile, PolicyFile, FileRule, DeciderRule, RuleVerdict, PolicyFileError]
+    allowed_inbound: [evaluate, priority_policy]
+    allowed_outbound: []
+    rule: "Leaf. PURE. Turns the text of a policy file into validated data; a file with one invalid rule does not load."
   - id: priority_policy
     path: priority-dev/core/policy_execution/priority_policy.ts
-    public_interface: [PRIORITY_POLICY, Policy, Rule, Verdict]
+    public_interface: [PRIORITY_POLICY, policyFromFile, Policy, Rule, Verdict]
     allowed_inbound: [evaluate, unpressed_steer_rules]
-    allowed_outbound: [evaluate, unpressed_steer_rules]
-    rule: "The policy of priority.dev: the rules of priority-policy.json, which carry the starting verdicts of schemas.md section 4, and the rules of the unpressed steer. The rules of the file skip a steer. It reads the file with node:fs, because the plugin test engine refuses JSON imports. Edges to evaluate are types only."
+    allowed_outbound: [evaluate, unpressed_steer_rules, policy_file]
+    rule: "The policy of priority.dev: the rules of the unpressed steer, then the rules of priority-policy.json, which carry the starting verdicts of schemas.md section 4. A file rule with no scope skips a steer; the rule with scope steer (orchestrator-reply) allows a reply of the orchestrator. It reads the file with node:fs, because the plugin test engine refuses JSON imports. Edges to evaluate are types only."
   - id: unpressed_steer_rules
     path: priority-dev/core/policy_execution/unpressed_steer_decisions/unpressed_steer_rules.ts
     public_interface: [UNPRESSED_STEER_RULES, isSteer, continueStepSent, MAX_STEER_CHARS]
     allowed_inbound: [priority_policy]
     allowed_outbound: [evaluate, priority_policy]
-    rule: "PURE. Five rules for a steer, a continue or reply action with a childId: unknown team lead, needs_human or abstain, stale Reading, and more than 4000 characters give DENY, and a D1 continue step sent unchanged gives ALLOW. Edges to evaluate and priority_policy are types only."
+    rule: "PURE. Five rules for a steer, a continue or reply action with a childId: an unknown team lead, a stale Reading, and more than 4000 characters give DENY, needs_human or abstain gives DENY for a continue only, and a D1 continue step sent unchanged gives ALLOW. Edges to evaluate and priority_policy are types only."
 
 governed_by:
   - ADR-0053

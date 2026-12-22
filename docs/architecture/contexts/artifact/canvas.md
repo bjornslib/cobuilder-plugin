@@ -3,7 +3,7 @@ title: "Bounded Context Canvas — artifact"
 status: draft
 type: architecture
 id: BCC-ARTIFACT-001
-last_verified: 2026-11-14
+last_verified: 2026-12-22
 owner: bjoerns
 related:
   - ../../standard.md
@@ -12,7 +12,7 @@ related:
 
 # Bounded Context Canvas — artifact
 
-> Documents `plugins/artifact`, including the viewer under `plugins/artifact/viewer`, to the [Architecture Documentation Standard](../../standard.md). Grounded in code as of 2026-11-14 (commit `51e300b`). Full treatment. One skill, three commands, ten scripts, and a viewer of 334 TypeScript files.
+> Documents `plugins/artifact`, including the viewer under `plugins/artifact/viewer`, to the [Architecture Documentation Standard](../../standard.md). Grounded in code as of 2026-12-22 (commit `d66af6f1`), checked by grep of imports, Skill calls, shell calls, mode names, and path strings. Full treatment. One skill, three commands, ten scripts, and a viewer of 389 TypeScript files.
 
 ## 1. Name & purpose
 
@@ -37,7 +37,7 @@ related:
 
 ## 4. Business / capability decisions (what it owns)
 
-- The viewer shell: Work board drawer (ADR-0034), paged levels (ADR-0028), and the record rail.
+- The viewer shell: Work board drawer (ADR-0034), the Kanban board page at `#/board` (ADR-0050), paged levels (ADR-0028), and the record rail.
 - Review links and the anchored-comments ledger endpoint (ADR-0019, ADR-0032).
 - The local server and its fixed port.
 - The publish step, its provenance record, and the 16 MiB size check.
@@ -57,9 +57,10 @@ related:
 
 | Depends on | Integration pattern |
 |------------|--------------------|
-| shared | Shared kernel. Five scripts import `_bundle_meta`, `ledger`, `gate_status`, `slice_table`, and `tracker_port.reader`. |
+| shared | Shared kernel. Five scripts import `_bundle_meta`, `ledger`, `gate_status`, `slice_table`, and `tracker_port.reader`. The skill runs `build_index.py`, `migrate_bundle.py`, and `tracker.py` by shell. |
 | The bundle directory | Open host service. Over HTTP, read only, except the ledger append. |
-| pr | Conformist. Error text names `/pr:baseline`, `/pr:review`, and `/pr:generate` as the remedy. |
+| pr | Conformist. Error text names `/pr:baseline`, `/pr:review`, and `/pr:generate` as the remedy. The Kanban board copies a `/pr:generate` prompt. |
+| architect, implement | Conformist. The Kanban board copies `/architect:design` and `/implement:start` prompts. Mode names only. |
 | The session's `docs/` | Data-only reads of `designs/` and `plans/`. |
 
 ## 7. Public interface (what it publishes)
@@ -116,7 +117,7 @@ flowchart LR
         cv["build_canvas.py<br/>canvas_preflight.py"]
     end
     subgraph vw["viewer/src"]
-        shell["shell: Work drawer, levels"]
+        shell["shell: Work drawer,<br/>Kanban board, levels"]
         comp["components, hooks, lib"]
     end
     meta["shared: _bundle_meta, ledger<br/>gate_status, slice_table"]
@@ -140,4 +141,4 @@ No smell is owned by this context. Two edges that other contexts own touch it:
 
 ## Governing decisions
 
-ADR-0019 (anchored comments), ADR-0023 (React viewer and Vite build), ADR-0028 (paged level), ADR-0032 (review link), and ADR-0034 (Work board drawer). All anchor to `cobuilder-packaging`, so `governed_by` here stays empty.
+ADR-0019 (anchored comments), ADR-0023 (React viewer and Vite build), ADR-0028 (paged level), ADR-0032 (review link), and ADR-0034 (Work board drawer). ADR-0046 (habit-hooks findings catalog) and ADR-0050 (Kanban board) map to `artifact`, so `governed_by` lists those two.

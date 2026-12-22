@@ -1,12 +1,12 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-22T02:05:43Z",
+  "built_at": "2026-12-22T02:12:18Z",
   "sources": {
-    "git_head": "7e80feb4ffbee39f41e4423a28f436ba0a893e95",
+    "git_head": "d66af6f12e2afd1352f6dcb2860eef63660e0e27",
     "trees": {
       "docs/architecture/adr": "sha256:19925821f49032231754ac781a8e6d58eaaca5c3e5cab733c94ce727f187bf19",
       "docs/architecture/designs": "sha256:67912e7ab50677d494c85ca941d777b71ad8272b72de6427972ef0784bfb19b9",
-      "docs/architecture/contexts": "sha256:a646c1d534dcd9c37f5f0b0c14e0a687416b1c15f1a8eb9bab88f22ff2d32c04",
+      "docs/architecture/contexts": "sha256:7e649e7a98e2d1edd8e8e83c637590f08eb57c468322540af2dfe52dc37dfd11",
       "docs/plans": "sha256:0c22c2fe7e5572877280de6cd48b636131c547131253ec7cb3e45040022b8331",
       ".cobuilder/rubrics": "sha256:305fdd31ec9d8a10323501131ada1e69130d394a51286a4e3407f72d21b86ca1"
     }
@@ -2453,7 +2453,7 @@
         "detail": {
           "target": "pr skill odyssey: SKILL.md, references/interview-guide.md, references/review-mode.md, references/pr-description-template.md, references/decision-records-lite.md",
           "from": "plugins/architect/skills/architecture",
-          "why": "SMELL: design mode tells Claude to read files inside the odyssey skill of the pr plugin. Grep counts 10 mentions of 'odyssey' in references/design-mode.md, 8 in SKILL.md (Hub resolution at line 85, odyssey PR review mode step 4 at line 163), and 1 in references/decision-records.md. A name in prose is not an import, but the file path inside another plugin's cache cannot resolve when pr is not installed. The pr plugin is not in architect's manifest dependencies. ADR candidate: copy the interview, assessment, and PR-template text into architect or into shared."
+          "why": "SMELL: design mode tells Claude to read files inside the odyssey skill of the pr plugin. Grep counts 10 mentions of 'odyssey' in references/design-mode.md and 6 lines in SKILL.md (Hub resolution at line 90, PR review mode step 4 at line 169). The one mention in references/decision-records.md is an example, not a read. SKILL.md line 37 also says that odyssey is 'in this plugin', which is no longer true. A name in prose is not an import, but the file path inside another plugin's cache cannot resolve when pr is not installed. The pr plugin is not in architect's manifest dependencies. ADR candidate: copy the interview, assessment, and PR-template text into architect or into shared."
         }
       },
       {
@@ -2472,7 +2472,7 @@
         "kind": "forbidden-dependency",
         "detail": {
           "target": "agents/ and hooks/",
-          "why": "CLAUDE.md principle 5 and ADR-0025: only implement ships agents and a hook. Verified: plugins/architect has no agents/ or hooks/ directory."
+          "why": "CLAUDE.md principle 5 and ADR-0025: only implement ships agents, and hooks ship only in implement and cobuilder-memory. Verified: plugins/architect has no agents/ or hooks/ directory."
         }
       },
       {
@@ -2487,7 +2487,7 @@
           ],
           "allowed_inbound": [],
           "allowed_outbound": [],
-          "rule": "Static JSON. Declares dependency artifact@cobuilder-plugin only. Version 0.12.0 must match marketplace.json."
+          "rule": "Static JSON. Declares dependency artifact@cobuilder-plugin only. Version 0.15.7 must match marketplace.json."
         }
       },
       {
@@ -2530,7 +2530,7 @@
             "shared-skills",
             "shared-scripts"
           ],
-          "rule": "SMELL: also reads the odyssey skill of pr by name and file (see forbidden_dependencies). Calls Skill(\"cobuilder-artifacts\") by name for the viewer. Judgment lives in references/*.md (19 files)."
+          "rule": "SMELL: also reads the odyssey skill of pr by name and file (see forbidden_dependencies). Calls Skill(\"cobuilder-artifacts\") by name for the viewer. Judgment lives in references/*.md (15 top-level files, plus books/, corpus/, stacks/, templates/, and reports/)."
         }
       },
       {
@@ -2588,7 +2588,7 @@
             "skill-architecture"
           ],
           "allowed_outbound": [],
-          "rule": "A symlink to ../../shared. The skill runs build_index, migrate_bundle, prose_budget, boundary_check, validate_decision_state, and habit_smells from here, by shell."
+          "rule": "A symlink to ../../shared. The skill runs build_index, migrate_bundle, prose_budget, boundary_check, validate_decision_state, habit_smells, structure_evidence, and tracker from here, by shell."
         }
       },
       {
@@ -2598,7 +2598,7 @@
         "detail": {
           "with": "shared",
           "pattern": "conformist",
-          "note": "Runs shared/build_index.py, migrate_bundle.py, prose_budget.py, boundary_check.py, validate_decision_state.py, and habit_smells.py by 'uv run' through the plugin's shared symlink. It imports none of them as Python."
+          "note": "Runs shared/build_index.py, migrate_bundle.py, prose_budget.py, boundary_check.py, validate_decision_state.py, habit_smells.py, structure_evidence.py, and tracker.py by 'uv run' through the plugin's shared symlink. It imports none of them as Python."
         }
       },
       {
@@ -2618,7 +2618,7 @@
         "detail": {
           "with": "pr",
           "pattern": "partnership",
-          "note": "pr:generate and pr:review call the decisions and describe modes by Skill name. SMELL: design mode also reads the odyssey skill's files (see forbidden_dependencies)."
+          "note": "pr:generate and pr:review call the decisions and describe modes by Skill name. SMELL: design mode also reads the odyssey skill's files (see forbidden_dependencies). Design mode also names /implement:start and /cobuilder-full-lifecycle:install in prose, and calls the optional cobuilder-memory consult tool when the session lists it. Neither is a code dependency."
         }
       },
       {
@@ -2680,7 +2680,7 @@
           ],
           "allowed_inbound": [],
           "allowed_outbound": [],
-          "rule": "Static JSON, no dependencies. Version 0.12.2 must match marketplace.json."
+          "rule": "Static JSON, no dependencies. Version 0.13.0 must match marketplace.json."
         }
       },
       {
@@ -2777,7 +2777,7 @@
             "skill-cobuilder-artifacts"
           ],
           "allowed_outbound": [],
-          "rule": "Leaf. Source is React, TypeScript, Vite, Tailwind, and Vitest in src (334 ts and tsx files). The Vite config keeps its bundle-data plugin in vite.bundleData.ts. It reads the bundle over HTTP, root at .cobuilder-architect/. Build, then commit index.html."
+          "rule": "Leaf. Source is React, TypeScript, Vite, Tailwind, and Vitest in src (389 ts and tsx files). The Vite config keeps its bundle-data plugin in vite.bundleData.ts. It reads the bundle over HTTP, root at .cobuilder-architect/. Build, then commit index.html."
         }
       },
       {
@@ -2814,7 +2814,7 @@
             "slice_table",
             "tracker_port.reader"
           ],
-          "note": "Five scripts add the plugin's shared symlink to sys.path and import these modules. The skill also runs shared/build_index.py and migrate_bundle.py by shell."
+          "note": "Five scripts add the plugin's shared symlink to sys.path and import these modules. The skill also runs shared/build_index.py, migrate_bundle.py, and tracker.py by shell."
         }
       },
       {
@@ -2834,7 +2834,27 @@
         "detail": {
           "with": "pr",
           "pattern": "conformist",
-          "note": "Error text and prose name /pr:baseline, /pr:review, and /pr:generate as the remedy for a missing bundle. This is a mode name, not a path."
+          "note": "Error text and prose name /pr:baseline, /pr:review, and /pr:generate as the remedy for a missing bundle. The Kanban board copies a /pr:generate start prompt. These are mode names, not paths."
+        }
+      },
+      {
+        "id": "artifact/context-map/4",
+        "context": "artifact",
+        "kind": "context-map",
+        "detail": {
+          "with": "architect",
+          "pattern": "conformist",
+          "note": "The Kanban board copies a /architect:design start prompt (viewer/src/shell/board/prompt.ts). A mode name, not a path."
+        }
+      },
+      {
+        "id": "artifact/context-map/5",
+        "context": "artifact",
+        "kind": "context-map",
+        "detail": {
+          "with": "implement",
+          "pattern": "conformist",
+          "note": "The Kanban board copies a /implement:start start prompt (viewer/src/shell/board/prompt.ts). A mode name, not a path."
         }
       },
       {
@@ -2843,7 +2863,7 @@
         "kind": "forbidden-dependency",
         "detail": {
           "target": "another plugin's files",
-          "why": "ADR-0016: 'No plugin reads or imports another plugin's files. A plugin may hand off to another plugin's mode by name, and the state that crosses the handoff travels in the bundle and in docs/.' Re-verified on 2026-10-08. Grep of Python imports found no cross-plugin import. Grep of path strings found one plugin path in a comment (see the implement and shared records). Grep of prose found architect and pr citing each other's reference files (see those records)."
+          "why": "ADR-0016: 'No plugin reads or imports another plugin's files. A plugin may hand off to another plugin's mode by name, and the state that crosses the handoff travels in the bundle and in docs/.' Re-verified on 2026-12-22. Grep of Python imports found no cross-plugin import. Grep of path strings found one plugin path in a comment (see the implement and shared records). Grep of prose found architect and pr citing each other's reference files (see those records)."
         }
       },
       {
@@ -2853,7 +2873,7 @@
         "detail": {
           "target": "duplicate plugin entry",
           "from": ".claude-plugin/marketplace.json",
-          "why": "Rule holding, not a smell: the plugins array lists each plugin once. Commit f4f9508 removed the duplicate artifact entry and added a test for it. Re-verified on 2026-10-13."
+          "why": "Rule holding, not a smell: the plugins array lists each plugin once. Commit f4f9508 removed the duplicate artifact entry and added a test for it. Re-verified on 2026-12-22."
         }
       },
       {
@@ -2863,7 +2883,7 @@
         "detail": {
           "target": "stale maps_to anchor in ADRs",
           "from": "docs/architecture/adr",
-          "why": "SMELL: ADR-0016 maps_to.modules is [.claude-plugin/, commands/, skills/, scripts/, viewer/]. Those root paths no longer exist after the split, and 20 other ADRs anchor to context cobuilder-packaging instead of the plugin context they changed. ADR candidate: re-anchor ADRs to architect, pr, artifact, implement, or shared."
+          "why": "SMELL: ADR-0016 maps_to.modules is [.claude-plugin/, commands/, skills/, scripts/, viewer/]. The root commands/, skills/, and viewer/ paths no longer exist after the split, and 27 other ADRs anchor to context cobuilder-packaging, many of them instead of the plugin context they changed. ADR candidate: re-anchor ADRs to architect, pr, artifact, implement, or shared."
         }
       },
       {
@@ -2872,7 +2892,7 @@
         "kind": "forbidden-dependency",
         "detail": {
           "target": "shared/ imported as a Python package from the root",
-          "why": "Rule holding, not a smell: each plugin reaches shared through its own symlink plugins/<name>/shared -> ../../shared (5 symlinks, verified with ls -la). Scripts use sys.path.insert on parent.parent/shared."
+          "why": "Rule holding, not a smell: each plugin reaches shared through its own symlink plugins/<name>/shared -> ../../shared (6 symlinks, verified with readlink). Scripts use sys.path.insert on parent.parent/shared."
         }
       },
       {
@@ -2880,8 +2900,8 @@
         "context": "cobuilder-packaging",
         "kind": "forbidden-dependency",
         "detail": {
-          "target": "agents/ and hooks/ outside plugins/implement",
-          "why": "CLAUDE.md principle 5 and ADR-0025. Verified: only plugins/implement has agents/ and hooks/. No plugin ships an MCP server."
+          "target": "agents/ outside plugins/implement, and hooks/ outside plugins/implement and plugins/cobuilder-memory",
+          "why": "CLAUDE.md principle 5, ADR-0025, and ADR-0039. Verified: only plugins/implement has agents/, and only it and plugins/cobuilder-memory have hooks/. No plugin ships an MCP server."
         }
       },
       {
@@ -2980,7 +3000,7 @@
             "plugin-artifact",
             "shared-symlinks"
           ],
-          "rule": "Documented in the implement context. The only plugin with agents and a hook."
+          "rule": "Documented in the implement context. The only plugin with agents. It ships four hooks."
         }
       },
       {
@@ -2992,11 +3012,14 @@
           "path": "plugins/cobuilder-full-lifecycle",
           "members": [
             ".claude-plugin/plugin.json",
+            "commands/install.md",
             "skills/cobuilder-full/SKILL.md",
+            "skills/cobuilder-setup/SKILL.md",
             "scripts/watch_feedback.py"
           ],
           "public_interface": [
             "Skill(\"cobuilder-full\")",
+            "/cobuilder-full-lifecycle:install",
             "watch_feedback.py"
           ],
           "allowed_inbound": [],
@@ -3007,11 +3030,33 @@
             "plugin-implement",
             "shared-symlinks"
           ],
-          "rule": "The umbrella. Its manifest lists the four other plugins as dependencies. The skill routes by mode name and runs no procedure. watch_feedback.py sits here by decision (CLAUDE.md known gaps)."
+          "rule": "The umbrella. Its manifest lists four plugins as dependencies. cobuilder-full routes by mode name and runs no procedure. cobuilder-setup holds the one install procedure, and proves the coach through Skill(\"build\"). watch_feedback.py sits here by decision (CLAUDE.md known gaps)."
         }
       },
       {
         "id": "cobuilder-packaging/module-invariant/7",
+        "context": "cobuilder-packaging",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "plugin-cobuilder-memory",
+          "path": "plugins/cobuilder-memory",
+          "members": [
+            ".claude-plugin/plugin.json",
+            "hooks/",
+            "types/",
+            "tests/"
+          ],
+          "public_interface": [
+            "consult tool",
+            "/memory-recall"
+          ],
+          "allowed_inbound": [],
+          "allowed_outbound": [],
+          "rule": "An opt-in mod outside the umbrella (ADR-0039). A TypeScript hooks module. No context record describes it. architect and implement call its consult tool only when the session lists it."
+        }
+      },
+      {
+        "id": "cobuilder-packaging/module-invariant/8",
         "context": "cobuilder-packaging",
         "kind": "module-invariant",
         "detail": {
@@ -3022,7 +3067,8 @@
             "pr/shared",
             "artifact/shared",
             "implement/shared",
-            "cobuilder-full-lifecycle/shared"
+            "cobuilder-full-lifecycle/shared",
+            "cobuilder-memory/shared"
           ],
           "public_interface": [],
           "allowed_inbound": [
@@ -3033,11 +3079,11 @@
             "plugin-cobuilder-full-lifecycle"
           ],
           "allowed_outbound": [],
-          "rule": "Five symlinks to ../../shared (ADR-0017). Code in shared is documented in the shared context."
+          "rule": "Six symlinks to ../../shared (ADR-0017). Code in shared is documented in the shared context."
         }
       },
       {
-        "id": "cobuilder-packaging/module-invariant/8",
+        "id": "cobuilder-packaging/module-invariant/9",
         "context": "cobuilder-packaging",
         "kind": "module-invariant",
         "detail": {
@@ -3052,7 +3098,7 @@
             "plugin-implement",
             "shared-symlinks"
           ],
-          "rule": "The pytest suite reads every plugin to check packaging, scripts, and gates. It is the only place allowed to name plugin paths."
+          "rule": "The pytest suite reads every plugin to check packaging, scripts, and gates. A plugin may name its own path, and only the tests may name the paths of several plugins."
         }
       },
       {
@@ -3106,11 +3152,21 @@
             "ledger.LedgerPaths",
             "ledger.watch_feedback"
           ],
-          "note": "plugins/cobuilder-full-lifecycle/scripts/watch_feedback.py imports ledger through its shared symlink."
+          "note": "plugins/cobuilder-full-lifecycle/scripts/watch_feedback.py imports ledger through its shared symlink. The cobuilder-setup skill runs structure_signals.py, tracker.py, build_index.py, and strip_goal_stage.py by shell."
         }
       },
       {
         "id": "cobuilder-packaging/context-map/6",
+        "context": "cobuilder-packaging",
+        "kind": "context-map",
+        "detail": {
+          "with": "priority-dev",
+          "pattern": "separate-ways",
+          "note": "The cobuilder-priority plugin moved to its own marketplace, priority-dev/.claude-plugin/marketplace.json. This marketplace does not list it. cobuilder-setup names /cobuilder-priority:install as an optional step."
+        }
+      },
+      {
+        "id": "cobuilder-packaging/context-map/7",
         "context": "cobuilder-packaging",
         "kind": "context-map",
         "detail": {
@@ -3125,7 +3181,7 @@
         "kind": "forbidden-dependency",
         "detail": {
           "target": "hosts/durable importing a file of hosts/pi or hosts/claude-code, and the reverse",
-          "why": "The three hosts meet only through priority-dev/core and the priority CLI. A grep of every import line of the durable source files finds no import of another host."
+          "why": "The three hosts meet only through priority-dev/core and the priority CLI. A grep of every import line and path string of the durable source files finds no import of another host."
         }
       },
       {
@@ -3222,7 +3278,9 @@
             "declineAnswers",
             "pickOption",
             "setOther",
-            "dropHeld"
+            "dropHeld",
+            "AskEvent",
+            "Next"
           ],
           "allowed_inbound": [
             "register",
@@ -3246,7 +3304,8 @@
           "path": "priority-dev/hosts/claude-code/hooks/answers.ts",
           "public_interface": [
             "recordAnswers",
-            "takeAnswers"
+            "takeAnswers",
+            "Answer"
           ],
           "allowed_inbound": [
             "reader",
@@ -3289,7 +3348,10 @@
             "answeredCount",
             "allAnswered",
             "answerOf",
-            "holdInChild"
+            "holdInChild",
+            "AskResult",
+            "HoldPaths",
+            "Outcome"
           ],
           "allowed_inbound": [
             "ask",
@@ -3344,7 +3406,6 @@
             "keyed",
             "quiet",
             "clock",
-            "sendableNow",
             "sendLink",
             "draftBox",
             "firstDecide",
@@ -3363,7 +3424,7 @@
             "draft_text",
             "plain_names"
           ],
-          "rule": "Draws one reading card. Engine-bound: JSX over the ui object that $.ui.resolve returns. clock, sendableNow, and firstDecide are pure."
+          "rule": "Draws one reading card. Engine-bound: JSX over the ui object that $.ui.resolve returns. clock and firstDecide are pure."
         }
       },
       {
@@ -3583,7 +3644,8 @@
             "stepId",
             "optionId",
             "otherId",
-            "historyId"
+            "historyId",
+            "HeldActions"
           ],
           "allowed_inbound": [
             "pi_index",
@@ -3659,7 +3721,8 @@
             "FRAME_MS",
             "OverlayHandle",
             "ReaderPane",
-            "PaneComponent"
+            "PaneComponent",
+            "MouseEvent"
           ],
           "allowed_inbound": [
             "pi_index",
@@ -3745,7 +3808,9 @@
             "saveMark",
             "savePending",
             "restore",
-            "restorePending"
+            "restorePending",
+            "Answered",
+            "createAnswerBook"
           ],
           "allowed_inbound": [
             "pi_index",
@@ -4075,7 +4140,11 @@
             "durable_orchestrator_host",
             "durable_steer_sent_once",
             "durable_steer_team_lead_tool",
-            "durable_oversight_host"
+            "durable_oversight_host",
+            "durable_replay_route",
+            "durable_web_page_host",
+            "durable_workspace_inspection",
+            "durable_workspace_inspection_tool"
           ],
           "allowed_outbound": [],
           "rule": "Leaf. The port through which the host reaches the team leads: start, onStop, steer, restart. A package reaches stop_delivery through this file and child_reading.ts only."
@@ -4099,7 +4168,10 @@
             "durable_orchestrator_host",
             "durable_steer_gate",
             "durable_attention_level",
-            "durable_oversight_host"
+            "durable_oversight_host",
+            "durable_decider_request",
+            "durable_steer_decider",
+            "durable_web_page_host"
           ],
           "allowed_outbound": [
             "durable_team_lead_route",
@@ -4118,11 +4190,15 @@
           "path": "priority-dev/hosts/durable/stop_delivery/team_lead_data_quote.ts",
           "public_interface": [
             "quoteTeamLeadData",
-            "quoteTranscriptLines"
+            "quoteTranscriptLines",
+            "escapeData",
+            "escapeAttribute"
           ],
           "allowed_inbound": [
             "durable_orchestrator_host",
-            "durable_oversight_host"
+            "durable_oversight_host",
+            "durable_inspection_quote",
+            "durable_start_team_lead_tool"
           ],
           "allowed_outbound": [
             "durable_child_reading"
@@ -4138,13 +4214,23 @@
           "id": "durable_rpc_team_lead_route",
           "path": "priority-dev/hosts/durable/stop_delivery/rpc_team_lead_route.ts",
           "public_interface": [
-            "createRpcTeamLeadRoute"
+            "createRpcTeamLeadRoute",
+            "ReposSetting",
+            "RouteOptions"
           ],
-          "allowed_inbound": [],
+          "allowed_inbound": [
+            "durable_web_page_host"
+          ],
           "allowed_outbound": [
-            "durable_team_lead_route"
+            "durable_team_lead_route",
+            "durable_repo_git",
+            "durable_repo_goal",
+            "durable_repo_mirror",
+            "durable_secret_vault",
+            "durable_team_lead_launch",
+            "host_ports"
           ],
-          "rule": "Route R2a. Starts `pi --mode rpc --session <file>` on the second machine through pi-env openProcess, reads agent_settled on stdout, writes steer lines on stdin. The only file that calls openProcess. The route trial probe (probes/route_choice, outside this record) builds it and gives it to the oversight host, so the record shows no inbound edge."
+          "rule": "Route R2a. Starts `pi --mode rpc --session <file>` on the second machine through pi-env openProcess, reads agent_settled on stdout, writes steer lines on stdin. The only file of this record that calls openProcess. A sandboxed team lead gets its own folders, and a goal that names repo:owner/name gets a mirror and a worktree. web_page_host and the route trial probe (probes/route_choice, outside this record) build it."
         }
       },
       {
@@ -4179,7 +4265,11 @@
           ],
           "allowed_inbound": [
             "durable_orchestrator_host",
-            "durable_oversight_host"
+            "durable_oversight_host",
+            "durable_engineer_press",
+            "durable_scenario_replay",
+            "durable_telegram_gateway",
+            "durable_web_gateway"
           ],
           "allowed_outbound": [],
           "rule": "Leaf. Hands one host input to the orchestrator conversation under a request id. Durable keeps the first input of a request id. Engine-bound (pi-durable, chord)."
@@ -4199,7 +4289,8 @@
           ],
           "allowed_inbound": [
             "durable_orchestrator_host",
-            "durable_oversight_host"
+            "durable_oversight_host",
+            "durable_scenario_replay"
           ],
           "allowed_outbound": [],
           "rule": "Leaf. Turns a provider/model string into a model reference and builds the real Models for the providers in use. Engine-bound (pi-ai)."
@@ -4237,9 +4328,15 @@
           "path": "priority-dev/hosts/durable/waiting_work_report/waiting_work_report.ts",
           "public_interface": [
             "WaitingWorkReport",
-            "waitingWorkReport"
+            "waitingWorkReport",
+            "documentValue"
           ],
-          "allowed_inbound": [],
+          "allowed_inbound": [
+            "durable_conversation_entries",
+            "durable_decision_run_log",
+            "durable_goal_run_log",
+            "durable_web_page_state"
+          ],
           "allowed_outbound": [],
           "rule": "Leaf. Reads the store of the host read-only with node:sqlite and reports the waiting conversations, the pending steers, and the attention items. It never writes the store."
         }
@@ -4256,19 +4353,25 @@
             "Verdict",
             "SteerCall",
             "OrchestratorState",
-            "GateDecision"
+            "GateDecision",
+            "actionKindOf"
           ],
           "allowed_inbound": [
             "durable_steer_team_lead_tool",
             "durable_attention_item",
-            "durable_oversight_host"
+            "durable_oversight_host",
+            "durable_decider_request",
+            "durable_steer_decider"
           ],
           "allowed_outbound": [
             "durable_child_reading",
             "evaluate",
-            "unpressed_steer_rules"
+            "unpressed_steer_rules",
+            "durable_decider_call",
+            "policy_file",
+            "priority_policy"
           ],
-          "rule": "PURE. Builds one action from the call and the state of the orchestrator (a continue action for a D1 continue step, a reply action for any other text) and takes the decision from evaluate of core/policy_execution. The action hash names the child, the text, and the Reading, never the verdict."
+          "rule": "PURE. Builds one action from the call and the state of the orchestrator (a continue action for a D1 continue step, a reply action for any other text) and takes the decision from evaluate of core/policy_execution. A DECIDE verdict is ASK with the decider of the rule, which steer_decider resolves. The action hash names the child, the text, and the Reading, never the verdict."
         }
       },
       {
@@ -4287,9 +4390,14 @@
             "retireAuthorizationRecord"
           ],
           "allowed_inbound": [
-            "durable_steer_team_lead_tool"
+            "durable_steer_team_lead_tool",
+            "durable_conversation_entries",
+            "durable_decision_run_log",
+            "durable_goal_run_log"
           ],
-          "allowed_outbound": [],
+          "allowed_outbound": [
+            "durable_decider_call"
+          ],
           "rule": "Leaf. The session-scope Durable document family priority.authorization_record, keyed by the action hash. A record with a null sentAt is a pending steer, and the waiting-work report lists it. Engine-bound (pi-durable, chord)."
         }
       },
@@ -4327,14 +4435,17 @@
           ],
           "allowed_inbound": [
             "durable_attention_notifier",
-            "durable_oversight_host"
+            "durable_oversight_host",
+            "durable_engineer_press"
           ],
           "allowed_outbound": [
             "durable_authorization_record",
             "durable_steer_gate",
             "durable_steer_sent_once",
             "durable_team_lead_route",
-            "host_ports"
+            "host_ports",
+            "durable_decider_call",
+            "durable_steer_decider"
           ],
           "rule": "Sends a steer only on ALLOW: writes the authorization record, checks readingHash, looks for an earlier send, sends through the route, sets sentAt. ASK and DENY send nothing and call onBlocked, the seam that attentionOnBlocked fills. The oversight host registers it as the steer_team_lead tool."
         }
@@ -4371,11 +4482,18 @@
             "AttentionItem",
             "AttentionDeps",
             "openAttention",
-            "closeAttention"
+            "closeAttention",
+            "BlockedSteer",
+            "findAttention"
           ],
           "allowed_inbound": [
             "durable_attention_notifier",
-            "durable_oversight_host"
+            "durable_oversight_host",
+            "durable_conversation_entries",
+            "durable_decision_run_log",
+            "durable_engineer_press",
+            "durable_telegram_outbox",
+            "durable_web_page_state"
           ],
           "allowed_outbound": [
             "durable_steer_gate",
@@ -4397,7 +4515,9 @@
             "NotifyDeps"
           ],
           "allowed_inbound": [
-            "durable_oversight_host"
+            "durable_oversight_host",
+            "durable_telegram_gateway",
+            "durable_telegram_outbox"
           ],
           "allowed_outbound": [
             "durable_attention_item",
@@ -4417,9 +4537,22 @@
             "startOversightHost",
             "OversightHost",
             "OversightHostOptions",
-            "OversightEvent"
+            "OversightEvent",
+            "ORCHESTRATOR_INSTRUCTIONS",
+            "StartedTeamLead",
+            "STEER_RESULT"
           ],
-          "allowed_inbound": [],
+          "allowed_inbound": [
+            "durable_conversation_entries",
+            "durable_conversation_route",
+            "durable_engineer_press",
+            "durable_scenario_replay",
+            "durable_telegram_gateway",
+            "durable_telegram_outbox",
+            "durable_web_gateway",
+            "durable_web_page_host",
+            "durable_web_page_state"
+          ],
           "allowed_outbound": [
             "durable_team_lead_route",
             "durable_child_reading",
@@ -4431,9 +4564,1220 @@
             "durable_session_transcript_tool",
             "durable_attention_notifier",
             "durable_attention_item",
+            "host_ports",
+            "durable_policy_source",
+            "durable_secret_names_of_turn",
+            "durable_secret_redaction",
+            "durable_secret_vault",
+            "durable_start_team_lead_tool",
+            "durable_team_lead_launch",
+            "durable_workspace_inspection",
+            "durable_workspace_inspection_tool"
+          ],
+          "rule": "The host of route R2a. Opens one Durable harness on a SQLite store with one orchestrator. Gives its stop handler to route.onStop: a stop reads the session file, keeps the Reading as the newest of its team lead, and admits one quoted child reading. Registers four orchestrator tools: steer_team_lead (the steer gate decides first, then steerTeamLead with attentionOnBlocked), session_transcript (read-only, quoted), inspect_workspace, and start_team_lead. Reads its instructions from orchestrator_judgement/*.md by path, and redacts secrets from what it shows. Reports each step through the observe option, which the route trial probe logs. Engine-bound (pi-durable, pi-schema, chord)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/53",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_conversation_entries",
+          "path": "priority-dev/hosts/durable/conversation_view/conversation_entries.ts",
+          "public_interface": [
+            "ConversationEntry",
+            "ConversationSummary",
+            "Conversations",
+            "readConversations"
+          ],
+          "allowed_inbound": [
+            "durable_conversation_route",
+            "durable_replay_checks",
+            "durable_scenario_checks",
+            "durable_scenario_replay",
+            "durable_scenario_run"
+          ],
+          "allowed_outbound": [
+            "durable_attention_item",
+            "durable_authorization_record",
+            "durable_oversight_host",
+            "durable_waiting_work_report",
+            "durable_web_page_state"
+          ],
+          "rule": "Reads the Durable conversations of the store (node:sqlite, read-only) as numbered entries, with the steers and attention items that belong to them."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/54",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_conversation_route",
+          "path": "priority-dev/hosts/durable/conversation_view/conversation_route.ts",
+          "public_interface": [
+            "Redact",
+            "ConversationViewOptions",
+            "conversationView"
+          ],
+          "allowed_inbound": [
+            "durable_web_gateway"
+          ],
+          "allowed_outbound": [
+            "durable_conversation_entries",
+            "durable_oversight_host"
+          ],
+          "rule": "The GET routes /api/conversations and /api/conversation/<id> of the web page. Calls the redactor on every text that it returns."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/55",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_decider_answer",
+          "path": "priority-dev/hosts/durable/decider_call/decider_answer.ts",
+          "public_interface": [
+            "DeciderAnswer",
+            "answerOf"
+          ],
+          "allowed_inbound": [
+            "durable_decider_call"
+          ],
+          "allowed_outbound": [
+            "policy_file"
+          ],
+          "rule": "Leaf. PURE: reads the JSON answer of a decider. Any body with no valid verdict or probability gives ASK."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/56",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_decider_call",
+          "path": "priority-dev/hosts/durable/decider_call/decider_call.ts",
+          "public_interface": [
+            "DeciderOutcome",
+            "DeciderDeps",
+            "askDecider"
+          ],
+          "allowed_inbound": [
+            "durable_authorization_record",
+            "durable_steer_decider",
+            "durable_steer_gate",
+            "durable_steer_team_lead_tool"
+          ],
+          "allowed_outbound": [
+            "durable_decider_answer",
+            "durable_decider_request",
+            "policy_file"
+          ],
+          "rule": "One HTTP POST to the decider that a policy rule names, through the fetch of DeciderDeps. It never throws and never gives ALLOW for a failure (ADR-0055)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/57",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_decider_request",
+          "path": "priority-dev/hosts/durable/decider_call/decider_request.ts",
+          "public_interface": [
+            "DeciderRequest",
+            "requestOf"
+          ],
+          "allowed_inbound": [
+            "durable_decider_call",
+            "durable_steer_decider"
+          ],
+          "allowed_outbound": [
+            "durable_child_reading",
+            "durable_steer_gate"
+          ],
+          "rule": "Leaf. PURE: the body of the POST to a decider."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/58",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_steer_decider",
+          "path": "priority-dev/hosts/durable/decider_call/steer_decider.ts",
+          "public_interface": [
+            "resolveDecider"
+          ],
+          "allowed_inbound": [
+            "durable_steer_team_lead_tool"
+          ],
+          "allowed_outbound": [
+            "durable_child_reading",
+            "durable_decider_call",
+            "durable_decider_request",
+            "durable_steer_gate"
+          ],
+          "rule": "Resolves the ASK of a steer under a DECIDE rule by askDecider. A decision with no decider comes back with no call."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/59",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_engineer_press",
+          "path": "priority-dev/hosts/durable/engineer_channels/engineer_press.ts",
+          "public_interface": [
+            "PressDecision",
+            "PressOutcome",
+            "PRESS_RULE_ID",
+            "pressItem"
+          ],
+          "allowed_inbound": [
+            "durable_decision_run_log",
+            "durable_goal_run_log",
+            "durable_web_gateway"
+          ],
+          "allowed_outbound": [
+            "durable_attention_item",
+            "durable_host_input",
+            "durable_oversight_host",
+            "durable_steer_team_lead_tool"
+          ],
+          "rule": "The Allow and Deny press of the engineer on one attention item: sends or drops its steer, and writes the authorization record under its own rule id."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/60",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_telegram_channel",
+          "path": "priority-dev/hosts/durable/engineer_channels/telegram_channel.ts",
+          "public_interface": [
+            "TelegramUpdate",
+            "TelegramMessage",
+            "TELEGRAM_INTRO",
+            "telegramUpdate",
+            "TelegramApi",
+            "TelegramBotApiOptions",
+            "telegramBotApi"
+          ],
+          "allowed_inbound": [
+            "durable_engineer_message",
+            "durable_telegram_gateway",
+            "durable_telegram_outbox",
+            "durable_web_page_host",
+            "durable_web_page_state"
+          ],
+          "allowed_outbound": [],
+          "rule": "Leaf. The Telegram Bot API port (getUpdates, sendMessage) and the pure turn of an update into one host input."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/61",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_telegram_gateway",
+          "path": "priority-dev/hosts/durable/engineer_channels/telegram_gateway.ts",
+          "public_interface": [
+            "ServeTelegramOptions",
+            "TelegramGateway",
+            "serveTelegram"
+          ],
+          "allowed_inbound": [
+            "durable_web_page_host"
+          ],
+          "allowed_outbound": [
+            "durable_attention_notifier",
+            "durable_host_input",
+            "durable_oversight_host",
+            "durable_telegram_channel",
+            "durable_telegram_job_chat",
+            "durable_telegram_outbox"
+          ],
+          "rule": "Long polls the bot, admits each message of an allowed sender to the orchestrator, and runs the outbox. Engine-bound (pi-durable, chord)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/62",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_web_channel",
+          "path": "priority-dev/hosts/durable/engineer_channels/web_channel.ts",
+          "public_interface": [
+            "WebAnswer",
+            "WEB_ANSWER_INTRO",
+            "bearerMatches",
+            "webAnswerContent",
+            "webAnswer"
+          ],
+          "allowed_inbound": [
+            "durable_scenario_replay",
+            "durable_web_gateway",
+            "durable_web_page_state"
+          ],
+          "allowed_outbound": [],
+          "rule": "Leaf. PURE: the bearer token compare and the turn of one web answer into one host input."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/63",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_web_gateway",
+          "path": "priority-dev/hosts/durable/engineer_channels/web_gateway.ts",
+          "public_interface": [
+            "ServeWebPageOptions",
+            "WebGateway",
+            "serveWebPage"
+          ],
+          "allowed_inbound": [
+            "durable_web_page_host"
+          ],
+          "allowed_outbound": [
+            "durable_answer_switch",
+            "durable_conversation_route",
+            "durable_engineer_press",
+            "durable_host_input",
+            "durable_oversight_host",
+            "durable_policy_source",
+            "durable_web_channel",
+            "durable_web_page_state"
+          ],
+          "rule": "The node:http server of the page: serves the files of web_page/ and the /api/ routes state, conversations, answer, item, and policy, behind a bearer token."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/64",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_web_page_state",
+          "path": "priority-dev/hosts/durable/engineer_channels/web_page_state.ts",
+          "public_interface": [
+            "StateMessage",
+            "StateTeamLead",
+            "StateAttention",
+            "WebPageState",
+            "unescapeData",
+            "inputMessage",
+            "webPageState"
+          ],
+          "allowed_inbound": [
+            "durable_conversation_entries",
+            "durable_engineer_message",
+            "durable_telegram_job_chat",
+            "durable_web_gateway"
+          ],
+          "allowed_outbound": [
+            "durable_attention_item",
+            "durable_oversight_host",
+            "durable_policy_source",
+            "durable_secret_redaction",
+            "durable_telegram_channel",
+            "durable_waiting_work_report",
+            "durable_web_channel"
+          ],
+          "rule": "Builds the state that GET /api/state returns, from the host, the waiting-work report, and the policy source."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/65",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_web_page_host",
+          "path": "priority-dev/hosts/durable/engineer_channels/web_page_host.ts",
+          "public_interface": [],
+          "allowed_inbound": [],
+          "allowed_outbound": [
+            "OUT:priority-dev/probes/remote_coding/durable_lead_remote_tools.ts",
+            "OUT:priority-dev/probes/route_choice/route_trial_probe.ts",
+            "OUT:priority-dev/probes/route_choice/second_machine_port.ts",
+            "durable_child_reading",
+            "durable_oversight_host",
+            "durable_policy_source",
+            "durable_rpc_team_lead_route",
+            "durable_secret_redaction",
+            "durable_team_lead_launch",
+            "durable_team_lead_route",
+            "durable_telegram_channel",
+            "durable_telegram_gateway",
+            "durable_telegram_job_chat",
+            "durable_web_gateway",
             "host_ports"
           ],
-          "rule": "The host of route R2a. Opens one Durable harness on a SQLite store with one orchestrator. Gives its stop handler to route.onStop: a stop reads the session file, keeps the Reading as the newest of its team lead, and admits one quoted child reading. Registers the two orchestrator tools: steer_team_lead (the steer gate decides first, then steerTeamLead with attentionOnBlocked) and session_transcript (read-only, quoted). Reports each step through the observe option, which the route trial probe logs. Engine-bound (pi-durable, pi-schema, chord)."
+          "rule": "Runnable entry: the oversight host of route R2a, the web gateway, and Telegram. It loads the host modules with import() after it registers a resolve hook for core. As found: with --team-leads it imports remoteEnv, wrapPriority, SESSION_DIR, and secondMachinePort from priority-dev/probes (remote_coding, route_choice), which is outside this record and imports this host back."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/66",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_goal_run_log",
+          "path": "priority-dev/hosts/durable/goal_delivery/goal_run_log.ts",
+          "public_interface": [
+            "GoalSteer",
+            "GoalRunLog",
+            "goalRunLog"
+          ],
+          "allowed_inbound": [],
+          "allowed_outbound": [
+            "durable_authorization_record",
+            "durable_engineer_press",
+            "durable_start_team_lead_tool",
+            "durable_waiting_work_report"
+          ],
+          "rule": "Read-only counts of one goal run from the store: the steers sent and the team leads started."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/67",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_start_team_lead_tool",
+          "path": "priority-dev/hosts/durable/goal_delivery/start_team_lead_tool.ts",
+          "public_interface": [
+            "TEAM_LEAD_START_KIND",
+            "TeamLeadStart",
+            "StartTurn",
+            "StartTeamLeadDeps",
+            "startTeamLeadTool"
+          ],
+          "allowed_inbound": [
+            "durable_goal_run_log",
+            "durable_oversight_host"
+          ],
+          "allowed_outbound": [
+            "durable_team_lead_data_quote"
+          ],
+          "rule": "The orchestrator tool start_team_lead, and the session document kind of each team lead it started. Engine-bound (pi-durable, pi-schema, chord)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/68",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_decision_run_log",
+          "path": "priority-dev/hosts/durable/orchestrator_judgement/decision_run_log.ts",
+          "public_interface": [
+            "DecisionRunLog",
+            "runLog"
+          ],
+          "allowed_inbound": [],
+          "allowed_outbound": [
+            "durable_attention_item",
+            "durable_authorization_record",
+            "durable_engineer_press",
+            "durable_waiting_work_report"
+          ],
+          "rule": "Read-only counts of the decisions of one host run from the store. No file of this record imports it."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/69",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_answer_switch",
+          "path": "priority-dev/hosts/durable/policy_source/answer_switch.ts",
+          "public_interface": [
+            "AnswerSwitchRefused",
+            "writeAnswers"
+          ],
+          "allowed_inbound": [
+            "durable_policy_source",
+            "durable_web_gateway"
+          ],
+          "allowed_outbound": [],
+          "rule": "Writes the verdict of the answer rule to the policy file, and refuses a custom or broken file."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/70",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_policy_change_log",
+          "path": "priority-dev/hosts/durable/policy_source/policy_change_log.ts",
+          "public_interface": [
+            "PolicyChange",
+            "appendPolicyChange"
+          ],
+          "allowed_inbound": [
+            "durable_policy_source"
+          ],
+          "allowed_outbound": [
+            "evaluate",
+            "priority_policy"
+          ],
+          "rule": "Appends one PolicyChange line beside the policy file, with the policy hash that evaluate gives."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/71",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_policy_source",
+          "path": "priority-dev/hosts/durable/policy_source/policy_source.ts",
+          "public_interface": [
+            "AnswerSwitch",
+            "PolicySource",
+            "openPolicySource"
+          ],
+          "allowed_inbound": [
+            "durable_oversight_host",
+            "durable_web_gateway",
+            "durable_web_page_host",
+            "durable_web_page_state"
+          ],
+          "allowed_outbound": [
+            "durable_answer_switch",
+            "durable_policy_change_log",
+            "policy_file",
+            "priority_policy"
+          ],
+          "rule": "The policy file that the steer gate decides by. Reads it again when it changes, and holds the answer switch (ADR-0055)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/72",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_repo_git",
+          "path": "priority-dev/hosts/durable/repo_workspace/repo_git.ts",
+          "public_interface": [
+            "TOKEN_NAME",
+            "repoGitArgv"
+          ],
+          "allowed_inbound": [
+            "durable_rpc_team_lead_route"
+          ],
+          "allowed_outbound": [
+            "durable_team_lead_launch"
+          ],
+          "rule": "PURE: the argv of one git command of the host inside a bubblewrap sandbox, with the token as its only secret."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/73",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_repo_goal",
+          "path": "priority-dev/hosts/durable/repo_workspace/repo_goal.ts",
+          "public_interface": [
+            "RepoRef",
+            "repoOf"
+          ],
+          "allowed_inbound": [
+            "durable_repo_mirror",
+            "durable_rpc_team_lead_route"
+          ],
+          "allowed_outbound": [],
+          "rule": "Leaf. PURE: the repo that a goal names as repo:owner/name."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/74",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_repo_mirror",
+          "path": "priority-dev/hosts/durable/repo_workspace/repo_mirror.ts",
+          "public_interface": [
+            "GitResult",
+            "GitRun",
+            "mirrorPath",
+            "ensureMirror",
+            "addWorktree"
+          ],
+          "allowed_inbound": [
+            "durable_rpc_team_lead_route"
+          ],
+          "allowed_outbound": [
+            "durable_repo_goal"
+          ],
+          "rule": "One shared bare mirror for each repo and one worktree for each job, through a GitRun port. Calls on one mirror run one after the other."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/75",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_replay_checks",
+          "path": "priority-dev/hosts/durable/scenario_replay/replay_checks.ts",
+          "public_interface": [
+            "SKIPPED_NEEDS_TEAM_LEAD",
+            "SKIPPED_NEEDS_CHAT",
+            "ReplayCheck",
+            "checkReplay"
+          ],
+          "allowed_inbound": [
+            "durable_replay_scenarios"
+          ],
+          "allowed_outbound": [
+            "durable_conversation_entries",
+            "durable_scenario_checks",
+            "durable_scenario_ports",
+            "durable_scenario_recording",
+            "durable_scenario_replay",
+            "durable_scenario_types"
+          ],
+          "rule": "The checks of a scenario that a replay can run; the others are reported as skipped."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/76",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_replay_route",
+          "path": "priority-dev/hosts/durable/scenario_replay/replay_route.ts",
+          "public_interface": [
+            "ReplayRoute",
+            "replayRoute"
+          ],
+          "allowed_inbound": [
+            "durable_scenario_replay"
+          ],
+          "allowed_outbound": [
+            "durable_team_lead_route"
+          ],
+          "rule": "A TeamLeadRoute that starts the recorded team leads and reaches no machine."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/77",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_replay_scenarios",
+          "path": "priority-dev/hosts/durable/scenario_replay/replay_scenarios.ts",
+          "public_interface": [
+            "replayLine"
+          ],
+          "allowed_inbound": [],
+          "allowed_outbound": [
+            "durable_replay_checks",
+            "durable_scenario_recording",
+            "durable_scenario_replay",
+            "durable_scenario_types"
+          ],
+          "rule": "Runnable entry: replays recordings. Reads the scenario files of priority-dev/scenarios by path."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/78",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_scenario_recording",
+          "path": "priority-dev/hosts/durable/scenario_replay/scenario_recording.ts",
+          "public_interface": [
+            "Recording",
+            "recordingOf",
+            "writeRecording",
+            "readRecording"
+          ],
+          "allowed_inbound": [
+            "durable_replay_checks",
+            "durable_replay_scenarios",
+            "durable_run_scenarios",
+            "durable_scenario_replay",
+            "durable_scenario_run",
+            "durable_scenario_types"
+          ],
+          "allowed_outbound": [
+            "durable_scenario_checks",
+            "durable_scenario_types"
+          ],
+          "rule": "The recording of one scenario run: the goal, the stops, and the tool calls."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/79",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_scenario_replay",
+          "path": "priority-dev/hosts/durable/scenario_replay/scenario_replay.ts",
+          "public_interface": [
+            "PRIORITY_ORCHESTRATOR_MODEL",
+            "ReplayOptions",
+            "ReplayResult",
+            "replay"
+          ],
+          "allowed_inbound": [
+            "durable_replay_checks",
+            "durable_replay_scenarios"
+          ],
+          "allowed_outbound": [
+            "durable_conversation_entries",
+            "durable_host_input",
+            "durable_orchestrator_model",
+            "durable_oversight_host",
+            "durable_replay_route",
+            "durable_scenario_recording",
+            "durable_web_channel",
+            "host_ports"
+          ],
+          "rule": "Runs one recording against a fresh oversight host with the replay route and the real orchestrator model."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/80",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_run_scenarios",
+          "path": "priority-dev/hosts/durable/scenario_run/run_scenarios.ts",
+          "public_interface": [],
+          "allowed_inbound": [],
+          "allowed_outbound": [
+            "durable_scenario_ports",
+            "durable_scenario_recording",
+            "durable_scenario_remote",
+            "durable_scenario_report",
+            "durable_scenario_run",
+            "durable_scenario_types"
+          ],
+          "rule": "Runnable entry: runs scenarios from priority-dev/scenarios or a path, and writes a report for each."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/81",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_scenario_checks",
+          "path": "priority-dev/hosts/durable/scenario_run/scenario_checks.ts",
+          "public_interface": [
+            "RunView",
+            "runChecks"
+          ],
+          "allowed_inbound": [
+            "durable_replay_checks",
+            "durable_scenario_recording",
+            "durable_scenario_run"
+          ],
+          "allowed_outbound": [
+            "durable_conversation_entries",
+            "durable_scenario_ports",
+            "durable_scenario_types"
+          ],
+          "rule": "PURE: the checks of a scenario over the view of one finished run."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/82",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_scenario_ports",
+          "path": "priority-dev/hosts/durable/scenario_run/scenario_ports.ts",
+          "public_interface": [
+            "StartedHost",
+            "TelegramHost",
+            "HostStart",
+            "RunPorts",
+            "sandboxReadOnly",
+            "hostArgs",
+            "hostEnvironment",
+            "productionPorts"
+          ],
+          "allowed_inbound": [
+            "durable_replay_checks",
+            "durable_run_scenarios",
+            "durable_scenario_checks",
+            "durable_scenario_run"
+          ],
+          "allowed_outbound": [
+            "durable_sandbox_argv",
+            "durable_scenario_remote"
+          ],
+          "rule": "The ports of a scenario run: spawns web_page_host.ts as a child process (a path, not an import), calls its HTTP routes, and reaches the studio."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/83",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_scenario_remote",
+          "path": "priority-dev/hosts/durable/scenario_run/scenario_remote.ts",
+          "public_interface": [
+            "STUDIO",
+            "REMOTE_HOME",
+            "StudioRun",
+            "onStudio",
+            "studioEnvValue",
+            "vaultValueOf",
+            "listStudioFolder",
+            "readStudioFile",
+            "removeStudioPath"
+          ],
+          "allowed_inbound": [
+            "durable_run_scenarios",
+            "durable_scenario_ports"
+          ],
+          "allowed_outbound": [],
+          "rule": "The ssh calls of a scenario run to the studio. Leaf."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/84",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_scenario_report",
+          "path": "priority-dev/hosts/durable/scenario_run/scenario_report.ts",
+          "public_interface": [
+            "writeReport"
+          ],
+          "allowed_inbound": [
+            "durable_run_scenarios"
+          ],
+          "allowed_outbound": [
+            "durable_scenario_types"
+          ],
+          "rule": "Writes the JSON and markdown report of one run."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/85",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_scenario_run",
+          "path": "priority-dev/hosts/durable/scenario_run/scenario_run.ts",
+          "public_interface": [
+            "RunScenarioOptions",
+            "runScenario"
+          ],
+          "allowed_inbound": [
+            "durable_run_scenarios"
+          ],
+          "allowed_outbound": [
+            "durable_conversation_entries",
+            "durable_fake_telegram",
+            "durable_scenario_checks",
+            "durable_scenario_ports",
+            "durable_scenario_recording",
+            "durable_scenario_types"
+          ],
+          "rule": "Runs one scenario: throwaway host, goal, poll, checks, cleanup. Vault values are removed from the result."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/86",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_scenario_types",
+          "path": "priority-dev/hosts/durable/scenario_run/scenario_types.ts",
+          "public_interface": [
+            "Check",
+            "Channel",
+            "Scenario",
+            "CheckResult",
+            "StopReason",
+            "ScenarioResult",
+            "parseScenario"
+          ],
+          "allowed_inbound": [
+            "durable_replay_checks",
+            "durable_replay_scenarios",
+            "durable_run_scenarios",
+            "durable_scenario_checks",
+            "durable_scenario_recording",
+            "durable_scenario_report",
+            "durable_scenario_run"
+          ],
+          "allowed_outbound": [
+            "durable_scenario_recording"
+          ],
+          "rule": "The scenario file type and parseScenario."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/87",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_fake_telegram",
+          "path": "priority-dev/hosts/durable/scenario_telegram/fake_telegram.ts",
+          "public_interface": [
+            "SCENARIO_USER",
+            "FakeTelegram",
+            "startFakeTelegram"
+          ],
+          "allowed_inbound": [
+            "durable_scenario_run"
+          ],
+          "allowed_outbound": [],
+          "rule": "Leaf. A node:http fake of the Telegram Bot API for a telegram scenario."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/88",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_secret_names_of_turn",
+          "path": "priority-dev/hosts/durable/secret_sharing/secret_names_of_turn.ts",
+          "public_interface": [
+            "secretNamesOfTurn"
+          ],
+          "allowed_inbound": [
+            "durable_oversight_host"
+          ],
+          "allowed_outbound": [
+            "durable_secret_vault"
+          ],
+          "rule": "The secret names of the engineer input that the orchestrator answers. A team lead stop gives none. Engine-bound (pi-durable)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/89",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_secret_redaction",
+          "path": "priority-dev/hosts/durable/secret_sharing/secret_redaction.ts",
+          "public_interface": [
+            "SecretValue",
+            "Redactor",
+            "MIN_SECRET_LENGTH",
+            "DEFAULT_KEY_NAMES",
+            "createRedactor",
+            "redactStrings",
+            "redactModels"
+          ],
+          "allowed_inbound": [
+            "durable_oversight_host",
+            "durable_secret_vault",
+            "durable_web_page_host",
+            "durable_web_page_state",
+            "durable_workspace_inspection_tool"
+          ],
+          "allowed_outbound": [],
+          "rule": "Replaces each secret value in texts and in model input with its marker. Engine-bound (pi-ai)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/90",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_secret_vault",
+          "path": "priority-dev/hosts/durable/secret_sharing/secret_vault.ts",
+          "public_interface": [
+            "SECRET_NAME",
+            "secretNames",
+            "readVaultSecrets",
+            "learnSecrets",
+            "dotenvValues",
+            "learnWholeVault"
+          ],
+          "allowed_inbound": [
+            "durable_oversight_host",
+            "durable_rpc_team_lead_route",
+            "durable_secret_names_of_turn",
+            "durable_team_lead_launch"
+          ],
+          "allowed_outbound": [
+            "durable_secret_redaction",
+            "host_ports"
+          ],
+          "rule": "Reads vault files and the .env of the team lead machine through a ProcessPort and teaches them to the redactor."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/91",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_team_lead_launch",
+          "path": "priority-dev/hosts/durable/secret_sharing/team_lead_launch.ts",
+          "public_interface": [
+            "SandboxSetting",
+            "LaunchOptions",
+            "teamLeadArgv",
+            "inspectorArgv",
+            "gitArgv"
+          ],
+          "allowed_inbound": [
+            "durable_oversight_host",
+            "durable_repo_git",
+            "durable_rpc_team_lead_route",
+            "durable_web_page_host",
+            "durable_workspace_inspection",
+            "durable_workspace_inspection_tool"
+          ],
+          "allowed_outbound": [
+            "durable_secret_vault",
+            "durable_team_lead_sandbox"
+          ],
+          "rule": "The argv of a team lead, an inspector, or a git command with only the named secrets, through team_lead_launch.sh (read as text)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/92",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_sandbox_argv",
+          "path": "priority-dev/hosts/durable/team_lead_sandbox/sandbox_argv.ts",
+          "public_interface": [
+            "sandboxArgv"
+          ],
+          "allowed_inbound": [
+            "durable_scenario_ports",
+            "durable_team_lead_sandbox"
+          ],
+          "allowed_outbound": [],
+          "rule": "Leaf. PURE: the bubblewrap argv of one team lead."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/93",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_team_lead_agent_dir",
+          "path": "priority-dev/hosts/durable/team_lead_sandbox/team_lead_agent_dir.ts",
+          "public_interface": [
+            "teamLeadAgentDir"
+          ],
+          "allowed_inbound": [
+            "durable_team_lead_sandbox"
+          ],
+          "allowed_outbound": [],
+          "rule": "Leaf. PURE: the agent folder beside a session file."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/94",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_team_lead_sandbox",
+          "path": "priority-dev/hosts/durable/team_lead_sandbox/team_lead_sandbox.ts",
+          "public_interface": [
+            "sandboxArgv",
+            "teamLeadAgentDir"
+          ],
+          "allowed_inbound": [
+            "durable_team_lead_launch"
+          ],
+          "allowed_outbound": [
+            "durable_sandbox_argv",
+            "durable_team_lead_agent_dir"
+          ],
+          "rule": "The entry of the folder: re-exports sandboxArgv and teamLeadAgentDir."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/95",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_engineer_message",
+          "path": "priority-dev/hosts/durable/telegram_delivery/engineer_message.ts",
+          "public_interface": [
+            "EngineerMessage",
+            "EntryMessage",
+            "readEntries",
+            "newestEntry",
+            "engineerMessages"
+          ],
+          "allowed_inbound": [
+            "durable_telegram_delivery_record",
+            "durable_telegram_job_chat",
+            "durable_telegram_outbox"
+          ],
+          "allowed_outbound": [
+            "durable_telegram_channel",
+            "durable_web_page_state"
+          ],
+          "rule": "The messages of the orchestrator to the engineer, read from the conversation entries."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/96",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_telegram_delivery_record",
+          "path": "priority-dev/hosts/durable/telegram_delivery/telegram_delivery_record.ts",
+          "public_interface": [
+            "PendingAttention",
+            "DeliveryRecord",
+            "OpenedRecord",
+            "openDeliveryRecord"
+          ],
+          "allowed_inbound": [
+            "durable_telegram_outbox"
+          ],
+          "allowed_outbound": [
+            "durable_engineer_message",
+            "durable_telegram_job_chat"
+          ],
+          "rule": "The Durable document of what Telegram delivery already sent and what waits. It holds no token."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/97",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_telegram_job_chat",
+          "path": "priority-dev/hosts/durable/telegram_delivery/telegram_job_chat.ts",
+          "public_interface": [
+            "TelegramSetting",
+            "JobChats",
+            "usernameKey",
+            "telegramChatFor",
+            "jobsStartedIn"
+          ],
+          "allowed_inbound": [
+            "durable_telegram_delivery_record",
+            "durable_telegram_gateway",
+            "durable_telegram_outbox",
+            "durable_web_page_host"
+          ],
+          "allowed_outbound": [
+            "durable_engineer_message",
+            "durable_web_page_state"
+          ],
+          "rule": "The chat of each job and user, and the --telegram-all-jobs setting."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/98",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_telegram_outbox",
+          "path": "priority-dev/hosts/durable/telegram_delivery/telegram_outbox.ts",
+          "public_interface": [
+            "TELEGRAM_TEXT_LIMIT",
+            "textParts",
+            "TelegramOutboxOptions",
+            "TelegramOutbox",
+            "createTelegramOutbox"
+          ],
+          "allowed_inbound": [
+            "durable_telegram_gateway"
+          ],
+          "allowed_outbound": [
+            "durable_attention_item",
+            "durable_attention_notifier",
+            "durable_engineer_message",
+            "durable_oversight_host",
+            "durable_telegram_channel",
+            "durable_telegram_delivery_record",
+            "durable_telegram_job_chat"
+          ],
+          "rule": "Sends the new messages and attention items to the chat of their job. Gives the Notifier of Telegram."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/99",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_inspection_quote",
+          "path": "priority-dev/hosts/durable/workspace_inspection/inspection_quote.ts",
+          "public_interface": [
+            "quoteInspection"
+          ],
+          "allowed_inbound": [
+            "durable_workspace_inspection_tool"
+          ],
+          "allowed_outbound": [
+            "durable_team_lead_data_quote",
+            "durable_workspace_inspection"
+          ],
+          "rule": "PURE: one escaped workspace-inspection-data block."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/100",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_workspace_inspection",
+          "path": "priority-dev/hosts/durable/workspace_inspection/workspace_inspection.ts",
+          "public_interface": [
+            "INSPECTION_TOOLS",
+            "DEFAULT_INSPECTOR_MODEL",
+            "inspectionArgv",
+            "InspectionResult",
+            "inspectWorkspaceAt",
+            "teamLeadFolder"
+          ],
+          "allowed_inbound": [
+            "durable_inspection_quote",
+            "durable_oversight_host",
+            "durable_workspace_inspection_tool"
+          ],
+          "allowed_outbound": [
+            "durable_team_lead_launch",
+            "durable_team_lead_route",
+            "host_ports"
+          ],
+          "rule": "One read-only inspector Pi session in the folder of a team lead, through a ProcessPort."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/101",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_workspace_inspection_tool",
+          "path": "priority-dev/hosts/durable/workspace_inspection/workspace_inspection_tool.ts",
+          "public_interface": [
+            "inspectWorkspaceTool"
+          ],
+          "allowed_inbound": [
+            "durable_oversight_host"
+          ],
+          "allowed_outbound": [
+            "durable_inspection_quote",
+            "durable_secret_redaction",
+            "durable_team_lead_launch",
+            "durable_team_lead_route",
+            "durable_workspace_inspection",
+            "host_ports"
+          ],
+          "rule": "The orchestrator tool inspect_workspace: runs the inspection, redacts, and quotes it. Engine-bound (pi-durable, pi-schema)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/102",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_web_page",
+          "path": "priority-dev/hosts/durable/engineer_channels/web_page",
+          "public_interface": [
+            "index.html",
+            "page_view.js"
+          ],
+          "allowed_inbound": [],
+          "allowed_outbound": [],
+          "rule": "The browser page: plain JS, CSS, and HTML with no build. It imports only its own files, and reaches the host through the /api/ routes. web_gateway serves it by path."
         }
       },
       {
@@ -4463,7 +5807,7 @@
         "detail": {
           "with": "priority-core",
           "pattern": "conformist",
-          "note": "The Durable host imports ProcessPort and the Reading type straight from priority-dev/core (host_ports.ts, cards_generation/reading.ts), with no copy. It runs `priority read` and `cat` on the machine of a team lead through a ProcessPort that a caller gives it (child_reading.ts, session_transcript_tool.ts). The steer gate calls evaluate and continueStepSent of core/policy_execution, so the policy decides each steer (steer_gate.ts). It never imports the package (ADR-0045, ADR-0054)."
+          "note": "The Durable host imports ProcessPort and the Reading type straight from priority-dev/core (host_ports.ts, cards_generation/reading.ts), with no copy. policy_source also imports policy_file, priority_policy, and evaluate, and web_page_host copies core/policy_execution/priority-policy.json for a new policy file. It runs `priority read` and `cat` on the machine of a team lead through a ProcessPort that a caller gives it (child_reading.ts, session_transcript_tool.ts). The steer gate calls evaluate and continueStepSent of core/policy_execution, so the policy decides each steer (steer_gate.ts). It never imports the package (ADR-0045, ADR-0054)."
         }
       },
       {
@@ -4474,6 +5818,26 @@
           "with": "cobuilder-packaging",
           "pattern": "open-host-service",
           "note": "priority-dev/.claude-plugin/marketplace.json lists the plugin. Its own tests cover the hooks/ folder. /cobuilder-priority:install writes the plugin's userConfig after approval."
+        }
+      },
+      {
+        "id": "cobuilder-priority/context-map/5",
+        "context": "cobuilder-priority",
+        "kind": "context-map",
+        "detail": {
+          "with": "priority-dev",
+          "pattern": "conformist",
+          "note": "As found: hosts/durable/engineer_channels/web_page_host.ts imports priority-dev/probes (remote_coding/durable_lead_remote_tools.ts, route_choice/route_trial_probe.ts, route_choice/second_machine_port.ts), and those probes import the host back. No rule below forbids it. replay_scenarios and run_scenarios also read priority-dev/scenarios by path."
+        }
+      },
+      {
+        "id": "cobuilder-priority/context-map/6",
+        "context": "cobuilder-priority",
+        "kind": "context-map",
+        "detail": {
+          "with": "external: a policy decider, the Telegram Bot API, and the machine of a team lead",
+          "pattern": "anti-corruption-layer",
+          "note": "The Durable host reaches them through its own files: decider_call (HTTP POST, ADR-0055), telegram_channel, rpc_team_lead_route (pi-env), and scenario_remote (ssh)."
         }
       },
       {
@@ -4492,7 +5856,7 @@
         "detail": {
           "target": "plugins/artifact/scripts/build_builds_view.py",
           "from": "plugins/implement/scripts/verify_gate.py",
-          "why": "SMELL: a comment at verify_gate.py:101-102 names the path plugins/artifact/scripts/build_builds_view.py. It is a comment, not an import, so nothing breaks. It still names another plugin's path, which ADR-0016 forbids. Name shared/slice_table.py as the shared parser and drop the artifact path."
+          "why": "SMELL: a comment at verify_gate.py:107 names the path plugins/artifact/scripts/build_builds_view.py. It is a comment, not an import, so nothing breaks. It still names another plugin's path, which ADR-0016 forbids. Name shared/slice_table.py as the shared parser and drop the artifact path."
         }
       },
       {
@@ -4555,7 +5919,7 @@
           ],
           "allowed_inbound": [],
           "allowed_outbound": [],
-          "rule": "Static JSON. Declares architect and artifact as dependencies. Version 0.16.0 must match marketplace.json."
+          "rule": "Static JSON. Declares architect and artifact as dependencies. Version 0.16.7 must match marketplace.json."
         }
       },
       {
@@ -4598,7 +5962,7 @@
             "skill-design-to-code",
             "slice-loop-workflow"
           ],
-          "rule": "Owns the four gates and the slice loop. Calls Skill(\"cobuilder-artifacts\") by name. Reads and writes workflow state through shared/tracker.py only. Holds SKILL.md and 3 reference files (rubric-authoring, slice-loop, validation-scoring). The goal-sync and hindsight-routine references are gone."
+          "rule": "Owns the four gates and the slice loop. Calls Skill(\"cobuilder-artifacts\") by name. Reads and writes workflow state through shared/tracker.py only. Holds SKILL.md and 4 reference files (rubric-authoring, slice-loop, structure-judgment, validation-scoring). Uses the cobuilder-memory consult tool and the Hindsight retain tool only when the session lists them."
         }
       },
       {
@@ -4700,7 +6064,9 @@
           "path": "plugins/implement/scripts",
           "members": [
             "habit_coach.py",
-            "verify_gate.py"
+            "structure_runner.py",
+            "verify_gate.py",
+            "agent_use.py"
           ],
           "public_interface": [
             "verify_gate.py"
@@ -4712,7 +6078,7 @@
           "allowed_outbound": [
             "shared-scripts"
           ],
-          "rule": "habit_coach.py is stdlib only and acts for implement:green only. verify_gate.py imports slice_table, gate_status, and tracker_port.reader from shared and nothing else outside the standard library."
+          "rule": "habit_coach.py acts for implement:green only. It imports the standard library and structure_runner.py, which imports shared structure_signals and structure.keys. verify_gate.py imports slice_table, gate_status, and tracker_port.reader from shared, and agent_use.py from this folder. agent_use.py imports yaml."
         }
       },
       {
@@ -4769,9 +6135,11 @@
           "shared": [
             "slice_table",
             "gate_status",
-            "tracker_port.reader"
+            "tracker_port.reader",
+            "structure_signals",
+            "structure.keys"
           ],
-          "note": "verify_gate.py adds the plugin's shared symlink to sys.path and imports slice_table, gate_status, and tracker_port.reader. The skill and the references run shared/tracker.py and shared/build_index.py by shell. The three tracker hooks start shared/tracker.py as a subprocess and import nothing from shared."
+          "note": "verify_gate.py adds the plugin's shared symlink to sys.path and imports slice_table, gate_status, and tracker_port.reader. structure_runner.py imports structure_signals and structure.keys the same way. The skill and the references run shared/tracker.py, shared/build_index.py, and shared/structure_evidence.py by shell. The two sync hooks start shared/tracker.py as a subprocess. The reminder hook only names it. No tracker hook imports from shared."
         }
       },
       {
@@ -4810,7 +6178,7 @@
         "detail": {
           "target": "architect skill architecture: references/decision-records.md, SKILL.md, templates/adr-template.md",
           "from": "plugins/pr/skills/odyssey",
-          "why": "SMELL: references/decision-records-lite.md (lines 11, 20, 24, 55), references/adr-template.md (lines 11, 15), and SKILL.md (line 31) tell Claude to read files inside the architecture skill of the architect plugin. The text at decision-records-lite.md:24 admits the path resolves only to odyssey's own cache. ADR candidate: move the ADR schema and template into shared."
+          "why": "SMELL: references/decision-records-lite.md (lines 11, 20, 24, 55), references/adr-template.md (lines 11, 15), and SKILL.md (lines 30-31) tell Claude to read files inside the architecture skill of the architect plugin. The text at decision-records-lite.md:24 admits the path resolves only to odyssey's own cache. ADR candidate: move the ADR schema and template into shared."
         }
       },
       {
@@ -4819,7 +6187,7 @@
         "kind": "forbidden-dependency",
         "detail": {
           "target": "architect@cobuilder-plugin in plugin.json dependencies",
-          "why": "SMELL: plugins/pr/.claude-plugin/plugin.json lists only artifact@cobuilder-plugin, but skills/odyssey/SKILL.md calls Skill(\"architect:architecture\") at line 337 and decision-records-lite.md:17. A pr install without architect fails at that call. ADR candidate: declare the dependency, or stop the call."
+          "why": "SMELL: plugins/pr/.claude-plugin/plugin.json lists only artifact@cobuilder-plugin, but skills/odyssey/SKILL.md calls Skill(\"architect:architecture\") at line 350 and decision-records-lite.md:17. A pr install without architect fails at that call. ADR candidate: declare the dependency, or stop the call."
         }
       },
       {
@@ -4828,7 +6196,7 @@
         "kind": "forbidden-dependency",
         "detail": {
           "target": "Python import of another plugin's scripts",
-          "why": "Rule holding, not a smell: grep of 'from'/'import' lines in plugins/pr/scripts shows only the standard library, dotenv, google.genai, shared _bundle_meta, and shared _manifest."
+          "why": "Rule holding, not a smell: grep of 'from'/'import' lines in plugins/pr/scripts shows only the standard library, dotenv, google.genai, PIL, shared _bundle_meta, and shared _manifest."
         }
       },
       {
@@ -4837,7 +6205,7 @@
         "kind": "forbidden-dependency",
         "detail": {
           "target": "agents/ and hooks/",
-          "why": "CLAUDE.md principle 5 and ADR-0025: only implement ships agents and a hook. Verified: plugins/pr has neither directory."
+          "why": "CLAUDE.md principle 5 and ADR-0025: only implement ships agents, and hooks ship only in implement and cobuilder-memory. Verified: plugins/pr has neither directory."
         }
       },
       {
@@ -4852,7 +6220,7 @@
           ],
           "allowed_inbound": [],
           "allowed_outbound": [],
-          "rule": "Static JSON. Version 0.9.0 must match marketplace.json. See the SMELL on missing architect dependency."
+          "rule": "Static JSON. Version 0.10.2 must match marketplace.json. See the SMELL on missing architect dependency."
         }
       },
       {
@@ -4893,7 +6261,7 @@
             "shared-skills",
             "shared-scripts"
           ],
-          "rule": "SMELL: also reads architect files by name and calls Skill(\"architect:architecture\") (see forbidden_dependencies). Judgment lives in references/*.md (8 files and a stacks/ folder)."
+          "rule": "SMELL: also reads architect files by name and calls Skill(\"architect:architecture\") (see forbidden_dependencies). Judgment lives in references/*.md (7 files and a stacks/ folder)."
         }
       },
       {
@@ -4956,7 +6324,7 @@
             "skill-odyssey"
           ],
           "allowed_outbound": [],
-          "rule": "A symlink to ../../shared. The five scripts that import shared code call sys.path.insert on parent.parent/shared."
+          "rule": "A symlink to ../../shared. The five scripts that import shared code call sys.path.insert on parent.parent/shared. render_review.py imports none."
         }
       },
       {
@@ -4973,7 +6341,7 @@
             "_bundle_meta.SCHEMA_VERSION",
             "_manifest.rewrite_manifest"
           ],
-          "note": "Five scripts add the plugin's shared symlink to sys.path and import these symbols. It also runs shared/migrate_bundle.py, build_index.py, and verify_bundle.py by shell."
+          "note": "Five scripts add the plugin's shared symlink to sys.path and import these symbols. The skill also runs shared/migrate_bundle.py, build_index.py, verify_bundle.py, boundary_check.py, and tracker.py by shell. It records pull requests and epic state through tracker.py only."
         }
       },
       {
@@ -5002,7 +6370,7 @@
         "kind": "forbidden-dependency",
         "detail": {
           "target": "priority-dev/hosts as an import or a file read",
-          "why": "The core never names a host. A host reaches the core, and the core reaches nothing back. A grep of priority-dev/core finds no import of a host path."
+          "why": "The core never names a host. A host reaches the core, and the core reaches nothing back. A grep of the non-test files of priority-dev/core finds no host path."
         }
       },
       {
@@ -5133,7 +6501,8 @@
           "allowed_inbound": [
             "pending_record",
             "reader_queue",
-            "evaluate"
+            "evaluate",
+            "cards_generation"
           ],
           "allowed_outbound": [],
           "rule": "Leaf. Types only. The shapes of a reading that every host reads."
@@ -5141,6 +6510,59 @@
       },
       {
         "id": "priority-core/module-invariant/6",
+        "context": "priority-core",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "cards_generation",
+          "path": "priority-dev/core/cards_generation",
+          "members": [
+            "act_state.ts",
+            "answer_labels.ts",
+            "card_view.ts",
+            "draft_text.ts",
+            "held_question.ts",
+            "plain_names.ts"
+          ],
+          "public_interface": [
+            "actForReading",
+            "actAfter",
+            "markAfter",
+            "answersOf",
+            "cardView",
+            "bandLine",
+            "draftOf",
+            "heldAfter",
+            "answerOf",
+            "questionView",
+            "plain names"
+          ],
+          "allowed_inbound": [
+            "reader_queue"
+          ],
+          "allowed_outbound": [
+            "reading"
+          ],
+          "rule": "PURE. The card view, draft text, selection, and held-question state of every host. reader_queue takes answer_labels only; card_view imports draft_text and plain_names."
+        }
+      },
+      {
+        "id": "priority-core/module-invariant/7",
+        "context": "priority-core",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "golden_readings",
+          "path": "priority-dev/core/golden_readings",
+          "public_interface": [
+            "loadGolden",
+            "GoldenCase"
+          ],
+          "allowed_inbound": [],
+          "allowed_outbound": [],
+          "rule": "Fixtures that the tests of the core and of each host read."
+        }
+      },
+      {
+        "id": "priority-core/module-invariant/8",
         "context": "priority-core",
         "kind": "module-invariant",
         "detail": {
@@ -5158,13 +6580,38 @@
           ],
           "allowed_outbound": [
             "reading",
-            "priority_policy"
+            "priority_policy",
+            "policy_file",
+            "unpressed_steer_rules"
           ],
-          "rule": "PURE. Decides one action by the policy: the first DENY wins, then ASK, then ALLOW, and no match gives ASK. A rule that throws gives DENY with its rule id. Two guards turn an ALLOW for an action that reaches the child into ASK: a question stop, and a Reading that is not the newest, has no score_holds, needs a human, or abstains. The Decision holds three hashes: the policy, the action (kind and payload), and the state. The one runtime import is node:crypto."
+          "rule": "PURE. Decides one action by the policy: the first DENY wins, then ASK, then DECIDE, then ALLOW, and no match gives ASK. A DECIDE rule gives ASK with its decider, which the host asks. A rule that throws gives DENY with its rule id. Two guards turn an ALLOW or a DECIDE for an action that reaches the child into ASK with no decider, unless a rule with scope steer gave it: a question stop, and a Reading that is not the newest, has no score_holds, needs a human, or abstains. A rule with scope steer applies only to a steer that the orchestrator wrote. The Decision holds three hashes: the policy, the action (kind and payload), and the state. The runtime imports are node:crypto, priority_policy, and isSteer."
         }
       },
       {
-        "id": "priority-core/module-invariant/7",
+        "id": "priority-core/module-invariant/9",
+        "context": "priority-core",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "policy_file",
+          "path": "priority-dev/core/policy_execution/policy_file.ts",
+          "public_interface": [
+            "parsePolicyFile",
+            "PolicyFile",
+            "FileRule",
+            "DeciderRule",
+            "RuleVerdict",
+            "PolicyFileError"
+          ],
+          "allowed_inbound": [
+            "evaluate",
+            "priority_policy"
+          ],
+          "allowed_outbound": [],
+          "rule": "Leaf. PURE. Turns the text of a policy file into validated data; a file with one invalid rule does not load."
+        }
+      },
+      {
+        "id": "priority-core/module-invariant/10",
         "context": "priority-core",
         "kind": "module-invariant",
         "detail": {
@@ -5172,6 +6619,7 @@
           "path": "priority-dev/core/policy_execution/priority_policy.ts",
           "public_interface": [
             "PRIORITY_POLICY",
+            "policyFromFile",
             "Policy",
             "Rule",
             "Verdict"
@@ -5182,13 +6630,14 @@
           ],
           "allowed_outbound": [
             "evaluate",
-            "unpressed_steer_rules"
+            "unpressed_steer_rules",
+            "policy_file"
           ],
-          "rule": "The policy of priority.dev: the rules of priority-policy.json, which carry the starting verdicts of schemas.md section 4, and the rules of the unpressed steer. The rules of the file skip a steer. It reads the file with node:fs, because the plugin test engine refuses JSON imports. Edges to evaluate are types only."
+          "rule": "The policy of priority.dev: the rules of the unpressed steer, then the rules of priority-policy.json, which carry the starting verdicts of schemas.md section 4. A file rule with no scope skips a steer; the rule with scope steer (orchestrator-reply) allows a reply of the orchestrator. It reads the file with node:fs, because the plugin test engine refuses JSON imports. Edges to evaluate are types only."
         }
       },
       {
-        "id": "priority-core/module-invariant/8",
+        "id": "priority-core/module-invariant/11",
         "context": "priority-core",
         "kind": "module-invariant",
         "detail": {
@@ -5207,7 +6656,7 @@
             "evaluate",
             "priority_policy"
           ],
-          "rule": "PURE. Five rules for a steer, a continue or reply action with a childId: unknown team lead, needs_human or abstain, stale Reading, and more than 4000 characters give DENY, and a D1 continue step sent unchanged gives ALLOW. Edges to evaluate and priority_policy are types only."
+          "rule": "PURE. Five rules for a steer, a continue or reply action with a childId: an unknown team lead, a stale Reading, and more than 4000 characters give DENY, needs_human or abstain gives DENY for a continue only, and a D1 continue step sent unchanged gives ALLOW. Edges to evaluate and priority_policy are types only."
         }
       },
       {
@@ -5217,7 +6666,17 @@
         "detail": {
           "with": "cobuilder-priority",
           "pattern": "open-host-service",
-          "note": "The Claude Code plugin imports the core through hosts/claude-code/core, a committed copy that `npm run sync-core` writes, and builds the ports in hooks/engine_ports.ts. The Pi package (E6, for Pi and OMP) takes the same core through hosts/pi/core, builds its ports in engine_ports.ts, and uses readWithOneCommand."
+          "note": "The Claude Code plugin imports the core through hosts/claude-code/core, a committed copy that `npm run sync-core` writes, and builds the ports in hooks/engine_ports.ts. The Pi package (E6, for Pi and OMP) takes the same core through hosts/pi/core, builds its ports in engine_ports.ts, and uses readWithOneCommand. The Durable host imports the source files with no copy (host_ports, reading, and policy_execution), and its web_page_host.ts reads priority-policy.json by path."
+        }
+      },
+      {
+        "id": "priority-core/context-map/2",
+        "context": "priority-core",
+        "kind": "context-map",
+        "detail": {
+          "with": "priority-dev",
+          "pattern": "conformist",
+          "note": "runPriority starts `uv run priority ...` through the process port and reads the JSON. The TypeScript probes under priority-dev/probes import host_ports and policy_execution."
         }
       },
       {
@@ -5226,7 +6685,7 @@
         "kind": "forbidden-dependency",
         "detail": {
           "target": "plugins/<name>/ and shared/ as Python import or path",
-          "why": "Grep of every .py file in priority-dev/src, tools, and probes finds no plugins/ or shared/ path. One test, tests/install/test_install_priority_settings.py, reads two plugin files as text and imports nothing from a plugin. The package imports only priority.* and third-party packages."
+          "why": "Grep of every .py file in priority-dev/src, tools, and probes, and of the .ts, .json, and .sh files of probes, scenarios, team_lead_extension, and tools, finds no plugins/ or shared/ path. One test, tests/install/test_install_priority_settings.py, reads the cobuilder-setup SKILL.md as text, asserts that an old plugin script is gone, and imports nothing from a plugin. The package imports only priority.* and third-party packages."
         }
       },
       {
@@ -5235,7 +6694,7 @@
         "kind": "forbidden-dependency",
         "detail": {
           "target": "priority-dev/.env and fixtures/real as a read at import time",
-          "why": "model_settings.py names ENV_PATH = priority-dev/.env and cli.py defaults --labels to fixtures/real. Both are read only when a command runs, never at import."
+          "why": "FOUND VIOLATED on 2026-12-22 for .env: interpreter/digest.py and interpreter/interpret_stop.py call model_settings.model() at module level, which reads priority-dev/.env when LLM_PROVIDER or LLM_MODEL is not in the environment. cli.py imports reading.digest_store, and so the interpreter, at module level, so each command does this read. The rule stands for fixtures/real: cli.py names it only as an argument default."
         }
       },
       {
@@ -5244,7 +6703,7 @@
         "kind": "forbidden-dependency",
         "detail": {
           "target": "other repo contexts importing priority.* (inbound)",
-          "why": "Zero Python imports of priority.* from outside priority-dev/. The TypeScript hosts under priority-dev/hosts (claude-code hooks, pi, durable) reach the context only through the CLI process."
+          "why": "Zero Python imports of priority.* from outside priority-dev/. The TypeScript hosts under priority-dev/hosts (claude-code hooks, pi, durable) reach the Python package only through the CLI process."
         }
       },
       {
@@ -5531,6 +6990,57 @@
         }
       },
       {
+        "id": "priority-dev/module-invariant/11",
+        "context": "priority-dev",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "team-lead-extension",
+          "path": "priority-dev/team_lead_extension/priority-board.ts",
+          "public_interface": [
+            "priorityBoard (default export)"
+          ],
+          "allowed_inbound": [
+            "probes"
+          ],
+          "allowed_outbound": [],
+          "rule": "A Pi extension that is copied alone into the agent folder of a team lead, so it imports nothing. No host under priority-dev/hosts loads it yet; probes/board_seat copies and tests it."
+        }
+      },
+      {
+        "id": "priority-dev/module-invariant/12",
+        "context": "priority-dev",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "probes",
+          "path": "priority-dev/probes",
+          "members": [
+            "board_seat",
+            "answer_quality",
+            "reference_decider",
+            "route_choice",
+            "remote_coding",
+            "host_survival",
+            "host-probe",
+            "ask-hold"
+          ],
+          "allowed_inbound": [
+            "cobuilder-priority hosts/durable (web_page_host.ts",
+            "remote_coding and route_choice only)"
+          ],
+          "allowed_outbound": [
+            "team-lead-extension",
+            "priority-core",
+            "cobuilder-priority",
+            "brief",
+            "transcripts",
+            "config",
+            "evaluation",
+            "read-session"
+          ],
+          "rule": "Spikes and measurements, not product code. board_seat runs Board 0.13 on Pi Durable and imports hosts/durable (secret_sharing/team_lead_launch.ts, team_lead_sandbox/team_lead_sandbox.ts, test_support/sandbox_launch_fixture.ts) and probes/remote_coding."
+        }
+      },
+      {
         "id": "priority-dev/context-map/1",
         "context": "priority-dev",
         "kind": "context-map",
@@ -5554,7 +7064,16 @@
         "kind": "context-map",
         "detail": {
           "neighbour": "priority-dev/hosts/durable",
-          "pattern": "Open Host Service: the Durable host runs `priority read` on the machine of a team lead through a ProcessPort that a caller gives it (stop_delivery/child_reading.ts) and reads the JSON. It never imports priority.* (ADR-0045, ADR-0054)."
+          "pattern": "Open Host Service: the Durable host runs `priority read` on the machine of a team lead through a ProcessPort that a caller gives it (stop_delivery/child_reading.ts) and reads the JSON. It never imports priority.* (ADR-0045, ADR-0054). Outside the CLI, its scenario_run and scenario_replay read priority-dev/scenarios/, and engineer_channels/web_page_host.ts loads probes/remote_coding and probes/route_choice with a dynamic import. The probes in turn import its source files."
+        }
+      },
+      {
+        "id": "priority-dev/context-map/4",
+        "context": "priority-dev",
+        "kind": "context-map",
+        "detail": {
+          "neighbour": "priority-core",
+          "pattern": "Published language: the TypeScript probes import types and policy rules from priority-dev/core. The core starts the CLI through a ProcessPort (queue_reader/priority_process.ts)."
         }
       },
       {
@@ -5591,8 +7110,9 @@
         "context": "shared",
         "kind": "forbidden-dependency",
         "detail": {
-          "target": "plugins/<name>/ or pi/<name>/ as TypeScript import (planned shared/priority-core/)",
-          "why": "ADR-0053 plans shared/priority-core/, the first TypeScript library under shared/. It must stay a base layer: it imports no host engine (pi, omp, Claude Code) and no plugin, and it reaches process, store, and clock through ports. Plugins and pi/cobuilder-priority import it through the shared symlink, never the reverse. Not yet in code: no TypeScript file exists under shared/."
+          "target": "the bd name outside beads*.py and bd_runner.py",
+          "from": "shared/tracker_port/config.py",
+          "why": "SMELL (rule wording): CLAUDE.md says only shared/tracker_port/beads*.py and bd_runner.py name bd. Verified, bd_runner.py is the only file that runs the bd command (subprocess.run, line 47), and beads*.py build its arguments. But config.py reads the 'bd' key of tracker.yaml (lines 45-51) and builds BdRunner(bd=bd) and BeadsAdapter. No bd command runs there. Comments in fake_support.py:91 and record.py:23 also say bd. ADR candidate: either name config.py as the adapter factory in the rule, or move the beads branch into a beads module. tests/test_tracker_docs.py scans plugins/ and shared/ and skips shared/tracker_port/, so it does not enforce the narrower rule."
         }
       },
       {
@@ -5600,9 +7120,9 @@
         "context": "shared",
         "kind": "forbidden-dependency",
         "detail": {
-          "target": "the bd name outside beads*.py and bd_runner.py",
-          "from": "shared/tracker_port/config.py",
-          "why": "SMELL (rule wording): CLAUDE.md says only shared/tracker_port/beads*.py and bd_runner.py name bd. Verified, bd_runner.py is the only file that runs the bd command (subprocess.run, line 47), and beads*.py build its arguments. But config.py reads the 'bd' key of tracker.yaml (lines 45-51) and builds BdRunner(bd=bd) and BeadsAdapter. No bd command runs there. Comments in fake_support.py:91 and record.py:23 also say bd. ADR candidate: either name config.py as the adapter factory in the rule, or move the beads branch into a beads module. tests/test_tracker_docs.py scans plugins/ and shared/ and skips shared/tracker_port/, so it does not enforce the narrower rule."
+          "target": "sync runs outside the beads adapter and sync_worker.py",
+          "from": "shared/tracker_port/cli_operations.py",
+          "why": "SMELL (rule wording): CLAUDE.md says only the beads adapter and sync_worker.py run a sync. Verified, bd sync runs only in BeadsAdapter.sync (beads.py:179). Its callers are beads_sync._publish (write and async modes), sync_state.sync_once (called by sync_worker.run), and the cli_operations 'sync' operation (which calls sync_once directly). sync_state.py also holds spawn_worker, which starts 'tracker.py sync-worker' detached. So two modules outside the stated pair take part in a sync. ADR candidate: widen the rule to name sync_state.py and the CLI 'sync' operation, or route the CLI call through the worker. No hook script calls bd: tracker_sync_check.py and tracker_sync_flush.py run tracker.py only."
         }
       },
       {
@@ -5610,9 +7130,9 @@
         "context": "shared",
         "kind": "forbidden-dependency",
         "detail": {
-          "target": "sync runs outside the beads adapter and sync_worker.py",
-          "from": "shared/tracker_port/cli_operations.py",
-          "why": "SMELL (rule wording): CLAUDE.md says only the beads adapter and sync_worker.py run a sync. Verified, bd sync runs only in BeadsAdapter.sync (beads.py:178). Its callers are beads_sync._publish (write and async modes), sync_state.sync_once (called by sync_worker.run), and the cli_operations 'sync' operation (line 151, which calls sync_once directly). sync_state.py also holds spawn_worker, which starts 'tracker.py sync-worker' detached. So two modules outside the stated pair take part in a sync. ADR candidate: widen the rule to name sync_state.py and the CLI 'sync' operation, or route the CLI call through the worker. No hook script calls bd: tracker_sync_check.py and tracker_sync_flush.py run tracker.py only."
+          "target": "plugins/cache/ path prefix",
+          "from": "shared/structure/boundary.py",
+          "why": "SMELL: CACHE_PREFIX (line 23) names the plugin cache path in code. Line 145 skips any reference that starts with it. It is the same coupling as the artifact viewer smell, and the caller could pass the prefix in."
         }
       },
       {
@@ -5620,18 +7140,8 @@
         "context": "shared",
         "kind": "forbidden-dependency",
         "detail": {
-          "target": "plugins/cache/ path prefix",
-          "from": "shared/structure/boundary.py",
-          "why": "SMELL: CACHE_PREFIX (line 22) names the plugin cache path in code. Line 145 skips any reference that starts with it. It is the same coupling as the artifact viewer smell, and the caller could pass the prefix in."
-        }
-      },
-      {
-        "id": "shared/forbidden-dependency/8",
-        "context": "shared",
-        "kind": "forbidden-dependency",
-        "detail": {
           "target": "authored content",
-          "why": "CLAUDE.md principle 2: a script moves data and never authors judgment. build_index.py is the only writer of data/adrs.json and data/index.json (write_text calls at build_index.py lines 1739 and 1748)."
+          "why": "CLAUDE.md principle 2: a script moves data and never authors judgment. build_index.py is the only writer of data/adrs.json and data/index.json (write_text calls at build_index.py lines 1746 and 1755)."
         }
       },
       {
@@ -5855,7 +7365,7 @@
         "detail": {
           "with": "pr",
           "pattern": "shared-kernel",
-          "note": "Consumed by import (_bundle_meta, _manifest) and by shell (migrate_bundle, build_index, verify_bundle, tracker)."
+          "note": "Consumed by import (_bundle_meta, _manifest) and by shell (migrate_bundle, build_index, verify_bundle, boundary_check, prose_budget, tracker)."
         }
       },
       {
@@ -5885,11 +7395,21 @@
         "detail": {
           "with": "cobuilder-packaging",
           "pattern": "shared-kernel",
-          "note": "The umbrella plugin cobuilder-full-lifecycle imports ledger in watch_feedback.py. Its install command and setup skill run tracker.py and structure_signals by shell."
+          "note": "The umbrella plugin cobuilder-full-lifecycle imports ledger in watch_feedback.py. Its install command and setup skill run tracker.py, build_index, strip_goal_stage, and structure_signals by shell."
         }
       },
       {
         "id": "shared/context-map/6",
+        "context": "shared",
+        "kind": "context-map",
+        "detail": {
+          "with": "priority-dev",
+          "pattern": "open-host-service",
+          "note": "priority-dev imports no shared code. Two of its tests run shared/boundary_check.py --paths by shell (core/queue_reader/plugin_wiring.test.ts, hosts/pi/package.test.ts)."
+        }
+      },
+      {
+        "id": "shared/context-map/7",
         "context": "shared",
         "kind": "context-map",
         "detail": {

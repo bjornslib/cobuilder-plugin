@@ -3,16 +3,16 @@ title: "Bounded Context Canvas — implement"
 status: draft
 type: architecture
 id: BCC-IMPLEMENT-001
-last_verified: 2026-11-10
+last_verified: 2026-12-22
 owner: bjoerns
 related:
-  - ../../standard.md
+  - ../../../../plugins/architect/skills/architecture/references/standard.md
   - "docs/architecture/contexts/implement/boundary.yaml"
 ---
 
 # Bounded Context Canvas — implement
 
-> Documents `plugins/implement` to the [Architecture Documentation Standard](../../standard.md). Grounded in code as of 2026-11-10 (commit `d1e3f10`). Full treatment. Two skills, three commands, four agents, one workflow script, four hooks, and six scripts.
+> Documents `plugins/implement` to the [Architecture Documentation Standard](../../../../plugins/architect/skills/architecture/references/standard.md). Checked against code on 2026-12-22 (commit `d66af6f`) by diff, grep, and folder listing. Full treatment. Two skills, three commands, four agents, one workflow script, four hooks, and eight scripts.
 
 ## 1. Name & purpose
 
@@ -40,7 +40,8 @@ related:
 - The slice loop, its workflow script `slice-loop.js`, the blind rubric, and the 0.90 threshold.
 - The four agents: `red`, `green`, `validate`, and `vocabulary`.
 - The four hooks (ADR-0025, ADR-0041, ADR-0042). `PostToolUse` coaches GREEN through habit-hooks. `SessionStart` reminds the agent to use `tracker.py`. `Stop` starts the sync worker. `SessionEnd` runs one last sync.
-- The gate verifier, `verify_gate.py`.
+- The gate verifier, `verify_gate.py`, with the agent-use check in `agent_use.py`.
+- The structure coaching runner, `structure_runner.py`.
 - It does **not** own: the design record (architect), the viewer (artifact), the slice-table parser and the tracker (shared), the sync worker (shared), or the debug procedure (architect).
 
 ## 5. Inbound communication (consumers)
@@ -56,7 +57,7 @@ related:
 
 | Depends on | Integration pattern |
 |------------|--------------------|
-| shared | Shared kernel. `verify_gate.py` imports `slice_table`, `gate_status`, and `tracker_port.reader`. The skill runs `tracker.py` and `build_index.py` by shell. The three tracker hooks start `tracker.py` as a subprocess. |
+| shared | Shared kernel. `verify_gate.py` imports `slice_table`, `gate_status`, and `tracker_port.reader`. `structure_runner.py` imports `structure_signals` and `structure.keys`. The skill runs `tracker.py`, `build_index.py`, and `structure_evidence.py` by shell. The two sync hooks start `tracker.py` as a subprocess. |
 | architect | Open host service. `debug` calls the architect debug mode. **SMELL:** the call has no plugin prefix. |
 | artifact | Open host service. `Skill("cobuilder-artifacts")` shows a gate and the epics route. |
 | cobuilder-full-lifecycle | `install` calls `Skill("cobuilder-setup")`. **SMELL:** the umbrella depends on `implement`, so the call runs against the manifest direction. See smell 3. |
@@ -121,16 +122,16 @@ flowchart LR
     inst["install.md"]
     umb["cobuilder-setup<br/>(umbrella)"]
     wf["slice-loop.js"]
-    build["SKILL.md + 12 references"]
+    build["SKILL.md + 4 references"]
     red["red"]
     green["green"]
     val["validate"]
     voc["vocabulary"]
-    hc["habit_coach.py<br/>stdlib only"]
+    hc["habit_coach.py +<br/>structure_runner.py"]
     th["tracker_reminder,<br/>tracker_sync_*<br/>stdlib only"]
     tr["shared: tracker.py"]
     vg["verify_gate.py"]
-    st["shared: slice_table,<br/>gate_status, tracker_port.reader"]
+    st["shared: slice_table, gate_status,<br/>tracker_port.reader, structure"]
 
     start --> build
     build --> red
@@ -145,24 +146,25 @@ flowchart LR
     wf --> val
     wf --> voc
     vg --> st
+    hc -->|import| st
     build -->|shell| tr
     th -->|subprocess| tr
     inst -.->|SMELL: against manifest| umb
     dbg -.->|SMELL: bare name| build
 ```
 
-**Key invariant(s) (encoded in `boundary.yaml`):** Only this plugin ships agents (ADR-0025). Only this plugin and the `cobuilder-memory` mod ship hooks. `habit_coach.py` and the tracker hooks are stdlib only. The tracker hooks never call `bd`, and they reach the tracker only through `shared/tracker.py`. `verify_gate.py` imports only `slice_table`, `gate_status`, and `tracker_port.reader` from shared. The plugin names no path of another plugin in code.
+**Key invariant(s) (encoded in `boundary.yaml`):** Only this plugin ships agents (ADR-0025). Only this plugin and the `cobuilder-memory` mod ship hooks. The tracker hooks are stdlib only. The tracker hooks never call `bd`, and they reach the tracker only through `shared/tracker.py`. From shared, `verify_gate.py` imports only `slice_table`, `gate_status`, and `tracker_port.reader`, and `structure_runner.py` imports only `structure_signals` and `structure.keys`. The plugin names no path of another plugin in code.
 
 ## Recorded smells (→ ADR candidates)
 
-1. **A comment names an artifact path.** `scripts/verify_gate.py` lines 101-102 name `plugins/artifact/scripts/build_builds_view.py`. It is a comment, so nothing breaks. Name the shared parser only.
+1. **A comment names an artifact path.** `scripts/verify_gate.py` line 107 names `plugins/artifact/scripts/build_builds_view.py`. It is a comment, so nothing breaks. Name the shared parser only.
 2. **A bare cross-plugin Skill name.** `commands/debug.md` line 26 calls `Skill("architecture")`. Use `architect:architecture`.
 3. **An install handoff against the manifest direction.** `commands/install.md` line 16 calls `Skill("cobuilder-setup")` with no plugin prefix. The skill sits in `cobuilder-full-lifecycle`, and that plugin lists `implement` as a dependency. The call has a fallback message, so nothing breaks. Either sanction the handoff in an ADR and add the prefix, or move the command to the umbrella.
 
 ## Governing decisions
 
-ADR-0012 (implement), ADR-0013 (design-mode and implement join), ADR-0024 (vendored design-to-code), ADR-0025 (slice agents and a coaching hook), ADR-0030 (check a change against the program), ADR-0040 (tracker port), ADR-0041 (SessionStart reminder hook), and ADR-0042 (Stop and SessionEnd sync hooks). ADR-0024, ADR-0025, ADR-0030, and ADR-0041 anchor to `cobuilder-packaging`. Only ADR-0049 (structure signals) anchors to `implement`, so `governed_by` lists it. The code of ADR-0049 is not built yet: `shared/structure_signals.py` does not exist.
+ADR-0012 (implement), ADR-0013 (design-mode and implement join), ADR-0024 (vendored design-to-code), ADR-0025 (slice agents and a coaching hook), ADR-0030 (check a change against the program), ADR-0040 (tracker port), ADR-0041 (SessionStart reminder hook), and ADR-0042 (Stop and SessionEnd sync hooks). ADR-0024, ADR-0025, ADR-0030, and ADR-0041 anchor to `cobuilder-packaging`. Only ADR-0049 (structure signals) anchors to `implement`, so `governed_by` lists it. Its code is built: `shared/structure_signals.py`, `shared/structure_evidence.py`, and `structure_runner.py`.
 
 ## Other observation
 
-`scripts/verify_gate.py` has 569 lines. The habit-smell limit for a new file is about 200 lines. This is a size note, not a boundary rule.
+`scripts/verify_gate.py` has 585 lines, and `habit_coach.py` has 274. The habit-smell limit for a new file is about 200 lines. This is a size note, not a boundary rule.
