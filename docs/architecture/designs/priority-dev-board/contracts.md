@@ -108,6 +108,9 @@ board_post { action: "post" | "reply" | "set_status", ...board arguments of Boar
   nothing yet. DENY posts nothing.
 - An Allow press on the attention item runs the stored post through the same
   `board-post` executor. The executor is E2's.
+- When Board refuses an allowed post, nothing is posted. The host closes the item
+  and tells the orchestrator the reason. A new attempt is a new `board_post`, and
+  the gate decides it again.
 - No post skips the gate. Any team lead can read any thread of the board, so each
   post is a possible steer.
 

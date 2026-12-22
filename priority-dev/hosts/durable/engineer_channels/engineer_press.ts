@@ -1,6 +1,6 @@
 import { closeAttention, findAttention } from "../attention_notification/attention_item.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
-import { denyHeldPost } from "../orchestrator_board/held_post.ts";
+import { pressHeldPost } from "../orchestrator_board/press_held_post.ts";
 import { steerTeamLead } from "../steer_delivery/steer_team_lead_tool.ts";
 import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
 
@@ -12,16 +12,6 @@ export const PRESS_RULE_ID = "engineer-press";
 
 const pressRequestId = (actionHash: string, decision: PressDecision) => `press:${actionHash}:${decision}`;
 
-/** A press on a held board post. "deny" drops the post. "allow" cannot run it yet: it gives "error" and keeps the item open. */
-async function pressBoardPost(host: OversightHost, actionHash: string, number: number | undefined, decision: PressDecision): Promise<PressOutcome> {
-	if (decision === "allow") return "error";
-	await denyHeldPost(host.harness, actionHash);
-	await closeAttention(host.harness, actionHash);
-	const told = `The engineer denied attention item #${number} on the web page. Nothing was posted on the board.`;
-	await admitHostInput(host.harness, host.orchestratorId, told, pressRequestId(actionHash, decision));
-	return "denied";
-}
-
 /**
  * The press of the engineer on one open attention item. "allow" sends the steer of the item to its team lead through `steerTeamLead`, with a gate
  * that allows it as the press of the engineer, so the stale-Reading check and the sent-once check still run. "deny" sends nothing.
@@ -31,7 +21,7 @@ async function pressBoardPost(host: OversightHost, actionHash: string, number: n
 export async function pressItem(host: OversightHost, actionHash: string, decision: PressDecision): Promise<PressOutcome> {
 	const item = await findAttention(host.harness, actionHash);
 	if (item === undefined) return "unknown";
-	if (item.childId === undefined) return pressBoardPost(host, actionHash, item.number, decision);
+	if (item.childId === undefined) return pressHeldPost(host, actionHash, item.number as number, decision);
 	let outcome: PressOutcome = "denied";
 	if (decision === "allow") {
 		const call = { childId: item.childId, text: item.text ?? "", followsD1: false, readingHash: item.readingHash };

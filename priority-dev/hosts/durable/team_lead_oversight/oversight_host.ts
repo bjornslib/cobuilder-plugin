@@ -11,6 +11,7 @@ import { attentionOnBlocked, type Notifier } from "../attention_notification/att
 import { admitHostInput } from "../conversation_host/host_input.ts";
 import { modelRef, realModels } from "../conversation_host/orchestrator_model.ts";
 import { boardPostTool } from "../orchestrator_board/board_post_tool.ts";
+import { heldPostPressTask, type HeldPostPressTask } from "../orchestrator_board/press_task.ts";
 import { readOnlyBoard } from "../orchestrator_board/read_only_board.ts";
 import { type StartTurn, startTeamLeadTool } from "../goal_delivery/start_team_lead_tool.ts";
 import type { PolicySource } from "../policy_source/policy_source.ts";
@@ -93,6 +94,8 @@ export type OversightHost = {
 	teamLeads(): StartedTeamLead[];
 	/** What a steer of the engineer's press needs besides the harness: the state, the route, the ports, and the clock of this host. */
 	steering: Pick<SteerDeps, "state" | "route" | "ports" | "now">;
+	/** The task that posts a held board post that the engineer allowed. */
+	boardPress: HeldPostPressTask;
 	/** Each secret value that the host holds becomes its marker. The web page and Telegram apply it to each text that they show or send. */
 	redact(text: string): string;
 };
@@ -226,6 +229,8 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	registry.install(tools);
 	const boardExtension = readOnlyBoard(board);
 	registry.install(boardExtension);
+	const boardPress = heldPostPressTask(board.tool);
+	registry.install(defineExtension({ name: "held-post-press", tasks: [boardPress] }));
 	const storage = await openNodeSqliteStorage(options.storeFile);
 	harness = await Harness.open(storage, { models: options.secrets === undefined ? (options.models ?? realModels([model])) : redactModels(options.models ?? realModels([model]), redact), registry }, BACKGROUND_CONTEXT);
 	board.bind(harness, storage);
@@ -259,6 +264,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		startTeamLead,
 		teamLeads: () => [...memory.started.values()].map((lead) => ({ ...lead, ...(memory.newest.has(lead.childId) ? { newest: memory.newest.get(lead.childId) } : {}) })),
 		steering: { state: memory.state, route, ports, now },
+		boardPress,
 		redact,
 	};
 }

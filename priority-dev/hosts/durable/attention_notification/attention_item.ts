@@ -1,5 +1,5 @@
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import { defineDoc, defineDocFamily, type Harness } from "@earendil-works/pi-durable";
+import { defineDoc, defineDocFamily, type Harness, type Transaction } from "@earendil-works/pi-durable";
 import type { GateDecision, OrchestratorState } from "../steer_gate/steer_gate.ts";
 import { attentionLevel, type AttentionLevel } from "./attention_level.ts";
 
@@ -88,9 +88,12 @@ export async function openAttention(d: GateDecision, childId: string | undefined
 
 /** Retire the item of an action hash, so the waiting-work report no longer lists it. */
 export async function closeAttention(harness: Harness, actionHash: string): Promise<void> {
-	await harness.commit(async (tx) => {
-		await tx.retireDoc(AttentionItems, actionHash);
-	}, BACKGROUND_CONTEXT);
+	await harness.commit((tx) => retireAttention(tx, actionHash), BACKGROUND_CONTEXT);
+}
+
+/** `closeAttention` inside a commit of the caller. */
+export async function retireAttention(tx: Transaction, actionHash: string): Promise<void> {
+	await tx.retireDoc(AttentionItems, actionHash);
 }
 
 /** The open item of an action hash, or undefined when the store has none open. */
