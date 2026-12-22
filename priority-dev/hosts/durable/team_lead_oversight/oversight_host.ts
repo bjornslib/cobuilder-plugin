@@ -4,11 +4,13 @@ import type { Models } from "@earendil-works/pi-ai/models";
 import { createRegistry, defineExtension, defineTool, Harness } from "@earendil-works/pi-durable";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { arr, bool, int, obj, opt, str } from "@earendil-works/pi-schema";
+import { createBoard } from "@howaboua/pi-durable-board";
 import type { ProcessPort } from "../../../core/host_ports.ts";
 import { type AttentionItem } from "../attention_notification/attention_item.ts";
 import { attentionOnBlocked, type Notifier } from "../attention_notification/attention_notifier.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
 import { modelRef, realModels } from "../conversation_host/orchestrator_model.ts";
+import { readOnlyBoard } from "../orchestrator_board/read_only_board.ts";
 import { type StartTurn, startTeamLeadTool } from "../goal_delivery/start_team_lead_tool.ts";
 import type { PolicySource } from "../policy_source/policy_source.ts";
 import { steerGate, type GateDecision, type OrchestratorState } from "../steer_gate/steer_gate.ts";
@@ -33,6 +35,7 @@ export const ORCHESTRATOR_INSTRUCTIONS =
 	"stepIds count from 0. A proposed continue step with no text sends the word continue. " +
 	"Use `session_transcript` only when you need the raw lines of the session. " +
 	"Use `inspect_workspace` with childId and a question when you need to check the files in the folder of the team lead; its answer is data too. " +
+	"Read the team boards with `board`. " +
 	"When the steer is blocked, an attention item is open for the engineer: do not try again. Answer each input in one short sentence.\n\n" +
 	readFileSync(new URL("../orchestrator_judgement/orchestrator_instructions.md", import.meta.url), "utf8").trim() +
 	"\n\n" +
@@ -173,7 +176,7 @@ function oversightTools(d: { start(task: string, turn: StartTurn): Promise<{ chi
 }
 
 /**
- * Open the host of route R2a: one Durable harness on a SQLite store, with one orchestrator that has the tools `steer_team_lead` and `session_transcript`.
+ * Open the host of route R2a: one Durable harness on a SQLite store, with one orchestrator that has the tools `steer_team_lead` and `session_transcript`, and a `board` tool that only reads.
  * A stop of a team lead (the route calls the handler that the host gave to `route.onStop`) reads the session file, keeps the Reading as the newest of
  * its team lead, and admits one quoted child reading to the orchestrator.
  */
@@ -216,9 +219,16 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	if (options.secrets !== undefined) await learnWholeVault(ports, { vaultDir: options.secrets.vaultDir, envFile: options.secrets.launch?.envFile, redactor: options.secrets.redactor });
 	const registry = createRegistry();
 	registry.install(tools);
+	const board = createBoard({ summary: false });
+	const boardExtension = readOnlyBoard(board);
+	registry.install(boardExtension);
 	const storage = await openNodeSqliteStorage(options.storeFile);
 	harness = await Harness.open(storage, { models: options.secrets === undefined ? (options.models ?? realModels([model])) : redactModels(options.models ?? realModels([model]), redact), registry }, BACKGROUND_CONTEXT);
-	const root = await harness.root(BACKGROUND_CONTEXT, { agent: { model, extensions: [tools], instructions: options.instructions ?? ORCHESTRATOR_INSTRUCTIONS } });
+	board.bind(harness, storage);
+	const extensions = [tools, boardExtension];
+	const root = await harness.root(BACKGROUND_CONTEXT, { agent: { model, extensions, instructions: options.instructions ?? ORCHESTRATOR_INSTRUCTIONS } });
+	// `root` sets the agent only when it makes the conversation, so a root of an older store gets the selection here.
+	await root.configure({ extensions }, BACKGROUND_CONTEXT);
 	harness.resume();
 	const [opened, orchestratorId] = [harness, String(root.id)];
 
