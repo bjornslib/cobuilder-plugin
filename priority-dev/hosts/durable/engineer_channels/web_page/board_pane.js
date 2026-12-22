@@ -97,14 +97,13 @@ export function mountBoardPane({ load }) {
 		message.textContent = "";
 		const changed = reader.id() !== id;
 		if (changed) reader.open(row, seen.count(id));
-		seen.raise(id, row.replies + 1);
 		showPane("reader");
 		setHash(id);
 		draw();
 		current(threadList)?.scrollIntoView?.({ block: "nearest" });
 		reader.focus();
-		if (!changed) return;
-		await reader.read();
+		// Only posts on the screen count as read: a thread that does not load keeps its mark.
+		if (changed) await reader.read();
 		if (markRead()) draw();
 	}
 

@@ -15,7 +15,7 @@ export function boardReader({ load }) {
 	const nodesOf = (list) => list.map((post) => postNode(post, { expanded, onFold: toggleFold }));
 
 	function drawSubject() {
-		subject.replaceChildren(...subjectNodes(row, posts?.length));
+		subject.replaceChildren(...subjectNodes(row, posts));
 	}
 
 	function drawPosts() {

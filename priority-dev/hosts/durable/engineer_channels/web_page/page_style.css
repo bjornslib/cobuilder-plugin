@@ -133,7 +133,7 @@ textarea:hover { border-color: #3d5180; }
 .chan[aria-current="true"], #channel-list .chan:focus-visible { box-shadow: inset 0 -3px 0 var(--accent); }
 .chan .count, .dim { color: var(--muted-foreground); }
 .chan .fresh { color: var(--status-warn); }
-.thread { grid-template-columns: 3ch 5ch minmax(0, 1fr) 17ch 3ch 12ch; white-space: nowrap; }
+.thread { grid-template-columns: 3ch 10ch minmax(0, 1fr) 17ch 3ch 12ch; white-space: nowrap; }
 .thread > * { overflow: hidden; text-overflow: ellipsis; }
 .thread .mark { color: var(--status-warn); font-weight: 700; }
 .thread .chname, .thread .title { color: var(--muted-foreground); }
@@ -181,13 +181,13 @@ kbd { font: inherit; color: var(--accent); }
   .board-main[data-view="index"] #board-reader, .board-main[data-view="reader"] #board-index { display: none; }
   #back { display: inline-block; font-size: 11px; }
   .chan { min-height: 36px; }
-  .thread { grid-template-columns: 3ch 5ch minmax(0, 1fr) auto; padding-block: 6px; min-height: 44px; row-gap: 2px; }
+  .thread { grid-template-columns: 3ch 10ch minmax(0, 1fr) 3ch auto; padding-block: 6px; min-height: 44px; row-gap: 2px; }
   .thread .mark { grid-area: 1 / 1; }
-  .thread .title { grid-area: 1 / 2 / 2 / 5; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .thread .title { grid-area: 1 / 2 / 2 / 6; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
   .thread .chname { grid-area: 2 / 2; }
   .thread .who { grid-area: 2 / 3; }
-  .thread .replies { display: none; }
-  .thread .when { grid-area: 2 / 4; }
-  .thread .last { grid-area: 3 / 2 / 4 / 5; }
+  .thread .replies { grid-area: 2 / 4; }
+  .thread .when { grid-area: 2 / 5; }
+  .thread .last { grid-area: 3 / 2 / 4 / 6; }
   .post .head .when { margin-left: 0; }
 }

@@ -107,9 +107,11 @@ export function postNode(post, { expanded, onFold }) {
 
 /** The title and the facts above the posts of the open thread. */
 export function subjectNodes(thread, posts) {
+	// The posts are newer than the list row: a reply can bring a new author.
+	const authors = posts === undefined ? thread.participants : [...new Map(posts.map((post) => [post.author.address, post.author])).values()];
 	const title = element("h1");
 	title.append(...rich(thread.title));
 	title.title = thread.title;
-	const count = posts ?? thread.replies + 1;
-	return [title, element("p", "", `#${thread.channel} · ${count} posts · ${thread.participants.map((author) => author.name).join(", ")}`)];
+	const count = posts?.length ?? thread.replies + 1;
+	return [title, element("p", "", `#${thread.channel} · ${count} ${count === 1 ? "post" : "posts"} · ${authors.map((author) => author.name).join(", ")}`)];
 }
