@@ -9,11 +9,14 @@ export type TranscriptRef = { route: Route; machine?: string; sessionFile?: stri
 /** What the host keeps of one team lead, so that a later host run can take it again. */
 export type TeamLeadRecord = { childId: string; task: string; sessionFile: string; secrets: string[]; writable: string[]; startedAt: number };
 
+/** What a route names of a team lead that it started: with the `secrets` and the `writable` folders, when it knows them, for the record. */
+export type StartedProcess = { childId: string; sessionFile: string; secrets?: string[]; writable?: string[] };
+
 /** The port through which the host reaches the team leads. A route starts a team lead, tells the host of each stop, and sends a steer. */
 export type TeamLeadRoute = {
 	/** `secrets`: the vault names that the team lead starts with. Omitted: the names of `secret:NAME` in the task. */
-	/** The result may name the `secrets` and the `writable` folders that the team lead started with, for its record. */
-	start(task: string, options?: { secrets?: string[] }): Promise<{ childId: string; sessionFile: string; secrets?: string[]; writable?: string[] }>;
+	/** `onStarted`: the route calls it, and waits, before it sends the task, so the host can save the team lead first. */
+	start(task: string, options?: { secrets?: string[]; onStarted?(lead: StartedProcess): Promise<void> }): Promise<StartedProcess>;
 	onStop(handler: (stop: { childId: string; leafId: string }) => Promise<void>): void;
 	steer(childId: string, text: string): Promise<"queued" | "refused">;
 	restart(childId: string): Promise<void>;

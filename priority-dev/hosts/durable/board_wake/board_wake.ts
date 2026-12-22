@@ -77,6 +77,8 @@ export function boardWake(o: WakeOptions & { now(): number; redact(text: string)
 		if (!wakes(entry)) return;
 		const ms = entry.group === undefined ? Math.max(0, entry.at + JOIN_MS - o.now()) : 0;
 		setTimer(() => {
+			// A timer can fire 1 ms early, and `freeze` then skips the entry. A frozen entry does not wait.
+			if (entry.group === undefined && o.now() < entry.at + JOIN_MS) return later(entry);
 			queue = queue.then(drain).catch((error: unknown) => console.error("A board wake was not sent:", error));
 		}, ms);
 	};

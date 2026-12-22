@@ -8,7 +8,8 @@ const NOT_RUN = "not run: the host restarted";
 const UNKNOWN = "outcome unknown: the host restarted during the call";
 
 type SeatCall = { childId: string; action: string; threadId?: string; state: "queued" | "in-flight" | "unknown" | "done"; result?: BridgeResult };
-type PendingOutcome = PendingNotice & { lead_reported: boolean };
+type PendingOutcome = PendingNotice & { lead_reported: boolean; orchestrator_notified: boolean };
+const noticeOf = ({ lead_reported, orchestrator_notified, ...notice }: PendingOutcome): PendingNotice => notice;
 
 /** The calls by request id, and the pending outcomes by team lead id. One document, so the restart write is one store write. */
 const SeatCalls = defineDoc<{ calls: Record<string, SeatCall>; outcomes: Record<string, PendingOutcome[]> }>({
@@ -33,6 +34,13 @@ export function seatCallStore(harness: Harness) {
 			return true;
 		}, BACKGROUND_CONTEXT);
 
+	const mark = (childId: string, requestIds: string[], flag: "lead_reported" | "orchestrator_notified") =>
+		harness.commit(async (tx) => {
+			for (const outcome of (await tx.doc(SeatCalls)).outcomes[childId] ?? []) {
+				if (requestIds.includes(outcome.request_id)) outcome[flag] = true;
+			}
+		}, BACKGROUND_CONTEXT);
+
 	return {
 		/** Store a call as `queued`. Only what a notice needs is kept of its arguments. */
 		add: (childId: string, requestId: string, args: BoardArgs) =>
@@ -48,13 +56,15 @@ export function seatCallStore(harness: Harness) {
 		expire: (requestId: string) => move(requestId, "queued", { state: "unknown" }),
 		/** The notices that a team lead did not get yet. */
 		pendingNotices: async (childId: string): Promise<PendingNotice[]> =>
-			((await harness.snapshot(SeatCalls, BACKGROUND_CONTEXT))?.outcomes[childId] ?? []).filter((outcome) => !outcome.lead_reported).map(({ lead_reported, ...notice }) => notice),
-		markReported: (childId: string, requestIds: string[]) =>
-			harness.commit(async (tx) => {
-				for (const outcome of (await tx.doc(SeatCalls)).outcomes[childId] ?? []) {
-					if (requestIds.includes(outcome.request_id)) outcome.lead_reported = true;
-				}
-			}, BACKGROUND_CONTEXT),
+			((await harness.snapshot(SeatCalls, BACKGROUND_CONTEXT))?.outcomes[childId] ?? []).filter((outcome) => !outcome.lead_reported).map(noticeOf),
+		markReported: (childId: string, requestIds: string[]) => mark(childId, requestIds, "lead_reported"),
+		/** The notices that the orchestrator did not get yet, for each team lead that has one. */
+		unnotifiedNotices: async (): Promise<[string, PendingNotice[]][]> =>
+			Object.entries((await harness.snapshot(SeatCalls, BACKGROUND_CONTEXT))?.outcomes ?? {}).flatMap(([childId, outcomes]) => {
+				const notices = outcomes.filter((outcome) => !outcome.orchestrator_notified).map(noticeOf);
+				return notices.length === 0 ? [] : [[childId, notices] as [string, PendingNotice[]]];
+			}),
+		markNotified: (childId: string, requestIds: string[]) => mark(childId, requestIds, "orchestrator_notified"),
 		/** Each `queued` or `in-flight` call of an earlier host becomes `unknown`, with one pending outcome. */
 		restartWrite: () =>
 			harness.commit(async (tx) => {
@@ -70,6 +80,7 @@ export function seatCallStore(harness: Harness) {
 							thread_id: call.threadId,
 							outcome: call.state === "queued" ? NOT_RUN : UNKNOWN,
 							lead_reported: false,
+							orchestrator_notified: false,
 						}),
 					);
 					call.state = "unknown";

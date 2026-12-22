@@ -25,7 +25,7 @@ export function restartTeamLeadTool(d: RestartTeamLeadDeps) {
 		name: "restart_team_lead",
 		description: "Start a stopped team lead again on its session. It gets no task. A team lead that runs is left as it is.",
 		parameters: obj({ childId: str() }),
-		// A call that a host restart cut off is not run again: the stored team leads may not be adopted yet.
+		// A call that a host restart cut off is not run again: it starts a process.
 		replay: "unsafe",
 		execute: async (args) => {
 			if (!d.known(args.childId)) throw new Error(`Unknown team lead ${escapeData(args.childId)}`);

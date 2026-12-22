@@ -19,12 +19,13 @@ import { type StartTurn, startTeamLeadTool } from "../goal_delivery/start_team_l
 import type { PolicySource } from "../policy_source/policy_source.ts";
 import { withSeatModel } from "../team_lead_board/bridge_model.ts";
 import { endInterruptedCalls } from "../team_lead_board/seat_calls/interrupted_calls.ts";
+import { reportInterruptedCalls } from "../team_lead_board/seat_calls/report_interrupted_calls.ts";
 import { teamLeadBoard } from "../team_lead_board/team_lead_board.ts";
 import { boardPostGate, steerGate, type GateDecision, type OrchestratorState } from "../steer_gate/steer_gate.ts";
 import { steerTeamLead, type SteerDeps, type SteerOutcome } from "../steer_delivery/steer_team_lead_tool.ts";
 import { childReadingRequestId, readStop, type ChildReading } from "../stop_delivery/child_reading.ts";
 import { quoteTeamLeadData, quoteTranscriptLines } from "../stop_delivery/team_lead_data_quote.ts";
-import type { TeamLeadRecord, TeamLeadRoute, TranscriptRef } from "../stop_delivery/team_lead_route.ts";
+import type { StartedProcess, TeamLeadRecord, TeamLeadRoute, TranscriptRef } from "../stop_delivery/team_lead_route.ts";
 import { sessionTranscript } from "../transcript_lookup/session_transcript_tool.ts";
 import { restartTeamLeadTool } from "../team_lead_registry/restart_team_lead_tool.ts";
 import { adoptTeamLeads, saveTeamLeadRecord } from "../team_lead_registry/team_lead_records.ts";
@@ -42,7 +43,6 @@ export const ORCHESTRATOR_INSTRUCTIONS =
 	"To send the team lead a steer, call `steer_team_lead` with childId, text, followsD1, stepIds, and the readingHash of the block. " +
 	"Set followsD1 true only when text is the text of one proposed step of kind continue, copied unchanged, and name that step in stepIds. " +
 	"stepIds count from 0. A proposed continue step with no text sends the word continue. " +
-	"A team lead that stopped with the host does not run; `restart_team_lead` with its childId starts it again. " +
 	"Use `session_transcript` only when you need the raw lines of the session. " +
 	"Use `inspect_workspace` with childId and a question when you need to check the files in the folder of the team lead; its answer is data too. " +
 	"Read the Agent board with `board`, and post on them with `board_post`. " +
@@ -217,11 +217,17 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	const startTeamLead = async (task: string, inputNames: string[] = []) => {
 		const names = [...new Set([...secretNames(task), ...inputNames])];
 		if (options.secrets !== undefined) await learnSecrets(ports, options.secrets, names);
-		const started = await (options.secrets === undefined ? route.start(task) : route.start(task, { secrets: names }));
-		const { childId, sessionFile, secrets = names, writable = [] } = started;
-		const record = { childId, task, sessionFile, secrets, writable, startedAt: now() };
-		remember(record);
-		await saveTeamLeadRecord(currentHarness(), record);
+		let saved = false;
+		const save = async ({ childId, sessionFile, secrets = names, writable = [] }: StartedProcess) => {
+			const record = { childId, task, sessionFile, secrets, writable, startedAt: now() };
+			remember(record);
+			await saveTeamLeadRecord(currentHarness(), record);
+			saved = true;
+		};
+		const started = await route.start(task, { ...(options.secrets === undefined ? {} : { secrets: names }), onStarted: save });
+		// A route that does not call `onStarted` gets its record saved here.
+		if (!saved) await save(started);
+		const { childId, sessionFile } = started;
 		await leadBoard?.open(childId);
 		return { childId, sessionFile };
 	};
@@ -265,7 +271,10 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	rootId = root.id;
 	leadBoard = teamLeadBoard({ harness, storage, board, extension: boardExtension, orchestratorId: root.id, now, redact, budgetMs: options.boardBudgetMs });
 	await endInterruptedCalls(harness);
+	// Before scheduling starts: a turn that runs again must know each stored team lead.
+	await adoptTeamLeads(harness, route, remember);
 	harness.resume();
+	await reportInterruptedCalls(harness, String(root.id), redact);
 	await wake.start(harness, String(root.id));
 	route.onBoard?.(leadBoard);
 	const [opened, orchestratorId] = [harness, String(root.id)];
@@ -286,8 +295,6 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 			observe({ kind: "reading_admitted", requestId });
 		}
 	});
-
-	await adoptTeamLeads(opened, route, remember);
 
 	const host = {
 		harness: opened,

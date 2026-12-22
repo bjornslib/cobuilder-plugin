@@ -39,8 +39,8 @@ function rateCap(now: () => number): (childId: string) => boolean {
 	};
 }
 
-/** `text` as a JSON string literal with no `<` or `>`, so no post text can close a data block. */
-export const quoteJson = (text: string) => JSON.stringify(text).replaceAll("<", "\\u003c").replaceAll(">", "\\u003e");
+/** `value` as one line of JSON with no `<` or `>`, so no text in it can close a data block. */
+export const quoteJson = (value: unknown) => JSON.stringify(value).replaceAll("<", "\\u003c").replaceAll(">", "\\u003e");
 
 /** One quoted data block. */
 function dataBlock(childId: string, args: BoardArgs, text: string, unread: number | undefined): string {

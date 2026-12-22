@@ -178,8 +178,10 @@ async function startLead(hub: Hub, task: string, startOptions: StartOptions): Re
 	if (repoSetting !== undefined && repo !== undefined) lead.writable = [await prepareRepo(repoSetting, { repo, childId, sessionFile, workDir })];
 	const process = await launch(hub, childId, lead);
 	hub.leads.set(childId, lead);
+	const started = { childId, sessionFile, secrets: lead.secrets, writable: lead.writable };
+	await startOptions?.onStarted?.(started);
 	process.write(jsonLine({ type: "prompt", message: task }));
-	return { childId, sessionFile, secrets: lead.secrets, writable: lead.writable };
+	return started;
 }
 
 /**
