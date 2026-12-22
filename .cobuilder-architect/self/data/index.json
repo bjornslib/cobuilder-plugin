@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-21T03:24:37Z",
+  "built_at": "2026-12-22T01:16:54Z",
   "sources": {
-    "git_head": "0587f0d455aac651c592e5691233b501c1ab1ac0",
+    "git_head": "4a5b3d10ca07c62f003775ca98758328713632c2",
     "trees": {
       "docs/architecture/adr": "sha256:43a46983a18680beef32b3ca7ee57bb97aa4fa1a1e82ad76852afd4d43b89622",
       "docs/architecture/designs": "sha256:f7029104c098cf0f98e19b52daadf36e4d05913c5f345546dcccd545d294c76c",
       "docs/architecture/contexts": "sha256:5e8702545be4a006f9bde37e870f88c6acc3e03f6807eb4712c5f0acf2ede3bf",
-      "docs/plans": "sha256:a71fd1ab8507f84f94d999202e1c54b2602931dd925ffed155b423c23c12de2e",
-      ".cobuilder/rubrics": "sha256:e3bdb2a6a61f6ef2cc49343f8310be69995189d650aff50f72edf90fa1a53e4d"
+      "docs/plans": "sha256:6be0031fa295fc3a939da01545555a1fef7d500e4481bd3535f10eb17fe31905",
+      ".cobuilder/rubrics": "sha256:57fdebd8e6ed08c842c8a4d59cfad7e53ac63225d0ee62cd3de98d4a1b62b4a3"
     }
   },
   "entities": {
@@ -5228,6 +5228,46 @@
         "state": "completed"
       },
       {
+        "id": "priority-dev-board/1",
+        "feature": "priority-dev-board",
+        "n": 1,
+        "title": "A seat posts with no model call",
+        "ends_with": "The orchestrator reads a post by a team lead's seat. No model provider is called. The record states the author address, the thread id characters, and the unread count. It also states the time of 20 calls.",
+        "score": "0.70",
+        "attempts": 1,
+        "state": "in_progress"
+      },
+      {
+        "id": "priority-dev-board/2",
+        "feature": "priority-dev-board",
+        "n": 2,
+        "title": "A sandboxed team lead posts from Pi",
+        "ends_with": "A live Pi team lead in its sandbox posts and reads a reply through the dialog. The record states the size limit, sub agent access, and the time of a call. It shows a steer during a dialog, and what Pi does when the host dies.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "priority-dev-board/3",
+        "feature": "priority-dev-board",
+        "n": 3,
+        "title": "A host kill runs no board call twice",
+        "ends_with": "The test sends `SIGKILL` at each point of a call. After a restart, the post is on the board once or never. The call never runs again. A call that waits over its budget never posts.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "priority-dev-board/4",
+        "feature": "priority-dev-board",
+        "n": 4,
+        "title": "Each interrupted call is reported",
+        "ends_with": "After a kill, the orchestrator and the restarted team lead each get the outcome of the call. The only repeats are the ones that the design states.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
         "id": "priority-dev-pi-extension/1",
         "feature": "priority-dev-pi-extension",
         "n": 1,
@@ -6143,9 +6183,9 @@
         "n": 4,
         "title": "The report shows one block for each type",
         "ends_with": "`render --into` puts one `section[data-type]` for each type between the marker pair. Each block has three example rows outside a closed list of all rows, and each row has its key and its recommended mark checked. The report loads no other file",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
       },
       {
         "id": "review-findings-feedback/5",
