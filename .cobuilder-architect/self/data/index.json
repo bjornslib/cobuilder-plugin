@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-22T02:49:13Z",
+  "built_at": "2026-12-22T03:53:25Z",
   "sources": {
-    "git_head": "644f56db396447d89739ea77cf23e027e28e61ac",
+    "git_head": "77a0073f4698622feefa12f5d4e0c353d28380d5",
     "trees": {
       "docs/architecture/adr": "sha256:f9b72bba83f33746c01674d8180e733212845e7da3ac664f6b2ae4e509740cab",
-      "docs/architecture/designs": "sha256:db2ff60c916da1cf81c9875fee4917dd40d4a329dd904fddd11faf23db4730a1",
-      "docs/architecture/contexts": "sha256:7e649e7a98e2d1edd8e8e83c637590f08eb57c468322540af2dfe52dc37dfd11",
-      "docs/plans": "sha256:b94f6b86e124ab694aacc13916bb1166c31734b3e5e988f7956daddf130bce26",
-      ".cobuilder/rubrics": "sha256:9dac146d53da06af531ca66d59fd91f924b2dc348db5810c361df4fc31a4d4f5"
+      "docs/architecture/designs": "sha256:5daa3aeebe5a1f31ad33fe4c8d1fbdd9538bca8e0f5dc7b105504f878459d784",
+      "docs/architecture/contexts": "sha256:cd01d764c3afacef1f3d829c8dd3f11233f99ef0e2fd0278fec44a06f3bd5b17",
+      "docs/plans": "sha256:13696ca31cb3065ef00050d1c8c59fdcaf2b6adb85178d79a2630fe216119367",
+      ".cobuilder/rubrics": "sha256:4e49bf9079b0d9b6b99bf1ed475308f36fd4d4a47679673beba9656b1bd1e1e4"
     }
   },
   "entities": {
@@ -4270,7 +4270,8 @@
             "durable_engineer_press",
             "durable_scenario_replay",
             "durable_telegram_gateway",
-            "durable_web_gateway"
+            "durable_web_gateway",
+            "durable_press_held_post"
           ],
           "allowed_outbound": [],
           "rule": "Leaf. Hands one host input to the orchestrator conversation under a request id. Durable keeps the first input of a request id. Engine-bound (pi-durable, chord)."
@@ -4351,6 +4352,7 @@
           "path": "priority-dev/hosts/durable/steer_gate/steer_gate.ts",
           "public_interface": [
             "steerGate",
+            "boardPostGate",
             "Verdict",
             "SteerCall",
             "OrchestratorState",
@@ -4362,7 +4364,8 @@
             "durable_attention_item",
             "durable_oversight_host",
             "durable_decider_request",
-            "durable_steer_decider"
+            "durable_steer_decider",
+            "durable_board_post_tool"
           ],
           "allowed_outbound": [
             "durable_child_reading",
@@ -4372,7 +4375,7 @@
             "policy_file",
             "priority_policy"
           ],
-          "rule": "PURE. Builds one action from the call and the state of the orchestrator (a continue action for a D1 continue step, a reply action for any other text) and takes the decision from evaluate of core/policy_execution. A DECIDE verdict is ASK with the decider of the rule, which steer_decider resolves. The action hash names the child, the text, and the Reading, never the verdict."
+          "rule": "PURE. Builds one action from the call and the state of the orchestrator (a continue action for a D1 continue step, a reply action for any other text) and takes the decision from evaluate of core/policy_execution. A DECIDE verdict is ASK with the decider of the rule, which steer_decider resolves. The action hash names the child, the text, and the Reading, never the verdict. boardPostGate decides a board-post action of the orchestrator by the same evaluate: it names no team lead and no Reading, and it passes no decider on, so a DECIDE rule stays ASK."
         }
       },
       {
@@ -4484,6 +4487,7 @@
             "AttentionDeps",
             "openAttention",
             "closeAttention",
+            "retireAttention",
             "BlockedSteer",
             "findAttention"
           ],
@@ -4494,13 +4498,16 @@
             "durable_decision_run_log",
             "durable_engineer_press",
             "durable_telegram_outbox",
-            "durable_web_page_state"
+            "durable_web_page_state",
+            "durable_press_held_post",
+            "durable_press_task",
+            "durable_board_post_tool"
           ],
           "allowed_outbound": [
             "durable_steer_gate",
             "durable_attention_level"
           ],
-          "rule": "The session-scope Durable document family priority.attention_item, keyed by the action hash. openAttention opens one item for an ASK or a DENY and gives null when the action hash has an item. closeAttention retires it, and the waiting-work report lists each item that is not retired. Engine-bound (pi-durable, chord)."
+          "rule": "The session-scope Durable document family priority.attention_item, keyed by the action hash. openAttention opens one item for an ASK or a DENY and gives null when the action hash has an item. closeAttention retires it (retireAttention does so inside a commit of the caller), and the waiting-work report lists each item that is not retired. An item with no childId is a held board post. Engine-bound (pi-durable, chord)."
         }
       },
       {
@@ -4518,13 +4525,14 @@
           "allowed_inbound": [
             "durable_oversight_host",
             "durable_telegram_gateway",
-            "durable_telegram_outbox"
+            "durable_telegram_outbox",
+            "durable_board_post_tool"
           ],
           "allowed_outbound": [
             "durable_attention_item",
             "durable_steer_team_lead_tool"
           ],
-          "rule": "The onBlocked seam of steerTeamLead: opens the attention item and sends it once through the Notifier port. The item is open before the send, so a failed send leaves it open. The oversight host passes this seam to the steer tool, and its caller gives the Notifier."
+          "rule": "The onBlocked seam of steerTeamLead: opens the attention item and sends it once through the Notifier port. The item is open before the send, so a failed send leaves it open. The oversight host passes this seam to the steer tool, and board_post_tool uses it with no childId for a held post. The caller of the host gives the Notifier."
         }
       },
       {
@@ -4552,9 +4560,14 @@
             "durable_telegram_outbox",
             "durable_web_gateway",
             "durable_web_page_host",
-            "durable_web_page_state"
+            "durable_web_page_state",
+            "durable_press_held_post"
           ],
           "allowed_outbound": [
+            "durable_board_post_tool",
+            "durable_press_held_post",
+            "durable_press_task",
+            "durable_read_only_board",
             "durable_team_lead_route",
             "durable_child_reading",
             "durable_team_lead_data_quote",
@@ -4575,7 +4588,7 @@
             "durable_workspace_inspection",
             "durable_workspace_inspection_tool"
           ],
-          "rule": "The host of route R2a. Opens one Durable harness on a SQLite store with one orchestrator. Gives its stop handler to route.onStop: a stop reads the session file, keeps the Reading as the newest of its team lead, and admits one quoted child reading. Registers four orchestrator tools: steer_team_lead (the steer gate decides first, then steerTeamLead with attentionOnBlocked), session_transcript (read-only, quoted), inspect_workspace, and start_team_lead. Reads its instructions from orchestrator_judgement/*.md by path, and redacts secrets from what it shows. Reports each step through the observe option, which the route trial probe logs. Engine-bound (pi-durable, pi-schema, chord)."
+          "rule": "The host of route R2a. Opens one Durable harness on a SQLite store with one orchestrator. Gives its stop handler to route.onStop: a stop reads the session file, keeps the Reading as the newest of its team lead, and admits one quoted child reading. Registers five orchestrator tools: steer_team_lead (the steer gate decides first, then steerTeamLead with attentionOnBlocked), session_transcript (read-only, quoted), inspect_workspace, start_team_lead, and board_post. It also installs Board with a `board` tool that only reads, and the press task of a held post, and at start it settles the presses of an earlier run. Reads its instructions from orchestrator_judgement/*.md by path, and redacts secrets from what it shows. Reports each step through the observe option, which the route trial probe logs. Engine-bound (pi-durable, pi-schema, chord)."
         }
       },
       {
@@ -4736,15 +4749,17 @@
           "allowed_inbound": [
             "durable_decision_run_log",
             "durable_goal_run_log",
-            "durable_web_gateway"
+            "durable_web_gateway",
+            "durable_press_held_post"
           ],
           "allowed_outbound": [
             "durable_attention_item",
             "durable_host_input",
             "durable_oversight_host",
-            "durable_steer_team_lead_tool"
+            "durable_steer_team_lead_tool",
+            "durable_press_held_post"
           ],
-          "rule": "The Allow and Deny press of the engineer on one attention item: sends or drops its steer, and writes the authorization record under its own rule id."
+          "rule": "The Allow and Deny press of the engineer on one attention item: sends or drops its steer, and writes the authorization record under its own rule id. An item with no childId is a held board post, which goes to pressHeldPost. press_held_post imports only its types."
         }
       },
       {
@@ -4990,14 +5005,17 @@
           "path": "priority-dev/hosts/durable/policy_source/answer_switch.ts",
           "public_interface": [
             "AnswerSwitchRefused",
-            "writeAnswers"
+            "writeAnswers",
+            "addBoardPostKind"
           ],
           "allowed_inbound": [
             "durable_policy_source",
             "durable_web_gateway"
           ],
-          "allowed_outbound": [],
-          "rule": "Writes the verdict of the answer rule to the policy file, and refuses a custom or broken file."
+          "allowed_outbound": [
+            "policy_file"
+          ],
+          "rule": "Writes the verdict of the answer rule to the policy file, and refuses a custom or broken file. addBoardPostKind adds the kind board-post to the rule orchestrator-reply of a file of an earlier version (ADR-0056); a file that does not load keeps its bytes."
         }
       },
       {
@@ -5045,7 +5063,7 @@
             "policy_file",
             "priority_policy"
           ],
-          "rule": "The policy file that the steer gate decides by. Reads it again when it changes, and holds the answer switch (ADR-0055)."
+          "rule": "The policy file that the steer gate decides by. At open it adds board-post to a file of an earlier version. Reads it again when it changes, and holds the answer switch (ADR-0055)."
         }
       },
       {
@@ -5469,7 +5487,8 @@
             "durable_secret_vault",
             "durable_web_page_host",
             "durable_web_page_state",
-            "durable_workspace_inspection_tool"
+            "durable_workspace_inspection_tool",
+            "durable_board_post_tool"
           ],
           "allowed_outbound": [],
           "rule": "Replaces each secret value in texts and in model input with its marker. Engine-bound (pi-ai)."
@@ -5770,6 +5789,142 @@
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
+          "id": "durable_board_post_tool",
+          "path": "priority-dev/hosts/durable/orchestrator_board/board_post_tool.ts",
+          "public_interface": [
+            "BoardPostDeps",
+            "boardPostTool"
+          ],
+          "allowed_inbound": [
+            "durable_oversight_host"
+          ],
+          "allowed_outbound": [
+            "durable_attention_notifier",
+            "durable_attention_item",
+            "durable_press_held_post",
+            "durable_secret_redaction",
+            "durable_steer_gate",
+            "durable_held_post",
+            "durable_run_board_post"
+          ],
+          "rule": "The orchestrator tool board_post (post, reply, set_status; 8000 characters; arguments redacted). The gate decides first: ALLOW posts, ASK stores the held post and then opens its attention item, DENY saves nothing. A task document marks a committed post, so a rerun does not ask the gate again. Engine-bound (pi-durable, pi-schema; Board types)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/103",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_held_post",
+          "path": "priority-dev/hosts/durable/orchestrator_board/held_post.ts",
+          "public_interface": [
+            "HELD_POST_KIND",
+            "HeldPost",
+            "HeldPosts",
+            "holdPost"
+          ],
+          "allowed_inbound": [
+            "durable_board_post_tool",
+            "durable_press_held_post",
+            "durable_press_task"
+          ],
+          "allowed_outbound": [
+            "durable_run_board_post"
+          ],
+          "rule": "The session-scope document family priority.held_post, keyed by the action hash, with state held, posted, or denied. Engine-bound (pi-durable, chord)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/104",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_run_board_post",
+          "path": "priority-dev/hosts/durable/orchestrator_board/run_board_post.ts",
+          "public_interface": [
+            "runBoardPost",
+            "BoardPostArgs"
+          ],
+          "allowed_inbound": [
+            "durable_board_post_tool",
+            "durable_held_post",
+            "durable_press_task"
+          ],
+          "allowed_outbound": [],
+          "rule": "Leaf. Runs one post on the unrefused Board `board` tool. Board keys its mutation receipt by the task id, so a rerun of the task posts nothing again."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/105",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_read_only_board",
+          "path": "priority-dev/hosts/durable/orchestrator_board/read_only_board.ts",
+          "public_interface": [
+            "readOnlyBoard"
+          ],
+          "allowed_inbound": [
+            "durable_oversight_host"
+          ],
+          "allowed_outbound": [],
+          "rule": "Leaf. Board's extension with a `board` tool that refuses post, reply, set_status, create_channel, attach, detach, and a subscribe or unsubscribe of another agent. Engine-bound (pi-durable; Board types)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/106",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_press_task",
+          "path": "priority-dev/hosts/durable/orchestrator_board/press_task.ts",
+          "public_interface": [
+            "PressInput",
+            "heldPostPressTask",
+            "HeldPostPressTask"
+          ],
+          "allowed_inbound": [
+            "durable_oversight_host"
+          ],
+          "allowed_outbound": [
+            "durable_attention_item",
+            "durable_held_post",
+            "durable_run_board_post"
+          ],
+          "rule": "The Durable task priority.held_post_press: posts one allowed held post. The commit of the post also marks it posted, retires the attention item, and completes the task. A refused post faults the task. Engine-bound (pi-durable; Board types)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/107",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_press_held_post",
+          "path": "priority-dev/hosts/durable/orchestrator_board/press_held_post.ts",
+          "public_interface": [
+            "settleEarlierPresses",
+            "pressHeldPost"
+          ],
+          "allowed_inbound": [
+            "durable_engineer_press",
+            "durable_oversight_host",
+            "durable_board_post_tool"
+          ],
+          "allowed_outbound": [
+            "durable_attention_item",
+            "durable_host_input",
+            "durable_engineer_press",
+            "durable_oversight_host",
+            "durable_held_post"
+          ],
+          "rule": "Allow claims the held post and makes its press task in one commit, so a second press gets the same task; Deny drops it. The orchestrator is told how the press ended once, also after a restart (settleEarlierPresses). Imports of engineer_press and oversight_host are types only. Engine-bound (pi-durable, chord)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/108",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
           "id": "durable_web_page",
           "path": "priority-dev/hosts/durable/engineer_channels/web_page",
           "public_interface": [
@@ -5808,7 +5963,7 @@
         "detail": {
           "with": "priority-core",
           "pattern": "conformist",
-          "note": "The Durable host imports ProcessPort and the Reading type straight from priority-dev/core (host_ports.ts, cards_generation/reading.ts), with no copy. policy_source also imports policy_file, priority_policy, and evaluate, and web_page_host copies core/policy_execution/priority-policy.json for a new policy file. It runs `priority read` and `cat` on the machine of a team lead through a ProcessPort that a caller gives it (child_reading.ts, session_transcript_tool.ts). The steer gate calls evaluate and continueStepSent of core/policy_execution, so the policy decides each steer (steer_gate.ts). It never imports the package (ADR-0045, ADR-0054)."
+          "note": "The Durable host imports ProcessPort and the Reading type straight from priority-dev/core (host_ports.ts, cards_generation/reading.ts), with no copy. policy_source also imports policy_file, priority_policy, and evaluate, and web_page_host copies core/policy_execution/priority-policy.json for a new policy file. It runs `priority read` and `cat` on the machine of a team lead through a ProcessPort that a caller gives it (child_reading.ts, session_transcript_tool.ts). The steer gate calls evaluate and continueStepSent of core/policy_execution, so the policy decides each steer and each board post of the orchestrator (steer_gate.ts). policy_source/answer_switch.ts imports policy_file to check a policy file before it adds the kind board-post to it (ADR-0056). It never imports the package (ADR-0045, ADR-0054)."
         }
       },
       {
@@ -6585,7 +6740,7 @@
             "policy_file",
             "unpressed_steer_rules"
           ],
-          "rule": "PURE. Decides one action by the policy: the first DENY wins, then ASK, then DECIDE, then ALLOW, and no match gives ASK. A DECIDE rule gives ASK with its decider, which the host asks. A rule that throws gives DENY with its rule id. Two guards turn an ALLOW or a DECIDE for an action that reaches the child into ASK with no decider, unless a rule with scope steer gave it: a question stop, and a Reading that is not the newest, has no score_holds, needs a human, or abstains. A rule with scope steer applies only to a steer that the orchestrator wrote. The Decision holds three hashes: the policy, the action (kind and payload), and the state. The runtime imports are node:crypto, priority_policy, and isSteer."
+          "rule": "PURE. Decides one action by the policy: the first DENY wins, then ASK, then DECIDE, then ALLOW, and no match gives ASK. A DECIDE rule gives ASK with its decider, which the host asks. A rule that throws gives DENY with its rule id. Two guards turn an ALLOW or a DECIDE for an action that reaches the child into ASK with no decider, unless a rule with scope steer gave it: a question stop, and a Reading that is not the newest, has no score_holds, needs a human, or abstains. A rule with scope steer applies only to a steer that the orchestrator wrote, and isSteer counts a board-post as one; a board-post does not reach the child, so the two guards leave it alone. The Decision holds three hashes: the policy, the action (kind and payload), and the state. The runtime imports are node:crypto, priority_policy, and isSteer."
         }
       },
       {
@@ -6634,7 +6789,7 @@
             "unpressed_steer_rules",
             "policy_file"
           ],
-          "rule": "The policy of priority.dev: the rules of the unpressed steer, then the rules of priority-policy.json, which carry the starting verdicts of schemas.md section 4. A file rule with no scope skips a steer; the rule with scope steer (orchestrator-reply) allows a reply of the orchestrator. It reads the file with node:fs, because the plugin test engine refuses JSON imports. Edges to evaluate are types only."
+          "rule": "The policy of priority.dev: the rules of the unpressed steer, then the rules of priority-policy.json, which carry the starting verdicts of schemas.md section 4. A file rule with no scope skips a steer; the rule with scope steer (orchestrator-reply) allows a reply and a board-post of the orchestrator. It reads the file with node:fs, because the plugin test engine refuses JSON imports. Edges to evaluate are types only."
         }
       },
       {
@@ -6657,7 +6812,7 @@
             "evaluate",
             "priority_policy"
           ],
-          "rule": "PURE. Five rules for a steer, a continue or reply action with a childId: an unknown team lead, a stale Reading, and more than 4000 characters give DENY, needs_human or abstain gives DENY for a continue only, and a D1 continue step sent unchanged gives ALLOW. Edges to evaluate and priority_policy are types only."
+          "rule": "PURE. isSteer is true for a continue or reply action with a childId, and for each board-post. No rule of this file lists board-post. Five rules for a steer to a child: an unknown team lead, a stale Reading, and more than 4000 characters give DENY, needs_human or abstain gives DENY for a continue only, and a D1 continue step sent unchanged gives ALLOW. Edges to evaluate and priority_policy are types only."
         }
       },
       {
@@ -9175,9 +9330,9 @@
         "n": 5,
         "title": "The orchestrator reads the board and cannot write through it",
         "ends_with": "Its own board tool reads threads on the live host. Each write through that tool is refused and changes nothing.",
-        "score": "—",
-        "attempts": 0,
-        "state": "in_progress"
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
       },
       {
         "id": "priority-dev-board/6",
@@ -9185,9 +9340,9 @@
         "n": 6,
         "title": "An orchestrator post passes the gate",
         "ends_with": "With the answer switch on, a post appears. With it off, an attention item holds the post and nothing appears.",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
       },
       {
         "id": "priority-dev-board/7",
@@ -9195,9 +9350,9 @@
         "n": 7,
         "title": "An Allow press posts the held post",
         "ends_with": "An Allow press posts the held text once. A second press or a Deny posts nothing more.",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
       },
       {
         "id": "priority-dev-board/8",
@@ -9205,9 +9360,9 @@
         "n": 8,
         "title": "A host restart posts nothing twice",
         "ends_with": "After `SIGKILL` during a post, the post is on the board once. A held post can still be allowed.",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
       },
       {
         "id": "priority-dev-pi-extension/1",
@@ -10135,9 +10290,9 @@
         "n": 5,
         "title": "Copy gives the marks file",
         "ends_with": "The page script lists only the `fix` and `drop` rows, each with its `file_sha` and the record commit. A refused clipboard shows the file in a text box. The node test passes",
-        "score": "—",
-        "attempts": 0,
-        "state": "in_progress"
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
       },
       {
         "id": "review-findings-feedback/6",

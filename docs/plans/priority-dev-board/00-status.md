@@ -26,10 +26,10 @@ Memory (before Gate 3, or Gate 2): absent
 - [x] Slice 2 — A sandboxed team lead posts from Pi   score: 1 on attempt 1   note: —
 - [x] Slice 3 — A host kill runs no board call twice   score: 0.9 on attempt 1   note: —
 - [x] Slice 4 — Each interrupted call is reported   score: 0.9 on attempt 1   note: —
-- [ ] Slice 5 — The orchestrator reads the board and cannot write through it   score: —   note: —
-- [ ] Slice 6 — An orchestrator post passes the gate   score: —   note: —
-- [ ] Slice 7 — An Allow press posts the held post   score: —   note: —
-- [ ] Slice 8 — A host restart posts nothing twice   score: —   note: —
+- [x] Slice 5 — The orchestrator reads the board and cannot write through it   score: 1 on attempt 2   note: —
+- [x] Slice 6 — An orchestrator post passes the gate   score: 1 on attempt 1   note: —
+- [x] Slice 7 — An Allow press posts the held post   score: 1 on attempt 1   note: —
+- [x] Slice 8 — A host restart posts nothing twice   score: 1 on attempt 1   note: —
 
 ## Escalated
 
