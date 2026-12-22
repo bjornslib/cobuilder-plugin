@@ -11,7 +11,7 @@
 <body>
 <header id="header">
   <b>priority.dev</b>
-  <nav id="view-tabs" aria-label="View"><button type="button" id="view-tab-work" aria-pressed="true">Work</button><button type="button" id="view-tab-conversations" aria-pressed="false">Conversations</button></nav>
+  <nav id="view-tabs" aria-label="View"><button type="button" id="view-tab-work" aria-pressed="true">Work</button><button type="button" id="view-tab-conversations" aria-pressed="false">Conversations</button><button type="button" id="view-tab-board" aria-pressed="false">Board<span class="badge-new" id="tab-new"></span></button></nav>
   <span class="pill" id="host-pill" role="status">● connecting</span>
   <span class="pill" id="lead-count">0 team leads</span>
   <span class="pill needs" id="need-count" hidden></span>
@@ -60,6 +60,25 @@
     <div id="conv-kinds" role="group" aria-label="Filter by kind"></div>
     <div id="conv-entries"></div>
   </div>
+</section>
+
+<section id="board-view" aria-label="Board" hidden>
+  <nav id="channel-list" aria-label="Channels"></nav>
+  <div class="board-main" id="board-main" data-view="index">
+    <section class="pane" id="board-index" aria-label="Threads">
+      <div class="rule"><span class="label" id="index-title">all threads</span><span class="line"></span><span class="note" id="index-note" role="status"></span></div>
+      <div class="scroll" id="thread-list"></div>
+    </section>
+    <article class="pane" id="board-reader" aria-label="Thread" hidden>
+      <div class="rule"><button type="button" id="back">‹ threads</button><span class="label">read</span><span class="line"></span><span class="note">read-only · redacted</span></div>
+      <div class="subject" id="subject"></div>
+      <div class="scroll" id="posts"></div>
+    </article>
+  </div>
+  <footer id="board-status">
+    <span><kbd>j</kbd>/<kbd>k</kbd> move</span><span><kbd>⏎</kbd> open</span><span><kbd>esc</kbd> back</span><span><kbd>n</kbd> next new</span><span><kbd>[</kbd><kbd>]</kbd> channel</span><span><kbd>e</kbd> fold</span>
+    <span class="message" id="message" role="status"></span>
+  </footer>
 </section>
 
 <div id="page-gate" hidden>

@@ -1,7 +1,9 @@
 // The entry of the web page: the token, the link to the host, the header, and the team leads. It reads GET /api/state, posts answers to /api/answer,
 // and posts the Allow and Deny presses on an attention item to /api/item, and posts the answer switch to /api/policy.
 // The Conversations tab reads GET /api/conversations and GET /api/conversation/<id>, and opens on the fragment #conv=<id>&entry=<n>.
+// The Board tab (board_pane.js) opens on the fragment #board or #board&thread=<id>. The board is read on every poll, so the tab count stays current.
 import { mountAnswerSwitch } from "./answer_switch.js";
+import { mountBoardPane } from "./board_pane.js";
 import { mountCentreSplit } from "./centre_split.js";
 import { mountChatPane } from "./chat_pane.js";
 import { mountConversationPane } from "./conversation_pane.js";
@@ -11,6 +13,7 @@ import { ACK_MS, firstTeamLead, linkStatus, orderTeamLeads, POLL_MS, retryWait, 
 
 const TOKEN_KEY = "priority.pageToken";
 const VISIT_KEY = "priority.lastVisit.";
+const VIEWS = { work: "page-main", conversations: "conv-view", board: "board-view" };
 const STATUS_CLASS = { "needs you": "needs", working: "work", done: "done", "lost link": "lost" };
 /** How often the page redraws the host pill and the reconnect count. */
 const LINK_CHECK_MS = 1_000;
@@ -35,7 +38,7 @@ function takeToken() {
 }
 
 function showGate(text, askToken) {
-	document.getElementById("page-main").hidden = true;
+	for (const id of ["page-main", "conv-view", "board-view"]) document.getElementById(id).hidden = true;
 	document.getElementById("page-gate").hidden = false;
 	document.getElementById("gate-text").textContent = text;
 	document.getElementById("token-form").hidden = !askToken;
@@ -100,23 +103,38 @@ function convTarget() {
 	return conv === null ? null : { conv, ...(Number.isInteger(entry) && entry > 0 ? { entry } : {}) };
 }
 
-/** Show the work view or the conversation view. The gate of a refused token stays over both. */
+/** The target of a #board or #board&thread=<id> fragment, or null when the fragment does not name the board. */
+function boardTarget() {
+	const fragment = new URLSearchParams(location.hash.slice(1));
+	if (!fragment.has("board")) return null;
+	const thread = fragment.get("thread");
+	return thread === null ? {} : { thread };
+}
+
+const teamLeadUrl = (id) => (id === undefined ? location.pathname : `#tl=${encodeURIComponent(id)}`);
+
+/** Show the work, conversation or board view. The gate of a refused token stays over them. */
+function showView(name) {
+	if (!document.getElementById("page-gate").hidden) return false;
+	for (const [tab, id] of Object.entries(VIEWS)) {
+		if (tab !== name) document.getElementById(id).hidden = true;
+		document.getElementById(`view-tab-${tab}`).setAttribute("aria-pressed", String(tab === name));
+	}
+	// The board fragment must not outlive its tab: a reload would open the board again.
+	if (name !== "board" && boardTarget() !== null) history.replaceState(null, "", teamLeadUrl(selected));
+	return true;
+}
+
 function showWork() {
-	if (!document.getElementById("page-gate").hidden) return;
-	document.getElementById("conv-view").hidden = true;
-	document.getElementById("page-main").hidden = false;
-	setTab("work");
+	if (showView("work")) document.getElementById("page-main").hidden = false;
 }
 
 async function showConversations(target) {
-	if (!document.getElementById("page-gate").hidden) return;
-	document.getElementById("page-main").hidden = true;
-	setTab("conversations");
-	await conversations.show(target);
+	if (showView("conversations")) await conversations.show(target);
 }
 
-function setTab(name) {
-	for (const tab of ["work", "conversations"]) document.getElementById(`view-tab-${tab}`).setAttribute("aria-pressed", String(tab === name));
+async function showBoard(target) {
+	if (showView("board")) await board.show(target);
 }
 
 /** Leaving a view moves the last-visit marker of its team lead (P1, P2). */
@@ -130,7 +148,7 @@ function select(id) {
 	selected = id;
 	const visited = id === undefined ? null : localStorage.getItem(VISIT_KEY + id);
 	view = { openedAt: Date.now(), visitedAt: visited === null ? null : Number(visited) };
-	history.replaceState(null, "", id === undefined ? location.pathname : `#tl=${encodeURIComponent(id)}`);
+	if (boardTarget() === null) history.replaceState(null, "", teamLeadUrl(id));
 	chat.select(id);
 	render();
 }
@@ -205,6 +223,7 @@ async function poll() {
 	if (link.refused) return;
 	const now = Date.now();
 	if (!document.getElementById("conv-view").hidden) conversations.refresh();
+	board.refresh();
 	if (answered) {
 		if (link.wasDown) link.backUntil = now + ACK_MS;
 		Object.assign(link, { lastAnswerAt: now, tries: 0, wasDown: false });
@@ -224,6 +243,7 @@ const chat = mountChatPane({ post, canSend, onSent: refresh });
 const answerSwitch = mountAnswerSwitch({ setAnswers });
 const digest = mountDigestPane({ post, press, canSend, onSent: refresh });
 const conversations = mountConversationPane({ load });
+const board = mountBoardPane({ load });
 
 document.getElementById("token-form").addEventListener("submit", (event) => {
 	event.preventDefault();
@@ -233,9 +253,12 @@ document.getElementById("token-form").addEventListener("submit", (event) => {
 addEventListener("pagehide", leaveView);
 document.getElementById("view-tab-work").addEventListener("click", showWork);
 document.getElementById("view-tab-conversations").addEventListener("click", () => showConversations());
+document.getElementById("view-tab-board").addEventListener("click", () => showBoard());
 addEventListener("hashchange", () => {
 	const target = convTarget();
 	if (target !== null) return showConversations(target);
+	const onBoard = boardTarget();
+	if (onBoard !== null) return showBoard(onBoard);
 	const wanted = hashTeamLead();
 	if (knownTeamLead(wanted)) select(wanted);
 });
@@ -250,6 +273,8 @@ else {
 	// The fragment is read here, before the first state read: `select` rewrites the fragment to #tl=....
 	const opened = convTarget();
 	if (opened !== null) showConversations(opened);
+	const onBoard = boardTarget();
+	if (onBoard !== null) showBoard(onBoard);
 	poll();
 	setInterval(renderLink, LINK_CHECK_MS);
 }

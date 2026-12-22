@@ -81,6 +81,21 @@ export class FakeElement {
 		this.children.push(...rest);
 	}
 
+	before(...nodes: (FakeElement | string)[]): void {
+		const parent = this.parent;
+		if (parent === null) return;
+		const at = parent.children.indexOf(this);
+		const after = parent.children.slice(at);
+		parent.children = parent.children.slice(0, at);
+		parent.append(...nodes);
+		parent.children.push(...after);
+	}
+
+	contains(node: FakeElement | null): boolean {
+		for (let at = node; at !== null; at = at.parent) if (at === this) return true;
+		return false;
+	}
+
 	replaceChildren(...nodes: (FakeElement | string)[]): void {
 		for (const child of this.children) child.parent = null;
 		this.children = [];

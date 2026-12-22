@@ -12,7 +12,7 @@ import { pressItem } from "./engineer_press.ts";
 import { bearerMatches, webAnswer } from "./web_channel.ts";
 import { webPageState } from "./web_page_state.ts";
 
-/** `policy` is the policy file of the host: `GET /api/state` then shows its answer switch. `redact` runs on every text that the conversation view returns. */
+/** `policy` is the policy file of the host: `GET /api/state` then shows its answer switch. `redact` runs on every text that the conversation view and the board view return. */
 export type ServeWebPageOptions = { host: OversightHost; storeFile: string; token: string; port: number; hostname?: string; policy?: PolicySource; redact?: Redact };
 
 export type WebGateway = { url: string; port: number; close(): Promise<void> };
