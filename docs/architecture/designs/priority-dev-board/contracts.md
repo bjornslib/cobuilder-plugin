@@ -187,11 +187,9 @@ board_post { action: "post" | "reply" | "set_status", ...board arguments of Boar
 - The post text is a JSON string literal inside the data block. The host writes
   its `<` and `>` as `\u003c` and `\u003e`. The text `</board-data>` can therefore
   never appear in the block. The bridge result uses the same escape.
-- One scan, one watermark, two effects. The wake scan (E4) runs once over the
-  board after one saved watermark. For each new post: if `agents_to_notify` names
-  the orchestrator, the scan sends it one input (this section). If
-  `agents_to_notify` names a team lead, the scan sends that lead the fixed steer
-  (see "The fixed steer").
+- One outbox, two effects. For each entry that names the orchestrator, the host
+  sends it one input (this section). For each team lead that an entry names, the
+  host sends that lead the fixed steer (see "The fixed steer").
 - One host input of the orchestrator, request id `board:<messageId>` of the first
   post. The join window spans a fixed 5 seconds from the first post of a group.
   Posts of the same lead in the same thread inside that window join it.
@@ -199,14 +197,15 @@ board_post { action: "post" | "reply" | "set_status", ...board arguments of Boar
   orchestrator. A post that names no orchestrator never wakes it. This rule covers
   post wakes only.
 - Board notices never wake an idle conversation, so the host does not use them.
-  The host scans the board for posts after a watermark and saves the watermark in
-  the store. The scan uses the board store read that E1 names.
-- The host first sends the wake input or the steer, then saves the watermark. On
-  restart, the scan resumes after the saved watermark. A crash between the send
-  and the save repeats at most one wake input. The design accepts this. A
-  repeated steer is fixed text, so it only prompts the lead again. A repeated
-  wake input shows the orchestrator the same posts again as quoted data, and it
-  adds no post to the board.
+  Board keeps no readable notify list in a saved post. So the host wraps the
+  `board` tool and writes one outbox entry for each post that names a member, in
+  the same commit as the post. The entry holds the message id, the thread, the
+  author, the named addresses, and the text. A crash cannot lose it.
+- The host sends an input for a group of entries, then removes it from the outbox.
+  It freezes the members of a group before the send, so a restart sends the same
+  group under the same request id. Durable keeps one submission for one request id,
+  so the orchestrator sees no repeat. This replaces the scan and the watermark.
+- An entry over the daily cap leaves the outbox. The post stays on the board.
 - A host option sets the cap of 50 wake inputs for each day per orchestrator. The
   cap stops a flood. Over the cap, posts stay on the board, and the next orchestrator
   read shows them. The restart input (`board-pending`) does not count against this cap.
@@ -226,7 +225,7 @@ A restart adds a second block form. It holds the pending outcomes of one team le
 - The JSON list is escaped as above. The host writes its `<` and `>` as `\u003c` and `\u003e`.
 - The host sends one input per lead per start. Its request id is `pending:<lead>:<sorted request ids in the list>`, where `<lead>` is the same label. A different list gets a different id.
 - On each start, after the restart write, the host sends the orchestrator one `board-pending` input for each lead that has an outcome with `orchestrator_notified` false. The host does not wait for a post. This input does not count against the 50-a-day cap.
-- After the host sends a `board-pending` input, it sets `orchestrator_notified` to true on each outcome that the input holds, in one store write. This write does not depend on the wake watermark.
+- After the host sends a `board-pending` input, it sets `orchestrator_notified` to true on each outcome that the input holds, in one store write. This write does not depend on the wake outbox.
 - A crash before the mark repeats that input once for each such crash. A crash before the send delays it to the next start.
 
 ### The fixed steer (epic E5)
