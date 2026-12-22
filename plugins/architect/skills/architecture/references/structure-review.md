@@ -102,7 +102,9 @@ A record with no finding and no `not_analysed` line holds no finding. The sectio
 
 Architect review mode proposes a backlog design from the findings that a passed gate marks `fix`. Design mode decides it, as ADR-0035 sets. This step starts no build and creates no slice.
 
-The engineer marks findings on the report page and pastes one marks file into the chat. Save the marks file as `docs/architecture/review/review-marks-<date>.json`. Run the gate before you read the marks file:
+Do not open, print, or search the marks file before the gate runs. The gate command below needs only the file path. Start the step with the gate command and run no other command on the marks file first. A lone `ls` may check that the file exists. Read the marks from the `mark` field of the record after the gate exits 0.
+
+The engineer marks findings on the report page and pastes one marks file into the chat. Save the marks file as `docs/architecture/review/review-marks-<date>.json`.
 
 `uv run "${CLAUDE_PLUGIN_ROOT}/shared/review_findings.py" gate --record docs/architecture/review/review-findings.json --marks docs/architecture/review/review-marks-<date>.json`
 
