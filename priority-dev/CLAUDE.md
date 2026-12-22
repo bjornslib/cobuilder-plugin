@@ -23,6 +23,9 @@ LIGHTNING_TEAMSPACE=language-model lightning studio stop agencheck-voice
 `start` and `stop` take no `--teamspace` flag, so they read the teamspace from
 `LIGHTNING_TEAMSPACE`.
 
+When `ssh lightning` says that the studio is not running, start it with the
+command above, then connect again. Stop the studio when the live runs end.
+
 ### After each start
 
 A studio start can leave the two Pi installs without `node_modules`. Then no
@@ -36,8 +39,7 @@ ssh lightning '. ~/.nvm/nvm.sh && ~/priority-dev-vision/pi-cli/node_modules/.bin
 
 Start a host only after the last command prints a version.
 
-When `ssh lightning` says that the studio is not running, start it with the
-command above, then connect again. Stop the studio when the live runs end.
+### Keys
 
 The model keys live only in `~/priority-dev-vision/.env` on the studio, with
 mode 600. Never print a key, and never copy a key into a record, a log, or a
