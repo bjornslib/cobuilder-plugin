@@ -305,6 +305,8 @@ hand-off.
     - The count for a smell group is issue locations, which the record names in count_basis.
     - The `habit.smells` key in `shared/verify_bundle.py` reads the same record file.
 
+    **Full-tree scan, after the habit-hooks scan.** Run `uv run "${CLAUDE_PLUGIN_ROOT}/shared/review_findings.py" scan --repo . --out docs/architecture/review/habit-scan-all.json` from the repo toplevel. The scan runs habit-sensors --all over the whole tree. It writes the full-tree habit record `habit-scan-all.json` beside `habit-smells.json`. Step 12 reads this record as the habit source of the join. The `## Mechanical smells` sections keep `habit-smells.json` as their source.
+
 12. **Structure findings record, after the habit-hooks scan.** Run `uv run "${CLAUDE_PLUGIN_ROOT}/shared/structure_evidence.py" --repo --out docs/architecture/review/structure-findings.json` from the repo toplevel. The engineer commits the record with the reports. The record sits beside `habit-smells.json`. After the script ends, read the record and `references/structure-review.md`.
     - Write a `## Structure` section into both HTML reports.
     - The section lists the top findings by change count, each with a judgment: `debt`, `accepted`, or `false`.
@@ -312,6 +314,9 @@ hand-off.
     - When the script fails, the section says so and claims no clean result.
     - The section never changes the review score.
     - When a finding holds the judgment `debt`, follow "Propose a backlog design" in `references/structure-review.md`. When the engineer does not decline, that section writes `docs/architecture/designs/<name>/goal.json`.
+    - Join the findings. Run `uv run "${CLAUDE_PLUGIN_ROOT}/shared/review_findings.py" join --repo . --habit docs/architecture/review/habit-scan-all.json --structure docs/architecture/review/structure-findings.json --out docs/architecture/review/review-findings.json` from the repo toplevel. The join gives each finding a review key. Every judgment starts at `unjudged`.
+    - Judge the findings. Send the findings to sub agents in shards. Each sub agent writes one judgment file. Run the join again with `--judgments` and the judgment files. The second join sets the judgment value of each matched finding.
+    - Render the blocks. Write the technical report first. Then run `uv run "${CLAUDE_PLUGIN_ROOT}/shared/review_findings.py" render --record docs/architecture/review/review-findings.json --into <technical report>`. The render command writes one block for each finding type into the "Findings by type" section of the technical report, between the marker pair. That section sits after the `## Mechanical smells` and `## Structure` sections. The founder report holds no blocks. It keeps the top 10 rule for a large group.
 
 Survivors enter the normal P0/P1/P2 severity flow below. The scoring rubric, impact taxonomy, size categorisation, and both report templates need no changes.
 
