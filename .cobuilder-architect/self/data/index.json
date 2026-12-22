@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-22T08:52:54Z",
+  "built_at": "2026-12-22T10:28:41Z",
   "sources": {
-    "git_head": "0207686bde45abbc71a5901aa186749f3c5d2260",
+    "git_head": "56c9f1b164bf8acc84cd5bb738b778b9cacff522",
     "trees": {
       "docs/architecture/adr": "sha256:f5b43e54283af39f788a1196b777aa882864b7837f732d81a77ec0073f8a2425",
-      "docs/architecture/designs": "sha256:2e525b9f3cb97590d0fb2d5f2bd770e6a8314142f1fdf1df481178e23d4f41c1",
-      "docs/architecture/contexts": "sha256:034a5dc9409199da4d29fc60f6f2192aa07ad6af8f59ecf2e4be277dead4fab2",
+      "docs/architecture/designs": "sha256:0b0a1a427c05bddb8f792b41c5c34c39c4f620f9f3d5367cb13c23321fb3766a",
+      "docs/architecture/contexts": "sha256:62593bae75de532631da24f406381b25632d56897ffc614c4f1ff5d7e53a8597",
       "docs/plans": "sha256:5c83b39d1cdafd6e8b712e049ce3332803b47e8705dc68bc2062249596ce34c4",
-      ".cobuilder/rubrics": "sha256:4645dae6187df2a29819273404d887f872cb95456a74c059f53b42cfb11031ec"
+      ".cobuilder/rubrics": "sha256:ce5172e512649c198784b9140d0a8948b99f01abd8ab4a0895154b4e36ef80fd"
     }
   },
   "entities": {
@@ -4162,7 +4162,11 @@
             "durable_workspace_inspection",
             "durable_workspace_inspection_tool",
             "durable_team_lead_records",
-            "durable_restart_team_lead_tool"
+            "durable_restart_team_lead_tool",
+            "durable_oversight_tools",
+            "durable_send_lead_steer",
+            "durable_lead_steers",
+            "durable_waiting_state"
           ],
           "allowed_outbound": [
             "durable_team_lead_board_contract"
@@ -4191,7 +4195,8 @@
             "durable_oversight_host",
             "durable_decider_request",
             "durable_steer_decider",
-            "durable_web_page_host"
+            "durable_web_page_host",
+            "durable_waiting_state"
           ],
           "allowed_outbound": [
             "durable_team_lead_route",
@@ -4222,7 +4227,8 @@
             "durable_team_lead_board",
             "durable_board_wake",
             "durable_restart_team_lead_tool",
-            "durable_report_interrupted_calls"
+            "durable_report_interrupted_calls",
+            "durable_oversight_tools"
           ],
           "allowed_outbound": [
             "durable_child_reading"
@@ -4270,7 +4276,7 @@
             "sessionTranscript"
           ],
           "allowed_inbound": [
-            "durable_oversight_host"
+            "durable_oversight_tools"
           ],
           "allowed_outbound": [
             "durable_team_lead_route",
@@ -4382,6 +4388,7 @@
           "public_interface": [
             "steerGate",
             "boardPostGate",
+            "boardSteerGate",
             "Verdict",
             "SteerCall",
             "OrchestratorState",
@@ -4394,7 +4401,10 @@
             "durable_oversight_host",
             "durable_decider_request",
             "durable_steer_decider",
-            "durable_board_post_tool"
+            "durable_board_post_tool",
+            "durable_oversight_tools",
+            "durable_lead_steers",
+            "durable_held_steer"
           ],
           "allowed_outbound": [
             "durable_child_reading",
@@ -4469,7 +4479,8 @@
           "allowed_inbound": [
             "durable_attention_notifier",
             "durable_oversight_host",
-            "durable_engineer_press"
+            "durable_engineer_press",
+            "durable_oversight_tools"
           ],
           "allowed_outbound": [
             "durable_authorization_record",
@@ -4530,7 +4541,8 @@
             "durable_web_page_state",
             "durable_press_held_post",
             "durable_press_task",
-            "durable_board_post_tool"
+            "durable_board_post_tool",
+            "durable_held_steer"
           ],
           "allowed_outbound": [
             "durable_steer_gate",
@@ -4555,7 +4567,9 @@
             "durable_oversight_host",
             "durable_telegram_gateway",
             "durable_telegram_outbox",
-            "durable_board_post_tool"
+            "durable_board_post_tool",
+            "durable_oversight_tools",
+            "durable_held_steer"
           ],
           "allowed_outbound": [
             "durable_attention_item",
@@ -4578,7 +4592,7 @@
             "OversightEvent",
             "ORCHESTRATOR_INSTRUCTIONS",
             "StartedTeamLead",
-            "STEER_RESULT"
+            "Memory"
           ],
           "allowed_inbound": [
             "durable_conversation_entries",
@@ -4590,10 +4604,10 @@
             "durable_web_gateway",
             "durable_web_page_host",
             "durable_web_page_state",
-            "durable_press_held_post"
+            "durable_press_held_post",
+            "durable_oversight_tools"
           ],
           "allowed_outbound": [
-            "durable_board_post_tool",
             "durable_press_held_post",
             "durable_press_task",
             "durable_read_only_board",
@@ -4604,7 +4618,6 @@
             "durable_orchestrator_model",
             "durable_steer_gate",
             "durable_steer_team_lead_tool",
-            "durable_session_transcript_tool",
             "durable_attention_notifier",
             "durable_attention_item",
             "host_ports",
@@ -4612,19 +4625,20 @@
             "durable_secret_names_of_turn",
             "durable_secret_redaction",
             "durable_secret_vault",
-            "durable_start_team_lead_tool",
             "durable_team_lead_launch",
-            "durable_workspace_inspection_tool",
             "durable_team_lead_board",
             "durable_bridge_model",
             "durable_interrupted_calls",
             "durable_board_wake",
             "durable_report_interrupted_calls",
             "durable_team_lead_records",
-            "durable_restart_team_lead_tool",
-            "durable_host_models"
+            "durable_host_models",
+            "durable_send_lead_steer",
+            "durable_oversight_tools",
+            "durable_held_steer",
+            "durable_waiting_state"
           ],
-          "rule": "The host of route R2a. Opens one Durable harness on a SQLite store with one orchestrator. Gives its stop handler to route.onStop: a stop reads the session file, keeps the Reading as the newest of its team lead, and admits one quoted child reading. Registers six orchestrator tools: steer_team_lead (the steer gate decides first, then steerTeamLead with attentionOnBlocked), session_transcript (read-only, quoted), inspect_workspace, start_team_lead, board_post, and restart_team_lead. It saves a record of each started team lead and adopts the stored ones before it resumes, reports interrupted seat calls to the orchestrator, and wakes it for each board post that names /root. It also installs Board with a `board` tool that only reads for the orchestrator, gives the route the board of the team leads (onBoard), adds the seat model beside its models, opens a seat for each started team lead, ends the interrupted seat calls before it resumes, and the press task of a held post, and at start it settles the presses of an earlier run. Reads its instructions from orchestrator_judgement/*.md by path, and redacts secrets from what it shows. Reports each step through the observe option, which the route trial probe logs. Engine-bound (pi-durable, pi-schema, chord)."
+          "rule": "The host of route R2a. Opens one Durable harness on a SQLite store with one orchestrator. Gives its stop handler to route.onStop: a stop reads the session file, keeps the Reading as the newest of its team lead, and admits one quoted child reading. Registers six orchestrator tools through oversight_tools: steer_team_lead (the steer gate decides first, then steerTeamLead with attentionOnBlocked), session_transcript (read-only, quoted), inspect_workspace, start_team_lead, board_post, and restart_team_lead. It saves a record of each started team lead and adopts the stored ones before it resumes, reports interrupted seat calls to the orchestrator, and wakes it for each board post that names /root. It also installs Board with a `board` tool that only reads for the orchestrator, gives the route the board of the team leads (onBoard), adds the seat model beside its models, opens a seat for each started team lead, ends the interrupted seat calls before it resumes, and the press task of a held post, and at start it settles the presses of an earlier run. Reads its instructions from orchestrator_judgement/*.md by path, and redacts secrets from what it shows. Reports each step through the observe option, which the route trial probe logs. Engine-bound (pi-durable, pi-schema, chord)."
         }
       },
       {
@@ -4793,9 +4807,11 @@
             "durable_host_input",
             "durable_oversight_host",
             "durable_steer_team_lead_tool",
-            "durable_press_held_post"
+            "durable_press_held_post",
+            "durable_send_lead_steer",
+            "durable_held_steer"
           ],
-          "rule": "The Allow and Deny press of the engineer on one attention item: sends or drops its steer, and writes the authorization record under its own rule id. An item with no childId is a held board post, which goes to pressHeldPost. press_held_post imports only its types."
+          "rule": "The Allow and Deny press of the engineer on one attention item: sends or drops its steer, and writes the authorization record under its own rule id. An item with no childId is a held board post, which goes to pressHeldPost. An item of a waiting lead sends its stored line with no hour cap. One press at a time works on a steer item. press_held_post imports only its types."
         }
       },
       {
@@ -4931,7 +4947,8 @@
             "durable_secret_redaction",
             "durable_telegram_channel",
             "durable_waiting_work_report",
-            "durable_web_channel"
+            "durable_web_channel",
+            "durable_oversight_tools"
           ],
           "rule": "Builds the state that GET /api/state returns, from the host, the waiting-work report, and the policy source."
         }
@@ -5004,7 +5021,7 @@
           ],
           "allowed_inbound": [
             "durable_goal_run_log",
-            "durable_oversight_host"
+            "durable_oversight_tools"
           ],
           "allowed_outbound": [
             "durable_team_lead_data_quote"
@@ -5092,7 +5109,8 @@
             "durable_oversight_host",
             "durable_web_gateway",
             "durable_web_page_host",
-            "durable_web_page_state"
+            "durable_web_page_state",
+            "durable_oversight_tools"
           ],
           "allowed_outbound": [
             "durable_answer_switch",
@@ -5527,7 +5545,8 @@
             "durable_workspace_inspection_tool",
             "durable_board_post_tool",
             "durable_team_lead_board",
-            "durable_report_interrupted_calls"
+            "durable_report_interrupted_calls",
+            "durable_waiting_state"
           ],
           "allowed_outbound": [],
           "rule": "Replaces each secret value in texts and in model input with its marker. Engine-bound (pi-ai)."
@@ -5581,7 +5600,8 @@
             "durable_rpc_team_lead_route",
             "durable_web_page_host",
             "durable_workspace_inspection",
-            "durable_workspace_inspection_tool"
+            "durable_workspace_inspection_tool",
+            "durable_oversight_tools"
           ],
           "allowed_outbound": [
             "durable_secret_vault",
@@ -5809,7 +5829,7 @@
             "inspectWorkspaceTool"
           ],
           "allowed_inbound": [
-            "durable_oversight_host"
+            "durable_oversight_tools"
           ],
           "allowed_outbound": [
             "durable_inspection_quote",
@@ -5834,7 +5854,7 @@
             "boardPostTool"
           ],
           "allowed_inbound": [
-            "durable_oversight_host"
+            "durable_oversight_tools"
           ],
           "allowed_outbound": [
             "durable_attention_notifier",
@@ -6045,7 +6065,8 @@
             "seatConversations",
             "runSeatCall",
             "unreadAndMark",
-            "leadOfSeat"
+            "leadOfSeat",
+            "leadsAt"
           ],
           "allowed_inbound": [
             "durable_team_lead_board",
@@ -6160,9 +6181,10 @@
             "durable_wake_outbox",
             "durable_host_input",
             "durable_team_lead_data_quote",
-            "durable_team_lead_board"
+            "durable_team_lead_board",
+            "durable_lead_steers"
           ],
-          "rule": "Wakes the orchestrator for each board post that names /root: joins the posts of one author in one thread within 5 seconds into one quoted host input, at most 50 inputs a day. Engine-bound (pi-durable, chord; Board types)."
+          "rule": "Wakes the orchestrator for each board post that names /root: joins the posts of one author in one thread within 5 seconds into one quoted host input, at most 50 inputs a day. It also starts the fixed steer to each team lead that a post names (lead_steers), and drops entries that name a lead only, from before E5. Engine-bound (pi-durable, chord; Board types)."
         }
       },
       {
@@ -6183,7 +6205,8 @@
             "durable_board_wake"
           ],
           "allowed_outbound": [
-            "durable_board_seat"
+            "durable_board_seat",
+            "durable_lead_steers"
           ],
           "rule": "The outbox of unsent wakes. outboxTool wraps the `board` tool so that the entry is written in the same commit as the post. Engine-bound (pi-durable; Board types)."
         }
@@ -6236,6 +6259,141 @@
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
+          "id": "durable_lead_steers",
+          "path": "priority-dev/hosts/durable/board_wake/lead_steers/lead_steers.ts",
+          "public_interface": [
+            "keepLeadSteers",
+            "LeadSteerDeps",
+            "leadSteers"
+          ],
+          "allowed_inbound": [
+            "durable_board_wake",
+            "durable_wake_outbox"
+          ],
+          "allowed_outbound": [
+            "priority_policy",
+            "durable_send_lead_steer",
+            "durable_steer_gate",
+            "durable_team_lead_route",
+            "durable_waiting_state"
+          ],
+          "rule": "The document priority.board_lead_steers. Keeps each lead steer in the commit of its post, removes it and records the send time before the send, and passes each one through the board-steer gate at send time. At most 10 an hour for each lead. A lead that waits on the engineer gets an attention item instead. Engine-bound (pi-durable, chord)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/121",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_send_lead_steer",
+          "path": "priority-dev/hosts/durable/board_wake/lead_steers/send_lead_steer.ts",
+          "public_interface": [
+            "BoardSteer",
+            "boardSteerOf",
+            "isFixedLine",
+            "sendLeadSteer"
+          ],
+          "allowed_inbound": [
+            "durable_oversight_host",
+            "durable_engineer_press",
+            "durable_lead_steers",
+            "durable_held_steer"
+          ],
+          "allowed_outbound": [
+            "durable_team_lead_route"
+          ],
+          "rule": "The fixed line Read board thread <id>, its pattern check, and the send through the route. It asks no gate and counts no cap, so the press of the engineer can use it."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/122",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_waiting_state",
+          "path": "priority-dev/hosts/durable/waiting_lead/waiting_state.ts",
+          "public_interface": [
+            "NewestReading",
+            "waitingLeadsIn",
+            "waitingState"
+          ],
+          "allowed_inbound": [
+            "durable_oversight_host",
+            "durable_lead_steers"
+          ],
+          "allowed_outbound": [
+            "evaluate",
+            "durable_secret_redaction",
+            "durable_child_reading",
+            "durable_team_lead_route"
+          ],
+          "rule": "Stores the newest Reading of each team lead (redacted), a read in progress, and the end of a hold. It wraps the steer of the route, so an accepted steer ends the hold. Engine-bound (pi-durable, chord)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/123",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_held_steer",
+          "path": "priority-dev/hosts/durable/waiting_lead/held_steer.ts",
+          "public_interface": [
+            "askEngineer",
+            "findHeldSteer",
+            "closeHeldSteer"
+          ],
+          "allowed_inbound": [
+            "durable_oversight_host",
+            "durable_engineer_press"
+          ],
+          "allowed_outbound": [
+            "durable_attention_item",
+            "durable_attention_notifier",
+            "durable_send_lead_steer",
+            "durable_steer_gate"
+          ],
+          "rule": "The steer behind an attention item of a waiting lead: opens the item through the Notifier port, and closes the item and the stored steer together. Engine-bound (pi-durable, chord)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/124",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_oversight_tools",
+          "path": "priority-dev/hosts/durable/team_lead_oversight/oversight_tools.ts",
+          "public_interface": [
+            "STEER_RESULT",
+            "oversightTools"
+          ],
+          "allowed_inbound": [
+            "durable_oversight_host",
+            "durable_web_page_state"
+          ],
+          "allowed_outbound": [
+            "host_ports",
+            "durable_attention_notifier",
+            "durable_start_team_lead_tool",
+            "durable_board_post_tool",
+            "durable_policy_source",
+            "durable_team_lead_launch",
+            "durable_steer_team_lead_tool",
+            "durable_steer_gate",
+            "durable_team_lead_data_quote",
+            "durable_team_lead_route",
+            "durable_oversight_host",
+            "durable_restart_team_lead_tool",
+            "durable_session_transcript_tool",
+            "durable_workspace_inspection_tool"
+          ],
+          "rule": "The six orchestrator tools of the oversight host: steer_team_lead, session_transcript, inspect_workspace, start_team_lead, board_post, and restart_team_lead. Imports of oversight_host are types only."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/125",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
           "id": "durable_restart_team_lead_tool",
           "path": "priority-dev/hosts/durable/team_lead_registry/restart_team_lead_tool.ts",
           "public_interface": [
@@ -6243,7 +6401,7 @@
             "restartTeamLeadTool"
           ],
           "allowed_inbound": [
-            "durable_oversight_host"
+            "durable_oversight_tools"
           ],
           "allowed_outbound": [
             "durable_team_lead_route",
@@ -6253,7 +6411,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/121",
+        "id": "cobuilder-priority/module-invariant/126",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6280,7 +6438,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/122",
+        "id": "cobuilder-priority/module-invariant/127",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6299,7 +6457,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/123",
+        "id": "cobuilder-priority/module-invariant/128",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -9820,9 +9978,9 @@
         "n": 16,
         "title": "The policy decides a board steer",
         "ends_with": "`board-steer` is ALLOW for a known lead that does not wait, ASK for one that waits, and DENY for an unknown lead.",
-        "score": "—",
-        "attempts": 0,
-        "state": "in_progress"
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
       },
       {
         "id": "priority-dev-board/17",
@@ -9830,9 +9988,9 @@
         "n": 17,
         "title": "A post that names a team lead wakes it",
         "ends_with": "A named idle lead gets the fixed line once, at most 10 an hour, with no post text.",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
       },
       {
         "id": "priority-dev-board/18",
@@ -9840,9 +9998,9 @@
         "n": 18,
         "title": "A lead that waits on you needs your press",
         "ends_with": "A lead that asked you something gets no steer without your Allow, also after a restart.",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
       },
       {
         "id": "priority-dev-pi-extension/1",
