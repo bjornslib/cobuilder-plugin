@@ -9,7 +9,8 @@
 id: cobuilder-priority
 path: priority-dev/hosts
 name: "cobuilder-priority: a live reader of session stops, with a pane for marks"
-verified_at: 76134ecfcbaf86603e1aeedf77aac8610b60b9da
+# Checked on 2026-12-22 (HEAD f30e553e): only team_lead_extension/priority-board.ts, its test, and one durable launch test changed; the import lines of the extension were checked again.
+verified_at: f30e553ee8ab2d3f0043ae563675bcd52c3ff07f
 
 public_interface:
   - "priority-dev/hosts/claude-code/.claude-plugin/plugin.json (userConfig: priority_dev_dir, program, timeout_seconds, llm_api_key)"

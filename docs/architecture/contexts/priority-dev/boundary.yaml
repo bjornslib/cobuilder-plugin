@@ -9,7 +9,8 @@
 id: priority-dev
 path: priority-dev
 name: "priority.dev: stop-brief interpreter, evaluation, optimiser, and replay for coding sessions"
-verified_at: 76134ecfcbaf86603e1aeedf77aac8610b60b9da
+# Checked on 2026-12-22 (HEAD f30e553e): only team_lead_extension/priority-board.ts, its test, and one durable launch test changed; the import lines of the extension were checked again.
+verified_at: f30e553ee8ab2d3f0043ae563675bcd52c3ff07f
 
 public_interface:
   - "console script: priority = priority.cli:main (the only entry point other contexts use, as a process; see the cli_contract block)"
@@ -20,7 +21,7 @@ public_interface:
   - "priority.reading.read_session.read_session (one Reading for one session file; imported by cli.py)"
   - "priority.transcripts.read_transcript, priority.transcripts.host_transcript_dialect (the session-file dialects: claude-code, pi, omp)"
   - "priority.evaluation.check, priority.evaluation.score_split, priority.evaluation.judge.agreement_bar"
-  - "team_lead_extension/priority-board.ts (default export priorityBoard: the Pi tool `board`, one `editor` dialog titled priority-board for each call; the tool is registered only in mode rpc, and an Agent call with inherit_context is blocked there)"
+  - "team_lead_extension/priority-board.ts (default export priorityBoard: the Pi tool `board`, one `editor` dialog titled priority-board for each call; the tool is registered only in mode rpc; there an Agent call whose input or agent type file sets inherit_context is blocked and a leading @type prompt is defused; in a sub agent the inherited parent conversation is removed from its prompt)"
 
 # The CLI is the contract with priority-dev/hosts/claude-code, which starts it as a process
 # (`uv run priority ...` in priority-dev, core/queue_reader/priority_process.ts) and parses stdout as JSON. It never imports priority.*.
@@ -148,7 +149,7 @@ modules:
     public_interface: ["priorityBoard (default export)"]
     allowed_inbound: [probes, cobuilder-priority hosts/durable (secret_sharing/team_lead_launch.ts, as text)]
     allowed_outbound: []
-    rule: "A Pi extension that is copied alone into the agent folder of a team lead, so it imports nothing. The Durable host installs it for each sandboxed team lead, and for a team lead with its own job folder; probes/board_seat also copies and tests it."
+    rule: "A Pi extension that is copied alone into the agent folder of a team lead, so it has no relative import: it imports only node:fs, node:path, and @earendil-works/pi-coding-agent, which Pi gives every extension. It reads the agent type files of the user, project, and package folders. The Durable host installs it for each sandboxed team lead, and for a team lead with its own job folder; probes/board_seat also copies and tests it."
   - id: probes
     path: priority-dev/probes
     members: [board_seat, answer_quality, reference_decider, route_choice, remote_coding, host_survival, host-probe, ask-hold]
