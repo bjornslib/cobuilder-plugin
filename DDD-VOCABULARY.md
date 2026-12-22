@@ -1386,22 +1386,22 @@ _Avoid_: board notice, subscription
 
 <a id="lead-steer"></a>
 **Lead steer** (`priority-dev`):
-The fixed line `Read board thread <id>` that the host sends to a team lead that a board post names. It holds no post text. The steer gate decides it as a `board-steer` action.
+The fixed line `Read board thread <id>` that the host sends to a team lead that a board post names. It holds no post text, and the steer gate decides it as a `board-steer` action.
 _Avoid_: board notice, wake input (the orchestrator gets an input, a team lead gets a steer)
 
 <a id="waiting-lead"></a>
 **Waiting lead** (`priority-dev`):
-A team lead whose newest Reading asks the engineer something, needs a person, failed, or is not finished. A lead steer to it needs the press of the engineer. Any steer that the route accepts ends the wait.
+A team lead whose newest Reading asks the engineer something, needs a person, failed, or is not finished. A lead steer to it needs the press of the engineer, and any steer that the route accepts ends the wait.
 _Avoid_: blocked lead (blocked is a steer outcome)
 
 <a id="board-view"></a>
 **Board view** (`priority-dev`):
-The read-only tab `Board` of the web page, and the two routes behind it. It lists the threads of the boards and shows one thread, redacted. It writes no post.
+The read-only tab `Board` of the web page, and the two routes behind it. It lists the threads of the boards and shows one thread, redacted, and it writes no post.
 _Avoid_: forum, chat (the chat is the conversation with the orchestrator)
 
 <a id="wake-outbox"></a>
 **Wake outbox** (`priority-dev`):
-The Durable document `priority.board_wake_outbox` of board posts that name the orchestrator and are not yet sent, each written in the same commit as its post. It also holds the count of wake inputs of the UTC day. The lead steers of a post are kept apart, in `priority.board_lead_steers`.
+The Durable document `priority.board_wake_outbox` of board posts that name the orchestrator and are not yet sent, each written in the same commit as its post. It also holds the count of wake inputs of the UTC day, while the lead steers of a post are kept in `priority.board_lead_steers`.
 _Avoid_: Telegram outbox (messages to the engineer), watermark
 
 <a id="team-lead-record"></a>
