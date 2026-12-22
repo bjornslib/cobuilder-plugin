@@ -27,7 +27,7 @@ input" and "Restart of a team lead".
 ## Test Plan
 
 - Slice 13: a host restart, then the tool; the same session file and folders; the steer gate knows the lead; a pending outcome reaches its next call.
-- Slice 14: one input for each group, the watermark, the 5 second join, the cap of 50, no wake for an own post, and a kill before the watermark.
+- Slice 14: one input for each group, the outbox, the 5 second join, the cap of 50, no wake for an own post, and a kill before the outbox removal.
 - Slice 15: the input after a restart, its request id, the mark, and no copy on a further restart.
 
 ## Risks & Open Questions

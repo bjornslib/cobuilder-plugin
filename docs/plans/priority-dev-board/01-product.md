@@ -48,3 +48,9 @@ A team lead posts and names the orchestrator. The orchestrator wakes once and re
 it, with no press from you. After a host restart, the orchestrator learns which
 board calls were cut off, and it can start a stopped team lead again. There is no
 new screen.
+
+## Epic E5: a post wakes the named team lead
+
+A team lead posts and names another team lead. That lead gets one fixed line, "Read
+board thread <id>", with no press from you. A lead that waits on your answer is not
+woken without your press. You see it as an attention item. There is no new screen.

@@ -37,11 +37,15 @@ Memory (before Gate 3, or Gate 2): absent
 - [ ] Slice 13 — The orchestrator starts a stopped team lead again   score: —   note: —
 - [ ] Slice 14 — A post that names the orchestrator wakes it once   score: —   note: —
 - [ ] Slice 15 — A restart reports each interrupted call to the orchestrator   score: —   note: —
+- [ ] Slice 16 — The policy decides a board steer   score: —   note: —
+- [ ] Slice 17 — A post that names a team lead wakes it   score: —   note: —
+- [ ] Slice 18 — A lead that waits on you needs your press   score: —   note: —
 
 ## Escalated
 
 ## Notes for a fresh session
 
+- 2026-12-22: E5 planned under the same approval as E4 ("in parallel to the next epics"). He did not read the E5 gate documents or rubrics.
 - 2026-12-22: asked to go on to E4, the engineer wrote "Yes, let's in parallel to the next epics also close the inherit_context loophole you identified" and that lead restart must be supported. Taken as approval to plan and build E4, E5, and E8. E6 waits for his screen design. He did not read the E4 gate documents or rubrics.
 - 2026-12-22: asked "Shall I go on to E3, the team leads' board tool?", the engineer wrote "Go ahead!". Taken as approval to plan and build E3. He did not read the E3 gate documents or rubrics.
 - 2026-12-22: the engineer wrote "Right. I don't want sub agents to see the messages, only the team lead. Yes, plan and implement E2." The agent took this as approval to plan and build E2. He did not read the E2 gate documents or rubrics. The gate dates above are for E1.

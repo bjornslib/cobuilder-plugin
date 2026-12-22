@@ -77,3 +77,16 @@ checks → seat → bridge model → Board tool → dialog response.
 
 Flow: a post commits → the scan finds posts after the watermark that name the
 orchestrator → one input → the watermark moves.
+
+## Epic E5: team lead wake
+
+| Module | Role | Change |
+|---|---|---|
+| `priority-dev/core/policy_execution/` | The kind `board-steer`, its rules, and the author `host` | Changed, then `npm run sync-core` |
+| `priority-dev/hosts/durable/policy_source/` | Adds the `board-steer` rule to a policy file that lacks it | Changed |
+| `priority-dev/hosts/durable/board_wake/` | Sends the fixed steer to each named lead | Changed |
+| `priority-dev/hosts/durable/waiting_lead/` | The stored waiting state, and the Allow press | New |
+| `priority-dev/hosts/durable/engineer_channels/` and `attention_notification/` | Shows and runs the press | Changed |
+
+Flow: outbox entry → fixed text → steer gate → ALLOW sends, ASK opens an item,
+DENY drops.

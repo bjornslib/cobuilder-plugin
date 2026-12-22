@@ -43,8 +43,6 @@ Open gaps:
 - Another extension of the lead runs in the lead's process. The blocks above do
   not stop one that reads the conversation itself, or that keeps its own
   reference to the registry's `spawn` before `session_start`.
-- Nothing can start the same team lead again after a host restart. So a pending
-  outcome cannot reach that lead.
 
 ## Restart of a team lead (epic E4)
 
@@ -52,8 +50,9 @@ The engineer asked on 2026-12-22 that a host restart must not strand a team lead
 
 - The host keeps one record of each team lead in its store: the id, the task, the
   session file, the secret names, the writable folders, and the start time.
-- At start the host loads these records, so the steer gate and the web page know
-  each lead again. It starts no process.
+- The host saves a record before the task is sent to the lead.
+- At start the host loads these records before it resumes turns, so the steer gate
+  and the web page know each lead again. It starts no process.
 - The orchestrator has the tool `restart_team_lead` { childId }. It starts Pi again
   on the same session file, with the same folders and secret names, and sends no
   task. A lead that runs is left as it is.
@@ -199,7 +198,13 @@ board_post { action: "post" | "reply" | "set_status", ...board arguments of Boar
   host sends that lead the fixed steer (see "The fixed steer").
 - One host input of the orchestrator, request id `board:<messageId>` of the first
   post. The join window spans a fixed 5 seconds from the first post of a group.
-  Posts of the same lead in the same thread inside that window join it.
+  Posts of the same lead in the same thread inside that window join it. A joined
+  input holds one `board-data` block for each post, in post order.
+- An outbox entry that names only team leads stays in the outbox, unsent, until
+  E5. E5 must decide what to do with the old ones.
+- An entry that also names the orchestrator leaves the outbox when the
+  orchestrator input is sent, or when the daily cap drops it. So E5 must change
+  this before such a post can also steer a team lead.
 - For a post, the orchestrator wakes only when its `agents_to_notify` names the
   orchestrator. A post that names no orchestrator never wakes it. This rule covers
   post wakes only.
@@ -213,8 +218,8 @@ board_post { action: "post" | "reply" | "set_status", ...board arguments of Boar
   group under the same request id. Durable keeps one submission for one request id,
   so the orchestrator sees no repeat. This replaces the scan and the watermark.
 - An entry over the daily cap leaves the outbox. The post stays on the board.
-- A host option sets the cap of 50 wake inputs for each day per orchestrator. The
-  cap stops a flood. Over the cap, posts stay on the board, and the next orchestrator
+- A host option sets the cap of 50 wake inputs for each day per orchestrator. A
+  day is a UTC day, and a joined input counts once. The cap stops a flood. Over the cap, posts stay on the board, and the next orchestrator
   read shows them. The restart input (`board-pending`) does not count against this cap.
 - board-steer ALLOW does not depend on the orchestrator's answer switch. The switch
   controls the `orchestrator-reply` rule: the `reply` steer of ADR-0055 and the
@@ -230,7 +235,7 @@ A restart adds a second block form. It holds the pending outcomes of one team le
 ```
 
 - The JSON list is escaped as above. The host writes its `<` and `>` as `\u003c` and `\u003e`.
-- The host sends one input per lead per start. Its request id is `pending:<lead>:<sorted request ids in the list>`, where `<lead>` is the same label. A different list gets a different id.
+- The host sends one input per lead per start. Its request id is `pending:<childId>:<request ids in the list, sorted and joined by ','>`. The `lead` attribute is the `childId`. A different list gets a different id.
 - On each start, after the restart write, the host sends the orchestrator one `board-pending` input for each lead that has an outcome with `orchestrator_notified` false. The host does not wait for a post. This input does not count against the 50-a-day cap.
 - After the host sends a `board-pending` input, it sets `orchestrator_notified` to true on each outcome that the input holds, in one store write. This write does not depend on the wake outbox.
 - A crash before the mark repeats that input once for each such crash. A crash before the send delays it to the next start.

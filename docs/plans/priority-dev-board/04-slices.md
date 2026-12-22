@@ -1,6 +1,6 @@
 # Slices: priority-dev-board
 
-Gate 4a for epics E1 to E4. E5 to E8 get their slices later. Slices 2 and 3
+Gate 4a for epics E1 to E5. E6 to E8 get their slices later. Slices 2 and 3
 need slice 1. Slice 4 needs slice 3. Slices 5 to 8 run in order.
 
 Test command: `cd priority-dev && npm test --workspace probes/board_seat`
@@ -30,3 +30,7 @@ Rubrics path: `.cobuilder/rubrics/priority-dev-board/`.
 | 13 | `priority-dev-board/E4` | **The orchestrator starts a stopped team lead again** | After a host restart, `restart_team_lead` runs the same lead on its session file, with its seat and its notices. |  | pending |
 | 14 | `priority-dev-board/E4` | **A post that names the orchestrator wakes it once** | An idle orchestrator gets one quoted input for a group of posts that name it, also across a host kill. |  | pending |
 | 15 | `priority-dev-board/E4` | **A restart reports each interrupted call to the orchestrator** | After a restart, one `board-pending` input for each lead names the interrupted calls. |  | pending |
+| | **`priority-dev-board/E5` — Team lead wake.** A post wakes the named team lead with one fixed line. | | | | |
+| 16 | `priority-dev-board/E5` | **The policy decides a board steer** | `board-steer` is ALLOW for a known lead that does not wait, ASK for one that waits, and DENY for an unknown lead. |  | pending |
+| 17 | `priority-dev-board/E5` | **A post that names a team lead wakes it** | A named idle lead gets the fixed line once, at most 10 an hour, with no post text. |  | pending |
+| 18 | `priority-dev-board/E5` | **A lead that waits on you needs your press** | A lead that asked you something gets no steer without your Allow, also after a restart. |  | pending |

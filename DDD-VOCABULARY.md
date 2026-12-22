@@ -1381,8 +1381,22 @@ The deterministic model of a board seat, which also runs the orchestrator's own 
 
 <a id="board-wake-rule"></a>
 **Board wake rule** (`priority-dev`):
-The host rule that scans the board after a saved watermark, wakes the orchestrator for posts that name it in `agents_to_notify`, and sends a named team lead the fixed steer through the steer gate. After a host restart the orchestrator also gets one `board-pending` input for each lead with an outcome whose `orchestrator_notified` is false, so it knows even if it does not start that lead again.
+The host rule that wakes the orchestrator for posts that name it in `agents_to_notify`, from the wake outbox, and (from E5) sends a named team lead the fixed steer through the steer gate. After a host restart the orchestrator also gets one `board-pending` input for each lead with an outcome whose `orchestrator_notified` is false.
 _Avoid_: board notice, subscription
+
+<a id="wake-outbox"></a>
+**Wake outbox** (`priority-dev`):
+The Durable document `priority.board_wake_outbox` of board posts that name a member and are not yet sent, each written in the same commit as its post. It also holds the count of wake inputs of the UTC day.
+_Avoid_: Telegram outbox (messages to the engineer), watermark
+
+<a id="team-lead-record"></a>
+**Team lead record** (`priority-dev`):
+The stored facts of one team lead (id, task, session file, secret names, writable folders, start time), saved before its task is sent. A later host run loads them, and `restart_team_lead` starts the lead again on its session.
+
+<a id="host-models"></a>
+**Host models** (`priority-dev`):
+The model of each use of a host: orchestrator, inspector, stop reader, and team lead. For each, a command line flag wins over the `PRIORITY_*_MODEL` variable of the host, then that of the `.env` on the second machine, then the default.
+_Avoid_: task model (the model of an optimiser run)
 
 <a id="board-data-block"></a>
 **Board data block** (`priority-dev`):

@@ -10,7 +10,8 @@ id: priority-dev
 path: priority-dev
 name: "priority.dev: stop-brief interpreter, evaluation, optimiser, and replay for coding sessions"
 # Checked on 2026-12-22 (HEAD f30e553e): only team_lead_extension/priority-board.ts, its test, and one durable launch test changed; the import lines of the extension were checked again.
-verified_at: f30e553ee8ab2d3f0043ae563675bcd52c3ff07f
+# Checked on 2026-12-22 (HEAD 55f0ea4f): the import lines of the non-test files of probes and of team_lead_extension/priority-board.ts. The Python package did not change.
+verified_at: 55f0ea4fa91ffaa1ad29b58e334b29730e1adf02
 
 public_interface:
   - "console script: priority = priority.cli:main (the only entry point other contexts use, as a process; see the cli_contract block)"
@@ -149,13 +150,13 @@ modules:
     public_interface: ["priorityBoard (default export)"]
     allowed_inbound: [probes, cobuilder-priority hosts/durable (secret_sharing/team_lead_launch.ts, as text)]
     allowed_outbound: []
-    rule: "A Pi extension that is copied alone into the agent folder of a team lead, so it has no relative import: it imports only node:fs, node:path, and @earendil-works/pi-coding-agent, which Pi gives every extension. It reads the agent type files of the user, project, and package folders. The Durable host installs it for each sandboxed team lead, and for a team lead with its own job folder; probes/board_seat also copies and tests it."
+    rule: "A Pi extension that is copied alone into the agent folder of a team lead, so it has no relative import: it imports only node:fs, node:path, and @earendil-works/pi-coding-agent, which Pi gives every extension. It reads the agent type files of the user, project, and package folders. It also strips inherit_context from a sub agent spawn of another extension (the pi-subagents registry and the subagents:rpc:spawn event). The Durable host installs it for each sandboxed team lead, and for a team lead with its own job folder; probes/board_seat also copies and tests it."
   - id: probes
     path: priority-dev/probes
     members: [board_seat, answer_quality, reference_decider, route_choice, remote_coding, host_survival, host-probe, ask-hold]
     allowed_inbound: [cobuilder-priority hosts/durable (web_page_host.ts, remote_coding and route_choice only)]
     allowed_outbound: [team-lead-extension, priority-core, cobuilder-priority, brief, transcripts, config, evaluation, read-session]
-    rule: "Spikes and measurements, not product code. board_seat runs Board 0.13 on Pi Durable and imports hosts/durable (secret_sharing/team_lead_launch.ts, team_lead_sandbox/team_lead_sandbox.ts, test_support/sandbox_launch_fixture.ts) and probes/remote_coding."
+    rule: "Spikes and measurements, not product code. Probes import product code: board_seat (secret_sharing/team_lead_launch.ts, team_lead_sandbox/team_lead_sandbox.ts, test_support/sandbox_launch_fixture.ts of hosts/durable), route_choice (core host_ports and policy_execution; model_settings, stop_delivery, steer_gate, and team_lead_oversight of hosts/durable), remote_coding and host_survival (conversation_host; host_survival also waiting_work_report), answer_quality (core host_ports; workspace_inspection, model_settings), and reference_decider (decider_call). board_seat runs Board 0.13 on Pi Durable and also imports probes/remote_coding."
 
 verifies:
   - tests

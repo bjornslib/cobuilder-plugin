@@ -163,3 +163,30 @@ before slice 14.
 1. Board stores no notify list in a saved post. The host must record it in a way
    that a crash cannot lose.
 2. A restarted Pi on an old session file may not resume as expected.
+
+## Epic E5: team lead wake
+
+### Files
+
+The files of `02-architecture.md`, section E5.
+
+### Types & signatures
+
+```ts
+type BoardSteerAction = { kind: "board-steer"; payload: { childId: string; threadId: string; lastMessageId: string; text: string }; author: "host" };
+```
+
+### Test plan
+
+- Real Durable 1.8.0 and Board 0.13.0, a scripted model, the fake second machine.
+- Policy tests in core and in the policy source.
+- Restart tests with a child process.
+- Command: `cd priority-dev && npm test --workspace hosts/durable --workspace core`
+
+### Least confident decisions
+
+1. An outbox entry that names both the orchestrator and a lead is deleted when the
+   orchestrator gets its input. The lead must keep its own copy.
+2. Entries saved before E5 name leads and are still unsent. E5 drops them, so no
+   stale steer goes out.
+3. A lead that does not run gets no steer. The post stays on the board.
