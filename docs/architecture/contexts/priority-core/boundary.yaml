@@ -6,7 +6,7 @@
 id: priority-core
 path: priority-dev/core
 name: "priority-core: the engine-free code that every host of the priority reader shares"
-verified_at: 036b80331b92bccf8d84a249b7ed2e11280e3ef5
+verified_at: 9c393822160e7501da6629c5644a7c13ea24f8a5
 
 public_interface:
   - "priority-dev/core/host_ports.ts (ProcessPort, StorePort, ClockPort, Ports)"
@@ -98,7 +98,7 @@ modules:
     public_interface: [PRIORITY_POLICY, policyFromFile, Policy, Rule, Verdict]
     allowed_inbound: [evaluate, unpressed_steer_rules]
     allowed_outbound: [evaluate, unpressed_steer_rules, policy_file]
-    rule: "The policy of priority.dev: the rules of the unpressed steer, then the rules of priority-policy.json, which carry the starting verdicts of schemas.md section 4. A file rule with no scope skips a steer; the rule with scope steer (orchestrator-reply) allows a reply and a board-post of the orchestrator. It reads the file with node:fs, because the plugin test engine refuses JSON imports. Edges to evaluate are types only."
+    rule: "The policy of priority.dev: the rules of the unpressed steer, then the rules of priority-policy.json, which carry the starting verdicts of schemas.md section 4. A file rule with no scope skips a steer to a child and applies to a board-post; the rule with scope steer (orchestrator-reply) allows a reply and a board-post of the orchestrator. It reads the file with node:fs, because the plugin test engine refuses JSON imports. Edges to evaluate are types only."
   - id: unpressed_steer_rules
     path: priority-dev/core/policy_execution/unpressed_steer_decisions/unpressed_steer_rules.ts
     public_interface: [UNPRESSED_STEER_RULES, isSteer, continueStepSent, MAX_STEER_CHARS]
