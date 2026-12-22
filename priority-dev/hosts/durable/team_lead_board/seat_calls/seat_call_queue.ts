@@ -3,6 +3,7 @@ import type { BoardArgs, BridgeResult } from "../team_lead_board_contract.ts";
 import type { SeatCallStore } from "./seat_call_store.ts";
 
 const OVER_BUDGET: BridgeResult = { v: 1, ok: false, reason: "outcome unknown: the call did not end within the budget" };
+const FAILED: BridgeResult = { v: 1, ok: false, reason: "the board call failed" };
 
 /** The settled value of `work`, or undefined when the budget ends first. */
 async function withinBudget<T>(work: Promise<T>, budgetMs: number): Promise<T | undefined> {
@@ -34,7 +35,14 @@ export function seatCallQueue(store: SeatCallStore, budgetMs: number) {
 		const turn = serial(childId, async () => {
 			await queued;
 			if (!(await store.start(requestId))) return OVER_BUDGET;
-			const result = await run();
+			let result: BridgeResult;
+			try {
+				result = await run();
+			} catch (error) {
+				// The call ended while the host is up, so a later restart must not report it.
+				await store.finish(requestId, FAILED);
+				throw error;
+			}
 			await store.finish(requestId, result);
 			return result;
 		});

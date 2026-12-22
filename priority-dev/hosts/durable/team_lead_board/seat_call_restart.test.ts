@@ -16,8 +16,8 @@ const RESOLVE_TS = `data:text/javascript,import{registerHooks}from"node:module";
 
 type Point = "before-commit" | "after-commit" | "queued";
 
-/** A store whose host died by SIGKILL at the point, and the thread that the interrupted replies went to. */
-async function killedAt(point: Point): Promise<{ store: string; threadId: string }> {
+/** A store whose host died by SIGKILL at the point, and the thread that the interrupted replies went to, and a second thread with no reply. */
+async function killedAt(point: Point): Promise<{ store: string; threadId: string; untouchedId: string }> {
 	const store = storeFile();
 	const child = spawn(process.execPath, ["--import", RESOLVE_TS, SCRIPT, store, point], { stdio: ["ignore", "pipe", "pipe"], timeout: 60_000 });
 	let output = "";
@@ -27,7 +27,9 @@ async function killedAt(point: Point): Promise<{ store: string; threadId: string
 	expect(signal, output).toBe("SIGKILL");
 	const threadId = /^THREAD (\S+)$/m.exec(output)?.[1];
 	expect(threadId, output).toBeDefined();
-	return { store, threadId: threadId! };
+	const untouchedId = /^UNTOUCHED (\S+)$/m.exec(output)?.[1];
+	expect(untouchedId, output).toBeDefined();
+	return { store, threadId: threadId!, untouchedId: untouchedId! };
 }
 
 /** A call that runs in the seat after the restart. An open turn of the earlier host would run before it. */
@@ -43,16 +45,20 @@ const times = async (h: SeatHost, text: string) => (await savedPosts(h)).filter(
 
 describe("a host kill during a team lead's board call", () => {
 	it("after the board commit: the post stays once, and the next call of the lead names it as outcome unknown", { timeout: TIMEOUT }, async () => {
-		const { store, threadId } = await killedAt("after-commit");
+		const { store, threadId, untouchedId } = await killedAt("after-commit");
 		const h = await startSeatHost(store);
 		const result = await nextCall(h);
 		expect(notices(result)).toEqual([notice("first", threadId, UNKNOWN)]);
 		expect(await times(h, "first")).toBe(1);
 
-		// The mark of the newest post that team-lead-8 saw survived the kill, so only the reply is unread.
-		const read = await h.call(LEAD_B, { action: "read_thread", thread_id: threadId });
-		expect(read.ok ? read.text : read.reason).toContain(' unread="1"');
-		expect(read.pending_outcomes ?? [], "another lead gets no notice").toEqual([]);
+		// The mark of each thread that team-lead-8 saw survived the kill, so only the reply is unread.
+		const readThread = async (id: string) => {
+			const read = await h.call(LEAD_B, { action: "read_thread", thread_id: id });
+			expect(read.pending_outcomes ?? [], "another lead gets no notice").toEqual([]);
+			return read.ok ? read.text : read.reason;
+		};
+		expect(await readThread(untouchedId)).toContain(' unread="0"');
+		expect(await readThread(threadId)).toContain(' unread="1"');
 	});
 
 	it("before the board commit: the call never posts, and the next call of the lead names it as outcome unknown", { timeout: TIMEOUT }, async () => {
@@ -86,6 +92,22 @@ describe("a host kill during a team lead's board call", () => {
 		expect(notices(await nextCall(h))).toEqual([expected[1]]);
 		await h.markLeadReported(LEAD_A, ["second"]);
 		expect((await nextCall(h)).pending_outcomes ?? []).toEqual([]);
+		await h.close();
+
+		const again = await startSeatHost(store);
+		expect((await nextCall(again)).pending_outcomes ?? []).toEqual([]);
+	});
+
+	it("names no call that failed while the host was up", { timeout: TIMEOUT }, async () => {
+		const store = storeFile();
+		const h = await startSeatHost(store);
+		const { threadId } = await post(h, LEAD_A, "seed");
+		const conversation = h.harness.conversation.bind(h.harness);
+		h.harness.conversation = (async () => {
+			h.harness.conversation = conversation;
+			throw new Error("the seat is gone");
+		}) as typeof conversation;
+		await expect(reply(h, threadId, "failed")).rejects.toThrow("the seat is gone");
 		await h.close();
 
 		const again = await startSeatHost(store);
