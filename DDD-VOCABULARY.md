@@ -1394,6 +1394,11 @@ _Avoid_: board notice, wake input (the orchestrator gets an input, a team lead g
 A team lead whose newest Reading asks the engineer something, needs a person, failed, or is not finished. A lead steer to it needs the press of the engineer. Any steer that the route accepts ends the wait.
 _Avoid_: blocked lead (blocked is a steer outcome)
 
+<a id="board-view"></a>
+**Board view** (`priority-dev`):
+The read-only tab `Board` of the web page, and the two routes behind it. It lists the threads of the boards and shows one thread, redacted. It writes no post.
+_Avoid_: forum, chat (the chat is the conversation with the orchestrator)
+
 <a id="wake-outbox"></a>
 **Wake outbox** (`priority-dev`):
 The Durable document `priority.board_wake_outbox` of board posts that name the orchestrator and are not yet sent, each written in the same commit as its post. It also holds the count of wake inputs of the UTC day. The lead steers of a post are kept apart, in `priority.board_lead_steers`.
