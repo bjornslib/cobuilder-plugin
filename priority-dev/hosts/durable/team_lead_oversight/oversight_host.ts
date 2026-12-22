@@ -1,40 +1,38 @@
 import { readFileSync } from "node:fs";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { Models } from "@earendil-works/pi-ai/models";
-import { type ConversationId, createRegistry, defineExtension, defineTool, Harness } from "@earendil-works/pi-durable";
+import { type ConversationId, createRegistry, defineExtension, Harness } from "@earendil-works/pi-durable";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
-import { arr, bool, int, obj, opt, str } from "@earendil-works/pi-schema";
 import { createBoard } from "@howaboua/pi-durable-board";
 import type { ProcessPort } from "../../../core/host_ports.ts";
 import { type AttentionItem } from "../attention_notification/attention_item.ts";
-import { attentionOnBlocked, type Notifier } from "../attention_notification/attention_notifier.ts";
+import type { Notifier } from "../attention_notification/attention_notifier.ts";
+import type { BoardSteer } from "../board_wake/lead_steers/send_lead_steer.ts";
 import { boardWake, type WakeOptions } from "../board_wake/board_wake.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
 import { modelRef, realModels } from "../conversation_host/orchestrator_model.ts";
-import { boardPostTool } from "../orchestrator_board/board_post_tool.ts";
 import { settleEarlierPresses } from "../orchestrator_board/press_held_post.ts";
 import { heldPostPressTask, type HeldPostPressTask } from "../orchestrator_board/press_task.ts";
 import { readOnlyBoard } from "../orchestrator_board/read_only_board.ts";
-import { type StartTurn, startTeamLeadTool } from "../goal_delivery/start_team_lead_tool.ts";
 import type { PolicySource } from "../policy_source/policy_source.ts";
 import { withSeatModel } from "../team_lead_board/bridge_model.ts";
 import { endInterruptedCalls } from "../team_lead_board/seat_calls/interrupted_calls.ts";
 import { reportInterruptedCalls } from "../team_lead_board/seat_calls/report_interrupted_calls.ts";
 import { teamLeadBoard } from "../team_lead_board/team_lead_board.ts";
-import { boardPostGate, steerGate, type GateDecision, type OrchestratorState } from "../steer_gate/steer_gate.ts";
-import { steerTeamLead, type SteerDeps, type SteerOutcome } from "../steer_delivery/steer_team_lead_tool.ts";
+import { steerGate, type GateDecision, type OrchestratorState } from "../steer_gate/steer_gate.ts";
+import type { SteerDeps } from "../steer_delivery/steer_team_lead_tool.ts";
 import { childReadingRequestId, readStop, type ChildReading } from "../stop_delivery/child_reading.ts";
-import { quoteTeamLeadData, quoteTranscriptLines } from "../stop_delivery/team_lead_data_quote.ts";
+import { quoteTeamLeadData } from "../stop_delivery/team_lead_data_quote.ts";
 import type { StartedProcess, TeamLeadRecord, TeamLeadRoute, TranscriptRef } from "../stop_delivery/team_lead_route.ts";
-import { sessionTranscript } from "../transcript_lookup/session_transcript_tool.ts";
-import { restartTeamLeadTool } from "../team_lead_registry/restart_team_lead_tool.ts";
 import { adoptTeamLeads, saveTeamLeadRecord } from "../team_lead_registry/team_lead_records.ts";
 import { DEFAULT_MODELS } from "../model_settings/host_models.ts";
-import { inspectWorkspaceTool } from "../workspace_inspection/workspace_inspection_tool.ts";
 import { redactModels, redactStrings, type Redactor } from "../secret_sharing/secret_redaction.ts";
 import { secretNamesOfTurn } from "../secret_sharing/secret_names_of_turn.ts";
 import { learnSecrets, learnWholeVault, secretNames } from "../secret_sharing/secret_vault.ts";
 import type { LaunchOptions } from "../secret_sharing/team_lead_launch.ts";
+import { askEngineer } from "../waiting_lead/held_steer.ts";
+import { waitingState } from "../waiting_lead/waiting_state.ts";
+import { oversightTools } from "./oversight_tools.ts";
 
 export const ORCHESTRATOR_INSTRUCTIONS =
 	"You are the orchestrator. A team lead is a coding agent that works on a task for you. Each time it stops, one <team-lead-data> block arrives. " +
@@ -112,84 +110,14 @@ export type OversightHost = {
 	redact(text: string): string;
 };
 
-const text = (value: string) => [{ type: "text" as const, text: value }];
-
-export const STEER_RESULT: Record<SteerOutcome, string> = {
-	sent: "Steer outcome: sent. The steer went to the team lead.",
-	stale: "Steer outcome: stale. A newer reading of the team lead arrived, so nothing was sent. Read the new stop first.",
-	blocked: "Steer outcome: blocked. The steer gate did not allow it, nothing was sent, and an attention item is open for the engineer.",
-	duplicate: "Steer outcome: duplicate. This steer was already sent, so nothing was sent again.",
-};
-
 /** What the host knows about its team leads: where each session file sits, the newest ChildReading of each, and what each was started with. */
-type Memory = { refs: Map<string, TranscriptRef>; newest: Map<string, ChildReading>; started: Map<string, StartedTeamLead>; state(): OrchestratorState };
+export type Memory = { refs: Map<string, TranscriptRef>; newest: Map<string, ChildReading>; started: Map<string, StartedTeamLead>; state(): OrchestratorState };
 
 function teamLeadMemory(): Memory {
 	const refs = new Map<string, TranscriptRef>();
 	const newest = new Map<string, ChildReading>();
 	const state = (): OrchestratorState => ({ teamLeads: [...refs.keys()], newestReadings: Object.fromEntries(newest) });
 	return { refs, newest, started: new Map(), state };
-}
-
-function oversightTools(d: { start(task: string, turn: StartTurn): Promise<{ childId: string }>; memory: Memory; ports: ProcessPort; route: TeamLeadRoute; notifier: Notifier; gate: NonNullable<SteerDeps["gate"]>; decider: OversightHostOptions["decider"]; now(): number; observe(event: OversightEvent): void; harness(): Harness; inspectorModel: string; launch?: LaunchOptions; redact(text: string): string; board: ReturnType<typeof createBoard>; policy?: PolicySource }) {
-	const notifier: Notifier = {
-		send: async (item) => {
-			d.observe({ kind: "attention_opened", item });
-			await d.notifier.send(item);
-		},
-	};
-	const steer = defineTool({
-		name: "steer_team_lead",
-		description: "Send one steer to a team lead. The steer gate decides first, and a steer that it does not allow is not sent.",
-		parameters: obj({
-			childId: str(),
-			text: str(),
-			followsD1: bool(),
-			stepIds: opt(arr(int())),
-			readingHash: opt(str()),
-		}),
-		replay: "safe",
-		execute: async (args) => {
-			const call = { childId: args.childId, text: args.text, followsD1: args.followsD1, ...(args.stepIds === undefined ? {} : { stepIds: args.stepIds }), ...(args.readingHash === undefined ? {} : { readingHash: args.readingHash }) };
-			const harness = d.harness();
-			const decided: GateDecision[] = [];
-			const outcome = await steerTeamLead(call, {
-				state: d.memory.state,
-				gate: d.gate,
-				...(d.decider === undefined ? {} : { decider: d.decider }),
-				route: d.route,
-				harness,
-				ports: d.ports,
-				now: d.now,
-				onDecided: (decision) => {
-					decided.push(decision);
-					d.observe({ kind: "steer_decided", childId: call.childId, decision });
-				},
-				onBlocked: attentionOnBlocked({ harness, state: d.memory.state, notifier, steer: { text: call.text, now: d.now } }),
-			});
-			const decision = decided[0];
-			if (decision !== undefined && outcome === "sent") d.observe({ kind: "steer_sent", childId: call.childId, actionHash: decision.actionHash });
-			const why = decision !== undefined && outcome === "blocked" ? ` The verdict is ${decision.verdict}, by the rule ${decision.ruleId}.` : "";
-			return { output: text(STEER_RESULT[outcome] + why) };
-		},
-	});
-	const transcript = defineTool({
-		name: "session_transcript",
-		description: "Read raw lines of the session file of a team lead. Lines count from 1. `search` keeps the lines that hold the text.",
-		parameters: obj({ childId: str(), from: opt(int()), to: opt(int()), search: opt(str()), maxBytes: opt(int()) }),
-		replay: "safe",
-		execute: async (args) => {
-			const ref = d.memory.refs.get(args.childId);
-			if (ref === undefined) throw new Error(`Unknown team lead ${args.childId}`);
-			const { childId, ...range } = args;
-			const { lines, truncated } = await sessionTranscript(d.ports, ref, Object.fromEntries(Object.entries(range).filter(([, value]) => value !== undefined)));
-			return { output: text(quoteTranscriptLines(childId, lines.map(d.redact)) + (truncated ? "\n(The result is cut at maxBytes.)" : "")) };
-		},
-	});
-	const inspect = inspectWorkspaceTool({ refs: d.memory.refs, ports: d.ports, inspectorModel: d.inspectorModel, redact: d.redact, ...(d.launch === undefined ? {} : { launch: d.launch }) });
-	const start = startTeamLeadTool({ start: d.start, harness: d.harness, now: d.now });
-	const post = boardPostTool({ board: d.board, gate: (args) => boardPostGate(args, d.memory.state(), d.policy?.current()), harness: d.harness, state: d.memory.state, notifier, now: d.now, redact: d.redact });
-	return defineExtension({ name: "team-lead-oversight", tools: [steer, transcript, inspect, start, post, restartTeamLeadTool({ route: d.route, known: (childId) => d.memory.refs.has(childId) })] });
 }
 
 /**
@@ -232,7 +160,15 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		return { childId, sessionFile };
 	};
 	const plainBoard = createBoard({ summary: false });
-	const wake = boardWake({ ...options.wake, now, redact, route, state: memory.state, policy: () => options.policy?.current() });
+	const waiting = waitingState({ harness: currentHarness, route, now, redact });
+	const notifier: Notifier = {
+		send: async (item) => {
+			observe({ kind: "attention_opened", item });
+			await options.notifier.send(item);
+		},
+	};
+	const ask = (decision: GateDecision, steer: BoardSteer) => askEngineer({ harness: currentHarness(), state: memory.state, notifier, now }, decision, steer);
+	const wake = boardWake({ ...options.wake, now, redact, route: waiting, ask, state: memory.state, policy: () => options.policy?.current() });
 	// Each post goes through this one `board` tool, so no post misses the outbox.
 	const board = { ...plainBoard, tool: wake.tool(plainBoard.tool) };
 	const tools = oversightTools({
@@ -243,7 +179,8 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		memory,
 		ports,
 		route,
-		notifier: options.notifier,
+		steering: waiting,
+		notifier,
 		gate: options.gate ?? ((call, state) => steerGate(call, state, options.policy?.current())),
 		decider: options.decider,
 		now,
@@ -264,6 +201,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	const storage = await openNodeSqliteStorage(options.storeFile);
 	harness = await Harness.open(storage, { models: withSeatModel(options.secrets === undefined ? (options.models ?? realModels([model])) : redactModels(options.models ?? realModels([model]), redact)), registry }, BACKGROUND_CONTEXT);
 	board.bind(harness, storage);
+	await waiting.start();
 	const extensions = [tools, boardExtension];
 	const root = await harness.root(BACKGROUND_CONTEXT, { agent: { model, extensions, instructions: options.instructions ?? ORCHESTRATOR_INSTRUCTIONS } });
 	// `root` sets the agent only when it makes the conversation, so a root of an older store gets the selection here.
@@ -283,7 +221,8 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	route.onStop(async ({ childId }) => {
 		const ref = memory.refs.get(childId);
 		if (ref === undefined) throw new Error(`No transcript ref for team lead ${childId}`);
-		const reading = await readStop(ports, ref, childId);
+		// The held steers of this lead are decided after its read, also a failed one.
+		const reading = await waiting.read(childId, () => readStop(ports, ref, childId)).finally(wake.leadRead);
 		memory.newest.set(childId, reading);
 		const lead = memory.started.get(childId);
 		if (lead !== undefined) lead.lastStopAt = now();
@@ -301,7 +240,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		orchestratorId,
 		startTeamLead,
 		teamLeads: () => [...memory.started.values()].map((lead) => ({ ...lead, ...(memory.newest.has(lead.childId) ? { newest: memory.newest.get(lead.childId) } : {}) })),
-		steering: { state: memory.state, route, ports, now },
+		steering: { state: memory.state, route: waiting, ports, now },
 		boardPress,
 		redact,
 	};

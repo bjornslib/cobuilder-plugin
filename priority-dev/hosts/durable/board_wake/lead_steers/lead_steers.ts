@@ -1,8 +1,9 @@
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { defineDoc, type Harness, type Transaction } from "@earendil-works/pi-durable";
 import type { Policy } from "../../../../core/policy_execution/priority_policy.ts";
-import { boardSteerGate, type OrchestratorState } from "../../steer_gate/steer_gate.ts";
+import { boardSteerGate, type GateDecision, type OrchestratorState } from "../../steer_gate/steer_gate.ts";
 import type { TeamLeadRoute } from "../../stop_delivery/team_lead_route.ts";
+import { waitingLeadsIn } from "../../waiting_lead/waiting_state.ts";
 import { type BoardSteer, boardSteerOf, isFixedLine, sendLeadSteer } from "./send_lead_steer.ts";
 
 /** At most this many steers of one team lead in one hour. */
@@ -33,26 +34,34 @@ export type LeadSteerDeps = {
 	state(): OrchestratorState;
 	/** The policy of this moment. Undefined: PRIORITY_POLICY. */
 	policy(): Policy | undefined;
+	/** Opens the attention item of a steer that the gate keeps for the engineer. */
+	ask(decision: GateDecision, steer: BoardSteer): Promise<void>;
 };
 
+type Taken = { send?: BoardSteer; ask?: { key: string; steer: BoardSteer; decision: GateDecision } };
+
 /**
- * Take the oldest pending steer out of the store, and answer it when it may go out now. The commit comes before the send,
- * so a kill cannot send it twice. A steer that the gate does not ALLOW, or that is over the hour cap, is dropped.
+ * Take the oldest pending steer whose lead has no read in progress, and answer what to do with it. A steer to send leaves
+ * the store before the send, so a kill cannot send it twice. A steer for the engineer stays until its item is open.
+ * A steer that the gate denies, or that is over the hour cap, is dropped.
  */
-async function take(tx: Transaction, d: LeadSteerDeps, now: number): Promise<{ send?: BoardSteer } | undefined> {
+async function take(tx: Transaction, d: LeadSteerDeps, now: number): Promise<Taken | undefined> {
 	const box = await tx.doc(LeadSteers);
-	const key = Object.keys(box.pending)[0];
+	const waiting = await waitingLeadsIn(tx);
+	const key = Object.keys(box.pending).find((pending) => !waiting[box.pending[pending]!.childId]?.reading);
 	if (key === undefined) return undefined;
 	const steer = { ...box.pending[key]! };
+	const decision = isFixedLine(steer) ? boardSteerGate(steer, d.state(), waiting[steer.childId]?.newest ?? null, d.policy()) : undefined;
+	if (decision?.verdict === "ASK") return { ask: { key, steer, decision } };
 	delete box.pending[key];
-	if (!isFixedLine(steer) || boardSteerGate(steer, d.state(), d.policy()).verdict !== "ALLOW") return {};
+	if (decision?.verdict !== "ALLOW") return {};
 	const recent = (box.sent[steer.childId] ?? []).filter((at) => now - at < HOUR_MS);
 	if (recent.length >= HOUR_CAP) return {};
 	box.sent[steer.childId] = [...recent, now];
 	return { send: steer };
 }
 
-/** Sends the pending steers, one at a time. `posted` follows a commit that kept a steer; `start` sends what an earlier host left. */
+/** Sends the pending steers, one at a time. `posted` follows a commit that kept a steer or ended a read; `start` sends what an earlier host left. */
 export function leadSteers(d: LeadSteerDeps & { now(): number; setTimer(run: () => unknown, ms: number): unknown }) {
 	let harness: Harness | undefined;
 	let queue = Promise.resolve();
@@ -61,6 +70,12 @@ export function leadSteers(d: LeadSteerDeps & { now(): number; setTimer(run: () 
 		for (;;) {
 			const taken = await harness!.commit((tx) => take(tx, d, d.now()), BACKGROUND_CONTEXT);
 			if (taken === undefined) return;
+			if (taken.ask !== undefined) {
+				const { key, steer, decision } = taken.ask;
+				// The item is open before its send, so a failed send loses nothing.
+				await d.ask(decision, steer).catch((error: unknown) => console.error(`The engineer was not told of the held steer of team lead ${steer.childId}:`, error));
+				await harness!.commit(async (tx) => void delete (await tx.doc(LeadSteers)).pending[key], BACKGROUND_CONTEXT);
+			}
 			if (taken.send === undefined) continue;
 			// A refused or failed send is not tried again: the post stays on the board.
 			try {

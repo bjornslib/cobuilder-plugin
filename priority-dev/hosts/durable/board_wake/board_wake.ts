@@ -58,7 +58,7 @@ async function freeze(tx: Transaction, now: number, cap: number): Promise<Group[
  */
 export function boardWake(o: WakeOptions & LeadSteerDeps & { now(): number; redact(text: string): string }) {
 	const setTimer = o.setTimer ?? defaultTimer;
-	const steers = leadSteers({ route: o.route, state: o.state, policy: o.policy, now: o.now, setTimer });
+	const steers = leadSteers({ route: o.route, state: o.state, policy: o.policy, ask: o.ask, now: o.now, setTimer });
 	let target: { harness: Harness; orchestratorId: string } | undefined;
 	let queue = Promise.resolve();
 
@@ -83,6 +83,8 @@ export function boardWake(o: WakeOptions & LeadSteerDeps & { now(): number; reda
 	};
 
 	return {
+		/** A read of a lead ended, so its held steers can be decided. */
+		leadRead: steers.posted,
 		tool: (tool: ReturnType<typeof createBoard>["tool"]) => outboxTool(tool, { now: o.now, redact: o.redact, posted: later, namedLeads: steers.posted }),
 		async start(harness: Harness, orchestratorId: string): Promise<void> {
 			target = { harness, orchestratorId };

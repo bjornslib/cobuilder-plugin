@@ -276,6 +276,8 @@ A restart adds a second block form. It holds the pending outcomes of one team le
 - The hold ends when a steer reaches the lead after that stop. The host then
   passes `newest: null`, because the lead works again. A lead that has not stopped
   yet also has `newest: null`, and it gets ALLOW.
+- The end of the hold closes no attention item. Each other open item of the lead
+  stays open, and the engineer can still allow or deny it.
 - E5 saves the waiting state of each lead in the store: the newest Reading, a read in
   progress, and the end of the hold. After a host restart, the host loads this state
   before the wake scan starts. It reads a stop with no saved Reading again, or it

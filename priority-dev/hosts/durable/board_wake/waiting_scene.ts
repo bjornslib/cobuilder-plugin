@@ -1,0 +1,104 @@
+// The wake host with three started team leads that can stop: each has its own session file, and the fake `priority read` of it
+// prints, fails, or hangs as the scene says. It imports no test runner, so the killable child process uses it too.
+import { existsSync } from "node:fs";
+import type { ProcessPort } from "../../../core/host_ports.ts";
+import { corePolicyData, editByHand, loadOpenPolicySource } from "../test_support/policy_source_modules.ts";
+import { fakeProcessPort } from "../test_support/process_port.ts";
+import { LEADS, type Steer } from "./steer_scene.ts";
+import { startWakeHost, type TestClock } from "./wake_host.ts";
+
+/** The fields of `priority read` that say whether the lead waits on the engineer. */
+export type Printed = { needs_human: boolean | null; stop_kind: "turn_end" | "question"; abstain: { reason: string } | null };
+
+export const NOT_WAITING: Printed = { needs_human: false, stop_kind: "turn_end", abstain: null };
+export const NEEDS_HUMAN: Printed = { needs_human: true, stop_kind: "turn_end", abstain: null };
+
+/** What the next `priority read` of a lead does. A "hang" read answers when the scene releases it. */
+export type Read = Printed | "fail" | "hang";
+
+const sessionFileOf = (childId: string) => `/tmp/priority-dev-waiting/${childId}.jsonl`;
+/** A session file whose newest entry is `leafId`, as the stale-Reading check of a steer reads it. */
+const sessionText = (leafId: string) => `${JSON.stringify({ type: "session", id: "session" })}\n${JSON.stringify({ type: "message", id: leafId, message: { role: "assistant", content: "I stopped." } })}\n`;
+
+export type WaitingSceneOptions = {
+	/** The read of each lead until the scene says other. Omitted: needs_human true. */
+	read?: Read;
+	/** Runs when a `priority read` starts. */
+	reading?(childId: string): void;
+};
+
+export async function startWaitingHost(storeFile: string, clock: TestClock, options: WaitingSceneOptions = {}) {
+	const file = `${storeFile}.policy.json`;
+	const first = !existsSync(file);
+	if (first) editByHand(file, corePolicyData());
+	const openPolicySource = await loadOpenPolicySource();
+	const policy = openPolicySource({ file, defaultFile: file, now: clock.now, log: () => {} });
+
+	const reads = new Map<string, Read>();
+	const held = new Map<string, (printed: Printed) => void>();
+	const leaves = new Map<string, string>();
+	let leaf = clock.now();
+	const ports: ProcessPort = {
+		async run(argv, runOptions) {
+			const lead = LEADS.find((childId) => argv.includes(sessionFileOf(childId)));
+			if (lead === undefined) return fakeProcessPort({}, {}).port.run(argv, runOptions);
+			if (argv[0] === "cat") return { exitCode: 0, stdout: sessionText(leaves.get(lead) ?? "m1"), stderr: "" };
+			options.reading?.(lead);
+			let read = reads.get(lead) ?? options.read ?? NEEDS_HUMAN;
+			if (read === "hang") read = await new Promise<Printed>((resolve) => held.set(lead, resolve));
+			if (read === "fail") return { exitCode: 1, stdout: "", stderr: "read failed: cannot read the session file" };
+			leaves.set(lead, `leaf-${leaf++}`);
+			const printed = { session_id: `session-${lead}`, leaf_id: leaves.get(lead), host: "pi", dialect: "pi", score_holds: true, brief: "none", status: "done", priority: "P2", steps: [], ...read };
+			return { exitCode: 0, stdout: JSON.stringify(printed), stderr: "" };
+		},
+	};
+
+	const steers: Steer[] = [];
+	const route = { answer: "queued" as "queued" | "refused" };
+	let started = 0;
+	let onStop: ((stop: { childId: string; leafId: string }) => Promise<void>) | undefined;
+	const host = await startWakeHost(storeFile, clock, {
+		policy,
+		ports,
+		route: {
+			start: async () => {
+				const childId = LEADS[started++]!;
+				return { childId, sessionFile: sessionFileOf(childId) };
+			},
+			onStop: (handler) => void (onStop = handler),
+			async steer(childId, text) {
+				steers.push({ childId, text });
+				return route.answer;
+			},
+		},
+	});
+	const addresses: Record<string, string> = {};
+	if (first) for (const _ of LEADS) await host.startTeamLead("Fix the reader queue");
+	for (const lead of LEADS) {
+		const help = await host.call(lead, { action: "help" });
+		const address = /\/root\/[A-Za-z0-9_/-]+?(?=\\)/.exec(help)?.[0];
+		if (address === undefined) throw new Error(`no seat address in ${help}`);
+		addresses[lead] = address;
+	}
+	return {
+		...host,
+		steers,
+		route,
+		addresses,
+		/**
+		 * One stop of a lead, with what `priority read` of it does. It settles when the stop handler of the host does:
+		 * also for a failed read, where the handler may reject.
+		 */
+		async stop(childId: string, read: Read): Promise<void> {
+			reads.set(childId, read);
+			await onStop!({ childId, leafId: "m1" }).catch((error: unknown) => {
+				if (read !== "fail") throw error;
+			});
+		},
+		/** Answer the hanging read of a lead. */
+		async release(childId: string, printed: Printed): Promise<void> {
+			for (let i = 0; i < 100 && !held.has(childId); i++) await new Promise((resolve) => setTimeout(resolve, 20));
+			held.get(childId)!(printed);
+		},
+	};
+}

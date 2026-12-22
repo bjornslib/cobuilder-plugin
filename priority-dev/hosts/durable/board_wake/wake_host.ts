@@ -9,6 +9,7 @@ import { readSavedThreads } from "@howaboua/pi-durable-board";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import type { ProcessPort } from "../../../core/host_ports.ts";
 import type { PolicySource } from "../policy_source/policy_source.ts";
+import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
 import type { TeamLeadRoute } from "../test_support/stop_delivery_modules.ts";
 import { fakeNotifier } from "../test_support/attention_modules.ts";
 import { fakeRoute, loadStartOversightHost } from "../test_support/oversight_modules.ts";
@@ -47,7 +48,7 @@ export function testClock(start = START) {
 }
 export type TestClock = ReturnType<typeof testClock>;
 
-/** The orchestrator model: one `board_post` call for each input "BOARD_POST <json>", else one short text. */
+/** The orchestrator model: one `board_post` call for each input "BOARD_POST <json>", one `steer_team_lead` call for each input "STEER <json>", else one short text. */
 function wakeModel() {
 	const faux = fauxProvider({ provider: "faux", models: [{ id: "scripted" }] });
 	const models = createModels();
@@ -56,15 +57,15 @@ function wakeModel() {
 		const last = [...messages].reverse().find((message) => message.role !== "system");
 		const text = messageText(last);
 		if (last?.role === "user" && text.startsWith("BOARD_POST ")) return fauxAssistantMessage(fauxToolCall("board_post", JSON.parse(text.slice(11))), { stopReason: "toolUse" });
+		if (last?.role === "user" && text.startsWith("STEER ")) return fauxAssistantMessage(fauxToolCall("steer_team_lead", JSON.parse(text.slice(6))), { stopReason: "toolUse" });
 		return fauxAssistantMessage(fauxText("Heard"));
 	};
 	faux.setResponses(Array.from({ length: 300 }, () => router));
 	return models;
 }
 
-/** The fake machine with a vault of one secret. */
-function machine(): ProcessPort {
-	const { port } = fakeProcessPort({}, {});
+/** The fake machine with a vault of one secret. `port` runs each other command. */
+function machine(port: ProcessPort = fakeProcessPort({}, {}).port): ProcessPort {
 	return {
 		async run(argv, options) {
 			if (argv[0] === "ls" && argv.at(-1) === VAULT_DIR) return { exitCode: 0, stdout: `${TOKEN_NAME}\n`, stderr: "" };
@@ -74,7 +75,7 @@ function machine(): ProcessPort {
 	};
 }
 
-export type WakeHostOptions = { dailyCap?: number; route?: Partial<TeamLeadRoute>; policy?: PolicySource };
+export type WakeHostOptions = { dailyCap?: number; route?: Partial<TeamLeadRoute>; policy?: PolicySource; ports?: ProcessPort };
 
 export async function startWakeHost(storeFile: string, clock: TestClock, options: WakeHostOptions = {}) {
 	const startOversightHost = await loadStartOversightHost();
@@ -86,12 +87,20 @@ export async function startWakeHost(storeFile: string, clock: TestClock, options
 		models: wakeModel(),
 		route: { ...fakeRoute().route, onBoard: (next: TeamLeadBoard) => void (board = next), ...options.route },
 		...(options.policy === undefined ? {} : { policy: options.policy }),
-		ports: machine(),
+		ports: machine(options.ports),
 		notifier: (await fakeNotifier(storeFile)).notifier,
 		secrets: { vaultDir: VAULT_DIR, redactor: createRedactor({ env: {} }) },
 		now: clock.now,
 		wake: { setTimer: clock.setTimer, ...(options.dailyCap === undefined ? {} : { dailyCap: options.dailyCap }) },
 	} as Parameters<typeof startOversightHost>[0]);
+	/** One input for the orchestrator; the text of the newest tool result after its turn. */
+	const orchestratorInput = async (content: string): Promise<string> => {
+		const conversation = (await host.harness.conversation(Number(host.orchestratorId) as ConversationId, context))!;
+		const submission = await conversation.submit({ type: "input", content, requestId: randomUUID(), whenBusy: "followUp" }, context);
+		await submission.wait(context);
+		const view = await conversation.context(context);
+		return messageText(view.messages.filter((message) => message.role === "toolResult").at(-1));
+	};
 	return {
 		harness: host.harness,
 		orchestratorId: host.orchestratorId,
@@ -103,13 +112,11 @@ export async function startWakeHost(storeFile: string, clock: TestClock, options
 			return result.text;
 		},
 		/** One `board_post` call of the orchestrator; the text of its tool result. */
-		async orchestratorPost(args: BoardArgs): Promise<string> {
-			const conversation = (await host.harness.conversation(Number(host.orchestratorId) as ConversationId, context))!;
-			const submission = await conversation.submit({ type: "input", content: `BOARD_POST ${JSON.stringify(args)}`, requestId: randomUUID(), whenBusy: "followUp" }, context);
-			await submission.wait(context);
-			const view = await conversation.context(context);
-			return messageText(view.messages.filter((message) => message.role === "toolResult").at(-1));
-		},
+		orchestratorPost: (args: BoardArgs) => orchestratorInput(`BOARD_POST ${JSON.stringify(args)}`),
+		/** One `steer_team_lead` call of the orchestrator; the text of its tool result. */
+		orchestratorSteer: (args: { childId: string; text: string; followsD1: boolean }) => orchestratorInput(`STEER ${JSON.stringify(args)}`),
+		/** The oversight host itself, as the web gateway holds it. */
+		oversight: host as unknown as OversightHost,
 		/** The wake inputs that the orchestrator's transcript holds, in order. */
 		inputs: async () => (await textsOf(host.harness, host.orchestratorId, "user")).filter((text) => text.startsWith("<board-data")),
 		answers: async () => (await textsOf(host.harness, host.orchestratorId, "assistant")).filter((text) => text === "Heard").length,
