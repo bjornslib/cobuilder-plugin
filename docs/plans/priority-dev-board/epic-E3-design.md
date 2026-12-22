@@ -17,9 +17,9 @@ The files of `02-architecture.md` and `03-program-design.md`, section E3.
 
 The types of `contracts.md`, "Data models", and the interface of `03-program-design.md`.
 
-- Refused: `set_status`, `create_channel`, `attach`, `detach`, `list_boards`, any `board_id`, a foreign `target_agent`, a text over 8000 characters.
+- The host refuses `set_status`, `create_channel`, `attach`, `detach`, and `list_boards`. It refuses any `board_id`, a foreign `target_agent`, and a text over 8000 characters.
 - At most 30 calls a minute for each team lead. Over the cap, the reason is `rate limited`.
-- A result is one quoted data block. Vault values are redacted before a post is saved.
+- A result is one quoted data block. The host redacts vault values before it saves a post.
 - Call states are `queued`, `in-flight`, `unknown`, and `done`, with a 90 second budget.
 - The seat keeps the last read message id of each thread in the store.
 - The write refusal of the orchestrator applies to the orchestrator conversation only.
@@ -41,4 +41,4 @@ The types of `contracts.md`, "Data models", and the interface of `03-program-des
 ## Risks & Open Questions
 
 - Sub agents may load the extension in the same process. The probe must find a reliable mark.
-- A seat turn that Durable resumes must be cancelled before scheduling starts.
+- The host must cancel a seat turn that Durable resumes, before scheduling starts.

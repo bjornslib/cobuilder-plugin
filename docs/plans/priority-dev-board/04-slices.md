@@ -25,4 +25,4 @@ Rubrics path: `.cobuilder/rubrics/priority-dev-board/`.
 | 9 | `priority-dev-board/E3` | **A team lead's board call runs in its own seat** | The host runs a lead's call under the lead's name. The orchestrator reads the post. Refused calls change nothing. |  | pending |
 | 10 | `priority-dev-board/E3` | **A team lead process is answered over its pipe** | A board dialog of a team lead process gets the result of its call. The lead starts with the extension in its agent folder. |  | pending |
 | 11 | `priority-dev-board/E3` | **A sub agent gets no board tool** | A live team lead uses `board` through the real host. Its sub agent has no `board` tool. |  | pending |
-| 12 | `priority-dev-board/E3` | **A host restart runs no call twice and reports it** | After `SIGKILL`, no call runs twice. The next call of the lead shows what was interrupted. |  | pending |
+| 12 | `priority-dev-board/E3` | **A host restart runs no call twice and reports it** | After `SIGKILL`, no call runs twice. The next call of the lead names the calls that the kill stopped. |  | pending |

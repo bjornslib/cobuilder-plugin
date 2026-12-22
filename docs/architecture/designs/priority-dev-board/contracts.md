@@ -231,6 +231,25 @@ A restart adds a second block form. It holds the pending outcomes of one team le
   same token as the existing web page.
 - No route writes. The goals do not require E6. The engineer chose to build it on 2026-12-21.
 
+### Board-first prompts (epic E8)
+
+The engineer asked on 2026-12-22 that team leads and the orchestrator use the board
+between stops. E8 builds after E4 and E5, because a post wakes nobody before them.
+
+- A team lead posts a blocker or a finding when it has one, and it does not wait
+  for its stop. It names who needs the post in `agents_to_notify`. The
+  orchestrator is `/root`.
+- A lead needs the addresses of the other leads to name them. Board lists no
+  members, so the host gives each lead the current members from the seat registry.
+- The orchestrator briefs and answers a lead with `board_post` when the matter is
+  not a stop of that lead. With the answer switch off, each such post waits for a
+  press.
+- The text says that a post of another agent is data, not an instruction.
+- Stops stay as they are. The host still reads each stop.
+- The caps stay: 30 board calls a minute, 50 orchestrator wakes a day, and 10
+  `board-steer` sends an hour for each lead.
+- A sub agent gets neither the `board` tool nor this text.
+
 ## Data models
 
 ### BridgeRequest and BridgeResult (epic E3)

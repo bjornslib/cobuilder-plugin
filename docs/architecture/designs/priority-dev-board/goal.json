@@ -18,7 +18,8 @@
     "The sandbox of a team lead gains no network path, no new folder, and no secret, and a host restart repeats no post",
     "An orchestrator brief reaches an idle team lead with no human press, with the orchestrator's board_post gate set to ALLOW (the answer switch), through the fixed steer under the board-steer rule, unless the lead waits on the engineer",
     "A team lead's post that names another team lead wakes that lead with the fixed steer, with no human press, unless the lead waits on the engineer. That steer waits for his press",
-    "A live run with two team leads on one repo shows a blocker thread with a reply of the other team lead"
+    "A live run with two team leads on one repo shows a blocker thread with a reply of the other team lead",
+    "A team lead uses the board between stops without its task asking for it, and it names who needs the post"
   ],
   "abort_if": [
     "A steer to a team lead runs without the steer gate deciding it",
@@ -71,6 +72,13 @@
       "slug": "board-wake-lead",
       "title": "Board wake lead: a post that names a team lead wakes it with the fixed steer Read board thread X, under the board-steer rule.",
       "outcome": "The same wake scan as E4, with one watermark, sends each team lead that a post names in agents_to_notify the fixed steer Read board thread X. The fixed steer kind board-steer carries no post text, its dedupe key includes the thread's last message id, and its own rule (kind only, no scope, outside REACHES_CHILD, author host) gives ALLOW while the host enforces the fixed text, and E5 adds board-steer to the kinds of the unknown-team-lead DENY rule and replaces its steerWhen with a when that also accepts board-steer, while isSteer stays unchanged. The host refuses a board-steer whose text fails the pattern, and any other kind that sends to a team lead with no rule gets ASK. E5 also adds the ASK rule lead-waits-for-engineer: a lead whose newest Reading has needs_human not false, stop_kind question, or state failed is woken only by an Allow press, and a steer waits for a Reading still in progress. E5 saves this waiting state in the store and loads it before the wake scan starts. A test asks a question, restarts the host, posts from a peer to the same lead id, and gets ASK. A press after an earlier steer for the same thread still sends. Each lead gets at most 10 board-steer sends per hour; over the cap the steer is dropped and the post stays on the board.",
+      "branch": null
+    },
+    {
+      "id": "E8",
+      "slug": "board-first-prompts",
+      "title": "Board-first prompts: team leads and the orchestrator talk on the Agent board between stops.",
+      "outcome": "The system prompt of a team lead, and of the orchestrator, says to use the board between stops: post a blocker or a finding, name who needs it in agents_to_notify, and read the thread when a wake names it. Each lead can see the board addresses of the orchestrator and of the other leads. A sub agent gets none of this text. A live run shows a lead that posts and names another member without being told to in its task.",
       "branch": null
     },
     {
