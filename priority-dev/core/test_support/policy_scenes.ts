@@ -24,6 +24,7 @@ export const ALL_KINDS = [
   'dismiss',
   'set_priority_hint',
   'notify',
+  'board-post',
 ] as const
 
 // The actions that reach the child (ADR-0053): the two guards apply to them.
