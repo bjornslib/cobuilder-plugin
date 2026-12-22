@@ -2,16 +2,21 @@
 
 Each case runs `shared/review_findings_lib/page.js` under node: `node --check`, `buildMarks` on
 rows of `fix`, `drop`, and `undecided`, and `copyText` with a clipboard that accepts, refuses,
-or is absent. The script is inline in the report and loads no other file (slice 4 owns that).
+or is absent. The Copy flow cases run the whole flow under a stub DOM and under the real
+rendered report, so `readRows` runs for real. The script is inline in the report and loads no
+other file (slice 4 owns that).
 """
 from __future__ import annotations
 
+import json
 import shutil
 
 import pytest
 
 from _review_findings_page_support import (COMMIT, MAKE_BOX, RECORD_NAME, call_build_marks,
-                                           call_copy_text, node_check, row, run_page)
+                                           call_copy_flow, call_copy_text, dom_row,
+                                           dom_row_from_parsed, node_check, row, run_page)
+from _review_findings_render_support import build_record, make_report, parse, run_render
 
 pytestmark = pytest.mark.skipif(shutil.which("node") is None, reason="node is not on PATH")
 
@@ -89,3 +94,66 @@ def test_copy_text_uses_the_box_when_there_is_no_clipboard(tmp_path):
     assert out["result"] == "box", out
     assert out["value"] == "MARKS-TEXT", out
     assert out["hidden"] is False, out
+
+
+def _paired_judged_key(parsed) -> tuple[str, dict]:
+    """Return the key of a finding that has both an example row and a list row and a judgment
+    that recommends fix or drop, together with its list row."""
+    by_key: dict[str, list[dict]] = {}
+    for item in parsed.rows:
+        by_key.setdefault(item["attrs"]["data-key"], []).append(item)
+    for key in sorted(by_key):
+        rows = by_key[key]
+        listed = next((item for item in rows if item["in_details"]), None)
+        if len(rows) > 1 and listed is not None and listed["attrs"].get("data-judgment") != "unjudged":
+            return key, listed
+    raise AssertionError(f"no paired key judged for a fix or drop mark: {sorted(by_key)}")
+
+
+def test_a_mark_on_the_list_copy_reaches_the_marks_file(tmp_path):
+    # The example copy of the key holds no checked radio; the mark sits only on the list copy.
+    # Copy must still list it. The control row proves the flow lists marks at all.
+    key = "habit|listed.py|" + "2" * 12
+    control_key = "habit|control.py|" + "3" * 12
+    example = dom_row(key, DROP_SHA, "")
+    listed = dom_row(key, DROP_SHA, "fix")
+    control = dom_row(control_key, FIX_SHA, "drop")
+    out = call_copy_flow(tmp_path, [example, listed, control])
+    marks = json.loads(out["text"])["marks"]
+    assert marks.get(key) == {"mark": "fix", "file_sha": DROP_SHA}, marks
+    assert marks.get(control_key) == {"mark": "drop", "file_sha": FIX_SHA}, marks
+
+
+def test_a_mark_on_the_list_copy_reaches_the_marks_file_of_the_rendered_report(tmp_path):
+    # Render the sample record, then take the state a click on the list copy leaves: the
+    # example copy of the key holds no checked radio and the mark sits on the list copy.
+    report = make_report(tmp_path)
+    proc = run_render(build_record(tmp_path), report)
+    assert proc.returncode == 0, proc.stderr
+    parsed = parse(report.read_text(encoding="utf-8"))
+    key, listed = _paired_judged_key(parsed)
+    for item in parsed.rows:
+        if item["attrs"]["data-key"] == key and not item["in_details"]:
+            item["radios"] = [{**radio, "checked": False} for radio in item["radios"]]
+    root = parsed.roots[0]["attrs"]
+    out = call_copy_flow(tmp_path, [dom_row_from_parsed(item) for item in parsed.rows],
+                         root["data-record"], root["data-record-commit"])
+    marks_file = json.loads(out["text"])
+    assert marks_file["record"] == root["data-record"], marks_file
+    assert marks_file["record_commit"] == root["data-record-commit"], marks_file
+    assert marks_file["marks"].get(key) == {"mark": listed["attrs"]["data-recommended"],
+                                            "file_sha": listed["attrs"]["data-file-sha"]}, marks_file
+
+
+def test_a_mark_set_on_the_example_row_reaches_the_marks_file_in_either_copy_order(tmp_path):
+    # A mark set on the example row leaves the list copy of the same key unchecked. Copy must
+    # list the mark however the two copies of the key are ordered in the document.
+    key = "habit|example.py|" + "1" * 12
+    example = dom_row(key, UNDECIDED_SHA, "drop")
+    listed = dom_row(key, UNDECIDED_SHA, "")
+    first = call_copy_flow(tmp_path, [example, listed])
+    marks = json.loads(first["text"])["marks"]
+    assert marks.get(key) == {"mark": "drop", "file_sha": UNDECIDED_SHA}, marks
+    second = call_copy_flow(tmp_path, [listed, example])
+    marks = json.loads(second["text"])["marks"]
+    assert marks.get(key) == {"mark": "drop", "file_sha": UNDECIDED_SHA}, marks

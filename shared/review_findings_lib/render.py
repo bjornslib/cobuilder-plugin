@@ -91,9 +91,8 @@ def block(kind: str, findings: list[dict]) -> str:
 
 
 def _inline(name: str) -> str:
-    """Return the text of a file beside render.py, or the empty text when it is absent."""
-    path = Path(__file__).with_name(name)
-    return path.read_text(encoding="utf-8") if path.exists() else ""
+    """Return the text of a file beside render.py. A missing file fails loudly."""
+    return Path(__file__).with_name(name).read_text(encoding="utf-8")
 
 
 def fragment(record: dict, record_name: str) -> str:
