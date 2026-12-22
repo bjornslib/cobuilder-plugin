@@ -18,19 +18,22 @@ function threadOf(text: string): Thread | undefined {
 	}
 }
 
-function hasPeerReply(thread: Thread, marker: string): boolean {
+/** The reply of another team lead with the marker, to a thread that a team lead started. */
+function peerPost(thread: Thread, marker: string): Post | undefined {
 	const root = thread.root_post?.author;
-	if (!isTeamLead(root)) return false;
-	return (thread.results ?? []).some((post) => post.author !== root && isTeamLead(post.author) && String(post.text_preview).includes(marker));
+	if (!isTeamLead(root)) return undefined;
+	return (thread.results ?? []).find((post) => post.author !== root && isTeamLead(post.author) && String(post.text_preview).includes(marker));
 }
 
+const quoted = (post: Post) => `${post.author} ${JSON.stringify(post.text_preview)}`;
+
+/** The detail of a pass names both posts and their authors, so a report shows the thread. */
 export function peerReply(marker: string, view: RunView): { ok: boolean; detail: string } {
-	const entries = view.conversations.flatMap((conversation) => conversation.entries);
-	const found = entries.some((entry) => {
-		if (entry.kind !== "tool-result" || entry.tool !== "board") return false;
+	for (const entry of view.conversations.flatMap((conversation) => conversation.entries)) {
+		if (entry.kind !== "tool-result" || entry.tool !== "board") continue;
 		const thread = threadOf(entry.text);
-		return thread !== undefined && hasPeerReply(thread, marker);
-	});
-	if (found) return { ok: true, detail: `a team lead replied to another with ${JSON.stringify(marker)}` };
+		const reply = thread === undefined ? undefined : peerPost(thread, marker);
+		if (thread?.root_post !== undefined && reply !== undefined) return { ok: true, detail: `post by ${quoted(thread.root_post)}, reply by ${quoted(reply)}` };
+	}
 	return { ok: false, detail: `no board thread of a team lead holds a reply of another team lead with ${JSON.stringify(marker)}` };
 }
