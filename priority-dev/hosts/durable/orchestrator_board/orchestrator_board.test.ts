@@ -101,6 +101,16 @@ describe("subscriptions of the orchestrator", () => {
 			expect(result.details).toMatchObject({ target_agent: "/root", enabled });
 		}
 	});
+
+	it("subscribes and unsubscribes itself by its own address as target_agent", async () => {
+		const host = await openHost();
+		const { threadId } = await seedThread(host.harness, host.orchestratorId);
+		for (const [action, enabled] of [["subscribe", true], ["unsubscribe", false]] as const) {
+			const result = await orchestratorCall(host, { action, thread_id: threadId, target_agent: "/root" });
+			expect(result.isError, result.text).toBe(false);
+			expect(result.details).toMatchObject({ target_agent: "/root", enabled });
+		}
+	});
 });
 
 describe("a store made before the orchestrator had the board", () => {
