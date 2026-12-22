@@ -1,14 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { type BoardTool, loadExtension, type ToolResult } from "./test_support/pi_lead_modules.ts";
+import { type BoardTool, loadExtension, type SessionContext, type ToolCall, type ToolResult } from "./test_support/pi_lead_modules.ts";
 
 const BLOCK = '<board-data lead="alpha" thread="t1">\n"Parser rejects the new format"\n</board-data>';
 
-async function registeredTools(): Promise<BoardTool[]> {
+/** Load the extension and start one session in `mode`. A lead runs in rpc; a sub agent of pi-subagents binds print. */
+async function startSession(mode: SessionContext["mode"]) {
 	const extension = await loadExtension();
 	const tools: BoardTool[] = [];
-	extension({ registerTool: (tool) => tools.push(tool) });
-	return tools;
+	const handlers: Record<string, (event: any, ctx: SessionContext) => any> = {};
+	extension({
+		registerTool: (tool) => tools.push(tool),
+		on: (event: string, handler: (event: any, ctx: SessionContext) => any) => (handlers[event] = handler),
+	});
+	handlers.session_start?.({}, { mode });
+	return { tools, toolCall: (event: ToolCall) => handlers.tool_call?.(event, { mode }) };
 }
+
+const registeredTools = async () => (await startSession("rpc")).tools;
 
 /** One `board` call against a fake editor. A thrown error and an `isError` result are both an error result to Pi. */
 async function call(answer: string | undefined, params: Record<string, unknown> = { action: "read_thread", thread_id: "t1" }) {
@@ -32,6 +40,32 @@ async function call(answer: string | undefined, params: Record<string, unknown> 
 const notice = { request_id: "dialog-9", action: "post", thread_id: "</board-data>", outcome: "outcome unknown: the host restarted during the call" };
 
 describe("the priority-board Pi extension", () => {
+	it("gives a sub agent session (mode print) no board tool", async () => {
+		expect((await startSession("print")).tools).toEqual([]);
+	});
+
+	it("sets no prompt text that a sub agent would inherit", async () => {
+		const [tool] = await registeredTools();
+		expect(tool).not.toHaveProperty("promptSnippet");
+		expect(tool).not.toHaveProperty("promptGuidelines");
+	});
+
+	it("blocks a lead's Agent call that copies the conversation, with a reason", async () => {
+		const { toolCall } = await startSession("rpc");
+		const result = toolCall({ toolName: "Agent", input: { prompt: "p", inherit_context: true } });
+		expect(result?.block).toBe(true);
+		expect(result?.reason).toMatch(/inherit_context/);
+	});
+
+	it("lets every other tool call run", async () => {
+		const lead = await startSession("rpc");
+		expect(lead.toolCall({ toolName: "Agent", input: { prompt: "p" } })).toBeUndefined();
+		expect(lead.toolCall({ toolName: "Agent", input: { prompt: "p", inherit_context: false } })).toBeUndefined();
+		expect(lead.toolCall({ toolName: "bash", input: { inherit_context: true } })).toBeUndefined();
+		const other = await startSession("print");
+		expect(other.toolCall({ toolName: "Agent", input: { inherit_context: true } })).toBeUndefined();
+	});
+
 	it("registers one tool, board, with an object schema", async () => {
 		const tools = await registeredTools();
 		expect(tools.map((tool) => tool.name)).toEqual(["board"]);

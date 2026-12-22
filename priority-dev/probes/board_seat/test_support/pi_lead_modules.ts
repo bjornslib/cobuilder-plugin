@@ -10,7 +10,15 @@ export type BoardTool = {
 	parameters: { type?: string; properties?: Record<string, unknown> };
 	execute(id: string, params: Record<string, unknown>, signal: AbortSignal | undefined, update: undefined, ctx: ToolContext): Promise<ToolResult>;
 };
-export type PriorityBoardExtension = (pi: { registerTool(tool: BoardTool): void }) => void;
+export type SessionContext = { mode: "tui" | "rpc" | "json" | "print" };
+export type ToolCall = { toolName: string; input: Record<string, unknown> };
+export type ToolCallBlock = { block?: boolean; reason?: string };
+export type PriorityBoardPi = {
+	registerTool(tool: BoardTool): void;
+	on(event: "session_start", handler: (event: unknown, ctx: SessionContext) => void): void;
+	on(event: "tool_call", handler: (event: ToolCall, ctx: SessionContext) => ToolCallBlock | undefined): void;
+};
+export type PriorityBoardExtension = (pi: PriorityBoardPi) => void;
 
 /** `pi_dialog_answer.ts`: answer one parsed stdout event of a lead's Pi process. */
 export type AnswerBoardDialog = (
