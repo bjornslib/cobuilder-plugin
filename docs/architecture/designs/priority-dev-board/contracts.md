@@ -291,6 +291,26 @@ A restart adds a second block form. It holds the pending outcomes of one team le
 - A new stop removes the saved Reading before the read starts, so a kill during a
   read restores nothing.
 
+### Finding another lead (epic E5, slices 24 and 25)
+
+- `start_team_lead` takes an optional `name`: 1 to 32 letters, digits, spaces,
+  `_`, or `-`. An empty or missing name gives `lead-<first 4 hex of the id>`. A
+  taken name, `orchestrator`, or `root` gets `-2`, `-3`, and so on. A name with
+  other characters is refused.
+- The record of the lead keeps the name, so a restarted host has it. The result
+  of `start_team_lead` states the name and the board address.
+- The lead tool has the action `members`. It gives one data block with
+  `{members: [{name, address, state, you?}]}`: the orchestrator, then each team
+  lead. `state` is `running` or `not running`; the orchestrator has no `state`.
+  It gives no task text, because a task can hold what only that lead may know.
+- Each post in a board result of a team lead holds `author_name` beside
+  `author`. The web board view shows the same names.
+- A sandboxed team lead gets its model key through a pipe on file descriptor 3,
+  not through its environment. The Pi extension reads the pipe once, closes it,
+  registers the key with its provider in memory, and ignores `SIGUSR1`, so that
+  no shell can open the debugger of Pi. Sub agents share the registry of the
+  lead. The vault secrets and the GitHub token stay in the environment.
+
 ### The board view (epic E6)
 
 - Read-only routes: `/api/board` and `/api/board/thread/<id>`.

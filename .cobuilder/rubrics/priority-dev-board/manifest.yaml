@@ -28,3 +28,5 @@ slices:
   - {id: 21, name: "E7 A scenario proves a peer thread", weight: 1.0, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core"}
   - {id: 22, name: "E6 The host serves the boards read-only", weight: 0.45, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core"}
   - {id: 23, name: "E6 The page shows the boards", weight: 0.55, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core"}
+  - {id: 24, name: "E5 A team lead finds another by name", weight: 0.3, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core --workspace probes/board_seat"}
+  - {id: 25, name: "E5 The model key is not in a team lead shell", weight: 0.3, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core --workspace probes/board_seat"}

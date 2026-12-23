@@ -38,3 +38,19 @@ steer" and "Policy action".
 
 - The hold trusts the reader. A missed question does not hold the lead.
 - A steer to a lead whose process exited is refused. The post stays on the board.
+
+## Extension: find a lead, and keep the key out of its shell
+
+A live test of the engineer on 2026-12-23 showed both gaps. A lead could not
+find a lead that had not posted. Its `env` command printed the model key.
+
+| Slice | What | Files |
+|---|---|---|
+| 24 | Names and the `members` action | `goal_delivery/`, `team_lead_board/`, `team_lead_registry/`, `board_view/`, `team_lead_extension/` |
+| 25 | The key comes by a pipe | `secret_sharing/team_lead_launch.sh`, `team_lead_extension/` |
+
+The rules are in `contracts.md`, "Finding another lead".
+
+Limit of slice 25: a lead runs as the same user as its Pi. The studio blocks a
+child from reading the memory of its parent (`ptrace_scope` 1). The slice is not
+a boundary against a lead that attacks the host machine.
