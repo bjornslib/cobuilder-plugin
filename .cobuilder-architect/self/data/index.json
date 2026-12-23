@@ -1,8 +1,8 @@
 {
   "schema_version": "1.7",
-  "built_at": "2026-12-22T23:44:54Z",
+  "built_at": "2026-12-23T00:24:35Z",
   "sources": {
-    "git_head": "59a8e08b632f0716b745c560411a08c9b2d8c8b6",
+    "git_head": "0a4c8cbd5ebf3048a2650d8019c70d3d32a3665f",
     "trees": {
       "docs/architecture/adr": "sha256:95a5f1af5350b9c661c7ea36e10b917f0fb848fe788f865ae31a8d583720dba3",
       "docs/architecture/designs": "sha256:b3f9e635989c93637f1f46d57595773fe3d460fbbae6d5d8671ad38fef83600d",
@@ -11996,7 +11996,18 @@
       "review-findings-feedback": {
         "stage_source": "tracker",
         "next_ready": null,
-        "pull_requests": []
+        "pull_requests": [
+          {
+            "ref": "pr-69",
+            "number": 69,
+            "state": "open",
+            "epics": [
+              "review-findings-feedback/E2",
+              "review-findings-feedback/E3",
+              "review-findings-feedback/E1"
+            ]
+          }
+        ]
       },
       "review-flight-deck": {
         "stage_source": "tracker",
