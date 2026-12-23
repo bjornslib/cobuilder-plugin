@@ -1,7 +1,7 @@
 // The Pi extension of a team lead: one tool, `board`. A call is one `editor` dialog on stdout, and the host answers it on stdin
 // (contracts.md, "The RPC request of a team lead"). The file is copied alone into the lead's agent folder, so it has no relative import.
 // It imports only Node built-ins and Pi itself, which Pi gives to every extension.
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { closeSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { DefaultPackageManager, getAgentDir, parseFrontmatter, SettingsManager } from "@earendil-works/pi-coding-agent";
 
@@ -18,6 +18,7 @@ type Registry = { spawn(pi: unknown, ctx: unknown, type: string, prompt: string,
 type Pi = {
 	events: { on(channel: string, handler: (data: unknown) => void): void };
 	registerTool(tool: object): void;
+	registerProvider(name: string, config: { apiKey: string }): void;
 	on(event: "session_start", handler: (event: unknown, ctx: SessionContext) => void): void;
 	on(event: "tool_call", handler: (event: ToolCall, ctx: SessionContext) => { block: true; reason: string } | undefined): void;
 	on(event: "input", handler: (event: Input, ctx: SessionContext) => Rewrite): void;
@@ -187,12 +188,47 @@ function guardRegistry(): void {
 	registry.spawn = (pi, ctx, type, prompt, options) => spawn(pi, ctx, type, prompt, noCopy(options));
 }
 
+const KEY_PROVIDERS: Record<string, string> = { OPENROUTER_API_KEY: "openrouter", NVIDIA_API_KEY: "nvidia", OLLAMA_API_KEY: "ollama" };
+
+/** Pi reads a configured `apiKey` as a template: a leading `!` runs a command and `$` names a variable. `$$` and `$!` are the literals. */
+const literalKey = (key: string) => key.replaceAll("$", "$$$$").replace(/^!/, "$$!");
+
+/**
+ * The launch script puts the model keys on a pipe on fd 3 and says so with `PRIORITY_KEY_FD`. Read it once, so that no shell of the lead
+ * holds a key. Without the marker, fd 3 is something else: a later load in this process leaves it alone.
+ */
+function takeModelKeys(pi: Pi): void {
+	if (process.env.PRIORITY_KEY_FD !== "3") return;
+	delete process.env.PRIORITY_KEY_FD;
+	let lines: string[];
+	try {
+		lines = readFileSync(3, "utf8").split("\n");
+	} finally {
+		closeSync(3);
+	}
+	for (const line of lines) {
+		const equals = line.indexOf("=");
+		const provider = KEY_PROVIDERS[line.slice(0, equals)];
+		const key = line.slice(equals + 1);
+		if (provider !== undefined && key !== "") pi.registerProvider(provider, { apiKey: literalKey(key) });
+	}
+}
+
+/** A listener keeps Node from opening its debugger on `SIGUSR1`, which would let a shell read the keys from memory. One per process. */
+function ignoreDebuggerSignal(): void {
+	const shared = globalThis as { [key: symbol]: unknown };
+	const ignore = (shared[Symbol.for("priority-board:sigusr1")] ??= () => {}) as () => void;
+	if (!process.listeners("SIGUSR1").includes(ignore)) process.on("SIGUSR1", ignore);
+}
+
 /**
  * Only the team lead runs in `--mode rpc`. A sub agent session of pi-subagents loads this file again from the same agent folder in mode
  * print, so it gets no tool. It inherits `promptSnippet` and `promptGuidelines`, so the tool sets neither. That sub agent session also
  * removes a copied conversation from its own prompt. A sub agent with extensions off loads nothing, so the lead blocks the copy too.
  */
 export default function priorityBoard(pi: Pi): void {
+	ignoreDebuggerSignal();
+	takeModelKeys(pi);
 	// The other spawn with no `Agent` call is the `subagents:rpc:spawn` event. The bus calls its listeners in the order they were added,
 	// with one shared object, and pi-subagents adds its own at `session_start`. So this one, added at load, can change the options first.
 	pi.events.on("subagents:rpc:spawn", (data) => {

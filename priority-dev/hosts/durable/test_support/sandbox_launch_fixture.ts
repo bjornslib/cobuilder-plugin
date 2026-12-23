@@ -38,7 +38,9 @@ while (i < argv.length) {
   i += 1 + n;
 }
 const inner = argv.slice(i);
-const r = cp.spawnSync(inner[0], inner.slice(1), { env, cwd, stdio: "inherit" });
+// Bubblewrap keeps inherited descriptors. Node passes only 0 to 2 on, so hand the key pipe on 3 on by name.
+const fd3 = env.PRIORITY_KEY_FD === "3";
+const r = cp.spawnSync(inner[0], inner.slice(1), { env, cwd, stdio: fd3 ? [0, 1, 2, 3] : "inherit" });
 process.exit(r.status ?? 1);
 `;
 }

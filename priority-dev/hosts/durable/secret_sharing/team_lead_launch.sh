@@ -1,6 +1,7 @@
 # Start pi (or git) with only the named vault files and the named model key variables in its environment.
 # Arguments: vaultDir envFile piPath secretCount keyCount sandboxMode extensionFile extensionText, mode settings, then secret names, key names, and pi arguments.
 # An extensionFile that is not empty gets extensionText before pi starts.
+# A team lead with the extension (modes 0 and 1) gets the provider model keys through a pipe on fd 3, not through its environment.
 # Modes: 0 pi, 1 team lead in bubblewrap, 2 inspector in bubblewrap, 3 pi in a folder, 4 git in bubblewrap (only its writable folders and its work folder).
 set -eu
 vault=$1
@@ -93,6 +94,13 @@ while [ "$i" -lt "$secret_count" ]; do
   fi
 done
 
+key_pipe=0
+key_lines=
+if [ -n "$extension_file" ] && { [ "$sandbox_mode" = 0 ] || [ "$sandbox_mode" = 1 ]; }; then
+  key_pipe=1
+  unset OPENROUTER_API_KEY NVIDIA_API_KEY OLLAMA_API_KEY
+fi
+
 i=0
 while [ "$i" -lt "$key_count" ]; do
   key=$1
@@ -112,8 +120,17 @@ while [ "$i" -lt "$key_count" ]; do
       dotenv_value=${dotenv_value%\'}
       ;;
   esac
-  export "$key=$dotenv_value"
+  case $key_pipe:$key in
+    1:OPENROUTER_API_KEY | 1:NVIDIA_API_KEY | 1:OLLAMA_API_KEY) key_lines+="$key=$dotenv_value"$'\n' ;;
+    *) export "$key=$dotenv_value" ;;
+  esac
 done
+
+# A pipe, so the keys are in no file and no argument list: printf is a builtin. The extension reads fd 3 once.
+if [ "$key_pipe" = 1 ]; then
+  exec 3< <(printf '%s' "$key_lines")
+  export PRIORITY_KEY_FD=3
+fi
 
 # The team lead can write in its agent folder, and this runs outside its sandbox: follow no link that it left there.
 install_extension() {
