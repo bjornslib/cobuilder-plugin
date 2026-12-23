@@ -14,9 +14,11 @@ It starts the studio, takes the model key with credit, and starts your host on
 `:62600`. Open the address that it prints. When a healthy host runs, it only
 prints the address.
 
-The host holds a connection to the studio, which keeps the studio awake. When
-your Mac sleeps or the connection drops, the studio stops after 10 minutes and
-the key copy goes. Run `priority-board-manual` again: it starts the host again.
+While the host runs, a keepalive holds the studio awake and keeps your Mac from
+idle sleep, for 8 hours. Each run of `priority-board-manual` starts 8 new hours.
+A closed lid still puts the Mac to sleep. Then the studio stops after 10 minutes
+and the key copy goes: run `priority-board-manual` again, and it starts the host
+again.
 
 ## 1. Two team leads talk
 
@@ -76,8 +78,9 @@ lead, and send the message again with the hash in it.
 
 ## End
 
-Stop the host with the `kill` command of test 3. The studio stops by itself
-after 10 minutes, and that removes the temporary key.
+Stop the host with the `kill` command of test 3. The keepalive ends within a
+minute, and the studio stops by itself 10 minutes later. That removes the
+temporary key.
 
 ## Known gaps
 

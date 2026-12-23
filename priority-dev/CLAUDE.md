@@ -26,6 +26,21 @@ LIGHTNING_TEAMSPACE=language-model lightning studio stop agencheck-voice
 When `ssh lightning` says that the studio is not running, start it with the
 command above, then connect again. Stop the studio when the live runs end.
 
+### Keepalive
+
+The studio stops 10 minutes after the last connection, and a stop wipes its
+memory. `tools/studio_keepalive.sh <pid> [seconds]` holds one `ssh` session open
+while the process `<pid>` runs, opens it again when it drops, and keeps the Mac
+from idle sleep. It gives up after 8 hours, so a forgotten host costs no more
+than that. It never starts a stopped studio. Run it next to each host that uses
+the studio:
+
+```
+tools/studio_keepalive.sh <host pid> &
+```
+
+A host opens its own connection again after a drop, the next time it needs one.
+
 ### After each start
 
 The studio keeps its disk, but the two Pi installs come back without
