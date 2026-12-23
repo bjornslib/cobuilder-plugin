@@ -66,7 +66,7 @@ def stated_interpreter(tool_path: Path) -> str | None:
     bundled scripts do this), and the OS then cannot exec the file. Read the
     first few lines and return the interpreter a python shebang asks for."""
     try:
-        with open(tool_path) as f:
+        with open(tool_path, encoding="utf-8", errors="replace") as f:
             for _ in range(5):
                 line = f.readline()
                 if not line:

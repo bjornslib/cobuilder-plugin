@@ -471,6 +471,7 @@ section { margin-bottom: 64px; }
   <a href="#scaling"><div class="chip"><span class="risk-dot medium"></span> Scaling (1)</div></a>
   <a href="#debt"><div class="chip"><span class="risk-dot medium"></span> Technical Debt (1)</div></a>
   <a href="#passed"><div class="chip"><span class="risk-dot safe"></span> Passed (1)</div></a>
+  <a href="#findings-by-type"><div class="chip"><span class="risk-dot risk"></span> Findings by type</div></a>
   <a href="architecture-review-YYYY-MM-DD-founder.html"><div class="chip" style="background:rgba(106,140,175,0.12);border-color:rgba(106,140,175,0.4);"><span class="risk-dot" style="background:var(--sky);"></span> Founder Report &rarr;</div></a>
 </nav>
 
@@ -613,6 +614,14 @@ section { margin-bottom: 64px; }
       <p>Unit test coverage for core business rules is 87%. Integration tests exist for all external adapters. The test suite runs in CI under 4 minutes.</p>
     </div>
   </div>
+</section>
+
+<!-- FINDINGS BY TYPE: the render command writes the blocks between the marker pair -->
+<section id="findings-by-type">
+  <div class="sec-head"><div class="num">08</div><h2>Findings by type</h2></div>
+  <p class="sec-intro">One block for each finding type of the joined findings record. The render command writes the blocks between the marker pair.</p>
+  <!-- review-findings:begin -->
+  <!-- review-findings:end -->
 </section>
 
 <!-- FOOTER -->

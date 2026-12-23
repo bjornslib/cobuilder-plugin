@@ -1,0 +1,45 @@
+%% ADR-0051 proposal. No pull request exists. Each command of review_findings.py is a prediction.
+%% The score step reads no judgment and no mark, so it has no message in this diagram.
+sequenceDiagram
+    participant Person
+    participant Agent as Review session
+    participant Subs as Judging sub agents
+    participant Tool as review_findings.py
+    participant Record as review-findings.json
+    participant Page as Technical report page
+    participant Backlog as Propose a backlog design
+
+    Agent->>Tool: join with the two scan records
+    Tool->>Record: writes one row for each finding with mark null
+    Agent->>Subs: judge the findings in shards
+    Subs-->>Agent: judgment files with debt, accepted, or false
+    Agent->>Tool: join with the judgment files
+    Tool->>Record: writes the judgments
+    Agent->>Tool: render
+    Tool->>Record: reads the record
+    Tool-->>Page: one finding type block for each type
+    Agent-->>Person: gives the path of the technical report
+
+    Person->>Page: reads three examples and opens the closed list
+    Person->>Page: reads the preselected marks and changes the ones that they disagree with
+    Person->>Page: selects Copy
+    alt the clipboard accepts the write
+        Page-->>Person: the marks file is on the clipboard
+    else the clipboard refuses the write
+        Page-->>Person: a text box shows the marks file
+    end
+    Person->>Agent: pastes the marks file into the chat
+    Agent->>Agent: saves review-marks-date.json
+
+    Agent->>Tool: gate with the record and the marks file
+    alt a duplicate key or a bad mark value
+        Tool-->>Agent: fail, and the record does not change
+        Agent-->>Person: names the keys to correct
+    else the marks file passes
+        Tool->>Record: writes the effective marks
+        Tool-->>Agent: applied count, stale keys and stale file hashes, and warnings
+        Note over Tool,Record: an undecided mark never becomes fix
+        Agent->>Backlog: start the backlog step
+        Backlog->>Record: reads the findings whose mark is fix
+        Backlog-->>Person: proposes the backlog groups
+    end

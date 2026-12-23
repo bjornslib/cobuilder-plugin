@@ -1,0 +1,1859 @@
+{
+  "schema": 1,
+  "commit": "97b792b20e5e798efc4a2c803d8e6b2e244bc9eb",
+  "since": null,
+  "window_days": 90,
+  "findings": [
+    {
+      "key": "crowded-folder|shared",
+      "signal": "crowded-folder",
+      "path": "shared/_bundle_meta.py",
+      "folder": "shared",
+      "facts": {
+        "count": 23,
+        "limit": 20,
+        "families": "migrate (2), structure (2)"
+      },
+      "changes": 27
+    },
+    {
+      "key": "crowded-folder|shared/tracker_port",
+      "signal": "crowded-folder",
+      "path": "shared/tracker_port/__init__.py",
+      "folder": "shared/tracker_port",
+      "facts": {
+        "count": 40,
+        "limit": 20,
+        "families": "beads (14), fake (5), plan (4), repair (2), sync (2)"
+      },
+      "changes": 27
+    },
+    {
+      "key": "duplicate-group|plugins/artifact/scripts/export_artifact.py, plugins/artifact/scripts/export_index.py, plugins/pr/scripts/build_diagrams.py, plugins/pr/scripts/extract_diffs.py, plugins/pr/scripts/extract_story.py, plugins/pr/scripts/generate_audio.py, plugins/pr/scripts/generate_prompts.py, plugins/pr/scripts/render_review.py, shared/build_index.py, shared/validate_decision_state.py, shared/verify_bundle.py",
+      "signal": "duplicate-group",
+      "path": "plugins/artifact/scripts/export_artifact.py",
+      "folder": "plugins/artifact/scripts",
+      "facts": {
+        "size": 37,
+        "count": 11,
+        "members": [
+          "plugins/artifact/scripts/export_artifact.py",
+          "plugins/artifact/scripts/export_index.py",
+          "plugins/pr/scripts/build_diagrams.py",
+          "plugins/pr/scripts/extract_diffs.py",
+          "plugins/pr/scripts/extract_story.py",
+          "plugins/pr/scripts/generate_audio.py",
+          "plugins/pr/scripts/generate_prompts.py",
+          "plugins/pr/scripts/render_review.py",
+          "shared/build_index.py",
+          "shared/validate_decision_state.py",
+          "shared/verify_bundle.py"
+        ]
+      },
+      "changes": 27
+    },
+    {
+      "key": "name-stem-cluster|shared/tracker_port|beads",
+      "signal": "name-stem-cluster",
+      "path": "shared/tracker_port/beads.py",
+      "folder": "shared/tracker_port",
+      "facts": {
+        "stem": "beads",
+        "count": 14,
+        "examples": "beads.py, beads_claim_next.py, beads_lookup.py, beads_migrate.py, beads_migrate_chains.py"
+      },
+      "changes": 27
+    },
+    {
+      "key": "name-stem-cluster|shared/tracker_port|fake",
+      "signal": "name-stem-cluster",
+      "path": "shared/tracker_port/fake.py",
+      "folder": "shared/tracker_port",
+      "facts": {
+        "stem": "fake",
+        "count": 5,
+        "examples": "fake.py, fake_activity.py, fake_pull_requests.py, fake_repair.py, fake_support.py"
+      },
+      "changes": 27
+    },
+    {
+      "key": "name-stem-cluster|shared/tracker_port|plan",
+      "signal": "name-stem-cluster",
+      "path": "shared/tracker_port/plan_epic_rows.py",
+      "folder": "shared/tracker_port",
+      "facts": {
+        "stem": "plan",
+        "count": 4,
+        "examples": "plan_epic_rows.py, plan_program.py, plan_records.py, plan_texts.py"
+      },
+      "changes": 27
+    },
+    {
+      "key": "crowded-folder|tests",
+      "signal": "crowded-folder",
+      "path": "tests/_beads_edges_support.py",
+      "folder": "tests",
+      "facts": {
+        "count": 213,
+        "limit": 20,
+        "families": "beads (6), migrate (3), tracker (3), viewer (3), program (2)"
+      },
+      "changes": 17
+    },
+    {
+      "key": "name-stem-cluster|tests|beads",
+      "signal": "name-stem-cluster",
+      "path": "tests/_beads_edges_support.py",
+      "folder": "tests",
+      "facts": {
+        "stem": "beads",
+        "count": 6,
+        "examples": "_beads_edges_support.py, _beads_mapping_seed_support.py, _beads_mapping_support.py, _beads_pr_support.py, _beads_ready_support.py"
+      },
+      "changes": 17
+    },
+    {
+      "key": "name-stem-cluster|tests|migrate",
+      "signal": "name-stem-cluster",
+      "path": "tests/_migrate_live_support.py",
+      "folder": "tests",
+      "facts": {
+        "stem": "migrate",
+        "count": 3,
+        "examples": "_migrate_live_support.py, _migrate_sim.py, _migrate_support.py"
+      },
+      "changes": 17
+    },
+    {
+      "key": "name-stem-cluster|tests|tracker",
+      "signal": "name-stem-cluster",
+      "path": "tests/_tracker_cli_support.py",
+      "folder": "tests",
+      "facts": {
+        "stem": "tracker",
+        "count": 3,
+        "examples": "_tracker_cli_support.py, _tracker_contract_support.py, _tracker_port_support.py"
+      },
+      "changes": 17
+    },
+    {
+      "key": "name-stem-cluster|tests|viewer",
+      "signal": "name-stem-cluster",
+      "path": "tests/_viewer_habit_residuals.py",
+      "folder": "tests",
+      "facts": {
+        "stem": "viewer",
+        "count": 3,
+        "examples": "_viewer_habit_residuals.py, _viewer_habit_slices.py, _viewer_kept_comments.py"
+      },
+      "changes": 17
+    },
+    {
+      "key": "crowded-folder|plugins/artifact/viewer/src/shell",
+      "signal": "crowded-folder",
+      "path": "plugins/artifact/viewer/src/shell/App.drawer.test.tsx",
+      "folder": "plugins/artifact/viewer/src/shell",
+      "facts": {
+        "count": 66,
+        "limit": 20,
+        "families": "work (2)"
+      },
+      "changes": 16
+    },
+    {
+      "key": "twin-name|app",
+      "signal": "twin-name",
+      "path": "plugins/artifact/viewer/src/App.tsx",
+      "folder": "plugins/artifact/viewer/src",
+      "facts": {
+        "stem": "app",
+        "count": 2,
+        "members": [
+          "plugins/artifact/viewer/src/App.tsx",
+          "plugins/artifact/viewer/src/shell/App.tsx"
+        ]
+      },
+      "changes": 16
+    },
+    {
+      "key": "co-change|plugins/cobuilder-full-lifecycle/commands/install.md, plugins/cobuilder-full-lifecycle/skills/cobuilder-setup/SKILL.md",
+      "signal": "co-change",
+      "path": "plugins/cobuilder-full-lifecycle/commands/install.md",
+      "folder": "plugins/cobuilder-full-lifecycle/commands",
+      "facts": {
+        "support": 5,
+        "count": 2,
+        "members": [
+          "plugins/cobuilder-full-lifecycle/commands/install.md",
+          "plugins/cobuilder-full-lifecycle/skills/cobuilder-setup/SKILL.md"
+        ]
+      },
+      "changes": 14
+    },
+    {
+      "key": "name-stem-cluster|plugins/implement/scripts|tracker",
+      "signal": "name-stem-cluster",
+      "path": "plugins/implement/scripts/tracker_reminder.py",
+      "folder": "plugins/implement/scripts",
+      "facts": {
+        "stem": "tracker",
+        "count": 4,
+        "examples": "tracker_reminder.py, tracker_sync_check.py, tracker_sync_common.py, tracker_sync_flush.py"
+      },
+      "changes": 14
+    },
+    {
+      "key": "twin-name|model",
+      "signal": "twin-name",
+      "path": "plugins/artifact/viewer/src/shell/board/model.ts",
+      "folder": "plugins/artifact/viewer/src/shell/board",
+      "facts": {
+        "stem": "model",
+        "count": 2,
+        "members": [
+          "plugins/artifact/viewer/src/shell/board/model.ts",
+          "plugins/artifact/viewer/src/shell/model.ts"
+        ]
+      },
+      "changes": 13
+    },
+    {
+      "key": "boundary-edge|shared/_bundle_meta.py|cobuilder-packaging",
+      "signal": "boundary-edge",
+      "path": "shared/_bundle_meta.py",
+      "folder": "shared",
+      "facts": {
+        "line": 48,
+        "text": "plugin_json = PLUGIN_ROOT / \".claude-plugin\" / \"plugin.json\"",
+        "from_context": "shared",
+        "to_context": "cobuilder-packaging",
+        "kind": "outside-allowed",
+        "rule": "allowed_dependencies of shared does not name cobuilder-packaging",
+        "in_comment": false,
+        "count": 2
+      },
+      "changes": 10
+    },
+    {
+      "key": "boundary-edge|shared/migrate_bundle.py|cobuilder-packaging",
+      "signal": "boundary-edge",
+      "path": "shared/migrate_bundle.py",
+      "folder": "shared",
+      "facts": {
+        "line": 286,
+        "text": "plugin_json = PLUGIN_ROOT / \".claude-plugin\" / \"plugin.json\"",
+        "from_context": "shared",
+        "to_context": "cobuilder-packaging",
+        "kind": "outside-allowed",
+        "rule": "allowed_dependencies of shared does not name cobuilder-packaging",
+        "in_comment": false
+      },
+      "changes": 10
+    },
+    {
+      "key": "duplicate-group|shared/_bundle_meta.py, shared/migrate_bundle.py",
+      "signal": "duplicate-group",
+      "path": "shared/_bundle_meta.py",
+      "folder": "shared",
+      "facts": {
+        "size": 6,
+        "count": 2,
+        "members": [
+          "shared/_bundle_meta.py",
+          "shared/migrate_bundle.py"
+        ]
+      },
+      "changes": 10
+    },
+    {
+      "key": "crowded-folder|plugins/artifact/viewer/src/shell/change",
+      "signal": "crowded-folder",
+      "path": "plugins/artifact/viewer/src/shell/change/AssessmentAnswer.tsx",
+      "folder": "plugins/artifact/viewer/src/shell/change",
+      "facts": {
+        "count": 22,
+        "limit": 20,
+        "families": "diff (5), assessment (3), frame (2), intent (2)"
+      },
+      "changes": 9
+    },
+    {
+      "key": "name-stem-cluster|plugins/artifact/viewer/src/shell/change|assessment",
+      "signal": "name-stem-cluster",
+      "path": "plugins/artifact/viewer/src/shell/change/AssessmentAnswer.tsx",
+      "folder": "plugins/artifact/viewer/src/shell/change",
+      "facts": {
+        "stem": "assessment",
+        "count": 3,
+        "examples": "AssessmentAnswer.tsx, AssessmentFindings.tsx, AssessmentParts.tsx"
+      },
+      "changes": 9
+    },
+    {
+      "key": "name-stem-cluster|plugins/artifact/viewer/src/shell/change|diff",
+      "signal": "name-stem-cluster",
+      "path": "plugins/artifact/viewer/src/shell/change/Diff.tsx",
+      "folder": "plugins/artifact/viewer/src/shell/change",
+      "facts": {
+        "stem": "diff",
+        "count": 5,
+        "examples": "Diff.tsx, DiffFileList.tsx, DiffHunks.tsx, DiffPane.tsx, diffRow.tsx"
+      },
+      "changes": 9
+    },
+    {
+      "key": "twin-name|bundle",
+      "signal": "twin-name",
+      "path": "plugins/artifact/viewer/src/data/bundle.ts",
+      "folder": "plugins/artifact/viewer/src/data",
+      "facts": {
+        "stem": "bundle",
+        "count": 2,
+        "members": [
+          "plugins/artifact/viewer/src/data/bundle.ts",
+          "plugins/artifact/viewer/src/shell/change/levels/bundle.ts"
+        ]
+      },
+      "changes": 9
+    },
+    {
+      "key": "twin-name|sections",
+      "signal": "twin-name",
+      "path": "plugins/artifact/viewer/src/shell/change/sections.tsx",
+      "folder": "plugins/artifact/viewer/src/shell/change",
+      "facts": {
+        "stem": "sections",
+        "count": 7,
+        "members": [
+          "plugins/artifact/viewer/src/shell/change/sections.tsx",
+          "plugins/artifact/viewer/src/shell/hooks/sections.ts",
+          "plugins/artifact/viewer/src/shell/model/sections.ts",
+          "plugins/artifact/viewer/src/shell/panels/architecture/sections.tsx",
+          "plugins/artifact/viewer/src/shell/panels/intent/sections.tsx",
+          "plugins/artifact/viewer/src/shell/panels/problemSolution/sections.tsx",
+          "plugins/artifact/viewer/src/shell/sections.tsx"
+        ]
+      },
+      "changes": 9
+    },
+    {
+      "key": "consumer-locality|plugins/artifact/viewer/src/shell/sections.tsx",
+      "signal": "consumer-locality",
+      "path": "plugins/artifact/viewer/src/shell/sections.tsx",
+      "folder": "plugins/artifact/viewer/src/shell",
+      "facts": {
+        "importers_by_folder": {
+          "plugins/artifact/viewer/src/shell/panels": 3
+        },
+        "sole_consumer_folder": "plugins/artifact/viewer/src/shell/panels"
+      },
+      "changes": 8
+    },
+    {
+      "key": "crowded-folder|plugins/artifact/viewer/src/shell/app",
+      "signal": "crowded-folder",
+      "path": "plugins/artifact/viewer/src/shell/app/ChangePaged.tsx",
+      "folder": "plugins/artifact/viewer/src/shell/app",
+      "facts": {
+        "count": 22,
+        "limit": 20,
+        "families": "level (3), paged (2), travel (2)"
+      },
+      "changes": 6
+    },
+    {
+      "key": "crowded-folder|plugins/artifact/viewer/src/shell/board",
+      "signal": "crowded-folder",
+      "path": "plugins/artifact/viewer/src/shell/board/BoardControls.test.tsx",
+      "folder": "plugins/artifact/viewer/src/shell/board",
+      "facts": {
+        "count": 39,
+        "limit": 20,
+        "families": "use (3), epic (2), program (2)"
+      },
+      "changes": 6
+    },
+    {
+      "key": "crowded-folder|shared/structure",
+      "signal": "crowded-folder",
+      "path": "shared/structure/__init__.py",
+      "folder": "shared/structure",
+      "facts": {
+        "count": 29,
+        "limit": 20,
+        "families": "repo (6), slice (4)"
+      },
+      "changes": 6
+    },
+    {
+      "key": "name-stem-cluster|plugins/artifact/viewer/src/shell/app|level",
+      "signal": "name-stem-cluster",
+      "path": "plugins/artifact/viewer/src/shell/app/LevelHeading.tsx",
+      "folder": "plugins/artifact/viewer/src/shell/app",
+      "facts": {
+        "stem": "level",
+        "count": 3,
+        "examples": "LevelHeading.tsx, levelMotion.tsx, levelParts.tsx"
+      },
+      "changes": 6
+    },
+    {
+      "key": "name-stem-cluster|shared/structure|repo",
+      "signal": "name-stem-cluster",
+      "path": "shared/structure/repo.py",
+      "folder": "shared/structure",
+      "facts": {
+        "stem": "repo",
+        "count": 6,
+        "examples": "repo.py, repo_folders.py, repo_groups.py, repo_rank.py, repo_signals.py"
+      },
+      "changes": 6
+    },
+    {
+      "key": "name-stem-cluster|shared/structure|slice",
+      "signal": "name-stem-cluster",
+      "path": "shared/structure/slice_drift.py",
+      "folder": "shared/structure",
+      "facts": {
+        "stem": "slice",
+        "count": 4,
+        "examples": "slice_drift.py, slice_edges.py, slice_reuse.py, slice_vocab.py"
+      },
+      "changes": 6
+    },
+    {
+      "key": "twin-name|config",
+      "signal": "twin-name",
+      "path": "shared/structure/config.py",
+      "folder": "shared/structure",
+      "facts": {
+        "stem": "config",
+        "count": 2,
+        "members": [
+          "shared/structure/config.py",
+          "shared/tracker_port/config.py"
+        ]
+      },
+      "changes": 6
+    },
+    {
+      "key": "twin-name|diff",
+      "signal": "twin-name",
+      "path": "plugins/artifact/viewer/src/shell/change/Diff.tsx",
+      "folder": "plugins/artifact/viewer/src/shell/change",
+      "facts": {
+        "stem": "diff",
+        "count": 2,
+        "members": [
+          "plugins/artifact/viewer/src/shell/change/Diff.tsx",
+          "plugins/artifact/viewer/src/shell/change/levels/diff.ts"
+        ]
+      },
+      "changes": 6
+    },
+    {
+      "key": "twin-name|frame",
+      "signal": "twin-name",
+      "path": "plugins/artifact/viewer/src/shell/app/frame.tsx",
+      "folder": "plugins/artifact/viewer/src/shell/app",
+      "facts": {
+        "stem": "frame",
+        "count": 2,
+        "members": [
+          "plugins/artifact/viewer/src/shell/app/frame.tsx",
+          "plugins/artifact/viewer/src/shell/change/Frame.tsx"
+        ]
+      },
+      "changes": 6
+    },
+    {
+      "key": "twin-name|joins",
+      "signal": "twin-name",
+      "path": "plugins/artifact/viewer/src/data/joins.ts",
+      "folder": "plugins/artifact/viewer/src/data",
+      "facts": {
+        "stem": "joins",
+        "count": 2,
+        "members": [
+          "plugins/artifact/viewer/src/data/joins.ts",
+          "plugins/artifact/viewer/src/data/types/joins.ts"
+        ]
+      },
+      "changes": 6
+    },
+    {
+      "key": "twin-name|sheet",
+      "signal": "twin-name",
+      "path": "plugins/artifact/viewer/src/components/ui/sheet.tsx",
+      "folder": "plugins/artifact/viewer/src/components/ui",
+      "facts": {
+        "stem": "sheet",
+        "count": 2,
+        "members": [
+          "plugins/artifact/viewer/src/components/ui/sheet.tsx",
+          "plugins/artifact/viewer/src/shell/Sheet.tsx"
+        ]
+      },
+      "changes": 6
+    },
+    {
+      "key": "twin-name|levels",
+      "signal": "twin-name",
+      "path": "plugins/artifact/viewer/src/shell/change/levels.ts",
+      "folder": "plugins/artifact/viewer/src/shell/change",
+      "facts": {
+        "stem": "levels",
+        "count": 2,
+        "members": [
+          "plugins/artifact/viewer/src/shell/change/levels.ts",
+          "plugins/artifact/viewer/src/shell/model/levels.ts"
+        ]
+      },
+      "changes": 5
+    },
+    {
+      "key": "consumer-locality|plugins/artifact/viewer/src/shell/panels/index.ts",
+      "signal": "consumer-locality",
+      "path": "plugins/artifact/viewer/src/shell/panels/index.ts",
+      "folder": "plugins/artifact/viewer/src/shell/panels",
+      "facts": {
+        "importers_by_folder": {
+          "plugins/artifact/viewer/src/shell/app": 2
+        },
+        "sole_consumer_folder": "plugins/artifact/viewer/src/shell/app"
+      },
+      "changes": 4
+    },
+    {
+      "key": "duplicate-group|shared/structure/boundary.py, shared/structure/slice_edges.py",
+      "signal": "duplicate-group",
+      "path": "shared/structure/boundary.py",
+      "folder": "shared/structure",
+      "facts": {
+        "size": 6,
+        "count": 2,
+        "members": [
+          "shared/structure/boundary.py",
+          "shared/structure/slice_edges.py"
+        ]
+      },
+      "changes": 4
+    },
+    {
+      "key": "name-stem-cluster|plugins/artifact/viewer/src/shell/model|rail",
+      "signal": "name-stem-cluster",
+      "path": "plugins/artifact/viewer/src/shell/model/railGroups.ts",
+      "folder": "plugins/artifact/viewer/src/shell/model",
+      "facts": {
+        "stem": "rail",
+        "count": 3,
+        "examples": "railGroups.ts, railRows.ts, railTypes.ts"
+      },
+      "changes": 4
+    },
+    {
+      "key": "name-stem-cluster|plugins/artifact/viewer/src/shell/sections|pull",
+      "signal": "name-stem-cluster",
+      "path": "plugins/artifact/viewer/src/shell/sections/pullRequestDetail.tsx",
+      "folder": "plugins/artifact/viewer/src/shell/sections",
+      "facts": {
+        "stem": "pull",
+        "count": 3,
+        "examples": "pullRequestDetail.tsx, pullRequestRows.tsx, pullRequests.tsx"
+      },
+      "changes": 4
+    },
+    {
+      "key": "twin-name|core",
+      "signal": "twin-name",
+      "path": "plugins/artifact/viewer/src/data/types/core.ts",
+      "folder": "plugins/artifact/viewer/src/data/types",
+      "facts": {
+        "stem": "core",
+        "count": 2,
+        "members": [
+          "plugins/artifact/viewer/src/data/types/core.ts",
+          "plugins/artifact/viewer/src/shell/app/state/core.ts"
+        ]
+      },
+      "changes": 4
+    },
+    {
+      "key": "twin-name|pullrequests",
+      "signal": "twin-name",
+      "path": "plugins/artifact/viewer/src/shell/panels/PullRequests.tsx",
+      "folder": "plugins/artifact/viewer/src/shell/panels",
+      "facts": {
+        "stem": "pullrequests",
+        "count": 2,
+        "members": [
+          "plugins/artifact/viewer/src/shell/panels/PullRequests.tsx",
+          "plugins/artifact/viewer/src/shell/sections/pullRequests.tsx"
+        ]
+      },
+      "changes": 4
+    },
+    {
+      "key": "twin-name|shipped",
+      "signal": "twin-name",
+      "path": "plugins/artifact/viewer/src/shell/panels/Shipped.tsx",
+      "folder": "plugins/artifact/viewer/src/shell/panels",
+      "facts": {
+        "stem": "shipped",
+        "count": 2,
+        "members": [
+          "plugins/artifact/viewer/src/shell/panels/Shipped.tsx",
+          "plugins/artifact/viewer/src/shell/sections/shipped.tsx"
+        ]
+      },
+      "changes": 4
+    },
+    {
+      "key": "consumer-locality|plugins/artifact/viewer/src/shell/app/railKeys.ts",
+      "signal": "consumer-locality",
+      "path": "plugins/artifact/viewer/src/shell/app/railKeys.ts",
+      "folder": "plugins/artifact/viewer/src/shell/app",
+      "facts": {
+        "importers_by_folder": {
+          "plugins/artifact/viewer/src/shell/app/state": 2
+        },
+        "sole_consumer_folder": "plugins/artifact/viewer/src/shell/app/state"
+      },
+      "changes": 3
+    },
+    {
+      "key": "duplicate-group|plugins/architect/scripts/check_design_svg.py, plugins/architect/scripts/check_options_report.py",
+      "signal": "duplicate-group",
+      "path": "plugins/architect/scripts/check_design_svg.py",
+      "folder": "plugins/architect/scripts",
+      "facts": {
+        "size": 6,
+        "count": 2,
+        "members": [
+          "plugins/architect/scripts/check_design_svg.py",
+          "plugins/architect/scripts/check_options_report.py"
+        ]
+      },
+      "changes": 3
+    },
+    {
+      "key": "duplicate-group|plugins/implement/scripts/tracker_sync_common.py, shared/tracker_port/sync_state.py",
+      "signal": "duplicate-group",
+      "path": "plugins/implement/scripts/tracker_sync_common.py",
+      "folder": "plugins/implement/scripts",
+      "facts": {
+        "size": 7,
+        "count": 2,
+        "members": [
+          "plugins/implement/scripts/tracker_sync_common.py",
+          "shared/tracker_port/sync_state.py"
+        ]
+      },
+      "changes": 3
+    },
+    {
+      "key": "generic-name|plugins/artifact/viewer/src/lib/utils.ts",
+      "signal": "generic-name",
+      "path": "plugins/artifact/viewer/src/lib/utils.ts",
+      "folder": "plugins/artifact/viewer/src/lib",
+      "facts": {
+        "stem": "utils"
+      },
+      "changes": 3
+    },
+    {
+      "key": "name-stem-cluster|plugins/artifact/viewer/src/shell/atoms|panel",
+      "signal": "name-stem-cluster",
+      "path": "plugins/artifact/viewer/src/shell/atoms/Panel.tsx",
+      "folder": "plugins/artifact/viewer/src/shell/atoms",
+      "facts": {
+        "stem": "panel",
+        "count": 3,
+        "examples": "Panel.tsx, panelModel.ts, panelParts.tsx"
+      },
+      "changes": 3
+    },
+    {
+      "key": "name-stem-cluster|plugins/artifact/viewer/src/shell/drawer|deck",
+      "signal": "name-stem-cluster",
+      "path": "plugins/artifact/viewer/src/shell/drawer/deckActions.ts",
+      "folder": "plugins/artifact/viewer/src/shell/drawer",
+      "facts": {
+        "stem": "deck",
+        "count": 7,
+        "examples": "deckActions.ts, deckChrome.tsx, deckKeys.ts, deckLanes.tsx, deckRow.tsx"
+      },
+      "changes": 3
+    },
+    {
+      "key": "name-stem-cluster|plugins/artifact/viewer/src/shell/sheet|adr",
+      "signal": "name-stem-cluster",
+      "path": "plugins/artifact/viewer/src/shell/sheet/AdrBody.tsx",
+      "folder": "plugins/artifact/viewer/src/shell/sheet",
+      "facts": {
+        "stem": "adr",
+        "count": 3,
+        "examples": "AdrBody.tsx, adrParts.tsx, adrRecord.tsx"
+      },
+      "changes": 3
+    },
+    {
+      "key": "twin-name|address",
+      "signal": "twin-name",
+      "path": "plugins/artifact/viewer/src/shell/app/state/address.ts",
+      "folder": "plugins/artifact/viewer/src/shell/app/state",
+      "facts": {
+        "stem": "address",
+        "count": 2,
+        "members": [
+          "plugins/artifact/viewer/src/shell/app/state/address.ts",
+          "plugins/artifact/viewer/src/shell/board/address.ts"
+        ]
+      },
+      "changes": 3
+    },
+    {
+      "key": "twin-name|blocks",
+      "signal": "twin-name",
+      "path": "plugins/artifact/viewer/src/shell/atoms/blocks.tsx",
+      "folder": "plugins/artifact/viewer/src/shell/atoms",
+      "facts": {
+        "stem": "blocks",
+        "count": 2,
+        "members": [
+          "plugins/artifact/viewer/src/shell/atoms/blocks.tsx",
+          "plugins/artifact/viewer/src/shell/markdown/blocks.tsx"
+        ]
+      },
+      "changes": 3
+    },
+    {
+      "key": "twin-name|board",
+      "signal": "twin-name",
+      "path": "plugins/artifact/viewer/src/data/board.ts",
+      "folder": "plugins/artifact/viewer/src/data",
+      "facts": {
+        "stem": "board",
+        "count": 2,
+        "members": [
+          "plugins/artifact/viewer/src/data/board.ts",
+          "plugins/artifact/viewer/src/data/types/board.ts"
+        ]
+      },
+      "changes": 3
+    },
+    {
+      "key": "twin-name|entities",
+      "signal": "twin-name",
+      "path": "plugins/artifact/viewer/src/data/bundle/entities.ts",
+      "folder": "plugins/artifact/viewer/src/data/bundle",
+      "facts": {
+        "stem": "entities",
+        "count": 2,
+        "members": [
+          "plugins/artifact/viewer/src/data/bundle/entities.ts",
+          "plugins/artifact/viewer/src/data/types/entities.ts"
+        ]
+      },
+      "changes": 3
+    },
+    {
+      "key": "twin-name|gates",
+      "signal": "twin-name",
+      "path": "plugins/artifact/viewer/src/shell/model/gates.ts",
+      "folder": "plugins/artifact/viewer/src/shell/model",
+      "facts": {
+        "stem": "gates",
+        "count": 2,
+        "members": [
+          "plugins/artifact/viewer/src/shell/model/gates.ts",
+          "plugins/artifact/viewer/src/shell/sections/gates.tsx"
+        ]
+      },
+      "changes": 3
+    },
+    {
+      "key": "twin-name|indexload",
+      "signal": "twin-name",
+      "path": "plugins/artifact/viewer/src/app/indexLoad.ts",
+      "folder": "plugins/artifact/viewer/src/app",
+      "facts": {
+        "stem": "indexload",
+        "count": 2,
+        "members": [
+          "plugins/artifact/viewer/src/app/indexLoad.ts",
+          "plugins/artifact/viewer/src/shell/hooks/indexLoad.ts"
+        ]
+      },
+      "changes": 3
+    },
+    {
+      "key": "twin-name|notes",
+      "signal": "twin-name",
+      "path": "plugins/artifact/viewer/src/shell/app/notes.tsx",
+      "folder": "plugins/artifact/viewer/src/shell/app",
+      "facts": {
+        "stem": "notes",
+        "count": 2,
+        "members": [
+          "plugins/artifact/viewer/src/shell/app/notes.tsx",
+          "plugins/artifact/viewer/src/shell/atoms/notes.tsx"
+        ]
+      },
+      "changes": 3
+    },
+    {
+      "key": "twin-name|plan",
+      "signal": "twin-name",
+      "path": "plugins/artifact/viewer/src/data/works/plan.ts",
+      "folder": "plugins/artifact/viewer/src/data/works",
+      "facts": {
+        "stem": "plan",
+        "count": 2,
+        "members": [
+          "plugins/artifact/viewer/src/data/works/plan.ts",
+          "plugins/artifact/viewer/src/shell/sections/plan.tsx"
+        ]
+      },
+      "changes": 3
+    },
+    {
+      "key": "twin-name|rows",
+      "signal": "twin-name",
+      "path": "plugins/artifact/viewer/src/data/bundle/rows.ts",
+      "folder": "plugins/artifact/viewer/src/data/bundle",
+      "facts": {
+        "stem": "rows",
+        "count": 2,
+        "members": [
+          "plugins/artifact/viewer/src/data/bundle/rows.ts",
+          "plugins/artifact/viewer/src/shell/readiness/rows.ts"
+        ]
+      },
+      "changes": 3
+    },
+    {
+      "key": "twin-name|status",
+      "signal": "twin-name",
+      "path": "plugins/artifact/viewer/src/shell/board/status.ts",
+      "folder": "plugins/artifact/viewer/src/shell/board",
+      "facts": {
+        "stem": "status",
+        "count": 2,
+        "members": [
+          "plugins/artifact/viewer/src/shell/board/status.ts",
+          "plugins/artifact/viewer/src/shell/topBar/Status.tsx"
+        ]
+      },
+      "changes": 3
+    },
+    {
+      "key": "duplicate-group|shared/tracker_port/beads_claim_next.py, shared/tracker_port/beads_ready.py",
+      "signal": "duplicate-group",
+      "path": "shared/tracker_port/beads_claim_next.py",
+      "folder": "shared/tracker_port",
+      "facts": {
+        "size": 7,
+        "count": 2,
+        "members": [
+          "shared/tracker_port/beads_claim_next.py",
+          "shared/tracker_port/beads_ready.py"
+        ]
+      },
+      "changes": 2
+    },
+    {
+      "key": "generic-name|plugins/artifact/viewer/src/shell/sections/common.tsx",
+      "signal": "generic-name",
+      "path": "plugins/artifact/viewer/src/shell/sections/common.tsx",
+      "folder": "plugins/artifact/viewer/src/shell/sections",
+      "facts": {
+        "stem": "common"
+      },
+      "changes": 2
+    }
+  ],
+  "folders": [
+    {
+      "folder": "plugins/architect/scripts",
+      "n": 4,
+      "internal": 0,
+      "out": 0,
+      "in": 0,
+      "cf": null,
+      "instability": null,
+      "groups": [],
+      "test_share": 0.0
+    },
+    {
+      "folder": "plugins/artifact/scripts",
+      "n": 10,
+      "internal": 0,
+      "out": 7,
+      "in": 0,
+      "cf": 0.0,
+      "instability": 1.0,
+      "groups": [],
+      "test_share": 0.0
+    },
+    {
+      "folder": "plugins/artifact/viewer",
+      "n": 3,
+      "internal": 1,
+      "out": 0,
+      "in": 0,
+      "cf": 1.0,
+      "instability": null,
+      "groups": [
+        [
+          "plugins/artifact/viewer/vite.bundleData.ts",
+          "plugins/artifact/viewer/vite.config.ts"
+        ]
+      ],
+      "test_share": 0.0
+    },
+    {
+      "folder": "plugins/artifact/viewer/src/app",
+      "n": 5,
+      "internal": 3,
+      "out": 8,
+      "in": 4,
+      "cf": 0.3333333333333333,
+      "instability": 0.6666666666666666,
+      "groups": [
+        [
+          "plugins/artifact/viewer/src/app/AppHeader.tsx",
+          "plugins/artifact/viewer/src/app/CorpusLine.tsx",
+          "plugins/artifact/viewer/src/app/Pending.tsx",
+          "plugins/artifact/viewer/src/app/indexLoad.ts"
+        ]
+      ],
+      "test_share": 0.0
+    },
+    {
+      "folder": "plugins/artifact/viewer/src/components/ui",
+      "n": 12,
+      "internal": 7,
+      "out": 1,
+      "in": 26,
+      "cf": 0.34146341463414637,
+      "instability": 0.037037037037037035,
+      "groups": [
+        [
+          "plugins/artifact/viewer/src/components/ui/button.tsx",
+          "plugins/artifact/viewer/src/components/ui/input.tsx",
+          "plugins/artifact/viewer/src/components/ui/separator.tsx",
+          "plugins/artifact/viewer/src/components/ui/sheet.tsx",
+          "plugins/artifact/viewer/src/components/ui/sidebar.tsx",
+          "plugins/artifact/viewer/src/components/ui/skeleton.tsx",
+          "plugins/artifact/viewer/src/components/ui/tooltip.tsx"
+        ]
+      ],
+      "test_share": 0.0
+    },
+    {
+      "folder": "plugins/artifact/viewer/src/components/work",
+      "n": 9,
+      "internal": 9,
+      "out": 19,
+      "in": 5,
+      "cf": 0.42857142857142855,
+      "instability": 0.7916666666666666,
+      "groups": [
+        [
+          "plugins/artifact/viewer/src/components/work/BoardParts.tsx",
+          "plugins/artifact/viewer/src/components/work/DesignCard.test.tsx",
+          "plugins/artifact/viewer/src/components/work/DesignCard.tsx",
+          "plugins/artifact/viewer/src/components/work/PrChip.tsx",
+          "plugins/artifact/viewer/src/components/work/StageBadge.test.tsx",
+          "plugins/artifact/viewer/src/components/work/StageBadge.tsx",
+          "plugins/artifact/viewer/src/components/work/TrackerChips.tsx",
+          "plugins/artifact/viewer/src/components/work/WorkBoard.tsx",
+          "plugins/artifact/viewer/src/components/work/workLanes.ts"
+        ]
+      ],
+      "test_share": 0.2222222222222222
+    },
+    {
+      "folder": "plugins/artifact/viewer/src/data",
+      "n": 11,
+      "internal": 14,
+      "out": 30,
+      "in": 156,
+      "cf": 0.1308411214953271,
+      "instability": 0.16129032258064516,
+      "groups": [
+        [
+          "plugins/artifact/viewer/src/data/adrs.ts",
+          "plugins/artifact/viewer/src/data/board.ts",
+          "plugins/artifact/viewer/src/data/boardRows.test.ts",
+          "plugins/artifact/viewer/src/data/bundle.render.test.tsx",
+          "plugins/artifact/viewer/src/data/bundle.test.tsx",
+          "plugins/artifact/viewer/src/data/bundle.ts",
+          "plugins/artifact/viewer/src/data/designRows.test.ts",
+          "plugins/artifact/viewer/src/data/grouping.ts",
+          "plugins/artifact/viewer/src/data/joins.ts",
+          "plugins/artifact/viewer/src/data/types.ts",
+          "plugins/artifact/viewer/src/data/works.ts"
+        ]
+      ],
+      "test_share": 0.36363636363636365
+    },
+    {
+      "folder": "plugins/artifact/viewer/src/data/bundle",
+      "n": 9,
+      "internal": 8,
+      "out": 5,
+      "in": 10,
+      "cf": 0.5161290322580645,
+      "instability": 0.3333333333333333,
+      "groups": [
+        [
+          "plugins/artifact/viewer/src/data/bundle/assets.ts",
+          "plugins/artifact/viewer/src/data/bundle/designTypes.ts",
+          "plugins/artifact/viewer/src/data/bundle/designs.ts",
+          "plugins/artifact/viewer/src/data/bundle/diffs.ts",
+          "plugins/artifact/viewer/src/data/bundle/entities.ts",
+          "plugins/artifact/viewer/src/data/bundle/readers.ts",
+          "plugins/artifact/viewer/src/data/bundle/rows.ts",
+          "plugins/artifact/viewer/src/data/bundle/story.ts",
+          "plugins/artifact/viewer/src/data/bundle/storyTypes.ts"
+        ]
+      ],
+      "test_share": 0.0
+    },
+    {
+      "folder": "plugins/artifact/viewer/src/data/testSupport/bundle",
+      "n": 5,
+      "internal": 4,
+      "out": 0,
+      "in": 5,
+      "cf": 0.6153846153846154,
+      "instability": 0.0,
+      "groups": [
+        [
+          "plugins/artifact/viewer/src/data/testSupport/bundle/declarations.ts",
+          "plugins/artifact/viewer/src/data/testSupport/bundle/projection.ts",
+          "plugins/artifact/viewer/src/data/testSupport/bundle/ranges.ts",
+          "plugins/artifact/viewer/src/data/testSupport/bundle/sources.ts"
+        ]
+      ],
+      "test_share": 0.0
+    },
+    {
+      "folder": "plugins/artifact/viewer/src/data/types",
+      "n": 4,
+      "internal": 4,
+      "out": 0,
+      "in": 19,
+      "cf": 0.2962962962962963,
+      "instability": 0.0,
+      "groups": [
+        [
+          "plugins/artifact/viewer/src/data/types/board.ts",
+          "plugins/artifact/viewer/src/data/types/core.ts",
+          "plugins/artifact/viewer/src/data/types/entities.ts",
+          "plugins/artifact/viewer/src/data/types/joins.ts"
+        ]
+      ],
+      "test_share": 0.0
+    },
+    {
+      "folder": "plugins/artifact/viewer/src/data/works",
+      "n": 6,
+      "internal": 6,
+      "out": 11,
+      "in": 6,
+      "cf": 0.41379310344827586,
+      "instability": 0.6470588235294118,
+      "groups": [
+        [
+          "plugins/artifact/viewer/src/data/works/decisions.ts",
+          "plugins/artifact/viewer/src/data/works/plan.ts",
+          "plugins/artifact/viewer/src/data/works/scope.ts",
+          "plugins/artifact/viewer/src/data/works/sources.ts",
+          "plugins/artifact/viewer/src/data/works/types.ts"
+        ]
+      ],
+      "test_share": 0.0
+    },
+    {
+      "folder": "plugins/artifact/viewer/src/shell",
+      "n": 66,
+      "internal": 24,
+      "out": 229,
+      "in": 178,
+      "cf": 0.1054945054945055,
+      "instability": 0.5626535626535627,
+      "groups": [],
+      "test_share": 0.7121212121212122
+    },
+    {
+      "folder": "plugins/artifact/viewer/src/shell/app",
+      "n": 22,
+      "internal": 41,
+      "out": 60,
+      "in": 8,
+      "cf": 0.5466666666666666,
+      "instability": 0.8823529411764706,
+      "groups": [
+        [
+          "plugins/artifact/viewer/src/shell/app/ChangePaged.tsx",
+          "plugins/artifact/viewer/src/shell/app/LevelHeading.tsx",
+          "plugins/artifact/viewer/src/shell/app/PagedLevel.tsx",
+          "plugins/artifact/viewer/src/shell/app/PaneContent.tsx",
+          "plugins/artifact/viewer/src/shell/app/PopulatedShell.tsx",
+          "plugins/artifact/viewer/src/shell/app/WorkContent.tsx",
+          "plugins/artifact/viewer/src/shell/app/copy.ts",
+          "plugins/artifact/viewer/src/shell/app/frame.tsx",
+          "plugins/artifact/viewer/src/shell/app/ids.ts",
+          "plugins/artifact/viewer/src/shell/app/levelMotion.tsx",
+          "plugins/artifact/viewer/src/shell/app/levelParts.tsx",
+          "plugins/artifact/viewer/src/shell/app/notes.tsx",
+          "plugins/artifact/viewer/src/shell/app/pagedSections.tsx",
+          "plugins/artifact/viewer/src/shell/app/progressBand.tsx",
+          "plugins/artifact/viewer/src/shell/app/states.tsx",
+          "plugins/artifact/viewer/src/shell/app/topBarProps.ts",
+          "plugins/artifact/viewer/src/shell/app/travel.ts",
+          "plugins/artifact/viewer/src/shell/app/travelMotion.tsx",
+          "plugins/artifact/viewer/src/shell/app/useShellState.ts",
+          "plugins/artifact/viewer/src/shell/app/view.ts"
+        ]
+      ],
+      "test_share": 0.045454545454545456
+    },
+    {
+      "folder": "plugins/artifact/viewer/src/shell/app/state",
+      "n": 8,
+      "internal": 9,
+      "out": 29,
+      "in": 8,
+      "cf": 0.32727272727272727,
+      "instability": 0.7837837837837838,
+      "groups": [
+        [
+          "plugins/artifact/viewer/src/shell/app/state/account.ts",
+          "plugins/artifact/viewer/src/shell/app/state/address.ts",
+          "plugins/artifact/viewer/src/shell/app/state/catalog.ts",
+          "plugins/artifact/viewer/src/shell/app/state/core.ts",
+          "plugins/artifact/viewer/src/shell/app/state/pane.ts",
+          "plugins/artifact/viewer/src/shell/app/state/railLinks.ts"
+        ]
+      ],
+      "test_share": 0.0
+    },
+    {
+      "folder": "plugins/artifact/viewer/src/shell/atoms",
+      "n": 12,
+      "internal": 12,
+      "out": 12,
+      "in": 11,
+      "cf": 0.5106382978723404,
+      "instability": 0.5217391304347826,
+      "groups": [
+        [
+          "plugins/artifact/viewer/src/shell/atoms/Panel.tsx",
+          "plugins/artifact/viewer/src/shell/atoms/SectionHeading.tsx",
+          "plugins/artifact/viewer/src/shell/atoms/bento.tsx",
+          "plugins/artifact/viewer/src/shell/atoms/blocks.tsx",
+          "plugins/artifact/viewer/src/shell/atoms/chips.tsx",
+          "plugins/artifact/viewer/src/shell/atoms/headings.ts",
+          "plugins/artifact/viewer/src/shell/atoms/panelModel.ts",
+          "plugins/artifact/viewer/src/shell/atoms/panelParts.tsx",
+          "plugins/artifact/viewer/src/shell/atoms/tones.ts"
+        ]
+      ],
+      "test_share": 0.0
+    },
+    {
+      "folder": "plugins/artifact/viewer/src/shell/board",
+      "n": 39,
+      "internal": 82,
+      "out": 96,
+      "in": 9,
+      "cf": 0.6096654275092936,
+      "instability": 0.9142857142857143,
+      "groups": [
+        [
+          "plugins/artifact/viewer/src/shell/board/KanbanPage.tsx",
+          "plugins/artifact/viewer/src/shell/board/KanbanRoute.test.tsx",
+          "plugins/artifact/viewer/src/shell/board/address.test.ts",
+          "plugins/artifact/viewer/src/shell/board/address.ts",
+          "plugins/artifact/viewer/src/shell/board/columns.tsx",
+          "plugins/artifact/viewer/src/shell/board/commandRow.tsx",
+          "plugins/artifact/viewer/src/shell/board/epicBoard.test.ts",
+          "plugins/artifact/viewer/src/shell/board/epicBoard.ts",
+          "plugins/artifact/viewer/src/shell/board/epicCard.tsx",
+          "plugins/artifact/viewer/src/shell/board/headingBand.tsx",
+          "plugins/artifact/viewer/src/shell/board/inPlaceCard.tsx",
+          "plugins/artifact/viewer/src/shell/board/model.ts",
+          "plugins/artifact/viewer/src/shell/board/noProgramCard.tsx",
+          "plugins/artifact/viewer/src/shell/board/notice.tsx",
+          "plugins/artifact/viewer/src/shell/board/orphanBoard.test.ts",
+          "plugins/artifact/viewer/src/shell/board/orphanBoard.ts",
+          "plugins/artifact/viewer/src/shell/board/programBoard.test.ts",
+          "plugins/artifact/viewer/src/shell/board/programBoard.ts",
+          "plugins/artifact/viewer/src/shell/board/programCard.tsx",
+          "plugins/artifact/viewer/src/shell/board/prompt.ts",
+          "plugins/artifact/viewer/src/shell/board/search.test.ts",
+          "plugins/artifact/viewer/src/shell/board/search.ts",
+          "plugins/artifact/viewer/src/shell/board/shape.ts",
+          "plugins/artifact/viewer/src/shell/board/sliceRow.tsx",
+          "plugins/artifact/viewer/src/shell/board/status.test.ts",
+          "plugins/artifact/viewer/src/shell/board/status.ts",
+          "plugins/artifact/viewer/src/shell/board/useBoardAddress.ts",
+          "plugins/artifact/viewer/src/shell/board/useCopyPrompt.ts",
+          "plugins/artifact/viewer/src/shell/board/useFindFocus.ts"
+        ]
+      ],
+      "test_share": 0.4358974358974359
+    },
+    {
+      "folder": "plugins/artifact/viewer/src/shell/change",
+      "n": 22,
+      "internal": 40,
+      "out": 41,
+      "in": 19,
+      "cf": 0.5714285714285714,
+      "instability": 0.6833333333333333,
+      "groups": [
+        [
+          "plugins/artifact/viewer/src/shell/change/AssessmentAnswer.tsx",
+          "plugins/artifact/viewer/src/shell/change/AssessmentFindings.tsx",
+          "plugins/artifact/viewer/src/shell/change/AssessmentParts.tsx",
+          "plugins/artifact/viewer/src/shell/change/ChangeFacts.tsx",
+          "plugins/artifact/viewer/src/shell/change/Diff.tsx",
+          "plugins/artifact/viewer/src/shell/change/DiffFileList.tsx",
+          "plugins/artifact/viewer/src/shell/change/DiffHunks.tsx",
+          "plugins/artifact/viewer/src/shell/change/DiffPane.tsx",
+          "plugins/artifact/viewer/src/shell/change/Frame.tsx",
+          "plugins/artifact/viewer/src/shell/change/FrameParts.tsx",
+          "plugins/artifact/viewer/src/shell/change/IntentParts.tsx",
+          "plugins/artifact/viewer/src/shell/change/Sheets.tsx",
+          "plugins/artifact/viewer/src/shell/change/architectureRow.tsx",
+          "plugins/artifact/viewer/src/shell/change/diffRow.tsx",
+          "plugins/artifact/viewer/src/shell/change/intentRow.tsx",
+          "plugins/artifact/viewer/src/shell/change/levels.ts",
+          "plugins/artifact/viewer/src/shell/change/problemRow.tsx",
+          "plugins/artifact/viewer/src/shell/change/rowContext.tsx",
+          "plugins/artifact/viewer/src/shell/change/sectionModel.ts",
+          "plugins/artifact/viewer/src/shell/change/sections.test.tsx",
+          "plugins/artifact/viewer/src/shell/change/sections.tsx",
+          "plugins/artifact/viewer/src/shell/change/sheetLines.ts"
+        ]
+      ],
+      "test_share": 0.045454545454545456
+    },
+    {
+      "folder": "plugins/artifact/viewer/src/shell/change/levels",
+      "n": 5,
+      "internal": 4,
+      "out": 2,
+      "in": 5,
+      "cf": 0.5333333333333333,
+      "instability": 0.2857142857142857,
+      "groups": [
+        [
+          "plugins/artifact/viewer/src/shell/change/levels/audio.ts",
+          "plugins/artifact/viewer/src/shell/change/levels/bundle.ts",
+          "plugins/artifact/viewer/src/shell/change/levels/changeLevels.ts",
+          "plugins/artifact/viewer/src/shell/change/levels/keys.ts"
+        ]
+      ],
+      "test_share": 0.0
+    },
+    {
+      "folder": "plugins/artifact/viewer/src/shell/diagramTiles",
+      "n": 8,
+      "internal": 9,
+      "out": 3,
+      "in": 5,
+      "cf": 0.6923076923076923,
+      "instability": 0.375,
+      "groups": [
+        [
+          "plugins/artifact/viewer/src/shell/diagramTiles/Dialog.tsx",
+          "plugins/artifact/viewer/src/shell/diagramTiles/DialogBody.tsx",
+          "plugins/artifact/viewer/src/shell/diagramTiles/Tile.tsx",
+          "plugins/artifact/viewer/src/shell/diagramTiles/Zoom.tsx",
+          "plugins/artifact/viewer/src/shell/diagramTiles/drawn.ts",
+          "plugins/artifact/viewer/src/shell/diagramTiles/runtime.ts",
+          "plugins/artifact/viewer/src/shell/diagramTiles/svgText.ts",
+          "plugins/artifact/viewer/src/shell/diagramTiles/useFitScale.ts"
+        ]
+      ],
+      "test_share": 0.0
+    },
+    {
+      "folder": "plugins/artifact/viewer/src/shell/drawer",
+      "n": 11,
+      "internal": 16,
+      "out": 30,
+      "in": 1,
+      "cf": 0.5079365079365079,
+      "instability": 0.967741935483871,
+      "groups": [
+        [
+          "plugins/artifact/viewer/src/shell/drawer/DrawerBody.tsx",
+          "plugins/artifact/viewer/src/shell/drawer/deckActions.ts",
+          "plugins/artifact/viewer/src/shell/drawer/deckChrome.tsx",
+          "plugins/artifact/viewer/src/shell/drawer/deckKeys.ts",
+          "plugins/artifact/viewer/src/shell/drawer/deckLanes.tsx",
+          "plugins/artifact/viewer/src/shell/drawer/deckRow.tsx",
+          "plugins/artifact/viewer/src/shell/drawer/deckState.ts",
+          "plugins/artifact/viewer/src/shell/drawer/deckView.ts",
+          "plugins/artifact/viewer/src/shell/drawer/detailPane.tsx",
+          "plugins/artifact/viewer/src/shell/drawer/recordMarks.tsx",
+          "plugins/artifact/viewer/src/shell/drawer/useDeck.ts"
+        ]
+      ],
+      "test_share": 0.0
+    },
+    {
+      "folder": "plugins/artifact/viewer/src/shell/hooks",
+      "n": 6,
+      "internal": 0,
+      "out": 7,
+      "in": 6,
+      "cf": 0.0,
+      "instability": 0.5384615384615384,
+      "groups": [],
+      "test_share": 0.0
+    },
+    {
+      "folder": "plugins/artifact/viewer/src/shell/markdown",
+      "n": 4,
+      "internal": 4,
+      "out": 0,
+      "in": 2,
+      "cf": 0.8,
+      "instability": 0.0,
+      "groups": [
+        [
+          "plugins/artifact/viewer/src/shell/markdown/blocks.tsx",
+          "plugins/artifact/viewer/src/shell/markdown/inline.tsx",
+          "plugins/artifact/viewer/src/shell/markdown/parse.ts",
+          "plugins/artifact/viewer/src/shell/markdown/table.tsx"
+        ]
+      ],
+      "test_share": 0.0
+    },
+    {
+      "folder": "plugins/artifact/viewer/src/shell/model",
+      "n": 12,
+      "internal": 18,
+      "out": 16,
+      "in": 10,
+      "cf": 0.5806451612903226,
+      "instability": 0.6153846153846154,
+      "groups": [
+        [
+          "plugins/artifact/viewer/src/shell/model/accounts.ts",
+          "plugins/artifact/viewer/src/shell/model/carry.ts",
+          "plugins/artifact/viewer/src/shell/model/counts.ts",
+          "plugins/artifact/viewer/src/shell/model/gates.ts",
+          "plugins/artifact/viewer/src/shell/model/levels.ts",
+          "plugins/artifact/viewer/src/shell/model/railGroups.ts",
+          "plugins/artifact/viewer/src/shell/model/railRows.ts",
+          "plugins/artifact/viewer/src/shell/model/railTypes.ts",
+          "plugins/artifact/viewer/src/shell/model/routes.board.test.ts",
+          "plugins/artifact/viewer/src/shell/model/routes.ts",
+          "plugins/artifact/viewer/src/shell/model/sections.ts"
+        ]
+      ],
+      "test_share": 0.08333333333333333
+    },
+    {
+      "folder": "plugins/artifact/viewer/src/shell/pager",
+      "n": 5,
+      "internal": 0,
+      "out": 5,
+      "in": 5,
+      "cf": 0.0,
+      "instability": 0.5,
+      "groups": [],
+      "test_share": 0.0
+    },
+    {
+      "folder": "plugins/artifact/viewer/src/shell/panels",
+      "n": 7,
+      "internal": 6,
+      "out": 8,
+      "in": 2,
+      "cf": 0.5454545454545454,
+      "instability": 0.8,
+      "groups": [
+        [
+          "plugins/artifact/viewer/src/shell/panels/Architecture.tsx",
+          "plugins/artifact/viewer/src/shell/panels/Build.tsx",
+          "plugins/artifact/viewer/src/shell/panels/Intent.tsx",
+          "plugins/artifact/viewer/src/shell/panels/ProblemSolution.tsx",
+          "plugins/artifact/viewer/src/shell/panels/PullRequests.tsx",
+          "plugins/artifact/viewer/src/shell/panels/Shipped.tsx",
+          "plugins/artifact/viewer/src/shell/panels/index.ts"
+        ]
+      ],
+      "test_share": 0.0
+    },
+    {
+      "folder": "plugins/artifact/viewer/src/shell/panels/architecture",
+      "n": 4,
+      "internal": 2,
+      "out": 21,
+      "in": 2,
+      "cf": 0.14814814814814814,
+      "instability": 0.9130434782608695,
+      "groups": [
+        [
+          "plugins/artifact/viewer/src/shell/panels/architecture/boundaryTile.tsx",
+          "plugins/artifact/viewer/src/shell/panels/architecture/decisionList.tsx",
+          "plugins/artifact/viewer/src/shell/panels/architecture/sections.tsx"
+        ]
+      ],
+      "test_share": 0.0
+    },
+    {
+      "folder": "plugins/artifact/viewer/src/shell/rail",
+      "n": 3,
+      "internal": 2,
+      "out": 8,
+      "in": 2,
+      "cf": 0.2857142857142857,
+      "instability": 0.8,
+      "groups": [
+        [
+          "plugins/artifact/viewer/src/shell/rail/RailGroupView.tsx",
+          "plugins/artifact/viewer/src/shell/rail/RailRowItem.tsx",
+          "plugins/artifact/viewer/src/shell/rail/rowFrame.ts"
+        ]
+      ],
+      "test_share": 0.0
+    },
+    {
+      "folder": "plugins/artifact/viewer/src/shell/readiness",
+      "n": 3,
+      "internal": 1,
+      "out": 2,
+      "in": 3,
+      "cf": 0.2857142857142857,
+      "instability": 0.4,
+      "groups": [
+        [
+          "plugins/artifact/viewer/src/shell/readiness/kinds.ts",
+          "plugins/artifact/viewer/src/shell/readiness/verdicts.ts"
+        ]
+      ],
+      "test_share": 0.0
+    },
+    {
+      "folder": "plugins/artifact/viewer/src/shell/sections",
+      "n": 11,
+      "internal": 10,
+      "out": 38,
+      "in": 7,
+      "cf": 0.3076923076923077,
+      "instability": 0.8444444444444444,
+      "groups": [
+        [
+          "plugins/artifact/viewer/src/shell/sections/common.tsx",
+          "plugins/artifact/viewer/src/shell/sections/epicDisclosure.tsx",
+          "plugins/artifact/viewer/src/shell/sections/epicGroup.tsx",
+          "plugins/artifact/viewer/src/shell/sections/gates.tsx",
+          "plugins/artifact/viewer/src/shell/sections/pullRequestDetail.tsx",
+          "plugins/artifact/viewer/src/shell/sections/pullRequestRows.tsx",
+          "plugins/artifact/viewer/src/shell/sections/pullRequests.tsx",
+          "plugins/artifact/viewer/src/shell/sections/rubrics.tsx",
+          "plugins/artifact/viewer/src/shell/sections/sliceAnchor.ts"
+        ]
+      ],
+      "test_share": 0.0
+    },
+    {
+      "folder": "plugins/artifact/viewer/src/shell/sheet",
+      "n": 10,
+      "internal": 7,
+      "out": 18,
+      "in": 7,
+      "cf": 0.358974358974359,
+      "instability": 0.72,
+      "groups": [
+        [
+          "plugins/artifact/viewer/src/shell/sheet/AdrBody.tsx",
+          "plugins/artifact/viewer/src/shell/sheet/BoundaryBody.tsx",
+          "plugins/artifact/viewer/src/shell/sheet/adrParts.tsx",
+          "plugins/artifact/viewer/src/shell/sheet/adrRecord.tsx",
+          "plugins/artifact/viewer/src/shell/sheet/badges.tsx",
+          "plugins/artifact/viewer/src/shell/sheet/header.tsx",
+          "plugins/artifact/viewer/src/shell/sheet/subject.ts"
+        ]
+      ],
+      "test_share": 0.0
+    },
+    {
+      "folder": "plugins/artifact/viewer/src/shell/testSupport",
+      "n": 3,
+      "internal": 0,
+      "out": 2,
+      "in": 39,
+      "cf": 0.0,
+      "instability": 0.04878048780487805,
+      "groups": [],
+      "test_share": 0.0
+    },
+    {
+      "folder": "plugins/artifact/viewer/src/shell/testSupport/App",
+      "n": 5,
+      "internal": 2,
+      "out": 4,
+      "in": 48,
+      "cf": 0.07142857142857142,
+      "instability": 0.07692307692307693,
+      "groups": [
+        [
+          "plugins/artifact/viewer/src/shell/testSupport/App/fixtures.ts",
+          "plugins/artifact/viewer/src/shell/testSupport/App/rail.ts"
+        ],
+        [
+          "plugins/artifact/viewer/src/shell/testSupport/App/queries.ts",
+          "plugins/artifact/viewer/src/shell/testSupport/App/render.tsx"
+        ]
+      ],
+      "test_share": 0.0
+    },
+    {
+      "folder": "plugins/artifact/viewer/src/shell/testSupport/LevelSections",
+      "n": 9,
+      "internal": 10,
+      "out": 6,
+      "in": 47,
+      "cf": 0.273972602739726,
+      "instability": 0.11320754716981132,
+      "groups": [
+        [
+          "plugins/artifact/viewer/src/shell/testSupport/LevelSections/constants.ts",
+          "plugins/artifact/viewer/src/shell/testSupport/LevelSections/designRecords.ts",
+          "plugins/artifact/viewer/src/shell/testSupport/LevelSections/install.ts",
+          "plugins/artifact/viewer/src/shell/testSupport/LevelSections/recordIndex.ts",
+          "plugins/artifact/viewer/src/shell/testSupport/LevelSections/work.test.helpers.ts"
+        ],
+        [
+          "plugins/artifact/viewer/src/shell/testSupport/LevelSections/open.test.helpers.tsx",
+          "plugins/artifact/viewer/src/shell/testSupport/LevelSections/paged.test.helpers.ts",
+          "plugins/artifact/viewer/src/shell/testSupport/LevelSections/panes.test.helpers.ts"
+        ]
+      ],
+      "test_share": 0.0
+    },
+    {
+      "folder": "plugins/artifact/viewer/src/shell/testSupport/Pager",
+      "n": 3,
+      "internal": 2,
+      "out": 5,
+      "in": 15,
+      "cf": 0.16666666666666666,
+      "instability": 0.25,
+      "groups": [
+        [
+          "plugins/artifact/viewer/src/shell/testSupport/Pager/fixtures.ts",
+          "plugins/artifact/viewer/src/shell/testSupport/Pager/page.tsx",
+          "plugins/artifact/viewer/src/shell/testSupport/Pager/queries.ts"
+        ]
+      ],
+      "test_share": 0.0
+    },
+    {
+      "folder": "plugins/artifact/viewer/src/shell/testSupport/Sheet",
+      "n": 3,
+      "internal": 3,
+      "out": 5,
+      "in": 6,
+      "cf": 0.35294117647058826,
+      "instability": 0.45454545454545453,
+      "groups": [
+        [
+          "plugins/artifact/viewer/src/shell/testSupport/Sheet/bundle.ts",
+          "plugins/artifact/viewer/src/shell/testSupport/Sheet/names.ts",
+          "plugins/artifact/viewer/src/shell/testSupport/Sheet/page.tsx"
+        ]
+      ],
+      "test_share": 0.0
+    },
+    {
+      "folder": "plugins/artifact/viewer/src/shell/testSupport/SparseDesign",
+      "n": 6,
+      "internal": 7,
+      "out": 10,
+      "in": 18,
+      "cf": 0.3333333333333333,
+      "instability": 0.35714285714285715,
+      "groups": [
+        [
+          "plugins/artifact/viewer/src/shell/testSupport/SparseDesign/bundle.ts",
+          "plugins/artifact/viewer/src/shell/testSupport/SparseDesign/corpus.ts",
+          "plugins/artifact/viewer/src/shell/testSupport/SparseDesign/hooks.ts",
+          "plugins/artifact/viewer/src/shell/testSupport/SparseDesign/promise.ts",
+          "plugins/artifact/viewer/src/shell/testSupport/SparseDesign/rail.test.helpers.ts",
+          "plugins/artifact/viewer/src/shell/testSupport/SparseDesign/surface.test.helpers.tsx"
+        ]
+      ],
+      "test_share": 0.0
+    },
+    {
+      "folder": "plugins/artifact/viewer/src/shell/testSupport/board",
+      "n": 5,
+      "internal": 2,
+      "out": 12,
+      "in": 25,
+      "cf": 0.0975609756097561,
+      "instability": 0.32432432432432434,
+      "groups": [
+        [
+          "plugins/artifact/viewer/src/shell/testSupport/board/fixtures.ts",
+          "plugins/artifact/viewer/src/shell/testSupport/board/orphans.ts",
+          "plugins/artifact/viewer/src/shell/testSupport/board/promptFixtures.ts"
+        ]
+      ],
+      "test_share": 0.0
+    },
+    {
+      "folder": "plugins/artifact/viewer/src/shell/topBar",
+      "n": 5,
+      "internal": 6,
+      "out": 13,
+      "in": 4,
+      "cf": 0.41379310344827586,
+      "instability": 0.7647058823529411,
+      "groups": [
+        [
+          "plugins/artifact/viewer/src/shell/topBar/Status.tsx",
+          "plugins/artifact/viewer/src/shell/topBar/Switcher.tsx",
+          "plugins/artifact/viewer/src/shell/topBar/SwitcherLists.tsx",
+          "plugins/artifact/viewer/src/shell/topBar/buttons.tsx",
+          "plugins/artifact/viewer/src/shell/topBar/props.ts"
+        ]
+      ],
+      "test_share": 0.0
+    },
+    {
+      "folder": "plugins/cobuilder-memory/hooks",
+      "n": 8,
+      "internal": 11,
+      "out": 0,
+      "in": 4,
+      "cf": 0.8461538461538461,
+      "instability": 0.0,
+      "groups": [
+        [
+          "plugins/cobuilder-memory/hooks/bank.ts",
+          "plugins/cobuilder-memory/hooks/haiku.ts",
+          "plugins/cobuilder-memory/hooks/hindsight.ts",
+          "plugins/cobuilder-memory/hooks/memory-pane.tsx",
+          "plugins/cobuilder-memory/hooks/prompts.ts",
+          "plugins/cobuilder-memory/hooks/register.ts",
+          "plugins/cobuilder-memory/hooks/result.ts",
+          "plugins/cobuilder-memory/hooks/run.ts"
+        ]
+      ],
+      "test_share": 0.0
+    },
+    {
+      "folder": "plugins/cobuilder-memory/tests",
+      "n": 9,
+      "internal": 8,
+      "out": 4,
+      "in": 0,
+      "cf": 0.8,
+      "instability": 1.0,
+      "groups": [
+        [
+          "plugins/cobuilder-memory/tests/bank.test.ts",
+          "plugins/cobuilder-memory/tests/check.test.ts",
+          "plugins/cobuilder-memory/tests/fakes.ts",
+          "plugins/cobuilder-memory/tests/focus.test.ts",
+          "plugins/cobuilder-memory/tests/hindsight.test.ts",
+          "plugins/cobuilder-memory/tests/pane.test.ts",
+          "plugins/cobuilder-memory/tests/prompts.test.ts",
+          "plugins/cobuilder-memory/tests/register.test.ts",
+          "plugins/cobuilder-memory/tests/run.test.ts"
+        ]
+      ],
+      "test_share": 0.8888888888888888
+    },
+    {
+      "folder": "plugins/implement/scripts",
+      "n": 8,
+      "internal": 5,
+      "out": 5,
+      "in": 0,
+      "cf": 0.6666666666666666,
+      "instability": 1.0,
+      "groups": [
+        [
+          "plugins/implement/scripts/tracker_reminder.py",
+          "plugins/implement/scripts/tracker_sync_check.py",
+          "plugins/implement/scripts/tracker_sync_common.py",
+          "plugins/implement/scripts/tracker_sync_flush.py"
+        ],
+        [
+          "plugins/implement/scripts/agent_use.py",
+          "plugins/implement/scripts/verify_gate.py"
+        ],
+        [
+          "plugins/implement/scripts/habit_coach.py",
+          "plugins/implement/scripts/structure_runner.py"
+        ]
+      ],
+      "test_share": 0.0
+    },
+    {
+      "folder": "plugins/pr/scripts",
+      "n": 6,
+      "internal": 0,
+      "out": 8,
+      "in": 0,
+      "cf": 0.0,
+      "instability": 1.0,
+      "groups": [],
+      "test_share": 0.0
+    },
+    {
+      "folder": "shared",
+      "n": 17,
+      "internal": 11,
+      "out": 21,
+      "in": 62,
+      "cf": 0.20952380952380953,
+      "instability": 0.25301204819277107,
+      "groups": [
+        [
+          "shared/_bundle_meta.py",
+          "shared/_manifest.py",
+          "shared/boundary_check.py",
+          "shared/build_index.py",
+          "shared/gate_status.py",
+          "shared/migrate_bundle.py",
+          "shared/migrate_png_assets_to_webp.py",
+          "shared/prose_budget.py",
+          "shared/slice_table.py",
+          "shared/validate_decision_state.py",
+          "shared/verify_bundle.py"
+        ]
+      ],
+      "test_share": 0.0
+    },
+    {
+      "folder": "shared/structure",
+      "n": 29,
+      "internal": 89,
+      "out": 0,
+      "in": 32,
+      "cf": 0.8476190476190476,
+      "instability": 0.0,
+      "groups": [
+        [
+          "shared/structure/boundary.py",
+          "shared/structure/config.py",
+          "shared/structure/drift.py",
+          "shared/structure/duplicates.py",
+          "shared/structure/folders.py",
+          "shared/structure/git.py",
+          "shared/structure/keys.py",
+          "shared/structure/locality.py",
+          "shared/structure/names.py",
+          "shared/structure/packet.py",
+          "shared/structure/python_refs.py",
+          "shared/structure/records.py",
+          "shared/structure/rename_drift.py",
+          "shared/structure/repo.py",
+          "shared/structure/repo_folders.py",
+          "shared/structure/repo_groups.py",
+          "shared/structure/repo_rank.py",
+          "shared/structure/repo_signals.py",
+          "shared/structure/repo_trend.py",
+          "shared/structure/report.py",
+          "shared/structure/slice_drift.py",
+          "shared/structure/slice_edges.py",
+          "shared/structure/slice_reuse.py",
+          "shared/structure/slice_vocab.py",
+          "shared/structure/source.py",
+          "shared/structure/ts_refs.py",
+          "shared/structure/types.py",
+          "shared/structure/vocabulary.py"
+        ]
+      ],
+      "test_share": 0.0
+    },
+    {
+      "folder": "shared/tracker_port",
+      "n": 40,
+      "internal": 123,
+      "out": 7,
+      "in": 209,
+      "cf": 0.5324675324675324,
+      "instability": 0.032407407407407406,
+      "groups": [
+        [
+          "shared/tracker_port/__init__.py",
+          "shared/tracker_port/bd_runner.py",
+          "shared/tracker_port/beads.py",
+          "shared/tracker_port/beads_claim_next.py",
+          "shared/tracker_port/beads_lookup.py",
+          "shared/tracker_port/beads_migrate.py",
+          "shared/tracker_port/beads_migrate_chains.py",
+          "shared/tracker_port/beads_pull_requests.py",
+          "shared/tracker_port/beads_ready.py",
+          "shared/tracker_port/beads_repair.py",
+          "shared/tracker_port/beads_rows.py",
+          "shared/tracker_port/beads_seed.py",
+          "shared/tracker_port/beads_skip.py",
+          "shared/tracker_port/beads_sync.py",
+          "shared/tracker_port/beads_title.py",
+          "shared/tracker_port/beads_writes.py",
+          "shared/tracker_port/cli_operations.py",
+          "shared/tracker_port/config.py",
+          "shared/tracker_port/design_records.py",
+          "shared/tracker_port/fake.py",
+          "shared/tracker_port/fake_activity.py",
+          "shared/tracker_port/fake_pull_requests.py",
+          "shared/tracker_port/fake_repair.py",
+          "shared/tracker_port/fake_support.py",
+          "shared/tracker_port/files.py",
+          "shared/tracker_port/plan_epic_rows.py",
+          "shared/tracker_port/plan_program.py",
+          "shared/tracker_port/plan_records.py",
+          "shared/tracker_port/plan_texts.py",
+          "shared/tracker_port/port.py",
+          "shared/tracker_port/program_state.py",
+          "shared/tracker_port/projector.py",
+          "shared/tracker_port/reader.py",
+          "shared/tracker_port/record.py",
+          "shared/tracker_port/regenerate.py",
+          "shared/tracker_port/repair_read.py",
+          "shared/tracker_port/repair_status.py",
+          "shared/tracker_port/skip_slice.py",
+          "shared/tracker_port/sync_state.py",
+          "shared/tracker_port/sync_worker.py"
+        ]
+      ],
+      "test_share": 0.0
+    },
+    {
+      "folder": "tests",
+      "n": 213,
+      "internal": 223,
+      "out": 254,
+      "in": 0,
+      "cf": 0.6371428571428571,
+      "instability": 1.0,
+      "groups": [],
+      "test_share": 0.8826291079812206
+    }
+  ],
+  "not_analysed": [
+    "**/.*/**: 393 files not analysed.",
+    "**/docs/**: 510 files not analysed.",
+    "**/fixtures/**: 197 files not analysed.",
+    "plugins/artifact/viewer/src/shell: 66 code files, over the parse cap of 60. The import groups are not read.",
+    "tests: 213 code files, over the parse cap of 60. The import groups are not read."
+  ]
+}
