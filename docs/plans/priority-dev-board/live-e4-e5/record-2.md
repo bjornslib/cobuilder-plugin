@@ -22,5 +22,11 @@ Stop reader: `openrouter/z-ai/glm-5.4`.
 - **Open, older than this work.** When `priority read` exits with an error, the
   orchestrator gets no input for that stop. Only the host log names it. The hold
   of the lead still works.
+- **Fixed (`a93597b0`).** `deepseek-v4-pro` sent `thread_id: ""` in a post. The
+  host refused it as not a UUID, and the team lead retried without end. The same
+  task passed after the fix, with three calls for each lead.
+- **Open.** After a restart, the orchestrator model once mistyped the
+  `readingHash` of a stop, and the gate blocked the steer as stale. With the
+  exact hash the steer was sent.
 - **Fixed.** The `models:` line of the host named the default team lead model
   when `--pi-arg` gave another one.
