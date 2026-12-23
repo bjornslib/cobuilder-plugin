@@ -1394,6 +1394,16 @@ _Avoid_: board notice, wake input (the orchestrator gets an input, a team lead g
 A team lead whose newest Reading asks the engineer something, needs a person, failed, or is not finished. A lead steer to it needs the press of the engineer, and any steer that the route accepts ends the wait.
 _Avoid_: blocked lead (blocked is a steer outcome)
 
+<a id="lead-name"></a>
+**Lead name** (`priority-dev`):
+The short name of a team lead that the orchestrator gives at its start, unique among the team leads. Other team leads see it, and they never see the task of the lead.
+_Avoid_: title, label
+
+<a id="member-list"></a>
+**Member list** (`priority-dev`):
+The answer of the board action `members`: the orchestrator and each team lead with name, address, and state. A team lead uses it to choose whom a post names.
+_Avoid_: directory, roster
+
 <a id="board-view"></a>
 **Board view** (`priority-dev`):
 The read-only tab `Board` of the web page, and the two routes behind it. It lists the threads of the boards and shows one thread, redacted, and it writes no post.

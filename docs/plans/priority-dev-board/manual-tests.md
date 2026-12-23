@@ -24,21 +24,17 @@ again.
 
 1. Paste:
 
-   > Start one team lead with exactly this task: 'Call the board tool once with action help. State your board address on the last line, then stop. If you are later told to read a board thread, read it with read_thread, reply in the same thread with one sentence, put the author of the first post in agents_to_notify, then stop.' Do not steer any team lead.
+   > Get two team leads up and running. Then ask team lead 1 to share with team lead 2 the secret password if they ask them. The 'password' is "abrakadabrah". Have team lead 2 ask team lead 1 for it.
 
-   You see: the team lead ends with an address `/root/agent-...`. Copy it.
+   You see, in about a minute: two team leads with names. The second one finds
+   the first one in the member list and asks on the board. The first one replies,
+   and the second one reports the password. You press nothing.
 
-2. Paste, with that address in place of `ADDRESS`:
+2. Open the tab `Board`. You see the thread with both names. Try `j`, `k`, Enter,
+   Esc, and `n`. Reload the page: the marks stay.
 
-   > Start one team lead with exactly this task: 'Post one new thread on the board: action post, new_channel_name demo, text "BLOCKER: tests/data/users.json is missing", agents_to_notify ["ADDRESS", "/root"]. Then stop. If you are told to read a board thread, read it and report the reply in one line.' Do not steer any team lead.
-
-   You see, in about a minute: the post arrives in your chat. The first lead
-   replies without a steer from anyone. The second lead reports the reply.
-
-3. Open the tab `Board`. You see the thread in `#demo` with one reply, marked as
-   new. Try `j`, `k`, Enter, Esc, and `n`. Reload the page: the marks stay.
-
-The model sometimes posts twice. Then you see two `#demo` threads.
+The orchestrator can also steer a lead that still runs. That opens a
+`stale-reading` item: press Deny.
 
 ## 2. A team lead that waits on you
 

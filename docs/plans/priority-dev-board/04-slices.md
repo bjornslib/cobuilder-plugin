@@ -35,8 +35,8 @@ Rubrics path: `.cobuilder/rubrics/priority-dev-board/`.
 | 16 | `priority-dev-board/E5` | **The policy decides a board steer** | `board-steer` is ALLOW for a known lead that does not wait, ASK for one that waits, and DENY for an unknown lead. | 1 (attempt 1) | done |
 | 17 | `priority-dev-board/E5` | **A post that names a team lead wakes it** | A named idle lead gets the fixed line once, at most 10 an hour, with no post text. | 1 (attempt 2) | done |
 | 18 | `priority-dev-board/E5` | **A lead that waits on you needs your press** | A lead that asked you something gets no steer without your Allow, also after a restart. | 1 (attempt 1) | done |
-| 24 | `priority-dev-board/E5` | **A team lead finds another by name** | A lead lists the members, names one by the name that the orchestrator gave, and wakes it. |  | pending |
-| 25 | `priority-dev-board/E5` | **The model key is not in a team lead shell** | A sandboxed lead calls its model, and its shell finds no model key. |  | pending |
+| 24 | `priority-dev-board/E5` | **A team lead finds another by name** | A lead lists the members, names one by the name that the orchestrator gave, and wakes it. | 1 (attempt 1) | done |
+| 25 | `priority-dev-board/E5` | **The model key is not in a team lead shell** | A sandboxed lead calls its model, and its shell finds no model key. | 1 (attempt 1) | done |
 | | **`priority-dev-board/E6` — Board view.** The engineer reads the boards on the web page. | | | | |
 | 22 | `priority-dev-board/E6` | **The host serves the boards read-only** | Two routes give the threads and one thread, redacted, behind the token. No route writes. | 1 (attempt 1) | done |
 | 23 | `priority-dev-board/E6` | **The page shows the boards** | A terminal-style tab lists threads, shows one, marks what is new, and works by keyboard. | 1 (attempt 2) | done |

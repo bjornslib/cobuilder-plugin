@@ -51,6 +51,7 @@ find a lead that had not posted. Its `env` command printed the model key.
 
 The rules are in `contracts.md`, "Finding another lead".
 
-Limit of slice 25: a lead runs as the same user as its Pi. The studio blocks a
-child from reading the memory of its parent (`ptrace_scope` 1). The slice is not
-a boundary against a lead that attacks the host machine.
+Limit of slice 25: it keeps the key out of the shell of a lead. It is not a
+boundary against a lead that attacks. Such a lead can write an extension into its
+agent folder, and a sub agent loads it in the Pi process that holds the key. Only
+a proxy outside the sandbox that holds the key closes this.

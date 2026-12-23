@@ -8,12 +8,13 @@
 
 # Checked on 2026-12-22 (HEAD 35f21fe9) for epic E5 of priority-dev-board: the import graph of hosts/durable against the lists of the durable modules, with the new modules of waiting_lead/, board_wake/lead_steers/, and team_lead_oversight/oversight_tools.ts. The core copies of hosts/pi and hosts/claude-code follow core/.
 # Checked on 2026-12-22 (HEAD 55081c1f) for epics E4, E6, and E7 of priority-dev-board: the import graph of hosts/durable against the lists of the durable modules, with the new modules board_view/ and scenario_run/scenario_board_check.ts. The page modules of engineer_channels/web_page/ are static files.
+# Checked on 2026-12-23 (HEAD 063c2a8a) for E5 slices 24 and 25: the import graph of hosts/durable against the lists of its modules, with lead_names, members, and author_names. team_lead_launch.sh passes the provider keys to the board extension on file descriptor 3.
 id: cobuilder-priority
 path: priority-dev/hosts
 name: "cobuilder-priority: a live reader of session stops, with a pane for marks"
 # Checked on 2026-12-22 (HEAD 55f0ea4f): the import graph of hosts/durable compared with the inbound and outbound list of every durable module, with the new modules of board_wake/, team_lead_registry/, model_settings/, stop_delivery/stop_reader_launch.ts, and team_lead_board/seat_calls/report_interrupted_calls.ts. Test scenes and killable test hosts are not listed. The files of hosts/pi and hosts/claude-code did not change.
 # Checked on 2026-12-23 (HEAD a93597b0): givenArgs of team_lead_board.ts, which board_post_tool, read_only_board, and wake_outbox now import, and teamLeadModel of model_settings/host_models.ts.
-verified_at: a93597b0667dbec28fe6c880fba14b28db6130e1
+verified_at: 063c2a8ade18270001fdc749d4bbbff6dee5b43f
 
 public_interface:
   - "priority-dev/hosts/claude-code/.claude-plugin/plugin.json (userConfig: priority_dev_dir, program, timeout_seconds, llm_api_key)"
@@ -376,7 +377,7 @@ modules:
     path: priority-dev/hosts/durable/team_lead_oversight/oversight_host.ts
     public_interface: [startOversightHost, OversightHost, OversightHostOptions, OversightEvent, ORCHESTRATOR_INSTRUCTIONS, StartedTeamLead, Memory]
     allowed_inbound: [durable_conversation_entries, durable_conversation_route, durable_engineer_press, durable_scenario_replay, durable_telegram_gateway, durable_telegram_outbox, durable_web_gateway, durable_web_page_host, durable_web_page_state, durable_press_held_post, durable_oversight_tools, durable_board_view]
-    allowed_outbound: [durable_press_held_post, durable_press_task, durable_read_only_board, durable_team_lead_route, durable_child_reading, durable_team_lead_data_quote, durable_host_input, durable_orchestrator_model, durable_steer_gate, durable_steer_team_lead_tool, durable_attention_notifier, durable_attention_item, host_ports, durable_policy_source, durable_secret_names_of_turn, durable_secret_redaction, durable_secret_vault, durable_team_lead_launch, durable_team_lead_board, durable_bridge_model, durable_interrupted_calls, durable_board_wake, durable_report_interrupted_calls, durable_team_lead_records, durable_host_models, durable_send_lead_steer, durable_oversight_tools, durable_held_steer, durable_waiting_state]
+    allowed_outbound: [durable_press_held_post, durable_press_task, durable_read_only_board, durable_team_lead_route, durable_child_reading, durable_team_lead_data_quote, durable_host_input, durable_orchestrator_model, durable_steer_gate, durable_steer_team_lead_tool, durable_attention_notifier, durable_attention_item, host_ports, durable_policy_source, durable_secret_names_of_turn, durable_secret_redaction, durable_secret_vault, durable_team_lead_launch, durable_team_lead_board, durable_bridge_model, durable_interrupted_calls, durable_board_wake, durable_report_interrupted_calls, durable_team_lead_records, durable_host_models, durable_send_lead_steer, durable_oversight_tools, durable_held_steer, durable_waiting_state, durable_board_seat, durable_lead_names]
     rule: "The host of route R2a. Opens one Durable harness on a SQLite store with one orchestrator. Gives its stop handler to route.onStop: a stop reads the session file, keeps the Reading as the newest of its team lead, and admits one quoted child reading. Registers six orchestrator tools through oversight_tools: steer_team_lead (the steer gate decides first, then steerTeamLead with attentionOnBlocked), session_transcript (read-only, quoted), inspect_workspace, start_team_lead, board_post, and restart_team_lead. It saves a record of each started team lead and adopts the stored ones before it resumes, reports interrupted seat calls to the orchestrator, and wakes it for each board post that names /root. It also installs Board with a `board` tool that only reads for the orchestrator, gives the route the board of the team leads (onBoard), adds the seat model beside its models, opens a seat for each started team lead, ends the interrupted seat calls before it resumes, and the press task of a held post, and at start it settles the presses of an earlier run. Reads its instructions from orchestrator_judgement/*.md by path, and redacts secrets from what it shows. Reports each step through the observe option, which the route trial probe logs. Engine-bound (pi-durable, pi-schema, chord)."
   - id: durable_conversation_entries
     path: priority-dev/hosts/durable/conversation_view/conversation_entries.ts
@@ -724,12 +725,12 @@ modules:
     path: priority-dev/hosts/durable/team_lead_board/team_lead_board.ts
     public_interface: [teamLeadBoard, TeamLeadBoardDeps, givenArgs, quoteJson]
     allowed_inbound: [durable_oversight_host, durable_board_wake, durable_report_interrupted_calls, durable_board_post_tool, durable_read_only_board, durable_wake_outbox]
-    allowed_outbound: [durable_board_seat, durable_seat_call_queue, durable_seat_call_store, durable_team_lead_board_contract, durable_secret_redaction, durable_team_lead_data_quote]
+    allowed_outbound: [durable_board_seat, durable_seat_call_queue, durable_seat_call_store, durable_team_lead_board_contract, durable_secret_redaction, durable_team_lead_data_quote, durable_author_names, durable_members]
     rule: "The board calls of the team leads. Refuses the actions that a team lead does not have, caps 30 calls a minute, redacts the arguments, and quotes each result in one board-data block. The calls of one team lead run one at a time. Its posts do not pass the steer gate. Engine-bound (pi-durable; Board types)."
   - id: durable_board_seat
     path: priority-dev/hosts/durable/team_lead_board/seat.ts
     public_interface: [SeatDeps, SeatResult, seatOf, seatConversations, runSeatCall, unreadAndMark, leadOfSeat, leadsAt, leadAddresses]
-    allowed_inbound: [durable_team_lead_board, durable_interrupted_calls, durable_wake_outbox, durable_board_view]
+    allowed_inbound: [durable_team_lead_board, durable_interrupted_calls, durable_wake_outbox, durable_board_view, durable_oversight_host, durable_members]
     allowed_outbound: [durable_bridge_model, durable_team_lead_board_contract]
     rule: "One Durable conversation for each team lead, enrolled in the board family of the orchestrator, and the document priority.team_lead_seats. Engine-bound (pi-durable, chord, Board)."
   - id: durable_bridge_model
@@ -822,6 +823,24 @@ modules:
     allowed_inbound: [durable_scenario_checks]
     allowed_outbound: [durable_scenario_checks]
     rule: "The check peerReply over the board results of a run: a thread of one team lead holds a reply of another with the marker. Pure."
+  - id: durable_lead_names
+    path: priority-dev/hosts/durable/team_lead_registry/lead_names.ts
+    public_interface: [checkLeadName, defaultLeadName, freeLeadName]
+    allowed_inbound: [durable_oversight_host]
+    allowed_outbound: []
+    rule: "The rules of the names of team leads: what is allowed, the default, and the suffix of a taken name. Pure."
+  - id: durable_members
+    path: priority-dev/hosts/durable/team_lead_board/members.ts
+    public_interface: [MemberDeps, Member, membersOf]
+    allowed_inbound: [durable_team_lead_board]
+    allowed_outbound: [durable_board_seat]
+    rule: "The member list that the board action members answers: names, addresses, and states. It gives no task text."
+  - id: durable_author_names
+    path: priority-dev/hosts/durable/team_lead_board/author_names.ts
+    public_interface: [withAuthorNames]
+    allowed_inbound: [durable_team_lead_board]
+    allowed_outbound: []
+    rule: "Adds author_name beside each author of a board result. A result that is not JSON stays as it is. Pure."
   - id: durable_restart_team_lead_tool
     path: priority-dev/hosts/durable/team_lead_registry/restart_team_lead_tool.ts
     public_interface: [RestartTeamLeadDeps, restartTeamLeadTool]
