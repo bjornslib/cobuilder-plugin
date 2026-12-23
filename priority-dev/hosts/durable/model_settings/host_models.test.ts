@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ProcessPort } from "../../../core/host_ports.ts";
-import { DEFAULT_MODELS, machineModelSettings, MODEL_VARIABLES, resolveHostModels, teamLeadPiArgs } from "./host_models.ts";
+import { DEFAULT_MODELS, machineModelSettings, MODEL_VARIABLES, resolveHostModels, teamLeadModel, teamLeadPiArgs } from "./host_models.ts";
 
 const portOf = (exitCode: number, stdout: string, calls: (readonly string[])[] = []): ProcessPort => ({
 	run: async (argv) => {
@@ -41,6 +41,14 @@ describe("machineModelSettings", () => {
 
 	it("gives nothing when the file holds no model line or does not exist", async () => {
 		for (const exitCode of [1, 2]) expect(await machineModelSettings(portOf(exitCode, ""), undefined)).toEqual({});
+	});
+});
+
+describe("teamLeadModel", () => {
+	it("names the model that --pi-arg gives, so the host reports what a team lead runs", () => {
+		expect(teamLeadModel("openrouter/deepseek/pro", ["--model", "deepseek/flash"])).toBe("openrouter/deepseek/flash");
+		expect(teamLeadModel("openrouter/deepseek/pro", ["--provider", "nvidia", "--model", "a/b"])).toBe("nvidia/a/b");
+		expect(teamLeadModel("openrouter/deepseek/pro", ["--verbose"])).toBe("openrouter/deepseek/pro");
 	});
 });
 

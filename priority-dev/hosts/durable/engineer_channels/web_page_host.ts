@@ -67,7 +67,7 @@ type TeamLeadSetting = { launch?: LaunchOptions; envFile?: string; jobsRoot?: st
 /** The route R2a on the machine of the team leads: Pi over ssh, and `priority read` from the copy of priority-dev on that machine. */
 async function lightningTeamLeads(o: TeamLeadSetting): Promise<{ route: TeamLeadRoute; ports: ProcessPort; models: HostModels }> {
 	const { jobsRoot, reposRoot } = o;
-	const [{ remoteEnv }, { secondMachinePort }, { newestLeafId }, { createRpcTeamLeadRoute, DEFAULT_SESSION_DIR }, { stopReaderWrap }, { machineModelSettings, resolveHostModels, teamLeadPiArgs }] = await Promise.all([
+	const [{ remoteEnv }, { secondMachinePort }, { newestLeafId }, { createRpcTeamLeadRoute, DEFAULT_SESSION_DIR }, { stopReaderWrap }, { machineModelSettings, resolveHostModels, teamLeadModel, teamLeadPiArgs }] = await Promise.all([
 		import("../../../probes/remote_coding/durable_lead_remote_tools.ts"),
 		import("../../../probes/route_choice/second_machine_port.ts"),
 		import("../stop_delivery/child_reading.ts"),
@@ -90,7 +90,7 @@ async function lightningTeamLeads(o: TeamLeadSetting): Promise<{ route: TeamLead
 		...(reposRoot === undefined ? {} : { repos: { reposRoot, ports, exists: async (path: string) => (await ports.run(["test", "-e", path], { cwd: ".", timeoutMs: 60_000 })).exitCode === 0 } }),
 		onError: (error, childId) => console.error(`[route error] ${childId}: ${String(error).slice(0, 300)}`),
 	});
-	return { route, ports, models };
+	return { route, ports, models: { ...models, teamLead: teamLeadModel(models.teamLead, o.launch?.piArgs ?? []) } };
 }
 
 /** The Telegram user ids of `--telegram-allow <id,id>`, or undefined without the option. */
