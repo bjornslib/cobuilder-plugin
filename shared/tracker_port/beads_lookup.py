@@ -28,10 +28,11 @@ class _LookupMixin:
 
     def doctor_details(self) -> dict[str, Any]:
         # A workspace with no bd database still shows its sync details. It has no foreign count and no mapping.
+        # It names the store as unreadable and gives the bd error text. A missing bd binary reads the same way.
         try:
             rows = self._all_rows()
-        except BdError:
-            return self._sync_details()
+        except BdError as error:
+            return {"store": "unreadable", "store_reason": str(error), **self._sync_details()}
         foreign = sum(1 for row in rows if not _is_cb_row(row))
         counts: dict[str, int] = {}
         for row in rows:
@@ -41,4 +42,4 @@ class _LookupMixin:
             counts[cb_id] = counts.get(cb_id, 0) + 1
         duplicates = sorted(cb_id for cb_id, count in counts.items() if count > 1)
         mapping = "legacy" if legacy_reasons(rows) else "native"
-        return {"foreign_issues": foreign, "mapping": mapping, "duplicates": duplicates, **self._sync_details()}
+        return {"store": "ok", "foreign_issues": foreign, "mapping": mapping, "duplicates": duplicates, **self._sync_details()}

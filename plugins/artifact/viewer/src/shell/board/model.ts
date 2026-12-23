@@ -1,11 +1,14 @@
 import type { BoardRows } from "@/data/types/board";
+import type { PortfolioEntity } from "@/data/types/portfolio";
 
 import { defaultHide, type BoardAddress } from "./address";
 import { epicColumns, matchedEpics, matchedSlices, sliceColumns } from "./epicBoard";
+import { evidenceLineOf, repairStepsOf } from "../portfolio/portfolioModel";
+import { hasMember, memberScopeOf, portfolioColumns, portfolioSliceColumns } from "./portfolioBoard";
 import { matchedOrphans, noProgramOf, orphanColumns } from "./orphanBoard";
 import { programCardOf, programCardsInOrder, programColumns, programRowsOf, type ProgramRows } from "./programBoard";
-import { programMatches } from "./search";
-import type { AddressNotice, BoardBuildTime, BoardColumn, BoardCount, BoardCounts, BoardModel, ProgramCardModel } from "./shape";
+import { programMatches, textMatches } from "./search";
+import type { AddressNotice, BoardBuildTime, BoardColumn, BoardCount, BoardCounts, BoardEvidence, BoardModel, ProgramCardModel } from "./shape";
 
 type BoardDraft = Omit<BoardModel, "builtAt" | "addressNotice">;
 
@@ -19,23 +22,24 @@ function shownCards(columns: BoardColumn[]): ProgramCardModel[] {
   return visibleOf(columns).flatMap((column) => column.cards.flatMap((one) => (one.kind === "program" ? [one.card] : [])));
 }
 
-function countsOf(rows: BoardRows, total: number, shown: ProgramCardModel[]): Required<BoardCounts> {
+function countsOf(rows: BoardRows, staged: ProgramRows[], shown: ProgramCardModel[]): Required<BoardCounts> {
+  const designs = new Set(staged.map((program) => program.design.id));
   return {
-    programs: { shown: shown.length, total },
-    epics: { shown: shown.reduce((sum, card) => sum + card.program.epics.length, 0), total: rows.epics.length },
-    slices: { shown: shown.reduce((sum, card) => sum + card.program.slices.length, 0), total: rows.slices.length },
+    programs: { shown: shown.length, total: staged.length },
+    epics: { shown: shown.reduce((sum, card) => sum + card.program.epics.length, 0), total: rows.epics.filter((epic) => designs.has(epic.design)).length },
+    slices: { shown: shown.reduce((sum, card) => sum + card.program.slices.length, 0), total: rows.slices.filter((slice) => designs.has(slice.feature)).length },
   };
 }
 
 function programBoardOf(rows: BoardRows, address: BoardAddress): BoardDraft {
-  const programs = programRowsOf(rows);
+  const programs = programRowsOf(rows).filter((program) => program.design.stage !== null);
   const cards = programCardsInOrder(programs.map(programCardOf), address.order);
   const matched = programs.filter((program) => programMatches(program, address.q));
   const columns = programColumns(cards, new Set(matched.map((program) => program.design.id)), address);
-  const counts = countsOf(rows, programs.length, shownCards(columns));
+  const counts = countsOf(rows, programs, shownCards(columns));
   const { shown, total } = counts.programs;
   const noProgram = noProgramOf(rows, address.q);
-  return { address, level: "programs", subject: null, cards: address.cards, columns, counts, shown, total, unjoinedNote: null, noProgram };
+  return { address, level: "programs", subject: null, cards: address.cards, columns, counts, shown, total, unjoinedNote: null, noProgram, evidence: null, unread: rows.programs.filter((design) => design.stage === null && textMatches(design.name, address.q)) };
 }
 
 function pairOf(columns: BoardColumn[], total: number): BoardCount {
@@ -56,21 +60,50 @@ function epicBoardOf(address: BoardAddress, program: ProgramRows): BoardDraft {
   const { shown, total } = onSlices ? counts.slices : counts.epics;
   const unjoinedNote = onSlices ? null : unjoinedNoteOf(program.unjoined.length);
   const columns = onSlices ? slices : epics;
-  return { address, level: "epics", subject: program.design.name, cards: address.cards, columns, counts, shown, total, unjoinedNote, noProgram: null };
+  return { address, level: "epics", subject: program.design.name, cards: address.cards, columns, counts, shown, total, unjoinedNote, noProgram: null, evidence: null, unread: [] };
 }
 
 function orphanBoardOf(rows: BoardRows, address: BoardAddress): BoardDraft {
   const columns = orphanColumns(rows, matchedOrphans(rows, address.q), address);
   const slices = pairOf(columns, rows.orphanSlices.length);
   const { shown, total } = slices;
-  return { address, level: "orphans", subject: "No program", cards: address.cards, columns, counts: { slices }, shown, total, unjoinedNote: null, noProgram: null };
+  return { address, level: "orphans", subject: "No program", cards: address.cards, columns, counts: { slices }, shown, total, unjoinedNote: null, noProgram: null, evidence: null, unread: [] };
+}
+
+function portfolioOf(rows: BoardRows, address: BoardAddress): PortfolioEntity | undefined {
+  if (address.level !== "portfolio") return undefined;
+  return (rows.portfolios ?? []).find((portfolio) => portfolio.name === address.portfolio);
+}
+
+function evidenceOf(portfolio: PortfolioEntity): BoardEvidence | null {
+  if (portfolio.status === "invalid") return null;
+  return { line: evidenceLineOf(portfolio), steps: repairStepsOf(portfolio), warnings: portfolio.warnings.length, portfolio: portfolio.name };
+}
+
+function portfolioBoardOf(rows: BoardRows, address: BoardAddress, portfolio: PortfolioEntity): BoardDraft {
+  const valid = portfolio.status !== "invalid";
+  const designIds = new Set(rows.programs.map((design) => design.id));
+  const scoped = memberScopeOf(portfolio, address.member);
+  const epicColumns = valid ? portfolioColumns(scoped, address, designIds) : [];
+  const sliceColumns = valid ? portfolioSliceColumns(scoped, address, designIds) : [];
+  const counts = { epics: pairOf(epicColumns, valid ? scoped.epics.length : 0), slices: pairOf(sliceColumns, valid ? scoped.slices.length : 0) };
+  const onSlices = address.cards === "slices";
+  const { shown, total } = onSlices ? counts.slices : counts.epics;
+  const columns = onSlices ? sliceColumns : epicColumns;
+  return { address, level: "portfolio", subject: portfolio.title, cards: address.cards, columns, counts, shown, total, unjoinedNote: null, noProgram: null, evidence: evidenceOf(portfolio), unread: [] };
+}
+
+function programAddressOf(address: BoardAddress): BoardAddress {
+  return { ...address, level: "programs", program: null, portfolio: null, member: null, hide: defaultHide("programs") };
 }
 
 function boardDraftOf(rows: BoardRows, address: BoardAddress): BoardDraft {
   if (address.level === "orphans") return orphanBoardOf(rows, address);
+  const portfolio = portfolioOf(rows, address);
+  if (portfolio !== undefined) return portfolioBoardOf(rows, address, portfolio);
   const program = address.level === "epics" ? programRowsOf(rows).find((one) => one.design.id === address.program) : undefined;
   if (program !== undefined) return epicBoardOf(address, program);
-  return programBoardOf(rows, address.level === "programs" ? address : { ...address, level: "programs", program: null, hide: defaultHide("programs") });
+  return programBoardOf(rows, address.level === "programs" ? address : programAddressOf(address));
 }
 
 function buildTimeOf(iso: string | null): BoardBuildTime | null {
@@ -81,7 +114,15 @@ function buildTimeOf(iso: string | null): BoardBuildTime | null {
   return { iso, label: `${day}, ${clock}` };
 }
 
+function portfolioNoticeOf(portfolio: PortfolioEntity | undefined, address: BoardAddress): AddressNotice | null {
+  if (portfolio === undefined) return { kind: "unknown-portfolio", value: address.portfolio ?? "" };
+  if (portfolio.status === "invalid") return { kind: "invalid-portfolio", reason: portfolio.reason ?? "" };
+  const { member } = address;
+  return member && !hasMember(portfolio, member) ? { kind: "unknown-member", value: member } : null;
+}
+
 function addressNoticeOf(rows: BoardRows, address: BoardAddress): AddressNotice | null {
+  if (address.level === "portfolio") return portfolioNoticeOf(portfolioOf(rows, address), address);
   const { program } = address;
   if (address.level !== "epics" || !program || rows.programs.some((design) => design.id === program)) return null;
   return { kind: "unknown-program", value: program };

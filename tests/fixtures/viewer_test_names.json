@@ -144,7 +144,7 @@
   "chipStepped resolves a stale choice instead of dead-ending",
   "chipStepped steps backward, and stops at both ends",
   "chipStepped steps forward through the full vocabulary, All through the lanes",
-  "design rows from the tracker joins counts only completed epics as done",
+  "design rows from the tracker joins counts completed and merged epics as done",
   "design rows from the tracker joins defaults the tracker fields for an older index",
   "design rows from the tracker joins fills the tracker fields from the index",
   "each row lays down its own sections Architecture",

@@ -1,5 +1,5 @@
 import { PanelActionContext } from "../atoms";
-import { PlanSection, PullRequestsSection, RubricsSection, ShippedSection } from "../panels";
+import { PlanSection, PullRequestsSection, RubricsSection, ShippedSection, SliceTrailSection } from "../panels";
 import type { WorkItem } from "../model";
 import { ProgressBand } from "./progressBand";
 import { ChangePaged } from "./ChangePaged";
@@ -60,6 +60,11 @@ function PlanBlock({ v, work }: WorkProps) {
   return <PlanSection work={work} focus={v.route.subId} />;
 }
 
+function SliceTrailBlock({ v, work }: WorkProps) {
+  if (v.section !== "build" || v.route.sub !== "slice") return null;
+  return <SliceTrailSection work={work} n={v.route.subId} />;
+}
+
 function PullRequestsBlock({ v, work }: WorkProps) {
   if (v.section !== "pull-requests" || v.changeAccount) return null;
   return <PullRequestsSection work={work} focusPr={v.changePr} allPullRequests={v.allPullRequests} onOpenPr={v.openPr} />;
@@ -74,6 +79,7 @@ function SectionBlocks({ v, work }: WorkProps) {
     <>
       <RubricsBlock v={v} work={work} />
       <PlanBlock v={v} work={work} />
+      <SliceTrailBlock v={v} work={work} />
       <PullRequestsBlock v={v} work={work} />
       <ShippedBlock v={v} work={work} />
     </>

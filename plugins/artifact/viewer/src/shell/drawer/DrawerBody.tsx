@@ -2,6 +2,7 @@ import { Drawer } from "vaul";
 
 import type { DesignRow, EpicEntity } from "@/data/types";
 
+import { UnreadStageCard } from "../board/unreadStageCard";
 import { DeckHeader, FilterStrip, SearchRow } from "./deckChrome";
 import { LaneList } from "./deckLanes";
 import { DetailPane } from "./detailPane";
@@ -9,6 +10,7 @@ import { useDeck, type BodyProps, type Deck } from "./useDeck";
 
 function emptyMessage(deck: Deck): string {
   if (deck.rows.length === 0) return "The bundle holds no design.";
+  if (deck.view.unread.length === deck.rows.length) return "No design holds a stage.";
   if (deck.view.needleText.length > 0) {
     return `Nothing on the deck matches “${deck.state.needle.trim()}”. Clear the search, or widen the state filter above.`;
   }
@@ -26,6 +28,7 @@ function EmptyBoard({ deck }: { deck: Deck }) {
 function DeckBoard({ deck }: { deck: Deck }) {
   return (
     <div className="min-h-0 min-w-0 flex-1 overflow-y-auto px-3 py-2">
+      {deck.view.unread.length > 0 && <div className="mb-2"><UnreadStageCard designs={deck.view.unread} /></div>}
       {deck.view.shown === 0 ? <EmptyBoard deck={deck} /> : <LaneList deck={deck} />}
     </div>
   );

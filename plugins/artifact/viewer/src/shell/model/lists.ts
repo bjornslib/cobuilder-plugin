@@ -1,3 +1,4 @@
+import { stageWord } from "@/data/stageWord";
 import type { EpicEntity } from "@/data/types";
 import type { WorkItem } from "@/data/works";
 
@@ -19,7 +20,7 @@ function designOf(work: WorkItem): SwitcherDesign {
   return {
     id: work.id,
     name: work.design.name,
-    stage: work.design.stage,
+    stage: stageWord(work.design),
     epicCount: work.epics.length,
   };
 }

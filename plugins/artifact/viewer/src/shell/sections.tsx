@@ -18,6 +18,7 @@
 export { EpicGroupSection, UnresolvedSlicesSection } from "./sections/epicGroup";
 export { RubricsSection } from "./sections/rubrics";
 export { PlanSection } from "./sections/plan";
+export { SliceTrailSection } from "./sections/sliceTrail";
 export { PullRequestsSection } from "./sections/pullRequests";
 export { FlightDeckPanel } from "./sections/pullRequestRows";
 export { ShippedSection } from "./sections/shipped";

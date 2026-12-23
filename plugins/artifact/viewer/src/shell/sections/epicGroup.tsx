@@ -7,6 +7,7 @@ import type { EpicEntity } from "@/data/types";
 
 import { Chip, Panel } from "../atoms";
 import type { WorkItem } from "../model";
+import { isEpicState } from "../board/status";
 import { excerpt } from "../records";
 import type { OpenSheet } from "./common";
 import { EpicDisclosure, epicOutcome } from "./epicDisclosure";
@@ -23,15 +24,19 @@ function EpicRowTitle({ work, epic }: { work: WorkItem; epic: EpicEntity }) {
 }
 
 /*
-  The row carries no state pill. The refined state of every epic in this work is
-  `no-pull-request`, which is the join talking about the absence of a pull request
-  rather than about the epic. The count is the epic's own content, so it stays.
+  The row shows the epic state only when the word is one of the eight epic states of the
+  portfolio report. The refined state of an epic outside a portfolio is `no-pull-request`,
+  which is the join talking about the absence of a pull request rather than about the epic,
+  so the row shows no word for it. The count is the epic's own content, so it stays.
 */
-function EpicRowMeta({ count }: { count: number }) {
+function EpicRowMeta({ count, state }: { count: number; state: string }) {
   return (
-    <Chip title="How many slices this epic owns.">
-      {count} {count === 1 ? "slice" : "slices"}
-    </Chip>
+    <>
+      {isEpicState(state) && <Chip title="The epic state, as the portfolio report folds it from the slice states.">{state}</Chip>}
+      <Chip title="How many slices this epic owns.">
+        {count} {count === 1 ? "slice" : "slices"}
+      </Chip>
+    </>
   );
 }
 
@@ -48,7 +53,7 @@ function epicRow({ work, openSheet, held, focusSlice }: RowContext, epic: EpicEn
   return {
     id: epic.id,
     title: <EpicRowTitle work={work} epic={epic} />,
-    meta: <EpicRowMeta count={count} />,
+    meta: <EpicRowMeta count={count} state={work.epicState(epic)} />,
     content: <EpicDisclosure work={work} epicId={epic.epic_id} index={work.epics.indexOf(epic)} openSheet={openSheet} markedN={markedN} />,
   };
 }

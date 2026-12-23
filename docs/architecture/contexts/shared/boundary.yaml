@@ -2,12 +2,12 @@
 # Machine-diffable architecture baseline — ../../standard.md §5.2.
 # Authoring procedure: plugins/architect/skills/architecture/references/architecture-documentation.md.
 # Every edge below was checked against code (grep of imports and path strings).
-# Grounded in code as of 2026-12-20.
+# Grounded in code as of 2026-12-16.
 
 id: shared
 path: shared
 name: "Shared kernel vendored into each plugin by symlink"
-verified_at: 30e1d08297166e4a2d677526956d1c364f09dbbd
+verified_at: d294e940f652c872e663c02cd08e972bc0ae35e7
 
 public_interface:
   - _bundle_meta.SCHEMA_VERSION
@@ -18,13 +18,16 @@ public_interface:
   - _bundle_meta.require_compatible
   - _bundle_meta.stamp_generator
   - _manifest.rewrite_manifest
+  - index_seal.seal_open_rubrics
+  - index_seal.seal_index_files
+  - slice_hours.collect
   - ledger.LedgerPaths
   - ledger.append_comment
   - ledger.watch_feedback
   - gate_status
   - slice_table
   - tracker_port.reader
-  - "scripts run by shell: build_index.py, migrate_bundle.py, verify_bundle.py, boundary_check.py, prose_budget.py, validate_decision_state.py, migrate_png_assets_to_webp.py, tracker.py, habit_smells.py, strip_goal_stage.py"
+  - "scripts run by shell: build_index.py, migrate_bundle.py, verify_bundle.py, boundary_check.py, prose_budget.py, validate_decision_state.py, migrate_png_assets_to_webp.py, tracker.py, habit_smells.py, strip_goal_stage.py, index_seal.py, portfolio_report.py"
   - "structure_signals.py and structure_evidence.py, run by shell"
   - "review_findings.py, run by shell, with its package review_findings_lib (proposed by ADR-0051, not yet in code)"
   - structure.keys.finding_key
@@ -58,7 +61,7 @@ forbidden_dependencies:
 
   - target: "plugins/artifact/viewer/index.html and the sibling artifact install cache"
     from: shared/migrate_bundle.py
-    why: "SMELL: find_viewer_source (lines 338-369) probes PLUGIN_ROOT/viewer/index.html, PLUGIN_ROOT/plugins/artifact/viewer/index.html, and the sibling 'artifact/<version>/viewer/index.html' cache. The warning text at line 577 names 'plugins/artifact/'. Shared code reaches into a plugin's files, which inverts the base layer. ADR candidate: pass the viewer path in as an argument, or ship the built viewer through shared."
+    why: "SMELL: find_viewer_source (lines 347-380) probes PLUGIN_ROOT/viewer/index.html, PLUGIN_ROOT/plugins/artifact/viewer/index.html, and the sibling 'artifact/<version>/viewer/index.html' cache. The warning text at line 587 names 'plugins/artifact/'. Shared code reaches into a plugin's files, which inverts the base layer. ADR candidate: pass the viewer path in as an argument, or ship the built viewer through shared."
 
   - target: "plugins/artifact/viewer/src/shell/workDeck.ts and plugin script paths"
     from: shared (_bundle_meta.py:32, slice_table.py:23-24)
@@ -74,10 +77,10 @@ forbidden_dependencies:
 
   - target: "plugins/cache/ path prefix"
     from: shared/structure/boundary.py
-    why: "SMELL: CACHE_PREFIX (line 22) names the plugin cache path in code. Line 145 skips any reference that starts with it. It is the same coupling as the artifact viewer smell, and the caller could pass the prefix in."
+    why: "SMELL: CACHE_PREFIX (line 23) names the plugin cache path in code. Line 145 skips any reference that starts with it. It is the same coupling as the artifact viewer smell, and the caller could pass the prefix in."
 
   - target: "authored content"
-    why: "CLAUDE.md principle 2: a script moves data and never authors judgment. build_index.py is the only writer of data/adrs.json and data/index.json (write_text calls at build_index.py lines 1746 and 1755). It also writes the matching index.js, adrs.js, and designs.js files."
+    why: "CLAUDE.md principle 2: a script moves data and never authors judgment. build_index.py is the only writer of data/adrs.json and data/index.json (write_text calls at build_index.py lines 1783 and 1792). It also writes the matching index.js, adrs.js, and designs.js files."
 
 modules:
   - id: bundle-meta
@@ -93,16 +96,24 @@ modules:
     members: [build_index.py, verify_bundle.py, validate_decision_state.py, boundary_check.py, prose_budget.py, habit_smells.py]
     public_interface: []
     allowed_inbound: []
-    allowed_outbound: [bundle-meta, gate-parsers, tracker-port]
-    rule: "Run by shell, not imported by plugins. build_index.py imports _bundle_meta, prose_budget, slice_table, gate_status, validate_decision_state, and tracker_port (projector, reader). verify_bundle.py imports _bundle_meta, boundary_check, and prose_budget. boundary_check.py, prose_budget.py, validate_decision_state.py, and habit_smells.py import no sibling module. validate_decision_state.py loads skills/ste-writing/ste-lint.py by path. build_index.py and validate_decision_state.py need PyYAML. habit_smells.py runs the habit-sensors tool and git by subprocess."
+    allowed_outbound: [bundle-meta, gate-parsers, tracker-port, index-seal-and-hours, portfolio]
+    rule: "Run by shell, not imported by plugins. build_index.py imports _bundle_meta, prose_budget, slice_table, gate_status, slice_hours, index_seal, validate_decision_state, portfolio_fold, and tracker_port (projector, reader). verify_bundle.py imports _bundle_meta, boundary_check, and prose_budget. boundary_check.py, prose_budget.py, validate_decision_state.py, and habit_smells.py import no sibling module. validate_decision_state.py loads skills/ste-writing/ste-lint.py by path. review_findings.py runs the modules of review_findings_lib/. build_index.py and validate_decision_state.py need PyYAML. habit_smells.py runs the habit-sensors tool and git by subprocess."
 
   - id: migration
     path: shared
     members: [migrate_bundle.py, migrate_png_assets_to_webp.py, strip_goal_stage.py]
     public_interface: []
     allowed_inbound: []
-    allowed_outbound: [bundle-meta, tracker-port]
-    rule: "SMELL: migrate_bundle.py probes the artifact plugin's viewer path (see forbidden_dependencies). Its error text also names the commands /pr:baseline and /pr:generate, as text only. migrate_bundle.py imports _bundle_meta. migrate_png_assets_to_webp.py imports _manifest. strip_goal_stage.py imports tracker_port.reader. Append a ladder step to change data or layout, and never call extract_story.py."
+    allowed_outbound: [bundle-meta, tracker-port, index-seal-and-hours]
+    rule: "SMELL: migrate_bundle.py probes the artifact plugin's viewer path (see forbidden_dependencies). migrate_bundle.py imports _bundle_meta and index_seal (seal_index_files). Its error text also names the commands /pr:baseline and /pr:generate, as text only. migrate_png_assets_to_webp.py imports _manifest. strip_goal_stage.py imports tracker_port.reader. Append a ladder step to change data or layout, and never call extract_story.py."
+
+  - id: index-seal-and-hours
+    path: shared
+    members: [index_seal.py, slice_hours.py]
+    public_interface: ["index_seal.seal_open_rubrics", "index_seal.seal_index_files", "slice_hours.collect"]
+    allowed_inbound: [index-and-verify, migration, portfolio]
+    allowed_outbound: []
+    rule: "Leaves: standard library only. index_seal.py empties the body of each open rubric in the record index, so the viewer files hold no blind rubric text. build_index.py calls seal_open_rubrics, and migrate_bundle.py calls seal_index_files on a bundle that an older build wrote. index_seal.py also runs by shell for a bundle with no story.json. slice_hours.py reads the Hours section of each docs/plans/<slug>/slice-reports/ file, and build_index.py calls collect for the slice_hours kind."
 
   - id: ledger-and-gates
     path: shared
@@ -116,7 +127,7 @@ modules:
     path: shared
     members: [gate_status.py, slice_table.py]
     public_interface: [gate_status, slice_table]
-    allowed_inbound: [index-and-verify, tracker-port]
+    allowed_inbound: [index-and-verify, tracker-port, portfolio]
     allowed_outbound: []
     rule: "Leaves: standard library only. One parser for the gate block and the slice table, shared by build_index.py, tracker_port, verify_gate.py, and build_builds_view.py."
 
@@ -131,9 +142,17 @@ modules:
   - id: tracker-port
     path: shared/tracker_port
     public_interface: ["tracker_port.reader", "tracker_port.TrackerPort", "tracker_port.TrackerRecord", "tracker_port.project", "tracker_port.FakeAdapter"]
-    allowed_inbound: [index-and-verify, migration, tracker-cli]
+    allowed_inbound: [index-and-verify, migration, tracker-cli, portfolio]
     allowed_outbound: [bundle-meta, gate-parsers]
     rule: "The tracker port, its adapters (beads, files, fake), the projector, and the sync worker. Outside shared it is reached by import only through tracker_port.reader (verify_gate.py, build_builds_view.py). Imports of shared modules are limited to _bundle_meta (DESIGN_STAGES), gate_status, and slice_table. The bd command runs only in bd_runner.py, and bd sync runs only in BeadsAdapter.sync (see forbidden_dependencies for the two wording gaps). config.py is the one factory that builds a BeadsAdapter, a FilesAdapter, or a FakeAdapter."
+
+  - id: portfolio
+    path: shared
+    members: [portfolio.py, portfolio_fold.py, portfolio_membership.py, portfolio_report.py, portfolio_report_text.py, portfolio_rollup.py, member_plan.py, slice_state_rule.py, epic_state_rule.py, merged_pull_request_evidence.py, integration_evidence.py, table_drift.py]
+    public_interface: ["portfolio_fold.collect_portfolios", "portfolio_report.py (uv run shared/portfolio_report.py)"]
+    allowed_inbound: [index-and-verify]
+    allowed_outbound: [gate-parsers, tracker-port, index-seal-and-hours]
+    rule: "ADR-0055. The fold counts each epic and slice once, from the tracker only. build_index.py imports portfolio_fold, and portfolio_report.py runs by shell. portfolio_fold.py imports slice_hours, tracker_port.reader, and tracker_port.plan_texts. member_plan.py imports slice_table and tracker_port.plan_texts. slice_state_rule.py, epic_state_rule.py, table_drift.py, and portfolio_rollup.py are pure rules with no file read. integration_evidence.py runs git by subprocess. merged_pull_request_evidence.py reads .cobuilder/merged-pull-requests.json and uses no network."
 
   - id: shared-skills
     path: shared/skills
@@ -149,9 +168,12 @@ modules:
     public_interface: [structure_signals, "structure.keys.finding_key"]
     allowed_inbound: []
     allowed_outbound: []
-    rule: "Leaf: the structure/ package (29 files) imports only the standard library and its own modules. structure_evidence.py also imports PyYAML when it loads, and the package reads boundary records with a line reader when it does not. implement structure_runner.py imports it. architect runs structure_evidence.py --repo in architect review mode, and the install command runs structure_signals.py. structure/git.py runs git by subprocess. structure/boundary.py and structure/slice_edges.py read docs/architecture/contexts/*/boundary.yaml."
+    rule: "Leaf: the structure/ package (30 files) imports only the standard library and its own modules. structure_evidence.py also imports PyYAML when it loads, and the package reads boundary records with a line reader when it does not. implement structure_runner.py imports it. architect runs structure_evidence.py --repo in architect review mode, and the install command runs structure_signals.py. structure/git.py runs git by subprocess. structure/boundary.py and structure/slice_edges.py read docs/architecture/contexts/*/boundary.yaml. structure/packet.py builds the shape of the evidence packet, structure/rename_drift.py compares the public surface of a renamed file with its old path at the base commit, and structure/source_roots.py finds the src roots of a Python project so the import graph resolves a src-layout package name. structure/source_roots.py reads pyproject.toml with tomllib."
 
 verifies:
   - scripts
 
-governed_by: []
+# ADR-0048 is decided and not built, and the code has no Linear adapter yet. ADR-0055 is built: the portfolio modules and portfolio_report.py are in shared.
+governed_by:
+  - ADR-0048
+  - ADR-0055

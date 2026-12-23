@@ -29,6 +29,8 @@ a gate, or a review result as a page instead of prose.
 
 Take the state of an epic, such as its branch, pull request, and state, with `tracker.py list-epics`. Do not read it from `goal.json`. [shared/tracker-usage.md](../../../../shared/tracker-usage.md) lists every operation.
 
+For a question about the status of a portfolio, follow [shared/portfolio-report.md](../../../../shared/portfolio-report.md).
+
 ## View mode
 
 This mode serves the `viewer/` folder of the currently selected bundle as
@@ -329,6 +331,7 @@ name a path in this plugin.
 | Gate 4a and 4b | `#/<work>/build/epics` |
 | Gate 4c, Blind rubrics | none |
 | After a slice, and ESCALATE | `#/<work>/build/epics` |
+| Build trail of one slice | `#/<work>/build/slice/<n>` |
 | Design mode stage 5 and stage 6 | `#/<work>/intent` |
 | Decisions mode and describe mode | the page of the record, or `#/<work>/intent` |
 

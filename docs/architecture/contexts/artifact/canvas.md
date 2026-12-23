@@ -3,7 +3,7 @@ title: "Bounded Context Canvas — artifact"
 status: draft
 type: architecture
 id: BCC-ARTIFACT-001
-last_verified: 2026-11-14
+last_verified: 2026-12-14
 owner: bjoerns
 related:
   - ../../standard.md
@@ -12,7 +12,7 @@ related:
 
 # Bounded Context Canvas — artifact
 
-> Documents `plugins/artifact`, including the viewer under `plugins/artifact/viewer`, to the [Architecture Documentation Standard](../../standard.md). Grounded in code as of 2026-11-14 (commit `51e300b`). Full treatment. One skill, three commands, ten scripts, and a viewer of 334 TypeScript files.
+> Documents `plugins/artifact`, including the viewer under `plugins/artifact/viewer`, to the [Architecture Documentation Standard](../../standard.md). Grounded in code as of 2026-12-14 (commit `cf69aed7`). Full treatment. One skill, three commands, ten scripts, and a viewer of 398 TypeScript files, 78 of them tests.
 
 ## 1. Name & purpose
 
@@ -38,6 +38,8 @@ related:
 ## 4. Business / capability decisions (what it owns)
 
 - The viewer shell: Work board drawer (ADR-0034), paged levels (ADR-0028), and the record rail.
+- The Kanban board page at `#/board` (ADR-0050). It shows each program by stage, and it opens the epic board of one program. A copy icon gives a start prompt. The page computes no status and writes no workflow state.
+- The build trail page of one slice. It shows the gates, the rubric, and the hours that the record index holds for the slice. The hours come from the `slice_hours` kind, which `shared/slice_hours.py` writes.
 - Review links and the anchored-comments ledger endpoint (ADR-0019, ADR-0032).
 - The local server and its fixed port.
 - The publish step, its provenance record, and the 16 MiB size check.
@@ -116,7 +118,7 @@ flowchart LR
         cv["build_canvas.py<br/>canvas_preflight.py"]
     end
     subgraph vw["viewer/src"]
-        shell["shell: Work drawer, levels"]
+        shell["shell: Work drawer, levels,<br/>Kanban board, slice trail"]
         comp["components, hooks, lib"]
     end
     meta["shared: _bundle_meta, ledger<br/>gate_status, slice_table"]
@@ -140,4 +142,4 @@ No smell is owned by this context. Two edges that other contexts own touch it:
 
 ## Governing decisions
 
-ADR-0019 (anchored comments), ADR-0023 (React viewer and Vite build), ADR-0028 (paged level), ADR-0032 (review link), and ADR-0034 (Work board drawer). All anchor to `cobuilder-packaging`, so `governed_by` here stays empty.
+ADR-0019 (anchored comments), ADR-0023 (React viewer and Vite build), ADR-0028 (paged level), ADR-0032 (review link), and ADR-0034 (Work board drawer). All anchor to `cobuilder-packaging`, so they are not in `governed_by`. ADR-0050 (Kanban board) anchors here, and `governed_by` lists it.

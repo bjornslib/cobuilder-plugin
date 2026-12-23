@@ -120,7 +120,7 @@ const BAR_CLASS =
   "sticky top-0 flex min-w-0 flex-wrap items-center gap-1 border-b border-line bg-ground px-6 py-1.5";
 
 const LINK_CLASS = cn(
-  "inline-flex min-h-8 cursor-pointer items-center rounded-md border border-transparent px-2.5 font-mono text-[12.5px] whitespace-nowrap text-ink-dim",
+  "inline-flex min-h-8 cursor-pointer items-center rounded-md border border-transparent px-2.5 font-mono text-[12.5px] whitespace-nowrap text-ink-mid",
   "transition-colors duration-150 ease-house hover:border-line hover:bg-surface-2 hover:text-foreground",
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
 );

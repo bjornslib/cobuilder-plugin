@@ -8,7 +8,7 @@ date with the plugin currently installed. Never regenerates content — it
 transforms structure only, and proves it left authored content alone before
 writing anything.
 
-Three phases, run in this order every time:
+Four phases, run in this order every time:
 
 1. Unconditional viewer refresh. `<bundle-dir>/viewer/index.html` is a build
    artifact of the plugin with nothing to preserve, so it is content-compared
@@ -32,6 +32,20 @@ Three phases, run in this order every time:
    below for the preservation guarantee: any authored value that changes
    without being declared in `touches` aborts the run, restores the pre-
    migration backup, and lists the offending paths.
+
+4. Index seal. It runs after the guard of the data ladder passes. A rubric is
+   blind until its slice closes. An index that an older build wrote (schema
+   1.5 or earlier) holds the text of open rubrics, and the viewer fetches it.
+   The seal empties the `body_md` of each rubric whose slice is not completed,
+   in `data/index.json` and `data/index.js`. It touches no other field and does
+   not rebuild the index. Run `build_index.py` to refresh the rest, such as the
+   slice hours. A second run seals nothing.
+
+   Index schema 1.7 holds two changes that the seal does not touch. The first
+   is the "portfolio" kind and the epic states in `joins.epic_status`. The
+   second is the unread stage. A design with no stage and an unreadable
+   tracker has `stage` null and `stage_source` "unread". An index that an
+   older build wrote never holds that value. Run `build_index.py` to get it.
 
 Refuses to run when the bundle's `bundle_format` or `schema_version` is
 newer than this plugin knows (an old plugin pointed at a bundle written by a
@@ -58,6 +72,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _bundle_meta import CURRENT_BUNDLE_FORMAT, SCHEMA_VERSION
+from index_seal import seal_index_files
 
 PLUGIN_ROOT = Path(__file__).resolve().parent.parent
 
@@ -526,6 +541,7 @@ def abort_on_violations(report: dict, violations: list[str], as_json: bool) -> N
 def print_summary(report: dict, current_format: int, final_format: int, current_schema: str) -> None:
     """Print the viewer, layout, and data lines of a report."""
     print(f"viewer: {report['viewer']}")
+    print(f"index:  sealed {report['index']['sealed_rubrics']} open rubric body(ies)")
     print(f"layout: {current_format} -> {final_format} ({len(report['layout']['steps'])} step(s))")
     print(f"data:   {current_schema} -> {report['data']['to']} ({len(report['data']['steps'])} step(s))")
 
@@ -616,6 +632,9 @@ def main() -> None:
     if violations:
         abort_on_violations(report, violations, args.json)
 
+    # Phase 4: index seal. It runs after the guard, so a rejected run writes nothing here.
+    report["index"] = {"sealed_rubrics": seal_index_files(bundle_dir, args.dry_run)}
+
     if args.dry_run:
         report_dry_run(bundle_dir, report, story, result_story, args)
         return
@@ -630,7 +649,7 @@ def main() -> None:
     # A viewer refresh counts too — the plugin just changed something in this
     # bundle, so leaving `generator_version` at the older value makes the stamp
     # claim a version that did not produce what is now on disk.
-    refreshed = report["viewer"] == "refreshed"
+    refreshed = report["viewer"] == "refreshed" or report["index"]["sealed_rubrics"] > 0
     needs_bundle_json = (
         not bundle_json_path.exists()
         or layout_steps

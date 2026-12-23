@@ -24,7 +24,7 @@ const RUNTIME_NAMES: Record<string, string[]> = {
   ],
   "./sections": [
     "EpicGroupSection", "FlightDeckPanel", "PlanSection", "PullRequestsSection",
-    "RubricsSection", "ShippedSection", "UnresolvedSlicesSection",
+    "RubricsSection", "ShippedSection", "SliceTrailSection", "UnresolvedSlicesSection",
   ],
   "./App": [
     "default",

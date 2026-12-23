@@ -1,0 +1,212 @@
+{
+  "stage": "design",
+  "verdict": "concerns",
+  "risk_tier": "medium",
+  "regret_risk": "The team lives with a pull request evidence file that a session must refresh. A degraded report matches few pull requests where branch names do not follow the design pattern. The board status map grows by five words, and a missed word reads In progress. A slice reads merged only when every slice of its epic is closed, so a multi-stage epic under-counts merged work until its last slice closes. Integration evidence reads branch refs, so a deleted ref under-counts.",
+  "summary": "The design adds a portfolio file, a pure fold, one index entity, one viewer page, and a portfolio scope on the Kanban board. It adds no tracker record kind and changes no adapter. An unreadable tracker store and a bad portfolio file become labelled, degraded cases. The fold writes one epic state that every surface reads.",
+  "constraint_introduced": "A portfolio report reads status only from the tracker and from merged pull request evidence. A State cell sets no count, and it only raises a drift flag. An unreadable tracker store and an invalid portfolio file degrade the index build, and they never stop it. No script and no adapter calls GitHub.",
+  "findings": [
+    {
+      "kind": "prediction",
+      "id": "F1",
+      "severity": "info",
+      "title": "The problem belongs in the shared kernel and the viewer",
+      "detail": "The fold reads records that the shared kernel already reads, through reader.snapshot. The page reads the index like the board. The shared context says a script moves data and authors no judgment, and the fold is mechanical.",
+      "cites": [
+        "context: shared",
+        "context: artifact",
+        "ADR-0047"
+      ]
+    },
+    {
+      "kind": "prediction",
+      "id": "F2",
+      "severity": "info",
+      "title": "A portfolio file keeps the tracker port unchanged",
+      "detail": "The abort condition of the goal is a new record kind. A file adds none. The Linear adapter and the beads mapping keep their record kinds, and the contract tests stay the same.",
+      "cites": [
+        "ADR-0040",
+        "ADR-0044",
+        "ADR-0048"
+      ]
+    },
+    {
+      "kind": "prediction",
+      "id": "F3",
+      "severity": "warning",
+      "title": "A pull request tracks an epic, not a slice",
+      "detail": "A slice is merged only when every slice of its epic is closed and a merged pull request tracks the epic. A multi-stage epic can close early under the refresh procedure, as PACA E2 stage 1 shows. The design amends step 5 of the refresh, and the engineer decided this on 14 December 2026. No code reads the text of a pull request.",
+      "cites": [
+        "ADR-0044",
+        "ADR-0047"
+      ]
+    },
+    {
+      "kind": "prediction",
+      "id": "F4",
+      "severity": "warning",
+      "title": "The degraded report depends on the branch names",
+      "detail": "Without a tracker, the evidence file matches a pull request to an epic by a head branch name only. The real slice branches use another pattern, so few pull requests may match. The git integration evidence names the slices that reached the integration branch. The report lists the unmatched pull requests.",
+      "cites": [
+        "ADR-0029",
+        "ADR-0047"
+      ]
+    },
+    {
+      "kind": "prediction",
+      "id": "F5",
+      "severity": "info",
+      "title": "The page and the board show one epic state",
+      "detail": "build_index.py writes the epic state of the fold into joins.epic_status for each counted epic. The program board, the epic page, and the scoped board read that one value. The earlier risk of two states for one epic is closed.",
+      "cites": [
+        "ADR-0018",
+        "ADR-0050"
+      ]
+    },
+    {
+      "kind": "prediction",
+      "id": "F6",
+      "severity": "warning",
+      "title": "The index needs a schema step with no tracker",
+      "detail": "The index gains the entity kind portfolio, and INDEX_SCHEMA_VERSION moves to 1.7, as it moved to 1.6 for slice hours. The migration must pass with no tracker, so it only reseals.",
+      "cites": [
+        "ADR-0018",
+        "ADR-0047"
+      ]
+    },
+    {
+      "kind": "prediction",
+      "id": "F7",
+      "severity": "warning",
+      "title": "doctor reports ok for a store that cannot be read",
+      "detail": "A first-hand run in a fresh worktree gave doctor ok true and list-programs exit 3. The index build then refused for 29 of 30 designs. Doctor gains a store key and still exits 0, and the build degrades. Without this key, the degraded banner has no cheap source.",
+      "cites": [
+        "ADR-0040",
+        "context: shared"
+      ]
+    },
+    {
+      "kind": "prediction",
+      "id": "F8",
+      "severity": "warning",
+      "title": "The boundary records of three contexts are stale",
+      "detail": "The boundary check reports shared, artifact, and implement as stale for the touched paths. The design ran no describe pass, because the change is not part of the request. The FAIL stays visible to the engineer, and the build must refresh the records first.",
+      "cites": [
+        "context: shared",
+        "context: artifact",
+        "context: implement"
+      ]
+    },
+    {
+      "kind": "prediction",
+      "id": "F9",
+      "severity": "info",
+      "title": "No existing design duplicates this one",
+      "detail": "The search covered 29 designs. kanban-board draws programs by stage and holds no roll-up across programs. beads-storage and linear-tracker-adapter define the port and an adapter. tracker-slice-edit and work-drawer cover other concerns. None addresses a grouping of programs.",
+      "cites": [
+        "ADR-0050",
+        "ADR-0040",
+        "ADR-0048"
+      ]
+    },
+    {
+      "kind": "prediction",
+      "id": "F10",
+      "severity": "warning",
+      "title": "The evidence file has one writer and a fixed shape",
+      "detail": "A hand-written file would be a new hand-written source. The design adds the command portfolio_report.py evidence, which reads gh output from standard input and adds a fetched date. gh returns 30 pull requests by default, so the command warns when the list fills the limit.",
+      "cites": [
+        "ADR-0029",
+        "ADR-0047",
+        "context: shared"
+      ]
+    },
+    {
+      "kind": "prediction",
+      "id": "F11",
+      "severity": "warning",
+      "title": "A seed turns State cells into tracker records",
+      "detail": "A seed from the plan files copies the cells into a new tracker, and the records then read as tracker evidence. The integration branch shows a record that is behind it, and the report prints a repair command. The migration tells the engineer to read the dry run first.",
+      "cites": [
+        "ADR-0047",
+        "ADR-0040"
+      ]
+    },
+    {
+      "kind": "prediction",
+      "id": "F12",
+      "severity": "info",
+      "title": "A bad portfolio file must not close the viewer",
+      "detail": "A typo in portfolio.json would stop the index build, which is the failure that this design removes for the tracker. The index holds the portfolio as invalid with its reason, and only the report exits 4.",
+      "cites": [
+        "ADR-0047",
+        "district: scripts"
+      ]
+    },
+    {
+      "kind": "prediction",
+      "id": "F13",
+      "severity": "warning",
+      "title": "The scoped board amends the address scheme of ADR-0050",
+      "detail": "ADR-0050 owns the address #/board and fixes its keys and three status columns. This design adds the keys portfolio and member, a portfolio level, and the columns Unknown and Cut. ADR-0055 records the amendment. The board still computes no status and writes no state.",
+      "cites": [
+        "ADR-0050",
+        "district: viewer"
+      ]
+    },
+    {
+      "kind": "prediction",
+      "id": "F14",
+      "severity": "warning",
+      "title": "The board status map grows by five words",
+      "detail": "The board maps each status word of an epic to a column, and a word that no row names goes to In progress. The fold emits integrated, validated, in progress, unknown, cut, and merged by pull request. A test lists each emitted word, so a missed word fails a test and does not hide in a column.",
+      "cites": [
+        "ADR-0050",
+        "ADR-0018"
+      ]
+    },
+    {
+      "kind": "prediction",
+      "id": "F15",
+      "severity": "info",
+      "title": "The board scope is its own epic",
+      "detail": "The board code has its own folder, its own tests, and an ADR to amend. The page works alone. So the scope is epic E4, after the page, and it needs only the entity of E2. Epic E3 stays small.",
+      "cites": [
+        "ADR-0050",
+        "context: artifact"
+      ]
+    },
+    {
+      "kind": "prediction",
+      "id": "F16",
+      "severity": "medium",
+      "title": "Integration evidence reads branch refs and can miss a merge",
+      "detail": "The method is git for-each-ref --merged on the integration branch. It reads structure, and it parses no subject. A deleted slice branch ref gives no evidence, so the slice reads validated. A shallow clone can hide a merge. The report prints the merge count beside the matched count, and it warns on a shallow clone.",
+      "cites": [
+        "ADR-0029",
+        "ADR-0047",
+        "ADR-0018"
+      ]
+    },
+    {
+      "kind": "prediction",
+      "id": "F17",
+      "severity": "info",
+      "title": "The integrated state sits in In progress on the board",
+      "detail": "A sixth column would break the five-column fit at 1280 by 800. So integrated maps to In progress, with its own chip, and the raw word stays on the card. The slice-word map and the board test list gain the word.",
+      "cites": [
+        "ADR-0050"
+      ]
+    },
+    {
+      "kind": "prediction",
+      "id": "F18",
+      "severity": "low",
+      "title": "The Tracks body line is gone, confirmed by the engineer",
+      "detail": "The engineer ruled out text in a pull request body as evidence. The orchestrator extended the rule to the Tracks line that linked a pull request to an epic. The link now uses the tracker tracks list and the head branch. The engineer confirmed this on 14 December 2026.",
+      "cites": [
+        "ADR-0044"
+      ]
+    }
+  ]
+}

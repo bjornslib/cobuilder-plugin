@@ -168,8 +168,9 @@ def test_unreadable_tracker_warns_and_every_design_uses_its_goal_stage(tmp_path:
     for design in ("mapped", "goaled", "drifted", "bad"):
         assert by_id[design]["stage"] == "decided" or by_id[design]["stage"] == "approved"
         assert by_id[design]["stage_source"] == "goal"
-    assert "nothing" not in by_id
-    assert any("nothing" in line and "tracker is unreadable" in line for line in failures), failures
+    assert by_id["nothing"]["stage"] is None
+    assert by_id["nothing"]["stage_source"] == "unread"
+    assert not any("nothing" in line for line in failures), failures
 
 
 # --- one build makes at most three bd calls ---

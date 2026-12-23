@@ -32,7 +32,7 @@ from .beads_migrate import migrate_mapping
 from .beads_skip import _BeadsSkipMixin
 from .beads_sync import _SyncModeMixin
 from .beads_repair import _RepairMixin
-from .port import AdapterError, ArgumentError
+from .port import AdapterError, ArgumentError, DataFaultError
 from .sync_state import SYNC_MODES, spawn_worker
 from .record import Capabilities, Kind, TrackerRecord
 from .regenerate import regenerate
@@ -76,7 +76,7 @@ class BeadsAdapter(_LookupMixin, _ReadyMixin, _ClaimNextMixin, _SyncModeMixin, _
         cb = _cb_block(row)
         status = row.get("status")
         if status not in STATUS_MAP:
-            raise AdapterError(f"bd issue {row['id']} has unknown status {status!r}")
+            raise DataFaultError(f"bd issue {row['id']} has unknown status {status!r}")
         blocked_by = tuple(
             self._cb_id(to_cb_id, dep["depends_on_id"], row["id"])
             for dep in row.get("dependencies") or []
@@ -98,7 +98,7 @@ class BeadsAdapter(_LookupMixin, _ReadyMixin, _ClaimNextMixin, _SyncModeMixin, _
     @staticmethod
     def _cb_id(to_cb_id: dict[str, str], bd_id: str, from_id: str) -> str:
         if bd_id not in to_cb_id:
-            raise AdapterError(f"bd issue {from_id} refers to {bd_id}, which bd did not list")
+            raise DataFaultError(f"bd issue {from_id} refers to {bd_id}, which bd did not list")
         return to_cb_id[bd_id]
 
     @staticmethod
@@ -107,7 +107,7 @@ class BeadsAdapter(_LookupMixin, _ReadyMixin, _ClaimNextMixin, _SyncModeMixin, _
         if not matches:
             raise ArgumentError(f"no record with id {id}")
         if len(matches) > 1:
-            raise AdapterError(f"two bd rows hold the id {id}: {matches[0]['id']} and {matches[1]['id']}")
+            raise DataFaultError(f"two bd rows hold the id {id}: {matches[0]['id']} and {matches[1]['id']}")
         row = matches[0]
         cb = _cb_block(row)
         if cb["kind"] not in kinds:

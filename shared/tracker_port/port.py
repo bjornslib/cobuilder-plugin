@@ -16,6 +16,10 @@ class AdapterError(Exception):
     """The adapter failed to read or write its tracker (exit 3)."""
 
 
+class DataFaultError(AdapterError):
+    """The adapter read its store, and a record in it is wrong. The store itself is readable."""
+
+
 class ArgumentError(Exception):
     """The caller passed a bad argument (exit 4)."""
 

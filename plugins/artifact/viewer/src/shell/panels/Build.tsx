@@ -15,5 +15,6 @@ export {
   EpicGroupSection,
   PlanSection,
   RubricsSection,
+  SliceTrailSection,
   UnresolvedSlicesSection,
 } from "../sections";
