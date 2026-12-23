@@ -129,9 +129,9 @@ describe("GET /api/board", () => {
 
 		const [a, b, root] = (await s.thread(first.threadId)).posts.map((post) => post.author) as [Author, Author, Author];
 		expect(root).toEqual({ address: "/root", kind: "orchestrator", name: "orchestrator" });
-		expect(a).toMatchObject({ address: first.author, kind: "team-lead", name: `lead ${s.uuids[0]!.slice(0, 4)}` });
+		expect(a).toMatchObject({ address: first.author, kind: "team-lead", name: `lead-${s.uuids[0]!.slice(0, 4)}` });
 		expectFirstLine(a.task!, s.taskA.replace(SECRET, "[redacted]"));
-		expect(b).toEqual({ address: second.author, kind: "team-lead", name: `lead ${s.uuids[1]!.slice(0, 4)}`, task: "Update the writer" });
+		expect(b).toEqual({ address: second.author, kind: "team-lead", name: `lead-${s.uuids[1]!.slice(0, 4)}`, task: "Update the writer" });
 		const [row] = await s.board();
 		expect(row!.author).toEqual(a);
 		expect(row!.last.author).toEqual(root);

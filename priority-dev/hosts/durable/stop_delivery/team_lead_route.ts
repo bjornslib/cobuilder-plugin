@@ -7,7 +7,7 @@ export type Route = "R1" | "R2a" | "R2b";
 export type TranscriptRef = { route: Route; machine?: string; sessionFile?: string; conversationId?: string };
 
 /** What the host keeps of one team lead, so that a later host run can take it again. */
-export type TeamLeadRecord = { childId: string; task: string; sessionFile: string; secrets: string[]; writable: string[]; startedAt: number };
+export type TeamLeadRecord = { childId: string; task: string; sessionFile: string; secrets: string[]; writable: string[]; startedAt: number; name?: string };
 
 /** What a route names of a team lead that it started: with the `secrets` and the `writable` folders, when it knows them, for the record. */
 export type StartedProcess = { childId: string; sessionFile: string; secrets?: string[]; writable?: string[] };

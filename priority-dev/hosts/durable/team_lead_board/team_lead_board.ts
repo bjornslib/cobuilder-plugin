@@ -3,7 +3,9 @@ import type { ConversationId } from "@earendil-works/pi-durable";
 import { redactStrings } from "../secret_sharing/secret_redaction.ts";
 import { escapeAttribute } from "../stop_delivery/team_lead_data_quote.ts";
 import type { BridgeResult } from "./bridge_result.ts";
-import { runSeatCall, type SeatDeps, seatOf, type SeatResult, unreadAndMark } from "./seat.ts";
+import { withAuthorNames } from "./author_names.ts";
+import { type MemberDeps, membersOf } from "./members.ts";
+import { runSeatCall, seatOf, type SeatResult, unreadAndMark } from "./seat.ts";
 import { seatCallQueue } from "./seat_calls/seat_call_queue.ts";
 import { seatCallStore } from "./seat_calls/seat_call_store.ts";
 import type { BoardArgs, TeamLeadBoard } from "./team_lead_board_contract.ts";
@@ -12,9 +14,9 @@ import type { BoardArgs, TeamLeadBoard } from "./team_lead_board_contract.ts";
 const MAX_TEXT_CHARS = 8000;
 const CALLS_PER_MINUTE = 30;
 const DEFAULT_BUDGET_MS = 90_000;
-const ALLOWED = new Set(["get_channels", "list_threads", "read_thread", "read_post", "search_posts", "post", "reply", "subscribe", "unsubscribe", "help"]);
+const ALLOWED = new Set(["get_channels", "list_threads", "read_thread", "read_post", "search_posts", "post", "reply", "subscribe", "unsubscribe", "help", "members"]);
 
-export type TeamLeadBoardDeps = SeatDeps & { now(): number; redact(text: string): string; budgetMs?: number | undefined };
+export type TeamLeadBoardDeps = MemberDeps & { now(): number; budgetMs?: number | undefined };
 
 /**
  * The arguments that a board call gives. A model can fill each parameter that it does not use with "" or null. Board refuses
@@ -70,13 +72,14 @@ async function write(d: TeamLeadBoardDeps, seat: ConversationId, requestId: stri
 	return runSeatCall(d.harness, seat, `${requestId}:existing`, { ...rest, channel_name: new_channel_name });
 }
 
-async function answer(d: TeamLeadBoardDeps, childId: string, dialogId: string, args: BoardArgs): Promise<BridgeResult> {
+async function answer(d: TeamLeadBoardDeps, childId: string, dialogId: string, args: BoardArgs, open: (childId: string) => Promise<void>): Promise<BridgeResult> {
 	if (args["target_agent"] !== undefined && (await namesAnother(d, childId, args["target_agent"]))) return { v: 1, ok: false, reason: "target_agent can name only your own seat" };
 	const result = await write(d, await seatOf(d, childId), `board-call:${dialogId}`, redactStrings(d.redact, args));
 	if (!result.ok) return { v: 1, ok: false, reason: result.reason };
 	const reads = args.action === "read_thread" || args.action === "list_threads";
 	const unread = reads ? await unreadAndMark(d, childId, args, result.text) : undefined;
-	return { v: 1, ok: true, text: dataBlock(childId, args, result.text, unread) };
+	const names = new Map((await membersOf(d, childId, open)).map((member) => [member.address, member.name]));
+	return { v: 1, ok: true, text: dataBlock(childId, args, withAuthorNames(result.text, (address) => names.get(address)), unread) };
 }
 
 /** The board of the team leads, and `open`, which makes the seat of a started team lead. The work of one team lead runs one at a time. */
@@ -84,12 +87,15 @@ export function teamLeadBoard(d: TeamLeadBoardDeps): TeamLeadBoard & { open(chil
 	const store = seatCallStore(d.harness);
 	const queue = seatCallQueue(store, d.budgetMs ?? DEFAULT_BUDGET_MS);
 	const underCap = rateCap(d.now);
-	/** A refused call is not stored. */
+	const open = (childId: string) => queue.serial(childId, async () => void (await seatOf(d, childId)));
+	/** A refused call is not stored. The host answers `members` itself. */
 	const resultOf = async (childId: string, dialogId: string, args: BoardArgs): Promise<BridgeResult> => {
 		if (!underCap(childId)) return { v: 1, ok: false, reason: "rate limited" };
 		const reason = refusal(args);
 		if (reason !== undefined) return { v: 1, ok: false, reason };
-		return queue.call(childId, dialogId, args, () => answer(d, childId, dialogId, args));
+		const openFrom = (other: string) => (other === childId ? seatOf(d, other).then(() => {}) : open(other));
+		if (args.action === "members") return { v: 1, ok: true, text: dataBlock(childId, args, JSON.stringify({ members: await membersOf(d, childId, open) }), undefined) };
+		return queue.call(childId, dialogId, args, () => answer(d, childId, dialogId, args, openFrom));
 	};
 	return {
 		callBoard: async (childId, dialogId, args) => {
@@ -98,6 +104,6 @@ export function teamLeadBoard(d: TeamLeadBoardDeps): TeamLeadBoard & { open(chil
 			return notices.length === 0 ? result : { ...result, pending_outcomes: notices };
 		},
 		markLeadReported: (childId, requestIds) => store.markReported(childId, requestIds),
-		open: (childId) => queue.serial(childId, async () => void (await seatOf(d, childId))),
+		open,
 	};
 }

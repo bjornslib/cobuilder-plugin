@@ -4,7 +4,7 @@ import type { createBoard } from "@howaboua/pi-durable-board";
 import type { ProcessPort } from "../../../core/host_ports.ts";
 import { attentionOnBlocked, type Notifier } from "../attention_notification/attention_notifier.ts";
 import { boardPostTool } from "../orchestrator_board/board_post_tool.ts";
-import { type StartTurn, startTeamLeadTool } from "../goal_delivery/start_team_lead_tool.ts";
+import { type StartTeamLeadDeps, startTeamLeadTool } from "../goal_delivery/start_team_lead_tool.ts";
 import type { PolicySource } from "../policy_source/policy_source.ts";
 import { boardPostGate, type GateDecision } from "../steer_gate/steer_gate.ts";
 import { steerTeamLead, type SteerDeps, type SteerOutcome } from "../steer_delivery/steer_team_lead_tool.ts";
@@ -26,7 +26,7 @@ export const STEER_RESULT: Record<SteerOutcome, string> = {
 };
 
 /** The tools of the orchestrator. `steering` is the steer of the host, which ends the hold of a waiting lead. */
-export function oversightTools(d: { start(task: string, turn: StartTurn): Promise<{ childId: string }>; memory: Pick<Memory, "refs" | "state">; ports: ProcessPort; route: TeamLeadRoute; steering: Pick<TeamLeadRoute, "steer">; notifier: Notifier; gate: NonNullable<SteerDeps["gate"]>; decider: OversightHostOptions["decider"]; now(): number; observe(event: OversightEvent): void; harness(): Harness; inspectorModel: string; launch?: LaunchOptions; redact(text: string): string; board: ReturnType<typeof createBoard>; policy?: PolicySource }) {
+export function oversightTools(d: { start: StartTeamLeadDeps["start"]; memory: Pick<Memory, "refs" | "state">; ports: ProcessPort; route: TeamLeadRoute; steering: Pick<TeamLeadRoute, "steer">; notifier: Notifier; gate: NonNullable<SteerDeps["gate"]>; decider: OversightHostOptions["decider"]; now(): number; observe(event: OversightEvent): void; harness(): Harness; inspectorModel: string; launch?: LaunchOptions; redact(text: string): string; board: ReturnType<typeof createBoard>; policy?: PolicySource }) {
 	const steer = defineTool({
 		name: "steer_team_lead",
 		description: "Send one steer to a team lead. The steer gate decides first, and a steer that it does not allow is not sent.",

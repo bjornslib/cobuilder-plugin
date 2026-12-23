@@ -77,6 +77,14 @@ describe("the priority-board Pi extension", () => {
 		expect(parameters.properties.agents_to_notify.description ?? "").toMatch(/(^|\s|`)\/root($|[\s`.,;)])/);
 	});
 
+	it("lists members as an action, and tells the lead to call it to find whom to notify", async () => {
+		const [tool] = await registeredTools();
+		const { parameters, description } = tool as unknown as { parameters: { properties: { action: { enum: string[] } } }; description: string };
+		expect(parameters.properties.action.enum).toContain("members");
+		expect(description).toMatch(/\bmembers\b/);
+		expect(description).toMatch(/notify/i);
+	});
+
 	it("gives a sub agent session (mode print) no board tool", async () => {
 		expect((await startSession("print")).tools).toEqual([]);
 	});

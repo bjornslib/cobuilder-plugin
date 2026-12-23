@@ -29,7 +29,8 @@ async function authorsOf(host: OversightHost, redact: Redact): Promise<(address:
 		if (author === undefined) {
 			const childId = childIds.get(address);
 			const task = childId === undefined ? undefined : tasks.get(childId);
-			const name = childId === undefined ? address : `lead ${childId.replace(/^team-lead-/, "").slice(0, 4)}`;
+			const known = childId === undefined ? undefined : host.leadName(childId);
+			const name = known === undefined ? address : redact(known);
 			author = { address, kind: "team-lead", name, ...(task === undefined ? {} : { task: firstLine(redact, task) }) };
 			authors.set(address, author);
 		}
