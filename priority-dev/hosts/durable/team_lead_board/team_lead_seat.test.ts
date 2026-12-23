@@ -64,6 +64,15 @@ describe("a team lead's board call runs in its own seat", () => {
 		await post(h, LEAD_A, "y".repeat(8000));
 	});
 
+	// deepseek-v4-pro fills each parameter of the tool that it does not use with "". Live, the lead then retried without end.
+	it("treats an empty argument of a team lead as not given", async () => {
+		const h = await startSeatHost(storeFile());
+		const unused = { thread_id: "", channel_name: "", message_id: "", board_id: "", target_agent: "", query: null };
+		const result = await h.call(LEAD_A, { action: "post", new_channel_name: "findings", text: "The first finding.", ...unused });
+		expect(result).toMatchObject({ v: 1, ok: true });
+		expect((await savedPosts(h)).map((row) => row.text)).toEqual(["The first finding."]);
+	});
+
 	it("refuses the 31st call of one team lead within a minute as rate limited", async () => {
 		let now = 1_700_000_000_000;
 		const h = await startSeatHost(storeFile(), { now: () => now });

@@ -6,6 +6,7 @@ import { findAttention, retireAttention } from "../attention_notification/attent
 import { attentionOnBlocked, type Notifier } from "../attention_notification/attention_notifier.ts";
 import { redactStrings } from "../secret_sharing/secret_redaction.ts";
 import type { GateDecision, OrchestratorState } from "../steer_gate/steer_gate.ts";
+import { givenArgs } from "../team_lead_board/team_lead_board.ts";
 import { type HeldPost, HeldPosts, holdPost } from "./held_post.ts";
 import { claimedByPress } from "./press_held_post.ts";
 import { type BoardPostArgs, runBoardPost } from "./run_board_post.ts";
@@ -134,7 +135,7 @@ export function boardPostTool(d: BoardPostDeps) {
 		replay: "safe",
 		executionMode: "sequential",
 		execute: async (raw, api, context) => {
-			const args = checkedArgs(raw, d.redact);
+			const args = checkedArgs(givenArgs(raw), d.redact);
 			// A rerun after the commit of the post: Board answers from its receipt, and the gate must not decide again.
 			const done = await d.harness().snapshot(Committed, api.taskId, context);
 			if (done?.posted) return runBoardPost(d.board.tool, args, api, context);

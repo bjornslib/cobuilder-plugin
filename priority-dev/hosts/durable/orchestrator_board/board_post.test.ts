@@ -71,6 +71,16 @@ describe("board_post with the answer switch on", () => {
 	});
 });
 
+describe("board calls of the orchestrator with empty arguments", () => {
+	it("posts and reads when the model fills each unused parameter with empty text", async () => {
+		const s = await scene();
+		const posted = await postCall(s.h, { action: "post", new_channel_name: "empty-args", text: TEXT, thread_id: "", channel_name: "" });
+		expect(posted.isError, posted.text).toBe(false);
+		const read = await orchestratorCall(s.h, { action: "read_thread", thread_id: s.threadId, channel_name: "", message_id: "" });
+		expect(read.isError, read.text).toBe(false);
+	});
+});
+
 describe("board_post and agents_to_notify", () => {
 	// Board refuses a name that is not a member of the family, so this shows that the list of the call reaches Board.
 	it.each(["post", "reply"])("gives Board the notify list of a %s: an unknown agent is refused and nothing is saved", async (action) => {

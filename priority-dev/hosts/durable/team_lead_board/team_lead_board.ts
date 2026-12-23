@@ -16,6 +16,12 @@ const ALLOWED = new Set(["get_channels", "list_threads", "read_thread", "read_po
 
 export type TeamLeadBoardDeps = SeatDeps & { now(): number; redact(text: string): string; budgetMs?: number | undefined };
 
+/**
+ * The arguments that a board call gives. A model can fill each parameter that it does not use with "" or null. Board refuses
+ * those, and the model then sends the same call without end.
+ */
+export const givenArgs = <Args extends object>(args: Args) => Object.fromEntries(Object.entries(args).filter(([, value]) => value !== "" && value !== null)) as Args;
+
 /** The refusals of contracts.md that need no seat. */
 function refusal(args: BoardArgs): string | undefined {
 	const action = args.action ?? "help";
@@ -87,7 +93,7 @@ export function teamLeadBoard(d: TeamLeadBoardDeps): TeamLeadBoard & { open(chil
 	};
 	return {
 		callBoard: async (childId, dialogId, args) => {
-			const result = await resultOf(childId, dialogId, args);
+			const result = await resultOf(childId, dialogId, givenArgs(args));
 			const notices = await store.pendingNotices(childId);
 			return notices.length === 0 ? result : { ...result, pending_outcomes: notices };
 		},

@@ -1,6 +1,7 @@
 import { defineDoc, type ToolExecutionApi } from "@earendil-works/pi-durable";
 import type { createBoard } from "@howaboua/pi-durable-board";
 import { leadOfSeat, leadsAt } from "../team_lead_board/seat.ts";
+import { givenArgs } from "../team_lead_board/team_lead_board.ts";
 import { keepLeadSteers } from "./lead_steers/lead_steers.ts";
 
 type BoardTool = ReturnType<typeof createBoard>["tool"];
@@ -51,8 +52,8 @@ export type OutboxDeps = {
 /** The `board` tool that keeps the wakes of a post in the same commit as the post, then calls `posted` and `namedLeads`. */
 export function outboxTool(tool: BoardTool, d: OutboxDeps): BoardTool {
 	const execute: BoardTool["execute"] = async (input, api, context) => {
-		const args = input as Args;
-		if (!WRITES.has(args.action ?? "") || !args.agents_to_notify?.length) return tool.execute(input, api, context);
+		const args = givenArgs(input as Args);
+		if (!WRITES.has(args.action ?? "") || !args.agents_to_notify?.length) return tool.execute(args, api, context);
 		let written: WakeEntry | undefined;
 		let leads = false;
 		const commit: ToolExecutionApi["commit"] = async (change, ...rest) => {
@@ -84,7 +85,7 @@ export function outboxTool(tool: BoardTool, d: OutboxDeps): BoardTool {
 			if (leads) d.namedLeads();
 			return value;
 		};
-		return tool.execute(input, Object.assign(Object.create(api), { commit }) as ToolExecutionApi, context);
+		return tool.execute(args, Object.assign(Object.create(api), { commit }) as ToolExecutionApi, context);
 	};
 	return { ...tool, execute };
 }

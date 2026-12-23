@@ -1,6 +1,7 @@
 import { type ConversationId, defineTool, type Extension } from "@earendil-works/pi-durable";
 import { bool, int, obj, opt, str } from "@earendil-works/pi-schema";
 import type { createBoard } from "@howaboua/pi-durable-board";
+import { givenArgs } from "../team_lead_board/team_lead_board.ts";
 
 /** The write actions of Board's `board` tool that the orchestrator does not have. Its posts go through the steer gate. */
 const REFUSED = new Set(["post", "reply", "set_status", "create_channel", "attach", "detach"]);
@@ -47,7 +48,7 @@ export function readOnlyBoard(board: ReturnType<typeof createBoard>, isOrchestra
 		...board.tool,
 		parameters: { ...board.tool.parameters, properties: { ...board.tool.parameters.properties, ...READ_FIELDS } },
 		execute: async (args, api, context) => {
-			const why = isOrchestrator(api.conversationId) ? refusal(args as { action?: string; target_agent?: string }) : undefined;
+			const why = isOrchestrator(api.conversationId) ? refusal(givenArgs(args as { action?: string; target_agent?: string })) : undefined;
 			if (why !== undefined) throw new Error(why);
 			return board.tool.execute(args, api, context);
 		},
