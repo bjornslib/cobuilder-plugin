@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-22T12:53:36Z",
+  "built_at": "2026-12-23T08:56:48Z",
   "sources": {
-    "git_head": "08872efd4c378dca7dc038e42be9470fde7edecf",
+    "git_head": "8fabf547aeed9a4048cca1683cfab597e65e8abc",
     "trees": {
       "docs/architecture/adr": "sha256:f5b43e54283af39f788a1196b777aa882864b7837f732d81a77ec0073f8a2425",
-      "docs/architecture/designs": "sha256:1d565df07ae76c839bf6c88debb2091f63800c4a0a5ca11338a10100f7072c63",
-      "docs/architecture/contexts": "sha256:1bfa3b0bb028fa8c5a4319c65ea2fc61dd943d0522fde15eeab1eb297a36f9ff",
-      "docs/plans": "sha256:a6f9c60e2ec86b9b351791cab09336e76623fa1d6bbf5d55dca36d8d990bea30",
-      ".cobuilder/rubrics": "sha256:e52e639b2aa620d1b3acd0f1a3a045c9b4d7fbb65f1c2128e24e7f03d3e4d96e"
+      "docs/architecture/designs": "sha256:e015007eeaf36c16c7bc992be7384bede862cfae79ec25945205cf7cf4b96191",
+      "docs/architecture/contexts": "sha256:28bcc5a0ee177e0d4a18674901089fffb79aba17b3f9dfbfef98180c1ef522f7",
+      "docs/plans": "sha256:36b9966f3be180a26c959cddbb831e40d0b69e924203d2987191de5943c1256f",
+      ".cobuilder/rubrics": "sha256:38e22c297904b88d51d3a69df94db0c806cec6190a5ef3d4743f4a1c4522cc33"
     }
   },
   "entities": {
@@ -4640,7 +4640,9 @@
             "durable_send_lead_steer",
             "durable_oversight_tools",
             "durable_held_steer",
-            "durable_waiting_state"
+            "durable_waiting_state",
+            "durable_board_seat",
+            "durable_lead_names"
           ],
           "rule": "The host of route R2a. Opens one Durable harness on a SQLite store with one orchestrator. Gives its stop handler to route.onStop: a stop reads the session file, keeps the Reading as the newest of its team lead, and admits one quoted child reading. Registers six orchestrator tools through oversight_tools: steer_team_lead (the steer gate decides first, then steerTeamLead with attentionOnBlocked), session_transcript (read-only, quoted), inspect_workspace, start_team_lead, board_post, and restart_team_lead. It saves a record of each started team lead and adopts the stored ones before it resumes, reports interrupted seat calls to the orchestrator, and wakes it for each board post that names /root. It also installs Board with a `board` tool that only reads for the orchestrator, gives the route the board of the team leads (onBoard), adds the seat model beside its models, opens a seat for each started team lead, ends the interrupted seat calls before it resumes, and the press task of a held post, and at start it settles the presses of an earlier run. Reads its instructions from orchestrator_judgement/*.md by path, and redacts secrets from what it shows. Reports each step through the observe option, which the route trial probe logs. Engine-bound (pi-durable, pi-schema, chord)."
         }
@@ -5871,7 +5873,8 @@
             "durable_secret_redaction",
             "durable_steer_gate",
             "durable_held_post",
-            "durable_run_board_post"
+            "durable_run_board_post",
+            "durable_team_lead_board"
           ],
           "rule": "The orchestrator tool board_post (post, reply, set_status; 8000 characters; arguments redacted). The gate decides first: ALLOW posts, ASK stores the held post and then opens its attention item, DENY saves nothing. A task document marks a committed post, so a rerun does not ask the gate again. Engine-bound (pi-durable, pi-schema; Board types)."
         }
@@ -5933,7 +5936,9 @@
           "allowed_inbound": [
             "durable_oversight_host"
           ],
-          "allowed_outbound": [],
+          "allowed_outbound": [
+            "durable_team_lead_board"
+          ],
           "rule": "Leaf. Board's extension with a `board` tool that declares the read fields and refuses post, reply, set_status, create_channel, attach, detach, and a subscribe or unsubscribe of another agent, for the orchestrator conversation only. A seat of a team lead has the whole tool. Engine-bound (pi-durable, pi-schema; Board types)."
         }
       },
@@ -6041,12 +6046,17 @@
           "path": "priority-dev/hosts/durable/team_lead_board/team_lead_board.ts",
           "public_interface": [
             "teamLeadBoard",
-            "TeamLeadBoardDeps"
+            "TeamLeadBoardDeps",
+            "givenArgs",
+            "quoteJson"
           ],
           "allowed_inbound": [
             "durable_oversight_host",
             "durable_board_wake",
-            "durable_report_interrupted_calls"
+            "durable_report_interrupted_calls",
+            "durable_board_post_tool",
+            "durable_read_only_board",
+            "durable_wake_outbox"
           ],
           "allowed_outbound": [
             "durable_board_seat",
@@ -6054,7 +6064,9 @@
             "durable_seat_call_store",
             "durable_team_lead_board_contract",
             "durable_secret_redaction",
-            "durable_team_lead_data_quote"
+            "durable_team_lead_data_quote",
+            "durable_author_names",
+            "durable_members"
           ],
           "rule": "The board calls of the team leads. Refuses the actions that a team lead does not have, caps 30 calls a minute, redacts the arguments, and quotes each result in one board-data block. The calls of one team lead run one at a time. Its posts do not pass the steer gate. Engine-bound (pi-durable; Board types)."
         }
@@ -6081,7 +6093,9 @@
             "durable_team_lead_board",
             "durable_interrupted_calls",
             "durable_wake_outbox",
-            "durable_board_view"
+            "durable_board_view",
+            "durable_oversight_host",
+            "durable_members"
           ],
           "allowed_outbound": [
             "durable_bridge_model",
@@ -6216,7 +6230,8 @@
           ],
           "allowed_outbound": [
             "durable_board_seat",
-            "durable_lead_steers"
+            "durable_lead_steers",
+            "durable_team_lead_board"
           ],
           "rule": "The outbox of unsent wakes. outboxTool wraps the `board` tool so that the entry is written in the same commit as the post. Engine-bound (pi-durable; Board types)."
         }
@@ -6446,6 +6461,63 @@
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
+          "id": "durable_lead_names",
+          "path": "priority-dev/hosts/durable/team_lead_registry/lead_names.ts",
+          "public_interface": [
+            "checkLeadName",
+            "defaultLeadName",
+            "freeLeadName"
+          ],
+          "allowed_inbound": [
+            "durable_oversight_host"
+          ],
+          "allowed_outbound": [],
+          "rule": "The rules of the names of team leads: what is allowed, the default, and the suffix of a taken name. Pure."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/128",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_members",
+          "path": "priority-dev/hosts/durable/team_lead_board/members.ts",
+          "public_interface": [
+            "MemberDeps",
+            "Member",
+            "membersOf"
+          ],
+          "allowed_inbound": [
+            "durable_team_lead_board"
+          ],
+          "allowed_outbound": [
+            "durable_board_seat"
+          ],
+          "rule": "The member list that the board action members answers: names, addresses, and states. It gives no task text."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/129",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_author_names",
+          "path": "priority-dev/hosts/durable/team_lead_board/author_names.ts",
+          "public_interface": [
+            "withAuthorNames"
+          ],
+          "allowed_inbound": [
+            "durable_team_lead_board"
+          ],
+          "allowed_outbound": [],
+          "rule": "Adds author_name beside each author of a board result. A result that is not JSON stays as it is. Pure."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/130",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
           "id": "durable_restart_team_lead_tool",
           "path": "priority-dev/hosts/durable/team_lead_registry/restart_team_lead_tool.ts",
           "public_interface": [
@@ -6463,7 +6535,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/128",
+        "id": "cobuilder-priority/module-invariant/131",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6476,6 +6548,7 @@
             "HostModels",
             "resolveHostModels",
             "machineModelSettings",
+            "teamLeadModel",
             "teamLeadPiArgs"
           ],
           "allowed_inbound": [
@@ -6490,7 +6563,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/129",
+        "id": "cobuilder-priority/module-invariant/132",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6509,7 +6582,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/130",
+        "id": "cobuilder-priority/module-invariant/133",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -9835,6 +9908,206 @@
         "state": "completed"
       },
       {
+        "id": "portfolio-status/1",
+        "feature": "portfolio-status",
+        "n": 1,
+        "title": "`tracker.py doctor` names an unreadable store",
+        "ends_with": "The command exits 0. In a repo with `.beads/config.yaml` and no database, it prints `store: unreadable` with `store_reason`. With a readable store, it prints `store: ok`. `tracker-usage.md` and `tracker-adapter-beads.md` name both keys and the repair, which asks the consent question first.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "portfolio-status/2",
+        "feature": "portfolio-status",
+        "n": 2,
+        "title": "The index build writes with an unreadable tracker",
+        "ends_with": "The build exits 0. On a repo whose tracker fails, `build_index.py` writes `index.json` with one warning. Each design with no stage reads `stage: null` and `stage_source: \"unread\"`. A design with no stage in a readable tracker still stops the build. `verify_bundle.py` names an unread design and does not call it invalid.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "portfolio-status/3",
+        "feature": "portfolio-status",
+        "n": 3,
+        "title": "A design with an unread stage shows on one card",
+        "ends_with": "One card shows the unread designs. In a browser on a bundle built with no tracker, the Work drawer and `#/board` each show a card above the stage columns that lists the designs with no stage. No design drops out of view. Typecheck, tests, and build hold.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "portfolio-status/4",
+        "feature": "portfolio-status",
+        "n": 4,
+        "title": "The report counts each epic and slice once from the tracker",
+        "ends_with": "The report prints one headline. `uv run shared/portfolio_report.py <name>` on a fixture with a fake tracker prints the headline and one row for each member. Slices count as cut, in progress, validated, planned, and unknown. An epic that a member delivers for another counts once. A left member counts nothing. The `--json` output holds only the keys that this slice fills.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "portfolio-status/5",
+        "feature": "portfolio-status",
+        "n": 5,
+        "title": "An invalid portfolio file exits 4 with its reason",
+        "ends_with": "Four invalid files each exit 4. Each prints its reason: a bad shape, a name that differs from the folder, a program in two portfolios, or a `counts_as` that names no epic. An unknown member prints a warning and counts nothing.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "portfolio-status/6",
+        "feature": "portfolio-status",
+        "n": 6,
+        "title": "A merged pull request reads merged only for a whole closed epic",
+        "ends_with": "A slice reads merged or validated. The command `portfolio_report.py evidence` reads the `gh pr list` output on standard input and writes the evidence file. A slice reads merged when a matched merged pull request covers its epic and every slice that is not cut is closed. Otherwise it reads validated, and the epic carries `partial merge`. Unmatched pull requests list. A list as long as the limit warns.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "portfolio-status/7",
+        "feature": "portfolio-status",
+        "n": 7,
+        "title": "A slice branch in the integration branch reads integrated",
+        "ends_with": "The slice reads integrated. On a temporary git repo, `portfolio_report.py integration` writes the refs that `claude/sn-pov-build` holds. A merged slice branch reads integrated, and a deleted ref reads validated. The report prints the merge count beside the matched count. A tracker slice that is behind the branch shows one drift line.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "portfolio-status/8",
+        "feature": "portfolio-status",
+        "n": 8,
+        "title": "Table drift shows as a line and changes no count",
+        "ends_with": "One drift line shows. A State cell that disagrees with the tracker gives one line with its repair command. The counts equal the counts with the cell removed. This holds with the fake adapter, the files adapter, and no adapter.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "portfolio-status/9",
+        "feature": "portfolio-status",
+        "n": 9,
+        "title": "The report rolls up score and hours",
+        "ends_with": "The report prints two lines. The first line gives the mean and the lowest score, with the slice that holds it, and the number of unscored and escalated slices. The second line gives two hours figures that stay apart. It reads \"known for k of m closed slices\".",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "portfolio-status/10",
+        "feature": "portfolio-status",
+        "n": 10,
+        "title": "With no tracker database, the report labels every figure",
+        "ends_with": "The report exits 0. On a repo whose tracker fails, the header names the evidence and the repair steps. Every slice reads unknown, except a slice that the integration branch names. That slice reads integrated with the label `integration branch`. An epic that a merged pull request tracks reads `merged by pull request`.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "portfolio-status/11",
+        "feature": "portfolio-status",
+        "n": 11,
+        "title": "The index holds the portfolio and one epic state",
+        "ends_with": "The index gains one entity. `build_index.py` writes the entity `portfolio` and `joins.epic_status` for each counted epic, with `INDEX_SCHEMA_VERSION` 1.7. An invalid portfolio file gives `status: \"invalid\"` and a warning, and the build still writes. A repo with no portfolio file gives the same index as before. The golden index tests pass. The entity holds every key of `contracts.md`. Each viewer reader of `joins.epic_status` reads the fold words, and the program board maps each word to one of its three columns. A browser shows a counted epic on the program board and on its epic page.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "portfolio-status/12",
+        "feature": "portfolio-status",
+        "n": 12,
+        "title": "The pull request refresh closes an epic only when every slice is closed",
+        "ends_with": "A blind agent holds the epic open. It follows step 5 of `pull-request-refresh.md` with a merged pull request on an epic that holds an open slice. It runs `tracker.py add-note` with `partial merge`, and it runs no `set-epic-state closed`. The transcript scores 0.90 or higher against the rubric.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "portfolio-status/13",
+        "feature": "portfolio-status",
+        "n": 13,
+        "title": "A session answers what the status of the portfolio is",
+        "ends_with": "A blind agent runs the steps in order. It reads only `portfolio-report.md` and the question. It runs `doctor`, then the refresh when the store reads ok, then `evidence`, then `integration`, then the report. Each command that the file names exists. The file gives no viewer link yet, because slice 15 adds it. The transcript scores 0.90 or higher.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "portfolio-status/14",
+        "feature": "portfolio-status",
+        "n": 14,
+        "title": "The page lists the portfolios and the top bar opens it",
+        "ends_with": "The list opens from the top bar. In a browser, the link opens `#/portfolio`, and the page lists each portfolio of the index with its outcome. An index with no portfolio shows no link. The address then shows an empty state with its reason.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "portfolio-status/15",
+        "feature": "portfolio-status",
+        "n": 15,
+        "title": "The page shows one portfolio with its members and epic rows",
+        "ends_with": "The page shows one portfolio. `#/portfolio/<name>` shows the outcome, the evidence line, the member table with counts, and the epic rows of each member. A click on an epic row opens `#/<program>/build/epics/<epic>`. The epic shows the same state on both pages. The step of `portfolio-report.md` that gives the viewer link `#/portfolio/<name>` exists.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "portfolio-status/16",
+        "feature": "portfolio-status",
+        "n": 16,
+        "title": "The page shows drift, warnings, and the evidence repair steps",
+        "ends_with": "The page shows each problem. It lists each drift line with its repair command, each warning, the left members, and the programs in no portfolio. An invalid portfolio shows its reason in place of the counts. A portfolio built with no tracker shows the evidence header and the repair steps.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "portfolio-status/17",
+        "feature": "portfolio-status",
+        "n": 17,
+        "title": "The scoped board shows every epic in five columns",
+        "ends_with": "The board shows five columns. `#/board?portfolio=<name>` shows each counted epic as a card in Planned, In progress, Done, Unknown, or Cut, with its member tag. The five columns show also when Unknown or Cut is empty. An unknown portfolio shows the program board with a notice that names the value.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "portfolio-status/18",
+        "feature": "portfolio-status",
+        "n": 18,
+        "title": "The Cards switch lists every counted slice",
+        "ends_with": "The board lists the slices. With `cards=slices`, it lists every counted slice in a column, grouped by epic, with the member tag on the group head. A slice that carries the escalated mark sits in In progress. An epic card expands to its slices.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "portfolio-status/19",
+        "feature": "portfolio-status",
+        "n": 19,
+        "title": "Chips, the evidence header, and the member filter",
+        "ends_with": "Each card shows its marks. It shows a chip for each mark, and the drift chip holds its repair command. The header shows the evidence line and the count of warnings. The key `member` narrows the board to one member. The portfolio page links to the scoped board.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
+        "id": "portfolio-status/20",
+        "feature": "portfolio-status",
+        "n": 20,
+        "title": "The AWAMS-shaped fixture runs the whole chain to the board",
+        "ends_with": "The whole chain runs. The fixture repo has no tracker database, several programs, merged pull requests, the branch `claude/sn-pov-build`, and slice branches `claude/sn-w3-n<NN>`. The evidence commands, the report, and the index build run in order. The index entity equals the golden file. The golden file holds no varying value, because `today` and the git dates are pinned. A script writes the fixture to a folder, so the browser can open it. In a browser, the page and the board show one state for each epic. The epic page shows the same state.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
         "id": "priority-ask-question/1",
         "feature": "priority-ask-question",
         "n": 1,
@@ -10062,7 +10335,7 @@
         "ends_with": "A lead learns whom it can name, and both are told to post between stops. A sub agent gets none of it.",
         "score": "—",
         "attempts": 0,
-        "state": "in_progress"
+        "state": "planned"
       },
       {
         "id": "priority-dev-board/20",
@@ -10102,6 +10375,26 @@
         "ends_with": "A terminal-style tab lists threads, shows one, marks what is new, and works by keyboard.",
         "score": "1.00",
         "attempts": 2,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-board/24",
+        "feature": "priority-dev-board",
+        "n": 24,
+        "title": "A team lead finds another by name",
+        "ends_with": "A lead lists the members, names one by the name that the orchestrator gave, and wakes it.",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "priority-dev-board/25",
+        "feature": "priority-dev-board",
+        "n": 25,
+        "title": "The model key is not in a team lead shell",
+        "ends_with": "A sandboxed lead calls its model, and its shell finds no model key.",
+        "score": "1.00",
+        "attempts": 1,
         "state": "completed"
       },
       {
@@ -11040,9 +11333,9 @@
         "n": 6,
         "title": "Review mode writes the blocks into the technical report",
         "ends_with": "Steps 11 and 12 run `scan`, `join`, and `render`. The template holds the marker pair once. A blind agent writes the blocks into the technical report and keeps the top-10 rule in the founder report",
-        "score": "—",
-        "attempts": 0,
-        "state": "in_progress"
+        "score": "1.00",
+        "attempts": 3,
+        "state": "completed"
       },
       {
         "id": "review-findings-feedback/7",
@@ -11050,9 +11343,9 @@
         "n": 7,
         "title": "The marks gate checks a marks file",
         "ends_with": "`review_findings.py gate` fails on a repeated key or a bad value, and the record stays the same. An unknown key or a changed `file_sha` goes in `stale`. A different commit warns. The score output is the same with and without marks",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
       },
       {
         "id": "review-findings-feedback/8",
@@ -11060,9 +11353,9 @@
         "n": 8,
         "title": "The backlog step reads only checked fix marks",
         "ends_with": "Step 12 and \"Propose a backlog design\" run `gate` before the backlog. A blind agent, given a report and a marks file, writes a backlog whose finding keys equal the checked `fix` keys",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
       },
       {
         "id": "review-link/1",
@@ -12512,7 +12805,7 @@
         "epic_id": "E5",
         "feature_slug": "priority-dev-board",
         "title": "Epic Technical Solution Design: E5 — Team lead wake",
-        "body_md": "# Epic Technical Solution Design: E5 — Team lead wake\n\nFeature: priority-dev-board\nEpic ID: priority-dev-board/E5\n\n## Scope and Intent\n\nA post that names a team lead wakes it with one fixed line. A lead that waits on\nthe engineer is woken only by his press. E5 adds no other steer.\n\n## Files Touched\n\nThe files of `02-architecture.md` and `03-program-design.md`, section E5.\n\n## Types & Signatures\n\nThe types of `03-program-design.md` and the rules of `contracts.md`, \"The fixed\nsteer\" and \"Policy action\".\n\n- The text is exactly `Read board thread <threadId>`, and the host checks it against `^Read board thread [A-Za-z0-9_-]{1,64}$` before `evaluate`.\n- The dedupe key is the lead, the thread, and the last message id.\n- A policy file with no rule for `board-steer` gets it when the host opens the file.\n- At most 10 steers for each lead in an hour. An Allow press is exempt.\n\n## Slice Decomposition\n\n1. Slice 16, The policy decides a board steer. Needs nothing.\n2. Slice 17, A post that names a team lead wakes it. Needs slice 16.\n3. Slice 18, A lead that waits on the engineer needs a press. Needs slice 17.\n\n## Test Plan\n\n- Slice 16: each verdict through the real policy file, and the other kinds unchanged.\n- Slice 17: one fixed line, no post text, dedupe, the hour cap, a self name, and an entry that names both.\n- Slice 18: a question, a failed reading, a reading in progress, a restart, and an Allow press after an earlier steer.\n\n## Risks & Open Questions\n\n- The hold trusts the reader. A missed question does not hold the lead.\n- A steer to a lead whose process exited is refused. The post stays on the board.\n",
+        "body_md": "# Epic Technical Solution Design: E5 — Team lead wake\n\nFeature: priority-dev-board\nEpic ID: priority-dev-board/E5\n\n## Scope and Intent\n\nA post that names a team lead wakes it with one fixed line. A lead that waits on\nthe engineer is woken only by his press. E5 adds no other steer.\n\n## Files Touched\n\nThe files of `02-architecture.md` and `03-program-design.md`, section E5.\n\n## Types & Signatures\n\nThe types of `03-program-design.md` and the rules of `contracts.md`, \"The fixed\nsteer\" and \"Policy action\".\n\n- The text is exactly `Read board thread <threadId>`, and the host checks it against `^Read board thread [A-Za-z0-9_-]{1,64}$` before `evaluate`.\n- The dedupe key is the lead, the thread, and the last message id.\n- A policy file with no rule for `board-steer` gets it when the host opens the file.\n- At most 10 steers for each lead in an hour. An Allow press is exempt.\n\n## Slice Decomposition\n\n1. Slice 16, The policy decides a board steer. Needs nothing.\n2. Slice 17, A post that names a team lead wakes it. Needs slice 16.\n3. Slice 18, A lead that waits on the engineer needs a press. Needs slice 17.\n\n## Test Plan\n\n- Slice 16: each verdict through the real policy file, and the other kinds unchanged.\n- Slice 17: one fixed line, no post text, dedupe, the hour cap, a self name, and an entry that names both.\n- Slice 18: a question, a failed reading, a reading in progress, a restart, and an Allow press after an earlier steer.\n\n## Risks & Open Questions\n\n- The hold trusts the reader. A missed question does not hold the lead.\n- A steer to a lead whose process exited is refused. The post stays on the board.\n\n## Extension: find a lead, and keep the key out of its shell\n\nA live test of the engineer on 2026-12-23 showed both gaps. A lead could not\nfind a lead that had not posted. Its `env` command printed the model key.\n\n| Slice | What | Files |\n|---|---|---|\n| 24 | Names and the `members` action | `goal_delivery/`, `team_lead_board/`, `team_lead_registry/`, `board_view/`, `team_lead_extension/` |\n| 25 | The key comes by a pipe | `secret_sharing/team_lead_launch.sh`, `team_lead_extension/` |\n\nThe rules are in `contracts.md`, \"Finding another lead\".\n\nLimit of slice 25: it keeps the key out of the shell of a lead. It is not a\nboundary against a lead that attacks. Such a lead can write an extension into its\nagent folder, and a sub agent loads it in the Pi process that holds the key. Only\na proxy outside the sandbox that holds the key closes this.\n",
         "approved_date": null,
         "source_path": "docs/plans/priority-dev-board/epic-E5-design.md"
       },
@@ -14396,6 +14689,22 @@
         "title": "Slice 23 — The page shows the boards",
         "body_md": "# Rubric: Slice 23 — The page shows the boards\n\nFeature: priority-dev-board\nEpic: priority-dev-board/E6\nSlice goal: A terminal-style tab lists threads, shows one, marks what is new, and works by keyboard.\nTest command: `cd priority-dev && npm test --workspace hosts/durable --workspace core`\n\nDesign: `docs/plans/priority-dev-board/interaction-design.md` and `board-view/mockup.html`.\n\n## Criteria\n\n### C1 — The engineer reads a thread [CRITICAL]\n**Must be true:** In a browser over a real host, the tab `Board` lists the threads with channel, author, reply count, and last reply, and opens one thread with each post and its author. The other tabs still work.\n**Evidence to check:**\n- Open the page in a browser over a real store; take screenshots at 1400x900 and 800x900.\n**Scoring:**\n- 1.0 — holds at both widths\n- 0.5 — a part is missing or broken at one width\n- 0.0 — does not hold\n\n### C2 — The keys of the design work [CRITICAL]\n**Must be true:** `j`, `k`, Enter, Esc, `n`, `[`, `]`, and `e` do what the design says, and keys in a text field type text.\n**Evidence to check:**\n- Drive the keys in the browser; run the tests.\n**Scoring:**\n- 1.0 — all work\n- 0.5 — one or two do not\n- 0.0 — more do not\n\n### C3 — New since the last visit\n**Must be true:** A new thread and a new reply are marked, the mark survives a reload, and it goes when the thread is read.\n**Evidence to check:**\n- Tests, and the browser.\n**Scoring:**\n- 1.0 — holds, proven by a test that can fail\n- 0.5 — lost on reload\n- 0.0 — does not hold\n\n### C4 — Calm updates and failures\n**Must be true:** A poll with no change leaves the DOM alone. A failed read keeps the old data. Post text is never read as HTML.\n**Evidence to check:**\n- Tests; read the render code.\n**Scoring:**\n- 1.0 — holds, proven by a test that can fail\n- 0.5 — one part fails\n- 0.0 — does not hold\n\n## Regression check\n\n- All tests that passed before this slice must still pass.\n\n## Out of scope — do not penalise\n\n- Posting from the page\n",
         "source_path": ".cobuilder/rubrics/priority-dev-board/slice-23.md"
+      },
+      {
+        "id": "priority-dev-board/24",
+        "feature_slug": "priority-dev-board",
+        "n": 24,
+        "title": "Slice 24 — A team lead finds another by name",
+        "body_md": "# Rubric: Slice 24 — A team lead finds another by name\n\nFeature: priority-dev-board\nEpic: priority-dev-board/E5\nSlice goal: A lead lists the members, names one by the name that the orchestrator gave, and wakes it.\nTest command: `cd priority-dev && npm test --workspace hosts/durable --workspace core --workspace probes/board_seat`\n\n## Criteria\n\n### C1 — The members list finds a silent lead [CRITICAL]\n**Must be true:** `members` gives the orchestrator and each team lead with name, address, and state, also a lead that never called the board. A post to a listed address wakes that lead.\n**Evidence to check:**\n- Run the tests over real Board and two leads.\n**Scoring:**\n- 1.0 — holds, proven by a test that can fail\n- 0.5 — a lead that never posted is missing\n- 0.0 — does not hold\n\n### C2 — No task text leaves a lead [CRITICAL]\n**Must be true:** No board result of a lead holds the task text of another lead. Names are redacted like posts.\n**Evidence to check:**\n- A test with a marker in a task.\n**Scoring:**\n- 1.0 — holds, proven by a test that can fail\n- 0.5 — holds, with no test\n- 0.0 — task text leaks\n\n### C3 — Names\n**Must be true:** The orchestrator sets the name at start. The rules of contracts.md hold for empty, taken, reserved, and bad names, and the name survives a host restart.\n**Evidence to check:**\n- Run the start and restart tests.\n**Scoring:**\n- 1.0 — holds, proven by a test that can fail\n- 0.5 — one rule fails\n- 0.0 — does not hold\n\n### C4 — Authors are readable\n**Must be true:** Each post in a lead board result holds `author_name`, and the board view uses the same names. A result that is not JSON is unchanged.\n**Evidence to check:**\n- Run the tests.\n**Scoring:**\n- 1.0 — holds, proven by a test that can fail\n- 0.5 — one of the two places\n- 0.0 — does not hold\n\n## Regression check\n\n- All tests that passed before this slice must still pass.\n\n## Out of scope — do not penalise\n\n- A private message between two leads\n- The model key: slice 25\n",
+        "source_path": ".cobuilder/rubrics/priority-dev-board/slice-24.md"
+      },
+      {
+        "id": "priority-dev-board/25",
+        "feature_slug": "priority-dev-board",
+        "n": 25,
+        "title": "Slice 25 — The model key is not in a team lead shell",
+        "body_md": "# Rubric: Slice 25 — The model key is not in a team lead shell\n\nFeature: priority-dev-board\nEpic: priority-dev-board/E5\nSlice goal: A sandboxed lead calls its model, and its shell finds no model key.\nTest command: `cd priority-dev && npm test --workspace hosts/durable --workspace core --workspace probes/board_seat`\n\n## Criteria\n\n### C1 — The key is not in the launch environment [CRITICAL]\n**Must be true:** For a sandboxed team lead, pi starts with no model key in its environment or arguments, and the key arrives on file descriptor 3. A process that pi starts finds no key.\n**Evidence to check:**\n- Run the launch script tests with a fake pi.\n**Scoring:**\n- 1.0 — holds, proven by a test that can fail\n- 0.5 — holds, with no test\n- 0.0 — does not hold\n\n### C2 — Pi still gets the key [CRITICAL]\n**Must be true:** The extension registers the key for its provider, reads the pipe once, and a session with no pipe (a sub agent) registers nothing and does not fail.\n**Evidence to check:**\n- Run the extension tests.\n**Scoring:**\n- 1.0 — holds, proven by a test that can fail\n- 0.5 — one case fails\n- 0.0 — does not hold\n\n### C3 — The other launches are unchanged\n**Must be true:** An inspector and a git command get the environment that they got before. Vault secrets and the GitHub token still reach a lead.\n**Evidence to check:**\n- Run the launch tests.\n**Scoring:**\n- 1.0 — holds, proven by a test that can fail\n- 0.5 — one case changes\n- 0.0 — secrets are lost\n\n### C4 — The debugger signal is ignored\n**Must be true:** The extension ignores SIGUSR1.\n**Evidence to check:**\n- A test or a read of the code.\n**Scoring:**\n- 1.0 — holds\n- 0.5 — -\n- 0.0 — does not hold\n\n## Regression check\n\n- All tests that passed before this slice must still pass.\n\n## Out of scope — do not penalise\n\n- A team lead with no sandbox\n- A boundary against a lead that attacks the machine\n- A live run: recorded separately\n",
+        "source_path": ".cobuilder/rubrics/priority-dev-board/slice-25.md"
       },
       {
         "id": "priority-dev-pi-extension/1",
@@ -16600,6 +16909,8 @@
       "priority-dev-board/16": "priority-dev-board/E5",
       "priority-dev-board/17": "priority-dev-board/E5",
       "priority-dev-board/18": "priority-dev-board/E5",
+      "priority-dev-board/24": "priority-dev-board/E5",
+      "priority-dev-board/25": "priority-dev-board/E5",
       "priority-dev-board/22": "priority-dev-board/E6",
       "priority-dev-board/23": "priority-dev-board/E6",
       "priority-dev-board/21": "priority-dev-board/E7",
