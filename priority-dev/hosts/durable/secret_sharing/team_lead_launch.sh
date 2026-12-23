@@ -74,6 +74,15 @@ dotenv() {
   return $found
 }
 
+# A team lead with the board extension gets its model keys on a pipe, so that no shell of it sees them. Clear what
+# this machine already holds first: a vault secret of the same name is a grant of the goal, and it stays.
+key_pipe=0
+key_lines=
+if [ -n "$extension_file" ] && { [ "$sandbox_mode" = 0 ] || [ "$sandbox_mode" = 1 ]; }; then
+  key_pipe=1
+  unset OPENROUTER_API_KEY NVIDIA_API_KEY OLLAMA_API_KEY
+fi
+
 i=0
 while [ "$i" -lt "$secret_count" ]; do
   name=$1
@@ -93,13 +102,6 @@ while [ "$i" -lt "$secret_count" ]; do
     token_named=1
   fi
 done
-
-key_pipe=0
-key_lines=
-if [ -n "$extension_file" ] && { [ "$sandbox_mode" = 0 ] || [ "$sandbox_mode" = 1 ]; }; then
-  key_pipe=1
-  unset OPENROUTER_API_KEY NVIDIA_API_KEY OLLAMA_API_KEY
-fi
 
 i=0
 while [ "$i" -lt "$key_count" ]; do

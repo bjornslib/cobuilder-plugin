@@ -30,7 +30,10 @@ function checkedNames(kind: string, names: string[]): string[] {
 	return names;
 }
 
-/** `bash -c` with a script that puts the vault files of `names` and the model key variables of `modelKeyEnv` into the environment of pi, then runs pi. */
+/**
+ * `bash -c` with a script that puts the vault files of `names` into the environment of pi, then runs pi. The model key variables of
+ * `modelKeyEnv` go there too, except for a team lead with the board extension: its provider keys go on a pipe (file descriptor 3).
+ */
 function narrowedArgv(o: LaunchOptions & { names: string[]; args: string[]; workDir?: string; sessionFile?: string; folder?: string; inspector?: boolean; extensionFile?: string }): string[] {
 	const names = checkedNames("The secret name", o.names);
 	const keys = checkedNames("The model key name", o.modelKeyEnv);

@@ -85,6 +85,13 @@ describe.each(MODES)("the model key of %s", (_mode, options) => {
 		expect(seen.pipe).toEqual([`OPENROUTER_API_KEY=${OR_KEY}`]);
 	});
 
+	it("leaves a vault secret that has the name of a model key in the environment: the goal gave it to the lead", async () => {
+		await writeFile(join(f.vaultDir, "OPENROUTER_API_KEY"), "vault-grant-0099887766\n", { mode: 0o600 });
+		const seen = await launch(await leadArgv(options(), ["OPENROUTER_API_KEY"], ["OPENROUTER_API_KEY"]));
+		expect(seen.env.OPENROUTER_API_KEY).toBe("vault-grant-0099887766");
+		expect(seen.pipe).toEqual([`OPENROUTER_API_KEY=${OR_KEY}`]);
+	});
+
 	it("leaves the vault secrets and the GitHub token in the environment of the lead", async () => {
 		const seen = await launch(await leadArgv(options(), ["OPENROUTER_API_KEY"], ["SECRET_A", "GITHUB_PERSONAL_ACCESS_TOKEN"]));
 		expect(seen.env.SECRET_A).toBe(SECRET_A);
