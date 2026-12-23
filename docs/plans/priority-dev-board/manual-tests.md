@@ -4,16 +4,19 @@ About 15 minutes. Paste each quoted message into the chat of the web page.
 
 ## Start
 
-In a terminal, run:
+Right before you test, run this in a terminal, also when the host already runs:
 
 ```sh
 priority-board-manual
 ```
 
 It starts the studio, takes the model key with credit, and starts your host on
-`:62600`. Open the address that it prints. Leave the terminal open: the studio
-stays up while the host runs. When `priority-board-manual` says that the port is
-in use, the host already runs.
+`:62600`. Open the address that it prints. When a healthy host runs, it only
+prints the address.
+
+The host holds a connection to the studio, which keeps the studio awake. When
+your Mac sleeps or the connection drops, the studio stops after 10 minutes and
+the key copy goes. Run `priority-board-manual` again: it starts the host again.
 
 ## 1. Two team leads talk
 
@@ -56,7 +59,11 @@ The model sometimes posts twice. Then you see two `#demo` threads.
 
 ## 3. A host restart
 
-1. Stop the host with Ctrl-C, then run `priority-board-manual` again.
+1. Stop the host, then run `priority-board-manual` again:
+
+   ```sh
+   kill $(lsof -tnP -iTCP:62600 -sTCP:LISTEN)
+   ```
 2. The threads and the team leads are still there. Paste:
 
    > Restart the team lead that replied on the demo thread, with restart_team_lead. Then steer it with exactly this text: 'Reply with the single word back, then stop. Use no tools.' Use the readingHash of its last stop.
@@ -69,8 +76,8 @@ lead, and send the message again with the hash in it.
 
 ## End
 
-Stop the host with Ctrl-C. The studio stops by itself after 10 minutes, and that
-removes the temporary key.
+Stop the host with the `kill` command of test 3. The studio stops by itself
+after 10 minutes, and that removes the temporary key.
 
 ## Known gaps
 
