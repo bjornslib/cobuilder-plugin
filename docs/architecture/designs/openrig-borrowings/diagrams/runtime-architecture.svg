@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 780" role="img" aria-label="Proposed runtime: the Durable host folds records into a job record, a day report, and views, and reads team leads on a second machine" font-family="system-ui, sans-serif" font-size="13" fill="currentColor">
+<title>Proposed runtime for openrig-borrowings (a prediction)</title>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+</defs>
+<g id="bound-external"><title>External services</title>
+<rect x="330" y="14" width="460" height="86" rx="10" fill="none" stroke="currentColor" stroke-dasharray="3 3" opacity="0.5"/>
+<text x="342" y="32" opacity="0.7">external</text>
+<rect x="350" y="42" width="170" height="44" rx="10" fill="none" stroke="currentColor" stroke-dasharray="6 4"/>
+<text x="435" y="69" text-anchor="middle">Telegram Bot API</text>
+<rect x="600" y="42" width="170" height="44" rx="10" fill="none" stroke="currentColor" stroke-dasharray="6 4"/>
+<text x="685" y="69" text-anchor="middle">Model provider</text>
+</g>
+<g id="bound-client"><title>Engineer</title>
+<rect x="14" y="150" width="196" height="240" rx="10" fill="none" stroke="currentColor" opacity="0.5"/>
+<text x="26" y="170" opacity="0.7">client</text>
+<rect x="30" y="196" width="164" height="52" rx="12" fill="none" stroke="currentColor"/>
+<text x="112" y="227" text-anchor="middle">Web page</text>
+<rect x="30" y="308" width="164" height="56" fill="none" stroke="currentColor" stroke-dasharray="1 0"/>
+<text x="112" y="332" text-anchor="middle">Team file</text>
+<text x="112" y="352" text-anchor="middle" font-size="11" opacity="0.7">proposed</text>
+</g>
+<g id="bound-api"><title>Durable host</title>
+<rect x="246" y="140" width="560" height="440" rx="12" fill="none" stroke="currentColor" opacity="0.5"/>
+<text x="258" y="160" opacity="0.7">api: Durable host (one process)</text>
+<rect x="262" y="186" width="158" height="48" rx="12" fill="none" stroke="currentColor"/>
+<text x="341" y="215" text-anchor="middle">Web gateway</text>
+<rect x="447" y="186" width="158" height="48" rx="12" fill="none" stroke="currentColor"/>
+<text x="526" y="215" text-anchor="middle">Telegram gateway</text>
+<rect x="632" y="186" width="158" height="48" rx="12" fill="none" stroke="currentColor"/>
+<text x="711" y="215" text-anchor="middle">Orchestrator</text>
+<rect x="262" y="288" width="158" height="52" fill="none" stroke="currentColor"/>
+<text x="341" y="311" text-anchor="middle">Team file loader</text>
+<text x="341" y="330" text-anchor="middle" font-size="11" opacity="0.7">proposed</text>
+<rect x="447" y="288" width="158" height="52" fill="none" stroke="currentColor"/>
+<text x="526" y="311" text-anchor="middle">Day report</text>
+<text x="526" y="330" text-anchor="middle" font-size="11" opacity="0.7">proposed</text>
+<rect x="632" y="288" width="158" height="52" rx="12" fill="none" stroke="currentColor"/>
+<text x="711" y="319" text-anchor="middle">Steer gate</text>
+<rect x="262" y="392" width="158" height="52" fill="none" stroke="currentColor"/>
+<text x="341" y="415" text-anchor="middle">Conversation view</text>
+<text x="341" y="434" text-anchor="middle" font-size="11" opacity="0.7">extended</text>
+<rect x="447" y="392" width="158" height="52" fill="none" stroke="currentColor" stroke-width="2"/>
+<text x="526" y="415" text-anchor="middle">Job record</text>
+<text x="526" y="434" text-anchor="middle" font-size="11" opacity="0.7">proposed</text>
+<rect x="632" y="392" width="158" height="52" rx="12" fill="none" stroke="currentColor"/>
+<text x="711" y="423" text-anchor="middle">Stop delivery</text>
+<rect x="447" y="496" width="158" height="52" fill="none" stroke="currentColor"/>
+<text x="526" y="519" text-anchor="middle">Done check runner</text>
+<text x="526" y="538" text-anchor="middle" font-size="11" opacity="0.7">proposed</text>
+</g>
+<g id="bound-data"><title>Host data</title>
+<rect x="846" y="150" width="340" height="260" rx="10" fill="none" stroke="currentColor" opacity="0.5"/>
+<text x="858" y="170" opacity="0.7">data</text>
+<path d="M880 202 v56 c0 10 50 18 110 18 s110 -8 110 -18 v-56" fill="none" stroke="currentColor"/>
+<ellipse cx="990" cy="202" rx="110" ry="16" fill="none" stroke="currentColor"/>
+<text x="990" y="244" text-anchor="middle">SQLite store</text>
+<rect x="880" y="308" width="220" height="48" fill="none" stroke="currentColor"/>
+<text x="990" y="337" text-anchor="middle">Policy file</text>
+</g>
+<g id="bound-infra"><title>Team lead machine</title>
+<rect x="246" y="640" width="940" height="118" rx="12" fill="none" stroke="currentColor" opacity="0.5"/>
+<text x="258" y="660" opacity="0.7">infra: team lead machine</text>
+<rect x="300" y="682" width="190" height="52" fill="none" stroke="currentColor"/>
+<text x="395" y="713" text-anchor="middle">Session file</text>
+<rect x="600" y="682" width="220" height="52" rx="12" fill="none" stroke="currentColor"/>
+<text x="710" y="706" text-anchor="middle">Team lead (Pi, sandbox)</text>
+<text x="710" y="724" text-anchor="middle" font-size="11" opacity="0.7">network open</text>
+<rect x="930" y="682" width="190" height="52" fill="none" stroke="currentColor"/>
+<text x="1025" y="713" text-anchor="middle">Secret vault</text>
+</g>
+<g id="bound-edges"><title>Protocols across boundaries</title>
+<g fill="none" stroke="currentColor" stroke-width="1.3">
+<path d="M194 222 L262 214" marker-end="url(#arrow)"/>
+<path d="M194 336 L262 316" marker-end="url(#arrow)"/>
+<path d="M500 186 L440 86" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+<path d="M710 186 L690 86" marker-end="url(#arrow)"/>
+<path d="M605 405 L619 405 L619 368 L822 368 L822 262 L880 248" marker-end="url(#arrow)"/>
+<path d="M605 300 L619 300 L619 262 L800 262 L800 222 L880 222" marker-start="url(#arrow)"/>
+<path d="M790 322 L880 330" marker-end="url(#arrow)"/>
+<path d="M730 444 L730 682" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+<path d="M300 444 L300 640 L370 682" marker-end="url(#arrow)"/>
+<path d="M526 548 L660 682" marker-end="url(#arrow)"/>
+<path d="M930 708 L820 708" marker-end="url(#arrow)"/>
+<path d="M262 226 L253 226 L253 408 L262 408" marker-end="url(#arrow)"/>
+<path d="M526 392 L526 340" marker-end="url(#arrow)"/>
+<path d="M526 288 L526 234" marker-end="url(#arrow)"/>
+<path d="M632 418 L605 418" marker-end="url(#arrow)"/>
+<path d="M420 300 L434 300 L434 176 L670 176 L670 186" marker-end="url(#arrow)"/>
+</g>
+<g font-size="11" opacity="0.85">
+<text x="112" y="268" text-anchor="middle">HTTPS + page token</text>
+<text x="214" y="354">fs read</text>
+<text x="362" y="130">HTTPS long poll</text>
+<text x="720" y="130">HTTPS</text>
+<text x="808" y="384">SQL write</text>
+<text x="806" y="214">SQL read</text>
+<text x="828" y="318">fs read</text>
+<text x="742" y="606">RPC over pi-env</text>
+<text x="308" y="610">cat, read only</text>
+<text x="462" y="606">exec, no secrets</text>
+<text x="832" y="698">env at launch</text>
+</g>
+</g>
+</svg>

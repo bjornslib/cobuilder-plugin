@@ -1,0 +1,40 @@
+sequenceDiagram
+    autonumber
+    participant L as Team lead (Pi)
+    participant H as Oversight host
+    participant J as Job record (PROPOSED)
+    participant O as Orchestrator
+    participant G as Steer gate and steer tool
+    participant A as Attention item
+    participant W as Web page
+    participant E as Engineer
+    participant D as Day report (PROPOSED)
+
+    L->>H: stop (route onStop)
+    H->>L: read the session file
+    L-->>H: Reading of the stop
+    H->>J: store the newest Reading (PROPOSED)
+    H->>O: child reading with the goal text (goal text PROPOSED)
+    O->>G: steer_team_lead
+    G->>A: ASK or DENY opens one item
+    A-->>W: open item (the notifier also sends it)
+    W-->>E: item with steer text and reason
+    E->>W: press Allow
+    W->>G: pressItem, rule id engineer-press
+    alt a newer Reading arrived
+        G-->>W: stale, the item stays open
+    else the Reading is still the newest
+        G->>G: write the authorization record
+        G->>L: send the steer
+        G->>G: set sentAt
+        W->>A: write a closed record with reason allowed, then retire the item (PROPOSED)
+        W->>O: host input, the engineer allowed the item
+    end
+    Note over E,D: Later, the next daily report. Code builds it and calls no model
+    E->>W: open the day
+    W->>D: GET /api/day/date (PROPOSED)
+    D->>J: read goal, newest Reading, checkResult (state is derived)
+    D->>A: read open items and closed records
+    D->>G: read authorization records
+    D-->>W: job line with a record link, such as item closed as allowed
+    W-->>E: daily report

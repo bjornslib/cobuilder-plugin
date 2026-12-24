@@ -1,0 +1,85 @@
+{
+  "name": "openrig-borrowings",
+  "title": "The host keeps one record for each job and builds every view from it",
+  "adr": "ADR-0057",
+  "adrs": [
+    "ADR-0054",
+    "ADR-0055",
+    "ADR-0056"
+  ],
+  "created": "2026-12-24",
+  "stage": "backlog",
+  "outcome": "priority.dev keeps one record for each job in its host store. The engineer gets a daily report, sees each team lead's own session, gets every question as an item that closes, and can start a job from a shared team file.",
+  "done_when": [
+    "A team lead receives a secret or the GitHub token only when an input of the engineer names it.",
+    "After a host restart, the web page still lists each started team lead, marked lost link, with its goal and last stop.",
+    "A daily report lists each open item, unpressed steer, claimed done, and decision you made, with a record link, and calls no model.",
+    "The web page shows a team lead's own messages, tool calls, and results, with vault values redacted.",
+    "An Escalate: answer opens an attention item, and each closed item states one reason.",
+    "A job with a done check shows met only after the host ran the check and it passed.",
+    "A team file with a policy field fails to load. A valid file starts a job only after the engineer confirms its card."
+  ],
+  "abort_if": [
+    "A view needs data that the Durable store does not keep, and keeping it needs a second writer of the store.",
+    "Reading a team lead's session file makes the page poll too slow on a second machine, even when it reads only new lines.",
+    "A team file needs a policy, decider, or orchestrator instruction field to be useful.",
+    "The done check can only run outside the team lead sandbox."
+  ],
+  "min_work": {
+    "derived_from": "OpenRig at commit 6b74268, designs priority-dev-vision and priority-dev-board, ADR-0054, ADR-0055, and ADR-0056, and the priority-dev host code",
+    "alternatives_explored": 6,
+    "boundary_rules_checked": false,
+    "challenge_stage_run": true,
+    "draft_review_run": true,
+    "note": "The challenge ran with agents only. The engineer did not adjudicate it. One review round ran and its findings are folded in."
+  },
+  "limits": {
+    "warn_after_rounds": 3,
+    "cutoff_rounds": 6
+  },
+  "epics": [
+    {
+      "id": "E0",
+      "slug": "named-grants",
+      "outcome": "A team lead receives a secret or the GitHub token only when an input of the engineer names it."
+    },
+    {
+      "id": "E1",
+      "slug": "job-record",
+      "outcome": "After a restart each started team lead stays listed as lost link, and its open items say that it ended."
+    },
+    {
+      "id": "E2",
+      "slug": "engineer-asks",
+      "outcome": "Every question to the engineer is an item that stays open until it closes with one stated reason."
+    },
+    {
+      "id": "E3",
+      "slug": "day-report",
+      "outcome": "A daily report that code builds from records reaches the web page and Telegram."
+    },
+    {
+      "id": "E4",
+      "slug": "team-lead-view",
+      "outcome": "The web page shows each team lead's own session, a state with its age, one line, and its context and cost."
+    },
+    {
+      "id": "E5",
+      "slug": "done-check",
+      "outcome": "The host checks a job before it shows met, sends the goal text with each stop, and reports a silent stop once."
+    },
+    {
+      "id": "E6",
+      "slug": "team-file",
+      "outcome": "A closed team file starts a job only after the engineer confirms its card."
+    }
+  ],
+  "supersedes": null,
+  "rounds": [
+    {
+      "n": 1,
+      "changed": true,
+      "feedback_class": "material"
+    }
+  ]
+}

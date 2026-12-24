@@ -1,0 +1,127 @@
+classDiagram
+    class JobRecord {
+        <<proposed>>
+        +string childId
+        +string goal
+        +string sessionFile
+        +string workDir
+        +string[] secrets
+        +string repo
+        +Reading newestReading
+        +string check
+        +CheckResult checkResult
+        +string closedAs
+        +derivedState() RunState
+    }
+    class RunState {
+        <<enumeration, derived>>
+        working
+        stopped
+        done
+        lost link
+        unknown
+    }
+    class DoneCheck {
+        <<proposed>>
+        +run(childId, command) CheckResult
+    }
+    class CheckResult {
+        <<proposed>>
+        +string outcome
+        +number time
+        +string outputHead
+    }
+    class AttentionItem {
+        <<existing, extended>>
+        +string childId
+        +string level
+        +string verdict
+        +string ruleId
+        +string actionHash
+        +string readingHash
+        +string text
+        +string reason
+        +number number
+        +number time
+        +string kind
+        +string[] choices
+    }
+    class ClosedItem {
+        <<proposed>>
+        +number number
+        +ClosingReason closingReason
+        +number time
+        +string answerText
+    }
+    class ClosingReason {
+        <<enumeration, proposed>>
+        allowed
+        denied
+        answered
+        withdrawn
+        overtaken
+        team lead ended
+    }
+    class AuthorizationRecord {
+        <<existing>>
+        +string childId
+        +string actionHash
+        +string readingHash
+        +boolean followsD1
+        +string ruleId
+        +number at
+        +number sentAt
+        +DeciderOutcome decidedBy
+    }
+    class DayReport {
+        <<proposed>>
+        +string date
+        +DayLine[] lines
+        +build(date) DayReport
+    }
+    class DayLine {
+        <<proposed>>
+        +string childId
+        +string kind
+        +string recordLink
+    }
+    class TeamFile {
+        <<proposed>>
+        +int version
+        +string name
+        +string description
+        +string goal
+        +string repo
+        +string[] secrets
+        +TeamLeadModel teamLead
+    }
+    class TeamLeadModel {
+        <<proposed>>
+        +string provider
+        +string model
+    }
+    class TeamFileCard {
+        <<proposed>>
+        +string fileHash
+        +confirm(fileHash) JobRecord
+    }
+
+    JobRecord ..> RunState : derives
+    JobRecord --> CheckResult : keeps the last
+    DoneCheck ..> JobRecord : reads check
+    DoneCheck ..> CheckResult : gives
+    JobRecord "1" --> "0..*" AttentionItem : childId
+    JobRecord "1" --> "0..*" AuthorizationRecord : childId
+    ClosedItem --> ClosingReason : states one
+    AttentionItem "1" ..> "0..1" ClosedItem : written on close
+    AttentionItem "0..1" --> "0..1" AuthorizationRecord : actionHash after Allow
+    DayReport "1" o-- "0..*" DayLine
+    DayLine ..> JobRecord : derived from
+    DayLine ..> AttentionItem : links to
+    DayLine ..> ClosedItem : links to
+    DayLine ..> AuthorizationRecord : links to
+    TeamFile --> TeamLeadModel
+    TeamFileCard --> TeamFile : shows whole
+    TeamFileCard ..> JobRecord : starts after confirmation
+
+    note for ClosedItem "PROPOSED. The open item is retired as today,<br>so a repeat ask still opens"

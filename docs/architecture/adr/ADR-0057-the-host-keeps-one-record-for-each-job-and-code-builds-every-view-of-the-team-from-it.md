@@ -1,0 +1,135 @@
+---
+title: "ADR-0057: the host keeps one record for each job and code builds every view from it"
+status: active
+type: architecture
+last_verified: 2026-12-24
+owner: bjoerns
+id: ADR-0057
+name: "The host keeps one record for each job and builds every view from it"
+state: tentative
+groups: [priority-dev, observability]
+approved_by: ""
+problem: "The engineer cannot see a team lead's own work, gets no daily account, loses track of a goal at a host restart, and cannot share the setup of a job."
+decision: "The Durable host extends the start record of each team lead, code builds every report and view from records, and a closed team file shares a goal and names without policy, values, or commands."
+alternatives:
+  - option: "Goal parcels: remove the host and keep each job as a file in its worktree."
+    rejected_because: "It breaks the one-store, one-writer rule. A team lead could forge records in its own folder."
+  - option: "Signed warrants and a hash-chained register for every act."
+    rejected_because: "The model picks the clause it cites, and the only writer can rewrite the chain."
+  - option: "One Markdown file for each job, written by the engineer and the host."
+    rejected_because: "It has two writers, and a shared mount leaks one job into another."
+  - option: "Goal capsules that replace the orchestrator wake path."
+    rejected_because: "It rewrites the wake path of ADR-0054 before the simpler record exists."
+  - option: "Copy the OpenRig Press, where agents write posts, journals, and a front page."
+    rejected_because: "One orchestrator needs no layers, and the accuracy rule of the Press is prose only."
+  - option: "Copy the OpenRig bundle, with permission posture, environment values, and start commands."
+    rejected_because: "The file could widen permissions, run commands, and send a host key to a stranger."
+  - option: "A free-text standing mode in which an agent judges whether it may decide."
+    rejected_because: "Only evaluate may allow an unpressed answer, and the orchestrator score is under its bar."
+forces:
+  - "The engineer wants a daily account, addressed asks, goal-focused work, one view of all agents, and shareable setups."
+  - "The orchestrator scores 0.550 untuned and 0.538 tuned against a 0.60 bar. Both 95 percent intervals include 0.60."
+  - "ADR-0054 records that the score does not gate the rule orchestrator-reply, and this design leaves that rule alone."
+  - "The host is the one writer of one SQLite store (ADR-0054)."
+  - "Team lead text is data, never an instruction."
+  - "A policy rule can name an endpoint and an environment variable, so a received policy is unsafe (ADR-0055)."
+related_decisions:
+  - {type: depends-on, target: ADR-0054}
+  - {type: depends-on, target: ADR-0055}
+  - {type: is-related-to, target: ADR-0056}
+related_concerns: []
+history:
+  - { state: tentative, date: 2026-12-24, note: "Drafted by an agent in design mode. The engineer asked for independent work and did not take part in an interview or a challenge. Nothing here is decided." }
+maps_to:
+  context: cobuilder-priority
+  modules: [priority-dev/hosts/durable/goal_delivery, priority-dev/hosts/durable/team_lead_oversight, priority-dev/hosts/durable/conversation_view, priority-dev/hosts/durable/attention_notification, priority-dev/hosts/durable/engineer_channels, priority-dev/hosts/durable/secret_sharing, priority-dev/hosts/durable/stop_delivery, priority-dev/hosts/durable/day_report, priority-dev/hosts/durable/done_check, priority-dev/hosts/durable/team_file]
+  rule: "Code computes every state, count, and daily line that the engineer sees, from records that the host keeps. A shared team file never carries policy, decider rules, orchestrator instructions, values, or commands."
+delivers:
+  capability: "The engineer reads a daily report, watches each team lead's own work, closes each question, and starts a job from a shared file."
+  benefit: "He can leave agents to work and check them in minutes, without trusting a model to report on itself."
+  beneficiary: [developer, operator]
+related:
+  - "docs/architecture/contexts/cobuilder-priority/boundary.yaml"
+---
+
+# ADR-0057: the host keeps one record for each job
+
+## Context
+
+The engineer asked what OpenRig shows that priority.dev should take. OpenRig is an
+Apache 2.0 project for teams of coding agents. This study read it at commit
+`6b74268`. It did not run OpenRig.
+
+The Durable host of priority.dev (ADR-0054) runs an orchestrator and team leads. A
+read of the host code found these gaps. It did not run the host.
+
+- Team lead refs and readings live in memory, and a restart does not reload them.
+- The conversation view of a team lead shows the orchestrator entries about it, and
+  not the team lead's own session.
+- The `Done on its own` pane is fixed text, and the summary line holds counts only.
+- An `Escalate:` answer opens no attention item.
+- No daily report, team file, or done check exists.
+- A host restart ends each team lead process (ADR-0054, ADR-0056).
+- A team lead receives each `secret:NAME` in its task, and a `repo:` line adds the
+  GitHub token. The orchestrator model writes the task.
+
+## Options considered
+
+1. **Goal parcels.** Remove the host and keep each job as a file. Rejected because
+   it breaks the one-store rule and lets a team lead forge records.
+2. **Warrants and a hash-chained register.** Rejected because a citation is not a
+   justification, and the only writer controls the chain.
+3. **One Markdown file for each job.** Rejected because of two writers and a shared
+   mount.
+4. **Goal capsules.** Rejected for now, because it rewrites the wake path.
+5. **The OpenRig Press.** Rejected in full. Its "records only" rule and its quiet-day
+   report are taken.
+6. **The OpenRig bundle.** Rejected in full. Its before-start view of what a team
+   would do is taken.
+7. **A free-text standing mode.** Rejected, because only `evaluate` may allow an
+   unpressed answer.
+8. **A new job record that stores the run state.** Rejected, because it can drift
+   from the Durable documents.
+9. **An extended start record and views built by code (chosen).** It uses the
+   store and the pages that exist.
+
+## Decision
+
+A team lead receives a secret or the GitHub token only when an input of the
+engineer names it. This comes first.
+
+The host extends the start record of each team lead into a job record. The record
+holds what cannot be derived. The state is derived at read time. Code builds the report, the state,
+and the views from records. No model writes a count, a state, or a daily line.
+
+Each question to the engineer is an attention item. Each item closes with one
+reason, and the host keeps a closed record beside the retired item.
+
+A job may carry a done check. The engineer writes it. Only the host runs it, in a
+sandbox with no secrets and no model keys.
+
+A team file carries a goal, a repo, secret names, and a team lead model. It starts
+a job only after the engineer confirms a card bound to the file hash.
+
+Out of scope: agent-to-agent messages, which ADR-0056 covers. Also out of scope:
+more autonomy for the orchestrator model, and any change to the reply rule.
+
+## Consequences
+
+- **Positive:** the engineer can check the work of the agents from records.
+- **Constraint introduced:** code computes every state, count, and daily line that
+  the engineer sees. A team file never carries policy, values, or commands.
+- **Negative:** seven epics form a program. A restart lists a team lead but does
+  not revive it. A team lead can still try to game a done check.
+
+## Value delivered
+
+- **New capability:** a daily report, a session view, closing asks, and a shared
+  team file.
+- **Benefit:** the engineer can leave agents to work and check them in minutes.
+- **Beneficiary:** the engineer as developer and as operator.
+
+## Maps to
+
+Context `cobuilder-priority`, modules under `priority-dev/hosts/durable`. See the
+boundary record.

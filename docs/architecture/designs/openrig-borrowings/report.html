@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenRig lessons for priority.dev</title>
+<meta name="claude:search" content="A report on what priority.dev can take from the OpenRig project: a daily report, questions to the engineer, goal-focused work, all-agent views, and shared team files. It holds ranked recommendations, a plan, open decisions, and the method used.">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* One reading column. Summary first, then each theme, then the plan and the decisions. */
+:root {
+  --bg: #f4f7f8; --surface: #ffffff; --ink: #142329; --muted: #52646c; --line: #d3dde1;
+  --accent: #0a6c6c; --accent-soft: #e0f0ef; --warn: #8a5300; --warn-soft: #fbefd9; --bad: #9f2f29; --bad-soft: #fbe5e3;
+  --display: "Source Serif 4", Georgia, serif; --body: "IBM Plex Sans", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0e1518; --surface: #162126; --ink: #e4eef0; --muted: #9cb0b7; --line: #2a3a41;
+    --accent: #5fc7c2; --accent-soft: #12363a; --warn: #e6ad52; --warn-soft: #3a2b10; --bad: #f08e84; --bad-soft: #3c1c19;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0e1518; --surface: #162126; --ink: #e4eef0; --muted: #9cb0b7; --line: #2a3a41;
+  --accent: #5fc7c2; --accent-soft: #12363a; --warn: #e6ad52; --warn-soft: #3a2b10; --bad: #f08e84; --bad-soft: #3c1c19;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 var(--body); }
+main { max-width: 880px; margin: 0 auto; padding: 32px 20px 80px; }
+header p { color: var(--muted); margin: 4px 0; }
+h1 { font: 700 30px/1.2 var(--display); margin: 0 0 8px; text-wrap: balance; }
+h2 { font: 700 23px/1.25 var(--display); margin: 48px 0 12px; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 3px; text-underline-offset: 7px; text-wrap: balance; }
+h3 { font: 600 17px/1.35 var(--body); margin: 24px 0 8px; text-decoration: underline; text-decoration-color: var(--line); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+p, li { max-width: 68ch; }
+a { color: var(--accent); }
+code { font: 13.5px var(--mono); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; overflow-wrap: anywhere; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 20px; margin: 16px 0; }
+.answer { border-left: 5px solid var(--accent); }
+.wrap { overflow-x: auto; margin: 12px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 14.5px; }
+th, td { text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); padding: 8px 10px 8px 0; }
+th { font-weight: 600; color: var(--muted); font-size: 13px; }
+.pill { display: inline-block; font: 500 12px/1 var(--mono); border-radius: 99px; padding: 4px 8px; white-space: nowrap; }
+.p1 { background: var(--accent-soft); color: var(--accent); }
+.p2 { background: var(--warn-soft); color: var(--warn); }
+.p3 { background: var(--surface); color: var(--muted); border: 1px solid var(--line); }
+.risk { border-left: 5px solid var(--bad); }
+.tag { font: 500 12px var(--mono); color: var(--muted); }
+.note { color: var(--muted); font-size: 14.5px; }
+dl.pair { display: grid; grid-template-columns: 150px 1fr; gap: 6px 16px; margin: 8px 0; }
+dl.pair dt { font-weight: 600; color: var(--muted); }
+dl.pair dd { margin: 0; }
+pre { font: 13px/1.55 var(--mono); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; overflow-x: auto; }
+.mock { font-size: 14px; }
+.mock h4 { margin: 12px 0 2px; font: 600 13px var(--body); color: var(--muted); }
+.mock ul { margin: 0; padding-left: 18px; }
+figure { margin: 16px 0; }
+figcaption { color: var(--muted); font-size: 13.5px; margin-top: 6px; }
+svg { max-width: 100%; height: auto; }
+.big svg { min-width: 1080px; }
+nav.toc { font-size: 14.5px; }
+nav.toc ol { columns: 2; column-gap: 32px; margin: 8px 0; padding-left: 20px; }
+@media (max-width: 640px) { nav.toc ol { columns: 1; } dl.pair { grid-template-columns: 1fr; gap: 0 0; } dl.pair dd { margin-bottom: 8px; } }
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>OpenRig lessons for priority.dev</h1>
+<p>24 December 2026 (UTC). OpenRig read at commit <code>6b74268</code> (Apache 2.0). Design record: <code>openrig-borrowings</code>, ADR-0057, state <em>tentative</em>.</p>
+<p>I read code and documents. I did not run OpenRig or priority.dev.</p>
+</header>
+
+<nav class="toc card" aria-label="Contents">
+<ol>
+<li><a href="#answer">The short answer</a></li>
+<li><a href="#fix">Fix these first</a></li>
+<li><a href="#openrig">What OpenRig is, and why it feels organic</a></li>
+<li><a href="#report">Daily report</a></li>
+<li><a href="#asks">Asking you, and each other</a></li>
+<li><a href="#work">Work that stays on a goal</a></li>
+<li><a href="#see">Seeing all agents</a></li>
+<li><a href="#share">Sharing a team setup</a></li>
+<li><a href="#plan">The plan</a></li>
+<li><a href="#options">Options I set aside</a></li>
+<li><a href="#decide">Decisions for you</a></li>
+<li><a href="#method">How I did this</a></li>
+</ol>
+</nav>
+
+<h2 id="answer">1. The short answer</h2>
+<div class="card answer">
+<p><strong>Take OpenRig's habits. Do not take its machinery.</strong> Its habits are simple. Every piece of work has an owner and a closing reason. The daily account comes only from records. A question to you has a clear shape. Agents read the goal again as work goes on.</p>
+<p>priority.dev already records most of the raw facts. The gap is that nobody folds them into something you can read. One record for each job, and views that code builds from it, close most of the gap. No step needs a more trusted model.</p>
+</div>
+<div class="wrap">
+<table>
+<thead><tr><th>Thing you like</th><th>Take</th><th>Where it lands</th></tr></thead>
+<tbody>
+<tr><td>Daily summary</td><td>A report that code writes from records. A quiet day says so. A failed read never says "quiet". Sent to you.</td><td>Web page and Telegram</td></tr>
+<tr><td>Addressing you and each other</td><td>Every question to you is an item with a reason, choices, and a closing reason. Agents use the board you already designed.</td><td>Attention items, ADR-0056</td></tr>
+<tr><td>Independent, goal-focused work</td><td>A done check that the host runs. A sweep for silent stops. The goal text on every stop.</td><td>Durable host</td></tr>
+<tr><td>Observability</td><td>Each team lead's own session, a state with its age, and one line each.</td><td>Web page</td></tr>
+<tr><td>Sharing setups</td><td>A small closed team file, with a card you confirm before anything starts.</td><td>Durable host</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="fix">2. Fix these first</h2>
+<p>I found these while I looked. They are not OpenRig ideas. They matter more than any new feature. I read each in the code. I did not test them.</p>
+<div class="card risk">
+<h3>2.1 Model text can grant secrets and your GitHub token</h3>
+<p>A team lead receives every <code>secret:NAME</code> in its task. A <code>repo:</code> line in the task also adds the GitHub token, when the host has a repos folder. The orchestrator model writes the task (<code>oversight_host.ts</code>, <code>rpc_team_lead_route.ts</code>). The sandbox network is open. An injected line in team lead text could push the model to add either one.</p>
+<p><strong>Fix:</strong> grant a secret or the token only when one of your inputs names it. Size S. Do this before any shared file.</p>
+</div>
+<div class="card risk">
+<h3>2.2 A host restart loses every team lead</h3>
+<p>The list of team leads lives in memory. The start records are written and not read back. A restart also ends each team lead process. After it, the page shows none, and the policy denies steers to them.</p>
+<p>A dead Pi process also raises nothing. The state <code>lost link</code> exists in the types, and nothing sets it.</p>
+</div>
+<div class="card risk">
+<h3>2.3 Some questions can scroll away</h3>
+<p><code>Escalate:</code> is only a text prefix. It opens no item. An answer in the chat does not close a gate item. Only Allow or Deny closes one. The "Done on its own" pane is fixed text that no code fills.</p>
+</div>
+<div class="card">
+<p><strong>One thing I left alone.</strong> By default the orchestrator answers team leads without a press. You chose this on 15 December 2026, and ADR-0054 records that the judge score does not gate the rule. For context only: a free-text reply also goes out when the stop needs you. The score is 0.550 untuned and 0.538 tuned against a 0.60 bar, and both 95% intervals include 0.60. I found no record that closes abort gate 2.</p>
+</div>
+
+<h2 id="openrig">3. What OpenRig is, and why it feels organic</h2>
+<p>OpenRig runs a team of Claude Code, Codex, Pi, and other agents in tmux, with a local daemon and a web page called Studio. You define a team in YAML as pods and members. Agents send work to each other through a durable queue. A human has an address too. A "Press" holds a daily front page.</p>
+<h3>3.1 Why the work feels swarm-like without a swarm</h3>
+<p>Part of it is real judgement. Agents choose who to tell, what to say, how to split the work, and how to settle a review. But the persistence and the goal focus come mostly from structure and written guidance:</p>
+<ul>
+<li>A task cannot reach <code>done</code> without a closing reason, such as handed off, escalated, or superseded.</li>
+<li>Sweeps and reminders find work that stalled.</li>
+<li>A hook reads the goal text back into the agent after its context is compressed.</li>
+<li>The core skills folder holds 21 skills and about 410 KB of written guidance.</li>
+</ul>
+<p>Their own guidance names the failures: agents stop without handing off, drift, work off task, burn tokens, and answer a repeated nudge instead of working. So "organic" is partly engineered. I cannot confirm how their agents behave live.</p>
+<p><strong>For us:</strong> copy the structure that keeps work alive. Do not copy the volume of text. Our orchestrator scores under the bar, so add checks before judgement.</p>
+
+<h2 id="report">4. Daily report</h2>
+<dl class="pair">
+<dt>OpenRig</dt><dd>Each team lead writes a post at 05:00, and the top lead writes a front page at 07:00. A journal for a workstream starts only when you ask for one. Agents write only from records. A quiet day still gets a page. A failed read is never "quiet". Code gathers and counts. Agents write every sentence. <span class="tag">The accuracy rule is written text. An analysing agent found no check that a sentence matches its record.</span></dd>
+<dt>priority.dev now</dt><dd>The summary line says only "2 items need you". The designed prose block is not built. No daily schedule exists.</dd>
+<dt>Take</dt><dd>One report that code builds, with no model call. Sections: needs you, reported done (not checked), sent without you, your decisions, held back, still open. Each line links to its record. It starts where the last one ended. A quiet day, a busy day, and a partial read look different. Send it to Telegram once a day. OpenRig shows its page. I found no step that sends it to you.</dd>
+<dt>Leave</dt><dd>Three layers of agent writing, free HTML from agents, newspaper styling, and a workstream registry.</dd>
+</dl>
+<div class="card mock">
+<p class="tag">Example with made-up values. This is what a report could show.</p>
+<strong>Day report, Thursday 24 December, since Wednesday 07:00</strong>
+<h4>Needs you (2)</h4>
+<ul><li>#14, N0, tl-3: asks to run a database migration. <u>open</u></li><li>#15, N1, tl-1: which staging token should it use? <u>open</u></li></ul>
+<h4>Reported done, not checked (1)</h4>
+<ul><li>tl-2: fix the failing test. <u>last stop</u></li></ul>
+<h4>Sent without you (2)</h4>
+<ul><li>09:12, tl-1: "continue". Rule <code>steer-d1-continue</code>. <u>steer</u></li><li>11:40, tl-2: reply about test output. Rule <code>orchestrator-reply</code>. <u>steer</u></li></ul>
+<h4>Your decisions (1)</h4>
+<ul><li>Allowed #13 at 08:55. <u>item</u></li></ul>
+<h4>Still open (1)</h4>
+<ul><li>tl-3: waiting on #14 for 3 hours. <u>session</u></li></ul>
+</div>
+<p class="note">The approved interaction design lets the orchestrator write the summary prose. I propose code first. A model note can come later, with a check that rejects any sentence that cites no record.</p>
+
+<h2 id="asks">5. Asking you, and each other</h2>
+<dl class="pair">
+<dt>OpenRig</dt><dd>One command reaches a human. It states "decision" or "update", a short subject, a short body, and evidence. A decision can hold 1 to 4 questions, each with 2 to 4 options and at most one recommended. An urgent one is marked. The request is stored before delivery, and the answer resumes the waiting work. A response is not consent. A standing mode lets an agent decide inside your words. The agent judges its own authority there, but never for an approval or a permission prompt.</dd>
+<dt>priority.dev now</dt><dd>Items come only from the steer gate. The orchestrator has no structured question. Telegram shows items and cannot answer them with a press. The level N0, N1, or N2 changes the order, not the delivery. A question type and its card view already exist in <code>core/cards_generation</code>.</dd>
+<dt>Take</dt><dd>An item the orchestrator can open, with what it needs, why, and choices. A closing reason on every item: allowed, denied, answered, withdrawn, overtaken, team lead ended. Closed items stay listed. "Done on its own" holds updates, not questions. Later: <code>allow 4</code> from Telegram, and send by level.</dd>
+<dt>Between agents</dt><dd>ADR-0056 already plans board posts, addressed leads, and a restart notice. Add only a closing reason for threads and a limit on wake chains.</dd>
+<dt>Leave</dt><dd>Pasting into terminals, queue and inbox tables, a free-text delegation mode, and direct agent sends that skip the gate.</dd>
+</dl>
+
+<h2 id="work">6. Work that stays on a goal</h2>
+<dl class="pair">
+<dt>OpenRig</dt><dd>Work sits in missions and slices, each with an intent line. A queue item names its owner and ends with a reason. Reminders, stall sweeps, and re-reading intent keep agents going. Three levels of nudge (wake, refocus, alignment checkpoint) are picked by evidence, not by timer.</dd>
+<dt>priority.dev now</dt><dd>A <code>Goal:</code> input starts a team lead. "Done" is what the orchestrator and the Reading say. Nothing detects a silent stall. No cost or time cap applies to a live goal.</dd>
+<dt>Take</dt><dd>A job record with a closing reason. A <code>Check:</code> line that you write, and that the host runs in the sandbox with no secrets and no model keys. For a repo job it runs on a clean copy of the commit. A sweep that reports a dead process at once and an idle one after 30 minutes. Your goal words on every stop.</dd>
+<dt>Idea, not in the design</dt><dd>A limit on unpressed replies in a row, to stop a loop.</dd>
+<dt>Later</dt><dd>Once the board works, a probe: team leads pull open outcomes from a shared list and post findings. The open outcomes steer the work, not a fan-out plan. Measure it before you keep it.</dd>
+<dt>Leave</dt><dd>A large skill library, timer nudges, models that watch models, and a general work queue.</dd>
+</dl>
+<p class="note">A done check can be gamed. A team lead can edit the tests or the package scripts. The page should flag any change to those files beside the result.</p>
+
+<h2 id="see">7. Seeing all agents</h2>
+<dl class="pair">
+<dt>OpenRig</dt><dd>An agents page shows one card for each agent, with its state, the age of that state, and one line. Filters carry counts, and "needs a look" comes first. Each agent has a conversation tab and a terminal tab. "Needs input" is a count, not a state. Pi agents have a Conversation tab there, but it says Studio has no conversation to show.</dd>
+<dt>priority.dev now</dt><dd>A team lead column with four statuses. A team lead that stopped and waits shows "working" unless an item is open. The conversation view shows the orchestrator's entries about a team lead. It does not show the team lead's own session.</dd>
+<dt>Take</dt><dd>The team lead's own messages, tool calls, and results, with secrets redacted. A true state with its age: working, stopped, done, lost link, unknown. One line under each row. Context and cost from Pi. This is where you can do better than OpenRig for Pi agents.</dd>
+<dt>Leave</dt><dd>Typing into a terminal from the page (it skips the steer gate), a topology graph, and ranked screen-scraping.</dd>
+</dl>
+<div class="card mock">
+<p class="tag">Example with made-up values. A glance view.</p>
+<div class="wrap"><table>
+<thead><tr><th>Team lead</th><th>State</th><th>Last line</th><th>Needs you</th><th>Cost</th></tr></thead>
+<tbody>
+<tr><td>tl-1</td><td>working, 2 min</td><td>Running the checkout tests</td><td>1</td><td>$0.45</td></tr>
+<tr><td>tl-2</td><td>done, check not run</td><td>Test passes on my branch</td><td>0</td><td>$0.20</td></tr>
+<tr><td>tl-3</td><td>stopped since 09:46</td><td>Needs approval for a migration</td><td>1</td><td>$0.31</td></tr>
+</tbody></table></div>
+</div>
+
+<h2 id="share">8. Sharing a team setup</h2>
+<dl class="pair">
+<dt>OpenRig</dt><dd>A rig file and agent files are YAML. A bundle holds a hash for each file. A preview lists permissions, files, and start actions. A link can pin a commit. Weak points: its docs say integrity is not authenticity, the file can set its own permission level, and environment values travel with it.</dd>
+<dt>priority.dev now</dt><dd>A team is made of command-line flags and a team lead folder outside the repo. No file, export, or import exists.</dd>
+<dt>Take</dt><dd>A small closed file: goal, repo, secret names, team lead model. You see a card with the full text, each secret, and the GitHub token for a repo job. You confirm it by hash. Keep the team lead folder in git. Later, "save this job as a team file".</dd>
+<dt>Never in the file</dt><dd>Policy, decider rules, orchestrator instructions, values, paths, sandbox binds, or commands. A shared decider rule could send a host key to a stranger.</dd>
+</dl>
+<pre>{
+  "version": 1,
+  "name": "fix-one-test",
+  "description": "One team lead fixes one failing test.",
+  "goal": "Fix the failing test in the repo and show the test output.",
+  "repo": "example-owner/example-repo",
+  "secrets": ["TEST_API_TOKEN"],
+  "teamLead": { "provider": "openrouter", "model": "&lt;model-id&gt;" }
+}</pre>
+<p class="note">Goal text is still input to a model. No schema can make free text safe. The card is your check.</p>
+
+<h2 id="plan">9. The plan</h2>
+<figure class="card">
+<svg viewBox="0 0 760 252" role="img" aria-label="Order of work: fix secret and token grants, then the job record, then three views in parallel, then the done check, then the team file. The board work of ADR-0056 runs beside them." font-family="IBM Plex Sans, system-ui, sans-serif" font-size="13" fill="currentColor">
+<defs><marker id="ra" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker></defs>
+<g fill="none" stroke="currentColor" stroke-width="1.3">
+<rect x="8" y="80" width="112" height="46" rx="8"/>
+<rect x="160" y="80" width="112" height="46" rx="8" stroke-width="2.5"/>
+<rect x="320" y="16" width="130" height="46" rx="8"/>
+<rect x="320" y="80" width="130" height="46" rx="8"/>
+<rect x="320" y="144" width="130" height="46" rx="8"/>
+<rect x="498" y="80" width="112" height="46" rx="8"/>
+<rect x="642" y="80" width="112" height="46" rx="8"/>
+<rect x="160" y="200" width="450" height="46" rx="8" stroke-dasharray="6 4"/>
+<path d="M120 103H160" marker-end="url(#ra)"/>
+<path d="M272 95L320 45" marker-end="url(#ra)"/>
+<path d="M272 103H320" marker-end="url(#ra)"/>
+<path d="M272 111L320 165" marker-end="url(#ra)"/>
+<path d="M450 103H498" marker-end="url(#ra)"/>
+<path d="M610 103H642" marker-end="url(#ra)"/>
+</g>
+<g text-anchor="middle">
+<text x="64" y="100">E0</text><text x="64" y="117">grants</text>
+<text x="216" y="100">E1</text><text x="216" y="117">job record</text>
+<text x="385" y="36">E2</text><text x="385" y="53">asks that close</text>
+<text x="385" y="100">E3</text><text x="385" y="117">day report</text>
+<text x="385" y="164">E4</text><text x="385" y="181">session view</text>
+<text x="554" y="100">E5</text><text x="554" y="117">done check</text>
+<text x="698" y="100">E6</text><text x="698" y="117">team file</text>
+<text x="385" y="218">Board work (ADR-0056, approved) runs beside.</text><text x="385" y="236">It also changes the oversight host.</text>
+</g>
+</svg>
+<figcaption>E0 and E1 come first. E2, E3, and E4 can then run side by side. E3 is richer once E2 keeps closed records.</figcaption>
+</figure>
+<div class="wrap">
+<table>
+<thead><tr><th>ID</th><th>Work</th><th>Priority</th><th>Size</th><th>Done when</th></tr></thead>
+<tbody>
+<tr><td>E0</td><td>Grant secrets and the token only when you name them</td><td><span class="pill p1">P1</span></td><td>S</td><td>A scripted model adds <code>secret:OTHER</code> or <code>repo:</code>, and no team lead gets it.</td></tr>
+<tr><td>E1</td><td>Job record: survives restart, lost link, item on process exit</td><td><span class="pill p1">P1</span></td><td>M</td><td>Restart the host during a goal. The goal still shows, as lost link, and its open items say the team lead ended.</td></tr>
+<tr><td>E2</td><td>Asks that close: escalation item, closing reason</td><td><span class="pill p1">P1</span></td><td>M</td><td>An answered item leaves the open list and shows "answered".</td></tr>
+<tr><td>E3</td><td>Day report, web and Telegram</td><td><span class="pill p1">P1</span></td><td>M</td><td>Each count matches a hand count. No model call. One message a day across a restart.</td></tr>
+<tr><td>E4</td><td>Team lead session view, true state, line, context, cost</td><td><span class="pill p1">P1</span></td><td>M</td><td>A live shell command and its result appear. A vault value reads as <code>[secret:NAME]</code>.</td></tr>
+<tr><td>E5</td><td>Done check, goal on every stop, silent stop report</td><td><span class="pill p2">P2</span></td><td>M</td><td>A team lead reports done while the check fails. The goal stays open.</td></tr>
+<tr><td>E6</td><td>Team file with a card</td><td><span class="pill p2">P2</span></td><td>M</td><td>A file with a <code>policy</code> field does not load. An edit after the card voids the hash.</td></tr>
+<tr><td>Probe (idea)</td><td>Team leads pull open outcomes from the board</td><td><span class="pill p3">P3</span></td><td>M</td><td>A report compares one lead with two on the same goal.</td></tr>
+</tbody>
+</table>
+</div>
+<p class="note">Size is relative: S is a small change in one package, M is several packages. I give no dates.</p>
+<figure class="card big">
+<div class="wrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 780" role="img" aria-label="Proposed runtime: the Durable host folds records into a job record, a day report, and views, and reads team leads on a second machine" font-family="system-ui, sans-serif" font-size="13" fill="currentColor">
+<title>Proposed runtime for openrig-borrowings (a prediction)</title>
+<defs>
+<marker id="rt-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
+</defs>
+<g id="bound-external"><title>External services</title>
+<rect x="330" y="14" width="460" height="86" rx="10" fill="none" stroke="currentColor" stroke-dasharray="3 3" opacity="0.5"/>
+<text x="342" y="32" opacity="0.7">external</text>
+<rect x="350" y="42" width="170" height="44" rx="10" fill="none" stroke="currentColor" stroke-dasharray="6 4"/>
+<text x="435" y="69" text-anchor="middle">Telegram Bot API</text>
+<rect x="600" y="42" width="170" height="44" rx="10" fill="none" stroke="currentColor" stroke-dasharray="6 4"/>
+<text x="685" y="69" text-anchor="middle">Model provider</text>
+</g>
+<g id="bound-client"><title>Engineer</title>
+<rect x="14" y="150" width="196" height="240" rx="10" fill="none" stroke="currentColor" opacity="0.5"/>
+<text x="26" y="170" opacity="0.7">client</text>
+<rect x="30" y="196" width="164" height="52" rx="12" fill="none" stroke="currentColor"/>
+<text x="112" y="227" text-anchor="middle">Web page</text>
+<rect x="30" y="308" width="164" height="56" fill="none" stroke="currentColor" stroke-dasharray="1 0"/>
+<text x="112" y="332" text-anchor="middle">Team file</text>
+<text x="112" y="352" text-anchor="middle" font-size="11" opacity="0.7">proposed</text>
+</g>
+<g id="bound-api"><title>Durable host</title>
+<rect x="246" y="140" width="560" height="440" rx="12" fill="none" stroke="currentColor" opacity="0.5"/>
+<text x="258" y="160" opacity="0.7">api: Durable host (one process)</text>
+<rect x="262" y="186" width="158" height="48" rx="12" fill="none" stroke="currentColor"/>
+<text x="341" y="215" text-anchor="middle">Web gateway</text>
+<rect x="447" y="186" width="158" height="48" rx="12" fill="none" stroke="currentColor"/>
+<text x="526" y="215" text-anchor="middle">Telegram gateway</text>
+<rect x="632" y="186" width="158" height="48" rx="12" fill="none" stroke="currentColor"/>
+<text x="711" y="215" text-anchor="middle">Orchestrator</text>
+<rect x="262" y="288" width="158" height="52" fill="none" stroke="currentColor"/>
+<text x="341" y="311" text-anchor="middle">Team file loader</text>
+<text x="341" y="330" text-anchor="middle" font-size="11" opacity="0.7">proposed</text>
+<rect x="447" y="288" width="158" height="52" fill="none" stroke="currentColor"/>
+<text x="526" y="311" text-anchor="middle">Day report</text>
+<text x="526" y="330" text-anchor="middle" font-size="11" opacity="0.7">proposed</text>
+<rect x="632" y="288" width="158" height="52" rx="12" fill="none" stroke="currentColor"/>
+<text x="711" y="319" text-anchor="middle">Steer gate</text>
+<rect x="262" y="392" width="158" height="52" fill="none" stroke="currentColor"/>
+<text x="341" y="415" text-anchor="middle">Conversation view</text>
+<text x="341" y="434" text-anchor="middle" font-size="11" opacity="0.7">extended</text>
+<rect x="447" y="392" width="158" height="52" fill="none" stroke="currentColor" stroke-width="2"/>
+<text x="526" y="415" text-anchor="middle">Job record</text>
+<text x="526" y="434" text-anchor="middle" font-size="11" opacity="0.7">proposed</text>
+<rect x="632" y="392" width="158" height="52" rx="12" fill="none" stroke="currentColor"/>
+<text x="711" y="423" text-anchor="middle">Stop delivery</text>
+<rect x="447" y="496" width="158" height="52" fill="none" stroke="currentColor"/>
+<text x="526" y="519" text-anchor="middle">Done check runner</text>
+<text x="526" y="538" text-anchor="middle" font-size="11" opacity="0.7">proposed</text>
+</g>
+<g id="bound-data"><title>Host data</title>
+<rect x="846" y="150" width="340" height="260" rx="10" fill="none" stroke="currentColor" opacity="0.5"/>
+<text x="858" y="170" opacity="0.7">data</text>
+<path d="M880 202 v56 c0 10 50 18 110 18 s110 -8 110 -18 v-56" fill="none" stroke="currentColor"/>
+<ellipse cx="990" cy="202" rx="110" ry="16" fill="none" stroke="currentColor"/>
+<text x="990" y="244" text-anchor="middle">SQLite store</text>
+<rect x="880" y="308" width="220" height="48" fill="none" stroke="currentColor"/>
+<text x="990" y="337" text-anchor="middle">Policy file</text>
+</g>
+<g id="bound-infra"><title>Team lead machine</title>
+<rect x="246" y="640" width="940" height="118" rx="12" fill="none" stroke="currentColor" opacity="0.5"/>
+<text x="258" y="660" opacity="0.7">infra: team lead machine</text>
+<rect x="300" y="682" width="190" height="52" fill="none" stroke="currentColor"/>
+<text x="395" y="713" text-anchor="middle">Session file</text>
+<rect x="600" y="682" width="220" height="52" rx="12" fill="none" stroke="currentColor"/>
+<text x="710" y="706" text-anchor="middle">Team lead (Pi, sandbox)</text>
+<text x="710" y="724" text-anchor="middle" font-size="11" opacity="0.7">network open</text>
+<rect x="930" y="682" width="190" height="52" fill="none" stroke="currentColor"/>
+<text x="1025" y="713" text-anchor="middle">Secret vault</text>
+</g>
+<g id="bound-edges"><title>Protocols across boundaries</title>
+<g fill="none" stroke="currentColor" stroke-width="1.3">
+<path d="M194 222 L262 214" marker-end="url(#rt-arrow)"/>
+<path d="M194 336 L262 316" marker-end="url(#rt-arrow)"/>
+<path d="M500 186 L440 86" marker-end="url(#rt-arrow)" marker-start="url(#rt-arrow)"/>
+<path d="M710 186 L690 86" marker-end="url(#rt-arrow)"/>
+<path d="M605 405 L619 405 L619 368 L822 368 L822 262 L880 248" marker-end="url(#rt-arrow)"/>
+<path d="M605 300 L619 300 L619 262 L800 262 L800 222 L880 222" marker-start="url(#rt-arrow)"/>
+<path d="M790 322 L880 330" marker-end="url(#rt-arrow)"/>
+<path d="M730 444 L730 682" marker-end="url(#rt-arrow)" marker-start="url(#rt-arrow)"/>
+<path d="M300 444 L300 640 L370 682" marker-end="url(#rt-arrow)"/>
+<path d="M526 548 L660 682" marker-end="url(#rt-arrow)"/>
+<path d="M930 708 L820 708" marker-end="url(#rt-arrow)"/>
+<path d="M262 226 L253 226 L253 408 L262 408" marker-end="url(#rt-arrow)"/>
+<path d="M526 392 L526 340" marker-end="url(#rt-arrow)"/>
+<path d="M526 288 L526 234" marker-end="url(#rt-arrow)"/>
+<path d="M632 418 L605 418" marker-end="url(#rt-arrow)"/>
+<path d="M420 300 L434 300 L434 176 L670 176 L670 186" marker-end="url(#rt-arrow)"/>
+</g>
+<g font-size="11" opacity="0.85">
+<text x="112" y="268" text-anchor="middle">HTTPS + page token</text>
+<text x="214" y="354">fs read</text>
+<text x="362" y="130">HTTPS long poll</text>
+<text x="720" y="130">HTTPS</text>
+<text x="808" y="384">SQL write</text>
+<text x="806" y="214">SQL read</text>
+<text x="828" y="318">fs read</text>
+<text x="742" y="606">RPC over pi-env</text>
+<text x="308" y="610">cat, read only</text>
+<text x="462" y="606">exec, no secrets</text>
+<text x="832" y="698">env at launch</text>
+</g>
+</g>
+</svg>
+</div>
+<figcaption>Proposed runtime, a prediction. New parts are marked "proposed".</figcaption>
+</figure>
+
+<h2 id="options">10. Options I set aside</h2>
+<p>Six agents each proposed one design from a different angle, without seeing each other. All six built the views from records by code.</p>
+<div class="wrap">
+<table>
+<thead><tr><th>Idea</th><th>What I did with it</th></tr></thead>
+<tbody>
+<tr><td>Remove the host. Each job is a file in its worktree.</td><td>Set aside. It breaks your one-store, one-writer rule, and a team lead could forge records.</td></tr>
+<tr><td>A "watch card" for each job with answer, refocus, freeze, restart.</td><td>Took the record and closing reasons. Freeze is not possible now, because no stop method exists.</td></tr>
+<tr><td>Signed warrants and a hash chain for every act.</td><td>Set aside. The model picks the clause it cites, and the one writer controls the chain.</td></tr>
+<tr><td>One goal file that you and the host both write.</td><td>Took "goal on every stop". Set aside the shared file.</td></tr>
+<tr><td>"Goal capsules" that replace the wake path.</td><td>Set aside for now. Kept the idea of claims for the probe.</td></tr>
+<tr><td>A "proof ledger": nothing counts until the host has checked it.</td><td>Took the done check.</td></tr>
+<tr><td>Copy the OpenRig Press or bundle.</td><td>Set aside. Their gaps are in section 4 and section 8.</td></tr>
+</tbody>
+</table>
+</div>
+<p>A reviewer then proposed two changes, and I took both. Derive the state from records instead of storing it. Run the done check on a clean copy of the commit.</p>
+
+<h2 id="decide">11. Decisions for you</h2>
+<div class="card">
+<ol>
+<li><strong>Order.</strong> Do E0 and E1 go first, beside board E1? I advise yes. With no answer, the design stays in backlog and I do nothing more.</li>
+<li><strong>Restart.</strong> After a restart, is listing a team lead as lost link enough, or must it be restartable? I advise listing first. A restart of a lead needs more stored start data.</li>
+<li><strong>Scope of the report and the glance view.</strong> Only team leads of the host, or also your own Claude Code, Pi, and OMP sessions? I advise the host first. Your own sessions need a new path to report readings.</li>
+<li><strong>Who receives a team file?</strong> Only you on a second machine, or other people? If only you, E6 drops to P3.</li>
+<li><strong>Daily send.</strong> One Telegram message at 07:00 your time, one line on a quiet day? I advise yes.</li>
+</ol>
+</div>
+
+<h2 id="method">12. How I did this</h2>
+<ul>
+<li>Four explorer agents on a small, fast model mapped OpenRig and priority.dev.</li>
+<li>Five stronger agents at high effort studied one theme each.</li>
+<li>Six agents proposed designs in isolation, and one more agent criticised them.</li>
+<li>One agent drew the three design diagrams.</li>
+<li>One agent reviewed the design and checked the claims of this report. It scored the first draft 0.58 out of 1, "concerns". I fixed its findings and did not run a second review.</li>
+<li>I checked the claims in section 2, the Press and human-message skills, the closing-reason code, and the Pi conversation tab.</li>
+<li>Claims I did not re-check myself: the detail of their bundle format, their stall sweep, and the checks their Press code makes.</li>
+</ul>
+<h3>12.1 What I skipped or could not do</h3>
+<ul>
+<li>I did not interview you. The challenge step ran with agents only. So ADR-0057 is <em>tentative</em>, and the design stage is <em>backlog</em>.</li>
+<li>I did not write the tracker record, because a tracker sync writes to the remote.</li>
+<li>I did not add terms to <code>DDD-VOCABULARY.md</code>, because the design is not approved.</li>
+<li>The <code>architect:design</code> skill is not installed in this session. I followed its files by hand.</li>
+<li>The boundary records for <code>cobuilder-priority</code> and <code>priority-dev</code> are stale. I did not rewrite them.</li>
+</ul>
+<p class="note">Design files: <code>docs/architecture/designs/openrig-borrowings/</code> and <code>docs/architecture/adr/ADR-0057-*.md</code> on branch <code>claude/youthful-mendel-jme20n</code>.</p>
+</main>
+</body>
+</html>

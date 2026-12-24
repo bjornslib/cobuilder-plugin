@@ -1,0 +1,64 @@
+{
+  "intent": {
+    "tagline": "Keep one record for each job, and show the engineer the truth from it.",
+    "narration": "OpenRig keeps a team of agents legible with a shared work record, addressed asks, and a daily front page. priority.dev can take those habits and keep its own, smaller shape."
+  },
+  "problem_solution": {
+    "problem": "The engineer cannot see a team lead's own work, gets no daily account, and can lose a goal when the host restarts. A question to him can scroll away. He cannot share a job setup. Each gap weakens the trust that independent work needs.",
+    "solution": "The host keeps one job record for each team lead. Code builds a daily report, a true state, the session view, and an open-item list from records. A done check and a closed team file complete it. The model writes none of the facts.",
+    "narration": "The plan adds no autonomy. It adds records that a person can read, so that more autonomy can come later on proof.",
+    "beats": [
+      {
+        "kind": "background",
+        "text": "priority.dev runs one orchestrator and several Pi team leads on one Durable host. Every stop gives a Reading. Steers pass a gate. The web page and Telegram reach the engineer."
+      },
+      {
+        "kind": "turn",
+        "text": "Records already exist: stops, steers, presses, attention items, and start documents. Much of what the engineer wants needs a fold over them, not a new model."
+      },
+      {
+        "kind": "turn",
+        "text": "Three things block that fold. Team leads are forgotten at a restart. Closed items disappear. The conversation view lacks the team lead's own session."
+      },
+      {
+        "kind": "discovery",
+        "text": "OpenRig's independent feel rests on owners, closing reasons, wake retries, intent re-injection, and much written guidance. The structure is the part to take, not the volume of text."
+      }
+    ],
+    "alternatives": [
+      {
+        "option": "Remove the host and keep each job as a file",
+        "rejected_because": "It breaks the one-writer rule."
+      },
+      {
+        "option": "Copy the OpenRig Press",
+        "rejected_because": "Agents would write the facts."
+      },
+      {
+        "option": "Copy the OpenRig bundle",
+        "rejected_because": "A file could widen permissions."
+      }
+    ]
+  },
+  "architecture": {
+    "narration": "The change sits in the Durable host. It adds a job record and two outcome packages, and it extends the pages, Telegram, and the gate inputs that exist.",
+    "beats": [
+      {
+        "kind": "turn",
+        "text": "The job record holds what cannot be derived: the goal text, the session file, the state with its time, and the closing reason."
+      },
+      {
+        "kind": "turn",
+        "text": "A day report package folds the record and the Durable documents into one report, and calls no model."
+      },
+      {
+        "kind": "turn",
+        "text": "The conversation view reads the team lead session file through the lookup that the orchestrator already uses."
+      },
+      {
+        "kind": "turn",
+        "text": "A team file loader parses a closed schema, prints a card with a hash, and starts a job only on a matching confirmation."
+      }
+    ]
+  }
+}
