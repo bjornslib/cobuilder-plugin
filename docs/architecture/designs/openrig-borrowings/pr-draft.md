@@ -15,7 +15,7 @@ names, never policy, values, or commands.
 
 0. `named-grants`: a team lead gets a secret or the GitHub token only when you
    name it.
-1. `team-lead-state`: a restart keeps every team lead, and the first steer restores it.
+1. `team-lead-state`: a restart keeps every team lead, and the first steer restores it. Job files stay on disk.
 2. `engineer-asks`: each question is an item that closes with one reason, with a
    closed record.
 3. `day-report`: a daily report built by code, on the web page and Telegram.
@@ -23,16 +23,19 @@ names, never policy, values, or commands.
 5. `done-check`: a host check for "met", the goal text on each stop, and one report
    of a silent stop.
 6. `team-file`: a closed team file with a card before start.
+7. `web-settings`: the web page sets the model names for new sessions and the repos of the orchestrator.
 
 ## Fix first
 
 A team lead receives each secret name in its task, and a `repo:` line adds the
 GitHub token. The orchestrator model writes the task.
 
+With no `--jobs-root`, the session and work folders of team leads sit under `/tmp`.
+
 ## Proposed glossary terms
 
-`Team lead state`, `Day report`, `Closing reason`, `Done check`, `Team file`. They are
-not in `DDD-VOCABULARY.md` yet, because the design is not approved.
+`Day report`, `Closing reason`, `Done check`, `Team file`. They enter
+`DDD-VOCABULARY.md` when their epics are detailed.
 
 ## Alternatives considered
 
@@ -46,8 +49,8 @@ See `intent.json` and ADR-0057.
 
 ## How this was tested
 
-Design-stage checks only. The findings come from reading code and documents. No
-host, test, or OpenRig process ran.
+Design-stage checks, and restart tests of `pi --mode rpc` with a stub model. No
+host or OpenRig process ran.
 
 ## Where to focus
 

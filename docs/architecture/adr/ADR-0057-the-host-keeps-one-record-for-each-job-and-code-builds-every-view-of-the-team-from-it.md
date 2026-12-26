@@ -2,11 +2,11 @@
 title: "ADR-0057: the host keeps one record for each job and code builds every view from it"
 status: active
 type: architecture
-last_verified: 2026-12-24
+last_verified: 2026-12-26
 owner: bjoerns
 id: ADR-0057
 name: "The host keeps one record for each job and builds every view from it"
-state: tentative
+state: decided
 groups: [priority-dev, observability]
 approved_by: ""
 problem: "The engineer cannot see a team lead's own work, gets no daily account, loses track of a goal at a host restart, and cannot share the setup of a job."
@@ -24,6 +24,8 @@ alternatives:
     rejected_because: "One orchestrator needs no layers, and the accuracy rule of the Press is prose only."
   - option: "Copy the OpenRig bundle, with permission posture, environment values, and start commands."
     rejected_because: "The file could widen permissions, run commands, and send a host key to a stranger."
+  - option: "Keep the temporary files of a team lead in a memory folder, as the sandbox did before."
+    rejected_because: "A restart loses long command output, sub agent transcripts, and sub agent worktrees."
   - option: "A free-text standing mode in which an agent judges whether it may decide."
     rejected_because: "Only evaluate may allow an unpressed answer, and the orchestrator score is under its bar."
 forces:
@@ -37,13 +39,15 @@ related_decisions:
   - {type: depends-on, target: ADR-0054}
   - {type: depends-on, target: ADR-0055}
   - {type: is-related-to, target: ADR-0056}
+  - {type: is-related-to, target: ADR-0058}
 related_concerns: []
 history:
+  - { state: decided, date: 2026-12-26, note: "The engineer approved gates 1 to 4 for E0 and E1 and asked to complete the design. Restart tests changed the restore rules, and job files moved to disk." }
   - { state: tentative, date: 2026-12-26, note: "The engineer chose to build E0 and E1 first, and said that team lead state needs a consistent way to save and restore. The implement gates of docs/plans/openrig-borrowings are pending." }
   - { state: tentative, date: 2026-12-24, note: "Drafted by an agent in design mode. The engineer asked for independent work and did not take part in an interview or a challenge. Nothing here is decided." }
 maps_to:
   context: cobuilder-priority
-  modules: [priority-dev/hosts/durable/goal_delivery, priority-dev/hosts/durable/team_lead_oversight, priority-dev/hosts/durable/conversation_view, priority-dev/hosts/durable/attention_notification, priority-dev/hosts/durable/engineer_channels, priority-dev/hosts/durable/secret_sharing, priority-dev/hosts/durable/stop_delivery, priority-dev/hosts/durable/day_report, priority-dev/hosts/durable/done_check, priority-dev/hosts/durable/team_file]
+  modules: [priority-dev/hosts/durable/goal_delivery, priority-dev/hosts/durable/team_lead_oversight, priority-dev/hosts/durable/conversation_view, priority-dev/hosts/durable/attention_notification, priority-dev/hosts/durable/engineer_channels, priority-dev/hosts/durable/secret_sharing, priority-dev/hosts/durable/stop_delivery, priority-dev/hosts/durable/day_report, priority-dev/hosts/durable/done_check, priority-dev/hosts/durable/team_file, priority-dev/hosts/durable/web_settings]
   rule: "Code computes every state, count, and daily line that the engineer sees, from records that the host keeps. A shared team file never carries policy, decider rules, orchestrator instructions, values, or commands."
 delivers:
   capability: "The engineer reads a daily report, watches each team lead's own work, closes each question, and starts a job from a shared file."
@@ -101,8 +105,17 @@ engineer names it. This comes first.
 
 The host saves one team lead state for each team lead, before the first Pi starts
 and at each stop. A restore reads it, starts no Pi, and starts Pi on the same
-session at the first steer. Code builds the report, the status, and the views from
-records. No model writes a count, a state, or a daily line.
+session at the first steer, with the saved provider and model. The host records
+the model at the start, and never reads it from a session file. Each team lead
+carries an environment mark, and the host stops its processes by that mark. The
+restore reports a steer that Pi lost, and keeps its authorization record. A host
+stop closes each Pi first.
+
+The job files of a team lead are on disk. The host requires a jobs root when it
+starts team leads, and the sandbox binds a job folder at `/tmp`.
+
+Code builds the report, the status, and the views from records. No model writes a
+count, a state, or a daily line.
 
 Each question to the engineer is an attention item. Each item closes with one
 reason, and the host keeps a closed record beside the retired item.
@@ -110,8 +123,11 @@ reason, and the host keeps a closed record beside the retired item.
 A job may carry a done check. The engineer writes it. Only the host runs it, in a
 sandbox with no secrets and no model keys.
 
-A team file carries a goal, a repo, secret names, and a team lead model. It starts
+A team file carries a goal, a repo, secret names, and a team lead model. Its goal
+holds no `secret:`, `repo:`, or `Check:` line. It starts
 a job only after the engineer confirms a card bound to the file hash.
+
+The web page sets the model names and the repos (ADR-0058).
 
 Out of scope: agent-to-agent messages, which ADR-0056 covers. Also out of scope:
 more autonomy for the orchestrator model, and any change to the reply rule.
@@ -121,8 +137,9 @@ more autonomy for the orchestrator model, and any change to the reply rule.
 - **Positive:** the engineer can check the work of the agents from records.
 - **Constraint introduced:** code computes every state, count, and daily line that
   the engineer sees. A team file never carries policy, values, or commands.
-- **Negative:** seven epics form a program. A restart lists a team lead but does
-  not revive it. A team lead can still try to game a done check.
+- **Negative:** eight epics form a program. A restart loses a queued steer and a
+  running command. Job folders grow on disk. A team lead can still try to game a
+  done check.
 
 ## Value delivered
 

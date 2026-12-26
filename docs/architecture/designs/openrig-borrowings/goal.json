@@ -5,11 +5,12 @@
   "adrs": [
     "ADR-0054",
     "ADR-0055",
-    "ADR-0056"
+    "ADR-0056",
+    "ADR-0058"
   ],
   "created": "2026-12-24",
-  "stage": "backlog",
-  "outcome": "priority.dev keeps one record for each job in its host store. The engineer gets a daily report, sees each team lead's own session, gets every question as an item that closes, and can start a job from a shared team file.",
+  "stage": "review",
+  "outcome": "priority.dev keeps one record for each job in its host store. The engineer gets a daily report and sees each team lead's own session. Every question is an item that closes. A shared team file can start a job. The web page sets the models and repos.",
   "done_when": [
     "A team lead receives a secret or the GitHub token only when an input of the engineer names it.",
     "After a host restart, each started team lead is listed, and a message to it restores it on the same session.",
@@ -17,7 +18,9 @@
     "The web page shows a team lead's own messages, tool calls, and results, with vault values redacted.",
     "An Escalate: answer opens an attention item, and each closed item states one reason.",
     "A job with a done check shows met only after the host ran the check and it passed.",
-    "A team file with a policy field fails to load. A valid file starts a job only after the engineer confirms its card."
+    "A team file with a policy field fails to load. A valid file starts a job only after the engineer confirms its card.",
+    "After the team lead machine restarts, each team lead keeps its session file, work folder, and temporary files.",
+    "The web page sets the model names for the orchestrator and new team leads, a default model for their sub agents, and the repos of the orchestrator."
   ],
   "abort_if": [
     "A view needs data that the Durable store does not keep, and keeping it needs a second writer of the store.",
@@ -27,11 +30,11 @@
   ],
   "min_work": {
     "derived_from": "OpenRig at commit 6b74268, designs priority-dev-vision and priority-dev-board, ADR-0054, ADR-0055, and ADR-0056, and the priority-dev host code",
-    "alternatives_explored": 6,
-    "boundary_rules_checked": false,
+    "alternatives_explored": 10,
+    "boundary_rules_checked": true,
     "challenge_stage_run": true,
     "draft_review_run": true,
-    "note": "The challenge ran with agents only. The engineer did not adjudicate it. One review round ran and its findings are folded in."
+    "note": "The challenge ran with agents only. The engineer did not adjudicate it. The engineer approved gates 1 to 4 for E0 and E1 on 26 December 2026. The web settings epic and the disk rule for job files came after that, from restart tests and from the engineer's request."
   },
   "limits": {
     "warn_after_rounds": 3,
@@ -46,7 +49,7 @@
     {
       "id": "E1",
       "slug": "team-lead-state",
-      "outcome": "The host saves each team lead state in one way and restores it after a restart, at the first steer."
+      "outcome": "The host saves each team lead state in one way and restores it after a restart, at the first steer. The job files of a team lead are on disk."
     },
     {
       "id": "E2",
@@ -72,12 +75,22 @@
       "id": "E6",
       "slug": "team-file",
       "outcome": "A closed team file starts a job only after the engineer confirms its card."
+    },
+    {
+      "id": "E7",
+      "slug": "web-settings",
+      "outcome": "The web page sets the model names for new sessions and the repos of the orchestrator, and a restored team lead keeps its model."
     }
   ],
   "supersedes": null,
   "rounds": [
     {
       "n": 1,
+      "changed": true,
+      "feedback_class": "material"
+    },
+    {
+      "n": 2,
       "changed": true,
       "feedback_class": "material"
     }

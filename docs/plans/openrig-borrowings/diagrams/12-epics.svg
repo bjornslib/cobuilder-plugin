@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" role="img" aria-labelledby="t12 d12" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#18222E">
+<title id="t12">The eight epics and what each needs</title>
+<desc id="d12">E0 and E1 are approved. E2 to E7 wait to be detailed. An arrow points from an epic to the epic that needs it.</desc>
+<defs><marker id="m-epic-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3D5A80"/></marker></defs>
+<g stroke="#3D5A80" stroke-width="1.6" fill="none" marker-end="url(#m-epic-arrow)">
+  <path d="M230 208 H278"/>
+  <path d="M500 208 H530 V60 H578"/>
+  <path d="M500 208 H530 V140 H578"/>
+  <path d="M500 208 H578"/>
+  <path d="M500 208 H530 V288 H578"/>
+  <path d="M130 242 V370 H578"/>
+  <path d="M760 60 H788"/>
+</g>
+<g fill="#FFFFFF" stroke="#24775A" stroke-width="2.4">
+  <rect x="20" y="174" width="210" height="68"/>
+  <rect x="280" y="174" width="220" height="68"/>
+</g>
+<g fill="#FFFFFF" stroke="#8F6200" stroke-width="1.4" stroke-dasharray="6 4">
+  <rect x="580" y="30" width="180" height="60"/>
+  <rect x="790" y="30" width="160" height="60"/>
+  <rect x="580" y="112" width="180" height="56"/>
+  <rect x="580" y="180" width="180" height="56"/>
+  <rect x="580" y="260" width="180" height="56"/>
+  <rect x="580" y="342" width="180" height="56"/>
+  <rect x="280" y="256" width="220" height="62"/>
+</g>
+<path d="M390 242 V254" stroke="#8F6200" stroke-width="1.4" fill="none"/>
+<g font-weight="bold">
+  <text x="32" y="200">E0 named grants</text><text x="292" y="200">E1 team lead state</text>
+  <text x="592" y="55">E2 engineer asks</text><text x="802" y="55">E3 day report</text>
+  <text x="592" y="136">E4 team lead view</text><text x="592" y="204">E5 done check</text>
+  <text x="592" y="284">E7 web settings</text><text x="592" y="366">E6 team file</text>
+</g>
+<g font-size="13">
+  <text x="32" y="224">1 slice, approved</text><text x="292" y="224">4 slices, approved</text>
+  <text x="592" y="76">items that close</text><text x="802" y="76">reads closed items</text>
+  <text x="592" y="156">own session on the page</text><text x="592" y="224">host checks the work</text>
+  <text x="592" y="304">models and repos</text><text x="592" y="386">needs the grant fix only</text>
+  <text x="292" y="280">Job files on disk</text><text x="292" y="300" fill="#8F6200">1 new slice, to detail</text>
+</g>
+<g font-size="13" fill="#5B6775">
+  <rect x="20" y="394" width="22" height="12" fill="none" stroke="#24775A" stroke-width="2.4"/><text x="50" y="405">approved</text>
+  <rect x="140" y="394" width="22" height="12" fill="none" stroke="#8F6200" stroke-width="1.4" stroke-dasharray="6 4"/><text x="170" y="405">to detail</text>
+</g>
+</svg>

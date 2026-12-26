@@ -3,10 +3,12 @@
 # Edges checked against code: AST import graph of priority-dev/src/priority and grep of path strings. Grounded as of 2026-11-23 (commit d5e49a42), and checked again on 2026-12-12 for slice 8 of priority-dev-vision: the import graph of every .py file under priority-dev/src/priority, module-level and lazy imports both.
 # The record describes the Python package. The three hosts under priority-dev/hosts have their own record, cobuilder-priority, and the engine-free core has priority-core. Any commit under priority-dev makes this record stale, so verified_at names the newest commit that the check covers.
 
+# On 2026-12-26 no Python file under priority-dev had changed since commit f71ecfcc, so verified_at moved to 9657b828.
+
 id: priority-dev
 path: priority-dev
 name: "priority.dev: stop-brief interpreter, evaluation, optimiser, and replay for coding sessions"
-verified_at: f71ecfcc
+verified_at: 9657b828
 
 public_interface:
   - "console script: priority = priority.cli:main (the only entry point other contexts use, as a process; see the cli_contract block)"

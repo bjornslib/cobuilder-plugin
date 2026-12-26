@@ -5,9 +5,29 @@ diagrams are in `diagrams/`.
 
 ## The idea
 
-Nothing is copied or snapshotted. The job folders on the team lead machine stay
-where they are. The host saves a short record that says how to start each team
-lead again. Pi then reads its own session file.
+Nothing is copied or snapshotted. The job folders stay where they are. The host
+saves a short record that says how to start each team lead again. Pi then reads
+its own session file.
+
+## Where the files are today
+
+This section corrects an earlier version of this note. It said that the job
+folders stay, which holds only when the host has `--jobs-root` on a disk folder.
+
+- With no `--jobs-root`, the web host puts session files in
+  `/tmp/priority-dev-route-choice` and work folders in
+  `/tmp/priority-dev-remote-coding`. Both paths are constants of two probes.
+- A host restart leaves them. A reboot or a cleanup of `/tmp` can remove them.
+- With `--sandbox`, the host requires `--jobs-root`. The sandbox then mounts
+  `/tmp` as a memory folder, so that each team lead sees only its own temporary
+  files.
+- In the sandbox, long command output, sub agent transcripts, and sub agent
+  worktrees go to that memory folder. Each restart of a Pi loses them.
+
+The design now keeps both on disk. The host requires `--jobs-root`, and the
+sandbox binds a job folder at `/tmp`. Each team lead still sees only its own
+files. Nothing removes old job folders yet. This is not built, and no slice holds
+it yet.
 
 ## What stays and what is lost
 
@@ -18,7 +38,7 @@ lead again. Pi then reads its own session file.
 | Agent folder (`PI_CODING_AGENT_DIR`) | Stays. The launch copies the template only when the folder is absent |
 | Sub agent sessions | Stay, per the README of the sub agent package. Not tested |
 | Secrets and model keys | Read again from the vault and `.env` at each start |
-| Sandbox `/tmp` | Lost. It is a memory filesystem |
+| Sandbox `/tmp` | Lost today. The design moves it to the job folder |
 | Running commands, dev servers, background jobs | Lost |
 | A steer that Pi had only queued | Lost. The restore reports it |
 | A half written answer | Lost |
@@ -31,12 +51,19 @@ lead again. Pi then reads its own session file.
 3. It adopts each team lead. No Pi starts.
 4. It reads each session file. A finished run that the store never saw is
    admitted once. A run that was cut off gives one notice. A sent steer that the
-   file does not hold gives one notice, and it can be sent again.
+   file does not hold gives one notice, and it can be sent again. The host keeps
+   its record and marks it lost.
 5. The page shows each team lead with `lost link`.
 6. The first steer stops marked processes again, then starts
    `pi --mode rpc --session <file>` with the saved provider and model.
 7. The host asks Pi for its state. A wrong model sends nothing.
 8. The host sends the steer.
+
+The host records the provider and model when it starts a team lead. It does not
+read them from the session file, because a team lead can write that file. Pi
+accepts an unknown model id with only a warning, so the host also checks the id in
+the model list. A draft review found this after Gate 3, and the approved plan
+still needs the change. `00-status.md` lists all five changes.
 
 A resumed Pi makes no model request until it gets a prompt. An early start would
 gain nothing and would hold your secrets in an idle process.

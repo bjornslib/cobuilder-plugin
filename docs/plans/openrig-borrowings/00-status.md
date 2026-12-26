@@ -3,18 +3,21 @@
 These gates cover epics E0 and E1 of the design `openrig-borrowings`. The
 engineer chose on 2026-12-26 that E0 and E1 go first, and that team lead state
 needs a consistent way to save and restore. On 2026-12-26 the engineer wrote
-"Initial gates approved". That is recorded for Gate 1. Restart tests then
-changed Gates 2 and 3, so both need approval again. No code is written.
+"All gates approved", after the restart tests had changed Gates 2 and 3. No
+code is written.
 
 - Gate 1 — Product: APPROVED 2026-12-26
   view: #/openrig-borrowings/build/plan/product
-- Gate 2 — Architecture: in progress
+- Gate 2 — Architecture: APPROVED 2026-12-26
+  view: #/openrig-borrowings/build/plan/architecture
 - Gate 2b — Interaction design: n/a (no UI) — Screens: "no UI change"
-- Gate 3 — Program Design: in progress
-- Gate 4 — Slice plan, epic designs, and rubrics: pending
-  - 4a Slice plan: pending
-  - 4b Epic technical solution designs: pending
-  - 4c Blind rubrics: pending
+- Gate 3 — Program Design: APPROVED 2026-12-26
+  view: #/openrig-borrowings/build/plan/program
+- Gate 4 — Slice plan, epic designs, and rubrics: APPROVED 2026-12-26
+  view: #/openrig-borrowings/build/epics
+  - 4a Slice plan: APPROVED 2026-12-26
+  - 4b Epic technical solution designs: APPROVED 2026-12-26
+  - 4c Blind rubrics: APPROVED 2026-12-26
 
 Design mode: openrig-borrowings
 Memory (Gate 1): absent
@@ -45,5 +48,12 @@ Memory (before Gate 3, or Gate 2): absent
   Run describe for both before slice 1.
 - Slice 5 needs the Lightning studio. This cloud session cannot reach it.
 - The engineer asked on 2026-12-26 for web settings (assigned repos, and model
-  names). `05-web-settings-brief.md` scopes them. They have no gates yet.
+  names). They are epic E7 in the design, with ADR-0058. They have no gates yet.
+- A draft review on 2026-12-26 found faults in the approved E1 plan. Before any
+  build of E1, the next detailing round must change these, and ask again:
+  1. Record the model that the host chose at the start, not from the session file.
+  2. Check the exact model id in the model list before a restore.
+  3. The saved model wins over model flags in `--pi-arg`.
+  4. Mark a lost steer and keep its authorization record.
+  5. Add a slice for job files on disk, before slice 5.
 - `restore-and-resume.md` holds the restart test results behind Gates 2 and 3.

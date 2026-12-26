@@ -56,8 +56,10 @@ The first slice needs slice 3 of E1, which saves the model of a team lead.
   against a bar of 0.60.
 - A repo job gets your GitHub token. The reach of that token limits what a team
   lead can touch, not this list.
-- A provider with no key in `.env` cannot be picked. You add the key on the
-  machine, and the page never shows or takes a key.
+- A provider with no key cannot be picked. You add the key to `.env` on the
+  machine and name it in `--model-key-env`. The page never shows or takes a key.
+- A draft review later found that the sub agent model can only be a default, and
+  that the repo list must only limit. ADR-0058 holds both.
 
 ## Open questions
 

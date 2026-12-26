@@ -1160,6 +1160,30 @@ _Avoid_: pending record (the newest saved stop in the reader queue of `cobuilder
 **Attention item** (`priority-dev`):
 The session-scope Durable document of kind `priority.attention_item`, keyed by `actionHash`. An ASK or DENY of the steer gate or of a decider opens it, and the engineer sees it. It holds the team lead, the attention level, the verdict, the rule id, the action hash, and the reading hash. When the host passes the blocked steer, it also holds the steer text, the reason, a number, and a time; for a decider the reason names its URL, its answer, and its latency. The session document `priority.attention_count` gives the number. A press closes it, except a stale Allow. Closing it retires the document.
 
+<a id="team-lead-state"></a>
+**Team lead state** (`priority-dev`):
+The entry of one team lead in the Durable document `priority.team_leads`: what a start and a restore need, its newest stop, and the steers sent since that stop. It holds names and paths, and never a secret value.
+_Avoid_: job record (the report of 24 December 2026), run state (the state that code derives at read time)
+
+<a id="grant"></a>
+**Grant** (`priority-dev`):
+The secret names and the repo that one start of a team lead gets. Only the input of the engineer names them.
+_Avoid_: permission (a policy verdict is not a grant)
+
+<a id="team-lead-mark"></a>
+**Team lead mark** (`priority-dev`):
+The environment entry `PRIORITY_TEAM_LEAD=<childId>` of each process of one team lead. The host stops a team lead by this entry, because Pi renames its process.
+
+<a id="lost-steer"></a>
+**Lost steer** (`priority-dev`):
+A sent steer that the session file does not hold after a restart. The restore reports it, and it can be sent again.
+_Avoid_: pending steer (a steer that the host has not sent yet)
+
+<a id="web-settings"></a>
+**Web settings** (`priority-dev`):
+The model names for new sessions and the repos of the orchestrator, in `<store>.settings.json`. Only the web gateway writes the file.
+_Avoid_: config, policy file (it controls steer verdicts)
+
 <a id="attention-level"></a>
 **Attention level** (`priority-dev`):
 The `level` of an attention item: N0, N1, or N2. It comes from the priority of the team lead's newest Reading: P1 gives N0, P2 gives N1, and P3, no priority, or no Reading gives N2. The notifier sends the item at this level.

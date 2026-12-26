@@ -2,16 +2,35 @@ classDiagram
     class TeamLeadState {
         <<proposed>>
         +string childId
-        +string goal
+        +string task
         +string sessionFile
         +string workDir
         +string[] secrets
-        +string repo
-        +Reading newestReading
+        +string mirror
+        +string model
+        +SavedStop newest
+        +SentSteer[] sentSteers
         +string check
         +CheckResult checkResult
         +string closedAs
         +derivedState() RunState
+    }
+    class SavedStop {
+        <<proposed>>
+        +string messageId
+        +string readingHash
+        +Reading reading
+    }
+    class SentSteer {
+        <<proposed>>
+        +string actionHash
+        +string text
+    }
+    class WebSettings {
+        <<proposed>>
+        +int version
+        +ModelNames models
+        +string[] repos
     }
     class RunState {
         <<enumeration, derived>>
@@ -107,6 +126,9 @@ classDiagram
     }
 
     TeamLeadState ..> RunState : derives
+    TeamLeadState --> SavedStop : newest
+    TeamLeadState "1" --> "0..*" SentSteer : since the last stop
+    WebSettings ..> TeamLeadState : sets the model at start
     TeamLeadState --> CheckResult : keeps the last
     DoneCheck ..> TeamLeadState : reads check
     DoneCheck ..> CheckResult : gives

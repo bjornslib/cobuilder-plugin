@@ -5,7 +5,8 @@ C4Container
     System_Ext(file, "Team file (PROPOSED)", "Goal, repo, secret names, model. No policy, values, or commands")
 
     Container_Boundary(host, "Durable host process, one writer of one store") {
-        Container(channels, "Web page and Telegram (extended)", "TypeScript", "Daily report, run state, presses, card confirmation")
+        Container(channels, "Web page and Telegram (extended)", "TypeScript", "Daily report, run state, presses, card confirmation, settings")
+        ContainerDb(settings, "Settings file (PROPOSED)", "JSON, E7", "Model names and repos. The web gateway writes it. The oversight host reads it")
         Container(loader, "Team file loader (PROPOSED)", "TypeScript, E6", "Refuses unknown fields. Starts only a confirmed file hash")
         Container(day, "Day report (PROPOSED)", "TypeScript, E3", "Code folds records. No model call")
         Container(attn, "Attention items (extended)", "Durable documents", "Escalate also opens one. Each closes with a reason. A closed record stays")
@@ -18,7 +19,7 @@ C4Container
     }
 
     Container_Boundary(machine, "Team lead machine") {
-        ContainerDb(session, "Session file", "JSON lines", "Raw lines of the team lead")
+        ContainerDb(session, "Job folders", "Disk", "Session file, work folder, temporary files")
         Container(lead, "Team lead", "Pi, sandbox", "Works on one job")
     }
 
@@ -26,6 +27,7 @@ C4Container
     Rel(file, loader, "Loads")
     Rel(channels, loader, "Confirms")
     Rel(channels, day, "Asks")
+    Rel(channels, settings, "Saves")
     Rel(day, store, "Reads")
     Rel(view, session, "Reads")
     Rel(loader, over, "Starts job")

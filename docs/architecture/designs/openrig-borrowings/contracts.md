@@ -10,29 +10,56 @@ These are predictions. No code exists yet.
   team lead's own session entries, read from its session file and redacted.
 - `GET /api/state` (extended): each team lead adds its derived state with its age,
   one line, context use, cost, and `checkResult`.
+- `GET /api/state` (extended): also returns `settings`, the current web settings.
+- `POST /api/settings`: saves the web settings. It needs the page token. A model
+  name that is not listed by Pi on the team lead machine is refused with the
+  cause, and nothing is saved.
 
 ## Data models
 
 ### Team lead state
 
-One entry for each team lead. It holds what a restore needs. The report of 24
-December 2026 calls it the job record. A restore reads it, starts no Pi, and
-starts Pi at the first steer.
+One entry for each team lead, in the document `priority.team_leads`. It holds
+what a restore needs. The report of 24 December 2026 calls it the job record. A
+restore reads it, starts no Pi, and starts Pi at the first steer.
 
 | Field | Meaning |
 |---|---|
 | `childId` | The team lead |
-| `task`, `goal` | The task of the orchestrator, and the engineer's own goal text |
+| `task` | The task of the orchestrator |
 | `sessionFile`, `workDir` | Where the session and the work sit |
-| `secrets`, `repo` | The names and the repo that the engineer named |
-| `newestReading` | Hash, time, status, and message id of the last stop |
-| `mirror`, `model` | The repo mirror, and the provider and model of the last stop |
-| `check` | The done check command, if the engineer gave one |
-| `checkResult` | `passed`, `failed`, or none, with the time and the output head |
-| `closedAs` | `met`, `stopped by engineer`, `failed`, or none while open |
+| `secrets`, `mirror` | The granted names, and the repo mirror of a repo job |
+| `model` | The provider and model that the host chose at the start. The host records it before the first prompt, and never reads it from the session file |
+| `startedAt`, `lastStopAt` | Times |
+| `newest` | Session id, leaf id, message id, and Reading of the last stop |
+| `sentSteers` | The action hash and text of each steer since the last stop |
 
-The state is derived at read time: `working`, `stopped` since a time, `done`,
-`lost link` (a record with no live process), or `unknown`.
+E5 adds `goal` (the engineer's own goal text), `check`, and `checkResult`. E2
+adds `closedAs`. The state is derived at read time: `working`, `stopped` since a
+time, `done`, `lost link` (a record with no live process), or `unknown`.
+
+### Job folders
+
+| Path | Holds |
+|---|---|
+| `<jobsRoot>/<childId>/work` | The work folder, also `HOME` |
+| `<jobsRoot>/<childId>/session` | The session file and the agent folder |
+| `<jobsRoot>/<childId>/tmp` | The temporary files (proposed) |
+
+The host requires `--jobs-root` when it starts team leads. The path is on a disk.
+The sandbox of a team lead binds `tmp` at `/tmp`, in place of a memory folder.
+The inspector and the repo git sandboxes keep the memory folder. With no sandbox,
+the route sets `TMPDIR` to it. The route starts each team lead with the
+environment entry `PRIORITY_TEAM_LEAD=<childId>`, and stops a team lead by that
+entry. The host warns when `--store` or `--jobs-root` is under `/tmp`.
+
+### Lost steer
+
+A restore does not retire the authorization record of a lost steer. It adds
+`lostAt` to the record and keeps it, so the day report still lists the steer. The
+steer tool then accepts a new send of the same action. A team lead can edit its
+session file, so a steer can look lost when it was not. A new send still passes
+the steer gate.
 
 ### Attention item
 
@@ -80,8 +107,48 @@ change to those files.
 }
 ```
 
-The loader refuses an unknown field. It refuses `secret:` and `repo:` inside
-`goal`, because the host acts on them. The file never carries policy, decider
+The loader refuses an unknown field. It refuses `secret:`, `repo:`, and `Check:`
+inside `goal`, because the host acts on them. The host reads `Check:` only from a
+message that the engineer typed. The file never carries policy, decider
 rules, orchestrator instructions, key variable names, values, paths, sandbox
 binds, or commands. The confirmation card lists each secret, and for a repo job
 the GitHub token.
+
+### Web settings, version 1
+
+The file `<store>.settings.json`, beside the policy file.
+
+```json
+{
+  "version": 1,
+  "models": {
+    "orchestrator": "<provider>/<model>",
+    "teamLead": "<provider>/<model>",
+    "subAgent": "<provider>/<model>"
+  },
+  "repos": ["<owner>/<name>"]
+}
+```
+
+A missing model falls back to the command line flag, then to the default. A model
+in the file wins over the flag. The orchestrator model applies at the next host
+start. The team lead and sub agent models apply to new team leads. A restored team
+lead keeps its saved model, and the host removes model flags from the extra Pi
+arguments. The model of a team file wins over the file for the job that it starts.
+
+`repos` limits the repos that a task may name, when it is not empty. A message of
+the engineer still names the repo. Whether a listed repo counts as named is an
+open question (ADR-0058).
+
+A model name must be in a model list, with the exact id. Pi accepts an unknown id
+with a warning only, so `get_state` is not enough. For team leads and sub agents,
+the list is `pi --list-models` on the team lead machine, run with the keys of
+`--model-key-env`. For the orchestrator, the host accepts `nvidia`, `openrouter`,
+or `ollama`, and falls back to the flag when the file is wrong. Each save adds one line to
+`<settings file>.changes.jsonl`: the time, the author, and the fields that changed.
+
+The sub agent model needs `--sandbox`. The launch script writes agent files after
+it copies the agent template, one for each built-in sub agent type. A file without
+`subAgent` writes none. The sub agent model is a default only. An agent file in
+the work folder, under `.pi/agents/` or `.agents/agents/`, wins over it.
+

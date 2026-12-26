@@ -5,7 +5,7 @@
   "authorship": "agent-generated",
   "problem": "The engineer cannot see a team lead's own work and gets no daily account. A host restart loses track of a running goal. A question to him can scroll away. He cannot share the setup of a job. Each gap weakens the trust that independent work needs.",
   "why_now": "The engineer asked what OpenRig shows that priority.dev should take. The Durable host and web page run today. The board design (ADR-0056) is approved and not built. These gaps sit under any further autonomy.",
-  "approach": "Save each team lead state in the host store in one way, and restore it at the first steer after a restart. Build every view by code: a daily report, the team lead's own session, and every item that waits on the engineer. Close each item with a stated reason and keep a closed record. Run a done check only in the host. Share a job as a closed team file that carries a goal and names, never policy, values, or commands. The orchestrator model gets no new judgement.",
+  "approach": "Save each team lead state in one way, and restore it at the first steer after a restart. Keep the job files on disk. Code builds the daily report, the session view of a team lead, and each item that waits on the engineer. Each item closes with one reason. Only the host runs a done check. A closed team file carries a goal and names, never policy, values, or commands. The web page writes the model names and repos to a settings file. The orchestrator model gets no new judgement.",
   "alternatives": [
     {
       "option": "Goal parcels: remove the host and keep each job as a file in its worktree.",
@@ -38,6 +38,18 @@
     {
       "option": "A saved record that stores the run state of each team lead.",
       "rejected_because": "It can drift from the Durable documents. Deriving the state at read time needs no second truth."
+    },
+    {
+      "option": "Keep the temporary files of a team lead in a memory folder, as the sandbox does today.",
+      "rejected_because": "A restart loses long command output, sub agent transcripts, and sub agent worktrees."
+    },
+    {
+      "option": "Set the model names and repos with command line flags only.",
+      "rejected_because": "The engineer asked to set them on the web page."
+    },
+    {
+      "option": "Put the model names and repos in the policy file.",
+      "rejected_because": "The policy file controls steer verdicts (ADR-0055). One bad model name could then stop every steer."
     }
   ],
   "out_of_scope": [
@@ -46,27 +58,35 @@
     "Policy, decider rules, or orchestrator instructions inside a shared file.",
     "A public registry or a bundle archive for team files.",
     "New autonomy for the orchestrator model while its score is under 0.60.",
-    "A model-written daily summary, until a citation check exists."
+    "A model-written daily summary, until a citation check exists.",
+    "Entering or showing a secret or a model key on the web page.",
+    "Removing old job folders."
   ],
   "risks": [
     "Reading session files may slow the two-second page poll on a second machine.",
     "The redactor cannot hide a secret it never learned, and the session view shows tool output.",
-    "A host restart ends each team lead process. E1 lists a lead but does not revive it.",
     "A team lead can edit the tests or scripts that a done check runs.",
     "A kept closed item can block a new item for the same action, so closed items need their own record.",
     "Board E1 and this design both change the oversight host, so their merges can collide.",
-    "Goal text in a team file is model input. No schema makes free text safe."
+    "Goal text in a team file is model input. No schema makes free text safe.",
+    "A restart ends each team lead process. A queued steer and a running command are lost.",
+    "Job folders on disk grow, and nothing removes them yet.",
+    "The token of a repo job reaches every repo that the token allows, not only the listed ones.",
+    "A sub agent model needs a copy of each built-in sub agent prompt, which can fall behind the package.",
+    "The sub agent model is a default only. An agent file in the work folder wins over it."
   ],
-  "testing": "Scripted tests with a fake clock and a fake Telegram for the report. One live run that restarts the host during a goal. One live run that kills a Pi process. Tests that a repo line in a task grants no token, and that a policy field in a team file fails to load.",
+  "testing": "Scripted tests with a fake clock and a fake Telegram. Tests that stop real marked processes. One live run that restarts the host during a goal and kills a Pi. Tests that a repo line in a task grants no token, that a team file with a policy field fails, and that a restored team lead keeps its model.",
   "reviewer_focus": [
     "Does a restore give a team lead the same grants and the same model?",
     "Can model text still reach a secret, a policy, or a command after the change?",
-    "Does each view fail visibly when one record source is unreadable?"
+    "Does each view fail visibly when one record source is unreadable?",
+    "Can a model or a team lead write the settings file?",
+    "Does any job file of a team lead still sit in a memory folder?"
   ],
   "unknowns": [
-    "Whether conversation.context() drops old messages after compaction.",
-    "Whether Pi Durable has a timer for a daily send. The host code holds none.",
     "Which Pi version runs on the team lead machine, for session cost and context figures.",
-    "Whether the report should also cover the engineer's own Claude Code, Pi, and OMP sessions."
+    "Whether the report should also cover the engineer's own Claude Code, Pi, and OMP sessions. The design assumes that it does not.",
+    "Whether a repo in the settings list counts as a repo that the engineer named. The design assumes that it does not.",
+    "Whether there will be more than one orchestrator. The design assumes one."
   ]
 }

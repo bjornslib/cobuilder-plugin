@@ -3,8 +3,8 @@
   "verdict": "concerns",
   "risk_tier": "medium",
   "regret_risk": "If the team lead state copies facts that the Durable documents already hold, the two will drift. Then the daily report, the shown status, and the done mark can disagree, and the engineer stops trusting all three. The escape is to derive every field that can be derived, and to store only what cannot.",
-  "summary": "The design turns records that the host already keeps into the views the engineer wants. It adds no autonomy to the orchestrator model. It exposes a grant weakness that exists today and that a shared team file would make worse.",
-  "sensible": "Yes, mostly. The gaps are in the current host: team leads live only in memory, asks can scroll away, and no view shows a team lead's own work. These are host concerns, in the priority-dev host that ADR-0054 decided. The risk is scope: six epics are a program, and each epic must stand alone.",
+  "summary": "The design turns records that the host already keeps into the views the engineer wants. It adds no autonomy to the orchestrator model. It exposes a grant weakness and a disk weakness that exist today. It adds web settings, where one choice about repos is still open.",
+  "sensible": "Yes, mostly. The gaps are in the current host: team leads live only in memory, asks can scroll away, and no view shows a team lead's own work. These are host concerns, in the priority-dev host that ADR-0054 decided. The risk is scope: eight epics are a program, and each epic must stand alone.",
   "maintainability": "It helps if every view is a fold of the same records. The invariant is that code computes every count and state that the engineer sees, and each line links to a record. It hurts if a second copy of state appears.",
   "pattern": "A valuable new pattern for this repo. ADR-0056 already covers messages between agents, so this design adds no agent-to-agent channel. It extends attention items and ADR-0054 views instead of adding a queue.",
   "constraint_introduced": "Code builds every state, count, and daily line that the engineer sees, from records that the host keeps. A model never writes them.",
@@ -58,10 +58,55 @@
       "kind": "prediction",
       "id": "F6",
       "severity": "low",
-      "title": "The boundary records under this design are stale",
-      "detail": "The boundary check reports the cobuilder-priority and priority-dev records as stale, so this design did not check its dependency edges against a current record.",
+      "title": "The boundary records under this design were stale",
+      "detail": "The records of cobuilder-priority and priority-core had missed many commits. They were refreshed on 26 December 2026.",
       "cites": "district cobuilder-priority, district priority-dev, docs/architecture/contexts",
-      "mitigation": "Run describe for both contexts before E0 starts."
+      "mitigation": "Done. The check of the design paths now reads ok."
+    },
+    {
+      "kind": "prediction",
+      "id": "F7",
+      "severity": "high",
+      "title": "By default, the files of a team lead sit under /tmp",
+      "detail": "With no --jobs-root, the web host takes its session folder and work folder from two probe constants under /tmp on the team lead machine. A reboot or a cleanup can remove them, and then no restore can work. The sandbox also mounts /tmp as a memory folder, so sub agent worktrees, sub agent transcripts, and long command output are lost at each restart. This is read from the code and the packages. The cobuilder-priority record now lists the probe imports of the web host as broken.",
+      "cites": "ADR-0054, district priority-dev/hosts/durable",
+      "mitigation": "Require --jobs-root on a disk folder. Bind a job folder at /tmp in the sandbox."
+    },
+    {
+      "kind": "prediction",
+      "id": "F8",
+      "severity": "medium",
+      "title": "A list of repos on the web page must not become a grant path",
+      "detail": "If a listed repo counts as named, a task of the orchestrator can start a repo job for it with no message of the engineer. The list therefore only limits, until the engineer says otherwise.",
+      "cites": "ADR-0055, ADR-0058, district priority-dev/hosts/durable",
+      "mitigation": "The list limits. A message of the engineer still names the repo."
+    },
+    {
+      "kind": "prediction",
+      "id": "F9",
+      "severity": "high",
+      "title": "The approved E1 plan reads the model from a file that the team lead can write",
+      "detail": "The plan takes the saved model from the session file. A team lead can write that file, and before the first stop no model is saved. Pi also accepts an unknown model id with a warning only.",
+      "cites": "ADR-0057, district priority-dev/hosts/durable",
+      "mitigation": "Record the model that the host chose at the start. Check the exact id in the model list before a restore."
+    },
+    {
+      "kind": "prediction",
+      "id": "F10",
+      "severity": "medium",
+      "title": "Retiring the record of a lost steer would hide it from the day report",
+      "detail": "The approved E1 plan retires the authorization record of a lost steer. The day report reads those records, so an unpressed steer would disappear.",
+      "cites": "ADR-0057, district priority-dev/hosts/durable",
+      "mitigation": "Mark the record lost and keep it."
+    },
+    {
+      "kind": "prediction",
+      "id": "F11",
+      "severity": "medium",
+      "title": "The sub agent model cannot be enforced",
+      "detail": "An agent file in the work folder wins over the agent folder. A team lead or a repo can therefore pick another keyed model for a sub agent.",
+      "cites": "ADR-0058",
+      "mitigation": "Call it a default, or leave the sub agent model out of E7."
     }
   ]
 }

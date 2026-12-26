@@ -5,7 +5,7 @@
   },
   "problem_solution": {
     "problem": "The engineer cannot see a team lead's own work, gets no daily account, and can lose a goal when the host restarts. A question to him can scroll away. He cannot share a job setup. Each gap weakens the trust that independent work needs.",
-    "solution": "The host keeps one team lead state for each team lead. Code builds a daily report, a true state, the session view, and an open-item list from records. A done check and a closed team file complete it. The model writes none of the facts.",
+    "solution": "The host keeps one team lead state for each team lead, and the job files stay on disk. Code builds a daily report, a true state, the session view, and an open-item list from records. A done check and a closed team file complete it. The web page sets the models and repos. The model writes none of the facts.",
     "narration": "The plan adds no autonomy. It adds records that a person can read, so that more autonomy can come later on proof.",
     "beats": [
       {
@@ -45,7 +45,7 @@
     "beats": [
       {
         "kind": "turn",
-        "text": "The team lead state holds what a restore needs: the session file, the work folder, the granted names, and the newest stop."
+        "text": "The team lead state holds what a restore needs: the session file, the work folder, the granted names, the model, the newest stop, and the steers since that stop."
       },
       {
         "kind": "turn",
@@ -58,6 +58,10 @@
       {
         "kind": "turn",
         "text": "A team file loader parses a closed schema, prints a card with a hash, and starts a job only on a matching confirmation."
+      },
+      {
+        "kind": "turn",
+        "text": "A settings file holds the model names and repos. Only the web gateway writes it, and each new team lead reads it."
       }
     ]
   }

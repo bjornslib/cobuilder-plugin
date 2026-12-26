@@ -5,6 +5,6 @@ flowchart TD
     F -->|"next host start"| O["Orchestrator model"]
     F -->|"new team lead"| T["Team lead model, passed as provider and model"]
     F -->|"new team lead"| A["Sub agent model, written into the agent folder"]
-    F -.->|"grant check, open question"| R["Assigned repos"]
+    F -.->|"grant check: limits only"| R["Assigned repos"]
     T --> S[("team lead state keeps the model")]
     S -->|"restore"| K["Restored team lead keeps its model"]
