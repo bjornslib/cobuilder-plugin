@@ -107,6 +107,15 @@
       "detail": "An agent file in the work folder wins over the agent folder. A team lead or a repo can therefore pick another keyed model for a sub agent.",
       "cites": "ADR-0058",
       "mitigation": "Call it a default, or leave the sub agent model out of E7."
+    },
+    {
+      "kind": "prediction",
+      "id": "F12",
+      "severity": "high",
+      "title": "A team lead can make the host read a file outside its sandbox",
+      "detail": "The host runs cat on the session file outside the sandbox, and priority read opens the same path. The sandbox lets the team lead write that folder, so a link there gives the content of any file that the studio user can read. This is in the code today. It was read from the code and not run.",
+      "cites": "ADR-0054, district priority-dev/hosts/durable",
+      "mitigation": "Read a session file only with an open that refuses a link, and give priority read a copy that no team lead can write."
     }
   ]
 }

@@ -34,8 +34,8 @@ With no `--jobs-root`, the session and work folders of team leads sit under `/tm
 
 ## Proposed glossary terms
 
-`Day report`, `Closing reason`, `Done check`, `Team file`. They enter
-`DDD-VOCABULARY.md` when their epics are detailed.
+`Day report`, `Closing reason`, `Done check`, `Silent stop`, and `Team file` are
+in `DDD-VOCABULARY.md`.
 
 ## Alternatives considered
 

@@ -65,10 +65,10 @@ the steer gate.
 
 | Field | Meaning |
 |---|---|
-| `kind` | `gate`, `question`, `process-exit`, or `board-post` |
+| `kind` | `gate`, `question`, or `process-exit`. `board-post` comes later, with the board of ADR-0056 |
 | `childId`, `level`, `number`, `time` | As today |
 | `verdict`, `ruleId`, `actionHash`, `readingHash` | Set only for `gate` |
-| `choices` | Optional, with at most one recommended |
+| `choices` | Later. Not in the planned epics, because a model writes a choice and your answer would carry it |
 
 ### Closed item record
 

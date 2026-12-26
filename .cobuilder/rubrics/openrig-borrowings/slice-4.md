@@ -35,13 +35,22 @@ Test command: `cd priority-dev && npm test --workspace=priority-dev-durable-host
 - 0.0: it causes an input
 
 ### C4: A lost steer is reported and can be sent again [CRITICAL]
-**Must be true:** A steer marked sent, whose text no user message after the saved stop holds, gives one host input. Its authorization record is retired, so the same steer can be sent. A steer that the file holds gives nothing. A second restart adds nothing.
+**Must be true:** A steer marked sent, whose text no user message after the saved stop holds, gives one host input. Its authorization record stays, with the time that it was lost, and the same steer can be sent again. A steer that the file holds gives nothing. A second restart adds nothing.
 **Evidence to check:**
 - Read and run the three tests: lost, delivered, and restart twice.
 **Scoring:**
-- 1.0: all three hold
-- 0.5: the report works, but a resend is still refused as a duplicate
+- 1.0: all three hold, and the record is still readable
+- 0.5: the report works, but a resend is refused as a duplicate, or the record is gone
 - 0.0: the lost steer stays marked sent with no report
+
+### C5: A steer is not lost from the list by a stop
+**Must be true:** A steer that the host sends while it saves a stop stays in `sentSteers`, or its text is already in the session file.
+**Evidence to check:**
+- Read and run the test that sends a steer during the stop handler.
+**Scoring:**
+- 1.0: the two writes are interleaved in the test, and the steer survives
+- 0.5: the update is one commit, but no test interleaves them
+- 0.0: the stop overwrites the list
 
 ## Regression check
 

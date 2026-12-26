@@ -1184,6 +1184,29 @@ _Avoid_: pending steer (a steer that the host has not sent yet)
 The model names for new sessions and the repos of the orchestrator, in `<store>.settings.json`. Only the web gateway writes the file.
 _Avoid_: config, policy file (it controls steer verdicts)
 
+<a id="closing-reason"></a>
+**Closing reason** (`priority-dev`):
+The one reason of a closed attention item, such as `allowed`, `answered`, or `withdrawn`. Code sets it from facts, and a model never writes it.
+
+<a id="day-report"></a>
+**Day report** (`priority-dev`):
+The report that code builds from records for the time since the last report. No model writes it.
+_Avoid_: digest (the Interpreter digest of a run), waiting-work report (the read-only JSON of a host store)
+
+<a id="done-check"></a>
+**Done check** (`priority-dev`):
+The command of a `Check:` line that the engineer types, which the host runs with no secrets before a job shows met.
+_Avoid_: scenario check (a check of a scenario run)
+
+<a id="silent-stop"></a>
+**Silent stop** (`priority-dev`):
+A team lead that is idle for 30 minutes, is not done, and has no open attention item. The host opens one item for it.
+
+<a id="team-file"></a>
+**Team file** (`priority-dev`):
+A closed file that shares a goal, a repo, secret names, and a team lead model. It starts a job only after the engineer confirms its card.
+_Avoid_: bundle (the derived output tree of this repository)
+
 <a id="attention-level"></a>
 **Attention level** (`priority-dev`):
 The `level` of an attention item: N0, N1, or N2. It comes from the priority of the team lead's newest Reading: P1 gives N0, P2 gives N1, and P3, no priority, or no Reading gives N2. The notifier sends the item at this level.

@@ -111,6 +111,8 @@ carries an environment mark, and the host stops its processes by that mark. The
 restore reports a steer that Pi lost, and keeps its authorization record. A host
 stop closes each Pi first.
 
+The host reads a session file only as a normal file, never through a link.
+
 The job files of a team lead are on disk. The host requires a jobs root when it
 starts team leads, and the sandbox binds a job folder at `/tmp`.
 

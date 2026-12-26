@@ -1,0 +1,22 @@
+feature: openrig-borrowings-phase-2
+test_command: "cd priority-dev && npm test --workspace=priority-dev-durable-host"
+thresholds:
+  accept: 0.90
+  investigate: 0.70
+max_attempts: 3
+slices:
+  - {id: 1, name: "E7 The page sets the models for new sessions", weight: 0.07}
+  - {id: 2, name: "E7 The repo list limits which repos a task may name", weight: 0.07}
+  - {id: 3, name: "E7 New team leads start their sub agents on your default model", weight: 0.06}
+  - {id: 4, name: "E2 An Escalate answer opens an item that you can answer", weight: 0.07}
+  - {id: 5, name: "E2 Every item closes with one reason and keeps a record", weight: 0.07}
+  - {id: 6, name: "E2 A team lead that ends asks you", weight: 0.06}
+  - {id: 7, name: "E3 A day report on the web page", weight: 0.07}
+  - {id: 8, name: "E3 The day report reaches Telegram once a day", weight: 0.06}
+  - {id: 9, name: "E4 The page shows the own session of a team lead", weight: 0.07}
+  - {id: 10, name: "E4 Each team lead shows a true state with its age, context, and cost", weight: 0.07}
+  - {id: 11, name: "E5 A job with a check shows met only after the host ran it", weight: 0.07}
+  - {id: 12, name: "E5 Your goal words arrive with each stop", weight: 0.06}
+  - {id: 13, name: "E5 A silent stop is reported once", weight: 0.06}
+  - {id: 14, name: "E6 A bad team file fails with the exact reason", weight: 0.07}
+  - {id: 15, name: "E6 A confirmed card starts the job of a team file", weight: 0.07}

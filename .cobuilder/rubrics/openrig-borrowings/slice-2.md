@@ -35,7 +35,16 @@ Test command: `cd priority-dev && npm test --workspace=priority-dev-durable-host
 - 0.5: only the task field is checked
 - 0.0: a value is in the store
 
-### C4: The same task starts nothing twice
+### C4: The saved model comes from the start [CRITICAL]
+**Must be true:** The saved model is the one that the host passed at the start, or the one that `get_state` gave before the first prompt. A session file that names another model changes nothing. A team lead with no stop yet still has a saved model.
+**Evidence to check:**
+- Read and run the test that writes another model into the session file, and the test that restores before the first stop.
+**Scoring:**
+- 1.0: both hold
+- 0.5: only one is tested
+- 0.0: the model is read from the session file
+
+### C5: The same task starts nothing twice
 **Must be true:** After a restart, `start_team_lead` with the same task, and the CLI flag `--team-lead-task` with a saved task, start no second process.
 **Evidence to check:**
 - Read and run both tests.
