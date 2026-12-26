@@ -1,5 +1,5 @@
 classDiagram
-    class JobRecord {
+    class TeamLeadState {
         <<proposed>>
         +string childId
         +string goal
@@ -103,25 +103,25 @@ classDiagram
     class TeamFileCard {
         <<proposed>>
         +string fileHash
-        +confirm(fileHash) JobRecord
+        +confirm(fileHash) TeamLeadState
     }
 
-    JobRecord ..> RunState : derives
-    JobRecord --> CheckResult : keeps the last
-    DoneCheck ..> JobRecord : reads check
+    TeamLeadState ..> RunState : derives
+    TeamLeadState --> CheckResult : keeps the last
+    DoneCheck ..> TeamLeadState : reads check
     DoneCheck ..> CheckResult : gives
-    JobRecord "1" --> "0..*" AttentionItem : childId
-    JobRecord "1" --> "0..*" AuthorizationRecord : childId
+    TeamLeadState "1" --> "0..*" AttentionItem : childId
+    TeamLeadState "1" --> "0..*" AuthorizationRecord : childId
     ClosedItem --> ClosingReason : states one
     AttentionItem "1" ..> "0..1" ClosedItem : written on close
     AttentionItem "0..1" --> "0..1" AuthorizationRecord : actionHash after Allow
     DayReport "1" o-- "0..*" DayLine
-    DayLine ..> JobRecord : derived from
+    DayLine ..> TeamLeadState : derived from
     DayLine ..> AttentionItem : links to
     DayLine ..> ClosedItem : links to
     DayLine ..> AuthorizationRecord : links to
     TeamFile --> TeamLeadModel
     TeamFileCard --> TeamFile : shows whole
-    TeamFileCard ..> JobRecord : starts after confirmation
+    TeamFileCard ..> TeamLeadState : starts after confirmation
 
     note for ClosedItem "PROPOSED. The open item is retired as today,<br>so a repeat ask still opens"

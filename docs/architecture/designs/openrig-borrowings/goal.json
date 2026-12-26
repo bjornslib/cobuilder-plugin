@@ -12,7 +12,7 @@
   "outcome": "priority.dev keeps one record for each job in its host store. The engineer gets a daily report, sees each team lead's own session, gets every question as an item that closes, and can start a job from a shared team file.",
   "done_when": [
     "A team lead receives a secret or the GitHub token only when an input of the engineer names it.",
-    "After a host restart, the web page still lists each started team lead, marked lost link, with its goal and last stop.",
+    "After a host restart, each started team lead is listed, and a message to it restores it on the same session.",
     "A daily report lists each open item, unpressed steer, claimed done, and decision you made, with a record link, and calls no model.",
     "The web page shows a team lead's own messages, tool calls, and results, with vault values redacted.",
     "An Escalate: answer opens an attention item, and each closed item states one reason.",
@@ -45,8 +45,8 @@
     },
     {
       "id": "E1",
-      "slug": "job-record",
-      "outcome": "After a restart each started team lead stays listed as lost link, and its open items say that it ended."
+      "slug": "team-lead-state",
+      "outcome": "The host saves each team lead state in one way and restores it after a restart, at the first steer."
     },
     {
       "id": "E2",

@@ -5,7 +5,7 @@
   "authorship": "agent-generated",
   "problem": "The engineer cannot see a team lead's own work and gets no daily account. A host restart loses track of a running goal. A question to him can scroll away. He cannot share the setup of a job. Each gap weakens the trust that independent work needs.",
   "why_now": "The engineer asked what OpenRig shows that priority.dev should take. The Durable host and web page run today. The board design (ADR-0056) is approved and not built. These gaps sit under any further autonomy.",
-  "approach": "Extend the start record of each team lead in the host store, and derive its state when it is read. Build every view by code: a daily report, the team lead's own session, and every item that waits on the engineer. Close each item with a stated reason and keep a closed record. Run a done check only in the host. Share a job as a closed team file that carries a goal and names, never policy, values, or commands. The orchestrator model gets no new judgement.",
+  "approach": "Save each team lead state in the host store in one way, and restore it at the first steer after a restart. Build every view by code: a daily report, the team lead's own session, and every item that waits on the engineer. Close each item with a stated reason and keep a closed record. Run a done check only in the host. Share a job as a closed team file that carries a goal and names, never policy, values, or commands. The orchestrator model gets no new judgement.",
   "alternatives": [
     {
       "option": "Goal parcels: remove the host and keep each job as a file in its worktree.",
@@ -21,7 +21,7 @@
     },
     {
       "option": "Goal capsules: replace the orchestrator wake path with a journal of typed envelopes.",
-      "rejected_because": "It rewrites the wake path of ADR-0054 before the simpler job record exists. Its claims have no expiry."
+      "rejected_because": "It rewrites the wake path of ADR-0054 before a simpler saved state exists. Its claims have no expiry."
     },
     {
       "option": "Copy the OpenRig Press: agents write team posts, journals, and a front page.",
@@ -36,7 +36,7 @@
       "rejected_because": "Only evaluate may allow an unpressed answer, and the asking agent would judge its own authority."
     },
     {
-      "option": "A new job record that stores the run state of each team lead.",
+      "option": "A saved record that stores the run state of each team lead.",
       "rejected_because": "It can drift from the Durable documents. Deriving the state at read time needs no second truth."
     }
   ],
@@ -59,7 +59,7 @@
   ],
   "testing": "Scripted tests with a fake clock and a fake Telegram for the report. One live run that restarts the host during a goal. One live run that kills a Pi process. Tests that a repo line in a task grants no token, and that a policy field in a team file fails to load.",
   "reviewer_focus": [
-    "Can the job record be derived from current documents, or does it need new writes?",
+    "Does a restore give a team lead the same grants and the same model?",
     "Can model text still reach a secret, a policy, or a command after the change?",
     "Does each view fail visibly when one record source is unreadable?"
   ],

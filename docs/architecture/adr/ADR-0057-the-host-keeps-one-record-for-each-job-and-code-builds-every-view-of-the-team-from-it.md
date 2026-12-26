@@ -10,7 +10,7 @@ state: tentative
 groups: [priority-dev, observability]
 approved_by: ""
 problem: "The engineer cannot see a team lead's own work, gets no daily account, loses track of a goal at a host restart, and cannot share the setup of a job."
-decision: "The Durable host extends the start record of each team lead, code builds every report and view from records, and a closed team file shares a goal and names without policy, values, or commands."
+decision: "The Durable host saves and restores each team lead state in one way, code builds every report and view from records, and a closed team file shares a goal and names without policy, values, or commands."
 alternatives:
   - option: "Goal parcels: remove the host and keep each job as a file in its worktree."
     rejected_because: "It breaks the one-store, one-writer rule. A team lead could forge records in its own folder."
@@ -39,6 +39,7 @@ related_decisions:
   - {type: is-related-to, target: ADR-0056}
 related_concerns: []
 history:
+  - { state: tentative, date: 2026-12-26, note: "The engineer chose to build E0 and E1 first, and said that team lead state needs a consistent way to save and restore. The implement gates of docs/plans/openrig-borrowings are pending." }
   - { state: tentative, date: 2026-12-24, note: "Drafted by an agent in design mode. The engineer asked for independent work and did not take part in an interview or a challenge. Nothing here is decided." }
 maps_to:
   context: cobuilder-priority
@@ -88,19 +89,20 @@ read of the host code found these gaps. It did not run the host.
    would do is taken.
 7. **A free-text standing mode.** Rejected, because only `evaluate` may allow an
    unpressed answer.
-8. **A new job record that stores the run state.** Rejected, because it can drift
+8. **A saved record that stores the run state.** Rejected, because it can drift
    from the Durable documents.
-9. **An extended start record and views built by code (chosen).** It uses the
-   store and the pages that exist.
+9. **A saved team lead state and views built by code (chosen).** It uses the store
+   and the pages that exist.
 
 ## Decision
 
 A team lead receives a secret or the GitHub token only when an input of the
 engineer names it. This comes first.
 
-The host extends the start record of each team lead into a job record. The record
-holds what cannot be derived. The state is derived at read time. Code builds the report, the state,
-and the views from records. No model writes a count, a state, or a daily line.
+The host saves one team lead state for each team lead, before the first Pi starts
+and at each stop. A restore reads it, starts no Pi, and starts Pi on the same
+session at the first steer. Code builds the report, the status, and the views from
+records. No model writes a count, a state, or a daily line.
 
 Each question to the engineer is an attention item. Each item closes with one
 reason, and the host keeps a closed record beside the retired item.

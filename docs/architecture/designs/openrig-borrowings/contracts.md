@@ -13,18 +13,20 @@ These are predictions. No code exists yet.
 
 ## Data models
 
-### Job record
+### Team lead state
 
-The existing start record of each team lead, extended. The host stores only what
-it cannot derive.
+One entry for each team lead. It holds what a restore needs. The report of 24
+December 2026 calls it the job record. A restore reads it, starts no Pi, and
+starts Pi at the first steer.
 
 | Field | Meaning |
 |---|---|
 | `childId` | The team lead |
-| `goal` | The engineer's own goal text |
+| `task`, `goal` | The task of the orchestrator, and the engineer's own goal text |
 | `sessionFile`, `workDir` | Where the session and the work sit |
 | `secrets`, `repo` | The names and the repo that the engineer named |
-| `newestReading` | Hash, time, and status of the last stop |
+| `newestReading` | Hash, time, status, and message id of the last stop |
+| `mirror`, `model` | The repo mirror, and the provider and model of the last stop |
 | `check` | The done check command, if the engineer gave one |
 | `checkResult` | `passed`, `failed`, or none, with the time and the output head |
 | `closedAs` | `met`, `stopped by engineer`, `failed`, or none while open |

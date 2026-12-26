@@ -2,7 +2,7 @@
   "stage": "design",
   "verdict": "concerns",
   "risk_tier": "medium",
-  "regret_risk": "If the job record copies facts that the Durable documents already hold, the two will drift. Then the daily report, the team lead state, and the done mark can disagree, and the engineer stops trusting all three. The escape is to derive every field that can be derived, and to store only what cannot.",
+  "regret_risk": "If the team lead state copies facts that the Durable documents already hold, the two will drift. Then the daily report, the shown status, and the done mark can disagree, and the engineer stops trusting all three. The escape is to derive every field that can be derived, and to store only what cannot.",
   "summary": "The design turns records that the host already keeps into the views the engineer wants. It adds no autonomy to the orchestrator model. It exposes a grant weakness that exists today and that a shared team file would make worse.",
   "sensible": "Yes, mostly. The gaps are in the current host: team leads live only in memory, asks can scroll away, and no view shows a team lead's own work. These are host concerns, in the priority-dev host that ADR-0054 decided. The risk is scope: six epics are a program, and each epic must stand alone.",
   "maintainability": "It helps if every view is a fold of the same records. The invariant is that code computes every count and state that the engineer sees, and each line links to a record. It hurts if a second copy of state appears.",
@@ -31,7 +31,7 @@
       "kind": "prediction",
       "id": "F3",
       "severity": "medium",
-      "title": "The extended start record is a precondition for the other epics",
+      "title": "The team lead state is a precondition for the other epics",
       "detail": "Team lead refs, newest readings, and start data live in process memory. The start documents are written and not read back at start. A restart also ends each team lead process, so a listed lead is not a live one.",
       "cites": "ADR-0054, district priority-dev/hosts/durable",
       "mitigation": "Build E1 after E0. Reload the records at start, and mark each item of a dead lead."

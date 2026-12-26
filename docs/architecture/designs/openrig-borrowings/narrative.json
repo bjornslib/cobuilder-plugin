@@ -5,7 +5,7 @@
   },
   "problem_solution": {
     "problem": "The engineer cannot see a team lead's own work, gets no daily account, and can lose a goal when the host restarts. A question to him can scroll away. He cannot share a job setup. Each gap weakens the trust that independent work needs.",
-    "solution": "The host keeps one job record for each team lead. Code builds a daily report, a true state, the session view, and an open-item list from records. A done check and a closed team file complete it. The model writes none of the facts.",
+    "solution": "The host keeps one team lead state for each team lead. Code builds a daily report, a true state, the session view, and an open-item list from records. A done check and a closed team file complete it. The model writes none of the facts.",
     "narration": "The plan adds no autonomy. It adds records that a person can read, so that more autonomy can come later on proof.",
     "beats": [
       {
@@ -41,11 +41,11 @@
     ]
   },
   "architecture": {
-    "narration": "The change sits in the Durable host. It adds a job record and two outcome packages, and it extends the pages, Telegram, and the gate inputs that exist.",
+    "narration": "The change sits in the Durable host. It adds the team lead state and two outcome packages, and it extends the pages, Telegram, and the gate inputs that exist.",
     "beats": [
       {
         "kind": "turn",
-        "text": "The job record holds what cannot be derived: the goal text, the session file, the state with its time, and the closing reason."
+        "text": "The team lead state holds what a restore needs: the session file, the work folder, the granted names, and the newest stop."
       },
       {
         "kind": "turn",

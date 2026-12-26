@@ -7,15 +7,15 @@ share the setup of a job.
 ## Why this approach
 
 The host already keeps stops, steers, presses, items, and start documents. A fold
-over records gives the daily report and the views with no new model call. The extended
-start record holds only what cannot be derived. A closed team file shares a goal and
+over records gives the daily report and the views with no new model call. The team
+lead state holds only what cannot be derived. A closed team file shares a goal and
 names, never policy, values, or commands.
 
 ## Proposed epics
 
 0. `named-grants`: a team lead gets a secret or the GitHub token only when you
    name it.
-1. `job-record`: a restart keeps every team lead listed as lost link.
+1. `team-lead-state`: a restart keeps every team lead, and the first steer restores it.
 2. `engineer-asks`: each question is an item that closes with one reason, with a
    closed record.
 3. `day-report`: a daily report built by code, on the web page and Telegram.
@@ -31,7 +31,7 @@ GitHub token. The orchestrator model writes the task.
 
 ## Proposed glossary terms
 
-`Job record`, `Day report`, `Closing reason`, `Done check`, `Team file`. They are
+`Team lead state`, `Day report`, `Closing reason`, `Done check`, `Team file`. They are
 not in `DDD-VOCABULARY.md` yet, because the design is not approved.
 
 ## Alternatives considered
@@ -51,5 +51,5 @@ host, test, or OpenRig process ran.
 
 ## Where to focus
 
-Whether the job record can be derived. Whether model text can still reach a secret,
+Whether a restored team lead gets the same grants and the same model. Whether model text can still reach a secret,
 a policy, or a command. Whether each view fails visibly on an unreadable source.
