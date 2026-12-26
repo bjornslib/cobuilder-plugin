@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grants and team lead state gates</title>
+<meta name="claude:search" content="An approval page for four gates of a two-epic plan: grant secrets only when named, and save and restore team lead state. It shows the plan, five slices, the open risks, and the decisions to answer, with a copy button for the reply.">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Literata:wght@600;700&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* A gate checklist: a stepper at the top, evidence in the middle, the questions at the end. */
+:root {
+  --bg: #f7f7fb; --surface: #ffffff; --ink: #1c1e2e; --muted: #595d75; --line: #dadbe8;
+  --accent: #3b3fb6; --accent-soft: #e8e9fa; --pending: #8a5b00; --pending-soft: #fcefd2; --risk: #9e2f33;
+  --display: "Literata", Georgia, serif; --body: "Source Sans 3", system-ui, sans-serif; --mono: "JetBrains Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #121320; --surface: #1b1c2e; --ink: #e9e9f6; --muted: #a7a9c4; --line: #30324a;
+    --accent: #a9adff; --accent-soft: #262857; --pending: #e8b256; --pending-soft: #3b2d0d; --risk: #f19097;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121320; --surface: #1b1c2e; --ink: #e9e9f6; --muted: #a7a9c4; --line: #30324a;
+  --accent: #a9adff; --accent-soft: #262857; --pending: #e8b256; --pending-soft: #3b2d0d; --risk: #f19097;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 var(--body); }
+main { max-width: 860px; margin: 0 auto; padding: 28px 18px 80px; }
+h1 { font: 700 28px/1.2 var(--display); margin: 0 0 6px; text-wrap: balance; }
+h2 { font: 700 22px/1.25 var(--display); margin: 40px 0 10px; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 3px; text-underline-offset: 7px; }
+h3 { font: 600 18px/1.3 var(--body); margin: 20px 0 6px; text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 5px; }
+p, li { max-width: 70ch; }
+.lead { color: var(--muted); margin: 0; }
+code { font: 14px var(--mono); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; overflow-wrap: anywhere; }
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 20px 0 0; padding: 0; list-style: none; }
+.steps li { background: var(--surface); border: 1px solid var(--line); border-top: 4px solid var(--pending); border-radius: 8px; padding: 10px; font-size: 15px; }
+.steps b { display: block; }
+.chip { display: inline-block; font: 500 12px var(--mono); background: var(--pending-soft); color: var(--pending); border-radius: 99px; padding: 2px 9px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; margin: 12px 0; }
+.wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 15.5px; }
+th, td { text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); padding: 7px 10px 7px 0; }
+th { font-size: 13px; color: var(--muted); }
+.risk { border-left: 5px solid var(--risk); }
+.decide { border: 2px solid var(--accent); background: var(--accent-soft); border-radius: 12px; padding: 18px 20px; margin-top: 14px; }
+.decide li { margin-bottom: 10px; }
+pre { font: 14px/1.6 var(--mono); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px; overflow-x: auto; white-space: pre-wrap; }
+button { font: 600 15px var(--body); background: var(--accent); color: var(--bg); border: 0; border-radius: 8px; padding: 9px 16px; cursor: pointer; }
+button:focus-visible { outline: 3px solid var(--pending); outline-offset: 2px; }
+#copied { color: var(--muted); margin-left: 10px; }
+@media (max-width: 640px) { .steps { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<main>
+<h1>Named grants and saved team leads</h1>
+<p class="lead">Plan <code>openrig-borrowings</code>, epics E0 and E1. 26 December 2026 (UTC). No gate is approved and no code is written.</p>
+<ol class="steps">
+<li><b>1. Product</b><span class="chip">pending</span></li>
+<li><b>2. Architecture</b><span class="chip">pending</span></li>
+<li><b>3. Program design</b><span class="chip">pending</span></li>
+<li><b>4. Slices and rubrics</b><span class="chip">pending</span></li>
+</ol>
+<p>Gate 2b, interaction design, is <code>n/a</code>: the page already has the four statuses. The files are in <code>docs/plans/openrig-borrowings/</code> and <code>.cobuilder/rubrics/openrig-borrowings/</code>.</p>
+
+<h2>1. Gate 1: product</h2>
+<p><strong>Problem.</strong> Text that the orchestrator writes can give a team lead your secret or your GitHub token. A host restart forgets every team lead, and work that finished while it was down is never read.</p>
+<p><strong>Measure.</strong> After a restart, every started team lead is listed and takes a message again. A secret or token reaches a team lead only when your message names it.</p>
+<p><strong>Announcement.</strong> A team lead gets only the secrets and repo that you name. After a restart each team lead is still listed, and the first message wakes it on the same work. Finished work is read once. A cut off run is reported once.</p>
+
+<h2>2. Gate 2: architecture</h2>
+<div class="wrap"><table>
+<thead><tr><th>Module (under <code>hosts/durable/</code>)</th><th>Change</th></tr></thead>
+<tbody>
+<tr><td><code>secret_sharing/</code></td><td>Your input alone decides the grant</td></tr>
+<tr><td><code>team_lead_state/</code> (new)</td><td>The one place that saves and restores</td></tr>
+<tr><td><code>team_lead_oversight/</code></td><td>Saves at each start and stop. Restores when the host opens</td></tr>
+<tr><td><code>stop_delivery/</code></td><td>Knows a restored team lead with no Pi, and starts it at the first steer</td></tr>
+<tr><td><code>engineer_channels/</code></td><td><code>lost link</code> gets its first use. The start flag skips a saved task</td></tr>
+</tbody></table></div>
+<p><strong>Data.</strong> One Durable document, <code>priority.team_leads</code>, holds each team lead's task, session file, work folder, secret names, mirror, model, and newest stop. No secret value.</p>
+
+<h2>3. Gate 3: program design</h2>
+<div class="card">
+<h3>3.1 Grant rule</h3>
+<p>Allowed names and repo come from your newest message. A task that names more fails. Your named secrets still arrive when the model leaves them out. A repo job starts only when the task names the repo.</p>
+<h3>3.2 Save and restore</h3>
+<p>Save after the repo is ready and before the first Pi starts, and at each stop. A restore reads the document, starts no Pi, and adds the team lead to the gate and the page. The first steer starts Pi on the same session file.</p>
+<h3>3.3 Missed work</h3>
+<p>A newer finished message is read and admitted once. A newer unfinished one gives one notice that the run was cut off.</p>
+</div>
+<h3>3.4 Choices to check</h3>
+<div class="wrap"><table>
+<thead><tr><th>Choice</th><th>Why</th><th>Other option</th></tr></thead>
+<tbody>
+<tr><td>Start Pi at the first steer, not at host open</td><td>A resumed Pi does nothing until a prompt (checked with Pi 1.11.0)</td><td>Start every one at open</td></tr>
+<tr><td>Grant from your newest message only</td><td>Names from an old job cannot leak into a new one</td><td>All your messages</td></tr>
+<tr><td>A changed model refuses the restore, unless <code>--pi-arg</code> names one</td><td>Pi fell back to another provider with only a warning in my local test</td><td>Restore with a warning</td></tr>
+<tr><td>Stop a stale Pi by its session file before a start</td><td>pi-env kills commands about 30 seconds after the link drops</td><td>Wait 30 seconds</td></tr>
+</tbody></table></div>
+
+<h2>4. Gate 4: slices and rubrics</h2>
+<div class="wrap"><table>
+<thead><tr><th>#</th><th>Epic</th><th>Slice</th><th>Ends with</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>E0</td><td>A name that only the model wrote starts nothing</td><td>No process, no vault read, and the reply names what is missing</td></tr>
+<tr><td>2</td><td>E1</td><td>After a restart the team leads are still there</td><td>A killed host lists each one. The same task starts no second one</td></tr>
+<tr><td>3</td><td>E1</td><td>A steer wakes a restored team lead</td><td>Same session, folder, names, and mirror. The text arrives once</td></tr>
+<tr><td>4</td><td>E1</td><td>Work that ended while the host was down is read once</td><td>A missed stop once. A cut off run told once</td></tr>
+<tr><td>5</td><td>E1</td><td>The live restart report</td><td>A real restart on the team lead machine, with quoted output</td></tr>
+</tbody></table></div>
+<p>Each slice has a blind rubric with a pass mark of 0.90. The critical checks: model-only secrets and repos are refused, a real <code>SIGKILL</code> loses no team lead, the restored process gets the same arguments, and a missed stop is read once.</p>
+
+<h2>5. What you should know before you answer</h2>
+<div class="card risk">
+<ul>
+<li>Slice 1 changes two tests of an earlier slice. They expect a secret that only the model named to arrive.</li>
+<li>Slice 5 needs the Lightning studio. This cloud session cannot reach it.</li>
+<li>The pi and pi-env versions on the team lead machine are unknown to me. My resume check used local Pi 1.11.0.</li>
+<li>No one reviewed these drafts or rubrics but me. The gate checker passes all structure checks and reports the missing approvals.</li>
+<li>The boundary records for <code>cobuilder-priority</code> and <code>priority-dev</code> are stale. I did not run <code>habit-hooks --version</code>.</li>
+<li>Baseline: the Durable host tests pass, 991 with 1 skipped, in 92 files.</li>
+<li>The tracker holds no records, so <code>00-status.md</code> was written from the template.</li>
+</ul>
+</div>
+
+<h2>6. Your decisions</h2>
+<div class="decide">
+<ol>
+<li><strong>Approve Gate 1?</strong> Keep <code>lost link</code> for a team lead that waits, and decide an "End team lead" control after E1. I advise yes to both.</li>
+<li><strong>Approve Gates 2 and 3</strong>, with the four choices in 3.4? I advise yes.</li>
+<li><strong>Approve Gate 4</strong>, the five slices and their rubrics? I advise yes.</li>
+<li><strong>May I set up the tracker?</strong> It adds one commit, <code>.beads/</code> files, and <code>.gitignore</code> lines, and it syncs to the shared ref <code>refs/dolt/data</code>. I advise yes. With no answer, I do not.</li>
+</ol>
+<p>Copy a reply, change what you want, and send it in the chat.</p>
+<pre id="reply">Approve gates 1, 2, 3 and 4 as drafted.
+Tracker: yes, set it up.
+Then start slice 1.</pre>
+<button type="button" id="copy">Copy the reply</button><span id="copied" role="status"></span>
+</div>
+</main>
+<script>
+document.getElementById("copy").addEventListener("click", async () => {
+  const note = document.getElementById("copied");
+  try {
+    await navigator.clipboard.writeText(document.getElementById("reply").textContent);
+    note.textContent = "Copied.";
+  } catch {
+    note.textContent = "Copy did not work. Select the text above.";
+  }
+});
+</script>
+</body>
+</html>
