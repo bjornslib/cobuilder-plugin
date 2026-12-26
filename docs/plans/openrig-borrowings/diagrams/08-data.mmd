@@ -1,0 +1,48 @@
+classDiagram
+    class TeamLeadState {
+        <<proposed>>
+        +string childId
+        +string task
+        +number startedAt
+        +number lastStopAt
+        +string model
+        +SavedStop newest
+        +SentSteer[] sentSteers
+    }
+    class LeadDescriptor {
+        <<proposed>>
+        +string childId
+        +string sessionFile
+        +string workDir
+        +string mirror
+        +string[] secrets
+    }
+    class SavedStop {
+        <<proposed>>
+        +string sessionId
+        +string leafId
+        +string messageId
+        +string readingHash
+        +Reading reading
+    }
+    class SentSteer {
+        <<proposed>>
+        +string actionHash
+        +string text
+    }
+    class AuthorizationRecord {
+        <<existing>>
+        +string childId
+        +string actionHash
+        +string readingHash
+        +number sentAt
+    }
+    class TeamLeadsDocument {
+        <<proposed>>
+        +Map leads
+    }
+    TeamLeadsDocument "1" o-- "0..*" TeamLeadState
+    LeadDescriptor <|-- TeamLeadState : extends
+    TeamLeadState --> SavedStop : newest
+    TeamLeadState "1" --> "0..*" SentSteer : cleared at each stop
+    SentSteer --> AuthorizationRecord : actionHash

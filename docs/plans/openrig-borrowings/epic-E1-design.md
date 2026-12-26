@@ -36,10 +36,11 @@ entry of a start that failed. `readTeamLeads` returns the entries in start order
 
 1. **Slice 2** saves and lists: document, save at start and stop, restore into
    memory and route, `running` status, stored-start check, CLI flag.
-2. **Slice 3** wakes: start at the first steer, stale Pi stop, model check, and the
-   stated reason on failure. It needs slice 2.
-3. **Slice 4** catches up: resume point, missed stop, cut off run. It needs
-   slice 3.
+2. **Slice 3** wakes: mark and stop, start at the first steer, saved model, model
+   check, stated reason on failure, and clean close at a host stop. It needs
+   slice 2.
+3. **Slice 4** catches up: resume point, missed stop, cut off run, lost steer. It
+   needs slice 3.
 4. **Slice 5** reports from the real machine. It needs slice 4 and the Lightning
    studio.
 
@@ -54,10 +55,12 @@ same store again. A test that only closes the host does not count.
 
 ## Risks & Open Questions
 
-- A second restart while a Pi still runs: the stale stop must run before every
+- A second restart while a Pi still runs: the stop by mark must run before every
   start at a restore, also when the store says no process exists.
-- A `pkill` pattern that matches more than the team lead. The pattern holds the
-  full session file path.
+- The mark holds the full team lead id, which holds a random UUID, so it matches
+  one team lead only. A command that clears its environment escapes it.
+- The stop needs a `/proc` file system. A team lead machine without one cannot
+  use it.
 - The document is rewritten at each stop. It holds no long text except the task.
 - Restored entries of a team lead whose job folders are gone stay in the list.
   They show `lost link`. Removing them is a later decision.

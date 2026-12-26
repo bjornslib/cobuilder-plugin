@@ -8,5 +8,5 @@ slices:
   - {id: 1, name: "E0 A name that only the model wrote starts nothing", weight: 0.20}
   - {id: 2, name: "E1 After a restart the team leads are still there", weight: 0.25}
   - {id: 3, name: "E1 A steer wakes a restored team lead", weight: 0.25}
-  - {id: 4, name: "E1 Work that ended while the host was down is read once", weight: 0.20}
+  - {id: 4, name: "E1 After a restart, missed work and lost steers are found", weight: 0.20}
   - {id: 5, name: "E1 The live restart report", weight: 0.10}

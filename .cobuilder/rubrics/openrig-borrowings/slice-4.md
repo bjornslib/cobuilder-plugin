@@ -1,8 +1,8 @@
-# Rubric: Slice 4: Work that ended while the host was down is read once
+# Rubric: Slice 4: After a restart, missed work and lost steers are found
 
 Feature: openrig-borrowings
 Epic: openrig-borrowings/E1
-Slice goal: A missed stop is admitted once, and a cut off run gives one message.
+Slice goal: A missed stop is admitted once, a cut off run gives one message, and a lost steer is reported.
 Test command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`
 
 ## Criteria
@@ -17,7 +17,7 @@ Test command: `cd priority-dev && npm test --workspace=priority-dev-durable-host
 - 0.0: none, or two
 
 ### C2: A cut off run is told once [CRITICAL]
-**Must be true:** A session file whose newest message is a tool call with no result gives one host input that says the run was cut off. It holds no team lead text as an instruction. It reads no stop with the model.
+**Must be true:** A session file whose newest message is a tool call with no result, or has stop reason `aborted`, gives one host input that says the run was cut off. It holds no team lead text as an instruction. It reads no stop with the model.
 **Evidence to check:**
 - Read and run the test. Check that `priority read` is not called.
 **Scoring:**
@@ -33,6 +33,15 @@ Test command: `cd priority-dev && npm test --workspace=priority-dev-durable-host
 - 1.0: the entry is ignored
 - 0.5: not tested
 - 0.0: it causes an input
+
+### C4: A lost steer is reported and can be sent again [CRITICAL]
+**Must be true:** A steer marked sent, whose text no user message after the saved stop holds, gives one host input. Its authorization record is retired, so the same steer can be sent. A steer that the file holds gives nothing. A second restart adds nothing.
+**Evidence to check:**
+- Read and run the three tests: lost, delivered, and restart twice.
+**Scoring:**
+- 1.0: all three hold
+- 0.5: the report works, but a resend is still refused as a duplicate
+- 0.0: the lost steer stays marked sent with no report
 
 ## Regression check
 

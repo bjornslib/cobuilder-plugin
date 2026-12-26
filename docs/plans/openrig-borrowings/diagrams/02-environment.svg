@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 620" role="img" aria-labelledby="t2 d2" font-family="Arial, Helvetica, sans-serif" font-size="14" fill="#18222E">
+<title id="t2">Where each part of a team lead lives</title>
+<desc id="d2">The host machine holds the store and settings. The team lead machine holds the job folders, the vault, and the sandbox that runs Pi.</desc>
+<defs><marker id="m-env-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#3D5A80"/></marker></defs>
+<g fill="none" stroke="#3D5A80" stroke-width="2">
+  <rect x="12" y="34" width="262" height="340" rx="6"/>
+  <rect x="372" y="34" width="576" height="574" rx="6"/>
+</g>
+<text x="24" y="24" font-weight="bold">Host machine</text>
+<text x="384" y="24" font-weight="bold">Team lead machine</text>
+
+<g fill="#FFFFFF" stroke="#3D5A80" stroke-width="1.2">
+  <rect x="28" y="52" width="230" height="44"/>
+  <rect x="28" y="116" width="230" height="96"/>
+  <rect x="28" y="232" width="230" height="44"/>
+  <rect x="28" y="296" width="230" height="56" stroke-dasharray="6 4" stroke="#8F6200"/>
+</g>
+<g>
+  <text x="40" y="79">Durable host process</text>
+  <text x="40" y="138" font-weight="bold">SQLite store</text>
+  <text x="40" y="160" fill="#24775A">team lead state (new)</text>
+  <text x="40" y="180" fill="#24775A">attention items</text>
+  <text x="40" y="200" fill="#24775A">authorisation records</text>
+  <text x="40" y="259">Policy file</text>
+  <text x="40" y="320">Settings file</text>
+  <text x="40" y="340" fill="#8F6200">repos and model names</text>
+</g>
+
+<g fill="#FFFFFF" stroke="#3D5A80" stroke-width="1.2">
+  <rect x="388" y="52" width="262" height="92"/>
+  <rect x="668" y="52" width="264" height="92"/>
+  <rect x="388" y="164" width="544" height="156" stroke="#24775A" stroke-width="2"/>
+  <rect x="388" y="344" width="544" height="248" stroke-dasharray="8 5"/>
+</g>
+<g>
+  <text x="400" y="74" font-weight="bold">Read at every start</text>
+  <text x="400" y="98">vault/NAME for each secret</text>
+  <text x="400" y="118">.env for the model keys</text>
+  <text x="680" y="74" font-weight="bold">Shared</text>
+  <text x="680" y="98">repos/owner/name.git mirror</text>
+  <text x="680" y="118">agent template, copied once</text>
+  <text x="400" y="188" font-weight="bold" fill="#24775A">jobs/team-lead-id/  (survives)</text>
+  <text x="404" y="214">work/</text><text x="540" y="214">git worktree on branch pl/id. Also HOME</text>
+  <text x="404" y="240">session/id.jsonl</text><text x="540" y="240">the session tree Pi resumes</text>
+  <text x="404" y="266">session/id.agent/</text><text x="540" y="266">settings and packages, PI_CODING_AGENT_DIR</text>
+  <text x="404" y="292">sub agent sessions</text><text x="540" y="292">saved by the sub agent package</text>
+  <text x="400" y="368" font-weight="bold">bwrap sandbox, own process space, open network</text>
+</g>
+<g fill="#FFFFFF" stroke="#3D5A80" stroke-width="1.4">
+  <rect x="412" y="388" width="496" height="96"/>
+</g>
+<g>
+  <text x="426" y="412" font-weight="bold">pi --mode rpc --session id.jsonl --provider --model</text>
+  <text x="426" y="436">sub agents run inside this process</text>
+  <text x="426" y="460" fill="#8F6200">environment mark PRIORITY_TEAM_LEAD=id (new)</text>
+</g>
+<g fill="#FBE9EC" stroke="#B1264A" stroke-width="1.2">
+  <rect x="412" y="506" width="240" height="66"/>
+  <rect x="668" y="506" width="240" height="66"/>
+</g>
+<g fill="#B1264A">
+  <text x="426" y="532">/tmp is a memory filesystem</text><text x="426" y="554">gone at restart</text>
+  <text x="682" y="532">running commands</text><text x="682" y="554">gone with the process</text>
+</g>
+
+<g stroke="#3D5A80" stroke-width="1.6" fill="none">
+  <path d="M258 74 H320 V436 H412" marker-end="url(#m-env-arrow)" marker-start="url(#m-env-arrow)"/>
+  <path d="M518 144 V164"/><path d="M800 144 V164"/>
+  <path d="M660 344 V320" marker-end="url(#m-env-arrow)" marker-start="url(#m-env-arrow)"/>
+</g>
+<g font-size="13" fill="#3D5A80">
+  <text x="282" y="460">RPC over</text>
+  <text x="282" y="478">pi-env (ssh)</text>
+  <text x="672" y="338">read and write</text>
+</g>
+<text x="12" y="606" font-size="12.5" fill="#5B6775">Amber is new or proposed.</text>
+</svg>

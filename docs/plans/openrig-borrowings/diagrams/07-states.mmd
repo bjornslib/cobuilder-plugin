@@ -1,0 +1,20 @@
+stateDiagram-v2
+    [*] --> Starting: start_team_lead
+    Starting --> Running: Pi gets the task
+    Running --> Waiting: agent_settled
+    Waiting --> Running: steer
+    Waiting --> Done: Reading says done
+    Running --> Parked: process ends or host restarts
+    Waiting --> Parked: process ends or host restarts
+    Done --> Parked: host restarts
+    Parked --> Running: first steer restores it
+    Parked --> Parked: restore fails, cause shown
+    note right of Parked
+        Page status: lost link.
+        No Pi runs.
+    end note
+    note right of Waiting
+        Page status: working.
+        Any state with an open item
+        shows needs you.
+    end note

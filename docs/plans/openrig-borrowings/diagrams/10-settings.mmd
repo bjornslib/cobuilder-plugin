@@ -1,0 +1,10 @@
+flowchart TD
+    U["Settings tab in the web page"] -->|"POST /api/settings with page token"| V["Host checks each model name and repo"]
+    V --> F[("settings file beside the policy file")]
+    V --> L["change log"]
+    F -->|"next host start"| O["Orchestrator model"]
+    F -->|"new team lead"| T["Team lead model, passed as provider and model"]
+    F -->|"new team lead"| A["Sub agent model, written into the agent folder"]
+    F -.->|"grant check, open question"| R["Assigned repos"]
+    T --> S[("team lead state keeps the model")]
+    S -->|"restore"| K["Restored team lead keeps its model"]

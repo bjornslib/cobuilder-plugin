@@ -1,0 +1,12 @@
+flowchart TD
+    A["Newest message in the session file"] --> B{"Same message id as saved?"}
+    B -- yes --> N["Nothing to do"]
+    B -- no --> C{"Assistant message that ended: stop, length, or error?"}
+    C -- yes --> D["Read the stop and admit it once"]
+    C -- "no: tool call, aborted, user message, or tool result" --> E["Tell the orchestrator once: the run was cut off"]
+    D --> F{"A steer sent after the saved stop is missing from the file?"}
+    E --> F
+    N --> F
+    F -- yes --> G["Retire its record and report it lost"]
+    F -- no --> Z["Done"]
+    G --> Z

@@ -8,7 +8,7 @@ Test command: `cd priority-dev && npm test --workspace=priority-dev-durable-host
 ## Criteria
 
 ### C1: The same team lead starts [CRITICAL]
-**Must be true:** One process opens, with the saved session file, work folder, secret names, and repo mirror. It sends no task again. The steer text is written once.
+**Must be true:** One process opens, with the saved session file, work folder, secret names, repo mirror, and model (`--provider` and `--model`, unless `--pi-arg` names a model). It sends no task again. The steer text is written once.
 **Evidence to check:**
 - Read the test that compares the argv of the restored process with the argv of the first start.
 - Run the test command.
@@ -26,23 +26,32 @@ Test command: `cd priority-dev && npm test --workspace=priority-dev-durable-host
 - 0.5: the press works only after a new stop
 - 0.0: the press gives `stale` or `unknown`
 
-### C3: No second Pi on one session
-**Must be true:** Before the start, the route stops any process whose command line holds this session file, and only that.
+### C3: No process of the old run survives
+**Must be true:** Each team lead starts with the environment entry `PRIORITY_TEAM_LEAD=<childId>`. At a restore and before each start, the route stops each process whose environment holds that exact entry, and no other.
 **Evidence to check:**
-- Read the test that records the port calls. Check that the pattern holds the full path.
+- Read the test that runs real processes: a marked parent, a marked child that outlives it, and an unmarked process. Run the test command.
 **Scoring:**
-- 1.0: the stop runs before every restore start, with the full path
-- 0.5: the pattern is broader than the session file
-- 0.0: no stop
+- 1.0: the marked processes end, the child included, and the unmarked one stays
+- 0.5: only recorded port calls are checked, and no real process
+- 0.0: no stop, or a match on the command line
 
 ### C4: A restore that cannot work says why
-**Must be true:** A missing session file, or a model that differs from the saved one with no `--pi-arg` model, sends nothing. The error names the cause, and the team lead shows `lost link`. A retry after the cause is fixed works.
+**Must be true:** A missing session file, or a model from `get_state` that differs from the expected one, sends nothing. The error names the cause, and the team lead shows `lost link`. A retry after the cause is fixed works.
 **Evidence to check:**
 - Read and run the failure tests.
 **Scoring:**
 - 1.0: both causes, the message, and the retry hold
 - 0.5: one cause is missing
 - 0.0: the text is sent anyway
+
+### C5: A host stop ends each Pi cleanly
+**Must be true:** At SIGINT and SIGTERM the host closes the input of each Pi and waits for it to end before it exits. A Pi that does not end in the wait is killed.
+**Evidence to check:**
+- Read and run the test of the route `close`.
+**Scoring:**
+- 1.0: close, wait, and kill are each tested
+- 0.5: the wait has no limit, or no test covers the kill
+- 0.0: the host exits with no close
 
 ## Regression check
 
