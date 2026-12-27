@@ -17,6 +17,10 @@ These gates cover epics E7 and E2 to E6 of the design `openrig-borrowings`. On
   - 4b Epic technical solution designs: APPROVED 2026-12-27
   - 4c Blind rubrics: APPROVED 2026-12-27
 
+**Paused on 2026-12-27.** The approvals below were given on a design that did not
+see `design/priority-dev-board`. Do not build until the engineer approves the new
+design.
+
 Design mode: openrig-borrowings
 Memory (Gate 1): absent
 Memory (before Gate 3, or Gate 2): absent

@@ -1,5 +1,9 @@
 # Handover prompt: build `openrig-borrowings`
 
+**PAUSED on 2026-12-27. Do not build from these plans.** They were designed on code
+from `master`, not on `design/priority-dev-board`. The engineer asked for both
+designs again. A new handover follows their approval.
+
 ```text
 You are taking over the build of the design "openrig-borrowings" in the repository
 bjornslib/cobuilder-plugin, on my machine. A cloud session planned it. Nothing is
