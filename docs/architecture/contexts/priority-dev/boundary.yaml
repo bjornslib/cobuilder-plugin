@@ -44,9 +44,22 @@ cli_contract:
 
 # priority-dev is self-contained: it imports no plugin and no shared module. The list below is for the Python package.
 allowed_dependencies:
-  - "dspy==3.4.1 (declared in priority-dev/pyproject.toml)"
-  - "litellm, pydantic (imported; not declared in pyproject.toml, so they arrive through dspy [INFERENCE])"
-  - "TypeScript probes only: the @earendil-works packages at 1.8.0 and @howaboua/pi-durable-board 0.13.0 (probes/board_seat/package.json), with priority-core and hosts/durable source files"
+  # 3.4.1, declared in priority-dev/pyproject.toml
+  - "dspy"
+  # imported; not declared in pyproject.toml, so they arrive through dspy [INFERENCE]
+  - "litellm"
+  - "pydantic"
+  # TypeScript probes only, at 1.8.0 (probes/board_seat/package.json)
+  - "@earendil-works/chord"
+  - "@earendil-works/pi-ai"
+  - "@earendil-works/pi-durable"
+  - "@earendil-works/pi-env"
+  # TypeScript probes only, at 0.13.0 (probes/board_seat/package.json)
+  - "@howaboua/pi-durable-board"
+  # TypeScript probes only: priority-core source files
+  - priority-core
+  # TypeScript probes only: hosts/durable source files, which the cobuilder-priority context holds
+  - cobuilder-priority
 
 context_map:
   - neighbour: priority-dev/hosts/claude-code

@@ -31,11 +31,23 @@ public_interface:
 
 # The mod imports only the engine API and its own files.
 allowed_dependencies:
-  - "claude-code (the engine's hooks API, types only at run time)"
-  - "@earendil-works/pi-coding-agent (the Pi and OMP host API, types only at run time)"
-  - "priority-core (priority-dev/core: the Durable host imports ProcessPort, the Reading type, and the policy_execution modules from it, as source files with no copy; see the priority-core entry of context_map)"
-  - "@earendil-works/pi-durable, @earendil-works/pi-ai, @earendil-works/pi-schema, @earendil-works/chord, and @earendil-works/pi-env 1.8.0, @howaboua/pi-durable-agents 0.13.0, and @howaboua/pi-durable-board 0.13.0 (the Durable host only; declared in priority-dev/hosts/durable/package.json)"
-  - "node: built-in modules (the Durable host and the Pi package)"
+  # the engine's hooks API, types only at run time
+  - "claude-code"
+  # the Pi and OMP host API, types only at run time
+  - "@earendil-works/pi-coding-agent"
+  # priority-dev/core: the Durable host imports ProcessPort, the Reading type, and the policy_execution modules from it, as source files with no copy; see the priority-core entry of context_map
+  - priority-core
+  # the Durable host only, at 1.8.0; declared in priority-dev/hosts/durable/package.json
+  - "@earendil-works/pi-durable"
+  - "@earendil-works/pi-ai"
+  - "@earendil-works/pi-schema"
+  - "@earendil-works/chord"
+  - "@earendil-works/pi-env"
+  # the Durable host only, at 0.13.0; declared in priority-dev/hosts/durable/package.json
+  - "@howaboua/pi-durable-agents"
+  - "@howaboua/pi-durable-board"
+  # built-in modules (the Durable host and the Pi package)
+  - "node:"
 
 context_map:
   - with: priority-dev
