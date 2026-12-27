@@ -2,14 +2,14 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, onTestFinished } from "vitest";
-import { startWakeHost, testClock, type TestClock, type WakeHost } from "./wake_host.ts";
+import { startWakeHost, testClock, type TestClock, type WakeHost, type WakeHostOptions } from "./wake_host.ts";
 
 export const LEAD_A = "team-lead-7";
 export const LEAD_B = "team-lead-8";
 export const storeFile = () => join(mkdtempSync(join(tmpdir(), "wake-")), "store.sqlite");
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-export async function openHost(store = storeFile(), clock: TestClock = testClock(), options: { dailyCap?: number } = {}) {
+export async function openHost(store = storeFile(), clock: TestClock = testClock(), options: WakeHostOptions = {}) {
 	const host = await startWakeHost(store, clock, options);
 	let closed = false;
 	const close = async () => {

@@ -29,7 +29,7 @@ import { checkLeadName, freeLeadName } from "../team_lead_registry/lead_names.ts
 import { adoptTeamLeads, saveTeamLeadRecord } from "../team_lead_registry/team_lead_records.ts";
 import { DEFAULT_MODELS } from "../model_settings/host_models.ts";
 import { redactModels, redactStrings, type Redactor } from "../secret_sharing/secret_redaction.ts";
-import { secretNamesOfTurn } from "../secret_sharing/secret_names_of_turn.ts";
+import { checkTaskGrant, engineerGrant } from "../secret_sharing/engineer_grant.ts";
 import { learnSecrets, learnWholeVault, secretNames } from "../secret_sharing/secret_vault.ts";
 import type { LaunchOptions } from "../secret_sharing/team_lead_launch.ts";
 import { askEngineer } from "../waiting_lead/held_steer.ts";
@@ -188,8 +188,13 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	const tools = oversightTools({
 		board,
 		...(options.policy === undefined ? {} : { policy: options.policy }),
-		// The model may leave `secret:NAME` out of its task, so the start adds the names of the engineer input that it answers.
-		start: async (task, turn, name) => startNamed(task, options.secrets === undefined ? [] : await secretNamesOfTurn(currentHarness(), turn.conversationId, turn.context), name),
+		// The model may leave `secret:NAME` out of its task, so the start adds the names of the engineer input that it answers. A secret or a repo that
+		// only the model wrote into its task starts nothing: a board post or a stop could have put it there.
+		start: async (task, turn, name) => {
+			const grant = await engineerGrant(currentHarness(), turn.conversationId, turn.context);
+			checkTaskGrant(task, grant);
+			return startNamed(task, options.secrets === undefined ? [] : grant.turn, name);
+		},
 		memory,
 		ports,
 		route,

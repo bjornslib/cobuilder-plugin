@@ -114,7 +114,7 @@ describe("the secret names of a start", SCENE, () => {
 
 	it("keeps the names of the task and adds the names of the input, each name once", async () => {
 		const { o } = await open(() => `Deploy with secret:${OTHER_NAME} and secret:${TOKEN_NAME}.`);
-		await o.webGoal(`Deploy with secret:${TOKEN_NAME}.`);
+		await o.webGoal(`Deploy with secret:${TOKEN_NAME} and secret:${OTHER_NAME}.`);
 		await firstResult(o);
 		const { argv, expected } = await launched(o, 0, [OTHER_NAME, TOKEN_NAME]);
 		const { expected: reversed } = await launched(o, 0, [TOKEN_NAME, OTHER_NAME]);
@@ -123,13 +123,14 @@ describe("the secret names of a start", SCENE, () => {
 		expect(redactor.redact(`${TOKEN} ${OTHER_VALUE}`)).toBe(`[secret:${TOKEN_NAME}] [secret:${OTHER_NAME}]`);
 	});
 
-	it("adds the name of the input to the name of the task that is not in the input", async () => {
+	it("refuses a task that names a secret that no input of the engineer holds", async () => {
 		const { o } = await open(() => `Deploy with secret:${OTHER_NAME}.`);
 		await o.webGoal(`Deploy with secret:${TOKEN_NAME}.`);
-		await firstResult(o);
-		const { argv, expected } = await launched(o, 0, [OTHER_NAME, TOKEN_NAME]);
-		const { expected: reversed } = await launched(o, 0, [TOKEN_NAME, OTHER_NAME]);
-		expect([expected, reversed]).toContainEqual(argv);
+		const result = await firstResult(o);
+		expect(result).toContain("started: none");
+		expect(result).toContain(`secret:${OTHER_NAME}`);
+		expect(opened.calls).toEqual([]);
+		expect(vaultReads(o)).toEqual([]);
 	});
 
 	it("fails the start with a result that names a secret that only the input names and the vault does not hold, and starts no process", async () => {

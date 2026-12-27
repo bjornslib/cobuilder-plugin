@@ -7,8 +7,7 @@ import { redactStrings } from "../secret_sharing/secret_redaction.ts";
 import type { OversightHost, StartedTeamLead } from "../team_lead_oversight/oversight_host.ts";
 import { STEER_RESULT } from "../team_lead_oversight/oversight_tools.ts";
 import { waitingWorkReport } from "../waiting_work_report/waiting_work_report.ts";
-import { TELEGRAM_INTRO } from "./telegram_channel.ts";
-import { WEB_ANSWER_INTRO } from "./web_channel.ts";
+import { ENGINEER_INPUT } from "./engineer_input.ts";
 
 /**
  * One message of the orchestrator conversation. `kind` is "engineer", "team-lead" (a stop of a team lead), "orchestrator-to-engineer",
@@ -25,7 +24,6 @@ export type StateAttention = Required<Omit<AttentionItem, "childId">> & Pick<Att
 export type WebPageState = { messages: StateMessage[]; teamLeads: StateTeamLead[]; attention: StateAttention[]; answerSwitch?: AnswerSwitch };
 
 const TEAM_LEAD_DATA = /^<team-lead-data childId="([^"]*)">[\s\S]*?\nlastResponse:\n([\s\S]*)\n<\/team-lead-data>$/;
-const ENGINEER_INPUT = new RegExp(`^(?:${WEB_ANSWER_INTRO}|${TELEGRAM_INTRO})(?: about team lead (.+?))?: ([\\s\\S]*)$`);
 
 export const unescapeData = (text: string) => text.replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
 
