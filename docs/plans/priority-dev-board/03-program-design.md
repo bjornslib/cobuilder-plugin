@@ -191,15 +191,24 @@ type BoardSteerAction = { kind: "board-steer"; payload: { childId: string; threa
    stale steer goes out.
 3. A lead that does not run gets no steer. The post stays on the board.
 
-## Epic E8: board-first prompts
+## Epic E8: agents that know their role
 
-`contracts.md`, "Board-first prompts", holds the rules. No type changes: the
-member line is part of the `text` of `BridgeResult`.
+`epic-E8-design.md` holds the files, the types, and the test plan.
 
-- The addresses come from the seat registry and from the member record of Board.
 - Sub agents inherit `promptSnippet` and `promptGuidelines`, but not a custom
   prompt section. A live run of E3 showed this.
-- Tests: two seats on one store, a restart, and both Pi modes.
+- Tests: the tool names of each prompt against its registered tools, both Pi
+  modes, and the live runs.
+
+## Epic E9: studio host
+
+`epic-E9-design.md` holds the files, the types, and the test plan.
+
+- The limits of the sleep rule are settings of the host. Their defaults are 2
+  hours of idle time and 8 hours of waiting. The live run uses short ones.
+- Tests: Vitest in `hosts/durable` for the TypeScript, pytest in `tests/tools`
+  for the shell scripts, with stand-in commands on `PATH`.
+- Command: `cd priority-dev && npm test --workspace hosts/durable --workspace core --workspace probes/board_seat && uv run pytest tests -q`
 
 ## Epic E6: board view
 

@@ -8,7 +8,7 @@ owner: bjornslib
 # --- 42010 decision-record index (schema: references/decision-records.md §2) ---
 id: ADR-0057
 name: "The priority-dev host runs on the studio, and it stops the studio itself"
-state: tentative
+state: decided
 groups: [platform]
 approved_by: ""
 problem: "The host runs on the laptop of the engineer, and each team lead lives on its ssh connection. When the laptop sleeps, the connection closes and each team lead stops in the middle of its work. A keepalive on the laptop holds only the studio awake, not the team."
@@ -43,6 +43,7 @@ history:
   - { state: tentative, date: 2026-12-27, note: "The engineer approved the move of the host, the heartbeat, and the sleep rule of 2 hours and 8 hours. The agent proposed that the studio stops itself after the measurement." }
   - { state: tentative, date: 2026-12-27, note: "The engineer accepts that a wait can cost money. He is on the free plan with credits from a paid plan. The team stays on his one studio, and a second studio can come later." }
   - { state: tentative, date: 2026-12-27, note: "The engineer accepted the architecture, then asked for an abstraction of the environment. The machine got an interface, and the Lightning facts moved to one folder of the guard." }
+  - { state: decided, date: 2026-12-27, note: "The engineer approved the E8 and E9 slice plans and asked to build both." }
 maps_to:
   context: cobuilder-priority
   modules: [priority-dev/hosts/durable/engineer_channels, priority-dev/hosts/durable/stop_delivery]

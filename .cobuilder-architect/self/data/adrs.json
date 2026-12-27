@@ -4435,7 +4435,7 @@
   "ADR-0057": {
     "id": "ADR-0057",
     "title": "The priority-dev host runs on the studio, and it stops the studio itself",
-    "state": "tentative",
+    "state": "decided",
     "source_pr": null,
     "problem": "The host runs on the laptop of the engineer, and each team lead lives on its ssh connection. When the laptop sleeps, the connection closes and each team lead stops in the middle of its work. A keepalive on the laptop holds only the studio awake, not the team.",
     "decision": "The host runs on the studio. It starts team leads through a pi-env daemon on the same machine, with a clean environment. It writes a beat file while the team must stay awake. A small guard on the studio stops the studio when the beat is old and nobody else uses the studio. Auto-sleep stays on as it is.",
@@ -4510,6 +4510,11 @@
         "state": "tentative",
         "date": "2026-12-27",
         "note": "The engineer accepted the architecture, then asked for an abstraction of the environment. The machine got an interface, and the Lightning facts moved to one folder of the guard."
+      },
+      {
+        "state": "decided",
+        "date": "2026-12-27",
+        "note": "The engineer approved the E8 and E9 slice plans and asked to build both."
       }
     ],
     "related": [
@@ -4519,7 +4524,7 @@
   "ADR-0058": {
     "id": "ADR-0058",
     "title": "A coding-harness adapter holds each harness fact behind the team lead route",
-    "state": "tentative",
+    "state": "decided",
     "source_pr": null,
     "problem": "Pi facts sit in the team lead route, the launch, the board dialog, the session parsers, and the inspector. A second coding harness would mean a change in each of those files.",
     "decision": "One interface, the coding-harness adapter, holds each fact of a harness: its command, its lines on stdin and stdout, and its session file. The Pi adapter is the only one. The route uses the adapter and names no harness.",
@@ -4571,6 +4576,11 @@
         "state": "tentative",
         "date": "2026-12-27",
         "note": "The engineer asked for an abstraction of the coding harness and of its environment, without more than is needed. An Opus 5.6 subagent proposed the two interfaces, and the agent reviewed them."
+      },
+      {
+        "state": "decided",
+        "date": "2026-12-27",
+        "note": "The engineer approved the E8 and E9 slice plans and asked to build both."
       }
     ],
     "related": [

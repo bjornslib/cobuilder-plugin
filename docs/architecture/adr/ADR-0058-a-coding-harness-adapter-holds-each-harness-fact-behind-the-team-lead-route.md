@@ -8,7 +8,7 @@ owner: bjornslib
 # --- 42010 decision-record index (schema: references/decision-records.md §2) ---
 id: ADR-0058
 name: "A coding-harness adapter holds each harness fact behind the team lead route"
-state: tentative
+state: decided
 groups: [structuring]
 approved_by: ""
 problem: "Pi facts sit in the team lead route, the launch, the board dialog, the session parsers, and the inspector. A second coding harness would mean a change in each of those files."
@@ -33,6 +33,7 @@ related_decisions:
 related_concerns: []
 history:
   - { state: tentative, date: 2026-12-27, note: "The engineer asked for an abstraction of the coding harness and of its environment, without more than is needed. An Opus 5.6 subagent proposed the two interfaces, and the agent reviewed them." }
+  - { state: decided, date: 2026-12-27, note: "The engineer approved the E8 and E9 slice plans and asked to build both." }
 maps_to:
   context: cobuilder-priority
   modules: [priority-dev/hosts/durable/stop_delivery, priority-dev/hosts/durable/secret_sharing]

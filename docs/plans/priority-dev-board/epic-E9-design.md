@@ -94,6 +94,9 @@ function localConnection(o: { home: string; path: string; locale: string }): Con
 `localConnection` starts the pi-env daemon through `env -i`. Without that, a team
 lead gets each variable of the Durable host.
 
+The limits of 2 hours and 8 hours are settings of the Durable host, so a live run
+can use short ones.
+
 ### Stay awake, and stop
 
 ```ts
