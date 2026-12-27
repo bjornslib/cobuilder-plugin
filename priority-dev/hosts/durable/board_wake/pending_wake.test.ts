@@ -1,5 +1,4 @@
 import { spawn } from "node:child_process";
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
@@ -151,11 +150,5 @@ describe("a restart with interrupted calls", () => {
 		const next = await restarted(store);
 		const found = await expectReports(next, 3);
 		expect(found.filter((report) => report.lead === LEAD_A).map((report) => report.notices)).toEqual([[ALPHA, ZETA], [DELTA]]);
-	});
-});
-
-describe("the orchestrator's instructions", () => {
-	it("orchestrator_judgement/goal_instructions.md names restart_team_lead", () => {
-		expect(readFileSync(join(import.meta.dirname, "..", "orchestrator_judgement", "goal_instructions.md"), "utf8")).toContain("restart_team_lead");
 	});
 });
