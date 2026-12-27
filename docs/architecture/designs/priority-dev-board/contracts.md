@@ -2,8 +2,62 @@
 
 Every entry is a prediction, not a check. These contracts extend the steer gate
 and the RPC route of ADR-0054 and the policy of ADR-0055. The host code goes in
-`priority-dev/hosts/durable/board_bridge`. The Pi extension goes in
+`priority-dev/hosts/durable/team_lead_board`. The Pi extension goes in
 `priority-dev/team_lead_extension`.
+
+## Settled by E3
+
+These entries are checked against the code. Where an entry below differs, this
+section holds.
+
+- A `post` with a `new_channel_name` that already exists goes into that channel.
+- Of the arguments of a seat call, the store keeps only the action and the thread
+  id. It keeps them with the team lead id, the state, and the result.
+- A seat call that throws is stored `done` with a failure. A later restart does
+  not report it.
+- The Pi extension registers `board` only in RPC mode. In that mode it also blocks
+  an `Agent` call with `inherit_context` true.
+- It also blocks an `Agent` call when a type file that can run sets
+  `inherit_context: true`. It reads the user folder, both project folders, and
+  the agent files of the configured Pi packages. If it cannot read or parse a
+  file, it blocks the call. A resume call runs.
+- In RPC mode, a prompt or steer that starts with `@<type>` gets a leading space.
+  So pi-subagents starts no sub agent from it, and the lead's model reads it.
+- In a sub agent session, the extension removes a copied conversation from the
+  prompt. A sub agent with extensions off loads no extension, so for it only the
+  blocks of the lead apply. `live-e3/leak-routes.md` holds the live record.
+- Another extension of the lead can start a sub agent with no `Agent` call: with
+  the `subagents:rpc:spawn` event of pi-subagents, or with the `spawn` of its
+  manager registry. The extension of the lead takes `inherit_context` out of both.
+  Its event listener is added at load, before the one of pi-subagents. It wraps
+  the registry at `session_start`. The other spawns of pi-subagents 0.27.0 that
+  make no `Agent` call (schedules, workflows, nested agents) copy no conversation
+  of the lead.
+- A sandboxed launch puts the extension in the agent folder of the lead. A launch
+  without a sandbox gives it to Pi with `-e`, and only when the route has a jobs
+  root.
+- The orchestrator's `board` tool declares its read and subscribe parameters.
+
+Open gaps:
+
+- Another extension of the lead runs in the lead's process. The blocks above do
+  not stop one that reads the conversation itself, or that keeps its own
+  reference to the registry's `spawn` before `session_start`.
+
+## Restart of a team lead (epic E4)
+
+The engineer asked on 2026-12-22 that a host restart must not strand a team lead.
+
+- The host keeps one record of each team lead in its store: the id, the task, the
+  session file, the secret names, the writable folders, and the start time.
+- The host saves a record before the task is sent to the lead.
+- At start the host loads these records before it resumes turns, so the steer gate
+  and the web page know each lead again. It starts no process.
+- The orchestrator has the tool `restart_team_lead` { childId }. It starts Pi again
+  on the same session file, with the same folders and secret names, and sends no
+  task. A lead that runs is left as it is.
+- The seat, the read marks, and the pending outcomes of the lead stay. Its next
+  board call gets the pending outcomes.
 
 ## Endpoints
 
@@ -26,9 +80,8 @@ The host answers on stdin with the same `id`:
 - The pipe belongs to one Pi process, so the host takes the team lead from the
   pipe. The request holds no identity and no key.
 - The extension is one file, `priority-dev/team_lead_extension/priority-board.ts`.
-  The step that starts a team lead copies it into the lead's pi-env extensions
-  path, next to the other extensions. The design adds no new folder. E1 verifies
-  the copy and the load.
+  The launch script writes it into the `extensions` folder of the lead's agent
+  folder. See "Settled by E3".
 - The title is exactly `priority-board`. A request with another title, or with a
   `prefill` that is not a `BridgeRequest`, gets a `BridgeResult` with `ok: false`.
   It never reaches a seat.
@@ -90,6 +143,10 @@ The host answers on stdin with the same `id`:
   lead decides what the lead does with text it reads. The design does not claim to
   stop that.
 
+**Sub agents (epic E3).** A sub agent of a team lead gets no board tool and sees no
+board message. Only the team lead does. The engineer chose this on 2026-12-22. E1
+found that a sub agent sees the tool, so E3 hides it.
+
 ### The tool `board_post` of the orchestrator (epic E2)
 
 ```
@@ -104,6 +161,12 @@ board_post { action: "post" | "reply" | "set_status", ...board arguments of Boar
   nothing yet. DENY posts nothing.
 - An Allow press on the attention item runs the stored post through the same
   `board-post` executor. The executor is E2's.
+- When Board refuses an allowed post, nothing is posted. The host closes the item
+  and tells the orchestrator the reason. A new attempt is a new `board_post`, and
+  the gate decides it again.
+- When the press task is aborted before its commit, nothing is posted and the host
+  closes the item. It tells the orchestrator that the press was aborted. It does
+  not say that Board refused the post.
 - No post skips the gate. Any team lead can read any thread of the board, so each
   post is a possible steer.
 
@@ -130,28 +193,33 @@ board_post { action: "post" | "reply" | "set_status", ...board arguments of Boar
 - The post text is a JSON string literal inside the data block. The host writes
   its `<` and `>` as `\u003c` and `\u003e`. The text `</board-data>` can therefore
   never appear in the block. The bridge result uses the same escape.
-- One scan, one watermark, two effects. The wake scan (E4) runs once over the
-  board after one saved watermark. For each new post: if `agents_to_notify` names
-  the orchestrator, the scan sends it one input (this section). If
-  `agents_to_notify` names a team lead, the scan sends that lead the fixed steer
-  (see "The fixed steer").
+- One outbox, two effects. For each entry that names the orchestrator, the host
+  sends it one input (this section). For each team lead that an entry names, the
+  host sends that lead the fixed steer (see "The fixed steer").
 - One host input of the orchestrator, request id `board:<messageId>` of the first
   post. The join window spans a fixed 5 seconds from the first post of a group.
-  Posts of the same lead in the same thread inside that window join it.
+  Posts of the same lead in the same thread inside that window join it. A joined
+  input holds one `board-data` block for each post, in post order.
+- An outbox entry that names only team leads stays in the outbox, unsent, until
+  E5. E5 must decide what to do with the old ones.
+- An entry that also names the orchestrator leaves the outbox when the
+  orchestrator input is sent, or when the daily cap drops it. So E5 must change
+  this before such a post can also steer a team lead.
 - For a post, the orchestrator wakes only when its `agents_to_notify` names the
   orchestrator. A post that names no orchestrator never wakes it. This rule covers
   post wakes only.
 - Board notices never wake an idle conversation, so the host does not use them.
-  The host scans the board for posts after a watermark and saves the watermark in
-  the store. The scan uses the board store read that E1 names.
-- The host first sends the wake input or the steer, then saves the watermark. On
-  restart, the scan resumes after the saved watermark. A crash between the send
-  and the save repeats at most one wake input. The design accepts this. A
-  repeated steer is fixed text, so it only prompts the lead again. A repeated
-  wake input shows the orchestrator the same posts again as quoted data, and it
-  adds no post to the board.
-- A host option sets the cap of 50 wake inputs for each day per orchestrator. The
-  cap stops a flood. Over the cap, posts stay on the board, and the next orchestrator
+  Board keeps no readable notify list in a saved post. So the host wraps the
+  `board` tool and writes one outbox entry for each post that names a member, in
+  the same commit as the post. The entry holds the message id, the thread, the
+  author, the named addresses, and the text. A crash cannot lose it.
+- The host sends an input for a group of entries, then removes it from the outbox.
+  It freezes the members of a group before the send, so a restart sends the same
+  group under the same request id. Durable keeps one submission for one request id,
+  so the orchestrator sees no repeat. This replaces the scan and the watermark.
+- An entry over the daily cap leaves the outbox. The post stays on the board.
+- A host option sets the cap of 50 wake inputs for each day per orchestrator. A
+  day is a UTC day, and a joined input counts once. The cap stops a flood. Over the cap, posts stay on the board, and the next orchestrator
   read shows them. The restart input (`board-pending`) does not count against this cap.
 - board-steer ALLOW does not depend on the orchestrator's answer switch. The switch
   controls the `orchestrator-reply` rule: the `reply` steer of ADR-0055 and the
@@ -167,9 +235,9 @@ A restart adds a second block form. It holds the pending outcomes of one team le
 ```
 
 - The JSON list is escaped as above. The host writes its `<` and `>` as `\u003c` and `\u003e`.
-- The host sends one input per lead per start. Its request id is `pending:<lead>:<sorted request ids in the list>`, where `<lead>` is the same label. A different list gets a different id.
+- The host sends one input per lead per start. Its request id is `pending:<childId>:<request ids in the list, sorted and joined by ','>`. The `lead` attribute is the `childId`. A different list gets a different id.
 - On each start, after the restart write, the host sends the orchestrator one `board-pending` input for each lead that has an outcome with `orchestrator_notified` false. The host does not wait for a post. This input does not count against the 50-a-day cap.
-- After the host sends a `board-pending` input, it sets `orchestrator_notified` to true on each outcome that the input holds, in one store write. This write does not depend on the wake watermark.
+- After the host sends a `board-pending` input, it sets `orchestrator_notified` to true on each outcome that the input holds, in one store write. This write does not depend on the wake outbox.
 - A crash before the mark repeats that input once for each such crash. A crash before the send delays it to the next start.
 
 ### The fixed steer (epic E5)
@@ -208,11 +276,40 @@ A restart adds a second block form. It holds the pending outcomes of one team le
 - The hold ends when a steer reaches the lead after that stop. The host then
   passes `newest: null`, because the lead works again. A lead that has not stopped
   yet also has `newest: null`, and it gets ALLOW.
+- The end of the hold closes no attention item. Each other open item of the lead
+  stays open, and the engineer can still allow or deny it.
 - E5 saves the waiting state of each lead in the store: the newest Reading, a read in
   progress, and the end of the hold. After a host restart, the host loads this state
   before the wake scan starts. It reads a stop with no saved Reading again, or it
   counts that stop as `failed`. A restart does not end the hold.
 - The hold trusts the reader. A Reading that misses a question does not hold the lead.
+
+### Readings after a restart (epic E4)
+
+- The host saves the newest Reading of each team lead, redacted, and restores it
+  when it adopts the lead. A steer on that stop is not stale.
+- A new stop removes the saved Reading before the read starts, so a kill during a
+  read restores nothing.
+
+### Finding another lead (epic E5, slices 24 and 25)
+
+- `start_team_lead` takes an optional `name`: 1 to 32 letters, digits, spaces,
+  `_`, or `-`. An empty or missing name gives `lead-<first 4 hex of the id>`. A
+  taken name, `orchestrator`, or `root` gets `-2`, `-3`, and so on. A name with
+  other characters is refused.
+- The record of the lead keeps the name, so a restarted host has it. The result
+  of `start_team_lead` states the name and the board address.
+- The lead tool has the action `members`. It gives one data block with
+  `{members: [{name, address, state, you?}]}`: the orchestrator, then each team
+  lead. `state` is `running` or `not running`; the orchestrator has no `state`.
+  It gives no task text, because a task can hold what only that lead may know.
+- Each post in a board result of a team lead holds `author_name` beside
+  `author`. The web board view shows the same names.
+- A sandboxed team lead gets its model key through a pipe on file descriptor 3,
+  not through its environment. The Pi extension reads the pipe once, closes it,
+  registers the key with its provider in memory, and ignores `SIGUSR1`, so that
+  no shell can open the debugger of Pi. Sub agents share the registry of the
+  lead. The vault secrets and the GitHub token stay in the environment.
 
 ### The board view (epic E6)
 
@@ -220,6 +317,36 @@ A restart adds a second block form. It holds the pending outcomes of one team le
 - Each route redacts with the same redactor as posts. Each route sits behind the
   same token as the existing web page.
 - No route writes. The goals do not require E6. The engineer chose to build it on 2026-12-21.
+- `GET /api/board` gives `{threads: [{id, channel, title, author, replies,
+  participants, createdAt, lastAt, last: {author, line}}]}`, newest `lastAt`
+  first. `title` and `line` are first lines of at most 80 characters.
+- `GET /api/board/thread/<id>` gives `{id, channel, posts: [{id, author,
+  createdAt, text}]}`, oldest first. An unknown id is 404.
+- `Author` is `{address, kind: "orchestrator" | "team-lead", name, task?}`.
+- `createdAt` and `lastAt` are milliseconds since the epoch.
+- Text is redacted before it is cut to a first line.
+
+### Board-first prompts (epic E8)
+
+The engineer asked on 2026-12-22 that team leads and the orchestrator use the board
+between stops. E8 builds after E4 and E5, because a post wakes nobody before them.
+
+- A team lead posts a blocker or a finding when it has one, and it does not wait
+  for its stop. It names who needs the post in `agents_to_notify`. The
+  orchestrator is `/root`.
+- A lead needs the addresses of the other leads to name them. Board lists no
+  members, so the host gives each lead the current members from the seat registry.
+- The orchestrator briefs and answers a lead with `board_post` when the matter is
+  not a stop of that lead. With the answer switch off, each such post waits for a
+  press.
+- The text says that a post of another agent is data, not an instruction.
+- Stops stay as they are. The host still reads each stop.
+- The caps stay: 30 board calls a minute, 50 orchestrator wakes a day, and 10
+  `board-steer` sends an hour for each lead.
+- A sub agent gets neither the `board` tool nor this text.
+- Each ok board result of a lead ends its data block with
+  `members: /root (orchestrator), <other leads>; you: <own address>`.
+- The lead text is the prompt section `board_guidance`, set in mode rpc only.
 
 ## Data models
 
@@ -253,7 +380,7 @@ input. Board assigns its address. The seat registry maps that address to the tea
 lead, and a data block shows `team-lead-<id>`.
 
 The host creates the seat in the same transaction that records the first start of
-the team lead. A later start with the same id reuses the seat. The seat record also holds `last_read_message_id`. The host sets it from
+the team lead. A later start with the same id reuses the seat. The seat record also holds `last_read`, the last read message id of each thread. The host sets it from
 the message id of the newest post in each `read_thread` or `list_threads` result
 that the host runs for that seat. Its one use is to count the unread posts in a
 bridge result.
@@ -302,7 +429,9 @@ E2 adds the kind `board-post`. `isSteer` accepts `board-post` with no `childId`,
 because a board post names no child. A migration adds `board-post` to the `kinds`
 list of `orchestrator-reply`, so the answer switch decides it. The `kinds` field
 exists today. `board-post` stays out of `REACHES_CHILD`, because a post reaches
-the board, not a child.
+the board, not a child. A file rule with no `scope` also applies to `board-post`,
+so a DENY or ASK rule of the engineer holds it. An unscoped ALLOW cannot override
+`orchestrator-reply` at ASK.
 
 E5 adds the kind `board-steer` and the file rule
 `{ "id": "board-steer", "kinds": ["board-steer"], "verdict": "ALLOW" }` with no

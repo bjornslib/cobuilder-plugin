@@ -7,7 +7,7 @@ import { rm } from "node:fs/promises";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { sandboxArgv } from "../team_lead_sandbox/sandbox_argv.ts";
-import { listStudioFolder, readStudioFile, REMOTE_HOME, removeStudioPath, STUDIO, studioEnvValue, vaultValueOf, onStudio } from "./scenario_remote.ts";
+import { listStudioFolder, readStudioFile, REMOTE_HOME, removeStudioPath, STUDIO, studioEnvValue, vaultDir, vaultValueOf, onStudio } from "./scenario_remote.ts";
 
 export type StartedHost = { url: string; token: string; stop(): Promise<void> };
 
@@ -64,7 +64,7 @@ export function hostArgs(start: HostStart): string[] {
 	return [
 		hostScript(), "--store", start.storeFile, "--port", String(start.port),
 		"--model", `openrouter/${MODEL}`, "--inspector-model", `openrouter/${MODEL}`,
-		"--team-leads", STUDIO, "--vault-dir", `${REMOTE_HOME}/secrets`, "--pi-path", `${REMOTE_HOME}/pi-cli/node_modules/.bin/pi`,
+		"--team-leads", STUDIO, "--vault-dir", vaultDir(), "--pi-path", `${REMOTE_HOME}/pi-cli/node_modules/.bin/pi`,
 		"--sandbox", ...reposRoot, "--jobs-root", start.jobsRoot,
 		"--agent-template", `${REMOTE_HOME}/team-lead-agent`, "--nvm-dir", "/teamspace/studios/this_studio/.nvm",
 		...sandboxReadOnly().flatMap((folder) => ["--sandbox-ro", folder]),

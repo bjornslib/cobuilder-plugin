@@ -1,5 +1,5 @@
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import { defineDoc, defineDocFamily, type Harness } from "@earendil-works/pi-durable";
+import { defineDoc, defineDocFamily, type Harness, type Transaction } from "@earendil-works/pi-durable";
 import type { GateDecision, OrchestratorState } from "../steer_gate/steer_gate.ts";
 import { attentionLevel, type AttentionLevel } from "./attention_level.ts";
 
@@ -9,9 +9,10 @@ export const ATTENTION_ITEM_KIND = "priority.attention_item";
 /**
  * One attention item: the ASK or DENY of the steer gate that waits for the engineer. A host that knows the steer adds what the page shows:
  * the steer text, the reason, a number that counts every item that the store opened, and the time it opened (ms since the epoch).
+ * An item with no `childId` is a held board post of the orchestrator: no team lead, and its `text` is the post.
  */
 export type AttentionItem = {
-	childId: string;
+	childId?: string;
 	level: AttentionLevel;
 	verdict: "ASK" | "DENY";
 	ruleId: string;
@@ -62,12 +63,12 @@ const AttentionItems = defineDocFamily<AttentionItem, AttentionItem>({
  * Open the attention item of an ASK or a DENY, keyed by its action hash. Returns the item, or null when the action hash
  * already has an open item (nothing is then written). Throws on an ALLOW, which waits for nobody.
  */
-export async function openAttention(d: GateDecision, childId: string, deps: AttentionDeps): Promise<AttentionItem | null> {
+export async function openAttention(d: GateDecision, childId: string | undefined, deps: AttentionDeps): Promise<AttentionItem | null> {
 	if (d.verdict === "ALLOW") throw new Error(`An ALLOW decision opens no attention item (action ${d.actionHash})`);
 	if ((await deps.harness.snapshot(AttentionItems, d.actionHash, BACKGROUND_CONTEXT)) !== undefined) return null;
 	const item: AttentionItem = {
-		childId,
-		level: attentionLevel(deps.state().newestReadings[childId]),
+		...(childId === undefined ? {} : { childId }),
+		level: attentionLevel(childId === undefined ? undefined : deps.state().newestReadings[childId]),
 		verdict: d.verdict,
 		ruleId: d.ruleId,
 		actionHash: d.actionHash,
@@ -87,9 +88,12 @@ export async function openAttention(d: GateDecision, childId: string, deps: Atte
 
 /** Retire the item of an action hash, so the waiting-work report no longer lists it. */
 export async function closeAttention(harness: Harness, actionHash: string): Promise<void> {
-	await harness.commit(async (tx) => {
-		await tx.retireDoc(AttentionItems, actionHash);
-	}, BACKGROUND_CONTEXT);
+	await harness.commit((tx) => retireAttention(tx, actionHash), BACKGROUND_CONTEXT);
+}
+
+/** `closeAttention` inside a commit of the caller. */
+export async function retireAttention(tx: Transaction, actionHash: string): Promise<void> {
+	await tx.retireDoc(AttentionItems, actionHash);
 }
 
 /** The open item of an action hash, or undefined when the store has none open. */

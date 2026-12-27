@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fakeProcessPort } from "../test_support/process_port.ts";
+import { dotenvValues } from "./secret_vault.ts";
 import { loadReadVaultSecrets, loadSecretNames, OTHER_NAME, OTHER_VALUE, TOKEN, TOKEN_NAME, VAULT_DIR, VAULT_FILES, vaultFile } from "../test_support/secret_sharing_modules.ts";
 
 // Slice 24, Secrets by name: a goal or a steer names a vault secret as secret:NAME.
@@ -60,5 +61,11 @@ describe("readVaultSecrets", () => {
 		const machine = fakeProcessPort({ ...VAULT_FILES });
 		expect(await readVaultSecrets(machine.port, { vaultDir: VAULT_DIR, names: [] })).toEqual({ values: {}, missing: [] });
 		expect(machine.calls).toEqual([]);
+	});
+});
+
+describe("dotenvValues", () => {
+	it("gives no value for a model setting of the host: a model name is not a secret", () => {
+		expect(dotenvValues("PRIORITY_TEAM_LEAD_MODEL=openrouter/a/b\nexport PRIORITY_STOP_READER_MODEL=openrouter/c/d\nA_KEY=key-value-1\n")).toEqual(["key-value-1"]);
 	});
 });

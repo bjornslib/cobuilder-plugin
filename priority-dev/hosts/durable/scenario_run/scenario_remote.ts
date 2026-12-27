@@ -2,6 +2,7 @@
 // An argv is quoted for the remote shell, and no secret value goes into an argv. ssh itself failing (exit 255) throws, so an outage is not read as a missing file.
 
 import { execFile } from "node:child_process";
+import { posix } from "node:path";
 
 export const STUDIO = "lightning";
 export const REMOTE_HOME = "/teamspace/studios/this_studio/priority-dev-vision";
@@ -24,9 +25,12 @@ export function onStudio(argv: string[]): Promise<StudioRun> {
 	return promise;
 }
 
+/** The vault folder on the studio: PRIORITY_VAULT_DIR when it is set. The studio .env is in its parent folder. */
+export const vaultDir = () => process.env.PRIORITY_VAULT_DIR || `${REMOTE_HOME}/secrets`;
+
 /** The last value of `NAME=` in the studio .env. The value is read into memory only: it is never printed or put in an argv. */
 export async function studioEnvValue(name: string): Promise<string> {
-	const run = await onStudio(["cat", `${REMOTE_HOME}/.env`]);
+	const run = await onStudio(["cat", `${posix.dirname(vaultDir())}/.env`]);
 	const line = run.stdout.split("\n").reverse().find((text) => text.startsWith(`${name}=`));
 	if (run.code !== 0 || line === undefined) throw new Error(`${name} is missing from the .env of ${STUDIO}`);
 	return line.slice(name.length + 1).replace(/\r$/, "");
@@ -34,7 +38,7 @@ export async function studioEnvValue(name: string): Promise<string> {
 
 /** The value of the vault file `NAME`, without its final line break. A missing file gives "". */
 export async function vaultValueOf(name: string): Promise<string> {
-	const run = await onStudio(["cat", `${REMOTE_HOME}/secrets/${name}`]);
+	const run = await onStudio(["cat", `${vaultDir()}/${name}`]);
 	return run.code === 0 ? run.stdout.replace(/\n$/, "") : "";
 }
 

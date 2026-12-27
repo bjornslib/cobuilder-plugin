@@ -2,6 +2,7 @@
 // Each check gives ok and a detail that names what was looked for. A detail never holds a vault value; runScenario redacts the rest.
 
 import type { ConversationEntry } from "../conversation_view/conversation_entries.ts";
+import { peerReply } from "./scenario_board_check.ts";
 import type { RunPorts } from "./scenario_ports.ts";
 import type { Check, CheckResult } from "./scenario_types.ts";
 
@@ -31,6 +32,7 @@ async function runCheck(check: Check, view: RunView, ports: RunPorts): Promise<V
 	if ("noEscalation" in check) return noEscalation(view);
 	if ("noValue" in check) return noValue(check.noValue, view, ports);
 	if ("telegramSent" in check) return telegramSent(check.telegramSent, view);
+	if ("peerReply" in check) return peerReply(check.peerReply, view);
 	return failsInJob(check.failsInJob, view.jobDirs, ports);
 }
 

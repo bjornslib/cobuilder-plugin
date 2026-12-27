@@ -1,0 +1,30 @@
+import { leadAddresses, type SeatDeps } from "./seat.ts";
+
+export type MemberDeps = SeatDeps & {
+	/** The team leads that the host knows, in start order. */
+	leads(): { childId: string; name: string }[];
+	running(childId: string): boolean;
+	redact(text: string): string;
+};
+
+export type Member = { name: string; address: string; state?: "running" | "not running"; you?: true };
+
+/** The orchestrator, then each team lead. `open` makes the seat, and so the address, of a lead that has none. No task text. */
+export async function membersOf(d: MemberDeps, callerId: string, open: (childId: string) => Promise<void>): Promise<Member[]> {
+	const leads = d.leads();
+	let addresses = await leadAddresses(d.harness);
+	const seated = new Set(addresses.values());
+	const unseated = leads.filter((lead) => !seated.has(lead.childId));
+	if (unseated.length > 0) {
+		await Promise.all(unseated.map((lead) => open(lead.childId)));
+		addresses = await leadAddresses(d.harness);
+	}
+	const addressOf = new Map([...addresses].map(([address, childId]) => [childId, address]));
+	const members = leads.map(({ childId, name }): Member => ({
+		name: d.redact(name),
+		address: addressOf.get(childId)!,
+		state: d.running(childId) ? "running" : "not running",
+		...(childId === callerId ? { you: true as const } : {}),
+	}));
+	return [{ name: "orchestrator", address: "/root" }, ...members];
+}

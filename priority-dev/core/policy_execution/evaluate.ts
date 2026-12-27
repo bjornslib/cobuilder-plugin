@@ -8,7 +8,7 @@ import type { DeciderRule, RuleVerdict } from './policy_file'
 import { PRIORITY_POLICY, type Policy, type Rule, type Verdict } from './priority_policy'
 import { isSteer } from './unpressed_steer_decisions/unpressed_steer_rules'
 
-export type Action = { kind: string; payload: Record<string, unknown>; author: 'orchestrator' | 'human' }
+export type Action = { kind: string; payload: Record<string, unknown>; author: 'orchestrator' | 'human' | 'host' }
 
 // `newest` is the newest Reading of the child, with its hash. `readingHash` is the hash of the Reading that the action answers.
 export type State = { newest: { reading: Reading; readingHash: string } | null; readingHash: string; teamLeads?: string[] }

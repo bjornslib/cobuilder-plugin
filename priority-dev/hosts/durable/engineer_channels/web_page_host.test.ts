@@ -11,7 +11,7 @@ import type { WebPageState } from "../test_support/web_channel_modules.ts";
 // The model key is a placeholder: the orchestrator gets no input here, so nothing reaches the network.
 
 const SCRIPT = join(import.meta.dirname, "web_page_host.ts");
-const MODEL_KEY = "ollama-key-must-never-print-3c9e";
+const MODEL_KEY = "model-key-must-never-print-3c9e";
 const PAGE_URL = /http:\/\/(?:127\.0\.0\.1|localhost):(\d+)\/#token=([^\s]+)/;
 
 let dir: string;
@@ -37,7 +37,7 @@ async function startEntry(env: Record<string, string>): Promise<Started> {
 	expect(existsSync(SCRIPT), "engineer_channels/web_page_host.ts exists").toBe(true);
 	const { WEB_PAGE_TOKEN: _drop, ...inherited } = process.env;
 	const child = spawn(process.execPath, [SCRIPT, "--store", join(dir, "store.sqlite"), "--port", "0"], {
-		env: { ...inherited, OLLAMA_API_KEY: MODEL_KEY, ...env },
+		env: { ...inherited, OPENROUTER_API_KEY: MODEL_KEY, ...env },
 		stdio: ["ignore", "pipe", "pipe"],
 	});
 	children.push(child);

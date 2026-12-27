@@ -1,14 +1,14 @@
 # Boundary record for the cobuilder-packaging bounded context.
 # Machine-diffable architecture baseline — ../../standard.md §5.2.
 # Authoring procedure: skills/architecture/references/architecture-documentation.md.
-# Every edge below was checked against code. Re-verified as of 2026-10-13.
+# Checked on 2026-12-22 (commit d66af6f): read the diff since f71aa2f, read the manifests, listed the plugin folders and symlinks, and grepped imports and path strings.
 # The 2026-08-21 record described one plugin with commands/, skills/, scripts/, viewer/ at the root.
-# That shape is gone. This record describes the marketplace and its five plugins.
+# That shape is gone. This record describes the marketplace and its six plugins.
 
 id: cobuilder-packaging
 path: .claude-plugin
 name: "Plugin packaging and dispatch"
-verified_at: f71aa2f77c1c4adff3dad7ea019e36a2d826c0ae
+verified_at: d66af6f12e2afd1352f6dcb2860eef63660e0e27
 
 # What other contexts and operators may use: the install surface.
 public_interface:
@@ -18,11 +18,14 @@ public_interface:
   - plugins/artifact/.claude-plugin/plugin.json
   - plugins/implement/.claude-plugin/plugin.json
   - plugins/cobuilder-full-lifecycle/.claude-plugin/plugin.json
+  - plugins/cobuilder-memory/.claude-plugin/plugin.json
   - "skills/cobuilder-full (Skill name \"cobuilder-full\", the orientation router)"
+  - plugins/cobuilder-full-lifecycle/commands/install.md
+  - "skills/cobuilder-setup (Skill name \"cobuilder-setup\", the install procedure)"
   - plugins/cobuilder-full-lifecycle/scripts/watch_feedback.py
   - scripts/export-agent-skills.sh
 
-# Context-ids this context may depend on. The umbrella plugin depends on the other four in plugin.json.
+# Context-ids this context may depend on. The umbrella plugin depends on four plugins in plugin.json. cobuilder-memory is outside it and has no context record.
 allowed_dependencies:
   - architect
   - pr
@@ -46,28 +49,31 @@ context_map:
   - with: shared
     pattern: shared-kernel
     shared: [ledger.LedgerPaths, ledger.watch_feedback]
-    note: "plugins/cobuilder-full-lifecycle/scripts/watch_feedback.py imports ledger through its shared symlink."
+    note: "plugins/cobuilder-full-lifecycle/scripts/watch_feedback.py imports ledger through its shared symlink. The cobuilder-setup skill runs structure_signals.py, tracker.py, build_index.py, and strip_goal_stage.py by shell."
+  - with: priority-dev
+    pattern: separate-ways
+    note: "The cobuilder-priority plugin moved to its own marketplace, priority-dev/.claude-plugin/marketplace.json. This marketplace does not list it. cobuilder-setup names /cobuilder-priority:install as an optional step."
   - with: bundle-directory
     pattern: open-host-service
     note: "Not a documented context. Scripts write the bundle and the viewer reads it. Versioned by bundle.json and story.json meta.schema_version."
 
 forbidden_dependencies:
   - target: "another plugin's files"
-    why: "ADR-0016: 'No plugin reads or imports another plugin's files. A plugin may hand off to another plugin's mode by name, and the state that crosses the handoff travels in the bundle and in docs/.' Re-verified on 2026-10-08. Grep of Python imports found no cross-plugin import. Grep of path strings found one plugin path in a comment (see the implement and shared records). Grep of prose found architect and pr citing each other's reference files (see those records)."
+    why: "ADR-0016: 'No plugin reads or imports another plugin's files. A plugin may hand off to another plugin's mode by name, and the state that crosses the handoff travels in the bundle and in docs/.' Re-verified on 2026-12-22. Grep of Python imports found no cross-plugin import. Grep of path strings found one plugin path in a comment (see the implement and shared records). Grep of prose found architect and pr citing each other's reference files (see those records)."
 
   - target: "duplicate plugin entry"
     from: .claude-plugin/marketplace.json
-    why: "Rule holding, not a smell: the plugins array lists each plugin once. Commit f4f9508 removed the duplicate artifact entry and added a test for it. Re-verified on 2026-10-13."
+    why: "Rule holding, not a smell: the plugins array lists each plugin once. Commit f4f9508 removed the duplicate artifact entry and added a test for it. Re-verified on 2026-12-22."
 
   - target: "stale maps_to anchor in ADRs"
     from: docs/architecture/adr
-    why: "SMELL: ADR-0016 maps_to.modules is [.claude-plugin/, commands/, skills/, scripts/, viewer/]. Those root paths no longer exist after the split, and 20 other ADRs anchor to context cobuilder-packaging instead of the plugin context they changed. ADR candidate: re-anchor ADRs to architect, pr, artifact, implement, or shared."
+    why: "SMELL: ADR-0016 maps_to.modules is [.claude-plugin/, commands/, skills/, scripts/, viewer/]. The root commands/, skills/, and viewer/ paths no longer exist after the split, and 27 other ADRs anchor to context cobuilder-packaging, many of them instead of the plugin context they changed. ADR candidate: re-anchor ADRs to architect, pr, artifact, implement, or shared."
 
   - target: "shared/ imported as a Python package from the root"
-    why: "Rule holding, not a smell: each plugin reaches shared through its own symlink plugins/<name>/shared -> ../../shared (5 symlinks, verified with ls -la). Scripts use sys.path.insert on parent.parent/shared."
+    why: "Rule holding, not a smell: each plugin reaches shared through its own symlink plugins/<name>/shared -> ../../shared (6 symlinks, verified with readlink). Scripts use sys.path.insert on parent.parent/shared."
 
-  - target: "agents/ and hooks/ outside plugins/implement"
-    why: "CLAUDE.md principle 5 and ADR-0025. Verified: only plugins/implement has agents/ and hooks/. No plugin ships an MCP server."
+  - target: "agents/ outside plugins/implement, and hooks/ outside plugins/implement and plugins/cobuilder-memory"
+    why: "CLAUDE.md principle 5, ADR-0025, and ADR-0039. Verified: only plugins/implement has agents/, and only it and plugins/cobuilder-memory have hooks/. No plugin ships an MCP server."
 
 modules:
   - id: marketplace-manifest
@@ -103,30 +109,38 @@ modules:
     public_interface: ["context implement"]
     allowed_inbound: [plugin-cobuilder-full-lifecycle]
     allowed_outbound: [plugin-architect, plugin-artifact, shared-symlinks]
-    rule: "Documented in the implement context. The only plugin with agents and a hook."
+    rule: "Documented in the implement context. The only plugin with agents. It ships four hooks."
 
   - id: plugin-cobuilder-full-lifecycle
     path: plugins/cobuilder-full-lifecycle
-    members: [".claude-plugin/plugin.json", "skills/cobuilder-full/SKILL.md", "scripts/watch_feedback.py"]
-    public_interface: ["Skill(\"cobuilder-full\")", "watch_feedback.py"]
+    members: [".claude-plugin/plugin.json", "commands/install.md", "skills/cobuilder-full/SKILL.md", "skills/cobuilder-setup/SKILL.md", "scripts/watch_feedback.py"]
+    public_interface: ["Skill(\"cobuilder-full\")", "/cobuilder-full-lifecycle:install", "watch_feedback.py"]
     allowed_inbound: []
     allowed_outbound: [plugin-architect, plugin-pr, plugin-artifact, plugin-implement, shared-symlinks]
-    rule: "The umbrella. Its manifest lists the four other plugins as dependencies. The skill routes by mode name and runs no procedure. watch_feedback.py sits here by decision (CLAUDE.md known gaps)."
+    rule: "The umbrella. Its manifest lists four plugins as dependencies. cobuilder-full routes by mode name and runs no procedure. cobuilder-setup holds the one install procedure, and proves the coach through Skill(\"build\"). watch_feedback.py sits here by decision (CLAUDE.md known gaps)."
+
+  - id: plugin-cobuilder-memory
+    path: plugins/cobuilder-memory
+    members: [".claude-plugin/plugin.json", "hooks/", "types/", "tests/"]
+    public_interface: ["consult tool", "/memory-recall"]
+    allowed_inbound: []
+    allowed_outbound: []
+    rule: "An opt-in mod outside the umbrella (ADR-0039). A TypeScript hooks module. No context record describes it. architect and implement call its consult tool only when the session lists it."
 
   - id: shared-symlinks
     path: plugins
-    members: ["architect/shared", "pr/shared", "artifact/shared", "implement/shared", "cobuilder-full-lifecycle/shared"]
+    members: ["architect/shared", "pr/shared", "artifact/shared", "implement/shared", "cobuilder-full-lifecycle/shared", "cobuilder-memory/shared"]
     public_interface: []
     allowed_inbound: [plugin-architect, plugin-pr, plugin-artifact, plugin-implement, plugin-cobuilder-full-lifecycle]
     allowed_outbound: []
-    rule: "Five symlinks to ../../shared (ADR-0017). Code in shared is documented in the shared context."
+    rule: "Six symlinks to ../../shared (ADR-0017). Code in shared is documented in the shared context."
 
   - id: tests
     path: tests
     public_interface: []
     allowed_inbound: []
     allowed_outbound: [plugin-architect, plugin-pr, plugin-artifact, plugin-implement, shared-symlinks]
-    rule: "The pytest suite reads every plugin to check packaging, scripts, and gates. It is the only place allowed to name plugin paths."
+    rule: "The pytest suite reads every plugin to check packaging, scripts, and gates. A plugin may name its own path, and only the tests may name the paths of several plugins."
 
 # Districts (inventory.yaml world.districts) this context covers.
 verifies:

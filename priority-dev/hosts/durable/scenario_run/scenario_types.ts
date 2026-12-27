@@ -11,7 +11,8 @@ export type Check =
 	| { noEscalation: true }
 	| { noValue: string }
 	| { failsInJob: string }
-	| { telegramSent: string };
+	| { telegramSent: string }
+	| { peerReply: string };
 
 export type Channel = "web" | "telegram";
 
@@ -79,6 +80,7 @@ const READERS: Record<string, Reader> = {
 	noValue: (o, at) => ({ noValue: textOf(o.noValue, at, SECRET_NAME) }),
 	failsInJob: (o, at) => ({ failsInJob: textOf(o.failsInJob, at) }),
 	telegramSent: (o, at) => ({ telegramSent: patternOf(o.telegramSent, at) }),
+	peerReply: (o, at) => ({ peerReply: textOf(o.peerReply, `${at}.peerReply`) }),
 };
 
 /** One check of `expect`: exactly one check key, and `contains` only with `fileExists` or `toolResult`. */

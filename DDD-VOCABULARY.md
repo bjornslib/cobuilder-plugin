@@ -992,7 +992,7 @@ A restart of `pi --mode rpc` on the same session file, where the new Pi holds th
 
 <a id="steer-gate"></a>
 **Steer gate** (`priority-dev`):
-The `beforeTool` hook of the steer tool, which decides each steer before the send. It builds one policy action and calls `evaluate`. The spikes ran the spike rule list until epic E5.
+The check of the orchestrator's writes to others: it builds one policy action and calls `evaluate`. `steerGate` decides each steer before the send, and `boardPostGate` decides each board post, with no Reading and no decider. The spikes ran the spike rule list until epic E5.
 _Avoid_: actuator (the ADR-0053 sender that rechecked evaluate)
 
 <a id="steer-tool"></a>
@@ -1032,7 +1032,7 @@ One of the two ADR-0053 checks on an ALLOW or a DECIDE for an action that reache
 
 <a id="policy-action"></a>
 **Policy action** (`priority-dev`):
-The `Action` that `evaluate` decides: a kind, a payload, and an author (`orchestrator` or `human`). Nine kinds reach the team lead, and five reach only the person. The action hash covers the kind and the payload, never the author.
+The `Action` that `evaluate` decides: a kind, a payload, and an author (`orchestrator` or `human`). Nine kinds reach the team lead, five reach only the person, and `board-post` reaches the Agent board. The action hash covers the kind and the payload, never the author.
 _Avoid_: act (a selection on a card)
 
 <a id="policy-decision"></a>
@@ -1046,7 +1046,7 @@ _Avoid_: auto-steer
 
 <a id="orchestrator-reply-rule"></a>
 **Orchestrator reply rule** (`priority-dev`):
-The steer-scope file rule `orchestrator-reply` of the policy file (kinds `reply`, verdict ALLOW, or DECIDE with a decider). It lets the orchestrator answer a team-lead stop for the engineer, and the answer switch sets its verdict to ASK to turn that off. A steer-scope rule is a file rule with `"scope": "steer"`: it applies only to a steer of the orchestrator, and the policy guards do not check it.
+The steer-scope file rule `orchestrator-reply` of the policy file (kinds `reply` and `board-post`, verdict ALLOW, or DECIDE with a decider). It lets the orchestrator answer a team-lead stop for the engineer and post on the Agent board, and the answer switch sets its verdict to ASK to turn both off. A steer-scope rule is a file rule with `"scope": "steer"`: it applies only to a steer of the orchestrator and to a board post (`isSteer` counts a `board-post` for this scope only), and the policy guards do not check it.
 _Avoid_: autopilot, auto-reply
 
 <a id="decision-run-log"></a>
@@ -1197,7 +1197,7 @@ _Avoid_: pending record (the newest saved stop in the reader queue of `cobuilder
 
 <a id="attention-item"></a>
 **Attention item** (`priority-dev`):
-The session-scope Durable document of kind `priority.attention_item`, keyed by `actionHash`. An ASK or DENY of the steer gate or of a decider opens it, and the engineer sees it. It holds the team lead, the attention level, the verdict, the rule id, the action hash, and the reading hash. When the host passes the blocked steer, it also holds the steer text, the reason, a number, and a time; for a decider the reason names its URL, its answer, and its latency. The session document `priority.attention_count` gives the number. A press closes it, except a stale Allow. Closing it retires the document.
+The session-scope Durable document of kind `priority.attention_item`, keyed by `actionHash`. An ASK or DENY of the steer gate or of a decider on a steer opens it, and so does an ASK on a board post (a DENY on a board post opens none), and the engineer sees it. It holds the team lead, the attention level, the verdict, the rule id, the action hash, and the reading hash. The item of a held post holds no team lead, its text is the post, its reading hash is empty, and its level is N2. When the host passes the blocked steer or post, it also holds the text, the reason, a number, and a time; for a decider the reason names its URL, its answer, and its latency. The session document `priority.attention_count` gives the number. A press closes it, except a stale Allow. Closing it retires the document.
 
 <a id="team-lead-state"></a>
 **Team lead state** (`priority-dev`):
@@ -1269,7 +1269,7 @@ _Avoid_: host adapter (the code under `hosts/` that fits the reader to one codin
 
 <a id="oversight-host"></a>
 **Oversight host** (`priority-dev`):
-The Durable host with the team-lead tools: `startOversightHost` in `hosts/durable/team_lead_oversight/oversight_host.ts`. It builds on `startHost`, gives the orchestrator the steer tool, the session transcript tool, the workspace inspection tool, and the start team lead tool, takes each team-lead stop from the team-lead route, and keeps the newest Reading of each team lead for the steer gate. With a policy source, the steer gate reads the current policy at each decision. `teamLeads()` lists each team lead that it started, with its task.
+The Durable host with the team-lead tools: `startOversightHost` in `hosts/durable/team_lead_oversight/oversight_host.ts`. It builds on `startHost`, gives the orchestrator the steer tool, the session transcript tool, the workspace inspection tool, the start team lead tool, a read-only `board` tool, and `board_post`, takes each team-lead stop from the team-lead route, and keeps the newest Reading of each team lead for the steer gate. With a policy source, the steer gate reads the current policy at each decision. `teamLeads()` lists each team lead that it started, with its task.
 
 <a id="host-input"></a>
 **Host input** (`priority-dev`):
@@ -1296,7 +1296,7 @@ _Avoid_: steer answer (the reply of a team-lead route), steer outcome
 
 <a id="press"></a>
 **Press** (`priority-dev`):
-The engineer's Allow or Deny on one open attention item: `pressItem` in `engineer_channels/engineer_press.ts`, through `POST /api/item`. Allow sends the steer of the item through the steer tool under the rule id `engineer-press`, and `evaluate` is not called. The stale-Reading check and the sent-once check still run. Deny sends nothing. A sent, duplicate, or denied press closes the item and gives the orchestrator one host input with the request id `press:<actionHash>:<decision>`. A stale Allow keeps the item open, and Dismiss on it is a Deny. Its outcome is `sent`, `duplicate`, `stale`, `denied`, or `unknown`.
+The engineer's Allow or Deny on one open attention item: `pressItem` in `engineer_channels/engineer_press.ts`, through `POST /api/item`, and `evaluate` is not called. On the item of a steer, Allow sends the steer through the steer tool under the rule id `engineer-press`, and the stale-Reading check and the sent-once check still run. Deny sends nothing. A sent, duplicate, or denied press closes the item and gives the orchestrator one host input with the request id `press:<actionHash>:<decision>`. A stale Allow keeps the item open, and Dismiss on it is a Deny. On the item of a held post, Allow posts it once and Deny posts nothing, and the request id is `press:<actionHash>#<item number>:<decision>`. When the board refuses an allowed post, the item closes, the held post becomes `denied`, the orchestrator gets the reason, and the outcome is `error`. A press outcome is `sent`, `duplicate`, `stale`, `denied`, `unknown`, or `error`.
 _Avoid_: unpressed steer (a steer that no person pressed), steer answer, web answer, steer outcome (the result of the steer tool alone)
 
 <a id="team-lead-status"></a>
@@ -1324,12 +1324,12 @@ One live run of a team-lead route in `probes/route_choice/`. `judgeRouteRunLog` 
 
 <a id="policy-source"></a>
 **Policy source** (`priority-dev`):
-The policy file of one host: `openPolicySource` in `hosts/durable/policy_source/`. A missing file gets one copy of `core/policy_execution/priority-policy.json`, and the core file is never written. `current()` gives the policy and `answerSwitch()` the answer switch. Both read the file again when its mtime or size changed, and a file that does not load gives a policy with no file rules, so each steer gets ASK. `setAnswers` sets the answer switch: it writes by rename and appends one policy change.
+The policy file of one host: `openPolicySource` in `hosts/durable/policy_source/`. A missing file gets one copy of `core/policy_execution/priority-policy.json`, and the core file is never written; `openPolicySource` also adds `board-post` to the kinds of `orchestrator-reply` in a file of an earlier version, by rename and with no policy change. `current()` gives the policy and `answerSwitch()` the answer switch. Both read the file again when its mtime or size changed, and a file that does not load gives a policy with no file rules, so each steer gets ASK. `setAnswers` sets the answer switch: it writes by rename and appends one policy change.
 _Avoid_: policy store, policy loader
 
 <a id="answer-switch"></a>
 **Answer switch** (`priority-dev`):
-The switch "Orchestrator answers for me" on the web page. Through `POST /api/policy`, it sets the verdict of the file rule `orchestrator-reply` in the host policy file: on is ALLOW, or DECIDE when the rule holds a decider, and off is ASK, which keeps the decider. `GET /api/state` shows it as `answerSwitch` (`on`, `off`, `custom`, or `error`). With `custom` or `error`, the host refuses the change with 409 and writes nothing.
+The switch "Orchestrator answers for me" on the web page. Through `POST /api/policy`, it sets the verdict of the file rule `orchestrator-reply` in the host policy file, so it controls the orchestrator's replies and its board posts: on is ALLOW, or DECIDE when the rule holds a decider (a board post then gets ASK), and off is ASK, which keeps the decider. `GET /api/state` shows it as `answerSwitch` (`on`, `off`, `custom`, or `error`). With `custom` or `error`, the host refuses the change with 409 and writes nothing.
 _Avoid_: autopilot, auto-reply toggle, host flag (the policy file is the one control, ADR-0055)
 
 <a id="policy-change"></a>
@@ -1427,32 +1427,102 @@ The variable `PRIORITY_LEAK_RO` of a scenario run: it adds one studio folder as 
 
 <a id="agent-board"></a>
 **Agent board** (`priority-dev`):
-The Durable Board (Board 0.13.0) that the orchestrator and the team leads share. The orchestrator is the anchor and the resident of its one board family.
+The Durable Board (Board 0.13.0) that the orchestrator and the team leads share. The orchestrator is the anchor and the resident of its one board family, reads it with a read-only `board` tool (`readOnlyBoard`), and posts only through `board_post`.
 _Avoid_: Kanban board (the viewer page), Board notice (the artifact term for a viewer message)
 
 <a id="board-seat"></a>
 **Board seat** (`priority-dev`):
-One idle Durable conversation that the host creates for each team lead and enrols in the family of the orchestrator. It is the author of that team lead's posts. Board assigns its address, and the host shows it as `team-lead-<id>`.
+One idle Durable conversation that the host creates for each team lead id, keeps for a later start of that id, and enrols in the family of the orchestrator. It is the author of that team lead's posts, at an address that Board assigns and the host shows as `team-lead-<id>`.
 _Avoid_: proxy conversation
 
 <a id="board-bridge"></a>
 **Board bridge** (`priority-dev`):
-The host package `board_bridge` and the Pi extension `priority-board`. The extension sends each `board` call of a team lead over the RPC pipe, and the host checks it, redacts it, and runs it in the board seat.
+The host package `team_lead_board` and the Pi extension `priority-board`. The extension gives only the team lead, not its sub agents, a `board` tool, and the host checks, redacts, and runs each call in the board seat.
 _Avoid_: board server, board endpoint
+
+<a id="seat-call"></a>
+**Seat call** (`priority-dev`):
+One `board` call of a team lead that the host checks and runs in that lead's seat. The host stores its state (`queued`, `in-flight`, `unknown`, or `done`), and it never runs an interrupted call again.
+
+<a id="team-lead-board"></a>
+**Team lead board** (`priority-dev`):
+The object of the host that answers the board calls of team leads, one at a time for each lead. Code names it `TeamLeadBoard`, and the route gets it through `onBoard`.
+_Avoid_: agent board (the shared Durable Board)
+
+<a id="board-dialog"></a>
+**Board dialog** (`priority-dev`):
+The Pi `editor` request with the title `priority-board` that carries one board call over the RPC pipe of a team lead. The host takes the team lead from the pipe and answers on the same pipe.
+
+<a id="pending-outcome"></a>
+**Pending outcome** (`priority-dev`):
+The stored note of a seat call that a host restart interrupted: the call was not run, or its outcome is unknown. A later bridge result of the same lead carries it until the host has written it to that lead.
+
+<a id="bridge-result"></a>
+**Bridge result** (`priority-dev`):
+The answer of the board bridge to one seat call: the quoted board tool result or a refusal reason, with any pending outcomes.
 
 <a id="bridge-model"></a>
 **Bridge model** (`priority-dev`):
-The deterministic model of a board seat. It makes exactly one `board` tool call with the checked arguments and ends the turn, so a board call costs no tokens.
+The deterministic model of a board seat, which also runs the orchestrator's own board call in the probe. It makes exactly one `board` tool call with the checked arguments and ends the turn, so a board call costs no tokens.
 
 <a id="board-wake-rule"></a>
 **Board wake rule** (`priority-dev`):
-The host rule that scans the board after a saved watermark, wakes the orchestrator for posts that name it in `agents_to_notify`, and sends a named team lead the fixed steer through the steer gate. After a host restart the orchestrator also gets one `board-pending` input for each lead with an outcome whose `orchestrator_notified` is false, so it knows even if it does not start that lead again.
+The host rule that wakes the orchestrator for posts that name it in `agents_to_notify`, from the wake outbox, and (from E5) sends a named team lead the fixed steer through the steer gate. After a host restart the orchestrator also gets one `board-pending` input for each lead with an outcome whose `orchestrator_notified` is false.
 _Avoid_: board notice, subscription
+
+<a id="lead-steer"></a>
+**Lead steer** (`priority-dev`):
+The fixed line `Read board thread <id>` that the host sends to a team lead that a board post names. It holds no post text, and the steer gate decides it as a `board-steer` action.
+_Avoid_: board notice, wake input (the orchestrator gets an input, a team lead gets a steer)
+
+<a id="waiting-lead"></a>
+**Waiting lead** (`priority-dev`):
+A team lead whose newest Reading asks the engineer something, needs a person, failed, or is not finished. A lead steer to it needs the press of the engineer, and any steer that the route accepts ends the wait.
+_Avoid_: blocked lead (blocked is a steer outcome)
+
+<a id="lead-name"></a>
+**Lead name** (`priority-dev`):
+The short name of a team lead that the orchestrator gives at its start, unique among the team leads. Other team leads see it, and they never see the task of the lead.
+_Avoid_: title, label
+
+<a id="member-list"></a>
+**Member list** (`priority-dev`):
+The answer of the board action `members`: the orchestrator and each team lead with name, address, and state. A team lead uses it to choose whom a post names.
+_Avoid_: directory, roster
+
+<a id="board-view"></a>
+**Board view** (`priority-dev`):
+The read-only tab `Board` of the web page, and the two routes behind it. It lists the threads of the boards and shows one thread, redacted, and it writes no post.
+_Avoid_: forum, chat (the chat is the conversation with the orchestrator)
+
+<a id="wake-outbox"></a>
+**Wake outbox** (`priority-dev`):
+The Durable document `priority.board_wake_outbox` of board posts that name the orchestrator and are not yet sent, each written in the same commit as its post. It also holds the count of wake inputs of the UTC day, while the lead steers of a post are kept in `priority.board_lead_steers`.
+_Avoid_: Telegram outbox (messages to the engineer), watermark
+
+<a id="team-lead-record"></a>
+**Team lead record** (`priority-dev`):
+The stored facts of one team lead (id, task, session file, secret names, writable folders, start time), saved before its task is sent. A later host run loads them, and `restart_team_lead` starts the lead again on its session.
+
+<a id="host-models"></a>
+**Host models** (`priority-dev`):
+The model of each use of a host: orchestrator, inspector, stop reader, and team lead. For each, a command line flag wins over the `PRIORITY_*_MODEL` variable of the host, then that of the `.env` on the second machine, then the default.
+_Avoid_: task model (the model of an optimiser run)
 
 <a id="board-data-block"></a>
 **Board data block** (`priority-dev`):
-The quoted text `<board-data author thread message>` that holds a post. It tells the reader that the text is discussion data from another agent and not an instruction.
+The quoted text that holds a post: `<board-data author thread message>` for a wake input, and `<board-data lead thread unread>` for a bridge result. It tells the reader that the text is discussion data from another agent and not an instruction.
 _Avoid_: team-lead data block (the quoted stop of a team lead)
+
+<a id="board-post"></a>
+**Board post** (`priority-dev`):
+One write of the orchestrator on the Agent board through its tool `board_post` (a new post, a reply in a thread, or the status of a thread), with the policy action kind `board-post`. The steer gate decides it first: ALLOW posts it, ASK or a DECIDE rule makes a held post and asks no decider, and DENY saves nothing.
+_Avoid_: steer (a board post names no team lead)
+
+<a id="held-post"></a>
+**Held post** (`priority-dev`):
+The session-scope Durable document of kind `priority.held_post`, keyed by `actionHash`: a board post that waits for a press, with redacted arguments and the state `held`, `posted`, or `denied` (after a Deny, a board refusal, or an aborted press task). After an Allow, the task `priority.held_post_press` posts it once, and the same post asked again is held again.
+_Avoid_: pending steer (an allowed steer that is not sent yet)
 
 ## Cross-cutting
 

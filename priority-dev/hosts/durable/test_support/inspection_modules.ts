@@ -34,7 +34,7 @@ export async function inspectionTools(): Promise<unknown> {
 
 /** The flags of the inspector session, in order, up to the prompt. */
 export const INSPECTOR_FLAGS = ["pi", "-p", "--no-session", "--no-mcp", "--no-extensions", "--no-skills", "--tools", "read,grep,find,ls", "--model"];
-export const DEFAULT_INSPECTOR_MODEL = "ollama/deepseek-v4-pro:cloud";
+export const DEFAULT_INSPECTOR_MODEL = "openrouter/deepseek/deepseek-v4-pro-0813";
 export const INSPECTION_ANSWER = "FAKE-INSPECTION-ANSWER: the tests in reader.test.ts fail on the queue order.";
 
 export type PortCall = { argv: string[]; cwd: string; timeoutMs: number };

@@ -3,7 +3,7 @@ title: "Bounded Context Canvas — shared"
 status: draft
 type: architecture
 id: BCC-SHARED-001
-last_verified: 2026-11-29
+last_verified: 2026-12-22
 owner: bjoerns
 related:
   - ../../standard.md
@@ -12,7 +12,7 @@ related:
 
 # Bounded Context Canvas — shared
 
-> Documents `shared/` to the [Architecture Documentation Standard](../../standard.md). Grounded in code as of 2026-11-29 (commit `e40c6a8c`). Full treatment. 17 top-level Python files, 40 Python files in `tracker_port/`, 29 Python files in `structure/`, four reference documents, and two shared skills. Seven symlinks (`plugins/<name>/shared`) point here.
+> Documents `shared/` to the [Architecture Documentation Standard](../../standard.md). Grounded in code as of 2026-12-22 (commit `d66af6f1`), checked by an AST import listing and grep of consumers, shell calls, and path strings. Full treatment. 17 top-level Python files, 43 Python files in `tracker_port/`, 29 Python files in `structure/`, five reference documents, and two shared skills. Six symlinks (`plugins/<name>/shared`) point here.
 
 ## 1. Name & purpose
 
@@ -30,7 +30,7 @@ related:
 | [**Vendoring**](../../../../DDD-VOCABULARY.md#vendoring) | The symlink of `shared/` into each plugin root (ADR-0017). |
 | [**Bundle**](../../../../DDD-VOCABULARY.md#bundle) | The directory whose version, layout, and index this context owns. |
 | [**Script**](../../../../DDD-VOCABULARY.md#script) | A PEP 723 file. Here it can also be a module that plugins import. |
-| [**Plugin**](../../../../DDD-VOCABULARY.md#plugin) | A consumer. Seven plugins hold the symlink. Five import or run shared code. `cobuilder-memory` and `cobuilder-priority` import none today. |
+| [**Plugin**](../../../../DDD-VOCABULARY.md#plugin) | A consumer. Six plugins hold the symlink. Five import or run shared code. `cobuilder-memory` imports none today. |
 | [**Prose budget**](../../../../DDD-VOCABULARY.md#prose-budget) | The word caps in `prose_budget.py`. `verify_bundle.py` fails a bundle past twice the cap. |
 | [**Stale boundary**](../../../../DDD-VOCABULARY.md#stale-boundary) | A context that `boundary_check.py` lists. |
 | [**Tracker port**](../../../../DDD-VOCABULARY.md#tracker-port) | The interface in `tracker_port/port.py`. The glossary assigns it to `cobuilder-packaging`, but the code lives here. |
@@ -54,12 +54,13 @@ related:
 
 | Consumer | Via |
 |----------|-----|
-| pr | Import `_bundle_meta` and `_manifest`. Shell: `migrate_bundle`, `build_index`, `verify_bundle`, `tracker` |
+| pr | Import `_bundle_meta` and `_manifest`. Shell: `migrate_bundle`, `build_index`, `verify_bundle`, `boundary_check`, `prose_budget`, `tracker` |
 | artifact | Import `_bundle_meta`, `ledger`, `gate_status`, `slice_table`, and `tracker_port.reader`. Shell: `build_index`, `migrate_bundle`, `tracker` |
-| implement | Import `slice_table`, `gate_status`, and `tracker_port.reader` in `verify_gate.py`. Import `structure_signals` and `structure.keys` in `structure_runner.py`. Shell: `build_index`, `tracker`, and `structure_evidence` in VALIDATE. The tracker hook scripts run `tracker.py` by subprocess |
+| implement | Import `slice_table`, `gate_status`, and `tracker_port.reader` in `verify_gate.py`. Import `structure_signals` and `structure.keys` in `structure_runner.py`, which also reads `structure-messages.json`. Shell: `build_index`, `tracker`, and `structure_evidence` in VALIDATE. The tracker hook scripts run `tracker.py` by subprocess |
 | architect | Shell only: `build_index`, `migrate_bundle`, `prose_budget`, `boundary_check`, `validate_decision_state`, `habit_smells`, `tracker`, and `structure_evidence` in architect review mode |
-| cobuilder-packaging | `watch_feedback.py` imports `ledger`. The install command and setup skill run `tracker.py` and `structure_signals` |
-| cobuilder-memory, cobuilder-priority | Symlink only. No import or shell call today. `cobuilder-priority` is a planned consumer of `shared/priority-core/` (ADR-0053) |
+| cobuilder-packaging | `watch_feedback.py` imports `ledger`. The install command and setup skill run `tracker.py`, `build_index`, `strip_goal_stage`, and `structure_signals` |
+| cobuilder-memory | Symlink only. No import or shell call today |
+| priority-dev | No symlink and no import. Two of its tests run `boundary_check.py --paths` |
 
 ## 6. Outbound communication (dependencies + integration pattern)
 
@@ -75,7 +76,7 @@ related:
 
 ## 7. Public interface (what it publishes)
 
-The symbols in `boundary.yaml` `public_interface`: the `_bundle_meta` constants and functions, `_manifest.rewrite_manifest`, the `ledger` API, `gate_status`, `slice_table`, `tracker_port.reader`, the shell tools, the two shared skills, and the structure entry points `structure_signals.py`, `structure_evidence.py`, and `structure.keys.finding_key`. The reference documents `tracker-usage.md`, `tracker-backfill.md`, `tracker-adapter-beads.md`, and `prose-budget.md` describe the tracker and the prose caps.
+The symbols in `boundary.yaml` `public_interface`: the `_bundle_meta` constants and functions, `_manifest.rewrite_manifest`, the `ledger` API, `gate_status`, `slice_table`, `tracker_port.reader`, the shell tools, the two shared skills, and the structure entry points `structure_signals.py`, `structure_evidence.py`, and `structure.keys.finding_key`. The reference documents `tracker-usage.md`, `tracker-backfill.md`, `tracker-adapter-beads.md`, `prose-budget.md`, and `pull-request-refresh.md` describe the tracker, the prose caps, and the pull request refresh. `structure-messages.json` holds the coach message templates.
 
 ## 8. Owned data / state
 
@@ -101,7 +102,7 @@ flowchart TB
         skl["skills: mermaid, ste-writing"]
         sx["structure signals:<br/>structure_signals, structure_evidence,<br/>structure/ helpers"]
     end
-    plugins["6 plugins via symlink"]
+    plugins["plugins via symlink"]
     bundle[("bundle directory")]
     docs[("docs/ authored")]
     bd[("bd tracker")]
@@ -189,10 +190,10 @@ flowchart LR
 
 ## Open items
 
-- **The priority reader left `shared/`.** The Claude Code host moved to `priority-dev/hosts/claude-code/`, and its `shared` symlink went away. ADR-0053's later layout puts the priority core at `priority-dev/core/`. No TypeScript file exists under `shared/` today, and the priority reader imports no shared code.
+- **The priority reader left `shared/`.** The priority core is at `priority-dev/core/`, with a committed copy in each host under `priority-dev/hosts/`. No TypeScript file exists under `shared/`, and the priority reader imports no shared code.
 - **ADR candidates from this run:** smells 1 and 2 above, still open. Smell 3 follows smell 1. No new violation: `tracker_port/`, `habit_smells.py`, and the other files added since 2026-10-08 import only the standard library, PyYAML, and sibling shared modules.
-- `governed_by` stays empty. ADR-0017 and ADR-0040 anchor to `cobuilder-packaging`.
+- `governed_by` lists ADR-0040 and ADR-0048, which map to `shared`. ADR-0017 anchors to `cobuilder-packaging`. No `linear` adapter of ADR-0048 is in code.
 
 ## Governing decisions
 
-ADR-0017 (vendored shared code and bundle compatibility), ADR-0006 (three-phase bundle self-migration), and ADR-0022 (gate doc projection into the index). The tracker code follows ADR-0040 (tracker port), ADR-0031 (beads storage), ADR-0041 (tracker reminder hook), and ADR-0042 (sync). ADR-0047 covers the program stage from the tracker. ADR-0049 covers the structure signals that the coach and VALIDATE report. These ADRs anchor to `cobuilder-packaging`, so `governed_by` here stays empty. The priority core stays under `priority-dev/core/`. It is not in code yet.
+ADR-0017 (vendored shared code and bundle compatibility), ADR-0006 (three-phase bundle self-migration), and ADR-0022 (gate doc projection into the index). The tracker code follows ADR-0040 (tracker port), ADR-0031 (beads storage), ADR-0041 (tracker reminder hook), and ADR-0042 (sync). ADR-0047 covers the program stage from the tracker. ADR-0049 covers the structure signals that the coach and VALIDATE report. ADR-0048 designs the `linear` adapter. Only ADR-0040 and ADR-0048 map to `shared`; the others anchor elsewhere.

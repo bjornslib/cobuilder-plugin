@@ -15,7 +15,7 @@ import type { OrchestratorTuning } from "../orchestrator_tuning/tuned_orchestrat
 import { recomputeScore } from "../orchestrator_tuning/saved_answers.ts";
 import { readTuning } from "../orchestrator_tuning/tuned_score_run.ts";
 import { checkQuestionSet, parseQuestionSet } from "../team_lead_question.ts";
-import { DEFAULT_INSPECTOR_MODEL } from "../../../hosts/durable/workspace_inspection/workspace_inspection.ts";
+import { DEFAULT_MODELS } from "../../../hosts/durable/model_settings/host_models.ts";
 import { inspectionAnswer, type InspectionMode } from "./inspection_answer.ts";
 import { renderInspectionReport, type InspectionCounts } from "./inspection_report.ts";
 import { processPort as localProcessPort } from "./local_process_port.ts";
@@ -82,7 +82,7 @@ async function main(args: string[]): Promise<number> {
 	const { flags, mode } = inputs;
 	const model = option(args, "--model") ?? DEFAULT_MODEL;
 	const judge = option(args, "--judge") ?? defaultJudge();
-	const inspectorModel = option(args, "--inspector-model") ?? DEFAULT_INSPECTOR_MODEL;
+	const inspectorModel = option(args, "--inspector-model") ?? DEFAULT_MODELS.inspector;
 	const tmpRoot = option(args, "--tmp") ?? mkdtempSync(join(tmpdir(), "workspace-inspection-"));
 	const inspect = inspectionAnswer(inputs.tuning, { ports: await portFromEnvironment(), inspectorModel, tmpRoot, mode });
 	const answer: AnswerFunction = async (...call) => {

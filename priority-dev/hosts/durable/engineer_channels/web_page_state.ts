@@ -4,7 +4,8 @@ import type { ConversationId } from "@earendil-works/pi-durable";
 import type { AttentionItem } from "../attention_notification/attention_item.ts";
 import type { AnswerSwitch, PolicySource } from "../policy_source/policy_source.ts";
 import { redactStrings } from "../secret_sharing/secret_redaction.ts";
-import { type OversightHost, type StartedTeamLead, STEER_RESULT } from "../team_lead_oversight/oversight_host.ts";
+import type { OversightHost, StartedTeamLead } from "../team_lead_oversight/oversight_host.ts";
+import { STEER_RESULT } from "../team_lead_oversight/oversight_tools.ts";
 import { waitingWorkReport } from "../waiting_work_report/waiting_work_report.ts";
 import { TELEGRAM_INTRO } from "./telegram_channel.ts";
 import { WEB_ANSWER_INTRO } from "./web_channel.ts";
@@ -17,8 +18,8 @@ export type StateMessage = { kind: string; sender: string; time: number; text: s
 
 export type StateTeamLead = { id: string; task: string; status: "needs you" | "working" | "done" | "lost link"; lastActivity: number | null; openItems: number };
 
-/** An open attention item, with the steer text, the reason, the number, and the time always set. */
-export type StateAttention = Required<AttentionItem>;
+/** An open attention item, with the text, the reason, the number, and the time always set. A held board post has no `childId`. */
+export type StateAttention = Required<Omit<AttentionItem, "childId">> & Pick<AttentionItem, "childId">;
 
 /** The JSON of `GET /api/state`. `answerSwitch` is the state of the rule orchestrator-reply in the policy file, when the host has one. */
 export type WebPageState = { messages: StateMessage[]; teamLeads: StateTeamLead[]; attention: StateAttention[]; answerSwitch?: AnswerSwitch };

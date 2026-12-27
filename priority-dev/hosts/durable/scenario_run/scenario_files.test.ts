@@ -4,11 +4,11 @@ import { describe, expect, it } from "vitest";
 import { loadParseScenario } from "../test_support/scenario_modules.ts";
 import type { Scenario } from "./scenario_types.ts";
 
-// Slice 31, E11: the five scenario files of priority-dev/scenarios/ parse as the Scenario shape, and each one holds the checks that its live run reads.
+// Slice 31, E11: the scenario files of priority-dev/scenarios/ parse as the Scenario shape, and each one holds the checks that its live run reads.
 // The telegram-job file is new in attempt 2, and the other four exist already. These tests pin the shape that the live run depends on.
 
 const SCENARIOS_DIR = join(import.meta.dirname, "..", "..", "..", "scenarios");
-const NAMES = ["calculator", "secret-by-name", "sandbox", "telegram-job", "two-jobs"];
+const NAMES = ["calculator", "secret-by-name", "sandbox", "telegram-job", "two-jobs", "peer-thread"];
 
 async function scenarioOf(name: string): Promise<Scenario> {
 	const file = join(SCENARIOS_DIR, `${name}.json`);
@@ -18,7 +18,7 @@ async function scenarioOf(name: string): Promise<Scenario> {
 }
 
 describe("the scenario folder", () => {
-	it("holds exactly the five scenario files", () => {
+	it("holds exactly the six scenario files", () => {
 		const files = readdirSync(SCENARIOS_DIR)
 			.filter((file) => file.endsWith(".json"))
 			.sort();

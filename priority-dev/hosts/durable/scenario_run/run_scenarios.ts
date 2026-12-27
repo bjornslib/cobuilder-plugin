@@ -1,5 +1,6 @@
 // Run scenarios from the command line: `node run_scenarios.ts <name|file>... --out <dir>`. A bare name loads priority-dev/scenarios/<name>.json, and a path loads that file.
 // It writes a report for each scenario, prints one line for each, and exits 1 when a scenario fails. Each run gets its own jobs folder on the studio.
+// PRIORITY_VAULT_DIR moves the vault folder of the runner and its host; the .env with the model key is read from its parent folder.
 
 import { createServer, type AddressInfo } from "node:net";
 import { readFile } from "node:fs/promises";
