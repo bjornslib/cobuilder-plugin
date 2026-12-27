@@ -137,13 +137,15 @@ Each has a proposal. With no answer, nothing is built from this plan.
 11. May Telegram press a grant item? Proposal: yes, with `/allow <code>`, in slice
     2. A forwarded or bot message presses nothing. Other item kinds get no
     Telegram press. Without it, you need the tunnel from your laptop for each
-    grant, which board E9 works to avoid.
+    grant, which board E9 works to avoid. The bot sends the code only when
+    it knows a chat: the one that started the turn, or your all-jobs chat.
 12. The page token. A team lead sandbox shares the network of the host, and a team
     lead can live about 30 seconds after a host crash. The open page sends its
     token on each poll. A team lead can then bind the port and get the token. This
     is inference, and nobody ran it. Proposal: serve the page on a Unix socket
     outside each sandbox, and let the ssh tunnel forward to it, in board slice 38.
-    If you do not take it there, slice 4 adds it.
+    If you do not take it there, slice 4 adds it. Nobody checked that the ssh
+    tunnel of the studio forwards to a Unix socket.
 
 ## Defaults that carry over
 

@@ -89,6 +89,8 @@ follows each proposal.
 8. **Which repos and models does an orchestrator use?** Proposal: the Settings
    page holds one shared repo list and the default models. The start card of a
    co-orchestrator sets its repo, its orchestrator model, and its team lead model.
+   The other choice is a repo list and model settings for each orchestrator. No
+   slice changes the models of a co-orchestrator after its start.
 
 ## Out of scope
 

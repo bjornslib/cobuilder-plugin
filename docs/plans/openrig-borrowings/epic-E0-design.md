@@ -46,7 +46,7 @@ All paths start at `priority-dev/hosts/durable/`.
 | `goal_delivery/held_start.ts` (new), `start_team_lead_tool.ts` | Held start. A stored start is read before a start | 2 |
 | `attention_notification/attention_item.ts` | Kind `grant` | 2 |
 | `engineer_channels/engineer_press.ts`, `web_page_state.ts`, `web_page/digest_pane.js`, `page_style.css` | Grant item and its press | 2 |
-| `telegram_delivery/telegram_outbox.ts` | The grant item text with its code, not named as a Board post | 2 |
+| `telegram_delivery/telegram_outbox.ts`, `telegram_job_chat.ts` | The grant item text with its code, and its chat. Not named as a Board post | 2 |
 | `engineer_channels/telegram_channel.ts`, `telegram_gateway.ts` | `/allow <code>` presses a grant item | 2 |
 | `scenario_run/`, `priority-dev/scenarios/peer-thread.json` | A scenario may press Allow | 2 |
 
@@ -98,6 +98,11 @@ the action hash>`. Code reads `/allow <code>` before it admits an input. Only a
 typed message of an allowed sender presses. A forwarded or bot message presses
 nothing. The code of a closed item does nothing, and the reply says so. There is
 no `/deny`, and no other item kind has a Telegram press.
+
+**The chat of a grant item.** It names no team lead, so `telegramChatFor` gives
+it no chat today. It goes to the chat of the Telegram message that started the
+turn. If there is none, it goes to the all-jobs chat. With neither, only the
+page holds it.
 
 **Once only.** A press moves the state from `held` to `starting` in one commit.
 The start runs after it. A host that opens and finds `starting` closes the item

@@ -76,7 +76,7 @@ file that does not load allows nothing, and the page says why.
 
 A start rule fits when the repo is equal and each proposed secret is in the rule.
 The co-orchestrator then gets the repo, secrets, and models of the rule, with the
-default for a model that the rule lacks. The repo must be in the shared list. The host writes
+default for a model that the rule lacks. When the shared list is not empty, the repo must be in it. The host writes
 the start message as `priority.rule_start`, and the grant check accepts that entry
 kind as a start message. `openrig-borrowings` slice 4 already requires `--sandbox`
 for a host with team leads.

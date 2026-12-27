@@ -93,7 +93,8 @@ lives.
   `root` for team leads.
 - A goal that holds `secret:`, `repo:`, or a line that starts with `Check:`.
 - A secret name that is not a vault name, or a repo that is not `owner/name`.
-- A repo that the shared repo list does not hold (`openrig-borrowings` slice 13).
+- A repo that the shared repo list does not hold, when the list is not empty
+  (`openrig-borrowings` slice 13).
 - A model that the model check refuses (`openrig-borrowings` slice 12).
 
 The Settings page holds one shared repo list and the default models. The card sets
@@ -164,7 +165,8 @@ processes of `openrig-borrowings` slice 8. It opens no process-exit item.
 5. **Slice 5** measures the load on the studio. The number that it finds can
    change the default of 5.
 6. **Slice 6** adds the stop.
-7. **Slice 7** adds Telegram. The card text holds each name and a code of the same
+7. **Slice 7** adds Telegram. The card goes to the chat of the message that
+   started the turn, else to the all-jobs chat. The card text holds each name and a code of the same
    form as `/allow`: `<number>-<first 8 characters of the card hash>`. The card
    takes its number from the item count, so no two codes share one. Code reads
    `/confirm <code>` before it admits an input. Only a typed message of an allowed
