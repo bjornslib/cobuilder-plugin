@@ -21,8 +21,8 @@ written.
 **Superseded on 2026-12-27.** The approvals below were given on a design that did
 not see `design/priority-dev-board`. The engineer approved the new design on that
 day, and this plan is written again, one gate at a time. Do not build from it.
-The named grant rule of epic E0 is built outside this plan, at the engineer's
-request, in the commits of that day that start with `priority-dev:`.
+The named grant rule of epic E0 is built in part outside this plan, at the
+engineer's request, in the commits of that day that start with `priority-dev:`.
 
 Design mode: openrig-borrowings
 Memory (Gate 1): absent
