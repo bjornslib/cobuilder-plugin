@@ -81,13 +81,16 @@ A decision is never in `read`. An entry holds no option that a model wrote.
   "maxRunning": 3,
   "rules": [
     {"id": "start-docs", "action": "start", "verdict": "ALLOW",
-     "repo": "<owner>/<name>", "secrets": [],
+     "repo": "<owner>/<name>",
      "teamLeadModel": "<provider>/<model>", "costCapUsd": 5, "perDay": 2},
     {"id": "stop", "action": "stop", "verdict": "ASK"},
     {"id": "no-nudges", "action": "follow-up", "verdict": "DENY"}
   ]
 }
 ```
+
+A start rule names no secret, so a child that needs one needs a card. A repo in a
+rule gives the child the GitHub token, as for any repo job.
 
 A verdict is `ALLOW`, `ASK`, or `DENY`. The first `DENY` wins, then `ASK`. A start
 or a stop with no matching rule gives `ASK`. A follow-up with no matching rule is

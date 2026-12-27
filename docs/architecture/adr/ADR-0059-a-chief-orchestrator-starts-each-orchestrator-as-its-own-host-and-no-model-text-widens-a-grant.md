@@ -42,7 +42,7 @@ history:
 maps_to:
   context: cobuilder-priority
   modules: [priority-dev/hosts/durable/chief_orchestration, priority-dev/hosts/durable/chief_inbox, priority-dev/hosts/durable/engineer_channels, priority-dev/hosts/durable/secret_sharing]
-  rule: "Only host code writes to a child. No model text reaches a child, a grant, or the rules file."
+  rule: "Only host code writes to a child. The goal is the one model text that reaches a child. No model text reaches a grant or the rules file."
 delivers:
   capability: "The engineer talks to one chief, sees one inbox, and runs several orchestrators."
   benefit: "Goals stay apart, and only decisions and due items reach the engineer."
@@ -89,7 +89,8 @@ engineer.
 **The child pipe.** The messages are typed, one JSON object on each line. Only host
 code writes them. The chief sends `start`, `press`, `answer`, `follow_up`, and
 `stop`. The child sends `snapshot` and `outcome`. The chief model has no way to
-send text to a child. Each message of the chief has an id. The chief saves it
+send a message to a running child. The goal on the start card is the one text of
+that model that a child reads. Each message of the chief has an id. The chief saves it
 before the send, and the child gives a repeat the same outcome.
 
 **Routing.** Code sends an answer to a child only by an item number, or by a child
@@ -107,8 +108,9 @@ code of the child writes the text. If it is still stuck at the next check, the
 engineer gets an item. An entry gets no second follow-up until the engineer acts.
 
 **Rules file.** `<store>.rules.json` has a closed schema. It says when the chief
-may start or stop a child alone. A start rule names the repo, secrets, team lead
-model, cost cap, and starts for each day. Only the engineer writes the file. Code
+may start or stop a child alone. A start rule names the repo, team lead model,
+cost cap, and starts for each day. It names no secret, because no one reads the
+goal before such a start. A repo in a rule still gives the child the GitHub token. Only the engineer writes the file. Code
 reads it, and no model does. A follow-up holds no authority, so it needs no rule.
 A rule can turn it off.
 

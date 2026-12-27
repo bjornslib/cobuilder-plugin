@@ -7,8 +7,8 @@ safely. The CoBuilder method stays in Claude Code, so team leads cannot follow i
 ## Why this approach
 
 A separate process for each child reuses the code that exists and keeps one writer
-for each store. A pipe that only host code writes gives no model text a way to a
-child. The chief inbox is a view of child records, so no fact has two writers. A
+for each store. Only host code writes on the pipe, so the chief model sends no message to
+a running child. The chief inbox is a view of child records, so no fact has two writers. A
 build step keeps the plugins as the one source of each skill.
 
 ## Proposed epics
@@ -50,6 +50,6 @@ reading the files.
 
 ## Where to focus
 
-Whether any model text can reach a child, a grant, or the rules file. Whether a
+Whether any model text but the goal can reach a child, or any can reach a grant or the rules file. Whether a
 model can approve a CoBuilder gate. Whether two hosts share a folder, a bot, or a
 token. Whether a Pi skill runs with no second copy by hand.

@@ -6,7 +6,7 @@
   "problem_solution": {
     "problem": "One orchestrator holds every goal on one page. Nothing holds what to read later or what is due. A second orchestrator cannot run beside it safely. The CoBuilder method stays in Claude Code, so the agents of priority.dev cannot follow it.",
     "solution": "After you confirm a start card, the chief starts each child as its own process and talks to it over a pipe. Only host code writes on that pipe. The chief builds one inbox from the records of its children. A rules file that only you write says what it may do alone. A build step makes a Pi package from the plugins. A gate of a skill becomes a question that only you can answer.",
-    "narration": "The plan splits the work between several processes and keeps the authority with you. No model text reaches a child, a grant, or the rules file.",
+    "narration": "The plan splits the work between several processes and keeps the authority with you. No model text reaches a grant or the rules file, and the goal is the one model text that a child reads.",
     "beats": [
       {
         "kind": "background",
