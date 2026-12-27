@@ -43,5 +43,11 @@ Rubrics path: `.cobuilder/rubrics/priority-dev-board/`.
 | | **`priority-dev-board/E7` — Peer thread proof.** Two team leads exchange a blocker and a reply. | | | | |
 | 21 | `priority-dev-board/E7` | **A scenario proves a peer thread** | Two team leads on one repo exchange a blocker and a reply in one thread, and a scenario repeats the live run. | 1 (attempt 1) | done |
 | | **`priority-dev-board/E9` — Studio host.** The team works with the laptop closed. | | | | |
-| | **`priority-dev-board/E8` — Board-first prompts.** Leads and the orchestrator talk on the board between stops. | | | | |
-| 19 | `priority-dev-board/E8` | **Leads and the orchestrator talk on the board** | A lead learns whom it can name, and both are told to post between stops. A sub agent gets none of it. | — | pending |
+| | **`priority-dev-board/E8` — Agents that know their role.** Each orchestrator and team lead starts from an authored prompt. | | | | |
+| 19 | `priority-dev-board/E8` | **Leads and the orchestrator talk on the board** | A lead learns whom it can name, and both are told to post between stops. A sub agent gets none of it. | — | skipped |
+| 31 | `priority-dev-board/E8` | **A role prompt reaches a lead and no sub agent** | A record of a live sandboxed lead shows how it gets its role text, that no sub agent gets it, and that it holds after a restart. | — | pending |
+| 26 | `priority-dev-board/E8` | **A team lead starts knowing its role** | A lead with a bare task says whom it works for and how to reach another lead, and ends its stop with goal status, evidence, and next step. | — | pending |
+| 27 | `priority-dev-board/E8` | **The orchestrator starts knowing its role** | Given only a goal, it names one lead, gives it the done criteria, and judges each stop. The five scenarios pass. | — | pending |
+| 28 | `priority-dev-board/E8` | **A lead raises a blocker with one call** | One `raise_blocker` call opens a thread that wakes the named member. An unknown name returns the member list. A sub agent has no such tool. | — | pending |
+| 29 | `priority-dev-board/E8` | **The answer reaches the lead that asked** | A reply in a blocker thread wakes the lead that raised it, also when it is not named. A lead that waits on you is held. | — | pending |
+| 30 | `priority-dev-board/E8` | **A team works a blocker with no process in the task** | In three live runs, a lead raises a blocker, the right member answers, and the lead finishes. No task names the board. | — | pending |

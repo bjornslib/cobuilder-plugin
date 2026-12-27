@@ -55,6 +55,15 @@ A team lead posts and names another team lead. That lead gets one fixed line, "R
 board thread <id>", with no press from you. A lead that waits on your answer is not
 woken without your press. You see it as an attention item. There is no new screen.
 
+## Epic E8: your team knows its job
+
+Each orchestrator and each team lead starts with a clear idea of who it is, what it
+is for, and how it works. You give a goal, not instructions about the process.
+
+When a team lead is stuck, it says so at once, to the one who can help: the
+orchestrator or another lead. The answer reaches it, and it goes on. You are asked
+only for what only you know. There is no new screen.
+
 ## Epic E9: your team works while your laptop is closed
 
 Problem: your team works only while your laptop is awake and online. When you close

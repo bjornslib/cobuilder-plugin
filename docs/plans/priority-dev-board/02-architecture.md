@@ -91,13 +91,19 @@ orchestrator → one input → the watermark moves.
 Flow: outbox entry → fixed text → steer gate → ALLOW sends, ASK opens an item,
 DENY drops.
 
-## Epic E8: board-first prompts
+## Epic E8: agents that know their role
 
 | Path | Change | Kind |
 |---|---|---|
-| `priority-dev/hosts/durable/team_lead_board/` | Each ok result names the board members | Changed |
-| `priority-dev/team_lead_extension/priority-board.ts` | A prompt section for the lead only | Changed |
-| `priority-dev/hosts/durable/team_lead_oversight/oversight_host.ts` | Board text for the orchestrator | Changed |
+| `priority-dev/agents/orchestrator.md`, `team_lead.md` | The authored agent prompts | New |
+| `priority-dev/team_lead_extension/priority-board.ts` | The role section and `raise_blocker`, for the lead only | Changed |
+| `priority-dev/hosts/durable/secret_sharing/team_lead_launch.{ts,sh}` | Writes the role file beside the extension | Changed |
+| `priority-dev/hosts/durable/team_lead_oversight/oversight_host.ts` | Builds the orchestrator instructions from its file | Changed |
+| `priority-dev/hosts/durable/team_lead_board/` | The `raise_blocker` call, and who raised each thread | Changed |
+| `priority-dev/hosts/durable/board_wake/` | A reply in a blocker thread wakes its raiser | Changed |
+
+Flow: `raise_blocker` → host opens a thread and names the member → that member
+wakes → its reply → fixed steer to the raiser.
 
 ## Epic E6: board view
 

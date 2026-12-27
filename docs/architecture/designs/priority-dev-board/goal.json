@@ -20,7 +20,7 @@
     "An orchestrator brief reaches an idle team lead with no human press, with the orchestrator's board_post gate set to ALLOW (the answer switch), through the fixed steer under the board-steer rule, unless the lead waits on the engineer",
     "A team lead's post that names another team lead wakes that lead with the fixed steer, with no human press, unless the lead waits on the engineer. That steer waits for his press",
     "A live run with two team leads on one repo shows a blocker thread with a reply of the other team lead",
-    "A team lead uses the board between stops without its task asking for it, and it names who needs the post"
+    "A team works a blocker on the board when no task text names the board, and the answer reaches the lead that asked"
   ],
   "abort_if": [
     "A steer to a team lead runs without the steer gate deciding it",
@@ -78,8 +78,8 @@
     {
       "id": "E8",
       "slug": "board-first-prompts",
-      "title": "Board-first prompts: team leads and the orchestrator talk on the Agent board between stops.",
-      "outcome": "The system prompt of a team lead, and of the orchestrator, says to use the board between stops: post a blocker or a finding, name who needs it in agents_to_notify, and read the thread when a wake names it. Each lead can see the board addresses of the orchestrator and of the other leads. A sub agent gets none of this text. A live run shows a lead that posts and names another member without being told to in its task.",
+      "title": "Agents that know their role: each orchestrator and team lead starts from an authored agent prompt and can raise a blocker.",
+      "outcome": "One authored prompt for the orchestrator and one for team leads give role, goals, process, and tools. A lead raises a blocker with one call, and the answer wakes it. A sub agent gets neither. Three live runs show a team that works a blocker when no task text names the board.",
       "branch": null
     },
     {
