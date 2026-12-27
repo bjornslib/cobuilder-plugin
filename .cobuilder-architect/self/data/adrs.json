@@ -4435,7 +4435,7 @@
   "ADR-0057": {
     "id": "ADR-0057",
     "title": "The priority-dev host runs on the studio, and it stops the studio itself",
-    "state": "tentative",
+    "state": "decided",
     "source_pr": null,
     "problem": "The host runs on the laptop of the engineer, and each team lead lives on its ssh connection. When the laptop sleeps, the connection closes and each team lead stops in the middle of its work. A keepalive on the laptop holds only the studio awake, not the team.",
     "decision": "The host runs on the studio. It starts team leads through a pi-env daemon on the same machine, with a clean environment. It writes a beat file while the team must stay awake. A small guard on the studio stops the studio when the beat is old and nobody else uses the studio. Auto-sleep stays on as it is.",
@@ -4486,7 +4486,7 @@
       ],
       "addresses_problem": "P1"
     },
-    "body": "# ADR-0057 — The priority-dev host runs on the studio, and it stops the studio itself\n\n## Context\n\nADR-0054 put one Durable host on a Lightning machine, and it reaches the team\nleads over pi-env. The build ran that host on the laptop instead, and reached\nthe studio over ssh. A team lead is a child of that connection. The engineer\nasked that the team works with his laptop closed.\n\n## Measurement, 2026-12-27\n\n| Run on the studio | Seen |\n|---|---|\n| Start with no connection, nothing running | Auto-sleep about 15 minutes after the start |\n| Idle host, started over ssh, clean start | Awake 19 minutes after the last connection |\n| Nothing running, after ssh sessions | Awake for 16 minutes or more, in two runs |\n| `lightning studio stop` from inside the studio | The studio stopped, as a stop by the user |\n| Restart | The `node_modules` folders were gone |\n\nThe first and third rows show that auto-sleep is not a base for the sleep rule.\nThe measurement does not show if an idle host holds the studio by itself.\n\n## Decision\n\n**Place.** The host runs on the studio from the copy of `priority-dev` there. Its\nstore, page token, and log sit in one folder of the home folder, outside each\nsandbox. The web page listens on the loopback address, as before.\n\n**Team leads.** The host starts a pi-env daemon on the same machine. The daemon\nstarts with a clean environment: the home folder, the path, and the locale.\nSo a team lead sees no model key of the host, no bot token, no page token, and\nno Lightning login. The local route needs the sandbox.\n\n**Sleep rule.** Each minute the host writes the beat file if one of these is true:\n\n- A team lead has a turn in progress.\n- The orchestrator has work.\n- A team lead waits on the engineer, for less than 8 hours.\n- The last work or the last message of the engineer is less than 2 hours old.\n\nA team lead waits on the engineer by the rule of `lead-waits-for-engineer`.\n\n**Guard.** A shell script on the studio runs in its own restart loop, apart from\nthe host. It stops the studio when all are true:\n\n- The beat file is more than 5 minutes old.\n- The studio started more than 15 minutes ago.\n- No ssh session runs a program. A tunnel runs none. A terminal session counts\n  only if it had input or output in the last 30 minutes.\n- The browser editor of the studio wrote no heartbeat in the last 10 minutes.\n- No container runs.\n\nThe guard first ends the host in the normal way. A host that fails or hangs\nwrites no beat, so the guard also covers it.\n\n**After a sleep.** The stored records and waiting items stay. An answer to a\nstopped team lead starts that lead again on its session file, then sends.\n\n## Consequences\n\n- The engineer talks to the team on Telegram. The web page needs an ssh tunnel\n  from the laptop. The tunnel does not stop the guard, so the page loses its\n  connection when the studio stops.\n- If the guard loop dies, or the stop command fails, only auto-sleep remains.\n  Auto-sleep did not fire after ssh sessions, so the studio can then cost money\n  until a person stops it.\n- The sleep rule can keep one start awake for more than 4 hours. The time after\n  4 hours can then be billed. The engineer accepts this cost.\n- A program that a dead ssh session left running holds the studio until it ends.\n- The host and the team leads share one machine. The sandbox hides the host\n  files and processes. A team lead can reach the port of the web page, and only\n  the page token stops it.\n- The guard can stop work of the engineer that it does not see, such as a\n  background script with no ssh session, editor, or container.\n- The studio must hold a model key with credit on an active line of `.env`.\n- The laptop keepalive and its test go away.\n\n## Not decided\n\n- If a beat file holds the studio awake against auto-sleep. The first slice\n  measures it on a clean start. If it does not, the design comes back to the\n  engineer.\n\n## Value delivered\n\nThe engineer gives a job, closes the laptop, and gets the result on Telegram.\n\n## Maps to\n\n`priority-dev/hosts/durable/engineer_channels`,\n`priority-dev/hosts/durable/stop_delivery`,\n`priority-dev/hosts/durable/keep_awake` (new), and `priority-dev/tools`.\n",
+    "body": "# ADR-0057 — The priority-dev host runs on the studio, and it stops the studio itself\n\n## Context\n\nADR-0054 put one Durable host on a Lightning machine, and it reaches the team\nleads over pi-env. The build ran that host on the laptop instead, and reached\nthe studio over ssh. A team lead is a child of that connection. The engineer\nasked that the team works with his laptop closed.\n\n## Measurement, 2026-12-27\n\n| Run on the studio | Seen |\n|---|---|\n| Start with no connection, nothing running | Auto-sleep about 15 minutes after the start |\n| Idle host, started over ssh, clean start | Awake 19 minutes after the last connection |\n| Nothing running, after ssh sessions | Awake for 16 minutes or more, in two runs |\n| `lightning studio stop` from inside the studio | The studio stopped, as a stop by the user |\n| Restart | The `node_modules` folders were gone |\n\nThe first and third rows show that auto-sleep is not a base for the sleep rule.\nThe measurement does not show if an idle host holds the studio by itself.\n\n## Decision\n\n**Place.** The host runs on the studio from the copy of `priority-dev` there. Its\nstore, page token, and log sit in one folder of the home folder, outside each\nsandbox. The web page listens on the loopback address, as before.\n\n**Team leads.** The host starts a pi-env daemon on the same machine. The daemon\nstarts with a clean environment: the home folder, the path, and the locale.\nSo a team lead sees no model key of the host, no bot token, no page token, and\nno Lightning login. The local route needs the sandbox.\n\n**Sleep rule.** Each minute the host writes the beat file if one of these is true:\n\n- A team lead has a turn in progress.\n- The orchestrator has work.\n- A team lead waits on the engineer, for less than 8 hours.\n- The last work or the last message of the engineer is less than 2 hours old.\n\nA team lead waits on the engineer by the rule of `lead-waits-for-engineer`.\n\n**Guard.** A shell script on the studio runs in its own restart loop, apart from\nthe host. It stops the studio when all are true:\n\n- The beat file is more than 5 minutes old.\n- The studio started more than 15 minutes ago.\n- No ssh session runs a program. A tunnel runs none. A terminal session counts\n  only if it had input or output in the last 30 minutes.\n- The browser editor of the studio wrote no heartbeat in the last 10 minutes.\n- No container runs.\n\nThe guard first ends the host in the normal way. A host that fails or hangs\nwrites no beat, so the guard also covers it.\n\n**After a sleep.** The stored records and waiting items stay. An answer to a\nstopped team lead starts that lead again on its session file, then sends.\n\n## The team-lead machine\n\nThe studio is the first team-lead machine, and no other one is built.\n\n- The Durable host reaches a machine through `TeamLeadMachine`: commands,\n  processes, and folders, over a pi-env connection. It has an ssh form and a local\n  form.\n- The local form starts the daemon through `env -i`. A test on the Mac showed\n  that a plain daemon gives each variable of the Durable host to its child.\n- The beat file is the one contract with the platform. The Durable host never\n  names Lightning.\n- `tools/idle_guard.sh` is the general guard. The two studio facts, the use check\n  and the stop, sit in `tools/machines/lightning_studio/`, with the start, deploy,\n  and open scripts. `epic-E9-design.md` holds the signatures.\n\n## Consequences\n\n- The engineer talks to the team on Telegram. The web page needs an ssh tunnel\n  from the laptop. The tunnel does not stop the guard, so the page loses its\n  connection when the studio stops.\n- If the guard loop dies, or the stop command fails, only auto-sleep remains.\n  Auto-sleep did not fire after ssh sessions, so the studio can then cost money\n  until a person stops it.\n- The sleep rule can keep one start awake for more than 4 hours. The time after\n  4 hours can then be billed. The engineer accepts this cost.\n- A program that a dead ssh session left running holds the studio until it ends.\n- The host and the team leads share one machine. The sandbox hides the host\n  files and processes. A team lead can reach the port of the web page, and only\n  the page token stops it.\n- The guard can stop work of the engineer that it does not see, such as a\n  background script with no ssh session, editor, or container.\n- The studio must hold a model key with credit on an active line of `.env`.\n- The laptop keepalive and its test go away.\n\n## Not decided\n\n- If a beat file holds the studio awake against auto-sleep. The first slice\n  measures it on a clean start. If it does not, the design comes back to the\n  engineer.\n\n## Value delivered\n\nThe engineer gives a job, closes the laptop, and gets the result on Telegram.\n\n## Maps to\n\n`priority-dev/hosts/durable/engineer_channels`,\n`priority-dev/hosts/durable/stop_delivery`,\n`priority-dev/hosts/durable/keep_awake` (new), and `priority-dev/tools`.\n",
     "maps_to": {
       "context": "cobuilder-priority",
       "modules": [
@@ -4505,10 +4505,86 @@
         "state": "tentative",
         "date": "2026-12-27",
         "note": "The engineer accepts that a wait can cost money. He is on the free plan with credits from a paid plan. The team stays on his one studio, and a second studio can come later."
+      },
+      {
+        "state": "tentative",
+        "date": "2026-12-27",
+        "note": "The engineer accepted the architecture, then asked for an abstraction of the environment. The machine got an interface, and the Lightning facts moved to one folder of the guard."
+      },
+      {
+        "state": "decided",
+        "date": "2026-12-27",
+        "note": "The engineer approved the E8 and E9 slice plans and asked to build both."
       }
     ],
     "related": [
       "docs/plans/priority-dev-board/02-architecture.md"
+    ]
+  },
+  "ADR-0058": {
+    "id": "ADR-0058",
+    "title": "A coding-harness adapter holds each harness fact behind the team lead route",
+    "state": "decided",
+    "source_pr": null,
+    "problem": "Pi facts sit in the team lead route, the launch, the board dialog, the session parsers, and the inspector. A second coding harness would mean a change in each of those files.",
+    "decision": "One interface, the coding-harness adapter, holds each fact of a harness: its command, its lines on stdin and stdout, and its session file. The Pi adapter is the only one. The route uses the adapter and names no harness.",
+    "alternatives": [
+      {
+        "option": "Keep the Pi facts where they are",
+        "rejected_because": "The engineer does not want the program bound to Pi."
+      },
+      {
+        "option": "Add only a --harness option",
+        "rejected_because": "The Pi parsing stays spread over several files."
+      },
+      {
+        "option": "Build an adapter for OMP or Claude Code now",
+        "rejected_because": "It is a second product to keep, with no user yet."
+      },
+      {
+        "option": "Rewrite the launch script as a general launcher",
+        "rejected_because": "The script guards the secrets. A general form is harder to check."
+      }
+    ],
+    "forces": [
+      "Only Pi can run a team lead today.",
+      "A second harness is possible, and no date exists for it.",
+      "OMP, a close relative of Pi, names the stop event differently."
+    ],
+    "delivers": {
+      "capability": "A second coding harness needs one adapter, one transcript dialect, and one extension.",
+      "benefit": "The program is not bound to Pi, and Pi changes stay in one folder.",
+      "beneficiary": [
+        "developer"
+      ],
+      "enables": [
+        "A team with leads of more than one harness"
+      ],
+      "addresses_problem": "P1"
+    },
+    "body": "# ADR-0058 — A coding-harness adapter holds each harness fact behind the team lead route\n\n## Context\n\nADR-0054 chose Pi in RPC mode as the route to a team lead. The code then put Pi\nfacts in the route, the launch, the board dialog, the session parsers, and the\ninspector. ADR-0053 already keeps the reader free of its harness. The team lead\nside has no such line.\n\n## Decision\n\n`TeamLeadRoute` stays the port to the team leads. A new interface,\n`CodingHarnessAdapter`, sits behind its RPC form. `epic-E9-design.md` holds the\nsignatures. The Pi adapter holds the command and flags, the lines on stdin and\nstdout, the session parsers, the files of the extension, and the name of the agent\nfolder variable.\n\nA harness that does not speak lines on stdin and stdout implements\n`TeamLeadRoute` itself, as the replay route does.\n\nThe interface is proven with a scripted adapter in the tests, which differs from\nPi in line names, session format, and steer reply.\n\n## Consequences\n\n- A change of Pi stays in one folder.\n- A second harness still needs a transcript dialect for `priority read`, and an\n  extension with the board tools.\n- The interface comes from one real case. A second harness can show that it fits\n  Pi too closely.\n- The launch script stays one script. It takes harness values as parameters.\n\n## Value delivered\n\nThe engineer can add a harness without a change to the route, the steer gate, or\nthe board.\n\n## Maps to\n\n`priority-dev/hosts/durable/coding_harness` (new),\n`priority-dev/hosts/durable/stop_delivery`, and\n`priority-dev/hosts/durable/secret_sharing`.\n",
+    "maps_to": {
+      "context": "cobuilder-priority",
+      "modules": [
+        "priority-dev/hosts/durable/stop_delivery",
+        "priority-dev/hosts/durable/secret_sharing"
+      ],
+      "rule": "A harness name, flag, event, or file format appears only in that harness's adapter folder."
+    },
+    "history": [
+      {
+        "state": "tentative",
+        "date": "2026-12-27",
+        "note": "The engineer asked for an abstraction of the coding harness and of its environment, without more than is needed. An Opus 5.6 subagent proposed the two interfaces, and the agent reviewed them."
+      },
+      {
+        "state": "decided",
+        "date": "2026-12-27",
+        "note": "The engineer approved the E8 and E9 slice plans and asked to build both."
+      }
+    ],
+    "related": [
+      "docs/plans/priority-dev-board/epic-E9-design.md"
     ]
   }
 }

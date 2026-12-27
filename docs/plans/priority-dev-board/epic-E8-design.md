@@ -39,7 +39,7 @@ another harness can use it.
 |---|---|
 | Role | A team lead of one task. The orchestrator is its manager, and the engineer is behind it |
 | Goals | Meet the task with evidence. Say early what stops it. Help the other leads when asked |
-| Process | State the done criteria. Work in the job folder and its branch. Raise a blocker when a fact or a decision is missing, then go on with other work. Read a named thread and reply to its author. End each stop with: goal met or not, evidence, next step, open question |
+| Process | State the done criteria. Work in the job folder and its branch. Raise a blocker when a fact or a decision is missing, then go on with other work. Read a named thread and reply to its author. End each stop with: goal met or not, evidence, next step, open question. A stop that waits on a teammate says "waiting on <member>, not the engineer" |
 | Tools | `board`, `raise_blocker` |
 
 It also holds the rules that a lead cannot find out: a steer can arrive at any
@@ -63,7 +63,8 @@ process part of the prompt. `goal_instructions.md` and the string in
 ## How the prompt reaches each agent
 
 The orchestrator is a Durable agent. The host gives it the file as its
-instructions.
+instructions. Today the host sets the instructions only when it makes a new store,
+so an edit never reaches a store that exists. Slice 27 sets them at each start.
 
 A team lead is a Pi session. A general-purpose sub agent of pi-subagents 0.27.0
 copies the system prompt of its parent up to the working directory section. That
@@ -73,7 +74,9 @@ prompt as a section, in RPC mode only. A sub agent does not get it. This comes
 from the source of pi-subagents, and slice 31 checks it on a live lead.
 
 The launch writes the prompt file beside the extension. How a prompt reaches a
-lead belongs to the adapter of the coding harness, which E9 defines.
+lead belongs to the adapter of the coding harness, which E9 defines. E9 builds
+first. Then slice 26 adds `rolePrompt` to the start of a lead, and the Pi adapter
+returns it as one more file.
 
 ## Types & Signatures
 
@@ -109,7 +112,7 @@ The caps of E3, E4, and E5 count these posts and wakes. There is no new cap.
 
 | # | Slice | Needs |
 |---|---|---|
-| 31 | Spike: a role prompt reaches a lead and no sub agent | none |
+| 31 | Spike: a role prompt reaches a lead and no sub agent, and the reader does not hold a lead that waits on a teammate | none |
 | 26 | A team lead starts knowing its role | 31 |
 | 27 | The orchestrator starts knowing its role | none |
 | 28 | A lead raises a blocker with one call | 26 |
@@ -134,6 +137,12 @@ Slice 19 held the three options and was never built. It is skipped.
 
 ## Risks & Open Questions
 
+- The rule `lead-waits-for-engineer` holds a stopped lead unless its newest
+  Reading has `needs_human` false. A lead that waits on a teammate must not be
+  held, or the answer waits for a press of the engineer. Slice 31 runs the real
+  `priority read` on several such stops before slice 28 starts. If the reader
+  holds one of them, the engineer chooses a rule for a lead whose one open
+  question is its own blocker thread. The agent does not change the rule alone.
 - A prompt does not force a model to act. Only the live runs show the habit.
 - A new orchestrator prompt changes how it judges stops. The scenarios and the
   tuning set are the check.

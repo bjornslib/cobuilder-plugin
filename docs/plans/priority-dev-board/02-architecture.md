@@ -119,19 +119,22 @@ Grounded in ADR-0057, which holds the measurement and the rejected options.
 
 ### Fit
 
+Two interfaces keep Pi and Lightning in one place each. `epic-E9-design.md` holds
+their signatures, and ADR-0058 holds the harness one.
+
 | Path | Role | Change |
 |---|---|---|
+| `priority-dev/hosts/durable/coding_harness/` | The adapter interface, and the Pi adapter | New |
+| `priority-dev/hosts/durable/team_lead_machine/` | The machine interface, with an ssh and a local connection | New |
 | `priority-dev/hosts/durable/keep_awake/` | The sleep rule, and the beat file each minute | New |
-| `priority-dev/tools/studio_host.sh` | Starts the host and the guard on the studio | New |
-| `priority-dev/tools/studio_guard.sh` | Stops the studio when the beat is old and nobody else uses it. Runs in its own restart loop | New |
-| `priority-dev/tools/studio_deploy.sh` | Copies `priority-dev` to the studio, installs it, and starts the host again | New |
-| `priority-dev/tools/studio_on_start.sh` | Also installs `priority-dev`, then runs `studio_host.sh` | Changed |
-| `priority-dev/hosts/durable/engineer_channels/web_page_host.ts` | `--team-leads local`, which needs `--sandbox` | Changed |
-| `priority-dev/hosts/durable/stop_delivery/` | The local daemon with a clean environment, and whether a lead has a turn in progress | Changed |
+| `priority-dev/tools/idle_guard.sh` | Stops an idle machine. Runs in its own restart loop | New |
+| `priority-dev/tools/machines/lightning_studio/` | The use check, the stop, and the start, deploy, and open scripts | New |
+| `priority-dev/hosts/durable/engineer_channels/web_page_host.ts` | `--team-leads local` or `ssh:<name>`. Local needs `--sandbox` | Changed |
+| `priority-dev/hosts/durable/stop_delivery/` | The route names no harness, and tracks a turn in progress | Changed |
 | `priority-dev/hosts/durable/engineer_channels/engineer_press.ts` | A press for a stopped lead starts it again first | Changed |
 | `priority-dev/tools/studio_keepalive.sh` and its test | The laptop keepalive | Deleted |
 
-`--team-leads lightning` stays for test hosts on the Mac.
+`--team-leads ssh:<name>` replaces `lightning` for test hosts on the Mac.
 
 ### Endpoints
 
@@ -152,8 +155,9 @@ The store starts empty.
 
 ```mermaid
 flowchart TD
-  S[Studio starts] --> H[studio_host.sh: host and guard]
-  H --> D[local pi-env daemon, clean environment]
+  S[Studio starts] --> H[on_start.sh: host and guard]
+  H --> A[coding-harness adapter: Pi]
+  A --> D[team-lead machine: local daemon, clean environment]
   D --> L[team leads in sandboxes]
   H --> R{sleep rule, each minute}
   R -->|stay| B[write beat file]

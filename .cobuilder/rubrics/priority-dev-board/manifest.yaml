@@ -30,3 +30,16 @@ slices:
   - {id: 23, name: "E6 The page shows the boards", weight: 0.55, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core"}
   - {id: 24, name: "E5 A team lead finds another by name", weight: 0.3, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core --workspace probes/board_seat"}
   - {id: 25, name: "E5 The model key is not in a team lead shell", weight: 0.3, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core --workspace probes/board_seat"}
+  - {id: 26, name: "E8 A team lead starts knowing its role", weight: 0.17, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core --workspace probes/board_seat"}
+  - {id: 27, name: "E8 The orchestrator starts knowing its role", weight: 0.17, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core --workspace probes/board_seat"}
+  - {id: 28, name: "E8 A lead raises a blocker with one call", weight: 0.17, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core --workspace probes/board_seat"}
+  - {id: 29, name: "E8 The answer reaches the lead that asked", weight: 0.17, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core --workspace probes/board_seat"}
+  - {id: 30, name: "E8 A team works a blocker with no process in the task", weight: 0.17, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core --workspace probes/board_seat"}
+  - {id: 31, name: "E8 A role prompt reaches a lead and no sub agent", weight: 0.17, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core --workspace probes/board_seat"}
+  - {id: 32, name: "E9 The beat file keeps the studio awake", weight: 0.14, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core --workspace probes/board_seat"}
+  - {id: 33, name: "E9 Team leads run on the machine of the host", weight: 0.14, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core --workspace probes/board_seat"}
+  - {id: 34, name: "E9 A second harness needs no change to the route", weight: 0.14, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core --workspace probes/board_seat"}
+  - {id: 35, name: "E9 The team starts with the studio", weight: 0.14, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core --workspace probes/board_seat && uv run pytest tests -q"}
+  - {id: 36, name: "E9 An answer wakes a stopped lead", weight: 0.14, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core --workspace probes/board_seat"}
+  - {id: 37, name: "E9 An idle studio stops itself", weight: 0.14, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core --workspace probes/board_seat && uv run pytest tests -q"}
+  - {id: 38, name: "E9 One command opens the page from the laptop", weight: 0.14, test_command: "cd priority-dev && npm test --workspace hosts/durable --workspace core --workspace probes/board_seat && uv run pytest tests -q"}

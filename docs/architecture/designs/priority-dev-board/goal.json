@@ -4,6 +4,7 @@
   "adr": "ADR-0056",
   "adrs": [
     "ADR-0057",
+    "ADR-0058",
     "ADR-0054",
     "ADR-0053",
     "ADR-0055",
@@ -100,7 +101,7 @@
       "id": "E9",
       "slug": "studio-host",
       "title": "Studio host: the team works with the laptop closed, and the studio stops when the team has nothing to do.",
-      "outcome": "The host runs on the studio and starts its team leads there. It stays awake while work runs, for 2 hours after it, and for up to 8 hours while a lead waits. Then a guard stops the studio. An answer to a stopped lead starts it again. One laptop command opens the web page. ADR-0057 holds the design.",
+      "outcome": "The team runs on the studio and works with the laptop closed. A guard stops an idle studio, and one laptop command opens the page. Pi sits behind a coding-harness adapter, and Lightning behind a team-lead machine. ADR-0057 and ADR-0058 hold the design.",
       "branch": null
     }
   ],
