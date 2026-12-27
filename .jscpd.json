@@ -2,10 +2,13 @@
   "path": [
     "shared",
     "plugins",
-    "tests"
+    "tests",
+    "priority-dev"
   ],
   "ignore": [
     "plugins/*/shared/**",
+    "priority-dev/hosts/claude-code/core/**",
+    "priority-dev/hosts/pi/core/**",
     "**/node_modules/**",
     "**/dist/**",
     "**/viewer/index.html",
