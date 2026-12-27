@@ -106,3 +106,71 @@ DENY drops.
 | `priority-dev/hosts/durable/board_view/` | Thread list and thread of the boards, redacted | New |
 | `priority-dev/hosts/durable/engineer_channels/web_gateway.ts` | `GET /api/board` and `GET /api/board/thread/<id>` | Changed |
 | `priority-dev/hosts/durable/engineer_channels/web_page/` | The tab `Board` | Changed |
+
+## Epic E9: the host runs on the studio
+
+Grounded in ADR-0057, which holds the measurement and the rejected options.
+
+### Fit
+
+| Path | Role | Change |
+|---|---|---|
+| `priority-dev/hosts/durable/keep_awake/` | The sleep rule, and the beat file each minute | New |
+| `priority-dev/tools/studio_host.sh` | Starts the host and the guard on the studio | New |
+| `priority-dev/tools/studio_guard.sh` | Stops the studio when the beat is old and nobody else uses it | New |
+| `priority-dev/tools/studio_deploy.sh` | Copies `priority-dev` to the studio, installs it, and starts the host again | New |
+| `priority-dev/tools/studio_on_start.sh` | Also installs `priority-dev`, then runs `studio_host.sh` | Changed |
+| `priority-dev/hosts/durable/engineer_channels/web_page_host.ts` | `--team-leads local`, which needs `--sandbox` | Changed |
+| `priority-dev/hosts/durable/stop_delivery/` | The local daemon with a clean environment, and whether a lead has a turn in progress | Changed |
+| `priority-dev/hosts/durable/engineer_channels/engineer_press.ts` | A press for a stopped lead starts it again first | Changed |
+| `priority-dev/tools/studio_keepalive.sh` and its test | The laptop keepalive | Deleted |
+
+`--team-leads lightning` stays for test hosts on the Mac.
+
+### Endpoints
+
+No new endpoint.
+
+### Data
+
+| File on the studio | Content |
+|---|---|
+| `~/priority-dev-vision/state/store.sqlite` | The store of the host |
+| `~/priority-dev-vision/state/page-token` | The token of the web page, mode 600 |
+| `~/priority-dev-vision/state/awake` | The beat file. Its age is its one meaning |
+| `~/priority-dev-vision/state/host.log` | The log of the host and the guard |
+
+The store starts empty.
+
+### Flow
+
+```mermaid
+flowchart TD
+  S[Studio starts] --> H[studio_host.sh: host and guard]
+  H --> D[local pi-env daemon, clean environment]
+  D --> L[team leads in sandboxes]
+  H --> R{sleep rule, each minute}
+  R -->|stay| B[write beat file]
+  R -->|done| N[write nothing]
+  B --> G{guard: beat older than 5 min, studio not in use?}
+  N --> G
+  G -->|no| R
+  G -->|yes| E[end host, then stop the studio]
+```
+
+From the laptop, one command starts the studio, waits for the host, opens an ssh
+tunnel, and prints the address of the web page.
+
+### External
+
+- Lightning CLI on the studio: `lightning studio stop`, with `LIGHTNING_TEAMSPACE`.
+- `~/.lightning_studio/on_start.sh` on the studio. It runs at each start.
+- `.env` on the studio: `TELEGRAM_TOKEN` and `OPENROUTER_API_KEY`, each on an
+  active line.
+
+### Checks that can change the design
+
+- Does the studio stay awake with a host and a beat file, on a start with no
+  connection? The first slice measures it before any other slice.
+- Does the store stay whole across a stop and a start of the studio? Its disk is
+  a network file system.

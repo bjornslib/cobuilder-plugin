@@ -54,3 +54,32 @@ new screen.
 A team lead posts and names another team lead. That lead gets one fixed line, "Read
 board thread <id>", with no press from you. A lead that waits on your answer is not
 woken without your press. You see it as an attention item. There is no new screen.
+
+## Epic E9: your team works while your laptop is closed
+
+Problem: your team works only while your laptop is awake and online. When you close
+the lid, each team lead stops in the middle of its work.
+
+Success metric: you give a job, close your laptop for one hour, and get the result
+on Telegram. A live run shows it.
+
+Announcement: your team now lives on the studio, not on your laptop. Close the lid
+and it keeps working. You talk to it on Telegram, and you open the web page from
+your laptop when you want it. When the team has nothing to do, the studio goes to
+sleep so that you stop paying for it.
+
+The studio stays awake:
+
+- while a team lead or the orchestrator works,
+- for 2 hours after the last work or your last message,
+- for up to 8 hours while a team lead waits for your answer.
+
+Limits:
+
+- A sleeping studio answers no Telegram message. You start it from the Lightning
+  website or app, and the team comes back by itself.
+- A sleep ends each running team lead. Its history and its open questions stay.
+- A studio that you use yourself is not put to sleep.
+- The web page needs your laptop.
+
+There is no new screen.
