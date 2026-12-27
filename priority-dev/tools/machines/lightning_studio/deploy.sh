@@ -13,9 +13,10 @@ if [[ ! -f $src/$program ]]; then
   exit 1
 fi
 
-ssh "$machine" 'mkdir -p ~/priority-dev-vision/priority-dev'
-rsync -az --delete --exclude=node_modules --exclude=.venv --exclude=.env --exclude=__pycache__ \
-  --exclude=.pytest_cache --exclude=probes/logs --exclude=fixtures/real "$src/" "$machine:priority-dev-vision/priority-dev/"
+# A tar stream, because the studio has no rsync. It deletes nothing there. COPYFILE_DISABLE stops the macOS ._ files.
+COPYFILE_DISABLE=1 tar -czf - --exclude=node_modules --exclude=.venv --exclude=.env --exclude=__pycache__ \
+  --exclude=.pytest_cache --exclude=probes/logs --exclude=fixtures/real -C "$src" . |
+  ssh "$machine" 'mkdir -p ~/priority-dev-vision/priority-dev && tar -xzf - -C ~/priority-dev-vision/priority-dev'
 
 ssh "$machine" bash -s <<'REMOTE'
 set -euo pipefail

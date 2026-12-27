@@ -51,7 +51,8 @@ tools/machines/lightning_studio/deploy.sh
 ```
 
 The script copies `priority-dev/` to `~/priority-dev-vision/priority-dev/`
-without `.env`, `node_modules`, and `fixtures/real/`. It needs the program file
+without `.env`, `node_modules`, and `fixtures/real/`. It deletes nothing on the
+studio, so a file that you remove here stays there. It needs the program file
 `probes/programs/gepa-armC3s-seeded-budget5-seed7.json`, which Git ignores.
 `PRIORITY_MACHINE` names another ssh host.
 
