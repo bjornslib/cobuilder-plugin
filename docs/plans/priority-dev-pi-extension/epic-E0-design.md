@@ -29,7 +29,7 @@ Out of scope: any change of code behaviour, the `transcripts/` folder (E2),
 - The Python project stays at the root of `priority-dev/`. `uv run priority`
   and `priority_dev_dir` do not change (ADR-0045).
 - Nothing outside `priority-dev/` may name the plugin, except the records that
-  say where it moved (README, CLAUDE.md, ADR-0016, ADR-0051, boundary records).
+  say where it moved (README, CLAUDE.md, ADR-0016, ADR-0063, boundary records).
 - The plugin keeps its name `cobuilder-priority`. Only its marketplace and its
   install key change. A user who installed the old key must install again. The
   README of the plugin says so.
@@ -49,7 +49,7 @@ Slice 1, plugin and repo:
 | `plugins/cobuilder-full-lifecycle/skills/cobuilder-setup/SKILL.md` | Remove the "Priority reader settings" part, and its name in the intro list. Add one line that names `/cobuilder-priority:install` |
 | `tests/test_plugin_manifests.py` | Drop `cobuilder-priority` from `PLUGINS_ALLOWED_HOOKS`, from the marketplace name set, and drop `test_cobuilder_priority_with_hooks_passes_install_surface` |
 | `tests/test_install_priority_settings.py` → `priority-dev/tests/install/test_install_priority_settings.py` | Move. `SCRIPT`, `KEY` change. `test_setup_skill_names_the_script` becomes a check that the install command names the script |
-| `README.md`, `CLAUDE.md`, `DDD-VOCABULARY.md`, ADR-0016, ADR-0051 | Plugin count and lists: drop the plugin, name the priority-dev marketplace, and fix the test command `claude plugin test priority-dev/hosts/claude-code` |
+| `README.md`, `CLAUDE.md`, `DDD-VOCABULARY.md`, ADR-0016, ADR-0063 | Plugin count and lists: drop the plugin, name the priority-dev marketplace, and fix the test command `claude plugin test priority-dev/hosts/claude-code` |
 | `docs/architecture/contexts/cobuilder-priority/{boundary.yaml,canvas.md}` | `path` and every module path move. `verified_at` follows the move commit |
 | `docs/architecture/contexts/{priority-dev,shared}/boundary.yaml` | Fix paths that name the old plugin folder |
 

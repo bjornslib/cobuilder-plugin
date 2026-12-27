@@ -40,7 +40,7 @@ allowed_dependencies:
 context_map:
   - with: priority-dev
     pattern: conformist
-    note: "Runs `uv run priority read` as a process in the priority-dev folder (core/queue_reader/priority_process.ts through the process port that hooks/engine_ports.ts builds), and reads its JSON output. Never imports the package (ADR-0045, ADR-0051). The Durable host also reads priority-dev/team_lead_extension/priority-board.ts as text (secret_sharing/team_lead_launch.ts) and installs it for a team lead."
+    note: "Runs `uv run priority read` as a process in the priority-dev folder (core/queue_reader/priority_process.ts through the process port that hooks/engine_ports.ts builds), and reads its JSON output. Never imports the package (ADR-0045, ADR-0063). The Durable host also reads priority-dev/team_lead_extension/priority-board.ts as text (secret_sharing/team_lead_launch.ts) and installs it for a team lead."
   - with: priority-core
     pattern: conformist
     note: "The reader queue, the pending record, the process runner, and the one-command ReadStop (readWithOneCommand) come from priority-dev/core through hosts/claude-code/core, a copy that `npm run sync-core` writes. hooks/reader.ts supplies the switch, the missing-settings guard, and the event handler. The card, draft, name, and label code is read from the same copy, with no re-export file between. Only hooks/engine_ports.ts and hooks/reader.ts import the core queue. The Pi package takes the same core through hosts/pi/core, written by the same command. pi_stop_reading supplies the same readWithOneCommand, and pi_index builds the queue."
@@ -55,7 +55,7 @@ context_map:
     note: "As found: hosts/durable/engineer_channels/web_page_host.ts imports priority-dev/probes (remote_coding/durable_lead_remote_tools.ts, route_choice/second_machine_port.ts), and probes import the host back. No rule below forbids it. replay_scenarios and run_scenarios also read priority-dev/scenarios by path."
   - with: "external: a policy decider, the Telegram Bot API, and the machine of a team lead"
     pattern: anti-corruption-layer
-    note: "The Durable host reaches them through its own files: decider_call (HTTP POST, ADR-0055), telegram_channel, rpc_team_lead_route (pi-env), and scenario_remote (ssh)."
+    note: "The Durable host reaches them through its own files: decider_call (HTTP POST, ADR-0064), telegram_channel, rpc_team_lead_route (pi-env), and scenario_remote (ssh)."
 
 forbidden_dependencies:
   - target: "hosts/durable importing a file of hosts/pi or hosts/claude-code, and the reverse"
@@ -402,7 +402,7 @@ modules:
     public_interface: [DeciderOutcome, DeciderDeps, askDecider]
     allowed_inbound: [durable_authorization_record, durable_steer_decider, durable_steer_gate, durable_steer_team_lead_tool]
     allowed_outbound: [durable_decider_answer, durable_decider_request, policy_file]
-    rule: "One HTTP POST to the decider that a policy rule names, through the fetch of DeciderDeps. It never throws and never gives ALLOW for a failure (ADR-0055)."
+    rule: "One HTTP POST to the decider that a policy rule names, through the fetch of DeciderDeps. It never throws and never gives ALLOW for a failure (ADR-0064)."
   - id: durable_decider_request
     path: priority-dev/hosts/durable/decider_call/decider_request.ts
     public_interface: [DeciderRequest, requestOf]
@@ -492,7 +492,7 @@ modules:
     public_interface: [AnswerSwitch, PolicySource, openPolicySource]
     allowed_inbound: [durable_oversight_host, durable_web_gateway, durable_web_page_host, durable_web_page_state, durable_oversight_tools]
     allowed_outbound: [durable_answer_switch, durable_policy_change_log, policy_file, priority_policy]
-    rule: "The policy file that the steer gate decides by. At open it adds board-post to a file of an earlier version. Reads it again when it changes, and holds the answer switch (ADR-0055)."
+    rule: "The policy file that the steer gate decides by. At open it adds board-post to a file of an earlier version. Reads it again when it changes, and holds the answer switch (ADR-0064)."
   - id: durable_repo_git
     path: priority-dev/hosts/durable/repo_workspace/repo_git.ts
     public_interface: [TOKEN_NAME, repoGitArgv]
@@ -867,7 +867,7 @@ modules:
     rule: "The browser page: plain JS, CSS, and HTML with no build. It imports only its own files, and reaches the host through the /api/ routes. web_gateway serves it by path."
 
 governed_by:
-  - ADR-0051
+  - ADR-0063
   - ADR-0054
-  - ADR-0055
+  - ADR-0064
   - ADR-0056

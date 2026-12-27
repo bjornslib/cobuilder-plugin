@@ -95,7 +95,7 @@
       "rule": "Only evaluate may allow an answer that no person pressed",
       "source": "ADR-0053",
       "result": "ok",
-      "evidence": "The decider answer enters through the gate, and it can lift only the ASK that evaluate returned for a DECIDE rule. ADR-0055 extends the gate and keeps evaluate as the one rule engine."
+      "evidence": "The decider answer enters through the gate, and it can lift only the ASK that evaluate returned for a DECIDE rule. ADR-0064 extends the gate and keeps evaluate as the one rule engine."
     }
   ],
   "regret_risk": "If the design ships as written, the team lives with a policy file that a program and a person both write, and with a decider contract that a real System One model may need to change. A wrong allow_at can let a steer pass that a person would stop. The DENY rules and the fail-closed answers limit that harm."

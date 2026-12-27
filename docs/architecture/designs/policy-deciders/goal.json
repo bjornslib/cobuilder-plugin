@@ -1,7 +1,7 @@
 {
   "name": "policy-deciders",
   "title": "The engineer turns orchestrator answers on and off, and a policy rule can ask an HTTP decider",
-  "adr": "ADR-0055",
+  "adr": "ADR-0064",
   "adrs": [
     "ADR-0053",
     "ADR-0054",

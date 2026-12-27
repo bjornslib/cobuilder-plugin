@@ -840,7 +840,7 @@ The pane slides and fades in the direction of travel. Reduced motion turns the m
 
 ## cobuilder-priority
 
-These terms come from the `priority-dev-cc-plugin` design (ADR-0051). The plugin lives in `priority-dev/hosts/claude-code/` and ships from the `priority-dev` marketplace.
+These terms come from the `priority-dev-cc-plugin` design (ADR-0063). The plugin lives in `priority-dev/hosts/claude-code/` and ships from the `priority-dev` marketplace.
 
 <a id="live-reading"></a>
 **Live reading** (`cobuilder-priority`):
@@ -1480,7 +1480,7 @@ _Avoid_: policy store, policy loader
 <a id="answer-switch"></a>
 **Answer switch** (`priority-dev`):
 The switch "Orchestrator answers for me" on the web page. Through `POST /api/policy`, it sets the verdict of the file rule `orchestrator-reply` in the host policy file, so it controls the orchestrator's replies and its board posts: on is ALLOW, or DECIDE when the rule holds a decider (a board post then gets ASK), and off is ASK, which keeps the decider. `GET /api/state` shows it as `answerSwitch` (`on`, `off`, `custom`, or `error`). With `custom` or `error`, the host refuses the change with 409 and writes nothing.
-_Avoid_: autopilot, auto-reply toggle, host flag (the policy file is the one control, ADR-0055)
+_Avoid_: autopilot, auto-reply toggle, host flag (the policy file is the one control, ADR-0064)
 
 <a id="policy-change"></a>
 **Policy change** (`priority-dev`):

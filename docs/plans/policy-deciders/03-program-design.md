@@ -1,7 +1,7 @@
 # Program Design: policy-deciders
 
 Grounded in `docs/architecture/designs/policy-deciders/contracts.md` and
-ADR-0055. The package layout rules of `priority-dev-vision` apply
+ADR-0064. The package layout rules of `priority-dev-vision` apply
 (`docs/plans/priority-dev-vision/03-program-design.md`, Package layout). Each
 signature is a prediction that a slice can change.
 

@@ -8,7 +8,7 @@ owner: bjoerns
 related:
   - ../../standard.md
   - "docs/architecture/contexts/cobuilder-priority/boundary.yaml"
-  - "docs/architecture/adr/ADR-0051-cobuilder-priority-reads-each-stop-of-a-live-session.md"
+  - "docs/architecture/adr/ADR-0063-cobuilder-priority-reads-each-stop-of-a-live-session.md"
 ---
 
 # Bounded Context Canvas — cobuilder-priority
@@ -93,7 +93,7 @@ flowchart LR
 
 ## Governing decisions
 
-- [ADR-0051](../../adr/ADR-0051-cobuilder-priority-reads-each-stop-of-a-live-session.md)
+- [ADR-0063](../../adr/ADR-0063-cobuilder-priority-reads-each-stop-of-a-live-session.md)
 - [ADR-0045](../../adr/ADR-0045-the-priority-dev-spike-measures-its-unknowns-probes-first.md)
 - [ADR-0054](../../adr/ADR-0054-an-orchestrator-on-one-pi-durable-host-reads-each-team-lead-stop-and-steers-through-a-gated-tool.md)
-- [ADR-0055](../../adr/ADR-0055-a-policy-rule-can-ask-an-http-decider-and-one-switch-turns-orchestrator-answers-on-and-off.md)
+- [ADR-0064](../../adr/ADR-0064-a-policy-rule-can-ask-an-http-decider-and-one-switch-turns-orchestrator-answers-on-and-off.md)

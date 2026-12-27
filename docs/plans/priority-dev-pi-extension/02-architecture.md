@@ -120,7 +120,7 @@ The twin-name findings name `config.py`, `models.py` (twice), `runner.py`
 | `plugins/cobuilder-full-lifecycle/scripts/priority_settings.py` | moved | Becomes the install command of the Claude Code plugin, `/cobuilder-priority:install`. The umbrella install drops its reader settings step | E0 |
 | `tests/test_plugin_manifests.py`, `tests/test_install_priority_settings.py` | changed | The manifest test drops `cobuilder-priority` from the hooks allow list. The settings test moves to `priority-dev/tests/install/` and uses the new key | E0 |
 | `priority-dev/src/priority/` and `priority-dev/tests/` | moved | The renames and folders of the layout, and one test folder for each folder | E0 |
-| `CLAUDE.md`, `README.md`, ADR-0016, ADR-0051 | changed | Drop `cobuilder-priority` from the plugin list of cobuilder-plugin. Name the priority-dev marketplace | E0 |
+| `CLAUDE.md`, `README.md`, ADR-0016, ADR-0063 | changed | Drop `cobuilder-priority` from the plugin list of cobuilder-plugin. Name the priority-dev marketplace | E0 |
 | `priority-dev/src/priority/transcripts/` | new | `host_transcript_dialect.py` names the dialect from the session header. `from_claude_code.py` takes the read part of `brief/transcript.py`. `from_pi.py` reads Pi and OMP session trees and walks the active branch. `priority_dev_transcript_writer.py` writes the priority transcript from their records. The Claude Code path must give byte-identical briefs on the 56 scored stops | E2 |
 | `priority-dev/src/priority/brief/builder.py` | changed | Reads only the priority transcript. Drops earlier `priority read` output from the next brief | E2 |
 | `priority-dev/src/priority/reading/digest_store.py` | changed | Keys digests on the session id, not the file stem | E2 |
@@ -128,7 +128,7 @@ The twin-name findings name `config.py`, `models.py` (twice), `runner.py`
 | `priority-dev/src/priority/cli.py` | changed | Adds the `read` command, which calls `reading/read_session.py`. `digest` and `interpret` keep their flags | E3 |
 | `priority-dev/program-scores.json`, `reading/program_scores.py` | new | E4 writes the score of each program on each dialect. `program_scores.py` sets `score_holds` on each Reading | E4 |
 | `priority-dev/core/` | new | TypeScript, in `cards_generation/`, `queue_reader/`, `policy_execution/`, and `golden_readings/`: Reading types, plain names, answer labels, card view model, draft, reader queue, pending record, ports, golden readings, later `evaluate` | E5, E9 |
-| `priority-dev/hosts/claude-code/hooks/` | changed | Moves onto the core. Keeps every behaviour of ADR-0051 and ADR-0052. Its 25 test files stay unchanged | E5 |
+| `priority-dev/hosts/claude-code/hooks/` | changed | Moves onto the core. Keeps every behaviour of ADR-0063 and ADR-0052. Its 25 test files stay unchanged | E5 |
 | `priority-dev/hosts/pi/` | new | The Pi package for Pi and OMP: stop hook, pane component, commands, `priority_read` tool, question hook, settings, install manifest | E6, E7 |
 | `docs/architecture/contexts/{cobuilder-priority,priority-core,priority-dev}/boundary.yaml` | changed, one new | `boundary_check.py` allows one `path` per record. `cobuilder-priority` covers `priority-dev/hosts`. A new `priority-core` record covers `priority-dev/core`. `priority-dev` covers `priority-dev/src`. The host adapters may import the core | E0, E5, E6 |
 | `priority-dev/orchestrator/` | planned | Child hook, advisor, actuator, notifiers. `evaluate` stays in the core. Probe E8 picks its route | E8–E10 |

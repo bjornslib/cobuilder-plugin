@@ -1,12 +1,12 @@
 ---
 # --- doc-gardener required frontmatter ---
-title: "ADR-0055 — A policy rule can ask an HTTP decider, and one switch turns orchestrator answers on and off"
+title: "ADR-0064 — A policy rule can ask an HTTP decider, and one switch turns orchestrator answers on and off"
 status: active
 type: architecture
 last_verified: 2026-12-15
 owner: bjornslib
 # --- 42010 decision-record index (schema: references/decision-records.md §2) ---
-id: ADR-0055
+id: ADR-0064
 name: "A policy rule can ask an HTTP decider, and one switch turns orchestrator answers on and off"
 state: decided
 groups: [workflow]
@@ -51,7 +51,7 @@ related:
   - "docs/architecture/designs/priority-dev-vision/contracts.md"
 ---
 
-# ADR-0055 — A policy rule can ask an HTTP decider, and one switch turns orchestrator answers on and off
+# ADR-0064 — A policy rule can ask an HTTP decider, and one switch turns orchestrator answers on and off
 
 ## Context
 

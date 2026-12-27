@@ -1,5 +1,5 @@
 // What each press on the pane does: select steps, answer questions, mark, and send.
-// Nothing reaches the session without a press of Send or Edit (ADR-0051).
+// Nothing reaches the session without a press of Send or Edit (ADR-0063).
 import { atom, read, update } from 'claude-code'
 import type { Act, Mark, Reading } from '../types'
 import { EMPTY_ACT, actAfter, actForReading, markAfter } from '../core/cards_generation/act_state'

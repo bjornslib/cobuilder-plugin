@@ -1646,7 +1646,7 @@
         "state": "approved",
         "date": "2026-11-13",
         "by": "bjornslib",
-        "note": "ADR-0051 amends the install-surface rule again. The cobuilder-priority mod may also ship hooks/. Only implement may ship agents/. This record's Decision text stays as chosen on 2026-09-27."
+        "note": "ADR-0063 amends the install-surface rule again. The cobuilder-priority mod may also ship hooks/. Only implement may ship agents/. This record's Decision text stays as chosen on 2026-09-27."
       }
     ],
     "related": []
@@ -2848,7 +2848,7 @@
         "state": "approved",
         "date": "2026-11-13",
         "by": "bjornslib",
-        "note": "ADR-0051 extends this rule to a second opt-in mod. cobuilder-priority may also ship hooks/. This record's Decision text stays as chosen."
+        "note": "ADR-0063 extends this rule to a second opt-in mod. cobuilder-priority may also ship hooks/. This record's Decision text stays as chosen."
       }
     ],
     "related": [
@@ -3843,6 +3843,361 @@
       "docs/architecture/contexts/architect/boundary.yaml"
     ]
   },
+  "ADR-0052": {
+    "id": "ADR-0052",
+    "title": "The priority reader answers an AskUserQuestion call from its pane",
+    "state": "decided",
+    "source_pr": null,
+    "problem": "An AskUserQuestion call stops the agent until the person answers, but no Stop fires. So the reader of ADR-0063 stays silent at the point where the person needs a reading most, and the engine dialog shows the question with no reading beside it.",
+    "decision": "With the reader on, a tool.call hook catches each main-loop AskUserQuestion call and holds it open. The pane opens with a question card built from the call input at once. In the background, the reader runs priority digest, then priority interpret with the new --open-question input, and the reading fills in beside the questions. The person's choice in the pane answers the call as the tool's result, so the engine dialog does not open. If a live probe shows that a hook cannot hold the call open, or the pane cannot open, the hook passes the call on: the dialog opens, and the pane still reads that point. This amends ADR-0063, whose reader never holds the session.",
+    "alternatives": [
+      {
+        "option": "A classic.PreToolUse hook",
+        "rejected_because": "It can only allow, ask, or deny a call. It cannot answer one."
+      },
+      {
+        "option": "Refuse the call, so the agent asks in its reply and ends its turn",
+        "rejected_because": "The engineer wants the pane to be the only place that shows the question. The reply text would show it in the transcript too."
+      },
+      {
+        "option": "Read the point after the answer, in PostToolUse",
+        "rejected_because": "The reading would come after the person decided, so it could not help the decision."
+      },
+      {
+        "option": "Let priority-dev find the open question in the transcript",
+        "rejected_because": "When the hook fires, the tool_use may not be in the transcript yet. The call input already holds the questions, so the plugin passes them in."
+      },
+      {
+        "option": "Show the questions only when the reading arrives",
+        "rejected_because": "The agent waits during the two model calls. The person can answer from the call input at once, and the reading is extra help."
+      },
+      {
+        "option": "Catch every AskUserQuestion call, subagents too",
+        "rejected_because": "The reader reads main-loop stops only. A subagent call passes on to the engine as before."
+      }
+    ],
+    "forces": [
+      "Every hook runs under a time budget. The test kit names ten seconds. The types do not say if a hook that waits for a person is cut off.",
+      "A tool.call hook may return { result } without next, and then no dialog opens.",
+      "An AskUserQuestion call holds up to four questions, with multi-select and free text under Other.",
+      "D1 was scored on turn-end stops only.",
+      "ADR-0045 keeps priority-dev apart: the plugin calls its CLI only as a separate process."
+    ],
+    "delivers": {
+      "capability": "At an AskUserQuestion call, the pane shows the question, its options, and a reading of that point, and the person answers there.",
+      "benefit": "The person decides with a reading beside the question, and each answer becomes a label of a new kind of stop.",
+      "beneficiary": [
+        "developer"
+      ],
+      "enables": [
+        "A comparison of readings at questions and at turn ends"
+      ],
+      "addresses_problem": "P1"
+    },
+    "body": "# ADR-0052 — The priority reader answers an AskUserQuestion call from its pane\n\n## Context\n\nADR-0063 reads each main-loop Stop. A Stop fires at the end of a turn.\nAn AskUserQuestion call also stops the agent, but inside a turn, so no\nStop fires and the reader stays silent. The engine opens its own dialog,\nand the person answers there with no reading.\n\n## Options considered\n\nThe frontmatter lists each option with its reason. Two shaped the\ndecision most:\n\n- **End the turn at the call.** It needs no change in priority-dev, but\n  the question would also show in the transcript.\n- **Find the question in the transcript.** The call input already holds\n  the questions, and the transcript may lag behind the hook.\n\n## Decision\n\n**The catch.** With the reader on, a `tool.call` hook on\n`AskUserQuestion` runs for the main loop only. A subagent call passes on.\n\n**The question card.** The hook opens and focuses the pane. The card\nshows each question and its options from the call input at once.\n\n**The reading.** In the background, the reader runs `priority digest`,\nthen `priority interpret --open-question <file>`. The file holds the\nquestions. The brief marks the stop as an open question. The reading\nrecords `stop_kind: question`, and its steps fill in beside the questions.\n\n**The answer.** The person picks options or types under Other, then\npresses Send. The hook returns the answers as the tool's result. The\nagent goes on, and the dialog never opens.\n\n**The fallback.** A live probe runs first. If a hook cannot hold the\ncall open, or the pane cannot open, the hook calls `next`. The dialog\nopens, and the pane still reads that point.\n\n## Consequences\n\n- The reader now holds the session at a question, which ADR-0063 never\n  did. Only a person's answer, or the fallback, releases it.\n- `priority interpret` gets one new input. Eval, replay, and the\n  optimiser do not use it.\n- The marks can be split into turn-end stops and question stops.\n\n## Value delivered\n\nThe person decides with a reading beside the question. The engineer\ngets labels at the points where the agent needs the person most.\n",
+    "maps_to": {
+      "context": "cobuilder-packaging",
+      "modules": [
+        "plugins/cobuilder-priority",
+        "priority-dev/src/priority/cli.py",
+        "priority-dev/src/priority/brief"
+      ],
+      "rule": "The plugin calls priority-dev only as a separate process."
+    },
+    "history": [
+      {
+        "state": "decided",
+        "date": "2026-11-15",
+        "note": "Drafted by design mode for the priority-ask-question design. The engineer chose to hold the call open, the pane as the only place for the question, the dialog as the fallback, and agent-assisted authorship."
+      },
+      {
+        "state": "decided",
+        "date": "2026-11-16",
+        "note": "The live probe on Claude Code 2.1.325 showed that the engine skips a tool.call hook after 10 seconds of its own time, when it waits on a plain promise. A second probe tests a wait inside $.process.run, which the budget does not count. The choice between the hold and the fallback waits for that probe. See probe-record.md."
+      }
+    ],
+    "related": [
+      "docs/architecture/designs/priority-ask-question/contracts.md",
+      "docs/architecture/adr/ADR-0063-cobuilder-priority-reads-each-stop-of-a-live-session.md"
+    ]
+  },
+  "ADR-0053": {
+    "id": "ADR-0053",
+    "title": "The priority reader runs in Pi and OMP on a shared core and priority transcripts",
+    "state": "decided",
+    "source_pr": null,
+    "problem": "Many coding agents run in parallel, and nothing ranks what they need. The priority reader works only in Claude Code. priority-dev reads only Claude Code transcripts, and the plugin runs on the Claude Code mod engine. The fleet moves to Pi, OMP, and later Pi Durable.",
+    "decision": "priority-dev reads each harness through one transcript adapter for each dialect, which writes a priority transcript. priority read detects the dialect and prints one Reading as JSON for any agent. A TypeScript core holds the reading contract and a pure evaluate. The Claude Code plugin and a new Pi package for Pi and OMP use the core. All of them live in priority-dev, which ships apart from cobuilder-plugin with its own marketplace. A Pi Durable orchestrator may answer for the person only when evaluate allows the action. This amends ADR-0063, ADR-0052, and ADR-0016.",
+    "alternatives": [
+      {
+        "option": "A separate Pi extension with no code from the Claude Code plugin",
+        "rejected_because": "Two hand copies of the card and draft logic drift apart. The engineer chose one shared core for Claude Code, Pi, and OMP."
+      },
+      {
+        "option": "The extension flattens the Pi branch into a Claude Code JSONL file",
+        "rejected_because": "An agent outside Pi could not read a Pi session. The engineer chose transcript adapters in priority-dev, so the design stays uniform."
+      },
+      {
+        "option": "Port the D1 program to a TypeScript runner",
+        "rejected_because": "The 0.654 score holds only for its model, provider, and DSPy prompt. A second reader drifts from the first."
+      },
+      {
+        "option": "A long-lived reader service that every host posts turn records to",
+        "rejected_because": "The repo has no deploy step. A service that receives full transcripts weakens the per-session opt-in of ADR-0063."
+      },
+      {
+        "option": "Byte-identical readings for the same transcript in every host",
+        "rejected_because": "The model is not deterministic. Parity is exact from a reading to its card text, and by score from a transcript to a reading."
+      },
+      {
+        "option": "A spot check of the cards by eye",
+        "rejected_because": "It catches no drift between the hosts."
+      },
+      {
+        "option": "The orchestrator LLM decides by judgment, and its prompt is the rule",
+        "rejected_because": "The rule must be recorded and testable. The priority-dev design says that the model proposes and a pure evaluate decides."
+      },
+      {
+        "option": "A rule table only, with no LLM in the choice",
+        "rejected_because": "The engineer wants the orchestrator to judge when an answer is obvious. The gate still has the last word."
+      },
+      {
+        "option": "Control stays in Python behind a priority-dev endpoint",
+        "rejected_because": "A Durable Object runs no Python, and the actuator runs evaluate again just before each send."
+      },
+      {
+        "option": "A priority_ask tool in both hosts, with the OMP ask tool blocked",
+        "rejected_because": "The engineer chose to hook the question tool of each host, in its own data shape."
+      },
+      {
+        "option": "Leave question stops out",
+        "rejected_because": "ADR-0052 already reads question stops in Claude Code, so Pi and OMP would fall behind."
+      },
+      {
+        "option": "The Pi package as a sub-folder of plugins/cobuilder-priority",
+        "rejected_because": "Each Claude Code install would carry a Pi package that it cannot load."
+      },
+      {
+        "option": "A top-level pi/ folder for the Pi package, and the core in shared/priority-core",
+        "rejected_because": "priority-dev ships apart from cobuilder-plugin. The reader parts must sit in one folder that ships alone. The engineer chose priority-dev/core and priority-dev/hosts."
+      },
+      {
+        "option": "A --dialect flag on priority read",
+        "rejected_because": "The first line of a session file names its dialect. The engineer chose detection, so an agent passes only the file."
+      },
+      {
+        "option": "A calibrated field on the Reading",
+        "rejected_because": "In machine learning, calibration means that a confidence matches the accuracy. The field says whether the measured score of the program holds for the dialect, so the engineer chose score_holds."
+      },
+      {
+        "option": "Keep the generic Python file names (config, models, runner, pipeline, detect, records)",
+        "rejected_because": "A name must use the ubiquitous language or state the result of the file (Evans, Modules). The structure record also showed twin names, such as two models.py and two runner.py files."
+      },
+      {
+        "option": "Build the core and the Pi package before D1 is scored on Pi stops",
+        "rejected_because": "Abort gate 3 would fire after the build is spent. The engineer took the reviewer's survivor to score D1 first, in E4."
+      },
+      {
+        "option": "A deny list stricter than schemas.md section 4",
+        "rejected_because": "The priority-dev design already sets a starting verdict for each action kind. The engineer chose two guards on top of it, not a second table."
+      }
+    ],
+    "forces": [
+      "brief/transcript.py reads only the Claude Code JSONL shape. A Pi or OMP session is a tree of entries with a session header.",
+      "D1 scored 0.654 on 56 Claude Code stops. No score exists for Pi or OMP stops.",
+      "OMP loads a Pi extension unchanged. It rewrites the Pi import names and reads the pi manifest key.",
+      "Pi fires agent_settled at a stop. OMP fires session_stop. An event that a host does not know never fires and raises no error.",
+      "Pi has no question tool. OMP has a built-in ask tool, and its tool_call handlers fail closed after 30 seconds.",
+      "OMP bundles its own pi-tui, so a pi-tui component class would force a fork.",
+      "Pi Durable 1.6 is experimental. Its extensions are a separate model, a Worker runs no Python, and no push from a child to its parent is documented.",
+      "priority-dev ships apart from cobuilder-plugin. Today the Claude Code plugin sits in plugins/ and the umbrella install writes its settings.",
+      "priority-dev/docs/design/components.md section 2: the interpreter proposes, a pure evaluate decides, and the actuator executes and checks again."
+    ],
+    "delivers": {
+      "capability": "The priority reader works in Claude Code, Pi, and OMP from one contract. Any coding agent can read a session and get the cards as JSON.",
+      "benefit": "The engineer gets readings for the sessions they now run, and a later orchestrator can act on the same cards under a tested rule.",
+      "beneficiary": [
+        "developer"
+      ],
+      "enables": [
+        "A Pi Durable orchestrator that answers obvious cards and notifies the person about the rest",
+        "A reading for any harness that gets a transcript adapter"
+      ],
+      "addresses_problem": "P1"
+    },
+    "body": "# ADR-0053 — The priority reader runs in Pi and OMP on a shared core and priority transcripts\n\n## Context\n\nThe priority reader of ADR-0063 reads each main-loop stop of a Claude Code\nsession. ADR-0052 adds question stops. Two parts tie the reader to Claude\nCode. The brief builder in priority-dev reads only Claude Code transcripts.\nThe plugin runs on the Claude Code mod engine, and only three of its files\nare free of the engine.\n\nThe engineer now runs agents in Pi and OMP. Pi Durable 1.6 and the\nCloudflare PiHarness make a durable orchestrator possible. The priority-dev\ndesign already names the parts of that orchestrator: an interpreter that\nproposes, a policy that decides, an actuator that sends, an attention queue,\nand notifiers (`priority-dev/docs/design/components.md`, `schemas.md`).\n\n## Options considered\n\nThe frontmatter lists each option with its reason. Four shaped the decision:\n\n1. **A separate extension with no shared code.** It keeps the Claude Code\n   plugin untouched, but two copies of the card text drift.\n2. **Flatten Pi into Claude Code JSONL in the extension.** priority-dev does\n   not change, but no agent outside Pi can read a Pi session.\n3. **A TypeScript port of D1.** It removes Python from the path, but the\n   score of D1 does not carry over to a new model call.\n4. **The chosen option.** Transcript adapters in priority-dev, one shared\n   core, thin host adapters, and an orchestrator under a pure evaluate.\n\n## Decision\n\n**Priority transcript.** priority-dev gets one transcript adapter for each\nharness dialect: `claude-code` and `pi`. The `pi` adapter also reads OMP\nsessions. Each adapter turns a session file into a priority transcript. That\nis the active branch as an ordered list of human, client, agent, and tool\nresult records, plus the session id, the leaf id, and the dialect. The brief\nbuilder reads only the priority transcript. The `claude-code` adapter must\ngive byte-identical briefs on the 56 scored stops.\n\n**Agent mode.** The new command `priority read <session-file>` detects the\ndialect from the file, runs the digest, then the interpretation, and prints\none Reading as JSON. After any leading `title` lines, a header line with\n`type: \"session\"` means `pi`, and any other file is `claude-code`. No flag\nsets the dialect. The Reading holds the\ndigest and the cards. Any coding agent, any host adapter, and the\norchestrator use this command. Redaction runs inside the brief builder, as\ntoday. The reader switch gates only the host hooks. A call of `priority read`\nis an explicit choice, so the call is the opt-in. The next brief leaves out\neach earlier reading: a `priority_read` tool result in the `pi` dialect, and\na Bash call of `priority read` in the `claude-code` dialect.\n\n**Core.** `priority-dev/core/` holds the Reading types, the plain names, the\nanswer labels, the card view model, the draft text, the reader queue, the\npending record, and `evaluate`. The core imports no host engine. It reaches\nthe process, the store, and the clock through ports. Each host adapter\nreaches the core through a `core` symlink to `../../core`. The install cache\nstores the real files, as ADR-0017 describes for `shared/`.\n\n**Host adapters.** The Claude Code plugin moves from `plugins/cobuilder-priority`\nto `priority-dev/hosts/claude-code`, moves onto the core, and keeps each\nbehaviour of ADR-0063 and ADR-0052. A new Pi package, `priority-dev/hosts/pi`,\nloads in Pi and OMP with no fork. It catches a stop\non `agent_settled` (Pi) and `session_stop` (OMP), and it dedupes by leaf id.\nIt draws the pane with a plain-object component that imports no pi-tui.\nIt registers the `priority_read` tool, which returns the Reading in\n`details`. Probe E1 confirms each host fact before the slices that depend on\nit. The Pi package has its own install contract: a `pi` manifest key, the\ninstall command of each host, and one settings file for `priority_dev_dir`,\n`program`, and `timeout_seconds`. A published copy carries a vendored copy\nof the core, because npm does not pack a symlink. This amends the\n`cobuilder-priority` boundary record, which today allows only the Claude\nCode engine.\n\n**Parity.** Parity is exact from a Reading to its card and draft text. One\nset of golden Readings runs in the tests of both host adapters. Parity from\na transcript to a Reading is a score. Epic E4 scores D1 on a labelled sample\nof Pi and OMP stops before any host code exists. Its result goes into\n`program-scores.json` in priority-dev, keyed by program hash and dialect.\nA score holds when the interval of its difference from the Claude Code\nscore of 0.654 reaches zero or above, the rule of abort gate 3. A group of\nfewer than 5 sessions gives no interval and does not hold. `priority read`\nsets the `score_holds` field of each Reading from that file. The pane shows\n`score unproven` when the field is false.\n\n**Questions.** Each host adapter hooks the question tool of its host, in that\ntool's data shape. In Pi, the package supplies an `AskUserQuestion` tool in\nthe Claude Code shape. In OMP, the hook targets the built-in `ask` tool and\nmaps its `questions[]` input to the question file of `--open-question`. An\n`ask` call with only an HTML form gets no question reading. In Pi, when the\nhold fails, the host dialog opens and the reading shows beside it, as in\nADR-0052. In OMP, when probe E1 shows that the `ask` call cannot be held, the\nreader does not support OMP question stops. The OMP dialog opens as usual,\nand the reader adds nothing to it.\n\n**Orchestrator.** A Pi Durable orchestrator runs as planned epics E8 to E10.\nIt adds detail to the priority-dev design and does not replace it. Probe E8\npicks the route from a child to the orchestrator and to a reader, because a\nWorker runs no Python and Pi Durable documents no push from a child. The\nfirst candidate is a container child that runs the real Pi agent with this\nPi package. A native Pi Durable extension is the second, and its\n`api.entries` transcript would be a third dialect. The orchestrator model\nproposes an answer or a notification. `evaluate(action, state)` in the core\ndecides. The first DENY wins, then ASK, then ALLOW, and no match gives ASK.\nThe starting verdicts are the ones in `schemas.md` section 4. ADR-0053 adds\ntwo guards. An answer to a question stop gives ASK. Any ALLOW needs the\nnewest Reading, with `score_holds`, no `needs_human`, and no abstain. The\nactuator writes the intent, runs `evaluate` again, sends with `submit`,\n`steer`, or `signal`, and writes the effect. Its idempotency key is the\naction hash. ASK and DENY open an attention item, which a notifier sends at\nthe level that `schemas.md` section 7 sets.\n\n**Layout.** priority-dev ships apart from cobuilder-plugin. Every part of the\nreader lives in `priority-dev/`: the Python package in `src/priority`, the\ncore in `core/`, the host adapters in `hosts/claude-code` and `hosts/pi`, and\nthe planned orchestrator in `orchestrator/`. `priority-dev/.claude-plugin/marketplace.json`\nlists the Claude Code plugin, and the cobuilder-plugin marketplace drops it.\nThe plugin gets its own install command for the reader settings, and the\numbrella install drops that step. Each folder and file name uses a glossary\nterm or states the result of the file, not a technical role, so E0 also\nrenames the generic Python files (`config.py`, `models.py`, `runner.py`,\nand others). Epic E0 makes these moves before any new code. The Python\npackage stays a leaf that imports no TypeScript, as ADR-0045 requires. This\namends ADR-0016.\n\n**Out of scope.** The build of the orchestrator, a change to D1 or to the\noptimiser, a hosted reader service, subagent stops, and permission prompts in\nPi and OMP.\n\n## Consequences\n\n- **Positive:** One contract serves Claude Code, Pi, and OMP. Any agent can\n  read a session with `priority read`. The orchestrator reuses a decision\n  model that priority-dev already designed.\n- **Constraint introduced:** A host adapter calls priority-dev only as a\n  process, and it gives cards only through the shared core. Only `evaluate`\n  may allow an answer that no person pressed.\n- **Negative / accepted:**\n  - The approved Claude Code plugin moves to a new folder and onto the core.\n    Its 25 test files must pass unchanged.\n  - priority-dev holds two runtimes, Python and TypeScript. The Python\n    package stays a leaf.\n  - The install key changes from `cobuilder-priority@cobuilder-plugin` to\n    `cobuilder-priority@priority-dev`. Each engineer installs the plugin\n    again and runs `/cobuilder-priority:install`.\n  - Pi Durable is experimental. The orchestrator epics pin its minor version\n    and open with a probe.\n  - In Pi and OMP, no Reading has `score_holds` until epic E4 scores D1.\n  - E0 renames many Python files, and each test import changes with them.\n- This record amends ADR-0063: an answer may reach a session with no press\n  when `evaluate` allows it. An authorization record then names the actor,\n  the rule id, the policy hash, the action hash, the state digest, and the\n  draft hash. It also moves the settings step of ADR-0063 from the umbrella\n  install to the plugin. It amends ADR-0052: the question hook targets the\n  question tool of each host. It amends ADR-0016: `cobuilder-priority` leaves\n  the cobuilder-plugin marketplace for the priority-dev marketplace. It amends\n  the `cobuilder-priority` boundary record: the record covers\n  `priority-dev/core` and `priority-dev/hosts`, and the host adapters may\n  import the core.\n- The build updates `CLAUDE.md` and `README.md`, because cobuilder-plugin\n  loses a plugin and priority-dev gains a marketplace.\n\n## Value delivered\n\n- **New capability:** The priority reader works in Claude Code, Pi, and OMP\n  from one contract, and any coding agent can read a session as JSON.\n- **Benefit:** The engineer gets readings for the sessions they now run. A\n  later orchestrator can act on the same cards under a tested rule.\n- **Beneficiary:** developer.\n\n## Maps to\n\nContext `cobuilder-priority`, modules `priority-dev/core`,\n`priority-dev/hosts/claude-code`, and `priority-dev/hosts/pi`. Context\n`priority-dev`, modules `priority-dev/src/priority/transcripts`,\n`priority-dev/src/priority/brief`, `priority-dev/src/priority/reading`, and\n`priority-dev/src/priority/cli.py`. See the boundary records of both\ncontexts.\n",
+    "maps_to": {
+      "context": "cobuilder-priority",
+      "modules": [
+        "priority-dev/core",
+        "priority-dev/hosts/claude-code",
+        "priority-dev/hosts/pi",
+        "priority-dev/src/priority/transcripts",
+        "priority-dev/src/priority/brief",
+        "priority-dev/src/priority/reading",
+        "priority-dev/src/priority/cli.py"
+      ],
+      "rule": "A host adapter calls priority-dev only as a process, and it gives cards only through the shared core. Only evaluate may allow an answer that no person pressed."
+    },
+    "history": [
+      {
+        "state": "decided",
+        "date": "2026-11-25",
+        "note": "Drafted by design mode for the priority-dev-pi-extension design. The engineer chose transcript adapters, split parity, a shared TypeScript core, propose and gate with evaluate in the core, a question hook for each host, and a top-level pi/ folder."
+      },
+      {
+        "state": "decided",
+        "date": "2026-11-25",
+        "note": "Review round 1 (draft review 0.68). The engineer took the survivor that scores D1 first (E4), named a container child the first E8 route, and set the starting policy to schemas.md section 4 with two guards."
+      },
+      {
+        "state": "decided",
+        "date": "2026-11-25",
+        "note": "Gate 2b feedback. If probe E1 shows that OMP cannot hold its ask call, OMP question stops are not supported. The engineer rejected a read-only card beside the OMP dialog."
+      },
+      {
+        "state": "decided",
+        "date": "2026-11-29",
+        "note": "Gates 1 and 2 feedback. priority-dev ships apart from cobuilder-plugin, with its own marketplace. The core, both host adapters, and the planned orchestrator move into priority-dev. priority read detects the dialect. This replaces the top-level pi/ folder."
+      },
+      {
+        "state": "decided",
+        "date": "2026-11-29",
+        "note": "Gates 1 and 2 feedback, part 2. Folder and file names state their result in glossary terms, and E0 renames the generic Python files. The calibrated field becomes score_holds, which follows the rule of abort gate 3."
+      },
+      {
+        "state": "decided",
+        "date": "2026-12-15",
+        "note": "ADR-0054 amends the two guards for the orchestrator of priority-dev-vision: they do not turn an ALLOW of a steer-scope file rule (orchestrator-reply) into ASK. They still guard every answer that D1 proposed."
+      }
+    ],
+    "related": [
+      "docs/architecture/designs/priority-dev-pi-extension/contracts.md",
+      "docs/architecture/contexts/cobuilder-priority/boundary.yaml",
+      "docs/architecture/contexts/priority-dev/boundary.yaml",
+      "priority-dev/docs/design/components.md",
+      "priority-dev/docs/design/schemas.md"
+    ]
+  },
+  "ADR-0054": {
+    "id": "ADR-0054",
+    "title": "An orchestrator on one Pi Durable host reads each team-lead stop and steers through a gated tool",
+    "state": "decided",
+    "source_pr": null,
+    "problem": "The engineer runs many coding agents and is the only link between them. No agent plans the work, hands it to a team lead, or answers an obvious question. The priority reader gives a Reading at each stop, but nothing acts on it. Every agent runs on the engineer's own machine, so the engineer must watch each one.",
+    "decision": "One Pi Durable 1.8 host on one Lightning machine holds the orchestrator, the one agent that the engineer talks to. A team lead is a Pi session that the host runs over pi-env in RPC mode. At each stop, the host sends the Reading and the full last response to the orchestrator. D1 proposes, and the orchestrator decides. It sends only through a steer tool, and a steer gate decides each call. In the spikes the gate runs a fixed rule list, and E5 replaces it with evaluate. The host code is a host adapter in priority-dev/hosts/durable. This amends ADR-0053: until E5, the rule list and not evaluate may allow a steer that no person pressed.",
+    "alternatives": [
+      {
+        "option": "Probe R1, R2a, and R2b side by side in E4",
+        "rejected_because": "R2a needs no ingress and no new dialect. The engineer chose R2a first, and R1 and R2b run only when R2a fails a check."
+      },
+      {
+        "option": "A Durable conversation as the first team-lead route (R1)",
+        "rejected_because": "R1 needs a third transcript dialect, and D1 has no score on it. score_holds would stay false (ADR-0053)."
+      },
+      {
+        "option": "The separate advisor and actuator of ADR-0053",
+        "rejected_because": "The engineer wants the orchestrator to decide and to ignore D1 when it judges so. One gated steer tool is the one send path."
+      },
+      {
+        "option": "Build evaluate inside the spikes",
+        "rejected_because": "The spikes test the host and the routes. A short fixed rule list enforces the policy until E5 builds evaluate."
+      },
+      {
+        "option": "A Postgres store, or several hosts with a link between them",
+        "rejected_because": "Durable ships no Postgres adapter. The engineer chose one host and its SQLite store, with no link between hosts."
+      },
+      {
+        "option": "pi-durable-bot as the human channel, as it ships",
+        "rejected_because": "It runs its own host and gives the bot shell control with no approval step. A gateway in the host keeps one writer."
+      },
+      {
+        "option": "disler/durable-pi as the base",
+        "rejected_because": "It pins Durable 1.0.3, runs one device each, and has no board. Only the shape of its HTTP API carries over."
+      },
+      {
+        "option": "herdr as the agent messaging layer",
+        "rejected_because": "Its README does not say how messages travel or whether they persist. Durable already stores every input."
+      },
+      {
+        "option": "Board notices as the only report path",
+        "rejected_because": "A notice never wakes an idle conversation. An Agents report or an admitted input wakes it."
+      },
+      {
+        "option": "Claude Code sessions as workers",
+        "rejected_because": "The engineer chose Pi workers only for now."
+      },
+      {
+        "option": "A read-only inspection tool inside the host (file reads, grep, and git commands, with no Pi session)",
+        "rejected_because": "The engineer wants the inspection to run as a fresh Pi session in the folder of the team lead, on its machine, so that it sees the workspace as the team lead sees it. Read-only Pi tools give the same safety."
+      }
+    ],
+    "forces": [
+      "Pi Durable 1.8 is experimental. One process writes a store, and no lock works across processes.",
+      "Durable has no network endpoint and checks no sender.",
+      "A Board notice never wakes an idle conversation. An Agents report and an admitted input do.",
+      "pi --mode rpc takes a steer command on stdin and reports agent_settled on stdout.",
+      "A dropped pi-env link kills the remote process within 30 seconds.",
+      "D1 scored 0.654 on Claude Code stops. No score exists for a Durable dialect."
+    ],
+    "delivers": {
+      "capability": "An orchestrator reads each stop of a team lead first, and answers or notifies the engineer.",
+      "benefit": "The engineer stops being the only link between agents, and sees only what the gate sends to attention.",
+      "beneficiary": [
+        "developer"
+      ],
+      "enables": [
+        "An uber orchestrator over several orchestrators",
+        "A human channel over Telegram and the web"
+      ],
+      "addresses_problem": "P1"
+    },
+    "body": "# ADR-0054 — An orchestrator on one Pi Durable host reads each team-lead stop and steers through a gated tool\n\n## Context\n\nADR-0053 planned a Pi Durable orchestrator with an advisor, `evaluate`, and\nan actuator. Durable 1.8 now gives durable conversations, background\nsubagents, signals, and remote tools in one host. `priority read` gives a\nReading for a Pi stop. `research.md` holds the facts and their sources.\n\n## Options considered\n\nThe frontmatter lists each option with its reason. Three shaped the decision:\n\n1. **A Durable conversation as the team lead (R1).** One host holds all\n   agents, but D1 has no score on a Durable dialect.\n2. **A free-standing Pi session that posts to the host (R2b).** It survives a\n   host restart, but it needs an authenticated ingress and a long poll.\n3. **The chosen option.** The host runs the team lead with `pi --mode rpc`\n   over pi-env (R2a). The host reads stops on stdout and writes steers to\n   stdin.\n\n## Decision\n\n**One host.** One Durable 1.8 host on one Lightning machine holds the\norchestrator and its store. It is the one writer of that store. No link\nbetween hosts exists.\n\n**The one agent.** The engineer talks to the orchestrator. Epic E9 puts an\nuber orchestrator in that role, over several orchestrators.\n\n**Reading first.** At each team-lead stop, the host runs `priority read` and\nadmits a `ChildReading` with the full last response. The orchestrator reads\nit first. It calls `session_transcript` only when it needs more.\n\n**Workspace inspection.** Amended on 2026-12-13 for slice 21. When the\nReading and the transcript are not enough, the orchestrator may call\n`inspect_workspace` with one question. The tool starts a fresh `pi -p`\nsession in the folder of the team lead, on the machine of the team lead. The\nsession has only the `read`, `grep`, `find`, and `ls` tools, and it has no\nsession file, no extensions, no skills, and no MCP. Its answer comes back\ninside a quoted data block. The tool writes nothing, and it does not change\nthe rule that the orchestrator sends only through `steer_team_lead`.\n\n**The engineer's press.** Amended on 2026-12-14 for slice 16. An ASK or a\nDENY opens an attention item, and the web page shows Allow and Deny on it.\nAllow is the press of the engineer. The host sends the steer of the item\nthrough `steerTeamLead` with the rule id `engineer-press`, and it does not\ncall `evaluate`. ADR-0053 lets only `evaluate` allow an answer that no person\npressed, and this answer is pressed. The policy cannot take this role: its\nrule `needs-human-or-abstain` does not read the author, so it denies a\npressed reply too. The stale-Reading check and the sent-once check still run.\nAn item that is not open sends nothing. Deny sends nothing. The orchestrator\ncannot press, because a press comes only through `POST /api/item` with the\npage token.\n\n**The orchestrator answers for the engineer.** Amended on 2026-12-15 for\nslices 13 and 22, by the engineer's choice. The engineer gives the\norchestrator a goal, and the orchestrator steers the team lead to it. The\nrule `orchestrator-reply` of `priority-policy.json` allows a reply of the\norchestrator. The engineer turns it off when he sets its verdict to `ASK`.\nA file rule with `\"scope\": \"steer\"` applies to a steer of the orchestrator.\nThe ADR-0053 guards (a question stop, and `score_holds`) protect an answer\nthat D1 proposed, so they do not apply to such a rule.\n`needs-human-or-abstain` applies to `continue` only. The rules\n`unknown-team-lead`, `stale-reading`, and `steer-too-long` still deny a\nreply. The orchestrator answer score does not gate the rule. The tool\n`start_team_lead` lets the orchestrator start the team lead for a goal.\n\n**Propose and decide.** D1 proposes steps in each Reading. The orchestrator\nmay follow, edit, or ignore them. It sends only through `steer_team_lead`,\nand the tool records `followsD1`.\n\n**The steer gate.** A `beforeTool` hook decides each steer. In the spikes it\nruns a fixed rule list: the first DENY wins, and no match gives ASK. E5\nreplaces the list with `evaluate`. ASK or DENY opens an attention item.\nJust before the send, the tool checks that `readingHash` still names the\nnewest Reading. This amends the ADR-0053 rule that only `evaluate` may allow\nan answer that no person pressed. Until E5, the rule list holds that role.\nIts one ALLOW rule passes a D1 `continue` step unchanged, and it does not\ncheck `score_holds`. D1 has no passing Pi score, and the spikes must test the\norchestrator as it steers a team lead with no press. E5 restores the\n`score_holds` condition.\n\n**Code home.** The host is a host adapter of the cobuilder-priority context,\nin `priority-dev/hosts/durable`. It uses the priority core and calls\n`priority read` as a process (ADR-0045). Each folder of the host is a noun phrase for what it gives, such as\n`steer_delivery/`, and each file names a glossary term. No folder names a\ntechnical layer.\n\n**Routes.** Probe E4 tests R2a first. R1 and R2b run only when R2a fails a\ncheck.\n\n## Consequences\n\n- The program depends on an experimental host and on pinned components.\n- One host is one point of failure. Spike E1 tests a kill and a restart.\n- An RPC steer has no request id. The host writes the authorization record\n  first and checks the session file before a resend.\n- Agent talk stays on the board, and task state stays in the tracker.\n",
+    "maps_to": {
+      "context": "cobuilder-priority",
+      "modules": [
+        "priority-dev/hosts/durable/stop_delivery",
+        "priority-dev/hosts/durable/steer_delivery",
+        "priority-dev/hosts/durable/steer_gate",
+        "priority-dev/hosts/durable/attention_notification",
+        "priority-dev/hosts/durable/workspace_inspection",
+        "priority-dev/hosts/durable/engineer_channels",
+        "priority-dev/core/policy_execution"
+      ],
+      "rule": "The orchestrator sends to a team lead only through the steer tool, and the steer gate decides each call of the orchestrator before the send. A press of the engineer is the authorization of its own steer. The host is the one writer of its store."
+    },
+    "history": [
+      {
+        "state": "decided",
+        "date": "2026-12-08",
+        "note": "Drafted by design mode for the priority-dev-vision design. Epics E8 to E10 of priority-dev-pi-extension moved in as E4 to E6. The engineer chose the orchestrator as the one agent, D1 as a proposer, one gated steer tool, a fixed rule list in the spikes, and R2a first."
+      },
+      {
+        "state": "decided",
+        "date": "2026-12-13",
+        "note": "Amended for slice 21. The engineer proposed that the orchestrator inspect the workspace of the team lead before it answers. The orchestrator gets inspect_workspace, a fresh Pi session with read-only tools in the folder of the team lead. It writes nothing, and the steer tool stays the one send path."
+      },
+      {
+        "state": "decided",
+        "date": "2026-12-14",
+        "note": "Amended for slice 16, attempt 2. A press of the engineer on an attention item (Allow) sends the steer of that item with no evaluate call. ADR-0053 limits evaluate to an answer that no person pressed. The stale-Reading check and the sent-once check still run. Proposed by the main agent after a live run, where a relayed answer of the engineer was denied. The engineer confirmed it on 2026-12-15 (option a: a press always sends, and only the stale-Reading and sent-once checks stop it)."
+      },
+      {
+        "state": "decided",
+        "date": "2026-12-15",
+        "note": "Amended for slices 13 and 22. The engineer chose that the orchestrator answers the team lead on his behalf, with a rule of priority-policy.json to turn it off. The rule orchestrator-reply allows a reply of the orchestrator. needs-human-or-abstain now applies to continue only, and the two ADR-0053 guards do not apply to a steer-scope file rule. The orchestrator also gets start_team_lead, so a goal from the engineer starts the work."
+      },
+      {
+        "state": "decided",
+        "date": "2026-12-15",
+        "note": "ADR-0064 extends the steer gate: a policy rule can ask an HTTP decider for ALLOW, ASK, or DENY, and a switch on the web page turns the rule orchestrator-reply on and off. The decision text of this record is unchanged."
+      }
+    ],
+    "related": [
+      "docs/architecture/designs/priority-dev-vision/contracts.md",
+      "docs/architecture/designs/priority-dev-vision/research.md"
+    ]
+  },
   "ADR-0055": {
     "id": "ADR-0055",
     "title": "a portfolio file groups programs, and the report folds tracker and merged pull request evidence",
@@ -3972,6 +4327,493 @@
     "related": [
       "docs/architecture/designs/portfolio-status/goal.json",
       "docs/architecture/contexts/shared/boundary.yaml"
+    ]
+  },
+  "ADR-0056": {
+    "id": "ADR-0056",
+    "title": "The orchestrator and the team leads talk through Durable boards, and a host bridge serves the Pi sessions",
+    "state": "decided",
+    "source_pr": null,
+    "problem": "The orchestrator and the team leads cannot talk to each other except through a stop and a steer. A team lead cannot post a blocker, and two team leads cannot share a finding. The Durable Board package gives shared threads to Durable conversations. A team lead is a Pi session that the host runs in RPC mode. It is not a Durable conversation.",
+    "decision": "The orchestrator gets the Durable board tool. Each team lead gets a seat, an idle Durable conversation in the same board family. A Pi extension in the team lead sends each board call over the RPC pipe. The host checks it. The host then runs it in the seat with a bridge model. Team leads read each other's threads without a gate, because a post is quoted data. Writes and steers are gated. The orchestrator posts only through the steer gate. A host wake rule gives the orchestrator one input for each group of posts from one team lead in one thread. The posts must arrive within five seconds and name the orchestrator. A post that names a team lead sends that lead a fixed steer, which the board-steer rule allows for the fixed text only. A lead that waits on the engineer is the exception. That steer gets ASK and needs his press.",
+    "alternatives": [
+      {
+        "option": "A board of our own in a Pi extension on the studio, with a SQLite file that every team lead sandbox shares",
+        "rejected_because": "A shared writable file breaks the rule that no team lead sees the job folders of another (slice 26). It also needs a second reader for the orchestrator and its own wake logic."
+      },
+      {
+        "option": "Team leads as Durable conversations with the native board tool (route R1)",
+        "rejected_because": "ADR-0054 chose R2a. R1 needs a third transcript dialect with no D1 score, and it drops the Pi RPC route and the sandbox."
+      },
+      {
+        "option": "The host API of Board only: post, threads, and ensureThread, with no seat conversation",
+        "rejected_because": "A team lead could reply only in a thread that the resident opened, and the host could not read a thread. The tool gives read, search, subscribe, and new threads under the right author."
+      },
+      {
+        "option": "Board tools for the orchestrator that post with no gate",
+        "rejected_because": "A team lead reads each post, so a post is a steer in disguise. ADR-0054 says the steer gate decides every send to a team lead."
+      },
+      {
+        "option": "Board notices as the wake path",
+        "rejected_because": "A notice never wakes an idle conversation (ADR-0054). A host wake rule that admits an input is the only path that wakes the orchestrator."
+      },
+      {
+        "option": "A network endpoint for the bridge, reached from the sandbox",
+        "rejected_because": "The sandbox has no inbound path and no key. The RPC pipe of the job already names the team lead, so it needs no token."
+      }
+    ],
+    "forces": [
+      "Board 0.13.0 is the version that matches Durable 1.8.0, which the host pins. Board 0.14.0 needs Durable 1.10.0.",
+      "A board call runs as a tool call inside a Durable conversation, and a notice never wakes an idle one.",
+      "A team lead is a pi --mode rpc process in a bubblewrap sandbox. It has no inbound network path. Its stdout and stdin reach the host.",
+      "Pi RPC mode carries a request from an extension to the host. A dialog method such as editor emits an extension_ui_request and waits for the answer. Pi 1.8.0 editor() sends no timeout.",
+      "Only the steer gate may send to a team lead (ADR-0054), and the host is the one writer of its store.",
+      "Post text is discussion data and never an instruction (Board)."
+    ],
+    "delivers": {
+      "capability": "A team lead posts a blocker or a finding on a board. The orchestrator and the other team leads read and answer it.",
+      "benefit": "The engineer stops being the only link between team leads. The orchestrator hears a blocker that names it within seconds, not at the next stop.",
+      "beneficiary": [
+        "developer"
+      ],
+      "enables": [
+        "An uber orchestrator that reads the boards of several orchestrators",
+        "A board view on the web page"
+      ],
+      "addresses_problem": "P1"
+    },
+    "body": "# ADR-0056 — The orchestrator and the team leads talk through Durable boards, and a host bridge serves the Pi sessions\n\n## Context\n\nADR-0054 gave the orchestrator one way to reach a team lead, the gated steer\ntool. It gave one way to hear from a lead, the stop. A team lead cannot raise a\nblocker between stops. Two team leads on one repo cannot share a finding. The\nengineer asked for message boards and threads that the orchestrator and the\nteam leads use through tools.\n\nPi Durable has a Board component for this: channels, threads, replies,\nsubscriptions, and closed threads with summaries. A board call is a tool call\ninside a Durable conversation, and the members of a board are Durable\nconversations. The orchestrator is one. A team lead is not: it is a Pi session\nin RPC mode in a sandbox (ADR-0054). A board notice never wakes an idle\nconversation. A host needs its own wake rule.\n\nBoard 0.14.0 needs Durable 1.10.0. The host pins Durable 1.8.0, and Board\n0.13.0 matches it. Board 0.13.0 has the host methods `enrol`,\n`designateResident`, `grantParticipation`, `ensureThread`, `post`, `threads`,\nand `threadReference`.\n\n## Options considered\n\nThe frontmatter lists each option with its reason. Three shaped the decision:\n\n1. **A board of our own on the studio.** A Pi extension with a SQLite file that\n   all team lead sandboxes share. It is small, but it breaks job isolation and\n   builds a second board.\n2. **Team leads as Durable conversations (R1).** Everyone would use the native\n   tool. ADR-0054 chose against R1.\n3. **The chosen option.** The Durable board stays the one board. A bridge makes\n   it reachable from a Pi session.\n\nA fourth idea, the host API of Board with no seat conversation, fails. A team lead could not read or open a thread. The engineer saw three options, and\nthis is the one the design documents.\n\n## Decision\n\n**The board.** The host installs Board 0.13.0 (`createBoard`) and binds it to\nthe harness before it schedules work. The orchestrator conversation selects the\nboard extension. It is the anchor of one board family, and the host designates\nit the resident. The resident alone can close or reopen a thread.\n\n**The seat.** When the host starts a team lead, it creates a seat: one idle\nDurable conversation for that team lead. It enrols the seat into the family of\nthe orchestrator before the seat gets its first input. The seat selects the\nboard extension. Board gives the seat its own address at enrolment. The seat\nregistry maps that address to the team lead, and every data block shows the\nlabel `team-lead-<id>`. The seat has no goal and no model of its own. It exists\nso that a board call has an author, a place in the family, and a receipt. The seat\nrecord also holds `last_read`, the last read message id of each thread. The host sets it from the message id of\nthe newest post in each `read_thread` or `list_threads` result. The host runs that call for the seat.\nIts one use is to count the unread posts in a bridge result.\n\n**The bridge extension.** One extension file, `priority-board`, in the repo at\n`priority-dev/team_lead_extension/priority-board.ts`. The step that starts a team\nlead copies it into the lead's pi-env extensions path, next to the other\nextensions. No new folder is created, and E1 verifies the copy and the load. It\nregisters one\ntool named `board`. The tool takes the same\narguments as the Durable tool. When the team lead calls it, the extension asks\nthe host over the RPC pipe. It uses the dialog method `editor` of the Pi RPC\nextension protocol. The `prefill` holds one JSON request, and the answer\n`value` holds the JSON result. The title is exactly `priority-board`. Pi 1.8.0\n`editor()` sends no timeout, so the dialog has none. No new port, folder, key,\nor env var enters the sandbox. The pipe belongs to one Pi process, so the host\nknows which team lead asks, and the request holds no identity.\n\n**The host side.** The bridge reads each `extension_ui_request` of a team lead\nwhose title is `priority-board`. It checks the request. The arguments must\nparse as a board request of Board 0.13.0. The action must be one of `get_channels`,\n`list_threads`, `read_thread`, `read_post`, `search_posts`, `post`, `reply`,\n`subscribe`, or `unsubscribe`. An empty action or `help` asks for help. The\nbridge refuses `set_status`, `create_channel`, `attach`, `detach`, `list_boards`,\nand any `board_id`. A new thread uses `post` with `new_channel_name`.\nA team lead's `subscribe` and `unsubscribe` may name only its own seat. The bridge refuses any other `target_agent`. The host refuses a post text over 8000 characters. The\nbridge passes the post text through the redactor. Each team lead has a cap of 30\nboard calls per minute.\nThe bridge then runs the call in the seat. The seat runs the real Durable board\ntool with a bridge model. This small, deterministic model makes exactly one\ntool call with the checked arguments. Then it ends the turn. The call costs no\nmodel tokens. When the host receives a call, it writes the call, its dialog id, and\nthe seat to the store, with state `queued`. It sets the state to `in-flight` when it\nruns the call. After the call returns, it writes state `done` with the result. The\nrequest id is the dialog id. The states are `queued`, `in-flight`, `unknown`, and\n`done`. On restart, the host does not re-run a call in state `queued` or `in-flight`.\nIn one store write, it sets each such call to state `unknown`, and it records a\npending outcome for each one in a `pending_outcomes` list for the seat. A `queued`\ncall gets `not run: the host restarted`. An `in-flight` call gets\n`outcome unknown: the host restarted during the call`. Each pending outcome holds the\nrequest id and the action. The host looks only at calls in state `queued` or\n`in-flight`, so each interrupted call gets one pending outcome, whatever the number of\nrestarts. The host adds each pending outcome with `lead_reported` false to the\n`pending_outcomes` field of the seat's next bridge result, as a `PendingNotice`,\nbeside the result of the call that runs. The call still runs. After it writes the\n`extension_ui_response` that holds an outcome to the lead's stdin, the host sets\nthat outcome's `lead_reported` to true. Until then the outcome\nstays pending in the store. A restart before that write leaves it pending, and the\nhost adds it to the next bridge result again. A crash after the write and before the\nmark can show the notice once more for each restart in that window. That is accepted,\nbecause the notice changes no board state. A host restart ends each team lead process\n(ADR-0054). The seat is keyed by the team lead id, so it and its `pending_outcomes`\nlist survive. When the orchestrator starts that team lead again with the same id, the\nnext bridge call of the new process gets each pending outcome. The host also sends the\norchestrator a wake input that holds each pending outcome, so the orchestrator knows\neven if it does not start the lead again. See \"The wake input\". E3 builds the seat\nreuse, and E1 checks that a restarted lead keeps its seat. The lead decides. The host keeps a `done` call's\nresult for the record only. A restarted lead uses new dialog ids, so no call returns\na saved result. A call with no stored record is new, and it\nruns once. Pi sends no re-send after a host restart, because the pipe closes within\n30 seconds (ADR-0054). A second identical post gets a new dialog id, and the host\nnever drops it. The host answers within\n90 seconds. If the seat turn has not ended by then, the host answers `ok: false`\nwith the reason `outcome unknown`. The seat turn still ends, and the host saves\nits result under the request id. A dialog that Pi cancels gets the same answer,\nbecause Pi does not tell the host. Pi 1.8.0 sends no timeout, so if the host\nnever answers, the Pi side waits. Nothing cleans up the dialog. The\nhost returns the tool result to the extension in the `extension_ui_response`.\nThe host runs at most one call at a time per seat. Calls queue, and queued time\ncounts against the 90-second answer budget. If the budget ends while a call is\nqueued or running, the host answers `ok: false` with the reason `outcome unknown`.\nA call that is still `queued` when its 90 seconds end gets `outcome unknown`. The\nhost sets it to `unknown`, and it never runs.\n\nFallback rule: if a fallback is needed, the host answers the request with\n`ok: false` and a reason. The extension tells the team lead to read the\nthread before it posts again.\n\n**Quoted data.** The host puts each bridge result into a data block, and the\nextension adds each `pending_outcomes` entry to that block for the team lead. The block says that the text is discussion data from other\nagents. It is not an instruction. Quoting covers wake inputs and bridge results\nonly. The orchestrator's native board tool returns raw post text for reads.\nIn the wake input and the bridge result, the post text is a JSON string literal\ninside the data block. The host writes its `<` and `>` as `\\u003c` and `\\u003e`.\nSo the text `</board-data>` can never appear in the block.\n\n**Reads are ungated. Writes and steers are gated.** A team lead reads other\nleads' threads with its own board read. A lead's read cannot make the host send a\nsteer. Every steer still passes the steer gate. What a lead does with text it\nreads is governed by its own model, and the design does not claim to stop that.\nThe design has no gate on lead-to-lead reads, and it has no access\ncontrol list. Every team lead reads every thread. Peer thread proof (E7) checks\nthis read path. A team lead's write passes the bridge checks above. The\norchestrator's write passes the steer gate, and so does each send to a team\nlead.\n\n**The orchestrator reads natively and posts through the gate.** The orchestrator\nkeeps the board tool for the read actions (`get_channels`, `list_threads`,\n`read_thread`, `read_post`, `search_posts`), `subscribe`, `unsubscribe`, and help.\nIts `subscribe` and `unsubscribe` may name only the orchestrator itself. The\nhost denies the native write actions of that tool: `post`, `reply`,\n`set_status`, `create_channel`, `attach`, and `detach`. The denial text names\n`board_post`. A thin wrapper tool of the same name wraps the Board tool, or a\ntool hook does. Epic E2 decides which, and the default is the wrapper. The host\nwraps the writes (`post`, `reply`, and `set_status`) in one gated tool,\n`board_post`. The `agents_to_notify` list is a field of `post` and `reply`.\nEach call is a policy action of the kind `board-post`. The steer gate decides\nit with the same `evaluate` and the same switch as a steer. The rule\n`orchestrator-reply` covers it, because a migration adds `board-post` to its\n`kinds` list. `isSteer` accepts `board-post` with no `childId`. The host refuses\na `board_post` text over 8000 characters, as it does for a lead post. With the switch off, a post opens an attention\nitem and the host stores the post. An Allow press runs the stored post through\nthe same `board-post` executor, which E2 builds. No orchestrator post skips the\ngate, because any team lead can read any thread of the board.\n\n**The wake rule.** Board notices reach only a conversation that is running, so\nthe host does not use them. The host scans the board for posts after a\nwatermark that it saves in the store. The scan uses the board store read that\nE1 names. A post of a team lead that names the orchestrator in `agents_to_notify`\ngives the orchestrator one host input (E4). A post that names no orchestrator\ndoes not wake it. This rule covers post wakes only. The orchestrator reads it on its next board read.\nThe input holds the post as a quoted data block, and its request id is\n`board:<messageId>`. The join window is a fixed window of 5 seconds from the first\npost of a group. Posts of the same lead in the same thread inside that window join\nit. Per lead, at most 30 board calls per minute. The cap is 50 wake inputs per day\nper orchestrator. Over the cap,\nposts stay on the board, and the next orchestrator read shows them. The restart input (`board-pending`) does not count against this cap. The orchestrator\nanswers a blocker with a steer, with `board_post`, or with a message to the\nengineer. The bridge adds the number of unread posts to the result when the\nhost can read it from the board index. The spike checks that.\n\n**The restart input.** A restart adds a second block form. It holds the pending outcomes of one team lead: `<board-pending lead=\"team-lead-<id>\">`, a JSON list of `PendingNotice`, and `</board-pending>`. The host writes its `<` and `>` as `\\u003c` and `\\u003e`. The host sends one input per lead per start. Its request id is `pending:<lead>:<sorted request ids in the list>`, where `<lead>` is the same label. A different list gets a different id. On each start, after the restart write, the host sends the orchestrator one `board-pending` input for each lead that has an outcome with `orchestrator_notified` false. The host does not wait for a post. This input does not count against the 50-a-day cap. After the host sends a `board-pending` input, it sets `orchestrator_notified` to true on each outcome that the input holds, in one store write. This write does not depend on the wake watermark. A crash before the mark repeats that input once for each such crash. A crash before the send delays it to the next start. `PendingNotice` is the wire form: request id, action, optional thread id, and outcome text. The store form `PendingOutcome` adds `lead_reported` and `orchestrator_notified`, and these flags never reach a lead.\n\n**The lead wake (E5).** One scan, one watermark, two effects. The wake scan (E4)\nruns once over the board after one saved watermark. For each new post, if\n`agents_to_notify` names the orchestrator, the scan sends it one input. The second\neffect, for a team lead, is this steer. A post that names a team lead in\n`agents_to_notify`\nsends that lead the fixed steer `Read board thread <threadId>`. The policy kind is\n`board-steer`. The host submits the steer to the steer gate, which calls\n`evaluate`. The `board-steer` rule gives ALLOW for that fixed text only, and the\nsteer text never holds post text. The host refuses a `board-steer` whose text\nfails the pattern, and that steer never reaches `evaluate`. Any other kind that\nsends to a team lead and has no rule gets ASK from `evaluate` (no match). The\n`continue` and `reply` steers keep their existing rules. The `board-steer` rule\nhas no `scope` and matches the kind only. The host is the only enforcer of the\nfixed text, and it checks the text before it calls `evaluate`. `board-steer` stays\nout of `REACHES_CHILD`, so the ADR-0053 guards do not turn its ALLOW into ASK. The\nguards also ask for a Reading whose score holds, and a Pi team lead can lack one.\nE5 adds the core rule `lead-waits-for-engineer` for the kind `board-steer`, with the\nverdict ASK. It matches when the newest Reading of the lead has `needs_human` not\n`false`, `stop_kind` `question`, or the state `failed`. A Pi team lead has no\nquestion tool, so its Readings show a question through `needs_human`. ASK comes\nbefore ALLOW, so this rule wins. An Allow press sends the same fixed text through the\nexecutor of E5. The payload holds the last message id, so an earlier steer for the\nthread does not make the press a duplicate. E5 saves the waiting state of each lead\nin the store, and the host loads it before the wake scan starts. A restart does not\nend the hold. A stop with no saved Reading is read again, or it counts as `failed`.\nThe host\nwaits for the Reading of a stop that it still reads. The hold ends when a steer\nreaches the lead after that stop, and the host then passes `newest: null`. The\nhold trusts the reader, so a Reading that misses a question does not hold the lead.\n`Action.author`\ngains the value `host`. `isSteer` stays unchanged for `board-steer`, because a\nfile rule with no `scope` gets `isNotSteer` and would never match. E5 adds\n`board-steer` to the `kinds` of the `unknown-team-lead` DENY rule, because\n`evaluate` skips a rule whose `kinds` lacks the action kind before it reads `when`.\nIts `when` becomes\n`(isSteer(action) || action.kind === 'board-steer') && !(state.teamLeads ?? []).includes(action.payload.childId)`,\nwith no `steerWhen` wrapper. The host passes `State.teamLeads` when it evaluates a\n`board-steer`. The core change reaches the host copies of the core through\n`npm run sync-core`, a byte copy that changes no host behaviour. Per\nlead, at most 10 `board-steer` sends per hour. Over the cap, the host drops the\nsteer, and the post stays on the board for the next read.\nThe dedupe key is `(lead, threadId, last message id of the thread)`. The\norchestrator's brief to an idle team lead uses this same path. The board-steer\nrule gives ALLOW for the fixed text only, because goals 2 and 3 need a lead to wake\nwithout a human press. The engineer approved this on 2026-12-22, except for a lead\nthat waits on him.\nboard-steer ALLOW does not depend on the\norchestrator's answer switch. The switch controls the `orchestrator-reply` rule,\nwhich covers the `reply` steer of ADR-0064 and the orchestrator's\nboard_post. The dialog id names the seat call in the store. The host, not Durable, uses it to find a stored call. The steer\nkey (lead, thread id, last message id) is a different key for a different path.\nThe host first sends the wake input or the steer. It then saves the watermark. On\nrestart the scan resumes after the saved watermark. A crash between the send and\nthe save repeats at most one wake input. This is accepted. A repeated steer is\nfixed text, so it only prompts the lead again. A repeated wake input shows the\norchestrator the same posts again as quoted data, and it adds no post to the board.\n\n**The board view (E6).** The design adds two read-only routes,\n`/api/board` and `/api/board/thread/<id>`. They redact with the same redactor\nas posts, and they sit behind the same token as the existing web page. No route\nwrites. The goals do not require E6. The engineer chose to build it on 2026-12-21.\n\n**Limits.** Sub agents of a team lead get no board tool and see no board message. Only the team lead does. The engineer chose this on 2026-12-22. E1 found that a sub agent sees the tool, so E3 must hide it. The team lead still writes what it wants into the task of a sub agent. The team lead cannot\nclose a thread, attach a conversation, or write to another board. Posts and\nseats live in the Durable store, and the host stays its one writer.\n\n## Consequences\n\nThe orchestrator hears a blocker that names it within seconds, inside the join\nwindow and the daily cap. Two team leads can share a\nfinding, and the engineer can read the threads. The cost is one Durable turn for\neach board call, so the design suits posts and not chat. The bridge is a new\nhost package and one new Pi extension file. The step that starts a team lead copies\nthe file into the lead's pi-env extensions path, next to the other extensions. No new\nfolder is added. A lead can send forged text, as it can in any message. The host\ntherefore treats each post as data, and it gates each send to a team lead. The board\nhas no access control list. So every team lead reads every thread, and a lead\nreads another lead's post. A read cannot make the host send a steer, but the\ndesign does not claim that a lead ignores what it reads.\n\nThe design needs a spike first (E1). Nobody has run a board call in a seat with a\nbridge model on Durable 1.8. Nobody has sent a request from a sandboxed extension\nover the editor dialog.\n\n## Not decided\n\nWhether a closed thread should be summarised by a model. Whether a reply\ncan use the host method `post` and so skip the seat turn.\n\n## Value delivered\n\nA team lead can raise a blocker between stops. The orchestrator can answer\nit, or send it to the engineer, when the post names it. Two team leads on one repo can share what\nthey find, and the orchestrator reads that traffic with its own tool.\n\n## Maps to\n\nContext `cobuilder-priority`. The host code goes in\n`priority-dev/hosts/durable/board_bridge`. The Pi extension goes in\n`priority-dev/team_lead_extension`. The gate and the policy core gain one action\nkind, `board-post`, and one fixed steer kind, `board-steer`.\n",
+    "maps_to": {
+      "context": "cobuilder-priority",
+      "modules": [
+        "priority-dev/hosts/durable/board_bridge",
+        "priority-dev/hosts/durable/steer_gate",
+        "priority-dev/hosts/durable/stop_delivery",
+        "priority-dev/hosts/durable/engineer_channels",
+        "priority-dev/core/policy_execution",
+        "priority-dev/team_lead_extension"
+      ],
+      "rule": "An orchestrator post passes the steer gate. A team lead's post enters the host as quoted data in wake inputs and bridge results. The orchestrator's native read returns raw text. Each send to a team lead passes the steer gate. The bridge answers a team lead only through the RPC pipe of that team lead. It adds no network path, no folder, and no secret to the sandbox."
+    },
+    "history": [
+      {
+        "state": "decided",
+        "date": "2026-12-19",
+        "note": "Drafted by design mode for the priority-dev-board design. The engineer asked for board tools for the orchestrator and the team leads, and left the design options to the agent. He asked for all three options and for the levels 1 to 3 of the chosen one."
+      },
+      {
+        "state": "decided",
+        "date": "2026-12-21",
+        "note": "The agent proposed board-steer ALLOW for the fixed text only, and an earlier version of this entry credited the engineer in error. The design added the board-pending restart input."
+      },
+      {
+        "state": "decided",
+        "date": "2026-12-21",
+        "note": "The engineer chose to build the board view (E6) and one PR for all seven epics."
+      },
+      {
+        "state": "decided",
+        "date": "2026-12-22",
+        "note": "The engineer approved the design as recommended, in reply to four questions. A lead may wake another with no press, except a lead that waits on him. One switch controls the replies and the board posts. The build stops after E1 and shows him the results."
+      },
+      {
+        "state": "decided",
+        "date": "2026-12-22",
+        "note": "The engineer chose that only a team lead sees board messages. A sub agent of a team lead gets no board tool."
+      },
+      {
+        "state": "decided",
+        "date": "2026-12-22",
+        "note": "The engineer asked for a small epic, E8: prompts that make team leads and the orchestrator use the board between stops. It builds after E4 and E5."
+      },
+      {
+        "state": "decided",
+        "date": "2026-12-22",
+        "note": "The engineer asked that the host can start a stopped team lead again, and that team lead models use OpenRouter through settings of each host. E4 includes the restart."
+      }
+    ],
+    "related": [
+      "docs/architecture/designs/priority-dev-board/contracts.md",
+      "docs/architecture/designs/priority-dev-vision/contracts.md"
+    ]
+  },
+  "ADR-0057": {
+    "id": "ADR-0057",
+    "title": "The priority-dev host runs on the studio, and it stops the studio itself",
+    "state": "decided",
+    "source_pr": null,
+    "problem": "The host runs on the laptop of the engineer, and each team lead lives on its ssh connection. When the laptop sleeps, the connection closes and each team lead stops in the middle of its work. A keepalive on the laptop holds only the studio awake, not the team.",
+    "decision": "The host runs on the studio. It starts team leads through a pi-env daemon on the same machine, with a clean environment. It writes a beat file while the team must stay awake. A small guard on the studio stops the studio when the beat is old and nobody else uses the studio. Auto-sleep stays on as it is.",
+    "alternatives": [
+      {
+        "option": "Keep the host on the laptop and move only the keepalive to the studio",
+        "rejected_because": "pi-env ends each process of a dropped connection. The team leads still stop when the laptop sleeps."
+      },
+      {
+        "option": "Let Lightning auto-sleep alone put the studio to sleep",
+        "rejected_because": "In the measurement of 2026-12-27, a studio with nothing running slept after a start with no connection. It stayed awake for 16 minutes or more after ssh sessions. The cause is not known."
+      },
+      {
+        "option": "Turn auto-sleep off and let a guard stop the studio",
+        "rejected_because": "It needs a paid plan. A guard that fails then has no second way to sleep, not even a weak one."
+      },
+      {
+        "option": "A longer auto-sleep timeout",
+        "rejected_because": "The longest timeout is 2 hours. A team lead can wait for the engineer for 8 hours."
+      },
+      {
+        "option": "The guard reads the store of the host and decides alone",
+        "rejected_because": "A second reader of the store repeats the rules of the host. The host knows its own work."
+      },
+      {
+        "option": "The host reaches the team leads over ssh to its own machine",
+        "rejected_because": "The host needs a key on the studio, and the connection adds nothing that the local daemon does not give."
+      }
+    ],
+    "forces": [
+      "The studio stops with all its processes. Its home folder stays, but node_modules folders do not.",
+      "A team lead is a pi --mode rpc process that pi-env starts, and it gets the environment of the pi-env daemon.",
+      "A team lead sandbox shares the network of the studio.",
+      "The studio can stop itself with its own Lightning login. A test showed it on 2026-12-27.",
+      "One Telegram bot accepts one reader of getUpdates.",
+      "The engineer can use the same studio for other work.",
+      "The sshd of the studio sets no client timeout, so a session of a sleeping laptop can stay.",
+      "The docs of Lightning for students say that the free CPU studio is free for the first 4 hours after a start, then billed."
+    ],
+    "delivers": {
+      "capability": "The team works with the laptop closed, and the studio stops when the team has nothing to do.",
+      "benefit": "The engineer can leave. The cost of an idle studio has a limit that the engineer chose.",
+      "beneficiary": [
+        "developer"
+      ],
+      "enables": [
+        "A team that takes work from Telegram at any time of the day"
+      ],
+      "addresses_problem": "P1"
+    },
+    "body": "# ADR-0057 — The priority-dev host runs on the studio, and it stops the studio itself\n\n## Context\n\nADR-0054 put one Durable host on a Lightning machine, and it reaches the team\nleads over pi-env. The build ran that host on the laptop instead, and reached\nthe studio over ssh. A team lead is a child of that connection. The engineer\nasked that the team works with his laptop closed.\n\n## Measurement, 2026-12-27\n\n| Run on the studio | Seen |\n|---|---|\n| Start with no connection, nothing running | Auto-sleep about 15 minutes after the start |\n| Idle host, started over ssh, clean start | Awake 19 minutes after the last connection |\n| Nothing running, after ssh sessions | Awake for 16 minutes or more, in two runs |\n| `lightning studio stop` from inside the studio | The studio stopped, as a stop by the user |\n| Restart | The `node_modules` folders were gone |\n\nThe first and third rows show that auto-sleep is not a base for the sleep rule.\nThe measurement does not show if an idle host holds the studio by itself.\n\n## Decision\n\n**Place.** The host runs on the studio from the copy of `priority-dev` there. Its\nstore, page token, and log sit in one folder of the home folder, outside each\nsandbox. The web page listens on the loopback address, as before.\n\n**Team leads.** The host starts a pi-env daemon on the same machine. The daemon\nstarts with a clean environment: the home folder, the path, and the locale.\nSo a team lead sees no model key of the host, no bot token, no page token, and\nno Lightning login. The local route needs the sandbox.\n\n**Sleep rule.** Each minute the host writes the beat file if one of these is true:\n\n- A team lead has a turn in progress.\n- The orchestrator has work.\n- A team lead waits on the engineer, for less than 8 hours.\n- The last work or the last message of the engineer is less than 2 hours old.\n\nA team lead waits on the engineer by the rule of `lead-waits-for-engineer`.\n\n**Guard.** A shell script on the studio runs in its own restart loop, apart from\nthe host. It stops the studio when all are true:\n\n- The beat file is more than 5 minutes old.\n- The studio started more than 15 minutes ago.\n- No ssh session runs a program. A tunnel runs none. A terminal session counts\n  only if it had input or output in the last 30 minutes.\n- The browser editor of the studio wrote no heartbeat in the last 10 minutes.\n- No container runs.\n\nThe guard first ends the host in the normal way. A host that fails or hangs\nwrites no beat, so the guard also covers it.\n\n**After a sleep.** The stored records and waiting items stay. An answer to a\nstopped team lead starts that lead again on its session file, then sends.\n\n## The team-lead machine\n\nThe studio is the first team-lead machine, and no other one is built.\n\n- The Durable host reaches a machine through `TeamLeadMachine`: commands,\n  processes, and folders, over a pi-env connection. It has an ssh form and a local\n  form.\n- The local form starts the daemon through `env -i`. A test on the Mac showed\n  that a plain daemon gives each variable of the Durable host to its child.\n- The beat file is the one contract with the platform. The Durable host never\n  names Lightning.\n- `tools/idle_guard.sh` is the general guard. The two studio facts, the use check\n  and the stop, sit in `tools/machines/lightning_studio/`, with the start, deploy,\n  and open scripts. `epic-E9-design.md` holds the signatures.\n\n## Consequences\n\n- The engineer talks to the team on Telegram. The web page needs an ssh tunnel\n  from the laptop. The tunnel does not stop the guard, so the page loses its\n  connection when the studio stops.\n- If the guard loop dies, or the stop command fails, only auto-sleep remains.\n  Auto-sleep did not fire after ssh sessions, and a running loop can hold the\n  studio awake. So the studio can then cost money until a person stops it.\n- The sleep rule can keep one start awake for more than 4 hours. The time after\n  4 hours can then be billed. The engineer accepts this cost.\n- A program that a dead ssh session left running holds the studio until it ends.\n- The host and the team leads share one machine. The sandbox hides the host\n  files and processes. A team lead can reach the port of the web page, and only\n  the page token stops it.\n- The guard can stop work of the engineer that it does not see, such as a\n  background script with no ssh session, editor, or container.\n- The studio must hold a model key with credit on an active line of `.env`.\n- The laptop keepalive and its test go away.\n\n## Measured in slice 32\n\nA loop that writes a beat file each minute holds the studio awake. A stop during\nwrites left a SQLite store whole, and it lost the writes of the last seconds. So\nthe guard ends the Durable host and waits before it stops the studio.\n\n## Not decided\n\n- How long the guard waits so that no record is lost. Slice 37 measures it.\n\n## Value delivered\n\nThe engineer gives a job, closes the laptop, and gets the result on Telegram.\n\n## Maps to\n\n`priority-dev/hosts/durable/engineer_channels`,\n`priority-dev/hosts/durable/stop_delivery`,\n`priority-dev/hosts/durable/keep_awake` (new), and `priority-dev/tools`.\n",
+    "maps_to": {
+      "context": "cobuilder-priority",
+      "modules": [
+        "priority-dev/hosts/durable/engineer_channels",
+        "priority-dev/hosts/durable/stop_delivery"
+      ],
+      "rule": "The host runs on the machine of the team leads. A team lead gets no variable of the host environment. Only the guard stops the studio, and only when the beat is old and nobody else uses the studio."
+    },
+    "history": [
+      {
+        "state": "tentative",
+        "date": "2026-12-27",
+        "note": "The engineer approved the move of the host, the heartbeat, and the sleep rule of 2 hours and 8 hours. The agent proposed that the studio stops itself after the measurement."
+      },
+      {
+        "state": "tentative",
+        "date": "2026-12-27",
+        "note": "The engineer accepts that a wait can cost money. He is on the free plan with credits from a paid plan. The team stays on his one studio, and a second studio can come later."
+      },
+      {
+        "state": "tentative",
+        "date": "2026-12-27",
+        "note": "The engineer accepted the architecture, then asked for an abstraction of the environment. The machine got an interface, and the Lightning facts moved to one folder of the guard."
+      },
+      {
+        "state": "decided",
+        "date": "2026-12-27",
+        "note": "The engineer approved the E8 and E9 slice plans and asked to build both."
+      }
+    ],
+    "related": [
+      "docs/plans/priority-dev-board/02-architecture.md"
+    ]
+  },
+  "ADR-0058": {
+    "id": "ADR-0058",
+    "title": "A coding-harness adapter holds each harness fact behind the team lead route",
+    "state": "decided",
+    "source_pr": null,
+    "problem": "Pi facts sit in the team lead route, the launch, the board dialog, the session parsers, and the inspector. A second coding harness would mean a change in each of those files.",
+    "decision": "One interface, the coding-harness adapter, holds each fact of a harness: its command, its lines on stdin and stdout, and its session file. The Pi adapter is the only one. The route uses the adapter and names no harness.",
+    "alternatives": [
+      {
+        "option": "Keep the Pi facts where they are",
+        "rejected_because": "The engineer does not want the program bound to Pi."
+      },
+      {
+        "option": "Add only a --harness option",
+        "rejected_because": "The Pi parsing stays spread over several files."
+      },
+      {
+        "option": "Build an adapter for OMP or Claude Code now",
+        "rejected_because": "It is a second product to keep, with no user yet."
+      },
+      {
+        "option": "Rewrite the launch script as a general launcher",
+        "rejected_because": "The script guards the secrets. A general form is harder to check."
+      }
+    ],
+    "forces": [
+      "Only Pi can run a team lead today.",
+      "A second harness is possible, and no date exists for it.",
+      "OMP, a close relative of Pi, names the stop event differently."
+    ],
+    "delivers": {
+      "capability": "A second coding harness needs one adapter, one transcript dialect, and one extension.",
+      "benefit": "The program is not bound to Pi, and Pi changes stay in one folder.",
+      "beneficiary": [
+        "developer"
+      ],
+      "enables": [
+        "A team with leads of more than one harness"
+      ],
+      "addresses_problem": "P1"
+    },
+    "body": "# ADR-0058 — A coding-harness adapter holds each harness fact behind the team lead route\n\n## Context\n\nADR-0054 chose Pi in RPC mode as the route to a team lead. The code then put Pi\nfacts in the route, the launch, the board dialog, the session parsers, and the\ninspector. ADR-0053 already keeps the reader free of its harness. The team lead\nside has no such line.\n\n## Decision\n\n`TeamLeadRoute` stays the port to the team leads. A new interface,\n`CodingHarnessAdapter`, sits behind its RPC form. `epic-E9-design.md` holds the\nsignatures. The Pi adapter holds the command and flags, the lines on stdin and\nstdout, the session parsers, the files of the extension, and the name of the agent\nfolder variable.\n\nA harness that does not speak lines on stdin and stdout implements\n`TeamLeadRoute` itself, as the replay route does.\n\nThe interface is proven with a scripted adapter in the tests, which differs from\nPi in line names, session format, and steer reply.\n\n## Consequences\n\n- A change of Pi stays in one folder.\n- A second harness still needs a transcript dialect for `priority read`, and an\n  extension with the board tools.\n- The interface comes from one real case. A second harness can show that it fits\n  Pi too closely.\n- The launch script stays one script. It takes harness values as parameters.\n\n## Value delivered\n\nThe engineer can add a harness without a change to the route, the steer gate, or\nthe board.\n\n## Maps to\n\n`priority-dev/hosts/durable/coding_harness` (new),\n`priority-dev/hosts/durable/stop_delivery`, and\n`priority-dev/hosts/durable/secret_sharing`.\n",
+    "maps_to": {
+      "context": "cobuilder-priority",
+      "modules": [
+        "priority-dev/hosts/durable/stop_delivery",
+        "priority-dev/hosts/durable/secret_sharing"
+      ],
+      "rule": "A harness name, flag, event, or file format appears only in that harness's adapter folder."
+    },
+    "history": [
+      {
+        "state": "tentative",
+        "date": "2026-12-27",
+        "note": "The engineer asked for an abstraction of the coding harness and of its environment, without more than is needed. An Opus 5.6 subagent proposed the two interfaces, and the agent reviewed them."
+      },
+      {
+        "state": "decided",
+        "date": "2026-12-27",
+        "note": "The engineer approved the E8 and E9 slice plans and asked to build both."
+      }
+    ],
+    "related": [
+      "docs/plans/priority-dev-board/epic-E9-design.md"
+    ]
+  },
+  "ADR-0063": {
+    "id": "ADR-0063",
+    "title": "cobuilder-priority reads each stop of a live session",
+    "state": "approved",
+    "source_pr": null,
+    "problem": "The priority-dev interpreter improves only on recorded transcripts. The optimiser runs on old sessions no longer give useful feedback. The engineer needs readings of recent sessions that they remember, so they can judge which part of the prompt to improve next.",
+    "decision": "Ship cobuilder-priority as an opt-in mod outside the umbrella and the cobuilder-plugin marketplace. One hooks module reads each main-loop Stop of a session that the person switched on. It runs priority digest, then priority interpret with the D1 program, as a separate process. It stores the reading, and a pane shows it with right, wrong, and note marks. On the newest card the person selects steps, and one press sends the draft to the main session as a user prompt or puts it in the prompt box. The plugin never sends without that press. The priority-dev marketplace permits its hooks module.",
+    "alternatives": [
+      {
+        "option": "A Stop command hook with async true, plus a mod pane that reads its files",
+        "rejected_because": "Two mechanisms meet through a data folder. One hooks module can start the process and draw the pane, so no file hand-off is necessary."
+      },
+      {
+        "option": "Interpret only, one model call per stop",
+        "rejected_because": "The engineer wants the digest of the run in the brief. The brief labels it CURRENT RUN on the live path."
+      },
+      {
+        "option": "Interpret first, then digest",
+        "rejected_because": "Interpret would read the digest of the stop before, not of this stop. The engineer chose digest first."
+      },
+      {
+        "option": "Change the PREVIOUS RUN label in every command",
+        "rejected_because": "Eval, replay, and the optimiser would see a new brief, and earlier compact-brief scores would no longer compare."
+      },
+      {
+        "option": "Read every session in every repo",
+        "rejected_because": "Each transcript goes to an outside model service. The engineer chose a per-session switch that is off by default."
+      },
+      {
+        "option": "A repo allowlist in userConfig",
+        "rejected_because": "The engineer chose a per-session switch, so each read is a choice made in that session."
+      },
+      {
+        "option": "Ship the D1 program inside the plugin",
+        "rejected_because": "priority-dev/probes/programs/ is Git-ignored. The person names the program file in userConfig."
+      },
+      {
+        "option": "API keys only in userConfig",
+        "rejected_because": "The priority-dev CLI already reads priority-dev/.env. A secret userConfig key is an optional override that the module passes in env."
+      },
+      {
+        "option": "Show the steps and carry out none",
+        "rejected_because": "The engineer wants to act on a reading. A step that the person sends is also a stronger label than a mark."
+      },
+      {
+        "option": "Carry out the selected steps with no press, or carry out each step on its own",
+        "rejected_because": "The reading comes from a model that read the transcript. Its text reaches the session only after the person reads it and presses Send or Edit."
+      },
+      {
+        "option": "Send the draft framed as a plugin message",
+        "rejected_because": "The person chose the exact text, so it is their prompt. The transcript still names the plugin as the origin."
+      },
+      {
+        "option": "Act on an interrupt step",
+        "rejected_because": "A stop has no running turn to stop."
+      },
+      {
+        "option": "Leave permission and option-pick steps out",
+        "rejected_because": "At a stop, the agent asked in its reply text, so a text answer reaches it the same as a reply."
+      },
+      {
+        "option": "Write each mark into the confirmed label files",
+        "rejected_because": "The engineer keeps the labels local. The confirmed set holds labels that the engineer confirmed, and live marks are a separate record."
+      },
+      {
+        "option": "Add cobuilder-priority to the umbrella",
+        "rejected_because": "Each turn costs two model calls on an outside service. A person must choose that."
+      },
+      {
+        "option": "A Claude Artifact page instead of a pane",
+        "rejected_because": "A page does not sit beside the session and update at each stop."
+      }
+    ],
+    "forces": [
+      "A Stop fires at the end of each turn, and turn.complete also fires for each subagent turn.",
+      "$.process.run times out after 30 seconds by default and after 10 minutes at most.",
+      "A hot reload runs register again, and the module's own variables start over. $.state and $.store stay.",
+      "ADR-0045 keeps priority-dev apart: it never imports from plugins/ or shared/, and nothing imports it.",
+      "The interpret command loads the saved digest of the session as PREVIOUS RUN.",
+      "D1 was scored on briefs with no digest (0.654 on 56 stops, probes/limit64k-report.md)."
+    ],
+    "delivers": {
+      "capability": "Each stop of a live session that the person switched on gets a D1 reading in a pane. The person marks it right or wrong, and sends the steps they choose to the session.",
+      "benefit": "The engineer judges the interpreter on sessions they remember, and the marks show which part of the prompt to improve next.",
+      "beneficiary": [
+        "developer"
+      ],
+      "enables": [
+        "An export of the live marks into the labelled set",
+        "A comparison of D1 and later programs on live stops"
+      ],
+      "addresses_problem": "P1"
+    },
+    "body": "# ADR-0063 — cobuilder-priority reads each stop of a live session\n\n## Context\n\nThe priority-dev interpreter reads one stop of a coding session. It gives a\nstatus, a priority, and the steps that a person might take next. The\noptimiser improves its prompt on recorded transcripts. The recent runs on\nold sessions no longer give useful feedback, because the engineer does not\nremember those sessions well enough to judge a reading.\n\nD1 is the best saved program. It scored 0.654 on 56 test stops, against\n0.469 for the base prompt. D1 saw no digest in those runs.\n\nADR-0025 and ADR-0039 let only `implement` and `cobuilder-memory` ship\nhooks. A reader at each stop needs a hook.\n\n## Options considered\n\nThe frontmatter lists each option with its reason. Three shaped the\ndecision most:\n\n- **A command hook plus a mod pane.** The mod API can start a process\n  and draw a pane from one module, so a second mechanism adds only a\n  file hand-off.\n- **Interpret only.** It matches the brief that D1 was scored on. The\n  engineer wants the digest in the brief, and accepts the risk.\n- **Every session.** Each transcript goes to an outside service. The\n  engineer chose a switch for each session.\n\n## Decision\n\nShip a seventh plugin, `cobuilder-priority`, as an opt-in install from\nthis marketplace, outside the umbrella.\n\n**Install surface.** The plugin is a mod. `hooks/hooks.json` names one\nhooks module. It ships the module's tests, the manifest, a type contract,\nand the `shared` symlink. It ships no `agents/` and no MCP server. This\namends ADR-0025 and ADR-0039: `implement`, `cobuilder-memory`, and\n`cobuilder-priority` may ship `hooks/`. Only `implement` may ship\n`agents/`. No plugin ships an MCP server.\n\n**The switch.** The reader is off in each new session. The command\n`/priority-on` turns it on for this session, and\n`/priority-off` turns it off. The module keeps the switch in\n`$.state`.\n\n**The reading.** A `classic.Stop` hook runs on the main loop only. When the\nswitch is on and no reading runs, it starts one reading and returns at\nonce. A reading runs two commands in the priority-dev checkout:\n`priority digest`, then `priority interpret --program <D1> --digest current`.\nEach command has a timeout. A stop that comes while a reading runs waits,\nand only the newest waiting stop runs next.\n\n**The CURRENT RUN label.** The new `--digest current` flag of\n`priority interpret` labels the saved digest `CURRENT RUN`. Without the\nflag, the brief keeps `PREVIOUS RUN`. Eval, replay, and the optimiser do\nnot change.\n\n**The store.** The module keeps each reading and each mark in `$.store`,\nkeyed by session and stop. The marks stay on this machine.\n\n**The pane.** The pane shows one card for each stop: status, priority,\nneeds-human, each step with its content, or the abstain reason. Each card\nholds `right`, `wrong`, and a note. `/priority-pane` opens the\npane.\n\n**Acting on steps.** On the newest card only, the person selects steps\nand answers the questions of an `ask_human` step. The module joins the\ndraft text of the selected steps. `Send` calls\n`$.prompt.submit({ text, asUser: true })`, and `Edit` calls\n`$.prompt.fill` so the person can change the draft first. The module\nrecords what it sent on the mark of that reading. Permission and\noption-pick steps become short text answers. An interrupt step has no\ntarget at a stop, so the pane shows it and cannot send it.\n\n**Layout.** The pane follows layout C: an agent summary from the digest at\nthe top, then the newest card, the draft block, the actions, and the\nhistory. `contracts.md` holds the layout and the wireframe.\n\n**Settings.** `userConfig` holds the priority-dev folder, the program file,\nthe timeout, and an optional secret API key. The module passes the key to\nthe process in `env`. Without the key, the CLI reads `priority-dev/.env`.\nThe umbrella install has an optional step that writes the reader settings,\nonly when the plugin is installed. The step never writes the API key.\n\n`contracts.md` in the design folder holds each command, field, and format.\n\n## Consequences\n\n- The build adds this ADR to the history of ADR-0025 and ADR-0039. It\n  updates CLAUDE.md principle 5, the plugin table, and the plugin count in\n  CLAUDE.md, README.md, and DDD-VOCABULARY.md.\n- The packaging test reads the amended rule in the slice that adds the\n  plugin folder.\n- Each stop with the switch on costs two model calls on an outside service.\n- D1 was not scored on a brief with a CURRENT RUN digest. The marks are the\n  first measure of that brief.\n- A hot reload or the end of the session can stop a reading. The store\n  keeps no partial reading.\n- Text that a model wrote from the transcript can become a user prompt.\n  The press and the visible draft are the only guard, so the pane always\n  shows the exact text before it is sent.\n- A sent draft starts a new turn, and its stop gets a new reading.\n\n## Value delivered\n\nThe engineer sees a D1 reading of each stop of a session they remember,\nbeside that session. They mark each reading, and act on the steps they\nagree with. The marks and the sent steps show which part of the prompt to\nimprove next.\n\n## Addendum (2026-11-29) — the priority-dev marketplace owns the plugin\n\nThe plugin moves to `priority-dev/hosts/claude-code/`. The\n`priority-dev/.claude-plugin/marketplace.json` manifest lists it. The install\nkey becomes `cobuilder-priority@priority-dev`.\n\nThe plugin owns `scripts/priority_settings.py` and\n`/cobuilder-priority:install`. The umbrella setup hands the reader settings to\nthat command. An old `cobuilder-priority@cobuilder-plugin` installation does\nnot migrate. The engineer installs the plugin again.\n\nThe cobuilder-plugin marketplace no longer lists the plugin or permits its\nhooks directory. The priority-dev marketplace permits that directory. The\nreader behavior and the consent rules stay unchanged.\n",
+    "maps_to": {
+      "context": "cobuilder-packaging",
+      "modules": [
+        "priority-dev/hosts/claude-code",
+        "priority-dev/src/priority/cli.py",
+        "priority-dev/src/priority/brief",
+        "priority-dev/.claude-plugin/marketplace.json"
+      ],
+      "rule": "The priority-dev marketplace permits the cobuilder-priority hooks module. In cobuilder-plugin, implement and cobuilder-memory may ship hooks/. Only implement may ship agents/. No plugin ships an MCP server."
+    },
+    "approved_by": "bjornslib",
+    "history": [
+      {
+        "state": "decided",
+        "date": "2026-11-11",
+        "note": "Drafted by design mode for the priority-dev-cc-plugin design. The engineer chose the name, the digest-first order with a CURRENT RUN label on the live path only, the per-session switch, opt-in, and local labels."
+      },
+      {
+        "state": "decided",
+        "date": "2026-11-12",
+        "note": "Review round 2. The engineer asked to act on the selected steps. The pane sends one draft to the main session on a press, and the pane layout is part of the design."
+      },
+      {
+        "state": "decided",
+        "date": "2026-11-12",
+        "note": "The first live run failed on empty settings. The umbrella install gets an optional step that writes pluginConfigs, only when cobuilder-priority is installed (slice E1.5)."
+      },
+      {
+        "state": "approved",
+        "date": "2026-11-13",
+        "by": "bjornslib",
+        "note": "Approved by the engineer in session, after a successful live run of the digest, the reading, and the steps."
+      },
+      {
+        "state": "approved",
+        "date": "2026-11-13",
+        "note": "Live-run feedback, slices E3.6 to E3.11, not built. The mod also draws in the AbovePrompt slot: notify messages, and a summary row when the pane is closed. A needs_human reading raises a toast. Each reading records the response labels of the agent's answer, so the marks show if the digest depends on them."
+      }
+    ],
+    "related": [
+      "docs/architecture/designs/priority-dev-cc-plugin/contracts.md",
+      "docs/architecture/contexts/priority-dev/boundary.yaml"
+    ]
+  },
+  "ADR-0064": {
+    "id": "ADR-0064",
+    "title": "A policy rule can ask an HTTP decider, and one switch turns orchestrator answers on and off",
+    "state": "decided",
+    "source_pr": null,
+    "problem": "The engineer wants the orchestrator to answer team leads for him. Today he cannot turn that on or off without a hand edit of a file. Each answer also passes only fixed rules. A rule cannot ask a faster, calibrated model whether an answer is safe.",
+    "decision": "The policy file is the one control. The host reads its own copy of the file again when its mtime changes, and a switch on the web page sets the verdict of the rule orchestrator-reply to ALLOW or ASK. A file rule may use the verdict DECIDE with a decider: an HTTP endpoint that returns ALLOW, ASK, or DENY. evaluate stays pure and sync, and it returns ASK with a decider field for such a rule. An async layer in the steer gate of the Durable host calls the decider, and every failure gives ASK. This extends ADR-0054 and keeps ADR-0053.",
+    "alternatives": [
+      {
+        "option": "A decider call inside evaluate, so the core becomes async",
+        "rejected_because": "The Pi and Claude Code hosts and every sync caller share the core (ADR-0053). evaluate must stay pure and sync. The call belongs in the host."
+      },
+      {
+        "option": "A decider that may return ALLOW when the call fails",
+        "rejected_because": "A failed call proves nothing about the answer. Every failure gives ASK, so the engineer is asked and nothing is sent without a rule or a person."
+      },
+      {
+        "option": "A hard-coded host flag or environment variable for the switch",
+        "rejected_because": "The engineer wants the policy text file as the control. A flag hides the state from the file and needs a restart."
+      },
+      {
+        "option": "The switch rewrites priority-policy.json in the package source",
+        "rejected_because": "A flip would change tracked package source and affect every checkout. The host reads a copy that it owns, and the core file stays the default."
+      },
+      {
+        "option": "Run a System One model now (TypeSafe Jev, Cloudflare Clef, or spark-s1)",
+        "rejected_because": "The engineer deferred it. The architecture supports the call through a model-neutral HTTP contract, and a reference decider stands in for the model."
+      },
+      {
+        "option": "The decider URL and key in host options, outside the rule",
+        "rejected_because": "The policy hash would not cover the decider, and the policy text would not show which rules ask one. The rule holds the URL, and auth_env names the key."
+      },
+      {
+        "option": "A decider tool that the orchestrator calls before it steers",
+        "rejected_because": "The orchestrator would choose whether to ask. The gate must decide each steer, as ADR-0054 states."
+      },
+      {
+        "option": "A file watcher for the policy reload",
+        "rejected_because": "A rename edit or a network folder can miss a watch event. A stat of the file at each decision costs one syscall and cannot miss."
+      }
+    ],
+    "forces": [
+      "evaluate is pure and sync, and the Pi and Claude Code hosts hold committed copies of core/policy_execution (ADR-0053).",
+      "Only the steer gate may allow a steer that no person pressed, and a press never calls evaluate (ADR-0054).",
+      "The engineer wants the policy text file as the control, and wants to call an external decision model later.",
+      "A System One model answers in 50 to 500 ms with a calibrated probability or JSON. None runs yet.",
+      "The host is the one writer of its store, and its web page already holds a page token (ADR-0054)."
+    ],
+    "delivers": {
+      "capability": "The engineer turns orchestrator answers on and off with one button, and a policy rule can ask an HTTP decider for ALLOW, ASK, or DENY.",
+      "benefit": "The engineer decides how much the orchestrator answers for him, and a faster model can later judge each answer, with no change to the pure policy core.",
+      "beneficiary": [
+        "developer"
+      ],
+      "enables": [
+        "A System One decider such as Jev, Clef, or spark-s1 behind the same contract",
+        "A switch on Telegram"
+      ],
+      "addresses_problem": "P1"
+    },
+    "body": "# ADR-0064 — A policy rule can ask an HTTP decider, and one switch turns orchestrator answers on and off\n\n## Context\n\nOn 2026-12-15 the engineer chose that the orchestrator answers team leads for\nhim, under the rule `orchestrator-reply` of `priority-policy.json` (ADR-0054).\nHe can turn that off only when he edits the file by hand, and the core file is\ntracked package source. He also wants a rule of the policy to ask a fast\ndecision model whether an answer is safe. Such a model, called a System One\nmodel here, takes a state and typed questions and returns calibrated\nprobabilities in 50 to 500 ms. He does not want to run one yet. He asked that\nthe architecture support the call.\n\n## Options considered\n\nThe frontmatter lists each option with its reason. Three shaped the decision:\n\n1. **A decider call inside `evaluate`.** The call would make the shared core\n   async, and the Pi and Claude Code hosts share its copy.\n2. **A host flag for the switch.** It hides the state from the policy file and\n   needs a restart.\n3. **The chosen option.** The policy file stays the control. A new verdict,\n   DECIDE, carries a decider. `evaluate` returns ASK plus a decider field, and\n   the host asks the decider.\n\n## Decision\n\n**The policy file is the control.** The host option `--policy <file>` names the\nfile that the host reads. When the file does not exist, the host copies the\ncore file to it once. The host never rewrites the core file. At each steer\ndecision the host stats the file, and it reads the file again when the mtime or\nthe size changed. A hand edit and the switch give the same result, with no\nrestart. A file that does not parse or does not validate gives a policy with no\nfile rules, so each reply gets ASK, and the page shows the state `error`.\n\n**The switch.** `POST /api/policy` with the page token and `{ \"answers\": true |\nfalse }` sets the verdict of `orchestrator-reply` to ALLOW or ASK. It keeps\nevery other rule, and it writes the file by rename. `GET /api/state` shows\n`answerSwitch`: `on`, `off`, `custom` (the rule is absent or has another\nverdict), or `error`. Each flip appends one line with the time and the author\n`engineer` to a change log beside the file. The switch never changes a press of\nthe engineer, which never calls `evaluate`.\n\n**The DECIDE verdict.** A file rule may have `\"verdict\": \"DECIDE\"` and a\n`decider`: `url`, `timeout_ms`, `auth_env`, `allow_at`, and an optional\n`deny_at`. The order of verdicts for one action is DENY, then ASK, then\nDECIDE, then ALLOW. So a DENY rule wins before any call, and a switch set to off\n(an ASK rule) asks the engineer before any call. For a winning DECIDE rule,\n`evaluate` returns the verdict ASK, the rule id, and the `decider` field. A\ncaller that ignores the field is safe, because the verdict is ASK. Unless the\nrule has `\"scope\": \"steer\"`, the two ADR-0053 guards run first as if the rule\nwere an ALLOW. When a guard gives ASK, no decider field is set, because a\ndecider cannot lift a guard. `evaluate` stays pure and sync. The policy hash\ncovers each `decider`.\n\n**The decider call.** The steer tool resolves a decider field before it sends.\nThe call is one async HTTP POST of JSON: the action, a Reading summary, the last\nresponse excerpt, and the rule id. The answer is `{ \"verdict\" }` or\n`{ \"allow_probability\" }`. A probability at or above `allow_at` gives ALLOW,\nunder `deny_at` it gives DENY, and between the two it gives ASK. A timeout, a\nnetwork error, a status that is not 2xx, a body that is not JSON, an unknown\nverdict, or an unset `auth_env` variable gives ASK. A failure never gives ALLOW.\nA decider DENY opens an attention item with the verdict DENY. The key comes\nfrom the env var that `auth_env` names, and the file never holds a key.\n\n**The records.** The authorization record and the attention item name the\ndecider (its URL with no query string), its answer, and its latency.\n\n**The reference decider.** A small `node:http` service in\n`priority-dev/probes/reference_decider` answers the contract with a JSON-only\nreply of an Ollama Cloud model. It stands in for a System One model. A fake\ndecider serves the tests. A System One model such as Jev, Clef, or spark-s1 is\nout of scope.\n\n**Not decided.** The engineer may want the switch to cover `continue` as well\nas `reply`. The first build covers `reply` only.\n\n## Consequences\n\n- **Positive:** The engineer controls orchestrator answers with one button or a\n  file edit. A faster model can later judge each answer behind the same\n  contract, with no change to the core.\n- **Constraint introduced:** `evaluate` never calls a network. A rule with a\n  decider gives ASK plus a decider field, only the steer gate of a host asks the\n  decider, and every failure of a decider gives ASK.\n- **Negative / accepted:** A slow decider turns each reply into an attention\n  item. A person and a program both write the policy file. The Pi and Claude\n  Code copies of the core change by `sync-core`, with no change of behavior for a\n  file with no decider.\n\n## Value delivered\n\n- **New capability:** The engineer turns orchestrator answers on and off with\n  one button, and a policy rule can ask an HTTP decider.\n- **Benefit:** The engineer decides how much the orchestrator answers for him,\n  and a decision model can judge each answer later.\n- **Beneficiary:** The engineer.\n\n## Maps to\n\nContext `cobuilder-priority`, modules `priority-dev/core/policy_execution`,\n`priority-dev/hosts/durable/policy_source`, `priority-dev/hosts/durable/decider_call`,\n`priority-dev/hosts/durable/steer_gate`, `priority-dev/hosts/durable/steer_delivery`,\n`priority-dev/hosts/durable/engineer_channels`, and `priority-dev/probes/reference_decider`.\n",
+    "maps_to": {
+      "context": "cobuilder-priority",
+      "modules": [
+        "priority-dev/core/policy_execution",
+        "priority-dev/hosts/durable/policy_source",
+        "priority-dev/hosts/durable/decider_call",
+        "priority-dev/hosts/durable/steer_gate",
+        "priority-dev/hosts/durable/steer_delivery",
+        "priority-dev/hosts/durable/engineer_channels",
+        "priority-dev/probes/reference_decider"
+      ],
+      "rule": "evaluate never calls a network. A rule with a decider gives ASK plus a decider field, and only the steer gate of a host asks the decider. Every failure of a decider gives ASK, and the policy file is the one control of orchestrator answers."
+    },
+    "history": [
+      {
+        "state": "decided",
+        "date": "2026-12-15",
+        "note": "Drafted by design mode for the policy-deciders design. The engineer asked for an on and off button for orchestrator answers and for a policy rule that can call an external decision model, and he delegated the interview and the gates to the agent. He deferred running a System One model."
+      }
+    ],
+    "related": [
+      "docs/architecture/designs/policy-deciders/contracts.md",
+      "docs/architecture/designs/priority-dev-vision/contracts.md"
     ]
   }
 }
