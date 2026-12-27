@@ -56,7 +56,7 @@ DECIDED. Ask again only if a build shows that a choice cannot work.
 - One YAML config file holds the models, the repo list, and the limits. My hosts
   and environments share it. It holds no secret.
 - Secrets are central: one vault for every orchestrator.
-- The other decisions are listed in each 01-product.md.
+- Each 01-product.md lists the other decisions.
 
 METHOD
 - Use /implement:start. For each slice, spawn implement:red, implement:green, and
