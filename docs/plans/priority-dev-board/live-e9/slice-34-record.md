@@ -30,9 +30,9 @@ node web_page_host.ts --store "$W/run/store.sqlite" --port 62600 \
 The host got no `--telegram-allow`, so no bot ran. The page was driven through
 its API on the loopback address.
 
-The models are real NVIDIA models, not the default DeepSeek ones. The
-OpenRouter account had no credit: each request failed with `402 This request
-requires more credits`.
+The models are real NVIDIA models, not the default DeepSeek ones. The key on the
+active `OPENROUTER_API_KEY` line of the studio `.env` had no credit: each request
+failed with `402 This request requires more credits`.
 
 ## The lead started through the adapter
 

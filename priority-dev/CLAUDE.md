@@ -41,27 +41,74 @@ tools/studio_keepalive.sh <host pid> &
 
 A host opens its own connection again after a drop, the next time it needs one.
 
+### Deploy
+
+The studio runs its own priority-dev host. To send this working tree to the
+studio, install it, and start the host, run:
+
+```
+tools/machines/lightning_studio/deploy.sh
+```
+
+The script copies `priority-dev/` to `~/priority-dev-vision/priority-dev/`
+without `.env`, `node_modules`, and `fixtures/real/`. It needs the program file
+`probes/programs/gepa-armC3s-seeded-budget5-seed7.json`, which Git ignores.
+`PRIORITY_MACHINE` names another ssh host.
+
 ### After each start
 
-The studio keeps its disk, but the two Pi installs come back without
-`node_modules`. The studio's `~/.lightning_studio/on_start.sh` runs
-`~/priority-dev-vision/bin/studio_on_start.sh`, a copy of
-`tools/studio_on_start.sh`, and that installs them again. It takes about a minute.
-Start a host only after this prints a version:
+The studio keeps its disk, but the `node_modules` folders come back empty. The
+studio's `~/.lightning_studio/on_start.sh` runs
+`tools/machines/lightning_studio/on_start.sh` of the deployed copy. That script
+installs the folders again, then starts the host in the tmux session
+`priority-host`. The host starts again after each failure. The log of the start
+is in `~/.lightning_studio/logs/`.
+
+### The state folder
+
+`~/priority-dev-vision/state/` on the studio holds what a stop must keep:
+
+| File | Content |
+|---|---|
+| `store.sqlite` | the records of the host |
+| `page-token` | the token of the web page, mode 600 |
+| `host.log` | the output of the host, without the token |
+| `host.env` | the optional settings below |
+| `host.off` | when present, a studio start installs but starts no host |
+
+The Telegram bot allows one poller. Before you start a laptop host with the same
+bot, turn the studio host off. The studio must run for this command:
 
 ```
-ssh lightning '. ~/.nvm/nvm.sh && ~/priority-dev-vision/pi-cli/node_modules/.bin/pi --version'
+ssh lightning 'mkdir -p ~/priority-dev-vision/state && touch ~/priority-dev-vision/state/host.off && { pkill -TERM -f "[w]eb_page_host.ts --store" || true; }'
 ```
 
-The log of the start is in `~/.lightning_studio/logs/`. When you change
-`tools/studio_on_start.sh`, copy it to the studio again:
+The file stays through stops and deploys. To turn the host on again, remove the
+file, then run `deploy.sh`.
 
-```
-ssh lightning 'cat > ~/priority-dev-vision/bin/studio_on_start.sh' < tools/studio_on_start.sh
-```
+### host.env
+
+`state/host.env` is a shell file of `NAME=value` lines, with mode 600. It lives
+only on the studio. The host reads it at each start.
+
+| Variable | Effect |
+|---|---|
+| `PRIORITY_TELEGRAM_ALLOW` | Telegram user ids that the bot takes messages from, split by commas. Without it, Telegram is off. |
+| `PRIORITY_TELEGRAM_USER` | Telegram username that every job sends to. It needs the allow ids. |
+| `TELEGRAM_API_URL` | a stand-in for the Telegram Bot API, for tests. The host then gets no real bot token. |
+| `PRIORITY_ORCHESTRATOR_MODEL` | model of the orchestrator, as `provider/modelId` |
+| `PRIORITY_INSPECTOR_MODEL` | model of the inspector |
+| `PRIORITY_STOP_READER_MODEL` | model of the stop reader |
+| `PRIORITY_TEAM_LEAD_MODEL` | model of a team lead |
+| `PRIORITY_MODEL_KEY_ENV` | name of the model key of the team leads, default `OPENROUTER_API_KEY` |
+| `PRIORITY_RESTART_PAUSE` | seconds before a failed host starts again, default 10 |
 
 ### Keys
 
 The model keys live only in `~/priority-dev-vision/.env` on the studio, with
 mode 600. Never print a key, and never copy a key into a record, a log, or a
 commit.
+
+The active `OPENROUTER_API_KEY` line of that file must hold a key with credit.
+The host takes the last active line of each name. For Telegram, the file also
+needs `TELEGRAM_TOKEN`.

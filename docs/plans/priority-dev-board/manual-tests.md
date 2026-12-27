@@ -4,6 +4,14 @@ About 15 minutes. Paste each quoted message into the chat of the web page.
 
 ## Start
 
+The studio also starts its own host with the same Telegram bot, and the bot
+allows one poller. Before your laptop host runs, the studio needs the file
+`~/priority-dev-vision/state/host.off`. Set it one time, while the studio runs:
+
+```sh
+ssh lightning 'mkdir -p ~/priority-dev-vision/state && touch ~/priority-dev-vision/state/host.off && { pkill -TERM -f "[w]eb_page_host.ts --store" || true; }'
+```
+
 Right before you test, run this in a terminal, also when the host already runs:
 
 ```sh

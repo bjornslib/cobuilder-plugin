@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Copy the priority-dev of this working tree to the studio, then install and start it there.
+# Usage: deploy.sh. PRIORITY_MACHINE names the ssh host, default lightning.
+# The studio ~/.lightning_studio/on_start.sh gets one line that runs on_start.sh at each studio start.
+set -euo pipefail
+machine=${PRIORITY_MACHINE:-lightning}
+src=$(cd "$(dirname "$0")/../../.." && pwd)
+
+# Git ignores this file, and the stop reader of the host needs it.
+program=probes/programs/gepa-armC3s-seeded-budget5-seed7.json
+if [[ ! -f $src/$program ]]; then
+  echo "deploy: no program file at $src/$program" >&2
+  exit 1
+fi
+
+ssh "$machine" 'mkdir -p ~/priority-dev-vision/priority-dev'
+rsync -az --delete --exclude=node_modules --exclude=.venv --exclude=.env --exclude=__pycache__ \
+  --exclude=.pytest_cache --exclude=probes/logs --exclude=fixtures/real "$src/" "$machine:priority-dev-vision/priority-dev/"
+
+ssh "$machine" bash -s <<'REMOTE'
+set -euo pipefail
+root=$HOME/priority-dev-vision
+
+# Let the host close its store before its tmux session goes.
+host='web_page_host.ts --store'
+pkill -TERM -f "$host" || true
+for _ in {1..30}; do
+  pgrep -f "$host" >/dev/null || break
+  sleep 1
+done
+tmux kill-session -t priority-host 2>/dev/null || true
+
+# Without this marker on_start.sh installs again, so a changed lockfile takes effect.
+rm -f "$root/priority-dev/node_modules/.package-lock.json"
+
+hook=$HOME/.lightning_studio/on_start.sh
+mkdir -p "${hook%/*}"
+touch "$hook"
+kept=$(mktemp)
+# grep exits 1 when it keeps no line.
+grep -vE '(studio_on_start|lightning_studio/on_start)\.sh' "$hook" >"$kept" || [[ $? == 1 ]]
+echo 'bash "$HOME/priority-dev-vision/priority-dev/tools/machines/lightning_studio/on_start.sh"' >>"$kept"
+cat "$kept" >"$hook"
+rm "$kept"
+
+# stdin holds the rest of this script, so on_start.sh must not read it.
+bash "$root/priority-dev/tools/machines/lightning_studio/on_start.sh" </dev/null
+REMOTE
