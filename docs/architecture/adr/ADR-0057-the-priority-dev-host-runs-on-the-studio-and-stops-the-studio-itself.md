@@ -61,9 +61,10 @@ related:
 
 ## Context
 
-ADR-0054 put one orchestrator on one Durable host. The host ran on the laptop
-and reached the team leads over pi-env and ssh. A team lead is a child of that
-connection. The engineer asked that the team works with his laptop closed.
+ADR-0054 put one Durable host on a Lightning machine, and it reaches the team
+leads over pi-env. The build ran that host on the laptop instead, and reached
+the studio over ssh. A team lead is a child of that connection. The engineer
+asked that the team works with his laptop closed.
 
 ## Measurement, 2026-12-27
 
