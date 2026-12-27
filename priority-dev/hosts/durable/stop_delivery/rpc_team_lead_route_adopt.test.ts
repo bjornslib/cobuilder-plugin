@@ -1,15 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fakeEnv, opened, resetOpened } from "../../../probes/remote_coding/test_support/fake_open_process.ts";
+import { beforeEach, describe, expect, it } from "vitest";
+import { fakeOpenProcess, opened, resetOpened } from "../../../probes/remote_coding/test_support/fake_open_process.ts";
+import { fakeTeamLeadMachine } from "../test_support/fake_team_lead_machine.ts";
 import { loadCreateRpcTeamLeadRoute } from "../test_support/stop_delivery_modules.ts";
 import type { TeamLeadRoute } from "./team_lead_route.ts";
 
-// Slice 13 of priority-dev-board: after a host restart, the route takes a team lead from its stored record. pi-env `openProcess` is a fake.
-vi.mock("@earendil-works/pi-env", async (importOriginal) => {
-	const actual = await importOriginal<typeof import("@earendil-works/pi-env")>();
-	const { fakeOpenProcess } = await import("../../../probes/remote_coding/test_support/fake_open_process.ts");
-	return { ...actual, openProcess: fakeOpenProcess };
-});
-
+// Slice 13 of priority-dev-board: after a host restart, the route takes a team lead from its stored record. The machine's `open` is a fake.
 beforeEach(() => resetOpened());
 
 const RECORD = { childId: "team-lead-old", task: "Fix the reader", sessionFile: "/tmp/priority-dev/sessions/team-lead-old.jsonl", secrets: [], writable: [], startedAt: 111 };
@@ -17,8 +12,7 @@ type Adopting = TeamLeadRoute & { adopt?(lead: typeof RECORD): Promise<void> };
 
 async function adopted() {
 	const create = await loadCreateRpcTeamLeadRoute();
-	const { env } = fakeEnv("/work/box");
-	const route = create({ env, sessionDir: "/tmp/priority-dev/sessions", leafId: async () => "leaf-1" }) as Adopting;
+	const route = create({ machine: fakeTeamLeadMachine("/work/box", {}, fakeOpenProcess), sessionDir: "/tmp/priority-dev/sessions" }) as Adopting;
 	expect(typeof route.adopt, "the route must take a stored record with `adopt`").toBe("function");
 	await route.adopt!(RECORD);
 	return route;

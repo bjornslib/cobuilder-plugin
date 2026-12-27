@@ -9,7 +9,8 @@ import { readSavedThreads } from "@howaboua/pi-durable-board";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import type { ProcessPort } from "../../../core/host_ports.ts";
-import { fakeEnv, opened, resetOpened, type FakeRpcProcess } from "../../../probes/remote_coding/test_support/fake_open_process.ts";
+import { fakeOpenProcess, opened, resetOpened, type FakeRpcProcess } from "../../../probes/remote_coding/test_support/fake_open_process.ts";
+import { fakeTeamLeadMachine } from "../test_support/fake_team_lead_machine.ts";
 import { submitText } from "../orchestrator_board/board_scene.ts";
 import type { BridgeResult } from "../team_lead_board/team_lead_board_contract.ts";
 import { fakeNotifier } from "../test_support/attention_modules.ts";
@@ -23,12 +24,7 @@ import { loadCreateRpcTeamLeadRoute } from "../test_support/stop_delivery_module
 import { context } from "../test_support/transcript_reader.ts";
 
 // Slice 13 of priority-dev-board: the orchestrator starts a stopped team lead again. Real Durable, real Board, and the real RPC route.
-// Only pi-env `openProcess` and the commands of the second machine are fakes. A host restart is a new host and a new route on the same store.
-vi.mock("@earendil-works/pi-env", async (importOriginal) => {
-	const actual = await importOriginal<typeof import("@earendil-works/pi-env")>();
-	const { fakeOpenProcess } = await import("../../../probes/remote_coding/test_support/fake_open_process.ts");
-	return { ...actual, openProcess: fakeOpenProcess };
-});
+// Only the team lead machine's `open` and commands, and the commands of the second machine, are fakes. A host restart is a new host and a new route on the same store.
 
 beforeEach(() => resetOpened());
 
@@ -70,27 +66,21 @@ async function startRun(store: string, o: { jobs?: boolean } = {}) {
 	const files: Record<string, string> = { ...VAULT_FILES };
 	const ports = machine(files);
 	const git: string[][] = [];
-	const repos = {
-		reposRoot: REPOS,
-		exists: async () => false,
-		ports: {
-			async run(argv: string[]) {
-				git.push(argv);
-				return { exitCode: 0, stdout: argv.includes("symbolic-ref") ? "main\n" : "", stderr: "" };
-			},
+	const leadMachine = fakeTeamLeadMachine("/work/box", {}, fakeOpenProcess, false, {
+		run: async (argv) => {
+			if (argv[0] === "cat" || argv[0] === "test") return undefined;
+			git.push(argv);
+			return { exitCode: 0, stdout: argv.includes("symbolic-ref") ? "main\n" : "", stderr: "" };
 		},
-	};
-	const { env: bare } = fakeEnv("/work/box");
-	const env = { ...bare, createDir: async () => {} };
+	});
 	const create = await loadCreateRpcTeamLeadRoute();
 	const errors: unknown[] = [];
 	const route = create({
-		env,
+		machine: leadMachine,
 		sessionDir: "/tmp/priority-dev",
-		leafId: async () => "m4",
 		onError: (error: unknown) => errors.push(error),
-		...(o.jobs === true ? { jobsRoot: JOBS, launch: LAUNCH, repos } : {}),
-	} as Parameters<typeof create>[0]);
+		...(o.jobs === true ? { jobsRoot: JOBS, launch: LAUNCH, repos: { reposRoot: REPOS } } : {}),
+	});
 	const model = restartModel();
 	const startOversightHost = await loadStartOversightHost();
 	const redactor = (await loadCreateRedactor())({ env: {} });

@@ -16,13 +16,15 @@ beforeAll(async () => {
 	await mkdir(join(home, "bin"));
 	await writeFile(join(home, "priority-dev-vision", ".env"), "OPENROUTER_API_KEY=or-key-abc\nOLLAMA_API_KEY=ol-key-abc\nLLM_BASE_URL=https://stale.example/v1\n");
 	await writeFile(join(home, "other.env"), "OPENROUTER_API_KEY=other-key\n");
+	await mkdir(join(home, "alt", "priority-dev"), { recursive: true });
+	await writeFile(join(home, "alt", ".env"), "OPENROUTER_API_KEY=alt-key\n");
 	await writeFile(join(home, "bin", "uv"), '#!/bin/sh\necho "$LLM_PROVIDER|$LLM_BASE_URL|$LLM_MODEL|$LLM_API_KEY|$PWD|$*"\n');
 	await chmod(join(home, "bin", "uv"), 0o755);
 });
 afterAll(() => rm(home, { recursive: true, force: true }));
 
-async function launch(model: string, envFile?: string): Promise<string[]> {
-	const [command, ...args] = stopReaderWrap(model, envFile)(["priority", "read", "/s/a b.jsonl"]) as string[];
+async function launch(model: string, envFile?: string, folder?: string): Promise<string[]> {
+	const [command, ...args] = stopReaderWrap(model, envFile, folder)(["priority", "read", "/s/a b.jsonl"]) as string[];
 	const { stdout } = await run(command as string, args, { env: { HOME: home, PATH: `${join(home, "bin")}:/usr/bin:/bin` } });
 	return stdout.trim().split("|");
 }
@@ -41,6 +43,13 @@ describe("stopReaderWrap", () => {
 
 	it("takes the key from the .env that the host names", async () => {
 		expect((await launch("openrouter/z-ai/glm-5.4", join(home, "other.env")))[3]).toBe("other-key");
+	});
+
+	it("with a home folder, runs in that folder's priority-dev and takes the key from its .env", async () => {
+		const [provider, , , key, cwd, argv] = await launch("openrouter/z-ai/glm-5.4", undefined, join(home, "alt"));
+		expect([provider, key]).toEqual(["openrouter", "alt-key"]);
+		expect(cwd?.endsWith("/alt/priority-dev")).toBe(true);
+		expect(argv).toBe("run priority read --program probes/programs/gepa-armC3s-seeded-budget5-seed7.json /s/a b.jsonl");
 	});
 
 	it("leaves other programs as they are, and refuses a provider it cannot read with", () => {

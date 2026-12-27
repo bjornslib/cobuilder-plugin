@@ -39,6 +39,12 @@ describe("machineModelSettings", () => {
 		expect(calls[0]).not.toContain("cat");
 	});
 
+	it("reads the .env of the home folder when no file is named", async () => {
+		const calls: (readonly string[])[] = [];
+		await machineModelSettings(portOf(0, "", calls), undefined, "/srv/pdv");
+		expect(calls[0]?.at(-1)).toBe("/srv/pdv/.env");
+	});
+
 	it("gives nothing when the file holds no model line or does not exist", async () => {
 		for (const exitCode of [1, 2]) expect(await machineModelSettings(portOf(exitCode, ""), undefined)).toEqual({});
 	});

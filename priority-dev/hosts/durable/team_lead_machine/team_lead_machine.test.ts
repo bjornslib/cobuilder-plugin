@@ -68,7 +68,7 @@ describe("team lead machine: open", () => {
 		const machine = localMachine();
 		const chunks: string[] = [];
 
-		const proc = await machine.open({ cwd: folder, argv: ["sh", "-c", "echo hello"], onStdout: (text: string) => chunks.push(text) });
+		const proc = await machine.open({ cwd: folder, argv: ["sh", "-c", "echo hello"], onStdout: (bytes: Uint8Array) => chunks.push(Buffer.from(bytes).toString("utf8")) });
 		await proc.exited;
 
 		expect(chunks.join("")).toContain("hello");

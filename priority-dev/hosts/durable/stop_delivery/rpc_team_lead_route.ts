@@ -1,8 +1,6 @@
 import { posix } from "node:path";
 import { randomUUID } from "node:crypto";
 import { StringDecoder } from "node:string_decoder";
-import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import { openProcess, type RemoteExecutionEnv } from "@earendil-works/pi-env";
 import type { ProcessPort } from "../../../core/host_ports.ts";
 import { type RepoRef, repoOf } from "../repo_workspace/repo_goal.ts";
 import { repoGitArgv, TOKEN_NAME } from "../repo_workspace/repo_git.ts";
@@ -10,10 +8,11 @@ import { addWorktree, ensureMirror, type GitRun, mirrorPath } from "../repo_work
 import { type LaunchOptions, teamLeadArgv } from "../secret_sharing/team_lead_launch.ts";
 import { secretNames } from "../secret_sharing/secret_vault.ts";
 import type { TeamLeadBoard } from "../team_lead_board/team_lead_board_contract.ts";
+import type { LeadProcess, TeamLeadMachine } from "../team_lead_machine/team_lead_machine.ts";
 import { answerBoardDialog } from "./board_dialog.ts";
+import { newestLeafId } from "./child_reading.ts";
 import type { TeamLeadRecord, TeamLeadRoute } from "./team_lead_route.ts";
 
-type RpcProcess = Awaited<ReturnType<typeof openProcess>>;
 type StopHandler = Parameters<TeamLeadRoute["onStop"]>[0];
 type StartOptions = Parameters<TeamLeadRoute["start"]>[1];
 type SteerAnswer = "queued" | "refused";
@@ -23,22 +22,21 @@ type StopEvent = { type?: string; command?: string; success?: boolean; data?: { 
 export type ReposSetting = { reposRoot: string; ports: ProcessPort; exists(path: string): Promise<boolean> };
 
 export type RouteOptions = {
-	env: RemoteExecutionEnv;
+	machine: TeamLeadMachine;
 	sessionDir: string;
-	leafId(sessionFile: string): Promise<string>;
 	jobsRoot?: string;
 	/** Start each team lead with only its named secrets and the model key. Omitted: `pi --mode rpc --session <file>`. */
 	launch?: LaunchOptions;
 	/** The pi arguments of a team lead that starts with no `launch`, such as `--provider` and `--model`. With `launch`, its `piArgs` hold them. */
 	piArgs?: string[];
-	/** Gets the error of a stop that the handler or `leafId` failed, and the id of the team lead. That stop is lost; the next one still runs. */
+	/** Gets the error of a stop that the handler or the newest leaf read failed, and the id of the team lead. That stop is lost; the next one still runs. */
 	onError?(error: unknown, childId: string): void;
-	/** Shared mirrors for a goal that names `repo:owner/name`. That team lead gets a worktree of the repo, and it needs `launch` with a sandbox. */
-	repos?: ReposSetting;
+	/** The folder of the shared mirrors on the team lead machine, for a goal that names `repo:owner/name`. That team lead gets a worktree of the repo, and it needs `launch` with a sandbox. */
+	repos?: { reposRoot: string };
 };
 
 /** One team lead. `token` names its live Pi process, so that a replaced process can no longer speak for it. `writable` is the mirror of a repo job. */
-type Lead = { sessionFile: string; workDir: string; secrets: string[]; writable: string[]; process: RpcProcess | undefined; token: object; steers: ((answer: SteerAnswer) => void)[]; stops: Promise<void> };
+type Lead = { sessionFile: string; workDir: string; secrets: string[]; writable: string[]; process: LeadProcess | undefined; token: object; steers: ((answer: SteerAnswer) => void)[]; stops: Promise<void> };
 
 /** The state of one route: its options, its team leads, the stop handler, and the board. */
 type Hub = { options: RouteOptions; leads: Map<string, Lead>; handler: StopHandler | undefined; board: TeamLeadBoard | undefined };
@@ -65,7 +63,7 @@ function report(hub: Hub, error: unknown, childId: string): void {
 // A failed stop goes to `onError` and does not stop the next one. A failing `onError` cannot stop it either.
 function queueStop(hub: Hub, childId: string, lead: Lead): void {
 	lead.stops = lead.stops
-		.then(async () => hub.handler?.({ childId, leafId: await hub.options.leafId(lead.sessionFile) }))
+		.then(async () => hub.handler?.({ childId, leafId: await newestLeafId(hub.options.machine.ports, lead.sessionFile) }))
 		.catch((error: unknown) => report(hub, error, childId));
 }
 
@@ -87,11 +85,11 @@ function leadArgv(options: RouteOptions, lead: Lead): string[] {
 }
 
 /** Start Pi on the session file of `lead`. Events come only from the newest process of the lead. */
-async function launch(hub: Hub, childId: string, lead: Lead): Promise<RpcProcess> {
+async function launch(hub: Hub, childId: string, lead: Lead): Promise<LeadProcess> {
 	const { options } = hub;
 	const token = {};
 	lead.token = token;
-	const running = Promise.withResolvers<RpcProcess>();
+	const running = Promise.withResolvers<LeadProcess>();
 	let exited = false;
 	const write = async (line: string) => {
 		const process = await running.promise;
@@ -121,7 +119,7 @@ async function launch(hub: Hub, childId: string, lead: Lead): Promise<RpcProcess
 			}
 		}
 	};
-	const process = await openProcess(options.env.connection, {
+	const process = await options.machine.open({
 		cwd: lead.workDir,
 		argv: leadArgv(options, lead),
 		onStdout,
@@ -154,7 +152,12 @@ async function prepareRepo(setting: { repos: ReposSetting; launch: LaunchOptions
 /** The job folder of a team lead, when it has one, and the folder that its Pi runs in. */
 function jobFolders(options: RouteOptions, childId: string): { jobDir: string | undefined; workDir: string } {
 	const jobDir = options.jobsRoot === undefined ? undefined : posix.join(options.jobsRoot, childId);
-	return { jobDir, workDir: jobDir === undefined ? options.env.cwd : posix.join(jobDir, "work") };
+	return { jobDir, workDir: jobDir === undefined ? options.machine.folder : posix.join(jobDir, "work") };
+}
+
+/** The repos setting of a route on `machine`: git and the mirror checks run through the port of the machine. */
+function reposOn(reposRoot: string, machine: TeamLeadMachine): ReposSetting {
+	return { reposRoot, ports: machine.ports, exists: async (path) => (await machine.ports.run(["test", "-e", path], { cwd: ".", timeoutMs: 60_000 })).exitCode === 0 };
 }
 
 function newLead(o: Pick<Lead, "sessionFile" | "workDir" | "secrets" | "writable">): Lead {
@@ -167,11 +170,11 @@ async function startLead(hub: Hub, task: string, startOptions: StartOptions): Re
 	const { jobDir, workDir } = jobFolders(options, childId);
 	const sessionDir = jobDir === undefined ? options.sessionDir : posix.join(jobDir, "session");
 	if (jobDir !== undefined) {
-		await options.env.createDir(workDir, { recursive: true }, BACKGROUND_CONTEXT);
-		await options.env.createDir(sessionDir, { recursive: true }, BACKGROUND_CONTEXT);
+		await options.machine.makeFolder(workDir);
+		await options.machine.makeFolder(sessionDir);
 	}
 	const sessionFile = `${sessionDir}/${childId}.jsonl`;
-	const repoSetting = options.repos === undefined || options.launch === undefined ? undefined : { repos: options.repos, launch: options.launch };
+	const repoSetting = options.repos === undefined || options.launch === undefined ? undefined : { repos: reposOn(options.repos.reposRoot, options.machine), launch: options.launch };
 	const repo = repoSetting === undefined ? undefined : repoOf(task);
 	const secrets = startOptions?.secrets ?? secretNames(task);
 	const lead = newLead({ sessionFile, workDir, secrets: repo === undefined ? secrets : [...new Set([...secrets, TOKEN_NAME])], writable: [] });
@@ -185,13 +188,13 @@ async function startLead(hub: Hub, task: string, startOptions: StartOptions): Re
 }
 
 /**
- * Route R2a. Each team lead is one `pi --mode rpc --session <file>` process on the second machine, started through pi-env `openProcess`.
+ * Route R2a. Each team lead is one `pi --mode rpc --session <file>` process on the second machine, started through `machine.open`.
  * A stop is the `agent_settled` event on stdout. A steer is one `prompt` line with `streamingBehavior: "steer"` on stdin: Pi starts a run with it at a stop,
  * and queues it as a steer during a run. A plain `steer` line only queues, and an idle Pi never delivers it. The steer is answered when Pi answers.
  * A restart starts a new process on the same session file and sends no task. `adopt` takes the stored record of a lead of an earlier host run, with no process.
  * With `launch`, each team lead starts through `teamLeadArgv`, with the secrets that `start` names, or else those that its task names as `secret:NAME`, and keeps them at a restart.
  * A board dialog of a team lead is answered on the pipe that asked, and only while that process lives.
- * With `repos`, a task that names `repo:owner/name` gets the shared mirror of that repo and a worktree on `pl/<childId>`, before its Pi starts.
+ * With `repos`, a task that names `repo:owner/name` gets the shared mirror of that repo and a worktree on `pl/<childId>`, before its Pi starts. Git and the mirror checks run on the team lead machine.
  */
 export function createRpcTeamLeadRoute(options: RouteOptions): TeamLeadRoute {
 	if (options.launch?.sandbox !== undefined && options.jobsRoot === undefined) throw new Error("A sandbox needs jobsRoot so each team lead has its own folders");

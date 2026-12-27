@@ -1,20 +1,15 @@
 import { mkdir, mkdtemp, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ProcessPort } from "../../../core/host_ports.ts";
-import { fakeEnv } from "../../../probes/remote_coding/test_support/fake_open_process.ts";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { fakeOpenProcess } from "../../../probes/remote_coding/test_support/fake_open_process.ts";
+import { fakeTeamLeadMachine } from "../test_support/fake_team_lead_machine.ts";
 import { localGit, makeRemote, setup } from "../test_support/local_git_remote.ts";
 import { loadCreateRpcTeamLeadRoute } from "../test_support/stop_delivery_modules.ts";
 
 // Slice 29, Two team leads, one repo: two `start` calls of the route on one repo, at the same moment. The git commands of the route run for real
-// on a local bare remote. The port runs the git arguments of each sandboxed argv, which follow the last secret name (repo_git.ts), with the URL
-// rewrite. pi-env `openProcess` is a fake: no program starts.
-vi.mock("@earendil-works/pi-env", async (importOriginal) => {
-	const actual = await importOriginal<typeof import("@earendil-works/pi-env")>();
-	const { fakeOpenProcess } = await import("../../../probes/remote_coding/test_support/fake_open_process.ts");
-	return { ...actual, openProcess: fakeOpenProcess };
-});
+// on a local bare remote. The machine's port runs the git arguments of each sandboxed argv, which follow the last secret name (repo_git.ts), with the URL
+// rewrite. The machine's `open` is a fake: no program starts.
 
 const TASK = "Fix the failing build in repo:acme/app";
 const TOKEN = "GITHUB_PERSONAL_ACCESS_TOKEN";
@@ -41,36 +36,36 @@ afterEach(async () => {
 	await rm(dir, { recursive: true, force: true });
 });
 
-/** The machine of the team lead for git. It runs the git arguments of each sandboxed argv, with the rewrite of the GitHub URL, and counts the clones. */
-function gitPort(): ProcessPort {
+/** The machine of the team lead. `test -e` checks the disk, and git runs for real: each sandboxed argv runs its git arguments, with the rewrite of the GitHub URL. It counts the clones. `cat` falls through to the fake. */
+function machineOn() {
 	const git = localGit(upstream);
-	return {
-		async run(argv) {
+	return fakeTeamLeadMachine(dir, {}, fakeOpenProcess, false, {
+		run: async (argv) => {
+			if (argv[0] === "cat") return undefined;
+			if (argv[0] === "test") {
+				const present = await stat(argv.at(-1) ?? "").then(() => true, () => false);
+				return { exitCode: present ? 0 : 1, stdout: "", stderr: "" };
+			}
 			const args = argv.slice(argv.lastIndexOf(TOKEN) + 1);
 			if (args.includes("clone")) clones += 1;
 			const result = await git(args);
 			return { exitCode: result.code, stdout: result.stdout, stderr: result.stderr };
 		},
-	};
+		makeFolder: async (path) => {
+			await mkdir(path, { recursive: true });
+		},
+	});
 }
 
 /** A route with the jobs root, the sandbox, and a repos setting. Its folders are real, so git makes each work folder on disk. */
 async function build() {
 	const createRpcTeamLeadRoute = await loadCreateRpcTeamLeadRoute();
-	const { env: bare } = fakeEnv(dir);
-	const env = {
-		...bare,
-		createDir: async (path: string) => {
-			await mkdir(path, { recursive: true });
-		},
-	};
 	return createRpcTeamLeadRoute({
-		env,
+		machine: machineOn(),
 		sessionDir: join(dir, "sessions"),
-		leafId: async () => "leaf-1",
 		jobsRoot: jobs,
 		launch: { ...LAUNCH, sandbox: SANDBOX },
-		repos: { reposRoot: repos, ports: gitPort(), exists: (path: string) => stat(path).then(() => true, () => false) },
+		repos: { reposRoot: repos },
 	} as unknown as Parameters<typeof createRpcTeamLeadRoute>[0]);
 }
 

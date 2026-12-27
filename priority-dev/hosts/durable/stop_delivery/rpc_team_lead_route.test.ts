@@ -380,4 +380,26 @@ describe("a failed stop", () => {
 		await waitUntil(stopCount(stops), reached(2), 1500);
 		expect(stops).toHaveLength(2);
 	});
+
+	it("gives the error of a failed leaf read to onError, with the id of the team lead, and runs no stop", async () => {
+		const createRpcTeamLeadRoute = await loadCreateRpcTeamLeadRoute();
+		const errors: { error: unknown; childId: string }[] = [];
+		const route = createRpcTeamLeadRoute({
+			machine: fakeTeamLeadMachine("/work/box", {}, fakeOpenProcess, true),
+			sessionDir: SESSION_DIR,
+			onError: (error: unknown, childId: string) => void errors.push({ error, childId }),
+		});
+		const stops: { childId: string; leafId: string }[] = [];
+		route.onStop(async (stop) => {
+			stops.push(stop);
+		});
+		const { childId } = await route.start("Fix the reader");
+		processOf(0).emitStdout(SETTLED);
+		await waitUntil(async () => errors.length, reached(1), 1500);
+		await settle(100);
+		expect(errors).toHaveLength(1);
+		expect(errors[0]?.error).toBeInstanceOf(Error);
+		expect(errors[0]?.childId).toBe(childId);
+		expect(stops).toHaveLength(0);
+	});
 });

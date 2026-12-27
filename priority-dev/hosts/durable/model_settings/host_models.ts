@@ -41,8 +41,9 @@ export function resolveHostModels(o: { flags?: Partial<HostModels>; env: Setting
 const MODEL_LINES = `grep -E '^[[:space:]]*(export[[:space:]]+)?PRIORITY_[A-Z_]+_MODEL=' "\${1:-$HOME/priority-dev-vision/.env}"`;
 
 /** The model variables that the .env on the machine of the team leads sets. A machine with no such file or line gives none. */
-export async function machineModelSettings(ports: ProcessPort, envFile: string | undefined): Promise<Settings> {
-	const run = await ports.run(["bash", "-c", MODEL_LINES, "model-lines", envFile ?? ""], { cwd: ".", timeoutMs: 60_000 });
+export async function machineModelSettings(ports: ProcessPort, envFile: string | undefined, home?: string): Promise<Settings> {
+	const file = envFile ?? (home === undefined ? "" : `${home}/.env`);
+	const run = await ports.run(["bash", "-c", MODEL_LINES, "model-lines", file], { cwd: ".", timeoutMs: 60_000 });
 	// grep exits 1 when no line matches, and 2 when there is no file
 	if (run.exitCode === 1 || run.exitCode === 2) return {};
 	if (run.exitCode !== 0) throw new Error(`the model settings of the team lead machine could not be read: exit ${run.exitCode}`);
