@@ -57,7 +57,7 @@ const trackerJoins = {
 } as Partial<Joins>;
 
 function countsDoneEpics() {
-  expect(designRowsOf(indexOf({}))[0].done).toBe(1);
+  expect(designRowsOf(indexOf({}))[0].done).toBe(2);
 }
 
 function fillsTrackerFields() {
@@ -79,7 +79,7 @@ function defaultsTrackerFields() {
 }
 
 describe("design rows from the tracker joins", () => {
-  it("counts only completed epics as done", countsDoneEpics);
+  it("counts completed and merged epics as done", countsDoneEpics);
 
   it("fills the tracker fields from the index", fillsTrackerFields);
 

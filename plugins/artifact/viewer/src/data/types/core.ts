@@ -12,13 +12,19 @@ export type EpicState =
   | "open"
   | "completed"
   | "merged"
-  | "superseded";
+  | "superseded"
+  | "in progress"
+  | "validated"
+  | "integrated"
+  | "unknown"
+  | "cut"
+  | "merged by pull request";
 
 export interface DesignEntity {
   id: string;
   name: string;
   outcome: string;
-  stage: DesignStage | string;
+  stage: DesignStage | string | null;
 }
 
 export interface EpicEntity {

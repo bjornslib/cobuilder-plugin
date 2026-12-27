@@ -1,5 +1,7 @@
 import { GitBranch } from "lucide-react";
 
+import { UNREAD_GLOSS, UNREAD_WORD } from "@/data/stageWord";
+
 import { Chip, StateBadge, toneForStage } from "../atoms";
 import { STATE_GLOSS } from "../gloss";
 import type { TopBarProps } from "./props";
@@ -16,7 +18,7 @@ const UNKNOWN_STAGE = "A stage outside the recorded vocabulary.";
  */
 function StageMark({ stage, board }: { stage: string | null; board: boolean }) {
   if (stage) {
-    return <StateBadge word={stage} tone={toneForStage(stage)} gloss={STATE_GLOSS[stage] ?? UNKNOWN_STAGE} />;
+    return <StateBadge word={stage} tone={toneForStage(stage)} gloss={STATE_GLOSS[stage] ?? (stage === UNREAD_WORD ? UNREAD_GLOSS : UNKNOWN_STAGE)} />;
   }
   if (board) return null;
   return <StateBadge word="unknown" tone="neutral" gloss="The index has not resolved." />;

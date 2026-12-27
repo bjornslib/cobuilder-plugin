@@ -1,0 +1,18 @@
+{
+  "name": "paca",
+  "title": "paca",
+  "outcome": "The outcome of paca.",
+  "stage": "approved",
+  "epics": [
+    {
+      "id": "E1",
+      "slug": "paca-intake",
+      "outcome": "The outcome of paca E1."
+    },
+    {
+      "id": "E2",
+      "slug": "paca-review",
+      "outcome": "The outcome of paca E2."
+    }
+  ]
+}

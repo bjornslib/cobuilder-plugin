@@ -121,6 +121,8 @@ export const BOARD_ROWS: BoardRows = {
 export const PROGRAM_BOARD: BoardAddress = {
   level: "programs",
   program: null,
+  portfolio: null,
+  member: null,
   q: "",
   order: "name",
   cards: "epics",

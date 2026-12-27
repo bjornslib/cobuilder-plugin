@@ -109,7 +109,7 @@ export function CommandRow({ address, write, replace }: CommandRowProps) {
     <div className={ROW_CLASS}>
       <FindField q={address.q} onChange={(q) => replace({ ...address, q })} />
       {address.level === "programs" && <OrderSelect value={address.order} onChange={(order) => write({ ...address, order })} />}
-      {address.level === "epics" && <CardsSwitch value={address.cards} onChange={(cards) => write({ ...address, cards })} />}
+      {(address.level === "epics" || address.level === "portfolio") && <CardsSwitch value={address.cards} onChange={(cards) => write({ ...address, cards })} />}
     </div>
   );
 }

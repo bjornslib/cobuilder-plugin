@@ -1,0 +1,38 @@
+%% ADR-0051 proposal. No pull request exists. review_findings.py, review_findings_lib/, and the two new records are predictions.
+%% No container has an edge to a score. The backlog step reads the record only after the gate wrote the marks.
+C4Container
+    title Review findings feedback - finding type blocks and checked marks
+
+    Person(person, "Person", "Reads the examples and marks each finding")
+
+    Container_Boundary(review, "Architect review mode - plugins/architect") {
+        Container(agent, "Review session", "Claude and sub agents", "Runs steps 11 and 12, writes the judgments, and saves the pasted marks file")
+        Container(backlog, "Propose a backlog design", "structure-review.md", "Reads only the findings whose checked mark is fix")
+    }
+
+    Container_Boundary(shared, "shared/ - scripts that move data") {
+        Container(scan, "habit_smells.py and structure_evidence.py", "Python, uv run", "Write the two scan records, unchanged")
+        Container(tool, "review_findings.py and review_findings_lib/ - proposed", "Python, uv run, stdlib", "The CLI runs join, render, and gate from the package. Writes no judgment")
+    }
+
+    Container_Boundary(records, "docs/architecture/review/ - committed records") {
+        ContainerDb(scans, "habit-smells.json and structure-findings.json", "JSON", "The scan records of ADR-0038 and ADR-0049")
+        ContainerDb(joined, "review-findings.json - proposed", "JSON", "One row for each finding, with its review key, judgment, and mark")
+        ContainerDb(judgments, "Judgment files", "JSON", "The judgments of the sub agents, also in the shape of 2026-11-30")
+        ContainerDb(marks, "review-marks-date.json - proposed", "JSON", "The fix and drop marks of a person, with the file hash of each")
+        Container(report, "Technical report", "One HTML file", "One finding type block for each type, with an inline page script")
+    }
+
+    Rel(agent, scan, "Runs", "uv run")
+    Rel(scan, scans, "Writes", "fs write")
+    Rel(agent, tool, "Runs join, render, and gate", "uv run")
+    Rel(tool, scans, "Reads", "fs read")
+    Rel(agent, judgments, "Writes the judgments", "fs write")
+    Rel(tool, judgments, "Reads in join", "fs read")
+    Rel(tool, joined, "Writes the record and the checked marks", "fs write")
+    Rel(tool, report, "Writes the finding type blocks", "fs write")
+    Rel(person, report, "Sets marks and copies the marks file", "browser")
+    Rel(person, agent, "Pastes the marks file", "chat")
+    Rel(agent, marks, "Saves", "fs write")
+    Rel(tool, marks, "Reads in gate", "fs read")
+    Rel(backlog, joined, "Reads the checked marks", "fs read")
