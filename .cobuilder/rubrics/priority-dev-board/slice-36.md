@@ -44,6 +44,16 @@ Test command: `cd priority-dev && npm test --workspace hosts/durable --workspace
 - 0.5 — the record shows part of it, or states it with no output
 - 0.0 — no record, or a run with a stand-in model
 
+### C5 — A restarted lead has its packages [CRITICAL]
+**Must be true:** A lead that starts again has the packages of the agent template in its agent folder, also when the folder lost its `node_modules`. The restore runs no install script from the lead copy, and a complete copy is left as it is.
+**Evidence to check:**
+- Run the launch tests that start a lead twice with the real launch script.
+- The live record: after a studio stop and start, the restarted lead has the packages.
+**Scoring:**
+- 1.0 — removed, linked, and complete copies are tested, and the live record shows it
+- 0.5 — tested, with no live evidence, or live only
+- 0.0 — a restarted lead can lack a package
+
 ## Regression check
 
 - All tests that passed before this slice must still pass.
