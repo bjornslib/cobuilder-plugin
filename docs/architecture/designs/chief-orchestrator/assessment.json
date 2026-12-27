@@ -2,84 +2,84 @@
   "stage": "design",
   "verdict": "concerns",
   "risk_tier": "high",
-  "regret_risk": "If a model can write to a child or answer a gate, it can give itself secrets, money, or an approval, and each new child widens the damage. The escape is one small piece of host code that writes the pipe, and one deny rule, each with tests.",
-  "summary": "The design runs several orchestrators as separate processes under one chief, with one inbox built from their records. It adds a second source of authority, the confirmed start card, and a tool that only the engineer can answer. A blind draft review found nine problems, and the design now answers them on paper.",
-  "sensible": "Yes. One orchestrator already mixes every goal on one page. Separate hosts reuse the code that exists, and keep one writer for each store. The cost is more processes and more tokens to protect.",
-  "maintainability": "It helps if the inbox stays a view of child records, so no fact has two writers. It hurts if the chief copies child state and lets the copy drift.",
-  "pattern": "A new pattern for this repo: a host that starts other hosts and talks to them over a pipe, as route R2a talks to Pi. It reuses the card of the team file (ADR-0057), the closed file (ADR-0055), and the settings file (ADR-0058).",
-  "constraint_introduced": "Only host code writes to a child, a grant, or the rules file.",
+  "regret_risk": "If a post can carry authority, one orchestrator can widen another, and each new one widens the damage. The escape is one rule in code: only an engineer input or a confirmed card grants.",
+  "summary": "The design adds co-orchestrators as conversations in the host that exists, and uses Board write grants as message targets. A blind review found that wakes, held posts, and several records assume one orchestrator, and the design now names each one.",
+  "sensible": "Yes. It reuses the host, the Board, the bridge, the gate, and the wake rule of ADR-0056. The new parts are a start card, the grants, an owner field, and the page.",
+  "maintainability": "It helps if each record holds its owner from one helper. It hurts if each package guesses the owner for itself.",
+  "pattern": "The pattern of ADR-0056, repeated for each orchestrator: one family, one resident, one gate for each post.",
+  "constraint_introduced": "Only the owner steers its team lead, and each record that an orchestrator owns holds its id.",
   "findings": [
     {
       "kind": "prediction",
       "id": "F1",
       "severity": "high",
-      "title": "A local process of your user is as strong as you",
-      "detail": "A child has no port or token. The chief still has a page token and a bot token, and the rules file is a file of your user.",
-      "cites": "ADR-0059, district priority-dev/hosts/durable",
-      "mitigation": "Require the sandbox for the team leads of a child, and drop the chief tokens from the environment of a child."
+      "title": "A board post can grant a secret today",
+      "detail": "The grant code excludes only a team lead stop block. A board wake input that holds secret:NAME passed that name in a direct call of the code.",
+      "cites": "ADR-0058, priority-dev/hosts/durable/secret_sharing/secret_names_of_turn.ts",
+      "mitigation": "Build the named grant epic of openrig-borrowings first, and name engineer inputs positively."
     },
     {
       "kind": "prediction",
       "id": "F2",
       "severity": "high",
-      "title": "A confirmed start card is a second source of authority",
-      "detail": "Grants come today from the newest input of a conversation. A child also takes the names of its start card or rule, which host code records.",
-      "cites": "ADR-0057, ADR-0059",
-      "mitigation": "Build slice 1 of the first openrig-borrowings plan first. Keep the goal as quoted data with the team file bans."
+      "title": "A second orchestrator would post with no gate",
+      "detail": "The read-only board wrapper checks one orchestrator id, so the board tool of another keeps its write actions.",
+      "cites": "ADR-0056, priority-dev/hosts/durable/orchestrator_board/read_only_board.ts",
+      "mitigation": "Check a set of orchestrator ids, with a test that a second one cannot write through the board tool."
     },
     {
       "kind": "prediction",
       "id": "F3",
-      "severity": "medium",
-      "title": "Two hosts share the team lead machine",
-      "detail": "Repo mirrors, job folders, and the vault are on one machine. The queue that orders git calls on a mirror lives in one process.",
-      "cites": "ADR-0054, district priority-dev/hosts/durable",
-      "mitigation": "Give each child its own jobs root and repo mirrors."
+      "severity": "high",
+      "title": "Records have no owner",
+      "detail": "Team lead records, items, the wake queue, and the start record assume one orchestrator. Its cap of 50 wakes a day is shared.",
+      "cites": "ADR-0060, district priority-dev/hosts/durable",
+      "mitigation": "Add the owner in one epic before any second orchestrator starts."
     },
     {
       "kind": "prediction",
       "id": "F4",
       "severity": "medium",
-      "title": "A cost cap has no single figure to read",
-      "detail": "Model calls of a host and the sessions of its team leads are counted apart, and no total exists today.",
-      "cites": "ADR-0059",
-      "mitigation": "Cap what the session figures report first, and show what is not counted."
+      "title": "Two posts with the same text can share one gate record",
+      "detail": "The action hash covers the arguments of a post, and they name no board today.",
+      "cites": "ADR-0056, priority-dev/hosts/durable/orchestrator_board/board_post_tool.ts",
+      "mitigation": "Put the target board in the action payload."
     },
     {
       "kind": "prediction",
       "id": "F5",
       "severity": "high",
-      "title": "CoBuilder skills assume Claude Code and a person who answers",
-      "detail": "They name plugin paths, Claude Code tools, and agent names with a colon. The home folder of a team lead is its job worktree. A fresh clone may have no readable tracker.",
-      "cites": "ADR-0060, ADR-0016",
-      "mitigation": "Map each construct at build time, put caches outside the worktree, fail on a known list, and run one skill live."
+      "title": "A model can approve a gate of a skill today",
+      "detail": "The rule orchestrator-reply allows a model answer to a team lead stop, also a question.",
+      "cites": "ADR-0061, priority-dev/core/policy_execution/priority-policy.json",
+      "mitigation": "A gate calls ask_engineer, and a waiting team lead takes no unpressed send."
     },
     {
       "kind": "prediction",
       "id": "F6",
-      "severity": "low",
-      "title": "The design needs parts of openrig-borrowings that are not built",
-      "detail": "It uses the grant rule, restore, items, silent stops, the team file card, and web settings. None of them is in the code yet.",
-      "cites": "ADR-0057, ADR-0058",
-      "mitigation": "Follow the build order of the portfolio."
+      "severity": "medium",
+      "title": "A cost count can be wrong for a team lead",
+      "detail": "Durable keeps usage for each conversation. The figures of a team lead come from its session file, which it can edit.",
+      "cites": "ADR-0060",
+      "mitigation": "Keep the largest count that the host saw, and show what is not counted."
     },
     {
       "kind": "prediction",
       "id": "F7",
       "severity": "high",
-      "title": "A model can approve a gate of a skill today",
-      "detail": "The rule orchestrator-reply allows a model answer to any team lead stop, and a steer-scope rule skips the question guard.",
-      "cites": "ADR-0060, priority-dev/core/policy_execution/priority-policy.json",
-      "mitigation": "A gate calls ask_engineer, and an open question denies every unpressed steer."
+      "title": "A post between orchestrators wakes the chief today",
+      "detail": "The outbox wakes one orchestrator for a post that names /root, and each family uses that address for its resident.",
+      "cites": "ADR-0060, priority-dev/hosts/durable/board_wake/wake_outbox.ts",
+      "mitigation": "Resolve each name to a conversation in the commit of the post, and keep the board id."
     },
     {
       "kind": "prediction",
       "id": "F8",
-      "severity": "medium",
-      "title": "A restart can lose or repeat a press or a start",
-      "detail": "A confirm, a press, and a follow-up each cross two processes.",
-      "cites": "ADR-0059",
-      "mitigation": "Save the card id and each message id before the send, lock the child store, and give a repeat the same outcome."
+      "severity": "high",
+      "title": "A post can use the grant of another orchestrator",
+      "detail": "A writer with no secret can name a team lead that holds one, and that lead reads the text of the writer.",
+      "cites": "ADR-0060, ADR-0058",
+      "mitigation": "Ask the engineer for that wake when the writer lacks the grant."
     }
   ]
 }

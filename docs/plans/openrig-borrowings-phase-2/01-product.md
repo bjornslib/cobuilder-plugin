@@ -1,6 +1,6 @@
 # Product: openrig-borrowings, epics E7 and E2 to E6
 
-Grounded in the design `openrig-borrowings`, ADR-0057, and ADR-0058. The
+Grounded in the design `openrig-borrowings`, ADR-0058, and ADR-0059. The
 `consult` tool is not in the planning session, so project memory was not asked.
 
 ## Problem

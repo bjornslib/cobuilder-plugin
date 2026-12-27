@@ -1,7 +1,7 @@
 # Product: openrig-borrowings, epics E0 and E1
 
 Grounded in `docs/architecture/designs/openrig-borrowings/intent.json` and
-ADR-0057. The `consult` tool is not in this session, so project memory was not
+ADR-0058. The `consult` tool is not in this session, so project memory was not
 asked.
 
 ## Problem

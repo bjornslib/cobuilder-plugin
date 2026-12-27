@@ -1,6 +1,7 @@
 # Contracts: openrig-borrowings
 
-These are predictions. No code exists yet.
+These are predictions. They build on `design/priority-dev-board`. No code of this
+design exists yet.
 
 ## Endpoints
 
@@ -19,9 +20,10 @@ These are predictions. No code exists yet.
 
 ### Team lead state
 
-One entry for each team lead, in the document `priority.team_leads`. It holds
-what a restore needs. The report of 24 December 2026 calls it the job record. A
-restore reads it, starts no Pi, and starts Pi at the first steer.
+The record `priority.team_lead_records` of ADR-0056 holds the id, task, session
+file, secret names, writable folders, start time, and name. It gains the fields
+below that it lacks. A restart starts no Pi. `restart_team_lead`, an answer, or a
+steer starts a stopped lead.
 
 | Field | Meaning |
 |---|---|
@@ -65,7 +67,7 @@ the steer gate.
 
 | Field | Meaning |
 |---|---|
-| `kind` | `gate`, `question`, or `process-exit`. `board-post` comes later, with the board of ADR-0056 |
+| `kind` | `gate`, `question`, `process-exit`, or `board-post`, a held post of ADR-0056. A held post gets a closed record too |
 | `childId`, `level`, `number`, `time` | As today |
 | `verdict`, `ruleId`, `actionHash`, `readingHash` | Set only for `gate` |
 | `choices` | Later. Not in the planned epics, because a model writes a choice and your answer would carry it |
@@ -82,7 +84,7 @@ facts.
 
 A report covers the time from the end of the last report to now. It holds its
 sections, a list of the sources that it could not read, and a delivery record.
-The host runs one daily timer. Once the board exists, `board-steer` and
+The host runs one daily timer. The board of ADR-0056 exists, so `board-steer` and
 `board-post` sends appear under "sent without you".
 
 ### Done check
@@ -138,7 +140,7 @@ arguments. The model of a team file wins over the file for the job that it start
 
 `repos` limits the repos that a task may name, when it is not empty. A message of
 the engineer still names the repo. Whether a listed repo counts as named is an
-open question (ADR-0058).
+open question (ADR-0059).
 
 A model name must be in a model list, with the exact id. Pi accepts an unknown id
 with a warning only, so `get_state` is not enough. For team leads and sub agents,

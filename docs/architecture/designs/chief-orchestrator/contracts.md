@@ -1,71 +1,92 @@
 # Contracts: chief-orchestrator
 
-These are predictions. No code exists.
+These are predictions. No code of this design exists. It builds on
+`design/priority-dev-board` and its Board contracts (ADR-0056).
 
-## The child pipe
+## Tools of an orchestrator
 
-The chief starts a child process and holds its standard input and output. Each
-message is one JSON object on one line. Only host code writes a message.
+- `propose_orchestrator` (chief only): `{ name, goal, repo?, secrets?,
+  teamLeadModel?, costTargetUsd? }`. It saves a start card and opens it for the
+  engineer. It starts nothing.
+- `orchestrator_directory`: the name, board id, goal line, and address of each
+  orchestrator, and the address of each of its team leads.
+- `board_post`: as today, with a new optional field `to`, the name of an
+  orchestrator. With no `to`, the post goes to the own board.
+- `board`: reads, as today. `board_id` reads the board of another orchestrator.
+- `steer_team_lead`, `start_team_lead`: own team leads only.
 
-From the chief to a child:
+## Board rules
 
-| Type | Fields | Meaning |
-|---|---|---|
-| `start` | `messageId`, `goal`, `grant` | Start the goal. The goal is quoted data for the model. The grant is a record that host code writes |
-| `press` | `messageId`, `itemNumber`, `decision` | The engineer pressed a button |
-| `answer` | `messageId`, `itemNumber` or none, `text` | The engineer typed an answer |
-| `follow_up` | `messageId` | Ask the child to report on its goal. The child writes the text |
-| `stop` | `messageId` | Stop the team leads and exit |
+| Rule | Value |
+|---|---|
+| Family | One for each orchestrator, with that orchestrator as anchor and resident |
+| Address of an orchestrator on another board | `/root/<name>`, from `grantParticipation` |
+| Write on another board | Orchestrators only, with the host grant |
+| Team lead bridge | Unchanged. No `board_id`, so a team lead reads and writes its own board |
+| Gate kind of a post | `board-post`, with `to` in the payload |
+| Gate kind of a wake of a team lead | `board-steer`, decided for its owner |
+| Wake of a team lead that holds a grant the writer lacks | ASK |
+| Wake routing | Each name resolves to a conversation in the commit of the post |
+| Wake inputs for each day | 50 for each orchestrator, as a setting. An item opens at the cap |
+| Name of an orchestrator | Letters, digits, `_`, and `-` |
 
-From a child to the chief:
+## Endpoints
 
-| Type | Fields | Meaning |
-|---|---|---|
-| `snapshot` | `items`, `working`, `reports`, `costUsd` | The newest state of the child |
-| `outcome` | `messageId`, `result` | What one message did |
+Each needs the page token.
 
-A child saves each `messageId` that it handled. A repeat gets the same outcome.
-
-## Endpoints of the chief
-
-Each needs the page token of the chief. A child has none.
-
-- `GET /api/inbox`: the five lists.
-- `POST /api/inbox/press`: a press or an answer on one item of one child.
+- `GET /api/state`: adds `orchestrators`, each with its team leads, state, next
+  check, and cost.
+- `GET /api/inbox`: the five lists, for all orchestrators.
 - `POST /api/inbox/due`: sets or clears a due date, a snooze, or a reminder.
-- `POST /api/start-card/confirm`: starts a child when the hash matches.
-- `POST /api/child/stop`: stops one child.
-- `GET /api/state`, `POST /api/answer`: as today, for the chief itself.
+- `POST /api/answer`: as today, with `orchestratorId` for a free message.
+- `POST /api/item`: as today. The host takes the owner from the item.
+- `POST /api/start-card`: confirm or reject a card by its hash.
+- `POST /api/orchestrator/stop`: stops one co-orchestrator and its team leads.
+- `POST /api/settings`: adds `maxOrchestrators` and the wake cap.
+- `POST /api/cost-target`: sets or clears the cost target of one goal.
+- `GET /api/board`, `GET /api/board/thread/<id>`: the board of each orchestrator.
+  Today they read one family.
 
 ## Data models
 
-### Child registry entry
+### Orchestrator record
 
-One for each child, in the chief store.
+One for each, in the document `priority.orchestrators`.
 
 | Field | Meaning |
 |---|---|
-| `orchestratorId`, `name` | The child, and the name that the engineer types |
-| `cardId`, `goal`, `grant` | What the start card or rule granted |
-| `store`, `jobsRoot`, `reposRoot` | Where it runs |
-| `startedAt`, `restarts` | Its process |
+| `orchestratorId`, `name` | The conversation, and the name that the engineer types |
+| `goal`, `grant` | The goal, and the repo and secret names of the card or rule |
+| `boardId` | Its board family |
+| `costTargetUsd` | Optional |
 | `nextCheck`, `followedUpAt` | The working list |
 | `closedAs` | `done`, `stopped by engineer`, `failed`, or none |
 
+### Records that gain `orchestratorId`
+
+Team lead record, attention item, held post, wake outbox entry, start record of a
+team lead, and the payload of a `board-post` action.
+
+### Route
+
+`TeamLeadRoute` gains `stop(childId)`, which ends the running turn of a team lead.
+
+### Telegram
+
+Delivery reads the messages of every orchestrator conversation, not one.
+
 ### Start card
 
-`version`, `cardId`, `goal`, `repo`, `secrets`, `teamLeadModel`, `costCapUsd`. The
-hash covers all of them. The chief model fills the card. Only the confirm of the
-engineer, or a rule, acts on it. The grant is `repo`, `secrets`, `teamLeadModel`,
-and `costCapUsd`.
+`version`, `cardId`, `name`, `goal`, `repo`, `secrets`, `teamLeadModel`,
+`costTargetUsd`. The hash covers all of them. A second confirm starts nothing.
 
 ### Inbox entry
 
 | Field | Meaning |
 |---|---|
 | `list` | `decide`, `read`, `working`, `reminder`, or `handled` |
-| `source` | The child, and the team lead when one exists |
-| `kind` | An item kind of the child, `start-card`, `job-done`, `day-report`, or `stuck` |
+| `source` | The orchestrator, and the team lead when one exists |
+| `kind` | An item kind, `start-card`, `job-done`, `day-report`, `cost-target`, or `stuck` |
 | `level`, `due`, `remindAt`, `snoozedUntil` | Order and time |
 | `record` | The record that the entry comes from |
 
@@ -78,30 +99,27 @@ A decision is never in `read`. An entry holds no option that a model wrote.
 ```json
 {
   "version": 1,
-  "maxRunning": 3,
   "rules": [
     {"id": "start-docs", "action": "start", "verdict": "ALLOW",
-     "repo": "<owner>/<name>",
-     "teamLeadModel": "<provider>/<model>", "costCapUsd": 5, "perDay": 2},
+     "repo": "<owner>/<name>", "secrets": [],
+     "teamLeadModel": "<provider>/<model>", "perDay": 2},
     {"id": "stop", "action": "stop", "verdict": "ASK"},
     {"id": "no-nudges", "action": "follow-up", "verdict": "DENY"}
   ]
 }
 ```
 
-A start rule names no secret, so a child that needs one needs a card. A repo in a
-rule gives the child the GitHub token, as for any repo job.
-
 A verdict is `ALLOW`, `ASK`, or `DENY`. The first `DENY` wins, then `ASK`. A start
 or a stop with no matching rule gives `ASK`. A follow-up with no matching rule is
-sent. A file that does not load gives `ASK` for a start or a stop. A change writes
-one line to a change log.
+sent. A rule can hold `costTargetUsd`, and it is not required.
 
 ### Engineer question
 
-A team lead calls the tool `ask_engineer {question}`. The host opens an attention
-item. While the item is open, the steer gate denies every unpressed steer to that
-team lead. Host code sends the answer of the engineer to the team lead, as typed.
+A team lead calls the tool `ask_engineer {question}` of the `priority-board`
+extension. It uses the same dialog request as `board`. The host opens an item and
+marks the lead as waiting, as `waiting_lead` does today. While it waits, the gate
+asks for every unpressed send to that lead. Host code sends the answer of the
+engineer to the lead, as typed.
 
 ### CoBuilder kit
 

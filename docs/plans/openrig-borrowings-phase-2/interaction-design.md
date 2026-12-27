@@ -101,8 +101,8 @@ The host gives each item a number and an action hash. An answer sends the number
 | Source of a team lead conversation | Own session | Orchestrator entries | P8 |
 | Entry kind filter | all | Each kind | existing |
 | Team file dialog | Absent | Open | P9 |
-| Model fields | The saved value, else blank | Any listed model | ADR-0058 |
-| Repo list | Empty, which limits nothing | One repo or more | ADR-0058 |
+| Model fields | The saved value, else blank | Any listed model | ADR-0059 |
+| Repo list | Empty, which limits nothing | One repo or more | ADR-0059 |
 | Day report send time | A host flag. The page does not set it | None on the page | gate question 2 |
 | Silent stop time | 30 minutes, in the host | None on the page | gate question 1 |
 

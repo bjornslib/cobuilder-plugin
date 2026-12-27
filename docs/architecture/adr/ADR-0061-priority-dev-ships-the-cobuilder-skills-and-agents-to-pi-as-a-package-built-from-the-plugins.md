@@ -1,10 +1,10 @@
 ---
-title: "ADR-0060: priority.dev ships the CoBuilder skills and agents to Pi as a package built from the plugins"
+title: "ADR-0061: priority.dev ships the CoBuilder skills and agents to Pi as a package built from the plugins"
 status: active
 type: architecture
 last_verified: 2026-12-27
 owner: bjoerns
-id: ADR-0060
+id: ADR-0061
 name: "A build step makes a Pi package from the CoBuilder plugins"
 state: tentative
 groups: [priority-dev, packaging]
@@ -25,14 +25,17 @@ forces:
   - "A team lead sandbox sees only the folders that the host binds."
 related_decisions:
   - {type: depends-on, target: ADR-0016}
+  - {type: depends-on, target: ADR-0056}
+  - {type: is-related-to, target: ADR-0057}
   - {type: depends-on, target: ADR-0054}
-  - {type: is-related-to, target: ADR-0059}
+  - {type: is-related-to, target: ADR-0060}
 related_concerns: []
 history:
   - { state: tentative, date: 2026-12-27, note: "Drafted from the engineer's request to ship the plugins and agents with priority.dev. Read from the plugin files and the Pi 1.11.0 documents. Nothing was run." }
+  - { state: tentative, date: 2026-12-27, note: "Placed on design/priority-dev-board. The question to the engineer now uses the Board bridge extension." }
 maps_to:
   context: cobuilder-priority
-  modules: [priority-dev/cobuilder_kit, priority-dev/hosts/durable/secret_sharing]
+  modules: [priority-dev/cobuilder_kit, priority-dev/team_lead_extension, priority-dev/hosts/durable/secret_sharing]
   rule: "The plugins are the one source. The Pi package is derived output, and no one edits it by hand."
 delivers:
   capability: "A team lead runs a CoBuilder skill and its agents."
@@ -42,7 +45,7 @@ related:
   - "scripts/export-agent-skills.sh"
 ---
 
-# ADR-0060: a Pi package built from the plugins
+# ADR-0061: a Pi package built from the plugins
 
 ## Context
 
@@ -77,13 +80,14 @@ says so and stops. The opt-in `cobuilder-memory` mod stays out.
    spawn that names it. It maps the model names and tool names of each agent.
 4. A skill call becomes a read of the skill file. A workflow becomes the sub agent
    workflow tool.
-5. A gate or a question becomes a call of `ask_engineer`, a tool of a Pi extension
-   in the package. It opens an item. While the item is open, no steer of a model
-   reaches that team lead, and host code delivers the engineer's answer.
+5. A gate or a question becomes a call of `ask_engineer`. The tool joins the
+   `priority-board` extension of ADR-0056 and uses its dialog request. It opens an
+   item and marks the team lead as waiting. While it waits, no steer of a model
+   reaches that team lead without a press, and host code delivers the answer.
 6. The coach hook becomes a Pi extension on the tool result event. The first
    version leaves out the tracker hooks.
 
-The team lead agent template installs the package. The host binds `uv` and the
+The team lead agent template installs the package, next to the Board extension. The host binds `uv` and the
 other programs read-only into the sandbox. It puts the `uv` cache and Python
 outside the job worktree. The orchestrator gets one read-only tool that returns
 the text of a skill. Its team leads do the work.

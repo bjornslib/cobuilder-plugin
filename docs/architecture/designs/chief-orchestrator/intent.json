@@ -3,61 +3,58 @@
   "source": "design",
   "design_name": "chief-orchestrator",
   "authorship": "agent-generated",
-  "problem": "One orchestrator holds every goal. Its questions, its reports, and its work share one page, and nothing holds what to read later or what is due. A second orchestrator cannot run beside it safely. The CoBuilder method stays in Claude Code, so the agents of priority.dev cannot follow it.",
-  "why_now": "The engineer reviewed ray-amjad/chief-of-staff and asked for a chief orchestrator that starts other orchestrators, with its inbox habits, and for the CoBuilder skills and agents to ship with priority.dev.",
-  "approach": "The chief is the same host with its own tools. After you confirm a start card, it starts each child as its own process and talks to it through typed messages on a pipe. Only host code writes them. The goal is the one model text that a child reads. The chief builds one inbox from the records of the children. A rules file that only you write says what it may do alone. A build step makes a Pi package from the CoBuilder plugins, and a gate of a skill becomes a question that only you can answer.",
+  "problem": "One orchestrator holds every goal. It cannot start another, and no orchestrator can address another. Its items and reports share one page with no list to read and no due date. The CoBuilder method stays in Claude Code.",
+  "why_now": "The engineer asked for a chief orchestrator that starts others, for Durable message targets between orchestrators and their team leads, for the inbox habits of ray-amjad/chief-of-staff, and for CoBuilder in priority.dev.",
+  "approach": "Each co-orchestrator is a new conversation in the same Durable host, with its own board family. The host grants each orchestrator a write target on the other boards, and the steer gate decides every post. Records gain an owner. One page holds the inbox and every conversation. The number of orchestrators and a cost target are settings. A build step ships the CoBuilder skills, and a gate of a skill waits for you.",
   "alternatives": [
     {
-      "option": "Hold several orchestrator conversations in one host.",
-      "rejected_because": "Their items and authorization records share one store and one action hash. One stop route and one page serve one orchestrator."
+      "option": "One host for each co-orchestrator, linked by a pipe.",
+      "rejected_because": "It adds a transport and a second store beside Durable and the Board."
     },
     {
-      "option": "Copy chief-of-staff: a board file that the agent writes, with answer files.",
-      "rejected_because": "Nothing locks the file, the model writes the facts, and an option that the model wrote goes back as your words."
+      "option": "One board family for everyone.",
+      "rejected_because": "Every team lead would read every thread of every goal."
     },
     {
-      "option": "Give each child an HTTP port and tokens.",
-      "rejected_because": "A process that reads a token can act as you on that child."
+      "option": "Team leads write on other boards themselves.",
+      "rejected_because": "Nobody asked for it, and the team lead bridge would change."
     },
     {
-      "option": "Let the chief model send text to a child.",
-      "rejected_because": "A child turn on that text could spend a grant that you gave earlier."
+      "option": "An orchestrator steers the team lead of another.",
+      "rejected_because": "A team lead would have two senders, and the gate of its owner would be passed by."
     },
     {
-      "option": "The chief runs team leads of its own.",
-      "rejected_because": "It would do the work itself, and hold more authority than it needs."
-    },
-    {
-      "option": "A free-text rule for what the chief may do alone.",
-      "rejected_because": "The model would judge its own authority. ADR-0057 rejected this."
+      "option": "Link orchestrators with the Agents component.",
+      "rejected_because": "The Board already has addresses, a gate, and a wake rule in this host."
     }
   ],
   "out_of_scope": [
-    "Orchestrators on more than one engineer machine.",
-    "A depth of more than one.",
-    "A web page for a child orchestrator.",
-    "Messages that the chief model writes to a child.",
+    "A second Durable host, or a second store of conversations.",
+    "A co-orchestrator that starts another.",
+    "Team leads that write on the board of another orchestrator.",
+    "A policy file or an answer switch for each orchestrator.",
     "The cobuilder-memory mod and the Claude Code mods in the Pi package.",
     "Free-text answer options on inbox items.",
-    "Reading mail, chat, or calendars for the chief."
+    "Reading mail, chat, or calendars for the chief.",
+    "The portfolio, which is built on another branch."
   ],
   "risks": [
-    "A process outside the sandbox on your machine could read the tokens of the chief or write the rules file.",
-    "Several hosts cost more model calls and more memory than one.",
+    "Every goal depends on one process and one store.",
+    "A post between orchestrators can start a loop of wakes, up to the daily cap.",
+    "A co-orchestrator reads every board, because Board has no read rule.",
+    "A start rule that names secrets grants them for a goal that no one reads first.",
     "No single total of cost exists today.",
-    "A start rule lets the chief write a goal that no one reads before the child starts.",
-    "A skill that asks often waits often, and a team lead stands still until you answer."
+    "A post can ask a team lead of another orchestrator to use its own grant."
   ],
-  "testing": "No model tool writes on the pipe, a grant, or the rules file. Two real child processes survive a kill of the chief and of a child. A repeated message gives one outcome. An open engineer question denies a steer. The package build fails on a known Claude-only name. One team lead runs one CoBuilder skill to its first gate.",
+  "testing": "Two orchestrators on one host with scripted models: a post each way wakes once, and a team lead of one gets a post of the other. A board post with a secret name grants nothing. Each item shows its owner. A kill and restart keeps every record. One team lead runs one CoBuilder skill to its first gate.",
   "reviewer_focus": [
-    "Can any model text but the goal reach a child, or any reach a grant or the rules file?",
-    "Can a model approve a CoBuilder gate?",
-    "Do two hosts on one machine share a folder, a bot, or a token?",
-    "Does the Pi package run a skill with no second copy by hand?"
+    "Can a post grant a secret, a repo, or an approval?",
+    "Can two orchestrators collide on a record in one store?",
+    "Can two orchestrators wake each other without end?",
+    "Does any part add a mechanism that Durable or the Board already has?"
   ],
   "unknowns": [
-    "How much memory one host uses when idle.",
-    "Whether pi install writes under PI_CODING_AGENT_DIR.",
-    "Whether a repo with a beads tracker can be read from a fresh clone inside the sandbox."
+    "Whether a participant can name a team lead seat of the other family and the wake reaches it. The package code says yes, and nothing was run.",
+    "Whether pi install writes under PI_CODING_AGENT_DIR."
   ]
 }

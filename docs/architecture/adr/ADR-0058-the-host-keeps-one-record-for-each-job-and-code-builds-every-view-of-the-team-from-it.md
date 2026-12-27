@@ -1,14 +1,14 @@
 ---
-title: "ADR-0057: the host keeps one record for each job and code builds every view from it"
+title: "ADR-0058: the host keeps one record for each job and code builds every view from it"
 status: active
 type: architecture
 last_verified: 2026-12-27
 owner: bjoerns
-id: ADR-0057
+id: ADR-0058
 name: "The host keeps one record for each job and builds every view from it"
-state: approved
+state: tentative
 groups: [priority-dev, observability]
-approved_by: bjornslib
+approved_by: ""
 problem: "The engineer cannot see a team lead's own work, gets no daily account, loses track of a goal at a host restart, and cannot share the setup of a job."
 decision: "The Durable host saves and restores each team lead state in one way, code builds every report and view from records, and a closed team file shares a goal and names without policy, values, or commands."
 alternatives:
@@ -38,10 +38,12 @@ forces:
 related_decisions:
   - {type: depends-on, target: ADR-0054}
   - {type: depends-on, target: ADR-0055}
-  - {type: is-related-to, target: ADR-0056}
-  - {type: is-related-to, target: ADR-0058}
+  - {type: depends-on, target: ADR-0056}
+  - {type: is-related-to, target: ADR-0057}
+  - {type: is-related-to, target: ADR-0059}
 related_concerns: []
 history:
+  - { state: tentative, date: 2026-12-27, note: "Reopened by the engineer to be placed on design/priority-dev-board. That branch already saves a record of each team lead and can restart one." }
   - { state: approved, date: 2026-12-27, note: "The engineer approved the program, with every default in the gate questions." }
   - { state: decided, date: 2026-12-26, note: "The engineer approved gates 1 to 4 for E0 and E1 and asked to complete the design. Restart tests changed the restore rules, and job files moved to disk." }
   - { state: tentative, date: 2026-12-26, note: "The engineer chose to build E0 and E1 first, and said that team lead state needs a consistent way to save and restore. The implement gates of docs/plans/openrig-borrowings are pending." }
@@ -58,7 +60,7 @@ related:
   - "docs/architecture/contexts/cobuilder-priority/boundary.yaml"
 ---
 
-# ADR-0057: the host keeps one record for each job
+# ADR-0058: the host keeps one record for each job
 
 ## Context
 
@@ -78,6 +80,8 @@ read of the host code found these gaps. It did not run the host.
 - A host restart ends each team lead process (ADR-0054, ADR-0056).
 - A team lead receives each `secret:NAME` in its task, and a `repo:` line adds the
   GitHub token. The orchestrator model writes the task.
+- On `design/priority-dev-board`, a board wake input can also name a secret,
+  because the grant code excludes only a team lead stop block.
 
 ## Options considered
 
@@ -102,15 +106,17 @@ read of the host code found these gaps. It did not run the host.
 ## Decision
 
 A team lead receives a secret or the GitHub token only when an input of the
-engineer names it. This comes first.
+engineer names it. This comes first. The host names an engineer input by its web
+or Telegram intro, so a board post, a stop, and a press grant nothing.
 
-The host saves one team lead state for each team lead, before the first Pi starts
-and at each stop. A restore reads it, starts no Pi, and starts Pi on the same
-session at the first steer, with the saved provider and model. The host records
-the model at the start, and never reads it from a session file. Each team lead
-carries an environment mark, and the host stops its processes by that mark. The
-restore reports a steer that Pi lost, and keeps its authorization record. A host
-stop closes each Pi first.
+The host keeps the team lead record that ADR-0056 added, and the waiting state of
+each lead. The record gains the provider and model, which the host writes at the
+start and never reads from a session file. A restart starts no Pi. The
+orchestrator starts a lead with `restart_team_lead`, or the host starts it when an
+answer or a steer reaches a stopped lead. A start of the same task is not repeated
+after a restart. Each team lead carries an environment mark, and the host stops its
+processes by that mark. The host reports a steer that Pi lost, and keeps its
+authorization record. A host stop closes each Pi first.
 
 The host reads a session file only as a normal file, never through a link.
 
@@ -130,9 +136,9 @@ A team file carries a goal, a repo, secret names, and a team lead model. Its goa
 holds no `secret:`, `repo:`, or `Check:` line. It starts
 a job only after the engineer confirms a card bound to the file hash.
 
-The web page sets the model names and the repos (ADR-0058).
+The web page sets the model names and the repos (ADR-0059).
 
-Out of scope: agent-to-agent messages, which ADR-0056 covers. Also out of scope:
+Out of scope: messages between agents, which ADR-0056 and ADR-0060 cover. Also out of scope:
 more autonomy for the orchestrator model, and any change to the reply rule.
 
 ## Consequences

@@ -1,15 +1,15 @@
 {
   "name": "openrig-borrowings",
   "title": "The host keeps one record for each job and builds every view from it",
-  "adr": "ADR-0057",
+  "adr": "ADR-0058",
   "adrs": [
     "ADR-0054",
     "ADR-0055",
     "ADR-0056",
-    "ADR-0058"
+    "ADR-0059"
   ],
   "created": "2026-12-24",
-  "stage": "approved",
+  "stage": "review",
   "outcome": "priority.dev keeps one record for each job in its host store. The engineer gets a daily report and sees each team lead's own session. Every question is an item that closes. A shared team file can start a job. The web page sets the models and repos.",
   "done_when": [
     "A team lead receives a secret or the GitHub token only when an input of the engineer names it.",
@@ -21,7 +21,8 @@
     "A team file with a policy field fails to load. A valid file starts a job only after the engineer confirms its card.",
     "After the team lead machine restarts, each team lead keeps its session file, work folder, and temporary files.",
     "The web page sets the model names for the orchestrator and new team leads, a default model for their sub agents, and the repos of the orchestrator.",
-    "The host reads a session file of a team lead only as a normal file, never through a link."
+    "The host reads a session file of a team lead only as a normal file, never through a link.",
+    "A board post that names a secret grants nothing."
   ],
   "abort_if": [
     "A view needs data that the Durable store does not keep, and keeping it needs a second writer of the store.",
@@ -45,17 +46,17 @@
     {
       "id": "E0",
       "slug": "named-grants",
-      "outcome": "A team lead receives a secret or the GitHub token only when an input of the engineer names it."
+      "outcome": "Only your own input grants a secret or the GitHub token. A board post, a stop, and a press grant nothing."
     },
     {
       "id": "E1",
       "slug": "team-lead-state",
-      "outcome": "The host saves each team lead state in one way and restores it after a restart, at the first steer. The job files of a team lead are on disk."
+      "outcome": "A team lead keeps its model and its state across a restart, an answer starts a stopped lead, and the host reads its files safely."
     },
     {
       "id": "E2",
       "slug": "engineer-asks",
-      "outcome": "Every question to the engineer is an item that stays open until it closes with one stated reason."
+      "outcome": "Each item has a kind and closes with one stated reason, and an Escalate answer opens an item."
     },
     {
       "id": "E3",
@@ -80,7 +81,7 @@
     {
       "id": "E7",
       "slug": "web-settings",
-      "outcome": "The web page sets the model names for new sessions and the repos of the orchestrator, and a restored team lead keeps its model."
+      "outcome": "The page sets the models, the repos, and the orchestrator limit, and the page setting wins."
     }
   ],
   "supersedes": null,
@@ -92,6 +93,11 @@
     },
     {
       "n": 2,
+      "changed": true,
+      "feedback_class": "material"
+    },
+    {
+      "n": 3,
       "changed": true,
       "feedback_class": "material"
     }

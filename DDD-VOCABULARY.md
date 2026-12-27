@@ -883,32 +883,38 @@ These terms come from the `priority-dev-vision` design (ADR-0054).
 
 <a id="orchestrator"></a>
 **Orchestrator** (`priority-dev`):
-The Durable conversation that plans the work, hands it to team leads, and reads each team-lead stop first. It is the one agent that the engineer talks to, until the chief orchestrator takes that role.
+The Durable conversation that plans the work, hands it to team leads, and reads each team-lead stop first. A host can hold several: see Chief orchestrator and Co-orchestrator.
 _Avoid_: one agent (the role, not a second conversation), advisor, actuator (ADR-0053 parts that ADR-0054 drops)
 
 <a id="chief-orchestrator"></a>
 **Chief orchestrator** (`priority-dev`):
-The host in chief mode that starts child orchestrators and builds one inbox from their records. It has no team leads.
+The first orchestrator of a host, which can start co-orchestrators. The engineer works with it first.
 _Avoid_: uber orchestrator, chief of staff (the name in the repository that the engineer reviewed)
 
-<a id="child-orchestrator"></a>
-**Child orchestrator** (`priority-dev`):
-An orchestrator that the chief orchestrator started as its own process, with its own store. It cannot start an orchestrator.
-_Avoid_: child alone (a Durable subagent of any role)
+<a id="co-orchestrator"></a>
+**Co-orchestrator** (`priority-dev`):
+An orchestrator that the chief orchestrator started as a new conversation in the same host. It has its own team leads and board family, and it cannot start an orchestrator.
+_Avoid_: child orchestrator, child alone (a Durable subagent of any role)
+
+<a id="board-target"></a>
+**Board target** (`priority-dev`):
+The write grant that lets one orchestrator post on the board of another, under an address there.
+_Avoid_: pipe, message queue
 
 <a id="start-card"></a>
 **Start card** (`priority-dev`):
-The goal, repo, secret names, team lead model, and cost cap that the engineer confirms before a child orchestrator starts.
+The name, goal, repo, secret names, team lead model, and optional cost target that the engineer confirms before a co-orchestrator starts.
 _Avoid_: team file card (it starts a team lead, not an orchestrator)
 
-<a id="child-pipe"></a>
-**Child pipe** (`priority-dev`):
-The standard input and output between the chief orchestrator and one child orchestrator. It carries typed messages, and only host code writes them.
+<a id="cost-target"></a>
+**Cost target** (`priority-dev`):
+An optional amount for one goal. When the goal reaches it, the host stops spending for that goal and asks the engineer.
+_Avoid_: cost cap (a target is optional, and a goal with none has no limit)
 
 <a id="chief-inbox"></a>
 **Chief inbox** (`priority-dev`):
-The five lists that code builds from the records of the chief and its children: decide, read, working, reminder, and handled.
-_Avoid_: board (the agent board of ADR-0056), message queue
+The five lists that code builds from the records of every orchestrator: decide, read, working, reminder, and handled.
+_Avoid_: board (the Agent board of ADR-0056), message queue
 
 <a id="rules-file"></a>
 **Rules file** (`priority-dev`):

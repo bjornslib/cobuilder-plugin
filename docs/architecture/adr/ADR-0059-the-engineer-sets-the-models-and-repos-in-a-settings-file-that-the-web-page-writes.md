@@ -1,14 +1,14 @@
 ---
-title: "ADR-0058: the engineer sets the models and repos in a settings file that the web page writes"
+title: "ADR-0059: the engineer sets the models and repos in a settings file that the web page writes"
 status: active
 type: architecture
 last_verified: 2026-12-27
 owner: bjoerns
-id: ADR-0058
+id: ADR-0059
 name: "The web page writes the model names and repos to a settings file"
-state: approved
+state: tentative
 groups: [priority-dev, configuration]
-approved_by: bjornslib
+approved_by: ""
 problem: "The engineer sets models with command line flags, and no setting says which repos an orchestrator has."
 decision: "A settings file beside the policy file holds the model names and repos, only the web gateway writes it, and the repo list limits the repos that a task may name."
 alternatives:
@@ -19,16 +19,17 @@ alternatives:
   - option: "A document in the Durable store."
     rejected_because: "A file is readable and follows the reload pattern of the policy file."
   - option: "Count a listed repo as named by the engineer."
-    rejected_because: "A model-written repo line could then get the GitHub token with no message of the engineer (ADR-0057). The engineer can still choose this."
+    rejected_because: "A model-written repo line could then get the GitHub token with no message of the engineer (ADR-0058). The engineer can still choose this."
 forces:
   - "The engineer asked for the assigned repos and the model names of orchestrators, team leads, and sub agents on the web page."
-  - "A secret or a repo reaches a team lead only when the engineer names it (ADR-0057)."
+  - "A secret or a repo reaches a team lead only when the engineer names it (ADR-0058)."
   - "A restored team lead must start on the model that its session used."
 related_decisions:
-  - {type: depends-on, target: ADR-0057}
+  - {type: depends-on, target: ADR-0058}
   - {type: is-related-to, target: ADR-0055}
 related_concerns: []
 history:
+  - { state: tentative, date: 2026-12-27, note: "Reopened by the engineer to be placed on design/priority-dev-board, which resolves each model from a flag, a variable, the .env file, or a default." }
   - { state: approved, date: 2026-12-27, note: "The engineer approved the program, with every default in the gate questions." }
   - { state: tentative, date: 2026-12-26, note: "A draft review found that counting a listed repo as named breaks the grant rule. The list now limits, until the engineer says otherwise. The sub agent model is a default only." }
   - { state: tentative, date: 2026-12-26, note: "Drafted by an agent from the engineer's request. The engineer has not said whether a listed repo counts as named." }
@@ -44,7 +45,7 @@ related:
   - "docs/architecture/contexts/cobuilder-priority/boundary.yaml"
 ---
 
-# ADR-0058: a settings file for models and repos
+# ADR-0059: a settings file for models and repos
 
 ## Context
 
@@ -63,6 +64,10 @@ model list, with the exact id.
 The repo list limits which repos a task may name, when the list is not empty. A
 message of the engineer still names the repo. A listed repo does not count as
 named.
+
+A model in the settings file wins over the flag, the environment variable, and the
+`.env` file that the host reads today. The same file holds the number of
+co-orchestrators (ADR-0060).
 
 The orchestrator model applies at the next host start. Team lead and sub agent
 models apply to new team leads. A restored team lead keeps its saved model. The

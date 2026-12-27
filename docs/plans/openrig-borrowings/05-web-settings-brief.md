@@ -59,7 +59,7 @@ The first slice needs slice 3 of E1, which saves the model of a team lead.
 - A provider with no key cannot be picked. You add the key to `.env` on the
   machine and name it in `--model-key-env`. The page never shows or takes a key.
 - A draft review later found that the sub agent model can only be a default, and
-  that the repo list must only limit. ADR-0058 holds both.
+  that the repo list must only limit. ADR-0059 holds both.
 
 ## Open questions
 

@@ -1,40 +1,42 @@
 {
   "name": "chief-orchestrator",
-  "title": "One chief orchestrator starts and watches the others",
-  "adr": "ADR-0059",
+  "title": "A chief orchestrator with co-orchestrators on one Durable host",
+  "adr": "ADR-0060",
   "adrs": [
     "ADR-0054",
-    "ADR-0055",
-    "ADR-0057",
+    "ADR-0056",
     "ADR-0058",
-    "ADR-0060"
+    "ADR-0061"
   ],
   "created": "2026-12-27",
   "stage": "review",
-  "outcome": "You talk to one chief orchestrator. It starts an orchestrator for each goal area and keeps one inbox for all of them. No model text widens what an orchestrator may do. Orchestrators and team leads use the CoBuilder skills that ship with priority.dev.",
+  "outcome": "You talk to one chief orchestrator. It starts co-orchestrators in the same host, and orchestrators address each other and each other's team leads on the Board. One page shows your inbox and every conversation. Team leads use the CoBuilder skills.",
   "done_when": [
-    "A confirmed start card starts a child orchestrator, and the working list shows it with its owner and next check.",
-    "Each question of each orchestrator shows in one inbox with its source, and your answer reaches the one that asked.",
-    "A to-read list holds what needs no decision, and an item with a due date or a reminder comes back at its time.",
-    "A stuck child gets one follow-up before the item reaches you.",
+    "A confirmed start card starts a co-orchestrator, and the working list shows it with its owner and next check.",
+    "An orchestrator posts to another orchestrator, or to a team lead of another, and the target wakes once.",
+    "The items of every orchestrator show in one inbox, and each answer reaches the one that asked.",
+    "The page shows the conversation of each orchestrator and of each team lead.",
+    "A to-read list holds what needs no decision, and a due date or a reminder brings an item back.",
+    "A stuck co-orchestrator gets one follow-up before the item reaches you.",
     "The chief starts or stops an orchestrator alone only where a rule in your rules file allows it.",
-    "No text of a model grants a secret, a repo, a model, or a budget to any orchestrator.",
-    "A team lead runs a CoBuilder skill and its agents from what priority.dev ships.",
-    "No model approves a gate of a CoBuilder skill."
+    "The number of co-orchestrators comes from a setting or an environment variable, and it is 5 by default.",
+    "You can set a cost target on any goal, the goal stops at it, and a goal with none runs with no limit.",
+    "A board post grants no secret and no repo.",
+    "A team lead runs a CoBuilder skill, and no model approves a gate of that skill."
   ],
   "abort_if": [
-    "A child orchestrator must share a store with the chief, which breaks one writer for each store.",
-    "The chief cannot drive a child host through its standard input and output.",
-    "A CoBuilder skill cannot run in Pi unless someone keeps a second copy of it by hand.",
-    "The hosts for several orchestrators need more memory or money than you accept."
+    "A write grant on another board also lets a team lead write there.",
+    "Two orchestrators in one store cannot keep their items, grants, and wake counts apart.",
+    "One host process cannot keep several orchestrators responsive.",
+    "A CoBuilder skill cannot run in Pi unless someone keeps a second copy of it by hand."
   ],
   "min_work": {
-    "derived_from": "openrig-borrowings, ADR-0054 to ADR-0058, the priority-dev host code, the CoBuilder plugins, the Pi 1.11.0 docs, and ray-amjad/chief-of-staff",
-    "alternatives_explored": 6,
+    "derived_from": "design/priority-dev-board at 032c1699 (ADR-0056, ADR-0057, the board plan and code), the Board 0.13.0 package, the comments of the engineer of 2026-12-27, ray-amjad/chief-of-staff, and the CoBuilder plugins",
+    "alternatives_explored": 5,
     "boundary_rules_checked": true,
     "challenge_stage_run": true,
     "draft_review_run": true,
-    "note": "The engineer set the outcome and the items to take from chief-of-staff. An agent ran the challenge and a blind draft review. The engineer did not adjudicate them."
+    "note": "The engineer commented on the first draft, which was made on old code. A blind review ran on this draft. No interview or challenge was run with the engineer on it."
   },
   "limits": {
     "warn_after_rounds": 3,
@@ -43,18 +45,18 @@
   "epics": [
     {
       "id": "C1",
-      "slug": "cobuilder-kit",
-      "outcome": "priority.dev ships the CoBuilder skills and agents, and a team lead runs them."
+      "slug": "many-orchestrators",
+      "outcome": "The chief starts a co-orchestrator from a confirmed card, in the same host, and each record has an owner."
     },
     {
       "id": "C2",
-      "slug": "child-orchestrators",
-      "outcome": "The chief starts a child orchestrator from a confirmed card, within a count and cost limit, and you can stop it."
+      "slug": "board-targets",
+      "outcome": "Orchestrators address each other and each other's team leads on the Board."
     },
     {
       "id": "C3",
-      "slug": "one-inbox",
-      "outcome": "The items of every orchestrator show in one inbox, and each answer goes back to the one that asked."
+      "slug": "one-page",
+      "outcome": "One inbox for all orchestrators, and a view of each conversation."
     },
     {
       "id": "C4",
@@ -68,8 +70,13 @@
     },
     {
       "id": "C6",
-      "slug": "standing-rules",
-      "outcome": "The chief acts alone only where a rule in your rules file allows it."
+      "slug": "limits-and-rules",
+      "outcome": "The number of co-orchestrators, an optional cost target, and your rules file."
+    },
+    {
+      "id": "C7",
+      "slug": "cobuilder-kit",
+      "outcome": "priority.dev ships the CoBuilder skills and agents, and a gate of a skill waits for you."
     }
   ],
   "supersedes": null,
@@ -81,6 +88,11 @@
     },
     {
       "n": 2,
+      "changed": true,
+      "feedback_class": "material"
+    },
+    {
+      "n": 3,
       "changed": true,
       "feedback_class": "material"
     }
