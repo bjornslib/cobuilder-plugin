@@ -3,7 +3,7 @@ C4Container
 
     Person(eng, "Engineer", "Reads attention items and answers on Telegram, or on the web page through an ssh tunnel from the laptop")
 
-    Boundary(studio, "One Lightning studio (E9)") {
+    Boundary(studio, "Team-lead machine: a Lightning studio (E9)") {
 
     Container_Boundary(host, "Durable host process (Node), one store writer") {
         Container(orch, "Orchestrator conversation", "Durable agent, existing", "Reads with the board tool. Writes only through board_post. Native writes denied (E2)")
@@ -22,12 +22,15 @@ C4Container
     }
 
     ContainerDb(beat, "Beat file (E9)", "File", "Its age says whether the team must stay awake")
-    Container(guard, "Studio guard (E9)", "Shell, own restart loop", "Stops the studio when the beat is old and nobody else uses it")
+    Container(guard, "Idle guard (E9)", "Shell, own restart loop", "Stops the machine when the beat is old and nobody else uses it")
+    Container(machine, "Lightning folder (E9)", "Shell", "The use check, the stop, and the start, deploy, and open scripts")
+    Container(harness, "Coding-harness adapter (E9)", "TypeScript, Pi only", "Command, RPC lines, session parsers, and extension files of one harness")
+    Container(prompts, "Agent prompts (E8)", "Markdown", "Role, goals, process, and tools of the orchestrator and of a team lead")
     Container(daemon, "pi-env daemon (E9)", "Local process", "Starts each team lead with a clean environment: no key or token of the host")
 
     Container_Boundary(sandbox, "One bubblewrap sandbox for each team lead") {
         Container(lead, "Team lead", "pi --mode rpc", "Works in its own job folders. Calls the tool board")
-        Container(ext, "priority-board extension", "Pi extension, E3", "One tool, board. Sends each call as an editor dialog on the RPC pipe")
+        Container(ext, "priority-board extension", "Pi extension, E3 and E8", "Tools board and raise_blocker, and the team lead prompt as a section. A sub agent gets none of them")
     }
     }
 
@@ -35,11 +38,15 @@ C4Container
     System_Ext(lightning, "Lightning platform", "Starts and stops the studio. Its auto-sleep stays on")
 
     Rel(eng, lightning, "Starts a sleeping studio", "Web, app, CLI")
-    Rel(route, daemon, "Starts and talks to each team lead", "pi-env, local")
+    Rel(route, harness, "Asks for each command and line", "in process")
+    Rel(route, daemon, "Starts and talks to each team lead", "team-lead machine, pi-env")
+    Rel(orch, prompts, "Takes its instructions from", "file read")
+    Rel(harness, prompts, "Gives the lead prompt to the extension", "file")
+    Rel(guard, machine, "Asks if in use, and stops", "shell source")
     Rel(daemon, lead, "Starts pi --mode rpc in its sandbox", "subprocess, clean environment")
     Rel(keep, beat, "Writes while the team must stay awake", "fs write")
     Rel(guard, beat, "Reads its age", "fs read")
-    Rel(guard, lightning, "Stops an idle studio", "lightning studio stop")
+    Rel(machine, lightning, "Stops an idle studio", "lightning studio stop")
 
     Rel(eng, gate, "Answers attention items", "Web page, Telegram")
     Rel(eng, boardview, "Reads the board", "Web page")

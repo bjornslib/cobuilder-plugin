@@ -63,7 +63,8 @@ process part of the prompt. `goal_instructions.md` and the string in
 ## How the prompt reaches each agent
 
 The orchestrator is a Durable agent. The host gives it the file as its
-instructions.
+instructions. Today the host sets the instructions only when it makes a new store,
+so an edit never reaches a store that exists. Slice 27 sets them at each start.
 
 A team lead is a Pi session. A general-purpose sub agent of pi-subagents 0.27.0
 copies the system prompt of its parent up to the working directory section. That
@@ -73,7 +74,9 @@ prompt as a section, in RPC mode only. A sub agent does not get it. This comes
 from the source of pi-subagents, and slice 31 checks it on a live lead.
 
 The launch writes the prompt file beside the extension. How a prompt reaches a
-lead belongs to the adapter of the coding harness, which E9 defines.
+lead belongs to the adapter of the coding harness, which E9 defines. E9 builds
+first. Then slice 26 adds `rolePrompt` to the start of a lead, and the Pi adapter
+returns it as one more file.
 
 ## Types & Signatures
 

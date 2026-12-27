@@ -344,6 +344,13 @@ and the team leads, and for a blocker tool. `epic-E8-design.md` holds the design
 - The caps stay: 30 board calls a minute, 50 orchestrator wakes a day, and 10
   `board-steer` sends an hour for each lead.
 
+### Coding harness and team-lead machine (epic E9)
+
+`epic-E9-design.md` holds the signatures of `CodingHarnessAdapter`,
+`TeamLeadMachine`, and the two functions of a machine file. A harness fact sits in
+the adapter folder of that harness. A platform fact sits in the machine folder of
+that platform.
+
 ## Data models
 
 ### BridgeRequest and BridgeResult (epic E3)
