@@ -6,6 +6,8 @@ classDiagram
         +string goal
         +Grant grant
         +string boardId
+        +string orchestratorModel
+        +string teamLeadModel
         +number costTargetUsd
         +number nextCheck
         +number followedUpAt
@@ -26,12 +28,13 @@ classDiagram
         <<proposed>>
         +int version
         +string cardId
+        +int number
         +string name
         +string goal
         +string repo
         +string[] secrets
+        +string orchestratorModel
         +string teamLeadModel
-        +number costTargetUsd
         +hash() string
     }
     class OwnedRecord {

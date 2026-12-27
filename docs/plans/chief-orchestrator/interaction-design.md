@@ -55,7 +55,7 @@ The address fragment holds the target. New forms are `#orc=<name>` and
 |---|---|---|
 | Orchestrator | name, kind, goal, busy, open items, spend, target, next check | `GET /api/state` |
 | Inbox entry | list, kind, source, level, time, text, due, reminder | `GET /api/inbox` |
-| Start card | name, goal, repo, token name, secret names, model, hash | `GET /api/inbox` |
+| Start card | number, name, goal, repo, token name, secret names, both models, hash | `GET /api/inbox` |
 | Team lead | childId, owner, task, state, open items, spend, target | `GET /api/state` |
 | Board thread | as today, for one orchestrator | `GET /api/board` |
 
@@ -152,7 +152,7 @@ A `decide` entry that shows each name before its Confirm button.
 
 | State | Visual treatment | Initial | Timer arming |
 |---|---|---|---|
-| `default` | Name, goal, repo, token name, secret names, team lead model, cost target field. | Yes | Not applicable. |
+| `default` | Name, goal, repo, token name, secret names, both models, cost target field. | Yes | Not applicable. |
 | `hover` | Not applicable. | No | Not applicable. |
 | `focus-visible` | 2 px ring in `--ring`, 2 px offset. | No | Not applicable. |
 | `pressed` | Not applicable. | No | Not applicable. |
@@ -331,7 +331,8 @@ confirm it again.
 ### 5.2 Answer an item
 
 Entry: Decide holds an item. You press Answer, type, and Send. The host sends the
-words to the owner of the item. Edge: the item closed meanwhile, so the box keeps
+words to the owner of the item. The answer to an Engineer question goes to the
+team lead as typed, and the owner gets one note. Edge: the item closed meanwhile, so the box keeps
 your text and says so.
 
 ### 5.3 Meet a cost target
@@ -355,8 +356,8 @@ Line 1: `<orchestrator> · <team lead>`, kind, level, time. Then the text, at mo
 
 ### 6.2 Start card
 
-The rows come in this order: name, goal, repo, token, secrets, model, cost
-target, then Confirm and Reject.
+The rows come in this order: name, goal, repo, token, secrets, orchestrator
+model, team lead model, cost target, then Confirm and Reject.
 
 ### 6.3 Orchestrator row
 

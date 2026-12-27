@@ -46,7 +46,8 @@ All paths start at `priority-dev/hosts/durable/`.
 | `goal_delivery/held_start.ts` (new), `start_team_lead_tool.ts` | Held start. A stored start is read before a start | 2 |
 | `attention_notification/attention_item.ts` | Kind `grant` | 2 |
 | `engineer_channels/engineer_press.ts`, `web_page_state.ts`, `web_page/digest_pane.js`, `page_style.css` | Grant item and its press | 2 |
-| `telegram_delivery/telegram_outbox.ts` | A held start is not named as a Board post | 2 |
+| `telegram_delivery/telegram_outbox.ts` | The grant item text with its code, not named as a Board post | 2 |
+| `engineer_channels/telegram_channel.ts`, `telegram_gateway.ts` | `/allow <code>` presses a grant item | 2 |
 | `scenario_run/`, `priority-dev/scenarios/peer-thread.json` | A scenario may press Allow | 2 |
 
 ## Types & Signatures
@@ -91,6 +92,13 @@ named it before" or "you never named it".
 **The press.** Allow starts that team lead with exactly those names. Deny starts
 nothing. Answer sends your words with the item text made inert.
 
+**Press on Telegram** (question 11 in `01-product.md`). The Telegram message of a
+grant item holds the task, the names, and a code: `<number>-<first 8 characters of
+the action hash>`. Code reads `/allow <code>` before it admits an input. Only a
+typed message of an allowed sender presses. A forwarded or bot message presses
+nothing. The code of a closed item does nothing, and the reply says so. There is
+no `/deny`, and no other item kind has a Telegram press.
+
 **Once only.** A press moves the state from `held` to `starting` in one commit.
 The start runs after it. A host that opens and finds `starting` closes the item
 and tells the orchestrator once to check the team leads. It does not start again.
@@ -110,7 +118,7 @@ task and name. `start_team_lead` reads that document before it starts.
 | Slice | Test files | What they assert |
 |---|---|---|
 | 1 | `secret_sharing/engineer_grant.test.ts`, `engineer_channels/telegram_gateway.test.ts` | Each of the four faults on the real board path and the real gateways. A blocker grants nothing. A name in the starting message passes |
-| 2 | `goal_delivery/held_start.test.ts`, `engineer_channels/grant_press.test.ts`, `web_page/digest_pane.test.ts` | One start for two presses. No start on Deny. A host kill during a start starts nothing twice. The task shows as text |
+| 2 | `goal_delivery/held_start.test.ts`, `engineer_channels/grant_press.test.ts`, `telegram_gateway.test.ts`, `web_page/digest_pane.test.ts` | One start for a page press and a `/allow`. No start on Deny, on a forwarded `/allow`, or on a wrong code. A host kill during a start starts nothing twice. The task shows as text |
 
 One blind pass scores the changed prompt of slice 2, with its transcript. The
 prompt test of board E8 must still pass.

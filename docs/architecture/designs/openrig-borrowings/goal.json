@@ -14,7 +14,7 @@
   "stage": "decided",
   "outcome": "priority.dev keeps one record for each job in its host store. The engineer gets a daily report and sees each team lead's own session. Every question is an item that closes. A shared team file can start a job. The web page sets the models and repos.",
   "done_when": [
-    "A team lead receives a secret or the GitHub token only when an input of the engineer names it.",
+    "A new team lead gets a secret or the GitHub token only when the starting message names it, the engineer presses Allow, or the command line grants it.",
     "After a host restart or a studio stop, each started team lead is listed, and a steer starts it on the same session.",
     "A daily report lists each open item, unpressed steer, claimed done, and decision you made, with a record link, and calls no model.",
     "The web page shows a team lead's own messages, tool calls, and results, with vault values redacted.",
@@ -25,7 +25,7 @@
     "The web page sets the model names for the orchestrator and new team leads, a default model for their sub agents, and the repos of the orchestrator.",
     "The host reads a session file of a team lead only as a normal file, never through a link.",
     "A board post that names a secret grants nothing.",
-    "No team lead can get a secret that was given to another team lead.",
+    "No team lead can read a secret of another team lead.",
     "A studio stop opens no item that says a team lead ended or stopped in silence."
   ],
   "abort_if": [

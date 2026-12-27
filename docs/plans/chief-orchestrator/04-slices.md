@@ -12,16 +12,15 @@ Rubrics path: `.cobuilder/rubrics/chief-orchestrator/`. This plan holds no rubri
 
 - Board E8 (slices 31 and 26 to 30) and board slices 35 to 38 are planned only.
   Board slice 34 has a build commit and no score.
-- Slices 1 to 6 of `openrig-borrowings` come before slice 2. They finish the grant
-  rule and keep the files of the host away from team leads.
+- Slices 1 to 6, 15, and 16 of `openrig-borrowings` come before slice 1. They
+  finish the grant rule, keep the files of the host away from team leads, and
+  close each item. Slices 15 and 16 need board slices 28 and 29.
 - Some slices also need a later slice of `openrig-borrowings`, as this list shows.
 
-Slice 1 needs its slices 2 and 16. Slice 3 needs 8 and 15. Slice 4 needs 8, 9,
-and 10. Slice 6 needs 6, 8, 16, and 17. Slice 9 needs 8, and slice 10 needs 16.
-Slices 12 and 13 need 15 and 16. Slice 14 needs 20, and slice 15 needs 18.
-Slices 16, 17, and 23 need 16. Slice 18 needs 16 and 24. Slice 19 needs 12.
-Slice 20 needs 21. Slice 21 needs 8, 16, and 21. Slice 25 needs 8, 15, and 16.
-Slice 26 needs 10.
+Slice 2 needs its slices 7, 12, and 13. Slice 3 needs 8. Slice 4 needs 8, 9, and
+10. Slice 6 needs 8 and 17. Slice 9 needs 8. Slice 14 needs 20, and slice 15
+needs 18. Slice 18 needs 24. Slice 20 needs 21. Slice 21 needs 8 and 21. Slice 25
+needs 8. Slice 26 needs 10.
 
 ## Program slices
 
@@ -30,14 +29,14 @@ Slice 26 needs 10.
 | | **`chief-orchestrator/C1` - Many orchestrators.** A confirmed card starts a co-orchestrator in the same host, it survives a studio stop, and each record has an owner. | | | | |
 | 1 | `chief-orchestrator/C1` | **Each team lead and item names its owner** | Each team lead row and item on the page says `chief`, also from an old store. | - | pending |
 | 2 | `chief-orchestrator/C1` | **A confirmed start card starts a co-orchestrator** | After Confirm, the page lists the co-orchestrator with its goal, and it starts from its own prompt. It cannot write on its board, also after a host restart. A second Confirm starts nothing. The studio stays awake while it works. | - | pending |
-| 3 | `chief-orchestrator/C1` | **A co-orchestrator runs its own team lead** | Its team lead gets the card names only, and its stops and items go to it. A later secret waits for your press. No orchestrator steers the lead of another. | - | pending |
+| 3 | `chief-orchestrator/C1` | **A co-orchestrator runs its own team lead** | Its team lead gets the card names only. Its stops, items, and blockers reach it, not the chief. A name that your message lacks waits for your press. No orchestrator steers the lead of another. | - | pending |
 | 4 | `chief-orchestrator/C1` | **After a studio start, every orchestrator comes back** | In a live stop and start, each open co-orchestrator returns with its prompt, tools, and team leads. A steer wakes its own lead, which keeps its Pi packages. | - | pending |
 | 5 | `chief-orchestrator/C1` | **A studio report measures several orchestrators** | A record of a live run states the answer time, load, and memory with the chief, five co-orchestrators, and one team lead each. It says what failed. | - | pending |
 | 6 | `chief-orchestrator/C1` | **You stop a co-orchestrator** | One press stops its turn and its team leads, closes its items, and frees its place. No later press, steer, or start of the studio runs them again. | - | pending |
 | 7 | `chief-orchestrator/C1` | **You confirm a start card on Telegram** | The card arrives with its names and a code. Your `/confirm` starts it once. A forwarded or bot `/confirm` starts nothing. | - | pending |
 | | **`chief-orchestrator/C2` - Board targets.** Orchestrators address each other and each other's team leads on the Board. | | | | |
 | 8 | `chief-orchestrator/C2` | **Orchestrators post to each other and each wakes once** | In a live run, a post each way wakes its target once, also after a host kill. A post with `secret:NAME` starts no team lead with it. | - | pending |
-| 9 | `chief-orchestrator/C2` | **A post reaches a team lead of another orchestrator** | The named team lead gets the fixed line and replies. A reply in its blocker thread wakes it. A waiting lead needs your press. A stopped lead gets nothing, and its owner is told. | - | pending |
+| 9 | `chief-orchestrator/C2` | **A post reaches a team lead of another orchestrator** | The named team lead gets the fixed line and replies. A reply in its blocker thread wakes it. A waiting lead needs your press. The notice of a stopped lead goes to its owner. | - | pending |
 | 10 | `chief-orchestrator/C2` | **The wake cap opens an item** | At the cap of one orchestrator, an item names the threads. The other orchestrators still wake. | - | pending |
 | | **`chief-orchestrator/C3` - One page.** One inbox for all orchestrators, and a view of each conversation. | | | | |
 | 11 | `chief-orchestrator/C3` | **The page opens on the chief and reaches every orchestrator** | You choose an orchestrator, read its conversation and team leads, and send it a message. | - | pending |
@@ -59,5 +58,5 @@ Slice 26 needs 10.
 | | **`chief-orchestrator/C7` - CoBuilder kit.** Team leads use the CoBuilder skills, and a gate waits for you. | | | | |
 | 24 | `chief-orchestrator/C7` | **The build writes a kit with no Claude Code construct** | One command writes the CoBuilder kit and its manifest. A skill with a known construct fails the build by name. | - | pending |
 | 25 | `chief-orchestrator/C7` | **A team lead asks you and only you answer** | `raise_blocker` with `to: engineer` opens an item and writes no thread. No model send reaches that team lead. Your words reach it as typed. | - | pending |
-| 26 | `chief-orchestrator/C7` | **A team lead runs a skill to its first gate** | After a studio deploy, a new team lead runs one CoBuilder skill from the agent template and stops at its gate with an item for you. | - | pending |
+| 26 | `chief-orchestrator/C7` | **A team lead runs a skill to its first gate** | After a studio deploy, a new team lead runs one CoBuilder skill from the agent template and stops at its gate with an item for you. No other job reads its `uv` cache. | - | pending |
 | 27 | `chief-orchestrator/C7` | **The coach advises a team lead** | After a file write, the team lead reads the habit findings. A write is never blocked. | - | pending |

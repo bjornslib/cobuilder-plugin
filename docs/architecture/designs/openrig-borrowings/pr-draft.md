@@ -14,8 +14,8 @@ goal and names, never policy, values, or commands.
 
 ## Proposed epics
 
-0. `named-grants`: a team lead gets a secret or the GitHub token only when you
-   name it or press.
+0. `named-grants`: a new team lead gets a secret or the GitHub token only when
+   your starting message names it, or you press.
 8. `lead-isolation`: no team lead reaches another or the host through a mirror, a
    folder, a link, or an old record. It comes after epic 0.
 1. `team-lead-state`: a restart keeps every team lead on its model, and a steer

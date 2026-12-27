@@ -7,7 +7,7 @@ studio host (ADR-0057), and the coding harness adapter (ADR-0058).
 ## Tools of an orchestrator
 
 - `propose_orchestrator` (chief only): `{ name, goal, repo?, secrets?,
-  teamLeadModel?, costTargetUsd? }`. It saves a start card and opens it for the
+  orchestratorModel?, teamLeadModel? }`. It saves a start card and opens it for the
   engineer. It starts nothing.
 - `orchestrator_directory`: the name, board id, goal line, and address of each
   orchestrator, and the address of each of its team leads.
@@ -51,11 +51,29 @@ E8 runs once for each role. Lead names and orchestrator names are one set, with
 | Team lead bridge | Unchanged. No `board_id`, so a team lead reads and writes its own board |
 | Gate kind of a post | `board-post`, with `to` in the payload |
 | Gate kind of a wake of a team lead | `board-steer`, decided for its owner |
-| Grants | One set for the host. A post adds nothing to it |
+| Grants | Proposed rule below. A post grants nothing |
 | Wake routing | Each name resolves to a conversation in the commit of the post |
 | Wake inputs for each day | 50 for each orchestrator, as a setting. An item opens at the cap |
 | A named team lead that does not run | No steer. Its owner gets one input |
 | Name of an orchestrator | Letters, digits, `_`, and `-` |
+
+## Grant rule
+
+Proposed, and waiting for question 3 of `openrig-borrowings`.
+
+- A new team lead gets a secret or a repo with no press only when the message that
+  started the turn names it. Each other case waits for a press.
+- A confirmed start card, or a rule in the Rules file, is the starting message of
+  a new co-orchestrator.
+- The alternative is a press for each new team lead that gets a secret or a repo.
+  Then each team lead of a co-orchestrator, also of a rule-started one, waits.
+- Neither form stops a misled orchestrator that replies to a lead that holds a
+  secret, while the answer switch is on.
+
+## Repos and models
+
+The Settings page holds one shared repo list and the default models. The start
+card of a co-orchestrator sets its repo and both of its models.
 
 ## Endpoints
 
@@ -65,9 +83,12 @@ Each needs the page token.
   check, and cost.
 - `GET /api/inbox`: the five lists, for all orchestrators.
 - `POST /api/inbox/due`: sets or clears a due date, a snooze, or a reminder.
-- `POST /api/answer`: as today, with `orchestratorId` for a free message.
+- `POST /api/answer`: as today, with `orchestratorId` for a free message. An item
+  answer goes to the owner of the item. The answer to an Engineer question goes to
+  the team lead as typed, and its owner gets one note.
 - `POST /api/item`: as today. The host takes the owner from the item.
-- `POST /api/start-card`: confirm or reject a card by its hash.
+- `POST /api/start-card`: confirm or reject a card by its hash, with an optional
+  cost target.
 - `POST /api/orchestrator/stop`: stops one co-orchestrator and its team leads.
 - `POST /api/settings`: adds `maxOrchestrators` and the wake cap.
 - `POST /api/cost-target`: sets or clears the cost target of one goal.
@@ -84,6 +105,7 @@ One for each, in the document `priority.orchestrators`.
 |---|---|
 | `orchestratorId`, `name` | The conversation, and the name that the engineer types |
 | `goal`, `grant` | The goal, and the repo and secret names of the card or rule |
+| `orchestratorModel`, `teamLeadModel` | The models of this orchestrator and its team leads |
 | `boardId` | Its board family |
 | `costTargetUsd` | Optional |
 | `nextCheck`, `followedUpAt` | The working list |
@@ -105,12 +127,15 @@ its team lead records (`openrig-borrowings`).
 
 ### Telegram
 
-Delivery reads the messages of every orchestrator conversation, not one.
+Delivery reads the messages of every orchestrator conversation, not one. A start
+card carries the code `<number>-<first 8 characters of the card hash>`. A typed
+`/confirm <code>` of an allowed sender confirms it, in the form of `/allow`.
 
 ### Start card
 
-`version`, `cardId`, `name`, `goal`, `repo`, `secrets`, `teamLeadModel`,
-`costTargetUsd`. The hash covers all of them. A second confirm starts nothing.
+`version`, `cardId`, `number`, `name`, `goal`, `repo`, `secrets`,
+`orchestratorModel`, `teamLeadModel`. The hash covers all of them. A second
+confirm starts nothing.
 
 ### Inbox entry
 
@@ -134,6 +159,7 @@ A decision is never in `read`. An entry holds no option that a model wrote.
   "rules": [
     {"id": "start-docs", "action": "start", "verdict": "ALLOW",
      "repo": "<owner>/<name>", "secrets": [],
+     "orchestratorModel": "<provider>/<model>",
      "teamLeadModel": "<provider>/<model>", "perDay": 2},
     {"id": "stop", "action": "stop", "verdict": "ASK"},
     {"id": "no-nudges", "action": "follow-up", "verdict": "DENY"}

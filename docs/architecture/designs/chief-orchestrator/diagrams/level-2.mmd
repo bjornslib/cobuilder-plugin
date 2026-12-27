@@ -58,9 +58,10 @@ sequenceDiagram
     H->>H: open an item, owner B
     H-->>P: one entry in your decide list
     E->>P: answer
-    P->>H: POST /api/item
-    H->>H: take the owner from the item
+    P->>H: POST /api/answer with the item number
+    H->>H: find the team lead and its owner
     H->>L: your answer, as typed, to the team lead of B
+    H->>B: one note: the item closed
     Note over H,L: No model picks the target
 
     opt you set a cost target for goal B

@@ -27,7 +27,7 @@ forces:
   - "Board 0.13.0 lets a conversation read any board, and write on another board only with a host grant."
   - "A post is discussion data and never an instruction (ADR-0056)."
   - "Only the host writes the store (ADR-0054)."
-  - "A secret or a repo reaches a team lead only when the engineer names it (ADR-0059)."
+  - "A secret or a repo reaches a team lead only by the grant rule of ADR-0059, which is proposed."
 related_decisions:
   - {type: depends-on, target: ADR-0054}
   - {type: depends-on, target: ADR-0056}
@@ -122,16 +122,26 @@ counts for each orchestrator, and it is a setting. At the cap an item opens, and
 no post is dropped without a word.
 
 **Authority.** A post is data. It grants no secret and no repo. A grant comes only
-from the engineer: an input of his, a start card that he confirmed, or a rule that
-he wrote.
+from the starting message of the turn or from a press.
 
-**Central secrets.** One vault and one set of the names that the engineer gave
-serve every orchestrator. So one orchestrator may use the access of another, and
-no wake needs a press for that. The engineer chose this on 2026-12-27. A post
-still cannot make an orchestrator start a new team lead with a secret. The start
-of a co-orchestrator counts as a turn of the engineer, from the card that he
-confirmed or the rule that he wrote. Under the stricter grant rule that ADR-0059 proposes, a new team
-lead that uses the access of another also needs a press.
+**Central secrets.** One vault serves every orchestrator, and one orchestrator may
+use the access of another. The engineer chose this on 2026-12-27.
+
+**The grant rule. Proposed, and waiting for question 3 of `openrig-borrowings`.**
+A new team lead gets a secret or a repo with no press only when the message that
+started the turn names it. A new co-orchestrator has a starting message that code
+writes from a confirmed start card, or from a rule in the Rules file. Each other
+case waits for a press. So a new team lead that uses the access of another also
+needs a press.
+
+**The alternative** is a press for each new team lead that gets a secret or a
+repo. Here each team lead of a co-orchestrator, also of a rule-started one, then
+waits for a press.
+
+**Neither form stops** a misled orchestrator that replies to a team lead that
+already holds a secret. No press is needed while the answer switch is on. So a
+post can ask a team lead of another orchestrator to use its access, and that wake
+needs no press.
 
 **Owner on each record.** Team lead records, attention items, held posts, wake
 entries, and start records get the id of their orchestrator. A press on a held
@@ -139,9 +149,11 @@ post sends it as its owner. The steer, restart, and transcript tools see own tea
 leads only. A seat joins the family of its owner. The policy file and the answer switch stay one for the host. With the switch
 off, a post between orchestrators also waits for a press.
 
-**Start.** The chief proposes a start card: name, goal, repo, secret names, team
-lead model, and an optional cost target. The engineer confirms it on the page or
-on Telegram. A rule in the rules file can allow a start with no card.
+**Start.** The chief proposes a start card: name, goal, repo, secret names, and
+the orchestrator and team lead models. The engineer confirms it on the page or on
+Telegram, and may set a cost target there. A rule in the rules file can allow a
+start with no card. The Settings page holds one repo list for all, and the default
+models.
 
 **After a studio start.** The host restores each open co-orchestrator before it
 runs a turn: its prompt, tools, team leads, board targets, and waiting wakes. It
@@ -151,9 +163,10 @@ can write on no board before the host knows its id.
 the rule of board E9. A reminder, a follow-up timer, or an open start card does
 not hold it.
 
-**Stopped team leads.** Board E5 sends no line to a lead that does not run. A post
-that names such a lead of another orchestrator gives its owner one input. A stop of
-a co-orchestrator marks its team leads, so no press or steer starts them again.
+**Stopped team leads.** Board E5 sends no line to a lead that does not run.
+`openrig-borrowings` tells the orchestrator then, and this design sends that notice
+to the owner of the lead. A stop of a co-orchestrator marks its team leads, so no
+press or steer starts them again.
 
 **Number of co-orchestrators. A setting and the environment variable
 `PRIORITY_MAX_ORCHESTRATORS` set the most that run at once. The default is 5. The
@@ -181,9 +194,9 @@ co-orchestrator alone. Only the engineer writes it, and no model reads it. A
 start rule may name a repo and secrets. No one then reads the goal before that
 start.
 
-**Order.** Slices 1 to 6 of `openrig-borrowings` and the owner on each record come
-before a second orchestrator starts. They finish the grant rule and keep the files
-of the host away from team leads. The team lead views use its view epic, and the
+**Order.** Slices 1 to 6, 15, and 16 of `openrig-borrowings` come before the owner
+work, and the owner comes before a second orchestrator. They finish the grant
+rule, keep the files of the host away from team leads, and close each item. The team lead views use its view epic, and the
 limits use its settings epic.
 
 ## Consequences

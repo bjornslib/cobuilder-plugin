@@ -93,6 +93,15 @@ between them. `priority read` reads a copy under `<jobsRoot>/.host/<childId>/`,
 which no sandbox binds. A team lead cannot replace its session folder, because
 the sandbox mounts it.
 
+**Page token** (question 12 in `01-product.md`). A team lead sandbox shares the
+network of the host, and a team lead can live about 30 seconds after a host crash
+(ADR-0054, a dropped pi-env link). The open page sends its Bearer token on each
+poll (`web_page/page_view.js`). A team lead can then bind the loopback port and get
+the token. This is inference, not run. The proposal serves the page on a Unix
+socket outside each sandbox, with an ssh forward to it, in board slice 38. If the
+board does not take it, slice 4 adds it in `engineer_channels/web_gateway.ts` and
+`web_page_host.ts`. Its test shows that no sandbox holds the socket.
+
 **Old records.** A record with no `grantRule` loads with no secret. A record with a
 `writable` folder is an old repo job, and it gets `noRestart`. The host saves the
 changed record. It admits one input with the request id `grant-reset:<childId>`
@@ -117,8 +126,10 @@ board slice 36 states it too.
 | 6 | `team_lead_registry/old_records.test.ts` | A seeded old record starts with no name. A press restart does the same. One message, also after a second restart |
 
 Existing tests that pin the worktree, the writable mirror, and the `cat` commands
-change. One live run on the studio does a repo job with a push. It also tries
-question 9 of `01-product.md`.
+change. One live run of slice 3 on
+the studio does a repo job with a push. It also tests whether a team lead can read
+the model keys after a restart, through a file that it writes in its agent folder
+or work folder. If it can, the plan gets one more slice.
 
 ## Risks & Open Questions
 
@@ -128,5 +139,6 @@ question 9 of `01-product.md`.
 - An extension that a team lead writes in its agent folder, or a repo keeps in its
   work folder, may read the model keys before the board extension. Not tested.
 - A team lead shares the network of the host, so it can reach the web page port.
-  Only the page token stops it, and the safe read keeps the token out of reach.
+  Only the page token stops it. The safe read keeps the token file out of reach,
+  and it does not stop the port bind above.
 - A record saved between slice 1 and slice 6 has no mark, so it loses its names.

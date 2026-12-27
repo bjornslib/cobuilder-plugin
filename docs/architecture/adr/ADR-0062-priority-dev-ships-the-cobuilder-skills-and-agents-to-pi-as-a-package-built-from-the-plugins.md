@@ -102,8 +102,10 @@ says so and stops. The opt-in `cobuilder-memory` mod stays out.
 The kit goes into the Pi agent template folder, installed there by a relative
 path, so each new team lead gets it with its template. The studio deploy script of
 board E9 builds and carries it. A team lead that exists keeps its old kit. The host
-binds `uv` and the other programs with its read-only flag. It puts the `uv` cache
-and Python outside the job worktree. Each orchestrator gets one read-only tool that
+binds `uv` and the other programs with its read-only flag. Each team lead gets its
+own `uv` cache at `<jobsRoot>/<childId>/cache`, bound to that lead only. The cache
+also holds the Python that `uv` installs. A cache that jobs share would repeat the
+fault of the shared repo mirror. Each orchestrator gets one read-only tool that
 returns the text of a skill. Its team leads do the work.
 
 The kit belongs to the Pi adapter (ADR-0058). A second coding harness needs its

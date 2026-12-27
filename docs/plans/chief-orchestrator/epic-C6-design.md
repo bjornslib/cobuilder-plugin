@@ -40,7 +40,8 @@ limits?: { maxOrchestrators?: number; wakeCap?: number };
 // rules_file/rules.ts
 export type Rule = {
   id: string; action: "start" | "stop" | "follow-up"; verdict: "ALLOW" | "ASK" | "DENY";
-  repo?: string; secrets?: string[]; teamLeadModel?: string; perDay?: number; costTargetUsd?: number;
+  repo?: string; secrets?: string[]; orchestratorModel?: string; teamLeadModel?: string;
+  perDay?: number; costTargetUsd?: number;
 };
 export function parseRules(text: string): { version: 1; rules: Rule[] };
 export function decideRule(rules: Rule[], action: Rule["action"], proposal: Proposal | undefined, startedToday: number): { verdict: Rule["verdict"]; rule?: Rule };
@@ -74,7 +75,8 @@ start or a stop with no rule gives `ASK`. A follow-up with no rule is sent. A
 file that does not load allows nothing, and the page says why.
 
 A start rule fits when the repo is equal and each proposed secret is in the rule.
-The co-orchestrator then gets the repo and secrets of the rule. The host writes
+The co-orchestrator then gets the repo, secrets, and models of the rule, with the
+default for a model that the rule lacks. The repo must be in the shared list. The host writes
 the start message as `priority.rule_start`, and the grant check accepts that entry
 kind as a start message. `openrig-borrowings` slice 4 already requires `--sandbox`
 for a host with team leads.
@@ -107,6 +109,8 @@ for a host with team leads.
 - A team lead can forge its own figures downward before the host first reads
   them. The count is not proof of cost.
 - No one reads the goal of a rule start. You accept that when you write the rule.
+- With the alternative grant rule (ADR-0061), each team lead of a rule start that
+  takes a secret or a repo waits for a press.
 - A team lead on the host machine must not reach the Rules file or the store. The
   sandbox binds its job folders only. Slice 22 checks the binds.
 - `openrig-borrowings` leaves the limit field to this epic. `settingsOf` refuses

@@ -6,8 +6,8 @@ Epic ID: chief-orchestrator/C3
 ## Scope and Intent
 
 The page opens on the chief and reaches every orchestrator. One decide list holds
-each item. Each answer goes to the owner of the item. Telegram carries every
-orchestrator.
+each item. Each answer goes to the owner of the item, except an answer to an
+Engineer question (slice 25). Telegram carries every orchestrator.
 
 Code builds each list from records. No model writes an entry, and no entry holds
 an option that a model wrote.
@@ -55,12 +55,14 @@ cursors?: Record<string, number>;
   value it gives the chief.
 - `POST /api/answer` takes `orchestratorId`. The host refuses an id that it does
   not know. With `childId` or `itemNumber`, the owner of that record decides.
+- One route serves each item answer, from the page and from `#N` on Telegram. The
+  answer to an Engineer question goes to the team lead as typed, and its owner
+  gets one note. Every other item answer goes to the owner.
 - An entry key is the record id: `item:<actionHash>`, `card:<cardId>`,
   `closed:<number>`.
 - The order in `decide` is level N0, N1, N2, then the oldest first.
-- A Telegram text of yours goes to the chief. An answer `#N` goes to the owner of
-  item N. Each message to you starts with `[<name>]` when it does not come from
-  the chief.
+- A Telegram text of yours with no `#N` goes to the chief. Each message to you
+  starts with `[<name>]` when it does not come from the chief.
 - The delivery record starts a store after its old entries. A conversation that
   the host made later starts at 0, so its first message goes.
 

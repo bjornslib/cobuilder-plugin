@@ -15,10 +15,12 @@ slices 26 to 31 and 35 to 38 are planned. These slices here rest on them:
 
 - Board slice 26, a role prompt file in a lead launch: slice 14.
 - Board slice 27, the orchestrator prompt file: slices 2, 12, 22, and 23.
-- Board slices 28 and 29, blocker threads: slices 15 and 24.
+- Board slices 28 and 29, blocker threads: slices 8, 15, and 24.
 - Board slice 35, the host starts with the studio: slices 11 and 19.
 - Board slice 36, a press starts a stopped lead: slices 6 and 8.
 - Board slice 37, the sleep rule and turn tracking: slices 19, 21, and 24.
+- Board slice 38, the page on a Unix socket (question 12): without it, slice 4
+  adds it.
 
 ## Order inside this program
 
@@ -38,7 +40,7 @@ A slice needs the slices above it in its own epic. It also needs these:
 |---|---|---|---|---|---|
 | | **`openrig-borrowings/E0` - Named grants.** A team lead gets only what you give. | | | | |
 | 1 | `openrig-borrowings/E0` | **Only your starting message gives a name** | A name that your starting message lacks starts nothing, and the reply names it. A Board notice, a blocker, a tool result, a "thanks", and a forwarded or bot message give nothing. A name in your message still reaches the team lead. |  | pending |
-| 2 | `openrig-borrowings/E0` | **A press gives what your message did not name** | The page shows an item with the task, the secret names, and the repo. Telegram names it as a held start. Allow starts that team lead once. Deny starts nothing. The peer thread scenario passes with one press. |  | pending |
+| 2 | `openrig-borrowings/E0` | **A press gives what your message did not name** | The page shows an item with the task, the secret names, and the repo. Telegram sends it with a code. Allow, or your `/allow <code>`, starts that team lead once. Deny starts nothing. A forwarded or bot message presses nothing. The peer thread scenario passes with one press. |  | pending |
 | | **`openrig-borrowings/E8` - Lead isolation.** One team lead cannot reach what belongs to another or to the host. | | | | |
 | 3 | `openrig-borrowings/E8` | **Each repo job has its own clone** | A git hook or setting that one team lead writes never runs for another. No team lead can open the mirror. A repo job still pushes its branch. |  | pending |
 | 4 | `openrig-borrowings/E8` | **The inspector reads only the job folder** | A team lead that rewrites its session header changes nothing that the inspector reads. With team leads over ssh, the host also refuses to start with no sandbox. |  | pending |
@@ -46,10 +48,10 @@ A slice needs the slices above it in its own epic. It also needs these:
 | 6 | `openrig-borrowings/E8` | **An old record starts with no secret** | A team lead saved before the grant rule starts with no secret and no token, also after a press. The page names what was dropped. An old repo job does not start, and the reply says why. |  | pending |
 | | **`openrig-borrowings/E1` - Team lead state.** Team leads come through a restart. | | | | |
 | 7 | `openrig-borrowings/E1` | **A restarted team lead keeps its model** | After a host restart or a studio stop, a team lead starts on the model that it started with. A model that the list no longer holds starts nothing and says why. |  | pending |
-| 8 | `openrig-borrowings/E1` | **A steer wakes a stopped team lead** | A steer of the orchestrator starts a stopped team lead on its session, then arrives once. A press and a steer use one restart. No process of the old run survives. A host stop ends each process cleanly. |  | pending |
+| 8 | `openrig-borrowings/E1` | **A steer wakes a stopped team lead** | A steer of the orchestrator starts a stopped team lead on its session, then arrives once. A press and a steer use one restart. A dropped Board steer, also a blocker wake, gives the orchestrator one message that names the team lead. No process of the old run survives. A host stop ends each process cleanly. |  | pending |
 | 9 | `openrig-borrowings/E1` | **After a restart, missed work and lost steers are found** | After a host restart or a studio stop, a stop that the host never read is admitted once. A run that was cut off gives one message. A lost steer is reported and can be sent again. |  | pending |
 | 10 | `openrig-borrowings/E1` | **Job files survive a machine restart** | Temporary files of each team lead sit on disk in its job folder and survive a studio stop. Each team lead sees only its own. Session files and work folders do this already. |  | pending |
-| 11 | `openrig-borrowings/E1` | **The live restart report** | A report from the studio shows a host restart, and a studio stop and start, with a team lead in a run. It states the model, the number of processes, and what was lost. |  | pending |
+| 11 | `openrig-borrowings/E1` | **The live restart report** | A report from the studio shows a host restart, and a studio stop and start, with a team lead in a run. It states the model, the number of processes, what was lost, and whether the Pi packages are still there. |  | pending |
 | | **`openrig-borrowings/E7` - Web settings.** You set models and repos on the web page. | | | | |
 | 12 | `openrig-borrowings/E7` | **The page sets the models for new sessions** | You save a team lead model on the Settings tab and the next new team lead runs on it. The orchestrator model applies at the next host start. An unlisted model is refused with the cause. |  | pending |
 | 13 | `openrig-borrowings/E7` | **The repo list limits which repos a task may name** | With a list on the page, a task that names another repo starts nothing and says why. A listed repo still needs your message or your press. |  | pending |

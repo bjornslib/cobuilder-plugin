@@ -68,7 +68,8 @@ studio.
 ## Announcement: the blog post before the feature
 
 A team lead now gets only what your message names. When the orchestrator asks for
-more, the page shows you the task and the names, and you press Allow or Deny. Each
+more, the page shows you the task and the names, and you press Allow or Deny. You
+can also send `/allow` with the code on Telegram. Each
 repo job has its own clone. Your team leads come through a restart or a studio
 stop, and a steer wakes a stopped one. Every question stays on the page until it closes, and the page
 shows why. A daily report tells you what ran and what was sent without you.
@@ -89,7 +90,8 @@ E1, E7, E2, E3, E4, E5, and E6.
 Each has a proposal. With no answer, nothing is built from this plan.
 
 1. Should a reply or a steer of the orchestrator to a stopped team lead start it
-   at once? Proposal: yes. A Board post that only names it does not start it.
+   at once? Proposal: yes. A Board post that only names it does not start it. Nor
+   does a blocker answer. The orchestrator then gets one message (slice 8).
 2. After a restart, a stopped team lead shows `lost link` until something starts
    it. Should it keep that word? Proposal: yes. The word needs a state read that
    the page gets in slice 21.
@@ -101,14 +103,18 @@ Each has a proposal. With no answer, nothing is built from this plan.
    - A name that you typed before the upgrade, or gave with `--team-lead-task`,
      needs a press.
    - A name in a message that you send while the orchestrator works needs a press.
-   - ADR-0059 says today that each name that you gave before stays usable. It also
-     records that one orchestrator may use the access of another. Under this rule,
-     that use needs a press.
+   - The built code lets each name that you typed before stay usable in a turn
+     that you start. ADR-0059 states both, and records that one orchestrator may
+     use the access of another. Under this rule, that use needs a press.
 
    This proposal narrows the hole and does not close it. Text that arrives during
    the turn can still misuse a name that your starting message gives. Only a
    press for each new team lead that gets a secret or a repo closes it, since
    you then see the task. If you choose that form, slices 1 and 2 become one.
+
+   Neither form stops this. A misled orchestrator can reply to a team lead that
+   already holds a secret, with no press, while the answer switch is on (rule
+   `orchestrator-reply`).
 4. May a press give a name that you never typed? Proposal: yes, for any name that
    the vault holds. The item then says "you never named it".
 5. `--team-leads local` needs `--sandbox` today. Must `ssh:<name>` need it too?
@@ -120,17 +126,24 @@ Each has a proposal. With no answer, nothing is built from this plan.
    start. A report never keeps the studio awake.
 8. Each studio start would open one silent stop item for each team lead that is not
    done. Proposal: a team lead gives no silent item until it runs again.
-9. A team lead can likely read the model keys after a restart, through a file that
-   it writes in its own folders. Nobody has tested this. Proposal: test it in the
-   live run of slice 3, and plan a slice only if it is true.
-10. A grant item or a question can wait for you while no team lead waits. The
-    studio then stops after 2 hours. Should an open item of these kinds hold it
-    awake for up to 8 hours, as a waiting team lead does? Proposal: yes, in slice
-    15. It adds to the sleep rule of ADR-0057, and it can cost money.
-11. Telegram keeps a message for 24 hours at most. A studio that stays stopped for
+9. A grant item or a question can wait for you while no team lead waits. The
+   studio then stops after 2 hours. Should an open item of these kinds hold it
+   awake for up to 8 hours, as a waiting team lead does? Proposal: yes, in slice
+   15. It adds to the sleep rule of ADR-0057, and it can cost money.
+10. Telegram keeps a message for 24 hours at most. A studio that stays stopped for
     longer loses the messages that you sent to it. Is that acceptable? Proposal:
     yes, and add no slice. Start the studio with the command of board slice 38
     before the day ends.
+11. May Telegram press a grant item? Proposal: yes, with `/allow <code>`, in slice
+    2. A forwarded or bot message presses nothing. Other item kinds get no
+    Telegram press. Without it, you need the tunnel from your laptop for each
+    grant, which board E9 works to avoid.
+12. The page token. A team lead sandbox shares the network of the host, and a team
+    lead can live about 30 seconds after a host crash. The open page sends its
+    token on each poll. A team lead can then bind the port and get the token. This
+    is inference, and nobody ran it. Proposal: serve the page on a Unix socket
+    outside each sandbox, and let the ssh tunnel forward to it, in board slice 38.
+    If you do not take it there, slice 4 adds it.
 
 ## Defaults that carry over
 

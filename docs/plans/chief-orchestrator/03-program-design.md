@@ -9,7 +9,7 @@ at build time.
 
 | Epic | New | Main changes | Slices |
 |---|---|---|---|
-| C1 | `orchestrator_registry/`, `orchestrator_start/`, `priority-dev/agents/chief_part.md`, `co_orchestrator_part.md`, `priority-dev/probes/orchestrator_load/` | Oversight host and tools, seats, stop handler, press, sleep signs, web gateway, Telegram | 1 to 7 |
+| C1 | `orchestrator_registry/`, `orchestrator_start/`, `priority-dev/agents/chief_part.md`, `co_orchestrator_part.md`, `priority-dev/probes/orchestrator_load/` | Oversight host and tools, seats, stop handler, wake routing, press, sleep signs, web gateway, Telegram | 1 to 7 |
 | C2 | `board_targets/` | Wake outbox, board wake, blocker wake, `board_post`, held post press, members | 8 to 10 |
 | C3 | `chief_inbox/` | State, conversation and board routes, page panes, Telegram outbox | 11 to 14 |
 | C4 | `chief_inbox/inbox_marks.ts`, `reminder_timer.ts` | Inbox route, page, notifier | 15, 16 |
@@ -28,7 +28,7 @@ export type OrchestratorRecord = {
   orchestratorId: string; name: string; goal: string;
   grant: { repo?: string; secrets: string[] };
   startedBy: { kind: "card"; cardId: string } | { kind: "rule"; ruleId: string };
-  teamLeadModel?: string; costTargetUsd?: number;
+  orchestratorModel: string; teamLeadModel: string; costTargetUsd?: number;
   startedAt: number; nextCheck?: number; followedUpAt?: number; closedAs?: ClosedAs;
 };
 export type Owned = { orchestratorId?: string };
@@ -76,6 +76,9 @@ board_post {to}           -> steer gate -> Board post + wake entries (one commit
 
 POST /api/item            -> item.orchestratorId -> steer tool or held post
                              -> host input to that owner
+
+POST /api/answer {item}   -> Engineer question ? team lead, as typed + one note to owner
+                             : input to the owner
 ```
 
 ## Grant guard
@@ -86,10 +89,10 @@ POST /api/item            -> item.orchestratorId -> steer tool or held post
 | Second confirm | The card is closed, so nothing starts | 2 |
 | Restore after a start | It sends no new grant. The stored start message keeps its request id | 4 |
 | Forwarded or bot message | Not his input, and no `/confirm` | 7 |
-| Start of a team lead by any orchestrator | `openrig-borrowings` slices 1 and 2. Start and held start keys hold the conversation | 1, 3 |
+| Start of a team lead by any orchestrator | The proposed rule of `openrig-borrowings` question 3. Start and held start keys hold the conversation | 1, 3 |
 | Board post, stop, follow-up, cost target input | Host inputs, never his input | 8, 18 |
 | Rule start | Names of the rule only | 22 |
-| Item answer | Goes to the owner of the item. An Engineer question goes to the team lead | 3, 25 |
+| Item answer | Goes to the owner of the item. An answer to an Engineer question goes to the team lead | 3, 25 |
 
 ## Test plan
 

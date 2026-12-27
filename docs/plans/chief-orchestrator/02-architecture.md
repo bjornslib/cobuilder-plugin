@@ -22,37 +22,43 @@ The plan starts from the end of board E8 and board E9.
 | `--sandbox-ro`, the agent template, and the deploy script | The kit needs no new bind code |
 
 `openrig-borrowings` slices 1 to 6 give the finished grant rule, the press for a
-grant, and the fences around the files of the host. Its slice 8 wakes a stopped
-lead on a steer, and marks each process so that a stop can end it.
+grant, and the fences around the files of the host. Its slices 15 and 16 give item
+kinds and closed records. Its slice 8 wakes a stopped lead on a steer, and tells
+the orchestrator when a post names one. It also marks each process, so that a stop
+can end it. Its slices 12 and 13 give the default models and the shared repo list.
 
 ## The grant of a co-orchestrator
 
-The plan builds on the target rule that ADR-0059 proposes. Slices 1 and 2 of
-`openrig-borrowings` build it:
+The rule is proposed, and it waits for question 3 of `openrig-borrowings`. Slices
+1 and 2 of that program build it:
 
-- A new team lead gets only what the start message of the turn names.
+- A new team lead gets a secret or a repo with no press only when the message
+  that started the turn names it.
 - Each other case waits for a press of the engineer.
 - A forwarded message or a bot message is never his input.
 
-| Start of a co-orchestrator | Its start message | What the first turn can give |
+| Start of a co-orchestrator | Its starting message | What the first turn can give with no press |
 |---|---|---|
 | A card that you confirm | Code writes it as your input: the goal, then the repo and secret names of the card | Those names only |
 | A rule of yours (slice 22) | Code writes it as `priority.rule_start`: the goal, then the names of the rule | Those names only |
+
+**The alternative** is a press for each new team lead that gets a secret or a
+repo. Here each team lead of a co-orchestrator, also of a rule-started one, then
+waits for a press. A rule start so still needs you before its first such lead.
+
+**Neither form stops** a misled orchestrator that replies to a team lead that
+already holds a secret. No press is needed while the answer switch is on. A post
+can also ask a team lead of another orchestrator to use its access.
 
 The goal text comes from a model. Code refuses a proposal whose goal holds
 `secret:`, `repo:`, or a `Check:` line. It also makes the goal inert in the start
 message. The card shows every name before the Confirm button.
 
-A later turn follows the same rule. The built check already reads one
-conversation, so it serves each orchestrator. Your message to an orchestrator can
-name a secret. A stop, a board post, a follow-up, or a tool result cannot. The
-request then waits as an item of that orchestrator.
-
-Secrets stay central: one vault serves every orchestrator. A post can ask a team
-lead of another orchestrator to use its access, and that wake needs no press. You
-chose this. Under the target rule, no stored set of names starts a team lead. A
-new team lead that needs the access of another orchestrator waits for a press.
-The one set of names only sets the words on the item: "you named it before".
+The built check already reads one conversation, so it serves each orchestrator.
+Your message to an orchestrator can name a secret. A stop, a board post, a
+follow-up, or a tool result cannot. Secrets stay central: one vault serves every
+orchestrator. The one set of names that you typed only sets the words on an item:
+"you named it before".
 
 ## Fit
 
@@ -125,7 +131,8 @@ One Durable host and one SQLite store hold all of it.
 3. **Post.** `board_post` with `to` passes the steer gate. Code resolves each name
    to a conversation in the commit of the post.
 4. **Ask.** Each item names its owner. A press or an answer goes to that owner.
-   No model picks the target.
+   The answer to an Engineer question goes to the team lead as typed, and the
+   owner gets one note. No model picks the target.
 5. **Stop.** You stop a co-orchestrator, or a goal reaches its cost target. The
    host stops the running turns and the team lead processes.
 6. **Sleep and start.** The studio stops when no orchestrator or team lead needs
@@ -153,13 +160,6 @@ One Durable host and one SQLite store hold all of it.
 - Slice 8: a board target of an orchestrator must give its team leads no write
   right. The design aborts if it does.
 - Slice 9: a participant names a seat of another family, and the wake reaches it.
-
-## Differences from `contracts.md`
-
-- `propose_orchestrator` carries no cost target. Only you set it, on the card.
-- The chief gets the tool `stop_orchestrator`. The contract names no tool for a
-  stop by the chief.
-- A co-orchestrator gets the tool `finish_goal` (question 4).
 
 ## Proposed glossary terms
 

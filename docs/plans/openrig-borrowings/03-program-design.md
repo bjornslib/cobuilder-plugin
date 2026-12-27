@@ -98,7 +98,8 @@ restart, so they start one process.
 | Task of the orchestrator | Names of the starting message only | 1 |
 | Board notice, blocker, tool result, team lead stop | Give nothing | 1 |
 | Forwarded or bot Telegram message | Not an engineer input | 1 |
-| Press on a grant item | Exactly the names on the item, one start | 2 |
+| Press on a grant item, on the page or with `/allow <code>` | Exactly the names on the item, one start | 2 |
+| Forwarded or bot `/allow` | Presses nothing | 2 |
 | Restart of an old record | No secret, no token | 6 |
 | Settings file | Lists only limit. It grants nothing | 13 |
 | Item answer | Item text made inert. Only your words can grant | 15 |

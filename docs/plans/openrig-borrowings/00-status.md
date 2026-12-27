@@ -60,5 +60,5 @@ Memory (before Gate 3, or Gate 2): absent
   consent. This file was written from the template.
 - Epic E0 is built in part, in the commits `a4ad56a6`, `cbb49d6f`, and
   `b26f0c3a`. They are on this branch. Slice 1 closes the rest.
-- ADR-0059 still states the old grant rule, with the gap. It changes when the
-  engineer answers question 3 in `01-product.md`.
+- ADR-0059 states the grant rule of the plan as proposed. It waits for question 3
+  in `01-product.md`.

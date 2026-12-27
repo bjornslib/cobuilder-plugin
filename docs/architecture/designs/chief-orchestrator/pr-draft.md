@@ -29,10 +29,10 @@ each skill.
 
 ## Needs first
 
-The design uses parts of `openrig-borrowings` that are not built. Slices 1 to 6 of
-that program and the owner on each record must land before a second orchestrator
-starts. They finish the grant rule and keep the files of the host away from team
-leads. The team lead views use its view epic, and the limits use its settings epic.
+The design uses parts of `openrig-borrowings` that are not built. Slices 1 to 6,
+15, and 16 of that program come before the owner work. The owner on each record
+comes before a second orchestrator. The grant rule is proposed, and waits for
+question 3 of that program. The team lead views use its view epic, and the limits use its settings epic.
 
 ## Proposed glossary terms
 

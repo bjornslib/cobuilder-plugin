@@ -2,7 +2,7 @@
   "stage": "design",
   "verdict": "concerns",
   "risk_tier": "high",
-  "regret_risk": "If a post can carry authority, one orchestrator can widen another, and each new one widens the damage. The escape is one rule in code: only an engineer input or a confirmed card grants.",
+  "regret_risk": "If a post can carry authority, one orchestrator can widen another, and each new one widens the damage. The proposed rule limits it: only the starting message of a turn, or a press, gives a new team lead a name.",
   "summary": "The design adds co-orchestrators as conversations in one host, with Board write grants as message targets. It now starts from the end of board E8 and E9. A blind review found records that assume one orchestrator. The studio host adds restore, sleep, and load risks, with no review yet.",
   "sensible": "Yes. It reuses the host, Board, bridge, gate, role prompts, raise_blocker, sleep rule, and agent template. The new parts are a start card, the grants, an owner field, a restore step, and the page.",
   "maintainability": "It helps if each record holds its owner from one helper. It hurts if each package guesses the owner for itself.",
@@ -16,7 +16,7 @@
       "title": "A post inside your turn can still use an earlier secret",
       "detail": "With central secrets, each name that you gave stays usable in your turns, so a post inside one can use it.",
       "cites": "ADR-0059, priority-dev/hosts/durable/secret_sharing/secret_names_of_turn.ts",
-      "mitigation": "Finish the grant rule of openrig-borrowings before a second orchestrator starts."
+      "mitigation": "Finish the proposed grant rule of openrig-borrowings before a second orchestrator starts. A starting name can still be misused."
     },
     {
       "kind": "prediction",
@@ -107,6 +107,15 @@
       "detail": "Five co-orchestrators and their team leads share 4 CPUs.",
       "cites": "ADR-0061",
       "mitigation": "Measure it in one slice, and lower the default if it fails."
+    },
+    {
+      "kind": "prediction",
+      "id": "F12",
+      "severity": "high",
+      "title": "A misled orchestrator can use a lead that holds a secret",
+      "detail": "A reply to a running team lead starts no new one, so the grant rule does not apply to it.",
+      "cites": "ADR-0061, priority-dev/core/policy_execution/priority-policy.json",
+      "mitigation": "Neither grant form stops it. The engineer can turn the answer switch off."
     }
   ]
 }

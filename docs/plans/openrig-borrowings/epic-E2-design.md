@@ -10,8 +10,9 @@ closes with one stated reason. The host keeps a closed record of it.
 
 The host already opens items for a blocked steer, a held Board post, and a held
 Board steer of a waiting team lead. Board slice 36 makes a press start a stopped
-team lead. Slice 2 adds the grant item. This epic adds no orchestrator tool, no
-item choices, and no press from Telegram.
+team lead. Slice 2 adds the grant item and its `/allow` press on Telegram. This
+epic adds no orchestrator tool, no item choices, and no Telegram press for another
+kind.
 
 Board E8 adds `raise_blocker`, and the orchestrator gets the blocker by default.
 When it needs you, it answers with `Escalate:`. That answer opens a question item
@@ -80,7 +81,7 @@ from outside can end a team lead before the host. So the host waits 30 seconds
 after an exit, and then opens one item when the newest Reading does not say done.
 
 **Sleep rule.** Board slice 37 counts a waiting team lead, from its Reading. It
-reads no attention item. If you agree to question 10 in `01-product.md`, slice 15
+reads no attention item. If you agree to question 9 in `01-product.md`, slice 15
 also gives the time of the newest open question or grant item as `newestWaitSince`.
 
 ## Slice Decomposition

@@ -33,8 +33,10 @@ All paths start at `priority-dev/`.
 | `hosts/durable/team_lead_board/`, `engineer_question/` (new) | No thread for `engineer`. The item, the wait, and your answer | 25 |
 | `core/policy_execution/evaluate.ts`, `unpressed_steer_decisions/` | The rule `lead-asked-engineer` | 25 |
 | `hosts/durable/keep_awake/` (board E9) | An Engineer question counts as a wait | 25 |
+| `hosts/durable/engineer_channels/web_gateway.ts`, `engineer_press.ts`, `web_page/inbox_pane.js`, `page_style.css` | An answer to an Engineer question goes to the team lead | 25 |
+| `hosts/durable/engineer_channels/telegram_channel.ts`, `telegram_gateway.ts` | The same route for `#N` | 25 |
 | `tools/machines/lightning_studio/deploy.sh`, `on_start.sh` (board slices 35 and 38) | Build the kit, put it in the agent template, pass the bind flags | 26 |
-| `hosts/durable/secret_sharing/team_lead_launch.{ts,sh}` | Places the `uv` cache outside the work folder | 26 |
+| `hosts/durable/secret_sharing/team_lead_launch.{ts,sh}` | Binds `<jobsRoot>/<childId>/cache` for that lead only, and points `uv` at it | 26 |
 | `agents/orchestrator.md`, `hosts/durable/team_lead_oversight/` | A read-only tool `read_skill` for each orchestrator | 26 |
 | `cobuilder_kit/extensions/coach.ts` | New: the coach on the tool result event | 27 |
 
@@ -84,6 +86,11 @@ lead, so the kit and its path go with it. A lead that exists keeps its old kit.
 The host already takes `--sandbox-ro`, so `uv`, `bd`, and `habit-hooks` need no
 new bind code.
 
+**The `uv` cache.** Each team lead gets `<jobsRoot>/<childId>/cache` for the `uv`
+cache and the Python that `uv` installs. The launch binds it for that lead only.
+No two jobs share a cache, so one job cannot plant code that another one runs. Each
+job so downloads its own copy.
+
 ## Slice Decomposition
 
 1. **Slice 24** builds the kit and refuses known constructs.
@@ -98,7 +105,7 @@ new bind code.
 |---|---|---|
 | 24 | `cobuilder_kit/build_kit.test.ts` | Each rename and path resolves, also from a copy of the folder. A refused construct fails. The manifest |
 | 25 | `hosts/durable/engineer_question/*.test.ts`, `core/policy_execution/*.test.ts` | ASK for each send, your words once, a restart, a stopped lead, no thread |
-| 26 | `secret_sharing/team_lead_launch_sandbox.test.ts`, a deploy test with a fake machine, a live run | The binds, no new secret, one skill to its gate |
+| 26 | `secret_sharing/team_lead_launch_sandbox.test.ts`, a deploy test with a fake machine, a live run | The binds, no new secret, one skill to its gate. A file that lead A writes in its cache is not in the sandbox of lead B |
 | 27 | `cobuilder_kit/extensions/coach.test.ts` | Findings after a write, no block |
 
 A blind pass reads the transcript of the live run of slice 26.

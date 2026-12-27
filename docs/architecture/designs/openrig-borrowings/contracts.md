@@ -75,6 +75,12 @@ steer tool then accepts a new send of the same action. A team lead can edit its
 session file, and a studio stop can cut it. So a steer can look lost when it was
 not. A new send still passes the steer gate.
 
+### Telegram press on a grant item
+
+`/allow <code>` in a typed message of an allowed sender presses one grant item. The
+code is `<number>-<first 8 characters of the action hash>`. A forwarded or bot
+message presses nothing. No other item kind has a Telegram press.
+
 ### Studio stop
 
 A studio stop ends each team lead process. It opens no item for a team lead that

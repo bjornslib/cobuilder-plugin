@@ -24,8 +24,8 @@ built, and only then does this plan start.
 In one live run with the chief and two co-orchestrators on the studio:
 
 - Each answer of yours reaches the orchestrator that asked. Target: every answer.
-- No new team lead gets a secret or a repo that its start message does not name.
-  Target: none.
+- No new team lead gets a secret or a repo with no press, unless the message that
+  started the turn names it. Target: none.
 - Every open decision of the three orchestrators shows in one list. Target: all.
 - After a studio stop and start, each open co-orchestrator is back. Target: all.
 
@@ -51,7 +51,7 @@ CoBuilder method, and they wait for you at each gate.
 | Chief page | Read the inbox and talk to one orchestrator. It opens on the chief | 2, 11 |
 | Inbox lists | Decide, read, working, reminders, and handled | 12, 15 to 17 |
 | Views | Read each orchestrator, each team lead, and each board | 11, 14 |
-| Start card | Check each name, then confirm or reject | 2, 7 |
+| Start card | Check each name and model, then confirm or reject | 2, 7 |
 | Settings | Set the number of co-orchestrators and the wake cap | 19 |
 | Cost target | Set it on a goal, and see the spend | 20, 21 |
 
@@ -63,10 +63,14 @@ follows each proposal.
 1. **What is one goal for a cost target?** The chief holds many goals and no
    record separates them. Proposal: one co-orchestrator, or one team lead of the
    chief.
-2. **May a co-orchestrator reuse the names on its card later?** Under the target
-   grant rule, a second team lead after a stop needs your press. That holds for a
-   secret on the card.
-   Proposal: no. Keep the target rule.
+2. **Which grant rule?** This is question 3 of `openrig-borrowings`, so one answer
+   settles both. Proposal: a new team lead gets a secret or a repo with no press
+   only when the message that started the turn names it. A confirmed card or a
+   rule of yours is that message for a new co-orchestrator. The alternative is a
+   press for each such team lead. Then each team lead of a co-orchestrator, also
+   of a rule-started one, waits for a press. Neither form stops a misled
+   orchestrator that replies to a lead that holds a secret, while the answer
+   switch is on.
 3. **What happens to a cost target when the provider reports no price?** The host
    cannot then count. Proposal: it stops the goal as at the target, and says why.
 4. **Who ends a co-orchestrator?** Proposal: it calls `finish_goal`. Code accepts
@@ -82,6 +86,9 @@ follows each proposal.
    one. A card that you confirm by `/confirm` then stays open. Proposal:
    accept this in this program. Start the studio within 24 hours, or send the
    message again. The board program owns any relay outside the studio.
+8. **Which repos and models does an orchestrator use?** Proposal: the Settings
+   page holds one shared repo list and the default models. The start card of a
+   co-orchestrator sets its repo, its orchestrator model, and its team lead model.
 
 ## Out of scope
 

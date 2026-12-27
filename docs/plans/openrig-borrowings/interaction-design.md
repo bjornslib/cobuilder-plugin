@@ -533,7 +533,7 @@ The age of a state is computed at each state read. It reads "2 min", "1 h", or "
 
 **Flow:**
 
-1. The person presses Allow or Deny.
+1. The person presses Allow or Deny. For a grant item, he can also send `/allow <code>` on Telegram.
 2. The host does the held act, or does nothing.
 3. The item closes as `allowed` or `denied`.
 
@@ -716,6 +716,8 @@ of the engineer, so it gives nothing. Slices 1 and 2 test these rules.
 | After a studio start | Each team lead row reads "lost link" until a press or a steer starts it |
 | An item is open again after a studio stop | It shows as a normal open item. The person decides again |
 | A blocker needs the engineer | A question item that names the team lead of the blocker |
+| `/allow <code>` on Telegram for a grant item | The host starts the team lead once and closes the item. The page shows it under Closed items |
+| A forwarded or bot `/allow`, or a wrong code | Nothing is pressed. The item stays open |
 
 ### 7.3 How the designs close the contract gaps
 
@@ -833,7 +835,8 @@ No ancestor of these controls sets `pointer-events: none`, except a centre pane 
 
 ## 12. Future Considerations
 
-1. **Allow and Deny on Telegram:** the design names `allow 4` as later work.
+1. **More presses on Telegram:** slice 2 gives `/allow <code>` for a grant item only. A Deny, and a press on
+   another kind, are later work.
 2. **An End team lead control:** not in these epics, and the team lead list only grows.
 3. **The send time on the Settings tab:** not in these epics.
 4. **Save this job as a team file:** the design names it as later work.

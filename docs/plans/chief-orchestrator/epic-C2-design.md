@@ -9,9 +9,8 @@ The host grants each orchestrator a board target on the board of each other one.
 A post can then name an orchestrator or a team lead of another one. The steer
 gate decides every post. A post is data and grants nothing.
 
-Today `wake_outbox.ts` wakes one orchestrator, and only for a post that names
-`/root`. Each family uses `/root` for its own orchestrator. So a post on the
-board of a co-orchestrator would wake the chief.
+Slice 3 already sends each wake to the owner of the board family of the post. This
+epic adds the targets across boards, and resolves each name to its conversation.
 
 Board E8 adds `raise_blocker`, and a reply of another member in a blocker thread
 wakes the lead that raised it. A reply from another orchestrator is such a reply.
@@ -24,13 +23,14 @@ All paths start at `priority-dev/hosts/durable/`, unless they start with
 | Path | Change | Slice |
 |---|---|---|
 | `board_targets/board_targets.ts`, `resolve_names.ts`, `directory_tool.ts` | New | 8 |
-| `board_wake/wake_outbox.ts`, `board_wake.ts` | One entry and one input for each target | 8 |
+| `board_wake/wake_outbox.ts`, `board_wake.ts` | A name on another board: one entry and one input for each target | 8 |
 | `orchestrator_board/board_post_tool.ts`, `press_held_post.ts` | `to`, and the payload with owner and target | 8 |
 | `priority-dev/agents/orchestrator.md` | Names `orchestrator_directory` and `to` | 8 |
 | `orchestrator_start/restore_orchestrators.ts` | Grants the targets again at each start | 8 |
 | `team_lead_board/members.ts`, `author_names.ts` | Name the other orchestrators | 9 |
 | `board_wake/lead_steers/lead_steers.ts`, `steer_gate/steer_gate.ts` | The gate state of the owner of the named lead | 9 |
-| `board_wake/`, the blocker wake of board E8 | A reply across families, and a stopped lead | 9 |
+| `board_wake/`, the blocker wake of board E8 | A reply across families | 9 |
+| `board_wake/lead_steers/lead_steers.ts` | The notice of `openrig-borrowings` slice 8 goes to the owner | 9 |
 | `board_wake/board_wake.ts`, `attention_notification/attention_item.ts` | A count for each orchestrator, and the cap item | 10 |
 
 ## Types & Signatures
@@ -43,7 +43,7 @@ export function grantTargets(tx: Transaction, board: Board, orchestrators: { id:
 export function resolveNames(tx: Transaction, boardId: string, addresses: string[]):
   Promise<{ orchestratorIds: string[]; childIds: string[] }>;
 
-// board_wake/wake_outbox.ts, added to WakeEntry
+// board_wake/wake_outbox.ts, added to WakeEntry in slice 3
 boardId?: string;
 target?: string;   // the orchestrator conversation id
 // added to the outbox document
@@ -69,10 +69,11 @@ The answer switch is one for the host. With it off, a post between orchestrators
 waits for a press.
 
 **A stopped team lead.** Board E5 sends no steer to a lead that does not run.
-After a studio start, no lead runs. So the host gives the owner one input that
-names the lead and the thread. The owner decides whether to steer it, and a steer
-starts it (`openrig-borrowings` slice 8). The request id is
-`board-lead-stopped:<childId>:<message id>`.
+After a studio start, no lead runs. `openrig-borrowings` slice 8 then tells the
+orchestrator, with the request id
+`board-steer-dropped:<childId>:<threadId>:<messageId>`. Slice 9 adds only the
+owner: the input goes to the owner of the lead. The owner decides whether to steer
+it, and a steer starts it.
 
 ## Slice Decomposition
 
@@ -92,7 +93,7 @@ starts it (`openrig-borrowings` slice 8). The request id is
 | Slice | Test files | What they assert |
 |---|---|---|
 | 8 | `board_targets/*.test.ts`, `board_wake/pending_wake.test.ts`, `orchestrator_board/board_post.test.ts` | One input each way, also after a kill. `/root` on a co board wakes that one. A secret name in a post starts nothing |
-| 9 | `board_wake/lead_waits.test.ts`, `team_lead_board/team_lead_members.test.ts` | The owner gate, a waiting lead, a blocker reply from another family, one owner input for a stopped lead |
+| 9 | `board_wake/lead_waits.test.ts`, `team_lead_board/team_lead_members.test.ts` | The owner gate, a waiting lead, a blocker reply from another family, the stopped-lead notice at its owner |
 | 10 | `board_wake/wake_restart.test.ts` | The count for each one, one item at the cap, a new day |
 
 Slices 8 and 9 each end with a live run on one host. The tests use real Board on a

@@ -27,6 +27,7 @@ All paths start at `priority-dev/hosts/durable/`.
 | `model_settings/host_models.ts` | The Pi flag parsing of `teamLeadModel` moves to the adapter | 7 |
 | `steer_delivery/steer_team_lead_tool.ts`, `team_lead_registry/restart_team_lead_tool.ts`, `waiting_lead/waiting_state.ts` | One restart for the tool, the press, and a steer | 8 |
 | `secret_sharing/team_lead_launch.ts`, `team_lead_launch.sh` | Team lead mark | 8 |
+| `board_wake/lead_steers/lead_steers.ts` | One message for a dropped Board steer | 8 |
 | `engineer_channels/web_page_host.ts` | Close the route at a host stop. Warn for a path under `/tmp` | 8, 10 |
 | `team_lead_registry/missed_work.ts` (new), `team_lead_oversight/oversight_host.ts`, `steer_delivery/authorization_record.ts` | Catch-up and lost steers | 9 |
 | `coding_harness/coding_harness.ts`, `coding_harness/pi/pi_session.ts` | `resumeStateOf` on the session reader | 9 |
@@ -67,6 +68,12 @@ the same single restart as the press of board slice 36 and `restart_team_lead`, 
 two paths start one process. A Board steer alone starts nothing, also the wake of
 a blocker reply.
 
+**Dropped Board steer.** Today `board_wake/lead_steers/lead_steers.ts` drops a
+steer to a team lead that does not run, with no notice. With slice 8, the host
+admits one input to the orchestrator, with the request id
+`board-steer-dropped:<childId>:<threadId>:<messageId>`. It names the team lead and
+the thread, so the orchestrator can steer it, which starts it.
+
 **Mark and stop.** The launch gives each team lead
 `PRIORITY_TEAM_LEAD=<childId>`. Before a restart, the route kills each process
 whose `/proc/<pid>/environ` holds that entry. At a host stop, it closes each input,
@@ -93,7 +100,8 @@ studio stop removes each `node_modules` folder, also in a work folder.
 ## Slice Decomposition
 
 1. **Slice 7**: the saved model and the check.
-2. **Slice 8**: the wake, the mark, and the clean close. It needs board slice 36.
+2. **Slice 8**: the wake, the dropped steer message, the mark, and the clean close.
+   It needs board slices 29 and 36.
 3. **Slice 9**: the catch-up and the lost steers.
 4. **Slice 10**: temporary files on disk.
 5. **Slice 11**: the live report. It needs board slice 35.
@@ -105,10 +113,10 @@ The safe read of a session file is now slice 5, in epic E8.
 | Slice | Test files | What they assert |
 |---|---|---|
 | 7 | `stop_delivery/model_check.test.ts`, `rpc_team_lead_route_model.test.ts` | The saved model wins. An unlisted model starts nothing |
-| 8 | `steer_delivery/steer_wake.test.ts`, `rpc_team_lead_route_stop.test.ts` | One start, one send, also with a press at the same time. A marked process is gone. A host stop closes each input |
+| 8 | `steer_delivery/steer_wake.test.ts`, `rpc_team_lead_route_stop.test.ts` | One start, one send, also with a press at the same time. One message for a dropped blocker wake, also after a restart. A marked process is gone. A host stop closes each input |
 | 9 | `team_lead_registry/missed_work.test.ts` | Each resume state, one lost steer, no repeat on a second restart |
 | 10 | `secret_sharing/team_lead_launch_sandbox.test.ts` | The job `tmp` folder is at `/tmp` |
-| 11 | A studio run | A host restart and a studio stop. The report states each figure, or why it could not |
+| 11 | A studio run | A host restart and a studio stop. The report states each figure, or why it could not, and whether a restarted team lead still has its Pi packages |
 
 A restart test kills a real child process with `SIGKILL` and opens the same store.
 The harness contract test gives the new members to the scripted adapter too.
@@ -122,3 +130,7 @@ The harness contract test gives the new members to the scripted adapter too.
 - A steer that Pi only queued is lost when Pi dies.
 - A lost Board steer is not reported. The post stays on the board.
 - A job `tmp` folder on disk keeps stale lock files.
+- `team_lead_launch.sh` copies the agent template only when the agent folder is
+  missing. A studio stop removes `node_modules` folders (ADR-0057). So a restarted
+  team lead may lose its Pi packages. This is inference, not run. The live report
+  of slice 11 checks it.

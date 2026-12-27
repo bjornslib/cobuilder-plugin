@@ -44,6 +44,7 @@ related_decisions:
   - {type: is-related-to, target: ADR-0060}
 related_concerns: []
 history:
+  - { state: decided, date: 2026-12-27, note: "A review found two grant rules in the design. The rule of the plan is now stated here as proposed, and it waits for question 3." }
   - { state: decided, date: 2026-12-27, note: "An agent moved the design onto the end state of board E8 and E9 and added the studio stop rule. It waits for the final approval of the engineer." }
   - { state: approved, date: 2026-12-27, note: "The engineer approved both revised designs. Secrets are central, and one orchestrator may use the access of another." }
   - { state: tentative, date: 2026-12-27, note: "Reopened by the engineer to be placed on design/priority-dev-board. That branch already saves a record of each team lead and can restart one." }
@@ -112,20 +113,29 @@ the studio, and the team leads can run on the same machine.
 
 ## Decision
 
-A team lead receives a secret or the GitHub token only when an input of the
-engineer names it. This comes first. The host names an engineer input by its web
-or Telegram gateway, which place it as its own kind of entry, so no text can look
-like it. A new team lead gets a secret or the token only in a turn that the
-engineer started. In such a turn, each name that he gave before stays usable. A
-board post, a stop, and a press grant nothing. The command line of the host also
-grants.
+**The grant rule. Proposed, and waiting for question 3 in
+`docs/plans/openrig-borrowings/01-product.md`.** A new team lead gets a secret or a
+repo with no press only when the message that started the turn names it. Each
+other case waits for a press of the engineer. A forwarded or bot message is never
+the input of the engineer. The command line of the host grants its own start only.
+This comes first. Under this rule, an orchestrator that uses the access of another
+needs a press.
 
-**Open gap, found on 2026-12-27.** A board post or a tool result that arrives
-during a turn of the engineer can still put an earlier name to a new use. So can a
-forwarded Telegram message, which counts as his turn today. Proposal: a new team
-lead gets only what the message that started the turn names, each other case
-waits for a press of the engineer, and a forwarded or bot message is never his
-input.
+**The built code today** gives a new team lead a secret or a repo only in a turn
+that the engineer started. In such a turn, each name that he typed before stays
+usable. A forwarded or bot message counts as his turn, with its `secret:` and
+`repo:` words inert. A board post or a tool result inside his turn can put an
+earlier name to a new use. A turn that a board post or a stop starts gets nothing.
+
+**The alternative** is a press for each new team lead that gets a secret or a
+repo, also when his message names it. He then sees each task.
+
+Neither form stops a misled orchestrator that replies to a team lead that already
+holds a secret. No press is needed while the answer switch is on (rule
+`orchestrator-reply`).
+
+The host names an engineer input by its web or Telegram gateway, which place it as
+its own kind of entry, so no text can look like it.
 
 The host keeps the team lead record that ADR-0056 added, and the waiting state of
 each lead. The record gains the provider and model, which the host writes at the

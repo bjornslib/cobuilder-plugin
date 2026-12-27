@@ -16,7 +16,7 @@ Each row names what a board slice gives and which slices here use it.
 | 34 | `coding_harness/`, with each Pi flag, line, and session parser | Committed, not scored | 4, 5, 7, 9, 12, 14, 20, 21 |
 | 26 | A role prompt file in a team lead launch | Planned | 14 |
 | 27 | The orchestrator prompt from `priority-dev/agents/orchestrator.md`, set at each start | Planned | 2, 12, 22, 23 |
-| 28, 29 | `raise_blocker`, its thread, and the wake of a reply | Planned | 15, 24 |
+| 28, 29 | `raise_blocker`, its thread, and the wake of a reply | Planned | 8, 15, 24 |
 | 35 | The host starts with the studio | Planned | 11, 19 |
 | 36 | An Allow press starts a stopped team lead, then sends once | Planned | 6, 8 |
 | 37 | The idle studio stops itself. The route tracks a turn in progress | Planned | 19, 21, 24 |
@@ -87,7 +87,8 @@ of it appears in the team lead record.
 ## Flow
 
 1. **Grant.** The host reads the message that started the turn. A task inside it
-   starts at once. A task outside it opens a grant item, and a press decides.
+   starts at once. A task outside it opens a grant item. A press on the page, or
+   `/allow <code>` on Telegram, decides.
 2. **Repo job.** The host updates its own mirror. It clones the mirror into the
    job folder. The team lead never sees the mirror.
 3. **Restart.** The host loads each record. A record with no grant mark loses its

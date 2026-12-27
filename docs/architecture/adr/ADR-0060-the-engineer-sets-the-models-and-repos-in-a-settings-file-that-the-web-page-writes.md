@@ -22,7 +22,7 @@ alternatives:
     rejected_because: "A model-written repo line could then get the GitHub token with no message of the engineer (ADR-0059). The engineer can still choose this."
 forces:
   - "The engineer asked for the assigned repos and the model names of orchestrators, team leads, and sub agents on the web page."
-  - "A secret or a repo reaches a team lead only when the engineer names it (ADR-0059)."
+  - "A secret or a repo reaches a team lead only under the grant rule of ADR-0059."
   - "A restored team lead must start on the model that its session used."
 related_decisions:
   - {type: depends-on, target: ADR-0059}

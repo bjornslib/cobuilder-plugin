@@ -16,7 +16,7 @@
       "title": "Model text can grant a secret or the GitHub token",
       "detail": "The start of a team lead adds every secret name in the task, and a repo line in the task adds the GitHub token. The orchestrator model writes the task. The sandbox network is open. An injected line could add either one. This is read from the code and was not tested.",
       "cites": "ADR-0054, district priority-dev/hosts/durable, glossary entry secret names of the turn",
-      "mitigation": "Grant secrets and the repo token only when an engineer input names them. Ship this before any team file."
+      "mitigation": "Grant secrets and the repo token with no press only when the message that started the turn names them. Ship this before any team file."
     },
     {
       "kind": "prediction",
@@ -79,14 +79,14 @@
       "title": "A list of repos on the web page must not become a grant path",
       "detail": "If a listed repo counts as named, a task of the orchestrator can start a repo job for it with no message of the engineer. The list therefore only limits, until the engineer says otherwise.",
       "cites": "ADR-0060, district priority-dev/hosts/durable",
-      "mitigation": "The list limits. A message of the engineer still names the repo."
+      "mitigation": "The list limits. The starting message of the engineer, or a press, still grants the repo."
     },
     {
       "kind": "prediction",
       "id": "F9",
       "severity": "high",
-      "title": "The approved E1 plan reads the model from a file that the team lead can write",
-      "detail": "The plan takes the saved model from the session file. A team lead can write that file, and before the first stop no model is saved. Pi also accepts an unknown model id with a warning only.",
+      "title": "A saved model must not come from a file that the team lead writes",
+      "detail": "Today a restart passes the model of the host, and no record holds the model. A model read from the session file would be the choice of the team lead. Pi also accepts an unknown model id with a warning only.",
       "cites": "ADR-0059, district priority-dev/hosts/durable",
       "mitigation": "Record the model that the host chose at the start. Check the exact id in the model list before a restore."
     },
@@ -95,7 +95,7 @@
       "id": "F10",
       "severity": "medium",
       "title": "Retiring the record of a lost steer would hide it from the day report",
-      "detail": "The approved E1 plan retires the authorization record of a lost steer. The day report reads those records, so an unpressed steer would disappear.",
+      "detail": "The day report reads the authorization records. If a restore retires the record of a lost steer, an unpressed steer disappears from the report.",
       "cites": "ADR-0059, district priority-dev/hosts/durable",
       "mitigation": "Mark the record lost and keep it."
     },
@@ -178,7 +178,25 @@
       "title": "A studio that stays stopped loses Telegram messages",
       "detail": "Telegram keeps a message to a bot for 24 hours at most. Nothing starts a stopped studio when a message arrives.",
       "cites": "ADR-0057, district priority-dev/hosts/durable",
-      "mitigation": "Ask the engineer whether this is acceptable, as question 11 of the product document does."
+      "mitigation": "Ask the engineer whether this is acceptable, as question 10 of the product document does."
+    },
+    {
+      "kind": "prediction",
+      "id": "F20",
+      "severity": "high",
+      "title": "No grant rule stops a misled reply to a team lead that holds a secret",
+      "detail": "The rule orchestrator-reply lets the orchestrator reply with no press while the answer switch is on. A planted text can make it tell a team lead that already holds a secret to misuse it. Neither form of the grant rule stops this.",
+      "cites": "ADR-0059, ADR-0064, priority-dev/core/policy_execution/priority-policy.json",
+      "mitigation": "None in this design. The engineer can turn the answer switch off, and the day report lists each unpressed reply."
+    },
+    {
+      "kind": "prediction",
+      "id": "F21",
+      "severity": "high",
+      "title": "A team lead can take the page token after a host crash",
+      "detail": "A team lead sandbox shares the network, and a team lead can live about 30 seconds after a host crash. The open page sends its Bearer token on each poll. A team lead can bind the loopback port and receive it. This is inference, not run.",
+      "cites": "ADR-0054, ADR-0057, priority-dev/hosts/durable/engineer_channels/web_page/page_view.js",
+      "mitigation": "Serve the page on a Unix socket outside each sandbox and forward the ssh tunnel to it, in board slice 38, or else in slice 4."
     }
   ]
 }
