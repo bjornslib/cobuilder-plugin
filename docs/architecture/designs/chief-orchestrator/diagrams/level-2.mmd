@@ -2,43 +2,65 @@ sequenceDiagram
     autonumber
     participant E as Engineer
     participant P as Page or Telegram
-    participant H as Chief host code (PROPOSED)
-    participant M as Chief orchestrator
-    participant C as Child host
-    participant O as Child orchestrator
-    participant L as Team lead (Pi)
+    participant H as Host code
+    participant C as Chief orchestrator
+    participant A as Co-orchestrator A
+    participant B as Co-orchestrator B (new)
+    participant G as Steer gate
+    participant D as Durable Board
+    participant W as Wake outbox
+    participant L as Team lead of B (Pi)
 
-    E->>P: name a goal area
-    P->>M: your words
-    M->>H: propose a start card
-    H-->>P: start card and its hash
+    Note over H,W: One Durable host and one SQLite store. Co-orchestrator A runs already
+
+    E->>P: name a goal
+    P->>H: your words
+    H->>C: host input
+    C->>H: propose_orchestrator (PROPOSED)
+    H-->>P: start card and its hash (PROPOSED)
     E->>P: Confirm
     P->>H: confirm the hash
-    H->>H: check hash and count
-    H->>H: save the card id
-    H->>C: spawn and hold its pipe
-    H->>C: start
-    Note over H,C: Goal as quoted data. Grant as a record that code wrote
-    C->>C: store the grant
-    C->>O: goal as quoted data
-    O->>L: start a team lead
-    L->>C: ask_engineer
-    C->>C: open an item
-    Note over C,O: The steer gate denies each unpressed steer to this team lead
-    C-->>H: snapshot
-    H-->>P: one entry in the decide list
-    E->>P: answer or press
-    P->>H: your answer
-    H->>H: route by item or name
-    H->>C: answer or press
-    C->>L: your answer
-    C-->>H: outcome
-    H-->>P: show the outcome
-    Note over H,O: Later, the child is stuck at its next check
-    H->>H: read rules
-    opt no rule turns follow-up off
-        H->>C: follow_up
-        C->>O: report request from code
-        H-->>P: still stuck, item
+    H->>H: check the hash and the count (default 5)
+    H->>B: new conversation with the goal and the grant
+    H->>D: board family of B, then board targets both ways
+    Note over H,D: Each orchestrator gets a write target on the boards of the others
+    B->>H: start_team_lead
+    H->>L: start
+
+    A->>G: board_post to B, notify the team lead (action board-post)
+    Note over A,G: If the gate asks, an item waits for your press
+    G->>W: allowed post, through the board tool
+    W->>D: post and wake entry in one commit
+    W->>W: resolve each name to a conversation
+    W->>G: board-steer with fixed text, decided for owner B
+    opt the team lead waits on you, or holds a grant that A lacks
+        G-->>P: item of B: allow the wake
+        E->>P: Allow
+        P->>H: press
+        H->>G: send the fixed text
     end
-    Note over M,C: The chief model sends no message to a running child
+    G->>L: Read board thread X
+    L->>D: read the thread on the board of B
+    L->>W: reply on the board of B, notify /root/A
+    Note over L,W: Each team lead call goes through the board bridge and its seat
+    W->>D: post and wake entry in one commit
+    W->>W: resolve /root/A to conversation A
+    W->>A: one board-data input, with the board id
+    Note over A,W: A wakes once
+
+    L->>H: ask_engineer (PROPOSED)
+    H->>H: open an item, owner B
+    H-->>P: one entry in your decide list
+    E->>P: answer
+    P->>H: POST /api/item
+    H->>H: take the owner from the item
+    H->>L: your answer, as typed, to the team lead of B
+    Note over H,L: No model picks the target
+
+    opt you set a cost target for goal B
+        E->>P: set the target
+        P->>H: POST /api/cost-target
+        Note over H,L: Later, the goal reaches the target
+        H->>L: stop the running turn (route stop call)
+        H-->>P: item of B: cost target reached
+    end

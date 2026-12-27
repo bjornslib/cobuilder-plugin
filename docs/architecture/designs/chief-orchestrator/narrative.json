@@ -1,75 +1,87 @@
 {
   "intent": {
-    "tagline": "Talk to one chief, and keep every goal area apart.",
-    "narration": "A chief orchestrator starts one orchestrator for each goal area and keeps one inbox for all of them. priority.dev also ships the CoBuilder skills and agents, so team leads work by the same method."
+    "tagline": "Talk to one chief, and let its orchestrators reach each other.",
+    "narration": "A chief orchestrator starts co-orchestrators in the same Durable host. Orchestrators post to each other and to each other's team leads on the Board. You keep one inbox, and team leads use the CoBuilder skills."
   },
   "problem_solution": {
-    "problem": "One orchestrator holds every goal on one page. Nothing holds what to read later or what is due. A second orchestrator cannot run beside it safely. The CoBuilder method stays in Claude Code, so the agents of priority.dev cannot follow it.",
-    "solution": "After you confirm a start card, the chief starts each child as its own process and talks to it over a pipe. Only host code writes on that pipe. The chief builds one inbox from the records of its children. A rules file that only you write says what it may do alone. A build step makes a Pi package from the plugins. A gate of a skill becomes a question that only you can answer.",
-    "narration": "The plan splits the work between several processes and keeps the authority with you. No model text reaches a grant or the rules file, and the goal is the one model text that a child reads.",
+    "problem": "One orchestrator holds every goal. It cannot start another, and no orchestrator can address another. Its items and reports share one page with no list to read and no due date. The CoBuilder method stays in Claude Code.",
+    "solution": "After you confirm a start card, the chief starts a co-orchestrator as a new conversation in the same host. The host grants each orchestrator a board target on the other boards. The steer gate decides every post. Each record holds its owner. One page holds the inbox and every conversation. A build step ships the CoBuilder skills, and a gate of a skill waits for you.",
+    "narration": "The plan keeps one host and one store, and it reuses the Board. A post carries data and never authority, so it grants no secret and no repo.",
     "beats": [
       {
         "kind": "background",
-        "text": "priority.dev runs one orchestrator and its Pi team leads on one Durable host. That host has one store, one page, one token, and one policy file."
+        "text": "priority.dev runs one orchestrator and its Pi team leads on one Durable host. That host has a Board, a bridge for team leads, a wake outbox, and a steer gate."
       },
       {
         "kind": "turn",
-        "text": "The engineer reviewed ray-amjad/chief-of-staff. It starts no agents, but its inbox has habits worth taking: a to-read list, due dates, follow-ups, and a rules file."
+        "text": "The first draft gave each new orchestrator its own host and a pipe. You rejected the pipe and asked for Durable message targets on the board branch."
       },
       {
         "kind": "turn",
-        "text": "A draft gave each child an HTTP port and tokens. A blind draft review moved the link to a pipe, so a child has no token to leak."
+        "text": "You also asked for the inbox habits of ray-amjad/chief-of-staff: a to-read list, due dates, follow-ups, and a rules file."
       },
       {
         "kind": "discovery",
-        "text": "The CoBuilder skills name Claude Code paths, tools, and agent names with a colon. The orchestrator may also answer a question today, so a model could approve a gate."
+        "text": "A blind review found that wakes, held posts, and several records assume one orchestrator. Today, a post between orchestrators would wake the chief."
+      },
+      {
+        "kind": "discovery",
+        "text": "A model input can grant a secret today. So the named grant work and the owner on each record come before a second orchestrator."
       }
     ],
     "alternatives": [
       {
-        "option": "Hold several orchestrators in one host",
-        "rejected_because": "Their records collide in one store."
+        "option": "One host for each co-orchestrator, linked by a pipe",
+        "rejected_because": "It adds a transport and a second store."
       },
       {
-        "option": "Give each child an HTTP port and tokens",
-        "rejected_because": "A process that reads a token can act as you."
+        "option": "One board family for everyone",
+        "rejected_because": "Every team lead would read every thread of every goal."
       },
       {
-        "option": "Let the chief model send text to a child",
-        "rejected_because": "That text could spend a grant that you gave."
+        "option": "Let team leads write on other boards",
+        "rejected_because": "Nobody asked for it, and the team lead bridge would change."
       },
       {
-        "option": "Let the agent write a board file",
-        "rejected_because": "The model would write the facts."
+        "option": "Let an orchestrator steer the team lead of another",
+        "rejected_because": "It would skip the steer gate of the owner."
+      },
+      {
+        "option": "Link orchestrators with the Agents component",
+        "rejected_because": "The Board already has addresses, a gate, and a wake rule."
       }
     ]
   },
   "architecture": {
-    "narration": "The change adds a chief mode to the Durable host, a child pipe, a chief inbox, and an engineer question for team leads. A separate build step makes the CoBuilder kit.",
+    "narration": "The change adds co-orchestrators to the host that exists. Each one gets a board family, board targets, and an owner on its records. A separate build step makes the CoBuilder kit.",
     "beats": [
       {
         "kind": "turn",
-        "text": "The chief proposes a start card. Code starts the child only when your Confirm matches the hash, or when a rule of yours allows the start."
+        "text": "The chief proposes a start card. Code starts the co-orchestrator only when your Confirm matches the hash, or when a rule of yours allows the start."
       },
       {
         "kind": "turn",
-        "text": "A child has no port, web page, token, or bot. It takes typed messages on its pipe and returns snapshots and outcomes."
+        "text": "The host grants board targets both ways. A post then goes to the board of another orchestrator, and it names that orchestrator or one of its team leads."
       },
       {
         "kind": "turn",
-        "text": "Code sends your press or answer to a child by item number or child name. No model picks the child."
+        "text": "Every post of an orchestrator passes the steer gate, and only the owner steers its team lead. A wake needs your press when the team lead waits on you, or holds a grant that the writer lacks."
       },
       {
         "kind": "turn",
-        "text": "The chief inbox has five lists, built from records: decide, read, working, reminder, and handled. The child stays the one writer of its items."
+        "text": "The wake outbox resolves each name to a conversation in the commit of the post. Each orchestrator has its own daily cap, and an item opens at the cap."
       },
       {
         "kind": "turn",
-        "text": "A team lead asks with ask_engineer. Until you answer, the steer gate denies every unpressed steer to that team lead."
+        "text": "One inbox holds the items of every orchestrator in five lists. Your answer on an item goes to the owner of that item. No model picks the target."
       },
       {
         "kind": "turn",
-        "text": "A build step makes the cobuilder-kit Pi package from the plugins, and fails on a known Claude Code construct. The team lead agent template installs it."
+        "text": "A cost target is optional, and you set it on the page. At the target, the host stops the spending for that goal and opens an item."
+      },
+      {
+        "kind": "turn",
+        "text": "A build step makes the cobuilder-kit Pi package from the plugins. A gate of a skill calls ask_engineer, and only you answer it."
       }
     ]
   }

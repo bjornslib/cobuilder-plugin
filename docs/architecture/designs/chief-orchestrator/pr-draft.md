@@ -1,55 +1,65 @@
 ## Problem
 
-One orchestrator holds every goal. Its questions, reports, and work share one
-page, and nothing holds what is due. A second orchestrator cannot run beside it
-safely. The CoBuilder method stays in Claude Code, so team leads cannot follow it.
+One orchestrator holds every goal. It cannot start another, and no orchestrator
+can address another. Its items and reports share one page, with no list to read
+and no due date. The CoBuilder method stays in Claude Code, so team leads cannot
+follow it.
 
 ## Why this approach
 
-A separate process for each child reuses the code that exists and keeps one writer
-for each store. Only host code writes on the pipe, so the chief model sends no message to
-a running child. The chief inbox is a view of child records, so no fact has two writers. A
-build step keeps the plugins as the one source of each skill.
+A co-orchestrator is a new conversation in the Durable host that exists, so one
+process and one SQLite store hold every goal. The Board already has addresses, a
+gate, and a wake outbox. The host adds a board target for each orchestrator, and
+an owner on each record. A post carries data and never a grant. A build step
+keeps the plugins as the one source of each skill.
 
 ## Proposed epics
 
-1. `cobuilder-kit`: priority.dev ships the CoBuilder skills and agents, and a team lead runs them.
-2. `child-orchestrators`: the chief starts a child from a confirmed card, within a count and cost limit. You can stop it.
-3. `one-inbox`: the items of every orchestrator show in one inbox, and each answer goes back to the one that asked.
+1. `many-orchestrators`: the chief starts a co-orchestrator from a confirmed card, and each record has an owner.
+2. `board-targets`: orchestrators address each other and each other's team leads on the Board.
+3. `one-page`: one inbox for all orchestrators, and a view of each conversation.
 4. `read-and-remind`: a to-read list, due dates, and reminders.
 5. `follow-up`: a working list with owner and next check, and one follow-up before a stuck item reaches you.
-6. `standing-rules`: the chief starts or stops a child alone only where your rules file allows it.
+6. `limits-and-rules`: the number of co-orchestrators, an optional cost target, and your rules file.
+7. `cobuilder-kit`: priority.dev ships the CoBuilder skills and agents, and a gate of a skill waits for you.
 
 ## Needs first
 
-The design uses parts of `openrig-borrowings` that are not built. Its grant rule
-must land first, because today a model input can grant a secret.
+The design uses parts of `openrig-borrowings` that are not built. Today a model
+input can grant a secret. So the named grant epic and the owner on each record
+must land before a second orchestrator starts. The team lead views use its view
+epic, and the limits use its settings epic.
 
 ## Proposed glossary terms
 
-`Chief orchestrator`, `Child orchestrator`, `Start card`, `Child pipe`,
-`Chief inbox`, `Rules file`, `Engineer question`, and `CoBuilder kit` are in
-`DDD-VOCABULARY.md`.
+`Chief orchestrator`, `Co-orchestrator`, `Board target`, `Start card`,
+`Cost target`, `Chief inbox`, `Rules file`, `Engineer question`, and
+`CoBuilder kit` are in `DDD-VOCABULARY.md`.
 
 ## Alternatives considered
 
-See `intent.json`, ADR-0059, and ADR-0060.
+See `intent.json`, ADR-0060, and ADR-0061.
 
 ## Out of scope
 
-- Orchestrators on more than one engineer machine, or a depth of more than one.
-- A web page for a child, or messages that the chief model writes to a child.
+- A second Durable host, or a second store of conversations.
+- A co-orchestrator that starts another.
+- Team leads that write on the board of another orchestrator.
+- A policy file or an answer switch for each orchestrator.
 - The `cobuilder-memory` mod and the Claude Code mods in the Pi package.
 - Free-text answer options on inbox items.
 - Reading mail, chat, or calendars for the chief.
+- The portfolio, which is built on another branch.
 
 ## How this was tested
 
-No code of the design exists or ran. The facts about Pi and the plugins come from
-reading the files.
+No code of the design exists or ran. The facts about the host, Pi, and the
+plugins come from reading the files. One direct call of the grant code passed a
+secret name from a board wake input. A blind review ran on the draft.
 
 ## Where to focus
 
-Whether any model text but the goal can reach a child, or any can reach a grant or the rules file. Whether a
-model can approve a CoBuilder gate. Whether two hosts share a folder, a bot, or a
-token. Whether a Pi skill runs with no second copy by hand.
+Whether a post can grant a secret, a repo, or an approval. Whether two
+orchestrators can collide on a record in one store. Whether two orchestrators can
+wake each other without end. Whether any part adds a mechanism that Durable or
+the Board already has.

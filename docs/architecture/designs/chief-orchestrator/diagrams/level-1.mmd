@@ -1,49 +1,54 @@
 C4Container
-    title chief-orchestrator (proposal) - one inbox over several orchestrator hosts
+    title chief-orchestrator (proposal) - several orchestrators on one Durable host
 
-    Person(eng, "Engineer", "Confirms, presses, answers")
-    System_Ext(tg, "Telegram Bot API", "Only the chief polls")
+    System_Ext(tg, "Telegram Bot API", "Your chat with the host")
+    Person(eng, "Engineer", "Confirms cards, presses, answers")
 
-    Container_Boundary(chief, "Chief host (proposed chief mode)") {
-        Container(channels, "Web page and Telegram", "TypeScript, extended", "One inbox of five lists")
-        Container(model, "Chief orchestrator", "Durable agent", "Proposes start cards. Sends a child no message")
-        Container(code, "Chief host code", "TypeScript, proposed", "Spawns children, writes on each pipe")
-        ContainerDb(files, "Chief store and rules", "SQLite, JSON", "Registry, due dates, your rules")
-    }
+    Container_Boundary(host, "One Durable host process, one SQLite store") {
+        ContainerDb(rules, "Rules file", "JSON, proposed", "Only you write it")
+        Container(page, "Web page and Telegram", "TypeScript, changed", "One inbox, cost targets")
 
-    Container_Boundary(kit, "CoBuilder kit") {
-        Container(plugins, "CoBuilder plugins", "Claude Code, existing", "The one source")
-        Container(build, "cobuilder_kit build", "Script, proposed", "Fails on a gap")
-        Container(pkg, "cobuilder-kit", "Pi package, proposed", "Skills, agents, scripts")
-    }
+        Container(hcode, "Host code", "TypeScript, proposed", "Start card, targets, limits, cost, follow-up")
+        Container(chief, "Chief orchestrator", "Durable agent, changed", "Proposes co-orchestrators")
 
-    Container_Boundary(child, "Child host, one for each goal area") {
-        Container(paths, "Child pipe handler", "stdin and stdout, proposed", "No port, page, or token")
-        Container(orch, "Child orchestrator", "Durable agent", "Reads stops, steers, asks you")
-        ContainerDb(store, "Child store", "SQLite", "Items, authorisations")
+        Container(co, "Co-orchestrators", "Durable agents, proposed", "Own team leads and boards")
+        Container(gate, "Steer gate", "TypeScript, changed", "Owner and grant checks")
+
+        Container(board, "Durable Board, wake outbox", "Board 0.13.0, changed", "One family for each one")
     }
 
     Container_Boundary(machine, "Team lead machine") {
-        Container(lead, "Team lead", "Pi, sandbox", "Installs the kit, can ask you")
+        Container(leads, "Team leads of each orchestrator", "Pi sandbox, existing", "Write on own board only")
+        Container(ext, "priority-board", "Pi extension, changed", "Tools board and ask_engineer")
     }
 
-    Rel(eng, channels, "Uses")
-    Rel(channels, tg, "Long poll")
-    Rel(channels, model, "Your text")
-    Rel(channels, code, "Confirm, press")
-    Rel(model, code, "Cards")
-    Rel(code, files, "Uses")
-    Rel(code, paths, "JSON lines")
-    Rel(paths, orch, "Inputs")
-    Rel(orch, store, "Writes")
-    Rel(plugins, build, "Read by")
-    Rel(build, pkg, "Writes")
-    Rel(pkg, lead, "pi install")
-    Rel(orch, pkg, "Skill text")
-    Rel(orch, lead, "Steers, answers")
+    Container_Boundary(kit, "CoBuilder kit") {
+        Container(pkg, "cobuilder-kit", "Pi package, proposed", "A build step writes it")
+        Container(plugins, "CoBuilder plugins", "Claude Code, existing", "The one source")
+    }
 
-    UpdateRelStyle(eng, channels, $offsetX="-40", $offsetY="-40")
-    UpdateRelStyle(channels, model, $offsetX="-30", $offsetY="-10")
-    UpdateRelStyle(code, files, $offsetX="-14", $offsetY="-10")
+    Rel(eng, page, "Uses")
+    Rel(page, tg, "Long poll")
+    Rel(page, hcode, "Confirm, set")
+    Rel(page, chief, "Your words")
+    Rel(chief, hcode, "Start card")
+    Rel(hcode, rules, "Reads")
+    Rel(hcode, co, "Starts, grants")
+    Rel(chief, gate, "board_post")
+    Rel(co, gate, "board_post")
+    Rel(gate, board, "Allowed post")
+    Rel(gate, leads, "Steer")
+    Rel(leads, board, "Own board")
+    Rel(leads, ext, "Calls")
+    Rel(pkg, ext, "pi install")
+    Rel(plugins, pkg, "Build")
 
-    UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="2")
+    UpdateRelStyle(eng, page, $offsetX="8", $offsetY="-22")
+    UpdateRelStyle(chief, hcode, $offsetX="-24", $offsetY="-8")
+    UpdateRelStyle(co, gate, $offsetX="-26", $offsetY="-8")
+    UpdateRelStyle(leads, ext, $offsetX="-12", $offsetY="-8")
+    UpdateRelStyle(page, hcode, $offsetX="-30", $offsetY="-10")
+    UpdateRelStyle(gate, leads, $offsetX="10", $offsetY="40")
+    UpdateRelStyle(leads, board, $offsetX="-30", $offsetY="10")
+
+    UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="1")

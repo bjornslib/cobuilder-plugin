@@ -1,34 +1,12 @@
 classDiagram
-    class StartCard {
-        <<proposed>>
-        +int version
-        +string cardId
-        +string goal
-        +string repo
-        +string[] secrets
-        +string teamLeadModel
-        +number costCapUsd
-        +hash() string
-    }
-    class Grant {
-        <<proposed, code writes>>
-        +string repo
-        +string[] secrets
-        +string teamLeadModel
-        +number costCapUsd
-    }
-    class ChildRegistryEntry {
-        <<proposed>>
+    class OrchestratorRecord {
+        <<proposed, priority.orchestrators>>
         +string orchestratorId
         +string name
-        +string cardId
         +string goal
         +Grant grant
-        +string store
-        +string jobsRoot
-        +string reposRoot
-        +number startedAt
-        +int restarts
+        +string boardId
+        +number costTargetUsd
         +number nextCheck
         +number followedUpAt
         +ClosedAs closedAs
@@ -39,39 +17,58 @@ classDiagram
         stopped by engineer
         failed
     }
-    class PipeMessage {
-        <<proposed, one JSON line>>
-        +string type
+    class Grant {
+        <<proposed, code writes>>
+        +string repo
+        +string[] secrets
     }
-    class ChiefMessage {
-        <<start, press, answer, follow_up, stop>>
-        +string messageId
+    class StartCard {
+        <<proposed>>
+        +int version
+        +string cardId
+        +string name
         +string goal
-        +Grant grant
-        +int itemNumber
-        +string decision
-        +string text
+        +string repo
+        +string[] secrets
+        +string teamLeadModel
+        +number costTargetUsd
+        +hash() string
     }
-    class Snapshot {
-        <<child to chief>>
-        +list items
-        +list working
-        +list reports
-        +number costUsd
+    class OwnedRecord {
+        <<existing, gains an owner>>
+        +string orchestratorId
     }
-    class Outcome {
-        <<child to chief>>
-        +string messageId
-        +string result
+    class TeamLeadRecord {
+        <<existing>>
     }
-    class AskItem {
-        <<proposed, engineer question>>
-        +int itemNumber
-        +string teamLead
+    class TeamLeadStartRecord {
+        <<existing>>
+    }
+    class AttentionItem {
+        <<existing>>
+    }
+    class WakeOutboxEntry {
+        <<existing, changed>>
+        +string boardId
+    }
+    class HeldPost {
+        <<existing>>
+    }
+    class TeamLeadRoute {
+        <<existing, changed>>
+        +stop(childId)
+    }
+    class BoardPostPayload {
+        <<existing, changed>>
+        +string orchestratorId
+        +string to
+    }
+    class EngineerQuestion {
+        <<proposed, ask_engineer>>
         +string question
     }
     class InboxEntry {
-        <<proposed>>
+        <<proposed, code builds>>
         +InboxList list
         +string source
         +string kind
@@ -92,7 +89,6 @@ classDiagram
     class RulesFile {
         <<proposed, only you write>>
         +int version
-        +int maxRunning
         +Rule[] rules
     }
     class Rule {
@@ -103,8 +99,8 @@ classDiagram
         +string repo
         +string[] secrets
         +string teamLeadModel
-        +number costCapUsd
         +int perDay
+        +number costTargetUsd
     }
     class Verdict {
         <<enumeration>>
@@ -129,18 +125,21 @@ classDiagram
         +string commit
     }
 
-    StartCard ..> Grant : holds
-    ChildRegistryEntry --> Grant : granted
-    ChildRegistryEntry --> ClosedAs : ends as
-    PipeMessage <|-- ChiefMessage
-    PipeMessage <|-- Snapshot
-    PipeMessage <|-- Outcome
-    ChiefMessage --> Grant : start carries
-    Snapshot "1" o-- "0..*" AskItem : items
-    Outcome ..> ChiefMessage : answers
-    InboxEntry ..> Snapshot : built from
+    OrchestratorRecord --> ClosedAs : ends as
+    OrchestratorRecord --> Grant : holds
+    StartCard ..> OrchestratorRecord : a confirm makes
+    OrchestratorRecord "1" o-- "0..*" OwnedRecord : owns
+    OrchestratorRecord "1" o-- "0..*" BoardPostPayload : posts
+    OwnedRecord <|-- TeamLeadRecord
+    OwnedRecord <|-- TeamLeadStartRecord
+    OwnedRecord <|-- AttentionItem
+    OwnedRecord <|-- HeldPost
+    OwnedRecord <|-- WakeOutboxEntry
+    EngineerQuestion ..> AttentionItem : opens
+    OrchestratorRecord ..> TeamLeadRoute : stops at the cost target
+    InboxEntry ..> AttentionItem : built from
     InboxEntry --> InboxList : sits in one
     RulesFile "1" o-- "0..*" Rule
     Rule --> Verdict : gives
-    Rule ..> Grant : may give with no card
+    Rule ..> OrchestratorRecord : may start with no card
     KitPackage "1" o-- "1..*" ManifestEntry : manifest
