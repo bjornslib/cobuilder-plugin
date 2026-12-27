@@ -138,8 +138,8 @@ The studio is the first team-lead machine, and no other one is built.
   from the laptop. The tunnel does not stop the guard, so the page loses its
   connection when the studio stops.
 - If the guard loop dies, or the stop command fails, only auto-sleep remains.
-  Auto-sleep did not fire after ssh sessions, so the studio can then cost money
-  until a person stops it.
+  Auto-sleep did not fire after ssh sessions, and a running loop can hold the
+  studio awake. So the studio can then cost money until a person stops it.
 - The sleep rule can keep one start awake for more than 4 hours. The time after
   4 hours can then be billed. The engineer accepts this cost.
 - A program that a dead ssh session left running holds the studio until it ends.
@@ -151,11 +151,15 @@ The studio is the first team-lead machine, and no other one is built.
 - The studio must hold a model key with credit on an active line of `.env`.
 - The laptop keepalive and its test go away.
 
+## Measured in slice 32
+
+A loop that writes a beat file each minute holds the studio awake. A stop during
+writes left a SQLite store whole, and it lost the writes of the last seconds. So
+the guard ends the Durable host and waits before it stops the studio.
+
 ## Not decided
 
-- If a beat file holds the studio awake against auto-sleep. The first slice
-  measures it on a clean start. If it does not, the design comes back to the
-  engineer.
+- How long the guard waits so that no record is lost. Slice 37 measures it.
 
 ## Value delivered
 

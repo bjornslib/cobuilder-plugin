@@ -1,14 +1,14 @@
 {
   "schema_version": "1.5",
-  "built_at": "2026-12-27T03:08:41Z",
+  "built_at": "2026-12-27T04:37:53Z",
   "sources": {
-    "git_head": "ae31949fd82b952060859dbeca4a09800376ee29",
+    "git_head": "62cbe98c247745d4102be5e79e477965935467cf",
     "trees": {
-      "docs/architecture/adr": "sha256:69942c8fcdb155c91a97fda5ac81b5437b3d9ca78695808c0fba3f5fbf7dea53",
+      "docs/architecture/adr": "sha256:0b47e0d512a955c9e25b0fdceced71664c19587d23687e82fcd280788e44db9b",
       "docs/architecture/designs": "sha256:8590b2133e4a37c0d86e4ff0f4afeac392ffa2edbe6a39004680913afbe05a43",
       "docs/architecture/contexts": "sha256:28bcc5a0ee177e0d4a18674901089fffb79aba17b3f9dfbfef98180c1ef522f7",
-      "docs/plans": "sha256:3eb2c28b97e255789792b216aac08cb354b98ffb05ecd90e7fb44c196c05f9a2",
-      ".cobuilder/rubrics": "sha256:3f9e4628728e3405f4b6b75c6fd94d58715928431005f7f5eaa067981d47b86a"
+      "docs/plans": "sha256:e9d4c4daa940b6eeb7a47db15be90bd25124b3e7ad8563ae457a9cee496f3abd",
+      ".cobuilder/rubrics": "sha256:a6171232c2c4803e894cfe5b136a7186f724d9c1b7837e75451d38c16471800e"
     }
   },
   "entities": {
@@ -10484,9 +10484,9 @@
         "n": 32,
         "title": "The beat file keeps the studio awake",
         "ends_with": "A record of a clean start with no connection shows if a beat holds the studio awake past its auto-sleep time, and if the store survives a stop.",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
       },
       {
         "id": "priority-dev-board/33",
@@ -10496,7 +10496,7 @@
         "ends_with": "On the studio, a sandboxed lead meets a goal with no ssh to itself, and its environment names no host key. One scenario still passes over ssh.",
         "score": "—",
         "attempts": 0,
-        "state": "planned"
+        "state": "in_progress"
       },
       {
         "id": "priority-dev-board/34",
@@ -18570,7 +18570,7 @@
       },
       "priority-dev-board": {
         "stage_source": "tracker",
-        "next_ready": "priority-dev-board/32",
+        "next_ready": null,
         "pull_requests": []
       },
       "priority-dev-cc-plugin": {
