@@ -1,8 +1,10 @@
+import { spawn } from "node:child_process";
 import { realpathSync } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { resolve, sep } from "node:path";
-import type { TeamLeadMachine } from "../team_lead_machine/team_lead_machine.ts";
+import type { ProcessPort } from "../../../core/host_ports.ts";
+import type { LeadProcess, TeamLeadMachine } from "../team_lead_machine/team_lead_machine.ts";
 
 /** The `open` that a fake team lead machine calls. The test injects it, so no program starts and no connection opens. */
 export type FakeOpen = (connection: object, options: Parameters<TeamLeadMachine["open"]>[0]) => ReturnType<TeamLeadMachine["open"]>;
@@ -46,5 +48,75 @@ export function fakeTeamLeadMachine(folder: string, connection: object, open: Fa
 		makeFolder: overrides.makeFolder ?? (async (path: string) => {
 			if (underTemp(path)) await mkdir(path, { recursive: true });
 		}),
+	};
+}
+
+const TIMED_OUT = 124;
+
+/**
+ * A team lead machine that runs each program with node:child_process, and makes each folder with mkdir.
+ * It answers the same cases as the real daemon: output, exit code, timeout (exit 124 and `timed out after <ms> ms` on stderr, as `machinePort` gives), and a folder that cannot be made.
+ * Unlike the daemon, it runs each program with the environment of the test.
+ */
+export function standInTeamLeadMachine(folder: string): TeamLeadMachine {
+	return {
+		folder,
+		ports: { run: (argv, options) => runToEnd(argv, folder, options) },
+		open: async (o) => startProgram(o),
+		makeFolder: async (path) => {
+			await mkdir(path, { recursive: true });
+		},
+	};
+}
+
+type RunResult = Awaited<ReturnType<ProcessPort["run"]>>;
+
+function runToEnd(argv: readonly string[], cwd: string, options: Parameters<ProcessPort["run"]>[1]): Promise<RunResult> {
+	let resolveRun!: (result: RunResult) => void;
+	let rejectRun!: (error: unknown) => void;
+	const promise = new Promise<RunResult>((resolve, reject) => {
+		resolveRun = resolve;
+		rejectRun = reject;
+	});
+	const child = spawn(argv[0] as string, argv.slice(1), { cwd, env: { ...process.env, ...options.env }, stdio: ["pipe", "pipe", "pipe"] });
+	let stdout = "";
+	let stderr = "";
+	let timedOut = false;
+	child.stdout.setEncoding("utf8").on("data", (chunk: string) => (stdout += chunk));
+	child.stderr.setEncoding("utf8").on("data", (chunk: string) => (stderr += chunk));
+	child.stdin.end();
+	const timer = setTimeout(() => {
+		timedOut = true;
+		child.kill();
+	}, options.timeoutMs);
+	child.once("error", (error) => {
+		clearTimeout(timer);
+		rejectRun(error);
+	});
+	child.once("close", (code) => {
+		clearTimeout(timer);
+		resolveRun({ exitCode: timedOut ? TIMED_OUT : (code ?? 1), stdout, stderr: timedOut ? `${stderr}timed out after ${options.timeoutMs} ms` : stderr });
+	});
+	return promise;
+}
+
+function startProgram(o: Parameters<TeamLeadMachine["open"]>[0]): LeadProcess {
+	const child = spawn(o.argv[0] as string, o.argv.slice(1), { cwd: o.cwd, stdio: ["pipe", "pipe", "ignore"] });
+	child.stdout.on("data", (bytes: Buffer) => o.onStdout(bytes));
+	const exited = new Promise<number>((resolve, reject) => {
+		child.once("error", reject);
+		child.once("close", (code) => resolve(code ?? 1));
+	});
+	return {
+		write: (text) => {
+			child.stdin.write(text);
+		},
+		closeStdin: () => {
+			child.stdin.end();
+		},
+		close: () => {
+			child.kill();
+		},
+		exited,
 	};
 }
