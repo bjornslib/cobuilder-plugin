@@ -1,0 +1,143 @@
+// ui-spec.jsonc for chief-orchestrator: the new parts of the priority.dev web page.
+// No mockup exists. Gate 2b is pending. interaction-design.md carries each state and transition.
+// Each component is plain DOM in engineer_channels/web_page. "existing" extends a current component. "custom" is new.
+// Colours name variables of page_style.css. No literal colour value appears.
+{
+  "metadata": {
+    "name": "PriorityDevChiefPage",
+    "description": "Chief page, inbox lists, views, start card, limits, and cost target.",
+    "route": "/",
+    "version": "0.1",
+    "source": {"tool": "none", "hasHtmlCss": false, "approved": "nothing"},
+    "research": {
+      "step2": "local only",
+      "reason": "The page is plain DOM and CSS. No component library is installed."
+    }
+  },
+  "layout": {
+    "type": "page",
+    "structure": {
+      "container": "body grid: header 40px, banner, main",
+      "content": "main grid 250px 1fr 340px, as today",
+      "grid": "centre column: inbox pane, grab bar, conversation"
+    },
+    "responsive": {
+      "sm": "No phone layout. Each new part wraps inside 390 px of its own width.",
+      "md": "Under 1100 px: 190px 1fr 250px, as today.",
+      "lg": "1100 px and over: 250px 1fr 340px.",
+      "xl": "The centre grows."
+    }
+  },
+  "sections": [
+    {"id": "orchestrators", "description": "Left column of the Work view", "layout": "the .col scroll region",
+     "components": ["OrchestratorRow", "CostField", "StopButton"]},
+    {"id": "inbox", "description": "Top pane of the Work view", "layout": "tabs, then a scroll list",
+     "components": ["InboxTabs", "InboxEntry", "StartCard", "EntryAction", "ReminderControl"]},
+    {"id": "views", "description": "Board and Conversations tabs", "layout": "choice row, then the current view",
+     "components": ["BoardChoice"]},
+    {"id": "settings", "description": "Settings tab", "layout": "the form of openrig-borrowings E7",
+     "components": ["LimitFields"]}
+  ],
+  "components": [
+    {
+      "name": "OrchestratorRow",
+      "description": "One orchestrator with its goal, state, and open items",
+      "source": "custom",
+      "props": {"name": "string", "kind": "'chief' | 'co'", "goal": "string", "openItems": "number", "selected": "boolean"},
+      "interaction": {"states": ["default", "hover", "focus-visible", "pressed", "selected", "loading", "error", "empty", "transient"]},
+      "tokens": {"border": "--border", "selected": "--accent", "surface": "--surface-selected", "error": "--status-error"},
+      "slices": [9, 15]
+    },
+    {
+      "name": "InboxTabs",
+      "description": "Five lists with counts",
+      "instances": 5,
+      "source": "custom",
+      "props": {"current": "'decide' | 'read' | 'working' | 'reminder' | 'handled'", "counts": "Record<InboxList, number>"},
+      "interaction": {"states": ["default", "hover", "focus-visible", "pressed", "selected", "error", "empty"]},
+      "tokens": {"border": "--border", "selected": "--accent"},
+      "slices": [10, 13, 14, 15]
+    },
+    {
+      "name": "InboxEntry",
+      "description": "One entry with its source and text as data",
+      "source": "existing",
+      "extends": "the item card of digest_pane.js",
+      "props": {"entry": "InboxEntry"},
+      "interaction": {"states": ["default", "focus-visible", "selected", "disabled", "loading", "error", "empty", "transient"]},
+      "tokens": {"border": "--border", "warn": "--status-warn", "error": "--status-error"},
+      "slices": [10, 13]
+    },
+    {
+      "name": "StartCard",
+      "description": "Names before Confirm",
+      "source": "custom",
+      "props": {"card": "StartCard", "hash": "string"},
+      "interaction": {"states": ["default", "focus-visible", "disabled", "loading", "error", "transient"]},
+      "tokens": {"border": "--status-warn", "error": "--status-error"},
+      "slices": [2, 18]
+    },
+    {
+      "name": "EntryAction",
+      "description": "Answer, Allow, Deny, Dismiss, Confirm, Reject, Raise, Stop",
+      "source": "existing",
+      "interaction": {"states": ["default", "hover", "focus-visible", "pressed", "disabled", "loading"]},
+      "tokens": {"border": "--border", "hover": "--accent", "ring": "--ring"},
+      "slices": [2, 10, 19]
+    },
+    {
+      "name": "ReminderControl",
+      "description": "Later and Mark read",
+      "source": "custom",
+      "props": {"key": "string", "due": "number?", "remindAt": "number?", "snoozedUntil": "number?"},
+      "interaction": {"states": ["default", "hover", "focus-visible", "pressed", "selected", "disabled", "loading", "error", "empty", "transient"]},
+      "tokens": {"border": "--border", "hover": "--accent"},
+      "slices": [13, 14]
+    },
+    {
+      "name": "CostField",
+      "description": "Spend and optional target of one goal",
+      "source": "custom",
+      "props": {"spendUsd": "number", "targetUsd": "number?", "uncounted": "string[]"},
+      "interaction": {"states": ["default", "hover", "focus-visible", "selected", "disabled", "loading", "error", "empty", "transient"]},
+      "tokens": {"bar": "--accent", "over": "--status-error"},
+      "slices": [18, 19]
+    },
+    {
+      "name": "LimitFields",
+      "description": "Two number fields",
+      "instances": 2,
+      "source": "custom",
+      "props": {"maxOrchestrators": "number?", "wakeCap": "number?"},
+      "interaction": {"states": ["default", "focus-visible", "disabled", "loading", "error", "empty", "transient"]},
+      "tokens": {"border": "--border", "error": "--status-error"},
+      "slices": [17]
+    },
+    {
+      "name": "BoardChoice",
+      "description": "Which orchestrator the view shows",
+      "source": "custom",
+      "props": {"orchestrators": "string[]", "current": "string"},
+      "interaction": {"states": ["default", "hover", "focus-visible", "pressed", "selected", "loading", "error", "empty"]},
+      "tokens": {"border": "--border", "selected": "--accent"},
+      "slices": [9, 12]
+    },
+    {
+      "name": "StopButton",
+      "description": "Stops one co-orchestrator after a second press",
+      "source": "custom",
+      "props": {"name": "string", "teamLeads": "number"},
+      "interaction": {"states": ["default", "hover", "focus-visible", "pressed", "selected", "disabled", "loading", "error"]},
+      "tokens": {"text": "--status-error", "ring": "--ring"},
+      "slices": [4]
+    }
+  ],
+  "interactions": {
+    "timing": {"--motion-fade": "200ms", "--hold-poll": "2000ms", "--hold-send-timeout": "10000ms", "--hold-ack": "1800ms"},
+    "rules": [
+      "A decision is never in the read list",
+      "An answer holds the entry key and the typed words only",
+      "A closed entry moves focus to the next entry"
+    ]
+  }
+}

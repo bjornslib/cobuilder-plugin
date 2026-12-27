@@ -1,47 +1,128 @@
-# Product: openrig-borrowings, epics E0 and E1
+# Product: openrig-borrowings on the board branch
 
-Grounded in `docs/architecture/designs/openrig-borrowings/intent.json` and
-ADR-0059. The `consult` tool is not in this session, so project memory was not
-asked.
+Grounded in `docs/architecture/designs/openrig-borrowings/intent.json`, ADR-0059,
+and ADR-0060. This document covers epics E0 to E8. The facts come from reading the
+code of this branch and the plans of `design/priority-dev-board` on 2026-12-27. No
+live host ran. The board plan slices 26 to 38 are not built.
+
+Epic E0 is built on this branch and not on the board branch. A second security
+check found gaps in it. Slice 1 closes them.
 
 ## Problem
 
-Two faults can hurt you today.
+The team lead record of the board branch saves each team lead, and a tool starts a
+stopped one again. These faults are left.
 
-- The orchestrator writes the task of a team lead. A name in that task gives the
-  team lead one of your secrets, or your GitHub token, even when you did not
-  name it.
-- A host restart forgets every team lead. The page shows none. You cannot send
-  them a message. Work that finished while the host was down is never read.
+**Who gets a secret**
+
+- A Board notice can reach the orchestrator in a turn that you started. It can
+  make a new team lead take a name that you gave earlier.
+- A forwarded Telegram message, or a bot message, counts as your input. It can
+  start a team lead with a name that you gave earlier.
+- A tool result can do the same. So can a refused start that runs again when you
+  type "thanks".
+
+**What one team lead can do to another**
+
+- Repo jobs share one mirror that each team lead can write. A git hook there can
+  read the secret of a later team lead.
+- `inspect_workspace` reads the folder that the session file names. A team lead
+  can rewrite that name.
+- A record from before the grant rule can hold a name that only a model wrote. A
+  restart uses it.
+- A team lead can put a link where its session file is. The host then reads any
+  file that the host user can read.
+
+**What you cannot see or set**
+
+- A stopped team lead takes no steer until the orchestrator starts it again.
+- A team lead that starts again uses the model that the host has now.
+- Work that finished while the host was down is never read. A lost steer is not
+  reported. The same task can start a second team lead.
+- A question to you can scroll away, and it closes with no stated reason.
+- No report says what happened in a day. You cannot read what a team lead did.
+- A team lead can say done when a check would fail.
+- You set a model or a repo with a command line flag only.
+- You cannot give a colleague the set up of a job.
 
 ## Success metric
 
-- After a host restart, each started team lead is listed and takes a message
-  again. Target: all of them.
-- A secret or a token reaches a team lead only when a message of yours names it.
-  Target: every start.
+- A team lead gets a secret or a repo only from your starting message, a press, or
+  the command line. Target: every start.
+- No team lead reads a file that another team lead can change in a shared place.
+  Target: every repo job.
+- After a host restart, each started team lead takes a steer on its own session
+  and model. Target: all of them.
+- Each closed question shows one reason. Target: all of them.
 
-The tests of each slice measure both. The restart report of slice 5 measures the
-first one on the real machine.
+The tests of each slice measure these. Slice 11 measures the third one on the real
+machines.
 
 ## Announcement: the blog post before the feature
 
-A team lead now gets only the secrets and the repo that you name. If the
-orchestrator adds one, nothing starts, and the reply says which name. Team leads
-now survive a host restart. Each one is still listed, and the first message to it
-wakes it on the same work. Work that finished while the host was down is read
-once. If a run was cut off, you are told once.
+A team lead now gets only what your message names. When the orchestrator asks for
+more, the page shows you the task and the names, and you press Allow or Deny. Each
+repo job has its own clone. Your team leads come through a restart, and a steer
+wakes a stopped one. Every question stays on the page until it closes, and the page
+shows why. A daily report tells you what ran and what was sent without you.
 
 ## Screens
 
-no UI change
+The page of the board branch has the tabs Work, Conversations, and Board. These
+epics add the tabs Day report and Settings. They also add a grant item, a closed
+list, a team lead view, and a team file dialog. See `interaction-design.md`.
+
+## Order
+
+Security comes first: E0, then E8, then the safe session read of E1. Then come the
+rest of E1, E7, E2, E3, E4, E5, and E6.
 
 ## Questions for this gate
 
-The engineer approved both proposals.
+Each has a proposal. With no answer, nothing is built from this plan.
 
-1. After a restart a team lead shows `lost link` until a message wakes it. The
-   page already has that status. A new `parked` status needs an interaction
-   design first. Proposal: keep `lost link`.
-2. Team leads never leave the list. An "End team lead" control is not in these
-   epics. Proposal: decide it after E1.
+1. Should a reply or a steer of the orchestrator to a stopped team lead start it
+   at once? Proposal: yes. A Board post that only names it does not start it.
+2. After a restart, a stopped team lead shows `lost link` until something starts
+   it. Should it keep that word? Proposal: yes. The word needs a state read that
+   the page gets in slice 21.
+3. **The grant rule.** A new team lead gets only what the message that started the
+   turn names. Each other case waits for a press by you. A forwarded or bot message
+   is never your input. Proposal: yes. Slices 1 and 2 build it.
+   - A second lead after the first one stops needs a press. The scenario
+     `peer-thread.json` does this.
+   - A name that you typed before the upgrade, or gave with `--team-lead-task`,
+     needs a press.
+   - A name in a message that you send while the orchestrator works needs a press.
+   - ADR-0059 says today that each name that you gave before stays usable. It also
+     records that one orchestrator may use the access of another. Under this rule,
+     that use needs a press.
+4. May a press give a name that you never typed? Proposal: yes, for any name that
+   the vault holds. The item then says "you never named it".
+5. Must a host with team leads always run with `--sandbox`? Proposal: yes. Without
+   it, a team lead and the inspector can read the vault and the host files.
+6. What happens to repo jobs and records from before the fixes? Proposal: an old
+   repo job does not start again. Each other old record starts with no secret.
+7. The studio stops itself when idle (board slice 37). What happens to a day report
+   whose time passes while it is stopped? Proposal: the host sends it at the next
+   start. A report never keeps the studio awake.
+8. Each studio start would open one silent stop item for each team lead that is not
+   done. Proposal: a team lead gives no silent item until it runs again.
+9. A team lead can likely read the model keys after a restart, through a file that
+   it writes in its own folders. Nobody has tested this. Proposal: test it in the
+   live run of slice 3, and plan a slice only if it is true.
+
+## Defaults that carry over
+
+You agreed with these on 2026-12-27 on the earlier design. This plan keeps them.
+
+| Choice | Default |
+|---|---|
+| Silent stop time | 30 minutes, fixed |
+| Day report time | The `--report-at` flag, in host local time |
+| Day report send | With no `--telegram-all-jobs`, each allowed sender gets it. A crash during a send gives no resend |
+| Team file confirm | It grants the repo and the secrets on the card. A repo in the Settings list does not count |
+| Telegram answer | `#N` and your words. A forwarded message answers no item |
+| Team file fields | Only `version`, `name`, and `goal` are required |
+| Page | Proposals P1 and P3 to P11 of the interaction design, with no phone layout |
+| Team leads list | A team lead never leaves it |

@@ -119,7 +119,8 @@ serve every orchestrator. So one orchestrator may use the access of another, and
 no wake needs a press for that. The engineer chose this on 2026-12-27. A post
 still cannot make an orchestrator start a new team lead with a secret. The start
 of a co-orchestrator counts as a turn of the engineer, from the card that he
-confirmed or the rule that he wrote.
+confirmed or the rule that he wrote. Under the stricter grant rule that ADR-0059 proposes, a new team
+lead that uses the access of another also needs a press.
 
 **Owner on each record.** Team lead records, attention items, held posts, wake
 entries, and start records get the id of their orchestrator. A press on a held
