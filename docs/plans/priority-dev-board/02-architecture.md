@@ -1,4 +1,4 @@
-# Architecture: priority-dev-board, epic E1
+# Architecture: priority-dev-board, epics E1 to E9
 
 Grounded in `docs/architecture/designs/priority-dev-board/contracts.md` and
 ADR-0056. Each line is a prediction until the spike confirms it.

@@ -3,6 +3,7 @@
   "title": "The orchestrator and the team leads talk through Durable boards, with a bridge for the Pi sessions",
   "adr": "ADR-0056",
   "adrs": [
+    "ADR-0057",
     "ADR-0054",
     "ADR-0053",
     "ADR-0055",
@@ -93,6 +94,13 @@
       "slug": "peer-thread-proof",
       "title": "Peer thread proof: a live run with two team leads on one repo shows a blocker thread with a reply from the other lead.",
       "outcome": "Two team leads exchange a blocker and a reply in one thread, and a scenario repeats the live run.",
+      "branch": null
+    },
+    {
+      "id": "E9",
+      "slug": "studio-host",
+      "title": "Studio host: the team works with the laptop closed, and the studio stops when the team has nothing to do.",
+      "outcome": "The host runs on the studio and starts its team leads there. It stays awake while work runs, for 2 hours after it, and for up to 8 hours while a lead waits. Then a guard stops the studio. An answer to a stopped lead starts it again. One laptop command opens the web page. ADR-0057 holds the design.",
       "branch": null
     }
   ],

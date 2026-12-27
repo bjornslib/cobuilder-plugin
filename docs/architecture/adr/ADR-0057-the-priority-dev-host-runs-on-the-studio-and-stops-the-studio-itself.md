@@ -41,6 +41,7 @@ related_decisions:
 related_concerns: []
 history:
   - { state: tentative, date: 2026-12-27, note: "The engineer approved the move of the host, the heartbeat, and the sleep rule of 2 hours and 8 hours. The agent proposed that the studio stops itself after the measurement." }
+  - { state: tentative, date: 2026-12-27, note: "The engineer accepts that a wait can cost money. He is on the free plan with credits from a paid plan. The team stays on his one studio, and a second studio can come later." }
 maps_to:
   context: cobuilder-priority
   modules: [priority-dev/hosts/durable/engineer_channels, priority-dev/hosts/durable/stop_delivery]
@@ -121,8 +122,8 @@ stopped team lead starts that lead again on its session file, then sends.
 - If the guard loop dies, or the stop command fails, only auto-sleep remains.
   Auto-sleep did not fire after ssh sessions, so the studio can then cost money
   until a person stops it.
-- The sleep rule can keep one start awake for more than 4 hours. On the free
-  plan, the time after 4 hours can then be billed.
+- The sleep rule can keep one start awake for more than 4 hours. The time after
+  4 hours can then be billed. The engineer accepts this cost.
 - A program that a dead ssh session left running holds the studio until it ends.
 - The host and the team leads share one machine. The sandbox hides the host
   files and processes. A team lead can reach the port of the web page, and only
@@ -137,8 +138,6 @@ stopped team lead starts that lead again on its session file, then sends.
 - If a beat file holds the studio awake against auto-sleep. The first slice
   measures it on a clean start. If it does not, the design comes back to the
   engineer.
-- The plan of the engineer. On the free plan, the guard can stop the studio
-  before the fourth hour of each start. That ends each running team lead.
 
 ## Value delivered
 
