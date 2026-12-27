@@ -11,7 +11,7 @@ sequenceDiagram
     participant W as Wake outbox
     participant L as Team lead of B (Pi)
 
-    Note over H,W: One Durable host and one SQLite store. Co-orchestrator A runs already
+    Note over H,W: One Durable host on the studio and one SQLite store. Co-orchestrator A runs already
 
     E->>P: name a goal
     P->>H: your words
@@ -21,8 +21,9 @@ sequenceDiagram
     E->>P: Confirm
     P->>H: confirm the hash
     H->>H: check the hash and the count (default 5)
-    H->>B: new conversation with the goal and the grant
+    H->>B: new conversation, with record and card in one commit
     H->>D: board family of B, then board targets both ways
+    H->>B: start message with the goal and the names
     Note over H,D: Each orchestrator gets a write target on the boards of the others
     B->>H: start_team_lead
     H->>L: start
@@ -33,13 +34,18 @@ sequenceDiagram
     W->>D: post and wake entry in one commit
     W->>W: resolve each name to a conversation
     W->>G: board-steer with fixed text, decided for owner B
-    opt the team lead waits on you
-        G-->>P: item of B: allow the wake
-        E->>P: Allow
-        P->>H: press
-        H->>G: send the fixed text
+    alt the team lead does not run
+        H->>B: one input: your team lead is stopped and a post names it
+        B->>G: steer, which starts it first
+    else the team lead runs
+        opt the team lead waits on you
+            G-->>P: item of B: allow the wake
+            E->>P: Allow
+            P->>H: press
+            H->>G: send the fixed text
+        end
+        G->>L: Read board thread X
     end
-    G->>L: Read board thread X
     L->>D: read the thread on the board of B
     L->>W: reply on the board of B, notify /root/A
     Note over L,W: Each team lead call goes through the board bridge and its seat
@@ -48,7 +54,7 @@ sequenceDiagram
     W->>A: one board-data input, with the board id
     Note over A,W: A wakes once
 
-    L->>H: raise_blocker to engineer (PROPOSED)
+    L->>H: raise_blocker to engineer (PROPOSED value of to)
     H->>H: open an item, owner B
     H-->>P: one entry in your decide list
     E->>P: answer
@@ -63,4 +69,13 @@ sequenceDiagram
         Note over H,L: Later, the goal reaches the target
         H->>L: stop the running turn (route stop call)
         H-->>P: item of B: cost target reached
+    end
+
+    opt the studio stops and starts again
+        Note over H,L: Each team lead process ends. The last writes can be lost
+        H->>H: read the open orchestrator records (PROPOSED)
+        H->>B: prompt, tools, model, and team lead records again
+        H->>D: board targets again
+        H->>H: resume turns and drain waiting wakes
+        B->>G: steer, which starts its team lead on its session
     end

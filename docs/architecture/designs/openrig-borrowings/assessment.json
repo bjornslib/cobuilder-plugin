@@ -3,8 +3,8 @@
   "verdict": "concerns",
   "risk_tier": "medium",
   "regret_risk": "If the team lead state copies facts that the Durable documents already hold, the two will drift. Then the daily report, the shown status, and the done mark can disagree, and the engineer stops trusting all three. The escape is to derive every field that can be derived, and to store only what cannot.",
-  "summary": "The design is placed on design/priority-dev-board. That branch saves team lead records, restarts a lead, and holds a waiting state, so E1 gets smaller. The grant epic E0 is built in part, and a second check found a gap.",
-  "sensible": "Yes, mostly. The gaps are in the current host: team leads live only in memory, asks can scroll away, and no view shows a team lead's own work. These are host concerns, in the priority-dev host that ADR-0054 decided. The risk is scope: eight epics are a program, and each epic must stand alone.",
+  "summary": "The design starts from the end state of board E8 and E9. The host there saves team lead records, restarts a lead, and runs the team on the studio. So E1 gets smaller, and the isolation epic matters more.",
+  "sensible": "Yes, mostly. The gaps are in the host: asks can scroll away, no view shows a team lead's own work, and one team lead can reach another. These are host concerns, in the priority-dev host that ADR-0054 decided. The risk is scope: eight epics are a program, and each epic must stand alone.",
   "maintainability": "It helps if every view is a fold of the same records. The invariant is that code computes every count and state that the engineer sees, and each line links to a record. It hurts if a second copy of state appears.",
   "pattern": "A valuable new pattern for this repo. ADR-0056 already covers messages between agents, so this design adds no agent-to-agent channel. It extends attention items and ADR-0054 views instead of adding a queue.",
   "constraint_introduced": "Code builds every state, count, and daily line that the engineer sees, from records that the host keeps. A model never writes them.",
@@ -24,7 +24,7 @@
       "severity": "low",
       "title": "The reply rule is the engineer's recorded decision, and this design leaves it alone",
       "detail": "ADR-0054 records that the orchestrator answer score does not gate the rule orchestrator-reply. The scores are 0.550 untuned and 0.538 tuned against a 0.60 bar, and both 95 percent intervals include 0.60.",
-      "cites": "ADR-0054, ADR-0055, abort gate 2 of ADR-0054",
+      "cites": "ADR-0054, ADR-0064, abort gate 2 of ADR-0054",
       "mitigation": "None in this design. The day report lists each unpressed reply, so the engineer can check them."
     },
     {
@@ -32,9 +32,9 @@
       "id": "F3",
       "severity": "medium",
       "title": "The team lead state is a precondition for the other epics",
-      "detail": "Team lead refs, newest readings, and start data live in process memory. The start documents are written and not read back at start. A restart also ends each team lead process, so a listed lead is not a live one.",
-      "cites": "ADR-0054, district priority-dev/hosts/durable",
-      "mitigation": "Build E1 after E0. Reload the records at start, and mark each item of a dead lead."
+      "detail": "The host now saves team lead records and the newest readings. It does not save the model, and it does not read back a start document. A restart ends each team lead process, so a listed lead is not a live one.",
+      "cites": "ADR-0056, district priority-dev/hosts/durable",
+      "mitigation": "Build E1 after E0 and E8. Add the fields to the record that exists."
     },
     {
       "kind": "prediction",
@@ -51,7 +51,7 @@
       "severity": "medium",
       "title": "A team file is untrusted input",
       "detail": "Its goal text reaches the orchestrator model. A closed schema stops policy, decider, command, and value fields, but cannot judge free text.",
-      "cites": "ADR-0054, ADR-0055",
+      "cites": "ADR-0054, ADR-0064",
       "mitigation": "Show the whole goal text and every secret name on a card. Start only on a confirmation bound to the file hash."
     },
     {
@@ -68,9 +68,9 @@
       "id": "F7",
       "severity": "high",
       "title": "By default, the files of a team lead sit under /tmp",
-      "detail": "With no --jobs-root, the web host takes its session folder and work folder from two probe constants under /tmp on the team lead machine. A reboot or a cleanup can remove them, and then no restore can work. The sandbox also mounts /tmp as a memory folder, so sub agent worktrees, sub agent transcripts, and long command output are lost at each restart. This is read from the code and the packages. The cobuilder-priority record now lists the probe imports of the web host as broken.",
+      "detail": "With no --jobs-root, the web host takes its session folder and work folder from two constants under /tmp on the team lead machine. Only a host over ssh with no sandbox can run so today. A reboot or a cleanup can remove them, and then no restore can work. The sandbox also mounts /tmp as a memory folder, so sub agent worktrees, sub agent transcripts, and long command output are lost at each restart. This is read from the code and the packages. The cobuilder-priority record now lists the probe imports of the web host as broken.",
       "cites": "ADR-0054, district priority-dev/hosts/durable",
-      "mitigation": "Require --jobs-root on a disk folder. Bind a job folder at /tmp in the sandbox."
+      "mitigation": "Require --sandbox, which requires --jobs-root. Bind a job folder at /tmp in the sandbox."
     },
     {
       "kind": "prediction",
@@ -78,7 +78,7 @@
       "severity": "medium",
       "title": "A list of repos on the web page must not become a grant path",
       "detail": "If a listed repo counts as named, a task of the orchestrator can start a repo job for it with no message of the engineer. The list therefore only limits, until the engineer says otherwise.",
-      "cites": "ADR-0055, ADR-0060, district priority-dev/hosts/durable",
+      "cites": "ADR-0060, district priority-dev/hosts/durable",
       "mitigation": "The list limits. A message of the engineer still names the repo."
     },
     {
@@ -115,7 +115,7 @@
       "title": "A team lead can make the host read a file outside its sandbox",
       "detail": "The host runs cat on the session file outside the sandbox, and priority read opens the same path. The sandbox lets the team lead write that folder, so a link there gives the content of any file that the studio user can read. This is in the code today. It was read from the code and not run.",
       "cites": "ADR-0054, district priority-dev/hosts/durable",
-      "mitigation": "Read a session file only with an open that refuses a link, and give priority read a copy that no team lead can write."
+      "mitigation": "Read a session file only with an open that refuses a link, and give priority read a copy that no team lead can write (slice 5)."
     },
     {
       "kind": "prediction",
@@ -123,7 +123,7 @@
       "severity": "high",
       "title": "A post inside your turn can still use an earlier secret",
       "detail": "A turn that a post starts gets nothing. A post or a tool result inside your turn, or a forwarded Telegram message, can still use a name that you gave before.",
-      "cites": "ADR-0059, priority-dev/hosts/durable/secret_sharing/secret_names_of_turn.ts",
+      "cites": "ADR-0059, priority-dev/hosts/durable/secret_sharing/engineer_grant.ts",
       "mitigation": "Take names from the message that started the turn only, ask for a press in each other case, and never count a forwarded message."
     },
     {
@@ -133,7 +133,7 @@
       "title": "Two restart paths could disagree",
       "detail": "The branch has a restart tool that starts Pi at once, and the old design started Pi at the first steer.",
       "cites": "ADR-0059, ADR-0056",
-      "mitigation": "Keep the tool, and start a stopped lead also when an answer or a steer reaches it."
+      "mitigation": "Keep the tool. The press of board slice 36, the steer, and the tool share one restart."
     },
     {
       "kind": "prediction",
@@ -149,9 +149,36 @@
       "id": "F16",
       "severity": "medium",
       "title": "The inspector binds a folder that the team lead names",
-      "detail": "The folder comes from a session header that the team lead can rewrite. Board slice 34 keeps this in its session reader.",
+      "detail": "The folder comes from a session header that the team lead can rewrite. The session reader of board slice 34 keeps this.",
       "cites": "ADR-0058, priority-dev/hosts/durable/workspace_inspection/workspace_inspection.ts",
       "mitigation": "Use the job folder that the host recorded."
+    },
+    {
+      "kind": "prediction",
+      "id": "F17",
+      "severity": "high",
+      "title": "With team leads on the host machine, a team lead can reach the files of the host",
+      "detail": "With --team-leads local, a link or a named folder of a team lead is followed on the machine of the host. It can reach the store, the page token, the .env file, and the vault. This was read from the code and not run.",
+      "cites": "ADR-0057, ADR-0059, district priority-dev/hosts/durable",
+      "mitigation": "Ship slices 4 and 5 with the other isolation slices, before new features."
+    },
+    {
+      "kind": "prediction",
+      "id": "F18",
+      "severity": "medium",
+      "title": "A studio stop ends each team lead and can lose the last writes",
+      "detail": "A studio stop can look like team leads that ended or stopped in silence. A lost write can reopen an item, repeat a Telegram message, or hide a steer that was sent.",
+      "cites": "ADR-0057, district priority-dev/hosts/durable",
+      "mitigation": "Open no such item for a studio stop, and check the session file before a resend."
+    },
+    {
+      "kind": "prediction",
+      "id": "F19",
+      "severity": "medium",
+      "title": "A studio that stays stopped loses Telegram messages",
+      "detail": "Telegram keeps a message to a bot for 24 hours at most. Nothing starts a stopped studio when a message arrives.",
+      "cites": "ADR-0057, district priority-dev/hosts/durable",
+      "mitigation": "Ask the engineer whether this is acceptable, as question 11 of the product document does."
     }
   ]
 }

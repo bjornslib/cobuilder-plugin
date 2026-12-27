@@ -1,8 +1,8 @@
-# Web page, epics E0 to E7 on the board branch: Interaction Design Specification
+# Web page, openrig-borrowings: Interaction Design Specification
 
-**Version:** 1.1
+**Version:** 1.2
 **Date:** 2026-12-27
-**Author:** drafted by an agent for Gate 2b. Not yet approved on the board branch.
+**Author:** drafted by an agent for Gate 2b. Not yet approved.
 **Product document:** `01-product.md`
 
 ---
@@ -10,13 +10,16 @@
 ## 1. Overview
 
 This document fixes what the new parts of the web page do over time. The page is the engineer channel of the Durable host.
-It carries over the version that the engineer approved on the earlier design. Version 1.1 changes only what the
-board branch and the grant rule change:
+It carries over the version that the engineer approved on the earlier design. Version 1.1 added these changes for
+the board code and the grant rule:
 
 - The page has a Board tab, so it gets five tabs.
 - Items with no team lead exist today: a held Board post.
 - A new item kind, grant, waits for a press.
 - An answer holds the item text made inert, as the built grant rule does.
+
+Version 1.2 starts from the end state of board E8 and E9. It adds no screen. It adds the cases of a studio stop and
+of a blocker that needs the engineer (Section 7.2).
 
 It covers six screens. Five have a mockup in `./mockups/`. The grant item has no mockup.
 
@@ -73,7 +76,7 @@ priority.dev
 |-- Conversations
 |   |-- Orchestrator
 |   `-- Team lead: Own session | Orchestrator entries
-|-- Board (built by the board plan, unchanged)
+|-- Board (board E6, unchanged)
 |-- Day report
 |   `-- One report for each day
 `-- Settings
@@ -709,6 +712,10 @@ of the engineer, so it gives nothing. Slices 1 and 2 test these rules.
 | Duplicate | One request id for each answer. Start this job goes inert at the first press |
 | Forwarded Telegram message | The orchestrator reads it with its `secret:` and `repo:` words inert. It gives nothing and answers no item |
 | Older Pi | "context unknown" and "cost unknown" |
+| The studio stops | The host banner, as for any host that is down. The page needs a new tunnel after the start (board slice 38) |
+| After a studio start | Each team lead row reads "lost link" until a press or a steer starts it |
+| An item is open again after a studio stop | It shows as a normal open item. The person decides again |
+| A blocker needs the engineer | A question item that names the team lead of the blocker |
 
 ### 7.3 How the designs close the contract gaps
 

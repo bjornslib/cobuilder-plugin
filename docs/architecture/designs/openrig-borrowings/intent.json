@@ -4,8 +4,8 @@
   "design_name": "openrig-borrowings",
   "authorship": "agent-generated",
   "problem": "The engineer cannot see a team lead's own work and gets no daily account. A host restart loses track of a running goal. A question to him can scroll away. He cannot share the setup of a job. Each gap weakens the trust that independent work needs.",
-  "why_now": "The engineer asked what OpenRig shows that priority.dev should take. The Durable host and web page run today. The board of ADR-0056 is built on design/priority-dev-board. These gaps sit under any further autonomy.",
-  "approach": "Build on design/priority-dev-board. Reuse its team lead records, restart tool, waiting state, and model resolution, and add only what is missing. Only your own input grants. Code builds the daily report, the session view of a team lead, and each item that waits on you. Only the host runs a done check. A closed team file carries a goal and names. The page writes the models and repos to a settings file.",
+  "why_now": "The engineer asked what OpenRig shows that priority.dev should take. The Durable host and web page run today, with the board of ADR-0056. Board E8 and E9 move the team to the studio, where the laptop can be closed. These gaps sit under that further autonomy.",
+  "approach": "Start from the end state of board E8 and E9. Reuse the team lead records, restart, waiting state, model resolution, and coding harness adapter, and add only what is missing. Only your own input grants. Code builds the daily report, the session view of a team lead, and each item that waits on you. Only the host runs a done check. A closed team file carries a goal and names. The page writes the models and repos to a settings file.",
   "alternatives": [
     {
       "option": "Goal parcels: remove the host and keep each job as a file in its worktree.",
@@ -49,7 +49,7 @@
     },
     {
       "option": "Put the model names and repos in the policy file.",
-      "rejected_because": "The policy file controls steer verdicts (ADR-0055). One bad model name could then stop every steer."
+      "rejected_because": "The policy file controls steer verdicts (ADR-0064). One bad model name could then stop every steer."
     }
   ],
   "out_of_scope": [
@@ -67,24 +67,28 @@
     "The redactor cannot hide a secret it never learned, and the session view shows tool output.",
     "A team lead can edit the tests or scripts that a done check runs.",
     "A kept closed item can block a new item for the same action, so closed items need their own record.",
-    "Board E1 and this design both change the oversight host, so their merges can collide.",
+    "Board E8 and E9 are not all built, and they change the oversight host, the press, and the launch.",
+    "With team leads on the machine of the host, a file that a team lead controls can reach the files of the host.",
+    "A studio stop ends each team lead and can lose the last writes.",
+    "A studio that stays stopped for more than 24 hours loses the Telegram messages sent to it.",
     "Goal text in a team file is model input. No schema makes free text safe.",
-    "A restart ends each team lead process. A queued steer and a running command are lost.",
+    "A host restart ends each team lead process. A queued steer and a running command are lost.",
     "Job folders on disk grow, and nothing removes them yet.",
     "The token of a repo job reaches every repo that the token allows, not only the listed ones.",
     "A sub agent model needs a copy of each built-in sub agent prompt, which can fall behind the package.",
     "The sub agent model is a default only. An agent file in the work folder wins over it."
   ],
-  "testing": "Scripted tests with a fake clock and a fake Telegram. Tests that stop real marked processes. One live run that restarts the host during a goal and kills a Pi. Tests that a repo line in a task grants no token, that a team file with a policy field fails, and that a restored team lead keeps its model.",
+  "testing": "Scripted tests with a fake clock and a fake Telegram. Tests that stop real marked processes. One live studio run with a host restart and a studio stop. Tests that a repo line in a task grants no token, that a team file with a policy field fails, and that a restored team lead keeps its model.",
   "reviewer_focus": [
     "Does a restore give a team lead the same grants and the same model?",
     "Can model text still reach a secret, a policy, or a command after the change?",
     "Does each view fail visibly when one record source is unreadable?",
     "Can a model or a team lead write the settings file?",
-    "Does any job file of a team lead still sit in a memory folder?"
+    "Does any job file of a team lead still sit in a memory folder?",
+    "Can a team lead file reach a file of the host with --team-leads local?"
   ],
   "unknowns": [
-    "Which Pi version runs on the team lead machine, for session cost and context figures.",
-    "Whether the studio host of ADR-0057, which is tentative and not built, changes how session files are read."
+    "Which Pi version runs on the studio, for session cost and context figures.",
+    "How many seconds of writes a studio stop loses, and whether the wait of the idle guard saves them."
   ]
 }

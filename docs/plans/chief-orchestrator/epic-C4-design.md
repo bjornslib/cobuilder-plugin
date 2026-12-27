@@ -9,7 +9,10 @@ A to-read list holds what needs no decision. A due date, a snooze, or a reminder
 brings an entry back. A decision is never in the read list.
 
 It depends on C3. The day report comes from `openrig-borrowings` slice 18. That
-report reads one orchestrator, so slice 13 adds the others.
+report reads one orchestrator, so slice 15 adds the others.
+
+A reminder never keeps the studio awake. The studio stops as board E9 decides, and
+a reminder that is past goes at the next start.
 
 ## Files Touched
 
@@ -17,12 +20,12 @@ All paths start at `priority-dev/hosts/durable/`.
 
 | Path | Change | Slice |
 |---|---|---|
-| `chief_inbox/inbox_entries.ts` | The `read` list | 13 |
-| `chief_inbox/inbox_marks.ts` | New: read, due, remind, and snooze times | 13, 14 |
-| `chief_inbox/inbox_route.ts` | `POST /api/inbox/due` | 13, 14 |
-| `chief_inbox/reminder_timer.ts` | New: sends each reminder once | 14 |
-| `attention_notification/attention_notifier.ts`, `telegram_delivery/telegram_outbox.ts` | A reminder message | 14 |
-| `engineer_channels/web_page/inbox_pane.js`, `page_style.css` | Mark, due, and reminder controls | 13, 14 |
+| `chief_inbox/inbox_entries.ts` | The `read` list | 15 |
+| `chief_inbox/inbox_marks.ts` | New: read, due, remind, and snooze times | 15, 16 |
+| `chief_inbox/inbox_route.ts` | `POST /api/inbox/due` | 15, 16 |
+| `chief_inbox/reminder_timer.ts` | New: sends each reminder | 16 |
+| `attention_notification/attention_notifier.ts`, `telegram_delivery/telegram_outbox.ts` | A reminder message | 16 |
+| `engineer_channels/web_page/inbox_pane.js`, `page_style.css` | Mark, due, and reminder controls | 15, 16 |
 
 ## Types & Signatures
 
@@ -52,27 +55,28 @@ The read list holds these kinds:
 | Day report | A stored report of `openrig-borrowings` slice 18 |
 
 A snooze hides an entry until its time. It never closes an item. The team lead
-still waits.
+still waits, and the sleep rule still counts that wait.
 
 ## Slice Decomposition
 
-1. **Slice 13** builds the read list and the read mark.
-2. **Slice 14** adds due dates, snoozes, reminders, and the timer. Entries with a
+1. **Slice 15** builds the read list and the read mark.
+2. **Slice 16** adds due dates, snoozes, reminders, and the timer. Entries with a
    due date show in the reminders list, the next one first.
 
 ## Test Plan
 
 | Slice | Test files | What they assert |
 |---|---|---|
-| 13 | `chief_inbox/inbox_entries.test.ts`, `web_page/inbox_pane.test.ts` | Each kind, a mark, no item with a decision in `read` |
-| 14 | `chief_inbox/reminder_timer.test.ts`, `inbox_route.test.ts` | One reminder, also after a restart, and an overdue one at the start |
+| 15 | `chief_inbox/inbox_entries.test.ts`, `web_page/inbox_pane.test.ts` | Each kind, a mark, no item with a decision in `read` |
+| 16 | `chief_inbox/reminder_timer.test.ts`, `inbox_route.test.ts` | One reminder, also after a restart, an overdue one at the start, and no beat for a timer |
 
 The tests use a fake clock.
 
 ## Risks & Open Questions
 
-- A stopped studio sends no reminder. The host sends an overdue reminder once at
-  its next start (question 5).
+- A stopped studio sends no reminder, and you may not start it for days
+  (question 5).
+- A studio stop can lose the mark that a reminder went. It then goes twice.
 - The messages of five orchestrators can fill the read list. A mark for all is not
   planned.
 - A snooze of an item can hide a team lead that waits. The working list and the

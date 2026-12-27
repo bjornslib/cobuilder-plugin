@@ -6,9 +6,9 @@ last_verified: 2026-12-27
 owner: bjoerns
 id: ADR-0059
 name: "The host keeps one record for each job and builds every view from it"
-state: approved
+state: decided
 groups: [priority-dev, observability]
-approved_by: bjornslib
+approved_by: ""
 problem: "The engineer cannot see a team lead's own work, gets no daily account, loses track of a goal at a host restart, and cannot share the setup of a job."
 decision: "The Durable host saves and restores each team lead state in one way, code builds every report and view from records, and a closed team file shares a goal and names without policy, values, or commands."
 alternatives:
@@ -34,15 +34,17 @@ forces:
   - "ADR-0054 records that the score does not gate the rule orchestrator-reply, and this design leaves that rule alone."
   - "The host is the one writer of one SQLite store (ADR-0054)."
   - "Team lead text is data, never an instruction."
-  - "A policy rule can name an endpoint and an environment variable, so a received policy is unsafe (ADR-0055)."
+  - "A policy rule can name an endpoint and an environment variable, so a received policy is unsafe (ADR-0064)."
 related_decisions:
   - {type: depends-on, target: ADR-0054}
-  - {type: depends-on, target: ADR-0055}
+  - {type: depends-on, target: ADR-0064}
   - {type: depends-on, target: ADR-0056}
   - {type: is-related-to, target: ADR-0057}
+  - {type: is-related-to, target: ADR-0058}
   - {type: is-related-to, target: ADR-0060}
 related_concerns: []
 history:
+  - { state: decided, date: 2026-12-27, note: "An agent moved the design onto the end state of board E8 and E9 and added the studio stop rule. It waits for the final approval of the engineer." }
   - { state: approved, date: 2026-12-27, note: "The engineer approved both revised designs. Secrets are central, and one orchestrator may use the access of another." }
   - { state: tentative, date: 2026-12-27, note: "Reopened by the engineer to be placed on design/priority-dev-board. That branch already saves a record of each team lead and can restart one." }
   - { state: approved, date: 2026-12-27, note: "The engineer approved the program, with every default in the gate questions." }
@@ -81,8 +83,12 @@ read of the host code found these gaps. It did not run the host.
 - A host restart ends each team lead process (ADR-0054, ADR-0056).
 - A team lead receives each `secret:NAME` in its task, and a `repo:` line adds the
   GitHub token. The orchestrator model writes the task.
-- On `design/priority-dev-board`, a board wake input can also name a secret,
-  because the grant code excludes only a team lead stop block.
+- At the first study, a board wake input could also name a secret. The grant fix
+  on this branch closed that case. A turn that the engineer starts can still use
+  an earlier name.
+
+The plan now starts from the end state of board E8 and E9. There the host runs on
+the studio, and the team leads can run on the same machine.
 
 ## Options considered
 
@@ -130,10 +136,15 @@ after a restart. Each team lead carries an environment mark, and the host stops 
 processes by that mark. The host reports a steer that Pi lost, and keeps its
 authorization record. A host stop closes each Pi first.
 
-The host reads a session file only as a normal file, never through a link.
+The host reads a session file only as a normal file, never through a link. Only
+the coding harness adapter parses it (ADR-0058).
 
-The job files of a team lead are on disk. The host requires a jobs root when it
-starts team leads, and the sandbox binds a job folder at `/tmp`.
+A studio stop ends each team lead process. The host does not count it as a team
+lead that ends by itself, or as a silent stop. The stop can lose the last writes,
+so an item can open again.
+
+The job files of a team lead are on disk. The host requires a sandbox and a jobs
+root when it starts team leads, and the sandbox binds a job folder at `/tmp`.
 
 Code builds the report, the status, and the views from records. No model writes a
 count, a state, or a daily line.

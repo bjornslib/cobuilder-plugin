@@ -39,7 +39,8 @@ classDiagram
         +string orchestratorId
     }
     class TeamLeadRecord {
-        <<existing>>
+        <<existing, gains an owner>>
+        +string noRestart
     }
     class TeamLeadStartRecord {
         <<existing>>
@@ -54,6 +55,11 @@ classDiagram
     class HeldPost {
         <<existing>>
     }
+    class RolePart {
+        <<proposed, authored file>>
+        +string role
+        +string[] tools
+    }
     class TeamLeadRoute {
         <<existing, changed>>
         +stop(childId)
@@ -64,7 +70,7 @@ classDiagram
         +string to
     }
     class EngineerQuestion {
-        <<proposed, raise_blocker to engineer>>
+        <<proposed, raise_blocker with to engineer>>
         +string question
     }
     class InboxEntry {
@@ -143,3 +149,4 @@ classDiagram
     Rule --> Verdict : gives
     Rule ..> OrchestratorRecord : may start with no card
     KitPackage "1" o-- "1..*" ManifestEntry : manifest
+    OrchestratorRecord ..> RolePart : its prompt adds

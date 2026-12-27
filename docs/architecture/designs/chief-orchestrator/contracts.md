@@ -1,7 +1,8 @@
 # Contracts: chief-orchestrator
 
-These are predictions. No code of this design exists. It builds on
-`design/priority-dev-board` and its Board contracts (ADR-0056).
+These are predictions. No code of this design exists. It starts from the planned
+end of board E8 and E9: the Board contracts (ADR-0056), the role prompts, the
+studio host (ADR-0057), and the coding harness adapter (ADR-0058).
 
 ## Tools of an orchestrator
 
@@ -14,6 +15,31 @@ These are predictions. No code of this design exists. It builds on
   orchestrator. With no `to`, the post goes to the own board.
 - `board`: reads, as today. `board_id` reads the board of another orchestrator.
 - `steer_team_lead`, `start_team_lead`: own team leads only.
+
+Two more tools come later: `finish_goal` for a co-orchestrator, and
+`stop_orchestrator` for the chief. `read_skill` is for every orchestrator.
+
+## Prompts
+
+| File in `priority-dev/agents/` | Who gets it | Tools that it names |
+|---|---|---|
+| `orchestrator.md` (board E8) | Every orchestrator | The board E8 tools, `orchestrator_directory`, `read_skill` |
+| `chief_part.md` | The chief | `propose_orchestrator`, `stop_orchestrator` |
+| `co_orchestrator_part.md` | Each co-orchestrator | `finish_goal` |
+| `team_lead.md` (board E8) | Each team lead | `board`, `raise_blocker` |
+
+The host builds each orchestrator prompt at every start. The prompt test of board
+E8 runs once for each role. Lead names and orchestrator names are one set, with
+`chief`, `root`, `orchestrator`, and `engineer` reserved.
+
+## The host on the studio
+
+| Event | Rule |
+|---|---|
+| Sleep rule of board E9 | `mustStayAwake` is unchanged. Its signs come from every orchestrator and team lead |
+| Host start | Each open co-orchestrator is restored before a turn runs or an input is sent |
+| Studio stop | Each team lead process ends. It counts as no exit, no silent stop, and no stuck goal |
+| Lost last writes | A card, an item, or a mark can be open again. A Telegram message or a steer can go twice |
 
 ## Board rules
 
@@ -28,6 +54,7 @@ These are predictions. No code of this design exists. It builds on
 | Grants | One set for the host. A post adds nothing to it |
 | Wake routing | Each name resolves to a conversation in the commit of the post |
 | Wake inputs for each day | 50 for each orchestrator, as a setting. An item opens at the cap |
+| A named team lead that does not run | No steer. Its owner gets one input |
 | Name of an orchestrator | Letters, digits, `_`, and `-` |
 
 ## Endpoints
@@ -64,12 +91,17 @@ One for each, in the document `priority.orchestrators`.
 
 ### Records that gain `orchestratorId`
 
-Team lead record, attention item, held post, wake outbox entry, start record of a
-team lead, and the payload of a `board-post` action.
+- Team lead record and start record of a team lead.
+- Attention item, held start, held post, and held steer.
+- Wake outbox entry and the payload of a `board-post` action.
+
+The start key of a team lead also holds the owner.
 
 ### Route
 
-`TeamLeadRoute` gains `stop(childId)`, which ends the running turn of a team lead.
+`TeamLeadRoute` gains `stop(childId)`, which ends the marked processes of a team
+lead and keeps its session. A stop of a co-orchestrator also sets `noRestart` on
+its team lead records (`openrig-borrowings`).
 
 ### Telegram
 
@@ -115,9 +147,9 @@ sent. A rule can hold `costTargetUsd`, and it is not required.
 
 ### Engineer question
 
-Board epic E8 plans the tool `raise_blocker {to?, problem, tried, need}`. This
-design adds the value `engineer` for `to`. The host then opens an item and marks
-the lead as waiting, as `waiting_lead` does today. While it waits, the gate asks
+Board E8 gives the tool `raise_blocker {to?, problem, tried, need}`. This design
+adds the value `engineer` for `to`. The host then writes no board thread. It opens
+an item and marks the lead as waiting, as `waiting_lead` does today. While it waits, the gate asks
 for every unpressed send to that lead, and a reply of a model does not wake it.
 Host code sends the answer of the engineer to the lead, as typed.
 
@@ -125,4 +157,5 @@ Host code sends the answer of the engineer to the lead, as typed.
 
 A Pi package: `package.json` with a `pi` key, `skills/`, `agents/`, `extensions/`,
 `scripts/`, and `shared/`. A manifest names the plugin, the version, and the
-commit of each file.
+commit of each file. The studio deploy script puts it in the Pi agent template and
+installs it there by a relative path.

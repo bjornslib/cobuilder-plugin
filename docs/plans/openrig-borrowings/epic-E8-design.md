@@ -6,16 +6,21 @@ Epic ID: openrig-borrowings/E8
 ## Scope and Intent
 
 One team lead cannot reach what belongs to another team lead or to the host. A
-security check found three faults. Each was confirmed by reading the code, and no
-exploit ran.
+reading of the code found four faults, and each is still there after board slice
+34.
 
 | Fault | Where |
 |---|---|
-| Each repo job gets the shared mirror read-write. A hook or a setting there runs in a later job, which holds its secrets | `rpc_team_lead_route.ts`, `withWritable`. `repo_git.ts`. `team_lead_launch.sh` |
-| `inspect_workspace` binds the `cwd` of a session header that the team lead writes | `workspace_inspection.ts`, `teamLeadFolder` |
-| A record saved before the grant rule keeps names that only a model wrote | `team_lead_records.ts`, then `restart` |
+| Each repo job gets the shared mirror read-write. A hook or a setting there runs in a later job, which holds its secrets | `rpc_team_lead_route.ts`, `withWritable` and `prepareRepo` |
+| `inspect_workspace` binds the `cwd` of a session header that the team lead writes | `workspace_inspection.ts`, `teamLeadFolder`, then `codingHarness.session.workFolder` |
+| The host reads session files with `cat`, outside each sandbox. A team lead can put a link there | `child_reading.ts`, `session_transcript_tool.ts`, `steer_sent_once.ts` |
+| A record saved before the grant rule keeps names that only a model wrote | `team_lead_records.ts`, `adopt` |
 
-The session file link fault belongs to E1.
+With `--team-leads local`, the team lead machine is the machine of the Durable
+host. So the second and third faults can reach the store, the page token, `.env`,
+and the vault. The model can then read them through a tool result.
+
+This is not the board E8 work, which gives each agent its role prompt.
 
 ## Files Touched
 
@@ -24,15 +29,16 @@ All paths start at `priority-dev/hosts/durable/`.
 | Path | Change | Slice |
 |---|---|---|
 | `repo_workspace/repo_mirror.ts`, `repo_git.ts` and tests | Host-only mirror path. One clone for each job | 3 |
-| `secret_sharing/team_lead_launch.ts`, `team_lead_launch.sh` | `gitArgv` gains read-only binds | 3 |
-| `stop_delivery/rpc_team_lead_route.ts` | No mirror in a team lead sandbox | 3, 5 |
+| `secret_sharing/team_lead_launch.ts` | `gitArgv` takes read-only binds. The script has them already | 3 |
+| `stop_delivery/rpc_team_lead_route.ts` | No mirror in a team lead sandbox | 3, 6 |
 | `priority-dev/scenarios/peer-thread.json` | The check reads `.git/config`, because `.git` is now a folder | 3 |
-| `workspace_inspection/` | The folder comes from the route | 4 |
-| `coding_harness/` (board slice 34) | Remove `session.workFolder` | 4 |
-| `engineer_channels/web_page_host.ts` | Team leads need `--sandbox` | 4 |
-| `stop_delivery/team_lead_route.ts`, `team_lead_registry/team_lead_records.ts` | Grant mark, `noRestart` | 5 |
-| `team_lead_oversight/oversight_host.ts` | Mark at save, one host input for each reset record | 5 |
-| `DDD-VOCABULARY.md` | `Job clone` replaces `Job worktree`. `Repo mirror` changes | 3 |
+| `workspace_inspection/`, `stop_delivery/team_lead_route.ts`, `rpc_team_lead_route.ts` | The folder comes from the route | 4 |
+| `coding_harness/coding_harness.ts`, `coding_harness/pi/pi_session.ts`, `harness_contract.test.ts` | Remove `session.workFolder` | 4 |
+| `engineer_channels/web_page_host.ts` | `--team-leads ssh:` also needs `--sandbox` | 4 |
+| `stop_delivery/session_read.ts` (new) | The one read of a session file | 5 |
+| `stop_delivery/child_reading.ts`, `transcript_lookup/session_transcript_tool.ts`, `steer_delivery/steer_sent_once.ts` | Read through it | 5 |
+| `stop_delivery/team_lead_route.ts`, `team_lead_registry/team_lead_records.ts` | Grant mark, `noRestart` | 6 |
+| `team_lead_oversight/oversight_host.ts` | Mark at save, one host input for each reset record | 6 |
 
 ## Types & Signatures
 
@@ -48,6 +54,10 @@ repoGitArgv(o: { launch; sessionFile; reposRoot; mirror; args; use: "mirror" | "
 // secret_sharing/team_lead_launch.ts
 gitArgv(o: { vaultDir; names; readOnly: string[]; writable: string[]; workDir; args }): string[];
 
+// stop_delivery/session_read.ts
+export function readSessionFile(ports: ProcessPort, file: string): Promise<string>;
+export function copyForReader(ports: ProcessPort, file: string, hostDir: string): Promise<string>;
+
 // stop_delivery/team_lead_route.ts
 workFolder?(childId: string): string | undefined;
 // TeamLeadRecord gains grantRule?: 1 and noRestart?: string.
@@ -58,8 +68,9 @@ export function adoptTeamLeads(harness, route, remember): Promise<GrantReset[]>;
 ```
 
 **Clone.** A `mirror` command writes the mirror and may hold the token. A `job`
-command reads the mirror, writes the job work folder, and holds no token. The
-steps are:
+command reads the mirror, writes the job work folder, and holds no token.
+`repoGitArgv` checks today that the mirror sits two levels under the repos root,
+so that check learns the `.host` folder. The steps are:
 
 1. `git clone --no-hardlinks <mirror> <workDir>`. A hard link would let the team
    lead change an object of the mirror.
@@ -72,32 +83,42 @@ steps are:
 a team lead could write. The old folders stay on disk, unused.
 
 **Inspector.** The route knows the work folder from the jobs root and the team
-lead id. No file of the team lead names it.
+lead id. No file of the team lead names it, and `head` on the session file goes
+away. `--team-leads local` needs `--sandbox` today, and slice 4 adds the same need
+for `ssh:`.
+
+**Safe read.** The command is `dd if=<file> iflag=nofollow,nonblock status=none`. A
+test and then a `cat` is not enough, because the team lead can swap the file
+between them. `priority read` reads a copy under `<jobsRoot>/.host/<childId>/`,
+which no sandbox binds. A team lead cannot replace its session folder, because
+the sandbox mounts it.
 
 **Old records.** A record with no `grantRule` loads with no secret. A record with a
 `writable` folder is an old repo job, and it gets `noRestart`. The host saves the
 changed record. It admits one input with the request id `grant-reset:<childId>`
-that names what it dropped. `restart` throws the `noRestart` text.
+that names what it dropped. `restart` throws the `noRestart` text, so a press of
+board slice 36 states it too.
 
 ## Slice Decomposition
 
-1. **Slice 3**: the clone. It needs board slices 33 and 34.
-2. **Slice 4**: the inspector folder and the sandbox requirement. It needs board
-   slice 34.
-3. **Slice 5**: old records. It needs slices 1 and 3, and board slice 36, so that
-   a press restart is proved too.
+1. **Slice 3**: the clone.
+2. **Slice 4**: the inspector folder and the sandbox requirement.
+3. **Slice 5**: the safe read. It was slice 6, in epic E1.
+4. **Slice 6**: old records. It was slice 5. It needs slices 1 and 3, and board
+   slice 36, so that a press restart is proved too.
 
 ## Test Plan
 
 | Slice | Test files | What they assert |
 |---|---|---|
 | 3 | `repo_workspace/repo_clone_isolation.test.ts` | Real git and real `bwrap`. A hook and a `core.hooksPath` of job A do not run in job B. No lead argv holds the mirror. A push goes to the GitHub URL |
-| 4 | `workspace_inspection/workspace_inspection_tool.test.ts`, `web_page_host_sandbox.test.ts` | A rewritten header changes no bind. A start with no sandbox fails with the reason |
-| 5 | `team_lead_registry/old_records.test.ts` | A seeded old record starts with no name. A press restart does the same. One message, also after a second restart |
+| 4 | `workspace_inspection/workspace_inspection_tool.test.ts`, `web_page_host_sandbox.test.ts` | A rewritten header changes no bind. A start over ssh with no sandbox fails with the reason |
+| 5 | `stop_delivery/session_read.test.ts` | Real programs. A link, a pipe, and a swap read nothing |
+| 6 | `team_lead_registry/old_records.test.ts` | A seeded old record starts with no name. A press restart does the same. One message, also after a second restart |
 
-Existing tests that pin the worktree and the writable mirror change. One live run on
-the studio does a repo job with a push. It also tries question 9 of
-`01-product.md`.
+Existing tests that pin the worktree, the writable mirror, and the `cat` commands
+change. One live run on the studio does a repo job with a push. It also tries
+question 9 of `01-product.md`.
 
 ## Risks & Open Questions
 
@@ -106,5 +127,6 @@ the studio does a repo job with a push. It also tries question 9 of
 - Each job holds a full copy of its repo, and a large repo starts slower.
 - An extension that a team lead writes in its agent folder, or a repo keeps in its
   work folder, may read the model keys before the board extension. Not tested.
-- The sandbox requirement also needs a vault and a jobs root.
-- A record saved between slice 1 and slice 5 has no mark, so it loses its names.
+- A team lead shares the network of the host, so it can reach the web page port.
+  Only the page token stops it, and the safe read keeps the token out of reach.
+- A record saved between slice 1 and slice 6 has no mark, so it loses its names.

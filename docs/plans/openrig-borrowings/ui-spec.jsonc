@@ -1,5 +1,7 @@
-// ui-spec.jsonc for openrig-borrowings, epics E0 to E7 on the board branch: the new parts of the priority.dev web page.
+// ui-spec.jsonc for openrig-borrowings: the new parts of the priority.dev web page.
 // Version 1.1 adds the Board tab, the board post and grant items, and the grant names. The grant item has no mockup.
+// Version 1.2 starts from the end state of board E8 and E9. No component changes. Section 7.2 of the interaction
+// design adds the cases of a studio stop.
 // Source: the five mockups in ./mockups/. The engineer accepted web-settings.html.
 // Interaction design: interaction-design.md. The "interactions" block and "components[].interaction.states" carry it.
 // Each component is plain DOM in engineer_channels/web_page. "existing" extends a current component. "custom" is new.
@@ -9,7 +11,7 @@
     "name": "PriorityDevPageBorrowings",
     "description": "New parts of the priority.dev web page for epics E0 to E7.",
     "route": "/",
-    "version": "1.1",
+    "version": "1.2",
     "source": {
       "tool": "HtmlMockup",
       "hasHtmlCss": true,

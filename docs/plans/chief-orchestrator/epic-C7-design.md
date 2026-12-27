@@ -9,6 +9,13 @@ A build step makes one Pi package, the CoBuilder kit, from the four plugins of t
 umbrella (ADR-0062). A gate or a question of a skill raises an Engineer question,
 and no model answers it. The plugins stay the one source.
 
+The kit is for the Pi adapter. It goes into the Pi agent template, and the studio
+deploy script of board slice 38 carries it. A second coding harness needs its own
+kit.
+
+Board E8 gives the tool `raise_blocker {to?, problem, tried, need}` and the team
+lead prompt. This epic adds the value `engineer` for `to`. It adds no second tool.
+
 Today the rule `orchestrator-reply` lets a model answer a team lead stop, also a
 question. A rule of the policy with the verdict ASK stops that for a waiting team
 lead.
@@ -19,15 +26,20 @@ All paths start at `priority-dev/`.
 
 | Path | Change | Slice |
 |---|---|---|
-| `cobuilder_kit/build_kit.mjs`, `mappings.json`, `refused_constructs.json` | New: the build, on top of `scripts/export-agent-skills.sh` | 22 |
-| `team_lead_extension/priority-board.ts` | `raise_blocker` to `engineer` | 23 |
-| `hosts/durable/engineer_question/` | New: the item, the wait, and your answer | 23 |
-| `hosts/durable/team_lead_registry/lead_names.ts` | Reserve `engineer` | 23 |
-| `core/policy_execution/evaluate.ts`, `unpressed_steer_decisions/` | The rule `lead-asked-engineer` | 23 |
-| `hosts/durable/secret_sharing/team_lead_launch.{ts,sh}` | Install the kit, bind `uv`, `bd`, and `habit-hooks`, place the `uv` cache | 24 |
-| `hosts/durable/team_lead_oversight/` | A read-only tool `read_skill` for each orchestrator | 24 |
-| `cobuilder_kit/extensions/coach.ts` | New: the coach on the tool result event | 25 |
-| `docs/architecture/contexts/cobuilder-priority/boundary.yaml` | The kit build may read plugin folders | 22 |
+| `cobuilder_kit/build_kit.mjs`, `mappings.json`, `refused_constructs.json` | New: the build, on top of `scripts/export-agent-skills.sh` | 24 |
+| `docs/architecture/contexts/priority-dev/boundary.yaml` | The kit build may read plugin folders | 24 |
+| `team_lead_extension/priority-board.ts` | `raise_blocker` takes `engineer` | 25 |
+| `agents/team_lead.md` | Says when to ask the engineer | 25 |
+| `hosts/durable/team_lead_board/`, `engineer_question/` (new) | No thread for `engineer`. The item, the wait, and your answer | 25 |
+| `core/policy_execution/evaluate.ts`, `unpressed_steer_decisions/` | The rule `lead-asked-engineer` | 25 |
+| `hosts/durable/keep_awake/` (board E9) | An Engineer question counts as a wait | 25 |
+| `tools/machines/lightning_studio/deploy.sh`, `on_start.sh` (board slices 35 and 38) | Build the kit, put it in the agent template, pass the bind flags | 26 |
+| `hosts/durable/secret_sharing/team_lead_launch.{ts,sh}` | Places the `uv` cache outside the work folder | 26 |
+| `agents/orchestrator.md`, `hosts/durable/team_lead_oversight/` | A read-only tool `read_skill` for each orchestrator | 26 |
+| `cobuilder_kit/extensions/coach.ts` | New: the coach on the tool result event | 27 |
+
+The record that forbids a `plugins/` path for this folder is the `priority-dev`
+context, not `cobuilder-priority`.
 
 ## Types & Signatures
 
@@ -50,43 +62,53 @@ The rule:
 The first ASK comes before each ALLOW, so no rule of the policy file can pass it.
 
 `raise_blocker { to: "engineer", problem, tried, need }` writes no board thread.
-The host opens an item of kind `engineer-question` and marks the team lead. Your
-answer goes through the team lead route as typed, after a restart of a stopped
-lead. It does not go through a model. The orchestrator gets a host input that says
-the item closed.
+The host opens an item of kind `engineer-question` and marks the team lead. No
+team lead or orchestrator may have the name `engineer`. Your answer goes through
+the team lead route as typed. A stopped lead starts first, as board slice 36 does
+for a press. The answer does not go through a model. The orchestrator that owns
+the lead gets a host input that says the item closed.
 
 The build does these steps: copy each skill, script folder, and `shared/`.
-Rewrite each plugin path. Rename each agent from `plugin:name` to `plugin-name`.
-Map each tool and model name. Turn a gate or a question into `raise_blocker`.
-Write a manifest with the plugin, version, and commit of each file. Fail on a
-construct in `refused_constructs.json`.
+Rewrite each plugin path to a path from the file that holds it. Rename each agent
+from `plugin:name` to `plugin-name`. Map each tool and model name. Turn a gate or
+a question into `raise_blocker` with `to: engineer`. Write a manifest with the
+plugin, version, and commit of each file. Fail on a construct in
+`refused_constructs.json`.
 
 The output folder is derived and Git ignores it.
 
+**Install.** The deploy script copies the kit into the agent template folder and
+installs it there by a relative path. Pi loads a local package from its path
+without a copy. The launch copies the template into the agent folder of each new
+lead, so the kit and its path go with it. A lead that exists keeps its old kit.
+The host already takes `--sandbox-ro`, so `uv`, `bd`, and `habit-hooks` need no
+new bind code.
+
 ## Slice Decomposition
 
-1. **Slice 22** builds the kit and refuses known constructs.
-2. **Slice 23** adds the Engineer question. It needs no kit.
-3. **Slice 24** installs the kit and runs one skill to its first gate. It also
-   adds `read_skill`.
-4. **Slice 25** adds the coach.
+1. **Slice 24** builds the kit and refuses known constructs.
+2. **Slice 25** adds the Engineer question. It needs no kit.
+3. **Slice 26** puts the kit in the agent template, deploys it, and runs one skill
+   to its first gate. It also adds `read_skill`.
+4. **Slice 27** adds the coach.
 
 ## Test Plan
 
 | Slice | Test files | What they assert |
 |---|---|---|
-| 22 | `cobuilder_kit/build_kit.test.ts` | Each rename and path resolves, a refused construct fails, the manifest |
-| 23 | `hosts/durable/engineer_question/*.test.ts`, `core/policy_execution/*.test.ts` | ASK for each send, your words once, a restart, a stopped lead |
-| 24 | `secret_sharing/team_lead_launch_sandbox.test.ts`, a live run | The binds, no new secret, one skill to its gate |
-| 25 | `cobuilder_kit/extensions/coach.test.ts` | Findings after a write, no block |
+| 24 | `cobuilder_kit/build_kit.test.ts` | Each rename and path resolves, also from a copy of the folder. A refused construct fails. The manifest |
+| 25 | `hosts/durable/engineer_question/*.test.ts`, `core/policy_execution/*.test.ts` | ASK for each send, your words once, a restart, a stopped lead, no thread |
+| 26 | `secret_sharing/team_lead_launch_sandbox.test.ts`, a deploy test with a fake machine, a live run | The binds, no new secret, one skill to its gate |
+| 27 | `cobuilder_kit/extensions/coach.test.ts` | Findings after a write, no block |
 
-A blind pass reads the transcript of the live run of slice 24.
+A blind pass reads the transcript of the live run of slice 26.
 
 ## Risks & Open Questions
 
 - A team lead that asks in plain text is answered as today (question 6).
-- It is not checked that `pi install` writes under `PI_CODING_AGENT_DIR`. Slice 24
-  checks this first, and aborts if the kit needs a second copy by hand.
+- The local install rule comes from the Pi 1.10.0 documents. No install ran.
+- A studio stop removes `node_modules` folders. The kit holds none. The packages
+  of the template need the check of slice 4.
 - Sub agents of a team lead have no `raise_blocker`.
 - A repo with no tracker config gets the `files` adapter with a config outside the
   repo. If the tracker cannot be read, the team lead asks.

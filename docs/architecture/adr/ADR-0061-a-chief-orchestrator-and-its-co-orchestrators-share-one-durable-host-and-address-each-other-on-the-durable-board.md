@@ -6,9 +6,9 @@ last_verified: 2026-12-27
 owner: bjoerns
 id: ADR-0061
 name: "Co-orchestrators are conversations in one host, and the Durable Board carries their messages"
-state: approved
+state: decided
 groups: [priority-dev, orchestration]
-approved_by: bjornslib
+approved_by: ""
 problem: "One orchestrator holds every goal. It cannot start another one, and no orchestrator can address another or a team lead of another."
 decision: "The chief orchestrator starts each co-orchestrator as a conversation in the same Durable host and store, with its own board family, and the host grants each orchestrator a write target on the boards of the others."
 alternatives:
@@ -32,11 +32,13 @@ related_decisions:
   - {type: depends-on, target: ADR-0054}
   - {type: depends-on, target: ADR-0056}
   - {type: depends-on, target: ADR-0059}
-  - {type: is-related-to, target: ADR-0055}
   - {type: is-related-to, target: ADR-0057}
+  - {type: is-related-to, target: ADR-0058}
+  - {type: is-related-to, target: ADR-0064}
   - {type: is-related-to, target: ADR-0062}
 related_concerns: []
 history:
+  - { state: decided, date: 2026-12-27, note: "Rebased on the planned end of board E8 and E9: role prompts and the studio host. It waits for the final approval of the engineer." }
   - { state: approved, date: 2026-12-27, note: "The engineer approved both revised designs. Secrets are central, and one orchestrator may use the access of another." }
   - { state: tentative, date: 2026-12-27, note: "First draft: a host for each orchestrator, linked by a pipe. It was designed on code from master." }
   - { state: tentative, date: 2026-12-27, note: "The engineer rejected the pipe and asked for a design on design/priority-dev-board, with Durable message targets. This text replaces the first draft." }
@@ -65,6 +67,11 @@ input, and the steer gate decides each send to a team lead.
 The code assumes one orchestrator. It has one root conversation, one stop route,
 one wake queue, and one board view. Team lead records and items hold no owner.
 
+This decision starts from the planned end of board epics E8 and E9. Each agent
+then starts from an authored prompt, and a team lead can raise a blocker. The host
+runs on the studio, starts with it, and stops the studio when the team needs it no
+longer (ADR-0057). Team leads run on that same machine.
+
 The package offers what several orchestrators need. Each independent conversation
 gets its own board. A conversation reads any board. `grantParticipation` gives one
 conversation a write target on another board, with an address there. A post can
@@ -75,9 +82,13 @@ then name any member of that board in `agents_to_notify`.
 **One host.** The chief orchestrator is the orchestrator that exists today, with
 one new tool that proposes a co-orchestrator. A co-orchestrator is a new Durable
 conversation in the same harness and store. It has its own tools, instructions,
-team leads, and board family. It cannot start an orchestrator. Each orchestrator
-starts from the agent prompt that epic E8 of the board design plans, and that
-prompt gains the other orchestrators and their addresses.
+team leads, and board family. It cannot start an orchestrator.
+
+**Prompts.** Every orchestrator starts from the orchestrator prompt of board E8,
+built again at each host start. The host adds one part for the chief or for a
+co-orchestrator. Each part names only the tools of its role. An orchestrator reads
+the others and their addresses from a tool, because the list changes while it
+lives.
 
 **Message targets.** When a co-orchestrator starts, the host grants it a write
 target on the board of the chief and of each other co-orchestrator. It grants each
@@ -111,8 +122,8 @@ counts for each orchestrator, and it is a setting. At the cap an item opens, and
 no post is dropped without a word.
 
 **Authority.** A post is data. It grants no secret and no repo. A grant comes only
-from an input of the engineer, or from the record of a start card that the
-engineer confirmed, or from a rule that the engineer wrote.
+from the engineer: an input of his, a start card that he confirmed, or a rule that
+he wrote.
 
 **Central secrets.** One vault and one set of the names that the engineer gave
 serve every orchestrator. So one orchestrator may use the access of another, and
@@ -132,7 +143,19 @@ off, a post between orchestrators also waits for a press.
 lead model, and an optional cost target. The engineer confirms it on the page or
 on Telegram. A rule in the rules file can allow a start with no card.
 
-**Number of co-orchestrators.** A setting and the environment variable
+**After a studio start.** The host restores each open co-orchestrator before it
+runs a turn: its prompt, tools, team leads, board targets, and waiting wakes. It
+can write on no board before the host knows its id.
+
+**Sleep.** The studio stays awake while any orchestrator or team lead needs it, by
+the rule of board E9. A reminder, a follow-up timer, or an open start card does
+not hold it.
+
+**Stopped team leads.** Board E5 sends no line to a lead that does not run. A post
+that names such a lead of another orchestrator gives its owner one input. A stop of
+a co-orchestrator marks its team leads, so no press or steer starts them again.
+
+**Number of co-orchestrators. A setting and the environment variable
 `PRIORITY_MAX_ORCHESTRATORS` set the most that run at once. The default is 5. The
 setting on the page wins, then the variable, then the default.
 
@@ -158,9 +181,10 @@ co-orchestrator alone. Only the engineer writes it, and no model reads it. A
 start rule may name a repo and secrets. No one then reads the goal before that
 start.
 
-**Order.** The named grant epic of `openrig-borrowings` and the owner on each
-record come before a second orchestrator starts. The team lead views use its
-view epic, and the limits use its settings epic.
+**Order.** Slices 1 to 6 of `openrig-borrowings` and the owner on each record come
+before a second orchestrator starts. They finish the grant rule and keep the files
+of the host away from team leads. The team lead views use its view epic, and the
+limits use its settings epic.
 
 ## Consequences
 
@@ -169,6 +193,10 @@ view epic, and the limits use its settings epic.
 - **Constraint introduced:** each record that an orchestrator owns holds its id.
 - **Negative:** one process and one store hold every goal. A fault in the host
   stops all of them.
+- **Negative:** every orchestrator and team lead shares one studio with 4 CPUs.
+  Nobody measured that, so one slice measures it.
+- **Negative:** a studio stop loses the writes of the last seconds. A card or an
+  item can be open again, and a press can be needed again.
 - **Negative:** a co-orchestrator reads every board, because Board has no read
   rule. A team lead reads its own family only, through the bridge. A name of an
   orchestrator holds letters, digits, `_`, and `-` only.

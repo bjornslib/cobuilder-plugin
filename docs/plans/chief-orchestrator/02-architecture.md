@@ -1,21 +1,29 @@
 # Architecture: chief-orchestrator
 
-Grounded in `contracts.md` of the design, ADR-0061, ADR-0062, and the host code.
-Where this text and `contracts.md` differ, this text applies. All paths start at
-`priority-dev/hosts/durable/`, unless they start with `priority-dev/`.
+Grounded in `contracts.md` of the design, ADR-0061, ADR-0062, the board plans for
+E8 and E9, and the host code. Where this text and `contracts.md` differ, this text
+applies. All paths start at `priority-dev/hosts/durable/`, unless they start with
+`priority-dev/`.
 
-## What is built first
+## The base
 
-| Needed | What it gives | Needed by |
-|---|---|---|
-| Board epics E8 and E9, slices 26 to 38 | Role prompts, `raise_blocker`, the coding harness adapter, the team lead machine | See `04-slices.md` |
-| `openrig-borrowings` slices 1 to 5 | The finished grant rule, the grant press, lead isolation | Before slice 2 |
-| Its slices 8, 15, 16 | Mark and stop, item kinds, closing reasons | Slices 3, 4, 10, 23 |
-| Its slices 12, 18, 20, 21 | Web settings, day report, own session, figures | Slices 12, 13, 17 to 19 |
+The plan starts from the end of board E8 and board E9.
 
-Another author writes `openrig-borrowings` while this plan is written, so
-check its slice numbers again. Its slice 1 brings the built grant code to the
-board branch. Board epics E8 and E9 change the same host files.
+| The base gives | What this plan does with it |
+|---|---|
+| Agent prompts `orchestrator.md` and `team_lead.md`, built at each start, with a test of the tools that they name | A chief part and a co-orchestrator part, each with its own tools |
+| `raise_blocker {to?, problem, tried, need}`, and a reply that wakes the lead that asked | `to: engineer`, and replies across families |
+| `coding_harness/` with each Pi fact | No new Pi fact in the host. The kit is for the Pi agent template |
+| `team_lead_machine/`, `--team-leads local` with `--sandbox` | Each orchestrator uses the one machine of the host |
+| The host starts with the studio | Every orchestrator comes back at each start |
+| An Allow press starts a stopped lead | The owner check, `noRestart`, and the cost check run first |
+| `keep_awake/` with `mustStayAwake` | Its signs count every orchestrator and team lead |
+| One command opens the page over a tunnel | The one page holds every orchestrator |
+| `--sandbox-ro`, the agent template, and the deploy script | The kit needs no new bind code |
+
+`openrig-borrowings` slices 1 to 6 give the finished grant rule, the press for a
+grant, and the fences around the files of the host. Its slice 8 wakes a stopped
+lead on a steer, and marks each process so that a stop can end it.
 
 ## The grant of a co-orchestrator
 
@@ -29,15 +37,16 @@ The plan builds on the target rule that ADR-0059 proposes. Slices 1 and 2 of
 | Start of a co-orchestrator | Its start message | What the first turn can give |
 |---|---|---|
 | A card that you confirm | Code writes it as your input: the goal, then the repo and secret names of the card | Those names only |
-| A rule of yours (slice 20) | Code writes it as `priority.rule_start`: the goal, then the names of the rule | Those names only |
+| A rule of yours (slice 22) | Code writes it as `priority.rule_start`: the goal, then the names of the rule | Those names only |
 
 The goal text comes from a model. Code refuses a proposal whose goal holds
 `secret:`, `repo:`, or a `Check:` line. It also makes the goal inert in the start
 message. The card shows every name before the Confirm button.
 
-A later turn follows the same rule. Your message to that orchestrator can name a
-secret. A stop, a board post, a follow-up, or a tool result cannot. The request
-then waits as an item of that orchestrator.
+A later turn follows the same rule. The built check already reads one
+conversation, so it serves each orchestrator. Your message to an orchestrator can
+name a secret. A stop, a board post, a follow-up, or a tool result cannot. The
+request then waits as an item of that orchestrator.
 
 Secrets stay central: one vault serves every orchestrator. A post can ask a team
 lead of another orchestrator to use its access, and that wake needs no press. You
@@ -47,11 +56,11 @@ The one set of names only sets the words on the item: "you named it before".
 
 ## Fit
 
-| Module | Role today | Change |
+| Module | Role at the base | Change |
 |---|---|---|
-| `goal_delivery/held_start.ts` (openrig slice 2) | One held start by task and name | The key and the record gain the owner |
+| `goal_delivery/` | Start key is the task and name. `openrig-borrowings` adds the held start | Each key and record gains the owner |
 | `orchestrator_registry/` (new) | None | The record of each co-orchestrator, and the one owner helper |
-| `orchestrator_start/` (new) | None | Proposal tool, start card, confirm, start message, stop |
+| `orchestrator_start/` (new) | None | Proposal tool, start card, confirm, restore, stop |
 | `board_targets/` (new) | None | Board targets, the directory tool, name resolution |
 | `chief_inbox/` (new) | None | Builds the five lists from records, keeps due dates |
 | `stuck_follow_up/` (new) | None | Next check, one follow-up, then an item |
@@ -61,15 +70,16 @@ The one set of names only sets the words on the item: "you named it before".
 | `priority-dev/cobuilder_kit/` (new) | None | A build step that writes the CoBuilder kit |
 | `team_lead_oversight/` | One orchestrator | Each tool reads its owner from the calling conversation |
 | `orchestrator_board/`, `board_wake/`, `team_lead_board/` | One family | One family for each orchestrator |
+| `keep_awake/` | One orchestrator | Every orchestrator |
 | `engineer_channels/`, `conversation_view/`, `board_view/`, `telegram_delivery/` | One conversation | Every orchestrator |
 
 ## Boundary edges
 
 - Each new host package imports `priority-dev/core` for types and the policy only.
-- `cobuilder_kit` reads `plugins/` and `shared/` as source. The boundary record
-  forbids a `plugins/<other>/` path in this context. Change the record with slice
-  22: the kit build alone may read plugin folders.
-- Slice 23 adds one rule to `priority-dev/core/policy_execution`. Run
+- `priority-dev/cobuilder_kit` reads `plugins/` and `shared/` as source. The
+  `priority-dev` boundary record forbids those paths. Change it with slice 24: the
+  kit build alone may read plugin folders.
+- Slice 25 adds one rule to `priority-dev/core/policy_execution`. Run
   `npm run sync-core`.
 - The host reads Board documents `BoardMembers` and `BoardFamilies`, and never
   writes them. Board does not export them.
@@ -80,17 +90,17 @@ Each route needs the page token.
 
 | Route | Change | Slices |
 |---|---|---|
-| `POST /api/start-card` (new) | `{ cardId, hash, decision, costTargetUsd? }` | 2, 18 |
-| `POST /api/orchestrator/stop` (new) | `{ orchestratorId }` | 4 |
-| `GET /api/state?orchestrator=<id>` | Adds `orchestrators`, and the messages of the chosen one | 1, 9, 18 |
-| `POST /api/answer` | Takes `orchestratorId` for a free message. The host refuses an unknown one | 9 |
+| `POST /api/start-card` (new) | `{ cardId, hash, decision, costTargetUsd? }` | 2, 20 |
+| `POST /api/orchestrator/stop` (new) | `{ orchestratorId }` | 6 |
+| `GET /api/state?orchestrator=<id>` | Adds `orchestrators`, and the messages of the chosen one | 1, 11, 20 |
+| `POST /api/answer` | Takes `orchestratorId` for a free message. The host refuses an unknown one | 11 |
 | `POST /api/item` | The host takes the owner from the item | 3 |
-| `GET /api/conversations`, `GET /api/conversation/<id>` | One view for each orchestrator and team lead | 9 |
-| `GET /api/inbox` (new) | The five lists, for every orchestrator | 10 |
-| `POST /api/inbox/due` (new) | Due date, reminder, snooze, read mark | 13, 14 |
-| `GET /api/board?orchestrator=<id>`, `GET /api/board/thread/<id>` | The board of each orchestrator | 12 |
-| `POST /api/settings` | Adds `maxOrchestrators` and `wakeCap` | 17 |
-| `POST /api/cost-target` (new) | `{ orchestratorId or childId, usd or null }` | 18 |
+| `GET /api/conversations`, `GET /api/conversation/<id>` | One view for each orchestrator and team lead | 11 |
+| `GET /api/inbox` (new) | The five lists, for every orchestrator | 12 |
+| `POST /api/inbox/due` (new) | Due date, reminder, snooze, read mark | 15, 16 |
+| `GET /api/board?orchestrator=<id>`, `GET /api/board/thread/<id>` | The board of each orchestrator | 14 |
+| `POST /api/settings` | Adds `maxOrchestrators` and `wakeCap` | 19 |
+| `POST /api/cost-target` (new) | `{ orchestratorId or childId, usd or null }` | 20 |
 
 ## Data
 
@@ -108,8 +118,8 @@ One Durable host and one SQLite store hold all of it.
 ## Flow
 
 1. **Start.** The chief proposes. Code saves a card and shows it. A confirm makes
-   a conversation and a record, gives it board targets, and sends the start
-   message. A second confirm starts nothing.
+   a conversation and its record in one commit, gives it board targets, and sends
+   the start message. A second confirm starts nothing.
 2. **Run.** A stop of a team lead goes to its owner. A steer, a restart, a
    transcript, and an inspection reach the own team leads only.
 3. **Post.** `board_post` with `to` passes the steer gate. Code resolves each name
@@ -118,24 +128,31 @@ One Durable host and one SQLite store hold all of it.
    No model picks the target.
 5. **Stop.** You stop a co-orchestrator, or a goal reaches its cost target. The
    host stops the running turns and the team lead processes.
+6. **Sleep and start.** The studio stops when no orchestrator or team lead needs
+   it. At the next start, the host restores each open orchestrator before it runs
+   a turn.
 
 ## External
 
 | System | What this plan uses | State of the check |
 |---|---|---|
 | Board 0.13.0 | `grantParticipation`, `board_id`, addresses | Read in the package code. No call ran |
-| Durable 1.8.0 | `createConversation`, `Conversation.abort`, `UsageDoc` | Read in the type files. No call ran |
-| Pi | `get_session_stats` through openrig slice 21, `pi install` | Not run |
-| Telegram | One chat for every orchestrator, `/confirm` | Not run |
+| Durable 1.8.0 | `createConversation` with `agent` and `init`, `Conversation.abort`, `UsageDoc` | Read in the type files. No call ran |
+| Pi | A local package in the agent template | Read in the Pi 1.10.0 documents. Not run |
+| Telegram | One chat for every orchestrator, `/confirm`, 24 hours of held updates | Not run |
+| Lightning studio | 4 CPUs for every orchestrator and team lead | Not measured (slice 5) |
 
 ## Checks that can change the design
 
 - Slice 2: one host must answer for two orchestrators while one of them runs a
   long turn. The design aborts if it cannot.
-- Slice 6: a board target of an orchestrator must give its team leads no write
+- Slice 4: a lead that restarts after a studio stop must still have its Pi
+  packages.
+- Slice 5: the studio must carry the default number of co-orchestrators. Else the
+  default drops.
+- Slice 8: a board target of an orchestrator must give its team leads no write
   right. The design aborts if it does.
-- Slice 7: a participant names a seat of another family, and the wake reaches it.
-- Slice 24: `pi install` writes under `PI_CODING_AGENT_DIR`.
+- Slice 9: a participant names a seat of another family, and the wake reaches it.
 
 ## Differences from `contracts.md`
 
@@ -146,5 +163,5 @@ One Durable host and one SQLite store hold all of it.
 
 ## Proposed glossary terms
 
-`Start message`, `Orchestrator record`, `Owner`, `Working list`, and
+`Start message`, `Orchestrator record`, `Owner`, `Working list`, `Role part`, and
 `Kit manifest`. Add each to `DDD-VOCABULARY.md` with its slice.

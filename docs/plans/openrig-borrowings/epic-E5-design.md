@@ -9,6 +9,9 @@ A job shows met only after the host ran the check of the engineer, and it passed
 His goal words travel with each stop. A team lead that stays idle for 30 minutes,
 not done and with no open item, gives one item.
 
+Board E8 makes the orchestrator give the done criteria to a team lead. It does
+not carry his own words with each stop, and no code checks them.
+
 Only he writes a check, in a `Goal:` message that he typed. Only the host runs it,
 in a sandbox with no secrets and no model keys. No model decides met. The epic adds
 no retry, no time setting, and no check for a team file.
@@ -61,13 +64,17 @@ on one line. Only `met` means that a job with a check is met.
 
 **Silent stop.** One `question` item with the label "Silent stop" for each stop. No
 item opens while a check runs, or for an ended team lead. A team lead that the host
-did not start in this run gives no item until it runs again.
+did not start in this run gives no item until it runs again. So a studio stop gives
+none. The item names the newest blocker thread that the team lead raised and that
+has no reply (board slice 28). The idle time starts when the turn in progress of
+board slice 37 ends.
 
 ## Slice Decomposition
 
 1. **Slice 22**: goal, check, run, result, and page. It needs slices 3, 9, and 21.
 2. **Slice 23**: the goal row. It needs slice 22 and board slice 27.
-3. **Slice 24**: the silent stop. It needs slices 16, 21, and 22.
+3. **Slice 24**: the silent stop. It needs slices 16, 21, and 22, and board slices
+   28 and 37.
 
 ## Test Plan
 
@@ -75,7 +82,7 @@ did not start in this run gives no item until it runs again.
 |---|---|---|
 | 22 | `goal_input.test.ts`, `check_sandbox.test.ts`, `done_check.test.ts`, `oversight_host_done_check.test.ts` | Real `bwrap` and git: no parent variable, no vault, changed tests replaced, one run for one leaf |
 | 23 | `team_lead_data_quote.test.ts` | The goal row, forged rows, no grant from a stop |
-| 24 | `silent_stop.test.ts`, `oversight_host_silent_stop.test.ts` | Each exclusion, one item, no item after a restart |
+| 24 | `silent_stop.test.ts`, `oversight_host_silent_stop.test.ts` | Each exclusion, one item, the blocker thread, no item after a restart |
 
 Slices 22 and 23 each need one blind pass on the changed prompt, with its
 transcript.
@@ -87,6 +94,11 @@ transcript.
 - A goal that changes tests or scripts cannot pass.
 - The network stays open for the run.
 - The done trigger is a model reading. A missed done runs no check.
-- A studio that stops itself can cut a long check. Board slice 37 does not count a
-  check as work. Slice 22 must add it.
+- The sleep rule of board slice 37 keeps the studio awake for 2 hours after a
+  stop, which covers one check. A studio stop from outside cuts a check, and it
+  runs again after the start.
+- A studio stop removes each `node_modules` folder. A check that needs one must
+  install it first.
+- With `--team-leads local`, the check runs on the machine of the host, and the
+  network is open. Only the page token protects the web page from it.
 - A team lead that waits on a teammate can give a silent item after 30 minutes.

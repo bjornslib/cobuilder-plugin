@@ -1,30 +1,25 @@
 classDiagram
-    class TeamLeadState {
-        <<proposed>>
+    class TeamLeadRecord {
+        <<existing, extended>>
         +string childId
         +string task
         +string sessionFile
-        +string workDir
         +string[] secrets
-        +string mirror
+        +string[] writable
+        +number startedAt
+        +string name
+        +number grantRule
+        +string noRestart
         +string model
-        +SavedStop newest
-        +SentSteer[] sentSteers
+        +string subAgentModel
         +string check
         +CheckResult checkResult
-        +string closedAs
-        +derivedState() RunState
     }
     class SavedStop {
-        <<proposed>>
-        +string messageId
+        <<existing>>
+        +string leafId
         +string readingHash
         +Reading reading
-    }
-    class SentSteer {
-        <<proposed>>
-        +string actionHash
-        +string text
     }
     class WebSettings {
         <<proposed>>
@@ -89,6 +84,8 @@ classDiagram
         +string ruleId
         +number at
         +number sentAt
+        +string text
+        +number lostAt
         +DeciderOutcome decidedBy
     }
     class DayReport {
@@ -121,28 +118,27 @@ classDiagram
     class TeamFileCard {
         <<proposed>>
         +string fileHash
-        +confirm(fileHash) TeamLeadState
+        +confirm(fileHash) TeamLeadRecord
     }
 
-    TeamLeadState ..> RunState : derives
-    TeamLeadState --> SavedStop : newest
-    TeamLeadState "1" --> "0..*" SentSteer : since the last stop
-    WebSettings ..> TeamLeadState : sets the model at start
-    TeamLeadState --> CheckResult : keeps the last
-    DoneCheck ..> TeamLeadState : reads check
+    TeamLeadRecord ..> RunState : derives
+    TeamLeadRecord --> SavedStop : newest stop, kept apart
+    WebSettings ..> TeamLeadRecord : sets the model at start
+    TeamLeadRecord --> CheckResult : keeps the last
+    DoneCheck ..> TeamLeadRecord : reads check
     DoneCheck ..> CheckResult : gives
-    TeamLeadState "1" --> "0..*" AttentionItem : childId
-    TeamLeadState "1" --> "0..*" AuthorizationRecord : childId
+    TeamLeadRecord "1" --> "0..*" AttentionItem : childId
+    TeamLeadRecord "1" --> "0..*" AuthorizationRecord : childId
     ClosedItem --> ClosingReason : states one
     AttentionItem "1" ..> "0..1" ClosedItem : written on close
     AttentionItem "0..1" --> "0..1" AuthorizationRecord : actionHash after Allow
     DayReport "1" o-- "0..*" DayLine
-    DayLine ..> TeamLeadState : derived from
+    DayLine ..> TeamLeadRecord : derived from
     DayLine ..> AttentionItem : links to
     DayLine ..> ClosedItem : links to
     DayLine ..> AuthorizationRecord : links to
     TeamFile --> TeamLeadModel
     TeamFileCard --> TeamFile : shows whole
-    TeamFileCard ..> TeamLeadState : starts after confirmation
+    TeamFileCard ..> TeamLeadRecord : starts after confirmation
 
     note for ClosedItem "PROPOSED. The open item is retired as today,<br>so a repeat ask still opens"

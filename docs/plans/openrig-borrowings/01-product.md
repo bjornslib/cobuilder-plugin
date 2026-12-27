@@ -1,17 +1,20 @@
-# Product: openrig-borrowings on the board branch
+# Product: openrig-borrowings
 
 Grounded in `docs/architecture/designs/openrig-borrowings/intent.json`, ADR-0059,
-and ADR-0060. This document covers epics E0 to E8. The facts come from reading the
-code of this branch and the plans of `design/priority-dev-board` on 2026-12-27. No
-live host ran. The board plan slices 26 to 38 are not built.
+and ADR-0060. This document covers epics E0 to E8 of this program. It starts from
+the end state of board E8 and E9 of `priority-dev-board`. The facts come from
+reading the code of this branch and the board plans on 2026-12-27. No host ran for
+this plan.
 
-Epic E0 is built on this branch and not on the board branch. A second security
-check found gaps in it. Slice 1 closes them.
+Board slices 32 and 33 ran on the studio. Board slice 34 is committed and not
+scored. Board slices 26 to 31 and 35 to 38 are not built. This branch holds the
+grant fix of epic E0, with gaps. Slice 1 closes them.
 
 ## Problem
 
-The team lead record of the board branch saves each team lead, and a tool starts a
-stopped one again. These faults are left.
+After board E8 and E9, each agent starts from a role prompt, and the team runs on
+the studio with your laptop closed. The host saves a record of each team lead, and
+a tool starts a stopped one again. These faults are left.
 
 **Who gets a secret**
 
@@ -21,6 +24,7 @@ stopped one again. These faults are left.
   start a team lead with a name that you gave earlier.
 - A tool result can do the same. So can a refused start that runs again when you
   type "thanks".
+- A blocker of a team lead is one more post that a model wrote.
 
 **What one team lead can do to another**
 
@@ -32,13 +36,16 @@ stopped one again. These faults are left.
   restart uses it.
 - A team lead can put a link where its session file is. The host then reads any
   file that the host user can read.
+- The team now runs on the machine of the host. So the last two faults can reach
+  the store, the page token, `.env`, and the vault.
 
 **What you cannot see or set**
 
-- A stopped team lead takes no steer until the orchestrator starts it again.
+- A steer of the orchestrator to a stopped team lead fails. Only your press
+  starts one (board slice 36).
 - A team lead that starts again uses the model that the host has now.
-- Work that finished while the host was down is never read. A lost steer is not
-  reported. The same task can start a second team lead.
+- A stop that the host did not read before it ended is never read. A lost steer is
+  not reported. The same task can start a second team lead.
 - A question to you can scroll away, and it closes with no stated reason.
 - No report says what happened in a day. You cannot read what a team lead did.
 - A team lead can say done when a check would fail.
@@ -51,31 +58,31 @@ stopped one again. These faults are left.
   the command line. Target: every start.
 - No team lead reads a file that another team lead can change in a shared place.
   Target: every repo job.
-- After a host restart, each started team lead takes a steer on its own session
-  and model. Target: all of them.
+- After a host restart or a studio stop, each started team lead takes a steer on
+  its own session and model. Target: all of them.
 - Each closed question shows one reason. Target: all of them.
 
-The tests of each slice measure these. Slice 11 measures the third one on the real
-machines.
+The tests of each slice measure these. Slice 11 measures the third one on the
+studio.
 
 ## Announcement: the blog post before the feature
 
 A team lead now gets only what your message names. When the orchestrator asks for
 more, the page shows you the task and the names, and you press Allow or Deny. Each
-repo job has its own clone. Your team leads come through a restart, and a steer
-wakes a stopped one. Every question stays on the page until it closes, and the page
+repo job has its own clone. Your team leads come through a restart or a studio
+stop, and a steer wakes a stopped one. Every question stays on the page until it closes, and the page
 shows why. A daily report tells you what ran and what was sent without you.
 
 ## Screens
 
-The page of the board branch has the tabs Work, Conversations, and Board. These
-epics add the tabs Day report and Settings. They also add a grant item, a closed
+The page has the tabs Work, Conversations, and Board. These epics add the tabs Day
+report and Settings. They also add a grant item, a closed
 list, a team lead view, and a team file dialog. See `interaction-design.md`.
 
 ## Order
 
-Security comes first: E0, then E8, then the safe session read of E1. Then come the
-rest of E1, E7, E2, E3, E4, E5, and E6.
+Security comes first: E0, then E8. E8 now holds the safe session read. Then come
+E1, E7, E2, E3, E4, E5, and E6.
 
 ## Questions for this gate
 
@@ -90,7 +97,7 @@ Each has a proposal. With no answer, nothing is built from this plan.
    turn names. Each other case waits for a press by you. A forwarded or bot message
    is never your input. Proposal: yes. Slices 1 and 2 build it.
    - A second lead after the first one stops needs a press. The scenario
-     `peer-thread.json` does this.
+     `peer-thread.json` does this. Today the grant fix already refuses it.
    - A name that you typed before the upgrade, or gave with `--team-lead-task`,
      needs a press.
    - A name in a message that you send while the orchestrator works needs a press.
@@ -104,8 +111,8 @@ Each has a proposal. With no answer, nothing is built from this plan.
    you then see the task. If you choose that form, slices 1 and 2 become one.
 4. May a press give a name that you never typed? Proposal: yes, for any name that
    the vault holds. The item then says "you never named it".
-5. Must a host with team leads always run with `--sandbox`? Proposal: yes. Without
-   it, a team lead and the inspector can read the vault and the host files.
+5. `--team-leads local` needs `--sandbox` today. Must `ssh:<name>` need it too?
+   Proposal: yes. Without it, a team lead and the inspector can read the vault.
 6. What happens to repo jobs and records from before the fixes? Proposal: an old
    repo job does not start again. Each other old record starts with no secret.
 7. The studio stops itself when idle (board slice 37). What happens to a day report
@@ -116,6 +123,14 @@ Each has a proposal. With no answer, nothing is built from this plan.
 9. A team lead can likely read the model keys after a restart, through a file that
    it writes in its own folders. Nobody has tested this. Proposal: test it in the
    live run of slice 3, and plan a slice only if it is true.
+10. A grant item or a question can wait for you while no team lead waits. The
+    studio then stops after 2 hours. Should an open item of these kinds hold it
+    awake for up to 8 hours, as a waiting team lead does? Proposal: yes, in slice
+    15. It adds to the sleep rule of ADR-0057, and it can cost money.
+11. Telegram keeps a message for 24 hours at most. A studio that stays stopped for
+    longer loses the messages that you sent to it. Is that acceptable? Proposal:
+    yes, and add no slice. Start the studio with the command of board slice 38
+    before the day ends.
 
 ## Defaults that carry over
 

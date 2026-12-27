@@ -13,18 +13,25 @@ Today `wake_outbox.ts` wakes one orchestrator, and only for a post that names
 `/root`. Each family uses `/root` for its own orchestrator. So a post on the
 board of a co-orchestrator would wake the chief.
 
+Board E8 adds `raise_blocker`, and a reply of another member in a blocker thread
+wakes the lead that raised it. A reply from another orchestrator is such a reply.
+
 ## Files Touched
 
-All paths start at `priority-dev/hosts/durable/`.
+All paths start at `priority-dev/hosts/durable/`, unless they start with
+`priority-dev/`.
 
 | Path | Change | Slice |
 |---|---|---|
-| `board_targets/board_targets.ts`, `resolve_names.ts`, `directory_tool.ts` | New | 6 |
-| `board_wake/wake_outbox.ts`, `board_wake.ts` | One entry and one input for each target | 6 |
-| `orchestrator_board/board_post_tool.ts`, `press_held_post.ts` | `to`, and the payload with owner and target | 6 |
-| `team_lead_board/members.ts`, `author_names.ts` | Name the other orchestrators | 7 |
-| `board_wake/lead_steers/lead_steers.ts`, `steer_gate/steer_gate.ts` | The gate state of the owner of the named lead | 7 |
-| `board_wake/board_wake.ts`, `attention_notification/attention_item.ts` | A count for each orchestrator, and the cap item | 8 |
+| `board_targets/board_targets.ts`, `resolve_names.ts`, `directory_tool.ts` | New | 8 |
+| `board_wake/wake_outbox.ts`, `board_wake.ts` | One entry and one input for each target | 8 |
+| `orchestrator_board/board_post_tool.ts`, `press_held_post.ts` | `to`, and the payload with owner and target | 8 |
+| `priority-dev/agents/orchestrator.md` | Names `orchestrator_directory` and `to` | 8 |
+| `orchestrator_start/restore_orchestrators.ts` | Grants the targets again at each start | 8 |
+| `team_lead_board/members.ts`, `author_names.ts` | Name the other orchestrators | 9 |
+| `board_wake/lead_steers/lead_steers.ts`, `steer_gate/steer_gate.ts` | The gate state of the owner of the named lead | 9 |
+| `board_wake/`, the blocker wake of board E8 | A reply across families, and a stopped lead | 9 |
+| `board_wake/board_wake.ts`, `attention_notification/attention_item.ts` | A count for each orchestrator, and the cap item | 10 |
 
 ## Types & Signatures
 
@@ -61,15 +68,22 @@ sentBy?: Record<string, number>;
 The answer switch is one for the host. With it off, a post between orchestrators
 waits for a press.
 
+**A stopped team lead.** Board E5 sends no steer to a lead that does not run.
+After a studio start, no lead runs. So the host gives the owner one input that
+names the lead and the thread. The owner decides whether to steer it, and a steer
+starts it (`openrig-borrowings` slice 8). The request id is
+`board-lead-stopped:<childId>:<message id>`.
+
 ## Slice Decomposition
 
-1. **Slice 6** adds the targets, `to`, the directory, and the wake of each
+1. **Slice 8** adds the targets, `to`, the directory, and the wake of each
    orchestrator. It first checks that a team lead still cannot name a
    `board_id`.
-2. **Slice 7** wakes a team lead of another family with the fixed `board-steer`.
+2. **Slice 9** wakes a team lead of another family with the fixed `board-steer`.
    The gate of its owner decides it. The team lead replies on its own board and
-   names `/root/<name>`.
-3. **Slice 8** counts wake inputs for each orchestrator, 50 a day. At the cap the
+   names `/root/<name>`. A reply of another orchestrator in a blocker thread
+   wakes the raiser in the same way.
+3. **Slice 10** counts wake inputs for each orchestrator, 50 a day. At the cap the
    host opens one item of kind `wake-cap` with the threads. The posts stay on the
    boards. The count starts again each UTC day.
 
@@ -77,11 +91,11 @@ waits for a press.
 
 | Slice | Test files | What they assert |
 |---|---|---|
-| 6 | `board_targets/*.test.ts`, `board_wake/pending_wake.test.ts`, `orchestrator_board/board_post.test.ts` | One input each way, also after a kill. `/root` on a co board wakes that one. A secret name in a post starts nothing |
-| 7 | `board_wake/lead_waits.test.ts`, `team_lead_board/team_lead_members.test.ts` | The owner gate, a waiting lead, an unknown name, the reply wake |
-| 8 | `board_wake/wake_restart.test.ts` | The count for each one, one item at the cap, a new day |
+| 8 | `board_targets/*.test.ts`, `board_wake/pending_wake.test.ts`, `orchestrator_board/board_post.test.ts` | One input each way, also after a kill. `/root` on a co board wakes that one. A secret name in a post starts nothing |
+| 9 | `board_wake/lead_waits.test.ts`, `team_lead_board/team_lead_members.test.ts` | The owner gate, a waiting lead, a blocker reply from another family, one owner input for a stopped lead |
+| 10 | `board_wake/wake_restart.test.ts` | The count for each one, one item at the cap, a new day |
 
-Slices 6 and 7 each end with a live run on one host. The tests use real Board on a
+Slices 8 and 9 each end with a live run on one host. The tests use real Board on a
 real store.
 
 ## Risks & Open Questions

@@ -46,7 +46,7 @@
       "props": {"name": "string", "kind": "'chief' | 'co'", "goal": "string", "openItems": "number", "selected": "boolean"},
       "interaction": {"states": ["default", "hover", "focus-visible", "pressed", "selected", "loading", "error", "empty", "transient"]},
       "tokens": {"border": "--border", "selected": "--accent", "surface": "--surface-selected", "error": "--status-error"},
-      "slices": [9, 15]
+      "slices": [11, 17]
     },
     {
       "name": "InboxTabs",
@@ -56,7 +56,7 @@
       "props": {"current": "'decide' | 'read' | 'working' | 'reminder' | 'handled'", "counts": "Record<InboxList, number>"},
       "interaction": {"states": ["default", "hover", "focus-visible", "pressed", "selected", "error", "empty"]},
       "tokens": {"border": "--border", "selected": "--accent"},
-      "slices": [10, 13, 14, 15]
+      "slices": [12, 15, 16, 17]
     },
     {
       "name": "InboxEntry",
@@ -66,7 +66,7 @@
       "props": {"entry": "InboxEntry"},
       "interaction": {"states": ["default", "focus-visible", "selected", "disabled", "loading", "error", "empty", "transient"]},
       "tokens": {"border": "--border", "warn": "--status-warn", "error": "--status-error"},
-      "slices": [10, 13]
+      "slices": [12, 15]
     },
     {
       "name": "StartCard",
@@ -75,7 +75,7 @@
       "props": {"card": "StartCard", "hash": "string"},
       "interaction": {"states": ["default", "focus-visible", "disabled", "loading", "error", "transient"]},
       "tokens": {"border": "--status-warn", "error": "--status-error"},
-      "slices": [2, 18]
+      "slices": [2, 20]
     },
     {
       "name": "EntryAction",
@@ -83,7 +83,7 @@
       "source": "existing",
       "interaction": {"states": ["default", "hover", "focus-visible", "pressed", "disabled", "loading"]},
       "tokens": {"border": "--border", "hover": "--accent", "ring": "--ring"},
-      "slices": [2, 10, 19]
+      "slices": [2, 12, 21]
     },
     {
       "name": "ReminderControl",
@@ -92,7 +92,7 @@
       "props": {"key": "string", "due": "number?", "remindAt": "number?", "snoozedUntil": "number?"},
       "interaction": {"states": ["default", "hover", "focus-visible", "pressed", "selected", "disabled", "loading", "error", "empty", "transient"]},
       "tokens": {"border": "--border", "hover": "--accent"},
-      "slices": [13, 14]
+      "slices": [15, 16]
     },
     {
       "name": "CostField",
@@ -101,7 +101,7 @@
       "props": {"spendUsd": "number", "targetUsd": "number?", "uncounted": "string[]"},
       "interaction": {"states": ["default", "hover", "focus-visible", "selected", "disabled", "loading", "error", "empty", "transient"]},
       "tokens": {"bar": "--accent", "over": "--status-error"},
-      "slices": [18, 19]
+      "slices": [20, 21]
     },
     {
       "name": "LimitFields",
@@ -111,7 +111,7 @@
       "props": {"maxOrchestrators": "number?", "wakeCap": "number?"},
       "interaction": {"states": ["default", "focus-visible", "disabled", "loading", "error", "empty", "transient"]},
       "tokens": {"border": "--border", "error": "--status-error"},
-      "slices": [17]
+      "slices": [19]
     },
     {
       "name": "BoardChoice",
@@ -120,7 +120,7 @@
       "props": {"orchestrators": "string[]", "current": "string"},
       "interaction": {"states": ["default", "hover", "focus-visible", "pressed", "selected", "loading", "error", "empty"]},
       "tokens": {"border": "--border", "selected": "--accent"},
-      "slices": [9, 12]
+      "slices": [11, 14]
     },
     {
       "name": "StopButton",
@@ -129,7 +129,7 @@
       "props": {"name": "string", "teamLeads": "number"},
       "interaction": {"states": ["default", "hover", "focus-visible", "pressed", "selected", "disabled", "loading", "error"]},
       "tokens": {"text": "--status-error", "ring": "--ring"},
-      "slices": [4]
+      "slices": [6]
     }
   ],
   "interactions": {

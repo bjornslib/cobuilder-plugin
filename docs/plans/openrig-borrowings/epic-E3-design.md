@@ -21,7 +21,7 @@ All paths start at `priority-dev/hosts/durable/`.
 | `web_page/day_report_view.js` (new), `page_view.js`, `index.html`, `page_style.css` | The tab | 18 |
 | `day_report/report_text.ts`, `report_delivery.ts` (new) | Text, stored reports, send | 19 |
 | `engineer_channels/web_page_host.ts`, `telegram_gateway.ts` | `--report-at HH:MM` | 19 |
-| `priority-dev/tools/machines/lightning_studio/` (board slices 35 to 38) | Pass the flag at a studio start | 19 |
+| `priority-dev/tools/machines/lightning_studio/on_start.sh` (board slice 35) | Pass the flag at a studio start | 19 |
 
 ## Types & Signatures
 
@@ -44,7 +44,7 @@ export function createReportDelivery(o: DeliveryOptions): Promise<{ tick(): Prom
 | `ran` | Team lead records with a start or a newest Reading in the window |
 | `needsYou` | Each open item |
 | `reportedDone` | Newest Reading says done, in the window. The heading says "not checked" |
-| `sentWithoutYou` | Steer records and Board sends in the window that no press made. A lost steer says "lost" |
+| `sentWithoutYou` | Steer records and Board sends in the window that no press made, also the fixed steer after a blocker reply. A lost steer says "lost" |
 | `yourDecisions` | Closed records of the engineer in the window |
 | `heldBack` | Items opened in the window and not closed as `allowed` |
 | `stillOpen` | Each team lead not done and not ended, with its oldest item |
@@ -56,10 +56,13 @@ The page lists today and six days before it. Today is built at the request. A pa
 date gives the stored report, or 404.
 
 **Delivery.** A tick runs every 30 seconds. A report is due when the set time of
-today is past and the store holds no report for today. The host stores it as `sending`,
-sends it, and stores `sent`. A stored date is never sent again. On a studio that
-was stopped at the set time, the first tick after the start sends it. The report
-timer never counts as work for the sleep rule.
+today is past and the store holds no report for today. The host stores it as
+`sending`, sends it, and stores `sent`. A stored date is not sent again. On a
+studio that was stopped at the set time, the first tick after the start sends it.
+The report and its timer never count as work for the sleep rule.
+
+A studio stop can lose the writes of the last seconds. A report that was sent in
+those seconds is then sent again.
 
 ## Slice Decomposition
 
@@ -80,6 +83,6 @@ timer never counts as work for the sleep rule.
 - A team lead that said done and ran again leaves no trace in `reportedDone`.
 - Items closed before E2 are not in the report.
 - A crash during a send leaves the delivery unknown. The host does not send again.
-- The host and the engineer can sit in different time zones. The studio uses its
-  own zone. Nobody has checked which one.
+- The studio writes its logs in UTC (board slice 32 record), so `--report-at` is
+  likely in UTC there. Slice 19 checks it on the studio.
 - The late send is question 7 in `01-product.md`.

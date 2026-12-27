@@ -5,14 +5,18 @@
   "adrs": [
     "ADR-0054",
     "ADR-0056",
+    "ADR-0057",
+    "ADR-0058",
     "ADR-0059",
     "ADR-0062"
   ],
   "created": "2026-12-27",
-  "stage": "approved",
+  "stage": "decided",
   "outcome": "You talk to one chief orchestrator. It starts co-orchestrators in the same host, and orchestrators address each other and each other's team leads on the Board. One page shows your inbox and every conversation. Team leads use the CoBuilder skills.",
   "done_when": [
     "A confirmed start card starts a co-orchestrator, and the working list shows it with its owner and next check.",
+    "After a studio stop and start, every open co-orchestrator is back, and a steer wakes its team lead.",
+    "A live record states how one studio carries the chief and five co-orchestrators.",
     "An orchestrator posts to another orchestrator, or to a team lead of another, and the target wakes once.",
     "The items of every orchestrator show in one inbox, and each answer reaches the one that asked.",
     "The page shows the conversation of each orchestrator and of each team lead.",
@@ -31,12 +35,12 @@
     "A CoBuilder skill cannot run in Pi unless someone keeps a second copy of it by hand."
   ],
   "min_work": {
-    "derived_from": "design/priority-dev-board at 032c1699 (ADR-0056, ADR-0057, the board plan and code), the Board 0.13.0 package, the comments of the engineer of 2026-12-27, ray-amjad/chief-of-staff, and the CoBuilder plugins",
+    "derived_from": "The branch of cf65302f (ADR-0056 to ADR-0058, the board E8 and E9 plans and code), the Board 0.13.0 package, the comments of the engineer of 2026-12-27, ray-amjad/chief-of-staff, and the CoBuilder plugins",
     "alternatives_explored": 5,
     "boundary_rules_checked": true,
     "challenge_stage_run": true,
     "draft_review_run": true,
-    "note": "The engineer commented on the first draft, which was made on old code. A blind review ran on this draft. No interview or challenge was run with the engineer on it."
+    "note": "The engineer commented on the first draft, which was made on old code. A blind review ran on the second draft. No review ran after the rebase on board E8 and E9. No interview or challenge was run with the engineer on it."
   },
   "limits": {
     "warn_after_rounds": 3,
@@ -46,7 +50,7 @@
     {
       "id": "C1",
       "slug": "many-orchestrators",
-      "outcome": "The chief starts a co-orchestrator from a confirmed card, in the same host, and each record has an owner."
+      "outcome": "The chief starts a co-orchestrator from a confirmed card, in the same host. Each record has an owner, and each orchestrator survives a studio stop."
     },
     {
       "id": "C2",
@@ -76,7 +80,7 @@
     {
       "id": "C7",
       "slug": "cobuilder-kit",
-      "outcome": "priority.dev ships the CoBuilder skills and agents, and a gate of a skill waits for you."
+      "outcome": "The Pi agent template carries the CoBuilder skills and agents, and a gate of a skill waits for you."
     }
   ],
   "supersedes": null,
@@ -93,6 +97,11 @@
     },
     {
       "n": 3,
+      "changed": true,
+      "feedback_class": "material"
+    },
+    {
+      "n": 4,
       "changed": true,
       "feedback_class": "material"
     }

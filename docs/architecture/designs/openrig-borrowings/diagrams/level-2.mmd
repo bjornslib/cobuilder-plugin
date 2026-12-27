@@ -2,7 +2,7 @@ sequenceDiagram
     autonumber
     participant L as Team lead (Pi)
     participant H as Oversight host
-    participant J as Team lead state (PROPOSED)
+    participant J as Team lead record (extended)
     participant O as Orchestrator
     participant G as Steer gate and steer tool
     participant A as Attention item
@@ -11,9 +11,9 @@ sequenceDiagram
     participant D as Day report (PROPOSED)
 
     L->>H: stop (route onStop)
-    H->>L: read the session file
+    H->>L: safe read of the session file (PROPOSED)
     L-->>H: Reading of the stop
-    H->>J: store the newest Reading (PROPOSED)
+    H->>J: store the newest Reading
     H->>O: child reading with the goal text (goal text PROPOSED)
     O->>G: steer_team_lead
     G->>A: ASK or DENY opens one item

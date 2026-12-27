@@ -47,8 +47,8 @@ startConfirmedJob(job: ConfirmedJob): Promise<{ childId: string; sessionFile: st
 ```
 
 **Parse.** `version`, `name`, and `goal` are required. An unknown field fails, at
-any level. `name` takes 1 to 32 characters, the limit of a team lead name on the
-board branch. `goal` holds no `secret:`, `repo:`, or `Check:` line. A control or
+any level. `name` passes `checkLeadName` of `team_lead_registry/lead_names.ts`, so
+it takes 1 to 32 characters. A taken or reserved name gets a number, as today. `goal` holds no `secret:`, `repo:`, or `Check:` line. A control or
 format character fails. A message names the field and line, and never quotes a
 value.
 
@@ -58,8 +58,11 @@ refuses a card that it cannot keep: no vault, no repos root, an unlisted repo or
 model, or a goal that the redactor would change.
 
 **Start.** The host checks the repo list, reads the secrets, starts the route, and
-saves the goal in the record. It admits one input with the request id
-`team-file:<childId>`. That input is no engineer entry, so it grants nothing.
+saves the goal in the record. The route takes a repo from a `repo:` line of the
+task, so the host adds that line from the card. The team lead gets the role prompt
+of board slice 26 as each team lead does. The host admits one input with the
+request id `team-file:<childId>`. That input is no engineer entry, so it grants
+nothing.
 
 ## Slice Decomposition
 

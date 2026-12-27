@@ -1,18 +1,18 @@
-# Program Design: openrig-borrowings on the board branch
+# Program Design: openrig-borrowings
 
 All paths start at `priority-dev/hosts/durable/`. The signatures are predictions.
-The board plan slices 26 to 38 change several of these files first. Read each file
-again before you build. The `consult` tool was not in the planning session. Each
-epic design holds the detail.
+Board slices 26 to 31 and 35 to 38 are not built, and they change several of these
+files first. Read each file again before you build. The `consult` tool was not in
+the planning session. Each epic design holds the detail.
 
 ## Files
 
 | Epic | New | Main changes | Slices |
 |---|---|---|---|
 | E0 | `goal_delivery/held_start.ts` | `engineer_grant.ts`, `telegram_channel.ts`, `telegram_gateway.ts`, oversight host, press, item card | 1, 2 |
-| E8 | none | `repo_workspace/`, launch script, route, inspection tool, team lead records | 3 to 5 |
-| E1 | `stop_delivery/session_read.ts`, `model_check.ts`, `team_lead_registry/missed_work.ts` | Route, stop read, steer tool, harness adapter, launch script | 6 to 11 |
-| E7 | `web_settings/`, `secret_sharing/sub_agent_files.ts` | `host_models.ts`, web gateway, Settings tab | 12 to 14 |
+| E8 | `stop_delivery/session_read.ts` | `repo_workspace/`, launch builder, route, inspection tool, harness adapter, team lead records | 3 to 6 |
+| E1 | `model_check.ts`, `team_lead_registry/missed_work.ts` | Route, restart, steer tool, harness adapter, launch script | 7 to 11 |
+| E7 | `web_settings/`, `coding_harness/pi/sub_agents/` | `host_models.ts`, web gateway, Settings tab | 12 to 14 |
 | E2 | `open_ask.ts`, `escalation_watch.ts`, `closed_item.ts`, `later_facts.ts` | Items, press, answers, Telegram, exit signal | 15 to 17 |
 | E3 | `day_report/` | Board send records, day route, Day report tab | 18, 19 |
 | E4 | `own_session_entries.ts`, `team_lead_status.ts` | Session read, adapter, state route, rows | 20, 21 |
@@ -26,6 +26,7 @@ Only the types that two or more epics use.
 ```ts
 // secret_sharing/engineer_grant.ts (E0; used by the press, E6)
 export type EngineerGrant = {
+  typed: boolean;       // the engineer started the turn
   secrets: string[];    // names in the message that started the turn
   repos: Set<string>;   // repos in that message
   named: Set<string>;   // every name that he typed, for the grant item only
@@ -46,16 +47,23 @@ export type AttentionItem = {
 // stop_delivery/team_lead_route.ts (E8, E1; used by E4 to E7)
 export type TeamLeadRecord = {
   childId: string; task: string; sessionFile: string; secrets: string[];
-  writable: string[]; startedAt: number; name?: string;
+  writable: string[]; startedAt: number; name?: string;   // as today
   grantRule?: 1;        // E8: saved under the grant rule
   noRestart?: string;   // E8: why this record never starts again
   model?: string;       // E1: "provider/model", chosen by the host
+  subAgentModel?: string; // E7
 };
 start(task: string, options?: { secrets?: string[]; model?: string;
   subAgentModel?: string; onStarted?(lead: StartedProcess): Promise<void> }): Promise<StartedProcess>;
 workFolder?(childId: string): string | undefined;   // E8
 close?(): Promise<void>;                            // E1
 onExit?(handler: (exit: { childId: string }) => void | Promise<void>): void; // E2
+
+// coding_harness/coding_harness.ts, new members
+modelOf, modelListArgs, modelListed                     // E1
+session.resumeStateOf                                   // E1
+session.entries, statsLine, LeadSignal kind "stats"     // E4
+// session.workFolder is removed                        // E8
 ```
 
 A missing `kind` reads as `gate`, or as `board-post` when the item has no
@@ -80,15 +88,18 @@ steer_team_lead
   -> route.steer
 ```
 
+The press of board slice 36, `restart_team_lead`, and this steer path share one
+restart, so they start one process.
+
 ## Grant guard
 
 | Path | Guard | Slice |
 |---|---|---|
 | Task of the orchestrator | Names of the starting message only | 1 |
-| Board notice, tool result, team lead stop | Give nothing | 1 |
+| Board notice, blocker, tool result, team lead stop | Give nothing | 1 |
 | Forwarded or bot Telegram message | Not an engineer input | 1 |
 | Press on a grant item | Exactly the names on the item, one start | 2 |
-| Restart of an old record | No secret, no token | 5 |
+| Restart of an old record | No secret, no token | 6 |
 | Settings file | Lists only limit. It grants nothing | 13 |
 | Item answer | Item text made inert. Only your words can grant | 15 |
 | Team file | Nothing before the confirm of a card that shows each name | 25, 26 |
@@ -103,10 +114,13 @@ test uses the network. Each epic design names its test files.
 |---|---|---|
 | 1, 2 | Real board path, real web and Telegram gateways, fake route | Any |
 | 3 to 6 | Real git, real programs, the real launch script | Linux, `bwrap` |
-| 7 to 9 | Fake machine, a killed host process, scripted model | Linux, `/proc` |
+| 7 to 9 | Fake machine, scripted harness adapter, a killed host process | Linux, `/proc` |
 | 10 | The real launch script in a sandbox | Linux, `bwrap` |
-| 11 | A live run on the studio | Studio |
+| 11 | A live run on the studio, with a studio stop | Studio |
 | 12 to 26 | Fake ports, fake clock, fake Telegram | Any. Slice 22 needs Linux and `bwrap` |
+
+The test that finds no Pi fact outside the adapter (board slice 34) must still
+pass. The prompt test of board E8 must still pass after each prompt change.
 
 ## Least confident decisions
 
@@ -118,3 +132,5 @@ test uses the network. Each epic design names its test files.
 4. **One safe read with `dd`.** It needs GNU `dd` on the team lead machine.
 5. **A stopped team lead starts on a steer of the orchestrator.** A steer of a
    Board post does not start it.
+6. **30 seconds before an exit item.** A studio stop from outside can end a team
+   lead before the host. Nobody has measured the order.

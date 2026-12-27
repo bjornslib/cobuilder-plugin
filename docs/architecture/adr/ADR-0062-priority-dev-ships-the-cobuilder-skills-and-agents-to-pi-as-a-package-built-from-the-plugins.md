@@ -6,9 +6,9 @@ last_verified: 2026-12-27
 owner: bjoerns
 id: ADR-0062
 name: "A build step makes a Pi package from the CoBuilder plugins"
-state: approved
+state: decided
 groups: [priority-dev, packaging]
-approved_by: bjornslib
+approved_by: ""
 problem: "Orchestrators and team leads run in priority.dev, and the CoBuilder skills and agents are Claude Code plugins that they cannot use."
 decision: "One build step makes a Pi package from the plugins, with renamed agents, rewritten paths, and copied scripts, and the team lead agent template installs it."
 alternatives:
@@ -27,17 +27,19 @@ related_decisions:
   - {type: depends-on, target: ADR-0016}
   - {type: depends-on, target: ADR-0056}
   - {type: is-related-to, target: ADR-0057}
+  - {type: is-related-to, target: ADR-0058}
   - {type: depends-on, target: ADR-0054}
   - {type: is-related-to, target: ADR-0061}
 related_concerns: []
 history:
+  - { state: decided, date: 2026-12-27, note: "Rebased on the planned end of board E8 and E9: the agent template, the role prompts, and the studio. It waits for the final approval of the engineer." }
   - { state: approved, date: 2026-12-27, note: "The engineer approved both revised designs. Secrets are central, and one orchestrator may use the access of another." }
   - { state: tentative, date: 2026-12-27, note: "Drafted from the engineer's request to ship the plugins and agents with priority.dev. Read from the plugin files and the Pi 1.11.0 documents. Nothing was run." }
   - { state: tentative, date: 2026-12-27, note: "Placed on design/priority-dev-board. The question to the engineer now uses the Board bridge extension." }
   - { state: tentative, date: 2026-12-27, note: "The board branch planned raise_blocker in epic E8, so a gate uses it and no second tool is added." }
 maps_to:
   context: cobuilder-priority
-  modules: [priority-dev/cobuilder_kit, priority-dev/team_lead_extension, priority-dev/hosts/durable/secret_sharing]
+  modules: [priority-dev/cobuilder_kit, priority-dev/team_lead_extension, priority-dev/hosts/durable/secret_sharing, priority-dev/tools/machines/lightning_studio]
   rule: "The plugins are the one source. The Pi package is derived output, and no one edits it by hand."
 delivers:
   capability: "A team lead runs a CoBuilder skill and its agents."
@@ -66,6 +68,13 @@ Claude Code. A read on 27 December 2026 found these facts.
   binds them. Its home folder is the job worktree.
 - The policy file lets the orchestrator answer a team lead stop, also a question
   (`priority-policy.json`, rule `orchestrator-reply`).
+- The launch copies an agent template folder into the agent folder of each new
+  team lead. It copies nothing into a folder that exists.
+- Pi loads a local package from its path, with no copy (Pi 1.10.0 documents).
+
+Board epics E8 and E9 plan an authored team lead prompt and the tool
+`raise_blocker`. They also plan a coding harness adapter and a studio deploy
+script. A studio stop removes `node_modules` folders (ADR-0057).
 
 ## Decision
 
@@ -82,18 +91,23 @@ says so and stops. The opt-in `cobuilder-memory` mod stays out.
    spawn that names it. It maps the model names and tool names of each agent.
 4. A skill call becomes a read of the skill file. A workflow becomes the sub agent
    workflow tool.
-5. A gate or a question becomes `raise_blocker` with `to: engineer`. Epic E8 of
-   the board design plans that tool, and this design adds the target `engineer`.
+5. A gate or a question becomes `raise_blocker` with `to: engineer`. Board E8
+   gives that tool, and this design adds the target `engineer`.
    The host opens an item and marks the team lead as waiting. While it waits, no
    send of a model reaches that team lead without a press, and host code delivers
    the answer of the engineer.
 6. The coach hook becomes a Pi extension on the tool result event. The first
    version leaves out the tracker hooks.
 
-The team lead agent template installs the package, next to the Board extension. The host binds `uv` and the
-other programs read-only into the sandbox. It puts the `uv` cache and Python
-outside the job worktree. The orchestrator gets one read-only tool that returns
-the text of a skill. Its team leads do the work.
+The kit goes into the Pi agent template folder, installed there by a relative
+path, so each new team lead gets it with its template. The studio deploy script of
+board E9 builds and carries it. A team lead that exists keeps its old kit. The host
+binds `uv` and the other programs with its read-only flag. It puts the `uv` cache
+and Python outside the job worktree. Each orchestrator gets one read-only tool that
+returns the text of a skill. Its team leads do the work.
+
+The kit belongs to the Pi adapter (ADR-0058). A second coding harness needs its
+own kit.
 
 A job uses the tracker that its repo names. A repo with no tracker config gets the
 `files` adapter, through `tracker.py --config`, with the config outside the repo.

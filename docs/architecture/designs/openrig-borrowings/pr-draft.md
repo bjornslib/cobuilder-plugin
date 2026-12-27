@@ -1,21 +1,26 @@
 ## Problem
 
-The engineer cannot see a team lead's own work and gets no daily account. A host
-restart loses track of a running goal. A question to him can scroll away. He cannot
-share the setup of a job.
+The engineer cannot see a team lead's own work and gets no daily account. A studio
+stop or a host restart can leave work that no one read. A question to him can
+scroll away. He cannot share the setup of a job. One team lead can reach what
+belongs to another, and to the host.
 
 ## Why this approach
 
-The host already keeps stops, steers, presses, items, and start documents. A fold
-over records gives the daily report and the views with no new model call. The team
-lead state holds only what cannot be derived. A closed team file shares a goal and
-names, never policy, values, or commands.
+The plan starts from the end state of board E8 and E9. The host there keeps team
+lead records, stops, steers, presses, and items. A fold over records gives the
+daily report and the views with no new model call. A closed team file shares a
+goal and names, never policy, values, or commands.
 
 ## Proposed epics
 
 0. `named-grants`: a team lead gets a secret or the GitHub token only when you
-   name it.
-1. `team-lead-state`: a restart keeps every team lead, and the first steer restores it. Job files stay on disk.
+   name it or press.
+8. `lead-isolation`: no team lead reaches another or the host through a mirror, a
+   folder, a link, or an old record. It comes after epic 0.
+1. `team-lead-state`: a restart keeps every team lead on its model, and a steer
+   starts it.
+7. `web-settings`: the web page sets the models for new sessions and the repos.
 2. `engineer-asks`: each question is an item that closes with one reason, with a
    closed record.
 3. `day-report`: a daily report built by code, on the web page and Telegram.
@@ -23,19 +28,19 @@ names, never policy, values, or commands.
 5. `done-check`: a host check for "met", the goal text on each stop, and one report
    of a silent stop.
 6. `team-file`: a closed team file with a card before start.
-7. `web-settings`: the web page sets the model names for new sessions and the repos of the orchestrator.
 
 ## Fix first
 
-A team lead receives each secret name in its task, and a `repo:` line adds the
-GitHub token. The orchestrator model writes the task.
-
-With no `--jobs-root`, the session and work folders of team leads sit under `/tmp`.
+A turn that the engineer starts can still use a secret name that he typed before.
+Repo jobs share one mirror that each team lead can write. With team leads on the
+machine of the host, a link or a folder that a team lead controls can reach the
+files of the host.
 
 ## Proposed glossary terms
 
 `Day report`, `Closing reason`, `Done check`, `Silent stop`, and `Team file` are
-in `DDD-VOCABULARY.md`.
+in `DDD-VOCABULARY.md`. The plan proposes `Grant item`, `Held start`, and
+`Job clone`.
 
 ## Alternatives considered
 
@@ -49,10 +54,11 @@ See `intent.json` and ADR-0059.
 
 ## How this was tested
 
-Design-stage checks, and restart tests of `pi --mode rpc` with a stub model. No
-host or OpenRig process ran.
+Design-stage checks, a reading of the code, and restart tests of `pi --mode rpc`
+with a stub model. No host or OpenRig process ran.
 
 ## Where to focus
 
-Whether a restored team lead gets the same grants and the same model. Whether model text can still reach a secret,
-a policy, or a command. Whether each view fails visibly on an unreadable source.
+Whether a restored team lead gets the same grants and the same model. Whether a
+file of a team lead can still reach a file of the host. Whether each view fails
+visibly on an unreadable source.

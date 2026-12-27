@@ -13,8 +13,11 @@ This document fixes what the new parts of the web page do over time. The page is
 an engineer channel of the Durable host. No mockup exists. The parts use the
 colours, the monospace type, and the columns of `web_page/page_style.css`.
 
-Board epic E6 and the `openrig-borrowings` epics change the same page before this
-plan starts. Check this document against the built page first.
+The host runs on the studio. You open the page with the one command of board
+slice 38, over a tunnel. The page loses its link when the studio stops.
+
+The `openrig-borrowings` epics change the same page before this plan starts.
+Check this document against the built page first.
 
 ### 1.1 Core Design Principles
 
@@ -70,7 +73,7 @@ A team lead belongs to one orchestrator. An entry comes from one record.
 | Co-orchestrators at once | 5 | 1 or more | ADR-0061 |
 | Wake inputs each day | 50 for each orchestrator | 1 or more | ADR-0061 |
 | Cost target | None | An amount above 0 | ADR-0061 |
-| Next check | 1 hour after the last activity | None on the page | Epic C5 |
+| Next check | 1 hour after the last activity, or after a host start if later | None on the page | Epic C5 |
 
 ---
 
@@ -84,6 +87,7 @@ A team lead belongs to one orchestrator. An entry comes from one record.
 | Any, host down | No answer for --hold-heartbeat | The host banner. The last data stays. Controls that send are inert |
 | Any, refused token | The host answers 401 | The page gate, as today |
 | Work, one orchestrator | No co-orchestrator | The list holds the chief only |
+| Work, after a studio start | The host restored the records | Each open co-orchestrator, with its team leads as stopped |
 | Inbox, empty | No entry in a list | "Nothing here." |
 | Inbox, error | The request fails | "The inbox did not load." and Retry |
 | Inbox, more than fits | Many entries | The top pane scrolls |
@@ -273,7 +277,7 @@ The orchestrator whose board or conversation the view shows.
 | "Later" | The entry is open | It closes |
 | Stop button | A co-orchestrator is chosen | The chief is chosen |
 | "Some spend is not counted" | A source is not counted | All are counted |
-| "Not enforced yet" | A target is set before slice 19 | Slice 19 |
+| "Not enforced yet" | A target is set before slice 21 | Slice 21 |
 
 A control that is inert stays visible. The host down state never removes one.
 
@@ -319,8 +323,10 @@ A control that is inert stays visible. The host down state never removes one.
 ### 5.1 Start a co-orchestrator
 
 Entry: you give the chief a second goal. The card shows in Decide. You read the
-goal and each name. You may type a cost target (from slice 18). Confirm starts it.
+goal and each name. You may type a cost target (from slice 20). Confirm starts it.
 Edge: a second Confirm from another tab says "Already started."
+Edge: a studio stop can lose the last write. The card then shows again, and you
+confirm it again.
 
 ### 5.2 Answer an item
 
@@ -374,6 +380,8 @@ no entry text. Each name in a card goal is refused before the card shows.
 | The cap is reached at Confirm | The reason on the card. The card stays open |
 | The orchestrator closed while you type | "This orchestrator stopped. Nothing was sent." |
 | Two tabs press one item | One press. The other tab says "Already done." |
+| The studio stops while the page is open | The host banner. Nothing sends until the studio starts again |
+| You press Allow for a stopped team lead | The host starts it, then sends once, as board slice 36 does |
 
 ---
 

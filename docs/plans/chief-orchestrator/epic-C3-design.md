@@ -12,7 +12,10 @@ orchestrator.
 Code builds each list from records. No model writes an entry, and no entry holds
 an option that a model wrote.
 
-It depends on C1, and slice 12 depends on C2.
+The page runs on the studio. You open it with the one command of board slice 38,
+and it loses its link when the studio stops.
+
+It depends on C1, and slice 14 depends on C2.
 
 ## Files Touched
 
@@ -20,14 +23,14 @@ All paths start at `priority-dev/hosts/durable/`.
 
 | Path | Change | Slice |
 |---|---|---|
-| `engineer_channels/web_page_state.ts`, `web_gateway.ts`, `web_channel.ts`, `engineer_input.ts` | State for one orchestrator, `orchestratorId` on an answer | 9 |
-| `conversation_view/` | One view for each orchestrator and team lead | 9 |
-| `engineer_channels/web_page/page_view.js`, `chat_pane.js`, `conversation_pane.js`, `index.html`, `page_style.css` | The orchestrator list and composer | 9 |
-| `chief_inbox/inbox_entries.ts`, `inbox_route.ts` | New: `decide` and `handled` | 10 |
-| `engineer_channels/web_page/inbox_pane.js` | New: replaces the item part of `digest_pane.js` | 10 |
-| `telegram_delivery/telegram_outbox.ts`, `engineer_message.ts`, `telegram_delivery_record.ts`, `telegram_job_chat.ts` | A cursor for each conversation | 11 |
-| `board_view/board_view.ts`, `engineer_channels/web_page/board_pane.js` | A board for each orchestrator | 12 |
-| `conversation_view/` | Group the own session of openrig slice 20 under its owner | 12 |
+| `engineer_channels/web_page_state.ts`, `web_gateway.ts`, `web_channel.ts`, `engineer_input.ts` | State for one orchestrator, `orchestratorId` on an answer | 11 |
+| `conversation_view/` | One view for each orchestrator and team lead | 11 |
+| `engineer_channels/web_page/page_view.js`, `chat_pane.js`, `conversation_pane.js`, `index.html`, `page_style.css` | The orchestrator list and composer | 11 |
+| `chief_inbox/inbox_entries.ts`, `inbox_route.ts` | New: `decide` and `handled` | 12 |
+| `engineer_channels/web_page/inbox_pane.js` | New: replaces the item part of `digest_pane.js` | 12 |
+| `telegram_delivery/telegram_outbox.ts`, `engineer_message.ts`, `telegram_delivery_record.ts`, `telegram_job_chat.ts` | A cursor for each conversation | 13 |
+| `board_view/board_view.ts`, `engineer_channels/web_page/board_pane.js` | A board for each orchestrator | 14 |
+| `conversation_view/` | Group the own session of `openrig-borrowings` slice 20 under its owner | 14 |
 
 ## Types & Signatures
 
@@ -51,37 +54,42 @@ cursors?: Record<string, number>;
 - `GET /api/state?orchestrator=<id>` gives the messages of that one. Without the
   value it gives the chief.
 - `POST /api/answer` takes `orchestratorId`. The host refuses an id that it does
-  not know. With `childId`, the owner of the team lead decides.
+  not know. With `childId` or `itemNumber`, the owner of that record decides.
 - An entry key is the record id: `item:<actionHash>`, `card:<cardId>`,
   `closed:<number>`.
 - The order in `decide` is level N0, N1, N2, then the oldest first.
-- A Telegram text of yours goes to the chief. Each message to you starts with
-  `[<name>]` when it does not come from the chief.
+- A Telegram text of yours goes to the chief. An answer `#N` goes to the owner of
+  item N. Each message to you starts with `[<name>]` when it does not come from
+  the chief.
+- The delivery record starts a store after its old entries. A conversation that
+  the host made later starts at 0, so its first message goes.
 
 ## Slice Decomposition
 
-1. **Slice 9** shows each conversation and sends your message to the chosen one.
-2. **Slice 10** builds the inbox route and the decide and handled lists. A start
-   card is a `decide` entry.
-3. **Slice 11** reads every orchestrator conversation in the Telegram outbox.
-4. **Slice 12** shows each board and each own session.
+1. **Slice 11** shows each conversation and sends your message to the chosen one.
+2. **Slice 12** builds the inbox route and the decide and handled lists. A start
+   card is a `decide` entry. Item kinds and closed records come from
+   `openrig-borrowings` slices 15 and 16.
+3. **Slice 13** reads every orchestrator conversation in the Telegram outbox.
+4. **Slice 14** shows each board and each own session.
 
 ## Test Plan
 
 | Slice | Test files | What they assert |
 |---|---|---|
-| 9 | `engineer_channels/web_gateway.test.ts`, `web_page/page_view.test.ts` | The chosen conversation, an unknown id, markup shown as text |
-| 10 | `chief_inbox/*.test.ts`, `web_page/inbox_pane.test.ts`, `engineer_channels/engineer_press.test.ts` | Order, owner of each press and answer, no decision in another list |
-| 11 | `engineer_channels/telegram_gateway.test.ts` | Each message once, after a restart, to the right chat |
-| 12 | `board_view/board_view.test.ts`, `conversation_view/conversation_route.test.ts` | Each family, redaction, no read mark moves |
+| 11 | `engineer_channels/web_gateway.test.ts`, `web_page/page_view.test.ts` | The chosen conversation, an unknown id, markup shown as text |
+| 12 | `chief_inbox/*.test.ts`, `web_page/inbox_pane.test.ts`, `engineer_channels/engineer_press.test.ts` | Order, owner of each press and answer, no decision in another list |
+| 13 | `engineer_channels/telegram_gateway.test.ts` | The first message of a new conversation, a restart, the right chat |
+| 14 | `board_view/board_view.test.ts`, `conversation_view/conversation_route.test.ts` | Each family, redaction, no read mark moves |
 
-A browser check of slices 9, 10, and 12 uses a fake host.
+A browser check of slices 11, 12, and 14 uses a fake host.
 
 ## Risks & Open Questions
 
-- Each poll now reads more than one conversation. Slice 9 records the time of a
+- Each poll now reads more than one conversation. Slice 11 records the time of a
   poll with five orchestrators.
 - `openrig-borrowings` slices 15 to 18 change the same page panes. Read them again
-  before slice 10.
-- A Telegram reply to a co-orchestrator needs an item number. A free text goes to
-  the chief.
+  before slice 12.
+- A studio stop can lose the last writes. A Telegram message can then go twice.
+- Telegram keeps an update for 24 hours at most. A studio that stays stopped
+  longer loses the messages that you sent to it (question 7 in `01-product.md`).

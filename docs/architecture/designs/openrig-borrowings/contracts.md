@@ -1,7 +1,7 @@
 # Contracts: openrig-borrowings
 
-These are predictions. They build on `design/priority-dev-board`. No code of this
-design exists yet.
+These are predictions. They start from the end state of board E8 and E9 of
+`priority-dev-board`. Of this design, only part of the grant rule has code.
 
 ## Endpoints
 
@@ -18,27 +18,38 @@ design exists yet.
 
 ## Data models
 
-### Team lead state
+### Team lead record
 
-The record `priority.team_lead_records` of ADR-0056 holds the id, task, session
-file, secret names, writable folders, start time, and name. It gains the fields
-below that it lacks. A restart starts no Pi. `restart_team_lead`, an answer, or a
-steer starts a stopped lead.
+The record `priority.team_lead_records` of ADR-0056 holds `childId`, `task`,
+`sessionFile`, `secrets`, `writable`, `startedAt`, and `name` today. This design
+adds the fields below. A restart of the host starts no Pi.
 
-| Field | Meaning |
+| New field | Meaning |
 |---|---|
-| `childId` | The team lead |
-| `task` | The task of the orchestrator |
-| `sessionFile`, `workDir` | Where the session and the work sit |
-| `secrets`, `mirror` | The granted names, and the repo mirror of a repo job |
-| `model` | The provider and model that the host chose at the start. The host records it before the first prompt, and never reads it from the session file |
-| `startedAt`, `lastStopAt` | Times |
-| `newest` | Session id, leaf id, message id, and Reading of the last stop |
-| `sentSteers` | The action hash and text of each steer since the last stop |
+| `grantRule`, `noRestart` | The record was saved under the grant rule, or it never starts again |
+| `model`, `subAgentModel` | The models that the host chose at the start. The host never reads them from the session file |
+| `goal`, `check`, `baseCommit`, `checkResult` | The done check (E5) |
+| `silentReported` | The silent stop that already has an item (E5) |
 
-E5 adds `goal` (the engineer's own goal text), `check`, and `checkResult`. E2
-adds `closedAs`. The state is derived at read time: `working`, `stopped` since a
-time, `done`, `lost link` (a record with no live process), or `unknown`.
+The newest stop stays in `priority.waiting_leads`. A sent steer stays in its
+authorization record. A work folder comes from the jobs root and `childId`. No
+second copy of these sits in the record. Code derives the state at read time:
+`working`, `stopped` since a time, `done`, `lost link`, or `unknown`.
+
+### Coding harness adapter
+
+Board slice 34 gives the adapter and the session reader. Only
+`coding_harness/pi/` holds a Pi fact. This design adds these members:
+
+| Member | Use |
+|---|---|
+| `modelOf`, `modelListArgs`, `modelListed` | The chosen model and its check (E1) |
+| `session.resumeStateOf` | Missed work after a restart (E1) |
+| `session.entries` | The own session view (E4) |
+| `statsLine`, the signal `stats` | Context use and cost (E4) |
+
+It removes `session.workFolder`, which reads a folder from a file that the team
+lead writes (E8).
 
 ### Job folders
 
@@ -48,27 +59,36 @@ time, `done`, `lost link` (a record with no live process), or `unknown`.
 | `<jobsRoot>/<childId>/session` | The session file and the agent folder |
 | `<jobsRoot>/<childId>/tmp` | The temporary files (proposed) |
 
-The host requires `--jobs-root` when it starts team leads. The path is on a disk.
-The sandbox of a team lead binds `tmp` at `/tmp`, in place of a memory folder.
-The inspector and the repo git sandboxes keep the memory folder. With no sandbox,
-the route sets `TMPDIR` to it. The route starts each team lead with the
-environment entry `PRIORITY_TEAM_LEAD=<childId>`, and stops a team lead by that
-entry. The host warns when `--store` or `--jobs-root` is under `/tmp`.
+Every host with team leads runs with `--sandbox`, which requires `--jobs-root`. The
+path is on a disk. The sandbox of a team lead binds `tmp` at `/tmp`, in place of a
+memory folder. The inspector and the repo git sandboxes keep the memory folder.
+The launch gives each team lead the environment entry
+`PRIORITY_TEAM_LEAD=<childId>`, and the host stops a team lead by that entry. The
+host warns when `--store` or `--jobs-root` is under `/tmp`. A studio stop removes
+each `node_modules` folder, also in a work folder.
 
 ### Lost steer
 
 A restore does not retire the authorization record of a lost steer. It adds
 `lostAt` to the record and keeps it, so the day report still lists the steer. The
 steer tool then accepts a new send of the same action. A team lead can edit its
-session file, so a steer can look lost when it was not. A new send still passes
-the steer gate.
+session file, and a studio stop can cut it. So a steer can look lost when it was
+not. A new send still passes the steer gate.
+
+### Studio stop
+
+A studio stop ends each team lead process. It opens no item for a team lead that
+ends by itself, and no silent stop item. It can lose the writes of the last
+seconds. So a closed item can be open again, a press can be needed again, and a
+Telegram message can go twice. Telegram keeps a message to the bot for 24 hours at
+most.
 
 ### Attention item
 
 | Field | Meaning |
 |---|---|
-| `kind` | `gate`, `question`, `process-exit`, or `board-post`, a held post of ADR-0056. A held post gets a closed record too |
-| `childId`, `level`, `number`, `time` | As today |
+| `kind` | `gate`, `question`, `process-exit`, `board-post` (a held post of ADR-0056), or `grant` (a held start). Each gets a closed record |
+| `childId`, `level`, `number`, `time` | As today. A held post and a grant item have no `childId` |
 | `verdict`, `ruleId`, `actionHash`, `readingHash` | Set only for `gate` |
 | `choices` | Later. Not in the planned epics, because a model writes a choice and your answer would carry it |
 
@@ -84,8 +104,8 @@ facts.
 
 A report covers the time from the end of the last report to now. It holds its
 sections, a list of the sources that it could not read, and a delivery record.
-The host runs one daily timer. The board of ADR-0056 exists, so `board-steer` and
-`board-post` sends appear under "sent without you".
+The host runs one daily timer, which never counts as work for the sleep rule.
+`board-steer` and `board-post` sends appear under "sent without you".
 
 ### Done check
 
@@ -110,7 +130,8 @@ change to those files.
 ```
 
 The loader refuses an unknown field. It refuses `secret:`, `repo:`, and `Check:`
-inside `goal`, because the host acts on them. The host reads `Check:` only from a
+inside `goal`, because the host acts on them. The host adds the `repo:` line from
+the card to the task, because the route reads the repo from the task. The host reads `Check:` only from a
 message that the engineer typed. The file never carries policy, decider
 rules, orchestrator instructions, key variable names, values, paths, sandbox
 binds, or commands. The confirmation card lists each secret, and for a repo job
@@ -132,11 +153,12 @@ The file `<store>.settings.json`, beside the policy file.
 }
 ```
 
-A missing model falls back to the command line flag, then to the default. A model
-in the file wins over the flag. The orchestrator model applies at the next host
-start. The team lead and sub agent models apply to new team leads. A restored team
-lead keeps its saved model, and the host removes model flags from the extra Pi
-arguments. The model of a team file wins over the file for the job that it starts.
+A missing model falls back as today: the command line flag, the variable, the
+`.env` file, then the default. A model in the settings file wins over all four.
+The orchestrator model applies at the next host start. The team lead and sub agent
+models apply to new team leads. A restored team lead keeps its saved model, and
+the Pi adapter drops the model flags of the extra arguments. The model of a team
+file wins over the settings file for the job that it starts.
 
 `repos` limits the repos that a task may name, when it is not empty. A message of
 the engineer still names the repo. Whether a listed repo counts as named is an
@@ -149,8 +171,8 @@ the list is `pi --list-models` on the team lead machine, run with the keys of
 or `ollama`, and falls back to the flag when the file is wrong. Each save adds one line to
 `<settings file>.changes.jsonl`: the time, the author, and the fields that changed.
 
-The sub agent model needs `--sandbox`. The launch script writes agent files after
-it copies the agent template, one for each built-in sub agent type. A file without
-`subAgent` writes none. The sub agent model is a default only. An agent file in
-the work folder, under `.pi/agents/` or `.agents/agents/`, wins over it.
+The Pi adapter returns one agent file for each built-in sub agent type, and the
+launch writes it at each start. A file without `subAgent` writes none. The sub
+agent model is a default only. An agent file in the work folder, under
+`.pi/agents/` or `.agents/agents/`, wins over it.
 

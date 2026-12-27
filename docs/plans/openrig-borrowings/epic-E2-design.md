@@ -8,9 +8,15 @@ Epic ID: openrig-borrowings/E2
 Each question to the engineer is one attention item. The item stays open until it
 closes with one stated reason. The host keeps a closed record of it.
 
-The board branch already opens items for a blocked steer, a held Board post, and a
-held Board steer of a waiting team lead. Slice 2 adds the grant item. This epic
-adds no orchestrator tool, no item choices, and no press from Telegram.
+The host already opens items for a blocked steer, a held Board post, and a held
+Board steer of a waiting team lead. Board slice 36 makes a press start a stopped
+team lead. Slice 2 adds the grant item. This epic adds no orchestrator tool, no
+item choices, and no press from Telegram.
+
+Board E8 adds `raise_blocker`, and the orchestrator gets the blocker by default.
+When it needs you, it answers with `Escalate:`. That answer opens a question item
+for the team lead that raised the blocker. Your answer reaches the orchestrator,
+and its reply on the thread wakes that team lead.
 
 ## Files Touched
 
@@ -24,7 +30,7 @@ All paths start at `priority-dev/hosts/durable/`.
 | `attention_notification/later_facts.ts` (new) | Close on a sent steer, a stop, or a dismissal | 16, 17 |
 | `engineer_channels/engineer_press.ts`, `orchestrator_board/press_held_post.ts`, `waiting_lead/held_steer.ts` | Each close writes a record | 16 |
 | `engineer_channels/web_gateway.ts` | `itemNumber`, `GET /api/items/closed` | 15, 16 |
-| `engineer_channels/telegram_channel.ts`, `telegram_gateway.ts` | `#N` answers from a typed message | 15 |
+| `engineer_channels/telegram_channel.ts`, `telegram_gateway.ts`, `telegram_delivery/telegram_outbox.ts` | Item text by kind, and `#N` answers from a typed message | 15 |
 | `web_page/digest_pane.js`, `closed_items.js` (new), `page_view.js` | Cards by kind, closed list | 15, 16 |
 | `stop_delivery/team_lead_route.ts`, `rpc_team_lead_route.ts` | Exit signal | 17 |
 
@@ -42,11 +48,12 @@ onExit?(handler: (exit: { childId: string }) => void | Promise<void>): void;
 ```
 
 **Question items.** The watch scans after each commit from a saved cursor. The
-source of a question is its entry id. A steer whose text is an escalation sends
-nothing and opens a question item.
+source of a question is its entry id. The team lead comes from the input that the
+answer replies to: a stop, or the post of a blocker. A steer whose text is an
+escalation sends nothing and opens a question item.
 
-**Answers.** The page sends the item number and the text that the board branch
-builds, with the item text made inert. Telegram builds the same form for `#N`. A
+**Answers.** The page sends the item number and the text that the page builds
+today, with the item text made inert. Telegram builds the same form for `#N`. A
 forwarded or bot message answers no item.
 
 **Who closes, and why.**
@@ -63,27 +70,33 @@ forwarded or bot message answers no item.
 | Dismiss of a process-exit item | all open items of that team lead | `team lead ended` | engineer |
 | A new stop | silent stop only | `overtaken` | host |
 
-`closeItem` writes the record and retires the item in one commit.
+`closeItem` writes the record and retires the item in one commit. Items, held
+posts, and closed records sit in one store, so a studio stop takes them back
+together. A closed item can then be open again.
 
 **Exit.** The route calls the handler only when the current process ends by itself.
-The host opens one item when the newest Reading does not say done.
+A host stop marks the route as closing first, so it calls nothing. A studio stop
+from outside can end a team lead before the host. So the host waits 30 seconds
+after an exit, and then opens one item when the newest Reading does not say done.
+
+**Sleep rule.** Board slice 37 counts a waiting team lead, from its Reading. It
+reads no attention item. If you agree to question 10 in `01-product.md`, slice 15
+also gives the time of the newest open question or grant item as `newestWaitSince`.
 
 ## Slice Decomposition
 
-1. **Slice 15**: question items, the watch, answers on the page and Telegram.
+1. **Slice 15**: question items, the watch, answers on the page and Telegram. It
+   needs board slices 28 and 29 for the blocker case.
 2. **Slice 16**: closed records and reasons for each kind, and the closed list.
-3. **Slice 17**: the exit signal and its item.
-
-Board slice 37 reads open items in its sleep rule. Slices 15 and 16 check that a
-new kind counts as waiting work.
+3. **Slice 17**: the exit signal and its item. It needs slice 8.
 
 ## Test Plan
 
 | Slice | Test files | What they assert |
 |---|---|---|
-| 15 | `escalation_watch.test.ts`, `open_ask.test.ts`, `item_answer.test.ts`, `telegram_item_answer.test.ts` | One item for each escalation, also after a restart. No steer. No grant from item text |
+| 15 | `escalation_watch.test.ts`, `open_ask.test.ts`, `item_answer.test.ts`, `telegram_item_answer.test.ts` | One item for each escalation, also after a restart. A blocker escalation names its team lead. No steer. No grant from item text |
 | 16 | `closed_item.test.ts`, `later_facts.test.ts`, `web_gateway_closed.test.ts`, `web_page/closed_items.test.ts` | One record and one reason for each kind. Two presses give one |
-| 17 | `rpc_team_lead_route_exit.test.ts`, `oversight_host_exit.test.ts` | A killed process gives one item. A deliberate close gives none |
+| 17 | `rpc_team_lead_route_exit.test.ts`, `oversight_host_exit.test.ts` | A killed process gives one item. A deliberate close gives none. A host stop inside the wait gives none |
 
 ## Risks & Open Questions
 
@@ -95,3 +108,4 @@ new kind counts as waiting work.
 - A crash between the item commit and the send leaves an item with no Telegram
   message.
 - A host that stops with `SIGKILL` sees no exit, so no process-exit item opens.
+- A studio stop can lose an answer that Telegram already counts as read.

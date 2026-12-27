@@ -6,16 +6,16 @@ last_verified: 2026-12-27
 owner: bjoerns
 id: ADR-0060
 name: "The web page writes the model names and repos to a settings file"
-state: approved
+state: decided
 groups: [priority-dev, configuration]
-approved_by: bjornslib
+approved_by: ""
 problem: "The engineer sets models with command line flags, and no setting says which repos an orchestrator has."
 decision: "A settings file beside the policy file holds the model names and repos, only the web gateway writes it, and the repo list limits the repos that a task may name."
 alternatives:
   - option: "Command line flags only."
     rejected_because: "The engineer asked to set the values on the web page."
   - option: "Put the values in the policy file."
-    rejected_because: "The policy file controls steer verdicts (ADR-0055). One bad model name could then stop every steer."
+    rejected_because: "The policy file controls steer verdicts (ADR-0064). One bad model name could then stop every steer."
   - option: "A document in the Durable store."
     rejected_because: "A file is readable and follows the reload pattern of the policy file."
   - option: "Count a listed repo as named by the engineer."
@@ -26,9 +26,10 @@ forces:
   - "A restored team lead must start on the model that its session used."
 related_decisions:
   - {type: depends-on, target: ADR-0059}
-  - {type: is-related-to, target: ADR-0055}
+  - {type: is-related-to, target: ADR-0064}
 related_concerns: []
 history:
+  - { state: decided, date: 2026-12-27, note: "An agent moved the design onto the end state of board E8 and E9. The decision did not change. It waits for the final approval of the engineer." }
   - { state: approved, date: 2026-12-27, note: "The engineer approved both revised designs. Secrets are central, and one orchestrator may use the access of another." }
   - { state: tentative, date: 2026-12-27, note: "Reopened by the engineer to be placed on design/priority-dev-board, which resolves each model from a flag, a variable, the .env file, or a default." }
   - { state: approved, date: 2026-12-27, note: "The engineer approved the program, with every default in the gate questions." }
@@ -50,8 +51,8 @@ related:
 
 ## Context
 
-The web host takes the orchestrator model and the team lead model from command
-line flags. A sub agent uses the model of its parent unless an agent file names
+The web host resolves the orchestrator model and the team lead model from a flag,
+a variable, the `.env` file, or a default. A sub agent uses the model of its parent unless an agent file names
 one. No setting lists repos. A goal names a repo as `repo:owner/name`.
 
 ## Decision
@@ -66,8 +67,8 @@ The repo list limits which repos a task may name, when the list is not empty. A
 message of the engineer still names the repo. A listed repo does not count as
 named.
 
-A model in the settings file wins over the flag, the environment variable, and the
-`.env` file that the host reads today. The same file holds the number of
+A model in the settings file wins over the flag, the environment variable, the
+`.env` file, and the default. The same file holds the number of
 co-orchestrators (ADR-0061).
 
 The orchestrator model applies at the next host start. Team lead and sub agent

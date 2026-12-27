@@ -3,8 +3,8 @@
   "verdict": "concerns",
   "risk_tier": "high",
   "regret_risk": "If a post can carry authority, one orchestrator can widen another, and each new one widens the damage. The escape is one rule in code: only an engineer input or a confirmed card grants.",
-  "summary": "The design adds co-orchestrators as conversations in the host that exists, and uses Board write grants as message targets. A blind review found that wakes, held posts, and several records assume one orchestrator, and the design now names each one.",
-  "sensible": "Yes. It reuses the host, the Board, the bridge, the gate, and the wake rule of ADR-0056. The new parts are a start card, the grants, an owner field, and the page.",
+  "summary": "The design adds co-orchestrators as conversations in one host, with Board write grants as message targets. It now starts from the end of board E8 and E9. A blind review found records that assume one orchestrator. The studio host adds restore, sleep, and load risks, with no review yet.",
+  "sensible": "Yes. It reuses the host, Board, bridge, gate, role prompts, raise_blocker, sleep rule, and agent template. The new parts are a start card, the grants, an owner field, a restore step, and the page.",
   "maintainability": "It helps if each record holds its owner from one helper. It hurts if each package guesses the owner for itself.",
   "pattern": "The pattern of ADR-0056, repeated for each orchestrator: one family, one resident, one gate for each post.",
   "constraint_introduced": "Only the owner steers its team lead, and each record that an orchestrator owns holds its id.",
@@ -80,6 +80,33 @@
       "detail": "A writer with no secret can name a team lead that holds one, and that lead reads the text of the writer.",
       "cites": "ADR-0061, ADR-0059",
       "mitigation": "The engineer accepted it on 2026-12-27, because the secrets are central."
+    },
+    {
+      "kind": "prediction",
+      "id": "F9",
+      "severity": "high",
+      "title": "A studio stop leaves co-orchestrators with no tools or prompt",
+      "detail": "The host configures one root conversation at start. A second conversation needs the same, before any turn runs, or it could write on its board.",
+      "cites": "ADR-0057, priority-dev/hosts/durable/team_lead_oversight/oversight_host.ts",
+      "mitigation": "Restore each open orchestrator, and its gate set, before the host resumes turns."
+    },
+    {
+      "kind": "prediction",
+      "id": "F10",
+      "severity": "high",
+      "title": "Team leads run beside the files of the host",
+      "detail": "A read that follows a link, or a bind of a named folder, reaches the store, the page token, and the vault.",
+      "cites": "ADR-0057, priority-dev/hosts/durable/workspace_inspection/workspace_inspection.ts",
+      "mitigation": "Finish slices 1 to 6 of openrig-borrowings before a second orchestrator starts."
+    },
+    {
+      "kind": "prediction",
+      "id": "F11",
+      "severity": "medium",
+      "title": "One studio may not carry the default count",
+      "detail": "Five co-orchestrators and their team leads share 4 CPUs.",
+      "cites": "ADR-0061",
+      "mitigation": "Measure it in one slice, and lower the default if it fails."
     }
   ]
 }
