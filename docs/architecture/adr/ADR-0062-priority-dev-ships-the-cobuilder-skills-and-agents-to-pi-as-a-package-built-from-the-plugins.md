@@ -6,9 +6,9 @@ last_verified: 2026-12-27
 owner: bjoerns
 id: ADR-0062
 name: "A build step makes a Pi package from the CoBuilder plugins"
-state: decided
+state: approved
 groups: [priority-dev, packaging]
-approved_by: ""
+approved_by: bjornslib
 problem: "Orchestrators and team leads run in priority.dev, and the CoBuilder skills and agents are Claude Code plugins that they cannot use."
 decision: "One build step makes a Pi package from the plugins, with renamed agents, rewritten paths, and copied scripts, and the team lead agent template installs it."
 alternatives:
@@ -32,6 +32,7 @@ related_decisions:
   - {type: is-related-to, target: ADR-0061}
 related_concerns: []
 history:
+  - { state: approved, date: 2026-12-27, note: "The engineer answered D2 to D6 and asked to complete the design and to write the handover. An agent read this as approval of both designs. The build gates stay pending." }
   - { state: decided, date: 2026-12-27, note: "Rebased on the planned end of board E8 and E9: the agent template, the role prompts, and the studio. It waits for the final approval of the engineer." }
   - { state: approved, date: 2026-12-27, note: "The engineer approved both revised designs. Secrets are central, and one orchestrator may use the access of another." }
   - { state: tentative, date: 2026-12-27, note: "Drafted from the engineer's request to ship the plugins and agents with priority.dev. Read from the plugin files and the Pi 1.11.0 documents. Nothing was run." }
@@ -72,9 +73,9 @@ Claude Code. A read on 27 December 2026 found these facts.
   team lead. It copies nothing into a folder that exists.
 - Pi loads a local package from its path, with no copy (Pi 1.10.0 documents).
 
-Board epics E8 and E9 plan an authored team lead prompt and the tool
-`raise_blocker`. They also plan a coding harness adapter and a studio deploy
-script. A studio stop removes `node_modules` folders (ADR-0057).
+Board E9 has built the coding harness adapter and the studio deploy and host
+scripts. Board E8 plans an authored team lead prompt and the tool `raise_blocker`.
+A studio stop removes `node_modules` folders (ADR-0057).
 
 ## Decision
 
@@ -101,7 +102,7 @@ says so and stops. The opt-in `cobuilder-memory` mod stays out.
 
 The kit goes into the Pi agent template folder, installed there by a relative
 path, so each new team lead gets it with its template. The studio deploy script of
-board E9 builds and carries it. A team lead that exists keeps its old kit. The host
+board E9 builds and carries it, and the host script binds the programs. A team lead that exists keeps its old kit. The host
 binds `uv` and the other programs with its read-only flag. Each team lead gets its
 own `uv` cache at `<jobsRoot>/<childId>/cache`, bound to that lead only. The cache
 also holds the Python that `uv` installs. A cache that jobs share would repeat the
@@ -136,5 +137,5 @@ A new kind of construct can pass the list, so each kit change needs one live run
 
 ## Maps to
 
-`priority-dev/cobuilder_kit` (proposed) and the narrowed launch in
+`priority-dev/cobuilder_kit` (new) and the narrowed launch in
 `priority-dev/hosts/durable/secret_sharing`.

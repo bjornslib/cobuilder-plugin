@@ -97,9 +97,9 @@ lives.
   (`openrig-borrowings` slice 13).
 - A model that the model check refuses (`openrig-borrowings` slice 12).
 
-The Settings page holds one shared repo list and the default models. The card sets
+The shared config file holds one repo list and the default models. The card sets
 the repo and both models of a co-orchestrator. A proposal with no model takes the
-default, and the card shows it (question 8 in `01-product.md`).
+default, and the card shows it.
 
 `startMessage` writes the web intro, then `Goal: <inert goal>`, one `repo:` word,
 and one `secret:` word for each name. The host admits it with
@@ -109,7 +109,8 @@ and one `secret:` word for each name. The host admits it with
 
 1. Check the hash and that the card is open.
 2. Count the open co-orchestrators. The number is `PRIORITY_MAX_ORCHESTRATORS`,
-   5 by default. Slice 19 adds the page setting.
+   else 5. Slice 19 adds `limits.max_orchestrators` to the config file, which
+   wins.
 3. Call `createConversation` with the model, extensions, and instructions of the
    role. Its `init` writes the record and closes the card in the same commit.
 4. Send the start message.
@@ -118,10 +119,8 @@ The record keeps the card names for display. Its models are the ones that the ho
 uses for that orchestrator and its team leads. The grant check reads the start
 message of each turn, and never the record.
 
-**Grant rule.** It is proposed, and waits for question 3 of `openrig-borrowings`.
-A new team lead gets a secret or a repo with no press only when the message that
-started the turn names it. ADR-0061 states the alternative and what neither form
-stops.
+**Grant rule.** A new team lead gets a secret or a repo with no press only when
+the message that started the turn names it. ADR-0061 states the accepted gaps.
 
 **Wakes.** `wake_outbox.ts` wakes one orchestrator today, so a blocker of a
 co-orchestrator lead would wake the chief. From slice 3, each wake goes to the
@@ -189,10 +188,11 @@ co-orchestrator runs a long turn.
 
 ## Risks & Open Questions
 
-- The grant rule and its press are not designed here. With the alternative, each
-  team lead of a co-orchestrator waits for a press, and slice 3 changes.
-- A misled orchestrator can reply to a team lead that holds a secret, with no
-  press, while the answer switch is on.
+- The grant rule and its press are built by `openrig-borrowings`, not here.
+- Accepted: a misled orchestrator can reply to a team lead that holds a secret,
+  while the answer switch is on.
+- Accepted: text that arrives during a turn can misuse a name that the starting
+  message gives.
 - With `--team-leads local`, a team lead runs on the machine of the host. A read
   that follows a link, or a bind of a named folder, could reach the store, the
   page token, `.env`, or the vault. So slices 3 to 6 of `openrig-borrowings` come
@@ -203,7 +203,8 @@ co-orchestrator runs a long turn.
   A steer can then go twice.
 - A studio stop removes `node_modules` folders. The launch copies the agent
   template only when the agent folder of a lead is missing. A restarted lead may
-  so lack its Pi packages. Nobody ran this. Slice 4 checks it first.
+  so lack its Pi packages. Nobody ran this. Slice 4 checks it first. The engineer
+  passed this risk to the board program.
 - A card goal from a model can ask the co-orchestrator to misuse a name on the
   card. You read the goal and each name before you confirm.
 - One process holds every goal. A fault of the host stops all of them.

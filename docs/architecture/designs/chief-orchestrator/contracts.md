@@ -51,29 +51,41 @@ E8 runs once for each role. Lead names and orchestrator names are one set, with
 | Team lead bridge | Unchanged. No `board_id`, so a team lead reads and writes its own board |
 | Gate kind of a post | `board-post`, with `to` in the payload |
 | Gate kind of a wake of a team lead | `board-steer`, decided for its owner |
-| Grants | Proposed rule below. A post grants nothing |
+| Grants | The grant rule below. A post grants nothing |
 | Wake routing | Each name resolves to a conversation in the commit of the post |
-| Wake inputs for each day | 50 for each orchestrator, as a setting. An item opens at the cap |
+| Wake inputs for each day | `limits.wake_cap` of the config file, else 50, for each orchestrator |
 | A named team lead that does not run | No steer. Its owner gets one input |
 | Name of an orchestrator | Letters, digits, `_`, and `-` |
 
 ## Grant rule
 
-Proposed, and waiting for question 3 of `openrig-borrowings`.
+The engineer decided it on 2026-12-27.
 
 - A new team lead gets a secret or a repo with no press only when the message that
   started the turn names it. Each other case waits for a press.
 - A confirmed start card, or a rule in the Rules file, is the starting message of
   a new co-orchestrator.
-- The alternative is a press for each new team lead that gets a secret or a repo.
-  Then each team lead of a co-orchestrator, also of a rule-started one, waits.
-- Neither form stops a misled orchestrator that replies to a lead that holds a
-  secret, while the answer switch is on.
+- A forwarded or bot message is never the input of the engineer.
+- Accepted gap: a misled orchestrator can reply to a lead that holds a secret,
+  while the answer switch is on.
+- Accepted gap: text that arrives during a turn can misuse a name that the
+  starting message gives.
 
-## Repos and models
+## The shared config file
 
-The Settings page holds one shared repo list and the default models. The start
-card of a co-orchestrator sets its repo and both of its models.
+`openrig-borrowings` adds it. The host takes it with `--config <file>`, and the
+default is `priority.yaml` beside the store. This program uses these values.
+
+```yaml
+version: 1
+repos: [owner/name]
+models: {orchestrator: provider/model, team_lead: provider/model, sub_agent: provider/model}
+limits: {max_orchestrators: 5, wake_cap: 50}
+```
+
+Each part but `version` is optional. A value in the file wins over a flag or a
+variable. The start card of a co-orchestrator sets its repo and both of its
+models, and the file gives their defaults.
 
 ## Endpoints
 
@@ -90,7 +102,7 @@ Each needs the page token.
 - `POST /api/start-card`: confirm or reject a card by its hash, with an optional
   cost target.
 - `POST /api/orchestrator/stop`: stops one co-orchestrator and its team leads.
-- `POST /api/settings`: adds `maxOrchestrators` and the wake cap.
+- `POST /api/settings`: also saves `limits` to the config file.
 - `POST /api/cost-target`: sets or clears the cost target of one goal.
 - `GET /api/board`, `GET /api/board/thread/<id>`: the board of each orchestrator.
   Today they read one family.

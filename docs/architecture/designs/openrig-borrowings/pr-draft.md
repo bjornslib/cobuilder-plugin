@@ -17,10 +17,11 @@ goal and names, never policy, values, or commands.
 0. `named-grants`: a new team lead gets a secret or the GitHub token only when
    your starting message names it, or you press.
 8. `lead-isolation`: no team lead reaches another or the host through a mirror, a
-   folder, a link, or an old record. It comes after epic 0.
+   folder, a link, an old record, or the page port. It comes after epic 0.
 1. `team-lead-state`: a restart keeps every team lead on its model, and a steer
    starts it.
-7. `web-settings`: the web page sets the models for new sessions and the repos.
+7. `web-settings`: one config file sets the models and repos on every host, and the
+   web page edits it.
 2. `engineer-asks`: each question is an item that closes with one reason, with a
    closed record.
 3. `day-report`: a daily report built by code, on the web page and Telegram.
@@ -39,8 +40,8 @@ files of the host.
 ## Proposed glossary terms
 
 `Day report`, `Closing reason`, `Done check`, `Silent stop`, and `Team file` are
-in `DDD-VOCABULARY.md`. The plan proposes `Grant item`, `Held start`, and
-`Job clone`.
+in `DDD-VOCABULARY.md`. The plan proposes `Grant item`, `Held start`, `Job clone`,
+`Config file`, and `Page socket`. `Config file` replaces `Web settings`.
 
 ## Alternatives considered
 

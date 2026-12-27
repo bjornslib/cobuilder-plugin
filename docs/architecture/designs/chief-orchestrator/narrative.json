@@ -85,6 +85,10 @@
       },
       {
         "kind": "turn",
+        "text": "One YAML config file holds the repo list, the default models, and the limits. You can copy it to a second host, and no team lead can write it."
+      },
+      {
+        "kind": "turn",
         "text": "A cost target is optional, and you set it on the page. At the target, the host stops the spending for that goal and opens an item."
       },
       {

@@ -34,7 +34,9 @@ All paths start at `priority-dev/hosts/durable/`.
 | `priority-dev/scenarios/peer-thread.json` | The check reads `.git/config`, because `.git` is now a folder | 3 |
 | `workspace_inspection/`, `stop_delivery/team_lead_route.ts`, `rpc_team_lead_route.ts` | The folder comes from the route | 4 |
 | `coding_harness/coding_harness.ts`, `coding_harness/pi/pi_session.ts`, `harness_contract.test.ts` | Remove `session.workFolder` | 4 |
-| `engineer_channels/web_page_host.ts` | `--team-leads ssh:` also needs `--sandbox` | 4 |
+| `engineer_channels/web_page_host.ts` | `--team-leads ssh:` also needs `--sandbox`. With `local`, the page listens on a Unix socket | 4 |
+| `engineer_channels/web_gateway.ts` | Listen on a socket path | 4 |
+| `priority-dev/tools/machines/lightning_studio/host.sh`, and the open script of board slice 38 | No page port. The tunnel forwards to the socket | 4 |
 | `stop_delivery/session_read.ts` (new) | The one read of a session file | 5 |
 | `stop_delivery/child_reading.ts`, `transcript_lookup/session_transcript_tool.ts`, `steer_delivery/steer_sent_once.ts` | Read through it | 5 |
 | `stop_delivery/team_lead_route.ts`, `team_lead_registry/team_lead_records.ts` | Grant mark, `noRestart` | 6 |
@@ -57,6 +59,9 @@ gitArgv(o: { vaultDir; names; readOnly: string[]; writable: string[]; workDir; a
 // stop_delivery/session_read.ts
 export function readSessionFile(ports: ProcessPort, file: string): Promise<string>;
 export function copyForReader(ports: ProcessPort, file: string, hostDir: string): Promise<string>;
+
+// engineer_channels/web_gateway.ts, ServeWebPageOptions
+socketPath?: string; // listens here instead of port
 
 // stop_delivery/team_lead_route.ts
 workFolder?(childId: string): string | undefined;
@@ -93,14 +98,28 @@ between them. `priority read` reads a copy under `<jobsRoot>/.host/<childId>/`,
 which no sandbox binds. A team lead cannot replace its session folder, because
 the sandbox mounts it.
 
-**Page token** (question 12 in `01-product.md`). A team lead sandbox shares the
-network of the host, and a team lead can live about 30 seconds after a host crash
-(ADR-0054, a dropped pi-env link). The open page sends its Bearer token on each
-poll (`web_page/page_view.js`). A team lead can then bind the loopback port and get
-the token. This is inference, not run. The proposal serves the page on a Unix
-socket outside each sandbox, with an ssh forward to it, in board slice 38. If the
-board does not take it, slice 4 adds it in `engineer_channels/web_gateway.ts` and
-`web_page_host.ts`. Its test shows that no sandbox holds the socket.
+**Page socket.** A team lead sandbox shares the network of the host, and a team
+lead can live about 30 seconds after a host crash (ADR-0054, a dropped pi-env
+link). The open page sends its Bearer token on each poll
+(`web_page/page_view.js`). A team lead could then bind the loopback port and get
+the token. This is inference, not run. So the page listens on a Unix socket that
+no sandbox holds.
+
+Slice 4 first reads what board slice 38 did. If the board serves the page on a
+socket, the slice only proves it with a test. If not, the slice adds it, in this
+order:
+
+1. Check that the ssh of the studio forwards a laptop port to a Unix socket
+   (`ssh -L 62600:<socket>`). Nobody checked this. If it does not, stop and ask the
+   engineer.
+2. With `--team-leads local`, the host listens on `page.sock` in the folder of the
+   store, mode 600. `--page-socket <path>` moves it. The host takes no `--port`
+   then, and it refuses a socket in the jobs folder or the repos folder. At a
+   start, it removes a socket that no process answers.
+3. `host.sh` passes no port, and the open script forwards to the socket. The
+   browser address on the laptop stays `http://127.0.0.1:62600`.
+
+With `ssh:<name>`, no team lead shares the network of the host, so the port stays.
 
 **Old records.** A record with no `grantRule` loads with no secret. A record with a
 `writable` folder is an old repo job, and it gets `noRestart`. The host saves the
@@ -111,7 +130,8 @@ board slice 36 states it too.
 ## Slice Decomposition
 
 1. **Slice 3**: the clone.
-2. **Slice 4**: the inspector folder and the sandbox requirement.
+2. **Slice 4**: the inspector folder, the sandbox requirement, and the page
+   socket. It needs board slice 38.
 3. **Slice 5**: the safe read. It was slice 6, in epic E1.
 4. **Slice 6**: old records. It was slice 5. It needs slices 1 and 3, and board
    slice 36, so that a press restart is proved too.
@@ -121,7 +141,7 @@ board slice 36 states it too.
 | Slice | Test files | What they assert |
 |---|---|---|
 | 3 | `repo_workspace/repo_clone_isolation.test.ts` | Real git and real `bwrap`. A hook and a `core.hooksPath` of job A do not run in job B. No lead argv holds the mirror. A push goes to the GitHub URL |
-| 4 | `workspace_inspection/workspace_inspection_tool.test.ts`, `web_page_host_sandbox.test.ts` | A rewritten header changes no bind. A start over ssh with no sandbox fails with the reason |
+| 4 | `workspace_inspection/workspace_inspection_tool.test.ts`, `web_page_host_sandbox.test.ts`, `web_gateway_socket.test.ts`, `priority-dev/tests/tools/test_studio_host.py`, a studio run | A rewritten header changes no bind. A start over ssh with no sandbox fails with the reason. No sandbox holds the socket, no port listens, and the laptop opens the page |
 | 5 | `stop_delivery/session_read.test.ts` | Real programs. A link, a pipe, and a swap read nothing |
 | 6 | `team_lead_registry/old_records.test.ts` | A seeded old record starts with no name. A press restart does the same. One message, also after a second restart |
 
@@ -138,7 +158,6 @@ or work folder. If it can, the plan gets one more slice.
 - Each job holds a full copy of its repo, and a large repo starts slower.
 - An extension that a team lead writes in its agent folder, or a repo keeps in its
   work folder, may read the model keys before the board extension. Not tested.
-- A team lead shares the network of the host, so it can reach the web page port.
-  Only the page token stops it. The safe read keeps the token file out of reach,
-  and it does not stop the port bind above.
+- A team lead shares the network of the host. After slice 4, no page port is
+  there for it. Its other network reach stays open.
 - A record saved between slice 1 and slice 6 has no mark, so it loses its names.

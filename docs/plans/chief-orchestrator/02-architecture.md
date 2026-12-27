@@ -18,37 +18,32 @@ The plan starts from the end of board E8 and board E9.
 | The host starts with the studio | Every orchestrator comes back at each start |
 | An Allow press starts a stopped lead | The owner check, `noRestart`, and the cost check run first |
 | `keep_awake/` with `mustStayAwake` | Its signs count every orchestrator and team lead |
-| One command opens the page over a tunnel | The one page holds every orchestrator |
+| One command opens the page over a tunnel (planned) | The one page holds every orchestrator |
+| The deploy, host, and start scripts of the studio (built) | The kit goes through the first two |
 | `--sandbox-ro`, the agent template, and the deploy script | The kit needs no new bind code |
 
 `openrig-borrowings` slices 1 to 6 give the finished grant rule, the press for a
 grant, and the fences around the files of the host. Its slices 15 and 16 give item
 kinds and closed records. Its slice 8 wakes a stopped lead on a steer, and tells
 the orchestrator when a post names one. It also marks each process, so that a stop
-can end it. Its slices 12 and 13 give the default models and the shared repo list.
+can end it. Its slice 4 moves the page to a Unix socket. Its slice 12 gives the
+shared config file, and slice 13 the repo list in it.
 
 ## The grant of a co-orchestrator
 
-The rule is proposed, and it waits for question 3 of `openrig-borrowings`. Slices
-1 and 2 of that program build it:
+The engineer decided the rule on 2026-12-27. Slices 1 to 3 of
+`openrig-borrowings` build its parts:
 
 - A new team lead gets a secret or a repo with no press only when the message
   that started the turn names it.
-- Each other case waits for a press of the engineer.
+- Each other case waits for a press of the engineer, also `/allow <code>` on
+  Telegram.
 - A forwarded message or a bot message is never his input.
 
 | Start of a co-orchestrator | Its starting message | What the first turn can give with no press |
 |---|---|---|
 | A card that you confirm | Code writes it as your input: the goal, then the repo and secret names of the card | Those names only |
 | A rule of yours (slice 22) | Code writes it as `priority.rule_start`: the goal, then the names of the rule | Those names only |
-
-**The alternative** is a press for each new team lead that gets a secret or a
-repo. Here each team lead of a co-orchestrator, also of a rule-started one, then
-waits for a press. A rule start so still needs you before its first such lead.
-
-**Neither form stops** a misled orchestrator that replies to a team lead that
-already holds a secret. No press is needed while the answer switch is on. A post
-can also ask a team lead of another orchestrator to use its access.
 
 The goal text comes from a model. Code refuses a proposal whose goal holds
 `secret:`, `repo:`, or a `Check:` line. It also makes the goal inert in the start
@@ -59,6 +54,10 @@ Your message to an orchestrator can name a secret. A stop, a board post, a
 follow-up, or a tool result cannot. Secrets stay central: one vault serves every
 orchestrator. The one set of names that you typed only sets the words on an item:
 "you named it before".
+
+**Accepted gaps.** A misled orchestrator can reply to a team lead that already
+holds a secret, while the answer switch is on. Text that arrives during a turn can
+misuse a name that the starting message gives.
 
 ## Fit
 
@@ -72,6 +71,7 @@ orchestrator. The one set of names that you typed only sets the words on an item
 | `stuck_follow_up/` (new) | None | Next check, one follow-up, then an item |
 | `cost_target/` (new) | None | Counts the spend and stops a goal |
 | `rules_file/` (new) | None | Reads the Rules file |
+| `host_config/` (`openrig-borrowings`) | Models and repos of the config file | Gains the two limits |
 | `engineer_question/` (new) | None | An item for the engineer, and his answer to the team lead |
 | `priority-dev/cobuilder_kit/` (new) | None | A build step that writes the CoBuilder kit |
 | `team_lead_oversight/` | One orchestrator | Each tool reads its owner from the calling conversation |
@@ -105,7 +105,7 @@ Each route needs the page token.
 | `GET /api/inbox` (new) | The five lists, for every orchestrator | 12 |
 | `POST /api/inbox/due` (new) | Due date, reminder, snooze, read mark | 15, 16 |
 | `GET /api/board?orchestrator=<id>`, `GET /api/board/thread/<id>` | The board of each orchestrator | 14 |
-| `POST /api/settings` | Adds `maxOrchestrators` and `wakeCap` | 19 |
+| `POST /api/settings` | Also saves `limits` to the config file | 19 |
 | `POST /api/cost-target` (new) | `{ orchestratorId or childId, usd or null }` | 20 |
 
 ## Data
@@ -116,7 +116,7 @@ Each route needs the page token.
 | `priority.start_cards` (new) | Each open and closed start card | Host |
 | Team lead record, attention item, held start, held post, held steer, start record, wake entry | Gain `orchestratorId`. Absent reads as the chief | Host |
 | `priority.inbox_marks` (new) | Due, reminder, snooze, and read times | Web gateway |
-| `<store>.settings.json` | Gains `maxOrchestrators` and `wakeCap` | Web gateway |
+| `priority.yaml`, the shared config file (`openrig-borrowings`) | Gains `limits.max_orchestrators` and `limits.wake_cap` | Web gateway and the engineer |
 | `<store>.rules.json` (new) | The Rules file | The engineer only |
 
 One Durable host and one SQLite store hold all of it.
@@ -161,7 +161,7 @@ One Durable host and one SQLite store hold all of it.
   right. The design aborts if it does.
 - Slice 9: a participant names a seat of another family, and the wake reaches it.
 
-## Proposed glossary terms
+## New glossary terms
 
 `Start message`, `Orchestrator record`, `Owner`, `Working list`, `Role part`, and
 `Kit manifest`. Add each to `DDD-VOCABULARY.md` with its slice.

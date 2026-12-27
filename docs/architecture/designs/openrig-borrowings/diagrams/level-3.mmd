@@ -21,8 +21,8 @@ classDiagram
         +string readingHash
         +Reading reading
     }
-    class WebSettings {
-        <<proposed>>
+    class HostConfig {
+        <<new>>
         +int version
         +ModelNames models
         +string[] repos
@@ -36,11 +36,11 @@ classDiagram
         unknown
     }
     class DoneCheck {
-        <<proposed>>
+        <<new>>
         +run(childId, command) CheckResult
     }
     class CheckResult {
-        <<proposed>>
+        <<new>>
         +string outcome
         +number time
         +string outputHead
@@ -60,14 +60,14 @@ classDiagram
         +string kind
     }
     class ClosedItem {
-        <<proposed>>
+        <<new>>
         +number number
         +ClosingReason closingReason
         +number time
         +string answerText
     }
     class ClosingReason {
-        <<enumeration, proposed>>
+        <<enumeration, new>>
         allowed
         denied
         answered
@@ -89,19 +89,19 @@ classDiagram
         +DeciderOutcome decidedBy
     }
     class DayReport {
-        <<proposed>>
+        <<new>>
         +string date
         +DayLine[] lines
         +build(date) DayReport
     }
     class DayLine {
-        <<proposed>>
+        <<new>>
         +string childId
         +string kind
         +string recordLink
     }
     class TeamFile {
-        <<proposed>>
+        <<new>>
         +int version
         +string name
         +string description
@@ -111,19 +111,19 @@ classDiagram
         +TeamLeadModel teamLead
     }
     class TeamLeadModel {
-        <<proposed>>
+        <<new>>
         +string provider
         +string model
     }
     class TeamFileCard {
-        <<proposed>>
+        <<new>>
         +string fileHash
         +confirm(fileHash) TeamLeadRecord
     }
 
     TeamLeadRecord ..> RunState : derives
     TeamLeadRecord --> SavedStop : newest stop, kept apart
-    WebSettings ..> TeamLeadRecord : sets the model at start
+    HostConfig ..> TeamLeadRecord : sets the model at start
     TeamLeadRecord --> CheckResult : keeps the last
     DoneCheck ..> TeamLeadRecord : reads check
     DoneCheck ..> CheckResult : gives
@@ -141,4 +141,4 @@ classDiagram
     TeamFileCard --> TeamFile : shows whole
     TeamFileCard ..> TeamLeadRecord : starts after confirmation
 
-    note for ClosedItem "PROPOSED. The open item is retired as today,<br>so a repeat ask still opens"
+    note for ClosedItem "NEW. The open item is retired as today,<br>so a repeat ask still opens"

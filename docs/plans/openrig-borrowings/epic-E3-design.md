@@ -21,7 +21,7 @@ All paths start at `priority-dev/hosts/durable/`.
 | `web_page/day_report_view.js` (new), `page_view.js`, `index.html`, `page_style.css` | The tab | 18 |
 | `day_report/report_text.ts`, `report_delivery.ts` (new) | Text, stored reports, send | 19 |
 | `engineer_channels/web_page_host.ts`, `telegram_gateway.ts` | `--report-at HH:MM` | 19 |
-| `priority-dev/tools/machines/lightning_studio/on_start.sh` (board slice 35) | Pass the flag at a studio start | 19 |
+| `priority-dev/tools/machines/lightning_studio/host.sh` (board slice 35) | Pass the flag to the host | 19 |
 
 ## Types & Signatures
 
@@ -68,8 +68,7 @@ those seconds is then sent again.
 
 1. **Slice 18**: sources, fold, Board send records, route, and tab. It needs slices
    9 and 16.
-2. **Slice 19**: text, stored reports, flag, and send. It needs board slices 35 and
-   37.
+2. **Slice 19**: text, stored reports, flag, and send. It needs board slice 37.
 
 ## Test Plan
 
@@ -85,4 +84,5 @@ those seconds is then sent again.
 - A crash during a send leaves the delivery unknown. The host does not send again.
 - The studio writes its logs in UTC (board slice 32 record), so `--report-at` is
   likely in UTC there. Slice 19 checks it on the studio.
-- The late send is question 7 in `01-product.md`.
+- A studio that was stopped at the set time sends the report at the next start,
+  so it can arrive late.

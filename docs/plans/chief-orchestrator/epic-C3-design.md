@@ -12,8 +12,9 @@ Engineer question (slice 25). Telegram carries every orchestrator.
 Code builds each list from records. No model writes an entry, and no entry holds
 an option that a model wrote.
 
-The page runs on the studio. You open it with the one command of board slice 38,
-and it loses its link when the studio stops.
+The page runs on the studio and listens on a Unix socket (`openrig-borrowings`
+slice 4). You open it with the one command of board slice 38. It loses its link
+when the studio stops.
 
 It depends on C1, and slice 14 depends on C2.
 
@@ -94,4 +95,4 @@ A browser check of slices 11, 12, and 14 uses a fake host.
   before slice 12.
 - A studio stop can lose the last writes. A Telegram message can then go twice.
 - Telegram keeps an update for 24 hours at most. A studio that stays stopped
-  longer loses the messages that you sent to it (question 7 in `01-product.md`).
+  longer loses the messages that you sent to it. You accepted this.

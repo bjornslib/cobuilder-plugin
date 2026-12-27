@@ -5,11 +5,12 @@ Epic ID: chief-orchestrator/C6
 
 ## Scope and Intent
 
-You set the number of co-orchestrators and the wake cap on the page. A cost target
-is optional. When you set one, the host enforces it. A Rules file that only you
+You set the number of co-orchestrators and the wake cap in the shared config file,
+also from the Settings tab. A cost target is optional. When you set one, the host
+enforces it. A Rules file that only you
 write says what the chief may do alone.
 
-It depends on C1 and C5, on `openrig-borrowings` slice 12 for the settings file,
+It depends on C1 and C5, on `openrig-borrowings` slice 12 for the config file,
 and on slice 21 for the figures of a team lead.
 
 ## Files Touched
@@ -19,7 +20,7 @@ All paths start at `priority-dev/hosts/durable/`, unless they start with
 
 | Path | Change | Slice |
 |---|---|---|
-| `web_settings/` (`openrig-borrowings` slice 12), Settings tab | `maxOrchestrators`, `wakeCap` | 19 |
+| `host_config/` of `openrig-borrowings` slice 12, and its Settings tab | `limits.max_orchestrators`, `limits.wake_cap` | 19 |
 | `cost_target/goal_spend.ts`, `cost_route.ts` | New: count and `POST /api/cost-target` | 20 |
 | `engineer_channels/web_page/` | Spend and target on each goal row and on the card | 20 |
 | `cost_target/stop_at_target.ts` | New: the stop and the item | 21 |
@@ -34,8 +35,8 @@ All paths start at `priority-dev/hosts/durable/`, unless they start with
 `GoalRef`, `Spend`, and `spendAllowed` are in `03-program-design.md`.
 
 ```ts
-// web_settings/settings_file.ts, added to WebSettings
-limits?: { maxOrchestrators?: number; wakeCap?: number };
+// host_config/config_file.ts, added to HostConfig
+limits?: { maxOrchestrators?: number; wakeCap?: number }; // YAML: max_orchestrators, wake_cap
 
 // rules_file/rules.ts
 export type Rule = {
@@ -47,9 +48,13 @@ export function parseRules(text: string): { version: 1; rules: Rule[] };
 export function decideRule(rules: Rule[], action: Rule["action"], proposal: Proposal | undefined, startedToday: number): { verdict: Rule["verdict"]; rule?: Rule };
 ```
 
-**Limits.** The page setting wins, then `PRIORITY_MAX_ORCHESTRATORS`, then 5. The
+**Limits.** The value in the config file wins. With no
+`limits.max_orchestrators`, `PRIORITY_MAX_ORCHESTRATORS` applies, and then 5. The
 record of slice 5 can change that default. A lower number stops no running
-co-orchestrator. The wake cap is 50 by default.
+co-orchestrator. With no `limits.wake_cap`, the cap is 50. The schema of the file
+is closed, so slice 19 adds `limits` to it. The tab shows where each value comes
+from. It keeps the comments of the file, and it refuses a save over a changed
+file.
 
 **Spend.** The host adds the `UsageDoc` of the orchestrator conversation and the
 `stats(childId)` cost of each team lead. Slice 21 of `openrig-borrowings` gives
@@ -58,7 +63,7 @@ a team lead can edit its session file. The page lists what it does not count: th
 stop reader, the inspector, and a decider.
 
 **Stop at the target.** `spendAllowed` is false when the count reaches the target,
-or when a conversation has tokens and no price (question 3). Then the host:
+or when a conversation has tokens and no price Then the host:
 
 1. Aborts the running turn of the orchestrator.
 2. Calls `stop(childId)` for each of its team leads.
@@ -74,7 +79,8 @@ lead. A target on one team lead of the chief stops that team lead only.
 start or a stop with no rule gives `ASK`. A follow-up with no rule is sent. A
 file that does not load allows nothing, and the page says why.
 
-A start rule fits when the repo is equal and each proposed secret is in the rule.
+A start rule fits when the repo is equal and the rule holds each secret of the
+proposal.
 The co-orchestrator then gets the repo, secrets, and models of the rule, with the
 default for a model that the rule lacks. When the shared list is not empty, the repo must be in it. The host writes
 the start message as `priority.rule_start`, and the grant check accepts that entry
@@ -83,7 +89,7 @@ for a host with team leads.
 
 ## Slice Decomposition
 
-1. **Slice 19** adds the two settings and the refused start.
+1. **Slice 19** adds the two limits to the config file and the refused start.
 2. **Slice 20** adds the target and the count. Nothing stops yet. The page says
    "Not enforced yet".
 3. **Slice 21** enforces the target.
@@ -95,7 +101,7 @@ for a host with team leads.
 
 | Slice | Test files | What they assert |
 |---|---|---|
-| 19 | `web_settings/` tests, `orchestrator_start/confirm_start.test.ts` | The order of the three sources, a refused start |
+| 19 | The config file tests, `orchestrator_start/confirm_start.test.ts` | The order of the sources, an unknown field, a second host with a copy, a refused start |
 | 20 | `cost_target/goal_spend.test.ts`, `web_gateway.test.ts` | Each source, the largest count, an unknown price |
 | 21 | `cost_target/stop_at_target.test.ts` | Each path asks first, a restart keeps the stop, a goal with no target runs |
 | 22 | `rules_file/rules.test.ts`, `secret_sharing/engineer_grant.test.ts` | Order, per day, only the rule names, no model can place the entry |
@@ -109,9 +115,8 @@ for a host with team leads.
 - A team lead can forge its own figures downward before the host first reads
   them. The count is not proof of cost.
 - No one reads the goal of a rule start. You accept that when you write the rule.
-- With the alternative grant rule (ADR-0061), each team lead of a rule start that
-  takes a secret or a repo waits for a press.
+- The Rules file holds secret names, so it is not part of the shared config file.
 - A team lead on the host machine must not reach the Rules file or the store. The
   sandbox binds its job folders only. Slice 22 checks the binds.
-- `openrig-borrowings` leaves the limit field to this epic. `settingsOf` refuses
-  an unknown field, so slice 19 adds it there.
+- A value in the config file wins over a variable. To let one host differ, leave
+  the value out of its copy.

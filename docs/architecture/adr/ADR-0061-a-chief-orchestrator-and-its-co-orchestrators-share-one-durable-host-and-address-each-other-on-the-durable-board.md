@@ -6,9 +6,9 @@ last_verified: 2026-12-27
 owner: bjoerns
 id: ADR-0061
 name: "Co-orchestrators are conversations in one host, and the Durable Board carries their messages"
-state: decided
+state: approved
 groups: [priority-dev, orchestration]
-approved_by: ""
+approved_by: bjornslib
 problem: "One orchestrator holds every goal. It cannot start another one, and no orchestrator can address another or a team lead of another."
 decision: "The chief orchestrator starts each co-orchestrator as a conversation in the same Durable host and store, with its own board family, and the host grants each orchestrator a write target on the boards of the others."
 alternatives:
@@ -22,12 +22,14 @@ alternatives:
     rejected_because: "A team lead would have two senders, and the steer gate of its owner would be passed by."
   - option: "The child subagents of the Agents component as the link."
     rejected_because: "The Board already gives addresses, threads, a gate, and a wake rule in this host (ADR-0056)."
+  - option: "A press for each new team lead that gets a secret or a repo."
+    rejected_because: "Each team lead of a co-orchestrator would wait, also of a rule-started one. The engineer rejected it on 2026-12-27."
 forces:
   - "The engineer asked that orchestrators address each other and the team leads of co-orchestrators, with Durable message targets."
   - "Board 0.13.0 lets a conversation read any board, and write on another board only with a host grant."
   - "A post is discussion data and never an instruction (ADR-0056)."
   - "Only the host writes the store (ADR-0054)."
-  - "A secret or a repo reaches a team lead only by the grant rule of ADR-0059, which is proposed."
+  - "A secret or a repo reaches a team lead only by the grant rule of ADR-0059."
 related_decisions:
   - {type: depends-on, target: ADR-0054}
   - {type: depends-on, target: ADR-0056}
@@ -38,6 +40,7 @@ related_decisions:
   - {type: is-related-to, target: ADR-0062}
 related_concerns: []
 history:
+  - { state: approved, date: 2026-12-27, note: "The engineer answered D2 to D6 and asked to complete the design and to write the handover. An agent read this as approval of both designs. The build gates stay pending." }
   - { state: decided, date: 2026-12-27, note: "Rebased on the planned end of board E8 and E9: role prompts and the studio host. It waits for the final approval of the engineer." }
   - { state: approved, date: 2026-12-27, note: "The engineer approved both revised designs. Secrets are central, and one orchestrator may use the access of another." }
   - { state: tentative, date: 2026-12-27, note: "First draft: a host for each orchestrator, linked by a pipe. It was designed on code from master." }
@@ -127,21 +130,16 @@ from the starting message of the turn or from a press.
 **Central secrets.** One vault serves every orchestrator, and one orchestrator may
 use the access of another. The engineer chose this on 2026-12-27.
 
-**The grant rule. Proposed, and waiting for question 3 of `openrig-borrowings`.**
-A new team lead gets a secret or a repo with no press only when the message that
-started the turn names it. A new co-orchestrator has a starting message that code
-writes from a confirmed start card, or from a rule in the Rules file. Each other
-case waits for a press. So a new team lead that uses the access of another also
-needs a press.
+**The grant rule.** The engineer decided it on 2026-12-27. A new team lead gets a
+secret or a repo with no press only when the message that started the turn names
+it. A new co-orchestrator has a starting message that code writes from a confirmed
+start card, or from a rule in the Rules file. Each other case waits for a press.
+So a new team lead that uses the access of another also needs a press.
 
-**The alternative** is a press for each new team lead that gets a secret or a
-repo. Here each team lead of a co-orchestrator, also of a rule-started one, then
-waits for a press.
-
-**Neither form stops** a misled orchestrator that replies to a team lead that
-already holds a secret. No press is needed while the answer switch is on. So a
-post can ask a team lead of another orchestrator to use its access, and that wake
-needs no press.
+**Accepted gaps.** A misled orchestrator can reply to a team lead that already
+holds a secret. No press is needed while the answer switch is on. So a post can
+ask a team lead of another orchestrator to use its access. Text that arrives
+during a turn can also misuse a name that the starting message gives.
 
 **Owner on each record.** Team lead records, attention items, held posts, wake
 entries, and start records get the id of their orchestrator. A press on a held
@@ -152,8 +150,8 @@ off, a post between orchestrators also waits for a press.
 **Start.** The chief proposes a start card: name, goal, repo, secret names, and
 the orchestrator and team lead models. The engineer confirms it on the page or on
 Telegram, and may set a cost target there. A rule in the rules file can allow a
-start with no card. The Settings page holds one repo list for all, and the default
-models.
+start with no card. The shared config file holds one repo list for all, and the
+default models.
 
 **After a studio start.** The host restores each open co-orchestrator before it
 runs a turn: its prompt, tools, team leads, board targets, and waiting wakes. It
@@ -168,9 +166,15 @@ not hold it.
 to the owner of the lead. A stop of a co-orchestrator marks its team leads, so no
 press or steer starts them again.
 
-**Number of co-orchestrators. A setting and the environment variable
-`PRIORITY_MAX_ORCHESTRATORS` set the most that run at once. The default is 5. The
-setting on the page wins, then the variable, then the default.
+**Number of co-orchestrators.** `limits.max_orchestrators` in the shared config
+file sets the most that run at once. With no value there, the variable
+`PRIORITY_MAX_ORCHESTRATORS` applies, and then the default of 5. The same file
+holds the wake cap.
+
+**The shared config file.** One YAML file holds the repo list, the default models,
+and the limits (`openrig-borrowings`). It holds no secret, path, or machine name,
+so one copy works on each host. The Settings tab reads and writes it. The Rules
+file stays a separate file, because a rule names secrets.
 
 **Cost target.** A goal can have a cost target, and it is not required. The
 engineer sets or changes it on the page, for any goal, also a goal of the chief.
@@ -197,7 +201,7 @@ start.
 **Order.** Slices 1 to 6, 15, and 16 of `openrig-borrowings` come before the owner
 work, and the owner comes before a second orchestrator. They finish the grant
 rule, keep the files of the host away from team leads, and close each item. The team lead views use its view epic, and the
-limits use its settings epic.
+limits go into its config file.
 
 ## Consequences
 

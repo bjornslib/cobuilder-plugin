@@ -13,8 +13,9 @@ This document fixes what the new parts of the web page do over time. The page is
 an engineer channel of the Durable host. No mockup exists. The parts use the
 colours, the monospace type, and the columns of `web_page/page_style.css`.
 
-The host runs on the studio. You open the page with the one command of board
-slice 38, over a tunnel. The page loses its link when the studio stops.
+The host runs on the studio. The page listens on a Unix socket
+(`openrig-borrowings` slice 4). You open it with the one command of board slice 38,
+over a tunnel. The page loses its link when the studio stops.
 
 The `openrig-borrowings` epics change the same page before this plan starts.
 Check this document against the built page first.
@@ -43,7 +44,7 @@ priority.dev
 |-- Conversations: each orchestrator and each team lead
 |-- Board: one board for each orchestrator
 |-- Day report (openrig-borrowings E3)
-`-- Settings: openrig-borrowings E7, plus the two limits
+`-- Settings: the config file (openrig-borrowings E7), plus the two limits
 ```
 
 The address fragment holds the target. New forms are `#orc=<name>` and
@@ -70,8 +71,8 @@ A team lead belongs to one orchestrator. An entry comes from one record.
 | Inbox list | Decide | Read, Working, Reminders, Handled | This document |
 | Order of Decide | N0, N1, N2, then oldest first | None | `inbox_entries.ts` |
 | Order of other lists | Newest first. Reminders: next time first | None | `inbox_entries.ts` |
-| Co-orchestrators at once | 5 | 1 or more | ADR-0061 |
-| Wake inputs each day | 50 for each orchestrator | 1 or more | ADR-0061 |
+| Co-orchestrators at once | 5 | 1 or more | Config file `limits`, else the variable |
+| Wake inputs each day | 50 for each orchestrator | 1 or more | Config file `limits` |
 | Cost target | None | An amount above 0 | ADR-0061 |
 | Next check | 1 hour after the last activity, or after a host start if later | None on the page | Epic C5 |
 
@@ -220,15 +221,15 @@ The spend and target of one goal, on its row and on a start card.
 
 | State | Visual treatment | Initial | Timer arming |
 |---|---|---|---|
-| `default` | The saved number, else the number in use, marked "from the host". | Yes | Not applicable. |
+| `default` | The number in use, with its source: the file, a variable, or the default. | Yes | Not applicable. |
 | `hover` | Not applicable. | No | Not applicable. |
 | `focus-visible` | 2 px ring in `--ring`, 2 px offset. | No | Not applicable. |
 | `pressed` | Not applicable. | No | Not applicable. |
 | `selected` | Not applicable. | No | Not applicable. |
 | `disabled` | The host is down. | No | Not applicable. |
 | `loading` | Save reads "Saving…". | No | Starts when you press the control. Ends when the host answers, or --hold-send-timeout ends. |
-| `error` | "Enter a whole number of 1 or more." | No | Not applicable. |
-| `empty` | A blank field uses the host value. | No | Not applicable. |
+| `error` | "Enter a whole number of 1 or more.", or "The file changed. Load the page again." | No | Not applicable. |
+| `empty` | A blank field leaves the value out of the file. | No | Not applicable. |
 | `transient` | "Saved." | No | Starts when the host saves. Ends after --hold-ack. |
 
 #### BoardChoice

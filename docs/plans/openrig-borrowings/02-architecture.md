@@ -17,9 +17,10 @@ Each row names what a board slice gives and which slices here use it.
 | 26 | A role prompt file in a team lead launch | Planned | 14 |
 | 27 | The orchestrator prompt from `priority-dev/agents/orchestrator.md`, set at each start | Planned | 2, 12, 22, 23 |
 | 28, 29 | `raise_blocker`, its thread, and the wake of a reply | Planned | 8, 15, 24 |
-| 35 | The host starts with the studio | Planned | 11, 19 |
+| 35 | The host starts with the studio, through `host.sh`, and `deploy.sh` sends the code | Built, not scored | 4, 11, 12, 19 |
 | 36 | An Allow press starts a stopped team lead, then sends once | Planned | 6, 8 |
-| 37 | The idle studio stops itself. The route tracks a turn in progress | Planned | 19, 21, 24 |
+| 37 | The idle studio stops itself. The route tracks a turn in progress | Planned | 15, 19, 21, 24 |
+| 38 | One command opens the page from the laptop | Planned | 4 |
 
 A Pi fact goes only in `coding_harness/pi/`. So the team lead view, the figures,
 and the missed work add members to the adapter. Board slice 34 gives the adapter
@@ -35,7 +36,7 @@ files of the host. So epic E8 comes early.
 | Module | Role today or after board E8 and E9 | Change | Epic |
 |---|---|---|---|
 | `secret_sharing/` | Grant rule (E0 in part), narrowed launch | Names from the starting message only. A read-only bind for git | E0, E8 |
-| `engineer_channels/` | Web page, gateways, presses | Forwarded messages are not his. Grant press. New routes and tabs | E0, all |
+| `engineer_channels/` | Web page, gateways, presses | Forwarded messages are not his. Grant press. Page socket. New routes and tabs | E0, E8, all |
 | `goal_delivery/` | `start_team_lead` | Held start. A repeat of a stored start starts nothing | E0 |
 | `repo_workspace/` | Shared mirror and worktrees | Host-only mirror, one clone for each job | E8 |
 | `workspace_inspection/` | Folder from the session header | Folder from the host | E8 |
@@ -44,8 +45,8 @@ files of the host. So epic E8 comes early.
 | `coding_harness/` | Pi adapter | Model list, resume state, entries, figures, sub agent files | E1, E4, E7 |
 | `attention_notification/` | One open item for each held act | Item kinds, closing reasons, closed records, silent stop | E0, E2, E5 |
 | `conversation_view/` | Orchestrator entries about a team lead | Own session entries | E4 |
-| `model_settings/` | Model of each use | The settings file wins | E7 |
-| `web_settings/` (new) | None | Settings file, model check, repo list | E7 |
+| `model_settings/` | Model of each use | The config file wins, and each value keeps its source | E7 |
+| `host_config/` (new) | None | Config file, model check, repo list | E7 |
 | `day_report/` (new) | None | Folds records into one report, and sends it | E3 |
 | `done_check/` (new) | None | Reads goal and check, and runs the check with no secrets | E5 |
 | `team_file/` (new) | None | Closed team file, card, and confirm | E6 |
@@ -60,13 +61,14 @@ Each route needs the page token.
 | `POST /api/item` | Allow starts a held team lead. Allow sends for a gate item only | E0, E2 |
 | `POST /api/answer` | Takes `itemNumber` for an item answer | E2 |
 | `GET /api/items/closed` | Closed item records, newest first | E2 |
-| `POST /api/settings` | Saves the web settings, all or nothing | E7 |
+| `POST /api/settings` | Saves the config file, all or nothing. Refuses a changed file | E7 |
 | `GET /api/day/<date>` | One day report | E3 |
 | `GET /api/conversation/<id>?ownAfter=<n>` | Adds the session entries of a team lead | E4 |
 | `POST /api/team-file`, `/confirm` | Card and hash, then the start | E6 |
 
-New host flag: `--report-at HH:MM`. `--team-leads ssh:<name>` also needs
-`--sandbox`, as `local` does today.
+New host flags: `--config <file>`, `--page-socket <path>`, and `--report-at HH:MM`.
+`--team-leads ssh:<name>` also needs `--sandbox`, as `local` does today. With
+`local`, the page listens on a Unix socket and takes no port.
 
 ## Data
 
@@ -78,7 +80,9 @@ New host flag: `--report-at HH:MM`. `--team-leads ssh:<name>` also needs
 | `priority.authorization_record` | `text`, `lostAt` | Host | E1 |
 | `priority.closed_item`, `priority.escalation_cursor` (new) | Closed records | Host | E2 |
 | `priority.board_send`, `priority.day_report` (new) | Board sends and stored reports | Host | E3 |
-| `<store>.settings.json` and `.changes.jsonl` (new) | Models and repos | Web gateway only | E7 |
+| `priority.yaml`, or the file of `--config` (new) | Models and repos, shared across hosts | The engineer and the web gateway | E7 |
+| `<store>.config-changes.jsonl` (new) | One line for each save | Web gateway | E7 |
+| `<store folder>/page.sock` (new) | The socket of the page | Host | E8 |
 | `<jobsRoot>/.host/` (new) | Copies of session files for `priority read` | Host | E8 |
 
 The newest stop of a team lead stays in `priority.waiting_leads`. No second copy
@@ -109,7 +113,7 @@ slice that adds a module or an edge updates it.
 | Held start | `engineer_channels/engineer_press.ts` | `goal_delivery/held_start.ts` |
 | Inspector folder | `workspace_inspection/` | the route port in `stop_delivery/` |
 | Safe read | `transcript_lookup/`, `steer_delivery/`, `conversation_view/` | `stop_delivery/session_read.ts` |
-| Settings | `team_lead_oversight/`, `engineer_channels/` | `web_settings/` |
+| Config | `team_lead_oversight/`, `engineer_channels/`, `model_settings/` | `host_config/` |
 | Report | `engineer_channels/` | `day_report/` |
 | Check | `team_lead_oversight/` | `done_check/` |
 | Team file | `engineer_channels/` | `team_file/` |
@@ -121,6 +125,8 @@ No new edge reaches `plugins/`, `priority-dev/src`, or another host.
 - `git`, `bwrap`, `dd`, and `/proc` on the team lead machine.
 - The model list and session figures of the coding harness, through its adapter.
 - The Telegram Bot API, as today. It keeps an update for 24 hours at most.
+- The package `yaml`, as a direct dependency of the host.
+- The ssh forward to a Unix socket. Nobody checked it on the studio.
 - No new secret. No new model call for a report, a status, or a check.
 
 ## Limits

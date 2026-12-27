@@ -10,17 +10,15 @@ Rubrics path: `.cobuilder/rubrics/openrig-borrowings/`.
 
 ## Board work that is not built yet
 
-Board slices 32 and 33 are done. Board slice 34 is committed and not scored. Board
-slices 26 to 31 and 35 to 38 are planned. These slices here rest on them:
+Board slices 32 and 33 are done. Board slices 34 and 35 are built and not scored.
+Board slices 26 to 31 and 36 to 38 are not built. These slices here rest on them:
 
 - Board slice 26, a role prompt file in a lead launch: slice 14.
 - Board slice 27, the orchestrator prompt file: slices 2, 12, 22, and 23.
 - Board slices 28 and 29, blocker threads: slices 8, 15, and 24.
-- Board slice 35, the host starts with the studio: slices 11 and 19.
 - Board slice 36, a press starts a stopped lead: slices 6 and 8.
-- Board slice 37, the sleep rule and turn tracking: slices 19, 21, and 24.
-- Board slice 38, the page on a Unix socket (question 12): without it, slice 4
-  adds it.
+- Board slice 37, the sleep rule and turn tracking: slices 15, 19, 21, and 24.
+- Board slice 38, the command that opens the page: slice 4.
 
 ## Order inside this program
 
@@ -43,7 +41,7 @@ A slice needs the slices above it in its own epic. It also needs these:
 | 2 | `openrig-borrowings/E0` | **A press gives what your message did not name** | The page shows an item with the task, the secret names, and the repo. Telegram sends it with a code to the chat that started the turn, or to your all-jobs chat. Allow, or your `/allow <code>`, starts that team lead once. Deny starts nothing. A forwarded or bot message presses nothing. The peer thread scenario passes with one press. |  | pending |
 | | **`openrig-borrowings/E8` - Lead isolation.** One team lead cannot reach what belongs to another or to the host. | | | | |
 | 3 | `openrig-borrowings/E8` | **Each repo job has its own clone** | A git hook or setting that one team lead writes never runs for another. No team lead can open the mirror. A repo job still pushes its branch. |  | pending |
-| 4 | `openrig-borrowings/E8` | **The inspector reads only the job folder** | A team lead that rewrites its session header changes nothing that the inspector reads. With team leads over ssh, the host also refuses to start with no sandbox. |  | pending |
+| 4 | `openrig-borrowings/E8` | **The inspector reads only the job folder, and the page listens on a socket** | A team lead that rewrites its session header changes nothing that the inspector reads. With team leads over ssh, the host refuses to start with no sandbox. With team leads on its machine, the page is on a Unix socket that no sandbox holds, and your laptop still opens it. |  | pending |
 | 5 | `openrig-borrowings/E8` | **A session file that is a link reads nothing** | A team lead that replaces its session file with a link gets an error. No text of the target reaches a model, the store, or the page. With `--team-leads local`, this keeps the files of the host out. |  | pending |
 | 6 | `openrig-borrowings/E8` | **An old record starts with no secret** | A team lead saved before the grant rule starts with no secret and no token, also after a press. The page names what was dropped. An old repo job does not start, and the reply says why. |  | pending |
 | | **`openrig-borrowings/E1` - Team lead state.** Team leads come through a restart. | | | | |
@@ -53,11 +51,11 @@ A slice needs the slices above it in its own epic. It also needs these:
 | 10 | `openrig-borrowings/E1` | **Job files survive a machine restart** | Temporary files of each team lead sit on disk in its job folder and survive a studio stop. Each team lead sees only its own. Session files and work folders do this already. |  | pending |
 | 11 | `openrig-borrowings/E1` | **The live restart report** | A report from the studio shows a host restart, and a studio stop and start, with a team lead in a run. It states the model, the number of processes, what was lost, and whether the Pi packages are still there. |  | pending |
 | | **`openrig-borrowings/E7` - Web settings.** You set models and repos on the web page. | | | | |
-| 12 | `openrig-borrowings/E7` | **The page sets the models for new sessions** | You save a team lead model on the Settings tab and the next new team lead runs on it. The orchestrator model applies at the next host start. An unlisted model is refused with the cause. |  | pending |
-| 13 | `openrig-borrowings/E7` | **The repo list limits which repos a task may name** | With a list on the page, a task that names another repo starts nothing and says why. A listed repo still needs your message or your press. |  | pending |
-| 14 | `openrig-borrowings/E7` | **New team leads start their sub agents on your default model** | A built-in sub agent of a new team lead runs on your model, unless a work folder file names another. It gets no role prompt of the team lead. |  | pending |
+| 12 | `openrig-borrowings/E7` | **One config file sets the models, and the page edits it** | You save a model on the Settings tab, it goes to the config file, and the next new team lead runs on it. A second host that starts with a copy of the file shows the same values. An unlisted model or an unknown field is refused with the cause. |  | pending |
+| 13 | `openrig-borrowings/E7` | **The repo list limits which repos a task may name** | With a list in the config file, saved from the page or by hand, a task that names another repo starts nothing and says why. A listed repo still needs your message or your press. |  | pending |
+| 14 | `openrig-borrowings/E7` | **New team leads start their sub agents on your default model** | A built-in sub agent of a new team lead runs on the sub agent model of the config file, unless a work folder file names another. It gets no role prompt of the team lead. |  | pending |
 | | **`openrig-borrowings/E2` - Engineer asks.** Each question waits for you until it closes. | | | | |
-| 15 | `openrig-borrowings/E2` | **An Escalate answer opens an item that you can answer** | An orchestrator answer that starts with `Escalate:`, also to a blocker, appears as an item on the page. A job with a chat also gets it on Telegram. Your answer reaches the orchestrator and closes it. |  | pending |
+| 15 | `openrig-borrowings/E2` | **An Escalate answer opens an item that you can answer** | An orchestrator answer that starts with `Escalate:`, also to a blocker, appears as an item on the page, and on Telegram for a job with a chat. Your answer closes it. An open question or grant item keeps the studio awake for up to 8 hours. |  | pending |
 | 16 | `openrig-borrowings/E2` | **Every item closes with one reason and keeps a record** | You see each closed item with its reason, time, and answer. This covers gate, question, board post, and grant items. |  | pending |
 | 17 | `openrig-borrowings/E2` | **A team lead that ends asks you** | A team lead whose process ends by itself with work open gives one item that names it. A host stop or a studio stop gives none. |  | pending |
 | | **`openrig-borrowings/E3` - Day report.** Code tells you what happened. | | | | |

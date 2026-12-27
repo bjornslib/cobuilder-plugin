@@ -6,9 +6,9 @@ last_verified: 2026-12-27
 owner: bjoerns
 id: ADR-0059
 name: "The host keeps one record for each job and builds every view from it"
-state: decided
+state: approved
 groups: [priority-dev, observability]
-approved_by: ""
+approved_by: bjornslib
 problem: "The engineer cannot see a team lead's own work, gets no daily account, loses track of a goal at a host restart, and cannot share the setup of a job."
 decision: "The Durable host saves and restores each team lead state in one way, code builds every report and view from records, and a closed team file shares a goal and names without policy, values, or commands."
 alternatives:
@@ -26,6 +26,8 @@ alternatives:
     rejected_because: "The file could widen permissions, run commands, and send a host key to a stranger."
   - option: "Keep the temporary files of a team lead in a memory folder, as the sandbox did before."
     rejected_because: "A restart loses long command output, sub agent transcripts, and sub agent worktrees."
+  - option: "A press for each new team lead that gets a secret or a repo, also when the message names it."
+    rejected_because: "The engineer chose the starting message rule, so a job that he asks for needs no press."
   - option: "A free-text standing mode in which an agent judges whether it may decide."
     rejected_because: "Only evaluate may allow an unpressed answer, and the orchestrator score is under its bar."
 forces:
@@ -44,7 +46,8 @@ related_decisions:
   - {type: is-related-to, target: ADR-0060}
 related_concerns: []
 history:
-  - { state: decided, date: 2026-12-27, note: "A review found two grant rules in the design. The rule of the plan is now stated here as proposed, and it waits for question 3." }
+  - { state: approved, date: 2026-12-27, note: "The engineer answered D2 to D6 and asked to complete the design and to write the handover. An agent read this as approval of both designs. The build gates stay pending." }
+  - { state: decided, date: 2026-12-27, note: "A review found two grant rules in the design. The rule of the plan is now stated here." }
   - { state: decided, date: 2026-12-27, note: "An agent moved the design onto the end state of board E8 and E9 and added the studio stop rule. It waits for the final approval of the engineer." }
   - { state: approved, date: 2026-12-27, note: "The engineer approved both revised designs. Secrets are central, and one orchestrator may use the access of another." }
   - { state: tentative, date: 2026-12-27, note: "Reopened by the engineer to be placed on design/priority-dev-board. That branch already saves a record of each team lead and can restart one." }
@@ -54,7 +57,7 @@ history:
   - { state: tentative, date: 2026-12-24, note: "Drafted by an agent in design mode. The engineer asked for independent work and did not take part in an interview or a challenge. Nothing here is decided." }
 maps_to:
   context: cobuilder-priority
-  modules: [priority-dev/hosts/durable/goal_delivery, priority-dev/hosts/durable/team_lead_oversight, priority-dev/hosts/durable/conversation_view, priority-dev/hosts/durable/attention_notification, priority-dev/hosts/durable/engineer_channels, priority-dev/hosts/durable/secret_sharing, priority-dev/hosts/durable/stop_delivery, priority-dev/hosts/durable/day_report, priority-dev/hosts/durable/done_check, priority-dev/hosts/durable/team_file, priority-dev/hosts/durable/web_settings]
+  modules: [priority-dev/hosts/durable/goal_delivery, priority-dev/hosts/durable/team_lead_oversight, priority-dev/hosts/durable/conversation_view, priority-dev/hosts/durable/attention_notification, priority-dev/hosts/durable/engineer_channels, priority-dev/hosts/durable/secret_sharing, priority-dev/hosts/durable/stop_delivery, priority-dev/hosts/durable/day_report, priority-dev/hosts/durable/done_check, priority-dev/hosts/durable/team_file, priority-dev/hosts/durable/host_config]
   rule: "Code computes every state, count, and daily line that the engineer sees, from records that the host keeps. A shared team file never carries policy, decider rules, orchestrator instructions, values, or commands."
 delivers:
   capability: "The engineer reads a daily report, watches each team lead's own work, closes each question, and starts a job from a shared file."
@@ -113,9 +116,9 @@ the studio, and the team leads can run on the same machine.
 
 ## Decision
 
-**The grant rule. Proposed, and waiting for question 3 in
-`docs/plans/openrig-borrowings/01-product.md`.** A new team lead gets a secret or a
-repo with no press only when the message that started the turn names it. Each
+**The grant rule.** A new team lead gets a secret or a repo with no press only
+when the message that started the turn names it. For a new co-orchestrator, a
+confirmed start card or a rule of the Rules file is that message (ADR-0061). Each
 other case waits for a press of the engineer. A forwarded or bot message is never
 the input of the engineer. The command line of the host grants its own start only.
 This comes first. Under this rule, an orchestrator that uses the access of another
@@ -127,12 +130,13 @@ usable. A forwarded or bot message counts as his turn, with its `secret:` and
 `repo:` words inert. A board post or a tool result inside his turn can put an
 earlier name to a new use. A turn that a board post or a stop starts gets nothing.
 
-**The alternative** is a press for each new team lead that gets a secret or a
-repo, also when his message names it. He then sees each task.
+**Rejected:** a press for each new team lead that gets a secret or a repo, also
+when his message names it. The engineer chose the rule above on 2026-12-27.
 
-Neither form stops a misled orchestrator that replies to a team lead that already
-holds a secret. No press is needed while the answer switch is on (rule
-`orchestrator-reply`).
+**Accepted risks.** Text that arrives during a turn can still misuse a name that
+the starting message gives. A misled orchestrator can also reply to a team lead
+that already holds a secret, with no press, while the answer switch is on (rule
+`orchestrator-reply`). The engineer accepted both.
 
 The host names an engineer input by its web or Telegram gateway, which place it as
 its own kind of entry, so no text can look like it.
@@ -151,7 +155,11 @@ the coding harness adapter parses it (ADR-0058).
 
 A studio stop ends each team lead process. The host does not count it as a team
 lead that ends by itself, or as a silent stop. The stop can lose the last writes,
-so an item can open again.
+so an item can open again. An open grant or question item holds the studio awake
+for up to 8 hours, which adds to the sleep rule of ADR-0057.
+
+With team leads on the machine of the host, the page listens on a Unix socket
+that no sandbox holds. Telegram can press a grant item with `/allow <code>`.
 
 The job files of a team lead are on disk. The host requires a sandbox and a jobs
 root when it starts team leads, and the sandbox binds a job folder at `/tmp`.
@@ -169,7 +177,8 @@ A team file carries a goal, a repo, secret names, and a team lead model. Its goa
 holds no `secret:`, `repo:`, or `Check:` line. It starts
 a job only after the engineer confirms a card bound to the file hash.
 
-The web page sets the model names and the repos (ADR-0060).
+One config file holds the model names and the repos, and the web page edits it
+(ADR-0060).
 
 Out of scope: messages between agents, which ADR-0056 and ADR-0061 cover. Also out of scope:
 more autonomy for the orchestrator model, and any change to the reply rule.

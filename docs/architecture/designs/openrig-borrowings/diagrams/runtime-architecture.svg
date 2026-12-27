@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 780" role="img" aria-label="Proposed runtime: the Durable host folds records into a team lead state, a day report, and views, and reads team leads on a second machine" font-family="system-ui, sans-serif" font-size="13" fill="currentColor">
-<title>Proposed runtime for openrig-borrowings (a prediction)</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 780" role="img" aria-label="Runtime of the design: the Durable host folds records into a team lead state, a day report, and views, and reads team leads on a second machine" font-family="system-ui, sans-serif" font-size="13" fill="currentColor">
+<title>Runtime for openrig-borrowings (a prediction)</title>
 <defs>
 <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
 </defs>
@@ -18,23 +18,24 @@
 <text x="112" y="227" text-anchor="middle">Web page</text>
 <rect x="30" y="308" width="164" height="56" fill="none" stroke="currentColor" stroke-dasharray="1 0"/>
 <text x="112" y="332" text-anchor="middle">Team file</text>
-<text x="112" y="352" text-anchor="middle" font-size="11" opacity="0.7">proposed</text>
+<text x="112" y="352" text-anchor="middle" font-size="11" opacity="0.7">new</text>
 </g>
 <g id="bound-api"><title>Durable host</title>
 <rect x="246" y="140" width="560" height="440" rx="12" fill="none" stroke="currentColor" opacity="0.5"/>
 <text x="258" y="160" opacity="0.7">api: Durable host (one process)</text>
 <rect x="262" y="186" width="158" height="48" rx="12" fill="none" stroke="currentColor"/>
-<text x="341" y="215" text-anchor="middle">Web gateway</text>
+<text x="341" y="207" text-anchor="middle">Web gateway</text>
+<text x="341" y="225" text-anchor="middle" font-size="11" opacity="0.7">Unix socket</text>
 <rect x="447" y="186" width="158" height="48" rx="12" fill="none" stroke="currentColor"/>
 <text x="526" y="215" text-anchor="middle">Telegram gateway</text>
 <rect x="632" y="186" width="158" height="48" rx="12" fill="none" stroke="currentColor"/>
 <text x="711" y="215" text-anchor="middle">Orchestrator</text>
 <rect x="262" y="288" width="158" height="52" fill="none" stroke="currentColor"/>
 <text x="341" y="311" text-anchor="middle">Team file loader</text>
-<text x="341" y="330" text-anchor="middle" font-size="11" opacity="0.7">proposed</text>
+<text x="341" y="330" text-anchor="middle" font-size="11" opacity="0.7">new</text>
 <rect x="447" y="288" width="158" height="52" fill="none" stroke="currentColor"/>
 <text x="526" y="311" text-anchor="middle">Day report</text>
-<text x="526" y="330" text-anchor="middle" font-size="11" opacity="0.7">proposed</text>
+<text x="526" y="330" text-anchor="middle" font-size="11" opacity="0.7">new</text>
 <rect x="632" y="288" width="158" height="52" rx="12" fill="none" stroke="currentColor"/>
 <text x="711" y="319" text-anchor="middle">Steer gate</text>
 <rect x="262" y="392" width="158" height="52" fill="none" stroke="currentColor"/>
@@ -48,7 +49,7 @@
 <text x="711" y="434" text-anchor="middle" font-size="11" opacity="0.7">Pi adapter</text>
 <rect x="447" y="496" width="158" height="52" fill="none" stroke="currentColor"/>
 <text x="526" y="519" text-anchor="middle">Done check runner</text>
-<text x="526" y="538" text-anchor="middle" font-size="11" opacity="0.7">proposed</text>
+<text x="526" y="538" text-anchor="middle" font-size="11" opacity="0.7">new</text>
 </g>
 <g id="bound-data"><title>Host data</title>
 <rect x="846" y="150" width="340" height="260" rx="10" fill="none" stroke="currentColor" opacity="0.5"/>
@@ -59,8 +60,8 @@
 <rect x="880" y="292" width="220" height="44" fill="none" stroke="currentColor"/>
 <text x="990" y="319" text-anchor="middle">Policy file</text>
 <rect x="880" y="350" width="220" height="48" fill="none" stroke="currentColor"/>
-<text x="990" y="371" text-anchor="middle">Settings file</text>
-<text x="990" y="389" text-anchor="middle" font-size="11" opacity="0.7">proposed</text>
+<text x="990" y="371" text-anchor="middle">Config file (YAML)</text>
+<text x="990" y="389" text-anchor="middle" font-size="11" opacity="0.7">new</text>
 </g>
 <g id="bound-infra"><title>Team lead machine</title>
 <rect x="246" y="640" width="940" height="118" rx="12" fill="none" stroke="currentColor" opacity="0.5"/>
@@ -95,7 +96,8 @@
 <path d="M420 300 L434 300 L434 176 L670 176 L670 186" marker-end="url(#arrow)"/>
 </g>
 <g font-size="11" opacity="0.85">
-<text x="112" y="268" text-anchor="middle">HTTPS + page token</text>
+<text x="112" y="268" text-anchor="middle">ssh to a Unix socket</text>
+<text x="112" y="284" text-anchor="middle">+ page token</text>
 <text x="214" y="354">fs read</text>
 <text x="362" y="130">HTTPS long poll</text>
 <text x="720" y="130">HTTPS</text>

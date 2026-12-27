@@ -1,6 +1,6 @@
 classDiagram
     class OrchestratorRecord {
-        <<proposed, priority.orchestrators>>
+        <<new, priority.orchestrators>>
         +string orchestratorId
         +string name
         +string goal
@@ -20,12 +20,12 @@ classDiagram
         failed
     }
     class Grant {
-        <<proposed, code writes>>
+        <<new, code writes>>
         +string repo
         +string[] secrets
     }
     class StartCard {
-        <<proposed>>
+        <<new>>
         +int version
         +string cardId
         +int number
@@ -59,7 +59,7 @@ classDiagram
         <<existing>>
     }
     class RolePart {
-        <<proposed, authored file>>
+        <<new, authored file>>
         +string role
         +string[] tools
     }
@@ -73,11 +73,11 @@ classDiagram
         +string to
     }
     class EngineerQuestion {
-        <<proposed, raise_blocker with to engineer>>
+        <<new, raise_blocker with to engineer>>
         +string question
     }
     class InboxEntry {
-        <<proposed, code builds>>
+        <<new, code builds>>
         +InboxList list
         +string source
         +string kind
@@ -96,12 +96,12 @@ classDiagram
         handled
     }
     class RulesFile {
-        <<proposed, only you write>>
+        <<new, only you write>>
         +int version
         +Rule[] rules
     }
     class Rule {
-        <<proposed>>
+        <<new>>
         +string id
         +string action
         +Verdict verdict
@@ -118,7 +118,7 @@ classDiagram
         DENY
     }
     class KitPackage {
-        <<proposed, derived>>
+        <<new, derived>>
         +object pi
         +folder skills
         +folder agents
@@ -127,7 +127,7 @@ classDiagram
         +folder shared
     }
     class ManifestEntry {
-        <<proposed>>
+        <<new>>
         +string file
         +string plugin
         +string version
@@ -153,3 +153,11 @@ classDiagram
     Rule ..> OrchestratorRecord : may start with no card
     KitPackage "1" o-- "1..*" ManifestEntry : manifest
     OrchestratorRecord ..> RolePart : its prompt adds
+    class ConfigFile {
+        <<openrig-borrowings, priority.yaml>>
+        +int version
+        +string[] repos
+        +Models models
+        +Limits limits
+    }
+    ConfigFile ..> StartCard : gives default models

@@ -17,24 +17,25 @@ an owner on each record. A post carries data and never a grant. Each studio star
 restores every orchestrator. A build step keeps the plugins as the one source of
 each skill.
 
-## Proposed epics
+## Epics
 
 1. `many-orchestrators`: a confirmed card starts a co-orchestrator, each record has an owner, and each one survives a studio stop.
 2. `board-targets`: orchestrators address each other and each other's team leads on the Board.
 3. `one-page`: one inbox for all orchestrators, and a view of each conversation.
 4. `read-and-remind`: a to-read list, due dates, and reminders.
 5. `follow-up`: a working list with owner and next check, and one follow-up before a stuck item reaches you.
-6. `limits-and-rules`: the number of co-orchestrators, an optional cost target, and your rules file.
+6. `limits-and-rules`: the limits in the shared config file, an optional cost target, and your rules file.
 7. `cobuilder-kit`: the Pi agent template carries the CoBuilder skills and agents, and a gate of a skill waits for you.
 
 ## Needs first
 
 The design uses parts of `openrig-borrowings` that are not built. Slices 1 to 6,
 15, and 16 of that program come before the owner work. The owner on each record
-comes before a second orchestrator. The grant rule is proposed, and waits for
-question 3 of that program. The team lead views use its view epic, and the limits use its settings epic.
+comes before a second orchestrator. The engineer decided the grant rule on
+2026-12-27. The team lead views use its view epic. The limits go into its shared
+config file.
 
-## Proposed glossary terms
+## New glossary terms
 
 `Chief orchestrator`, `Co-orchestrator`, `Board target`, `Start card`,
 `Cost target`, `Chief inbox`, `Rules file`, `Engineer question`, and

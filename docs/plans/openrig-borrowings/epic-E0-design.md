@@ -7,7 +7,9 @@ Epic ID: openrig-borrowings/E0
 
 A new team lead gets only what the message that started the turn names. Each other
 case waits for a press of the engineer. A forwarded or bot message is never his
-input. The command line of the host grants its own start only.
+input. The command line of the host grants its own start only. For a new
+co-orchestrator, a confirmed start card or a rule of the Rules file is the
+starting message (`chief-orchestrator`).
 
 This branch holds the grant fix, in the commits `a4ad56a6`, `cbb49d6f`, and
 `b26f0c3a`. A turn that a stop or a post starts gets nothing. A turn that he starts
@@ -84,6 +86,9 @@ key is a hash of the task, the name, the secret names, and the repo. A repeat
 opens no second item. The host checks first that the vault holds each name. Slice
 13 adds the repo list check before it.
 
+**A name that he never typed.** A press can give it, when the vault holds it. The
+item then says "you never named it".
+
 **The item.** It has no team lead. So `pressItem` and the Telegram text branch on
 the kind, before the branch for a held Board post. It shows the whole task as
 quoted, redacted data. It lists each secret name and the repo. Each name says "you
@@ -92,7 +97,7 @@ named it before" or "you never named it".
 **The press.** Allow starts that team lead with exactly those names. Deny starts
 nothing. Answer sends your words with the item text made inert.
 
-**Press on Telegram** (question 11 in `01-product.md`). The Telegram message of a
+**Press on Telegram.** The Telegram message of a
 grant item holds the task, the names, and a code: `<number>-<first 8 characters of
 the action hash>`. Code reads `/allow <code>` before it admits an input. Only a
 typed message of an allowed sender presses. A forwarded or bot message presses
@@ -140,5 +145,5 @@ prompt test of board E8 must still pass.
   he presses again. The team lead of the first press ended with the stop.
 - A team lead that asks for a secret through `raise_blocker` cannot get it in that
   run. Secrets are fixed at the start.
-- The question whether a press may give a name that he never typed is open. See
-  question 4 in `01-product.md`.
+- The engineer accepted that a misled orchestrator can reply to a team lead that
+  holds a secret, with no press, while the answer switch is on.

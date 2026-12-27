@@ -14,7 +14,7 @@ at build time.
 | C3 | `chief_inbox/` | State, conversation and board routes, page panes, Telegram outbox | 11 to 14 |
 | C4 | `chief_inbox/inbox_marks.ts`, `reminder_timer.ts` | Inbox route, page, notifier | 15, 16 |
 | C5 | `stuck_follow_up/` | Record, `finish_goal`, items | 17, 18 |
-| C6 | `cost_target/`, `rules_file/` | Settings, start, steer, and restart paths, route | 19 to 23 |
+| C6 | `cost_target/`, `rules_file/` | Config file limits, start, steer, and restart paths, route | 19 to 23 |
 | C7 | `priority-dev/cobuilder_kit/`, `engineer_question/` | Board extension, prompts, deploy script, launch, policy core | 24 to 27 |
 
 ## Types & signatures
@@ -89,7 +89,7 @@ POST /api/answer {item}   -> Engineer question ? team lead, as typed + one note 
 | Second confirm | The card is closed, so nothing starts | 2 |
 | Restore after a start | It sends no new grant. The stored start message keeps its request id | 4 |
 | Forwarded or bot message | Not his input, and no `/confirm` | 7 |
-| Start of a team lead by any orchestrator | The proposed rule of `openrig-borrowings` question 3. Start and held start keys hold the conversation | 1, 3 |
+| Start of a team lead by any orchestrator | The grant rule of `openrig-borrowings`. Start and held start keys hold the conversation | 1, 3 |
 | Board post, stop, follow-up, cost target input | Host inputs, never his input | 8, 18 |
 | Rule start | Names of the rule only | 22 |
 | Item answer | Goes to the owner of the item. An answer to an Engineer question goes to the team lead | 3, 25 |
@@ -115,9 +115,9 @@ test uses the network. Each epic design names its test files.
    owner check mixes two goals. Slice 1 adds the owner first, for this reason.
 2. **A cost count lags by one turn.** The host checks between turns, so a goal can
    pass its target by the cost of one turn.
-3. **A team lead runs on the host machine.** It has network access to the page
-   port. Only the page token protects the confirm route, and only the sandbox
-   hides the store.
+3. **A team lead runs on the host machine.** `openrig-borrowings` slice 4 moves
+   the page to a Unix socket that no sandbox binds. Its check that ssh forwards a
+   socket can fail.
 4. **The wake outbox keeps version 1** and gains optional fields. Durable document
    migration was not tested.
 5. **A skill can ask in plain text.** The build refuses known constructs only.

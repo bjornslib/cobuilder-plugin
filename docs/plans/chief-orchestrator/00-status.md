@@ -50,6 +50,9 @@ Memory (before Gate 3, or Gate 2): absent
 
 ## Notes for a fresh session
 
+- The engineer decided every open question on 2026-12-27.
+- The board branch is at `11af40e1`. Board E9 slices 34 and 35 are built and not
+  scored.
 - Do not build. The engineer first finishes the board program, then asks for a
   review of what is built.
 - This plan was rebased on 2026-12-27 on the planned end of board E8 and board E9

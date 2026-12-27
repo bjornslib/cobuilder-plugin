@@ -30,6 +30,7 @@ All paths start at `priority-dev/hosts/durable/`.
 | `attention_notification/closed_item.ts` (new) | Claim, close, list | 15, 16 |
 | `attention_notification/later_facts.ts` (new) | Close on a sent steer, a stop, or a dismissal | 16, 17 |
 | `engineer_channels/engineer_press.ts`, `orchestrator_board/press_held_post.ts`, `waiting_lead/held_steer.ts` | Each close writes a record | 16 |
+| `keep_awake/` (board slice 37) | An open question or grant item counts as a wait | 15 |
 | `engineer_channels/web_gateway.ts` | `itemNumber`, `GET /api/items/closed` | 15, 16 |
 | `engineer_channels/telegram_channel.ts`, `telegram_gateway.ts`, `telegram_delivery/telegram_outbox.ts` | Item text by kind, and `#N` answers from a typed message | 15 |
 | `web_page/digest_pane.js`, `closed_items.js` (new), `page_view.js` | Cards by kind, closed list | 15, 16 |
@@ -81,13 +82,15 @@ from outside can end a team lead before the host. So the host waits 30 seconds
 after an exit, and then opens one item when the newest Reading does not say done.
 
 **Sleep rule.** Board slice 37 counts a waiting team lead, from its Reading. It
-reads no attention item. If you agree to question 9 in `01-product.md`, slice 15
-also gives the time of the newest open question or grant item as `newestWaitSince`.
+reads no attention item. Slice 15 also gives the time of the newest open question
+or grant item as `newestWaitSince`, so such an item holds the studio awake for up
+to 8 hours. It can cost money.
 
 ## Slice Decomposition
 
 1. **Slice 15**: question items, the watch, answers on the page and Telegram. It
-   needs board slices 28 and 29 for the blocker case.
+   needs board slices 28 and 29 for the blocker case, and board slice 37 for the
+   sleep rule.
 2. **Slice 16**: closed records and reasons for each kind, and the closed list.
 3. **Slice 17**: the exit signal and its item. It needs slice 8.
 
@@ -95,7 +98,7 @@ also gives the time of the newest open question or grant item as `newestWaitSinc
 
 | Slice | Test files | What they assert |
 |---|---|---|
-| 15 | `escalation_watch.test.ts`, `open_ask.test.ts`, `item_answer.test.ts`, `telegram_item_answer.test.ts` | One item for each escalation, also after a restart. A blocker escalation names its team lead. No steer. No grant from item text |
+| 15 | `escalation_watch.test.ts`, `open_ask.test.ts`, `item_answer.test.ts`, `telegram_item_answer.test.ts` | One item for each escalation, also after a restart. A blocker escalation names its team lead. No steer. No grant from item text. An open item keeps the studio awake |
 | 16 | `closed_item.test.ts`, `later_facts.test.ts`, `web_gateway_closed.test.ts`, `web_page/closed_items.test.ts` | One record and one reason for each kind. Two presses give one |
 | 17 | `rpc_team_lead_route_exit.test.ts`, `oversight_host_exit.test.ts` | A killed process gives one item. A deliberate close gives none. A host stop inside the wait gives none |
 

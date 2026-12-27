@@ -2,6 +2,8 @@
 // Version 1.1 adds the Board tab, the board post and grant items, and the grant names. The grant item has no mockup.
 // Version 1.2 starts from the end state of board E8 and E9. No component changes. Section 7.2 of the interaction
 // design adds the cases of a studio stop.
+// Version 1.3 applies the decisions of 2026-12-27: the Settings tab edits one config file and shows the source of each
+// value, and the page is served on a Unix socket behind an ssh forward. The mockup does not show the source lines.
 // Source: the five mockups in ./mockups/. The engineer accepted web-settings.html.
 // Interaction design: interaction-design.md. The "interactions" block and "components[].interaction.states" carry it.
 // Each component is plain DOM in engineer_channels/web_page. "existing" extends a current component. "custom" is new.
@@ -11,7 +13,8 @@
     "name": "PriorityDevPageBorrowings",
     "description": "New parts of the priority.dev web page for epics E0 to E7.",
     "route": "/",
-    "version": "1.2",
+    "version": "1.3",
+    "transport": "A Unix socket of the host with team leads on its machine. An ssh forward gives the browser a local port.",
     "source": {
       "tool": "HtmlMockup",
       "hasHtmlCss": true,
@@ -1454,12 +1457,15 @@
       "props": {
         "role": "'orchestrator' | 'teamLead' | 'subAgent'",
         "value": "string",
+        "inUse": "string",
+        "source": "'config' | 'flag' | 'variable' | 'env file' | 'default'",
         "fault": "string | null"
       },
       "structure": {
         "container": "label.field",
         "control": "input",
-        "help": "small (add .error for a fault)"
+        "help": "small (add .error for a fault)",
+        "source": "small, names the value in use and its source"
       },
       "interaction": {
         "states": [
@@ -1467,7 +1473,7 @@
             "name": "default",
             "class": "default",
             "initial": true,
-            "treatment": "The saved name, or blank. A blank field says \"From the host flag\". A help line states when a change applies.",
+            "treatment": "The value of the config file, or blank. A source line names the value in use and its source. A help line states when a change applies.",
             "timerArming": null
           },
           {
@@ -1528,7 +1534,7 @@
             "name": "empty",
             "class": "empty",
             "initial": false,
-            "treatment": "Blank. The host uses its flag, then its default.",
+            "treatment": "Blank. The config file sets no value, and the source line names what the host uses.",
             "timerArming": null
           },
           {
@@ -1548,7 +1554,8 @@
       "instances": 1,
       "source": "custom",
       "props": {
-        "repos": "string[]"
+        "repos": "string[]",
+        "source": "'config' | 'default'"
       },
       "structure": {
         "container": "ul.repos",
@@ -1561,7 +1568,7 @@
             "name": "default",
             "class": "default",
             "initial": true,
-            "treatment": "One row for each repo with Remove. Then an \"owner/name\" field and Add repo.",
+            "treatment": "A source line that names the config file. One row for each repo with Remove. Then an \"owner/name\" field and Add repo.",
             "timerArming": null
           },
           {
@@ -1707,7 +1714,7 @@
             "name": "error",
             "class": "error",
             "initial": false,
-            "treatment": "Note: \"Not saved.\" and the cause. Every typed value stays.",
+            "treatment": "Note: \"Not saved.\" and the cause. For a changed file, the note says that the config file changed, and untouched fields show the new values. Every typed value stays.",
             "timerArming": null
           },
           {
@@ -2310,7 +2317,7 @@
           "reportDate": "string",
           "sessionSource": "'own' | 'orchestrator'",
           "card": "TeamCard | null",
-          "settingsDraft": "WebSettings | null"
+          "settingsDraft": "{ models, repos, baseHash } | null"
         },
         "actions": [
           "answerItem",

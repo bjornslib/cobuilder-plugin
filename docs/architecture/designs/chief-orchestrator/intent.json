@@ -5,7 +5,7 @@
   "authorship": "agent-generated",
   "problem": "One orchestrator holds every goal. It cannot start another, and no orchestrator can address another. Its items and reports share one page with no list to read and no due date. The CoBuilder method stays in Claude Code.",
   "why_now": "The engineer asked for a chief orchestrator that starts others, with message targets, inbox habits, and CoBuilder. Board E8 and E9 give role prompts and a studio host, so this design starts from their end.",
-  "approach": "Each co-orchestrator is a new conversation in the same Durable host on the studio, with its own prompt part and board family. The host grants write targets between boards, and the steer gate decides every post. Records gain an owner, and each studio start restores every orchestrator. One page holds the inbox. A build step puts the CoBuilder skills in the agent template, and each gate waits for you.",
+  "approach": "Each co-orchestrator is a new conversation in the same Durable host on the studio, with its own prompt part and board family. The host grants write targets between boards, and the steer gate decides every post. Records gain an owner, and each studio start restores every orchestrator. One page holds the inbox. A shared config file holds repos, models, and limits. A build step puts the CoBuilder skills in the agent template.",
   "alternatives": [
     {
       "option": "One host for each co-orchestrator, linked by a pipe.",
@@ -46,7 +46,8 @@
     "A start rule that names secrets grants them for a goal that no one reads first.",
     "No single total of cost exists today.",
     "A post can ask a team lead of another orchestrator to use its access. You accepted this.",
-    "A misled orchestrator can reply to a team lead that holds a secret, with no press, while the answer switch is on.",
+    "Text that arrives during a turn can misuse a name that the starting message gives. You accepted this.",
+    "A misled orchestrator can reply to a lead that holds a secret while the answer switch is on. You accepted this.",
     "Every orchestrator and team lead shares one studio with 4 CPUs, and nobody measured that.",
     "A studio stop loses the last writes, so a card or an item can be open again.",
     "Telegram keeps an update for 24 hours at most, so a longer stop loses messages.",

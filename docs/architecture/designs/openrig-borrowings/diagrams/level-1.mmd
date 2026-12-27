@@ -1,14 +1,14 @@
 C4Container
-    title openrig-borrowings (proposal) - one record for each job, and code builds every view from it
+    title openrig-borrowings (design) - one record for each job, and code builds every view from it
 
     Person(eng, "Engineer", "Reads the report, presses on items, confirms cards")
-    System_Ext(file, "Team file (PROPOSED)", "Goal, repo, secret names, model. No policy, values, or commands")
+    System_Ext(file, "Team file (NEW)", "Goal, repo, secret names, model. No policy, values, or commands")
 
     Container_Boundary(host, "Durable host process, one writer of one store") {
-        Container(channels, "Web page and Telegram (extended)", "TypeScript", "Daily report, run state, presses, card confirmation, settings")
-        ContainerDb(settings, "Settings file (PROPOSED)", "JSON, E7", "Model names and repos. The web gateway writes it. The oversight host reads it")
-        Container(loader, "Team file loader (PROPOSED)", "TypeScript, E6", "Refuses unknown fields. Starts only a confirmed file hash")
-        Container(day, "Day report (PROPOSED)", "TypeScript, E3", "Code folds records. No model call")
+        Container(channels, "Web page and Telegram (extended)", "TypeScript", "Daily report, run state, presses, card confirmation, settings. The page is on a Unix socket")
+        ContainerDb(settings, "Config file (NEW)", "YAML, E7", "Models and repos, shared across hosts. The engineer and the web gateway write it")
+        Container(loader, "Team file loader (NEW)", "TypeScript, E6", "Refuses unknown fields. Starts only a confirmed file hash")
+        Container(day, "Day report (NEW)", "TypeScript, E3", "Code folds records. No model call")
         Container(attn, "Attention items (extended)", "Durable documents", "Escalate also opens one. Each closes with a reason. A closed record stays")
         ContainerDb(store, "Durable store", "SQLite", "Team lead records, newest stops, attention items, closed records, authorization records")
         Container(gate, "Steer gate and steer tool", "TypeScript, existing", "evaluate decides each steer. A press skips evaluate")
@@ -16,7 +16,7 @@ C4Container
         Container(adapter, "Coding harness adapter (extended)", "TypeScript, board E9", "Each Pi flag, line, and session parser")
         Container(orch, "Orchestrator conversation", "Durable agent, existing", "Reads each stop. Gets no new judgement")
         Container(view, "Conversation view (extended)", "TypeScript, E4", "Adds own session entries of a team lead, redacted")
-        Container(check, "Done check (PROPOSED)", "TypeScript, E5", "Host only. Runs the command of the engineer in the sandbox, no secrets")
+        Container(check, "Done check (NEW)", "TypeScript, E5", "Host only. Runs the command of the engineer in the sandbox, no secrets")
     }
 
     Container_Boundary(machine, "Team lead machine, the studio or a host over ssh") {
@@ -24,7 +24,7 @@ C4Container
         Container(lead, "Team lead", "Pi, sandbox", "Works on one job")
     }
 
-    Rel(eng, channels, "Reads and presses")
+    Rel(eng, channels, "Reads and presses, through ssh")
     Rel(file, loader, "Loads")
     Rel(channels, loader, "Confirms")
     Rel(channels, day, "Asks")

@@ -104,7 +104,8 @@ studio stop removes each `node_modules` folder, also in a work folder.
    It needs board slices 29 and 36.
 3. **Slice 9**: the catch-up and the lost steers.
 4. **Slice 10**: temporary files on disk.
-5. **Slice 11**: the live report. It needs board slice 35.
+5. **Slice 11**: the live report. It uses `deploy.sh` and `on_start.sh` of board slice
+   35.
 
 The safe read of a session file is now slice 5, in epic E8.
 
@@ -131,6 +132,7 @@ The harness contract test gives the new members to the scripted adapter too.
 - A lost Board steer is not reported. The post stays on the board.
 - A job `tmp` folder on disk keeps stale lock files.
 - `team_lead_launch.sh` copies the agent template only when the agent folder is
-  missing. A studio stop removes `node_modules` folders (ADR-0057). So a restarted
-  team lead may lose its Pi packages. This is inference, not run. The live report
-  of slice 11 checks it.
+  missing. A studio stop removes `node_modules` folders (ADR-0057). The
+  `on_start.sh` of board slice 35 installs the template again, and not the copy in
+  a job folder. So a restarted team lead may lose its Pi packages. This is
+  inference, not run. The live report of slice 11 checks it.

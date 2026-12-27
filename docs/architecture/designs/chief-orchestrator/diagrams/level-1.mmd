@@ -1,18 +1,18 @@
 C4Container
-    title chief-orchestrator (proposal) - several orchestrators on one Durable host on the studio
+    title chief-orchestrator (design) - several orchestrators on one Durable host on the studio
 
     System_Ext(tg, "Telegram Bot API", "Your chat with the host")
     Person(eng, "Engineer", "Confirms cards, presses, answers")
 
     Container_Boundary(host, "One Durable host process, one SQLite store") {
-        ContainerDb(rules, "Rules file", "JSON, proposed", "Only you write it")
+        ContainerDb(rules, "Config and rules files", "YAML and JSON", "Limits, repos, models, rules")
         Container(page, "Web page and Telegram", "TypeScript, changed", "One inbox, cost targets")
 
-        Container(hcode, "Host code", "TypeScript, proposed", "Start card, restore, targets, limits, cost, follow-up")
+        Container(hcode, "Host code", "TypeScript, new", "Start card, restore, targets, limits, cost, follow-up")
         Container(awake, "Sleep rule", "TypeScript, changed", "Counts every orchestrator")
         Container(chief, "Chief orchestrator", "Durable agent, changed", "Proposes co-orchestrators")
 
-        Container(co, "Co-orchestrators", "Durable agents, proposed", "Own team leads and boards")
+        Container(co, "Co-orchestrators", "Durable agents, new", "Own team leads and boards")
         Container(gate, "Steer gate", "TypeScript, changed", "Owner and grant checks")
 
         Container(board, "Durable Board, wake outbox", "Board 0.13.0, changed", "One family for each one")
@@ -24,7 +24,7 @@ C4Container
     }
 
     Container_Boundary(kit, "CoBuilder kit") {
-        Container(pkg, "cobuilder-kit", "Pi package, proposed", "In the Pi agent template")
+        Container(pkg, "cobuilder-kit", "Pi package, new", "In the Pi agent template")
         Container(plugins, "CoBuilder plugins", "Claude Code, existing", "The one source")
     }
 

@@ -11,7 +11,7 @@
     "ADR-0062"
   ],
   "created": "2026-12-27",
-  "stage": "decided",
+  "stage": "approved",
   "outcome": "You talk to one chief orchestrator. It starts co-orchestrators in the same host, and orchestrators address each other and each other's team leads on the Board. One page shows your inbox and every conversation. Team leads use the CoBuilder skills.",
   "done_when": [
     "A confirmed start card starts a co-orchestrator, and the working list shows it with its owner and next check.",
@@ -23,7 +23,8 @@
     "A to-read list holds what needs no decision, and a due date or a reminder brings an item back.",
     "A stuck co-orchestrator gets one follow-up before the item reaches you.",
     "The chief starts or stops an orchestrator alone only where a rule in your rules file allows it.",
-    "The number of co-orchestrators comes from a setting or an environment variable, and it is 5 by default.",
+    "The number of co-orchestrators comes from the shared config file, else a variable, and it is 5 by default.",
+    "A second host with a copy of the config file shows the same limits.",
     "You can set a cost target on any goal, the goal stops at it, and a goal with none runs with no limit.",
     "A board post grants no secret and no repo.",
     "A team lead runs a CoBuilder skill, and no model approves a gate of that skill."
@@ -35,7 +36,7 @@
     "A CoBuilder skill cannot run in Pi unless someone keeps a second copy of it by hand."
   ],
   "min_work": {
-    "derived_from": "The branch of cf65302f (ADR-0056 to ADR-0058, the board E8 and E9 plans and code), the Board 0.13.0 package, the comments of the engineer of 2026-12-27, ray-amjad/chief-of-staff, and the CoBuilder plugins",
+    "derived_from": "The branch of cf65302f, board E9 slice 35 at 11af40e1, ADR-0056 to ADR-0058, the Board 0.13.0 package, the comments of the engineer of 2026-12-27, ray-amjad/chief-of-staff, and the CoBuilder plugins",
     "alternatives_explored": 5,
     "boundary_rules_checked": true,
     "challenge_stage_run": true,

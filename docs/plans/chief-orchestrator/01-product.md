@@ -37,7 +37,8 @@ the first and the last.
 You now talk to one chief orchestrator. Give it a second goal, and it proposes a
 co-orchestrator on a start card. Confirm the card, and the new one runs its own
 team leads on your studio. Your orchestrators post to each other on the Board.
-One page holds what you must decide, what you can read, and who is working. The
+One page holds what you must decide, what you can read, and who is working. One
+config file holds your repos, models, and limits, for every host. The
 studio sleeps when nothing needs it, and every orchestrator comes back with it.
 Set a cost target on a goal, and the goal stops there. Your team leads follow the
 CoBuilder method, and they wait for you at each gate.
@@ -52,45 +53,33 @@ CoBuilder method, and they wait for you at each gate.
 | Inbox lists | Decide, read, working, reminders, and handled | 12, 15 to 17 |
 | Views | Read each orchestrator, each team lead, and each board | 11, 14 |
 | Start card | Check each name and model, then confirm or reject | 2, 7 |
-| Settings | Set the number of co-orchestrators and the wake cap | 19 |
+| Settings | Set the limits, which the tab writes to the config file | 19 |
 | Cost target | Set it on a goal, and see the spend | 20, 21 |
 
-## Questions for this gate
+## Decisions
 
-Each has a proposal. With no answer, nothing moves past this gate. The plan
-follows each proposal.
+The engineer decided each of these on 2026-12-27.
 
-1. **What is one goal for a cost target?** The chief holds many goals and no
-   record separates them. Proposal: one co-orchestrator, or one team lead of the
+1. **One goal for a cost target** is one co-orchestrator, or one team lead of the
    chief.
-2. **Which grant rule?** This is question 3 of `openrig-borrowings`, so one answer
-   settles both. Proposal: a new team lead gets a secret or a repo with no press
-   only when the message that started the turn names it. A confirmed card or a
-   rule of yours is that message for a new co-orchestrator. The alternative is a
-   press for each such team lead. Then each team lead of a co-orchestrator, also
-   of a rule-started one, waits for a press. Neither form stops a misled
-   orchestrator that replies to a lead that holds a secret, while the answer
-   switch is on.
-3. **What happens to a cost target when the provider reports no price?** The host
-   cannot then count. Proposal: it stops the goal as at the target, and says why.
-4. **Who ends a co-orchestrator?** Proposal: it calls `finish_goal`. Code accepts
-   the call only with no running team lead and no open item. You can stop it at
-   any time.
-5. **Should a due reminder keep the studio awake?** Board E9 stops an idle studio.
-   Proposal: no. The reminder goes at the next start of the studio.
-6. **Should every question of a team lead wait for you?** Today the orchestrator
-   may answer a team lead. Proposal: no. Only an Engineer question waits, and each
-   CoBuilder gate raises one.
-7. **What about messages to a studio that is stopped for more than 24 hours?**
-   Telegram keeps an update for 24 hours at most. The studio never reads an older
-   one. A card that you confirm by `/confirm` then stays open. Proposal:
-   accept this in this program. Start the studio within 24 hours, or send the
-   message again. The board program owns any relay outside the studio.
-8. **Which repos and models does an orchestrator use?** Proposal: the Settings
-   page holds one shared repo list and the default models. The start card of a
-   co-orchestrator sets its repo, its orchestrator model, and its team lead model.
-   The other choice is a repo list and model settings for each orchestrator. No
-   slice changes the models of a co-orchestrator after its start.
+2. **Grant rule.** A new team lead gets a secret or a repo with no press only when
+   the message that started the turn names it. A confirmed card or a rule of yours
+   is that message for a new co-orchestrator. Each other case waits for a press.
+3. **No price from the provider** stops the goal as at its target, and says why.
+4. **A co-orchestrator ends** when it calls `finish_goal` with no running team lead
+   and no open item. You can stop it at any time.
+5. **A due reminder** does not keep the studio awake. It goes at the next start.
+6. **A plain question of a team lead** does not wait for you. Only an Engineer
+   question waits, and each CoBuilder gate raises one.
+7. **A studio stopped for more than 24 hours** loses the Telegram messages sent to
+   it. You accept this. You start the studio sooner, or send the message again.
+8. **Repos and models.** One shared config file holds the repo list and the default
+   models. The start card of a co-orchestrator sets its repo and both models. No
+   slice changes its models after its start.
+
+Two gaps of the grant rule are accepted risks. A misled orchestrator can reply to
+a team lead that holds a secret, while the answer switch is on. Text that arrives
+during a turn can misuse a name that the starting message gives.
 
 ## Out of scope
 

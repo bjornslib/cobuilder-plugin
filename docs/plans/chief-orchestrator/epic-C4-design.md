@@ -74,8 +74,8 @@ The tests use a fake clock.
 
 ## Risks & Open Questions
 
-- A stopped studio sends no reminder, and you may not start it for days
-  (question 5).
+- A stopped studio sends no reminder, and you may not start it for days. You
+  accepted this.
 - A studio stop can lose the mark that a reminder went. It then goes twice.
 - The messages of five orchestrators can fill the read list. A mark for all is not
   planned.

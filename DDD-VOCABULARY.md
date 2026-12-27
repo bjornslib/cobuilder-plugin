@@ -1139,7 +1139,7 @@ _Avoid_: pipe, message queue
 
 <a id="start-card"></a>
 **Start card** (`priority-dev`):
-The name, goal, repo, secret names, team lead model, and optional cost target that the engineer confirms before a co-orchestrator starts.
+The name, goal, repo, secret names, two model names, and optional cost target that the engineer confirms before a co-orchestrator starts.
 _Avoid_: team file card (it starts a team lead, not an orchestrator)
 
 <a id="cost-target"></a>
@@ -1460,10 +1460,10 @@ The environment entry `PRIORITY_TEAM_LEAD=<childId>` of each process of one team
 A sent steer that the session file does not hold after a restart. The restore reports it, and it can be sent again.
 _Avoid_: pending steer (a steer that the host has not sent yet)
 
-<a id="web-settings"></a>
-**Web settings** (`priority-dev`):
-The model names for new sessions and the repos of the orchestrator, in `<store>.settings.json`. Only the web gateway writes the file.
-_Avoid_: config, policy file (it controls steer verdicts)
+<a id="config-file"></a>
+**Config file** (`priority-dev`):
+The YAML file of the models, the repo list, and the limits of a host, which you can copy to another host. It holds no secret, no path, and no machine name.
+_Avoid_: web settings, settings file, policy file (it controls steer verdicts)
 
 <a id="closing-reason"></a>
 **Closing reason** (`priority-dev`):
@@ -1765,6 +1765,63 @@ _Avoid_: steer (a board post names no team lead)
 **Held post** (`priority-dev`):
 The session-scope Durable document of kind `priority.held_post`, keyed by `actionHash`: a board post that waits for a press, with redacted arguments and the state `held`, `posted`, or `denied` (after a Deny, a board refusal, or an aborted press task). After an Allow, the task `priority.held_post_press` posts it once, and the same post asked again is held again.
 _Avoid_: pending steer (an allowed steer that is not sent yet)
+
+These terms come from the designs `openrig-borrowings` and `chief-orchestrator` (ADR-0059 to ADR-0062).
+
+<a id="page-socket"></a>
+**Page socket** (`priority-dev`):
+The Unix socket, outside every sandbox, that serves the web page.
+_Avoid_: page port
+
+<a id="grant-item"></a>
+**Grant item** (`priority-dev`):
+An attention item that holds the start of a team lead until a press of the engineer.
+_Avoid_: grant request
+
+<a id="held-start"></a>
+**Held start** (`priority-dev`):
+The stored start of a team lead that a grant item waits on.
+_Avoid_: pending start
+
+<a id="job-clone"></a>
+**Job clone** (`priority-dev`):
+The clone of a repo that one repo job has for itself.
+_Avoid_: job worktree (a worktree of the shared repo mirror)
+
+<a id="team-lead-machine"></a>
+**Team-lead machine** (`priority-dev`):
+The machine where the team leads run, which can be the machine of the Durable host.
+_Avoid_: second machine, studio
+
+<a id="start-message"></a>
+**Start message** (`priority-dev`):
+The input that code writes to start a co-orchestrator from a confirmed start card or a rule.
+_Avoid_: start prompt (the `artifact` line on the clipboard), task
+
+<a id="orchestrator-record"></a>
+**Orchestrator record** (`priority-dev`):
+The stored facts of one co-orchestrator.
+_Avoid_: team lead record
+
+<a id="owner"></a>
+**Owner** (`priority-dev`):
+The orchestrator that a team lead, an item, or another record belongs to.
+_Avoid_: parent, assignee
+
+<a id="working-list"></a>
+**Working list** (`priority-dev`):
+The list of the chief inbox that shows the open co-orchestrators.
+_Avoid_: job list
+
+<a id="role-part"></a>
+**Role part** (`priority-dev`):
+The prompt text that the host adds for one orchestrator role.
+_Avoid_: role prompt (the team lead prompt of board epic E8), persona
+
+<a id="kit-manifest"></a>
+**Kit manifest** (`priority-dev`):
+The file of the CoBuilder kit that names the plugin, the version, and the commit of each file.
+_Avoid_: package manifest, index
 
 ## Cross-cutting
 

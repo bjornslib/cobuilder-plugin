@@ -40,7 +40,7 @@ export function parseTeamFile(text: string): TeamFile;
 export type TeamCard = {
   hash: string; name: string; description: string; goal: string;
   repo: string | null; token: string | null; secrets: string[];
-  model: string | null; modelFrom: "file" | "settings" | "host";
+  model: string | null; modelFrom: "team file" | "config" | "host";
 };
 export type ConfirmedJob = { name: string; goal: string; secrets: string[]; repo: RepoRef | null; model?: string };
 startConfirmedJob(job: ConfirmedJob): Promise<{ childId: string; sessionFile: string }>;

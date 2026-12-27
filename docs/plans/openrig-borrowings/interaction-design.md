@@ -1,6 +1,6 @@
 # Web page, openrig-borrowings: Interaction Design Specification
 
-**Version:** 1.2
+**Version:** 1.3
 **Date:** 2026-12-27
 **Author:** drafted by an agent for Gate 2b. Not yet approved.
 **Product document:** `01-product.md`
@@ -21,6 +21,10 @@ the board code and the grant rule:
 Version 1.2 starts from the end state of board E8 and E9. It adds no screen. It adds the cases of a studio stop and
 of a blocker that needs the engineer (Section 7.2).
 
+Version 1.3 applies the decisions of 2026-12-27. The Settings tab reads and writes one config file and shows where each
+value comes from (ADR-0060). With team leads on the machine of the host, the page listens on a Unix socket. The command
+of board slice 38 opens it on the laptop at the same browser address.
+
 It covers six screens. Five have a mockup in `./mockups/`. The grant item has no mockup.
 
 | Screen | Mockup | Slices |
@@ -33,7 +37,8 @@ It covers six screens. Five have a mockup in `./mockups/`. The grant item has no
 | Team file card | `team-file-card.html` | 25 and 26 |
 
 The new parts use the colour variables, the monospace type, and the three columns of `web_page/page_style.css`.
-The engineer accepted `web-settings.html`. This document does not change it.
+The engineer accepted `web-settings.html`. This document does not change its layout. The mockup does not show the source
+line of a value or a save that the host refuses for a changed file.
 
 ### 1.1 Core Design Principles
 
@@ -43,9 +48,9 @@ The engineer accepted `web-settings.html`. This document does not change it.
 4. **Team lead text is data.** The page inserts it as text only, redacted, and marks it apart from the page's own words.
 5. **A grant comes before its button.** The person passes each name that a job gets before the control that starts it.
 
-### 1.2 Proposals for the engineer
+### 1.2 Choices of the page
 
-Each row is a proposal. The mockups show it.
+Each row is a choice of this design. The mockups show it.
 
 | ID | Choice |
 |---|---|
@@ -99,7 +104,7 @@ The address fragment holds the target, as `#tl=`, `#conv=`, and `#board` do toda
 | Team lead | childId, task, state, age, one line, context, cost, checkResult, open items | `GET /api/state` |
 | Session entry | number, kind, tool, text, time | `GET /api/conversation/<id>` |
 | Team card | name, description, goal, repo, token name, secret names, model and its source, hash | `POST /api/team-file` |
-| Web settings | three model names, repos | `GET /api/state`, `POST /api/settings` |
+| Config values | three model names and the repos, each with its source, the cause of a refused file, the file hash | `GET /api/state`, `POST /api/settings` |
 
 A closing reason is `allowed`, `denied`, `answered`, `withdrawn`, `overtaken`, or `team lead ended`.
 An item belongs to one team lead or to none. An item with none lists under "Other team leads".
@@ -116,7 +121,7 @@ The host gives each item a number and an action hash. An answer sends the number
 | Source of a team lead conversation | Own session | Orchestrator entries | P8 |
 | Entry kind filter | all | Each kind | existing |
 | Team file dialog | Absent | Open | P9 |
-| Model fields | The saved value, else blank | Any listed model | ADR-0060 |
+| Model fields | The value of the config file, else blank, with the source in use | Any listed model | ADR-0060 |
 | Repo list | Empty, which limits nothing | One repo or more | ADR-0060 |
 | Day report send time | A host flag. The page does not set it | None on the page | `01-product.md`, carried default |
 | Silent stop time | 30 minutes, in the host | None on the page | `01-product.md`, carried default |
@@ -146,6 +151,7 @@ The declared order of team lead rows is: with open items, stopped, working, lost
 | Own session, error | The file is not readable | The cause, and Orchestrator entries stay |
 | Settings, unsaved | A field or the list differs | "Not saved yet" |
 | Settings, saved | The host confirms | "Saved." and one new line under Changes |
+| Settings, file refused | The config file has an unknown field or a wrong type | The cause at the top of the tab. Save is inert |
 | Team file, error | The loader refuses | The exact reason. Nothing started |
 
 ### 3.2 Component States
@@ -388,13 +394,13 @@ The model name for the orchestrator, team leads, or sub agents.
 
 | State | Visual treatment | Initial | Timer arming |
 |---|---|---|---|
-| `default` | The saved name, or blank. A blank field says "From the host flag". A help line states when a change applies. | Yes | Not applicable |
+| `default` | The value of the config file, or blank. A source line names the value in use and where it comes from: config file, flag, variable, `.env` file, or default. A help line states when a change applies. | Yes | Not applicable |
 | `hover` | Border lifts. | No | Not applicable |
 | `focus-visible` | 2 px ring in `--ring`, 2 px offset. | No | Not applicable |
 | `disabled` | Sub agents only, on a host with no sandbox: "Needs a host with the sandbox." | No | Not applicable |
 | `loading` | Skeleton before the first read. | No | Starts when the person opens Settings. Ends when the settings arrive. |
 | `error` | Border and help line `--status-error` with the cause from the host. | No | Not applicable |
-| `empty` | Blank. The host uses its flag, then its default. | No | Not applicable |
+| `empty` | Blank. The config file sets no value, and the source line names what the host uses. | No | Not applicable |
 | `pressed` | Not applicable. A text field has no press state. | No | Not applicable |
 | `selected` | Not applicable. The control holds no choice. | No | Not applicable |
 | `transient` | Not applicable. The save note shows the result. | No | Not applicable |
@@ -405,7 +411,7 @@ The repos of the orchestrator, with Add repo and Remove.
 
 | State | Visual treatment | Initial | Timer arming |
 |---|---|---|---|
-| `default` | One row for each repo with Remove. Then an "owner/name" field and Add repo. | Yes | Not applicable |
+| `default` | A source line that names the config file. One row for each repo with Remove. Then an "owner/name" field and Add repo. | Yes | Not applicable |
 | `hover` | Border turns `--accent`. Pointer cursor. | No | Not applicable |
 | `focus-visible` | 2 px ring in `--ring`, 2 px offset. | No | Not applicable |
 | `pressed` | The browser press style only. | No | Not applicable |
@@ -428,7 +434,7 @@ The repos of the orchestrator, with Add repo and Remove.
 | `pressed` | The browser press style only. | No | Not applicable |
 | `disabled` | The host is down. | No | Not applicable |
 | `loading` | Reads "Saving…". Inert. | No | Starts when the person presses Save settings. Ends when the host answers, or --hold-long-timeout ends. |
-| `error` | Note: "Not saved." and the cause. Every typed value stays. | No | Not applicable |
+| `error` | Note: "Not saved." and the cause. For a changed file, the note says that the config file changed. Untouched fields then show the new values. Every typed value stays. | No | Not applicable |
 | `transient` | Note "Saved." for --hold-ack, then the note is blank. | No | Starts when the host confirms the save. Ends when after --hold-ack, or at the next edit. |
 | `selected` | Not applicable. The control holds no choice. | No | Not applicable |
 | `empty` | Not applicable. It has a label. | No | Not applicable |
@@ -618,13 +624,15 @@ The sections are, in order: Waits for you, Sent without you, Held back, Reported
 1. The person edits a field, adds a repo, or removes a repo.
 2. The note reads "Not saved yet".
 3. The person presses Save settings.
-4. The host checks each model and saves all, or saves nothing.
+4. The host checks each model and writes the config file, or writes nothing.
 
 **Edge cases:**
 
 - A state read never overwrites a field that differs from the saved value.
 - A tab change keeps the unsaved values until the page reloads.
 - A model that the list does not hold is refused at its field with the cause.
+- If the file changed since the page read it, nothing is written. The person checks the new values and saves again.
+- A save keeps the comments of the file.
 - The page never takes or shows a key.
 
 ---
@@ -683,7 +691,8 @@ The title bar holds Close and stays. The body scrolls. Start this job is the las
 
 ### 6.6 Settings
 
-As `web-settings.html`: a form column and a Changes column of 300 px. Under 720 px they stack.
+As `web-settings.html`: a form column and a Changes column of 300 px. Under 720 px they stack. Each field and the repo
+list have a source line.
 
 ---
 
@@ -712,7 +721,9 @@ of the engineer, so it gives nothing. Slices 1 and 2 test these rules.
 | Duplicate | One request id for each answer. Start this job goes inert at the first press |
 | Forwarded Telegram message | The orchestrator reads it with its `secret:` and `repo:` words inert. It gives nothing and answers no item |
 | Older Pi | "context unknown" and "cost unknown" |
-| The studio stops | The host banner, as for any host that is down. The page needs a new tunnel after the start (board slice 38) |
+| The studio stops | The host banner, as for any host that is down. After the start, the open command of board slice 38 forwards again |
+| The config file changed on disk | The next state read shows the new values in untouched fields |
+| A save over a changed file | Nothing is written. The note says that the config file changed |
 | After a studio start | Each team lead row reads "lost link" until a press or a steer starts it |
 | An item is open again after a studio stop | It shows as a normal open item. The person decides again |
 | A blocker needs the engineer | A question item that names the team lead of the blocker |

@@ -10,7 +10,7 @@ umbrella (ADR-0062). A gate or a question of a skill raises an Engineer question
 and no model answers it. The plugins stay the one source.
 
 The kit is for the Pi adapter. It goes into the Pi agent template, and the studio
-deploy script of board slice 38 carries it. A second coding harness needs its own
+deploy script of board slice 35 carries it. A second coding harness needs its own
 kit.
 
 Board E8 gives the tool `raise_blocker {to?, problem, tried, need}` and the team
@@ -35,7 +35,8 @@ All paths start at `priority-dev/`.
 | `hosts/durable/keep_awake/` (board E9) | An Engineer question counts as a wait | 25 |
 | `hosts/durable/engineer_channels/web_gateway.ts`, `engineer_press.ts`, `web_page/inbox_pane.js`, `page_style.css` | An answer to an Engineer question goes to the team lead | 25 |
 | `hosts/durable/engineer_channels/telegram_channel.ts`, `telegram_gateway.ts` | The same route for `#N` | 25 |
-| `tools/machines/lightning_studio/deploy.sh`, `on_start.sh` (board slices 35 and 38) | Build the kit, put it in the agent template, pass the bind flags | 26 |
+| `tools/machines/lightning_studio/deploy.sh` (built by board slice 35) | Build the kit, replace it in the agent template, and install it there | 26 |
+| `tools/machines/lightning_studio/host.sh` | `--sandbox-ro` for `uv`, `bd`, and `habit-hooks` | 26 |
 | `hosts/durable/secret_sharing/team_lead_launch.{ts,sh}` | Binds `<jobsRoot>/<childId>/cache` for that lead only, and points `uv` at it | 26 |
 | `agents/orchestrator.md`, `hosts/durable/team_lead_oversight/` | A read-only tool `read_skill` for each orchestrator | 26 |
 | `cobuilder_kit/extensions/coach.ts` | New: the coach on the tool result event | 27 |
@@ -79,12 +80,13 @@ plugin, version, and commit of each file. Fail on a construct in
 
 The output folder is derived and Git ignores it.
 
-**Install.** The deploy script copies the kit into the agent template folder and
-installs it there by a relative path. Pi loads a local package from its path
+**Install.** `deploy.sh` builds the kit on the machine that deploys, because it
+sends `priority-dev` only. On the studio, it replaces the kit folder in the agent
+template and installs it there by a relative path, before the host starts. Pi loads a local package from its path
 without a copy. The launch copies the template into the agent folder of each new
 lead, so the kit and its path go with it. A lead that exists keeps its old kit.
 The host already takes `--sandbox-ro`, so `uv`, `bd`, and `habit-hooks` need no
-new bind code.
+new bind code, only flags in `host.sh`.
 
 **The `uv` cache.** Each team lead gets `<jobsRoot>/<childId>/cache` for the `uv`
 cache and the Python that `uv` installs. The launch binds it for that lead only.
@@ -112,7 +114,7 @@ A blind pass reads the transcript of the live run of slice 26.
 
 ## Risks & Open Questions
 
-- A team lead that asks in plain text is answered as today (question 6).
+- A team lead that asks in plain text is answered as today. You accepted this.
 - The local install rule comes from the Pi 1.10.0 documents. No install ran.
 - A studio stop removes `node_modules` folders. The kit holds none. The packages
   of the template need the check of slice 4.

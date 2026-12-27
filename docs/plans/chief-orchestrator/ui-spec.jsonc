@@ -35,7 +35,7 @@
      "components": ["InboxTabs", "InboxEntry", "StartCard", "EntryAction", "ReminderControl"]},
     {"id": "views", "description": "Board and Conversations tabs", "layout": "choice row, then the current view",
      "components": ["BoardChoice"]},
-    {"id": "settings", "description": "Settings tab", "layout": "the form of openrig-borrowings E7",
+    {"id": "settings", "description": "Settings tab", "layout": "the config file form of openrig-borrowings E7",
      "components": ["LimitFields"]}
   ],
   "components": [

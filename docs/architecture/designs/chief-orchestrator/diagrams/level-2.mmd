@@ -16,11 +16,11 @@ sequenceDiagram
     E->>P: name a goal
     P->>H: your words
     H->>C: host input
-    C->>H: propose_orchestrator (PROPOSED)
-    H-->>P: start card and its hash (PROPOSED)
+    C->>H: propose_orchestrator (new)
+    H-->>P: start card and its hash (new)
     E->>P: Confirm
     P->>H: confirm the hash
-    H->>H: check the hash and the count (default 5)
+    H->>H: check the hash and the count (config file, default 5)
     H->>B: new conversation, with record and card in one commit
     H->>D: board family of B, then board targets both ways
     H->>B: start message with the goal and the names
@@ -54,7 +54,7 @@ sequenceDiagram
     W->>A: one board-data input, with the board id
     Note over A,W: A wakes once
 
-    L->>H: raise_blocker to engineer (PROPOSED value of to)
+    L->>H: raise_blocker to engineer (new value of to)
     H->>H: open an item, owner B
     H-->>P: one entry in your decide list
     E->>P: answer
@@ -74,7 +74,7 @@ sequenceDiagram
 
     opt the studio stops and starts again
         Note over H,L: Each team lead process ends. The last writes can be lost
-        H->>H: read the open orchestrator records (PROPOSED)
+        H->>H: read the open orchestrator records (new)
         H->>B: prompt, tools, model, and team lead records again
         H->>D: board targets again
         H->>H: resume turns and drain waiting wakes

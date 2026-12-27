@@ -11,10 +11,13 @@ These are predictions. They start from the end state of board E8 and E9 of
   team lead's own session entries, read from its session file and redacted.
 - `GET /api/state` (extended): each team lead adds its derived state with its age,
   one line, context use, cost, and `checkResult`.
-- `GET /api/state` (extended): also returns `settings`, the current web settings.
-- `POST /api/settings`: saves the web settings. It needs the page token. A model
-  name that is not listed by Pi on the team lead machine is refused with the
-  cause, and nothing is saved.
+- `GET /api/state` (extended): also returns `settings`: each value of the config
+  file, or of its fallback, with its source, the cause when the file is refused,
+  and the hash of the file.
+- `POST /api/settings`: saves the config file. It needs the page token and the
+  hash that the page read. A file that changed since then gets 409 and nothing is
+  written. A model name that is not listed by Pi on the team lead machine is
+  refused with the cause, and nothing is saved.
 
 ## Data models
 
@@ -57,7 +60,7 @@ lead writes (E8).
 |---|---|
 | `<jobsRoot>/<childId>/work` | The work folder, also `HOME` |
 | `<jobsRoot>/<childId>/session` | The session file and the agent folder |
-| `<jobsRoot>/<childId>/tmp` | The temporary files (proposed) |
+| `<jobsRoot>/<childId>/tmp` | The temporary files (new) |
 
 Every host with team leads runs with `--sandbox`, which requires `--jobs-root`. The
 path is on a disk. The sandbox of a team lead binds `tmp` at `/tmp`, in place of a
@@ -81,13 +84,21 @@ not. A new send still passes the steer gate.
 code is `<number>-<first 8 characters of the action hash>`. A forwarded or bot
 message presses nothing. No other item kind has a Telegram press.
 
+### Page socket
+
+With `--team-leads local`, the web page listens on a Unix socket, not on a port:
+`page.sock` in the folder of the store, mode 600, or the path of `--page-socket`.
+No sandbox holds it. The ssh tunnel of the laptop forwards a local port to the
+socket, so the browser address does not change. The API and the page token stay
+as they are.
+
 ### Studio stop
 
 A studio stop ends each team lead process. It opens no item for a team lead that
 ends by itself, and no silent stop item. It can lose the writes of the last
 seconds. So a closed item can be open again, a press can be needed again, and a
 Telegram message can go twice. Telegram keeps a message to the bot for 24 hours at
-most.
+most. An open grant or question item holds the studio awake for up to 8 hours.
 
 ### Attention item
 
@@ -143,42 +154,52 @@ rules, orchestrator instructions, key variable names, values, paths, sandbox
 binds, or commands. The confirmation card lists each secret, and for a repo job
 the GitHub token.
 
-### Web settings, version 1
+### Config file, version 1
 
-The file `<store>.settings.json`, beside the policy file.
+One YAML file for every host and environment (ADR-0060). `--config <file>` names
+it, and the default is `priority.yaml` in the folder of the store.
 
-```json
-{
-  "version": 1,
-  "models": {
-    "orchestrator": "<provider>/<model>",
-    "teamLead": "<provider>/<model>",
-    "subAgent": "<provider>/<model>"
-  },
-  "repos": ["<owner>/<name>"]
-}
+```yaml
+version: 1
+repos:
+  - <owner>/<name>
+models:
+  orchestrator: <provider>/<model>
+  team_lead: <provider>/<model>
+  sub_agent: <provider>/<model>
+limits:
+  max_orchestrators: <number>
+  wake_cap: <number>
 ```
 
-A missing model falls back as today: the command line flag, the variable, the
-`.env` file, then the default. A model in the settings file wins over all four.
-The orchestrator model applies at the next host start. The team lead and sub agent
-models apply to new team leads. A restored team lead keeps its saved model, and
-the Pi adapter drops the model flags of the extra arguments. The model of a team
-file wins over the settings file for the job that it starts.
+Each part but `version` is optional. The schema is closed, and an unknown field
+refuses the file and names it. `chief-orchestrator` slice 19 adds `limits`. The
+file holds no secret, no secret name, no path, and no machine name.
+
+A value in the file wins over a flag or a variable. A value that the file does not
+set falls back to the order of today: the command line flag, the variable, the
+`.env` file, then the default. The orchestrator model applies at the next host
+start. The team lead and sub agent models apply to new team leads. A restored
+team lead keeps its saved model, and the Pi adapter drops the model flags of the
+extra arguments. The model of a team file wins over the config file for the job
+that it starts.
 
 `repos` limits the repos that a task may name, when it is not empty. A message of
-the engineer still names the repo. Whether a listed repo counts as named is an
-open question (ADR-0060).
+the engineer still names the repo. A listed repo never grants.
+
+A save keeps the comments of the file and adds one line to
+`<store>.config-changes.jsonl`: the time, the author, and the fields that changed.
+The engineer shares the file as a copy or through a git repository. The host
+refuses a path inside the jobs folder or the repos folder. The deploy script never
+replaces the file of a host unless the engineer passes one.
 
 A model name must be in a model list, with the exact id. Pi accepts an unknown id
 with a warning only, so `get_state` is not enough. For team leads and sub agents,
 the list is `pi --list-models` on the team lead machine, run with the keys of
 `--model-key-env`. For the orchestrator, the host accepts `nvidia`, `openrouter`,
-or `ollama`, and falls back to the flag when the file is wrong. Each save adds one line to
-`<settings file>.changes.jsonl`: the time, the author, and the fields that changed.
+or `ollama`, and falls back when the value is wrong.
 
 The Pi adapter returns one agent file for each built-in sub agent type, and the
-launch writes it at each start. A file without `subAgent` writes none. The sub
-agent model is a default only. An agent file in the work folder, under
+launch writes it at each start. A sub agent model that nothing sets writes none.
+The sub agent model is a default only. An agent file in the work folder, under
 `.pi/agents/` or `.agents/agents/`, wins over it.
-

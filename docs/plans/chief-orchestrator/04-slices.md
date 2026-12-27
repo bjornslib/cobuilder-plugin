@@ -10,17 +10,18 @@ Rubrics path: `.cobuilder/rubrics/chief-orchestrator/`. This plan holds no rubri
 
 ## Rests on work that is not built
 
-- Board E8 (slices 31 and 26 to 30) and board slices 35 to 38 are planned only.
-  Board slice 34 has a build commit and no score.
+- Board E8 (slices 31 and 26 to 30) and board slices 36 to 38 do not exist yet.
+  Board slices 34 and 35 have code and no score (`11af40e1`).
 - Slices 1 to 6, 15, and 16 of `openrig-borrowings` come before slice 1. They
   finish the grant rule, keep the files of the host away from team leads, and
   close each item. Slices 15 and 16 need board slices 28 and 29.
 - Some slices also need a later slice of `openrig-borrowings`, as this list shows.
 
 Slice 2 needs its slices 7, 12, and 13. Slice 3 needs 8. Slice 4 needs 8, 9, and
-10. Slice 6 needs 8 and 17. Slice 9 needs 8. Slice 14 needs 20, and slice 15
-needs 18. Slice 18 needs 24. Slice 20 needs 21. Slice 21 needs 8 and 21. Slice 25
-needs 8. Slice 26 needs 10.
+10. Slice 6 needs 8 and 17. Slice 9 needs 8.
+
+Slice 14 needs 20, and slice 15 needs 18. Slice 18 needs 24. Slice 20 needs 21.
+Slice 21 needs 8 and 21. Slice 25 needs 8. Slice 26 needs 10.
 
 ## Program slices
 
@@ -50,7 +51,7 @@ needs 8. Slice 26 needs 10.
 | 17 | `chief-orchestrator/C5` | **The working list shows each co-orchestrator** | Each row shows the owner, the goal, and the next check. A finished one leaves the list and frees its place. | - | pending |
 | 18 | `chief-orchestrator/C5` | **A stuck co-orchestrator gets one follow-up** | At its next check it gets one fixed message. Still stuck at the check after, you get one item. A studio stop alone makes none stuck. | - | pending |
 | | **`chief-orchestrator/C6` - Limits and rules.** The number of co-orchestrators, a cost target, and your Rules file. | | | | |
-| 19 | `chief-orchestrator/C6` | **You set the limits on the page** | The page sets how many co-orchestrators run and the wake cap. The host refuses a start over the number and says why. | - | pending |
+| 19 | `chief-orchestrator/C6` | **You set the limits on the page** | The Settings tab writes both limits to the config file. A second host with a copy shows them. The host refuses a start over the number and says why. | - | pending |
 | 20 | `chief-orchestrator/C6` | **You set a cost target and see the spend** | A goal shows its spend, its target, and what the host cannot count. | - | pending |
 | 21 | `chief-orchestrator/C6` | **A goal stops at its cost target** | At the target, its turns and team leads stop, nothing starts them again, and one item offers Raise or Stop. A goal with no target runs on. | - | pending |
 | 22 | `chief-orchestrator/C6` | **A rule of yours starts a co-orchestrator** | A proposal that fits a rule starts with no card and gets the names of the rule only. Any other one shows a card. | - | pending |
