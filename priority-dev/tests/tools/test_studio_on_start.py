@@ -1,74 +1,16 @@
 """The studio start script, run from a copy in a temporary HOME, with fake npm, uv and tmux."""
 
-import shutil
 import stat
-import subprocess
 from pathlib import Path
 
 import pytest
-
-SCRIPT = Path(__file__).resolve().parents[2] / "tools" / "machines" / "lightning_studio" / "on_start.sh"
-INSTALL_FOLDERS = ["pi-cli", "team-lead-agent/npm", "priority-dev"]
-SENTINEL = "sk-or-sentinel-7f3a9c"
-# One line for each call: program, folder, then each argument.
-RECORD = """#!/bin/bash
-{ printf '%s\\t%s' "${0##*/}" "$PWD"; for a in "$@"; do printf '\\t%s' "$a"; done; printf '\\n'; } >>"$HOME/calls.log"
-env >>"$HOME/env.log"
-"""
-
-
-class Studio:
-    def __init__(self, home: Path):
-        self.home = home
-        self.root = home / "priority-dev-vision"
-        self.state = self.root / "state"
-        self.scripts = self.root / "priority-dev" / "tools" / "machines" / "lightning_studio"
-        self.bin = home / "bin"
-
-    def fake(self, path: Path, body: str = "exit 0") -> None:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(f"{RECORD}{body}\n")
-        path.chmod(0o755)
-
-    def complete(self, folder: str) -> None:
-        marker = self.root / folder / "node_modules" / ".package-lock.json"
-        marker.parent.mkdir(parents=True, exist_ok=True)
-        marker.write_text("{}")
-
-    def run(self, **env: str) -> subprocess.CompletedProcess:
-        # Only system folders follow the fakes, so that no real npm, uv or tmux can run.
-        env = {"HOME": str(self.home), "PATH": f"{self.bin}:/usr/bin:/bin", **env}
-        assert SCRIPT.is_file(), f"no script at {SCRIPT}"
-        script = Path(shutil.copy(SCRIPT, self.scripts / "on_start.sh"))
-        return subprocess.run([str(script)], env=env, cwd=self.home, capture_output=True, text=True, timeout=30)
-
-    def calls(self) -> list[tuple[str, Path, list[str]]]:
-        log = self.home / "calls.log"
-        lines = log.read_text().splitlines() if log.exists() else []
-        return [(name, Path(cwd), args) for name, cwd, *args in (line.split("\t") for line in lines)]
-
-    def npm_calls(self) -> dict[str, list[str]]:
-        return {str(cwd.relative_to(self.root)): args for name, cwd, args in self.calls() if name == "npm"}
-
-    def tmux_calls(self, command: str) -> list[list[str]]:
-        return [args for name, _, args in self.calls() if name == "tmux" and args[0] == command]
+from studio_lock_support import Fifo
+from studio_start_support import INSTALL_FOLDERS, SENTINEL, Studio, finish, new_studio
 
 
 @pytest.fixture
 def studio(tmp_path: Path) -> Studio:
-    studio = Studio(tmp_path)
-    (tmp_path / ".nvm").mkdir()
-    (tmp_path / ".nvm" / "nvm.sh").write_text("")
-    for folder in INSTALL_FOLDERS:
-        (studio.root / folder).mkdir(parents=True, exist_ok=True)
-    studio.scripts.mkdir(parents=True)
-    studio.fake(studio.bin / "npm", 'case "$PWD" in */"${FAIL_IN:-none}") exit 1 ;; esac')
-    # tmux fails to kill a session that does not exist, as after a studio start.
-    studio.fake(studio.bin / "tmux", '[ "$1" != kill-session ]')
-    # uv is only in ~/.local/bin, which the PATH of the boot hook does not have to hold.
-    studio.fake(tmp_path / ".local" / "bin" / "uv")
-    studio.fake(studio.root / "pi-cli" / "node_modules" / ".bin" / "pi", "echo 1.0.0")
-    return studio
+    return new_studio(tmp_path)
 
 
 def test_installs_all_three_folders_when_no_install_is_complete(studio):
@@ -96,7 +38,7 @@ def test_leaves_a_complete_folder_as_it_is(studio, complete):
 def test_a_failed_install_fails_the_script_and_starts_no_host(studio, broken):
     result = studio.run(FAIL_IN=broken)
     assert result.returncode != 0
-    assert broken in studio.npm_calls()
+    assert [cwd for name, cwd, _ in studio.calls() if name == "npm"].count(studio.root / broken) == 3
     assert studio.tmux_calls("new-session") == []
 
 
@@ -130,3 +72,76 @@ def test_no_key_from_env_reaches_an_argument_an_environment_or_the_output(studio
     assert studio.tmux_calls("new-session")
     seen = (studio.home / "calls.log").read_text() + (studio.home / "env.log").read_text()
     assert SENTINEL not in seen + result.stdout + result.stderr
+
+
+def test_a_second_run_waits_for_the_first_and_then_does_its_own_checks(studio):
+    events, release = Fifo(studio.home / "events"), Fifo(studio.home / "release")
+    # Each install names its run. The first one then stays open until the test releases it.
+    studio.fake(
+        studio.bin / "npm",
+        'echo "npm $RUN" >>"$HOME/events"\n'
+        'mkdir "$HOME/first" 2>/dev/null && read -r _ <"$HOME/release"\n'
+        "mkdir -p node_modules && echo {} >node_modules/.package-lock.json",
+    )
+    first = studio.start(RUN="first")
+    try:
+        assert events.line() == "npm first"
+        second = studio.start(RUN="second")
+        assert events.line() == "waits"
+    finally:
+        release.send()
+    for result in (finish(first), finish(second)):
+        assert result.returncode == 0, result.stderr
+    # The second run found the three complete installs of the first one.
+    assert sorted(studio.npm_calls()) == sorted(INSTALL_FOLDERS)
+    assert [name for name, _, _ in studio.calls()].count("npm") == 3
+    assert len(studio.tmux_calls("new-session")) == 2
+
+
+def test_the_host_session_does_not_keep_the_lock(studio):
+    hold = Fifo(studio.home / "hold")
+    # As the tmux server: a process that stays, with every descriptor that the script gave to tmux.
+    studio.fake(
+        studio.bin / "tmux",
+        '[ "$1" = new-session ] && { read -r _ <"$HOME/hold" >/dev/null 2>&1 & }\n[ "$1" != kill-session ]',
+    )
+    try:
+        for _ in range(2):
+            result = studio.run()
+            assert result.returncode == 0, result.stderr
+    finally:
+        hold.send(2)
+
+
+@pytest.mark.parametrize("program", ["npm", "uv", "rm"])
+def test_a_step_that_fails_once_runs_again_and_the_host_starts(studio, program):
+    real = 'exec /bin/rm "$@"' if program == "rm" else "exit 0"
+    fail_once = f'mkdir "$HOME/failed" 2>/dev/null && exit 1\n{real}'
+    studio.fake(studio.home / ".local" / "bin" / "uv" if program == "uv" else studio.bin / program, fail_once)
+    result = studio.run()
+    assert result.returncode == 0, result.stderr
+    calls = [(cwd, args) for name, cwd, args in studio.calls() if name == program]
+    steps = {"npm": 3, "uv": 1, "rm": 1}[program]
+    assert len(calls) == steps + 1
+    assert calls[0] == calls[1]
+    assert studio.tmux_calls("new-session")
+
+
+def test_removes_a_venv_without_its_python_before_the_sync(studio):
+    venv = studio.root / "priority-dev" / ".venv"
+    (venv / "lib").mkdir(parents=True)
+    (venv / "pyvenv.cfg").write_text("home = /gone\n")
+    (venv / "lib64").symlink_to("lib")
+    # As uv on the studio: the sync fails on the partial folder.
+    studio.fake(studio.home / ".local" / "bin" / "uv", "[ ! -e .venv ]")
+    result = studio.run()
+    assert result.returncode == 0, result.stderr
+    assert not venv.exists()
+
+
+def test_keeps_a_venv_that_has_its_python(studio):
+    python = studio.root / "priority-dev" / ".venv" / "bin" / "python"
+    studio.fake(python)
+    result = studio.run()
+    assert result.returncode == 0, result.stderr
+    assert python.exists()

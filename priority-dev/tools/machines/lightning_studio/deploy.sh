@@ -13,14 +13,19 @@ if [[ ! -f $src/$program ]]; then
   exit 1
 fi
 
+# The lock of on_start.sh: a start that installs now ends first, and no start installs under a change here.
+lock='exec 9>>~/priority-dev-vision/on_start.lock; if command -v flock >/dev/null; then flock 9; fi'
+
 # A tar stream, because the studio has no rsync. It deletes nothing there. COPYFILE_DISABLE stops the macOS ._ files.
 COPYFILE_DISABLE=1 tar -czf - --exclude=node_modules --exclude=.venv --exclude=.env --exclude=__pycache__ \
   --exclude=.pytest_cache --exclude=probes/logs --exclude=fixtures/real -C "$src" . |
-  ssh "$machine" 'mkdir -p ~/priority-dev-vision/priority-dev && tar -xzf - -C ~/priority-dev-vision/priority-dev'
+  ssh "$machine" "mkdir -p ~/priority-dev-vision/priority-dev && { $lock && tar -xzf - -C ~/priority-dev-vision/priority-dev; }"
 
 ssh "$machine" bash -s <<'REMOTE'
 set -euo pipefail
 root=$HOME/priority-dev-vision
+exec 9>>"$root/on_start.lock"
+if command -v flock >/dev/null; then flock 9; fi
 
 # Let the host close its store before its tmux session goes.
 host='web_page_host.ts --store'
@@ -44,6 +49,8 @@ echo 'bash "$HOME/priority-dev-vision/priority-dev/tools/machines/lightning_stud
 cat "$kept" >"$hook"
 rm "$kept"
 
+# on_start.sh takes the lock itself.
+exec 9>&-
 # stdin holds the rest of this script, so on_start.sh must not read it.
 bash "$root/priority-dev/tools/machines/lightning_studio/on_start.sh" </dev/null
 REMOTE

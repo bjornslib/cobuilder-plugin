@@ -1,10 +1,12 @@
 """The studio deploy, with a fake ssh that runs the remote part in a tmp HOME, and real tar on both sides."""
 
+import fcntl
 import shutil
 import subprocess
 from pathlib import Path
 
 import pytest
+from studio_lock_support import Fifo, fake_flock
 
 SCRIPT = Path(__file__).resolve().parents[2] / "tools" / "machines" / "lightning_studio" / "deploy.sh"
 PROGRAM = "probes/programs/gepa-armC3s-seeded-budget5-seed7.json"
@@ -62,6 +64,7 @@ class Studio:
         # when the remote part changes PATH.
         for name in ("pkill", "pgrep", "tmux"):
             executable(self.bin / name, "exit 1")
+        fake_flock(self.bin)
         # The copy is the ssh call whose remote command runs tar.
         failure = f'cat >/dev/null\n  touch "{self.failed_copy}"\n  exit 1' if copy_fails else ":"
         executable(
@@ -72,11 +75,15 @@ class Studio:
 done
 echo "$1" >>"{self.bin}/ssh.log"
 shift
+export HOME="{self.remote}"
 tar_word='(^|[^[:alnum:]_.-])tar([^[:alnum:]_.-]|$)'
 if [[ $* =~ $tar_word ]]; then
   {failure}
+elif [[ -p $HOME/gate ]]; then
+  # The test acts between the copy and the remote script.
+  echo copied >>"$HOME/events"
+  read -r _ <"$HOME/gate"
 fi
-export HOME="{self.remote}"
 cd "$HOME"
 pkill() {{ "{self.bin}/pkill" "$@"; }}
 pgrep() {{ "{self.bin}/pgrep" "$@"; }}
@@ -85,16 +92,28 @@ export -f pkill pgrep tmux
 exec bash -c "$*" """,
         )
 
-    def deploy(self) -> subprocess.CompletedProcess:
+    def start(self) -> subprocess.Popen:
         assert SCRIPT.is_file(), f"no deploy script at {SCRIPT}"
         copy = self.tree / "tools" / "machines" / "lightning_studio" / "deploy.sh"
         shutil.copy(SCRIPT, copy)
         env = {"HOME": str(self.local), "PATH": f"{self.bin}:/usr/bin:/bin:/usr/sbin:/sbin"}
-        return subprocess.run([str(copy)], env=env, capture_output=True, text=True, timeout=30)
+        pipe = subprocess.PIPE
+        return subprocess.Popen([str(copy)], env=env, stdout=pipe, stderr=pipe, text=True)
+
+    def deploy(self) -> subprocess.CompletedProcess:
+        return finish(self.start())
 
     def calls(self, name: str) -> list[str]:
         log = self.bin / f"{name}.log"
         return log.read_text().splitlines() if log.exists() else []
+
+
+def finish(process: subprocess.Popen) -> subprocess.CompletedProcess:
+    try:
+        out, err = process.communicate(timeout=30)
+    finally:
+        process.kill()
+    return subprocess.CompletedProcess(process.args, process.returncode, out, err)
 
 
 @pytest.fixture
@@ -152,3 +171,29 @@ def test_a_failed_copy_does_not_start_the_studio(studio):
     assert studio.deploy().returncode != 0
     assert studio.failed_copy.exists()
     assert not studio.started.exists()
+
+
+def test_touches_nothing_on_the_studio_while_a_start_installs(studio):
+    marker = studio.target / "node_modules" / ".package-lock.json"
+    write(marker, "{}")
+    write(studio.target / "README.md", "studio\n")
+    events, gate = Fifo(studio.remote / "events"), Fifo(studio.remote / "gate")
+    # As on_start.sh: it takes the lock, so a deploy that still holds it here would never end.
+    lock_path = studio.target.parent / "on_start.lock"
+    executable(studio.tree / ON_START, f'exec 9>>"$HOME/priority-dev-vision/on_start.lock"\nflock 9\n{ON_START_BODY}')
+    with lock_path.open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)  # a start installs
+        deploy = studio.start()
+        assert events.line() == "waits"
+        assert (studio.target / "README.md").read_text() == "studio\n"
+        fcntl.flock(lock, fcntl.LOCK_UN)
+        assert events.line() == "copied"
+        fcntl.flock(lock, fcntl.LOCK_EX)  # a second start, after the copy
+        gate.send()
+        assert events.line() == "waits"
+        assert marker.exists()
+        fcntl.flock(lock, fcntl.LOCK_UN)
+        result = finish(deploy)
+    assert result.returncode == 0, result.stderr
+    assert not marker.exists()
+    assert studio.started.exists()
