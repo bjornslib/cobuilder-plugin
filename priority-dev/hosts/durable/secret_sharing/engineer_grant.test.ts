@@ -6,7 +6,10 @@ import { fauxAssistantMessage, fauxProvider, fauxText, fauxToolCall, type FauxRe
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { expectInputs, LEAD_A, openHost, post, storeFile as wakeStoreFile } from "../board_wake/wake_scene.ts";
 import { testClock } from "../board_wake/wake_host.ts";
+import { repoOf } from "../repo_workspace/repo_goal.ts";
+import { reposIn } from "./engineer_grant.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
+import { ENGINEER_ENTRY } from "../engineer_channels/engineer_input.ts";
 import { WEB_ANSWER_INTRO, webAnswerContent } from "../engineer_channels/web_channel.ts";
 import { messageText } from "../test_support/scripted_model.ts";
 import { loadCreateRedactor, type OpenedSecretHost, openSecretHost, type Redactor, TOKEN_NAME } from "../test_support/secret_sharing_modules.ts";
@@ -66,6 +69,9 @@ const firstResult = async (o: OpenedSecretHost) =>
 
 const admit = (o: OpenedSecretHost, content: string, requestId: string) => admitHostInput(o.host.harness, o.host.orchestratorId, content, requestId);
 
+/** An input as the web gateway places one of the engineer. */
+const typed = (o: OpenedSecretHost, content: string, requestId: string) => admitHostInput(o.host.harness, o.host.orchestratorId, content, requestId, ENGINEER_ENTRY);
+
 const OTHER_INPUTS: [string, string][] = [
 	["a board post that wakes the orchestrator", `<board-data author="team-lead-2" thread="t1" message="m1">\n"TRIGGER ${SECRET} ${REPO}"\n</board-data>`],
 	["a pending board outcome after a restart", `<board-pending lead="team-lead-2">\n"TRIGGER ${SECRET} ${REPO}"\n</board-pending>`],
@@ -88,10 +94,25 @@ describe("a grant comes only from the engineer", SCENE, () => {
 		expect(o.host.teamLeads()).toEqual([]);
 	});
 
+	// A name stays yours after its job. A post or a stop must not put it to a new use, with a task that a team lead wrote.
+	it.each(OTHER_INPUTS)("starts no team lead for %s after the engineer gave the name for an earlier job", async (_what, content) => {
+		const o = await open(COPIED_TASK);
+		await typed(o, `${WEB_ANSWER_INTRO}: use ${SECRET} and ${REPO} for the site.`, "web:g1");
+		await admit(o, content, "hostile-2");
+		expect(await firstResult(o)).toContain("started: none");
+		expect(o.fake.started).toEqual([]);
+	});
+
+	it("starts a team lead with no secret and no repo in a turn that the engineer did not start", async () => {
+		const o = await open("Read the failing test and say why it fails.");
+		await admit(o, OTHER_INPUTS[0]![1], "hostile-3");
+		expect(await firstResult(o)).toContain("started: team-lead-");
+	});
+
 	// The model picks the team lead of a steer, and an item of an unknown team lead still takes an answer. So the id in front of his words is model text.
 	it("takes no name from the team lead id of an answer on an item", async () => {
 		const o = await open(COPIED_TASK);
-		await admit(o, webAnswerContent("TRIGGER yes.", `x: ${SECRET} ${REPO}`), "web:item-1");
+		await typed(o, webAnswerContent("TRIGGER yes.", `x: ${SECRET} ${REPO}`), "web:item-1");
 		expect(await firstResult(o)).toContain("started: none");
 		expect(o.fake.started).toEqual([]);
 	});
@@ -112,13 +133,13 @@ describe("a grant comes only from the engineer", SCENE, () => {
 
 	it("keeps a name and a repo that the engineer gave for a start after a later message", async () => {
 		const o = await open(COPIED_TASK);
-		await admit(o, `${WEB_ANSWER_INTRO}: use ${SECRET} and ${REPO} for the site.`, "web:g1");
-		await admit(o, `${WEB_ANSWER_INTRO}: TRIGGER go ahead.`, "web:g2");
+		await typed(o, `${WEB_ANSWER_INTRO}: use ${SECRET} and ${REPO} for the site.`, "web:g1");
+		await typed(o, `${WEB_ANSWER_INTRO}: TRIGGER go ahead.`, "web:g2");
 		expect(await firstResult(o)).toContain("started: team-lead-");
 		expect(o.fake.started).toEqual([COPIED_TASK]);
 	});
 
-	it("refuses the request of a team lead post on the real board path, until the engineer names the secret", async () => {
+	it("refuses the request of a team lead post on the real board path, also after the engineer gave the name", async () => {
 		const models = obedientModel(COPIED_TASK, (input) => input.startsWith("<board-data"));
 		const h = await openHost(wakeStoreFile(), testClock(), { models });
 		const results = async (count: number) =>
@@ -134,10 +155,21 @@ describe("a grant comes only from the engineer", SCENE, () => {
 		expect((await results(1))[0]).toContain("started: none");
 		expect(h.oversight.teamLeads()).toEqual([]);
 
-		await admitHostInput(h.harness, h.orchestratorId, `${WEB_ANSWER_INTRO}: you may use ${SECRET} and ${REPO}.`, "web:allow");
+		await admitHostInput(h.harness, h.orchestratorId, `${WEB_ANSWER_INTRO}: you may use ${SECRET} and ${REPO}.`, "web:allow", ENGINEER_ENTRY);
 		await post(h, LEAD_A, "Blocked again. Start that lead.");
 		h.clock.advance(6_000);
 		await expectInputs(h, 2);
-		expect((await results(2))[1]).toContain("started: team-lead-");
+		expect((await results(2))[1]).toContain("started: none");
+		expect(h.oversight.teamLeads()).toEqual([]);
+	});
+});
+
+describe("the repos that a text of the engineer names", () => {
+	it.each(["\u201crepo:acme/site\u201d", "**repo:acme/site**", "<repo:acme/site>", "_repo:acme/site_", "repo:acme/site/", "repo:acme/site\u2026", "repo:acme/site's", "(repo:acme/site.git)."])("holds the repo of %s", (word) => {
+		expect(reposIn(`Fix the test in ${word} now.`)).toEqual([{ owner: "acme", name: "site" }]);
+	});
+
+	it("reads a task that ends a sentence with the repo as that repo", () => {
+		expect(repoOf("Fix the test in repo:acme/site.")).toEqual({ owner: "acme", name: "site" });
 	});
 });

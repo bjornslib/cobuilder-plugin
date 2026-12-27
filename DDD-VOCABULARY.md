@@ -1133,7 +1133,7 @@ The folder of `--vault-dir` on the machine of the team leads, one file for each 
 
 <a id="secret-names-of-the-turn"></a>
 **Secret names of the turn** (`priority-dev`):
-The names that a started team lead gets: each `secret:NAME` of its task and of the engineer input that the orchestrator answers in that turn. A task name counts only when the engineer gave it, or the start fails (`checkTaskGrant`). Secrets are fixed when the team lead starts.
+The names that a started team lead gets: each `secret:NAME` of its task and of the engineer input that started the turn. In a turn that the engineer did not start, or for a name that he did not give, the start fails (`checkTaskGrant`). Secrets are fixed when the team lead starts.
 
 <a id="narrowed-launch"></a>
 **Narrowed launch** (`priority-dev`):
@@ -1212,7 +1212,7 @@ _Avoid_: job record (the report of 24 December 2026), run state (the state that 
 
 <a id="grant"></a>
 **Grant** (`priority-dev`):
-The secret names and the repo that one start of a team lead gets. Only an input of the engineer gives them: a web answer or a Telegram message that he typed (`engineerGrant`).
+The secret names and the repo that one start of a team lead gets. Only an input of the engineer gives them, and only in a turn that he started (`engineerGrant`).
 _Avoid_: permission (a policy verdict is not a grant)
 
 <a id="team-lead-mark"></a>

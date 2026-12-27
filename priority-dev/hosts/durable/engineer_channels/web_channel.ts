@@ -22,7 +22,7 @@ const nonBlank = (value: unknown): value is string => typeof value === "string" 
  * steer, so it is made inert: no word of it can grant.
  */
 export function webAnswerContent(text: string, childId?: string): string {
-	return childId === undefined ? `${WEB_ANSWER_INTRO}: ${text}` : `${WEB_ANSWER_INTRO} about team lead ${inertText(childId)}: ${text}`;
+	return childId === undefined ? `${WEB_ANSWER_INTRO}: ${text}` : `${WEB_ANSWER_INTRO} about team lead ${inertText(childId).replace(/\s+/g, " ")}: ${text}`;
 }
 
 /**

@@ -11,6 +11,7 @@ import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
 import { pressItem } from "./engineer_press.ts";
 import { bearerMatches, webAnswer } from "./web_channel.ts";
 import { webPageState } from "./web_page_state.ts";
+import { ENGINEER_ENTRY } from "./engineer_input.ts";
 
 /** `policy` is the policy file of the host: `GET /api/state` then shows its answer switch. `redact` runs on every text that the conversation view and the board view return. */
 export type ServeWebPageOptions = { host: OversightHost; storeFile: string; token: string; port: number; hostname?: string; policy?: PolicySource; redact?: Redact };
@@ -62,7 +63,7 @@ async function admitAnswer(req: IncomingMessage, res: ServerResponse, o: ServeWe
 	for (const [name, value] of Object.entries(req.headers)) if (typeof value === "string") headers.set(name, value);
 	const answer = await webAnswer(new Request("http://page/api/answer", { method: "POST", headers, body: new Uint8Array(await bodyOf(req)) }), o.token);
 	if (answer === null) return sendJson(res, 400, { error: "The answer needs a text and a request id." });
-	await admitHostInput(o.host.harness, o.host.orchestratorId, answer.content, answer.requestId);
+	await admitHostInput(o.host.harness, o.host.orchestratorId, answer.content, answer.requestId, ENGINEER_ENTRY);
 	sendJson(res, 200, { requestId: answer.requestId });
 }
 
