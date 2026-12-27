@@ -1,0 +1,76 @@
+{
+  "intent": {
+    "tagline": "Talk to one chief, and keep every goal area apart.",
+    "narration": "A chief orchestrator starts one orchestrator for each goal area and keeps one inbox for all of them. priority.dev also ships the CoBuilder skills and agents, so team leads work by the same method."
+  },
+  "problem_solution": {
+    "problem": "One orchestrator holds every goal on one page. Nothing holds what to read later or what is due. A second orchestrator cannot run beside it safely. The CoBuilder method stays in Claude Code, so the agents of priority.dev cannot follow it.",
+    "solution": "After you confirm a start card, the chief starts each child as its own process and talks to it over a pipe. Only host code writes on that pipe. The chief builds one inbox from the records of its children. A rules file that only you write says what it may do alone. A build step makes a Pi package from the plugins. A gate of a skill becomes a question that only you can answer.",
+    "narration": "The plan splits the work between several processes and keeps the authority with you. No model text reaches a child, a grant, or the rules file.",
+    "beats": [
+      {
+        "kind": "background",
+        "text": "priority.dev runs one orchestrator and its Pi team leads on one Durable host. That host has one store, one page, one token, and one policy file."
+      },
+      {
+        "kind": "turn",
+        "text": "The engineer reviewed ray-amjad/chief-of-staff. It starts no agents, but its inbox has habits worth taking: a to-read list, due dates, follow-ups, and a rules file."
+      },
+      {
+        "kind": "turn",
+        "text": "A draft gave each child an HTTP port and tokens. A blind draft review moved the link to a pipe, so a child has no token to leak."
+      },
+      {
+        "kind": "discovery",
+        "text": "The CoBuilder skills name Claude Code paths, tools, and agent names with a colon. The orchestrator may also answer a question today, so a model could approve a gate."
+      }
+    ],
+    "alternatives": [
+      {
+        "option": "Hold several orchestrators in one host",
+        "rejected_because": "Their records collide in one store."
+      },
+      {
+        "option": "Give each child an HTTP port and tokens",
+        "rejected_because": "A process that reads a token can act as you."
+      },
+      {
+        "option": "Let the chief model send text to a child",
+        "rejected_because": "That text could spend a grant that you gave."
+      },
+      {
+        "option": "Let the agent write a board file",
+        "rejected_because": "The model would write the facts."
+      }
+    ]
+  },
+  "architecture": {
+    "narration": "The change adds a chief mode to the Durable host, a child pipe, a chief inbox, and an engineer question for team leads. A separate build step makes the CoBuilder kit.",
+    "beats": [
+      {
+        "kind": "turn",
+        "text": "The chief proposes a start card. Code starts the child only when your Confirm matches the hash, or when a rule of yours allows the start."
+      },
+      {
+        "kind": "turn",
+        "text": "A child has no port, web page, token, or bot. It takes typed messages on its pipe and returns snapshots and outcomes."
+      },
+      {
+        "kind": "turn",
+        "text": "Code sends your press or answer to a child by item number or child name. No model picks the child."
+      },
+      {
+        "kind": "turn",
+        "text": "The chief inbox has five lists, built from records: decide, read, working, reminder, and handled. The child stays the one writer of its items."
+      },
+      {
+        "kind": "turn",
+        "text": "A team lead asks with ask_engineer. Until you answer, the steer gate denies every unpressed steer to that team lead."
+      },
+      {
+        "kind": "turn",
+        "text": "A build step makes the cobuilder-kit Pi package from the plugins, and fails on a known Claude Code construct. The team lead agent template installs it."
+      }
+    ]
+  }
+}

@@ -1,0 +1,44 @@
+sequenceDiagram
+    autonumber
+    participant E as Engineer
+    participant P as Page or Telegram
+    participant H as Chief host code (PROPOSED)
+    participant M as Chief orchestrator
+    participant C as Child host
+    participant O as Child orchestrator
+    participant L as Team lead (Pi)
+
+    E->>P: name a goal area
+    P->>M: your words
+    M->>H: propose a start card
+    H-->>P: start card and its hash
+    E->>P: Confirm
+    P->>H: confirm the hash
+    H->>H: check hash and count
+    H->>H: save the card id
+    H->>C: spawn and hold its pipe
+    H->>C: start
+    Note over H,C: Goal as quoted data. Grant as a record that code wrote
+    C->>C: store the grant
+    C->>O: goal as quoted data
+    O->>L: start a team lead
+    L->>C: ask_engineer
+    C->>C: open an item
+    Note over C,O: The steer gate denies each unpressed steer to this team lead
+    C-->>H: snapshot
+    H-->>P: one entry in the decide list
+    E->>P: answer or press
+    P->>H: your answer
+    H->>H: route by item or name
+    H->>C: answer or press
+    C->>L: your answer
+    C-->>H: outcome
+    H-->>P: show the outcome
+    Note over H,O: Later, the child is stuck at its next check
+    H->>H: read rules
+    opt no rule turns follow-up off
+        H->>C: follow_up
+        C->>O: report request from code
+        H-->>P: still stuck, item
+    end
+    Note over M,C: The chief model sends no text to a child

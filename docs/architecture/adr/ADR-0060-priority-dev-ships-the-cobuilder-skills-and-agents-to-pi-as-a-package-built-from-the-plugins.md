@@ -67,6 +67,10 @@ Claude Code. A read on 27 December 2026 found these facts.
 A build step makes one Pi package, `cobuilder-kit`, from the plugins. It reuses
 the export script and adds what that script drops.
 
+The kit holds the four plugins of the umbrella: `architect`, `pr`, `artifact`, and
+`implement`. A mode that needs a Claude service, such as publishing an artifact,
+says so and stops. The opt-in `cobuilder-memory` mod stays out.
+
 1. It copies each skill, each whole script folder of a plugin, and `shared/`.
 2. It rewrites each plugin path to a path inside the package.
 3. It renames each agent from `plugin:name` to `plugin-name`, and rewrites each

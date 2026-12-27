@@ -1,0 +1,49 @@
+C4Container
+    title chief-orchestrator (proposal) - one inbox over several orchestrator hosts
+
+    Person(eng, "Engineer", "Confirms, presses, answers")
+    System_Ext(tg, "Telegram Bot API", "Only the chief polls")
+
+    Container_Boundary(chief, "Chief host (proposed chief mode)") {
+        Container(channels, "Web page and Telegram", "TypeScript, extended", "One inbox of five lists")
+        Container(model, "Chief orchestrator", "Durable agent", "Proposes start cards. Sends children no text")
+        Container(code, "Chief host code", "TypeScript, proposed", "Spawns children, writes on each pipe")
+        ContainerDb(files, "Chief store and rules", "SQLite, JSON", "Registry, due dates, your rules")
+    }
+
+    Container_Boundary(kit, "CoBuilder kit") {
+        Container(plugins, "CoBuilder plugins", "Claude Code, existing", "The one source")
+        Container(build, "cobuilder_kit build", "Script, proposed", "Fails on a gap")
+        Container(pkg, "cobuilder-kit", "Pi package, proposed", "Skills, agents, scripts")
+    }
+
+    Container_Boundary(child, "Child host, one for each goal area") {
+        Container(paths, "Child pipe handler", "stdin and stdout, proposed", "No port, page, or token")
+        Container(orch, "Child orchestrator", "Durable agent", "Reads stops, steers, asks you")
+        ContainerDb(store, "Child store", "SQLite", "Items, authorisations")
+    }
+
+    Container_Boundary(machine, "Team lead machine") {
+        Container(lead, "Team lead", "Pi, sandbox", "Installs the kit, can ask you")
+    }
+
+    Rel(eng, channels, "Uses")
+    Rel(channels, tg, "Long poll")
+    Rel(channels, model, "Your text")
+    Rel(channels, code, "Confirm, press")
+    Rel(model, code, "Cards")
+    Rel(code, files, "Uses")
+    Rel(code, paths, "JSON lines")
+    Rel(paths, orch, "Inputs")
+    Rel(orch, store, "Writes")
+    Rel(plugins, build, "Read by")
+    Rel(build, pkg, "Writes")
+    Rel(pkg, lead, "pi install")
+    Rel(orch, pkg, "Skill text")
+    Rel(orch, lead, "Steers, answers")
+
+    UpdateRelStyle(eng, channels, $offsetX="-40", $offsetY="-40")
+    UpdateRelStyle(channels, model, $offsetX="-30", $offsetY="-10")
+    UpdateRelStyle(code, files, $offsetX="-14", $offsetY="-10")
+
+    UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="2")

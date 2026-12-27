@@ -1,0 +1,146 @@
+classDiagram
+    class StartCard {
+        <<proposed>>
+        +int version
+        +string cardId
+        +string goal
+        +string repo
+        +string[] secrets
+        +string teamLeadModel
+        +number costCapUsd
+        +hash() string
+    }
+    class Grant {
+        <<proposed, code writes>>
+        +string repo
+        +string[] secrets
+        +string teamLeadModel
+        +number costCapUsd
+    }
+    class ChildRegistryEntry {
+        <<proposed>>
+        +string orchestratorId
+        +string name
+        +string cardId
+        +string goal
+        +Grant grant
+        +string store
+        +string jobsRoot
+        +string reposRoot
+        +number startedAt
+        +int restarts
+        +number nextCheck
+        +number followedUpAt
+        +ClosedAs closedAs
+    }
+    class ClosedAs {
+        <<enumeration, or none>>
+        done
+        stopped by engineer
+        failed
+    }
+    class PipeMessage {
+        <<proposed, one JSON line>>
+        +string type
+    }
+    class ChiefMessage {
+        <<start, press, answer, follow_up, stop>>
+        +string messageId
+        +string goal
+        +Grant grant
+        +int itemNumber
+        +string decision
+        +string text
+    }
+    class Snapshot {
+        <<child to chief>>
+        +list items
+        +list working
+        +list reports
+        +number costUsd
+    }
+    class Outcome {
+        <<child to chief>>
+        +string messageId
+        +string result
+    }
+    class AskItem {
+        <<proposed, engineer question>>
+        +int itemNumber
+        +string teamLead
+        +string question
+    }
+    class InboxEntry {
+        <<proposed>>
+        +InboxList list
+        +string source
+        +string kind
+        +string level
+        +number due
+        +number remindAt
+        +number snoozedUntil
+        +string record
+    }
+    class InboxList {
+        <<enumeration>>
+        decide
+        read
+        working
+        reminder
+        handled
+    }
+    class RulesFile {
+        <<proposed, only you write>>
+        +int version
+        +int maxRunning
+        +Rule[] rules
+    }
+    class Rule {
+        <<proposed>>
+        +string id
+        +string action
+        +Verdict verdict
+        +string repo
+        +string[] secrets
+        +string teamLeadModel
+        +number costCapUsd
+        +int perDay
+    }
+    class Verdict {
+        <<enumeration>>
+        ALLOW
+        ASK
+        DENY
+    }
+    class KitPackage {
+        <<proposed, derived>>
+        +object pi
+        +folder skills
+        +folder agents
+        +folder extensions
+        +folder scripts
+        +folder shared
+    }
+    class ManifestEntry {
+        <<proposed>>
+        +string file
+        +string plugin
+        +string version
+        +string commit
+    }
+
+    StartCard ..> Grant : holds
+    ChildRegistryEntry --> Grant : granted
+    ChildRegistryEntry --> ClosedAs : ends as
+    PipeMessage <|-- ChiefMessage
+    PipeMessage <|-- Snapshot
+    PipeMessage <|-- Outcome
+    ChiefMessage --> Grant : start carries
+    Snapshot "1" o-- "0..*" AskItem : items
+    Outcome ..> ChiefMessage : answers
+    InboxEntry ..> Snapshot : built from
+    InboxEntry --> InboxList : sits in one
+    RulesFile "1" o-- "0..*" Rule
+    Rule --> Verdict : gives
+    Rule ..> Grant : may give with no card
+    KitPackage "1" o-- "1..*" ManifestEntry : manifest
