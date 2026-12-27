@@ -117,7 +117,7 @@ Grounded in ADR-0057, which holds the measurement and the rejected options.
 |---|---|---|
 | `priority-dev/hosts/durable/keep_awake/` | The sleep rule, and the beat file each minute | New |
 | `priority-dev/tools/studio_host.sh` | Starts the host and the guard on the studio | New |
-| `priority-dev/tools/studio_guard.sh` | Stops the studio when the beat is old and nobody else uses it | New |
+| `priority-dev/tools/studio_guard.sh` | Stops the studio when the beat is old and nobody else uses it. Runs in its own restart loop | New |
 | `priority-dev/tools/studio_deploy.sh` | Copies `priority-dev` to the studio, installs it, and starts the host again | New |
 | `priority-dev/tools/studio_on_start.sh` | Also installs `priority-dev`, then runs `studio_host.sh` | Changed |
 | `priority-dev/hosts/durable/engineer_channels/web_page_host.ts` | `--team-leads local`, which needs `--sandbox` | Changed |
@@ -174,3 +174,4 @@ tunnel, and prints the address of the web page.
   connection? The first slice measures it before any other slice.
 - Does the store stay whole across a stop and a start of the studio? Its disk is
   a network file system.
+- Does the guard stop the studio after the laptop sleeps with the tunnel open?

@@ -19,7 +19,7 @@ alternatives:
   - option: "Let Lightning auto-sleep alone put the studio to sleep"
     rejected_because: "In the measurement of 2026-12-27, a studio with nothing running slept after a start with no connection. It stayed awake for 16 minutes or more after ssh sessions. The cause is not known."
   - option: "Turn auto-sleep off and let a guard stop the studio"
-    rejected_because: "It needs a paid plan. A guard that fails then leaves the studio awake with no limit."
+    rejected_because: "It needs a paid plan. A guard that fails then has no second way to sleep, not even a weak one."
   - option: "A longer auto-sleep timeout"
     rejected_because: "The longest timeout is 2 hours. A team lead can wait for the engineer for 8 hours."
   - option: "The guard reads the store of the host and decides alone"
@@ -33,6 +33,8 @@ forces:
   - "The studio can stop itself with its own Lightning login. A test showed it on 2026-12-27."
   - "One Telegram bot accepts one reader of getUpdates."
   - "The engineer can use the same studio for other work."
+  - "The sshd of the studio sets no client timeout, so a session of a sleeping laptop can stay."
+  - "The docs of Lightning for students say that the free CPU studio is free for the first 4 hours after a start, then billed."
 related_decisions:
   - { type: amends, target: ADR-0054 }
   - { type: is-related-to, target: ADR-0056 }
@@ -95,11 +97,13 @@ no Lightning login. The local route needs the sandbox.
 
 A team lead waits on the engineer by the rule of `lead-waits-for-engineer`.
 
-**Guard.** A shell script beside the host stops the studio when all are true:
+**Guard.** A shell script on the studio runs in its own restart loop, apart from
+the host. It stops the studio when all are true:
 
 - The beat file is more than 5 minutes old.
 - The studio started more than 15 minutes ago.
-- No ssh session is open.
+- No ssh session runs a program. A tunnel runs none. A terminal session counts
+  only if it had input or output in the last 30 minutes.
 - The browser editor of the studio wrote no heartbeat in the last 10 minutes.
 - No container runs.
 
@@ -112,7 +116,14 @@ stopped team lead starts that lead again on its session file, then sends.
 ## Consequences
 
 - The engineer talks to the team on Telegram. The web page needs an ssh tunnel
-  from the laptop, and an open tunnel keeps the studio awake.
+  from the laptop. The tunnel does not stop the guard, so the page loses its
+  connection when the studio stops.
+- If the guard loop dies, or the stop command fails, only auto-sleep remains.
+  Auto-sleep did not fire after ssh sessions, so the studio can then cost money
+  until a person stops it.
+- The sleep rule can keep one start awake for more than 4 hours. On the free
+  plan, the time after 4 hours can then be billed.
+- A program that a dead ssh session left running holds the studio until it ends.
 - The host and the team leads share one machine. The sandbox hides the host
   files and processes. A team lead can reach the port of the web page, and only
   the page token stops it.
@@ -126,6 +137,8 @@ stopped team lead starts that lead again on its session file, then sends.
 - If a beat file holds the studio awake against auto-sleep. The first slice
   measures it on a clean start. If it does not, the design comes back to the
   engineer.
+- The plan of the engineer. On the free plan, the guard can stop the studio
+  before the fourth hour of each start. That ends each running team lead.
 
 ## Value delivered
 
