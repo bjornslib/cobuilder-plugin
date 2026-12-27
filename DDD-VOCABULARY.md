@@ -1539,11 +1539,6 @@ _Avoid_: hub
 
 Its bundle always lands under the session's own repo, as `<hub>`. The bundle never lands inside the foreign repo.
 
-<a id="portfolio"></a>
-**Portfolio** (`cross-cutting`):
-A file under `docs/portfolios/` that holds several programs with their build order and the links between them. It holds no state of its own.
-_Avoid_: program (one design and its plans), roadmap
-
 <a id="prose-budget"></a>
 **Prose budget** (`cross-cutting`):
 The word cap on each authored field. `shared/prose_budget.py` holds the caps, and `shared/prose-budget.md` explains them.

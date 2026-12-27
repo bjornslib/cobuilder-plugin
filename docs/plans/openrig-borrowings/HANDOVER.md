@@ -33,8 +33,7 @@ WHAT IS APPROVED
   in the phase 2 file 01-product.md. Ask again only when a build changes a
   decision.
 - A second program, chief-orchestrator, is designed in
-  docs/architecture/designs/chief-orchestrator/. Do not build it. The portfolio
-  in docs/portfolios/priority-dev.md gives the order.
+  docs/architecture/designs/chief-orchestrator/. Do not build it.
 
 ORDER
 - First plan: slices 1, 7, 2, 3, 4, 5, 6. Slices 1 and 7 close holes.
