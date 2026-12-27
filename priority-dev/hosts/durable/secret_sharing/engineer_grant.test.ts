@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { expectInputs, LEAD_A, openHost, post, storeFile as wakeStoreFile } from "../board_wake/wake_scene.ts";
 import { testClock } from "../board_wake/wake_host.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
-import { WEB_ANSWER_INTRO } from "../engineer_channels/web_channel.ts";
+import { WEB_ANSWER_INTRO, webAnswerContent } from "../engineer_channels/web_channel.ts";
 import { messageText } from "../test_support/scripted_model.ts";
 import { loadCreateRedactor, type OpenedSecretHost, openSecretHost, type Redactor, TOKEN_NAME } from "../test_support/secret_sharing_modules.ts";
 import { expectSoon } from "../test_support/telegram_delivery_modules.ts";
@@ -86,6 +86,14 @@ describe("a grant comes only from the engineer", SCENE, () => {
 		expect(result).toContain(REPO);
 		expect(o.fake.started).toEqual([]);
 		expect(o.host.teamLeads()).toEqual([]);
+	});
+
+	// The model picks the team lead of a steer, and an item of an unknown team lead still takes an answer. So the id in front of his words is model text.
+	it("takes no name from the team lead id of an answer on an item", async () => {
+		const o = await open(COPIED_TASK);
+		await admit(o, webAnswerContent("TRIGGER yes.", `x: ${SECRET} ${REPO}`), "web:item-1");
+		expect(await firstResult(o)).toContain("started: none");
+		expect(o.fake.started).toEqual([]);
 	});
 
 	it("starts no team lead for a secret that only the task of the model names", async () => {

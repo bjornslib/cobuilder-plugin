@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import { inertText } from "./inert_text.ts";
 
 /** One answer of the engineer from the web page: the content for the orchestrator, and the request id that Durable keeps once. */
 export type WebAnswer = { content: string; requestId: string };
@@ -16,9 +17,12 @@ export function bearerMatches(authorization: string | null | undefined, token: s
 
 const nonBlank = (value: unknown): value is string => typeof value === "string" && value.trim() !== "";
 
-/** The content of a web answer. With `childId`, it names the team lead that the answer is about. */
+/**
+ * The content of a web answer. With `childId`, it names the team lead that the answer is about. The id of an item is the one that the model named in its
+ * steer, so it is made inert: no word of it can grant.
+ */
 export function webAnswerContent(text: string, childId?: string): string {
-	return childId === undefined ? `${WEB_ANSWER_INTRO}: ${text}` : `${WEB_ANSWER_INTRO} about team lead ${childId}: ${text}`;
+	return childId === undefined ? `${WEB_ANSWER_INTRO}: ${text}` : `${WEB_ANSWER_INTRO} about team lead ${inertText(childId)}: ${text}`;
 }
 
 /**
