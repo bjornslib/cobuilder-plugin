@@ -46,6 +46,10 @@ export function sliceHref(workId: string, epicId: string, n: number | string): s
   return routeHref(workId, "build", `epics/${epicId}/${n}`);
 }
 
+export function sliceTrailHref(workId: string, n: number | string): string {
+  return routeHref(workId, "build", `slice/${n}`);
+}
+
 /**
  * The board: the route that names no work item.
  *

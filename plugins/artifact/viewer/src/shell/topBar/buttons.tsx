@@ -1,10 +1,11 @@
-import { LayoutGrid, Moon, SquareKanban, Sun, type LucideIcon } from "lucide-react";
+import { Briefcase, LayoutGrid, Moon, SquareKanban, Sun, type LucideIcon } from "lucide-react";
 
 import { SidebarTrigger } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 
 import { BOARD_HREF } from "../board/address";
 import type { Theme } from "../DiagramTiles";
+import { portfolioHash } from "../portfolio/address";
 
 export const FOCUS_RING = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
 
@@ -88,11 +89,28 @@ function KanbanLink({ current }: { current: boolean }) {
   );
 }
 
-export function BoardButtons({ onOpenWork, kanban }: { onOpenWork: () => void; kanban: boolean }) {
+function PortfolioLink({ current }: { current: boolean }) {
+  const className = cn(ICON_BUTTON_CLASS, current && "bg-accent-wash text-accent-deep");
+  return (
+    <a href={portfolioHash()} aria-label="Portfolios" aria-current={current ? "page" : undefined} title="Portfolios" className={className}>
+      <Briefcase className="size-[18px]" aria-hidden="true" />
+    </a>
+  );
+}
+
+interface BoardButtonsProps {
+  onOpenWork: () => void;
+  kanban: boolean;
+  portfolio: boolean;
+  portfolios: boolean;
+}
+
+export function BoardButtons({ onOpenWork, kanban, portfolio, portfolios }: BoardButtonsProps) {
   return (
     <>
       <WorkBoardButton onOpenWork={onOpenWork} />
       <KanbanLink current={kanban} />
+      {portfolios && <PortfolioLink current={portfolio} />}
     </>
   );
 }

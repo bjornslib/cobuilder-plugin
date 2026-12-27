@@ -30,6 +30,12 @@ export function ScoreChip({ score }: { score: string | null }) {
   );
 }
 
+export const HIDDEN_RUBRIC = "Hidden until the slice closes.";
+
+export function isClosed(slice: SliceEntity): boolean {
+  return slice.state === "completed";
+}
+
 export function SliceStateBadge({ slice }: { slice: SliceEntity }) {
   const tone = slice.state === "completed" ? "good" : "neutral";
   return <StateBadge word={slice.state} tone={tone} gloss="The slice's own state field." />;

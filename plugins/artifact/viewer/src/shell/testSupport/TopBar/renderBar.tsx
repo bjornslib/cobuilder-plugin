@@ -16,14 +16,17 @@ function barIdentity(): Pick<BarState, "workId" | "workName" | "stage" | "supers
   return { workId: "w", workName: "w", stage: "building", supersededBy: null };
 }
 
-function barLists(): Omit<BarState, keyof ReturnType<typeof barIdentity>> {
+function barPages(): Pick<BarState, "kanban" | "portfolio" | "portfolios"> {
+  return { kanban: false, portfolio: false, portfolios: false };
+}
+
+function barLists(): Omit<BarState, keyof ReturnType<typeof barIdentity> | keyof ReturnType<typeof barPages>> {
   return {
     branch: null,
     branches: [],
     supersedes: [],
     ready: true,
     board: false,
-    kanban: false,
     designs: [],
     epics: [],
   };
@@ -42,7 +45,7 @@ function barHandlers(): BarHandlers {
 }
 
 function barProps(): TopBarProps {
-  return { ...barIdentity(), ...barLists(), ...barHandlers() };
+  return { ...barIdentity(), ...barPages(), ...barLists(), ...barHandlers() };
 }
 
 export function renderBar(over: Partial<TopBarProps>) {

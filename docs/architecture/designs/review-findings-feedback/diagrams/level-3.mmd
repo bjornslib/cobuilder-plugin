@@ -1,0 +1,86 @@
+%% ADR-0051 proposal. No pull request exists. Every class below is envisioned in shared/review_findings_lib/.
+%% Field names follow contracts.md: the joined findings record, the review key, and the marks file.
+classDiagram
+    class ReviewKey {
+        <<envisioned>>
+        +habitKey(type, path, line) string
+        +structureKey(finding) string
+        +suffixEqual(keys) list
+    }
+
+    class JoinedFindingsRecord {
+        <<envisioned>>
+        +schema int
+        +commit string
+        +sources map
+        +marks map
+        +findings list
+    }
+
+    class Finding {
+        <<envisioned>>
+        +key string
+        +type string
+        +family string
+        +raw map
+        +file_sha string
+        +judgment Judgment
+        +mark string
+    }
+
+    class Judgment {
+        <<envisioned>>
+        +value string
+        +confidence string
+        +reason string
+        +evidence string
+        +fix string
+        +effort string
+        +group string
+    }
+
+    class MarksFile {
+        <<envisioned>>
+        +schema int
+        +record string
+        +record_commit string
+        +marks map
+    }
+
+    class Join {
+        <<envisioned>>
+        +join(habit, structure, judgments) JoinedFindingsRecord
+    }
+
+    class Render {
+        <<envisioned>>
+        +render(record) string
+        +examples(findings) list
+    }
+
+    class MarksGate {
+        <<envisioned>>
+        +check(record, marks) GateResult
+        +rejectDuplicates(pairs) map
+    }
+
+    class GateResult {
+        <<envisioned>>
+        +ok bool
+        +applied int
+        +stale list
+        +warnings list
+    }
+
+    JoinedFindingsRecord *-- Finding : holds
+    Finding *-- Judgment : carries
+    Join ..> ReviewKey : keys each finding with
+    Join ..> JoinedFindingsRecord : writes
+    Render ..> JoinedFindingsRecord : reads
+    MarksGate ..> MarksFile : reads
+    MarksGate ..> JoinedFindingsRecord : writes the marks into
+    MarksGate ..> GateResult : returns
+
+    note for ReviewKey "Envisioned: type, path, and a hash of the source line.<br>A suffix separates equal findings"
+    note for MarksGate "Envisioned: a duplicate key fails, an unknown key or a changed file_sha is stale,<br>and an undecided mark never becomes fix"
+    note for Render "Envisioned: three examples outside a closed list.<br>The list holds every finding of the type"

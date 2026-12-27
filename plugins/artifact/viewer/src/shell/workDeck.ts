@@ -64,8 +64,14 @@ export const LANES: Lane[] = [
   },
 ];
 
-export function laneOf(stage: string): Lane | null {
+export function laneOf(stage: string | null): Lane | null {
+  if (stage === null) return null;
   return LANES.find((lane) => lane.stages.includes(stage)) ?? null;
+}
+
+/** A design with no stage has no lane. The one card lists it, so it never drops out of view. */
+export function unreadDesigns(rows: readonly DesignRow[]): DesignRow[] {
+  return rows.filter((row) => row.design.stage === null);
 }
 
 /**
@@ -112,7 +118,7 @@ export function matches(row: DesignRow, needle: string): boolean {
 
 export function laneRows(lane: Lane, rows: DesignRow[], needle: string): DesignRow[] {
   return rows
-    .filter((row) => lane.stages.includes(row.design.stage))
+    .filter((row) => row.design.stage !== null && lane.stages.includes(row.design.stage))
     .filter((row) => matches(row, needle));
 }
 

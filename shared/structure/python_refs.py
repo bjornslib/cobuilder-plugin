@@ -12,6 +12,7 @@ import tokenize
 from pathlib import Path
 
 from .source import line_text, literal_references, repo_file
+from .source_roots import source_roots
 from .types import Reference
 
 _SHARED_FOLDER = "shared"
@@ -56,7 +57,7 @@ def _import_parts(node: ast.Import | ast.ImportFrom) -> list[tuple[list[str], in
 
 def _resolve(parts: list[str], level: int, folder: str, top: Path) -> str | None:
     """Return the repo file of one module, or None when the module is external."""
-    for base in _bases(folder, level):
+    for base in _bases(folder, level, top):
         stem = "/".join(part for part in (base, *parts) if part)
         for candidate in (f"{stem}.py", f"{stem}/__init__.py"):
             found = repo_file(top, candidate)
@@ -65,15 +66,16 @@ def _resolve(parts: list[str], level: int, folder: str, top: Path) -> str | None
     return None
 
 
-def _bases(folder: str, level: int) -> list[str]:
+def _bases(folder: str, level: int, top: Path) -> list[str]:
     """Return the folders that a module name is tried from.
 
-    An absolute name is tried from the repo top, from the folder of the file, and from
-    the shared folder. The plugin scripts put the shared folder on sys.path. A relative
-    name starts at the folder that its dots reach.
+    An absolute name is tried from the repo top, from the folder of the file, from
+    the shared folder, and from the source roots of the project that holds the file.
+    The plugin scripts put the shared folder on sys.path. A relative name starts at
+    the folder that its dots reach.
     """
     if level == 0:
-        return list(dict.fromkeys(["", folder, _SHARED_FOLDER]))
+        return list(dict.fromkeys(["", folder, _SHARED_FOLDER, *source_roots(folder, top)]))
     parts = folder.split("/") if folder else []
     if level - 1 > len(parts):
         return []

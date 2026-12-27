@@ -6,7 +6,7 @@ import { isDoneSlice } from "./status";
 const DESIGN_STAGES = new Set(["backlog", "decided", "review"]);
 
 export function programPrompt(design: DesignEntity): string | null {
-  if (DESIGN_STAGES.has(design.stage)) return `/architect:design ${design.id}`;
+  if (design.stage !== null && DESIGN_STAGES.has(design.stage)) return `/architect:design ${design.id}`;
   return design.stage === "approved" ? `/implement:start ${design.id}` : null;
 }
 

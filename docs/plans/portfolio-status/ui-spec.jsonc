@@ -1,0 +1,1434 @@
+// ui-spec: portfolio-status
+// Gate 2b, step 3. The three portfolio screens and the unread stage card.
+// Values come from docs/plans/portfolio-status/interaction-design.md and
+// docs/architecture/designs/portfolio-status/contracts.md.
+// Colours map to the viewer's own tokens in plugins/artifact/viewer/src/index.css.
+// No literal colour appears in this file. Each duration is a token that
+// "interactions.timingTokens" declares once, and no component writes a literal value.
+// No mockup exists, so every component reuses an existing viewer component.
+{
+  "metadata": {
+    "name": "PortfolioStatus",
+    "description": "Three read-only screens of the viewer: the list of portfolios, one portfolio page, and the portfolio scope of the Kanban board. They read the entity portfolio of data/index.json and compute no state.",
+    "routes": [
+      "#/portfolio",
+      "#/portfolio/<name>",
+      "#/board?portfolio=<name>"
+    ],
+    "version": "1.0",
+    "source": {
+      "tool": "ContractsAndExistingComponents",
+      "hasHtmlCss": false,
+      "decisions": [
+        "docs/architecture/designs/portfolio-status/contracts.md",
+        "ADR-0055",
+        "ADR-0050"
+      ],
+      "mockup": null,
+      "note": "No mockup exists. The engineer supplied no design image. Every component reuses an existing viewer component, so this file adds no visual style."
+    }
+  },
+  "layout": {
+    "type": "page",
+    "structure": {
+      "container": "flex h-full min-h-0 min-w-0 flex-col bg-ground",
+      "headingBand": "flex min-h-14 shrink-0 items-center gap-3 px-4 py-1.5 bg-band text-band-ink",
+      "pageBody": "flex min-w-0 flex-col gap-4 px-4 py-3",
+      "boardRegion": "relative flex min-h-0 min-w-0 flex-1 flex-col",
+      "columnRow": "flex min-h-0 min-w-0 flex-1 gap-3 overflow-x-auto overflow-y-clip px-4 py-3"
+    },
+    "reuses": [
+      "plugins/artifact/viewer/src/shell/board/headingBand.tsx",
+      "plugins/artifact/viewer/src/shell/board/columns.tsx",
+      "plugins/artifact/viewer/src/shell/board/epicCard.tsx",
+      "plugins/artifact/viewer/src/shell/atoms/chips.tsx",
+      "plugins/artifact/viewer/src/shell/atoms/Panel.tsx"
+    ],
+    "responsive": {
+      "sm": "The page stacks. The board row scrolls sideways inside its own region.",
+      "md": "The page stacks in one column. The board row scrolls sideways when the pane is narrower than the five columns.",
+      "lg": "The board shows five columns, each at least 176 px wide, at 1280 by 800.",
+      "xl": "The page keeps one column of panels."
+    }
+  },
+  "sections": [
+    {
+      "id": "portfolio-list",
+      "description": "The list of portfolios",
+      "route": "#/portfolio",
+      "components": [
+        "PortfolioListPage",
+        "PortfolioListRow"
+      ]
+    },
+    {
+      "id": "portfolio-page",
+      "description": "One portfolio",
+      "route": "#/portfolio/<name>",
+      "components": [
+        "PortfolioPage",
+        "EvidenceHeader",
+        "MemberTable",
+        "EpicRow",
+        "DriftLine",
+        "UnreadStageCard"
+      ]
+    },
+    {
+      "id": "portfolio-board",
+      "description": "The scoped Kanban board",
+      "route": "#/board?portfolio=<name>",
+      "components": [
+        "PortfolioColumn",
+        "PortfolioEpicCard",
+        "MarkChip",
+        "EvidenceHeader"
+      ]
+    },
+    {
+      "id": "top-bar",
+      "description": "The link to the list",
+      "components": [
+        "PortfolioLink"
+      ]
+    }
+  ],
+  "components": [
+    {
+      "name": "PortfolioLink",
+      "description": "The top bar icon link to #/portfolio. It renders only when the index holds a portfolio.",
+      "source": "existing: KanbanLink of shell/topBar/buttons.tsx",
+      "structure": {
+        "link": "inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line bg-surface text-ink-mid",
+        "current": "bg-accent-wash text-accent-deep",
+        "icon": "size-[18px]"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false,
+            "note": "not applicable, a link"
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "timerArming": null
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false,
+            "note": "not applicable, the link is absent when no portfolio exists"
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "PortfolioListRow",
+      "description": "One row of the list. One link with a stretched hit target.",
+      "source": "existing: the list rows of the viewer",
+      "structure": {
+        "row": "relative flex flex-col gap-1 rounded-lg border border-line-soft bg-surface px-3 py-2",
+        "title": "font-mono text-[13px] font-bold text-ink",
+        "outcome": "font-serif text-[13px] text-ink-mid",
+        "target": "absolute inset-0 after:absolute after:inset-0 after:content-['']"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "timerArming": null
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "timerArming": null,
+            "note": "the status chip reads invalid and the row shows the reason"
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "PortfolioListPage",
+      "description": "The list screen.",
+      "source": "existing: the shell pane",
+      "structure": {
+        "body": "flex min-w-0 flex-col gap-3 px-4 py-3"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "timerArming": null,
+            "note": "the shell loading state"
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "timerArming": null,
+            "note": "No portfolio file exists in docs/architecture/portfolios."
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "PortfolioPage",
+      "description": "The page of one portfolio.",
+      "source": "existing: Panel and table of the viewer",
+      "structure": {
+        "body": "flex min-w-0 flex-col gap-4 px-4 py-3"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "timerArming": null,
+            "note": "the shell loading state"
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "timerArming": null,
+            "note": "status invalid: the reason replaces the counts and the rows"
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "timerArming": null,
+            "note": "not applicable"
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "EvidenceHeader",
+      "description": "The evidence line and the repair steps.",
+      "source": "existing: a note line of the viewer",
+      "structure": {
+        "line": "font-mono text-[12px] text-ink-mid",
+        "steps": "m-0 list-decimal pl-5 font-serif text-[13px] text-ink-mid"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "timerArming": null,
+            "note": "tracker unreadable: the line says so and the repair steps show"
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "timerArming": null,
+            "note": "no evidence file: Merged pull requests: no evidence file"
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "MemberTable",
+      "description": "One member head with its epic rows. The head toggles the rows.",
+      "source": "existing: collapsible of components/ui/collapsible.tsx",
+      "structure": {
+        "head": "flex w-full cursor-pointer items-center gap-2 border-b border-line px-2 py-1.5 text-left font-mono text-[12.5px] text-ink",
+        "rows": "flex flex-col"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "timerArming": null
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "timerArming": null,
+            "note": "collapsed: aria-expanded false"
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "timerArming": null,
+            "note": "a member warning shows under the head"
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "timerArming": null,
+            "note": "No epic is counted for this member."
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "EpicRow",
+      "description": "One epic of a member. It links to the epic page.",
+      "source": "existing: row links of the viewer",
+      "structure": {
+        "row": "relative flex items-baseline gap-2 px-2 py-1.5",
+        "label": "min-w-0 truncate font-mono text-[12px] font-semibold text-ink",
+        "state": "inline-flex items-center gap-1 rounded px-1.5 py-px font-mono text-[10.5px]"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "timerArming": null
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "timerArming": null,
+            "note": "no epic page: no link and a title that says why"
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "DriftLine",
+      "description": "One drift line with its repair command and a copy button.",
+      "source": "existing: copy button of shell/board/notice.tsx",
+      "structure": {
+        "line": "flex items-center gap-2 px-2 py-1 font-mono text-[11.5px] text-ink-mid",
+        "command": "font-mono text-[11.5px] text-ink"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "timerArming": null
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "timerArming": {
+              "starts": "on the copy press",
+              "resets": "after --hold-ack"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "PortfolioColumn",
+      "description": "A status column of the scoped board. The last two are Unknown and Cut.",
+      "source": "existing: the column of shell/board/columns.tsx",
+      "structure": {
+        "column": "flex min-w-[176px] min-h-0 flex-1 basis-0 flex-col rounded-lg border border-line bg-surface-2",
+        "head": "flex h-10 shrink-0 items-center gap-1.5 overflow-clip rounded-t-lg border-b border-line bg-surface px-2.5",
+        "badgeUnknown": "text-ink-dim",
+        "badgeCut": "border-dashed border-line text-ink-dim"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "timerArming": null,
+            "note": "the Hide button is disabled on the last visible column"
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "timerArming": null,
+            "note": "No epic is unknown. No epic is cut."
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "PortfolioEpicCard",
+      "description": "An epic card with a member tag, a status pill, mark chips, and an expandable slice list.",
+      "source": "existing: EpicCard of shell/board/epicCard.tsx",
+      "structure": {
+        "card": "overflow-clip rounded-lg border border-l-[3px] border-line-soft bg-surface shadow-card",
+        "memberTag": "font-mono text-[10.5px] text-ink-dim",
+        "pips": "m-0 flex w-full cursor-pointer items-center gap-2 border-t border-dashed border-line px-2 py-1.5 text-left font-mono text-[10.5px] text-ink-dim"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "timerArming": null
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "timerArming": null,
+            "note": "the slice list is expanded"
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "timerArming": null,
+            "note": "an epic with no slice shows no pips row"
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "timerArming": {
+              "starts": "on the pips toggle press",
+              "resets": "after --motion-panel"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "MarkChip",
+      "description": "A label for one mark. It holds no control.",
+      "source": "existing: Chip of shell/atoms/chips.tsx",
+      "structure": {
+        "chip": "inline-flex items-center rounded border border-line bg-surface-2 px-1.5 py-px font-mono text-[10px] text-ink-mid"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "UnreadStageCard",
+      "description": "One card that lists the designs with no stage. It holds no control.",
+      "source": "existing: the No program card of shell/board/noProgramCard.tsx",
+      "structure": {
+        "card": "flex h-11 items-center gap-2.5 rounded-lg border border-l-2 border-dashed border-line border-l-ink-faint bg-surface px-3"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "timerArming": null,
+            "applicable": false
+          }
+        ]
+      }
+    }
+  ],
+  "colors": {
+    "ground": {
+      "usage": "Page background",
+      "token": "bg-ground"
+    },
+    "surface": {
+      "usage": "Cards, rows, and the column head",
+      "token": "bg-surface"
+    },
+    "surface2": {
+      "usage": "Column body, chip, hover",
+      "token": "bg-surface-2"
+    },
+    "ink": {
+      "usage": "Primary text",
+      "token": "text-ink"
+    },
+    "inkMid": {
+      "usage": "Secondary text",
+      "token": "text-ink-mid"
+    },
+    "inkDim": {
+      "usage": "Tags, counts, Unknown and Cut badges",
+      "token": "text-ink-dim"
+    },
+    "line": {
+      "usage": "Borders",
+      "token": "border-line"
+    },
+    "accentWash": {
+      "usage": "Selected link",
+      "token": "bg-accent-wash text-accent-deep"
+    },
+    "good": {
+      "usage": "Done pill",
+      "token": "bg-good-wash text-good"
+    },
+    "warn": {
+      "usage": "In progress pill",
+      "token": "bg-warn-wash text-warn"
+    }
+  },
+  "typography": {
+    "headings": {
+      "h1": "font-mono text-[15px] font-bold text-band-ink",
+      "h2": "font-mono text-[13px] font-bold text-ink"
+    },
+    "body": {
+      "default": "font-serif text-[13px] text-ink-mid",
+      "small": "font-mono text-[11.5px] text-ink-dim",
+      "label": "font-mono text-[10.5px] tracking-[0.04em] text-ink-dim"
+    },
+    "special": {
+      "count": "font-mono text-[11.5px] tabular-nums text-ink-dim"
+    }
+  },
+  "interactions": {
+    "stateClasses": {
+      "default": "bg-surface text-ink",
+      "hover": "hover:bg-surface-2",
+      "focusVisible": "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+      "pressed": "active:bg-surface-3",
+      "selected": "bg-accent-wash text-accent-deep",
+      "disabled": "disabled:cursor-not-allowed disabled:opacity-45",
+      "loading": "animate-pulse motion-reduce:animate-none bg-surface-3",
+      "error": "border-warn text-warn",
+      "empty": "border-dashed border-line text-ink-dim",
+      "transient": "transition-colors"
+    },
+    "transitions": [
+      {
+        "trigger": "press the top bar link",
+        "from": "any screen",
+        "to": "list",
+        "durationToken": null,
+        "easing": null,
+        "guard": "the index holds a portfolio",
+        "reset": "press back"
+      },
+      {
+        "trigger": "press a list row",
+        "from": "list",
+        "to": "page",
+        "durationToken": null,
+        "easing": null,
+        "guard": null,
+        "reset": "press back"
+      },
+      {
+        "trigger": "press an epic row",
+        "from": "page",
+        "to": "epic page",
+        "durationToken": null,
+        "easing": null,
+        "guard": "the member has a design",
+        "reset": "press back"
+      },
+      {
+        "trigger": "press the board link",
+        "from": "page",
+        "to": "scoped board",
+        "durationToken": null,
+        "easing": null,
+        "guard": "status is ok",
+        "reset": "press back"
+      },
+      {
+        "trigger": "press the pips toggle",
+        "from": "collapsed",
+        "to": "expanded",
+        "durationToken": "--motion-panel",
+        "easing": "var(--ease)",
+        "guard": null,
+        "reset": "a second press"
+      },
+      {
+        "trigger": "press the member head",
+        "from": "expanded",
+        "to": "collapsed",
+        "durationToken": "--motion-panel",
+        "easing": "var(--ease)",
+        "guard": null,
+        "reset": "a second press"
+      },
+      {
+        "trigger": "press Hide on a column",
+        "from": "column",
+        "to": "rail",
+        "durationToken": "--motion-panel",
+        "easing": "var(--ease)",
+        "guard": "the column is not the last visible column",
+        "reset": "press the rail"
+      },
+      {
+        "trigger": "press the Cards switch",
+        "from": "epics",
+        "to": "slices",
+        "durationToken": "--motion-panel",
+        "easing": "var(--ease)",
+        "guard": null,
+        "reset": "press the switch again"
+      },
+      {
+        "trigger": "press the copy button of a repair command",
+        "from": "default",
+        "to": "notice shown",
+        "durationToken": "--motion-notice",
+        "easing": "var(--ease)",
+        "guard": null,
+        "reset": "after --hold-ack"
+      }
+    ],
+    "visibility": [
+      {
+        "control": "PortfolioLink",
+        "rendersWhen": "the index holds at least one portfolio",
+        "removedWhen": "the index holds none"
+      },
+      {
+        "control": "EvidenceHeader repair steps",
+        "rendersWhen": "evidence.tracker is unreadable or none",
+        "removedWhen": "evidence.tracker is ok"
+      },
+      {
+        "control": "DriftLine list",
+        "rendersWhen": "drift holds a line",
+        "removedWhen": "drift is empty"
+      },
+      {
+        "control": "Left list",
+        "rendersWhen": "a member has a left value",
+        "removedWhen": "no member has one"
+      },
+      {
+        "control": "Programs in no portfolio",
+        "rendersWhen": "a program belongs to no portfolio",
+        "removedWhen": "every program belongs to one"
+      },
+      {
+        "control": "EpicRow link",
+        "rendersWhen": "the index holds a design with the member id",
+        "removedWhen": "the member is a plan folder with no design"
+      },
+      {
+        "control": "UnreadStageCard",
+        "rendersWhen": "a design has stage null",
+        "removedWhen": "no design has a null stage"
+      },
+      {
+        "control": "PortfolioColumn Unknown and Cut",
+        "rendersWhen": "always, on the scoped board",
+        "removedWhen": "never, the Hide button collapses a column to a rail"
+      },
+      {
+        "control": "DriftLine copy button",
+        "rendersWhen": "the line holds a repair command",
+        "removedWhen": "the line holds none"
+      }
+    ],
+    "defaults": {
+      "screenOnPortfolioAddress": "list",
+      "boardScope": "program board",
+      "cards": "epics",
+      "hide": "none on the scoped board",
+      "member": "every member",
+      "q": "",
+      "epicCardSliceList": "collapsed",
+      "memberRows": "expanded",
+      "portfolioLink": "absent when the index holds no portfolio",
+      "theme": "light"
+    },
+    "timingTokens": {
+      "--motion-hover": "150ms",
+      "--motion-panel": "180ms",
+      "--motion-notice": "140ms",
+      "--hold-ack": "1800ms",
+      "--motion-skeleton": "2000ms"
+    },
+    "layering": {
+      "chrome": {
+        "token": "--layer-fixed",
+        "surfaces": [
+          "TopBar"
+        ],
+        "collisionRule": "yields to any panel or dialog"
+      },
+      "raised": {
+        "token": "--layer-raised",
+        "surfaces": [
+          "Column head"
+        ],
+        "collisionRule": "cards scroll under a head, never over it"
+      },
+      "panel": {
+        "token": "--layer-panel",
+        "surfaces": [
+          "Copy notice"
+        ],
+        "collisionRule": "floats over the top right corner of the pane"
+      },
+      "modal": {
+        "token": "--layer-modal",
+        "surfaces": [
+          "Work drawer"
+        ],
+        "collisionRule": "above the page, the board, and the notice"
+      }
+    },
+    "hitTargets": [
+      {
+        "control": "PortfolioLink",
+        "eventElement": "the a element",
+        "clickableBounds": "the 44 px icon button",
+        "ancestorPointerEvents": "auto",
+        "restorePointerEvents": null
+      },
+      {
+        "control": "PortfolioListRow",
+        "eventElement": "the row link, stretched by ::after",
+        "clickableBounds": "the whole row",
+        "ancestorPointerEvents": "auto",
+        "restorePointerEvents": null
+      },
+      {
+        "control": "MemberTable head",
+        "eventElement": "the button",
+        "clickableBounds": "the whole head",
+        "ancestorPointerEvents": "auto",
+        "restorePointerEvents": null
+      },
+      {
+        "control": "EpicRow",
+        "eventElement": "the row link",
+        "clickableBounds": "the whole row",
+        "ancestorPointerEvents": "auto",
+        "restorePointerEvents": null
+      },
+      {
+        "control": "PortfolioEpicCard head",
+        "eventElement": "the head link, stretched over the head only",
+        "clickableBounds": "the head block, not the pips row",
+        "ancestorPointerEvents": "auto",
+        "restorePointerEvents": null
+      },
+      {
+        "control": "DriftLine copy button",
+        "eventElement": "the button, 32 by 32 px",
+        "clickableBounds": "the button box",
+        "ancestorPointerEvents": "auto",
+        "restorePointerEvents": "auto"
+      },
+      {
+        "control": "Hide button",
+        "eventElement": "the button, 28 px tall",
+        "clickableBounds": "the button box",
+        "ancestorPointerEvents": "auto",
+        "restorePointerEvents": null
+      }
+    ],
+    "scrollOwnership": [
+      {
+        "region": "the pane on the list and the page",
+        "owner": "the pane, vertically",
+        "other": "the page grows inside the pane",
+        "overflow": "auto"
+      },
+      {
+        "region": "the pane on the scoped board",
+        "owner": "nothing",
+        "other": "the board fits the pane",
+        "overflow": "clip"
+      },
+      {
+        "region": "each board column body",
+        "owner": "the column, vertically",
+        "other": "the column head stays still",
+        "overflow": "auto"
+      },
+      {
+        "region": "the board row",
+        "owner": "the row, horizontally, when the pane is narrow",
+        "other": "the page never scrolls sideways",
+        "overflow": "auto"
+      },
+      {
+        "region": "the card root and the column head",
+        "owner": "nothing",
+        "other": "the clip keeps the radius and claims no gesture",
+        "overflow": "clip"
+      },
+      {
+        "region": "the Work drawer",
+        "owner": "the drawer",
+        "other": "the page or the board behind does not scroll",
+        "overflow": "auto"
+      }
+    ]
+  },
+  "accessibility": {
+    "landmarks": {
+      "main": "the shell pane",
+      "navigation": "the top bar"
+    },
+    "labels": {
+      "portfolioLink": "aria-label='Portfolios'",
+      "memberHead": "aria-expanded",
+      "copyNotice": "role='status'"
+    },
+    "keyboard": {
+      "focusOrder": "top bar, heading band, command row, then page links or columns in reading order",
+      "escapeClose": "Escape closes the copy notice"
+    },
+    "screenReader": {
+      "headings": "one h1 for the portfolio title and one h2 for each member",
+      "loadingAnnounce": "aria-busy='true' during loading"
+    },
+    "colourIndependence": "Each state word shows as text. Planned, In progress, and Done keep their shape glyph. Unknown and Cut carry the column word. Each mark is a text chip."
+  },
+  "stateManagement": {
+    "required": false,
+    "note": "The address holds the view state. The shell hook useHashRoute reads it, and no store is added."
+  }
+}

@@ -23,7 +23,8 @@ Artifact key names (stable, used in --json output):
                  current. Run migrate_bundle.py to fix "missing"/"stale".
     design.stage - every design in data/index.json carries a stage in
                  _bundle_meta.DESIGN_STAGES. "invalid:<id>=<stage>,..." names
-                 the designs that no Work board lane shows. Absent when
+                 the designs that no Work board lane shows. "unread:<id>,..." names
+                 the designs with a null stage and stage_source "unread". Absent when
                  index.json is absent. Required, never optional.
     prose.budget - no authored field in data/designs.js or data/story.json is over
                  twice its word cap in prose_budget.py (the ceiling). "over:<n> <first
@@ -279,7 +280,8 @@ def check_designs(bundle_dir: Path) -> str:
 def check_design_stages(bundle_dir: Path) -> str | None:
     """"ok" when every design in data/index.json carries a stage that a Work board
     lane reads. "invalid:<id>=<stage>,..." names each design that does not, because
-    such a design appears in no lane. None when index.json is absent or unreadable,
+    such a design appears in no lane. "unread:<id>,..." names each design with a null
+    stage and a stage_source of "unread", because the tracker could not be read. None when index.json is absent or unreadable,
     so a fixture without an index keeps passing. Unlike `designs`, this key is
     required: a hidden design is a defect, not a missing optional projection."""
     path = bundle_dir / "data" / "index.json"
@@ -287,8 +289,15 @@ def check_design_stages(bundle_dir: Path) -> str | None:
         designs = json.loads(path.read_text())["entities"]["design"]
     except (OSError, json.JSONDecodeError, KeyError, TypeError):
         return None
-    bad = [f"{d.get('id')}={d.get('stage')}" for d in designs if d.get("stage") not in DESIGN_STAGES]
-    return "ok" if not bad else "invalid:" + ",".join(bad)
+    unread = [d.get("id") for d in designs if d.get("stage") is None and d.get("stage_source") == "unread"]
+    bad = [
+        f"{d.get('id')}={d.get('stage')}"
+        for d in designs
+        if d.get("stage") not in DESIGN_STAGES and d.get("id") not in unread
+    ]
+    if bad:
+        return "invalid:" + ",".join(bad)
+    return "unread:" + ",".join(unread) if unread else "ok"
 
 
 def check_prose_budget(bundle_dir: Path, story: dict | None) -> tuple[str, str]:
@@ -443,7 +452,12 @@ def check_pr(bundle_dir: Path, story: dict | None, adrs: dict | None, pr_num: in
 
 
 def all_ok(results: dict[str, str], optional_prefixes: tuple[str, ...] = ()) -> bool:
-    return all(v == "ok" for k, v in results.items() if not k.startswith(optional_prefixes))
+    # An unread design is named, not invalid, so "unread:<ids>" passes. "invalid:" fails.
+    return all(
+        v == "ok" or (k == "design.stage" and v.startswith("unread:"))
+        for k, v in results.items()
+        if not k.startswith(optional_prefixes)
+    )
 
 
 def main() -> None:

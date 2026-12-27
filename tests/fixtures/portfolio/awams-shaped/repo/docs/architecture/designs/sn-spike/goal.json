@@ -1,0 +1,13 @@
+{
+  "name": "sn-spike",
+  "title": "sn-spike",
+  "outcome": "The outcome of sn-spike.",
+  "stage": "superseded",
+  "epics": [
+    {
+      "id": "E1",
+      "slug": "sn-spike-one",
+      "outcome": "The outcome of sn-spike E1."
+    }
+  ]
+}

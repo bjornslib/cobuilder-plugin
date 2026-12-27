@@ -1,6 +1,7 @@
 import type { DesignRecord, DesignRecords } from "@/data/bundle";
 import { TrackerChips } from "@/components/work/TrackerChips";
 import { StageBadge } from "@/components/work/StageBadge";
+import { stageWord } from "@/data/stageWord";
 import type { DesignRow, EpicEntity } from "@/data/types";
 
 import { routeHref } from "../model";
@@ -30,7 +31,7 @@ function PaneTitle({ design }: { design: Design }) {
       <h3 className="m-0 min-w-0 font-mono text-[18px] leading-tight font-bold tracking-[-0.02em] break-words">
         {design.name}
       </h3>
-      <StageBadge stage={design.stage} className="shrink-0" />
+      <StageBadge stage={stageWord(design)} className="shrink-0" />
     </div>
   );
 }

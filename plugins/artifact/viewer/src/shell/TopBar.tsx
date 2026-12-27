@@ -23,8 +23,8 @@ export function TopBar(bar: TopBarProps) {
   return (
     <header className={BAR_CLASS} style={{ zIndex: "var(--layer-fixed)" }}>
       <SkipLink paneId={bar.paneId} />
-      {!bar.kanban && <MobileTrigger />}
-      <BoardButtons onOpenWork={bar.onOpenWork} kanban={bar.kanban} />
+      {!bar.kanban && !bar.portfolio && <MobileTrigger />}
+      <BoardButtons onOpenWork={bar.onOpenWork} kanban={bar.kanban} portfolio={bar.portfolio} portfolios={bar.portfolios} />
       <Switcher bar={bar} />
       <StatusRow bar={bar} />
       <ThemeToggle theme={bar.theme} onToggleTheme={bar.onToggleTheme} />

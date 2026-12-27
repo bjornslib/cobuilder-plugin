@@ -1,0 +1,75 @@
+{
+  "stage": "design",
+  "verdict": "concerns",
+  "risk_tier": "medium",
+  "regret_risk": "The team lives with one more record beside habit-smells.json and structure-findings.json, and with a page script that has its own tests. If the keys fail across scans, a person marks the same findings again each run. The gate then reports many stale marks, and the process loses trust.",
+  "summary": "The design adds a findings record, a stable key, a gate, and a per-type block with a marks control in the technical report. It leaves the score unchanged and writes no tracker state. Two points stay open: key stability across scans, and the clipboard call from a file.",
+  "constraint_introduced": "A mark or a judgment never changes the review score. The backlog step reads a mark only after the gate checks it against the record.",
+  "findings": [
+    {
+      "kind": "prediction",
+      "id": "F1",
+      "severity": "info",
+      "title": "The problem belongs in architect review mode",
+      "detail": "Steps 11 and 12 of review mode already write the Mechanical smells and Structure sections. The new block replaces the top-10 rule for those two sections and adds no new mode.",
+      "cites": [
+        "ADR-0038",
+        "ADR-0049",
+        "district: skills"
+      ]
+    },
+    {
+      "kind": "prediction",
+      "id": "F2",
+      "severity": "warning",
+      "title": "The design must amend the group rule of ADR-0038",
+      "detail": "ADR-0038 says a large group shows one count and the top 10 files. The new block shows three examples and a closed full list. The amendment keeps the count and the score rule, and it replaces the display rule.",
+      "cites": [
+        "ADR-0038"
+      ]
+    },
+    {
+      "kind": "prediction",
+      "id": "F3",
+      "severity": "warning",
+      "title": "Habit findings need a stable key",
+      "detail": "The scan gives positions as ids. A key from the type, the file, and the hash of the source line fixes this, and a suffix #n separates equal findings. Structure findings keep their own key.",
+      "cites": [
+        "ADR-0049",
+        "ADR-0046"
+      ]
+    },
+    {
+      "kind": "prediction",
+      "id": "F4",
+      "severity": "info",
+      "title": "A script moves data and never writes a judgment",
+      "detail": "The join, render, and gate commands read records and write records and HTML. Sub agents and the person write judgments. This keeps principle 2.",
+      "cites": [
+        "boundary: shared"
+      ]
+    },
+    {
+      "kind": "prediction",
+      "id": "F5",
+      "severity": "warning",
+      "title": "The new script must stay inside the habit limits",
+      "detail": "habit_smells.py already has 214 lines. The join, the key, the render, and the gate go in separate files of 200 lines or fewer under shared/, with standard-library imports only.",
+      "cites": [
+        "boundary: shared",
+        "ADR-0046"
+      ]
+    },
+    {
+      "kind": "prediction",
+      "id": "F6",
+      "severity": "info",
+      "title": "No pattern duplicates this design",
+      "detail": "habit-smells created the section and trend tags. No design shows examples, judgments, or marks. The ledger holds comments, not verdicts, so it is not a reuse.",
+      "cites": [
+        "ADR-0038",
+        "district: shared"
+      ]
+    }
+  ]
+}

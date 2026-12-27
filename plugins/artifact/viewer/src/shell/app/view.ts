@@ -8,7 +8,7 @@ import type { ShellState } from "./useShellState";
 
 function programKeyOf(section: SectionKey, sub: string | null): PagedLevelKey | null {
   if (!isPaged(section)) return null;
-  return section === "build" && (sub === "rubrics" || sub === "plan") ? null : section;
+  return section === "build" && (sub === "rubrics" || sub === "plan" || sub === "slice") ? null : section;
 }
 
 function pagedLevelOf(levels: ShellState["levels"], key: PagedLevelKey | null): LevelState | null {
