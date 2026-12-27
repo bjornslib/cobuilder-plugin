@@ -1,5 +1,7 @@
 # How a team lead is restored and resumed
 
+The slice numbers in this note are those of the removed plan, not those of `04-slices.md`.
+
 This note explains Gates 2 and 3 for epic E1. Nothing in it is built yet. The
 diagrams are in `diagrams/`.
 

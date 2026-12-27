@@ -90,7 +90,7 @@
     {
       "id": "E8",
       "slug": "lead-isolation",
-      "outcome": "No team lead can read a secret of another, reach the page, or make the host read a file for it. The safe session read sits here."
+      "outcome": "No team lead can read a secret of another or make the host read a file for it. The safe session read sits here."
     }
   ],
   "supersedes": null,

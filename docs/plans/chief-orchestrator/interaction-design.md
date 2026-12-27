@@ -56,11 +56,18 @@ The address fragment holds the target. New forms are `#orc=<name>` and
 |---|---|---|
 | Orchestrator | name, kind, goal, busy, open items, spend, target, next check | `GET /api/state` |
 | Inbox entry | list, kind, source, level, time, text, due, reminder | `GET /api/inbox` |
-| Start card | number, name, goal, repo, token name, secret names, both models, hash | `GET /api/inbox` |
+| Start card | number, name, goal, repo, secret names, both models, hash | `GET /api/state`, and `GET /api/inbox` from slice 12 |
 | Team lead | childId, owner, task, state, open items, spend, target | `GET /api/state` |
 | Board thread | as today, for one orchestrator | `GET /api/board` |
 
 A team lead belongs to one orchestrator. An entry comes from one record.
+
+With a repo, the secret names of a card include `GITHUB_PERSONAL_ACCESS_TOKEN`.
+Code derives it, as the launch of a repo job does today. It is no stored field.
+
+Slice 2 adds the orchestrator list to the left column, above the team leads. It has
+no selection before slice 11. Until slice 12, an open card shows in the item pane
+(`digest_pane.js`) for each chosen team lead.
 
 ### 2.3 Declared Defaults
 
@@ -153,7 +160,7 @@ A `decide` entry that shows each name before its Confirm button.
 
 | State | Visual treatment | Initial | Timer arming |
 |---|---|---|---|
-| `default` | Name, goal, repo, token name, secret names, both models, cost target field. | Yes | Not applicable. |
+| `default` | Name, goal, repo, secret names, both models, cost target field. | Yes | Not applicable. |
 | `hover` | Not applicable. | No | Not applicable. |
 | `focus-visible` | 2 px ring in `--ring`, 2 px offset. | No | Not applicable. |
 | `pressed` | Not applicable. | No | Not applicable. |
@@ -251,7 +258,8 @@ The orchestrator whose board or conversation the view shows.
 
 #### StopButton
 
-"Stop <name>" under the selected co-orchestrator.
+"Stop <name>" below the row of each open co-orchestrator, outside the row button. It
+needs no selection.
 
 | State | Visual treatment | Initial | Timer arming |
 |---|---|---|---|
@@ -276,7 +284,8 @@ The orchestrator whose board or conversation the view shows.
 | Answer box | You press Answer | Escape, or the host takes the answer |
 | "Mark read" | The entry is in Read | It moves out |
 | "Later" | The entry is open | It closes |
-| Stop button | A co-orchestrator is chosen | The chief is chosen |
+| Stop button | The row is an open co-orchestrator | The row is the chief, or it closes |
+| Answer and Dismiss on a stuck item | A `stuck` item is open | The item closes |
 | "Some spend is not counted" | A source is not counted | All are counted |
 | "Not enforced yet" | A target is set before slice 21 | Slice 21 |
 
@@ -357,8 +366,8 @@ Line 1: `<orchestrator> · <team lead>`, kind, level, time. Then the text, at mo
 
 ### 6.2 Start card
 
-The rows come in this order: name, goal, repo, token, secrets, orchestrator
-model, team lead model, cost target, then Confirm and Reject.
+The rows come in this order: name, goal, repo, secrets, orchestrator model, team
+lead model, cost target, then Confirm and Reject.
 
 ### 6.3 Orchestrator row
 

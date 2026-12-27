@@ -91,7 +91,8 @@ for `ssh:`.
 test and then a `cat` is not enough, because the team lead can swap the file
 between them. `priority read` reads a copy under `<jobsRoot>/.host/<childId>/`,
 which no sandbox binds. A team lead cannot replace its session folder, because
-the sandbox mounts it.
+the sandbox mounts it. When a read fails, the sent-once check sends nothing, and
+the reply says why. The catch-up then marks no steer lost.
 
 **Page socket.** Board slice 38 puts the web page on a Unix socket that no
 sandbox mounts, so this epic does not plan it. If board slice 38 did not build it,
@@ -116,7 +117,7 @@ board slice 36 states it too.
 | Slice | Test files | What they assert |
 |---|---|---|
 | 3 | `repo_workspace/repo_clone_isolation.test.ts` | Real git and real `bwrap`. A hook and a `core.hooksPath` of job A do not run in job B. No lead argv holds the mirror. A push goes to the GitHub URL |
-| 4 | `workspace_inspection/workspace_inspection_tool.test.ts`, `web_page_host_sandbox.test.ts`, `web_gateway_socket.test.ts`, `priority-dev/tests/tools/test_studio_host.py`, a studio run | A rewritten header changes no bind. A start over ssh with no sandbox fails with the reason. No sandbox holds the socket, no port listens, and the laptop opens the page |
+| 4 | `workspace_inspection/workspace_inspection_tool.test.ts`, `web_page_host_sandbox.test.ts`, a studio run | A rewritten header changes no bind. A start over ssh with no sandbox fails with the reason |
 | 5 | `stop_delivery/session_read.test.ts` | Real programs. A link, a pipe, and a swap read nothing |
 | 6 | `team_lead_registry/old_records.test.ts` | A seeded old record starts with no name. A press restart does the same. One message, also after a second restart |
 

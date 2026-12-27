@@ -48,7 +48,9 @@ startConfirmedJob(job: ConfirmedJob): Promise<{ childId: string; sessionFile: st
 
 **Parse.** `version`, `name`, and `goal` are required. An unknown field fails, at
 any level. `name` passes `checkLeadName` of `team_lead_registry/lead_names.ts`, so
-it takes 1 to 32 characters. A taken or reserved name gets a number, as today. `goal` holds no `secret:`, `repo:`, or `Check:` line. A control or
+it takes 1 to 32 characters. A taken or reserved name gets a number, as today.
+`goal` holds no `secret:` or `repo:` word anywhere, and no line that starts with
+`Check:`. A control or
 format character fails. A message names the field and line, and never quotes a
 value.
 

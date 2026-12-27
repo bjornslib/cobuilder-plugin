@@ -6,7 +6,10 @@ treats board slices 26 to 38 as done.
 
 Test command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`
 
-Rubrics path: `.cobuilder/rubrics/chief-orchestrator/`. This plan holds no rubric.
+Rubrics path: `.cobuilder/rubrics/chief-orchestrator/`.
+
+Each live run writes `docs/plans/chief-orchestrator/live/slice-N-record.md`. A record
+holds no key, token, or secret value.
 
 ## Rests on work that is not built
 
@@ -33,7 +36,7 @@ Slice 21 needs 8 and 21. Slice 25 needs 8. Slice 26 needs 10.
 | 3 | `chief-orchestrator/C1` | **A co-orchestrator runs its own team lead** | Its team lead gets the card names only. Its stops, items, and blockers reach it, not the chief. A name that your message lacks waits for your press. No orchestrator steers the lead of another. | - | pending |
 | 4 | `chief-orchestrator/C1` | **After a studio start, every orchestrator comes back** | In a live stop and start, each open co-orchestrator returns with its prompt, tools, and team leads. A steer wakes its own lead, which keeps its Pi packages. | - | pending |
 | 5 | `chief-orchestrator/C1` | **A studio report measures several orchestrators** | A record of a live run states the answer time, load, and memory with the chief, five co-orchestrators, and one team lead each. It says what failed. | - | pending |
-| 6 | `chief-orchestrator/C1` | **You stop a co-orchestrator** | One press stops its turn and its team leads, closes its items, and frees its place. No later press, steer, or start of the studio runs them again. | - | pending |
+| 6 | `chief-orchestrator/C1` | **You stop a co-orchestrator** | Stop, then its confirm row, stops its turn and its team leads, closes its items, and frees its place. No later press, steer, or start of the studio runs them again. | - | pending |
 | 7 | `chief-orchestrator/C1` | **You confirm a start card on Telegram** | The card arrives with its names and a code, in the chat that started the turn or your all-jobs chat. Your `/confirm` starts it once. A forwarded or bot `/confirm` starts nothing. | - | pending |
 | | **`chief-orchestrator/C2` - Board targets.** Orchestrators address each other and each other's team leads on the Board. | | | | |
 | 8 | `chief-orchestrator/C2` | **Orchestrators post to each other and each wakes once** | In a live run, a post each way wakes its target once, also after a host kill. A post with `secret:NAME` starts no team lead with it. | - | pending |
@@ -42,7 +45,7 @@ Slice 21 needs 8 and 21. Slice 25 needs 8. Slice 26 needs 10.
 | | **`chief-orchestrator/C3` - One page.** One inbox for all orchestrators, and a view of each conversation. | | | | |
 | 11 | `chief-orchestrator/C3` | **The page opens on the chief and reaches every orchestrator** | You choose an orchestrator, read its conversation and team leads, and send it a message. | - | pending |
 | 12 | `chief-orchestrator/C3` | **One decide list holds every item** | The list shows the items of every orchestrator. Each answer reaches the one that asked. Handled shows each closed item. | - | pending |
-| 13 | `chief-orchestrator/C3` | **Telegram carries every orchestrator** | Each message names its orchestrator and reaches your chat, also the first one of a new orchestrator. | - | pending |
+| 13 | `chief-orchestrator/C3` | **Telegram carries every orchestrator** | Each message names its orchestrator, also `chief`. It reaches your chat, also the first one of a new orchestrator. | - | pending |
 | 14 | `chief-orchestrator/C3` | **The page shows every board and every team lead** | You read the board of each orchestrator and the own session of each team lead. | - | pending |
 | | **`chief-orchestrator/C4` - Read and remind.** A to-read list, due dates, and reminders. | | | | |
 | 15 | `chief-orchestrator/C4` | **A to-read list holds what needs no decision** | A message, a done job, and a day report sit in Read. A mark moves each one out. No item with a decision is there. | - | pending |
@@ -54,10 +57,10 @@ Slice 21 needs 8 and 21. Slice 25 needs 8. Slice 26 needs 10.
 | 19 | `chief-orchestrator/C6` | **You set the limits on the page** | The Settings tab writes both limits to the config file. A second host with a copy shows them. The host refuses a start over the number and says why. | - | pending |
 | 20 | `chief-orchestrator/C6` | **You set a cost target and see the spend** | A goal shows its spend, its target, and what the host cannot count. | - | pending |
 | 21 | `chief-orchestrator/C6` | **A goal stops at its cost target** | At the target, its turns and team leads stop, nothing starts them again, and one item offers Raise or Stop. A goal with no target runs on. | - | pending |
-| 22 | `chief-orchestrator/C6` | **A rule of yours starts a co-orchestrator** | A proposal that fits a rule starts with no card and gets the names of the rule only. Any other one shows a card. | - | pending |
+| 22 | `chief-orchestrator/C6` | **A rule of yours starts a co-orchestrator** | A proposal that fits a rule starts with no card. It gets the names of the rule only. A `DENY` rule refuses a proposal with the reason. Any other one shows a card. | - | pending |
 | 23 | `chief-orchestrator/C6` | **Your rules decide a stop and a follow-up** | The chief stops a co-orchestrator alone only where a rule allows it. A rule can turn follow-ups off. | - | pending |
 | | **`chief-orchestrator/C7` - CoBuilder kit.** Team leads use the CoBuilder skills, and a gate waits for you. | | | | |
 | 24 | `chief-orchestrator/C7` | **The build writes a kit with no Claude Code construct** | One command writes the CoBuilder kit and its manifest. A skill with a known construct fails the build by name. | - | pending |
 | 25 | `chief-orchestrator/C7` | **A team lead asks you and only you answer** | `raise_blocker` with `to: engineer` opens an item and writes no thread. No model send reaches that team lead. Your words reach it as typed. | - | pending |
-| 26 | `chief-orchestrator/C7` | **A team lead runs a skill to its first gate** | After a studio deploy, a new team lead runs one CoBuilder skill from the agent template and stops at its gate with an item for you. No other job reads its `uv` cache. | - | pending |
+| 26 | `chief-orchestrator/C7` | **A team lead runs a skill to its first gate** | After a studio deploy, a new team lead runs one CoBuilder skill from the agent template. It stops at its gate with an item for you. No other job reads its `uv` cache. With no tracker config, the team lead reads the repo through the `files` adapter. | - | pending |
 | 27 | `chief-orchestrator/C7` | **The coach advises a team lead** | After a file write, the team lead reads the habit findings. A write is never blocked. | - | pending |

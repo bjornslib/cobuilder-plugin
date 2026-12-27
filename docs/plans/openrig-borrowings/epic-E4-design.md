@@ -56,6 +56,10 @@ count and reads only new lines. A changed file is read again. Thinking blocks gi
 no entry. The route redacts each text and returns at most the newest 500 entries,
 with a note. The page link is `#conv=<id>&src=own&entry=<n>`.
 
+**Poll limit.** One poll of an open own session ends within 2 seconds, on a session
+file of 10 MB, with team leads over ssh. Over that limit, slice 20 does not pass,
+and the engineer decides (abort rule of the design).
+
 **Status rules, in order.**
 
 1. No activity from the route: `unknown`.
@@ -66,6 +70,9 @@ with a note. The page link is `#conv=<id>&src=own&entry=<n>`.
 6. Not live: `lost link`.
 7. No stop read yet: `unknown`.
 8. Else: `stopped`.
+
+After a host restart, the route reports each adopted team lead as not live. So a
+done one reads `done`, and each other one reads `lost link`.
 
 The row keeps the badge for open items. The one line is the first line of the newest
 text, redacted, then cut at 160 characters. The state route starts no command on the
@@ -87,12 +94,17 @@ team lead machine. The host asks for figures at each stop.
 Slice 20 also records the time of one poll on a large session file. The harness
 contract test gives the new members to the scripted adapter too.
 
+Two live runs on the studio follow. For slice 20, the page shows the session of a
+real team lead. For slice 21, a real team lead reads `working`, then `stopped` or
+`done`. The records are `slice-20-record.md` and `slice-21-record.md` in
+`docs/plans/openrig-borrowings/live/`.
+
 ## Risks & Open Questions
 
 - A team lead can forge its own figures and line. The gate never reads them.
 - Cost may miss sub agents. Not checked.
 - The redactor matches exact text. An encoded value shows.
-- After a host restart or a studio start, many rows show `lost link` until a
-  press or a steer starts them.
+- After a host restart or a studio start, many rows that are not done show
+  `lost link` until a press or a steer starts them.
 - Each poll of an open session starts one process. The design aborts if the page
   becomes too slow.

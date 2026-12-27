@@ -93,7 +93,7 @@ The engineer decided these on 2026-12-27.
 | Topic | Decision | Slices |
 |---|---|---|
 | Stopped team lead | A reply or a steer of the orchestrator starts it. A Board post or a blocker answer does not, and the orchestrator gets one message | 8 |
-| `lost link` | A stopped team lead shows it after a restart until something starts it | 21 |
+| `lost link` | A stopped team lead that was not done shows it after a restart until something starts it. A done one shows `done` | 21 |
 | Grant rule | A new team lead gets a secret or a repo with no press only when the starting message names it. Each other case waits for a press | 1, 2 |
 | Forwarded or bot message | It is never your input | 1 |
 | Name that you never typed | A press can give it, when the vault holds it | 2 |

@@ -518,7 +518,7 @@
             "name": "default",
             "class": "default",
             "initial": true,
-            "treatment": "Day name and date. Today also says \"so far today\".",
+            "treatment": "Day name and date. Under it \"so far today\", \"sent 07:00\", or \"not sent\".",
             "timerArming": null
           },
           {

@@ -28,6 +28,7 @@ All paths start at `priority-dev/hosts/durable/`.
 | `priority-dev/agents/orchestrator.md` (board slice 27) | What the rows mean | 22, 23 |
 | `engineer_channels/web_page_state.ts`, `web_page/page_view.js`, `conversation_pane.js` | Check line | 22 |
 | `attention_notification/silent_stop.ts` (new) | Silent stop | 24 |
+| `goal_delivery/held_start.ts` | A held start keeps its goal and check | 22 |
 
 ## Types & Signatures
 
@@ -44,6 +45,16 @@ export function silentLeads(leads: SilentFacts[], withOpenItem: Set<string>, now
 **Goal.** Only an engineer entry whose body starts with `Goal:` counts. A forwarded
 message is no engineer entry after slice 1. `Check:` counts only at the start of a
 line. Two such lines fail the start. An item answer is no goal input.
+
+**Goal of a job.** A start takes the goal of the `Goal:` message that started its
+turn. A turn about one team lead passes on the goal and check of that team lead.
+Such a turn is its stop, its blocker, or your answer on its item. A turn that
+points to two different goals starts nothing and says why. Each other start gets
+no goal and no check. A held start keeps the goal and check of its turn, and the
+press uses them (`goal_delivery/held_start.ts`, slice 22).
+
+**A check needs a repo job.** A start with a check and no `repo:` in its task
+starts nothing, and the reply says why.
 
 **Base copy.** For a repo job, the host makes a base clone from its own mirror at
 the start, into `<jobDir>/check/base`, with no token. No sandbox of a team lead
@@ -87,10 +98,14 @@ board slice 37 ends.
 Slices 22 and 23 each need one blind pass on the changed prompt, with its
 transcript.
 
+One live run on the studio proves slice 22. A real repo job reads `met`, and a
+failing check reads `not met`. Its record is
+`docs/plans/openrig-borrowings/live/slice-22-record.md`.
+
 ## Risks & Open Questions
 
 - A team lead can still pass a check falsely, because the code under test is its
-  own. A job with no repo has no base copy.
+  own. A job with no repo can take no check.
 - A goal that changes tests or scripts cannot pass.
 - The network stays open for the run.
 - The done trigger is a model reading. A missed done runs no check.

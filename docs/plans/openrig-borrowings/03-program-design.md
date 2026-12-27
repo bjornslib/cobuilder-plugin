@@ -10,7 +10,7 @@ the planning session. Each epic design holds the detail.
 | Epic | New | Main changes | Slices |
 |---|---|---|---|
 | E0 | `goal_delivery/held_start.ts` | `engineer_grant.ts`, `telegram_channel.ts`, `telegram_gateway.ts`, oversight host, press, item card | 1, 2 |
-| E8 | `stop_delivery/session_read.ts` | `repo_workspace/`, launch builder, route, inspection tool, harness adapter, team lead records, web gateway, `host.sh` | 3 to 6 |
+| E8 | `stop_delivery/session_read.ts` | `repo_workspace/`, launch builder, route, inspection tool, harness adapter, team lead records, web page host flags | 3 to 6 |
 | E1 | `model_check.ts`, `team_lead_registry/missed_work.ts` | Route, restart, steer tool, harness adapter, launch script | 7 to 11 |
 | E7 | `host_config/`, `coding_harness/pi/sub_agents/` | `host_models.ts`, web gateway, Settings tab, `deploy.sh` | 12 to 14 |
 | E2 | `open_ask.ts`, `escalation_watch.ts`, `closed_item.ts`, `later_facts.ts` | Items, press, answers, Telegram, exit signal | 15 to 17 |
@@ -88,6 +88,7 @@ host open
   -> catchUpTeamLeads -> session_read -> readAndAdmit | admit
 
 steer_team_lead
+  -> steer gate: ASK or DENY starts nothing
   -> not running: stop marked processes -> check model -> route.restart
   -> route.steer
 ```
@@ -126,6 +127,9 @@ test uses the network. Each epic design names its test files.
 
 The test that finds no Pi fact outside the adapter (board slice 34) must still
 pass. The prompt test of board E8 must still pass after each prompt change.
+
+Slices 2, 3, 4, 11, 12, 14, 15, 17, 19 to 22, and 26 also need a live run. Each
+epic design names it. Its record is `live/slice-<N>-record.md` in this folder.
 
 ## Least confident decisions
 

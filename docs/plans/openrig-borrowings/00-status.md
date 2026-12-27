@@ -55,7 +55,7 @@ Memory (before Gate 3, or Gate 2): absent
 - Before the review, compare each file in `02-architecture.md` with the code.
 - On 2026-12-27 the safe read moved from epic E1 to epic E8. Its slice number
   changed from 6 to 5, and the old records slice changed from 5 to 6.
-- No rubric exists.
+- The rubrics are in `.cobuilder/rubrics/openrig-borrowings/`.
 - The tracker holds no records for this program, and setup needs the engineer's
   consent. This file comes from the template.
 - The commits `a4ad56a6`, `cbb49d6f`, and `b26f0c3a` build part of epic E0. They

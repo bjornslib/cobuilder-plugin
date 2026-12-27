@@ -32,7 +32,7 @@ All paths start at `priority-dev/hosts/durable/`.
 | `team_lead_registry/missed_work.ts` (new), `team_lead_oversight/oversight_host.ts`, `steer_delivery/authorization_record.ts` | Catch-up and lost steers | 9 |
 | `coding_harness/coding_harness.ts`, `coding_harness/pi/pi_session.ts` | `resumeStateOf` on the session reader | 9 |
 | `secret_sharing/team_lead_launch.sh` | Job `tmp` folder at `/tmp` | 10 |
-| `team_lead_registry/live-restart-record.md` (new) | The report | 11 |
+| `docs/plans/openrig-borrowings/live/slice-11-record.md`, from the repo root (new) | The report | 11 |
 
 ## Types & Signatures
 
@@ -66,7 +66,8 @@ with no model takes the model of the host, and the host says so.
 **Wake.** The steer tool starts a team lead that does not run, then sends. It uses
 the same single restart as the press of board slice 36 and `restart_team_lead`, so
 two paths start one process. A Board steer alone starts nothing, also the wake of
-a blocker reply.
+a blocker reply. The steer gate decides first. A steer that it asks or denies
+starts no process and sends nothing, and the reply gives the rule.
 
 **Dropped Board steer.** Today `board_wake/lead_steers/lead_steers.ts` drops a
 steer to a team lead that does not run, with no notice. With slice 8, the host
@@ -89,7 +90,8 @@ run gives this input once.
 **Lost steer.** A sent record after the saved stop, whose text no user message
 holds, gets `lostAt`. The host keeps the record and admits one input,
 `restore-steer:<actionHash>`. The steer tool accepts a new send when `lostAt` is
-set. A studio stop can cut the session file, so a steer can look lost when the
+set. A read that fails marks no steer lost. A studio stop can cut the session
+file, so a steer can look lost when the
 team lead got it.
 
 **Job files.** Session files and work folders sit in the jobs root today, which

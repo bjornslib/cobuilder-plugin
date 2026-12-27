@@ -26,10 +26,11 @@ All paths start at `priority-dev/hosts/durable/`.
 |---|---|---|
 | `engineer_channels/web_page_state.ts`, `web_gateway.ts`, `web_channel.ts`, `engineer_input.ts` | State for one orchestrator, `orchestratorId` on an answer | 11 |
 | `conversation_view/` | One view for each orchestrator and team lead | 11 |
-| `engineer_channels/web_page/page_view.js`, `chat_pane.js`, `conversation_pane.js`, `index.html`, `page_style.css` | The orchestrator list and composer | 11 |
+| `engineer_channels/web_page/page_view.js`, `chat_pane.js`, `conversation_pane.js`, `index.html`, `page_style.css` | Selection in the orchestrator list, and the composer | 11 |
 | `chief_inbox/inbox_entries.ts`, `inbox_route.ts` | New: `decide` and `handled` | 12 |
 | `engineer_channels/web_page/inbox_pane.js` | New: replaces the item part of `digest_pane.js` | 12 |
-| `telegram_delivery/telegram_outbox.ts`, `engineer_message.ts`, `telegram_delivery_record.ts`, `telegram_job_chat.ts` | A cursor for each conversation | 13 |
+| `telegram_delivery/telegram_outbox.ts`, `engineer_message.ts`, `telegram_delivery_record.ts`, `telegram_job_chat.ts` | A cursor for each conversation, and the name | 13 |
+| `engineer_channels/telegram_gateway.ts` | The name on each direct answer | 13 |
 | `board_view/board_view.ts`, `engineer_channels/web_page/board_pane.js` | A board for each orchestrator | 14 |
 | `conversation_view/` | Group the own session of `openrig-borrowings` slice 20 under its owner | 14 |
 
@@ -63,7 +64,8 @@ cursors?: Record<string, number>;
   `closed:<number>`.
 - The order in `decide` is level N0, N1, N2, then the oldest first.
 - A Telegram text of yours with no `#N` goes to the chief. Each message to you
-  starts with `[<name>]` when it does not come from the chief.
+  starts with `[<name>]`, also `[chief]`. The first part of a long message carries
+  it. Tests that pin the text of a chief message change with slice 13.
 - The delivery record starts a store after its old entries. A conversation that
   the host made later starts at 0, so its first message goes.
 
@@ -82,7 +84,7 @@ cursors?: Record<string, number>;
 |---|---|---|
 | 11 | `engineer_channels/web_gateway.test.ts`, `web_page/page_view.test.ts` | The chosen conversation, an unknown id, markup shown as text |
 | 12 | `chief_inbox/*.test.ts`, `web_page/inbox_pane.test.ts`, `engineer_channels/engineer_press.test.ts` | Order, owner of each press and answer, no decision in another list |
-| 13 | `engineer_channels/telegram_gateway.test.ts` | The first message of a new conversation, a restart, the right chat |
+| 13 | `engineer_channels/telegram_gateway.test.ts`, a live run | The first message of a new conversation, each name, a restart, the right chat |
 | 14 | `board_view/board_view.test.ts`, `conversation_view/conversation_route.test.ts` | Each family, redaction, no read mark moves |
 
 A browser check of slices 11, 12, and 14 uses a fake host.

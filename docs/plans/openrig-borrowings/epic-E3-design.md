@@ -53,7 +53,11 @@ Each source runs in its own `try`. A failed source goes to `unread` with its
 redacted cause, and the tone is then `partial`, never `quiet`.
 
 The page lists today and six days before it. Today is built at the request. A past
-date gives the stored report, or 404.
+date gives the stored report, or 404. The day list reads each past day one time
+to label it `sent HH:MM` or `not sent`. Today reads `so far today`.
+
+**Window.** The report starts at the end of the newest stored report. With no
+stored report, it starts 24 hours before the build. It ends at the build time.
 
 **Delivery.** A tick runs every 30 seconds. A report is due when the set time of
 today is past and the store holds no report for today. The host stores it as
@@ -76,6 +80,10 @@ those seconds is then sent again.
 |---|---|---|
 | 18 | `day_report.test.ts`, `report_sources.test.ts`, `web_gateway_day.test.ts`, `web_page/day_report_view.test.ts` | Each section from seeded records. A failing source gives `partial`. No model call. The request writes nothing |
 | 19 | `report_delivery.test.ts`, `web_page_host_report.test.ts` | Fake clock and fake Telegram. One send for each date, also after a restart and after a late start |
+
+One live run on the studio proves slice 19 with real Telegram. It states the time
+zone of `--report-at`. Its record is
+`docs/plans/openrig-borrowings/live/slice-19-record.md`.
 
 ## Risks & Open Questions
 

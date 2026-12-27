@@ -54,6 +54,14 @@ The read list holds these kinds:
 | Job done | A newest Reading that says done, or a co-orchestrator closed as `done` |
 | Day report | A stored report of `openrig-borrowings` slice 18 |
 
+A due date sends no message. At its time it ends a snooze, so the entry shows in its
+list again. This follows the `done_when` line of the design: a due date or a reminder
+brings an item back.
+
+A reminder is an engineer message, so `telegramChatFor` picks its chat, as today: the
+all-jobs chat, else the chat of the job of the entry. With neither, it shows on the
+page only.
+
 A snooze hides an entry until its time. It never closes an item. The team lead
 still waits, and the sleep rule still counts that wait.
 
@@ -68,7 +76,7 @@ still waits, and the sleep rule still counts that wait.
 | Slice | Test files | What they assert |
 |---|---|---|
 | 15 | `chief_inbox/inbox_entries.test.ts`, `web_page/inbox_pane.test.ts` | Each kind, a mark, no item with a decision in `read` |
-| 16 | `chief_inbox/reminder_timer.test.ts`, `inbox_route.test.ts` | One reminder, also after a restart, an overdue one at the start, and no beat for a timer |
+| 16 | `chief_inbox/reminder_timer.test.ts`, `inbox_route.test.ts`, a live run | One reminder, also after a restart. An overdue one goes at the start. A due date, the chat, and no beat for a timer |
 
 The tests use a fake clock.
 

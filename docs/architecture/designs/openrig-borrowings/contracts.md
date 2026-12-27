@@ -125,7 +125,8 @@ The host runs one daily timer, which never counts as work for the sleep rule.
 
 The engineer sets it with a `Check: <command>` line in a goal input. A host
 without `--sandbox` refuses it. It runs with no secrets and no model keys, which
-needs a new launch mode. For a repo job it runs on a clean copy of the commit of
+needs a new launch mode. A check needs a repo job, and a start with a check and no
+repo fails and says why. It runs on a clean copy of the commit of
 the team lead, with test and script files from the base branch. The page flags a
 change to those files.
 
@@ -143,8 +144,9 @@ change to those files.
 }
 ```
 
-The loader refuses an unknown field. It refuses `secret:`, `repo:`, and `Check:`
-inside `goal`, because the host acts on them. The host adds the `repo:` line from
+The loader refuses an unknown field. It refuses a `secret:` or `repo:` word
+anywhere in `goal`, and a goal line that starts with `Check:`, because the host
+acts on them. The host adds the `repo:` line from
 the card to the task, because the route reads the repo from the task. The host reads `Check:` only from a
 message that the engineer typed. The file never carries policy, decider
 rules, orchestrator instructions, key variable names, values, paths, sandbox

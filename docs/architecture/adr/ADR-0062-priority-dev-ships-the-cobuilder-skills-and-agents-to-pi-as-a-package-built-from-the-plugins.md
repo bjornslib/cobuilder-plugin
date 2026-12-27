@@ -32,6 +32,7 @@ related_decisions:
   - {type: is-related-to, target: ADR-0061}
 related_concerns: []
 history:
+  - { state: approved, date: 2026-12-27, note: "An agent added that the files adapter refuses each write. The engineer has not reviewed that line." }
   - { state: approved, date: 2026-12-27, note: "The engineer answered D2 to D6 and asked to complete the design and to write the handover. An agent read this as approval of both designs. The build gates stay pending." }
   - { state: decided, date: 2026-12-27, note: "Rebased on the planned end of board E8 and E9: the agent template, the role prompts, and the studio. It waits for the final approval of the engineer." }
   - { state: approved, date: 2026-12-27, note: "The engineer approved both revised designs. Secrets are central, and one orchestrator may use the access of another." }
@@ -115,7 +116,8 @@ own kit.
 A job uses the tracker that its repo names. A repo with no tracker config gets the
 `files` adapter, through `tracker.py --config`, with the config outside the repo.
 The kit runs no setup that needs consent. If the tracker cannot be read, the team
-lead asks.
+lead asks. The `files` adapter refuses each write, so on a write the team lead also
+asks, and such a job records no state.
 
 The build fails when a skill still names a Claude Code construct from a known list.
 A new kind of construct can pass the list, so each kit change needs one live run.

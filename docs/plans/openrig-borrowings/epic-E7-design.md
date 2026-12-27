@@ -100,7 +100,7 @@ instructions of the orchestrator at each start, and slice 12 adds the model to t
 call. A restored team lead keeps its saved model.
 
 `assertRepoListed` runs before a secret is read, and before a grant item opens. An
-empty list limits nothing.
+empty list limits nothing. Repo names compare with no regard to letter case.
 
 **Sub agent files.** The Pi adapter returns one agent file for each built-in sub
 agent type, with the other files of a start. A launch takes one file today, and

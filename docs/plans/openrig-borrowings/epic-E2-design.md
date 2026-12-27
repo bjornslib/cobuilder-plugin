@@ -17,7 +17,9 @@ kind.
 Board E8 adds `raise_blocker`, and the orchestrator gets the blocker by default.
 When it needs you, it answers with `Escalate:`. That answer opens a question item
 for the team lead that raised the blocker. Your answer reaches the orchestrator,
-and its reply on the thread wakes that team lead.
+which replies on the thread. The reply wakes a team lead that runs. It does not
+start a stopped one. The orchestrator then gets one message, and its steer starts
+that team lead (slice 8).
 
 ## Files Touched
 
@@ -101,6 +103,11 @@ to 8 hours. It can cost money.
 | 15 | `escalation_watch.test.ts`, `open_ask.test.ts`, `item_answer.test.ts`, `telegram_item_answer.test.ts` | One item for each escalation, also after a restart. A blocker escalation names its team lead. No steer. No grant from item text. An open item keeps the studio awake |
 | 16 | `closed_item.test.ts`, `later_facts.test.ts`, `web_gateway_closed.test.ts`, `web_page/closed_items.test.ts` | One record and one reason for each kind. Two presses give one |
 | 17 | `rpc_team_lead_route_exit.test.ts`, `oversight_host_exit.test.ts` | A killed process gives one item. A deliberate close gives none. A host stop inside the wait gives none |
+
+Two live runs on the studio follow. For slice 15, a real escalation reaches the page
+and real Telegram, and a `#N` answer closes it. For slice 17, a killed team lead
+gives one item, and a studio stop gives none. The records are `slice-15-record.md`
+and `slice-17-record.md` in `docs/plans/openrig-borrowings/live/`.
 
 ## Risks & Open Questions
 

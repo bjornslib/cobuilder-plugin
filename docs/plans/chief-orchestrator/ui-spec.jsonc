@@ -46,7 +46,7 @@
       "props": {"name": "string", "kind": "'chief' | 'co'", "goal": "string", "openItems": "number", "selected": "boolean"},
       "interaction": {"states": ["default", "hover", "focus-visible", "pressed", "selected", "loading", "error", "empty", "transient"]},
       "tokens": {"border": "--border", "selected": "--accent", "surface": "--surface-selected", "error": "--status-error"},
-      "slices": [11, 17]
+      "slices": [2, 11, 17]
     },
     {
       "name": "InboxTabs",
@@ -70,7 +70,7 @@
     },
     {
       "name": "StartCard",
-      "description": "Names before Confirm",
+      "description": "Names before Confirm. A repo card also lists the token name that code derives",
       "source": "custom",
       "props": {"card": "StartCard", "hash": "string"},
       "interaction": {"states": ["default", "focus-visible", "disabled", "loading", "error", "transient"]},
@@ -124,7 +124,7 @@
     },
     {
       "name": "StopButton",
-      "description": "Stops one co-orchestrator after a second press",
+      "description": "On each co-orchestrator row. Stops it after a second press",
       "source": "custom",
       "props": {"name": "string", "teamLeads": "number"},
       "interaction": {"states": ["default", "hover", "focus-visible", "pressed", "selected", "disabled", "loading", "error"]},

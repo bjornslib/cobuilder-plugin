@@ -247,7 +247,7 @@ The report of one day, built by code.
 
 | State | Visual treatment | Initial | Timer arming |
 |---|---|---|---|
-| `default` | Title, time span, delivery line, summary, then five sections with a count in each heading. | No | Not applicable |
+| `default` | Title, time span, delivery line, summary, then seven sections with a count in each heading. | No | Not applicable |
 | `focus-visible` | 2 px ring in `--ring`, 2 px offset. The body is a keyboard scroll region. | No | Not applicable |
 | `loading` | Title and skeleton lines. | Yes | Starts when the person selects a day or presses Read again. Ends when the report arrives, or --hold-send-timeout ends. |
 | `error` | "The report did not load." and a Retry button. No counts show. | No | Not applicable |
@@ -724,7 +724,7 @@ of the engineer, so it gives nothing. Slices 1 and 2 test these rules.
 | The studio stops | The host banner, as for any host that is down. After the start, the open command of board slice 38 forwards again |
 | The config file changed on disk | The next state read shows the new values in untouched fields |
 | A save over a changed file | Nothing is written. The note says that the config file changed |
-| After a studio start | Each team lead row reads "lost link" until a press or a steer starts it |
+| After a studio start | A team lead that was not done reads "lost link" until a press or a steer starts it. A done one reads "done" |
 | An item is open again after a studio stop | It shows as a normal open item. The person decides again |
 | A blocker needs the engineer | A question item that names the team lead of the blocker |
 | `/allow <code>` on Telegram for a grant item | The host starts the team lead once and closes the item. The page shows it under Closed items |

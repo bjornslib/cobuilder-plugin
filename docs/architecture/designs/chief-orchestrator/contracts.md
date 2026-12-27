@@ -141,13 +141,16 @@ its team lead records (`openrig-borrowings`).
 
 Delivery reads the messages of every orchestrator conversation, not one. A start
 card carries the code `<number>-<first 8 characters of the card hash>`. A typed
-`/confirm <code>` of an allowed sender confirms it, in the form of `/allow`.
+`/confirm <code>` of an allowed sender confirms it, in the form of `/allow`. A known
+sender gets the reason for a forwarded, bot, or old code. An unknown sender gets no
+reply. Each message to the engineer starts with `[<name>]`, also `[chief]`.
 
 ### Start card
 
 `version`, `cardId`, `number`, `name`, `goal`, `repo`, `secrets`,
 `orchestratorModel`, `teamLeadModel`. The hash covers all of them. A second
-confirm starts nothing.
+confirm starts nothing. With a repo, the card also lists
+`GITHUB_PERSONAL_ACCESS_TOKEN`, which code derives and does not store.
 
 ### Inbox entry
 
@@ -181,7 +184,8 @@ A decision is never in `read`. An entry holds no option that a model wrote.
 
 A verdict is `ALLOW`, `ASK`, or `DENY`. The first `DENY` wins, then `ASK`. A start
 or a stop with no matching rule gives `ASK`. A follow-up with no matching rule is
-sent. A rule can hold `costTargetUsd`, and it is not required.
+sent. A rule can hold `costTargetUsd`, and it is not required. A `DENY` start rule
+refuses the proposal with the reason, and no card shows. `ASK` shows a card.
 
 ### Engineer question
 

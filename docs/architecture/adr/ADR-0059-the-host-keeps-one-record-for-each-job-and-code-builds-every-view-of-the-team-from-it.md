@@ -46,6 +46,7 @@ related_decisions:
   - {type: is-related-to, target: ADR-0060}
 related_concerns: []
 history:
+  - { state: approved, date: 2026-12-27, note: "An agent made the wake rule and the team file goal rule exact, and limited the done check to repo jobs. The engineer has not read these edits." }
   - { state: approved, date: 2026-12-27, note: "The engineer answered D2 to D6 and asked to complete the design and to write the handover. An agent read this as approval of both designs. The build gates stay pending." }
   - { state: decided, date: 2026-12-27, note: "A review found two grant rules in the design. The rule of the plan is now stated here." }
   - { state: decided, date: 2026-12-27, note: "An agent moved the design onto the end state of board E8 and E9 and added the studio stop rule. It waits for the final approval of the engineer." }
@@ -144,8 +145,9 @@ its own kind of entry, so no text can look like it.
 The host keeps the team lead record that ADR-0056 added, and the waiting state of
 each lead. The record gains the provider and model, which the host writes at the
 start and never reads from a session file. A restart starts no Pi. The
-orchestrator starts a lead with `restart_team_lead`, or the host starts it when an
-answer or a steer reaches a stopped lead. A start of the same task is not repeated
+orchestrator starts a lead with `restart_team_lead`. The host also starts it when a
+steer of the orchestrator or an Allow press reaches a stopped lead. A blocker
+answer on the Board does not start one. A start of the same task is not repeated
 after a restart. Each team lead carries an environment mark, and the host stops its
 processes by that mark. The host reports a steer that Pi lost, and keeps its
 authorization record. A host stop closes each Pi first.
@@ -170,11 +172,11 @@ count, a state, or a daily line.
 Each question to the engineer is an attention item. Each item closes with one
 reason, and the host keeps a closed record beside the retired item.
 
-A job may carry a done check. The engineer writes it. Only the host runs it, in a
+A repo job may carry a done check. The engineer writes it. Only the host runs it, in a
 sandbox with no secrets and no model keys.
 
 A team file carries a goal, a repo, secret names, and a team lead model. Its goal
-holds no `secret:`, `repo:`, or `Check:` line. It starts
+holds no `secret:` or `repo:` word, and no line that starts with `Check:`. It starts
 a job only after the engineer confirms a card bound to the file hash.
 
 One config file holds the model names and the repos, and the web page edits it

@@ -10,7 +10,8 @@ Rubrics path: `.cobuilder/rubrics/openrig-borrowings/`.
 
 ## Board work that is not built yet
 
-Board slices 32 to 35 are done. Board slices 26 to 31 and 36 to 38 are not built. These slices here rest on them:
+Board slices 32 to 35 are done. Board slices 26 to 31 and 36 to 38 are not built. The code of board slice 35 is on
+`design/priority-dev-board` and not on this branch. These slices here rest on the slices that are not built:
 
 - Board slice 26, a role prompt file in a lead launch: slice 14.
 - Board slice 27, the orchestrator prompt file: slices 2, 12, 22, and 23.
@@ -63,9 +64,9 @@ A slice needs the slices above it in its own epic. It also needs these:
 | 20 | `openrig-borrowings/E4` | **The page shows the own session of a team lead** | The conversation of a team lead shows its own messages, tool calls, and results, with vault values redacted. Only the coding harness adapter parses the file. |  | pending |
 | 21 | `openrig-borrowings/E4` | **Each team lead shows a true state with its age, context, and cost** | Each row shows working, stopped since a time, done, lost link, or unknown, with one line. Context use and cost show a figure or unknown. |  | pending |
 | | **`openrig-borrowings/E5` - Done check.** Met means that a check passed. | | | | |
-| 22 | `openrig-borrowings/E5` | **A job with a check shows met only after the host ran it** | With a `Check:` line in your `Goal:` message, the host runs the command with no secrets and shows met only when it passed. |  | pending |
+| 22 | `openrig-borrowings/E5` | **A job with a check shows met only after the host ran it** | With a `Check:` line in your `Goal:` message, the host runs the command with no secrets and shows met only when it passed. A check on a job with no repo starts nothing and says why. |  | pending |
 | 23 | `openrig-borrowings/E5` | **Your goal words arrive with each stop** | The orchestrator reads the words of your `Goal:` message with each stop of the job. |  | pending |
 | 24 | `openrig-borrowings/E5` | **A silent stop is reported once** | A team lead idle for 30 minutes, not done and with no open item, gives you one item. It names an open blocker thread of that team lead. A studio stop gives none. |  | pending |
 | | **`openrig-borrowings/E6` - Team file.** A colleague starts the same job. | | | | |
-| 25 | `openrig-borrowings/E6` | **A bad team file fails with the exact reason** | A file with an unknown field, a policy field, or a `secret:`, `repo:`, or `Check:` line in its goal loads nothing and names the fault. |  | pending |
+| 25 | `openrig-borrowings/E6` | **A bad team file fails with the exact reason** | A file with an unknown field or a policy field loads nothing and names the fault. So does a goal with a `secret:` or `repo:` word, or a line that starts with `Check:`. |  | pending |
 | 26 | `openrig-borrowings/E6` | **A confirmed card starts the job of a team file** | The card shows the whole goal, and each repo, secret name, and model of the job. Only a confirm with its hash starts the job. |  | pending |

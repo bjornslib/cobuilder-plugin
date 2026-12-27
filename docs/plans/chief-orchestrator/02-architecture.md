@@ -98,7 +98,7 @@ Each route needs the page token.
 |---|---|---|
 | `POST /api/start-card` (new) | `{ cardId, hash, decision, costTargetUsd? }` | 2, 20 |
 | `POST /api/orchestrator/stop` (new) | `{ orchestratorId }` | 6 |
-| `GET /api/state?orchestrator=<id>` | Adds `orchestrators`, and the messages of the chosen one | 1, 11, 20 |
+| `GET /api/state?orchestrator=<id>` | Adds `orchestrators`, and the messages of the chosen one | 1, 2, 11, 20 |
 | `POST /api/answer` | Takes `orchestratorId` for a free message. The host refuses an unknown one | 11 |
 | `POST /api/item` | The host takes the owner from the item | 3 |
 | `GET /api/conversations`, `GET /api/conversation/<id>` | One view for each orchestrator and team lead | 11 |

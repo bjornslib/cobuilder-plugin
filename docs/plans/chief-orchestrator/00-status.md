@@ -1,7 +1,7 @@
 # Status: chief-orchestrator
 
 These gates cover epics C1 to C7 of the design `chief-orchestrator`, ADR-0061 and
-ADR-0062. Every gate waits for your approval. This plan holds no code and no rubric.
+ADR-0062. Every gate waits for your approval. This plan holds no code. Rubrics wait for your approval.
 
 - Gate 1 - Product: pending
 - Gate 2 - Architecture: pending
@@ -61,5 +61,5 @@ Memory (before Gate 3, or Gate 2): absent
   consent. This file follows the template.
 - Not checked: no host ran, no Board call ran, and no Pi run happened. The
   `consult` tool was not available, so project memory gave no rules.
-- Not checked: nobody ran `verify_gate.py`, because this repo keeps gate state in
-  its tracker.
+- An agent ran `verify_gate.py` on a copy with the `files` adapter. The rubric rows
+  read ok. The approval rows read pending.

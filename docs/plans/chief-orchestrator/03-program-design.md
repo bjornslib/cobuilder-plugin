@@ -97,17 +97,18 @@ POST /api/answer {item}   -> Engineer question ? team lead, as typed + one note 
 ## Test plan
 
 Command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`.
-Slice 25 also changes the core, so it runs `npm test` for every workspace. No
-test uses the network. Each epic design names its test files.
+Slice 25 also changes the core, so it runs `npm test` for every workspace. Slices
+24 and 27 run `cd priority-dev && npx vitest run cobuilder_kit`. No test uses the
+network. Each epic design names its test files.
 
 | Slices | Proof |
 |---|---|
-| 1 to 3, 6, 7 | Scripted models, fake route, fake Telegram, a host restart |
+| 1 to 3, 6, 7 | Scripted models, fake route, fake Telegram, a host restart. Live runs of slices 2 and 7 |
 | 4, 5 | A killed host, and live runs on the studio |
 | 8 to 10 | Two and three conversations on one store, scripted models, one live run |
-| 11 to 18 | Route tests, page tests on the fake document, fake clock |
+| 11 to 18 | Route tests, page tests on the fake document, fake clock. Live runs of slices 13 and 16 |
 | 19 to 23 | Fake route with scripted spend, parser cases, fake clock |
-| 24 to 27 | Build output checks, gate tests, a fake deploy, one live run with a real team lead |
+| 24 to 27 | Build output checks, gate tests, a fake deploy. Live runs of slices 25 to 27 |
 
 ## Least confident decisions
 

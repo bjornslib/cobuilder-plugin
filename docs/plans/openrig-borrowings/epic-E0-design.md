@@ -113,6 +113,10 @@ page holds it.
 The start runs after it. A host that opens and finds `starting` closes the item
 and tells the orchestrator once to check the team leads. It does not start again.
 
+**A failed start.** A start that fails leaves no process and writes no start
+document. The state goes back to `held`, and the item stays open. The page, or the
+Telegram reply, says why. Only a new press tries again.
+
 **Stored start.** The press writes the `priority.team_lead_start` document of the
 task and name. `start_team_lead` reads that document before it starts.
 
@@ -132,6 +136,10 @@ task and name. `start_team_lead` reads that document before it starts.
 
 One blind pass scores the changed prompt of slice 2, with its transcript. The
 prompt test of board E8 must still pass.
+
+One live run proves slice 2 with a real model and real team leads. `peer-thread.json`
+passes with one press, and `/allow` on real Telegram starts one team lead. Its
+record is `docs/plans/openrig-borrowings/live/slice-2-record.md`.
 
 ## Risks & Open Questions
 

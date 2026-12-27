@@ -72,12 +72,26 @@ or when a conversation has tokens and no price Then the host:
 4. Opens one item of kind `cost-target` with Raise and Stop.
 
 Your message to that orchestrator is refused with the reason until you raise or
-clear the target. After a raise, the host sends one fixed input: check each team
-lead. A target on one team lead of the chief stops that team lead only.
+clear the target. A target on one team lead of the chief stops that team lead only.
+
+Raise takes an amount above 0. An amount at or under the spend keeps the goal stopped
+and the item open. After a raise above the spend, or a clear, the host closes the item
+and sends one fixed input. It is a host input, not your input, as the follow-up is.
+Its text is `Your cost target changed. Check each team lead.` For a team lead of the
+chief it goes to the chief: `The cost target of team lead <childId> changed. Check it.`
+
+Stop for a co-orchestrator is the stop of slice 6. Stop for a team lead of the chief
+does the same for that lead only. It calls `stop(childId)`, sets `noRestart`, and
+closes its items as `withdrawn`.
 
 **Rules.** The file is `<store>.rules.json`. The first `DENY` wins, then `ASK`. A
 start or a stop with no rule gives `ASK`. A follow-up with no rule is sent. A
 file that does not load allows nothing, and the page says why.
+
+A fitting `DENY` start rule refuses the proposal. The tool answers with the rule id
+and the reason, and no card shows. `ASK`, or no fitting rule, shows a card. The same
+fit applies to each verdict. So a proposal with one more secret than a `DENY` rule
+holds does not fit it, and shows a card.
 
 A start rule fits when the repo is equal and the rule holds each secret of the
 proposal.

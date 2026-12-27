@@ -32,6 +32,7 @@ All paths start at `priority-dev/hosts/durable/`, unless they start with
 | `engineer_channels/web_page_state.ts`, `web_page/` | Show the owner | 1 |
 | `orchestrator_start/start_card.ts`, `propose_tool.ts`, `confirm_start.ts` | New | 2 |
 | `engineer_channels/web_gateway.ts` | `POST /api/start-card` | 2 |
+| `engineer_channels/web_page_state.ts`, `web_page/page_view.js`, `index.html`, `digest_pane.js` | The orchestrator list, and each open card in the item pane | 2 |
 | `priority-dev/agents/chief_part.md`, `co_orchestrator_part.md` | New: the part of each role | 2 |
 | `priority-dev/agents/orchestrator.md` | The role no longer says that one agent talks to you | 2 |
 | `team_lead_oversight/oversight_host.ts` | Instructions for each role, and the set of orchestrator ids before a turn runs | 2 |
@@ -43,8 +44,10 @@ All paths start at `priority-dev/hosts/durable/`, unless they start with
 | `board_wake/wake_outbox.ts`, `board_wake.ts`, `board_wake/lead_steers/` | Each wake goes to the owner of its board family | 3 |
 | `secret_sharing/engineer_grant.ts`, the escalation watch of `openrig-borrowings` slice 15 | Read each orchestrator conversation | 3 |
 | `orchestrator_start/restore_orchestrators.ts` | New: bring back each open one at host open | 4 |
-| `priority-dev/probes/orchestrator_load/` | New: the probe and its record | 5 |
+| `priority-dev/probes/orchestrator_load/` | New: the probe | 5 |
+| `docs/plans/chief-orchestrator/live/slice-5-record.md` | New: the record of the live run | 5 |
 | `orchestrator_start/stop_orchestrator.ts`, `stop_delivery/rpc_team_lead_route.ts` | New stop, and `stop(childId)` | 6 |
+| `engineer_channels/web_page/page_view.js` | Stop, and its confirm row, on each co-orchestrator row | 6 |
 | `engineer_channels/telegram_gateway.ts` | The card message and `/confirm` | 7 |
 
 ## Types & Signatures
@@ -119,6 +122,11 @@ The record keeps the card names for display. Its models are the ones that the ho
 uses for that orchestrator and its team leads. The grant check reads the start
 message of each turn, and never the record.
 
+**Token name.** A repo job gets the vault secret `GITHUB_PERSONAL_ACCESS_TOKEN` with
+no `secret:` word, as today. So the card, on the page and on Telegram, lists that
+name with the secret names when it has a repo. Code derives it. `StartCard` holds no
+field for it.
+
 **Grant rule.** A new team lead gets a secret or a repo with no press only when
 the message that started the turn names it. ADR-0061 states the accepted gaps.
 
@@ -181,10 +189,10 @@ processes of `openrig-borrowings` slice 8. It opens no process-exit item.
 | 4 | `orchestrator_start/restore_orchestrators.test.ts`, a live run | A killed host restores each role, lead, and wake once, with no exit or silent stop item. The live record states what a studio stop lost |
 | 5 | A live run | The record states each figure, or why it could not |
 | 6 | `orchestrator_start/stop_orchestrator.test.ts` | No process stays, the items close, a place is free, a press and a steer start nothing |
-| 7 | `engineer_channels/telegram_gateway.test.ts` | A forwarded, bot, unknown-sender, or old code starts nothing, and the reply says why |
+| 7 | `engineer_channels/telegram_gateway.test.ts`, a live run | A forwarded, bot, unknown-sender, or old code starts nothing. A known sender gets the reason. An unknown sender gets no reply, as today |
 
 A live run of slice 2 measures the answer time of the chief while a
-co-orchestrator runs a long turn.
+co-orchestrator runs a long turn. The live run of slice 7 uses the real bot.
 
 ## Risks & Open Questions
 

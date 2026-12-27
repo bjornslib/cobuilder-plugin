@@ -68,6 +68,11 @@ Your goal is open and nothing runs. State what blocks it, or go on.
 
 Activity after the follow-up clears `followedUpAt`.
 
+A `stuck` item offers Answer and Dismiss, as a question item of `openrig-borrowings`
+slice 15 does. Your answer goes to the co-orchestrator as your input, and closes the
+item as `answered`. Dismiss closes it as `denied` and sends nothing. After Dismiss,
+no follow-up or item goes until new activity.
+
 ## Slice Decomposition
 
 1. **Slice 17** adds the next check, the working list, and `finish_goal`.
@@ -78,7 +83,7 @@ Activity after the follow-up clears `followedUpAt`.
 | Slice | Test files | What they assert |
 |---|---|---|
 | 17 | `stuck_follow_up/next_check.test.ts`, `finish_goal_tool.test.ts` | Each fact, a refused finish, a freed place |
-| 18 | `stuck_follow_up/follow_up_timer.test.ts` | One follow-up and one item, none while a lead runs, none at a cost target, none in the first hour of a host |
+| 18 | `stuck_follow_up/follow_up_timer.test.ts` | Answer and Dismiss. One follow-up and one item, none while a lead runs, none at a cost target, none in the first hour of a host |
 
 The tests use a fake clock. A rule can turn follow-ups off from slice 23.
 

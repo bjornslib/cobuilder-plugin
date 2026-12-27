@@ -10,11 +10,11 @@ stateDiagram-v2
     Parked --> Running: first steer restores it
     Parked --> Parked: restore fails, cause shown
     note right of Parked
-        Page status: lost link.
+        Page status: lost link, or done if it was done.
         No Pi runs.
     end note
     note right of Waiting
-        Page status: working.
+        Page status: stopped, or done.
         Any state with an open item
         shows needs you.
     end note

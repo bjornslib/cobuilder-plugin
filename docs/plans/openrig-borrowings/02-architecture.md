@@ -20,7 +20,7 @@ Each row names what a board slice gives and which slices here use it.
 | 35 | The host starts with the studio, through `host.sh`, and `deploy.sh` sends the code | Built | 4, 11, 12, 19 |
 | 36 | An Allow press starts a stopped team lead, then sends once | Planned | 6, 8 |
 | 37 | The idle studio stops itself. The route tracks a turn in progress | Planned | 15, 19, 21, 24 |
-| 38 | One command opens the page from the laptop | Planned | 4 |
+| 38 | One command opens the page from the laptop | Planned | none |
 
 A Pi fact goes only in `coding_harness/pi/`. So the team lead view, the figures,
 and the missed work add members to the adapter. Board slice 34 gives the adapter
@@ -36,7 +36,7 @@ files of the host. So epic E8 comes early.
 | Module | Role today or after board E8 and E9 | Change | Epic |
 |---|---|---|---|
 | `secret_sharing/` | Grant rule (E0 in part), narrowed launch | Names from the starting message only. A read-only bind for git | E0, E8 |
-| `engineer_channels/` | Web page, gateways, presses | Forwarded messages are not his. Grant press. Page socket. New routes and tabs | E0, E8, all |
+| `engineer_channels/` | Web page, gateways, presses | Forwarded messages are not his. Grant press. New routes and tabs | E0, E8, all |
 | `goal_delivery/` | `start_team_lead` | Held start. A repeat of a stored start starts nothing | E0 |
 | `repo_workspace/` | Shared mirror and worktrees | Host-only mirror, one clone for each job | E8 |
 | `workspace_inspection/` | Folder from the session header | Folder from the host | E8 |
@@ -81,7 +81,6 @@ New host flags: `--config <file>` and `--report-at HH:MM`.
 | `priority.board_send`, `priority.day_report` (new) | Board sends and stored reports | Host | E3 |
 | `priority.yaml`, or the file of `--config` (new) | Models and repos, shared across hosts | The engineer and the web gateway | E7 |
 | `<store>.config-changes.jsonl` (new) | One line for each save | Web gateway | E7 |
-| `<store folder>/page.sock` (new) | The socket of the page | Host | E8 |
 | `<jobsRoot>/.host/` (new) | Copies of session files for `priority read` | Host | E8 |
 
 The newest stop of a team lead stays in `priority.waiting_leads`. No second copy
