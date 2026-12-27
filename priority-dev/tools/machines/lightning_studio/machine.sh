@@ -5,8 +5,19 @@ machine_in_use() {
   ssh_in_use || editor_in_use || containers_run
 }
 
+# A hung command must not block the guard. A machine with no timeout command, as macOS, runs it unbounded.
+bounded() {
+  local seconds=$1
+  shift
+  if command -v timeout >/dev/null; then
+    timeout "$seconds" "$@"
+  else
+    "$@"
+  fi
+}
+
 stop_machine() {
-  lightning studio stop
+  bounded 600 lightning studio stop
 }
 
 # sshd titles a session process "user@notty" or "user@pts/N[,pts/M]". A tunnel is titled "user" only.
@@ -50,7 +61,9 @@ editor_in_use() {
   (($(date +%s) - BASH_REMATCH[1] / 1000 < ${PRIORITY_GUARD_EDITOR_IDLE_SECONDS:-600}))
 }
 
-# A docker that fails and names no container counts as idle.
+# A docker that fails and names no container counts as idle. One that times out (124) counts as in use.
 containers_run() {
-  [[ -n $(docker ps -q 2>/dev/null) ]]
+  local ids
+  ids=$(bounded 60 docker ps -q 2>/dev/null)
+  (($? == 124)) || [[ -n $ids ]]
 }

@@ -26,20 +26,24 @@ LIGHTNING_TEAMSPACE=language-model lightning studio stop agencheck-voice
 When `ssh lightning` says that the studio is not running, start it with the
 command above, then connect again. Stop the studio when the live runs end.
 
-### Keepalive
+### Open the page
 
-The studio stops 10 minutes after the last connection, and a stop wipes its
-memory. `tools/studio_keepalive.sh <pid> [seconds]` holds one `ssh` session open
-while the process `<pid>` runs, opens it again when it drops, and keeps the Mac
-from idle sleep. It gives up after 8 hours, so a forgotten host costs no more
-than that. It never starts a stopped studio. Run it next to each host that uses
-the studio:
+The studio runs the host, and the laptop only opens its page. One command does
+this:
 
 ```
-tools/studio_keepalive.sh <host pid> &
+tools/machines/lightning_studio/open.sh
 ```
 
-A host opens its own connection again after a drop, the next time it needs one.
+It starts the studio when it does not run, waits for the host, forwards
+`127.0.0.1:62600` of the laptop to `state/web.sock` with `ssh -L`, and prints the
+address with the token. It stays in the foreground, and Ctrl-C closes the tunnel.
+On the studio the page is on a Unix socket and on no TCP port, so a team lead
+cannot reach it. `PRIORITY_MACHINE`, `PRIORITY_STUDIO`, `LIGHTNING_TEAMSPACE`,
+and `PRIORITY_PAGE_PORT` change the defaults.
+
+The laptop can close while the team works. For tests, a host on the laptop stays
+possible, with its own TCP port (`web_page_host.ts --port`).
 
 ### Deploy
 
@@ -54,7 +58,8 @@ The script copies `priority-dev/` to `~/priority-dev-vision/priority-dev/`
 without `.env`, `node_modules`, and `fixtures/real/`. It deletes nothing on the
 studio, so a file that you remove here stays there. It needs the program file
 `probes/programs/gepa-armC3s-seeded-budget5-seed7.json`, which Git ignores.
-`PRIORITY_MACHINE` names another ssh host.
+`PRIORITY_MACHINE` names another ssh host. The first deploy of a host with the
+page socket deletes the old `page-token`, and the host makes a new one.
 
 ### After each start
 
@@ -79,8 +84,7 @@ stops the studio when all of these are true:
 - The browser editor wrote no heartbeat in the last 10 minutes.
 - No container runs.
 
-It ends the host, waits 30 seconds, then stops the studio. The keepalive above
-runs a program over ssh, so the studio stays up while it runs.
+It ends the host, waits 30 seconds, then stops the studio.
 `tmux attach -t priority-guard` shows the errors of the guard. The studio facts
 are in `tools/machines/lightning_studio/machine.sh`.
 
@@ -93,6 +97,8 @@ are in `tools/machines/lightning_studio/machine.sh`.
 | `store.sqlite` | the records of the host |
 | `beat` | the file that the host writes while the team must stay awake |
 | `page-token` | the token of the web page, mode 600 |
+| `web.sock` | the Unix socket of the web page, mode 600 |
+| `token-on-socket` | shows that `deploy.sh` deleted the token of the TCP port |
 | `host.log` | the output of the host, without the token |
 | `host.env` | the optional settings below |
 | `host.off` | when present, a studio start installs but starts no host and no guard |
@@ -104,8 +110,8 @@ bot, turn the studio host off. The studio must run for this command:
 ssh lightning 'mkdir -p ~/priority-dev-vision/state && touch ~/priority-dev-vision/state/host.off && { pkill -TERM -f "[w]eb_page_host.ts --store" || true; }'
 ```
 
-The file stays through stops and deploys. To turn the host on again, remove the
-file, then run `deploy.sh`.
+The file stays through stops and deploys, and `open.sh` does not open a host that
+is off. To turn the host on again, remove the file, then run `deploy.sh`.
 
 ### host.env
 

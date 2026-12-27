@@ -1,8 +1,10 @@
 // The runnable web page: the oversight host of route R2a and the gateway in front of it, on this machine.
-// Usage: node web_page_host.ts --store <file> [--policy <file>] [--port 62600] [--model <provider/model>] [--inspector-model <provider/model>] [--team-leads local|ssh:<name>] [--home <absolute path>] [--team-lead-task <text>] [--telegram-allow <id,id>] [--telegram-all-jobs <username>] [--beat <file>] [--awake-after-work-minutes 120] [--awake-while-waiting-minutes 480]
+// Usage: node web_page_host.ts --store <file> [--policy <file>] [--port 62600 | --socket <absolute path>] [--model <provider/model>] [--inspector-model <provider/model>] [--team-leads local|ssh:<name>] [--home <absolute path>] [--team-lead-task <text>] [--telegram-allow <id,id>] [--telegram-all-jobs <username>] [--beat <file>] [--awake-after-work-minutes 120] [--awake-while-waiting-minutes 480]
 // Models: model_settings/host_models.ts. For each, the flag (--model, --inspector-model, --pi-arg=--provider/--model for the team lead) wins over the
 // PRIORITY_..._MODEL variable of this machine, which wins over that variable in the .env of the machine of the team leads, which wins over the default.
 // Env: OPENROUTER_API_KEY (the orchestrator model, when its provider is openrouter), WEB_PAGE_TOKEN (the page token; a random one when unset).
+// --socket <absolute path> serves the page on a Unix socket of mode 600 in place of TCP, so that a process that shares the loopback of the machine cannot
+// reach it. It needs WEB_PAGE_TOKEN, because the host then prints the path of the socket and no token. It replaces the socket file of a killed host.
 // --team-leads local runs the team leads on this machine (it needs --sandbox); --team-leads ssh:<name> runs them on that ssh host, with the known hosts of
 // team_lead_machine/known_hosts. The orchestrator starts a team lead there as `pi --mode rpc` for a goal of the page.
 // --home <absolute path on the team lead machine> is the priority-dev-vision folder there, and its .env is the default --env-file.
@@ -47,7 +49,7 @@ register(
 const DEFAULT_PORT = 62600;
 const CORE_POLICY_FILE = fileURLToPath(new URL("../../../core/policy_execution/priority-policy.json", import.meta.url));
 const USAGE =
-	"usage: node web_page_host.ts --store <file> [--policy <file>] [--port 62600] [--model <provider/model>] [--inspector-model <provider/model>] [--team-leads local|ssh:<name>] [--home <absolute path>] [--team-lead-task <text>] [--telegram-allow <id,id>] [--telegram-all-jobs <username>] [--beat <file>] [--awake-after-work-minutes 120] [--awake-while-waiting-minutes 480]";
+	"usage: node web_page_host.ts --store <file> [--policy <file>] [--port 62600 | --socket <absolute path>] [--model <provider/model>] [--inspector-model <provider/model>] [--team-leads local|ssh:<name>] [--home <absolute path>] [--team-lead-task <text>] [--telegram-allow <id,id>] [--telegram-all-jobs <username>] [--beat <file>] [--awake-after-work-minutes 120] [--awake-while-waiting-minutes 480]";
 
 /** The route and the port of a host with no team lead: nothing starts, and nothing runs on another machine. */
 const NO_TEAM_LEAD: { route: TeamLeadRoute; ports: ProcessPort } = {
@@ -105,6 +107,15 @@ function teamLeadsOf(value: string | undefined): TeamLeadSetting["teamLeads"] | 
 	throw new Error(`--team-leads must be local or ssh:<name>, not ${value}`);
 }
 
+/** The path of `--socket <absolute path>`, or undefined without the option. It excludes `--port`, and it needs WEB_PAGE_TOKEN: the host never prints a token for a socket. */
+function socketOf(socket: string | undefined, port: string | undefined): string | undefined {
+	if (socket === undefined) return undefined;
+	if (port !== undefined) throw new Error("--socket and --port exclude each other: a host on a socket opens no TCP port");
+	if (!socket.startsWith("/")) throw new Error(`--socket must be an absolute path, not ${socket}`);
+	if (!process.env.WEB_PAGE_TOKEN) throw new Error("--socket needs WEB_PAGE_TOKEN: the host prints no token, so nobody could open the page");
+	return socket;
+}
+
 /** The Telegram user ids of `--telegram-allow <id,id>`, or undefined without the option. */
 function telegramAllowOf(value: string | undefined): Set<number> | undefined {
 	if (value === undefined) return undefined;
@@ -149,7 +160,7 @@ async function startTelegram(host: Pick<OversightHost, "harness" | "orchestrator
 
 async function main(): Promise<void> {
 	const { values } = parseArgs({
-		options: { store: { type: "string" }, policy: { type: "string" }, port: { type: "string" }, model: { type: "string" }, "inspector-model": { type: "string" }, "team-leads": { type: "string" }, "team-lead-task": { type: "string" }, "telegram-allow": { type: "string" }, "telegram-all-jobs": { type: "string" }, "vault-dir": { type: "string" }, "model-key-env": { type: "string" }, "env-file": { type: "string" }, "pi-path": { type: "string" }, "pi-arg": { type: "string", multiple: true }, sandbox: { type: "boolean" }, "jobs-root": { type: "string" }, "agent-template": { type: "string" }, "nvm-dir": { type: "string" }, "sandbox-ro": { type: "string", multiple: true }, "repos-root": { type: "string" }, home: { type: "string" }, beat: { type: "string" }, "awake-after-work-minutes": { type: "string" }, "awake-while-waiting-minutes": { type: "string" } },
+		options: { store: { type: "string" }, policy: { type: "string" }, port: { type: "string" }, socket: { type: "string" }, model: { type: "string" }, "inspector-model": { type: "string" }, "team-leads": { type: "string" }, "team-lead-task": { type: "string" }, "telegram-allow": { type: "string" }, "telegram-all-jobs": { type: "string" }, "vault-dir": { type: "string" }, "model-key-env": { type: "string" }, "env-file": { type: "string" }, "pi-path": { type: "string" }, "pi-arg": { type: "string", multiple: true }, sandbox: { type: "boolean" }, "jobs-root": { type: "string" }, "agent-template": { type: "string" }, "nvm-dir": { type: "string" }, "sandbox-ro": { type: "string", multiple: true }, "repos-root": { type: "string" }, home: { type: "string" }, beat: { type: "string" }, "awake-after-work-minutes": { type: "string" }, "awake-while-waiting-minutes": { type: "string" } },
 	});
 	if (values.store === undefined) throw new Error(USAGE);
 	const telegramAllow = telegramAllowOf(values["telegram-allow"]);
@@ -157,6 +168,7 @@ async function main(): Promise<void> {
 	const awakeLimits = awakeLimitsOf(values["awake-after-work-minutes"], values["awake-while-waiting-minutes"]);
 	const port = values.port === undefined ? DEFAULT_PORT : Number(values.port);
 	if (!Number.isInteger(port) || port < 0) throw new Error(`--port must be a whole number, not ${values.port}`);
+	const socket = socketOf(values.socket, values.port);
 	const teamLeadsFlag = teamLeadsOf(values["team-leads"]);
 	const task = values["team-lead-task"];
 	if (task !== undefined && teamLeadsFlag === undefined) throw new Error("--team-lead-task needs --team-leads");
@@ -191,7 +203,7 @@ async function main(): Promise<void> {
 		: await teamLeadsOn({ teamLeads: teamLeadsFlag, home, launch, envFile, jobsRoot, reposRoot, flags });
 	const { route, ports, models } = teamLeads;
 	console.log(`models: ${Object.entries(models).map(([use, model]) => `${use}=${model}`).join(" ")}`);
-	const [{ startOversightHost }, { serveWebPage }, { openPolicySource }, { createRedactor, DEFAULT_KEY_NAMES }, { keepAwake }] = await Promise.all([
+	const [{ startOversightHost }, { serveWebPage, serveWebPageOnSocket }, { openPolicySource }, { createRedactor, DEFAULT_KEY_NAMES }, { keepAwake }] = await Promise.all([
 		import("../team_lead_oversight/oversight_host.ts"),
 		import("./web_gateway.ts"),
 		import("../policy_source/policy_source.ts"),
@@ -217,9 +229,10 @@ async function main(): Promise<void> {
 		},
 	});
 	const token = process.env.WEB_PAGE_TOKEN || randomBytes(24).toString("base64url");
-	const gateway = await serveWebPage({ host, storeFile: values.store, token, port, policy, redact: host.redact });
+	const page = { host, storeFile: values.store, token, policy, redact: host.redact };
+	const gateway = socket === undefined ? await serveWebPage({ ...page, port }) : await serveWebPageOnSocket(page, socket);
 	const keeper = values.beat === undefined ? undefined : await keepAwake({ host, route, beatFile: values.beat, limits: awakeLimits });
-	console.log(`Open the web page: ${gateway.url}#token=${encodeURIComponent(token)}`);
+	console.log("url" in gateway ? `Open the web page: ${gateway.url}#token=${encodeURIComponent(token)}` : `The web page is on the socket ${socket}`);
 	telegram = telegramAllow === undefined ? undefined : await startTelegram(host, telegramAllow, telegramSetting);
 	if (task !== undefined) console.log(`team lead started: ${(await host.startTeamLead(task)).childId}`);
 	const stop = async () => {

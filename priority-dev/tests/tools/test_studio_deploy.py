@@ -173,6 +173,31 @@ def test_a_failed_copy_does_not_start_the_studio(studio):
     assert not studio.started.exists()
 
 
+def test_the_host_starts_without_the_token_that_a_tcp_port_served_and_a_later_deploy_keeps_the_new_one(studio):
+    token = studio.remote / "priority-dev-vision" / "state" / "page-token"
+    seen = studio.remote / "token-at-start"
+    executable(studio.tree / ON_START, 'cat "$HOME/priority-dev-vision/state/page-token" >"$HOME/token-at-start" || :')
+    write(token, "old-token\n")
+    result = studio.deploy()
+    assert result.returncode == 0, result.stderr
+    assert "old-token" not in seen.read_text()
+
+    write(token, "new-token\n")  # as the host makes it, which removes its socket when it stops
+    result = studio.deploy()
+    assert result.returncode == 0, result.stderr
+    assert token.read_text() == "new-token\n"
+    assert seen.read_text() == "new-token\n"
+
+
+def test_keeps_the_token_of_a_studio_that_already_has_the_page_socket(studio):
+    state = studio.remote / "priority-dev-vision" / "state"
+    write(state / "page-token", "kept-token\n")
+    write(state / "web.sock", "")
+    result = studio.deploy()
+    assert result.returncode == 0, result.stderr
+    assert (state / "page-token").read_text() == "kept-token\n"
+
+
 def test_touches_nothing_on_the_studio_while_a_start_installs(studio):
     marker = studio.target / "node_modules" / ".package-lock.json"
     write(marker, "{}")

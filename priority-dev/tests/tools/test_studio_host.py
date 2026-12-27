@@ -128,6 +128,14 @@ def test_makes_a_private_page_token_once_and_keeps_it(tmp_path):
     assert studio.env()["WEB_PAGE_TOKEN"] == token
 
 
+def test_closes_a_state_folder_that_others_can_open(tmp_path):
+    studio = Studio(tmp_path)
+    studio.state.mkdir(parents=True)
+    studio.state.chmod(0o755)
+    studio.run(0)
+    assert stat.S_IMODE(studio.state.stat().st_mode) == 0o700
+
+
 def test_fills_an_empty_page_token_file(tmp_path):
     studio = Studio(tmp_path)
     studio.state.mkdir(parents=True)
@@ -145,7 +153,7 @@ def test_runs_the_web_host_on_the_studio_folders(tmp_path):
     assert Path(cwd) == (studio.src / "hosts" / "durable" / "engineer_channels").resolve()
     assert studio.options() == {
         "--store": f"{studio.state}/store.sqlite",
-        "--port": "62600",
+        "--socket": f"{studio.state}/web.sock",
         "--team-leads": "local",
         "--sandbox": None,
         "--home": f"{root}",

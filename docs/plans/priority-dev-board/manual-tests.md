@@ -4,29 +4,26 @@ About 15 minutes. Paste each quoted message into the chat of the web page.
 
 ## Start
 
-The studio also starts its own host with the same Telegram bot, and the bot
-allows one poller. Before your laptop host runs, the studio needs the file
-`~/priority-dev-vision/state/host.off`. Set it one time, while the studio runs:
+The studio runs the host. To test this working tree, send it there one time, from
+`priority-dev/`:
 
 ```sh
-ssh lightning 'mkdir -p ~/priority-dev-vision/state && touch ~/priority-dev-vision/state/host.off && { pkill -TERM -f "[w]eb_page_host.ts --store" || true; }'
+tools/machines/lightning_studio/deploy.sh
 ```
 
-Right before you test, run this in a terminal, also when the host already runs:
+The host takes the model key from `~/priority-dev-vision/.env` on the studio, so
+the active line of that file needs credit. If you turned the studio host off,
+remove `~/priority-dev-vision/state/host.off` before the deploy.
+
+Right before you test, run this in a terminal:
 
 ```sh
-priority-board-manual
+tools/machines/lightning_studio/open.sh
 ```
 
-It starts the studio, takes the model key with credit, and starts your host on
-`:62600`. Open the address that it prints. When a healthy host runs, it only
-prints the address.
-
-While the host runs, a keepalive holds the studio awake and keeps your Mac from
-idle sleep, for 8 hours. Each run of `priority-board-manual` starts 8 new hours.
-A closed lid still puts the Mac to sleep. Then the studio stops after 10 minutes
-and the key copy goes: run `priority-board-manual` again, and it starts the host
-again.
+It starts the studio when it does not run, and prints the address of the page.
+Open that address. Leave the command running: it holds the tunnel to the page.
+When a host on your laptop holds port `62600`, stop that host first.
 
 ## 1. Two team leads talk
 
@@ -65,12 +62,12 @@ The orchestrator can also steer a lead that still runs. That opens a
 
 ## 3. A host restart
 
-1. Stop the host, then run `priority-board-manual` again:
+1. Stop the studio host, then start it again:
 
    ```sh
-   kill $(lsof -tnP -iTCP:62600 -sTCP:LISTEN)
+   ssh lightning 'pkill -TERM -f "[w]eb_page_host.ts --store"; while pgrep -f "[w]eb_page_host.ts --store" >/dev/null; do sleep 1; done; bash ~/priority-dev-vision/priority-dev/tools/machines/lightning_studio/on_start.sh'
    ```
-2. The threads and the team leads are still there. Paste:
+2. Reload the page. The threads and the team leads are still there. Paste:
 
    > Restart the team lead that replied on the demo thread, with restart_team_lead. Then steer it with exactly this text: 'Reply with the single word back, then stop. Use no tools.' Use the readingHash of its last stop.
 
@@ -82,9 +79,12 @@ lead, and send the message again with the hash in it.
 
 ## End
 
-Stop the host with the `kill` command of test 3. The keepalive ends within a
-minute, and the studio stops by itself 10 minutes later. That removes the
-temporary key.
+Press Ctrl-C in the terminal of `open.sh`. The studio host runs on, and the idle
+guard stops the studio when the team is idle. To stop the studio now:
+
+```sh
+LIGHTNING_TEAMSPACE=language-model lightning studio stop agencheck-voice
+```
 
 ## Known gaps
 

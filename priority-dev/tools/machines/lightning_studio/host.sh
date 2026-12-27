@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Run the web page host of priority-dev on the studio, and start it again after each failure. A clean exit ends the script.
 # on_start.sh runs it in the tmux session priority-host. The host writes to state/host.log, without the page token.
+# It serves the page on the Unix socket state/web.sock and on no TCP port; open.sh on the laptop forwards to it.
 # state/host.env is optional shell. It may set PRIORITY_TELEGRAM_ALLOW, PRIORITY_TELEGRAM_USER, TELEGRAM_API_URL,
 # PRIORITY_*_MODEL, PRIORITY_MODEL_KEY_ENV, PRIORITY_AWAKE_AFTER_WORK_MINUTES, and PRIORITY_AWAKE_WAITING_MINUTES.
 root=$HOME/priority-dev-vision
@@ -11,6 +12,7 @@ set -uo pipefail
 umask 077
 export PATH="$HOME/.local/bin:$PATH"
 mkdir -p "$state" "$root/secrets"
+chmod 700 "$state"
 
 [[ -s $state/page-token ]] || openssl rand -hex 16 >"$state/page-token"
 chmod 600 "$state/page-token"
@@ -46,7 +48,7 @@ unset value
 
 cd "$src/hosts/durable/engineer_channels" || exit 1
 args=(
-  --store "$state/store.sqlite" --port 62600
+  --store "$state/store.sqlite" --socket "$state/web.sock"
   --team-leads local --sandbox --home "$root" --env-file "$root/.env"
   --vault-dir "$root/secrets" --pi-path "$root/pi-cli/node_modules/.bin/pi"
   --repos-root "$root/repos" --jobs-root "$root/jobs"

@@ -36,6 +36,13 @@ for _ in {1..30}; do
 done
 tmux kill-session -t priority-host 2>/dev/null || true
 
+# A token that a TCP port served goes one time, before the first host on a socket starts. web.sock or the
+# marker token-on-socket shows that this is done.
+state=$root/state
+mkdir -p "$state"
+[[ -e $state/web.sock || -e $state/token-on-socket ]] || rm -f "$state/page-token"
+touch "$state/token-on-socket"
+
 # Without this marker on_start.sh installs again, so a changed lockfile takes effect.
 rm -f "$root/priority-dev/node_modules/.package-lock.json"
 

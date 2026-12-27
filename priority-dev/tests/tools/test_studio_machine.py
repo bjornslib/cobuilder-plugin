@@ -134,3 +134,17 @@ def test_stops_the_studio_of_its_teamspace_and_gives_the_result(studio, code):
     done = studio.call("stop_machine", LIGHTNING_TEAMSPACE="some-teamspace")
     assert (done.returncode == 0) is (code == 0), done.stderr
     assert (studio.home / "lightning.log").read_text().splitlines() == ["some-teamspace studio stop"]
+
+
+def test_bounds_docker_to_60_seconds_and_the_stop_to_600(studio):
+    stand_in(studio.home / "bin", "timeout", 'echo "$*" >>"$HOME/timeout.log"; shift; exec "$@"')
+    stand_in(studio.home / "bin", "lightning", "exit 0")
+    assert studio.check() == IDLE
+    assert studio.call("stop_machine").returncode == 0
+    assert (studio.home / "timeout.log").read_text().splitlines() == ["60 docker ps -q", "600 lightning studio stop"]
+
+
+@pytest.mark.parametrize("code, expected", [(124, IN_USE), (1, IDLE)], ids=["a docker that hangs", "a docker that fails"])
+def test_counts_a_docker_that_times_out_as_in_use(studio, code, expected):
+    stand_in(studio.home / "bin", "timeout", f"exit {code}")
+    assert studio.check() == expected
