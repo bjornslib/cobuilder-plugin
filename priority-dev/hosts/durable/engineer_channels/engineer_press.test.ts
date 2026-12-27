@@ -1,48 +1,18 @@
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import type { Harness } from "@earendil-works/pi-durable";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { fakeNotifier } from "../test_support/attention_modules.ts";
+import { describe, expect, it } from "vitest";
 import { authorizationRecordsOf } from "../test_support/authorization_records.ts";
 import { loadPressItem, PRESS_RULE_ID, pressRequestId } from "../test_support/engineer_press_modules.ts";
-import { loadAdmitHostInput, loadWaitingWorkReport } from "../test_support/host_modules.ts";
-import { fakeRoute, loadStartOversightHost, STEERABLE_READ_OUTPUT } from "../test_support/oversight_modules.ts";
-import { fakeProcessPort, READ_OUTPUT } from "../test_support/process_port.ts";
-import { SCRIPTED_MODEL } from "../test_support/scripted_model.ts";
-import { CHILD_ID, CONTINUE_TEXT, loadReplyAskGate, messageLine, sessionTextAt, TEAM_LEAD_FILE } from "../test_support/steer_gate_modules.ts";
-import { type PlannedCall, type SeenStop, steeringModel } from "../test_support/steering_model.ts";
-import { context, textsOf, waitUntil } from "../test_support/transcript_reader.ts";
+import { ASKED_TEXT, NOW, type Opened, openWithItem, otherInputs, settle } from "../test_support/engineer_press_scene.ts";
+import { loadAdmitHostInput } from "../test_support/host_modules.ts";
+import { READ_OUTPUT } from "../test_support/process_port.ts";
+import { CHILD_ID, messageLine, sessionTextAt, TEAM_LEAD_FILE } from "../test_support/steer_gate_modules.ts";
+import type { PlannedCall, SeenStop } from "../test_support/steering_model.ts";
+import { waitUntil } from "../test_support/transcript_reader.ts";
 
 // Slice 16, attempt 2: the press of the engineer on an attention item. The live run showed an item that the page could only answer, so nothing
-// ever reached the team lead. Each test runs the oversight host of route R2a offline (fake route, fake process port, fake notifier, temp store,
-// scripted orchestrator), lets the steer gate open one item, and presses it.
+// ever reached the team lead. Each test lets the steer gate open one item in the offline scene, and presses it.
 
-const NOW = 1_700_000_000_000;
-const ASKED_TEXT = `${CONTINUE_TEXT} Also run the linter.`;
 /** The steer of the live finding: a reply of the orchestrator that the gate denies. */
 const RELAYED_TEXT = "Use pytest. Write the test file first.";
-const settle = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-let dir: string;
-let storeFile: string;
-const open: Harness[] = [];
-
-beforeEach(async () => {
-	dir = await mkdtemp(join(tmpdir(), "engineer-press-"));
-	storeFile = join(dir, "store.sqlite");
-});
-
-afterEach(async () => {
-	for (const harness of open.splice(0)) await harness.close(context);
-	await rm(dir, { recursive: true, force: true });
-});
-
-/** An edited continue step: the gate says ASK. */
-const askedSteer = (stop: SeenStop): PlannedCall => ({
-	name: "steer_team_lead",
-	args: { childId: stop.childId, text: ASKED_TEXT, followsD1: true, stepIds: [1], readingHash: stop.readingHash },
-});
 
 /**
  * A relayed answer that the gate denies. Since 2026-12-15 (ADR-0054) a reply on a stop that needs the engineer passes by orchestrator-reply,
@@ -52,43 +22,6 @@ const relayedSteer = (stop: SeenStop): PlannedCall => ({
 	name: "steer_team_lead",
 	args: { childId: stop.childId, text: RELAYED_TEXT, followsD1: false, readingHash: `${stop.readingHash}-older` },
 });
-
-type Item = { childId: string; verdict: string; actionHash: string; readingHash: string; text: string; number: number };
-
-/** One host with one started team lead. Its first stop makes the orchestrator call `plan`, and the call opens one attention item. */
-async function openWithItem(plan: (stop: SeenStop) => PlannedCall = askedSteer, readOutput: object = STEERABLE_READ_OUTPUT) {
-	const startOversightHost = await loadStartOversightHost();
-	const waitingWorkReport = await loadWaitingWorkReport();
-	const model = steeringModel((stop, index) => (index === 0 ? plan(stop) : undefined));
-	const files: Record<string, string> = { [TEAM_LEAD_FILE]: sessionTextAt() };
-	const output = structuredClone(readOutput) as Record<string, unknown>;
-	const { port } = fakeProcessPort(files, output);
-	const fake = fakeRoute();
-	const notifications = await fakeNotifier(storeFile);
-	// The scenes need a blocked reply: the host runs with the rule orchestrator-reply set to ASK (ADR-0054).
-	const gate = await loadReplyAskGate();
-	const host = await startOversightHost({ storeFile, model: SCRIPTED_MODEL, models: model.models, route: fake.route, ports: port, notifier: notifications.notifier, now: () => NOW, gate });
-	open.push(host.harness);
-	await host.startTeamLead("Fix the reader queue");
-	await fake.stop("m4");
-	const report = () => waitingWorkReport(storeFile);
-	const items = await waitUntil(
-		async () => report().attention as Item[],
-		(found) => found.length >= 1,
-	);
-	expect(items, "the steer gate opened one attention item").toHaveLength(1);
-	// The orchestrator answers the blocked tool result before the test presses.
-	await waitUntil(
-		() => textsOf(host.harness, host.orchestratorId, "assistant"),
-		(texts) => texts.some((text) => text.startsWith("Tool result:")),
-	);
-	return { host, fake, files, output, report, item: items[0] as Item };
-}
-
-type Opened = Awaited<ReturnType<typeof openWithItem>>;
-
-/** The inputs of the orchestrator that are not a child reading. */
-const otherInputs = (o: Opened) => textsOf(o.host.harness, o.host.orchestratorId, "user").then((texts) => texts.filter((text) => !text.includes("<team-lead-data")));
 
 /** True when the orchestrator already holds the input of `requestId`: a probe with that request id admits nothing. */
 async function requestIdTaken(o: Opened, requestId: string): Promise<boolean> {
@@ -111,7 +44,7 @@ describe("pressItem allow", () => {
 		const o = await openWithItem();
 		const pressItem = await loadPressItem();
 		await pressItem(o.host, o.item.actionHash, "allow");
-		expect(authorizationRecordsOf(storeFile)).toEqual([
+		expect(authorizationRecordsOf(o.storeFile)).toEqual([
 			expect.objectContaining({ childId: CHILD_ID, ruleId: PRESS_RULE_ID, actionHash: o.item.actionHash, readingHash: o.item.readingHash, followsD1: false, sentAt: NOW }),
 		]);
 	});
@@ -176,7 +109,7 @@ describe("pressItem deny", () => {
 		expect(await pressItem(o.host, o.item.actionHash, "deny")).toBe("denied");
 		await settle(200);
 		expect(o.fake.steered).toEqual([]);
-		expect(authorizationRecordsOf(storeFile)).toEqual([]);
+		expect(authorizationRecordsOf(o.storeFile)).toEqual([]);
 		expect(o.report().attention).toEqual([]);
 	});
 

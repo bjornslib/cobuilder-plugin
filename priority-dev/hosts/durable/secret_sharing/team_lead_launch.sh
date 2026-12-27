@@ -190,6 +190,13 @@ if [ ! -d "$agent" ]; then
   mkdir -p "$agent"
   cp -R "$template/." "$agent/"
 fi
+# A stop of this machine removes node_modules. npm writes .package-lock.json, so it marks an install; the rename keeps a
+# cut-off copy from having it. rm follows no link that the lead left, and no npm command runs on its files out here.
+if [ -f "$template/npm/node_modules/.package-lock.json" ] && [ ! -f "$agent/npm/node_modules/.package-lock.json" ]; then
+  rm -rf "$agent/npm" "$agent/npm.partial"
+  cp -R "$template/npm" "$agent/npm.partial"
+  mv "$agent/npm.partial" "$agent/npm"
+fi
 install_extension
 # node comes from nvm: bind its real folder (on the studio ~/.nvm is a link into /system), and source nvm.sh from there.
 nvm=$(readlink -f "$nvm")

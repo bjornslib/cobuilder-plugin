@@ -74,6 +74,8 @@ export async function openSandboxFixture(o: { bwrapFails?: boolean } = {}) {
 	await writeFile(envFile, `OPENROUTER_API_KEY=${KEY}\nOTHER_PROVIDER_SECRET=${OTHER}\n`);
 	await writeFile(join(template, "settings.json"), JSON.stringify({ packages: ["npm:@tintinweb/pi-subagents"], defaultProvider: "openrouter", defaultModel: "deepseek/deepseek-v4-pro-0813" }));
 	await writeFile(join(template, "npm", "node_modules", "@tintinweb", "pi-subagents", "package.json"), '{"name":"@tintinweb/pi-subagents"}');
+	// npm writes this file last, so it marks a complete install.
+	await writeFile(join(template, "npm", "node_modules", ".package-lock.json"), '{"name":"team-lead-agent","lockfileVersion":3}');
 	await writeFile(join(nvmDir, "nvm.sh"), "export FAKE_NVM=loaded\n");
 	await writeFile(join(workDir, "notes.txt"), "the workspace\n");
 	await writeFile(piPath, `#!/bin/sh\nfor a in "$@"; do printf '%s\\0' "$a"; done > "${dir}/args.bin"\nenv > "${dir}/env.txt"\npwd > "${dir}/cwd.txt"\n`);

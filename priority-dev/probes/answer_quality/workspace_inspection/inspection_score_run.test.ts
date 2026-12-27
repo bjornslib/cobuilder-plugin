@@ -40,7 +40,7 @@ describe("node inspection_score_run.ts, a run with inspections", () => {
 	it("runs one inspector session for each row that asks and has a workspace, in its replay under --tmp, with the inspector model", async () => {
 		const inspectionArgv = await loadInspectionArgv();
 		expect(run.portCalls).toHaveLength(2);
-		expect(run.portCalls.map((call) => call.argv)).toEqual(["q-003", "q-007"].map((id) => inspectionArgv(`which tests fail for ${id}?`, INSPECTOR_MODEL)));
+		expect(run.portCalls.map((call) => call.argv)).toEqual(["q-003", "q-007"].map((id, i) => inspectionArgv(`which tests fail for ${id}?`, INSPECTOR_MODEL, undefined, run.portCalls[i]?.cwd ?? "")));
 		for (const call of run.portCalls) {
 			expect(relative(s.tmp, call.cwd).startsWith("..")).toBe(false);
 			expect(call.aText).toBe("v2");

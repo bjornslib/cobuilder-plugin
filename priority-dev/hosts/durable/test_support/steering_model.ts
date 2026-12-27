@@ -7,7 +7,7 @@ import { messageText } from "./scripted_model.ts";
 export type SeenStop = { childId: string; leafId: string; readingHash: string; block: string };
 
 /** The tool call that the model makes for a stop. `undefined` makes the model only answer in text. */
-export type PlannedCall = { name: "steer_team_lead" | "session_transcript"; args: Record<string, unknown> } | undefined;
+export type PlannedCall = { name: "steer_team_lead" | "session_transcript" | "restart_team_lead"; args: Record<string, unknown> } | undefined;
 
 export type SteeringModel = {
 	models: Models;

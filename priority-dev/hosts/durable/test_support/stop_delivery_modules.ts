@@ -31,6 +31,8 @@ export type TeamLeadRoute = {
 	onStop(handler: (stop: { childId: string; leafId: string }) => Promise<void>): void;
 	steer(childId: string, text: string): Promise<"queued" | "refused">;
 	restart(childId: string): Promise<void>;
+	/** True while the process of the team lead lives. */
+	running?(childId: string): boolean;
 };
 export type RpcTeamLeadRouteOptions = {
 	/** The coding harness of the team lead: its program, its flags, and its session files. */

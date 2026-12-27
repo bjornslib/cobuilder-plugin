@@ -28,6 +28,7 @@ import { childReadingRequestId, readStop, type ChildReading } from "../stop_deli
 import { quoteTeamLeadData } from "../stop_delivery/team_lead_data_quote.ts";
 import type { StartedProcess, TeamLeadRecord, TeamLeadRoute, TranscriptRef } from "../stop_delivery/team_lead_route.ts";
 import { checkLeadName, freeLeadName } from "../team_lead_registry/lead_names.ts";
+import { teamLeadRestarter } from "../team_lead_registry/restart_team_lead_tool.ts";
 import { adoptTeamLeads, saveTeamLeadRecord } from "../team_lead_registry/team_lead_records.ts";
 import { DEFAULT_MODELS } from "../model_settings/host_models.ts";
 import { redactModels, redactStrings, type Redactor } from "../secret_sharing/secret_redaction.ts";
@@ -114,6 +115,8 @@ export type OversightHost = {
 	teamLeads(): StartedTeamLead[];
 	/** What a steer of the engineer's press needs besides the harness: the state, the route, the ports, and the clock of this host. */
 	steering: Pick<SteerDeps, "state" | "route" | "ports" | "now" | "session">;
+	/** Start a team lead again when its process does not run. It shares one restart with `restart_team_lead`. */
+	restartIfStopped(childId: string): Promise<"running" | "started">;
 	/** The task that posts a held board post that the engineer allowed. */
 	boardPress: HeldPostPressTask;
 	/** Each secret value that the host holds becomes its marker. The web page and Telegram apply it to each text that they show or send. */
@@ -180,6 +183,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	};
 	const plainBoard = createBoard({ summary: false });
 	const waiting = waitingState({ harness: currentHarness, route, now, redact });
+	const restartIfStopped = teamLeadRestarter(route);
 	const notifier: Notifier = {
 		send: async (item) => {
 			observe({ kind: "attention_opened", item });
@@ -202,7 +206,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		},
 		memory,
 		ports,
-		route,
+		restart: restartIfStopped,
 		steering: waiting,
 		notifier,
 		gate: options.gate ?? ((call, state) => steerGate(call, state, options.policy?.current())),
@@ -268,6 +272,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		leadName: (childId: string) => memory.names.get(childId),
 		teamLeads: () => [...memory.started.values()].map((lead) => ({ ...lead, ...(memory.newest.has(lead.childId) ? { newest: memory.newest.get(lead.childId) } : {}) })),
 		steering: { state: memory.state, route: waiting, ports, now, session: codingHarness.session },
+		restartIfStopped,
 		boardPress,
 		redact,
 	};

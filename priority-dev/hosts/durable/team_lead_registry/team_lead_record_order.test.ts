@@ -16,7 +16,7 @@ import { fakeProcessPort } from "../test_support/process_port.ts";
 import { messageText, SCRIPTED_MODEL } from "../test_support/scripted_model.ts";
 import { loadCreateRpcTeamLeadRoute } from "../test_support/stop_delivery_modules.ts";
 import { context } from "../test_support/transcript_reader.ts";
-import { restartTeamLeadTool } from "./restart_team_lead_tool.ts";
+import { restartTeamLeadTool, teamLeadRestarter } from "./restart_team_lead_tool.ts";
 
 // The order of the stored team lead records around a host start and a team lead start. Real Durable and the real RPC route.
 const host = vi.hoisted(() => ({ diesAtWrite: false }));
@@ -124,7 +124,7 @@ describe("two restart_team_lead calls at the same time", () => {
 		opened.calls[0]!.process.exit(1);
 		await opened.calls[0]!.process.exited;
 		await vi.waitFor(() => expect(route.running!(childId)).toBe(false));
-		const tool = restartTeamLeadTool({ route, known: () => true });
+		const tool = restartTeamLeadTool({ restart: teamLeadRestarter(route), known: () => true });
 		const call = () => tool.execute({ childId }, undefined as never, BACKGROUND_CONTEXT);
 		await Promise.all([call(), call()]);
 		expect(opened.calls).toHaveLength(2);
