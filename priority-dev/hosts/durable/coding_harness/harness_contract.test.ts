@@ -62,11 +62,12 @@ beforeEach(() => {
 	resetOpened();
 });
 
-function makeRoute(c: HarnessCase, sessionText = c.sessionText(ENTRIES)) {
+function makeRoute(c: HarnessCase, model?: string) {
+	const sessionText = c.sessionText(ENTRIES);
 	const machine = fakeTeamLeadMachine(CWD, {}, fakeOpenProcess, false, {
 		run: async (argv) => (argv[0] === "cat" ? { exitCode: 0, stdout: sessionText, stderr: "" } : undefined),
 	});
-	return createRpcTeamLeadRoute({ codingHarness: c.adapter, machine, sessionDir: SESSION_DIR, onError: () => {} });
+	return createRpcTeamLeadRoute({ codingHarness: c.adapter, model, machine, sessionDir: SESSION_DIR, onError: () => {} });
 }
 
 const processOf = (index: number): FakeRpcProcess => {
@@ -90,6 +91,14 @@ describe.each(Object.entries(CASES))("%s coding harness contract", (_name, c) =>
 			async () => written(0),
 			(out) => out.startsWith(adapter.taskLine("Fix the reader")),
 		);
+	});
+
+	it("starts the lead with the argv of its lead command for the model of the route", async () => {
+		const model = "openrouter/a/b";
+		const route = makeRoute(c, model);
+		const { sessionFile } = await route.start("Fix the reader");
+		const { args } = adapter.leadCommand({ sessionFile, agentDir: "", model, extraArgs: [], sandboxed: false, board: false });
+		expect(opened.calls[0]?.options.argv).toEqual([adapter.program, ...args]);
 	});
 
 	it("gives the stop handler the child id and the newest leaf of the session", async () => {

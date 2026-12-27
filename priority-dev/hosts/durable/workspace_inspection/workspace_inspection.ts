@@ -23,13 +23,14 @@ export type InspectionResult = { ok: true; answer: string } | { ok: false; reaso
 
 /** Run one inspector session in `cwd`. The result states a failure (a nonzero exit, a blank answer, a timeout); the function never throws. */
 export async function inspectWorkspaceAt(ports: ProcessPort, cwd: string, question: string, options: { model: string; timeoutMs?: number; launch?: LaunchOptions; codingHarness?: CodingHarnessAdapter }): Promise<InspectionResult> {
+	const { program } = options.codingHarness ?? piHarness;
 	try {
 		const run = await ports.run(inspectionArgv(question, options.model, options.launch, cwd, options.codingHarness), { cwd, timeoutMs: options.timeoutMs ?? DEFAULT_TIMEOUT_MS });
-		if (run.exitCode !== 0) return { ok: false, reason: `pi exited with ${run.exitCode}: ${run.stderr.trim().split("\n").pop() ?? ""}` };
+		if (run.exitCode !== 0) return { ok: false, reason: `${program} exited with ${run.exitCode}: ${run.stderr.trim().split("\n").pop() ?? ""}` };
 		const answer = run.stdout.trim();
-		return answer === "" ? { ok: false, reason: "pi gave a blank answer" } : { ok: true, answer };
+		return answer === "" ? { ok: false, reason: `${program} gave a blank answer` } : { ok: true, answer };
 	} catch (error) {
-		return { ok: false, reason: `pi did not finish: ${error instanceof Error ? error.message : String(error)}` };
+		return { ok: false, reason: `${program} did not finish: ${error instanceof Error ? error.message : String(error)}` };
 	}
 }
 

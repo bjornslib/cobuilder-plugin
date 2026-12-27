@@ -31,7 +31,7 @@ export type RouteOptions = {
 	jobsRoot?: string;
 	/** Start each team lead with only its named secrets and the model key. Omitted: the lead command of `codingHarness`. */
 	launch?: LaunchOptions;
-	/** The arguments after the lead command of a team lead that starts with no `launch`, such as a provider flag. With `launch`, its `extraArgs` hold them. */
+	/** The arguments after the lead command of a team lead that starts with no `launch`, such as a provider flag. With `launch`, its `piArgs` hold them. */
 	extraArgs?: string[];
 	/** Gets the error of a stop that the handler or the newest leaf read failed, and the id of the team lead. That stop is lost; the next one still runs. */
 	onError?(error: unknown, childId: string): void;

@@ -61,7 +61,7 @@ export const scriptedHarness: CodingHarnessAdapter = {
   },
   leadCommand(start: LeadStart): HarnessCommand {
     return {
-      args: ["serve", "--log", start.sessionFile, ...start.extraArgs],
+      args: ["serve", "--log", start.sessionFile, ...(start.model === "" ? [] : ["--as", start.model]), ...start.extraArgs],
       files: start.board ? [{ path: `${start.agentDir}/plugins/board.js`, text: "// board" }] : [],
     };
   },
