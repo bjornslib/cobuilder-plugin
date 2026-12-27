@@ -74,7 +74,9 @@ then name any member of that board in `agents_to_notify`.
 **One host.** The chief orchestrator is the orchestrator that exists today, with
 one new tool that proposes a co-orchestrator. A co-orchestrator is a new Durable
 conversation in the same harness and store. It has its own tools, instructions,
-team leads, and board family. It cannot start an orchestrator.
+team leads, and board family. It cannot start an orchestrator. Each orchestrator
+starts from the agent prompt that epic E8 of the board design plans, and that
+prompt gains the other orchestrators and their addresses.
 
 **Message targets.** When a co-orchestrator starts, the host grants it a write
 target on the board of the chief and of each other co-orchestrator. It grants each

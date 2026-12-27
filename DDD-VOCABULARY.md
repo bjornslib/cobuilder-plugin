@@ -923,7 +923,7 @@ _Avoid_: policy file (it decides steers), delegation rules
 
 <a id="engineer-question"></a>
 **Engineer question** (`priority-dev`):
-A question that a team lead asks with the tool `ask_engineer`. It opens an attention item, and no model may answer it.
+A blocker that a team lead raises to the engineer with `raise_blocker`. It opens an attention item, and no model may answer it.
 _Avoid_: question stop (a stop that the orchestrator may answer)
 
 <a id="cobuilder-kit"></a>

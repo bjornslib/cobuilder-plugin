@@ -115,11 +115,11 @@ sent. A rule can hold `costTargetUsd`, and it is not required.
 
 ### Engineer question
 
-A team lead calls the tool `ask_engineer {question}` of the `priority-board`
-extension. It uses the same dialog request as `board`. The host opens an item and
-marks the lead as waiting, as `waiting_lead` does today. While it waits, the gate
-asks for every unpressed send to that lead. Host code sends the answer of the
-engineer to the lead, as typed.
+Board epic E8 plans the tool `raise_blocker {to?, problem, tried, need}`. This
+design adds the value `engineer` for `to`. The host then opens an item and marks
+the lead as waiting, as `waiting_lead` does today. While it waits, the gate asks
+for every unpressed send to that lead, and a reply of a model does not wake it.
+Host code sends the answer of the engineer to the lead, as typed.
 
 ### CoBuilder kit
 

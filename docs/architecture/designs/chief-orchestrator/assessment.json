@@ -52,7 +52,7 @@
       "title": "A model can approve a gate of a skill today",
       "detail": "The rule orchestrator-reply allows a model answer to a team lead stop, also a question.",
       "cites": "ADR-0061, priority-dev/core/policy_execution/priority-policy.json",
-      "mitigation": "A gate calls ask_engineer, and a waiting team lead takes no unpressed send."
+      "mitigation": "A gate raises a blocker to the engineer, and a waiting team lead takes no unpressed send."
     },
     {
       "kind": "prediction",

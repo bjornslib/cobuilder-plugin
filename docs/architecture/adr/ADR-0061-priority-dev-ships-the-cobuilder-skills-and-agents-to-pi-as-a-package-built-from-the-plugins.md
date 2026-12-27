@@ -33,6 +33,7 @@ related_concerns: []
 history:
   - { state: tentative, date: 2026-12-27, note: "Drafted from the engineer's request to ship the plugins and agents with priority.dev. Read from the plugin files and the Pi 1.11.0 documents. Nothing was run." }
   - { state: tentative, date: 2026-12-27, note: "Placed on design/priority-dev-board. The question to the engineer now uses the Board bridge extension." }
+  - { state: tentative, date: 2026-12-27, note: "The board branch planned raise_blocker in epic E8, so a gate uses it and no second tool is added." }
 maps_to:
   context: cobuilder-priority
   modules: [priority-dev/cobuilder_kit, priority-dev/team_lead_extension, priority-dev/hosts/durable/secret_sharing]
@@ -80,10 +81,11 @@ says so and stops. The opt-in `cobuilder-memory` mod stays out.
    spawn that names it. It maps the model names and tool names of each agent.
 4. A skill call becomes a read of the skill file. A workflow becomes the sub agent
    workflow tool.
-5. A gate or a question becomes a call of `ask_engineer`. The tool joins the
-   `priority-board` extension of ADR-0056 and uses its dialog request. It opens an
-   item and marks the team lead as waiting. While it waits, no steer of a model
-   reaches that team lead without a press, and host code delivers the answer.
+5. A gate or a question becomes `raise_blocker` with `to: engineer`. Epic E8 of
+   the board design plans that tool, and this design adds the target `engineer`.
+   The host opens an item and marks the team lead as waiting. While it waits, no
+   send of a model reaches that team lead without a press, and host code delivers
+   the answer of the engineer.
 6. The coach hook becomes a Pi extension on the tool result event. The first
    version leaves out the tracker hooks.
 

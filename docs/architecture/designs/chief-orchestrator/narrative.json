@@ -81,7 +81,7 @@
       },
       {
         "kind": "turn",
-        "text": "A build step makes the cobuilder-kit Pi package from the plugins. A gate of a skill calls ask_engineer, and only you answer it."
+        "text": "A build step makes the cobuilder-kit Pi package from the plugins. A gate of a skill raises a blocker to you, and only you answer it."
       }
     ]
   }
