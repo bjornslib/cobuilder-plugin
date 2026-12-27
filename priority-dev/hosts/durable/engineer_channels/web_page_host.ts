@@ -1,5 +1,5 @@
 // The runnable web page: the oversight host of route R2a and the gateway in front of it, on this machine.
-// Usage: node web_page_host.ts --store <file> [--policy <file>] [--port 62600] [--model <provider/model>] [--inspector-model <provider/model>] [--team-leads local|ssh:<name>] [--home <absolute path>] [--team-lead-task <text>] [--telegram-allow <id,id>] [--telegram-all-jobs <username>]
+// Usage: node web_page_host.ts --store <file> [--policy <file>] [--port 62600] [--model <provider/model>] [--inspector-model <provider/model>] [--team-leads local|ssh:<name>] [--home <absolute path>] [--team-lead-task <text>] [--telegram-allow <id,id>] [--telegram-all-jobs <username>] [--beat <file>] [--awake-after-work-minutes 120] [--awake-while-waiting-minutes 480]
 // Models: model_settings/host_models.ts. For each, the flag (--model, --inspector-model, --pi-arg=--provider/--model for the team lead) wins over the
 // PRIORITY_..._MODEL variable of this machine, which wins over that variable in the .env of the machine of the team leads, which wins over the default.
 // Env: OPENROUTER_API_KEY (the orchestrator model, when its provider is openrouter), WEB_PAGE_TOKEN (the page token; a random one when unset).
@@ -20,6 +20,8 @@
 // A job that the engineer starts on Telegram sends each later message to him, each Escalate: answer, and each attention item to his chat.
 // --telegram-all-jobs <username> (it needs --telegram-allow) sends the messages of every job, also of the web page, to the chat of that user.
 // The host learns the chat when that user writes to the bot, and it holds the messages until then.
+// --beat <file> makes the host write that file each minute while the team needs the machine: a turn or the orchestrator runs, the last work or message of
+// the engineer is under --awake-after-work-minutes old, or a wait on him is under --awake-while-waiting-minutes old. The first check runs before the page URL is printed.
 import { randomBytes } from "node:crypto";
 import { posix } from "node:path";
 import { register } from "node:module";
@@ -33,6 +35,7 @@ import type { TelegramSetting } from "../telegram_delivery/telegram_job_chat.ts"
 import type { TeamLeadRoute } from "../stop_delivery/team_lead_route.ts";
 import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
 import type { TelegramGateway } from "./telegram_gateway.ts";
+import type { AwakeLimits } from "../keep_awake/must_stay_awake.ts";
 
 // The files of core/policy_execution import each other with no `.ts` ending, which plain Node does not resolve (probes/route_choice/run.md).
 // This hook adds the ending to a relative import that Node cannot resolve. It must be registered before a module that imports core loads,
@@ -44,7 +47,7 @@ register(
 const DEFAULT_PORT = 62600;
 const CORE_POLICY_FILE = fileURLToPath(new URL("../../../core/policy_execution/priority-policy.json", import.meta.url));
 const USAGE =
-	"usage: node web_page_host.ts --store <file> [--policy <file>] [--port 62600] [--model <provider/model>] [--inspector-model <provider/model>] [--team-leads local|ssh:<name>] [--home <absolute path>] [--team-lead-task <text>] [--telegram-allow <id,id>] [--telegram-all-jobs <username>]";
+	"usage: node web_page_host.ts --store <file> [--policy <file>] [--port 62600] [--model <provider/model>] [--inspector-model <provider/model>] [--team-leads local|ssh:<name>] [--home <absolute path>] [--team-lead-task <text>] [--telegram-allow <id,id>] [--telegram-all-jobs <username>] [--beat <file>] [--awake-after-work-minutes 120] [--awake-while-waiting-minutes 480]";
 
 /** The route and the port of a host with no team lead: nothing starts, and nothing runs on another machine. */
 const NO_TEAM_LEAD: { route: TeamLeadRoute; ports: ProcessPort } = {
@@ -119,6 +122,18 @@ function telegramSettingOf(value: string | undefined, allow: Set<number> | undef
 	return { allJobs: true, username };
 }
 
+/** The milliseconds of a flag that takes minutes, or of `fallback` minutes without the flag. */
+function minutesOf(flag: string, value: string | undefined, fallback: number): number {
+	if (value === undefined) return fallback * 60_000;
+	if (!/^\d+(\.\d+)?$/.test(value)) throw new Error(`${flag} must be a number of minutes, not ${value}`);
+	return Number(value) * 60_000;
+}
+
+/** The limits of `--awake-after-work-minutes` and `--awake-while-waiting-minutes`. */
+function awakeLimitsOf(afterWork: string | undefined, whileWaiting: string | undefined): AwakeLimits {
+	return { afterWorkMs: minutesOf("--awake-after-work-minutes", afterWork, 120), whileWaitingMs: minutesOf("--awake-while-waiting-minutes", whileWaiting, 480) };
+}
+
 /** Start the long polling of the Telegram bot in front of `host`. Without TELEGRAM_BOT_TOKEN, Telegram is off. */
 async function startTelegram(host: Pick<OversightHost, "harness" | "orchestratorId" | "redact">, allow: Set<number>, setting: TelegramSetting): Promise<TelegramGateway | undefined> {
 	const token = process.env.TELEGRAM_BOT_TOKEN;
@@ -134,11 +149,12 @@ async function startTelegram(host: Pick<OversightHost, "harness" | "orchestrator
 
 async function main(): Promise<void> {
 	const { values } = parseArgs({
-		options: { store: { type: "string" }, policy: { type: "string" }, port: { type: "string" }, model: { type: "string" }, "inspector-model": { type: "string" }, "team-leads": { type: "string" }, "team-lead-task": { type: "string" }, "telegram-allow": { type: "string" }, "telegram-all-jobs": { type: "string" }, "vault-dir": { type: "string" }, "model-key-env": { type: "string" }, "env-file": { type: "string" }, "pi-path": { type: "string" }, "pi-arg": { type: "string", multiple: true }, sandbox: { type: "boolean" }, "jobs-root": { type: "string" }, "agent-template": { type: "string" }, "nvm-dir": { type: "string" }, "sandbox-ro": { type: "string", multiple: true }, "repos-root": { type: "string" }, home: { type: "string" } },
+		options: { store: { type: "string" }, policy: { type: "string" }, port: { type: "string" }, model: { type: "string" }, "inspector-model": { type: "string" }, "team-leads": { type: "string" }, "team-lead-task": { type: "string" }, "telegram-allow": { type: "string" }, "telegram-all-jobs": { type: "string" }, "vault-dir": { type: "string" }, "model-key-env": { type: "string" }, "env-file": { type: "string" }, "pi-path": { type: "string" }, "pi-arg": { type: "string", multiple: true }, sandbox: { type: "boolean" }, "jobs-root": { type: "string" }, "agent-template": { type: "string" }, "nvm-dir": { type: "string" }, "sandbox-ro": { type: "string", multiple: true }, "repos-root": { type: "string" }, home: { type: "string" }, beat: { type: "string" }, "awake-after-work-minutes": { type: "string" }, "awake-while-waiting-minutes": { type: "string" } },
 	});
 	if (values.store === undefined) throw new Error(USAGE);
 	const telegramAllow = telegramAllowOf(values["telegram-allow"]);
 	const telegramSetting = telegramSettingOf(values["telegram-all-jobs"], telegramAllow);
+	const awakeLimits = awakeLimitsOf(values["awake-after-work-minutes"], values["awake-while-waiting-minutes"]);
 	const port = values.port === undefined ? DEFAULT_PORT : Number(values.port);
 	if (!Number.isInteger(port) || port < 0) throw new Error(`--port must be a whole number, not ${values.port}`);
 	const teamLeadsFlag = teamLeadsOf(values["team-leads"]);
@@ -175,11 +191,12 @@ async function main(): Promise<void> {
 		: await teamLeadsOn({ teamLeads: teamLeadsFlag, home, launch, envFile, jobsRoot, reposRoot, flags });
 	const { route, ports, models } = teamLeads;
 	console.log(`models: ${Object.entries(models).map(([use, model]) => `${use}=${model}`).join(" ")}`);
-	const [{ startOversightHost }, { serveWebPage }, { openPolicySource }, { createRedactor, DEFAULT_KEY_NAMES }] = await Promise.all([
+	const [{ startOversightHost }, { serveWebPage }, { openPolicySource }, { createRedactor, DEFAULT_KEY_NAMES }, { keepAwake }] = await Promise.all([
 		import("../team_lead_oversight/oversight_host.ts"),
 		import("./web_gateway.ts"),
 		import("../policy_source/policy_source.ts"),
 		import("../secret_sharing/secret_redaction.ts"),
+		import("../keep_awake/keep_awake.ts"),
 	]);
 	const policy = openPolicySource({ file: values.policy ?? `${values.store}.policy.json`, defaultFile: CORE_POLICY_FILE, now: Date.now });
 	let telegram: TelegramGateway | undefined;
@@ -201,10 +218,12 @@ async function main(): Promise<void> {
 	});
 	const token = process.env.WEB_PAGE_TOKEN || randomBytes(24).toString("base64url");
 	const gateway = await serveWebPage({ host, storeFile: values.store, token, port, policy, redact: host.redact });
+	const keeper = values.beat === undefined ? undefined : await keepAwake({ host, route, beatFile: values.beat, limits: awakeLimits });
 	console.log(`Open the web page: ${gateway.url}#token=${encodeURIComponent(token)}`);
 	telegram = telegramAllow === undefined ? undefined : await startTelegram(host, telegramAllow, telegramSetting);
 	if (task !== undefined) console.log(`team lead started: ${(await host.startTeamLead(task)).childId}`);
 	const stop = async () => {
+		keeper?.close();
 		await gateway.close();
 		await telegram?.close();
 		await host.harness.close(BACKGROUND_CONTEXT);

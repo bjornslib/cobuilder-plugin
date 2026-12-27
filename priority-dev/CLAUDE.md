@@ -62,8 +62,27 @@ The studio keeps its disk, but the `node_modules` folders come back empty. The
 studio's `~/.lightning_studio/on_start.sh` runs
 `tools/machines/lightning_studio/on_start.sh` of the deployed copy. That script
 installs the folders again, then starts the host in the tmux session
-`priority-host`. The host starts again after each failure. The log of the start
-is in `~/.lightning_studio/logs/`.
+`priority-host` and the idle guard in the tmux session `priority-guard`. The
+host starts again after each failure. The log of the start is in
+`~/.lightning_studio/logs/`.
+
+### The idle guard
+
+`tools/idle_guard.sh` stops the studio (ADR-0057). Each minute it checks, and it
+stops the studio when all of these are true:
+
+- `state/beat`, which the host writes while the team must stay awake, is more
+  than 5 minutes old.
+- The studio started more than 15 minutes ago.
+- No ssh session runs a program, and no ssh terminal had input or output in the
+  last 30 minutes. A tunnel does not count.
+- The browser editor wrote no heartbeat in the last 10 minutes.
+- No container runs.
+
+It ends the host, waits 30 seconds, then stops the studio. The keepalive above
+runs a program over ssh, so the studio stays up while it runs.
+`tmux attach -t priority-guard` shows the errors of the guard. The studio facts
+are in `tools/machines/lightning_studio/machine.sh`.
 
 ### The state folder
 
@@ -72,10 +91,11 @@ is in `~/.lightning_studio/logs/`.
 | File | Content |
 |---|---|
 | `store.sqlite` | the records of the host |
+| `beat` | the file that the host writes while the team must stay awake |
 | `page-token` | the token of the web page, mode 600 |
 | `host.log` | the output of the host, without the token |
 | `host.env` | the optional settings below |
-| `host.off` | when present, a studio start installs but starts no host |
+| `host.off` | when present, a studio start installs but starts no host and no guard |
 
 The Telegram bot allows one poller. Before you start a laptop host with the same
 bot, turn the studio host off. The studio must run for this command:
@@ -90,7 +110,8 @@ file, then run `deploy.sh`.
 ### host.env
 
 `state/host.env` is a shell file of `NAME=value` lines, with mode 600. It lives
-only on the studio. The host reads it at each start.
+only on the studio. The host reads it at each start. The guard reads it when
+`on_start.sh` starts its session, so run `deploy.sh` after a change.
 
 | Variable | Effect |
 |---|---|
@@ -103,6 +124,14 @@ only on the studio. The host reads it at each start.
 | `PRIORITY_TEAM_LEAD_MODEL` | model of a team lead |
 | `PRIORITY_MODEL_KEY_ENV` | name of the model key of the team leads, default `OPENROUTER_API_KEY` |
 | `PRIORITY_RESTART_PAUSE` | seconds before a failed host starts again, default 10 |
+| `PRIORITY_AWAKE_AFTER_WORK_MINUTES` | minutes that the host keeps the studio awake after the last work or message of the engineer, default 120 |
+| `PRIORITY_AWAKE_WAITING_MINUTES` | minutes that the host keeps the studio awake while a team lead waits on the engineer, default 480 |
+| `PRIORITY_GUARD_BEAT_SECONDS` | age at which the beat file is old, default 300 |
+| `PRIORITY_GUARD_UPTIME_SECONDS` | time after a start with no stop, default 900 |
+| `PRIORITY_GUARD_PAUSE_SECONDS` | time between two checks, default 60 |
+| `PRIORITY_GUARD_SETTLE_SECONDS` | wait between the end of the host and the stop, default 30 |
+| `PRIORITY_GUARD_TTY_IDLE_SECONDS` | quiet time after which an ssh terminal does not count, default 1800 |
+| `PRIORITY_GUARD_EDITOR_IDLE_SECONDS` | heartbeat age after which the browser editor does not count, default 600 |
 
 ### Keys
 

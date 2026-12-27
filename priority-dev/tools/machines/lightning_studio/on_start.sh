@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Start the priority-dev host on the studio. ~/.lightning_studio/on_start.sh runs this at each studio
-# start. The studio keeps its disk, but these node_modules folders do not come back, so this installs
-# each folder that has no complete install. With state/host.off it installs and starts no host.
+# Start the priority-dev host and its idle guard on the studio. ~/.lightning_studio/on_start.sh runs this at
+# each studio start. The studio keeps its disk, but these node_modules folders do not come back, so this
+# installs each folder that has no complete install. With state/host.off it installs, and starts neither.
 # One run at a time: a second run, or a deploy.sh, waits for the lock on on_start.lock.
 root=$HOME/priority-dev-vision
 src=$root/priority-dev
@@ -41,7 +41,12 @@ echo "pi $("$root/pi-cli/node_modules/.bin/pi" --version)"
 mkdir -p "$state"
 chmod 700 "$state"
 [ -e "$state/host.off" ] && exit 0
-# The session does not exist after a studio start.
-tmux kill-session -t priority-host 2>/dev/null || true
-# The tmux server stays, so it must not get the lock.
-tmux new-session -d -s priority-host "exec bash '$src/tools/machines/lightning_studio/host.sh'" 9>&-
+# start_session <name> <script of this folder>
+start_session() {
+  # The session does not exist after a studio start.
+  tmux kill-session -t "$1" 2>/dev/null || true
+  # The tmux server stays, so it must not get the lock.
+  tmux new-session -d -s "$1" "exec bash '$src/tools/machines/lightning_studio/$2'" 9>&-
+}
+start_session priority-host host.sh
+start_session priority-guard guard.sh

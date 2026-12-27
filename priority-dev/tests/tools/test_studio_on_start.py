@@ -13,6 +13,10 @@ def studio(tmp_path: Path) -> Studio:
     return new_studio(tmp_path)
 
 
+def host_sessions(studio: Studio) -> list[list[str]]:
+    return [args for args in studio.tmux_calls("new-session") if args[args.index("-s") + 1] == "priority-host"]
+
+
 def test_installs_all_three_folders_when_no_install_is_complete(studio):
     result = studio.run()
     assert result.returncode == 0, result.stderr
@@ -45,14 +49,16 @@ def test_a_failed_install_fails_the_script_and_starts_no_host(studio, broken):
 def test_replaces_the_host_session_after_the_installs(studio):
     result = studio.run()
     assert result.returncode == 0, result.stderr
-    [session] = studio.tmux_calls("new-session")
+    [session] = host_sessions(studio)
     assert "-d" in session
-    assert session[session.index("-s") + 1] == "priority-host"
     assert str(studio.scripts / "host.sh") in " ".join(session)
-    assert studio.tmux_calls("kill-session") == [["kill-session", "-t", "priority-host"]]
-    order = [args[0] if name == "tmux" else name for name, _, args in studio.calls() if name != "pi"]
-    assert order[-2:] == ["kill-session", "new-session"]
+    kill = ["kill-session", "-t", "priority-host"]
+    assert studio.tmux_calls("kill-session").count(kill) == 1
+    tmux = [args for name, _, args in studio.calls() if name == "tmux"]
+    assert tmux.index(kill) < tmux.index(session)
+    order = [name for name, _, _ in studio.calls() if name != "pi"]
     assert order.count("npm") == 3 and order.count("uv") == 1
+    assert "npm" not in order[order.index("tmux") :] and "uv" not in order[order.index("tmux") :]
 
 
 def test_host_off_installs_but_starts_no_host(studio):
@@ -95,10 +101,10 @@ def test_a_second_run_waits_for_the_first_and_then_does_its_own_checks(studio):
     # The second run found the three complete installs of the first one.
     assert sorted(studio.npm_calls()) == sorted(INSTALL_FOLDERS)
     assert [name for name, _, _ in studio.calls()].count("npm") == 3
-    assert len(studio.tmux_calls("new-session")) == 2
+    assert len(host_sessions(studio)) == 2
 
 
-def test_the_host_session_does_not_keep_the_lock(studio):
+def test_no_tmux_session_keeps_the_lock(studio):
     hold = Fifo(studio.home / "hold")
     # As the tmux server: a process that stays, with every descriptor that the script gave to tmux.
     studio.fake(
@@ -110,7 +116,8 @@ def test_the_host_session_does_not_keep_the_lock(studio):
             result = studio.run()
             assert result.returncode == 0, result.stderr
     finally:
-        hold.send(2)
+        # one reader for each session of each run: the host and the guard
+        hold.send(4)
 
 
 @pytest.mark.parametrize("program", ["npm", "uv", "rm"])

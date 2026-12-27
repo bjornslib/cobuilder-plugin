@@ -40,7 +40,7 @@ export type RouteOptions = {
 };
 
 /** One team lead. `token` names its live process, so that a replaced process can no longer speak for it. `writable` is the mirror of a repo job. */
-type Lead = { sessionFile: string; workDir: string; secrets: string[]; writable: string[]; process: LeadProcess | undefined; token: object; steers: ((answer: SteerAnswer) => void)[]; stops: Promise<void> };
+type Lead = { sessionFile: string; workDir: string; secrets: string[]; writable: string[]; process: LeadProcess | undefined; token: object; turnRunning: boolean; steers: ((answer: SteerAnswer) => void)[]; stops: Promise<void> };
 
 /** The state of one route: its options, its team leads, the stop handler, and the board. */
 type Hub = { options: RouteOptions; leads: Map<string, Lead>; handler: StopHandler | undefined; board: TeamLeadBoard | undefined };
@@ -71,8 +71,11 @@ function queueStop(hub: Hub, childId: string, lead: Lead): void {
 }
 
 function onEvent(hub: Hub, childId: string, lead: Lead, signal: LeadSignal): void {
-	if (signal.kind === "stopped") queueStop(hub, childId, lead);
-	else if (signal.kind === "steer_answered") lead.steers.shift()?.(signal.answer);
+	if (signal.kind === "run_started") lead.turnRunning = true;
+	else if (signal.kind === "stopped") {
+		lead.turnRunning = false;
+		queueStop(hub, childId, lead);
+	} else if (signal.kind === "steer_answered") lead.steers.shift()?.(signal.answer);
 }
 
 /** The launch of a team lead. A repo job's sandbox binds its mirror read-write as well. */
@@ -99,6 +102,7 @@ async function launch(hub: Hub, childId: string, lead: Lead): Promise<LeadProces
 	const { codingHarness } = options;
 	const token = {};
 	lead.token = token;
+	lead.turnRunning = false;
 	const running = Promise.withResolvers<LeadProcess>();
 	let exited = false;
 	const write = async (line: string) => {
@@ -132,6 +136,7 @@ async function launch(hub: Hub, childId: string, lead: Lead): Promise<LeadProces
 		exited = true;
 		if (lead.token !== token) return;
 		lead.process = undefined;
+		lead.turnRunning = false;
 		refuseSteers(lead);
 	};
 	process.exited.then(ended, ended);
@@ -164,7 +169,7 @@ function reposOn(reposRoot: string, machine: TeamLeadMachine): ReposSetting {
 }
 
 function newLead(o: Pick<Lead, "sessionFile" | "workDir" | "secrets" | "writable">): Lead {
-	return { ...o, process: undefined, token: {}, steers: [], stops: Promise.resolve() };
+	return { ...o, process: undefined, token: {}, turnRunning: false, steers: [], stops: Promise.resolve() };
 }
 
 async function startLead(hub: Hub, task: string, startOptions: StartOptions): ReturnType<TeamLeadRoute["start"]> {
@@ -231,5 +236,6 @@ export function createRpcTeamLeadRoute(options: RouteOptions): TeamLeadRoute {
 			if (!hub.leads.has(childId)) hub.leads.set(childId, newLead({ sessionFile, workDir: jobFolders(options, childId).workDir, secrets: [...secrets], writable: [...writable] }));
 		},
 		running: (childId) => hub.leads.get(childId)?.process !== undefined,
+		turnRunning: (childId) => hub.leads.get(childId)?.turnRunning === true,
 	};
 }

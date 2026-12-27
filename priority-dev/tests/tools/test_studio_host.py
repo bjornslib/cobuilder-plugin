@@ -5,6 +5,8 @@ import stat
 import subprocess
 from pathlib import Path
 
+import pytest
+
 SCRIPT = Path(__file__).resolve().parents[2] / "tools" / "machines" / "lightning_studio" / "host.sh"
 
 # Records argv, env and folder of each start, prints the page address with the token as the real host does, and
@@ -156,8 +158,23 @@ def test_runs_the_web_host_on_the_studio_folders(tmp_path):
         "--nvm-dir": f"{tmp_path}/.nvm",
         "--sandbox-ro": f"{root}/pi-cli",
         "--model-key-env": "OPENROUTER_API_KEY",
+        "--beat": f"{studio.state}/beat",
     }
     assert (root / "secrets").is_dir()
+
+
+@pytest.mark.parametrize(
+    "lines, expected",
+    [
+        (["PRIORITY_AWAKE_AFTER_WORK_MINUTES=30"], {"--awake-after-work-minutes": "30"}),
+        (["PRIORITY_AWAKE_WAITING_MINUTES=600"], {"--awake-while-waiting-minutes": "600"}),
+    ],
+)
+def test_passes_only_the_awake_limits_that_host_env_sets(tmp_path, lines, expected):
+    studio = Studio(tmp_path)
+    studio.host_env(*lines)
+    studio.run(0)
+    assert {flag: value for flag, value in studio.options().items() if flag.startswith("--awake")} == expected
 
 
 def test_passes_the_settings_of_host_env_to_the_host(tmp_path):

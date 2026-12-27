@@ -17,16 +17,19 @@ export type Policy = { version: 1; rules: Rule[] }
 // evaluate applies a file rule with scope "steer" only to a steer that the orchestrator wrote.
 const isNotChildSteer = (action: Action): boolean => action.kind === 'board-post' || !isSteer(action)
 
-// The host wakes a team lead with a fixed line. The engineer keeps a lead that waits on him: a question, a failed read, or needs_human not false.
+/** True when the newest Reading of a lead says that it waits on the engineer: a question, a failed read, or needs_human not false. */
+export function leadWaitsForEngineer(newest: State['newest']): boolean {
+  if (newest === null) return false
+  const { stop_kind, state: readState, result } = newest.reading
+  return stop_kind === 'question' || readState === 'failed' || result?.needs_human !== false
+}
+
+// The host wakes a team lead with a fixed line. The engineer keeps a lead that waits on him.
 const LEAD_WAITS_FOR_ENGINEER: Rule = {
   id: 'lead-waits-for-engineer',
   kinds: ['board-steer'],
   verdict: 'ASK',
-  when: (_action, state) => {
-    if (state.newest === null) return false
-    const { stop_kind, state: readState, result } = state.newest.reading
-    return stop_kind === 'question' || readState === 'failed' || result?.needs_human !== false
-  },
+  when: (_action, state) => leadWaitsForEngineer(state.newest),
 }
 
 /** The policy of the data of a policy file: the rules of the unpressed steer, the rule of the fixed steer, then the rules of the file. */

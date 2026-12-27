@@ -2,7 +2,7 @@
 # Run the web page host of priority-dev on the studio, and start it again after each failure. A clean exit ends the script.
 # on_start.sh runs it in the tmux session priority-host. The host writes to state/host.log, without the page token.
 # state/host.env is optional shell. It may set PRIORITY_TELEGRAM_ALLOW, PRIORITY_TELEGRAM_USER, TELEGRAM_API_URL,
-# PRIORITY_*_MODEL, and PRIORITY_MODEL_KEY_ENV.
+# PRIORITY_*_MODEL, PRIORITY_MODEL_KEY_ENV, PRIORITY_AWAKE_AFTER_WORK_MINUTES, and PRIORITY_AWAKE_WAITING_MINUTES.
 root=$HOME/priority-dev-vision
 src=$root/priority-dev
 state=$root/state
@@ -52,7 +52,10 @@ args=(
   --repos-root "$root/repos" --jobs-root "$root/jobs"
   --agent-template "$root/team-lead-agent" --nvm-dir "$HOME/.nvm" --sandbox-ro "$root/pi-cli"
   --model-key-env "${PRIORITY_MODEL_KEY_ENV:-OPENROUTER_API_KEY}"
+  --beat "$state/beat"
 )
+[[ -n ${PRIORITY_AWAKE_AFTER_WORK_MINUTES:-} ]] && args+=(--awake-after-work-minutes "$PRIORITY_AWAKE_AFTER_WORK_MINUTES")
+[[ -n ${PRIORITY_AWAKE_WAITING_MINUTES:-} ]] && args+=(--awake-while-waiting-minutes "$PRIORITY_AWAKE_WAITING_MINUTES")
 if [[ -n ${PRIORITY_TELEGRAM_ALLOW:-} ]]; then
   args+=(--telegram-allow "$PRIORITY_TELEGRAM_ALLOW")
   [[ -n ${PRIORITY_TELEGRAM_USER:-} ]] && args+=(--telegram-all-jobs "$PRIORITY_TELEGRAM_USER")

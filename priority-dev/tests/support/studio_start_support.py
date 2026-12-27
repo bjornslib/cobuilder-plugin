@@ -11,7 +11,7 @@ INSTALL_FOLDERS = ["pi-cli", "team-lead-agent/npm", "priority-dev"]
 SENTINEL = "sk-or-sentinel-7f3a9c"
 # One line for each call: program, folder, then each argument.
 RECORD = """#!/bin/bash
-{ printf '%s\\t%s' "${0##*/}" "$PWD"; for a in "$@"; do printf '\\t%s' "$a"; done; printf '\\n'; } >>"$HOME/calls.log"
+{ printf '%s\\t%s' "${0##*/}" "$PWD"; for a in "$@"; do printf '\\t%s' "${a//$'\\n'/ }"; done; printf '\\n'; } >>"$HOME/calls.log"
 env >>"$HOME/env.log"
 """
 

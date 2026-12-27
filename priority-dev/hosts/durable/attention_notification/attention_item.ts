@@ -1,5 +1,5 @@
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import { defineDoc, defineDocFamily, type Harness, type Transaction } from "@earendil-works/pi-durable";
+import { type Cursor, defineDoc, defineDocFamily, type Harness, type Storage, type Transaction } from "@earendil-works/pi-durable";
 import type { GateDecision, OrchestratorState } from "../steer_gate/steer_gate.ts";
 import { attentionLevel, type AttentionLevel } from "./attention_level.ts";
 
@@ -94,6 +94,21 @@ export async function closeAttention(harness: Harness, actionHash: string): Prom
 /** `closeAttention` inside a commit of the caller. */
 export async function retireAttention(tx: Transaction, actionHash: string): Promise<void> {
 	await tx.retireDoc(AttentionItems, actionHash);
+}
+
+/** Every open item of the store. */
+export async function openAttentionItems(harness: Harness, storage: Storage): Promise<Readonly<AttentionItem>[]> {
+	const items: Readonly<AttentionItem>[] = [];
+	let cursor: Cursor | undefined;
+	do {
+		const page = await storage.scanDocuments({ scope: { kind: "session" }, at: "current", kind: ATTENTION_ITEM_KIND }, 100, cursor, BACKGROUND_CONTEXT);
+		for (const { key } of page.items) {
+			const item = await findAttention(harness, key!);
+			if (item !== undefined) items.push(item);
+		}
+		cursor = page.next;
+	} while (cursor !== undefined);
+	return items;
 }
 
 /** The open item of an action hash, or undefined when the store has none open. */

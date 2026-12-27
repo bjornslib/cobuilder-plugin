@@ -24,6 +24,8 @@ export type TeamLeadRoute = {
 	adopt?(record: TeamLeadRecord): Promise<void>;
 	/** True while the process of the team lead lives. A route with no answer restarts each time. */
 	running?(childId: string): boolean;
+	/** True from the start of a run of the team lead until its stop or the end of its process. A route with no answer has no turn to show. */
+	turnRunning?(childId: string): boolean;
 	/** The host gives the route the board of the team leads. A route with no board answers each board dialog with `ok: false`. */
 	onBoard?(board: TeamLeadBoard): void;
 };

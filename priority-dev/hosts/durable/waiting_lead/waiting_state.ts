@@ -26,6 +26,12 @@ export async function waitingLeadsIn(tx: Transaction): Promise<Readonly<Record<s
 	return (await tx.doc(WaitingLeads)).leads;
 }
 
+/** The newest Reading of each lead that stopped, read outside a commit. */
+export async function newestReadingsOf(harness: Harness): Promise<{ childId: string; newest: NewestReading }[]> {
+	const state = await harness.snapshot(WaitingLeads, BACKGROUND_CONTEXT);
+	return Object.entries(state?.leads ?? {}).map(([childId, lead]) => ({ childId, newest: lead.newest }));
+}
+
 /** The Reading of a stop whose read failed, or was lost with its host. */
 const failedReading = (at: number): NewestReading => ({
 	reading: { n: 1, sessionId: "", at: new Date(at).toISOString(), repo: "", program: "", brief: "no-digest", state: "failed", ms: 0 },
