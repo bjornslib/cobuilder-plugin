@@ -108,9 +108,11 @@ read of the host code found these gaps. It did not run the host.
 
 A team lead receives a secret or the GitHub token only when an input of the
 engineer names it. This comes first. The host names an engineer input by its web
-or Telegram intro, so a board post, a stop, and a press grant nothing. A name that
-the engineer gave once stays usable for a later start. The command line of the
-host also grants.
+or Telegram gateway, which place it as its own kind of entry, so no text can look
+like it. A new team lead gets a secret or the token only in a turn that the
+engineer started. In such a turn, each name that he gave before stays usable. A
+board post, a stop, and a press grant nothing. The command line of the host also
+grants.
 
 The host keeps the team lead record that ADR-0056 added, and the waiting state of
 each lead. The record gains the provider and model, which the host writes at the

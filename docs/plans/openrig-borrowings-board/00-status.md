@@ -24,4 +24,4 @@ Memory (Gate 1): absent
 
 - The tracker holds no records for this program, and setup needs the engineer's
   consent. This file was written from the template.
-- Epic E0 is built: commits `a4ad56a6` and `cbb49d6f`.
+- Epic E0 is built: the three commits of 2026-12-27 that start with `priority-dev:`.

@@ -14,7 +14,7 @@ path: priority-dev/hosts
 name: "cobuilder-priority: a live reader of session stops, with a pane for marks"
 # Checked on 2026-12-22 (HEAD 55f0ea4f): the import graph of hosts/durable compared with the inbound and outbound list of every durable module, with the new modules of board_wake/, team_lead_registry/, model_settings/, stop_delivery/stop_reader_launch.ts, and team_lead_board/seat_calls/report_interrupted_calls.ts. Test scenes and killable test hosts are not listed. The files of hosts/pi and hosts/claude-code did not change.
 # Checked on 2026-12-23 (HEAD a93597b0): givenArgs of team_lead_board.ts, which board_post_tool, read_only_board, and wake_outbox now import, and teamLeadModel of model_settings/host_models.ts.
-verified_at: 063c2a8ade18270001fdc749d4bbbff6dee5b43f
+verified_at: b26f0c3a79423d11f55d5796db44cbbd7207cfb7
 
 public_interface:
   - "priority-dev/hosts/claude-code/.claude-plugin/plugin.json (userConfig: priority_dev_dir, program, timeout_seconds, llm_api_key)"
