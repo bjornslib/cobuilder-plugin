@@ -84,9 +84,6 @@
     "Does any job file of a team lead still sit in a memory folder?"
   ],
   "unknowns": [
-    "Which Pi version runs on the team lead machine, for session cost and context figures.",
-    "Whether the report should also cover the engineer's own Claude Code, Pi, and OMP sessions. The design assumes that it does not.",
-    "Whether a repo in the settings list counts as a repo that the engineer named. The design assumes that it does not.",
-    "Whether there will be more than one orchestrator. The design assumes one."
+    "Which Pi version runs on the team lead machine, for session cost and context figures."
   ]
 }

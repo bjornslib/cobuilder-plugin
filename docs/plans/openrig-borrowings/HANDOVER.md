@@ -25,12 +25,12 @@ READ FIRST
 - docs/architecture/adr/ADR-0057 and ADR-0058
 
 WHAT IS APPROVED
-- First plan (E0, E1): I approved Gates 1 and 2. Gates 3 and 4 were approved, and
-  then holes were found. Before you build, ask me to approve three items: slice
-  7, the new grant guards in slice 1, and the one-commit state update.
-- Phase 2 plan (E7, E2 to E6): nothing is approved. Before each epic, show me its
-  design, its slices, its screens, and the questions in 01-product.md. Build only
-  after I approve.
+- Both plans are approved, every gate, on 2026-12-27. I agreed with each default
+  in the phase 2 file 01-product.md. Ask again only when a build changes a
+  decision.
+- A second program, chief-orchestrator, is designed in
+  docs/architecture/designs/chief-orchestrator/. Do not build it. The portfolio
+  in docs/portfolios/priority-dev.md gives the order.
 
 ORDER
 - First plan: slices 1, 7, 2, 3, 4, 5, 6. Slices 1 and 7 close holes.

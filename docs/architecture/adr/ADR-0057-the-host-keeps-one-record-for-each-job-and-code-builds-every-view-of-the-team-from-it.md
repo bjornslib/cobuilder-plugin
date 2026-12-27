@@ -2,13 +2,13 @@
 title: "ADR-0057: the host keeps one record for each job and code builds every view from it"
 status: active
 type: architecture
-last_verified: 2026-12-26
+last_verified: 2026-12-27
 owner: bjoerns
 id: ADR-0057
 name: "The host keeps one record for each job and builds every view from it"
-state: decided
+state: approved
 groups: [priority-dev, observability]
-approved_by: ""
+approved_by: bjornslib
 problem: "The engineer cannot see a team lead's own work, gets no daily account, loses track of a goal at a host restart, and cannot share the setup of a job."
 decision: "The Durable host saves and restores each team lead state in one way, code builds every report and view from records, and a closed team file shares a goal and names without policy, values, or commands."
 alternatives:
@@ -42,6 +42,7 @@ related_decisions:
   - {type: is-related-to, target: ADR-0058}
 related_concerns: []
 history:
+  - { state: approved, date: 2026-12-27, note: "The engineer approved the program, with every default in the gate questions." }
   - { state: decided, date: 2026-12-26, note: "The engineer approved gates 1 to 4 for E0 and E1 and asked to complete the design. Restart tests changed the restore rules, and job files moved to disk." }
   - { state: tentative, date: 2026-12-26, note: "The engineer chose to build E0 and E1 first, and said that team lead state needs a consistent way to save and restore. The implement gates of docs/plans/openrig-borrowings are pending." }
   - { state: tentative, date: 2026-12-24, note: "Drafted by an agent in design mode. The engineer asked for independent work and did not take part in an interview or a challenge. Nothing here is decided." }

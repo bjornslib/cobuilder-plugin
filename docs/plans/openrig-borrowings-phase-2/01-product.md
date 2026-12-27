@@ -39,7 +39,8 @@ lets a colleague start the same job after they read its card.
 
 ## Questions for this gate
 
-Each line holds the default that the designs use. With no answer, the designs keep it.
+Each line holds the default that the designs use. On 2026-12-27 the engineer
+agreed with every default.
 
 1. Silent stop: is 30 minutes right? Default: fixed, and after a host restart each team lead that is not done gives one item.
 2. Day report time: flag or Settings tab? Default: the `--report-at` flag, in host local time.

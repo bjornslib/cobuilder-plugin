@@ -38,6 +38,8 @@ no UI change
 
 ## Questions for this gate
 
+The engineer approved both proposals.
+
 1. After a restart a team lead shows `lost link` until a message wakes it. The
    page already has that status. A new `parked` status needs an interaction
    design first. Proposal: keep `lost link`.

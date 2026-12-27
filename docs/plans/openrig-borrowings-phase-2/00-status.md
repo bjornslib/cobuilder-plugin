@@ -1,17 +1,21 @@
 # Status: openrig-borrowings-phase-2
 
-These gates cover epics E7 and E2 to E6 of the design `openrig-borrowings`.
-On 2026-12-26 the engineer approved the design and asked for these epics to be
-detailed. No gate here is approved yet. No code is written.
+These gates cover epics E7 and E2 to E6 of the design `openrig-borrowings`. On
+2026-12-27 the engineer approved every gate, and agreed with each default in
+`01-product.md`. No code is written.
 
-- Gate 1 — Product: pending
-- Gate 2 — Architecture: pending
-- Gate 2b — Interaction design: pending
-- Gate 3 — Program Design: pending
-- Gate 4 — Slice plan, epic designs, and rubrics: pending
-  - 4a Slice plan: pending
-  - 4b Epic technical solution designs: pending
-  - 4c Blind rubrics: pending
+- Gate 1 — Product: APPROVED 2026-12-27
+  view: #/openrig-borrowings-phase-2/build/plan/product
+- Gate 2 — Architecture: APPROVED 2026-12-27
+  view: #/openrig-borrowings-phase-2/build/plan/architecture
+- Gate 2b — Interaction design: APPROVED 2026-12-27
+- Gate 3 — Program Design: APPROVED 2026-12-27
+  view: #/openrig-borrowings-phase-2/build/plan/program
+- Gate 4 — Slice plan, epic designs, and rubrics: APPROVED 2026-12-27
+  view: #/openrig-borrowings-phase-2/build/epics
+  - 4a Slice plan: APPROVED 2026-12-27
+  - 4b Epic technical solution designs: APPROVED 2026-12-27
+  - 4c Blind rubrics: APPROVED 2026-12-27
 
 Design mode: openrig-borrowings
 Memory (Gate 1): absent
@@ -44,6 +48,6 @@ Memory (before Gate 3, or Gate 2): absent
 - Run the full test suite on Linux. Some tests need GNU `dd`, `/proc`, or
   `bwrap`, and your macOS machine has not all of them.
 - The questions that only the engineer can answer are in `01-product.md`.
-- Show each epic design, its slices, and the interaction design to the engineer,
-  and get approval, before you build that epic.
+- The approval of 2026-12-27 covers every epic here. Ask again only when a build
+  changes a decision.
 - The tracker holds no records. Setup needs the engineer's consent.

@@ -2,13 +2,13 @@
 title: "ADR-0058: the engineer sets the models and repos in a settings file that the web page writes"
 status: active
 type: architecture
-last_verified: 2026-12-26
+last_verified: 2026-12-27
 owner: bjoerns
 id: ADR-0058
 name: "The web page writes the model names and repos to a settings file"
-state: tentative
+state: approved
 groups: [priority-dev, configuration]
-approved_by: ""
+approved_by: bjornslib
 problem: "The engineer sets models with command line flags, and no setting says which repos an orchestrator has."
 decision: "A settings file beside the policy file holds the model names and repos, only the web gateway writes it, and the repo list limits the repos that a task may name."
 alternatives:
@@ -29,6 +29,7 @@ related_decisions:
   - {type: is-related-to, target: ADR-0055}
 related_concerns: []
 history:
+  - { state: approved, date: 2026-12-27, note: "The engineer approved the program, with every default in the gate questions." }
   - { state: tentative, date: 2026-12-26, note: "A draft review found that counting a listed repo as named breaks the grant rule. The list now limits, until the engineer says otherwise. The sub agent model is a default only." }
   - { state: tentative, date: 2026-12-26, note: "Drafted by an agent from the engineer's request. The engineer has not said whether a listed repo counts as named." }
 maps_to:
@@ -60,8 +61,8 @@ adds one line to a change log. At save, the host checks each model name against 
 model list, with the exact id.
 
 The repo list limits which repos a task may name, when the list is not empty. A
-message of the engineer still names the repo. **Open question:** the engineer can
-choose that a listed repo counts as named.
+message of the engineer still names the repo. A listed repo does not count as
+named.
 
 The orchestrator model applies at the next host start. Team lead and sub agent
 models apply to new team leads. A restored team lead keeps its saved model. The

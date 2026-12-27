@@ -1,26 +1,22 @@
 # Status: openrig-borrowings
 
-These gates cover epics E0 and E1 of the design `openrig-borrowings`. The
-engineer chose on 2026-12-26 that E0 and E1 go first, and that team lead state
-needs a consistent way to save and restore. On 2026-12-26 the engineer wrote
-"All gates approved", after the restart tests had changed Gates 2 and 3. No
-code is written.
+These gates cover epics E0 and E1 of the design `openrig-borrowings`. On
+2026-12-27 the engineer approved everything that was left, with slice 7, the new
+grant guards in slice 1, and the one-commit update of team lead state. No code is
+written.
 
 - Gate 1 — Product: APPROVED 2026-12-26
   view: #/openrig-borrowings/build/plan/product
 - Gate 2 — Architecture: APPROVED 2026-12-26
   view: #/openrig-borrowings/build/plan/architecture
 - Gate 2b — Interaction design: n/a (no UI) — Screens: "no UI change"
-- Gate 3 — Program Design: in progress
-- Gate 4 — Slice plan, epic designs, and rubrics: in progress
-  - 4a Slice plan: pending
-  - 4b Epic technical solution designs: pending
-  - 4c Blind rubrics: pending
-
-The engineer approved Gates 3 and 4 on 2026-12-26. Two holes were found after
-that. One approval of these three items makes both gates APPROVED again: slice 7,
-the new grant guards in slice 1 (answer text, team lead id, forwarded message),
-and the one-commit update of team lead state.
+- Gate 3 — Program Design: APPROVED 2026-12-27
+  view: #/openrig-borrowings/build/plan/program
+- Gate 4 — Slice plan, epic designs, and rubrics: APPROVED 2026-12-27
+  view: #/openrig-borrowings/build/epics
+  - 4a Slice plan: APPROVED 2026-12-27
+  - 4b Epic technical solution designs: APPROVED 2026-12-27
+  - 4c Blind rubrics: APPROVED 2026-12-27
 
 Design mode: openrig-borrowings
 Memory (Gate 1): absent
