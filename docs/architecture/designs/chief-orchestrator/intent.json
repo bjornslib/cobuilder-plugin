@@ -1,0 +1,43 @@
+{
+  "captured": "2026-12-27",
+  "source": "design",
+  "design_name": "chief-orchestrator",
+  "authorship": "agent-generated",
+  "problem": "One orchestrator holds every goal. Its questions, its reports, and its work share one page, and nothing holds what to read later or what is due. A second orchestrator cannot run beside it safely. The CoBuilder method stays in Claude Code, so the agents of priority.dev cannot follow it.",
+  "why_now": "The engineer reviewed ray-amjad/chief-of-staff and asked for a chief orchestrator that starts other orchestrators, with its inbox habits, and for the CoBuilder skills and agents to ship with priority.dev.",
+  "approach": "Run the chief as the same host with its own tools. It starts each child as a separate host with its own store, after you confirm a start card. Code relays your words to a child. Model text travels on a separate path that grants nothing. The chief builds one inbox from the records of its children. Its buttons are fixed by code. A rules file that only you write says what it may do alone. A build step makes a Pi package from the CoBuilder plugins.",
+  "alternatives": [
+    {"option": "Hold several orchestrator conversations in one host.", "rejected_because": "Their items and authorization records share one store and one action hash. One stop route and one page serve one orchestrator."},
+    {"option": "Copy chief-of-staff: a board file that the agent writes, with answer files.", "rejected_because": "Nothing locks the file, the model writes the facts, and an option that the model wrote goes back as your words."},
+    {"option": "The chief writes to a child through the web answer route.", "rejected_because": "Its text then counts as your input and could grant a secret."},
+    {"option": "The chief runs team leads of its own.", "rejected_because": "It would do the work itself, and hold more authority than it needs."},
+    {"option": "A free-text rule for what the chief may do alone.", "rejected_because": "The model would judge its own authority. ADR-0057 rejected this."},
+    {"option": "A child may start its own orchestrators.", "rejected_because": "Depth without a limit hides cost and authority from you."},
+    {"option": "The chief starts a child on its own judgement, with no card and no rule.", "rejected_because": "A model would choose the repo, the secrets, and the budget."}
+  ],
+  "out_of_scope": [
+    "Orchestrators on more than one engineer machine.",
+    "A depth of more than one.",
+    "The cobuilder-memory mod and the Claude Code mods in the Pi package.",
+    "Free-text answer options on inbox items.",
+    "Reading mail, chat, or calendars for the chief."
+  ],
+  "risks": [
+    "A child host and the chief share the engineer's machine. A leaked page token would let a process act as you.",
+    "Several hosts cost more model calls and more memory than one.",
+    "Cost figures come from the sessions, and no single total exists today.",
+    "A rule that names secrets grants them with no card.",
+    "A skill that needs a person waits in a headless team lead."
+  ],
+  "testing": "Tests that the chief path grants nothing and that no model tool reaches the engineer path. Two real hosts on one machine, with a kill of each. A build of the Pi package that fails on a Claude-only construct. One team lead that runs one CoBuilder skill.",
+  "reviewer_focus": [
+    "Can any model text reach the engineer path, a grant file, or the rules file?",
+    "Do two hosts on one machine share a port, a folder, a bot, or a token?",
+    "Does the Pi package run a skill with no second copy by hand?"
+  ],
+  "unknowns": [
+    "Whether a child orchestrator should also have its own web page for you, or only the chief.",
+    "How much memory one host uses when idle.",
+    "Whether pi install writes under PI_CODING_AGENT_DIR."
+  ]
+}

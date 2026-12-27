@@ -883,8 +883,46 @@ These terms come from the `priority-dev-vision` design (ADR-0054).
 
 <a id="orchestrator"></a>
 **Orchestrator** (`priority-dev`):
-The Durable conversation that plans the work, hands it to team leads, and reads each team-lead stop first. It is the one agent that the engineer talks to, until an uber orchestrator takes that role.
+The Durable conversation that plans the work, hands it to team leads, and reads each team-lead stop first. It is the one agent that the engineer talks to, until the chief orchestrator takes that role.
 _Avoid_: one agent (the role, not a second conversation), advisor, actuator (ADR-0053 parts that ADR-0054 drops)
+
+<a id="chief-orchestrator"></a>
+**Chief orchestrator** (`priority-dev`):
+The host in chief mode that starts child orchestrators and builds one inbox from their records. It has no team leads.
+_Avoid_: uber orchestrator, chief of staff (the name in the repository that the engineer reviewed)
+
+<a id="child-orchestrator"></a>
+**Child orchestrator** (`priority-dev`):
+An orchestrator that the chief orchestrator started as its own host, with its own store. It cannot start an orchestrator.
+_Avoid_: child alone (a Durable subagent of any role)
+
+<a id="start-card"></a>
+**Start card** (`priority-dev`):
+The goal, repo, secret names, team lead model, and cost cap that the engineer confirms before a child orchestrator starts.
+_Avoid_: team file card (it starts a team lead, not an orchestrator)
+
+<a id="engineer-path"></a>
+**Engineer path** (`priority-dev`):
+The route that carries what the engineer typed or pressed to a child orchestrator. Only host code uses it, and its text can grant.
+
+<a id="chief-path"></a>
+**Chief path** (`priority-dev`):
+The route that carries model text of the chief orchestrator to a child. Its text grants nothing.
+
+<a id="chief-inbox"></a>
+**Chief inbox** (`priority-dev`):
+The five lists that code builds from the records of the chief and its children: decide, read, working, reminder, and handled.
+_Avoid_: board (the agent board of ADR-0056), message queue
+
+<a id="rules-file"></a>
+**Rules file** (`priority-dev`):
+The closed file in which the engineer states what the chief orchestrator may do alone. Only the engineer writes it, and no model reads it.
+_Avoid_: policy file (it decides steers), delegation rules
+
+<a id="cobuilder-kit"></a>
+**CoBuilder kit** (`priority-dev`):
+The Pi package that a build step makes from the CoBuilder plugins. It is derived output, and no one edits it by hand.
+_Avoid_: export (the output of `export-agent-skills.sh`, which drops scripts and hooks)
 
 <a id="team-lead"></a>
 **Team lead** (`priority-dev`):
@@ -1429,6 +1467,11 @@ A `--repo`-targeted checkout. Only Odyssey reaches it.
 _Avoid_: hub
 
 Its bundle always lands under the session's own repo, as `<hub>`. The bundle never lands inside the foreign repo.
+
+<a id="portfolio"></a>
+**Portfolio** (`cross-cutting`):
+A file under `docs/portfolios/` that holds several programs with their build order and the links between them. It holds no state of its own.
+_Avoid_: program (one design and its plans), roadmap
 
 <a id="prose-budget"></a>
 **Prose budget** (`cross-cutting`):
