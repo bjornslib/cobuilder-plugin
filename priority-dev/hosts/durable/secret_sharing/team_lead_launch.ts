@@ -20,6 +20,7 @@ export type LaunchOptions = {
 };
 
 const SCRIPT = readFileSync(new URL("./team_lead_launch.sh", import.meta.url), "utf8");
+const ROLE_PROMPT = readFileSync(new URL("../../../agents/team_lead.md", import.meta.url), "utf8");
 
 function checkedNames(kind: string, names: string[]): string[] {
 	for (const name of names) if (!SECRET_NAME.test(name)) throw new Error(`${kind} ${JSON.stringify(name)} is not [A-Z][A-Z0-9_]*`);
@@ -29,14 +30,13 @@ function checkedNames(kind: string, names: string[]): string[] {
 /**
  * `bash -c` with a script that puts the vault files of `names` into the environment of the program, then runs it. The model key variables of
  * `modelKeyEnv` go there too, except for a team lead with the board extension: its provider keys go on a pipe (file descriptor 3).
+ * The script writes each of `files` before the program starts.
  */
 function narrowedArgv(o: LaunchOptions & { names: string[]; args: string[]; codingHarness: CodingHarnessAdapter; files: HarnessCommand["files"]; workDir?: string; sessionFile?: string; folder?: string; inspector?: boolean }): string[] {
 	const names = checkedNames("The secret name", o.names);
 	const keys = checkedNames("The model key name", o.modelKeyEnv);
 	const sandbox = o.sandbox;
-	if (o.files.length > 1) throw new Error("A launch takes one extension file");
-	const [file] = o.files;
-	const extension = file === undefined ? ["", ""] : [file.path, file.text];
+	const files = o.files.flatMap(({ path, text }) => [path, text]);
 	if (o.inspector && o.folder === undefined) throw new Error("An inspector needs a folder");
 	if (sandbox !== undefined && !o.inspector && (o.workDir === undefined || o.sessionFile === undefined)) throw new Error("A sandboxed team lead needs a work folder and session file");
 	const metadata = sandbox === undefined
@@ -54,7 +54,7 @@ function narrowedArgv(o: LaunchOptions & { names: string[]; args: string[]; codi
 				o.inspector ? "" : o.sessionFile as string,
 			];
 	const [mode, ...settings] = metadata as [string, ...string[]];
-	return ["bash", "-c", SCRIPT, "narrowed-launch", o.vaultDir, o.envFile ?? "", o.piPath ?? o.codingHarness.program, String(names.length), String(keys.length), mode, ...extension, o.codingHarness.agentDirVariable, ...settings, ...names, ...keys, ...o.args];
+	return ["bash", "-c", SCRIPT, "narrowed-launch", o.vaultDir, o.envFile ?? "", o.piPath ?? o.codingHarness.program, String(names.length), String(keys.length), mode, o.codingHarness.agentDirVariable, String(o.files.length), ...files, ...settings, ...names, ...keys, ...o.args];
 }
 
 /**
@@ -72,6 +72,7 @@ export function teamLeadArgv(o: LaunchOptions & { names: string[]; sessionFile: 
 		extraArgs: o.piArgs ?? [],
 		sandboxed,
 		board: sandboxed || o.boardExtension === true,
+		rolePrompt: ROLE_PROMPT,
 	});
 	return narrowedArgv({ ...o, codingHarness, files: command.files, args: command.args });
 }
@@ -86,6 +87,7 @@ export function inspectorArgv(o: LaunchOptions & { codingHarness: CodingHarnessA
  */
 export function gitArgv(o: { vaultDir: string; names: string[]; writable: string[]; workDir: string; args: string[] }): string[] {
 	const names = checkedNames("The secret name", o.names);
-	// The metadata of mode 4: no read-only path, the writable paths, then nvm, template, agent (not used by git), the work folder, and no session.
-	return ["bash", "-c", SCRIPT, "narrowed-launch", o.vaultDir, "", "git", String(names.length), "0", "4", "", "", "", "0", String(o.writable.length), ...o.writable, "", "", "", o.workDir, "", ...names, ...o.args];
+	// The metadata of mode 4: no agent folder variable and no file, no read-only path, the writable paths, then nvm, template, agent (not used by
+	// git), the work folder, and no session.
+	return ["bash", "-c", SCRIPT, "narrowed-launch", o.vaultDir, "", "git", String(names.length), "0", "4", "", "0", "0", String(o.writable.length), ...o.writable, "", "", "", o.workDir, "", ...names, ...o.args];
 }

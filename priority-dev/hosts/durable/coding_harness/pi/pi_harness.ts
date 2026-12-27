@@ -13,7 +13,7 @@ const PREAMBLE =
 	"You are a read-only inspector of a workspace. Use only your tools to look at the files in the current folder. " +
 	"Do not change any file. Answer the question below in a few short sentences, and name the files that you read.\n\nQuestion: ";
 
-/** The Pi extension that gives a team lead its `board` tool. The launch writes this text into the agent folder of the lead. */
+/** The Pi extension that gives a team lead its `board` tool and its role. The launch writes this text into the agent folder of the lead. */
 const BOARD_EXTENSION = readFileSync(new URL("../../../../team_lead_extension/priority-board.ts", import.meta.url), "utf8");
 
 const jsonLine = (value: object) => `${JSON.stringify(value)}\n`;
@@ -71,11 +71,13 @@ function modelArgs(model: string, extraArgs: string[]): string[] {
 }
 
 function leadCommand(start: LeadStart): HarnessCommand {
-	const extension = posix.join(start.agentDir, "extensions", "priority-board.ts");
+	const folder = posix.join(start.agentDir, "extensions");
+	const extension = posix.join(folder, "priority-board.ts");
 	const tools = start.sandboxed ? ["--tools", "+grep,+find,+ls"] : start.board ? ["-e", extension] : [];
 	return {
 		args: ["--mode", "rpc", "--session", start.sessionFile, ...tools, ...modelArgs(start.model, start.extraArgs), ...start.extraArgs],
-		files: start.board ? [{ path: extension, text: BOARD_EXTENSION }] : [],
+		// The extension reads the role prompt beside it. Pi loads only the .ts and .js files of that folder as extensions.
+		files: start.board ? [{ path: extension, text: BOARD_EXTENSION }, { path: posix.join(folder, "team_lead.md"), text: start.rolePrompt }] : [],
 	};
 }
 

@@ -1,6 +1,10 @@
 import type { BoardArgs, BridgeResult } from "../team_lead_board/team_lead_board_contract.ts";
 
-export type LeadStart = { sessionFile: string; agentDir: string; model: string; extraArgs: string[]; sandboxed: boolean; board: boolean };
+/** How one team lead starts. A lead with the board also gets `rolePrompt`, the text of its role. */
+export type LeadStart = { sessionFile: string; agentDir: string; model: string; extraArgs: string[]; sandboxed: boolean } & (
+	| { board: false; rolePrompt?: string }
+	| { board: true; rolePrompt: string }
+);
 
 export type HarnessCommand = { args: string[]; files: { path: string; text: string }[] };
 

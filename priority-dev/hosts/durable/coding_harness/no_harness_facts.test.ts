@@ -28,6 +28,8 @@ const FACTS = [
 	/priority-board/g,
 	/\.jsonl\b/g,
 	/\+grep|\+find/g,
+	// How a role prompt reaches a lead is a fact of the adapter.
+	/before_agent_start|systemPromptOptions|appendSystemPrompt|--(append-)?system-prompt/g,
 ];
 
 const PI_DIR = join(DURABLE_DIR, "coding_harness", "pi");

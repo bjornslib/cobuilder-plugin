@@ -1,7 +1,8 @@
 # Start the coding harness (or git) with only the named vault files and the named model key variables in its environment.
-# Arguments: vaultDir envFile program secretCount keyCount sandboxMode extensionFile extensionText agentVariable, mode settings, then secret names, key names, and program arguments.
-# An extensionFile that is not empty gets extensionText before the program starts.
-# A team lead with the extension (modes 0 and 1) gets the provider model keys through a pipe on fd 3, not through its environment.
+# Arguments: vaultDir envFile program secretCount keyCount sandboxMode agentVariable fileCount, a path and a text for each file, mode settings,
+# then secret names, key names, and program arguments. Each file gets its text before the program starts.
+# The files are the extension of a team lead and what it reads. Such a lead (modes 0 and 1) gets the provider model keys through a pipe on fd 3,
+# not through its environment.
 # Modes: 0 harness, 1 team lead in bubblewrap, 2 inspector in bubblewrap, 3 harness in a folder, 4 git in bubblewrap (only its writable folders and its work folder).
 set -eu
 vault=$1
@@ -10,10 +11,18 @@ program=$3
 secret_count=$4
 key_count=$5
 sandbox_mode=$6
-extension_file=$7
-extension_text=$8
-agent_var=$9
-shift 9
+agent_var=$7
+file_count=$8
+shift 8
+file_paths=()
+file_texts=()
+i=0
+while [ "$i" -lt "$file_count" ]; do
+  file_paths+=("$1")
+  file_texts+=("$2")
+  shift 2
+  i=$((i + 1))
+done
 if [ "$sandbox_mode" = 3 ]; then
   folder=$1
   shift
@@ -79,7 +88,7 @@ dotenv() {
 # this machine already holds first: a vault secret of the same name is a grant of the goal, and it stays.
 key_pipe=0
 key_lines=
-if [ -n "$extension_file" ] && { [ "$sandbox_mode" = 0 ] || [ "$sandbox_mode" = 1 ]; }; then
+if [ "$file_count" -gt 0 ] && { [ "$sandbox_mode" = 0 ] || [ "$sandbox_mode" = 1 ]; }; then
   key_pipe=1
   unset OPENROUTER_API_KEY NVIDIA_API_KEY OLLAMA_API_KEY
 fi
@@ -136,18 +145,21 @@ if [ "$key_pipe" = 1 ]; then
 fi
 
 # The team lead can write in its agent folder, and this runs outside its sandbox: follow no link that it left there.
-install_extension() {
-  [ -n "$extension_file" ] || return 0
-  local folder
-  folder=$(dirname "$extension_file")
-  if [ -L "$folder" ]; then rm -f "$folder"; fi
-  mkdir -p "$folder"
-  rm -f "$extension_file"
-  printf '%s' "$extension_text" > "$extension_file"
+install_files() {
+  local i=0 file folder
+  while [ "$i" -lt "$file_count" ]; do
+    file=${file_paths[$i]}
+    folder=$(dirname "$file")
+    if [ -L "$folder" ]; then rm -f "$folder"; fi
+    mkdir -p "$folder"
+    rm -f "$file"
+    printf '%s' "${file_texts[$i]}" > "$file"
+    i=$((i + 1))
+  done
 }
 
 if [ "$sandbox_mode" = 0 ]; then
-  install_extension
+  install_files
   exec "$program" "$@"
 fi
 if [ "$sandbox_mode" = 3 ]; then
@@ -197,7 +209,7 @@ if [ -f "$template/npm/node_modules/.package-lock.json" ] && [ ! -f "$agent/npm/
   cp -R "$template/npm" "$agent/npm.partial"
   mv "$agent/npm.partial" "$agent/npm"
 fi
-install_extension
+install_files
 # node comes from nvm: bind its real folder (on the studio ~/.nvm is a link into /system), and source nvm.sh from there.
 nvm=$(readlink -f "$nvm")
 bwrap_args+=(--ro-bind "$nvm" "$nvm")

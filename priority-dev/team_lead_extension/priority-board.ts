@@ -1,6 +1,6 @@
-// The Pi extension of a team lead: one tool, `board`. A call is one `editor` dialog on stdout, and the host answers it on stdin
-// (contracts.md, "The RPC request of a team lead"). The file is copied alone into the lead's agent folder, so it has no relative import.
-// It imports only Node built-ins and Pi itself, which Pi gives to every extension.
+// The Pi extension of a team lead: its role, and one tool, `board`. A call is one `editor` dialog on stdout, and the host answers it on stdin
+// (contracts.md, "The RPC request of a team lead"). The file is copied into the lead's agent folder with only the role prompt beside it, so it
+// has no relative import. It imports only Node built-ins and Pi itself, which Pi gives to every extension.
 import { closeSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { DefaultPackageManager, getAgentDir, parseFrontmatter, SettingsManager } from "@earendil-works/pi-coding-agent";
@@ -12,6 +12,7 @@ type ToolContext = { ui: { editor(title: string, prefill?: string): Promise<stri
 type SessionContext = { mode: string };
 type ToolCall = { toolName: string; input: Record<string, unknown> };
 type Input = { text: string };
+type RunStart = { systemPromptOptions: { sections: Record<string, string> } };
 type Rewrite = { action: "transform"; text: string } | undefined;
 type SpawnOptions = { inheritContext?: unknown } | undefined;
 type Registry = { spawn(pi: unknown, ctx: unknown, type: string, prompt: string, options?: SpawnOptions): string };
@@ -20,11 +21,13 @@ type Pi = {
 	registerTool(tool: object): void;
 	registerProvider(name: string, config: { apiKey: string }): void;
 	on(event: "session_start", handler: (event: unknown, ctx: SessionContext) => void): void;
+	on(event: "before_agent_start", handler: (event: RunStart, ctx: SessionContext) => void): void;
 	on(event: "tool_call", handler: (event: ToolCall, ctx: SessionContext) => { block: true; reason: string } | undefined): void;
 	on(event: "input", handler: (event: Input, ctx: SessionContext) => Rewrite): void;
 };
 
 const BLOCK_END = "</board-data>";
+const ROLE_FILE = new URL("./team_lead.md", import.meta.url);
 const text = (description: string) => ({ type: "string", description });
 
 const PARAMETERS = {
@@ -249,6 +252,14 @@ export default function priorityBoard(pi: Pi): void {
 				return { content: [{ type: "text", text: toolText(parseResult(answer)) }], details: {} };
 			},
 		});
+	});
+	// The role is a system prompt section: a sub agent of pi-subagents copies the parent's prompt only up to the working directory, which
+	// comes before it. Pi drops a section that a run does not set. The text is read once, so the lead cannot change its role while it runs.
+	let role: string | undefined;
+	pi.on("before_agent_start", (event, ctx) => {
+		if (ctx.mode !== "rpc") return;
+		role ??= readFileSync(ROLE_FILE, "utf8");
+		event.systemPromptOptions.sections.team_lead_role = role;
 	});
 	pi.on("input", (event, ctx) => {
 		// A leading space takes the prompt out of the mention grammar, so the lead's model reads it and can only use `Agent`.
