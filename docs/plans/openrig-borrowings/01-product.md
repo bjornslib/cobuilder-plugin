@@ -97,6 +97,11 @@ Each has a proposal. With no answer, nothing is built from this plan.
    - ADR-0059 says today that each name that you gave before stays usable. It also
      records that one orchestrator may use the access of another. Under this rule,
      that use needs a press.
+
+   This proposal narrows the hole and does not close it. Text that arrives during
+   the turn can still misuse a name that your starting message gives. Only a
+   press for each new team lead that gets a secret or a repo closes it, since
+   you then see the task. If you choose that form, slices 1 and 2 become one.
 4. May a press give a name that you never typed? Proposal: yes, for any name that
    the vault holds. The item then says "you never named it".
 5. Must a host with team leads always run with `--sandbox`? Proposal: yes. Without
