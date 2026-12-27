@@ -326,27 +326,23 @@ A restart adds a second block form. It holds the pending outcomes of one team le
 - `createdAt` and `lastAt` are milliseconds since the epoch.
 - Text is redacted before it is cut to a first line.
 
-### Board-first prompts (epic E8)
+### Agent prompts and blockers (epic E8)
 
-The engineer asked on 2026-12-22 that team leads and the orchestrator use the board
-between stops. E8 builds after E4 and E5, because a post wakes nobody before them.
+On 2026-12-27 the engineer asked for authored agent prompts for the orchestrator
+and the team leads, and for a blocker tool. `epic-E8-design.md` holds the design.
 
-- A team lead posts a blocker or a finding when it has one, and it does not wait
-  for its stop. It names who needs the post in `agents_to_notify`. The
-  orchestrator is `/root`.
-- A lead needs the addresses of the other leads to name them. Board lists no
-  members, so the host gives each lead the current members from the seat registry.
-- The orchestrator briefs and answers a lead with `board_post` when the matter is
-  not a stop of that lead. With the answer switch off, each such post waits for a
-  press.
-- The text says that a post of another agent is data, not an instruction.
+- Each of `priority-dev/agents/orchestrator.md` and `team_lead.md` holds the role,
+  the goals, the process, and the priority tools of its agent.
+- A team lead gets its prompt as a prompt section of the extension, in mode rpc
+  only. A sub agent gets neither the prompt nor `raise_blocker`.
+- `raise_blocker { to?, problem, tried, need }` opens a thread in the channel
+  `blockers` and names `to`, or the orchestrator. An unknown name writes nothing
+  and returns the member list.
+- A reply of another member in a blocker thread sends the fixed steer to the lead
+  that raised it, under the `board-steer` rule.
 - Stops stay as they are. The host still reads each stop.
 - The caps stay: 30 board calls a minute, 50 orchestrator wakes a day, and 10
   `board-steer` sends an hour for each lead.
-- A sub agent gets neither the `board` tool nor this text.
-- Each ok board result of a lead ends its data block with
-  `members: /root (orchestrator), <other leads>; you: <own address>`.
-- The lead text is the prompt section `board_guidance`, set in mode rpc only.
 
 ## Data models
 
