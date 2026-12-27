@@ -1,0 +1,163 @@
+classDiagram
+    class OrchestratorRecord {
+        <<new, priority.orchestrators>>
+        +string orchestratorId
+        +string name
+        +string goal
+        +Grant grant
+        +string boardId
+        +string orchestratorModel
+        +string teamLeadModel
+        +number costTargetUsd
+        +number nextCheck
+        +number followedUpAt
+        +ClosedAs closedAs
+    }
+    class ClosedAs {
+        <<enumeration, or none>>
+        done
+        stopped by engineer
+        failed
+    }
+    class Grant {
+        <<new, code writes>>
+        +string repo
+        +string[] secrets
+    }
+    class StartCard {
+        <<new>>
+        +int version
+        +string cardId
+        +int number
+        +string name
+        +string goal
+        +string repo
+        +string[] secrets
+        +string orchestratorModel
+        +string teamLeadModel
+        +hash() string
+    }
+    class OwnedRecord {
+        <<existing, gains an owner>>
+        +string orchestratorId
+    }
+    class TeamLeadRecord {
+        <<existing, gains an owner>>
+        +string noRestart
+    }
+    class TeamLeadStartRecord {
+        <<existing>>
+    }
+    class AttentionItem {
+        <<existing>>
+    }
+    class WakeOutboxEntry {
+        <<existing, changed>>
+        +string boardId
+    }
+    class HeldPost {
+        <<existing>>
+    }
+    class RolePart {
+        <<new, authored file>>
+        +string role
+        +string[] tools
+    }
+    class TeamLeadRoute {
+        <<existing, changed>>
+        +stop(childId)
+    }
+    class BoardPostPayload {
+        <<existing, changed>>
+        +string orchestratorId
+        +string to
+    }
+    class EngineerQuestion {
+        <<new, raise_blocker with to engineer>>
+        +string question
+    }
+    class InboxEntry {
+        <<new, code builds>>
+        +InboxList list
+        +string source
+        +string kind
+        +string level
+        +number due
+        +number remindAt
+        +number snoozedUntil
+        +string record
+    }
+    class InboxList {
+        <<enumeration>>
+        decide
+        read
+        working
+        reminder
+        handled
+    }
+    class RulesFile {
+        <<new, only you write>>
+        +int version
+        +Rule[] rules
+    }
+    class Rule {
+        <<new>>
+        +string id
+        +string action
+        +Verdict verdict
+        +string repo
+        +string[] secrets
+        +string teamLeadModel
+        +int perDay
+        +number costTargetUsd
+    }
+    class Verdict {
+        <<enumeration>>
+        ALLOW
+        ASK
+        DENY
+    }
+    class KitPackage {
+        <<new, derived>>
+        +object pi
+        +folder skills
+        +folder agents
+        +folder extensions
+        +folder scripts
+        +folder shared
+    }
+    class ManifestEntry {
+        <<new>>
+        +string file
+        +string plugin
+        +string version
+        +string commit
+    }
+
+    OrchestratorRecord --> ClosedAs : ends as
+    OrchestratorRecord --> Grant : holds
+    StartCard ..> OrchestratorRecord : a confirm makes
+    OrchestratorRecord "1" o-- "0..*" OwnedRecord : owns
+    OrchestratorRecord "1" o-- "0..*" BoardPostPayload : posts
+    OwnedRecord <|-- TeamLeadRecord
+    OwnedRecord <|-- TeamLeadStartRecord
+    OwnedRecord <|-- AttentionItem
+    OwnedRecord <|-- HeldPost
+    OwnedRecord <|-- WakeOutboxEntry
+    EngineerQuestion ..> AttentionItem : opens
+    OrchestratorRecord ..> TeamLeadRoute : stops at the cost target
+    InboxEntry ..> AttentionItem : built from
+    InboxEntry --> InboxList : sits in one
+    RulesFile "1" o-- "0..*" Rule
+    Rule --> Verdict : gives
+    Rule ..> OrchestratorRecord : may start with no card
+    KitPackage "1" o-- "1..*" ManifestEntry : manifest
+    OrchestratorRecord ..> RolePart : its prompt adds
+    class ConfigFile {
+        <<openrig-borrowings, priority.yaml>>
+        +int version
+        +string[] repos
+        +Models models
+        +Limits limits
+    }
+    ConfigFile ..> StartCard : gives default models

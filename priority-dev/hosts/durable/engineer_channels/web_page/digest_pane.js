@@ -7,8 +7,11 @@ const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 /** An item with no team lead is a held board post. */
 const isBoardPost = (item) => item.childId === undefined;
 
+/** A model wrote the item text, and the answer is an input of the engineer. So no `secret:` or `repo:` word of it may grant. */
+const inert = (text) => String(text).replace(/(secret|repo):/g, "$1 :");
+
 /** The text that an answer to an item sends to the orchestrator. It names the item and its steer or board post. */
-const answerText = (item, text) => `About attention item #${item.number} (the ${isBoardPost(item) ? "board post" : "steer"} "${item.text}"): ${text}`;
+const answerText = (item, text) => `About attention item #${item.number} (the ${isBoardPost(item) ? "board post" : "steer"} "${inert(item.text)}"): ${text}`;
 
 /**
  * Mount the digest. `post(body)` sends one answer and resolves true when the host took it, `press(actionHash, decision)` presses Allow or Deny on

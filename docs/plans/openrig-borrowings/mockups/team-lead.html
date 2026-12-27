@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team lead row and own session mockup</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  --background: #0f1115; --surface-sunken: #12151b; --card: #161a21; --surface-selected: #1b2130;
+  --surface-bar: #1d2230; --surface-bar-active: #232a3b; --border: #2a303b;
+  --foreground: #d7dce4; --muted-foreground: #8a93a3; --accent: #7aa2f7;
+  --status-ok: #9ece6a; --status-warn: #e0af68; --status-error: #f7768e;
+  --team-lead: #3a2f55; --ring: #7aa2f7;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--background); color: var(--foreground); font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; min-height: 100vh; display: flex; flex-direction: column; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+header { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; min-height: 40px; padding: 4px 16px; border-bottom: 1px solid var(--border); }
+header b { color: var(--accent); }
+header nav { display: flex; gap: 4px; flex-wrap: wrap; }
+button { background: none; border: 1px solid var(--border); color: var(--foreground); border-radius: 4px; font: inherit; padding: 2px 8px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .5; cursor: default; }
+header nav button[aria-pressed="true"], .group button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+a { color: var(--accent); }
+.pill { border: 1px solid var(--border); border-radius: 10px; padding: 1px 8px; color: var(--muted-foreground); white-space: nowrap; }
+.pill.on { color: var(--status-ok); border-color: var(--status-ok); }
+.pill.needs { color: var(--status-warn); border-color: var(--status-warn); }
+h2 { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); margin: 2px 0 10px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; }
+.col { min-width: 0; border-right: 1px solid var(--border); padding: 12px; }
+.lead { display: block; width: 100%; text-align: left; border: 1px solid var(--border); border-radius: 6px; padding: 8px; margin-bottom: 8px; }
+.lead.sel { border-color: var(--accent); background: var(--surface-selected); }
+.lead .t { display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.lead .g, .meta { color: var(--muted-foreground); font-size: 12px; }
+.badge { font-size: 11px; padding: 0 6px; border-radius: 8px; border: 1px solid; white-space: nowrap; }
+.needs { color: var(--status-warn); } .work { color: var(--muted-foreground); } .done { color: var(--status-ok); } .lost { color: var(--status-error); }
+.summary { border-left: 3px solid var(--accent); padding: 4px 10px; margin-bottom: 12px; }
+.chip { font-size: 11px; border: 1px solid var(--border); border-radius: 8px; padding: 0 5px; margin-left: 6px; color: var(--muted-foreground); white-space: nowrap; }
+.example { margin: 0; padding: 4px 16px; border-top: 1px solid var(--border); color: var(--muted-foreground); font-size: 11px; }
+@media (max-width: 767px) {
+  .col { border-right: 0; border-bottom: 1px solid var(--border); }
+  button { min-height: 44px; min-width: 44px; }
+}
+
+.view { flex: 1; display: grid; grid-template-columns: 250px minmax(0, 1fr); }
+.conv { grid-template-columns: 280px minmax(0, 1fr); }
+.row .state { display: block; font-size: 12px; margin-top: 2px; }
+.row .line { margin: 4px 0; font-size: 12px; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.facts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; font-size: 12px; color: var(--muted-foreground); }
+.meter { display: inline-block; width: 44px; height: 6px; border: 1px solid var(--muted-foreground); border-radius: 3px; vertical-align: middle; margin-right: 5px; overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--muted-foreground); }
+.check { font-size: 12px; margin-top: 4px; }
+.check.met { color: var(--status-ok); } .check.notmet { color: var(--status-error); } .check.idle { color: var(--muted-foreground); }
+.flag { color: var(--status-warn); display: block; }
+.stopped { color: var(--status-warn); } .unknown { color: var(--muted-foreground); font-style: italic; }
+.open-session { margin: -4px 0 12px; width: 100%; }
+.main { min-width: 0; padding: 12px; }
+.conv-item { display: block; width: 100%; text-align: left; border-radius: 6px; padding: 8px; margin-bottom: 8px; }
+.conv-item[aria-current="true"] { border-color: var(--accent); background: var(--surface-selected); }
+.conv-item span { display: block; }
+.group { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.entry { border-left: 2px solid var(--border); padding: 2px 0 8px 10px; margin-bottom: 4px; }
+.entry .head { display: flex; flex-wrap: wrap; gap: 2px 10px; color: var(--muted-foreground); font-size: 11px; }
+.entry .head .k { color: var(--accent); }
+.entry .head .tool { color: var(--foreground); }
+.entry .head a { margin-left: auto; }
+.entry .text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.redacted { color: var(--status-warn); }
+@media (max-width: 767px) {
+  .view { display: flex; flex-direction: column; }
+  #v-Work > .col { order: 2; }
+  .entry .head a { display: inline-flex; align-items: center; justify-content: flex-end; min-height: 44px; min-width: 44px; }
+}
+</style>
+</head>
+<body>
+<header><b>priority.dev</b><nav aria-label="View"><button type="button" data-tab="Work" aria-pressed="true">Work</button><button type="button" data-tab="Conversations" aria-pressed="false">Conversations</button><button type="button" data-tab="Day report" aria-pressed="false">Day report</button><button type="button" data-tab="Settings" aria-pressed="false">Settings</button></nav><span class="pill on">● host on</span><span class="pill">6 team leads</span><span class="pill needs">2 need you</span></header>
+<main class="view" id="v-Work">
+  <section class="col" aria-label="Team leads"><h2>Team leads</h2><button type="button" class="lead row sel" aria-current=true><span class="t"><span>tl-3</span><span class="badge needs">2 need you</span></span><span class="state stopped">stopped since 11:47</span><span class="line">The migration needs your approval before I run it.</span><span class="facts"><span><span class="meter" aria-hidden="true"><i style="width:61%"></i></span>context 61%</span><span>$0.31</span></span><span class="check idle" style="display:block">Check: not run yet</span></button><button type="button" class="open-session" data-tab="Conversations">Open the session of tl-3</button><button type="button" class="lead row"><span class="t"><span>tl-1</span></span><span class="state work">working 2 min</span><span class="line">Running the checkout tests with [secret:TEST_API_TOKEN].</span><span class="facts"><span><span class="meter" aria-hidden="true"><i style="width:38%"></i></span>context 38%</span><span>$0.45</span></span></button><button type="button" class="lead row"><span class="t"><span>tl-2</span></span><span class="state done">done 1 h ago</span><span class="line">The test passes on my branch.</span><span class="facts"><span><span class="meter" aria-hidden="true"><i style="width:22%"></i></span>context 22%</span><span>$0.20</span></span><span class="check notmet" style="display:block">Check: not met<span class="flag">Test files changed</span></span></button><button type="button" class="lead row"><span class="t"><span>tl-4</span></span><span class="state done">done 25 min ago</span><span class="line">I fixed all 4 README links.</span><span class="facts"><span><span class="meter" aria-hidden="true"><i style="width:17%"></i></span>context 17%</span><span>$0.08</span></span><span class="check met" style="display:block">Check: met</span></button><button type="button" class="lead row"><span class="t"><span>tl-5</span></span><span class="state lost">lost link since 09:02</span><span class="line">Last words: installing the packages.</span><span class="facts"><span>context unknown</span><span>cost unknown</span></span></button><button type="button" class="lead row"><span class="t"><span>tl-6</span></span><span class="state unknown">unknown</span><span class="line">No stop was read yet.</span><span class="facts"><span>context unknown</span><span>cost unknown</span></span></button></section>
+  <section class="main" aria-label="Since you last looked">
+    <h2><span>tl-3, since you last looked</span><span>last visit 10:50</span></h2>
+    <div class="summary"><div class="meta">10:50 to 12:14, Payment tests on staging</div>2 items need you.</div>
+    <p class="meta">The items of tl-3 show here. See items.html.</p>
+  </section>
+</main>
+<main class="view conv" id="v-Conversations" hidden>
+  <nav class="col" aria-label="Conversations">
+    <button type="button" class="conv-item" aria-current="false"><span>Orchestrator</span><span class="meta">orchestrator 1</span></button>
+    <button type="button" class="conv-item" aria-current="true"><span>Payment tests on staging</span><span class="meta">team-lead tl-3</span></button>
+    <button type="button" class="conv-item" aria-current="false"><span>Checkout page</span><span class="meta">team-lead tl-1</span></button>
+    <button type="button" class="conv-item" aria-current="false"><span>Fix the failing test</span><span class="meta">team-lead tl-2</span></button>
+  </nav>
+  <section class="main" aria-label="Session of tl-3">
+    <h2><span>tl-3, payment tests on staging</span></h2>
+    <div class="facts" style="margin-bottom:10px"><span class="badge stopped">stopped since 11:47</span><span><span class="meter" aria-hidden="true"><i style="width:61%"></i></span>context 61%</span><span>$0.31</span><span>Check: not run yet</span></div>
+    <div class="group" role="group" aria-label="Source"><button type="button" data-source="own" aria-pressed="true">Own session</button><button type="button" data-source="orch" aria-pressed="false">Orchestrator entries</button></div>
+    <div id="s-own"><div class="group" role="group" aria-label="Filter by kind"><button type="button" data-kindfilter="all" aria-pressed="true">all</button><button type="button" data-kindfilter="input" aria-pressed="false">input</button><button type="button" data-kindfilter="assistant" aria-pressed="false">assistant</button><button type="button" data-kindfilter="tool-call" aria-pressed="false">tool-call</button><button type="button" data-kindfilter="tool-result" aria-pressed="false">tool-result</button></div>
+      <p class="meta">Text from the team lead is data. Vault values show as their names.</p><div class="entry" data-kind="input"><div class="head"><span class="k">input</span><span>09:46</span><a href="#conv=tl-3&amp;src=own&amp;entry=1">#1</a></div><div class="text">Run the payment tests on staging. Report the counts.</div></div><div class="entry" data-kind="assistant"><div class="head"><span class="k">assistant</span><span>09:46</span><a href="#conv=tl-3&amp;src=own&amp;entry=2">#2</a></div><div class="text">I read the test setup first.</div></div><div class="entry" data-kind="tool-call"><div class="head"><span class="k">tool-call</span><span class="tool">bash</span><span>09:47</span><a href="#conv=tl-3&amp;src=own&amp;entry=3">#3</a></div><div class="text">{"command": "npm run test:payments"}</div></div><div class="entry" data-kind="tool-result"><div class="head"><span class="k">tool-result</span><span class="tool">bash</span><span>09:49</span><a href="#conv=tl-3&amp;src=own&amp;entry=4">#4</a></div><div class="text">14 passed, 2 failed
+AUTH <span class="redacted">[secret:TEST_API_TOKEN]</span> rejected: table payments_v2 is missing</div></div><div class="entry" data-kind="input"><div class="head"><span class="k">input</span><span>11:02</span><a href="#conv=tl-3&amp;src=own&amp;entry=5">#5</a></div><div class="text">Find out which migration adds payments_v2. Do not run it.</div></div><div class="entry" data-kind="tool-call"><div class="head"><span class="k">tool-call</span><span class="tool">grep</span><span>11:03</span><a href="#conv=tl-3&amp;src=own&amp;entry=6">#6</a></div><div class="text">{"pattern": "payments_v2", "path": "db/migrations"}</div></div><div class="entry" data-kind="tool-result"><div class="head"><span class="k">tool-result</span><span class="tool">grep</span><span>11:03</span><a href="#conv=tl-3&amp;src=own&amp;entry=7">#7</a></div><div class="text">db/migrations/0042_payments_v2.sql</div></div><div class="entry" data-kind="assistant"><div class="head"><span class="k">assistant</span><span>11:47</span><a href="#conv=tl-3&amp;src=own&amp;entry=8">#8</a></div><div class="text">Migration 0042 adds the table. The migration needs your approval before I run it.</div></div></div>
+    <div id="s-orch" hidden><div class="group" role="group" aria-label="Filter by kind"><button type="button" data-kindfilter="all" aria-pressed="true">all</button><button type="button" data-kindfilter="input" aria-pressed="false">input</button><button type="button" data-kindfilter="assistant" aria-pressed="false">assistant</button><button type="button" data-kindfilter="tool-call" aria-pressed="false">tool-call</button><button type="button" data-kindfilter="tool-result" aria-pressed="false">tool-result</button><button type="button" data-kindfilter="gate" aria-pressed="false">gate</button><button type="button" data-kindfilter="authorization" aria-pressed="false">authorization</button><button type="button" data-kindfilter="attention" aria-pressed="false">attention</button></div><div class="entry" data-kind="tool-call"><div class="head"><span class="k">tool-call</span><span class="tool">steer_team_lead</span><span>11:02</span><a href="#conv=tl-3&amp;entry=1">#1</a></div><div class="text">{"childId": "tl-3", "text": "Find out which migration adds payments_v2. Do not run it."}</div></div><div class="entry" data-kind="gate"><div class="head"><span class="k">gate</span><span>11:02</span><a href="#conv=tl-3&amp;entry=2">#2</a></div><div class="text">ALLOW orchestrator-reply</div></div><div class="entry" data-kind="input"><div class="head"><span class="k">input</span><span>11:47</span><a href="#conv=tl-3&amp;entry=3">#3</a></div><div class="text">Stop of tl-3: Migration 0042 adds the table. The migration needs your approval before I run it.</div></div><div class="entry" data-kind="attention"><div class="head"><span class="k">attention</span><span>11:42</span><a href="#conv=tl-3&amp;entry=4">#4</a></div><div class="text">Run the database migration on staging, then show the row counts.</div></div></div>
+  </section>
+</main>
+<p class="example">Mockup with example values. It sends and stores nothing.</p>
+<script>
+function show(name) {
+  for (const view of ['Work', 'Conversations']) document.getElementById('v-' + view).hidden = view !== name;
+  for (const tab of document.querySelectorAll('header [data-tab]')) tab.setAttribute('aria-pressed', String(tab.dataset.tab === name));
+  window.scrollTo(0, 0);
+}
+for (const tab of document.querySelectorAll('[data-tab="Work"], [data-tab="Conversations"]')) tab.addEventListener('click', () => show(tab.dataset.tab));
+for (const button of document.querySelectorAll('[data-source]')) button.addEventListener('click', () => {
+  for (const other of document.querySelectorAll('[data-source]')) {
+    other.setAttribute('aria-pressed', String(other === button));
+    document.getElementById('s-' + other.dataset.source).hidden = other !== button;
+  }
+});
+for (const button of document.querySelectorAll('[data-kindfilter]')) button.addEventListener('click', () => {
+  const box = button.closest('[id^=s-]');
+  for (const other of box.querySelectorAll('[data-kindfilter]')) other.setAttribute('aria-pressed', String(other === button));
+  for (const row of box.querySelectorAll('.entry')) row.hidden = button.dataset.kindfilter !== 'all' && row.dataset.kind !== button.dataset.kindfilter;
+});
+</script>
+</body>
+</html>

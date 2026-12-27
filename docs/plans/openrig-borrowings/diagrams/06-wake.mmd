@@ -1,0 +1,23 @@
+sequenceDiagram
+    autonumber
+    participant C as Orchestrator or your press
+    participant G as Steer gate and steer tool
+    participant R as Team lead route
+    participant M as Team lead machine
+    participant P as Pi (new process)
+
+    C->>G: steer
+    G->>G: evaluate, stale check, sent-once check
+    G->>R: steer(childId, text)
+    R->>M: stop every process with the mark
+    R->>M: read secrets from the vault and keys from .env
+    R->>P: start on the same session file with the saved provider and model
+    P-->>R: get_state
+    alt model or session file is wrong
+        R-->>G: fail with the cause
+        Note over R,G: Status lost link. Nothing is sent
+    else all match
+        R->>P: send the steer
+        P-->>R: started or queued
+        Note over P: A cut off tool call reads as "No result provided"
+    end

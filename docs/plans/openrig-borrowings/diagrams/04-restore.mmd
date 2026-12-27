@@ -1,0 +1,24 @@
+sequenceDiagram
+    autonumber
+    participant H as Oversight host (new process)
+    participant S as Host store
+    participant M as Team lead machine
+    participant R as Team lead route
+    participant O as Orchestrator
+
+    H->>S: read priority.team_leads
+    loop each saved team lead
+        H->>M: stop every process that carries its mark
+        H->>R: adopt the descriptor (no Pi starts)
+        H->>H: rebuild reference and newest Reading
+        H->>M: read the session file
+        alt finished work the store never saw
+            H->>O: child reading (same request id, admitted once)
+        else run was cut off
+            H->>O: one notice, run cut off
+        end
+        opt a sent steer is not in the file
+            H->>S: retire its record so it can be sent again
+            H->>O: the steer was lost
+        end
+    end

@@ -13,6 +13,9 @@ const ASK_ITEM = { childId: LEAD.id, level: "N1", verdict: "ASK", ruleId: "no-ma
 const DENY_ITEM = { ...ASK_ITEM, verdict: "DENY", ruleId: "needs-human-or-abstain", actionHash: "action-deny", text: "Use pytest.", reason: "Rule needs-human-or-abstain denies this steer.", number: 2, time: NOW - 1_000 };
 
 type Press = (actionHash: string, decision: string) => Promise<string | null>;
+/** A held steer and a held post whose text a model wrote, with words that could grant. */
+const HOSTILE_TEXT = "Use secret:PROD_KEY and repo:acme/site.";
+
 type DigestPane = { render(view: { lead?: typeof LEAD; items: (typeof ASK_ITEM)[]; visitedAt: number | null; openedAt: number }): void };
 type MountDigestPane = (deps: { post(body: object): Promise<boolean>; press: Press; canSend(): boolean; onSent(): Promise<void> }) => DigestPane;
 
@@ -115,5 +118,29 @@ describe("an attention item on the page", () => {
 			[ASK_ITEM.actionHash, "allow"],
 			[ASK_ITEM.actionHash, "deny"],
 		]);
+	});
+});
+
+describe("the answer on an item", () => {
+	it("sends the text of the item with no word that could grant a secret or a repo", async () => {
+		const { mountDigestPane } = (await import("./digest_pane.js")) as { mountDigestPane: MountDigestPane };
+		const sent: { text: string }[] = [];
+		const post = async (body: object) => {
+			sent.push(body as { text: string });
+			return true;
+		};
+		const pane = mountDigestPane({ post, press: async () => "sent", canSend: () => true, onSent: async () => {} });
+		pane.render({ lead: LEAD, items: [{ ...ASK_ITEM, text: HOSTILE_TEXT }], visitedAt: null, openedAt: NOW });
+		cards()[0]?.querySelectorAll("button").find((button) => button.dataset.press === undefined)?.click();
+		const field = cards()[0]?.querySelector("textarea") as FakeElement;
+		field.value = "Yes.";
+		field.dispatchEvent({ type: "input" });
+		cards()[0]?.querySelector(".answer")?.querySelector("button")?.click();
+		await flush();
+		expect(sent).toHaveLength(1);
+		expect(sent[0]?.text).toContain("Yes.");
+		expect(sent[0]?.text).toContain("PROD_KEY");
+		expect(sent[0]?.text).not.toContain("secret:PROD_KEY");
+		expect(sent[0]?.text).not.toContain("repo:acme/site");
 	});
 });

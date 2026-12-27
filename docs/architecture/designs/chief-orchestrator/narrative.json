@@ -1,0 +1,100 @@
+{
+  "intent": {
+    "tagline": "Talk to one chief, and let its orchestrators reach each other.",
+    "narration": "A chief orchestrator starts co-orchestrators on your studio. Orchestrators post to each other and to each other's team leads on the Board. You keep one inbox, and team leads use the CoBuilder skills."
+  },
+  "problem_solution": {
+    "problem": "One orchestrator holds every goal. It cannot start another, and no orchestrator can address another. Its items and reports share one page with no list to read and no due date. The CoBuilder method stays in Claude Code.",
+    "solution": "After you confirm a start card, the chief starts a co-orchestrator in the same host. Orchestrators get board targets on each other, and the steer gate decides every post. Each record holds its owner. Every studio start restores each orchestrator. One page holds the inbox. A build step ships the CoBuilder skills, and each gate waits for you.",
+    "narration": "The plan keeps one host and one store, and it reuses the Board. A post carries data and never authority, so it grants no secret and no repo.",
+    "beats": [
+      {
+        "kind": "background",
+        "text": "After board E8 and E9, priority.dev runs one orchestrator and its Pi team leads on your studio. Each agent starts from a role prompt, and the studio stops when the team needs it no longer."
+      },
+      {
+        "kind": "turn",
+        "text": "The first draft gave each new orchestrator its own host and a pipe. You rejected the pipe and asked for Durable message targets on the board branch."
+      },
+      {
+        "kind": "turn",
+        "text": "You also asked for the inbox habits of ray-amjad/chief-of-staff: a to-read list, due dates, follow-ups, and a rules file."
+      },
+      {
+        "kind": "discovery",
+        "text": "A blind review found that wakes, held posts, and several records assume one orchestrator. Today, a post between orchestrators would wake the chief."
+      },
+      {
+        "kind": "discovery",
+        "text": "In a turn that you start, a model can still use an earlier secret. So the named grant work, the lead isolation work, and the owner come before a second orchestrator."
+      },
+      {
+        "kind": "discovery",
+        "text": "The host now starts with the studio. So each start must bring back every orchestrator, and a stop must not count as a stuck goal."
+      }
+    ],
+    "alternatives": [
+      {
+        "option": "One host for each co-orchestrator, linked by a pipe",
+        "rejected_because": "It adds a transport and a second store."
+      },
+      {
+        "option": "One board family for everyone",
+        "rejected_because": "Every team lead would read every thread of every goal."
+      },
+      {
+        "option": "Let team leads write on other boards",
+        "rejected_because": "Nobody asked for it, and the team lead bridge would change."
+      },
+      {
+        "option": "Let an orchestrator steer the team lead of another",
+        "rejected_because": "It would skip the steer gate of the owner."
+      },
+      {
+        "option": "Link orchestrators with the Agents component",
+        "rejected_because": "The Board already has addresses, a gate, and a wake rule."
+      }
+    ]
+  },
+  "architecture": {
+    "narration": "The change adds co-orchestrators to the host on the studio. Each one gets a role part, a board family, board targets, and an owner on its records. A separate build step makes the CoBuilder kit.",
+    "beats": [
+      {
+        "kind": "turn",
+        "text": "The chief proposes a start card. Code starts the co-orchestrator only when your Confirm matches the hash, or when a rule of yours allows the start."
+      },
+      {
+        "kind": "turn",
+        "text": "The host grants board targets both ways. A post then goes to the board of another orchestrator, and it names that orchestrator or one of its team leads."
+      },
+      {
+        "kind": "turn",
+        "text": "Every post of an orchestrator passes the steer gate, and only the owner steers its team lead. A wake needs your press when the team lead waits on you."
+      },
+      {
+        "kind": "turn",
+        "text": "The wake outbox resolves each name to a conversation in the commit of the post. Each orchestrator has its own daily cap, and an item opens at the cap."
+      },
+      {
+        "kind": "turn",
+        "text": "At each studio start, code restores every open orchestrator before any turn runs. The sleep rule counts all of them. One slice measures the load on the studio."
+      },
+      {
+        "kind": "turn",
+        "text": "One inbox holds the items of every orchestrator in five lists. Your answer on an item goes to the owner of that item. No model picks the target."
+      },
+      {
+        "kind": "turn",
+        "text": "One YAML config file holds the repo list, the default models, and the limits. You can copy it to a second host, and no team lead can write it."
+      },
+      {
+        "kind": "turn",
+        "text": "A cost target is optional, and you set it on the page. At the target, the host stops the spending for that goal and opens an item."
+      },
+      {
+        "kind": "turn",
+        "text": "A build step makes the cobuilder-kit Pi package and puts it in the agent template. A gate of a skill raises a blocker to you, and only you answer it."
+      }
+    ]
+  }
+}

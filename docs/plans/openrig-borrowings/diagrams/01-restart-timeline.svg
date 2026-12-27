@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 506" role="img" aria-labelledby="t1 d1" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#18222E">
+<title id="t1">What survives a kill of the host and its team leads</title>
+<desc id="d1">Lines for data on disk continue through the break. Lines for data in a process stop at the break.</desc>
+<g>
+  <text x="20" y="30" font-weight="bold">Before the kill</text>
+  <text x="620" y="30" font-weight="bold">After restore</text>
+  <rect x="530" y="44" width="62" height="420" fill="#E8EEF5"/>
+  <line x1="530" y1="44" x2="530" y2="464" stroke="#18222E" stroke-width="1.5" stroke-dasharray="5 5"/>
+  <line x1="592" y1="44" x2="592" y2="464" stroke="#18222E" stroke-width="1.5" stroke-dasharray="5 5"/>
+  <text x="561" y="30" text-anchor="middle" font-weight="bold">Kill</text>
+  <text x="561" y="478" text-anchor="middle" font-size="12.5">processes end</text>
+</g>
+<g font-size="14" fill="#24775A"><text x="20" y="62" font-weight="bold">On disk, stays</text></g>
+<g stroke="#24775A" stroke-width="5" stroke-linecap="round" fill="none">
+  <path d="M250 82 H900"/><path d="M250 112 H900"/><path d="M250 142 H900"/><path d="M250 172 H900"/><path d="M250 202 H900"/><path d="M250 232 H900"/>
+</g>
+<g font-size="14">
+  <text x="20" y="87">Session history and tool results</text>
+  <text x="20" y="117">Work folder and its branch</text>
+  <text x="20" y="147">Agent folder and packages</text>
+  <text x="20" y="177">Sub agent sessions</text>
+  <text x="20" y="207">Vault and key files</text>
+  <text x="20" y="237">Team lead state (new) and items</text>
+</g>
+<g font-size="14" fill="#B1264A"><text x="20" y="282" font-weight="bold">In a process, lost</text></g>
+<g stroke="#B1264A" stroke-width="5" stroke-linecap="round" fill="none">
+  <path d="M250 302 H515"/><path d="M250 332 H515"/><path d="M250 362 H515"/><path d="M250 392 H515"/><path d="M250 422 H515"/><path d="M250 452 H515"/>
+</g>
+<g stroke="#B1264A" stroke-width="3" fill="none">
+  <path d="M510 295 l12 14 M522 295 l-12 14"/><path d="M510 325 l12 14 M522 325 l-12 14"/><path d="M510 355 l12 14 M522 355 l-12 14"/><path d="M510 385 l12 14 M522 385 l-12 14"/><path d="M510 415 l12 14 M522 415 l-12 14"/><path d="M510 445 l12 14 M522 445 l-12 14"/>
+</g>
+<g font-size="14">
+  <text x="20" y="307">A steer still waiting in the queue</text>
+  <text x="20" y="337">A half written answer</text>
+  <text x="20" y="367">A running command and its output</text>
+  <text x="20" y="397">Files in the sandbox /tmp</text>
+  <text x="20" y="427">Dev servers and background jobs</text>
+  <text x="20" y="457">Extension memory</text>
+</g>
+<g font-size="13.5">
+  <g fill="#24775A"><text x="610" y="76">The model reads it again</text></g>
+  <g fill="#8F6200">
+    <text x="610" y="296">Found by comparing the record</text>
+    <text x="610" y="314">with the session file, then reported</text>
+    <text x="610" y="359">Reads as "No result provided".</text>
+    <text x="610" y="377">An orphan outside the sandbox is</text>
+    <text x="610" y="395">stopped by its mark.</text>
+  </g>
+</g>
+<text x="20" y="496" font-size="12.5" fill="#5B6775">Green and red lines rest on tests with Pi 1.11.0 and the launch script. Sub agent behaviour comes from the package README.</text>
+</svg>

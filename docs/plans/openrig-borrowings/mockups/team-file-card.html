@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team file card mockup</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  --background: #0f1115; --surface-sunken: #12151b; --card: #161a21; --surface-selected: #1b2130;
+  --surface-bar: #1d2230; --surface-bar-active: #232a3b; --border: #2a303b;
+  --foreground: #d7dce4; --muted-foreground: #8a93a3; --accent: #7aa2f7;
+  --status-ok: #9ece6a; --status-warn: #e0af68; --status-error: #f7768e;
+  --team-lead: #3a2f55; --ring: #7aa2f7;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--background); color: var(--foreground); font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; min-height: 100vh; display: flex; flex-direction: column; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+header { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; min-height: 40px; padding: 4px 16px; border-bottom: 1px solid var(--border); }
+header b { color: var(--accent); }
+header nav { display: flex; gap: 4px; flex-wrap: wrap; }
+button { background: none; border: 1px solid var(--border); color: var(--foreground); border-radius: 4px; font: inherit; padding: 2px 8px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .5; cursor: default; }
+header nav button[aria-pressed="true"], .group button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+a { color: var(--accent); }
+.pill { border: 1px solid var(--border); border-radius: 10px; padding: 1px 8px; color: var(--muted-foreground); white-space: nowrap; }
+.pill.on { color: var(--status-ok); border-color: var(--status-ok); }
+.pill.needs { color: var(--status-warn); border-color: var(--status-warn); }
+h2 { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); margin: 2px 0 10px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; }
+.col { min-width: 0; border-right: 1px solid var(--border); padding: 12px; }
+.lead { display: block; width: 100%; text-align: left; border: 1px solid var(--border); border-radius: 6px; padding: 8px; margin-bottom: 8px; }
+.lead.sel { border-color: var(--accent); background: var(--surface-selected); }
+.lead .t { display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.lead .g, .meta { color: var(--muted-foreground); font-size: 12px; }
+.badge { font-size: 11px; padding: 0 6px; border-radius: 8px; border: 1px solid; white-space: nowrap; }
+.needs { color: var(--status-warn); } .work { color: var(--muted-foreground); } .done { color: var(--status-ok); } .lost { color: var(--status-error); }
+.summary { border-left: 3px solid var(--accent); padding: 4px 10px; margin-bottom: 12px; }
+.chip { font-size: 11px; border: 1px solid var(--border); border-radius: 8px; padding: 0 5px; margin-left: 6px; color: var(--muted-foreground); white-space: nowrap; }
+.example { margin: 0; padding: 4px 16px; border-top: 1px solid var(--border); color: var(--muted-foreground); font-size: 11px; }
+@media (max-width: 767px) {
+  .col { border-right: 0; border-bottom: 1px solid var(--border); }
+  button { min-height: 44px; min-width: 44px; }
+}
+
+.view { flex: 1; display: grid; grid-template-columns: 250px minmax(0, 1fr); }
+.main { min-width: 0; padding: 12px; }
+.wide { width: 100%; margin-bottom: 10px; padding: 6px 8px; }
+.shade { position: fixed; inset: 0 0 44px 0; background: rgba(5, 6, 9, .78); display: flex; justify-content: center; align-items: flex-start; padding: 24px 16px; }
+.card { width: min(680px, 100%); max-height: 100%; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--border); border-radius: 8px; }
+.card > .bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--border); }
+.card h1 { font-size: 15px; margin: 0; overflow-wrap: anywhere; }
+.body { overflow: auto; padding: 14px 16px 18px; min-height: 0; overscroll-behavior: contain; }
+.body h2 { margin: 16px 0 6px; }
+.grants { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); }
+.grants li { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 2px 12px; padding: 8px 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.grants .what { color: var(--muted-foreground); }
+.grants .token { color: var(--status-warn); }
+.grants small { display: block; font-size: 12px; color: var(--muted-foreground); }
+.goal { border-left: 3px solid var(--team-lead); padding: 4px 12px; white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface-sunken); }
+.hash { font-size: 12px; color: var(--muted-foreground); overflow-wrap: anywhere; margin-top: 14px; }
+.go { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 10px; }
+.go .primary { border-color: var(--accent); color: var(--accent); padding: 6px 14px; }
+.error { border: 1px solid var(--status-error); border-radius: 6px; padding: 8px 10px; background: #2a1d22; overflow-wrap: anywhere; }
+.error b { color: var(--status-error); display: block; }
+.states { position: fixed; left: 0; right: 0; bottom: 0; min-height: 44px; display: flex; gap: 6px; align-items: center; justify-content: center; padding: 0 8px; background: var(--surface-bar); border-top: 1px solid var(--border); font-size: 11px; color: var(--muted-foreground); }
+.states button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+body { padding-bottom: 44px; }
+@media (max-width: 767px) {
+  .view { display: flex; flex-direction: column; }
+  .view > .col { order: 2; }
+  .shade { padding: 0; }
+  .card { max-height: 100%; height: 100%; border-radius: 0; border: 0; }
+  .grants li { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<header><b>priority.dev</b><nav aria-label="View"><button type="button" data-tab="Work" aria-pressed="true">Work</button><button type="button" data-tab="Conversations" aria-pressed="false">Conversations</button><button type="button" data-tab="Day report" aria-pressed="false">Day report</button><button type="button" data-tab="Settings" aria-pressed="false">Settings</button></nav><span class="pill on">● host on</span><span class="pill">2 team leads</span></header>
+<main class="view">
+  <section class="col" aria-label="Team leads"><h2>Team leads</h2>
+    <button type="button" class="wide">Start from a team file…</button>
+    <button type="button" class="lead sel" aria-current=true><div class="t"><span>tl-1</span><span class="badge work">working</span></div><div class="g">Checkout page</div></button>
+    <button type="button" class="lead"><div class="t"><span>tl-2</span><span class="badge done">done</span></div><div class="g">Fix the failing test</div></button>
+  </section>
+  <section class="main" aria-label="Since you last looked"><h2>tl-1, since you last looked</h2><p class="meta">Nothing needs you.</p></section>
+</main>
+<div class="shade">
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="card-title">
+    <div class="bar"><h1 id="card-title" tabindex="-1">Team file: fix-one-test</h1><button type="button">Close</button></div>
+    <div class="body" data-state="card">
+  <p style="margin:0">One team lead fixes one failing test.</p>
+  <h2>This job gets</h2>
+  <ul class="grants">
+    <li><span class="what">Repo</span><span class="">example-owner/example-repo<small>A working copy on a new branch.</small></span></li>
+    <li><span class="what">GitHub token</span><span class="token">GITHUB_PERSONAL_ACCESS_TOKEN<small>Your token. It reaches every repo that the token allows, not only this one.</small></span></li>
+    <li><span class="what">Secret</span><span class="">TEST_API_TOKEN<small>From your vault. The value never shows here.</small></span></li>
+    <li><span class="what">Model</span><span class="">openrouter/example-model<small>For this team lead. It wins over your Settings.</small></span></li>
+  </ul>
+  <h2>Goal, whole, as the file holds it</h2>
+  <div class="goal">Fix the failing test in the repo and show the test output.
+
+The test is the price rounding test in the checkout package. It fails for amounts that end in half a cent.
+
+Work on a new branch. Change the code, not the test. If the test itself is wrong, stop and say why.
+
+When the test passes, run the whole checkout package. Show the command and its last 20 lines of output.
+
+Open a pull request with a short description of the cause. Do not merge it.</div>
+  <div class="hash">File fix-one-test.json, version 1. Hash 9f2c41d07b6e8a53c1f4e2b9a0d7c6585e3f1a2b4c6d8e0f1a3b5c7d9e1f41a7</div>
+  <div class="go"><button type="button" class="primary" data-go="started">Start this job</button><span class="meta">Nothing starts until you press it.</span></div>
+</div>
+<div class="body" data-state="error" hidden>
+  <div class="error" role="alert"><b>The file did not load.</b>Line 9: the field "policy" is not allowed in a team file.</div>
+  <p>Nothing started. A team file holds a name, a description, a goal, a repo, secret names, and a team lead model.</p>
+  <div class="go"><button type="button" class="primary">Choose another file</button></div>
+</div>
+<div class="body" data-state="changed" hidden>
+  <div class="error" role="alert"><b>The job did not start.</b>The file text no longer matches the hash of this card.</div>
+  <p>Load the file again and read the new card.</p>
+  <div class="go"><button type="button" class="primary">Choose the file again</button></div>
+</div>
+<div class="body" data-state="started" hidden>
+  <p role="status" class="done" style="margin:0">Job started. The team lead tl-7 is working.</p>
+  <div class="go"><button type="button" class="primary">Show tl-7</button></div>
+</div>
+  </div>
+</div>
+<div class="states" role="group" aria-label="Mockup state"><span>Mockup:</span>
+  <button type="button" data-go="card" aria-pressed="true">Card</button><button type="button" data-go="error" aria-pressed="false">Load error</button><button type="button" data-go="changed" aria-pressed="false">File changed</button>
+</div>
+<p class="example">Mockup with example values. It sends and stores nothing.</p>
+<script>
+const titles = { card: 'Team file: fix-one-test', error: 'Team file: deploy-all.json', changed: 'Team file: fix-one-test', started: 'Team file: fix-one-test' };
+for (const button of document.querySelectorAll('[data-go]')) button.addEventListener('click', () => {
+  const state = button.dataset.go;
+  for (const body of document.querySelectorAll('[data-state]')) body.hidden = body.dataset.state !== state;
+  for (const other of document.querySelectorAll('.states [data-go]')) other.setAttribute('aria-pressed', String(other.dataset.go === state));
+  document.getElementById('card-title').textContent = titles[state];
+});
+</script>
+</body>
+</html>

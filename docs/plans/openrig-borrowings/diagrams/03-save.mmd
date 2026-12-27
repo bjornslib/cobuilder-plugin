@@ -1,0 +1,24 @@
+sequenceDiagram
+    autonumber
+    participant E as You
+    participant O as Orchestrator
+    participant H as Oversight host
+    participant S as Host store
+    participant R as Team lead route
+    participant P as Pi (team lead)
+
+    E->>O: Goal with repo and secret names
+    O->>H: start_team_lead(task)
+    H->>H: grant check
+    H->>R: start with the granted names, repo, model
+    R->>R: mirror and worktree, then job paths
+    R-->>H: descriptor of the team lead
+    H->>S: save team lead state (starting)
+    R->>P: start with mark, session file, provider, model
+    R->>P: prompt the task
+    P-->>R: agent_settled
+    R->>H: stop
+    H->>P: read session file and priority read
+    H->>S: save newest stop, model, message id
+    H->>O: child reading
+    Note over H,S: A failed start removes the saved entry
