@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import type { Reading } from "../../../core/cards_generation/reading.ts";
 import type { ProcessPort } from "../../../core/host_ports.ts";
+import type { SessionReader } from "../coding_harness/coding_harness.ts";
 import type { TranscriptRef } from "./team_lead_route.ts";
 
 /** One stop of a team lead as the orchestrator receives it: the Reading, the full last response, and where the transcript sits. */
@@ -36,8 +37,6 @@ type Printed = {
 	score_holds?: boolean;
 };
 
-type Entry = { id?: string; type?: string; message?: { role?: string; content?: unknown } };
-
 function failure(what: string, run: { exitCode: number; stdout: string; stderr: string }): Error {
 	const last = (run.stderr || run.stdout).trim().split("\n").pop() ?? "";
 	return new Error(`${what} exited with ${run.exitCode}: ${last}`);
@@ -61,50 +60,28 @@ async function priorityRead(ports: ProcessPort, file: string): Promise<Printed> 
 	return printed;
 }
 
-/** The entries of a Pi session file. A line that is not a JSON object is skipped. */
-async function sessionEntries(ports: ProcessPort, file: string): Promise<Entry[]> {
+/** The text of a session file. */
+async function sessionText(ports: ProcessPort, file: string): Promise<string> {
 	const run = await ports.run(["cat", file], { cwd: ".", timeoutMs: CAT_TIMEOUT_MS });
 	if (run.exitCode !== 0) throw failure("cat", run);
-	const entries: Entry[] = [];
-	for (const line of run.stdout.split("\n")) {
-		try {
-			const value: unknown = JSON.parse(line);
-			if (typeof value === "object" && value !== null && !Array.isArray(value)) entries.push(value as Entry);
-		} catch {
-			// an empty or broken line holds no entry
-		}
-	}
-	return entries;
+	return run.stdout;
 }
 
-/** The id of the newest entry of the session file. The `session` header holds the session id, never a leaf, so a file with only a header has none. */
-export async function newestLeafId(ports: ProcessPort, file: string): Promise<string> {
-	const entries = await sessionEntries(ports, file);
-	const id = entries.reduceRight<string | undefined>((found, entry) => found ?? (entry.type !== "session" && typeof entry.id === "string" ? entry.id : undefined), undefined);
+/** The id of the newest entry of the session file, as the session reader reads it. A file with no entry with an id is an error. */
+export async function newestLeafId(ports: ProcessPort, file: string, session: SessionReader): Promise<string> {
+	const id = session.newestLeafId(await sessionText(ports, file));
 	if (id === undefined) throw new Error(`The session file ${file} holds no entry with an id`);
 	return id;
-}
-
-/** The text blocks of the newest assistant message, joined by a newline. Thinking and tool calls stay out. */
-function lastResponseOf(entries: Entry[]): string {
-	for (const entry of entries.toReversed()) {
-		if (entry.type !== "message" || entry.message?.role !== "assistant") continue;
-		const content = entry.message.content;
-		if (typeof content === "string") return content;
-		const blocks = Array.isArray(content) ? (content as { type?: string; text?: string }[]) : [];
-		return blocks.filter((block) => block.type === "text").map((block) => String(block.text)).join("\n");
-	}
-	return "";
 }
 
 const hashOf = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 
 /** Read one stop of a team lead on route R2a: run `priority read` on its session file, and take the last response from the same file. */
-export async function readStop(ports: ProcessPort, ref: TranscriptRef, childId: string): Promise<ChildReading> {
+export async function readStop(ports: ProcessPort, ref: TranscriptRef, childId: string, session: SessionReader): Promise<ChildReading> {
 	const file = sessionFileOf(ref);
 	const started = Date.now();
 	const printed = await priorityRead(ports, file);
-	const lastResponse = lastResponseOf(await sessionEntries(ports, file));
+	const lastResponse = session.lastResponse(await sessionText(ports, file));
 	const result = { status: printed.status, needs_human: printed.needs_human, priority: printed.priority, steps: printed.steps, abstain: printed.abstain };
 	const digest = printed.digest ? { digest: printed.digest } : printed.digest_abstain ? { digestAbstain: printed.digest_abstain } : {};
 	const reading: Reading = {

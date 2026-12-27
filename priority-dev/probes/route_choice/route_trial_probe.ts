@@ -14,6 +14,7 @@ import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { LiveDoc, type ConversationId, type Harness } from "@earendil-works/pi-durable";
 import { createRpcTeamLeadRoute, DEFAULT_SESSION_DIR as SESSION_DIR } from "../../hosts/durable/stop_delivery/rpc_team_lead_route.ts";
 import { DEFAULT_MODELS } from "../../hosts/durable/model_settings/host_models.ts";
+import { piHarness } from "../../hosts/durable/coding_harness/pi/pi_harness.ts";
 import { stopReaderWrap } from "../../hosts/durable/stop_delivery/stop_reader_launch.ts";
 import { ORCHESTRATOR_INSTRUCTIONS, startOversightHost, type OversightEvent } from "../../hosts/durable/team_lead_oversight/oversight_host.ts";
 import { remoteEnv } from "../remote_coding/durable_lead_remote_tools.ts";
@@ -118,6 +119,7 @@ async function runRouteTrial(machine: { host: string; user: string }): Promise<n
 	const leadMachine = machineOver(env.connection, env.cwd, wrapPriority);
 	const ports = leadMachine.ports;
 	const route = createRpcTeamLeadRoute({
+		codingHarness: piHarness,
 		machine: leadMachine,
 		sessionDir: SESSION_DIR,
 		onError: (error, childId) => console.log(`  [route error] childId=${childId} ${String(error).slice(0, 300)}`),

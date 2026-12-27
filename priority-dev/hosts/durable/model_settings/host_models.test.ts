@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ProcessPort } from "../../../core/host_ports.ts";
-import { DEFAULT_MODELS, machineModelSettings, MODEL_VARIABLES, resolveHostModels, teamLeadModel, teamLeadPiArgs } from "./host_models.ts";
+import { DEFAULT_MODELS, machineModelSettings, MODEL_VARIABLES, resolveHostModels, teamLeadModel } from "./host_models.ts";
 
 const portOf = (exitCode: number, stdout: string, calls: (readonly string[])[] = []): ProcessPort => ({
 	run: async (argv) => {
@@ -58,13 +58,3 @@ describe("teamLeadModel", () => {
 	});
 });
 
-describe("teamLeadPiArgs", () => {
-	it("names the provider and the model for pi", () => {
-		expect(teamLeadPiArgs("openrouter/deepseek/x", [])).toEqual(["--provider", "openrouter", "--model", "deepseek/x"]);
-	});
-
-	it("leaves the choice to --pi-arg when it names a provider or a model", () => {
-		for (const given of [["--model", "m"], ["--provider", "p"]]) expect(teamLeadPiArgs("openrouter/deepseek/x", given)).toEqual(given);
-		expect(teamLeadPiArgs("openrouter/deepseek/x", ["--verbose"])).toEqual(["--provider", "openrouter", "--model", "deepseek/x", "--verbose"]);
-	});
-});

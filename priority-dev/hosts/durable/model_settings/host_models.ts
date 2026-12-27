@@ -62,9 +62,3 @@ export function teamLeadModel(model: string, given: string[]): string {
 	return `${after.get("--provider") ?? provider}/${after.get("--model") ?? modelId}`;
 }
 
-/** The pi arguments of a team lead: its provider and model, then `given`. When `given` names a provider or a model, it alone decides. */
-export function teamLeadPiArgs(model: string, given: string[]): string[] {
-	if (given.includes("--provider") || given.includes("--model")) return given;
-	const { provider, modelId } = modelRef(model);
-	return ["--provider", provider, "--model", modelId, ...given];
-}

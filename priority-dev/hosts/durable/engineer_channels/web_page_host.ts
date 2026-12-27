@@ -68,11 +68,12 @@ type TeamLeadSetting = { teamLeads: "local" | `ssh:${string}`; home?: string; la
 /** The route R2a on the machine of the team leads (this machine, or an ssh host): Pi, and `priority read` from the copy of priority-dev on that machine. */
 async function teamLeadsOn(o: TeamLeadSetting): Promise<{ route: TeamLeadRoute; ports: ProcessPort; models: HostModels }> {
 	const { jobsRoot, reposRoot } = o;
-	const [{ machineOver, localConnection, sshConnectionTo }, { createRpcTeamLeadRoute, DEFAULT_SESSION_DIR }, { stopReaderWrap }, { machineModelSettings, resolveHostModels, teamLeadModel, teamLeadPiArgs }] = await Promise.all([
+	const [{ machineOver, localConnection, sshConnectionTo }, { createRpcTeamLeadRoute, DEFAULT_SESSION_DIR }, { stopReaderWrap }, { machineModelSettings, resolveHostModels, teamLeadModel }, { piHarness }] = await Promise.all([
 		import("../team_lead_machine/team_lead_machine.ts"),
 		import("../stop_delivery/rpc_team_lead_route.ts"),
 		import("../stop_delivery/stop_reader_launch.ts"),
 		import("../model_settings/host_models.ts"),
+		import("../coding_harness/pi/pi_harness.ts"),
 	]);
 	const connection = o.teamLeads === "local"
 		? localConnection({ home: process.env.HOME as string, path: process.env.PATH as string, locale: process.env.LANG ?? "C.UTF-8" })
@@ -81,13 +82,13 @@ async function teamLeadsOn(o: TeamLeadSetting): Promise<{ route: TeamLeadRoute; 
 	for (const dir of [plain.folder, DEFAULT_SESSION_DIR]) await plain.makeFolder(dir);
 	const models = resolveHostModels({ flags: o.flags, env: process.env, machine: await machineModelSettings(plain.ports, o.envFile, o.home) });
 	const machine = machineOver(connection, plain.folder, stopReaderWrap(models.stopReader, o.envFile, o.home));
-	const piArgs = teamLeadPiArgs(models.teamLead, o.launch?.piArgs ?? []);
-	const launch = o.launch === undefined ? undefined : { ...o.launch, piArgs };
 	const route = createRpcTeamLeadRoute({
 		machine,
 		sessionDir: DEFAULT_SESSION_DIR,
+		codingHarness: piHarness,
+		model: models.teamLead,
 		...(jobsRoot === undefined ? {} : { jobsRoot }),
-		...(launch === undefined ? { piArgs } : { launch }),
+		...(o.launch === undefined ? {} : { launch: o.launch }),
 		...(reposRoot === undefined ? {} : { repos: { reposRoot } }),
 		onError: (error, childId) => console.error(`[route error] ${childId}: ${String(error).slice(0, 300)}`),
 	});

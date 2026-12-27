@@ -75,9 +75,9 @@ describe("start", () => {
 		expect(argv.slice(at, at + 4)).toEqual(["--mode", "rpc", "--session", sessionFile]);
 	});
 
-	it("passes `piArgs` to a team lead that starts with no launch", async () => {
+	it("passes `extraArgs` to a team lead that starts with no launch", async () => {
 		const createRpcTeamLeadRoute = await loadCreateRpcTeamLeadRoute();
-		const route = createRpcTeamLeadRoute({ machine: fakeTeamLeadMachine("/work/box", {}, fakeOpenProcess), sessionDir: SESSION_DIR, piArgs: ["--provider", "openrouter", "--model", "a/b"] });
+		const route = createRpcTeamLeadRoute({ machine: fakeTeamLeadMachine("/work/box", {}, fakeOpenProcess), sessionDir: SESSION_DIR, extraArgs: ["--provider", "openrouter", "--model", "a/b"] });
 		const { sessionFile } = await route.start("Fix the reader");
 		expect(opened.calls[0]?.options.argv).toEqual(["pi", "--mode", "rpc", "--session", sessionFile, "--provider", "openrouter", "--model", "a/b"]);
 	});
