@@ -23,4 +23,4 @@ args = ["--config", ".habit-hooks/eslint.config.mjs"]
 
 # The knip run covers priority-dev, which has its own package.json and knip.json.
 [sensors.knip]
-args = ["--directory", "priority-dev"]
+args = ["--directory", "priority-dev", "--config", "knip.json"]

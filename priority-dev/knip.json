@@ -1,5 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignoreExportsUsedInFile": true,
   "ignore": [
     "hosts/claude-code/core/**",
     "hosts/pi/core/**",
@@ -26,6 +27,7 @@
         "board_wake/killable_steer_host.ts",
         "board_wake/killable_waiting_host.ts",
         "board_wake/killable_wake_host.ts",
+        "engineer_channels/web_page_host.ts",
         "goal_delivery/goal_run_log.ts",
         "orchestrator_board/killable_post_host.ts",
         "orchestrator_judgement/decision_run_log.ts",
