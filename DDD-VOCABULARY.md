@@ -24,6 +24,8 @@ They are `architect`, `pr`, `artifact`, `implement`, the umbrella `cobuilder-ful
 **Command** (`cobuilder-packaging`):
 A thin dispatcher file under a plugin's `commands/*.md`. Its only job is one `Skill(...)` call into the same plugin.
 
+A script such as `tracker.py` or `review_findings.py` has subcommands, and a subcommand is not a Command.
+
 <a id="skill"></a>
 **Skill** (`cobuilder-packaging`):
 An auto-discovered directory under a plugin's `skills/`. The shared skills `mermaid` and `ste-writing` reach each plugin that needs them through a symlink.
@@ -306,6 +308,13 @@ _Avoid_: habit-sensors (the external tool the script calls, not the file)
 
 `verify_bundle.py` reads the file as the optional `habit.smells` key.
 
+<a id="full-tree-habit-record"></a>
+**Full-tree habit record** (`architect`):
+The JSON file `habit-scan-all.json` that `review_findings.py scan` writes beside the review reports. It holds the output of `habit-sensors --all` for the whole repository, in the shape of the habit-smells record with `scope` set to `all`.
+_Avoid_: whole-repository scan (the same record; use this name), habit-smells record (the branch-scoped file of `habit_smells.py`), habit-sensors (the external tool)
+
+The join reads it as its habit source (ADR-0051). The scan writes the record in each case, and exits 1 when `available` or `run_complete` is false.
+
 <a id="recorded-residual"></a>
 **Recorded residual** (`architect`):
 One `oversized-function` sensor finding of 13 to 30 lines. It is one render unit, one test case, or one setup unit.
@@ -319,6 +328,68 @@ One `non-essential-comment` sensor finding. The comment explains why, and it sta
 _Avoid_: recorded residual (the `oversized-function` exception in section 7 of the catalog, a different record and test), exemption, waiver
 
 A row of a `kept-comments/` table (File, Kept, Original) records the kept count for each file. A test fails when a file holds more findings than its Kept value.
+
+<a id="joined-findings-record"></a>
+**Joined findings record** (`architect`):
+The JSON file `review-findings.json` beside the review reports. It holds one row for each habit finding and each structure finding, with its review key, its judgment, and its mark (ADR-0051).
+_Avoid_: findings catalog (the record of ADR-0046), structure findings record (the input from `structure_evidence.py --repo`), habit-smells record (the other input)
+
+<a id="finding-family"></a>
+**Finding family** (`architect`):
+The kind of scan that gave one row of the joined findings record: `habit` or `structure`. The record holds it as `family`, and the rendered block holds it as `data-family`.
+_Avoid_: name family (the `implement` term for a group of files that share a first name token)
+
+<a id="review-key"></a>
+**Review key** (`architect`):
+The stable key of one row of the joined findings record. A habit finding gets its type, its path, and a hash of its source line, and a structure finding keeps its finding key.
+_Avoid_: finding key alone (the `implement` key of one structure finding, see Session record), id (a position in one scan, such as `HC001`)
+
+<a id="finding-type-block"></a>
+**Finding type block** (`architect`):
+The block of the technical report for one finding type. It holds the count, the judgment mix, three example findings, and a closed list of all findings of the type.
+_Avoid_: Structure block (the VALIDATE section of an attempt file), smell group (all findings of one smell kind in one scan, which the block shows)
+
+<a id="judgment-file"></a>
+**Judgment file** (`architect`):
+The JSON file that one sub agent writes for its shard of findings, with a review key and a judgment for each. The join reads it through `--judgments` (ADR-0051).
+_Avoid_: marks file (the choice of a person), judgment (the value of one finding, not the file)
+
+<a id="finding-copy"></a>
+**Finding copy** (`architect`):
+One rendered row of one finding. An example finding has two copies, one among the examples and one in the closed list, and the page script keeps their marks the same.
+_Avoid_: duplicate (the `implement` signal for repeated code)
+
+<a id="mark"></a>
+**Mark** (`architect`):
+The choice of a person for one finding: `fix`, `drop`, or `undecided`. Only the marks file sets a mark, each row starts at the recommended mark of its judgment, and no score reads it.
+_Avoid_: judgment (the value that a sub agent gives), verdict (an `assessment.json` field), feedback (a comment in the feedback ledger)
+
+<a id="effective-mark"></a>
+**Effective mark** (`architect`):
+The mark that a row of the joined findings record holds after the marks gate passes. It is the checked `fix` or `drop` entry of the marks file, and it is `undecided` when the entry is missing, stale, or `undecided`.
+_Avoid_: recommended mark (the preselection from a judgment, which the gate never reads)
+
+<a id="stale-key"></a>
+**Stale key** (`architect`):
+A key of the marks file that the record does not hold, or whose `file_sha` differs from the `file_sha` of its finding. The marks gate lists it in `stale`, and its mark does not apply.
+_Avoid_: stale boundary (the `boundary.stale` result of `verify_bundle.py`)
+
+<a id="recommended-mark"></a>
+**Recommended mark** (`architect`):
+The mark that the judgment of one finding preselects on its row: `debt` gives `fix`, `false` and `accepted` give `drop`, and `unjudged` gives `undecided`. The row holds it in `data-recommended`, and the page only preselects.
+_Avoid_: mark (the choice of a person, which only the marks file sets)
+
+<a id="marks-file"></a>
+**Marks file** (`architect`):
+The JSON file that the page script of the technical report builds, with each `fix` or `drop` mark and the file hash of its finding. The person pastes it into the chat, and the agent saves it beside the reports.
+_Avoid_: feedback file (the name in the report proposal), ledger (the comment store of the bundle)
+
+<a id="marks-gate"></a>
+**Marks gate** (`architect`):
+The `gate` subcommand of `shared/review_findings.py`, with its modules in `shared/review_findings_lib/`. It checks a marks file against the joined findings record and writes the checked marks into the record.
+_Avoid_: Gate 4a / 4b / 4c, Gate 2b (the approval gates of `implement`), gate field (a program envelope scalar)
+
+The backlog step reads only the checked `fix` marks.
 
 ## pr
 
@@ -432,6 +503,8 @@ A group of two or more non-test files in one folder that share a first name toke
 _Avoid_: cluster for a group of two
 
 A crowded-folder finding lists the family in its `families` fact. A name family of `cluster_min` files or more, with no sub-folder of that name, is also a name-stem cluster.
+
+The `architect` context uses the word for the kind of scan that gave a joined finding. See Finding family.
 
 <a id="import-group"></a>
 **Import group** (`implement`):

@@ -1,0 +1,35 @@
+{
+  "name": "review-findings-feedback",
+  "title": "A review report shows findings by type, and a person marks each one",
+  "stage": "backlog",
+  "adr": "ADR-0051",
+  "adrs": ["ADR-0051", "ADR-0038", "ADR-0046", "ADR-0049"],
+  "created": "2026-12-20",
+  "outcome": "The technical review report shows each finding type as one block with a count, three examples, and a closed list of all findings. A person marks each finding fix, drop, or undecided, and a gate checks the marks before the backlog step reads them.",
+  "done_when": [
+    "shared/ holds a joined findings record with a stable key for each finding, and a test shows the key survives a rescan",
+    "the technical report shows one block for each finding type with three examples and a closed list of all findings, and the report stays one HTML file",
+    "a gate command checks a marks file against the record and the backlog step reads only the checked marks"
+  ],
+  "abort_if": [
+    "the report cannot stay one self-contained HTML file",
+    "a mark or a judgment changes the review score",
+    "the stable key needs a new dependency"
+  ],
+  "min_work": {
+    "challenge_stage_run": true,
+    "draft_review_run": true,
+    "note": "Decided in chat on 2026-12-20. The page always runs JavaScript, so the design has no checklist fallback."
+  },
+  "limits": {
+    "warn_after_rounds": 3,
+    "cutoff_rounds": 6
+  },
+  "epics": [
+    {"id": "E1", "slug": "findings-record", "title": "The joined findings record: shared/ scripts give each finding a stable key and join findings, judgments, and marks"},
+    {"id": "E2", "slug": "report-section", "title": "The report block for each finding type, with the page script that builds the marks file"},
+    {"id": "E3", "slug": "marks-gate", "title": "The gate command, and the backlog step that reads only checked marks"}
+  ],
+  "supersedes": null,
+  "rounds": 0
+}

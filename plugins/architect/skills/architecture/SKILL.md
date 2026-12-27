@@ -305,13 +305,40 @@ hand-off.
     - The count for a smell group is issue locations, which the record names in count_basis.
     - The `habit.smells` key in `shared/verify_bundle.py` reads the same record file.
 
+    **Full-tree scan, after the habit-hooks scan.** Run `uv run "${CLAUDE_PLUGIN_ROOT}/shared/review_findings.py" scan --repo . --out docs/architecture/review/habit-scan-all.json` from the repo toplevel. The scan runs habit-sensors --all over the whole tree. It writes the full-tree habit record `habit-scan-all.json` beside `habit-smells.json`. Step 12 reads this record as the habit source of the join. The `## Mechanical smells` sections keep `habit-smells.json` as their source.
+
 12. **Structure findings record, after the habit-hooks scan.** Run `uv run "${CLAUDE_PLUGIN_ROOT}/shared/structure_evidence.py" --repo --out docs/architecture/review/structure-findings.json` from the repo toplevel. The engineer commits the record with the reports. The record sits beside `habit-smells.json`. After the script ends, read the record and `references/structure-review.md`.
     - Write a `## Structure` section into both HTML reports.
     - The section lists the top findings by change count, each with a judgment: `debt`, `accepted`, or `false`.
     - The section also lists the folder table rows that the reference names.
     - When the script fails, the section says so and claims no clean result.
     - The section never changes the review score.
-    - When a finding holds the judgment `debt`, follow "Propose a backlog design" in `references/structure-review.md`. When the engineer does not decline, that section writes `docs/architecture/designs/<name>/goal.json`.
+    - Join the findings. Run `uv run "${CLAUDE_PLUGIN_ROOT}/shared/review_findings.py" join --repo . --habit docs/architecture/review/habit-scan-all.json --structure docs/architecture/review/structure-findings.json --out docs/architecture/review/review-findings.json` from the repo toplevel. The join gives each finding a review key. Every judgment starts at `unjudged`.
+    - Judge the findings. Split the findings into shards of about 50 findings each. Send each shard to one sub agent. Each sub agent reads the source code of every finding in its shard at the file and line that the record names. The sub agent gives each finding one judgment value: `debt`, `accepted`, or `false`. No script writes a judgment.
+    - Write each reason by hand from the code you read at that file and line. Do not set a value or a reason with a loop or a template for a finding type. A reason names a fact of that finding's code. Two findings of one type do not share one reason text unless the sub agent read the same fact at each line. Tell each sub agent this rule in its task. The sub agent writes one judgment file per shard in `docs/architecture/review/`. Run the join again with `--judgments` and the judgment files. The second join sets the judgment value of each matched finding. Copy `key`, `type`, and `raw` from the finding in `review-findings.json` without a change. The join matches each entry by `key`. Add `judgment` with `value` and `reason`.
+
+      ```json
+      {
+        "findings": [
+          {
+            "key": "unsafe-eval|shared/alpha.py|fa9b91187362",
+            "type": "unsafe-eval",
+            "raw": {"column": 1, "file": "shared/alpha.py", "line": 2, "message": "eval of input", "source": "ruff:S307"},
+            "judgment": {"value": "debt", "reason": "eval runs the value of a variable as code at this line"}
+          },
+          {
+            "key": "empty-block|shared/alpha.py|d74ff0ee8da3",
+            "type": "empty-block",
+            "raw": {"column": 1, "file": "shared/alpha.py", "line": 3, "message": "empty block", "source": "ruff:S307"},
+            "judgment": {"value": "accepted", "reason": "the block holds only pass as a deliberate placeholder"}
+          }
+        ]
+      }
+      ```
+
+    - Render the blocks. Write the technical report first. Then run `uv run "${CLAUDE_PLUGIN_ROOT}/shared/review_findings.py" render --record docs/architecture/review/review-findings.json --into <technical report>`. The render command writes one block for each finding type into the "Findings by type" section of the technical report, between the marker pair. The technical report template holds the marker pair. Keep it in the report that you write. That section sits after the `## Mechanical smells` and `## Structure` sections. Give the section the number that follows the sections before it. The founder report holds no blocks. It keeps the top 10 rule for a large group.
+    - The engineer marks findings on the report page and pastes one marks file into the chat. Save the marks file as `docs/architecture/review/review-marks-<date>.json`. Do not open, print, or search the marks file before the gate runs, because the gate command needs only the file path: `uv run "${CLAUDE_PLUGIN_ROOT}/shared/review_findings.py" gate --record docs/architecture/review/review-findings.json --marks docs/architecture/review/review-marks-<date>.json`. The gate writes the effective mark of each finding into the record.
+    - Then follow "Propose a backlog design" in `references/structure-review.md`. When the engineer does not decline, that section writes `docs/architecture/designs/<name>/goal.json`.
 
 Survivors enter the normal P0/P1/P2 severity flow below. The scoring rubric, impact taxonomy, size categorisation, and both report templates need no changes.
 

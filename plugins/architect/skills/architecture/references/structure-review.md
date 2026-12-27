@@ -102,11 +102,25 @@ A record with no finding and no `not_analysed` line holds no finding. The sectio
 
 ## Propose a backlog design
 
-Architect review mode proposes a backlog design from the `debt` findings. Design mode decides it, as ADR-0035 sets. This step starts no build and creates no slice.
+Architect review mode proposes a backlog design from the findings that a passed gate marks `fix`. Design mode decides it, as ADR-0035 sets. This step starts no build and creates no slice.
 
-Group the `debt` findings by one reason to change. Findings that one change would fix share a group. Each group becomes one planned epic. Leave out each finding that holds `accepted` or `false`.
+Do not open, print, or search the marks file before the gate runs. The gate command below needs only the file path. Start the step with the gate command and run no other command on the marks file first. A lone `ls` may check that the file exists. Read the marks from the `mark` field of the record after the gate exits 0.
 
-When no finding holds `debt`, write nothing. Tell the engineer so.
+The engineer marks findings on the report page and pastes one marks file into the chat. Save the marks file as `docs/architecture/review/review-marks-<date>.json`.
+
+`uv run "${CLAUDE_PLUGIN_ROOT}/shared/review_findings.py" gate --record docs/architecture/review/review-findings.json --marks docs/architecture/review/review-marks-<date>.json`
+
+The gate reads the marks file. It writes the effective mark of each finding into the record `docs/architecture/review/review-findings.json`. The gate prints one result that holds the applied count, the stale keys, and the warnings.
+
+When the gate exits 1, it writes no mark. Tell the engineer the error message. Then end the step.
+
+The other marks still apply when the gate reports a stale key or a warning. Tell the engineer each stale key and each warning before you ask about the groups. Edit no judgment, no mark, and no marks file by hand.
+
+The backlog holds only the findings whose `mark` is `fix` in the record after the gate. A finding judged `debt` enters the backlog only when the marks file marks it `fix`. The gate never reads a judgment. The marks change no P count.
+
+Group the `fix` findings by one reason to change. Findings that one change would fix share a group. Each group becomes one planned epic.
+
+When the engineer pastes no marks file, run no gate. When no finding holds the mark `fix`, write nothing. Tell the engineer so.
 
 Propose a name in kebab case, such as `debt-follow-up`, that no design uses yet. Never overwrite an existing `goal.json`.
 

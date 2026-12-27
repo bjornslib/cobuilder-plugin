@@ -3,7 +3,7 @@ title: "Bounded Context Canvas — shared"
 status: draft
 type: architecture
 id: BCC-SHARED-001
-last_verified: 2026-12-14
+last_verified: 2026-12-16
 owner: bjoerns
 related:
   - ../../standard.md
@@ -12,7 +12,7 @@ related:
 
 # Bounded Context Canvas — shared
 
-> Documents `shared/` to the [Architecture Documentation Standard](../../standard.md). Grounded in code as of 2026-12-14 (commit `cf69aed7`). Full treatment. 19 top-level Python files, 40 Python files in `tracker_port/`, 30 Python files in `structure/`, six reference documents, and two shared skills. Six symlinks (`plugins/<name>/shared`) point here.
+> Documents `shared/` to the [Architecture Documentation Standard](../../standard.md). Grounded in code as of 2026-12-14 (commit `cf69aed7`). Full treatment. 32 top-level Python files, 40 Python files in `tracker_port/`, 30 Python files in `structure/`, 10 Python files in `review_findings_lib/`, seven reference documents, one JSON message file, and two shared skills. Six symlinks (`plugins/<name>/shared`) point here.
 
 ## 1. Name & purpose
 
@@ -56,11 +56,11 @@ related:
 
 | Consumer | Via |
 |----------|-----|
-| pr | Import `_bundle_meta` and `_manifest`. Shell: `migrate_bundle`, `build_index`, `verify_bundle`, `tracker` |
-| artifact | Import `_bundle_meta`, `ledger`, `gate_status`, `slice_table`, and `tracker_port.reader`. Shell: `build_index`, `migrate_bundle`, `tracker` |
-| implement | Import `slice_table`, `gate_status`, and `tracker_port.reader` in `verify_gate.py`. Import `structure_signals` and `structure.keys` in `structure_runner.py`. Shell: `build_index`, `tracker`, and `structure_evidence` in VALIDATE. The tracker hook scripts run `tracker.py` by subprocess |
-| architect | Shell only: `build_index`, `migrate_bundle`, `prose_budget`, `boundary_check`, `validate_decision_state`, `habit_smells`, `tracker`, and `structure_evidence` in architect review mode |
-| cobuilder-packaging | `watch_feedback.py` imports `ledger`. The install command and setup skill run `tracker.py` and `structure_signals` |
+| pr | Import `_bundle_meta` and `_manifest`. Shell: `migrate_bundle`, `build_index`, `verify_bundle`, `prose_budget`, `boundary_check`, `tracker`. Skill call with the shared path as the fallback: `mermaid` and `ste-writing` |
+| artifact | Import `_bundle_meta`, `ledger`, `gate_status`, `slice_table`, and `tracker_port.reader`. Shell: `build_index`, `migrate_bundle`, `tracker`. Path: `ste-lint.py` in a canvas reference |
+| implement | Import `slice_table`, `gate_status`, and `tracker_port.reader` in `verify_gate.py`. Import `structure_signals` and `structure.keys` in `structure_runner.py`. Shell: `build_index`, `tracker`, and `structure_evidence` in VALIDATE. The tracker hook scripts run `tracker.py` by subprocess. `structure_runner.py` reads `structure-messages.json` by path, and the build skill links `pull-request-refresh.md` |
+| architect | Shell only: `build_index`, `migrate_bundle`, `verify_bundle`, `prose_budget`, `boundary_check`, `validate_decision_state`, `habit_smells`, `tracker`, and `structure_evidence` in architect review mode. The design-mode reference links `pull-request-refresh.md`. The skill calls `ste-writing`, with the shared path as the fallback |
+| cobuilder-packaging | `watch_feedback.py` imports `ledger`. The install command and setup skill run `tracker.py`, `build_index`, `strip_goal_stage`, and `structure_signals` |
 | cobuilder-memory | Holds the symlink. It imports and runs nothing from `shared/`. |
 
 ## 6. Outbound communication (dependencies + integration pattern)
@@ -70,6 +70,7 @@ related:
 | Standard library, PyYAML, optional `ulid`, lazy `PIL` | External packages, resolved by `uv` |
 | The artifact viewer file | **SMELL.** `migrate_bundle.py` finds and copies `plugins/artifact/viewer/index.html`. See Recorded smells. |
 | git | `build_index.py`, `boundary_check.py`, `validate_decision_state.py`, `habit_smells.py`, and `structure/git.py` run `git` through `subprocess` |
+| The `pr` commands | `migrate_bundle.py` names `/pr:baseline` and `/pr:generate` in its error text. It names them as text only, and it runs nothing. |
 | The `docs/architecture/contexts/*/boundary.yaml` files | `structure/boundary.py` and `structure/slice_edges.py` read them by glob |
 | The `bd` binary | Only `bd_runner.py` runs it. `beads*.py` build the arguments. |
 | The `habit-sensors` tool | `habit_smells.py` runs it by subprocess when it is on the PATH. |
@@ -77,12 +78,12 @@ related:
 
 ## 7. Public interface (what it publishes)
 
-The symbols in `boundary.yaml` `public_interface`: the `_bundle_meta` constants and functions, `_manifest.rewrite_manifest`, the `ledger` API, `gate_status`, `slice_table`, `tracker_port.reader`, the shell tools, the two shared skills, and the structure entry points `structure_signals.py`, `structure_evidence.py`, and `structure.keys.finding_key`. The reference documents `tracker-usage.md`, `tracker-backfill.md`, `tracker-adapter-beads.md`, and `prose-budget.md` describe the tracker and the prose caps. `naming-rules.md` holds the naming rules that architect design mode and implement build read. `pull-request-refresh.md` holds the steps that record merged pull requests at the start of a session.
+The symbols in `boundary.yaml` `public_interface`: the `_bundle_meta` constants and functions, `_manifest.rewrite_manifest`, the `ledger` API, `gate_status`, `slice_table`, `tracker_port.reader`, the shell tools, the two shared skills, and the structure entry points `structure_signals.py`, `structure_evidence.py`, and `structure.keys.finding_key`. The reference documents `tracker-usage.md`, `tracker-backfill.md`, `tracker-adapter-beads.md`, and `prose-budget.md` describe the tracker and the prose caps. `naming-rules.md` holds the naming rules that architect design mode and implement build read. `structure-messages.json` holds the coach text that `structure_runner.py` reads by path. `pull-request-refresh.md` holds the steps that record merged pull requests at the start of a session.
 
 ## 8. Owned data / state
 
-- The code, the reference documents, the formula `tracker_port/formulas/slice-loop.toml`, and the two shared skills.
-- The derived files it writes into a bundle: `data/index.json`, `data/adrs.json`, `bundle.json` updates, and the refreshed `viewer/index.html` copy.
+- The code, the reference documents, `structure-messages.json`, the formula `tracker_port/formulas/slice-loop.toml`, and the two shared skills.
+- The derived files it writes into a bundle: `data/index.json`, `data/adrs.json`, the matching `.js` copies and `designs.js`, `bundle.json` updates, and the refreshed `viewer/index.html` copy.
 - The sync files in `.cobuilder/` of the host repo: `sync-dirty`, `sync-lock`, `sync-status.json`, and `sync-worker.log`.
 - It owns no authored source. It reads `docs/`. It writes derived records into `docs/` only: `habit-smells.json` from `habit_smells.py`, and `structure-findings.json` from `structure_evidence.py --out`, which architect review mode points at `docs/architecture/review/`.
 
@@ -185,7 +186,7 @@ flowchart LR
     bd --> sy
 ```
 
-**Key invariant(s) (encoded in `boundary.yaml`):** `_bundle_meta.py` imports only the standard library. `ledger.py`, `gate_status.py`, `slice_table.py`, `index_seal.py`, and `slice_hours.py` are leaves. No file in `shared/` imports a plugin as Python. Only `bd_runner.py` runs the `bd` command. Only `BeadsAdapter.sync` runs `bd sync`. The `structure/` package imports only the standard library and its own modules.
+**Key invariant(s) (encoded in `boundary.yaml`):** `_bundle_meta.py` imports only the standard library. `ledger.py`, `gate_status.py`, `slice_table.py`, `index_seal.py`, and `slice_hours.py` are leaves. No file in `shared/` imports a plugin as Python. Only `bd_runner.py` runs the `bd` command. Only `BeadsAdapter.sync` runs `bd sync`. The `structure/` package imports only the standard library and its own modules. `structure_evidence.py` also imports PyYAML when it loads.
 
 ## Recorded smells (→ ADR candidates)
 
