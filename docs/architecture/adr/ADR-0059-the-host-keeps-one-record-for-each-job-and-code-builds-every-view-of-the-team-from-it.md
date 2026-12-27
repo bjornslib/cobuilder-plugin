@@ -114,6 +114,13 @@ engineer started. In such a turn, each name that he gave before stays usable. A
 board post, a stop, and a press grant nothing. The command line of the host also
 grants.
 
+**Open gap, found on 2026-12-27.** A board post or a tool result that arrives
+during a turn of the engineer can still put an earlier name to a new use. So can a
+forwarded Telegram message, which counts as his turn today. Proposal: a new team
+lead gets only what the message that started the turn names, each other case
+waits for a press of the engineer, and a forwarded or bot message is never his
+input.
+
 The host keeps the team lead record that ADR-0056 added, and the waiting state of
 each lead. The record gains the provider and model, which the host writes at the
 start and never reads from a session file. A restart starts no Pi. The

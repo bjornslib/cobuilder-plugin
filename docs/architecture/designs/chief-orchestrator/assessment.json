@@ -12,11 +12,11 @@
     {
       "kind": "prediction",
       "id": "F1",
-      "severity": "medium",
-      "title": "A board post could grant a secret",
-      "detail": "A board wake input with secret:NAME passed that name. The grant code now takes names from engineer inputs only.",
+      "severity": "high",
+      "title": "A post inside your turn can still use an earlier secret",
+      "detail": "With central secrets, each name that you gave stays usable in your turns, so a post inside one can use it.",
       "cites": "ADR-0059, priority-dev/hosts/durable/secret_sharing/secret_names_of_turn.ts",
-      "mitigation": "Built on 2026-12-27, with tests on the real board path."
+      "mitigation": "Finish the grant rule of openrig-borrowings before a second orchestrator starts."
     },
     {
       "kind": "prediction",
