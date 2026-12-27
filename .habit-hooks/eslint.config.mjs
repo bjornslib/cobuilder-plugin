@@ -66,7 +66,7 @@ export default [
       eqeqeq: ["error", "always"],
       "no-var": "error",
       "prefer-const": "error",
-      "no-duplicate-imports": "error",
+      "no-duplicate-imports": ["error", { allowSeparateTypeImports: true }],
       "no-warning-comments": [
         "warn",
         { terms: ["todo", "fixme", "xxx", "hack"], location: "anywhere" },
