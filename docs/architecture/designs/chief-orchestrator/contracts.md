@@ -2,49 +2,62 @@
 
 These are predictions. No code exists.
 
-## Endpoints
+## The child pipe
 
-On the chief host, each needs the page token of the chief.
+The chief starts a child process and holds its standard input and output. Each
+message is one JSON object on one line. Only host code writes a message.
 
-- `GET /api/inbox`: the five lists, built from the records of each child and of
-  the chief.
-- `POST /api/inbox/press`: a press or an answer. The chief relays it to the child
-  that owns the item, and returns the outcome of the child.
+From the chief to a child:
+
+| Type | Fields | Meaning |
+|---|---|---|
+| `start` | `messageId`, `goal`, `grant` | Start the goal. The goal is quoted data for the model. The grant is a record that host code writes |
+| `press` | `messageId`, `itemNumber`, `decision` | The engineer pressed a button |
+| `answer` | `messageId`, `itemNumber` or none, `text` | The engineer typed an answer |
+| `follow_up` | `messageId` | Ask the child to report on its goal. The child writes the text |
+| `stop` | `messageId` | Stop the team leads and exit |
+
+From a child to the chief:
+
+| Type | Fields | Meaning |
+|---|---|---|
+| `snapshot` | `items`, `working`, `reports`, `costUsd` | The newest state of the child |
+| `outcome` | `messageId`, `result` | What one message did |
+
+A child saves each `messageId` that it handled. A repeat gets the same outcome.
+
+## Endpoints of the chief
+
+Each needs the page token of the chief. A child has none.
+
+- `GET /api/inbox`: the five lists.
+- `POST /api/inbox/press`: a press or an answer on one item of one child.
 - `POST /api/inbox/due`: sets or clears a due date, a snooze, or a reminder.
 - `POST /api/start-card/confirm`: starts a child when the hash matches.
 - `POST /api/child/stop`: stops one child.
 - `GET /api/state`, `POST /api/answer`: as today, for the chief itself.
 
-On a child host, new:
-
-- `POST /api/chief`: model text of the chief. It needs the chief token. The child
-  admits it with the intro `The chief orchestrator writes:` and the request id
-  `chief:<id>`. It grants nothing.
-- `POST /api/answer`, `POST /api/item`: the engineer path. Only the chief host
-  code calls them for a relayed press or answer, with the page token of the child.
-
 ## Data models
 
-### Child registry
+### Child registry entry
 
-One entry for each child, in the chief store.
+One for each child, in the chief store.
 
 | Field | Meaning |
 |---|---|
-| `orchestratorId` | The child |
-| `goal`, `repo`, `secrets`, `teamLeadModel`, `costCap` | What the start card or rule granted |
-| `port`, `store`, `jobsRoot`, `reposRoot` | Where it runs |
-| `pid`, `startedAt`, `restarts` | Its process |
+| `orchestratorId`, `name` | The child, and the name that the engineer types |
+| `cardId`, `goal`, `grant` | What the start card or rule granted |
+| `store`, `jobsRoot`, `reposRoot` | Where it runs |
+| `startedAt`, `restarts` | Its process |
 | `nextCheck`, `followedUpAt` | The working list |
 | `closedAs` | `done`, `stopped by engineer`, `failed`, or none |
 
-The tokens of a child are in a file of mode 600 outside the store. The redactor
-learns them.
-
 ### Start card
 
-`version`, `goal`, `repo`, `secrets`, `teamLeadModel`, `costCap`. The hash covers
-all of them. The chief model fills it. Only the confirm of the engineer acts on it.
+`version`, `cardId`, `goal`, `repo`, `secrets`, `teamLeadModel`, `costCapUsd`. The
+hash covers all of them. The chief model fills the card. Only the confirm of the
+engineer, or a rule, acts on it. The grant is `repo`, `secrets`, `teamLeadModel`,
+and `costCapUsd`.
 
 ### Inbox entry
 
@@ -54,7 +67,7 @@ all of them. The chief model fills it. Only the confirm of the engineer acts on 
 | `source` | The child, and the team lead when one exists |
 | `kind` | An item kind of the child, `start-card`, `job-done`, `day-report`, or `stuck` |
 | `level`, `due`, `remindAt`, `snoozedUntil` | Order and time |
-| `record` | A link to the record that the entry comes from |
+| `record` | The record that the entry comes from |
 
 A decision is never in `read`. An entry holds no option that a model wrote.
 
@@ -65,19 +78,27 @@ A decision is never in `read`. An entry holds no option that a model wrote.
 ```json
 {
   "version": 1,
-  "maxChildren": 3,
+  "maxRunning": 3,
   "rules": [
-    {"id": "follow-up", "action": "follow-up", "verdict": "ALLOW"},
     {"id": "start-docs", "action": "start", "verdict": "ALLOW",
-     "repo": "<owner>/<name>", "secrets": [], "costCap": 5},
-    {"id": "stop", "action": "stop", "verdict": "ASK"}
+     "repo": "<owner>/<name>", "secrets": [],
+     "teamLeadModel": "<provider>/<model>", "costCapUsd": 5, "perDay": 2},
+    {"id": "stop", "action": "stop", "verdict": "ASK"},
+    {"id": "no-nudges", "action": "follow-up", "verdict": "DENY"}
   ]
 }
 ```
 
-A verdict is `ALLOW`, `ASK`, or `DENY`. The first `DENY` wins, then `ASK`. No
-match gives `ASK`. A file that does not load gives `ASK` for every action. A
-change writes one line to a change log.
+A verdict is `ALLOW`, `ASK`, or `DENY`. The first `DENY` wins, then `ASK`. A start
+or a stop with no matching rule gives `ASK`. A follow-up with no matching rule is
+sent. A file that does not load gives `ASK` for a start or a stop. A change writes
+one line to a change log.
+
+### Engineer question
+
+A team lead calls the tool `ask_engineer {question}`. The host opens an attention
+item. While the item is open, the steer gate denies every unpressed steer to that
+team lead. Host code sends the answer of the engineer to the team lead, as typed.
 
 ### CoBuilder kit
 

@@ -33,7 +33,7 @@ Merge one change at a time, and run the tests between them.
 | File | Changed by |
 |---|---|
 | `secret_sharing/team_lead_launch.sh` | Plan 1 slice 5, plan 2 slice 3, C1 |
-| `engineer_channels/web_gateway.ts` | Plan 2 slices 1, 4 to 7, 9, 14, and 15, C2, C3 |
-| `team_lead_oversight/oversight_host.ts` | Plan 1 slices 2 to 4, plan 2, C2 |
+| `engineer_channels/web_gateway.ts` | Plan 2 slices 1, 4 to 7, 9, 14, and 15, C1, C2, C3 |
+| `team_lead_oversight/oversight_host.ts` | Plan 1 slices 2 to 4, plan 2, C1, C2 |
 
 All paths start at `priority-dev/hosts/durable/`.

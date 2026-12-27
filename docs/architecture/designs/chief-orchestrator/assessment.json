@@ -2,30 +2,84 @@
   "stage": "design",
   "verdict": "concerns",
   "risk_tier": "high",
-  "regret_risk": "If the engineer path and the chief path are not kept apart in code, a model can give itself secrets or money through a child, and each new child widens the damage. The escape is one small piece of host code that relays, with tests that no model tool reaches it.",
-  "summary": "The design runs several orchestrators as separate hosts under one chief, with one inbox built from their records. It adds a second source of authority, the confirmed start card, and a path for model text that grants nothing.",
+  "regret_risk": "If a model can write to a child or answer a gate, it can give itself secrets, money, or an approval, and each new child widens the damage. The escape is one small piece of host code that writes the pipe, and one deny rule, each with tests.",
+  "summary": "The design runs several orchestrators as separate processes under one chief, with one inbox built from their records. It adds a second source of authority, the confirmed start card, and a tool that only the engineer can answer. A blind draft review found nine problems, and the design now answers them on paper.",
   "sensible": "Yes. One orchestrator already mixes every goal on one page. Separate hosts reuse the code that exists, and keep one writer for each store. The cost is more processes and more tokens to protect.",
   "maintainability": "It helps if the inbox stays a view of child records, so no fact has two writers. It hurts if the chief copies child state and lets the copy drift.",
-  "pattern": "A new pattern for this repo: a host that starts other hosts. It reuses the card of the team file (ADR-0057), the policy file shape (ADR-0055), and the settings file (ADR-0058).",
-  "constraint_introduced": "No model text reaches the engineer path of a child, a grant, or the rules file.",
+  "pattern": "A new pattern for this repo: a host that starts other hosts and talks to them over a pipe, as route R2a talks to Pi. It reuses the card of the team file (ADR-0057), the closed file (ADR-0055), and the settings file (ADR-0058).",
+  "constraint_introduced": "Only host code writes to a child, a grant, or the rules file.",
   "findings": [
-    {"kind": "prediction", "id": "F1", "severity": "high", "title": "A page token of a child is the engineer to that child",
-     "detail": "A child cannot tell the relay of the chief from any other process that holds its page token. The chief and the children run on one machine under one user.",
-     "cites": "ADR-0059, district priority-dev/hosts/durable", "mitigation": "Token files of mode 600 outside the store, never in a model context or a sandbox, and learned by the redactor."},
-    {"kind": "prediction", "id": "F2", "severity": "high", "title": "A confirmed start card is a second source of authority",
-     "detail": "Grants come today from the newest input of the engineer only. A child also takes the names of its start card or rule, which host code records.",
-     "cites": "ADR-0057, ADR-0059", "mitigation": "Only host code writes the record, on a confirm bound to the card hash. A test shows that no model tool can."},
-    {"kind": "prediction", "id": "F3", "severity": "medium", "title": "Two hosts share the team lead machine",
-     "detail": "Repo mirrors, job folders, and the vault are on one machine. The queue that orders git calls on a mirror lives in one process.",
-     "cites": "ADR-0054, district priority-dev/hosts/durable", "mitigation": "Give each child its own jobs root and repo mirrors."},
-    {"kind": "prediction", "id": "F4", "severity": "medium", "title": "A cost cap has no single figure to read",
-     "detail": "Model calls of a host and the sessions of its team leads are counted apart, and no total exists today.",
-     "cites": "ADR-0059", "mitigation": "Cap what the session figures report first, and show what is not counted."},
-    {"kind": "prediction", "id": "F5", "severity": "medium", "title": "CoBuilder skills assume Claude Code and a person who answers",
-     "detail": "They name plugin paths, Claude Code tools, and agent names with a colon. A headless team lead has no one to answer a question.",
-     "cites": "ADR-0060, ADR-0016", "mitigation": "Map each construct at build time, turn a question into a stop, and fail the build on anything unmapped."},
-    {"kind": "prediction", "id": "F6", "severity": "low", "title": "The design needs parts of openrig-borrowings that are not built",
-     "detail": "It uses the grant rule, restore, items, silent stops, the team file card, and web settings. None of them is in the code yet.",
-     "cites": "ADR-0057, ADR-0058", "mitigation": "Follow the build order of the portfolio."}
+    {
+      "kind": "prediction",
+      "id": "F1",
+      "severity": "high",
+      "title": "A local process of your user is as strong as you",
+      "detail": "A child has no port or token. The chief still has a page token and a bot token, and the rules file is a file of your user.",
+      "cites": "ADR-0059, district priority-dev/hosts/durable",
+      "mitigation": "Require the sandbox for the team leads of a child, and drop the chief tokens from the environment of a child."
+    },
+    {
+      "kind": "prediction",
+      "id": "F2",
+      "severity": "high",
+      "title": "A confirmed start card is a second source of authority",
+      "detail": "Grants come today from the newest input of a conversation. A child also takes the names of its start card or rule, which host code records.",
+      "cites": "ADR-0057, ADR-0059",
+      "mitigation": "Build slice 1 of the first openrig-borrowings plan first. Keep the goal as quoted data with the team file bans."
+    },
+    {
+      "kind": "prediction",
+      "id": "F3",
+      "severity": "medium",
+      "title": "Two hosts share the team lead machine",
+      "detail": "Repo mirrors, job folders, and the vault are on one machine. The queue that orders git calls on a mirror lives in one process.",
+      "cites": "ADR-0054, district priority-dev/hosts/durable",
+      "mitigation": "Give each child its own jobs root and repo mirrors."
+    },
+    {
+      "kind": "prediction",
+      "id": "F4",
+      "severity": "medium",
+      "title": "A cost cap has no single figure to read",
+      "detail": "Model calls of a host and the sessions of its team leads are counted apart, and no total exists today.",
+      "cites": "ADR-0059",
+      "mitigation": "Cap what the session figures report first, and show what is not counted."
+    },
+    {
+      "kind": "prediction",
+      "id": "F5",
+      "severity": "high",
+      "title": "CoBuilder skills assume Claude Code and a person who answers",
+      "detail": "They name plugin paths, Claude Code tools, and agent names with a colon. The home folder of a team lead is its job worktree. A fresh clone may have no readable tracker.",
+      "cites": "ADR-0060, ADR-0016",
+      "mitigation": "Map each construct at build time, put caches outside the worktree, fail on a known list, and run one skill live."
+    },
+    {
+      "kind": "prediction",
+      "id": "F6",
+      "severity": "low",
+      "title": "The design needs parts of openrig-borrowings that are not built",
+      "detail": "It uses the grant rule, restore, items, silent stops, the team file card, and web settings. None of them is in the code yet.",
+      "cites": "ADR-0057, ADR-0058",
+      "mitigation": "Follow the build order of the portfolio."
+    },
+    {
+      "kind": "prediction",
+      "id": "F7",
+      "severity": "high",
+      "title": "A model can approve a gate of a skill today",
+      "detail": "The rule orchestrator-reply allows a model answer to any team lead stop, and a steer-scope rule skips the question guard.",
+      "cites": "ADR-0060, priority-dev/core/policy_execution/priority-policy.json",
+      "mitigation": "A gate calls ask_engineer, and an open question denies every unpressed steer."
+    },
+    {
+      "kind": "prediction",
+      "id": "F8",
+      "severity": "medium",
+      "title": "A restart can lose or repeat a press or a start",
+      "detail": "A confirm, a press, and a follow-up each cross two processes.",
+      "cites": "ADR-0059",
+      "mitigation": "Save the card id and each message id before the send, lock the child store, and give a repeat the same outcome."
+    }
   ]
 }

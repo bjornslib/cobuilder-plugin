@@ -2,7 +2,13 @@
   "name": "chief-orchestrator",
   "title": "One chief orchestrator starts and watches the others",
   "adr": "ADR-0059",
-  "adrs": ["ADR-0054", "ADR-0055", "ADR-0057", "ADR-0058", "ADR-0060"],
+  "adrs": [
+    "ADR-0054",
+    "ADR-0055",
+    "ADR-0057",
+    "ADR-0058",
+    "ADR-0060"
+  ],
   "created": "2026-12-27",
   "stage": "review",
   "outcome": "You talk to one chief orchestrator. It starts an orchestrator for each goal area and keeps one inbox for all of them. No model text widens what an orchestrator may do. Orchestrators and team leads use the CoBuilder skills that ship with priority.dev.",
@@ -11,33 +17,72 @@
     "Each question of each orchestrator shows in one inbox with its source, and your answer reaches the one that asked.",
     "A to-read list holds what needs no decision, and an item with a due date or a reminder comes back at its time.",
     "A stuck child gets one follow-up before the item reaches you.",
-    "The chief acts alone only where a rule in your rules file allows it.",
+    "The chief starts or stops an orchestrator alone only where a rule in your rules file allows it.",
     "No text of a model grants a secret, a repo, a model, or a budget to any orchestrator.",
-    "A team lead runs a CoBuilder skill and its agents from what priority.dev ships."
+    "A team lead runs a CoBuilder skill and its agents from what priority.dev ships.",
+    "No model approves a gate of a CoBuilder skill."
   ],
   "abort_if": [
     "A child orchestrator must share a store with the chief, which breaks one writer for each store.",
-    "The chief can reach a child only through a path that counts its text as your input.",
+    "The chief cannot drive a child host through its standard input and output.",
     "A CoBuilder skill cannot run in Pi unless someone keeps a second copy of it by hand.",
     "The hosts for several orchestrators need more memory or money than you accept."
   ],
   "min_work": {
     "derived_from": "openrig-borrowings, ADR-0054 to ADR-0058, the priority-dev host code, the CoBuilder plugins, the Pi 1.11.0 docs, and ray-amjad/chief-of-staff",
-    "alternatives_explored": 7,
+    "alternatives_explored": 6,
     "boundary_rules_checked": true,
     "challenge_stage_run": true,
-    "draft_review_run": false,
-    "note": "The engineer set the outcome and the items to take from chief-of-staff. An agent ran the challenge alone. The engineer did not adjudicate it."
+    "draft_review_run": true,
+    "note": "The engineer set the outcome and the items to take from chief-of-staff. An agent ran the challenge and a blind draft review. The engineer did not adjudicate them."
   },
-  "limits": {"warn_after_rounds": 3, "cutoff_rounds": 6},
+  "limits": {
+    "warn_after_rounds": 3,
+    "cutoff_rounds": 6
+  },
   "epics": [
-    {"id": "C1", "slug": "cobuilder-kit", "outcome": "priority.dev ships the CoBuilder skills and agents, and a team lead runs them."},
-    {"id": "C2", "slug": "child-orchestrators", "outcome": "The chief starts a child orchestrator from a confirmed card, within a count and cost limit, and you can stop it."},
-    {"id": "C3", "slug": "one-inbox", "outcome": "The items of every orchestrator show in one inbox, and each answer goes back to the one that asked."},
-    {"id": "C4", "slug": "read-and-remind", "outcome": "A to-read list, due dates, and reminders."},
-    {"id": "C5", "slug": "follow-up", "outcome": "A working list with owner and next check, and one follow-up before a stuck item reaches you."},
-    {"id": "C6", "slug": "standing-rules", "outcome": "The chief acts alone only where a rule in your rules file allows it."}
+    {
+      "id": "C1",
+      "slug": "cobuilder-kit",
+      "outcome": "priority.dev ships the CoBuilder skills and agents, and a team lead runs them."
+    },
+    {
+      "id": "C2",
+      "slug": "child-orchestrators",
+      "outcome": "The chief starts a child orchestrator from a confirmed card, within a count and cost limit, and you can stop it."
+    },
+    {
+      "id": "C3",
+      "slug": "one-inbox",
+      "outcome": "The items of every orchestrator show in one inbox, and each answer goes back to the one that asked."
+    },
+    {
+      "id": "C4",
+      "slug": "read-and-remind",
+      "outcome": "A to-read list, due dates, and reminders."
+    },
+    {
+      "id": "C5",
+      "slug": "follow-up",
+      "outcome": "A working list with owner and next check, and one follow-up before a stuck item reaches you."
+    },
+    {
+      "id": "C6",
+      "slug": "standing-rules",
+      "outcome": "The chief acts alone only where a rule in your rules file allows it."
+    }
   ],
   "supersedes": null,
-  "rounds": [{"n": 1, "changed": true, "feedback_class": "material"}]
+  "rounds": [
+    {
+      "n": 1,
+      "changed": true,
+      "feedback_class": "material"
+    },
+    {
+      "n": 2,
+      "changed": true,
+      "feedback_class": "material"
+    }
+  ]
 }

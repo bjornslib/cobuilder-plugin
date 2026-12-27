@@ -893,7 +893,7 @@ _Avoid_: uber orchestrator, chief of staff (the name in the repository that the 
 
 <a id="child-orchestrator"></a>
 **Child orchestrator** (`priority-dev`):
-An orchestrator that the chief orchestrator started as its own host, with its own store. It cannot start an orchestrator.
+An orchestrator that the chief orchestrator started as its own process, with its own store. It cannot start an orchestrator.
 _Avoid_: child alone (a Durable subagent of any role)
 
 <a id="start-card"></a>
@@ -901,13 +901,9 @@ _Avoid_: child alone (a Durable subagent of any role)
 The goal, repo, secret names, team lead model, and cost cap that the engineer confirms before a child orchestrator starts.
 _Avoid_: team file card (it starts a team lead, not an orchestrator)
 
-<a id="engineer-path"></a>
-**Engineer path** (`priority-dev`):
-The route that carries what the engineer typed or pressed to a child orchestrator. Only host code uses it, and its text can grant.
-
-<a id="chief-path"></a>
-**Chief path** (`priority-dev`):
-The route that carries model text of the chief orchestrator to a child. Its text grants nothing.
+<a id="child-pipe"></a>
+**Child pipe** (`priority-dev`):
+The standard input and output between the chief orchestrator and one child orchestrator. It carries typed messages, and only host code writes them.
 
 <a id="chief-inbox"></a>
 **Chief inbox** (`priority-dev`):
@@ -918,6 +914,11 @@ _Avoid_: board (the agent board of ADR-0056), message queue
 **Rules file** (`priority-dev`):
 The closed file in which the engineer states what the chief orchestrator may do alone. Only the engineer writes it, and no model reads it.
 _Avoid_: policy file (it decides steers), delegation rules
+
+<a id="engineer-question"></a>
+**Engineer question** (`priority-dev`):
+A question that a team lead asks with the tool `ask_engineer`. It opens an attention item, and no model may answer it.
+_Avoid_: question stop (a stop that the orchestrator may answer)
 
 <a id="cobuilder-kit"></a>
 **CoBuilder kit** (`priority-dev`):
