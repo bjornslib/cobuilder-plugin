@@ -1,0 +1,94 @@
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { localConnection, machineOver } from "./team_lead_machine.ts";
+
+// The real local daemon runs each command here, so these tests need no ssh and no remote host.
+
+let folder: string;
+let connection: { close(): Promise<void> } | undefined;
+
+beforeEach(() => {
+	folder = mkdtempSync(join(tmpdir(), "team-lead-machine-"));
+});
+
+afterEach(async () => {
+	await connection?.close();
+	connection = undefined;
+	rmSync(folder, { recursive: true, force: true });
+});
+
+function localMachine(home = join(folder, "home"), path = process.env.PATH ?? "/usr/bin:/bin") {
+	connection = localConnection({ home, path, locale: "en_US.UTF-8" });
+	return machineOver(connection, folder);
+}
+
+describe("team lead machine: ports.run", () => {
+	it("returns the exit code, stdout and stderr of a command", async () => {
+		const machine = localMachine();
+
+		const result = await machine.ports.run(["sh", "-c", "echo out; echo err 1>&2; exit 3"], { cwd: folder, timeoutMs: 10_000 });
+
+		expect(result.exitCode).toBe(3);
+		expect(result.stdout).toBe("out\n");
+		expect(result.stderr).toBe("err\n");
+	});
+
+	it("ends the program when the timeout passes", async () => {
+		const machine = localMachine();
+		const started = Date.now();
+
+		const result = await machine.ports.run(["sleep", "30"], { cwd: folder, timeoutMs: 500 });
+
+		expect(result.exitCode).not.toBe(0);
+		expect(Date.now() - started).toBeLessThan(15_000);
+	});
+
+	it("runs with the environment of the connection, not the environment of the test", async () => {
+		process.env.TEAM_LEAD_MACHINE_TEST_SECRET = "leaked";
+		try {
+			const home = join(folder, "home");
+			const machine = localMachine(home, "/usr/bin:/bin");
+
+			const result = await machine.ports.run(["/usr/bin/env"], { cwd: folder, timeoutMs: 10_000 });
+
+			const lines = result.stdout.split("\n");
+			expect(lines.some((line) => line.startsWith("TEAM_LEAD_MACHINE_TEST_SECRET="))).toBe(false);
+			expect(lines).toContain(`HOME=${home}`);
+			expect(lines).toContain("PATH=/usr/bin:/bin");
+		} finally {
+			delete process.env.TEAM_LEAD_MACHINE_TEST_SECRET;
+		}
+	});
+});
+
+describe("team lead machine: open", () => {
+	it("streams stdout and resolves exited when the program ends", async () => {
+		const machine = localMachine();
+		const chunks: string[] = [];
+
+		const proc = await machine.open({ cwd: folder, argv: ["sh", "-c", "echo hello"], onStdout: (text: string) => chunks.push(text) });
+		await proc.exited;
+
+		expect(chunks.join("")).toContain("hello");
+	});
+});
+
+describe("team lead machine: makeFolder", () => {
+	it("makes a folder, with its missing parents", async () => {
+		const machine = localMachine();
+		const target = join(folder, "a", "b");
+
+		await machine.makeFolder(target);
+
+		expect(existsSync(target)).toBe(true);
+	});
+
+	it("rejects when a parent of the folder is a file", async () => {
+		const machine = localMachine();
+		writeFileSync(join(folder, "plain-file"), "not a folder");
+
+		await expect(machine.makeFolder(join(folder, "plain-file", "child"))).rejects.toThrow();
+	});
+});

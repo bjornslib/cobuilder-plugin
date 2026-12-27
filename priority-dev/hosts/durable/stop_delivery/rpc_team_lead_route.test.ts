@@ -1,15 +1,8 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fakeEnv, opened, resetOpened, type FakeRpcProcess } from "../../../probes/remote_coding/test_support/fake_open_process.ts";
+import { beforeEach, describe, expect, it } from "vitest";
+import { fakeOpenProcess, opened, resetOpened, type FakeRpcProcess } from "../../../probes/remote_coding/test_support/fake_open_process.ts";
+import { fakeTeamLeadMachine } from "../test_support/fake_team_lead_machine.ts";
 import { loadCreateRpcTeamLeadRoute, type TeamLeadRoute } from "../test_support/stop_delivery_modules.ts";
 import { waitUntil } from "../test_support/transcript_reader.ts";
-
-// The route gets its Pi process from pi-env `openProcess`. This fake starts no program and opens no connection.
-vi.mock("@earendil-works/pi-env", async (importOriginal) => {
-	const actual = await importOriginal<typeof import("@earendil-works/pi-env")>();
-	// A vi.mock factory runs before the static imports of this file, so it must load the fake itself.
-	const { fakeOpenProcess } = await import("../../../probes/remote_coding/test_support/fake_open_process.ts");
-	return { ...actual, openProcess: fakeOpenProcess };
-});
 
 const SESSION_DIR = "/tmp/priority-dev/sessions";
 const SETTLED = '{"type":"agent_settled","aborted":false}\n';
@@ -23,24 +16,16 @@ beforeEach(() => {
 	resetOpened();
 });
 
-/** A route on a fake pi-env, with a `leafId` that gives leaf-1, leaf-2, ... for each call. */
+/** A route on a fake team lead machine, whose Pi processes start through the fake `open`. */
 async function makeRoute() {
 	const createRpcTeamLeadRoute = await loadCreateRpcTeamLeadRoute();
-	const { env, connection } = fakeEnv("/work/box");
-	const leafCalls: string[] = [];
-	const route = createRpcTeamLeadRoute({
-		env,
-		sessionDir: SESSION_DIR,
-		leafId: async (sessionFile) => {
-			leafCalls.push(sessionFile);
-			return `leaf-${leafCalls.length}`;
-		},
-	});
+	const connection = {};
+	const route = createRpcTeamLeadRoute({ machine: fakeTeamLeadMachine("/work/box", connection, fakeOpenProcess), sessionDir: SESSION_DIR });
 	const stops: { childId: string; leafId: string }[] = [];
 	route.onStop(async (stop) => {
 		stops.push(stop);
 	});
-	return { route, env, connection, leafCalls, stops };
+	return { route, connection, stops };
 }
 
 /** The JSON lines that the host wrote to the stdin of one fake process, in order. */
@@ -92,8 +77,7 @@ describe("start", () => {
 
 	it("passes `piArgs` to a team lead that starts with no launch", async () => {
 		const createRpcTeamLeadRoute = await loadCreateRpcTeamLeadRoute();
-		const { env } = fakeEnv("/work/box");
-		const route = createRpcTeamLeadRoute({ env, sessionDir: SESSION_DIR, leafId: async () => "leaf-1", piArgs: ["--provider", "openrouter", "--model", "a/b"] });
+		const route = createRpcTeamLeadRoute({ machine: fakeTeamLeadMachine("/work/box", {}, fakeOpenProcess), sessionDir: SESSION_DIR, piArgs: ["--provider", "openrouter", "--model", "a/b"] });
 		const { sessionFile } = await route.start("Fix the reader");
 		expect(opened.calls[0]?.options.argv).toEqual(["pi", "--mode", "rpc", "--session", sessionFile, "--provider", "openrouter", "--model", "a/b"]);
 	});
@@ -125,13 +109,12 @@ describe("start", () => {
 
 describe("onStop", () => {
 	it("calls the stop handler once when Pi reports agent_settled, with the child id and the leaf of the session file", async () => {
-		const { route, leafCalls, stops } = await makeRoute();
-		const { childId, sessionFile } = await route.start("Fix the reader");
+		const { route, stops } = await makeRoute();
+		const { childId } = await route.start("Fix the reader");
 		processOf(0).emitStdout(SETTLED);
 		await waitUntil(stopCount(stops), reached(1));
 		await settle(100);
 		expect(stops).toEqual([{ childId, leafId: "leaf-1" }]);
-		expect(leafCalls).toEqual([sessionFile]);
 	});
 
 	it("does not call the handler for other events, for responses, or for noise on stdout", async () => {
@@ -331,26 +314,20 @@ describe("restart", () => {
 
 describe("a failed stop", () => {
 	/** A route whose stop handler fails for the first stop and works for the next ones. `onError` records what it receives. */
-	async function failingRoute(options: { withOnError: boolean; failLeaf?: boolean } = { withOnError: true }) {
+	async function failingRoute(options: { withOnError: boolean } = { withOnError: true }) {
 		const createRpcTeamLeadRoute = await loadCreateRpcTeamLeadRoute();
-		const { env } = fakeEnv("/work/box");
+		const machine = fakeTeamLeadMachine("/work/box", {}, fakeOpenProcess);
 		const errors: { error: unknown; childId: string }[] = [];
-		let leafCalls = 0;
 		const route = createRpcTeamLeadRoute({
-			env,
+			machine,
 			sessionDir: SESSION_DIR,
-			leafId: async () => {
-				leafCalls += 1;
-				if (options.failLeaf === true && leafCalls === 1) throw new Error("leaf read failed");
-				return `leaf-${leafCalls}`;
-			},
 			...(options.withOnError ? { onError: (error: unknown, childId: string) => void errors.push({ error, childId }) } : {}),
 		});
 		const stops: { childId: string; leafId: string }[] = [];
 		const failure = new Error("priority read exited with 1");
 		route.onStop(async (stop) => {
 			stops.push(stop);
-			if (stops.length === 1 && options.failLeaf !== true) throw failure;
+			if (stops.length === 1) throw failure;
 		});
 		return { route, errors, stops, failure };
 	}
@@ -364,18 +341,6 @@ describe("a failed stop", () => {
 		expect(errors).toHaveLength(1);
 		expect(errors[0]?.error).toBe(failure);
 		expect(errors[0]?.childId).toBe(childId);
-	});
-
-	it("gives the error of the leaf read to onError too, because that stop is lost as well", async () => {
-		const { route, errors, stops } = await failingRoute({ withOnError: true, failLeaf: true });
-		const { childId } = await route.start("Fix the reader");
-		processOf(0).emitStdout(SETTLED);
-		await waitUntil(async () => errors.length, reached(1), 1500);
-		await settle(100);
-		expect(errors).toHaveLength(1);
-		expect((errors[0]?.error as Error).message).toBe("leaf read failed");
-		expect(errors[0]?.childId).toBe(childId);
-		expect(stops).toHaveLength(0);
 	});
 
 	it("runs the next stop of the same team lead after a failed one, and reports no error for it", async () => {
