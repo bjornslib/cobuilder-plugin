@@ -1,14 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fakeEnv, opened, resetOpened } from "../../../probes/remote_coding/test_support/fake_open_process.ts";
+import { beforeEach, describe, expect, it } from "vitest";
+import { fakeOpenProcess, opened, resetOpened } from "../../../probes/remote_coding/test_support/fake_open_process.ts";
+import { fakeTeamLeadMachine } from "../test_support/fake_team_lead_machine.ts";
 import { loadCreateRpcTeamLeadRoute } from "../test_support/stop_delivery_modules.ts";
 import { loadTeamLeadArgv, VAULT_DIR } from "../test_support/secret_sharing_modules.ts";
 
-// Slice 24, Secrets by name: the route starts each team lead with teamLeadArgv when it has a `launch` setting. pi-env `openProcess` is a fake: no program starts.
-vi.mock("@earendil-works/pi-env", async (importOriginal) => {
-	const actual = await importOriginal<typeof import("@earendil-works/pi-env")>();
-	const { fakeOpenProcess } = await import("../../../probes/remote_coding/test_support/fake_open_process.ts");
-	return { ...actual, openProcess: fakeOpenProcess };
-});
+// Slice 24, Secrets by name: the route starts each team lead with teamLeadArgv when it has a `launch` setting. The machine's `open` is a fake: no program starts.
 
 const SESSION_DIR = "/tmp/priority-dev/sessions";
 const LAUNCH = { vaultDir: VAULT_DIR, modelKeyEnv: ["OPENROUTER_API_KEY"], envFile: "/home/lightning/priority-dev-vision/.env", piPath: "/home/lightning/priority-dev-vision/pi-cli/node_modules/.bin/pi", piArgs: ["--provider", "openrouter", "--model", "some/model"] };
@@ -19,8 +15,8 @@ beforeEach(() => {
 
 async function makeRoute(launch: typeof LAUNCH | null = LAUNCH) {
 	const createRpcTeamLeadRoute = await loadCreateRpcTeamLeadRoute();
-	const { env } = fakeEnv("/work/box");
-	return createRpcTeamLeadRoute({ env, sessionDir: SESSION_DIR, leafId: async () => "leaf-1", ...(launch === null ? {} : { launch }) } as Parameters<typeof createRpcTeamLeadRoute>[0]);
+	const machine = fakeTeamLeadMachine("/work/box", {}, fakeOpenProcess);
+	return createRpcTeamLeadRoute({ machine, sessionDir: SESSION_DIR, ...(launch === null ? {} : { launch }) } as Parameters<typeof createRpcTeamLeadRoute>[0]);
 }
 
 const argvOf = (index: number) => opened.calls[index]?.options.argv;

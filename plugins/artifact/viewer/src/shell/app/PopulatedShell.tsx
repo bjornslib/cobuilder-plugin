@@ -16,6 +16,7 @@ const PANE_CLASS = "min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain bg-g
 
 function paneLabel(v: ShellView): string {
   if (v.kanban !== null) return v.boardModel?.subject ? `Kanban board, ${v.boardModel.subject}` : "Kanban board";
+  if (v.portfolio !== null) return "Portfolios";
   if (v.board) return "Work board";
   const name = v.work?.design.name ?? (v.worklessPr === null ? "No work item" : `Pull request ${v.worklessPr.id}`);
   return `${name}, ${v.section}`;
@@ -36,7 +37,7 @@ function PaneInset({ v }: { v: ShellView }) {
 function ShellBody({ v }: { v: ShellView }) {
   return (
     <div className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden">
-      {v.kanban === null && <Rail {...v.railSource} open={v.openGroups} onToggleGroup={v.onToggleGroup} />}
+      {v.kanban === null && v.portfolio === null && <Rail {...v.railSource} open={v.openGroups} onToggleGroup={v.onToggleGroup} />}
       <PaneInset v={v} />
     </div>
   );

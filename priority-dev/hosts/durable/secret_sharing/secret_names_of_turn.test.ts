@@ -3,9 +3,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createModels } from "@earendil-works/pi-ai/models";
 import { fauxAssistantMessage, fauxProvider, fauxText, fauxToolCall, type FauxResponseFactory } from "@earendil-works/pi-ai/providers/faux";
-import type * as PiEnv from "@earendil-works/pi-env";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fakeEnv, opened, resetOpened } from "../../../probes/remote_coding/test_support/fake_open_process.ts";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { fakeOpenProcess, opened, resetOpened } from "../../../probes/remote_coding/test_support/fake_open_process.ts";
+import { fakeTeamLeadMachine } from "../test_support/fake_team_lead_machine.ts";
 import { messageText } from "../test_support/scripted_model.ts";
 import { seenStop } from "../test_support/steering_model.ts";
 import { loadCreateRpcTeamLeadRoute } from "../test_support/stop_delivery_modules.ts";
@@ -14,13 +14,8 @@ import { loadCreateRedactor, loadTeamLeadArgv, OTHER_NAME, OTHER_VALUE, type Ope
 
 // Slice 24, Secrets by name. Live-run finding of 2026-12-17: the engineer's goal said `secret:DEMO_SECRET`, the orchestrator model rewrote the task for
 // start_team_lead without that token, and the team lead started with no secret. The secret names of a start are the names in the task, and the names in the
-// engineer input that the orchestrator is answering in that turn. The tests run offline: the real route with a fake `openProcess`, a fake machine with a
-// vault, a scripted orchestrator model that leaves the token out of its task, and the real oversight host.
-vi.mock("@earendil-works/pi-env", async (importOriginal) => {
-	const actual = await importOriginal<typeof PiEnv>();
-	const { fakeOpenProcess } = await import("../../../probes/remote_coding/test_support/fake_open_process.ts");
-	return { ...actual, openProcess: fakeOpenProcess };
-});
+// engineer input that the orchestrator is answering in that turn. The tests run offline: the real route on a fake team lead machine with a vault, a scripted
+// orchestrator model that leaves the token out of its task, and the real oversight host.
 
 const SCENE = { timeout: 40_000 };
 const SESSION_DIR = "/tmp/priority-dev/sessions";
@@ -63,11 +58,11 @@ afterEach(async () => {
 	await rm(dir, { recursive: true, force: true });
 });
 
-/** A host with the real route R2a (a `launch` setting, a fake `openProcess`) and a model that starts one team lead per input with the task that `plan` gives. */
+/** A host with the real route R2a (a `launch` setting, a fake team lead machine) and a model that starts one team lead per input with the task that `plan` gives. */
 async function open(plan: (input: string, index: number) => string | undefined) {
 	const createRpcTeamLeadRoute = await loadCreateRpcTeamLeadRoute();
-	const { env } = fakeEnv("/work/box");
-	const route = createRpcTeamLeadRoute({ env, sessionDir: SESSION_DIR, leafId: async () => "leaf-1", launch: LAUNCH } as Parameters<typeof createRpcTeamLeadRoute>[0]);
+	const machine = fakeTeamLeadMachine("/work/box", {}, fakeOpenProcess);
+	const route = createRpcTeamLeadRoute({ machine, sessionDir: SESSION_DIR, launch: LAUNCH } as Parameters<typeof createRpcTeamLeadRoute>[0]);
 	const model = turnModel(plan);
 	const o = await openSecretHost({ storeFile: join(dir, "store.sqlite"), redactor, onStop: () => "Noted.", models: model.models, route });
 	hosts.push(o);

@@ -31,7 +31,7 @@ export interface TrackerPullRequest {
 }
 
 export interface DesignTracker {
-  stage_source: "tracker" | "goal";
+  stage_source: "tracker" | "goal" | "unread";
   next_ready: string | null;
   pull_requests: TrackerPullRequest[];
 }
@@ -74,7 +74,7 @@ export interface DesignRow {
   /** The first ready slice that the tracker names, or null. */
   nextReady: SliceEntity | null;
   trackerPullRequests: TrackerPullRequest[];
-  stageSource: "tracker" | "goal";
+  stageSource: "tracker" | "goal" | "unread";
   /** True when the index build read the tracker. */
   trackerRead: boolean;
   /** Pull requests this design's epics point at, deduplicated and sorted. */

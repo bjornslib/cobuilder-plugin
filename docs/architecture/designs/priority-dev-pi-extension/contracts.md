@@ -1,6 +1,6 @@
 # Contracts: priority-dev-pi-extension
 
-These contracts add to the contracts of `priority-dev-cc-plugin` (ADR-0051)
+These contracts add to the contracts of `priority-dev-cc-plugin` (ADR-0063)
 and `priority-ask-question` (ADR-0052). ADR-0053 holds the decision. The
 orchestrator contracts add detail to `priority-dev/docs/design/components.md`
 sections 2 and 3.2, and to `schemas.md` sections 5 to 8. They do not replace

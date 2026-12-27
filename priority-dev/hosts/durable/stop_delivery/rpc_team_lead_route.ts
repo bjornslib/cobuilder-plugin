@@ -1,44 +1,46 @@
 import { posix } from "node:path";
 import { randomUUID } from "node:crypto";
 import { StringDecoder } from "node:string_decoder";
-import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import { openProcess, type RemoteExecutionEnv } from "@earendil-works/pi-env";
 import type { ProcessPort } from "../../../core/host_ports.ts";
+import type { CodingHarnessAdapter, LeadSignal } from "../coding_harness/coding_harness.ts";
 import { type RepoRef, repoOf } from "../repo_workspace/repo_goal.ts";
 import { repoGitArgv, TOKEN_NAME } from "../repo_workspace/repo_git.ts";
 import { addWorktree, ensureMirror, type GitRun, mirrorPath } from "../repo_workspace/repo_mirror.ts";
 import { type LaunchOptions, teamLeadArgv } from "../secret_sharing/team_lead_launch.ts";
 import { secretNames } from "../secret_sharing/secret_vault.ts";
 import type { TeamLeadBoard } from "../team_lead_board/team_lead_board_contract.ts";
-import { answerBoardDialog } from "./board_dialog.ts";
+import type { LeadProcess, TeamLeadMachine } from "../team_lead_machine/team_lead_machine.ts";
+import { answerBoardCall } from "./board_dialog.ts";
+import { newestLeafId } from "./child_reading.ts";
 import type { TeamLeadRecord, TeamLeadRoute } from "./team_lead_route.ts";
 
-type RpcProcess = Awaited<ReturnType<typeof openProcess>>;
 type StopHandler = Parameters<TeamLeadRoute["onStop"]>[0];
 type StartOptions = Parameters<TeamLeadRoute["start"]>[1];
 type SteerAnswer = "queued" | "refused";
-type StopEvent = { type?: string; command?: string; success?: boolean; data?: { disposition?: string } };
 
 /** The shared mirrors of the repos that goals name: the folder that holds them on the team lead machine, its port, and a check for a path there. */
 export type ReposSetting = { reposRoot: string; ports: ProcessPort; exists(path: string): Promise<boolean> };
 
 export type RouteOptions = {
-	env: RemoteExecutionEnv;
+	machine: TeamLeadMachine;
+	/** The coding harness of each team lead: its program, its lead command, its signals, and its session files. */
+	codingHarness: CodingHarnessAdapter;
+	/** The model of each team lead. Omitted or `""`: no model flags. */
+	model?: string;
 	sessionDir: string;
-	leafId(sessionFile: string): Promise<string>;
 	jobsRoot?: string;
-	/** Start each team lead with only its named secrets and the model key. Omitted: `pi --mode rpc --session <file>`. */
+	/** Start each team lead with only its named secrets and the model key. Omitted: the lead command of `codingHarness`. */
 	launch?: LaunchOptions;
-	/** The pi arguments of a team lead that starts with no `launch`, such as `--provider` and `--model`. With `launch`, its `piArgs` hold them. */
-	piArgs?: string[];
-	/** Gets the error of a stop that the handler or `leafId` failed, and the id of the team lead. That stop is lost; the next one still runs. */
+	/** The arguments after the lead command of a team lead that starts with no `launch`, such as a provider flag. With `launch`, its `extraArgs` hold them. */
+	extraArgs?: string[];
+	/** Gets the error of a stop that the handler or the newest leaf read failed, and the id of the team lead. That stop is lost; the next one still runs. */
 	onError?(error: unknown, childId: string): void;
-	/** Shared mirrors for a goal that names `repo:owner/name`. That team lead gets a worktree of the repo, and it needs `launch` with a sandbox. */
-	repos?: ReposSetting;
+	/** The folder of the shared mirrors on the team lead machine, for a goal that names `repo:owner/name`. That team lead gets a worktree of the repo, and it needs `launch` with a sandbox. */
+	repos?: { reposRoot: string };
 };
 
-/** One team lead. `token` names its live Pi process, so that a replaced process can no longer speak for it. `writable` is the mirror of a repo job. */
-type Lead = { sessionFile: string; workDir: string; secrets: string[]; writable: string[]; process: RpcProcess | undefined; token: object; steers: ((answer: SteerAnswer) => void)[]; stops: Promise<void> };
+/** One team lead. `token` names its live process, so that a replaced process can no longer speak for it. `writable` is the mirror of a repo job. */
+type Lead = { sessionFile: string; workDir: string; secrets: string[]; writable: string[]; process: LeadProcess | undefined; token: object; steers: ((answer: SteerAnswer) => void)[]; stops: Promise<void> };
 
 /** The state of one route: its options, its team leads, the stop handler, and the board. */
 type Hub = { options: RouteOptions; leads: Map<string, Lead>; handler: StopHandler | undefined; board: TeamLeadBoard | undefined };
@@ -46,7 +48,6 @@ type Hub = { options: RouteOptions; leads: Map<string, Lead>; handler: StopHandl
 /** Where the team leads of a route with no jobs folder keep their session files, on their machine. */
 export const DEFAULT_SESSION_DIR = "/tmp/priority-dev-route-choice";
 
-const jsonLine = (value: object) => `${JSON.stringify(value)}\n`;
 const GIT_TIMEOUT_MS = 600_000;
 
 function refuseSteers(lead: Lead): void {
@@ -65,13 +66,13 @@ function report(hub: Hub, error: unknown, childId: string): void {
 // A failed stop goes to `onError` and does not stop the next one. A failing `onError` cannot stop it either.
 function queueStop(hub: Hub, childId: string, lead: Lead): void {
 	lead.stops = lead.stops
-		.then(async () => hub.handler?.({ childId, leafId: await hub.options.leafId(lead.sessionFile) }))
+		.then(async () => hub.handler?.({ childId, leafId: await newestLeafId(hub.options.machine.ports, lead.sessionFile, hub.options.codingHarness.session) }))
 		.catch((error: unknown) => report(hub, error, childId));
 }
 
-function onEvent(hub: Hub, childId: string, lead: Lead, event: StopEvent): void {
-	if (event.type === "agent_settled") queueStop(hub, childId, lead);
-	else if (event.type === "response" && event.command === "prompt") lead.steers.shift()?.(event.success === true && (event.data?.disposition === "started" || event.data?.disposition === "queued") ? "queued" : "refused");
+function onEvent(hub: Hub, childId: string, lead: Lead, signal: LeadSignal): void {
+	if (signal.kind === "stopped") queueStop(hub, childId, lead);
+	else if (signal.kind === "steer_answered") lead.steers.shift()?.(signal.answer);
 }
 
 /** The launch of a team lead. A repo job's sandbox binds its mirror read-write as well. */
@@ -82,16 +83,23 @@ function withWritable(launch: LaunchOptions, writable: string[]): LaunchOptions 
 
 /** The argv of one team lead process. A lead with no sandbox and its own job folder is told to load the board extension. */
 function leadArgv(options: RouteOptions, lead: Lead): string[] {
-	if (options.launch === undefined) return ["pi", "--mode", "rpc", "--session", lead.sessionFile, ...(options.piArgs ?? [])];
-	return teamLeadArgv({ ...withWritable(options.launch, lead.writable), names: lead.secrets, sessionFile: lead.sessionFile, workDir: lead.workDir, boardExtension: options.jobsRoot !== undefined });
+	const { codingHarness } = options;
+	const model = options.model ?? "";
+	if (options.launch === undefined) {
+		// No secrets, no sandbox, no board: the agent folder is read only for a board file, and this lead has none.
+		const command = codingHarness.leadCommand({ sessionFile: lead.sessionFile, agentDir: "", model, extraArgs: options.extraArgs ?? [], sandboxed: false, board: false });
+		return [codingHarness.program, ...command.args];
+	}
+	return teamLeadArgv({ ...withWritable(options.launch, lead.writable), names: lead.secrets, sessionFile: lead.sessionFile, workDir: lead.workDir, boardExtension: options.jobsRoot !== undefined, codingHarness, model });
 }
 
-/** Start Pi on the session file of `lead`. Events come only from the newest process of the lead. */
-async function launch(hub: Hub, childId: string, lead: Lead): Promise<RpcProcess> {
+/** Start the coding harness on the session file of `lead`. Signals come only from the newest process of the lead. */
+async function launch(hub: Hub, childId: string, lead: Lead): Promise<LeadProcess> {
 	const { options } = hub;
+	const { codingHarness } = options;
 	const token = {};
 	lead.token = token;
-	const running = Promise.withResolvers<RpcProcess>();
+	const running = Promise.withResolvers<LeadProcess>();
 	let exited = false;
 	const write = async (line: string) => {
 		const process = await running.promise;
@@ -99,10 +107,7 @@ async function launch(hub: Hub, childId: string, lead: Lead): Promise<RpcProcess
 		process.write(line);
 		return true;
 	};
-	const onDialog = (event: object) => {
-		const onError = (error: unknown) => report(hub, error, childId);
-		answerBoardDialog(event, { board: hub.board, childId, write, onError }).catch(onError);
-	};
+	const onError = (error: unknown) => report(hub, error, childId);
 	const decoder = new StringDecoder("utf8");
 	let rest = "";
 	const onStdout = (bytes: Uint8Array) => {
@@ -111,17 +116,13 @@ async function launch(hub: Hub, childId: string, lead: Lead): Promise<RpcProcess
 		const lines = rest.split("\n");
 		rest = lines.pop() ?? "";
 		for (const line of lines) {
-			try {
-				const event: unknown = JSON.parse(line.endsWith("\r") ? line.slice(0, -1) : line);
-				if (typeof event !== "object" || event === null || Array.isArray(event)) continue;
-				onEvent(hub, childId, lead, event);
-				onDialog(event);
-			} catch {
-				// not JSON: noise on stdout
-			}
+			const signal = codingHarness.signalOf(line);
+			if (signal === undefined) continue;
+			onEvent(hub, childId, lead, signal);
+			if (signal.kind === "board_call") answerBoardCall(signal, { board: hub.board, childId, answerLine: codingHarness.boardAnswerLine, write, onError }).catch(onError);
 		}
 	};
-	const process = await openProcess(options.env.connection, {
+	const process = await options.machine.open({
 		cwd: lead.workDir,
 		argv: leadArgv(options, lead),
 		onStdout,
@@ -151,10 +152,15 @@ async function prepareRepo(setting: { repos: ReposSetting; launch: LaunchOptions
 	return mirror;
 }
 
-/** The job folder of a team lead, when it has one, and the folder that its Pi runs in. */
+/** The job folder of a team lead, when it has one, and the folder that its coding harness runs in. */
 function jobFolders(options: RouteOptions, childId: string): { jobDir: string | undefined; workDir: string } {
 	const jobDir = options.jobsRoot === undefined ? undefined : posix.join(options.jobsRoot, childId);
-	return { jobDir, workDir: jobDir === undefined ? options.env.cwd : posix.join(jobDir, "work") };
+	return { jobDir, workDir: jobDir === undefined ? options.machine.folder : posix.join(jobDir, "work") };
+}
+
+/** The repos setting of a route on `machine`: git and the mirror checks run through the port of the machine. */
+function reposOn(reposRoot: string, machine: TeamLeadMachine): ReposSetting {
+	return { reposRoot, ports: machine.ports, exists: async (path) => (await machine.ports.run(["test", "-e", path], { cwd: ".", timeoutMs: 60_000 })).exitCode === 0 };
 }
 
 function newLead(o: Pick<Lead, "sessionFile" | "workDir" | "secrets" | "writable">): Lead {
@@ -167,11 +173,11 @@ async function startLead(hub: Hub, task: string, startOptions: StartOptions): Re
 	const { jobDir, workDir } = jobFolders(options, childId);
 	const sessionDir = jobDir === undefined ? options.sessionDir : posix.join(jobDir, "session");
 	if (jobDir !== undefined) {
-		await options.env.createDir(workDir, { recursive: true }, BACKGROUND_CONTEXT);
-		await options.env.createDir(sessionDir, { recursive: true }, BACKGROUND_CONTEXT);
+		await options.machine.makeFolder(workDir);
+		await options.machine.makeFolder(sessionDir);
 	}
-	const sessionFile = `${sessionDir}/${childId}.jsonl`;
-	const repoSetting = options.repos === undefined || options.launch === undefined ? undefined : { repos: options.repos, launch: options.launch };
+	const sessionFile = options.codingHarness.sessionFile(sessionDir, childId);
+	const repoSetting = options.repos === undefined || options.launch === undefined ? undefined : { repos: reposOn(options.repos.reposRoot, options.machine), launch: options.launch };
 	const repo = repoSetting === undefined ? undefined : repoOf(task);
 	const secrets = startOptions?.secrets ?? secretNames(task);
 	const lead = newLead({ sessionFile, workDir, secrets: repo === undefined ? secrets : [...new Set([...secrets, TOKEN_NAME])], writable: [] });
@@ -180,18 +186,17 @@ async function startLead(hub: Hub, task: string, startOptions: StartOptions): Re
 	hub.leads.set(childId, lead);
 	const started = { childId, sessionFile, secrets: lead.secrets, writable: lead.writable };
 	await startOptions?.onStarted?.(started);
-	process.write(jsonLine({ type: "prompt", message: task }));
+	process.write(options.codingHarness.taskLine(task));
 	return started;
 }
 
 /**
- * Route R2a. Each team lead is one `pi --mode rpc --session <file>` process on the second machine, started through pi-env `openProcess`.
- * A stop is the `agent_settled` event on stdout. A steer is one `prompt` line with `streamingBehavior: "steer"` on stdin: Pi starts a run with it at a stop,
- * and queues it as a steer during a run. A plain `steer` line only queues, and an idle Pi never delivers it. The steer is answered when Pi answers.
+ * Route R2a. Each team lead is one process of the coding harness on the second machine, started through `machine.open`.
+ * A stop is the `stopped` signal on stdout. A steer is one steer line on stdin, and the steer is answered when the harness answers with a `steer_answered` signal.
  * A restart starts a new process on the same session file and sends no task. `adopt` takes the stored record of a lead of an earlier host run, with no process.
  * With `launch`, each team lead starts through `teamLeadArgv`, with the secrets that `start` names, or else those that its task names as `secret:NAME`, and keeps them at a restart.
- * A board dialog of a team lead is answered on the pipe that asked, and only while that process lives.
- * With `repos`, a task that names `repo:owner/name` gets the shared mirror of that repo and a worktree on `pl/<childId>`, before its Pi starts.
+ * A board call of a team lead is answered on the pipe that asked, and only while that process lives.
+ * With `repos`, a task that names `repo:owner/name` gets the shared mirror of that repo and a worktree on `pl/<childId>`, before its process starts. Git and the mirror checks run on the team lead machine.
  */
 export function createRpcTeamLeadRoute(options: RouteOptions): TeamLeadRoute {
 	if (options.launch?.sandbox !== undefined && options.jobsRoot === undefined) throw new Error("A sandbox needs jobsRoot so each team lead has its own folders");
@@ -209,7 +214,7 @@ export function createRpcTeamLeadRoute(options: RouteOptions): TeamLeadRoute {
 			const lead = hub.leads.get(childId);
 			if (lead?.process === undefined) return "refused";
 			const answer = new Promise<SteerAnswer>((resolve) => lead.steers.push(resolve));
-			lead.process.write(jsonLine({ type: "prompt", message: text, streamingBehavior: "steer" }));
+			lead.process.write(hub.options.codingHarness.steerLine(text));
 			return answer;
 		},
 		async restart(childId) {

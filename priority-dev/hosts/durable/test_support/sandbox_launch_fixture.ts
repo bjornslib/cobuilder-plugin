@@ -3,6 +3,7 @@ import { chmod, mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from "
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
+import { piHarness } from "../coding_harness/pi/pi_harness.ts";
 
 const run = promisify(execFile);
 
@@ -95,8 +96,8 @@ export async function openSandboxFixture(o: { bwrapFails?: boolean } = {}) {
 		sessionFile,
 		sandbox,
 		/** The launch setting without and with the sandbox. */
-		launchOptions: { vaultDir, modelKeyEnv: ["OPENROUTER_API_KEY"], envFile, piPath, piArgs: ["--provider", "openrouter", "--model", "some/model"] },
-		sandboxedLaunchOptions: { vaultDir, modelKeyEnv: ["OPENROUTER_API_KEY"], envFile, piPath, piArgs: ["--provider", "openrouter", "--model", "some/model"], sandbox },
+		launchOptions: { codingHarness: piHarness, vaultDir, modelKeyEnv: ["OPENROUTER_API_KEY"], envFile, piPath, piArgs: ["--provider", "openrouter", "--model", "some/model"] },
+		sandboxedLaunchOptions: { codingHarness: piHarness, vaultDir, modelKeyEnv: ["OPENROUTER_API_KEY"], envFile, piPath, piArgs: ["--provider", "openrouter", "--model", "some/model"], sandbox },
 		async launch(argv: string[], cwd: string = dir): Promise<void> {
 			await run(argv[0] as string, argv.slice(1), { cwd, env: { PATH: `${binDir}:${process.env.PATH ?? "/usr/bin:/bin"}`, HOME: home } });
 		},

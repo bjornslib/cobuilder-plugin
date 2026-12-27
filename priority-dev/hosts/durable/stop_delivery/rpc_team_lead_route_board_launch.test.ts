@@ -1,20 +1,15 @@
-import { execFile } from "node:child_process";
 import { lstat, mkdir, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { join, relative } from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fakeEnv, opened, resetOpened } from "../../../probes/remote_coding/test_support/fake_open_process.ts";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { fakeOpenProcess, opened, resetOpened } from "../../../probes/remote_coding/test_support/fake_open_process.ts";
 import { teamLeadArgv } from "../secret_sharing/team_lead_launch.ts";
 import { teamLeadAgentDir } from "../team_lead_sandbox/team_lead_sandbox.ts";
+import { fakeTeamLeadMachine } from "../test_support/fake_team_lead_machine.ts";
 import { openSandboxFixture, type SandboxFixture } from "../test_support/sandbox_launch_fixture.ts";
 import { loadCreateRpcTeamLeadRoute } from "../test_support/stop_delivery_modules.ts";
 
-// Slice 10: a team lead starts with the board extension in its agent folder. The second machine is this one: the env runs commands and writes files
-// in a temporary folder, and the test runs the argv that the route gave to the fake `openProcess`, with a fake bwrap and a fake pi.
-vi.mock("@earendil-works/pi-env", async (importOriginal) => {
-	const actual = await importOriginal<typeof import("@earendil-works/pi-env")>();
-	const { fakeOpenProcess } = await import("../../../probes/remote_coding/test_support/fake_open_process.ts");
-	return { ...actual, openProcess: fakeOpenProcess };
-});
+// Slice 10: a team lead starts with the board extension in its agent folder. The second machine is this one: the fake team lead machine makes its folders
+// in a temporary folder, and the test runs the argv that the route gave to the fake `open`, with a fake bwrap and a fake pi.
 
 const SOURCE = new URL("../../../team_lead_extension/priority-board.ts", import.meta.url);
 const EXTENSION = join("extensions", "priority-board.ts");
@@ -30,26 +25,9 @@ afterEach(async () => {
 	await f.close();
 });
 
-function localEnv() {
-	const { env } = fakeEnv(f.dir);
-	return {
-		...env,
-		createDir: async (path: string) => {
-			await mkdir(path, { recursive: true });
-			return { ok: true };
-		},
-		writeFile: async (path: string, content: string | Uint8Array) => {
-			await writeFile(path, content);
-			return { ok: true };
-		},
-		exec: (argv: string[]) =>
-			new Promise((resolve) => execFile(argv[0]!, argv.slice(1), (error, stdout, stderr) => resolve({ ok: true, value: { exitCode: error === null ? 0 : 1, stdout, stderr } }))),
-	};
-}
-
 async function startLead(launch: object) {
 	const createRpcTeamLeadRoute = await loadCreateRpcTeamLeadRoute();
-	const route = createRpcTeamLeadRoute({ env: localEnv(), sessionDir: f.sessionDir, jobsRoot: join(f.dir, "jobs"), leafId: async () => "leaf-1", launch } as unknown as Parameters<typeof createRpcTeamLeadRoute>[0]);
+	const route = createRpcTeamLeadRoute({ machine: fakeTeamLeadMachine(f.dir, {}, fakeOpenProcess), sessionDir: f.sessionDir, jobsRoot: join(f.dir, "jobs"), launch } as unknown as Parameters<typeof createRpcTeamLeadRoute>[0]);
 	return { route, ...(await route.start("Fix the reader")) };
 }
 

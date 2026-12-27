@@ -1,0 +1,18 @@
+{
+  "id": "legacy-sn",
+  "name": "legacy-sn",
+  "title": "legacy-sn",
+  "outcome": "",
+  "status": "invalid",
+  "reason": "legacy-sn/portfolio.json has the name other-name, and the folder is legacy-sn",
+  "evidence": { "tracker": "none", "reason": null, "merged_pull_requests": null },
+  "members": [],
+  "slices": [],
+  "epics": [],
+  "totals": null,
+  "score": null,
+  "hours": null,
+  "drift": [],
+  "unmatched_pull_requests": [],
+  "warnings": []
+}

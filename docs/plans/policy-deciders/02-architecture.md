@@ -1,7 +1,7 @@
 # Architecture: policy-deciders
 
 Grounded in `docs/architecture/designs/policy-deciders/contracts.md` and
-ADR-0055. Each line is a prediction until a slice confirms it.
+ADR-0064. Each line is a prediction until a slice confirms it.
 
 ## Fit
 

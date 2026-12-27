@@ -12,7 +12,7 @@ from pathlib import Path
 from .config import load_adapter
 from .files import FilesAdapter
 from .projector import _score_text
-from .port import AdapterError
+from .port import AdapterError, DataFaultError
 from .record import TrackerRecord
 
 
@@ -25,7 +25,9 @@ class TrackerSnapshot:
     record ids for slices and pull requests. `ready` is None when the
     adapter computes no ready work (the files adapter) or when its read
     failed. `error` holds the read error text when the tracker could not
-    be read.
+    be read. `error_kind` is "data" for a fault in a store that the adapter
+    read, such as a duplicate id or an unknown status. It is "unreadable" for
+    any other read error, such as a failed listing call. It is None with no error.
     """
 
     programs: dict[str, TrackerRecord]
@@ -34,6 +36,7 @@ class TrackerSnapshot:
     pull_requests: dict[str, TrackerRecord]
     ready: list[TrackerRecord] | None
     error: str | None
+    error_kind: str | None = None
 
 
 @dataclass
@@ -73,6 +76,7 @@ def snapshot(repo_root: Path) -> TrackerSnapshot:
         return TrackerSnapshot(
             programs={}, epics={}, slices={}, pull_requests={}, ready=None,
             error=str(error),
+            error_kind="data" if isinstance(error, DataFaultError) else "unreadable",
         )
     return TrackerSnapshot(
         programs={r.id: r for r in records if r.kind == "program"},

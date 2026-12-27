@@ -43,8 +43,8 @@ Rubrics path: `.cobuilder/rubrics/priority-dev-board/`.
 | | **`priority-dev-board/E7` — Peer thread proof.** Two team leads exchange a blocker and a reply. | | | | |
 | 21 | `priority-dev-board/E7` | **A scenario proves a peer thread** | Two team leads on one repo exchange a blocker and a reply in one thread, and a scenario repeats the live run. | 1 (attempt 1) | done |
 | | **`priority-dev-board/E9` — Studio host.** The team works with the laptop closed. | | | | |
-| 32 | `priority-dev-board/E9` | **The beat file keeps the studio awake** | A record of a clean start with no connection shows if a beat holds the studio awake past its auto-sleep time, and if the store survives a stop. | — | pending |
-| 33 | `priority-dev-board/E9` | **Team leads run on the machine of the host** | On the studio, a sandboxed lead meets a goal with no ssh to itself, and its environment names no host key. One scenario still passes over ssh. | — | pending |
+| 32 | `priority-dev-board/E9` | **The beat file keeps the studio awake** | A record of a clean start with no connection shows if a beat holds the studio awake past its auto-sleep time, and if the store survives a stop. | 1 (attempt 2) | done |
+| 33 | `priority-dev-board/E9` | **Team leads run on the machine of the host** | On the studio, a sandboxed lead meets a goal with no ssh to itself, and its environment names no host key. One scenario still passes over ssh. | 1 (attempt 2) | done |
 | 34 | `priority-dev-board/E9` | **A second harness needs no change to the route** | The route tests pass with a scripted harness that differs from Pi, no Pi word is left in the route, and a live Pi lead still meets a goal. | — | pending |
 | 35 | `priority-dev-board/E9` | **The team starts with the studio** | After a stop and a start of the studio, Telegram answers with no laptop command, and the old records are there. | — | pending |
 | 36 | `priority-dev-board/E9` | **An answer wakes a stopped lead** | An Allow press for a stopped lead starts it on its session, then sends once. | — | pending |

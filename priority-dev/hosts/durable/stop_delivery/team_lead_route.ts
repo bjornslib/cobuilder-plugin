@@ -1,6 +1,6 @@
 import type { TeamLeadBoard } from "../team_lead_board/team_lead_board_contract.ts";
 
-/** Which way a team lead reaches the host: R1 (a Durable conversation), R2a (`pi --mode rpc` that the host starts), R2b (a free-standing Pi session with the Pi package). */
+/** Which way a team lead reaches the host: R1 (a Durable conversation), R2a (a coding harness in rpc mode that the host starts), R2b (a free-standing coding harness session with its package). */
 export type Route = "R1" | "R2a" | "R2b";
 
 /** Where the transcript of one team lead sits. An R2a ref names the machine and the session file. */

@@ -1,7 +1,7 @@
 # Contracts: priority-dev-board
 
 Every entry is a prediction, not a check. These contracts extend the steer gate
-and the RPC route of ADR-0054 and the policy of ADR-0055. The host code goes in
+and the RPC route of ADR-0054 and the policy of ADR-0064. The host code goes in
 `priority-dev/hosts/durable/team_lead_board`. The Pi extension goes in
 `priority-dev/team_lead_extension`.
 
@@ -222,7 +222,7 @@ board_post { action: "post" | "reply" | "set_status", ...board arguments of Boar
   day is a UTC day, and a joined input counts once. The cap stops a flood. Over the cap, posts stay on the board, and the next orchestrator
   read shows them. The restart input (`board-pending`) does not count against this cap.
 - board-steer ALLOW does not depend on the orchestrator's answer switch. The switch
-  controls the `orchestrator-reply` rule: the `reply` steer of ADR-0055 and the
+  controls the `orchestrator-reply` rule: the `reply` steer of ADR-0064 and the
   orchestrator's `board_post`. It does not control `board-steer`.
 - A post whose `agents_to_notify` names its own author gets no wake.
 

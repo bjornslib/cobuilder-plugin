@@ -3,6 +3,7 @@ import { arr, bool, int, obj, opt, str } from "@earendil-works/pi-schema";
 import type { createBoard } from "@howaboua/pi-durable-board";
 import type { ProcessPort } from "../../../core/host_ports.ts";
 import { attentionOnBlocked, type Notifier } from "../attention_notification/attention_notifier.ts";
+import type { CodingHarnessAdapter } from "../coding_harness/coding_harness.ts";
 import { boardPostTool } from "../orchestrator_board/board_post_tool.ts";
 import { type StartTeamLeadDeps, startTeamLeadTool } from "../goal_delivery/start_team_lead_tool.ts";
 import type { PolicySource } from "../policy_source/policy_source.ts";
@@ -26,7 +27,7 @@ export const STEER_RESULT: Record<SteerOutcome, string> = {
 };
 
 /** The tools of the orchestrator. `steering` is the steer of the host, which ends the hold of a waiting lead. */
-export function oversightTools(d: { start: StartTeamLeadDeps["start"]; memory: Pick<Memory, "refs" | "state">; ports: ProcessPort; route: TeamLeadRoute; steering: Pick<TeamLeadRoute, "steer">; notifier: Notifier; gate: NonNullable<SteerDeps["gate"]>; decider: OversightHostOptions["decider"]; now(): number; observe(event: OversightEvent): void; harness(): Harness; inspectorModel: string; launch?: LaunchOptions; redact(text: string): string; board: ReturnType<typeof createBoard>; policy?: PolicySource }) {
+export function oversightTools(d: { start: StartTeamLeadDeps["start"]; memory: Pick<Memory, "refs" | "state">; ports: ProcessPort; route: TeamLeadRoute; steering: Pick<TeamLeadRoute, "steer">; notifier: Notifier; gate: NonNullable<SteerDeps["gate"]>; decider: OversightHostOptions["decider"]; now(): number; observe(event: OversightEvent): void; harness(): Harness; codingHarness: CodingHarnessAdapter; inspectorModel: string; launch?: LaunchOptions; redact(text: string): string; board: ReturnType<typeof createBoard>; policy?: PolicySource }) {
 	const steer = defineTool({
 		name: "steer_team_lead",
 		description: "Send one steer to a team lead. The steer gate decides first, and a steer that it does not allow is not sent.",
@@ -49,6 +50,7 @@ export function oversightTools(d: { start: StartTeamLeadDeps["start"]; memory: P
 				route: d.steering,
 				harness,
 				ports: d.ports,
+				session: d.codingHarness.session,
 				now: d.now,
 				onDecided: (decision) => {
 					decided.push(decision);
@@ -75,7 +77,7 @@ export function oversightTools(d: { start: StartTeamLeadDeps["start"]; memory: P
 			return { output: text(quoteTranscriptLines(childId, lines.map(d.redact)) + (truncated ? "\n(The result is cut at maxBytes.)" : "")) };
 		},
 	});
-	const inspect = inspectWorkspaceTool({ refs: d.memory.refs, ports: d.ports, inspectorModel: d.inspectorModel, redact: d.redact, ...(d.launch === undefined ? {} : { launch: d.launch }) });
+	const inspect = inspectWorkspaceTool({ refs: d.memory.refs, ports: d.ports, codingHarness: d.codingHarness, inspectorModel: d.inspectorModel, redact: d.redact, ...(d.launch === undefined ? {} : { launch: d.launch }) });
 	const start = startTeamLeadTool({ start: d.start, harness: d.harness, now: d.now });
 	const post = boardPostTool({ board: d.board, gate: (args) => boardPostGate(args, d.memory.state(), d.policy?.current()), harness: d.harness, state: d.memory.state, notifier: d.notifier, now: d.now, redact: d.redact });
 	return defineExtension({ name: "team-lead-oversight", tools: [steer, transcript, inspect, start, post, restartTeamLeadTool({ route: d.route, known: (childId) => d.memory.refs.has(childId) })] });

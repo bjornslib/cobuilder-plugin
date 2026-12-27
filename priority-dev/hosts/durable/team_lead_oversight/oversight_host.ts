@@ -9,6 +9,8 @@ import { type AttentionItem } from "../attention_notification/attention_item.ts"
 import type { Notifier } from "../attention_notification/attention_notifier.ts";
 import type { BoardSteer } from "../board_wake/lead_steers/send_lead_steer.ts";
 import { boardWake, type WakeOptions } from "../board_wake/board_wake.ts";
+import type { CodingHarnessAdapter } from "../coding_harness/coding_harness.ts";
+import { piHarness } from "../coding_harness/pi/pi_harness.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
 import { modelRef, realModels } from "../conversation_host/orchestrator_model.ts";
 import { settleEarlierPresses } from "../orchestrator_board/press_held_post.ts";
@@ -67,6 +69,8 @@ export type OversightHostOptions = {
 	route: TeamLeadRoute;
 	/** Runs `priority read` and `cat` on the machine of the team leads. */
 	ports: ProcessPort;
+	/** The coding harness that reads the session files and starts the inspector. Omitted: Pi. */
+	codingHarness?: CodingHarnessAdapter;
 	notifier: Notifier;
 	/** The gate that decides each steer. Omitted: `steerGate`, which calls evaluate with `policy.current()`. */
 	gate?: SteerDeps["gate"];
@@ -109,7 +113,7 @@ export type OversightHost = {
 	/** The team leads that this host started, in start order. */
 	teamLeads(): StartedTeamLead[];
 	/** What a steer of the engineer's press needs besides the harness: the state, the route, the ports, and the clock of this host. */
-	steering: Pick<SteerDeps, "state" | "route" | "ports" | "now">;
+	steering: Pick<SteerDeps, "state" | "route" | "ports" | "now" | "session">;
 	/** The task that posts a held board post that the engineer allowed. */
 	boardPress: HeldPostPressTask;
 	/** Each secret value that the host holds becomes its marker. The web page and Telegram apply it to each text that they show or send. */
@@ -133,6 +137,7 @@ function teamLeadMemory(): Memory {
  */
 export async function startOversightHost(options: OversightHostOptions): Promise<OversightHost> {
 	const { route, ports } = options;
+	const codingHarness = options.codingHarness ?? piHarness;
 	const now = options.now ?? Date.now;
 	const observe = options.observe ?? (() => {});
 	const memory = teamLeadMemory();
@@ -208,6 +213,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		inspectorModel: options.inspectorModel ?? DEFAULT_MODELS.inspector,
 		...(options.secrets?.launch === undefined ? {} : { launch: options.secrets.launch }),
 		harness: currentHarness,
+		codingHarness,
 	});
 	if (options.secrets !== undefined) await learnWholeVault(ports, { vaultDir: options.secrets.vaultDir, envFile: options.secrets.launch?.envFile, redactor: options.secrets.redactor });
 	const registry = createRegistry();
@@ -241,7 +247,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		const ref = memory.refs.get(childId);
 		if (ref === undefined) throw new Error(`No transcript ref for team lead ${childId}`);
 		// The held steers of this lead are decided after its read, also a failed one.
-		const reading = await waiting.read(childId, () => readStop(ports, ref, childId)).finally(wake.leadRead);
+		const reading = await waiting.read(childId, () => readStop(ports, ref, childId, codingHarness.session)).finally(wake.leadRead);
 		memory.newest.set(childId, reading);
 		const lead = memory.started.get(childId);
 		if (lead !== undefined) lead.lastStopAt = now();
@@ -261,7 +267,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		startTeamLead,
 		leadName: (childId: string) => memory.names.get(childId),
 		teamLeads: () => [...memory.started.values()].map((lead) => ({ ...lead, ...(memory.newest.has(lead.childId) ? { newest: memory.newest.get(lead.childId) } : {}) })),
-		steering: { state: memory.state, route: waiting, ports, now },
+		steering: { state: memory.state, route: waiting, ports, now, session: codingHarness.session },
 		boardPress,
 		redact,
 	};

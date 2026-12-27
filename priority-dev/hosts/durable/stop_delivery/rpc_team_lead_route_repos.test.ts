@@ -1,17 +1,13 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ProcessPort } from "../../../core/host_ports.ts";
-import { fakeEnv, opened, resetOpened } from "../../../probes/remote_coding/test_support/fake_open_process.ts";
+import { beforeEach, describe, expect, it } from "vitest";
+import { fakeOpenProcess, opened, resetOpened } from "../../../probes/remote_coding/test_support/fake_open_process.ts";
+import type { TeamLeadMachine } from "../team_lead_machine/team_lead_machine.ts";
+import { fakeTeamLeadMachine } from "../test_support/fake_team_lead_machine.ts";
 import { loadCreateRpcTeamLeadRoute } from "../test_support/stop_delivery_modules.ts";
 import { loadSandboxedTeamLeadArgv } from "../test_support/team_lead_sandbox_modules.ts";
 
 // Slice 27, A job starts from a repo: a goal that names `repo:owner/name` gets the shared mirror of that repo, and a worktree on `pl/<childId>`
-// in its work folder. The git commands run as the sandboxed argv of repoGitArgv, through a fake port, before pi starts. pi-env `openProcess` is a
-// fake: no program starts.
-vi.mock("@earendil-works/pi-env", async (importOriginal) => {
-	const actual = await importOriginal<typeof import("@earendil-works/pi-env")>();
-	const { fakeOpenProcess } = await import("../../../probes/remote_coding/test_support/fake_open_process.ts");
-	return { ...actual, openProcess: fakeOpenProcess };
-});
+// in its work folder. The git commands run as the sandboxed argv of repoGitArgv, through a fake machine, before pi starts. The machine's `open`
+// is a fake: no program starts.
 
 const JOBS = "/teamspace/studios/this_studio/priority-dev-vision/jobs";
 const REPOS = "/teamspace/studios/this_studio/priority-dev-vision/repos";
@@ -33,10 +29,12 @@ beforeEach(() => {
 	existing = new Set();
 });
 
-/** The machine of the team lead for git. A clone makes the mirror, `symbolic-ref` names the default branch `main`, and a clone with another code fails. */
-function gitPort(clone: { exitCode: number; stderr: string } = { exitCode: 0, stderr: "" }): ProcessPort {
-	return {
-		async run(argv) {
+/** The machine of the team lead. A `test -e` answers from `existing` and is no event. A clone makes the mirror, `symbolic-ref` names the default branch `main`, and a clone with another code fails. */
+function machineWith(clone: { exitCode: number; stderr: string } = { exitCode: 0, stderr: "" }): TeamLeadMachine {
+	return fakeTeamLeadMachine("/work/box", {}, fakeOpenProcess, false, {
+		run: async (argv) => {
+			if (argv[0] === "cat") return undefined;
+			if (argv[0] === "test") return { exitCode: existing.has(argv.at(-1) ?? "") ? 0 : 1, stdout: "", stderr: "" };
 			events.push({ kind: "git", argv: [...argv], processesOpened: opened.calls.length });
 			if (argv.includes("clone")) {
 				if (clone.exitCode === 0) existing.add(MIRROR);
@@ -45,30 +43,23 @@ function gitPort(clone: { exitCode: number; stderr: string } = { exitCode: 0, st
 			if (argv.includes("symbolic-ref")) return { exitCode: 0, stdout: "main\n", stderr: "" };
 			return { exitCode: 0, stdout: "", stderr: "" };
 		},
-	};
+		makeFolder: async (path) => {
+			events.push({ kind: "mkdir", path });
+		},
+	});
 }
-
-const reposWith = (clone?: { exitCode: number; stderr: string }) => ({ reposRoot: REPOS, ports: gitPort(clone), exists: async (path: string) => existing.has(path) });
 const gitCalls = () => events.filter((event): event is Extract<Event, { kind: "git" }> => event.kind === "git");
 const gitWith = (word: string) => gitCalls().filter((event) => event.argv.includes(word));
 
-/** A route with the jobs root, the sandbox, and a repos setting, unless `options` replaces one of them. */
-async function build(options: Record<string, unknown> = {}) {
+/** A route with the jobs root, the sandbox, and a repos setting, unless `options` replaces one of them. `clone` is the answer of the clone. */
+async function build(options: Record<string, unknown> = {}, clone?: { exitCode: number; stderr: string }) {
 	const createRpcTeamLeadRoute = await loadCreateRpcTeamLeadRoute();
-	const { env: bare } = fakeEnv("/work/box");
-	const env = {
-		...bare,
-		createDir: async (path: string) => {
-			events.push({ kind: "mkdir", path });
-		},
-	};
 	return createRpcTeamLeadRoute({
-		env,
+		machine: machineWith(clone),
 		sessionDir: SESSION_DIR,
-		leafId: async () => "leaf-1",
 		jobsRoot: JOBS,
 		launch: { ...LAUNCH, sandbox: SANDBOX },
-		repos: reposWith(),
+		repos: { reposRoot: REPOS },
 		...options,
 	} as unknown as Parameters<typeof createRpcTeamLeadRoute>[0]);
 }
@@ -140,7 +131,7 @@ describe("a goal that names a repo", () => {
 	});
 
 	it("throws when the clone fails, names the repo, and starts no team lead", async () => {
-		const route = await build({ repos: reposWith({ exitCode: 128, stderr: "fatal: repository not found" }) });
+		const route = await build({}, { exitCode: 128, stderr: "fatal: repository not found" });
 		await expect(route.start(TASK)).rejects.toThrow(/acme\/app/);
 		expect(opened.calls).toHaveLength(0);
 	});

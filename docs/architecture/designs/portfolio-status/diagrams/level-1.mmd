@@ -1,0 +1,60 @@
+%% ADR-0055 proposal. No pull request exists. No code exists. Every element marked proposed is a prediction.
+%% No script and no adapter has an edge to GitHub. Only the session runs gh, and it writes the evidence file. The integration command runs local git only.
+%% The viewer page reads the index only. build_index.py stays the only writer of the index.
+C4Container
+    title Portfolio status - one report over the member programs of a build
+
+    Person(reader, "Reader", "Asks for the status of a portfolio and reads the page")
+    Container(session, "Session", "Claude Code", "Runs the procedure shared/portfolio-report.md - proposed. It runs gh and the integration command, and writes the evidence file")
+    System_Ext(github, "GitHub", "Merged pull requests, read only through gh")
+    System_Ext(localgit, "Local git", "Branch refs of the integration branch, read with git for-each-ref only")
+
+    Container_Boundary(browser, "Browser: the viewer shell") {
+        Container(page, "Portfolio page, #/portfolio - proposed", "React", "Shows the outcome, the evidence line, the member table, the epic rows, and the drift lines. It computes no status")
+        Container(board, "Scoped board, #/board - proposed", "React, shell/board/ and src/data/", "The Kanban board of ADR-0050 gains a portfolio scope. Key portfolio=NAME shows all epics of the members as cards in status columns, each tagged with its member, with the slices under each epic. Key member=PROGRAM narrows it to one member. It reads only the portfolio rows of the index and computes no status")
+    }
+
+    Container_Boundary(shared, "shared/ - the scripts that build the bundle and read state") {
+        Container(build, "build_index.py", "Python, uv run", "Calls the fold and writes the index. It writes a warning, and does not refuse, when the tracker is unreadable")
+        Container(decl, "portfolio.py - proposed", "Python", "Reads the portfolio file and checks it. It stops a build on an authored error")
+        Container(fold, "portfolio_report.py - proposed", "Python, uv run", "The fold. It counts each epic and slice once and labels each figure. It prints the text report and never calls gh")
+        Container(cli, "tracker.py", "Python CLI", "The doctor command gains the key store, with exit 0")
+        Container(port, "tracker_port/ and the beads adapter", "Python", "Reads the program, epic, and slice records. The files adapter reads the plan tables for structure")
+        Container(hours, "slice_hours.py", "Python", "Reads human hours and AI hours from the slice reports")
+    }
+
+    Container_Boundary(authored, "docs/ - authored source") {
+        Container(pfile, "portfolio.json - proposed", "JSON", "docs/architecture/portfolios/NAME/portfolio.json. Lists the member programs and holds no state")
+        Container(plans, "Plans and slice reports", "Markdown", "docs/plans tables and the slice reports. A State cell only raises a drift flag")
+    }
+
+    Container_Boundary(derived, "Derived files - git ignores or rebuilds them") {
+        ContainerDb(evidence, "merged-pull-requests.json - proposed", "JSON", ".cobuilder/merged-pull-requests.json. Holds merged pull requests (number, head branch, merge date) and the integration section of merged branch refs. Written by the session from gh and local git, with a fetched date")
+        ContainerDb(index, "data/index.json", "JSON", "Gains the portfolio entity and joins.epic_status for each epic that a portfolio counts. INDEX_SCHEMA_VERSION becomes 1.7")
+    }
+
+    ContainerDb(store, "Tracker store - may be missing", "bd and Dolt", "Program stage, epic state, and slice state")
+
+    Rel(reader, session, "Asks what the status is", "chat")
+    Rel(reader, page, "Opens", "hash address")
+    Rel(session, github, "Runs gh pr list --state merged", "gh CLI")
+    Rel(session, localgit, "Runs git for-each-ref --merged on the integration branch", "git CLI")
+    Rel(session, evidence, "Writes", "fs write")
+    Rel(session, cli, "Runs doctor", "command")
+    Rel(session, build, "Runs", "command")
+    Rel(session, fold, "Runs", "command")
+    Rel(build, fold, "Calls", "Python import")
+    Rel(fold, decl, "Calls", "Python import")
+    Rel(decl, pfile, "Reads", "fs read")
+    Rel(fold, port, "Reads the snapshot through", "reader.snapshot")
+    Rel(fold, evidence, "Reads", "fs read")
+    Rel(fold, hours, "Reads hours through", "Python import")
+    Rel(hours, plans, "Reads the slice reports", "fs read")
+    Rel(cli, port, "Calls", "adapter call")
+    Rel(port, store, "Reads", "bd read")
+    Rel(port, plans, "Reads the plan tables", "fs read")
+    Rel(build, index, "Writes the index and the fold epic state in joins.epic_status", "fs write")
+    Rel(page, index, "Reads", "fetch or inline global")
+    Rel(reader, board, "Opens the board with portfolio=NAME", "hash address")
+    Rel(page, board, "Links to", "hash address")
+    Rel(board, index, "Reads the portfolio rows through src/data/", "fetch or inline global")

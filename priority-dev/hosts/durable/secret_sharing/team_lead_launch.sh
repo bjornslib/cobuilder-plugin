@@ -1,18 +1,19 @@
-# Start pi (or git) with only the named vault files and the named model key variables in its environment.
-# Arguments: vaultDir envFile piPath secretCount keyCount sandboxMode extensionFile extensionText, mode settings, then secret names, key names, and pi arguments.
-# An extensionFile that is not empty gets extensionText before pi starts.
+# Start the coding harness (or git) with only the named vault files and the named model key variables in its environment.
+# Arguments: vaultDir envFile program secretCount keyCount sandboxMode extensionFile extensionText agentVariable, mode settings, then secret names, key names, and program arguments.
+# An extensionFile that is not empty gets extensionText before the program starts.
 # A team lead with the extension (modes 0 and 1) gets the provider model keys through a pipe on fd 3, not through its environment.
-# Modes: 0 pi, 1 team lead in bubblewrap, 2 inspector in bubblewrap, 3 pi in a folder, 4 git in bubblewrap (only its writable folders and its work folder).
+# Modes: 0 harness, 1 team lead in bubblewrap, 2 inspector in bubblewrap, 3 harness in a folder, 4 git in bubblewrap (only its writable folders and its work folder).
 set -eu
 vault=$1
 envfile=$2
-pi=$3
+program=$3
 secret_count=$4
 key_count=$5
 sandbox_mode=$6
 extension_file=$7
 extension_text=$8
-shift 8
+agent_var=$9
+shift 9
 if [ "$sandbox_mode" = 3 ]; then
   folder=$1
   shift
@@ -45,7 +46,7 @@ if [ "$sandbox_mode" = 1 ] || [ "$sandbox_mode" = 2 ] || [ "$sandbox_mode" = 4 ]
   session=$5
   if [ "$sandbox_mode" = 2 ]; then
     folder=$work
-    agent=${TMPDIR:-/tmp}/pi-inspector-$$.agent
+    agent=${TMPDIR:-/tmp}/inspector-$$.agent
   fi
   shift 5
 fi
@@ -147,11 +148,11 @@ install_extension() {
 
 if [ "$sandbox_mode" = 0 ]; then
   install_extension
-  exec "$pi" "$@"
+  exec "$program" "$@"
 fi
 if [ "$sandbox_mode" = 3 ]; then
   cd "$folder"
-  exec "$pi" "$@"
+  exec "$program" "$@"
 fi
 # git_credentials: git takes its credential from a helper that reads GH_TOKEN, and it never prompts.
 git_credentials() {
@@ -181,7 +182,7 @@ for path in ${writable[@]+"${writable[@]}"}; do
   bwrap_args+=(--bind "$path" "$path")
 done
 if [ "$sandbox_mode" = 4 ]; then
-  exec "${bwrap_args[@]}" --bind "$work" "$work" --remount-ro / --setenv HOME "$work" --chdir "$work" --unshare-pid --die-with-parent -- "$pi" "$@"
+  exec "${bwrap_args[@]}" --bind "$work" "$work" --remount-ro / --setenv HOME "$work" --chdir "$work" --unshare-pid --die-with-parent -- "$program" "$@"
 fi
 
 if [ -L "$agent" ]; then rm -f "$agent"; fi
@@ -199,5 +200,5 @@ if [ "$sandbox_mode" = 1 ]; then
 else
   bwrap_args+=(--ro-bind "$work" "$work" --bind "$agent" "$agent")
 fi
-bwrap_args+=(--remount-ro / --setenv HOME "$work" --setenv PI_CODING_AGENT_DIR "$agent" --chdir "$work" --unshare-pid --die-with-parent -- bash -c '. "$1/nvm.sh"; shift; exec "$@"' inner "$nvm" "$pi" "$@")
+bwrap_args+=(--remount-ro / --setenv HOME "$work" --setenv "$agent_var" "$agent" --chdir "$work" --unshare-pid --die-with-parent -- bash -c '. "$1/nvm.sh"; shift; exec "$@"' inner "$nvm" "$program" "$@")
 exec "${bwrap_args[@]}"

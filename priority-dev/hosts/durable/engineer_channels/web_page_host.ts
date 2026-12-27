@@ -1,11 +1,12 @@
 // The runnable web page: the oversight host of route R2a and the gateway in front of it, on this machine.
-// Usage: node web_page_host.ts --store <file> [--policy <file>] [--port 62600] [--model <provider/model>] [--inspector-model <provider/model>] [--team-leads lightning] [--team-lead-task <text>] [--telegram-allow <id,id>] [--telegram-all-jobs <username>]
+// Usage: node web_page_host.ts --store <file> [--policy <file>] [--port 62600] [--model <provider/model>] [--inspector-model <provider/model>] [--team-leads local|ssh:<name>] [--home <absolute path>] [--team-lead-task <text>] [--telegram-allow <id,id>] [--telegram-all-jobs <username>]
 // Models: model_settings/host_models.ts. For each, the flag (--model, --inspector-model, --pi-arg=--provider/--model for the team lead) wins over the
 // PRIORITY_..._MODEL variable of this machine, which wins over that variable in the .env of the machine of the team leads, which wins over the default.
-// Env: OPENROUTER_API_KEY (the orchestrator model, when its provider is openrouter), WEB_PAGE_TOKEN (the page token; a random one when unset), PROBE_MACHINE and PROBE_MACHINE_USER
-// (the ssh name and user of the machine of the team lead, default lightning). With --team-leads lightning, the host has the route to that machine,
-// and the orchestrator starts a team lead there as `pi --mode rpc` (the way probes/route_choice/route_trial_probe.ts starts it) for a goal of the page.
-// --team-lead-task implies the route and starts one team lead with the task. With neither, the host runs with no team lead.
+// Env: OPENROUTER_API_KEY (the orchestrator model, when its provider is openrouter), WEB_PAGE_TOKEN (the page token; a random one when unset).
+// --team-leads local runs the team leads on this machine (it needs --sandbox); --team-leads ssh:<name> runs them on that ssh host, with the known hosts of
+// team_lead_machine/known_hosts. The orchestrator starts a team lead there as `pi --mode rpc` for a goal of the page.
+// --home <absolute path on the team lead machine> is the priority-dev-vision folder there, and its .env is the default --env-file.
+// --team-lead-task needs --team-leads and starts one team lead with the task. With neither, the host runs with no team lead.
 // --vault-dir <absolute path on the team lead machine> (it needs --team-leads and --pi-path) turns on secrets by name: a goal or steer that holds secret:NAME
 // starts the team lead with only the vault file NAME and the model key variables of --model-key-env <NAME,NAME> (default OPENROUTER_API_KEY), read from the .env
 // of that machine (--env-file <absolute path>, default the .env beside the vault folder), and the host redacts each value from everything that it shows.
@@ -43,13 +44,13 @@ register(
 const DEFAULT_PORT = 62600;
 const CORE_POLICY_FILE = fileURLToPath(new URL("../../../core/policy_execution/priority-policy.json", import.meta.url));
 const USAGE =
-	"usage: node web_page_host.ts --store <file> [--policy <file>] [--port 62600] [--model <provider/model>] [--inspector-model <provider/model>] [--team-leads lightning] [--team-lead-task <text>] [--telegram-allow <id,id>] [--telegram-all-jobs <username>]";
+	"usage: node web_page_host.ts --store <file> [--policy <file>] [--port 62600] [--model <provider/model>] [--inspector-model <provider/model>] [--team-leads local|ssh:<name>] [--home <absolute path>] [--team-lead-task <text>] [--telegram-allow <id,id>] [--telegram-all-jobs <username>]";
 
 /** The route and the port of a host with no team lead: nothing starts, and nothing runs on another machine. */
 const NO_TEAM_LEAD: { route: TeamLeadRoute; ports: ProcessPort } = {
 	route: {
 		start: async () => {
-			throw new Error("This host has no team lead route: start it with --team-leads lightning");
+			throw new Error("This host has no team lead route: start it with --team-leads local or ssh:<name>");
 		},
 		onStop: () => {},
 		steer: async () => "refused",
@@ -62,35 +63,43 @@ const NO_TEAM_LEAD: { route: TeamLeadRoute; ports: ProcessPort } = {
 	},
 };
 
-type TeamLeadSetting = { launch?: LaunchOptions; envFile?: string; jobsRoot?: string; reposRoot?: string; flags: Partial<HostModels> };
+type TeamLeadSetting = { teamLeads: "local" | `ssh:${string}`; home?: string; launch?: LaunchOptions; envFile?: string; jobsRoot?: string; reposRoot?: string; flags: Partial<HostModels> };
 
-/** The route R2a on the machine of the team leads: Pi over ssh, and `priority read` from the copy of priority-dev on that machine. */
-async function lightningTeamLeads(o: TeamLeadSetting): Promise<{ route: TeamLeadRoute; ports: ProcessPort; models: HostModels }> {
+/** The route R2a on the machine of the team leads (this machine, or an ssh host): Pi, and `priority read` from the copy of priority-dev on that machine. */
+async function teamLeadsOn(o: TeamLeadSetting): Promise<{ route: TeamLeadRoute; ports: ProcessPort; models: HostModels }> {
 	const { jobsRoot, reposRoot } = o;
-	const [{ remoteEnv }, { secondMachinePort }, { newestLeafId }, { createRpcTeamLeadRoute, DEFAULT_SESSION_DIR }, { stopReaderWrap }, { machineModelSettings, resolveHostModels, teamLeadModel, teamLeadPiArgs }] = await Promise.all([
-		import("../../../probes/remote_coding/durable_lead_remote_tools.ts"),
-		import("../../../probes/route_choice/second_machine_port.ts"),
-		import("../stop_delivery/child_reading.ts"),
+	const [{ machineOver, localConnection, sshConnectionTo }, { createRpcTeamLeadRoute, DEFAULT_SESSION_DIR }, { stopReaderWrap }, { machineModelSettings, resolveHostModels, teamLeadModel }, { piHarness }] = await Promise.all([
+		import("../team_lead_machine/team_lead_machine.ts"),
 		import("../stop_delivery/rpc_team_lead_route.ts"),
 		import("../stop_delivery/stop_reader_launch.ts"),
 		import("../model_settings/host_models.ts"),
+		import("../coding_harness/pi/pi_harness.ts"),
 	]);
-	const env = remoteEnv({ host: process.env.PROBE_MACHINE ?? "lightning", user: process.env.PROBE_MACHINE_USER ?? "s_01k9xgh7h66t2p78ew1t90t100" });
-	for (const dir of [env.cwd, DEFAULT_SESSION_DIR]) await env.createDir(dir, { recursive: true }, BACKGROUND_CONTEXT);
-	const models = resolveHostModels({ flags: o.flags, env: process.env, machine: await machineModelSettings(secondMachinePort(env), o.envFile) });
-	const ports = secondMachinePort(env, stopReaderWrap(models.stopReader, o.envFile));
-	const piArgs = teamLeadPiArgs(models.teamLead, o.launch?.piArgs ?? []);
-	const launch = o.launch === undefined ? undefined : { ...o.launch, piArgs };
+	const connection = o.teamLeads === "local"
+		? localConnection({ home: process.env.HOME as string, path: process.env.PATH as string, locale: process.env.LANG ?? "C.UTF-8" })
+		: sshConnectionTo({ host: o.teamLeads.slice("ssh:".length), knownHostsFile: fileURLToPath(new URL("../team_lead_machine/known_hosts", import.meta.url)) });
+	const plain = machineOver(connection, "/tmp/priority-dev-remote-coding");
+	for (const dir of [plain.folder, DEFAULT_SESSION_DIR]) await plain.makeFolder(dir);
+	const models = resolveHostModels({ flags: o.flags, env: process.env, machine: await machineModelSettings(plain.ports, o.envFile, o.home) });
+	const machine = machineOver(connection, plain.folder, stopReaderWrap(models.stopReader, o.envFile, o.home));
 	const route = createRpcTeamLeadRoute({
-		env,
+		machine,
 		sessionDir: DEFAULT_SESSION_DIR,
+		codingHarness: piHarness,
+		model: models.teamLead,
 		...(jobsRoot === undefined ? {} : { jobsRoot }),
-		leafId: (file) => newestLeafId(ports, file),
-		...(launch === undefined ? { piArgs } : { launch }),
-		...(reposRoot === undefined ? {} : { repos: { reposRoot, ports, exists: async (path: string) => (await ports.run(["test", "-e", path], { cwd: ".", timeoutMs: 60_000 })).exitCode === 0 } }),
+		...(o.launch === undefined ? {} : { launch: o.launch }),
+		...(reposRoot === undefined ? {} : { repos: { reposRoot } }),
 		onError: (error, childId) => console.error(`[route error] ${childId}: ${String(error).slice(0, 300)}`),
 	});
-	return { route, ports, models: { ...models, teamLead: teamLeadModel(models.teamLead, o.launch?.piArgs ?? []) } };
+	return { route, ports: machine.ports, models: { ...models, teamLead: teamLeadModel(models.teamLead, o.launch?.piArgs ?? []) } };
+}
+
+/** The value of `--team-leads`: `local`, `ssh:<name>` with a name, or undefined without the option. */
+function teamLeadsOf(value: string | undefined): TeamLeadSetting["teamLeads"] | undefined {
+	if (value === undefined || value === "local") return value;
+	if (/^ssh:.+$/.test(value)) return value as TeamLeadSetting["teamLeads"];
+	throw new Error(`--team-leads must be local or ssh:<name>, not ${value}`);
 }
 
 /** The Telegram user ids of `--telegram-allow <id,id>`, or undefined without the option. */
@@ -125,15 +134,16 @@ async function startTelegram(host: Pick<OversightHost, "harness" | "orchestrator
 
 async function main(): Promise<void> {
 	const { values } = parseArgs({
-		options: { store: { type: "string" }, policy: { type: "string" }, port: { type: "string" }, model: { type: "string" }, "inspector-model": { type: "string" }, "team-leads": { type: "string" }, "team-lead-task": { type: "string" }, "telegram-allow": { type: "string" }, "telegram-all-jobs": { type: "string" }, "vault-dir": { type: "string" }, "model-key-env": { type: "string" }, "env-file": { type: "string" }, "pi-path": { type: "string" }, "pi-arg": { type: "string", multiple: true }, sandbox: { type: "boolean" }, "jobs-root": { type: "string" }, "agent-template": { type: "string" }, "nvm-dir": { type: "string" }, "sandbox-ro": { type: "string", multiple: true }, "repos-root": { type: "string" } },
+		options: { store: { type: "string" }, policy: { type: "string" }, port: { type: "string" }, model: { type: "string" }, "inspector-model": { type: "string" }, "team-leads": { type: "string" }, "team-lead-task": { type: "string" }, "telegram-allow": { type: "string" }, "telegram-all-jobs": { type: "string" }, "vault-dir": { type: "string" }, "model-key-env": { type: "string" }, "env-file": { type: "string" }, "pi-path": { type: "string" }, "pi-arg": { type: "string", multiple: true }, sandbox: { type: "boolean" }, "jobs-root": { type: "string" }, "agent-template": { type: "string" }, "nvm-dir": { type: "string" }, "sandbox-ro": { type: "string", multiple: true }, "repos-root": { type: "string" }, home: { type: "string" } },
 	});
 	if (values.store === undefined) throw new Error(USAGE);
 	const telegramAllow = telegramAllowOf(values["telegram-allow"]);
 	const telegramSetting = telegramSettingOf(values["telegram-all-jobs"], telegramAllow);
 	const port = values.port === undefined ? DEFAULT_PORT : Number(values.port);
 	if (!Number.isInteger(port) || port < 0) throw new Error(`--port must be a whole number, not ${values.port}`);
-	if (values["team-leads"] !== undefined && values["team-leads"] !== "lightning") throw new Error(`--team-leads must be lightning, not ${values["team-leads"]}`);
+	const teamLeadsFlag = teamLeadsOf(values["team-leads"]);
 	const task = values["team-lead-task"];
+	if (task !== undefined && teamLeadsFlag === undefined) throw new Error("--team-lead-task needs --team-leads");
 	const vaultDir = values["vault-dir"];
 	const sandboxEnabled = values.sandbox === true;
 	const jobsRoot = values["jobs-root"];
@@ -141,7 +151,8 @@ async function main(): Promise<void> {
 	const nvmDir = values["nvm-dir"];
 	const sandboxReadOnly = values["sandbox-ro"] ?? [];
 	const reposRoot = values["repos-root"];
-	for (const [option, paths] of [["--jobs-root", jobsRoot === undefined ? [] : [jobsRoot]], ["--agent-template", agentTemplateDir === undefined ? [] : [agentTemplateDir]], ["--nvm-dir", nvmDir === undefined ? [] : [nvmDir]], ["--sandbox-ro", sandboxReadOnly], ["--repos-root", reposRoot === undefined ? [] : [reposRoot]]] as const) {
+	const home = values.home;
+	for (const [option, paths] of [["--jobs-root", jobsRoot === undefined ? [] : [jobsRoot]], ["--agent-template", agentTemplateDir === undefined ? [] : [agentTemplateDir]], ["--nvm-dir", nvmDir === undefined ? [] : [nvmDir]], ["--sandbox-ro", sandboxReadOnly], ["--repos-root", reposRoot === undefined ? [] : [reposRoot]], ["--home", home === undefined ? [] : [home]]] as const) {
 		for (const path of paths) if (!path.startsWith("/")) throw new Error(`${option} must be an absolute path, not ${path}`);
 	}
 	if (sandboxEnabled && jobsRoot === undefined) throw new Error("--sandbox needs --jobs-root");
@@ -151,16 +162,17 @@ async function main(): Promise<void> {
 	if (reposRoot !== undefined && !sandboxEnabled) throw new Error("--repos-root needs --sandbox: git runs only inside a sandbox");
 	if (vaultDir !== undefined && (values["pi-path"] === undefined || !vaultDir.startsWith("/"))) throw new Error("--vault-dir must be an absolute path, and it needs --pi-path");
 	const modelKeyEnv = (values["model-key-env"] ?? "OPENROUTER_API_KEY").split(",").map((name) => name.trim());
-	const envFile = values["env-file"] ?? (vaultDir === undefined ? undefined : posix.join(posix.dirname(vaultDir), ".env"));
+	const envFile = values["env-file"] ?? (home !== undefined ? posix.join(home, ".env") : vaultDir === undefined ? undefined : posix.join(posix.dirname(vaultDir), ".env"));
 	const launch = vaultDir === undefined ? undefined : {
 		vaultDir, modelKeyEnv, envFile, piPath: values["pi-path"], piArgs: values["pi-arg"],
 		...(sandboxEnabled ? { sandbox: { readOnly: sandboxReadOnly, nvmDir: nvmDir as string, agentTemplateDir: agentTemplateDir as string } } : {}),
 	};
 	const { resolveHostModels } = await import("../model_settings/host_models.ts");
 	const flags = { orchestrator: values.model, inspector: values["inspector-model"] };
-	const teamLeads = task === undefined && values["team-leads"] === undefined
+	if (teamLeadsFlag === "local" && !sandboxEnabled) throw new Error("--team-leads local needs --sandbox");
+	const teamLeads = teamLeadsFlag === undefined
 		? { ...NO_TEAM_LEAD, models: resolveHostModels({ flags, env: process.env }) }
-		: await lightningTeamLeads({ launch, envFile, jobsRoot, reposRoot, flags });
+		: await teamLeadsOn({ teamLeads: teamLeadsFlag, home, launch, envFile, jobsRoot, reposRoot, flags });
 	const { route, ports, models } = teamLeads;
 	console.log(`models: ${Object.entries(models).map(([use, model]) => `${use}=${model}`).join(" ")}`);
 	const [{ startOversightHost }, { serveWebPage }, { openPolicySource }, { createRedactor, DEFAULT_KEY_NAMES }] = await Promise.all([

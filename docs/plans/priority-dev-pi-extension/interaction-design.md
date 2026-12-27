@@ -61,7 +61,7 @@ Durable orchestrator, which has no terminal surface.
    2026-12-04, slice 24).
 4. **Nothing sends without a press, and a press on stale content does
    nothing.** Send and Edit act only on the newest reading, and only while no
-   newer reading runs (ADR-0051).
+   newer reading runs (ADR-0063).
 5. **Degrade by surface, never by behaviour.** When a host cannot draw the
    overlay, the same readings, marks, and draft reach the person through
    widgets and dialogs. No mode drops a reading in silence.

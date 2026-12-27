@@ -16,16 +16,16 @@
     "constraint_introduced": "An orchestrator post passes the steer gate, and so does each send to a team lead. A team lead's post passes the bridge checks. A team lead's post enters the host as quoted data in wake inputs and bridge results, and the orchestrator's native read returns raw text. The bridge answers through the RPC pipe of one team lead and adds nothing to the sandbox.",
     "evidence": [
       "ADR-0054",
-      "ADR-0055"
+      "ADR-0064"
     ]
   },
   "pattern": {
     "verdict": "new-valuable",
-    "answer": "New. No code in the repo gives a Pi session access to a Durable tool. It reuses the gated send path of ADR-0054, the policy file of ADR-0055, and the RPC route R2a.",
+    "answer": "New. No code in the repo gives a Pi session access to a Durable tool. It reuses the gated send path of ADR-0054, the policy file of ADR-0064, and the RPC route R2a.",
     "duplicates": [],
     "evidence": [
       "ADR-0054",
-      "ADR-0055"
+      "ADR-0064"
     ]
   },
   "findings": [
@@ -65,7 +65,7 @@
       "kind": "prediction",
       "severity": "note",
       "claim": "Each board call is one Durable turn, so a team lead that posts often grows the store and wakes the orchestrator often.",
-      "evidence": "ADR-0055",
+      "evidence": "ADR-0064",
       "district": "scripts",
       "suggestion": "Join posts that arrive within five seconds, and set a daily cap on wake inputs."
     },

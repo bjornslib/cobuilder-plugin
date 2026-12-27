@@ -1,0 +1,102 @@
+import type {
+  CodingHarnessAdapter,
+  HarnessCommand,
+  LeadSignal,
+  LeadStart,
+  SessionReader,
+} from "../coding_harness/coding_harness.ts";
+import type { BoardArgs, BridgeResult } from "../team_lead_board/team_lead_board_contract.ts";
+
+type SessionEntry = { id: string; role: string; text: string };
+
+export function scriptedSession(
+  cwd: string,
+  entries: { id: string; role: string; text: string }[],
+): string {
+  const lines = [`H|${cwd}`, ...entries.map((e) => `E|${e.id}|${e.role}|${JSON.stringify(e.text)}`)];
+  return `${lines.join("\n")}\n`;
+}
+
+function parseEntries(text: string): SessionEntry[] {
+  const entries: SessionEntry[] = [];
+  for (const line of text.split("\n")) {
+    if (!line.startsWith("E|")) continue;
+    const idEnd = line.indexOf("|", 2);
+    const roleEnd = line.indexOf("|", idEnd + 1);
+    entries.push({
+      id: line.slice(2, idEnd),
+      role: line.slice(idEnd + 1, roleEnd),
+      text: JSON.parse(line.slice(roleEnd + 1)) as string,
+    });
+  }
+  return entries;
+}
+
+const session: SessionReader = {
+  newestLeafId(text) {
+    const entries = parseEntries(text);
+    return entries.length ? entries[entries.length - 1].id : undefined;
+  },
+  lastResponse(text) {
+    const assistant = parseEntries(text).filter((e) => e.role === "assistant");
+    return assistant.length ? assistant[assistant.length - 1].text : "";
+  },
+  holdsSteer(text, afterLeafId, steer) {
+    const entries = parseEntries(text);
+    const index = entries.findIndex((e) => e.id === afterLeafId);
+    if (index < 0) return undefined;
+    return entries.slice(index + 1).some((e) => e.role === "user" && e.text === steer);
+  },
+  workFolder(header) {
+    const line = header.split("\n")[0];
+    return line.startsWith("H|") ? line.slice(2) : undefined;
+  },
+};
+
+export const scriptedHarness: CodingHarnessAdapter = {
+  program: "scripted-lead",
+  agentDirVariable: "SCRIPTED_HOME",
+  sessionFile(sessionDir: string, childId: string): string {
+    return `${sessionDir}/${childId}.log`;
+  },
+  leadCommand(start: LeadStart): HarnessCommand {
+    return {
+      args: ["serve", "--log", start.sessionFile, ...start.extraArgs],
+      files: start.board ? [{ path: `${start.agentDir}/plugins/board.js`, text: "// board" }] : [],
+    };
+  },
+  inspectorArgs(question: string, model: string): string[] {
+    return ["ask", question, "--as", model];
+  },
+  signalOf(line: string): LeadSignal | undefined {
+    switch (line) {
+      case "BUSY":
+        return { kind: "run_started" };
+      case "IDLE":
+        return { kind: "stopped" };
+      case "STEER-OK":
+        return { kind: "steer_answered", answer: "queued" };
+      case "STEER-NO":
+        return { kind: "steer_answered", answer: "refused" };
+    }
+    const match = /^ASK (\S+) (.*)$/.exec(line);
+    if (!match) return undefined;
+    let args: BoardArgs | undefined;
+    try {
+      args = JSON.parse(match[2]) as BoardArgs;
+    } catch {
+      args = undefined;
+    }
+    return { kind: "board_call", callId: match[1], args };
+  },
+  taskLine(text: string): string {
+    return `TASK ${JSON.stringify(text)}\n`;
+  },
+  steerLine(text: string): string {
+    return `NUDGE ${JSON.stringify(text)}\n`;
+  },
+  boardAnswerLine(callId: string, result: BridgeResult): string {
+    return `ANSWER ${callId} ${JSON.stringify(result)}\n`;
+  },
+  session,
+};

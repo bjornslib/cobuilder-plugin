@@ -1,0 +1,22 @@
+{
+  "name": "awams-pov",
+  "title": "AWAMS proof of value",
+  "outcome": "The AWAMS proof of value runs from intake to the board.",
+  "integration_branch": "claude/sn-pov-build",
+  "members": [
+    {
+      "program": "sn-pov",
+      "slice_branch": "claude/sn-w3-n{n}"
+    },
+    {
+      "program": "paca"
+    },
+    {
+      "program": "sn-board",
+      "counts_as": "sn-pov/E4"
+    },
+    {
+      "program": "sn-spike"
+    }
+  ]
+}

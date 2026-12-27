@@ -19,7 +19,7 @@ afterEach(async () => {
 	await rm(dir, { recursive: true, force: true });
 });
 
-const GOOD = ["--team-leads", "lightning", "--vault-dir", "/home/lightning/vault", "--pi-path", "/home/lightning/pi", "--sandbox", "--jobs-root", "/teamspace/jobs", "--agent-template", "/home/lightning/agent", "--nvm-dir", "/home/lightning/.nvm", "--sandbox-ro", "/home/lightning/pi-cli"];
+const GOOD = ["--team-leads", "ssh:no-machine.invalid", "--vault-dir", "/home/lightning/vault", "--pi-path", "/home/lightning/pi", "--sandbox", "--jobs-root", "/teamspace/jobs", "--agent-template", "/home/lightning/agent", "--nvm-dir", "/home/lightning/.nvm", "--sandbox-ro", "/home/lightning/pi-cli"];
 
 /** Run the entry with `args`, and give its exit code and its output. It must exit by itself: a host that goes on to start a team lead machine is killed after 20 seconds. */
 async function runEntry(args: string[]): Promise<{ code: number | null; output: string }> {

@@ -9,6 +9,7 @@ import { join, posix } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { promisify } from "node:util";
+import type { CodingHarnessAdapter } from "../../../hosts/durable/coding_harness/coding_harness.ts";
 import { type LaunchOptions, teamLeadArgv } from "../../../hosts/durable/secret_sharing/team_lead_launch.ts";
 import { teamLeadAgentDir } from "../../../hosts/durable/team_lead_sandbox/team_lead_sandbox.ts";
 import { openBoardFamilyHost } from "../board_family_host.ts";
@@ -30,7 +31,7 @@ const thisMachine: LeadMachine = {
 	write: async (path, content) => writeFileSync(path, content),
 };
 
-export type LeadLaunch = LaunchOptions & { names: string[]; sessionFile: string; workDir: string };
+export type LeadLaunch = LaunchOptions & { names: string[]; sessionFile: string; workDir: string; codingHarness: CodingHarnessAdapter };
 
 /**
  * Put the board extension into the agent folder of the lead, and give the argv that `teamLeadArgv` gives. The launch script copies the

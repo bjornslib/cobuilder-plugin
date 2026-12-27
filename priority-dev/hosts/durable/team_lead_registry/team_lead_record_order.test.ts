@@ -7,9 +7,10 @@ import { fauxAssistantMessage, fauxProvider, fauxText, fauxToolCall, type FauxRe
 import { type ConversationId, createRegistry, Harness } from "@earendil-works/pi-durable";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
-import { fakeEnv, opened, resetOpened } from "../../../probes/remote_coding/test_support/fake_open_process.ts";
+import { fakeOpenProcess, opened, resetOpened } from "../../../probes/remote_coding/test_support/fake_open_process.ts";
 import type { TeamLeadRoute } from "../stop_delivery/team_lead_route.ts";
 import { fakeNotifier } from "../test_support/attention_modules.ts";
+import { fakeTeamLeadMachine } from "../test_support/fake_team_lead_machine.ts";
 import { loadStartOversightHost } from "../test_support/oversight_modules.ts";
 import { fakeProcessPort } from "../test_support/process_port.ts";
 import { messageText, SCRIPTED_MODEL } from "../test_support/scripted_model.ts";
@@ -19,20 +20,15 @@ import { restartTeamLeadTool } from "./restart_team_lead_tool.ts";
 
 // The order of the stored team lead records around a host start and a team lead start. Real Durable and the real RPC route.
 const host = vi.hoisted(() => ({ diesAtWrite: false }));
-vi.mock("@earendil-works/pi-env", async (importOriginal) => {
-	const actual = await importOriginal<typeof import("@earendil-works/pi-env")>();
-	const { fakeOpenProcess } = await import("../../../probes/remote_coding/test_support/fake_open_process.ts");
-	const openProcess: typeof fakeOpenProcess = async (connection, options) => {
-		const process = await fakeOpenProcess(connection, options);
-		const write = process.write;
-		process.write = (data) => {
-			if (host.diesAtWrite) throw new Error("the host died");
-			write(data);
-		};
-		return process;
+const openProcess: typeof fakeOpenProcess = async (connection, options) => {
+	const process = await fakeOpenProcess(connection, options);
+	const write = process.write;
+	process.write = (data) => {
+		if (host.diesAtWrite) throw new Error("the host died");
+		write(data);
 	};
-	return { ...actual, openProcess };
-});
+	return process;
+};
 
 beforeEach(() => {
 	resetOpened();
@@ -44,7 +40,7 @@ const storeFile = () => join(mkdtempSync(join(tmpdir(), "record-order-")), "stor
 
 async function rpcRoute() {
 	const create = await loadCreateRpcTeamLeadRoute();
-	return create({ env: fakeEnv("/work/box").env, sessionDir: "/tmp/priority-dev", leafId: async () => "m4" } as Parameters<typeof create>[0]) as unknown as TeamLeadRoute;
+	return create({ machine: fakeTeamLeadMachine("/work/box", {}, openProcess), sessionDir: "/tmp/priority-dev" }) as unknown as TeamLeadRoute;
 }
 
 /** An orchestrator that calls `restart_team_lead` for each input "RESTART <childId>". */

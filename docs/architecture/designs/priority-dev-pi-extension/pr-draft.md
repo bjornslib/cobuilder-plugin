@@ -8,7 +8,7 @@ The engineer now runs agents in Pi and OMP, and Pi Durable makes a durable orche
 
 ## Why this approach
 
-priority-dev reads each harness through one transcript adapter for each dialect. `priority read` prints one Reading as JSON for any agent. A shared TypeScript core holds the reading contract and a pure `evaluate`. The Claude Code plugin and a new Pi package for Pi and OMP use the core. The Pi Durable orchestrator stays planned. ADR-0053 holds the decision, and it amends ADR-0051, ADR-0052, and ADR-0016.
+priority-dev reads each harness through one transcript adapter for each dialect. `priority read` prints one Reading as JSON for any agent. A shared TypeScript core holds the reading contract and a pure `evaluate`. The Claude Code plugin and a new Pi package for Pi and OMP use the core. The Pi Durable orchestrator stays planned. ADR-0053 holds the decision, and it amends ADR-0063, ADR-0052, and ADR-0016.
 
 ## Alternatives considered
 
