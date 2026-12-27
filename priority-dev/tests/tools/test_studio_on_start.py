@@ -38,7 +38,7 @@ def test_leaves_a_complete_folder_as_it_is(studio, complete):
 def test_a_failed_install_fails_the_script_and_starts_no_host(studio, broken):
     result = studio.run(FAIL_IN=broken)
     assert result.returncode != 0
-    assert [cwd for name, cwd, _ in studio.calls() if name == "npm"].count(studio.root / broken) == 3
+    assert [cwd for name, cwd, _ in studio.calls() if name == "npm"].count(studio.root / broken) == 6
     assert studio.tmux_calls("new-session") == []
 
 

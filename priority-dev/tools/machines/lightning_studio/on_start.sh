@@ -13,9 +13,9 @@ exec 9>>"$root/on_start.lock"
 # The studio has flock. A laptop without it runs with no lock.
 if command -v flock >/dev/null; then flock 9; fi
 
-# The studio disk restores lazily after a start, so a step can fail. It gets two more tries.
+# The studio disk restores lazily after a start, so a step can fail. It gets six tries.
 retry() {
-  for _ in 1 2; do
+  for _ in {1..5}; do
     "$@" && return 0
     sleep "${PRIORITY_RETRY_PAUSE:-10}"
   done
