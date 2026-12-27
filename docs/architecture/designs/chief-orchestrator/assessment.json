@@ -12,11 +12,11 @@
     {
       "kind": "prediction",
       "id": "F1",
-      "severity": "high",
-      "title": "A board post can grant a secret today",
-      "detail": "The grant code excludes only a team lead stop block. A board wake input that holds secret:NAME passed that name in a direct call of the code.",
+      "severity": "medium",
+      "title": "A board post could grant a secret",
+      "detail": "A board wake input with secret:NAME passed that name. The grant code now takes names from engineer inputs only.",
       "cites": "ADR-0058, priority-dev/hosts/durable/secret_sharing/secret_names_of_turn.ts",
-      "mitigation": "Build the named grant epic of openrig-borrowings first, and name engineer inputs positively."
+      "mitigation": "Built on 2026-12-27, with tests on the real board path."
     },
     {
       "kind": "prediction",
@@ -75,11 +75,11 @@
     {
       "kind": "prediction",
       "id": "F8",
-      "severity": "high",
+      "severity": "low",
       "title": "A post can use the grant of another orchestrator",
       "detail": "A writer with no secret can name a team lead that holds one, and that lead reads the text of the writer.",
       "cites": "ADR-0060, ADR-0058",
-      "mitigation": "Ask the engineer for that wake when the writer lacks the grant."
+      "mitigation": "The engineer accepted it on 2026-12-27, because the secrets are central."
     }
   ]
 }

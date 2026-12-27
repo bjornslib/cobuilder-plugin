@@ -25,7 +25,7 @@ These are predictions. No code of this design exists. It builds on
 | Team lead bridge | Unchanged. No `board_id`, so a team lead reads and writes its own board |
 | Gate kind of a post | `board-post`, with `to` in the payload |
 | Gate kind of a wake of a team lead | `board-steer`, decided for its owner |
-| Wake of a team lead that holds a grant the writer lacks | ASK |
+| Grants | One set for the host. A post adds nothing to it |
 | Wake routing | Each name resolves to a conversation in the commit of the post |
 | Wake inputs for each day | 50 for each orchestrator, as a setting. An item opens at the cap |
 | Name of an orchestrator | Letters, digits, `_`, and `-` |

@@ -44,7 +44,7 @@
     "A co-orchestrator reads every board, because Board has no read rule.",
     "A start rule that names secrets grants them for a goal that no one reads first.",
     "No single total of cost exists today.",
-    "A post can ask a team lead of another orchestrator to use its own grant."
+    "A post can ask a team lead of another orchestrator to use its access. You accepted this."
   ],
   "testing": "Two orchestrators on one host with scripted models: a post each way wakes once, and a team lead of one gets a post of the other. A board post with a secret name grants nothing. Each item shows its owner. A kill and restart keeps every record. One team lead runs one CoBuilder skill to its first gate.",
   "reviewer_focus": [

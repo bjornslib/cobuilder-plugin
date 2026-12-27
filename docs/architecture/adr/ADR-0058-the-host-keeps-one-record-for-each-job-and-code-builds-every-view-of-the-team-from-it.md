@@ -6,9 +6,9 @@ last_verified: 2026-12-27
 owner: bjoerns
 id: ADR-0058
 name: "The host keeps one record for each job and builds every view from it"
-state: tentative
+state: approved
 groups: [priority-dev, observability]
-approved_by: ""
+approved_by: bjornslib
 problem: "The engineer cannot see a team lead's own work, gets no daily account, loses track of a goal at a host restart, and cannot share the setup of a job."
 decision: "The Durable host saves and restores each team lead state in one way, code builds every report and view from records, and a closed team file shares a goal and names without policy, values, or commands."
 alternatives:
@@ -43,6 +43,7 @@ related_decisions:
   - {type: is-related-to, target: ADR-0059}
 related_concerns: []
 history:
+  - { state: approved, date: 2026-12-27, note: "The engineer approved both revised designs. Secrets are central, and one orchestrator may use the access of another." }
   - { state: tentative, date: 2026-12-27, note: "Reopened by the engineer to be placed on design/priority-dev-board. That branch already saves a record of each team lead and can restart one." }
   - { state: approved, date: 2026-12-27, note: "The engineer approved the program, with every default in the gate questions." }
   - { state: decided, date: 2026-12-26, note: "The engineer approved gates 1 to 4 for E0 and E1 and asked to complete the design. Restart tests changed the restore rules, and job files moved to disk." }
@@ -107,7 +108,9 @@ read of the host code found these gaps. It did not run the host.
 
 A team lead receives a secret or the GitHub token only when an input of the
 engineer names it. This comes first. The host names an engineer input by its web
-or Telegram intro, so a board post, a stop, and a press grant nothing.
+or Telegram intro, so a board post, a stop, and a press grant nothing. A name that
+the engineer gave once stays usable for a later start. The command line of the
+host also grants.
 
 The host keeps the team lead record that ADR-0056 added, and the waiting state of
 each lead. The record gains the provider and model, which the host writes at the

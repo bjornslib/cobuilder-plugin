@@ -1,8 +1,8 @@
 # Handover prompt: build `openrig-borrowings`
 
-**PAUSED on 2026-12-27. Do not build from these plans.** They were designed on code
-from `master`, not on `design/priority-dev-board`. The engineer asked for both
-designs again. A new handover follows their approval.
+**Superseded on 2026-12-27. Do not use this prompt.** It names plans that were
+designed on code from `master`. The engineer approved new designs on
+`design/priority-dev-board`. New plans and a new handover follow.
 
 ```text
 You are taking over the build of the design "openrig-borrowings" in the repository

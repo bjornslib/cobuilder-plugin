@@ -9,7 +9,7 @@
     "ADR-0059"
   ],
   "created": "2026-12-24",
-  "stage": "review",
+  "stage": "approved",
   "outcome": "priority.dev keeps one record for each job in its host store. The engineer gets a daily report and sees each team lead's own session. Every question is an item that closes. A shared team file can start a job. The web page sets the models and repos.",
   "done_when": [
     "A team lead receives a secret or the GitHub token only when an input of the engineer names it.",

@@ -18,9 +18,11 @@ written.
   - 4b Epic technical solution designs: APPROVED 2026-12-27
   - 4c Blind rubrics: APPROVED 2026-12-27
 
-**Paused on 2026-12-27.** The approvals below were given on a design that did not
-see `design/priority-dev-board`. Do not build until the engineer approves the new
-design.
+**Superseded on 2026-12-27.** The approvals below were given on a design that did
+not see `design/priority-dev-board`. The engineer approved the new design on that
+day, and this plan is written again, one gate at a time. Do not build from it.
+The named grant rule of epic E0 is built outside this plan, at the engineer's
+request (commits `a4ad56a6` and `cbb49d6f`).
 
 Design mode: openrig-borrowings
 Memory (Gate 1): absent

@@ -6,9 +6,9 @@ last_verified: 2026-12-27
 owner: bjoerns
 id: ADR-0059
 name: "The web page writes the model names and repos to a settings file"
-state: tentative
+state: approved
 groups: [priority-dev, configuration]
-approved_by: ""
+approved_by: bjornslib
 problem: "The engineer sets models with command line flags, and no setting says which repos an orchestrator has."
 decision: "A settings file beside the policy file holds the model names and repos, only the web gateway writes it, and the repo list limits the repos that a task may name."
 alternatives:
@@ -29,6 +29,7 @@ related_decisions:
   - {type: is-related-to, target: ADR-0055}
 related_concerns: []
 history:
+  - { state: approved, date: 2026-12-27, note: "The engineer approved both revised designs. Secrets are central, and one orchestrator may use the access of another." }
   - { state: tentative, date: 2026-12-27, note: "Reopened by the engineer to be placed on design/priority-dev-board, which resolves each model from a flag, a variable, the .env file, or a default." }
   - { state: approved, date: 2026-12-27, note: "The engineer approved the program, with every default in the gate questions." }
   - { state: tentative, date: 2026-12-26, note: "A draft review found that counting a listed repo as named breaks the grant rule. The list now limits, until the engineer says otherwise. The sub agent model is a default only." }

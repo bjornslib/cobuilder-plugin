@@ -9,7 +9,7 @@
     "ADR-0061"
   ],
   "created": "2026-12-27",
-  "stage": "review",
+  "stage": "approved",
   "outcome": "You talk to one chief orchestrator. It starts co-orchestrators in the same host, and orchestrators address each other and each other's team leads on the Board. One page shows your inbox and every conversation. Team leads use the CoBuilder skills.",
   "done_when": [
     "A confirmed start card starts a co-orchestrator, and the working list shows it with its owner and next check.",

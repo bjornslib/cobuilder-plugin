@@ -6,9 +6,9 @@ last_verified: 2026-12-27
 owner: bjoerns
 id: ADR-0060
 name: "Co-orchestrators are conversations in one host, and the Durable Board carries their messages"
-state: tentative
+state: approved
 groups: [priority-dev, orchestration]
-approved_by: ""
+approved_by: bjornslib
 problem: "One orchestrator holds every goal. It cannot start another one, and no orchestrator can address another or a team lead of another."
 decision: "The chief orchestrator starts each co-orchestrator as a conversation in the same Durable host and store, with its own board family, and the host grants each orchestrator a write target on the boards of the others."
 alternatives:
@@ -37,6 +37,7 @@ related_decisions:
   - {type: is-related-to, target: ADR-0061}
 related_concerns: []
 history:
+  - { state: approved, date: 2026-12-27, note: "The engineer approved both revised designs. Secrets are central, and one orchestrator may use the access of another." }
   - { state: tentative, date: 2026-12-27, note: "First draft: a host for each orchestrator, linked by a pipe. It was designed on code from master." }
   - { state: tentative, date: 2026-12-27, note: "The engineer rejected the pipe and asked for a design on design/priority-dev-board, with Durable message targets. This text replaces the first draft." }
 maps_to:
@@ -99,10 +100,7 @@ A team lead writes on its own board only.
 **Gate.** Every post of an orchestrator passes the steer gate as `board-post`,
 with the target board in the action. Only the owner steers a team lead. A wake of
 a team lead is the fixed `board-steer`, decided by the gate of its owner. So a
-team lead that waits on the engineer still needs a press. The wake also needs a
-press when the target team lead holds a secret or a repo that the writer does not
-hold. Without this, one orchestrator could use the grant of another through a
-post.
+team lead that waits on the engineer still needs a press.
 
 **Wake.** The host has no wake scan. An outbox wraps the `board` tool, and it
 wakes one orchestrator for a post that names `/root`. The outbox changes to
@@ -116,12 +114,14 @@ no post is dropped without a word.
 from an input of the engineer, or from the record of a start card that the
 engineer confirmed, or from a rule that the engineer wrote.
 
+**Central secrets.** One vault and one set of the names that the engineer gave
+serve every orchestrator. So one orchestrator may use the access of another, and
+no wake needs a press for that. The engineer chose this on 2026-12-27.
+
 **Owner on each record.** Team lead records, attention items, held posts, wake
 entries, and start records get the id of their orchestrator. A press on a held
 post sends it as its owner. The steer, restart, and transcript tools see own team
-leads only. A seat joins the family of its owner. A team lead of a
-co-orchestrator gets a secret only when the grant of that orchestrator also holds
-it. The policy file and the answer switch stay one for the host. With the switch
+leads only. A seat joins the family of its owner. The policy file and the answer switch stay one for the host. With the switch
 off, a post between orchestrators also waits for a press.
 
 **Start.** The chief proposes a start card: name, goal, repo, secret names, team

@@ -6,9 +6,9 @@ last_verified: 2026-12-27
 owner: bjoerns
 id: ADR-0061
 name: "A build step makes a Pi package from the CoBuilder plugins"
-state: tentative
+state: approved
 groups: [priority-dev, packaging]
-approved_by: ""
+approved_by: bjornslib
 problem: "Orchestrators and team leads run in priority.dev, and the CoBuilder skills and agents are Claude Code plugins that they cannot use."
 decision: "One build step makes a Pi package from the plugins, with renamed agents, rewritten paths, and copied scripts, and the team lead agent template installs it."
 alternatives:
@@ -31,6 +31,7 @@ related_decisions:
   - {type: is-related-to, target: ADR-0060}
 related_concerns: []
 history:
+  - { state: approved, date: 2026-12-27, note: "The engineer approved both revised designs. Secrets are central, and one orchestrator may use the access of another." }
   - { state: tentative, date: 2026-12-27, note: "Drafted from the engineer's request to ship the plugins and agents with priority.dev. Read from the plugin files and the Pi 1.11.0 documents. Nothing was run." }
   - { state: tentative, date: 2026-12-27, note: "Placed on design/priority-dev-board. The question to the engineer now uses the Board bridge extension." }
   - { state: tentative, date: 2026-12-27, note: "The board branch planned raise_blocker in epic E8, so a gate uses it and no second tool is added." }
