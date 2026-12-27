@@ -1,10 +1,10 @@
 ---
-title: "ADR-0058: the host keeps one record for each job and code builds every view from it"
+title: "ADR-0059: the host keeps one record for each job and code builds every view from it"
 status: active
 type: architecture
 last_verified: 2026-12-27
 owner: bjoerns
-id: ADR-0058
+id: ADR-0059
 name: "The host keeps one record for each job and builds every view from it"
 state: approved
 groups: [priority-dev, observability]
@@ -40,7 +40,7 @@ related_decisions:
   - {type: depends-on, target: ADR-0055}
   - {type: depends-on, target: ADR-0056}
   - {type: is-related-to, target: ADR-0057}
-  - {type: is-related-to, target: ADR-0059}
+  - {type: is-related-to, target: ADR-0060}
 related_concerns: []
 history:
   - { state: approved, date: 2026-12-27, note: "The engineer approved both revised designs. Secrets are central, and one orchestrator may use the access of another." }
@@ -61,7 +61,7 @@ related:
   - "docs/architecture/contexts/cobuilder-priority/boundary.yaml"
 ---
 
-# ADR-0058: the host keeps one record for each job
+# ADR-0059: the host keeps one record for each job
 
 ## Context
 
@@ -141,9 +141,9 @@ A team file carries a goal, a repo, secret names, and a team lead model. Its goa
 holds no `secret:`, `repo:`, or `Check:` line. It starts
 a job only after the engineer confirms a card bound to the file hash.
 
-The web page sets the model names and the repos (ADR-0059).
+The web page sets the model names and the repos (ADR-0060).
 
-Out of scope: messages between agents, which ADR-0056 and ADR-0060 cover. Also out of scope:
+Out of scope: messages between agents, which ADR-0056 and ADR-0061 cover. Also out of scope:
 more autonomy for the orchestrator model, and any change to the reply rule.
 
 ## Consequences

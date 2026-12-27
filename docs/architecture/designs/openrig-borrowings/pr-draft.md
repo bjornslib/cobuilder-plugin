@@ -39,7 +39,7 @@ in `DDD-VOCABULARY.md`.
 
 ## Alternatives considered
 
-See `intent.json` and ADR-0058.
+See `intent.json` and ADR-0059.
 
 ## Out of scope
 

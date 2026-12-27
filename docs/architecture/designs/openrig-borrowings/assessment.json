@@ -78,7 +78,7 @@
       "severity": "medium",
       "title": "A list of repos on the web page must not become a grant path",
       "detail": "If a listed repo counts as named, a task of the orchestrator can start a repo job for it with no message of the engineer. The list therefore only limits, until the engineer says otherwise.",
-      "cites": "ADR-0055, ADR-0059, district priority-dev/hosts/durable",
+      "cites": "ADR-0055, ADR-0060, district priority-dev/hosts/durable",
       "mitigation": "The list limits. A message of the engineer still names the repo."
     },
     {
@@ -87,7 +87,7 @@
       "severity": "high",
       "title": "The approved E1 plan reads the model from a file that the team lead can write",
       "detail": "The plan takes the saved model from the session file. A team lead can write that file, and before the first stop no model is saved. Pi also accepts an unknown model id with a warning only.",
-      "cites": "ADR-0058, district priority-dev/hosts/durable",
+      "cites": "ADR-0059, district priority-dev/hosts/durable",
       "mitigation": "Record the model that the host chose at the start. Check the exact id in the model list before a restore."
     },
     {
@@ -96,7 +96,7 @@
       "severity": "medium",
       "title": "Retiring the record of a lost steer would hide it from the day report",
       "detail": "The approved E1 plan retires the authorization record of a lost steer. The day report reads those records, so an unpressed steer would disappear.",
-      "cites": "ADR-0058, district priority-dev/hosts/durable",
+      "cites": "ADR-0059, district priority-dev/hosts/durable",
       "mitigation": "Mark the record lost and keep it."
     },
     {
@@ -105,7 +105,7 @@
       "severity": "medium",
       "title": "The sub agent model cannot be enforced",
       "detail": "An agent file in the work folder wins over the agent folder. A team lead or a repo can therefore pick another keyed model for a sub agent.",
-      "cites": "ADR-0059",
+      "cites": "ADR-0060",
       "mitigation": "Call it a default, or leave the sub agent model out of E7."
     },
     {
@@ -123,7 +123,7 @@
       "severity": "medium",
       "title": "A board post could grant a secret",
       "detail": "A board wake input that holds secret:NAME passed that name in a direct call of the grant code.",
-      "cites": "ADR-0058, priority-dev/hosts/durable/secret_sharing/secret_names_of_turn.ts",
+      "cites": "ADR-0059, priority-dev/hosts/durable/secret_sharing/secret_names_of_turn.ts",
       "mitigation": "Built on 2026-12-27, with tests on the real board path."
     },
     {
@@ -132,7 +132,7 @@
       "severity": "medium",
       "title": "Two restart paths could disagree",
       "detail": "The branch has a restart tool that starts Pi at once, and the old design started Pi at the first steer.",
-      "cites": "ADR-0058, ADR-0056",
+      "cites": "ADR-0059, ADR-0056",
       "mitigation": "Keep the tool, and start a stopped lead also when an answer or a steer reaches it."
     }
   ]

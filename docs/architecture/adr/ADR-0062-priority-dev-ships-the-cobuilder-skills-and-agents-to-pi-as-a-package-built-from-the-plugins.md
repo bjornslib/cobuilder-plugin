@@ -1,10 +1,10 @@
 ---
-title: "ADR-0061: priority.dev ships the CoBuilder skills and agents to Pi as a package built from the plugins"
+title: "ADR-0062: priority.dev ships the CoBuilder skills and agents to Pi as a package built from the plugins"
 status: active
 type: architecture
 last_verified: 2026-12-27
 owner: bjoerns
-id: ADR-0061
+id: ADR-0062
 name: "A build step makes a Pi package from the CoBuilder plugins"
 state: approved
 groups: [priority-dev, packaging]
@@ -28,7 +28,7 @@ related_decisions:
   - {type: depends-on, target: ADR-0056}
   - {type: is-related-to, target: ADR-0057}
   - {type: depends-on, target: ADR-0054}
-  - {type: is-related-to, target: ADR-0060}
+  - {type: is-related-to, target: ADR-0061}
 related_concerns: []
 history:
   - { state: approved, date: 2026-12-27, note: "The engineer approved both revised designs. Secrets are central, and one orchestrator may use the access of another." }
@@ -47,7 +47,7 @@ related:
   - "scripts/export-agent-skills.sh"
 ---
 
-# ADR-0061: a Pi package built from the plugins
+# ADR-0062: a Pi package built from the plugins
 
 ## Context
 

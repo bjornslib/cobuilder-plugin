@@ -1,10 +1,10 @@
 ---
-title: "ADR-0060: a chief orchestrator and its co-orchestrators share one Durable host and address each other on the Durable Board"
+title: "ADR-0061: a chief orchestrator and its co-orchestrators share one Durable host and address each other on the Durable Board"
 status: active
 type: architecture
 last_verified: 2026-12-27
 owner: bjoerns
-id: ADR-0060
+id: ADR-0061
 name: "Co-orchestrators are conversations in one host, and the Durable Board carries their messages"
 state: approved
 groups: [priority-dev, orchestration]
@@ -27,14 +27,14 @@ forces:
   - "Board 0.13.0 lets a conversation read any board, and write on another board only with a host grant."
   - "A post is discussion data and never an instruction (ADR-0056)."
   - "Only the host writes the store (ADR-0054)."
-  - "A secret or a repo reaches a team lead only when the engineer names it (ADR-0058)."
+  - "A secret or a repo reaches a team lead only when the engineer names it (ADR-0059)."
 related_decisions:
   - {type: depends-on, target: ADR-0054}
   - {type: depends-on, target: ADR-0056}
-  - {type: depends-on, target: ADR-0058}
+  - {type: depends-on, target: ADR-0059}
   - {type: is-related-to, target: ADR-0055}
   - {type: is-related-to, target: ADR-0057}
-  - {type: is-related-to, target: ADR-0061}
+  - {type: is-related-to, target: ADR-0062}
 related_concerns: []
 history:
   - { state: approved, date: 2026-12-27, note: "The engineer approved both revised designs. Secrets are central, and one orchestrator may use the access of another." }
@@ -53,7 +53,7 @@ related:
   - "docs/architecture/designs/priority-dev-board/contracts.md"
 ---
 
-# ADR-0060: the chief orchestrator and its co-orchestrators
+# ADR-0061: the chief orchestrator and its co-orchestrators
 
 ## Context
 

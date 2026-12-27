@@ -1,7 +1,7 @@
 # Architecture: openrig-borrowings, epics E0 and E1
 
 Grounded in `contracts.md` and `intent.json` of the design, and in ADR-0054,
-ADR-0056, and ADR-0058. All paths start at `priority-dev/hosts/durable/`.
+ADR-0056, and ADR-0059. All paths start at `priority-dev/hosts/durable/`.
 
 ## Fit
 

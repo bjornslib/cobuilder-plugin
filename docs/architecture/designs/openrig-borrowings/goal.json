@@ -1,12 +1,12 @@
 {
   "name": "openrig-borrowings",
   "title": "The host keeps one record for each job and builds every view from it",
-  "adr": "ADR-0058",
+  "adr": "ADR-0059",
   "adrs": [
     "ADR-0054",
     "ADR-0055",
     "ADR-0056",
-    "ADR-0059"
+    "ADR-0060"
   ],
   "created": "2026-12-24",
   "stage": "approved",

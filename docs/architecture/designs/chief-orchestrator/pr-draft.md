@@ -38,7 +38,7 @@ epic, and the limits use its settings epic.
 
 ## Alternatives considered
 
-See `intent.json`, ADR-0060, and ADR-0061.
+See `intent.json`, ADR-0061, and ADR-0062.
 
 ## Out of scope
 

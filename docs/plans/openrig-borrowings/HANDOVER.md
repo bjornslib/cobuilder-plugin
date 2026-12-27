@@ -26,7 +26,7 @@ READ FIRST
   epic-E1-design.md, restore-and-resume.md
 - docs/plans/openrig-borrowings-phase-2/: 00-status.md, 01-product.md,
   04-slices.md, 03-program-design.md, interaction-design.md, mockups/
-- docs/architecture/adr/ADR-0058 and ADR-0059
+- docs/architecture/adr/ADR-0059 and ADR-0060
 
 WHAT IS APPROVED
 - Both plans are approved, every gate, on 2026-12-27. I agreed with each default

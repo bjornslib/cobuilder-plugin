@@ -1,7 +1,7 @@
 # Product: openrig-borrowings, epics E1 and E2 on the board branch
 
 Grounded in `docs/architecture/designs/openrig-borrowings/intent.json` and
-ADR-0058. The facts come from reading `design/priority-dev-board` on 2026-12-27.
+ADR-0059. The facts come from reading `design/priority-dev-board` on 2026-12-27.
 No live host ran. Epic E0 is built.
 
 ## Problem

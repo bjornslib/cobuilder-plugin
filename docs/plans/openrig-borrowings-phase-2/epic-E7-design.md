@@ -6,7 +6,7 @@ Epic ID: E7
 ## Scope and Intent
 
 The engineer sets the models for new sessions and a repo list on a Settings tab.
-The host keeps them in `<store>.settings.json` (ADR-0059). Only the web gateway
+The host keeps them in `<store>.settings.json` (ADR-0060). Only the web gateway
 writes that file. The host reads it again when it changes, as `policy_source/`
 does for the policy file.
 

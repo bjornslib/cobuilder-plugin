@@ -1,10 +1,10 @@
 ---
-title: "ADR-0059: the engineer sets the models and repos in a settings file that the web page writes"
+title: "ADR-0060: the engineer sets the models and repos in a settings file that the web page writes"
 status: active
 type: architecture
 last_verified: 2026-12-27
 owner: bjoerns
-id: ADR-0059
+id: ADR-0060
 name: "The web page writes the model names and repos to a settings file"
 state: approved
 groups: [priority-dev, configuration]
@@ -19,13 +19,13 @@ alternatives:
   - option: "A document in the Durable store."
     rejected_because: "A file is readable and follows the reload pattern of the policy file."
   - option: "Count a listed repo as named by the engineer."
-    rejected_because: "A model-written repo line could then get the GitHub token with no message of the engineer (ADR-0058). The engineer can still choose this."
+    rejected_because: "A model-written repo line could then get the GitHub token with no message of the engineer (ADR-0059). The engineer can still choose this."
 forces:
   - "The engineer asked for the assigned repos and the model names of orchestrators, team leads, and sub agents on the web page."
-  - "A secret or a repo reaches a team lead only when the engineer names it (ADR-0058)."
+  - "A secret or a repo reaches a team lead only when the engineer names it (ADR-0059)."
   - "A restored team lead must start on the model that its session used."
 related_decisions:
-  - {type: depends-on, target: ADR-0058}
+  - {type: depends-on, target: ADR-0059}
   - {type: is-related-to, target: ADR-0055}
 related_concerns: []
 history:
@@ -46,7 +46,7 @@ related:
   - "docs/architecture/contexts/cobuilder-priority/boundary.yaml"
 ---
 
-# ADR-0059: a settings file for models and repos
+# ADR-0060: a settings file for models and repos
 
 ## Context
 
@@ -68,7 +68,7 @@ named.
 
 A model in the settings file wins over the flag, the environment variable, and the
 `.env` file that the host reads today. The same file holds the number of
-co-orchestrators (ADR-0060).
+co-orchestrators (ADR-0061).
 
 The orchestrator model applies at the next host start. Team lead and sub agent
 models apply to new team leads. A restored team lead keeps its saved model. The

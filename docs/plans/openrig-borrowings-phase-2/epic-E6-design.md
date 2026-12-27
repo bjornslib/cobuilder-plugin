@@ -8,7 +8,7 @@ Epic ID: E6
 A colleague loads a team file on the web page, reads its card, and confirms it.
 The host then starts one team lead for the goal of the file. A file carries a
 goal, a repo, secret names, and a team lead model. It never carries policy,
-values, paths, or commands (ADR-0058). Its goal holds no `secret:`, `repo:`, or
+values, paths, or commands (ADR-0059). Its goal holds no `secret:`, `repo:`, or
 `Check:` line.
 
 The file text is input from another person. Loading it starts nothing. Only the

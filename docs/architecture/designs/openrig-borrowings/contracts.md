@@ -140,7 +140,7 @@ arguments. The model of a team file wins over the file for the job that it start
 
 `repos` limits the repos that a task may name, when it is not empty. A message of
 the engineer still names the repo. Whether a listed repo counts as named is an
-open question (ADR-0059).
+open question (ADR-0060).
 
 A model name must be in a model list, with the exact id. Pi accepts an unknown id
 with a warning only, so `get_state` is not enough. For team leads and sub agents,

@@ -55,7 +55,7 @@ Memory (before Gate 3, or Gate 2): absent
   as stale, so fetch the full history first.
 - Slice 6 needs the Lightning studio. The cloud session that wrote this plan cannot reach it.
 - The engineer asked on 2026-12-26 for web settings (assigned repos, and model
-  names). They are epic E7 in the design, with ADR-0059. They have no gates yet.
+  names). They are epic E7 in the design, with ADR-0060. They have no gates yet.
 - A draft review found five faults in the first E1 plan. The engineer approved
   the five changes on 2026-12-26, and the plan and rubrics hold them: the model is
   recorded at start, the exact model id is checked, the saved model wins over
