@@ -116,8 +116,8 @@ A blind pass reads the transcript of the live run of slice 26.
 
 - A team lead that asks in plain text is answered as today. You accepted this.
 - The local install rule comes from the Pi 1.10.0 documents. No install ran.
-- A studio stop removes `node_modules` folders. The kit holds none. The packages
-  of the template need the check of slice 4.
+- A studio stop removes `node_modules` folders. The kit holds none. Board
+  slice 36 copies the packages of the template again after a studio stop.
 - Sub agents of a team lead have no `raise_blocker`.
 - A repo with no tracker config gets the `files` adapter with a config outside the
   repo. If the tracker cannot be read, the team lead asks.

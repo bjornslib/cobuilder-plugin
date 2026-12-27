@@ -22,7 +22,7 @@ Memory (before Gate 3, or Gate 2): absent
 - [ ] Slice 1 — Only your starting message gives a name   score: —   note: —
 - [ ] Slice 2 — A press gives what your message did not name   score: —   note: —
 - [ ] Slice 3 — Each repo job has its own clone   score: —   note: —
-- [ ] Slice 4 — The inspector reads only the job folder, and the page listens on a socket   score: —   note: —
+- [ ] Slice 4 — The inspector reads only the job folder   score: —   note: —
 - [ ] Slice 5 — A session file that is a link reads nothing   score: —   note: —
 - [ ] Slice 6 — An old record starts with no secret   score: —   note: —
 - [ ] Slice 7 — A restarted team lead keeps its model   score: —   note: —

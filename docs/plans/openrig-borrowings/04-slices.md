@@ -10,15 +10,13 @@ Rubrics path: `.cobuilder/rubrics/openrig-borrowings/`.
 
 ## Board work that is not built yet
 
-Board slices 32 and 33 are done. Board slices 34 and 35 are built and not scored.
-Board slices 26 to 31 and 36 to 38 are not built. These slices here rest on them:
+Board slices 32 to 35 are done. Board slices 26 to 31 and 36 to 38 are not built. These slices here rest on them:
 
 - Board slice 26, a role prompt file in a lead launch: slice 14.
 - Board slice 27, the orchestrator prompt file: slices 2, 12, 22, and 23.
 - Board slices 28 and 29, blocker threads: slices 8, 15, and 24.
 - Board slice 36, a press starts a stopped lead: slices 6 and 8.
 - Board slice 37, the sleep rule and turn tracking: slices 15, 19, 21, and 24.
-- Board slice 38, the command that opens the page: slice 4.
 
 ## Order inside this program
 
@@ -41,7 +39,7 @@ A slice needs the slices above it in its own epic. It also needs these:
 | 2 | `openrig-borrowings/E0` | **A press gives what your message did not name** | The page shows an item with the task, the secret names, and the repo. Telegram sends it with a code to the chat that started the turn, or to your all-jobs chat. Allow, or your `/allow <code>`, starts that team lead once. Deny starts nothing. A forwarded or bot message presses nothing. The peer thread scenario passes with one press. |  | pending |
 | | **`openrig-borrowings/E8` - Lead isolation.** One team lead cannot reach what belongs to another or to the host. | | | | |
 | 3 | `openrig-borrowings/E8` | **Each repo job has its own clone** | A git hook or setting that one team lead writes never runs for another. No team lead can open the mirror. A repo job still pushes its branch. |  | pending |
-| 4 | `openrig-borrowings/E8` | **The inspector reads only the job folder, and the page listens on a socket** | A team lead that rewrites its session header changes nothing that the inspector reads. With team leads over ssh, the host refuses to start with no sandbox. With team leads on its machine, the page is on a Unix socket that no sandbox holds, and your laptop still opens it. |  | pending |
+| 4 | `openrig-borrowings/E8` | **The inspector reads only the job folder** | A team lead that rewrites its session header changes nothing that the inspector reads. With team leads over ssh, the host refuses to start with no sandbox. |  | pending |
 | 5 | `openrig-borrowings/E8` | **A session file that is a link reads nothing** | A team lead that replaces its session file with a link gets an error. No text of the target reaches a model, the store, or the page. With `--team-leads local`, this keeps the files of the host out. |  | pending |
 | 6 | `openrig-borrowings/E8` | **An old record starts with no secret** | A team lead saved before the grant rule starts with no secret and no token, also after a press. The page names what was dropped. An old repo job does not start, and the reply says why. |  | pending |
 | | **`openrig-borrowings/E1` - Team lead state.** Team leads come through a restart. | | | | |

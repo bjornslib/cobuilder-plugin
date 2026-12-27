@@ -11,7 +11,7 @@ Rubrics path: `.cobuilder/rubrics/chief-orchestrator/`. This plan holds no rubri
 ## Rests on work that is not built
 
 - Board E8 (slices 31 and 26 to 30) and board slices 36 to 38 do not exist yet.
-  Board slices 34 and 35 have code and no score (`11af40e1`).
+  Board slices 32 to 35 are done (`40b9ec5e`).
 - Slices 1 to 6, 15, and 16 of `openrig-borrowings` come before slice 1. They
   finish the grant rule, keep the files of the host away from team leads, and
   close each item. Slices 15 and 16 need board slices 28 and 29.

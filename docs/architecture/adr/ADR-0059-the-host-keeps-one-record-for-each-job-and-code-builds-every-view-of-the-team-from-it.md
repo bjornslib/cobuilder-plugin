@@ -158,7 +158,7 @@ lead that ends by itself, or as a silent stop. The stop can lose the last writes
 so an item can open again. An open grant or question item holds the studio awake
 for up to 8 hours, which adds to the sleep rule of ADR-0057.
 
-With team leads on the machine of the host, the page listens on a Unix socket
+With team leads on the machine of the host, board slice 38 puts the page on a Unix socket
 that no sandbox holds. Telegram can press a grant item with `/allow <code>`.
 
 The job files of a team lead are on disk. The host requires a sandbox and a jobs

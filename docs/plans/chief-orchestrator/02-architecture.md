@@ -26,7 +26,7 @@ The plan starts from the end of board E8 and board E9.
 grant, and the fences around the files of the host. Its slices 15 and 16 give item
 kinds and closed records. Its slice 8 wakes a stopped lead on a steer, and tells
 the orchestrator when a post names one. It also marks each process, so that a stop
-can end it. Its slice 4 moves the page to a Unix socket. Its slice 12 gives the
+can end it. Its slice 12 gives the
 shared config file, and slice 13 the repo list in it.
 
 ## The grant of a co-orchestrator

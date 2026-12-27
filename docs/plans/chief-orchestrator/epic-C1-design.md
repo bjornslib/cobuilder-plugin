@@ -201,10 +201,8 @@ co-orchestrator runs a long turn.
   be open again, and a stop of yours can be undone. Then you press again.
 - The sent-once check reads the session file, which can also lack its last lines.
   A steer can then go twice.
-- A studio stop removes `node_modules` folders. The launch copies the agent
-  template only when the agent folder of a lead is missing. A restarted lead may
-  so lack its Pi packages. Nobody ran this. Slice 4 checks it first. The engineer
-  passed this risk to the board program.
+- A studio stop removes `node_modules` folders. Board slice 36 copies the
+  packages of the agent template again for a restarted lead.
 - A card goal from a model can ask the co-orchestrator to misuse a name on the
   card. You read the goal and each name before you confirm.
 - One process holds every goal. A fault of the host stops all of them.

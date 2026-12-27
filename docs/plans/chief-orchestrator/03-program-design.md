@@ -115,9 +115,8 @@ test uses the network. Each epic design names its test files.
    owner check mixes two goals. Slice 1 adds the owner first, for this reason.
 2. **A cost count lags by one turn.** The host checks between turns, so a goal can
    pass its target by the cost of one turn.
-3. **A team lead runs on the host machine.** `openrig-borrowings` slice 4 moves
-   the page to a Unix socket that no sandbox binds. Its check that ssh forwards a
-   socket can fail.
+3. **A team lead runs on the host machine.** Board slice 38 moves the page to a
+   Unix socket that no sandbox binds.
 4. **The wake outbox keeps version 1** and gains optional fields. Durable document
    migration was not tested.
 5. **A skill can ask in plain text.** The build refuses known constructs only.

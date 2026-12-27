@@ -34,9 +34,7 @@ All paths start at `priority-dev/hosts/durable/`.
 | `priority-dev/scenarios/peer-thread.json` | The check reads `.git/config`, because `.git` is now a folder | 3 |
 | `workspace_inspection/`, `stop_delivery/team_lead_route.ts`, `rpc_team_lead_route.ts` | The folder comes from the route | 4 |
 | `coding_harness/coding_harness.ts`, `coding_harness/pi/pi_session.ts`, `harness_contract.test.ts` | Remove `session.workFolder` | 4 |
-| `engineer_channels/web_page_host.ts` | `--team-leads ssh:` also needs `--sandbox`. With `local`, the page listens on a Unix socket | 4 |
-| `engineer_channels/web_gateway.ts` | Listen on a socket path | 4 |
-| `priority-dev/tools/machines/lightning_studio/host.sh`, and the open script of board slice 38 | No page port. The tunnel forwards to the socket | 4 |
+| `engineer_channels/web_page_host.ts` | `--team-leads ssh:` also needs `--sandbox` | 4 |
 | `stop_delivery/session_read.ts` (new) | The one read of a session file | 5 |
 | `stop_delivery/child_reading.ts`, `transcript_lookup/session_transcript_tool.ts`, `steer_delivery/steer_sent_once.ts` | Read through it | 5 |
 | `stop_delivery/team_lead_route.ts`, `team_lead_registry/team_lead_records.ts` | Grant mark, `noRestart` | 6 |
@@ -59,9 +57,6 @@ gitArgv(o: { vaultDir; names; readOnly: string[]; writable: string[]; workDir; a
 // stop_delivery/session_read.ts
 export function readSessionFile(ports: ProcessPort, file: string): Promise<string>;
 export function copyForReader(ports: ProcessPort, file: string, hostDir: string): Promise<string>;
-
-// engineer_channels/web_gateway.ts, ServeWebPageOptions
-socketPath?: string; // listens here instead of port
 
 // stop_delivery/team_lead_route.ts
 workFolder?(childId: string): string | undefined;
@@ -98,28 +93,9 @@ between them. `priority read` reads a copy under `<jobsRoot>/.host/<childId>/`,
 which no sandbox binds. A team lead cannot replace its session folder, because
 the sandbox mounts it.
 
-**Page socket.** A team lead sandbox shares the network of the host, and a team
-lead can live about 30 seconds after a host crash (ADR-0054, a dropped pi-env
-link). The open page sends its Bearer token on each poll
-(`web_page/page_view.js`). A team lead could then bind the loopback port and get
-the token. This is inference, not run. So the page listens on a Unix socket that
-no sandbox holds.
-
-Slice 4 first reads what board slice 38 did. If the board serves the page on a
-socket, the slice only proves it with a test. If not, the slice adds it, in this
-order:
-
-1. Check that the ssh of the studio forwards a laptop port to a Unix socket
-   (`ssh -L 62600:<socket>`). Nobody checked this. If it does not, stop and ask the
-   engineer.
-2. With `--team-leads local`, the host listens on `page.sock` in the folder of the
-   store, mode 600. `--page-socket <path>` moves it. The host takes no `--port`
-   then, and it refuses a socket in the jobs folder or the repos folder. At a
-   start, it removes a socket that no process answers.
-3. `host.sh` passes no port, and the open script forwards to the socket. The
-   browser address on the laptop stays `http://127.0.0.1:62600`.
-
-With `ssh:<name>`, no team lead shares the network of the host, so the port stays.
+**Page socket.** Board slice 38 puts the web page on a Unix socket that no
+sandbox mounts, so this epic does not plan it. If board slice 38 did not build it,
+tell the engineer before slice 4.
 
 **Old records.** A record with no `grantRule` loads with no secret. A record with a
 `writable` folder is an old repo job, and it gets `noRestart`. The host saves the
@@ -130,8 +106,7 @@ board slice 36 states it too.
 ## Slice Decomposition
 
 1. **Slice 3**: the clone.
-2. **Slice 4**: the inspector folder, the sandbox requirement, and the page
-   socket. It needs board slice 38.
+2. **Slice 4**: the inspector folder and the sandbox requirement.
 3. **Slice 5**: the safe read. It was slice 6, in epic E1.
 4. **Slice 6**: old records. It was slice 5. It needs slices 1 and 3, and board
    slice 36, so that a press restart is proved too.

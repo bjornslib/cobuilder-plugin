@@ -12,8 +12,8 @@ Engineer question (slice 25). Telegram carries every orchestrator.
 Code builds each list from records. No model writes an entry, and no entry holds
 an option that a model wrote.
 
-The page runs on the studio and listens on a Unix socket (`openrig-borrowings`
-slice 4). You open it with the one command of board slice 38. It loses its link
+The page runs on the studio and listens on a Unix socket (board
+slice 38). You open it with the one command of board slice 38. It loses its link
 when the studio stops.
 
 It depends on C1, and slice 14 depends on C2.

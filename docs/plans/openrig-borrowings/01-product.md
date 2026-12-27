@@ -6,8 +6,7 @@ the end state of board E8 and E9 of `priority-dev-board`. The facts come from
 reading the code of this branch and the board plans on 2026-12-27. No host ran for
 this plan.
 
-Board slices 32 and 33 ran on the studio. Board slices 34 and 35 are built and not
-scored. Board slices 26 to 31 and 36 to 38 are not built. This branch holds the
+Board slices 32 to 35 are done. Board slices 26 to 31 and 36 to 38 are not built. This branch holds the
 grant fix of epic E0, with gaps. Slice 1 closes them.
 
 ## Problem
@@ -105,7 +104,7 @@ The engineer decided these on 2026-12-27.
 | Open item and sleep | An open grant or question item holds the studio awake for up to 8 hours. It can cost money | 15 |
 | Telegram and a stopped studio | Messages older than 24 hours are lost. No slice. Start the studio with the command of board slice 38 before the day ends | none |
 | Telegram press | `/allow <code>` presses a grant item. Other item kinds get no Telegram press | 2 |
-| Page | It listens on a Unix socket, whether board slice 38 adds it or slice 4 does | 4 |
+| Page | It listens on a Unix socket. Board slice 38 plans it, so this program does not | none |
 | Config file | One YAML file holds the models and repos, and every host can share it | 12 to 14 |
 
 The grant rule has two gaps, and you accepted them:
@@ -121,9 +120,6 @@ The rule also asks for a press in these cases:
   does this, and the grant fix already refuses it today.
 - A name that you typed before the upgrade, or gave with `--team-lead-task`.
 - A name in a message that you send while the orchestrator works.
-
-Nobody checked that the ssh of the studio forwards to a Unix socket. Slice 4 checks
-it first, and asks you if it does not.
 
 ## Defaults that carry over
 

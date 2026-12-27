@@ -14,7 +14,7 @@ an engineer channel of the Durable host. No mockup exists. The parts use the
 colours, the monospace type, and the columns of `web_page/page_style.css`.
 
 The host runs on the studio. The page listens on a Unix socket
-(`openrig-borrowings` slice 4). You open it with the one command of board slice 38,
+(board slice 38). You open it with the one command of that slice,
 over a tunnel. The page loses its link when the studio stops.
 
 The `openrig-borrowings` epics change the same page before this plan starts.

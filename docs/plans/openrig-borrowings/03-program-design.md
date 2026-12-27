@@ -119,7 +119,6 @@ test uses the network. Each epic design names its test files.
 |---|---|---|
 | 1, 2 | Real board path, real web and Telegram gateways, fake route | Any |
 | 3 to 6 | Real git, real programs, the real launch script | Linux, `bwrap` |
-| 4 | A real Unix socket, then the ssh forward on the studio | Linux, studio |
 | 7 to 9 | Fake machine, scripted harness adapter, a killed host process | Linux, `/proc` |
 | 10 | The real launch script in a sandbox | Linux, `bwrap` |
 | 11 | A live run on the studio, with a studio stop | Studio |
@@ -140,4 +139,3 @@ pass. The prompt test of board E8 must still pass after each prompt change.
    Board post does not start it.
 6. **30 seconds before an exit item.** A studio stop from outside can end a team
    lead before the host. Nobody has measured the order.
-7. **The ssh forward to a Unix socket.** Slice 4 checks it first.

@@ -86,11 +86,8 @@ message presses nothing. No other item kind has a Telegram press.
 
 ### Page socket
 
-With `--team-leads local`, the web page listens on a Unix socket, not on a port:
-`page.sock` in the folder of the store, mode 600, or the path of `--page-socket`.
-No sandbox holds it. The ssh tunnel of the laptop forwards a local port to the
-socket, so the browser address does not change. The API and the page token stay
-as they are.
+Board slice 38 serves the web page on a Unix socket that no sandbox mounts. This
+design changes no route of the API and no page token.
 
 ### Studio stop
 

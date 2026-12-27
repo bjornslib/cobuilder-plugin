@@ -81,8 +81,7 @@
     "The token of a repo job reaches every repo that the token allows, not only the listed ones.",
     "A sub agent model needs a copy of each built-in sub agent prompt, which can fall behind the package.",
     "The sub agent model is a default only. An agent file in the work folder wins over it.",
-    "A value in a shared config file hides a flag or a variable of one host.",
-    "Nobody checked that the ssh of the studio forwards to a Unix socket."
+    "A value in a shared config file hides a flag or a variable of one host."
   ],
   "testing": "Scripted tests with a fake clock and a fake Telegram. Tests that stop real marked processes. One live studio run with a host restart and a studio stop. Tests that a repo line in a task grants no token, that a team file with a policy field fails, and that a restored team lead keeps its model.",
   "reviewer_focus": [
@@ -96,7 +95,6 @@
   ],
   "unknowns": [
     "Which Pi version runs on the studio, for session cost and context figures.",
-    "How many seconds of writes a studio stop loses, and whether the wait of the idle guard saves them.",
-    "Whether the ssh of the studio forwards a port to a Unix socket."
+    "How many seconds of writes a studio stop loses, and whether the wait of the idle guard saves them."
   ]
 }

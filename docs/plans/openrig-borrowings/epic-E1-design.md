@@ -134,5 +134,5 @@ The harness contract test gives the new members to the scripted adapter too.
 - `team_lead_launch.sh` copies the agent template only when the agent folder is
   missing. A studio stop removes `node_modules` folders (ADR-0057). The
   `on_start.sh` of board slice 35 installs the template again, and not the copy in
-  a job folder. So a restarted team lead may lose its Pi packages. This is
-  inference, not run. The live report of slice 11 checks it.
+  a job folder. Board slice 36 copies the packages of the template again when a
+  copy is not complete. The live report of slice 11 confirms it.

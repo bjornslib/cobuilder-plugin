@@ -26,8 +26,7 @@
     "The host reads a session file of a team lead only as a normal file, never through a link.",
     "A board post that names a secret grants nothing.",
     "No team lead can read a secret of another team lead.",
-    "A studio stop opens no item that says a team lead ended or stopped in silence.",
-    "With team leads on its machine, the host serves the page on a Unix socket that no team lead reaches."
+    "A studio stop opens no item that says a team lead ended or stopped in silence."
   ],
   "abort_if": [
     "A view needs data that the Durable store does not keep, and keeping it needs a second writer of the store.",

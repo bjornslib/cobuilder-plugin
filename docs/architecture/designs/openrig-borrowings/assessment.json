@@ -192,11 +192,11 @@
     {
       "kind": "prediction",
       "id": "F21",
-      "severity": "high",
+      "severity": "low",
       "title": "A team lead can take the page token after a host crash",
-      "detail": "A team lead sandbox shares the network, and a team lead can live about 30 seconds after a host crash. The open page sends its Bearer token on each poll. A team lead can bind the loopback port and receive it. This is inference, not run.",
+      "detail": "A team lead shares the network of the studio. When a stop of the host left a team lead running, that lead could take the page port and get the token.",
       "cites": "ADR-0054, ADR-0057, priority-dev/hosts/durable/engineer_channels/web_page/page_view.js",
-      "mitigation": "Serve the page on a Unix socket outside each sandbox and forward the ssh tunnel to it. Slice 4 proves or adds it."
+      "mitigation": "Board slice 38 serves the page on a Unix socket that no sandbox mounts."
     }
   ]
 }

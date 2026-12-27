@@ -13,11 +13,11 @@ Each row names what a board slice gives and which slices here use it.
 |---|---|---|---|
 | 32 | The beat file. A studio stop can lose the last writes | Built | 9, 16, 19 |
 | 33 | `team_lead_machine/`, `--team-leads local` or `ssh:<name>`, `--home` | Built | 4, 5, 8, 10, 22 |
-| 34 | `coding_harness/`, with each Pi flag, line, and session parser | Committed, not scored | 4, 5, 7, 9, 12, 14, 20, 21 |
+| 34 | `coding_harness/`, with each Pi flag, line, and session parser | Built | 4, 5, 7, 9, 12, 14, 20, 21 |
 | 26 | A role prompt file in a team lead launch | Planned | 14 |
 | 27 | The orchestrator prompt from `priority-dev/agents/orchestrator.md`, set at each start | Planned | 2, 12, 22, 23 |
 | 28, 29 | `raise_blocker`, its thread, and the wake of a reply | Planned | 8, 15, 24 |
-| 35 | The host starts with the studio, through `host.sh`, and `deploy.sh` sends the code | Built, not scored | 4, 11, 12, 19 |
+| 35 | The host starts with the studio, through `host.sh`, and `deploy.sh` sends the code | Built | 4, 11, 12, 19 |
 | 36 | An Allow press starts a stopped team lead, then sends once | Planned | 6, 8 |
 | 37 | The idle studio stops itself. The route tracks a turn in progress | Planned | 15, 19, 21, 24 |
 | 38 | One command opens the page from the laptop | Planned | 4 |
@@ -66,9 +66,8 @@ Each route needs the page token.
 | `GET /api/conversation/<id>?ownAfter=<n>` | Adds the session entries of a team lead | E4 |
 | `POST /api/team-file`, `/confirm` | Card and hash, then the start | E6 |
 
-New host flags: `--config <file>`, `--page-socket <path>`, and `--report-at HH:MM`.
-`--team-leads ssh:<name>` also needs `--sandbox`, as `local` does today. With
-`local`, the page listens on a Unix socket and takes no port.
+New host flags: `--config <file>` and `--report-at HH:MM`.
+`--team-leads ssh:<name>` also needs `--sandbox`, as `local` does today.
 
 ## Data
 
@@ -126,7 +125,6 @@ No new edge reaches `plugins/`, `priority-dev/src`, or another host.
 - The model list and session figures of the coding harness, through its adapter.
 - The Telegram Bot API, as today. It keeps an update for 24 hours at most.
 - The package `yaml`, as a direct dependency of the host.
-- The ssh forward to a Unix socket. Nobody checked it on the studio.
 - No new secret. No new model call for a report, a status, or a check.
 
 ## Limits
