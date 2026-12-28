@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Harness } from "@earendil-works/pi-durable";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { piSession } from "../coding_harness/pi/pi_session.ts";
 import { loadAdmitHostInput, loadStartHost } from "../test_support/host_modules.ts";
 import { fakeProcessPort, READ_OUTPUT } from "../test_support/process_port.ts";
 import { LAST_RESPONSE, LEAF_ID, SESSION_FILE, SESSION_ID, SESSION_TEXT } from "../test_support/pi_session_file.ts";
@@ -30,7 +31,7 @@ describe("readStop, one stop of a team lead on route R2a", () => {
 	it("runs `priority read` on the session file through the process port, once", async () => {
 		const readStop = await loadReadStop();
 		const { port, calls } = fakeProcessPort({ [SESSION_FILE]: SESSION_TEXT });
-		await readStop(port, REF, CHILD_ID);
+		await readStop(port, REF, CHILD_ID, piSession);
 		const reads = calls.filter((call) => call.argv.includes("priority") && call.argv.includes("read"));
 		expect(reads).toHaveLength(1);
 		expect(reads[0]?.argv).toContain(SESSION_FILE);
@@ -40,7 +41,7 @@ describe("readStop, one stop of a team lead on route R2a", () => {
 	it("gives a child.reading with the ids of the team lead, the session, and the leaf that `priority read` named", async () => {
 		const readStop = await loadReadStop();
 		const { port } = fakeProcessPort({ [SESSION_FILE]: SESSION_TEXT });
-		const stop = await readStop(port, REF, CHILD_ID);
+		const stop = await readStop(port, REF, CHILD_ID, piSession);
 		expect(stop.type).toBe("child.reading");
 		expect(stop.childId).toBe(CHILD_ID);
 		expect(stop.sessionId).toBe(SESSION_ID);
@@ -50,7 +51,7 @@ describe("readStop, one stop of a team lead on route R2a", () => {
 	it("holds the Reading that `priority read` printed", async () => {
 		const readStop = await loadReadStop();
 		const { port } = fakeProcessPort({ [SESSION_FILE]: SESSION_TEXT });
-		const { reading } = await readStop(port, REF, CHILD_ID);
+		const { reading } = await readStop(port, REF, CHILD_ID, piSession);
 		expect(reading.state).toBe("done");
 		expect(reading.sessionId).toBe(SESSION_ID);
 		expect(reading.result).toEqual({
@@ -68,7 +69,7 @@ describe("readStop, one stop of a team lead on route R2a", () => {
 	it("holds the full last response: the text blocks of the last assistant message, joined by a newline, with no thinking and no cut", async () => {
 		const readStop = await loadReadStop();
 		const { port } = fakeProcessPort({ [SESSION_FILE]: SESSION_TEXT });
-		const stop = await readStop(port, REF, CHILD_ID);
+		const stop = await readStop(port, REF, CHILD_ID, piSession);
 		expect(LAST_RESPONSE.length).toBeGreaterThan(15_000);
 		expect(stop.lastResponse).toBe(LAST_RESPONSE);
 		expect(stop.lastResponse).not.toContain("SECRET-THOUGHTS");
@@ -78,18 +79,19 @@ describe("readStop, one stop of a team lead on route R2a", () => {
 	it("holds the transcript ref that it was given, route R2a with the machine and the session file", async () => {
 		const readStop = await loadReadStop();
 		const { port } = fakeProcessPort({ [SESSION_FILE]: SESSION_TEXT });
-		const stop = await readStop(port, REF, CHILD_ID);
+		const stop = await readStop(port, REF, CHILD_ID, piSession);
 		expect(stop.transcriptRef).toEqual({ route: "R2a", machine: "lightning", sessionFile: SESSION_FILE });
 	});
 
 	it("gives the same readingHash for the same Reading, and another for a different Reading", async () => {
 		const readStop = await loadReadStop();
-		const first = await readStop(fakeProcessPort({ [SESSION_FILE]: SESSION_TEXT }).port, REF, CHILD_ID);
-		const again = await readStop(fakeProcessPort({ [SESSION_FILE]: SESSION_TEXT }).port, REF, CHILD_ID);
+		const first = await readStop(fakeProcessPort({ [SESSION_FILE]: SESSION_TEXT }).port, REF, CHILD_ID, piSession);
+		const again = await readStop(fakeProcessPort({ [SESSION_FILE]: SESSION_TEXT }).port, REF, CHILD_ID, piSession);
 		const changed = await readStop(
 			fakeProcessPort({ [SESSION_FILE]: SESSION_TEXT }, { ...READ_OUTPUT, priority: "P3", status: "done" }).port,
 			REF,
 			CHILD_ID,
+			piSession,
 		);
 		expect(typeof first.readingHash).toBe("string");
 		expect(first.readingHash.length).toBeGreaterThan(0);
@@ -100,7 +102,7 @@ describe("readStop, one stop of a team lead on route R2a", () => {
 	it("rejects when `priority read` fails, and gives no child.reading", async () => {
 		const readStop = await loadReadStop();
 		const { port } = fakeProcessPort({});
-		await expect(readStop(port, REF, CHILD_ID)).rejects.toThrow();
+		await expect(readStop(port, REF, CHILD_ID, piSession)).rejects.toThrow();
 	});
 });
 
@@ -156,7 +158,7 @@ describe("a stop of a team lead reaches the orchestrator once", () => {
 			loadAdmitHostInput(),
 		]);
 		const { port } = fakeProcessPort({ [SESSION_FILE]: SESSION_TEXT });
-		const stop = await readStop(port, REF, CHILD_ID);
+		const stop = await readStop(port, REF, CHILD_ID, piSession);
 		const requestId = childReadingRequestId(stop);
 		await admitHostInput(host.harness, host.orchestratorId, quoteTeamLeadData(stop), requestId);
 		return requestId;
@@ -257,38 +259,38 @@ describe("newestLeafId", () => {
 	it("gives the id of the newest entry of the session file", async () => {
 		const newestLeafId = await loadNewestLeafId();
 		const { port } = fakeProcessPort({ [SESSION_FILE]: SESSION_TEXT });
-		expect(await newestLeafId(port, SESSION_FILE)).toBe(LEAF_ID);
+		expect(await newestLeafId(port, SESSION_FILE, piSession)).toBe(LEAF_ID);
 	});
 
 	it("reads the file once, with `cat <file>`, and runs nothing else", async () => {
 		const newestLeafId = await loadNewestLeafId();
 		const { port, calls } = fakeProcessPort({ [SESSION_FILE]: SESSION_TEXT });
-		await newestLeafId(port, SESSION_FILE);
+		await newestLeafId(port, SESSION_FILE, piSession);
 		expect(calls.map((call) => call.argv)).toEqual([["cat", SESSION_FILE]]);
 	});
 
 	it("follows the file when the session grows: a later entry gives a later id", async () => {
 		const newestLeafId = await loadNewestLeafId();
 		const { port } = fakeProcessPort({ [SESSION_FILE]: `${SESSION_TEXT}${message("m5")}\n` });
-		expect(await newestLeafId(port, SESSION_FILE)).toBe("m5");
+		expect(await newestLeafId(port, SESSION_FILE, piSession)).toBe("m5");
 	});
 
 	it("skips a blank last line and a half-written last line", async () => {
 		const newestLeafId = await loadNewestLeafId();
 		const text = `${HEADER}\n${message("m1")}\n${message("m2")}\n{"type":"message","id":"m3","mess`;
 		const { port } = fakeProcessPort({ [SESSION_FILE]: `${text}\n\n` });
-		expect(await newestLeafId(port, SESSION_FILE)).toBe("m2");
+		expect(await newestLeafId(port, SESSION_FILE, piSession)).toBe("m2");
 	});
 
 	it("does not take the session id of the header for a leaf: a file with only the header has no leaf", async () => {
 		const newestLeafId = await loadNewestLeafId();
 		const { port } = fakeProcessPort({ [SESSION_FILE]: `${HEADER}\n` });
-		await expect(newestLeafId(port, SESSION_FILE)).rejects.toThrow();
+		await expect(newestLeafId(port, SESSION_FILE, piSession)).rejects.toThrow();
 	});
 
 	it("rejects for an empty file, and for a file that cannot be read", async () => {
 		const newestLeafId = await loadNewestLeafId();
-		await expect(newestLeafId(fakeProcessPort({ [SESSION_FILE]: "" }).port, SESSION_FILE)).rejects.toThrow();
-		await expect(newestLeafId(fakeProcessPort({}).port, SESSION_FILE)).rejects.toThrow();
+		await expect(newestLeafId(fakeProcessPort({ [SESSION_FILE]: "" }).port, SESSION_FILE, piSession)).rejects.toThrow();
+		await expect(newestLeafId(fakeProcessPort({}).port, SESSION_FILE, piSession)).rejects.toThrow();
 	});
 });

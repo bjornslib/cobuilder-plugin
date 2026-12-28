@@ -11,6 +11,7 @@ import type {
   PullRequest,
   RubricEntity,
   SliceEntity,
+  SliceHoursEntity,
 } from "@/data/types";
 import type { DesignRecord } from "@/data/bundle";
 
@@ -91,6 +92,13 @@ export interface WorkItem {
    * lookup and not a join, and no new join key exists for the shell to read.
    */
   rubricBySlice: Map<string, RubricEntity>;
+  /** Each slice report's hours keyed by the slice id. A slice with no report has no entry. */
+  hoursBySlice: Map<string, SliceHoursEntity>;
+  /**
+   * False when the index has no `slice_hours` key, which means a build before schema 1.6.
+   * Such an index holds no hours, and it can still hold the text of an open rubric.
+   */
+  hoursIndexed: boolean;
   diagramLevels: string[];
 }
 

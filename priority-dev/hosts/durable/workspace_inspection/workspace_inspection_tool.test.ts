@@ -91,7 +91,8 @@ describe("inspect_workspace", () => {
 		const argv = runs[0]?.argv ?? [];
 		expect(argv.slice(0, 4)).toEqual(["bash", "-c", 'cd "$1" && shift && exec "$@"', "inspect"]);
 		expect(argv[4]).toBe(FOLDER);
-		expect(argv.slice(5, -1)).toEqual([...INSPECTOR_FLAGS, DEFAULT_INSPECTOR_MODEL]);
+		// The inspector command is the end of the argv: what stands before it routes OpenRouter requests.
+		expect(argv.slice(-INSPECTOR_FLAGS.length - 2, -1)).toEqual([...INSPECTOR_FLAGS, DEFAULT_INSPECTOR_MODEL]);
 		expect(argv.at(-1)).toContain(QUESTION);
 		expect(result).toContain(OPEN(CHILD_ID));
 		expect(result).toContain(CLOSE);
@@ -102,7 +103,7 @@ describe("inspect_workspace", () => {
 		const o = await openHost((stop) => inspect(stop), { inspectorModel: "ollama/other-inspector" });
 		await o.route.stop("m4");
 		await firstToolResult(o);
-		expect(o.fake.piCalls().map((call) => call.argv[INSPECTOR_FLAGS.length + 5])).toEqual(["ollama/other-inspector"]);
+		expect(o.fake.piCalls().map((call) => call.argv.at(-2))).toEqual(["ollama/other-inspector"]);
 	});
 
 	it("runs the inspection, and sends no steer and opens no attention item or authorization record", async () => {

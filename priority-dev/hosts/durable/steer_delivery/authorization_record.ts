@@ -5,6 +5,9 @@ import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 /** The document kind that the waiting-work report reads. A record with a null `sentAt` is a pending steer. */
 export const AUTHORIZATION_RECORD_KIND = "priority.authorization_record";
 
+/** The rule id of the authorization record of a steer that the engineer allowed. */
+export const PRESS_RULE_ID = "engineer-press";
+
 /** One authorization record. It is written before the send, with `sentAt` null, and `sentAt` is set when the route has taken the steer. */
 export type AuthorizationRecord = {
 	childId: string;

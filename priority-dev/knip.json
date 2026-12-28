@@ -1,0 +1,103 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignoreExportsUsedInFile": true,
+  "ignore": [
+    "hosts/claude-code/core/**",
+    "hosts/pi/core/**",
+    "**/dist/**"
+  ],
+  "entry": ["src/**!"],
+  "project": ["src/**!"],
+  "workspaces": {
+    ".": {
+      "entry": [
+        "hosts/claude-code/hooks/*.{ts,tsx}!",
+        "probes/ask-hold/hooks/*.{ts,tsx}!",
+        "probes/keep_awake_beat/*.mjs!",
+        "probes/keep_awake_beat/sqlite_writer.mjs!",
+        "team_lead_extension/*.ts!",
+        "tools/*.mjs!"
+      ],
+      "ignoreDependencies": [
+        "claude-code",
+        "@earendil-works/pi-coding-agent"
+      ]
+    },
+    "hosts/durable": {
+      "entry": [
+        "board_wake/killable_pending_host.ts!",
+        "board_wake/killable_steer_host.ts!",
+        "board_wake/killable_waiting_host.ts!",
+        "board_wake/killable_wake_host.ts!",
+        "engineer_channels/web_page_host.ts!",
+        "goal_delivery/goal_run_log.ts!",
+        "orchestrator_board/killable_post_host.ts!",
+        "orchestrator_judgement/decision_run_log.ts!",
+        "scenario_replay/replay_scenarios.ts!",
+        "scenario_run/run_scenarios.ts!",
+        "team_lead_board/killable_seat_host.ts!",
+        "team_lead_registry/killable_registry_host.ts!",
+        "test_support/killable_host_process.ts!",
+        "test_support/make_waiting_work_fixture.ts!",
+        "test_support/sandbox_launch_fixture.ts!",
+        "waiting_work_report/waiting_work_report.ts!"
+      ]
+    },
+    "hosts/pi": {
+      "entry": [
+        "index.ts!"
+      ]
+    },
+    "probes/answer_quality": {
+      "entry": [
+        "answer_quality_score.ts!",
+        "orchestrator_tuning/label_feedback.ts!",
+        "orchestrator_tuning/tuned_score_run.ts!",
+        "orchestrator_tuning/tuning_file.ts!",
+        "question_set_builder.ts!",
+        "team_lead_question.ts!",
+        "workspace_inspection/inspection_score_run.ts!"
+      ]
+    },
+    "probes/board_seat": {
+      "entry": [
+        "board_runs/host_kill_run.ts!",
+        "board_runs/lead_run_host_death.ts!",
+        "board_runs/pending_report_run.ts!",
+        "board_runs/sandboxed_lead_run.ts!",
+        "board_runs/seat_post_run.ts!",
+        "test_support/killable_board_process.ts!",
+        "test_support/killable_notice_process.ts!"
+      ]
+    },
+    "probes/host-probe": {
+      "entry": [
+        "index.ts!"
+      ]
+    },
+    "probes/host_survival": {
+      "entry": [
+        "*.ts!",
+        "host_kill_and_restart.ts!"
+      ]
+    },
+    "probes/reference_decider": {
+      "entry": [
+        "*.ts!",
+        "decider_server.ts!"
+      ]
+    },
+    "probes/remote_coding": {
+      "entry": [
+        "durable_lead_remote_tools.ts!",
+        "pi_session_probe.ts!"
+      ]
+    },
+    "probes/route_choice": {
+      "entry": [
+        "*.ts!",
+        "route_trial_probe.ts!"
+      ]
+    }
+  }
+}

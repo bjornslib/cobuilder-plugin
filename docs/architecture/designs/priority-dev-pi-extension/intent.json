@@ -21,7 +21,7 @@
     },
     {
       "option": "A long-lived reader service that every host posts turn records to",
-      "rejected_because": "The repo has no deploy step. A service that receives full transcripts weakens the per-session opt-in of ADR-0051."
+      "rejected_because": "The repo has no deploy step. A service that receives full transcripts weakens the per-session opt-in of ADR-0063."
     },
     {
       "option": "Byte-identical readings for the same transcript in every host",
@@ -102,7 +102,7 @@
   "testing": "Golden readings fix the card and draft text of the core, and the tests of each host read them. The Claude Code plugin tests stay green. A pytest check keeps the 56 scored briefs byte-identical. Probes run each host in a scratch session. A labelled sample scores D1 on Pi stops.",
   "reviewer_focus": [
     "The Claude Code adapter keeps the 56 scored briefs byte-identical",
-    "The Claude Code plugin keeps each behaviour of ADR-0051 and ADR-0052 while it moves onto the core",
+    "The Claude Code plugin keeps each behaviour of ADR-0063 and ADR-0052 while it moves onto the core",
     "evaluate starts from the verdicts of schemas.md section 4, gives ASK on no match, and adds the two ADR-0053 guards",
     "One package loads in Pi and OMP, and only the host adapter branches on the host"
   ],

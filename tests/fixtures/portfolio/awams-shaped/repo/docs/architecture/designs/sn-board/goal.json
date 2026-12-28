@@ -1,0 +1,13 @@
+{
+  "name": "sn-board",
+  "title": "sn-board",
+  "outcome": "The outcome of sn-board.",
+  "stage": "approved",
+  "epics": [
+    {
+      "id": "E1",
+      "slug": "sn-board-handover",
+      "outcome": "The outcome of sn-board E1."
+    }
+  ]
+}

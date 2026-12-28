@@ -1,12 +1,14 @@
 import type { ReactElement } from "react";
 
-import { BOARD_HREF, columnKeysOf, hideToggled, type BoardLevel } from "./address";
+import { BOARD_HREF, boardHash, columnKeysOf, hideToggled, type BoardLevel } from "./address";
 import { ColumnRow } from "./columns";
 import { CommandRow, LoadingCommandRow } from "./commandRow";
 import { BoardNotices } from "./notice";
 import { BoardHeadingBand } from "./headingBand";
+import { BoardEvidenceHeader } from "./boardEvidenceHeader";
 import { InPlaceCardScope } from "./inPlaceCard";
 import { noMatchSentenceOf } from "./model";
+import { UnreadStageCard } from "./unreadStageCard";
 import { NoProgramCard } from "./noProgramCard";
 import type { BoardModel } from "./shape";
 import { CopyPromptContext, useCopyPrompt } from "./useCopyPrompt";
@@ -66,13 +68,36 @@ function BoardColumns({ model, writes }: { model: BoardModel; writes: BoardAddre
   );
 }
 
+function InvalidPortfolio({ reason }: { reason: string }) {
+  return (
+    <div className={NO_MATCH_CLASS}>
+      <p className="m-0 max-w-[52ch] font-serif text-[15px] text-ink-mid">This portfolio file is invalid: {reason}.</p>
+    </div>
+  );
+}
+
 function BoardBody({ model, writes }: { model: BoardModel; writes: BoardAddressWrites }) {
+  const notice = model.addressNotice;
   return (
     <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-      <BoardColumns model={model} writes={writes} />
+      {notice?.kind === "invalid-portfolio" ? <InvalidPortfolio reason={notice.reason} /> : <BoardColumns model={model} writes={writes} />}
       {model.unjoinedNote !== null && <p className="m-0 shrink-0 px-4 pb-3 font-serif text-[12px] text-ink-dim">{model.unjoinedNote}</p>}
     </div>
   );
+}
+
+function AboveColumns({ model }: { model: BoardModel }) {
+  return (
+    <>
+      {model.unread.length > 0 && <div className="shrink-0 px-4 pt-3"><UnreadStageCard designs={model.unread} /></div>}
+      {model.noProgram !== null && <NoProgramCard card={model.noProgram} />}
+    </>
+  );
+}
+
+/** Closing the notice of an unknown member keeps the scoped board. Any other notice returns to the program board. */
+function closeHrefOf(model: BoardModel): string {
+  return model.addressNotice?.kind === "unknown-member" ? boardHash({ ...model.address, member: null }) : BOARD_HREF;
 }
 
 function BoardRegion({ model, go }: { model: BoardModel; go: (href: string) => void }) {
@@ -80,9 +105,9 @@ function BoardRegion({ model, go }: { model: BoardModel; go: (href: string) => v
   const copy = useCopyPrompt();
   return (
     <CopyPromptContext.Provider value={copy.copy}>
-      <BoardNotices copy={copy} address={model.addressNotice} onCloseAddress={() => go(BOARD_HREF)} />
+      <BoardNotices copy={copy} address={model.addressNotice} onCloseAddress={() => go(closeHrefOf(model))} />
       <CommandRow address={model.address} write={writes.write} replace={writes.replace} />
-      {model.noProgram !== null && <NoProgramCard card={model.noProgram} />}
+      <AboveColumns model={model} />
       <BoardBody model={model} writes={writes} />
     </CopyPromptContext.Provider>
   );
@@ -92,6 +117,7 @@ export function KanbanPage({ model, level, go }: KanbanPageProps): ReactElement 
   return (
     <div className="relative flex h-full min-h-0 min-w-0 animate-[board-fade-in_var(--motion-notice)_var(--ease)] flex-col bg-ground">
       <BoardHeadingBand key={model?.level ?? "programs"} model={model} />
+      {model !== null && model.evidence !== null && <BoardEvidenceHeader evidence={model.evidence} />}
       {model === null && <LoadingCommandRow />}
       {model === null ? <LoadingColumns level={level} /> : <BoardRegion model={model} go={go} />}
     </div>

@@ -4,6 +4,8 @@ import { createRegistry, Harness } from "@earendil-works/pi-durable";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { createAgents } from "@howaboua/pi-durable-agents";
 import type { ProcessPort } from "../../../core/host_ports.ts";
+import type { SessionReader } from "../coding_harness/coding_harness.ts";
+import { piSession } from "../coding_harness/pi/pi_session.ts";
 import { childReadingRequestId, readStop } from "../stop_delivery/child_reading.ts";
 import { quoteTeamLeadData } from "../stop_delivery/team_lead_data_quote.ts";
 import type { TranscriptRef } from "../stop_delivery/team_lead_route.ts";
@@ -62,11 +64,12 @@ export function teamLeadStopHandler(d: {
 	orchestratorId: string;
 	ports: ProcessPort;
 	refOf(childId: string): TranscriptRef | undefined;
+	session?: SessionReader;
 }): (stop: { childId: string; leafId: string }) => Promise<void> {
 	return async ({ childId }) => {
 		const ref = d.refOf(childId);
 		if (ref === undefined) throw new Error(`No transcript ref for team lead ${childId}`);
-		const reading = await readStop(d.ports, ref, childId);
+		const reading = await readStop(d.ports, ref, childId, d.session ?? piSession);
 		await admitHostInput(d.harness, d.orchestratorId, quoteTeamLeadData(reading), childReadingRequestId(reading));
 	};
 }

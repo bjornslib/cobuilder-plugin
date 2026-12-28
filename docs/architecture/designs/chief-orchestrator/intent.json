@@ -1,0 +1,70 @@
+{
+  "captured": "2026-12-27",
+  "source": "design",
+  "design_name": "chief-orchestrator",
+  "authorship": "agent-generated",
+  "problem": "One orchestrator holds every goal. It cannot start another, and no orchestrator can address another. Its items and reports share one page with no list to read and no due date. The CoBuilder method stays in Claude Code.",
+  "why_now": "The engineer asked for a chief orchestrator that starts others, with message targets, inbox habits, and CoBuilder. Board E8 and E9 give role prompts and a studio host, so this design starts from their end.",
+  "approach": "Each co-orchestrator is a new conversation in the same Durable host on the studio, with its own prompt part and board family. The host grants write targets between boards, and the steer gate decides every post. Records gain an owner, and each studio start restores every orchestrator. One page holds the inbox. A shared config file holds repos, models, and limits. A build step puts the CoBuilder skills in the agent template.",
+  "alternatives": [
+    {
+      "option": "One host for each co-orchestrator, linked by a pipe.",
+      "rejected_because": "It adds a transport and a second store beside Durable and the Board."
+    },
+    {
+      "option": "One board family for everyone.",
+      "rejected_because": "Every team lead would read every thread of every goal."
+    },
+    {
+      "option": "Team leads write on other boards themselves.",
+      "rejected_because": "Nobody asked for it, and the team lead bridge would change."
+    },
+    {
+      "option": "An orchestrator steers the team lead of another.",
+      "rejected_because": "A team lead would have two senders, and the gate of its owner would be passed by."
+    },
+    {
+      "option": "Link orchestrators with the Agents component.",
+      "rejected_because": "The Board already has addresses, a gate, and a wake rule in this host."
+    }
+  ],
+  "out_of_scope": [
+    "A second Durable host, or a second store of conversations.",
+    "A co-orchestrator that starts another.",
+    "Team leads that write on the board of another orchestrator.",
+    "A policy file or an answer switch for each orchestrator.",
+    "The cobuilder-memory mod and the Claude Code mods in the Pi package.",
+    "A second studio.",
+    "Free-text answer options on inbox items.",
+    "Reading mail, chat, or calendars for the chief.",
+    "The portfolio of ADR-0055, which is a separate program."
+  ],
+  "risks": [
+    "Every goal depends on one process and one store.",
+    "A post between orchestrators can start a loop of wakes. Only an optional cost target stops it.",
+    "A co-orchestrator reads every board, because Board has no read rule.",
+    "A start rule that names secrets grants them for a goal that no one reads first.",
+    "No single total of cost exists today.",
+    "A post can ask a team lead of another orchestrator to use its access. You accepted this.",
+    "Text that arrives during a turn can misuse a name that the starting message gives. You accepted this.",
+    "A misled orchestrator can reply to a lead that holds a secret while the answer switch is on. You accepted this.",
+    "Every orchestrator and team lead shares one studio with 4 CPUs, and nobody measured that.",
+    "A studio stop loses the last writes, so a card or an item can be open again.",
+    "Telegram keeps an update for 24 hours at most, so a longer stop loses messages.",
+    "Team leads run on the machine of the host, so only the sandbox keeps them from its files.",
+    "A lead that restarts after a studio stop may lack its Pi packages."
+  ],
+  "testing": "Two orchestrators on one host with scripted models: a post each way wakes once, and a board post with a secret name grants nothing. Each item shows its owner. A killed host restores every orchestrator. Live studio runs prove a stop and start, the load, and one CoBuilder skill to its first gate.",
+  "reviewer_focus": [
+    "Can a post grant a secret, a repo, or an approval?",
+    "Can two orchestrators collide on a record in one store?",
+    "Can two orchestrators wake each other without end?",
+    "Does a studio stop lose, repeat, or restart anything that the engineer closed?",
+    "Does any part add a mechanism that Durable or the Board already has?"
+  ],
+  "unknowns": [
+    "Whether a participant can name a team lead seat of the other family and the wake reaches it. The package code says yes, and nothing was run.",
+    "Whether a team lead keeps its Pi packages after a studio stop.",
+    "Whether one studio carries the chief, five co-orchestrators, and their team leads."
+  ]
+}

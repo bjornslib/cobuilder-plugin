@@ -1,12 +1,21 @@
 # Boundary record for the priority-dev bounded context.
 # Machine-diffable architecture baseline — ../../standard.md §5.2.
 # Edges checked against code: AST import graph of priority-dev/src/priority and grep of path strings. Grounded as of 2026-11-23 (commit d5e49a42), and checked again on 2026-12-12 for slice 8 of priority-dev-vision: the import graph of every .py file under priority-dev/src/priority, module-level and lazy imports both.
-# The record describes the Python package. The three hosts under priority-dev/hosts have their own record, cobuilder-priority, and the engine-free core has priority-core. Any commit under priority-dev makes this record stale, so verified_at names the newest commit that the check covers.
+# Checked on 2026-12-22 (HEAD d66af6f1): the AST import graph of src/priority again, grep of path strings, and every import line of team_lead_extension/ and probes/board_seat/.
+# Checked on 2026-12-22 (HEAD f0f0874a) for epic E2 of priority-dev-board: no file of this record changed (no .py file, probe, scenario, tool, or test under priority-dev). The changes are under core/ and hosts/, and in package-lock.json, which adds @howaboua/pi-durable-board to the Durable host. The neighbour claims on hosts/durable were checked again.
+# Checked on 2026-12-22 (HEAD 76134ecf) for epic E3 of priority-dev-board: team_lead_extension/priority-board.ts and probes/board_seat changed, and no .py file did. The import lines and path strings of both, and each durable path that reaches them, were checked.
+# The record describes the Python package and the folders of priority-dev that no other record holds: team_lead_extension/, probes/ (with probes/board_seat/), scenarios/, tools/, and tests/. The three hosts under priority-dev/hosts have their own record, cobuilder-priority, and the engine-free core has priority-core. Any commit under priority-dev makes this record stale, so verified_at names the newest commit that the check covers.
 
 id: priority-dev
 path: priority-dev
 name: "priority.dev: stop-brief interpreter, evaluation, optimiser, and replay for coding sessions"
-verified_at: f71ecfcc
+# Checked on 2026-12-22 (HEAD f30e553e): only team_lead_extension/priority-board.ts, its test, and one durable launch test changed; the import lines of the extension were checked again.
+# Checked on 2026-12-22 (HEAD 55f0ea4f): the import lines of the non-test files of probes and of team_lead_extension/priority-board.ts. The Python package did not change.
+# Checked on 2026-12-22 (HEAD 35f21fe9) for epic E5 of priority-dev-board: no file of this record changed (no .py file, probe, scenario, tool, or team_lead_extension file). The changes are under core/ and hosts/.
+# Checked on 2026-12-22 (HEAD 55081c1f) for epic E7 of priority-dev-board: only scenarios/peer-thread.json changed under this record's folders. No new import edge.
+# Checked on 2026-12-23 (HEAD a93597b0): only hosts/durable changed, which this record does not hold. No new import edge.
+# Checked on 2026-12-23 (HEAD 063c2a8a): team_lead_extension/priority-board.ts gained the action members and reads the model keys on file descriptor 3 (node:fs only, no new import edge); probes/board_seat gained a test.
+verified_at: b26f0c3a79423d11f55d5796db44cbbd7207cfb7
 
 public_interface:
   - "console script: priority = priority.cli:main (the only entry point other contexts use, as a process; see the cli_contract block)"
@@ -15,8 +24,10 @@ public_interface:
   - "priority.optimiser.compile_program (optimiser run; imported lazily by cli.py)"
   - "priority.replay.options, priority.replay.replay_folder"
   - "priority.reading.read_session.read_session (one Reading for one session file; imported by cli.py)"
+  - "priority.reading.read_session.digest_with_retry (the Digest call with its retries; imported lazily by cli.py)"
   - "priority.transcripts.read_transcript, priority.transcripts.host_transcript_dialect (the session-file dialects: claude-code, pi, omp)"
   - "priority.evaluation.check, priority.evaluation.score_split, priority.evaluation.judge.agreement_bar"
+  - "team_lead_extension/priority-board.ts (default export priorityBoard: the Pi tool `board`, one `editor` dialog titled priority-board for each call; the tool is registered only in mode rpc; there an Agent call whose input or agent type file sets inherit_context is blocked and a leading @type prompt is defused; in a sub agent the inherited parent conversation is removed from its prompt)"
 
 # The CLI is the contract with priority-dev/hosts/claude-code, which starts it as a process
 # (`uv run priority ...` in priority-dev, core/queue_reader/priority_process.ts) and parses stdout as JSON. It never imports priority.*.
@@ -30,10 +41,26 @@ cli_contract:
     - "priority brief <transcript> [--stop N]: prints the stop brief text, or the abstain reason"
     - "priority read <session_file> [--program FILE] [--log-dir DIR] [--open-question FILE] [--stop N]: reads a Claude Code, Pi, or OMP session file once and prints one Reading as JSON: host, dialect, score_holds, session_id, leaf_id, stop_kind, brief (digest-current, digest-previous, or no-digest), digest, digest_abstain, and the fields of interpret (status, needs_human, priority, steps, abstain). The hosts under priority-dev/hosts start it as a process"
 
-# priority-dev is self-contained: it imports no plugin and no shared module.
+# The commands `replay`, `fixtures check`, `eval`, `optimise`, and `judge-check` are for the engineer; no host starts them.
+
+# priority-dev is self-contained: it imports no plugin and no shared module. The list below is for the Python package.
 allowed_dependencies:
-  - "dspy==3.4.1 (declared in priority-dev/pyproject.toml)"
-  - "litellm, pydantic (imported; not declared in pyproject.toml, so they arrive through dspy [INFERENCE])"
+  # 3.4.1, declared in priority-dev/pyproject.toml
+  - "dspy"
+  # imported; not declared in pyproject.toml, so they arrive through dspy [INFERENCE]
+  - "litellm"
+  - "pydantic"
+  # TypeScript probes only, at 1.8.0 (probes/board_seat/package.json)
+  - "@earendil-works/chord"
+  - "@earendil-works/pi-ai"
+  - "@earendil-works/pi-durable"
+  - "@earendil-works/pi-env"
+  # TypeScript probes only, at 0.13.0 (probes/board_seat/package.json)
+  - "@howaboua/pi-durable-board"
+  # TypeScript probes only: priority-core source files
+  - priority-core
+  # TypeScript probes only: hosts/durable source files, which the cobuilder-priority context holds
+  - cobuilder-priority
 
 context_map:
   - neighbour: priority-dev/hosts/claude-code
@@ -41,17 +68,19 @@ context_map:
   - neighbour: priority-dev/hosts/pi
     pattern: "Open Host Service: the Pi package runs `priority read` through its process port (the priority_read tool and the stop reader) and reads the JSON. It never imports priority.*."
   - neighbour: priority-dev/hosts/durable
-    pattern: "Open Host Service: the Durable host runs `priority read` on the machine of a team lead through a ProcessPort that a caller gives it (stop_delivery/child_reading.ts) and reads the JSON. It never imports priority.* (ADR-0045, ADR-0054)."
+    pattern: "Open Host Service: the Durable host runs `priority read` on the machine of a team lead through a ProcessPort that a caller gives it (stop_delivery/child_reading.ts) and reads the JSON. It never imports priority.* (ADR-0045, ADR-0054). Outside the CLI, its scenario_run and scenario_replay read priority-dev/scenarios/, and engineer_channels/web_page_host.ts loads probes/remote_coding and probes/route_choice with a dynamic import. secret_sharing/team_lead_launch.ts reads team_lead_extension/priority-board.ts as text and installs it for a team lead. The probes in turn import its source files."
+  - neighbour: priority-core
+    pattern: "Published language: the TypeScript probes import types and policy rules from priority-dev/core. The core starts the CLI through a ProcessPort (queue_reader/priority_process.ts)."
 
 forbidden_dependencies:
   - target: "plugins/<name>/ and shared/ as Python import or path"
-    why: "Grep of every .py file in priority-dev/src, tools, and probes finds no plugins/ or shared/ path. One test, tests/install/test_install_priority_settings.py, reads two plugin files as text and imports nothing from a plugin. The package imports only priority.* and third-party packages."
+    why: "Grep of every .py file in priority-dev/src, tools, and probes, and of the .ts, .json, and .sh files of probes, scenarios, team_lead_extension, and tools, finds no plugins/ or shared/ path. One test, tests/install/test_install_priority_settings.py, reads the cobuilder-setup SKILL.md as text, asserts that an old plugin script is gone, and imports nothing from a plugin. The package imports only priority.* and third-party packages."
 
   - target: "priority-dev/.env and fixtures/real as a read at import time"
-    why: "model_settings.py names ENV_PATH = priority-dev/.env and cli.py defaults --labels to fixtures/real. Both are read only when a command runs, never at import."
+    why: "FOUND VIOLATED on 2026-12-22 for .env: interpreter/digest.py and interpreter/interpret_stop.py call model_settings.model() at module level, which reads priority-dev/.env when LLM_PROVIDER or LLM_MODEL is not in the environment. cli.py imports reading.digest_store, and so the interpreter, at module level, so each command does this read. The rule stands for fixtures/real: cli.py names it only as an argument default."
 
   - target: "other repo contexts importing priority.* (inbound)"
-    why: "Zero Python imports of priority.* from outside priority-dev/. The TypeScript hosts under priority-dev/hosts (claude-code hooks, pi, durable) reach the context only through the CLI process."
+    why: "Zero Python imports of priority.* from outside priority-dev/. The TypeScript hosts under priority-dev/hosts (claude-code hooks, pi, durable) reach the Python package only through the CLI process."
 
   - target: "priority.brief importing priority.model_settings, priority.evaluation, priority.replay, or any optimiser module"
     why: "brief imports only its own files, priority.interpreter (brief/fit_budget.py takes CallRecorder, Abstain, and shorten), and priority.transcripts (builder.py and find_stop.py take the PriorityTranscript). Checked with the AST import graph."
@@ -123,7 +152,7 @@ modules:
   - id: read-session
     path: priority-dev/src/priority/reading
     members: [read_session.py, program_scores.py]
-    public_interface: ["priority.reading.read_session.read_session", "priority.reading.read_session.ReadInputError"]
+    public_interface: ["priority.reading.read_session.read_session", "priority.reading.read_session.ReadInputError", "priority.reading.read_session.digest_with_retry"]
     allowed_inbound: [cli]
     allowed_outbound: [brief, interpreter, digest-store, transcripts]
     rule: "One Reading for one session file: parses the file once, runs the digest, then the interpretation, and returns the fields that `priority read` prints. program_scores.py answers score_holds for a program hash and a dialect. A bad session file, program, or question file raises ReadInputError before any model call."
@@ -133,6 +162,19 @@ modules:
     allowed_inbound: [cli, brief, evaluation, optimiser, read-session, replay]
     allowed_outbound: []
     rule: "Reads a session file of the claude-code or pi dialect into one PriorityTranscript. Imports only its own files (checked in the AST graph). The only reader of the session-file shapes."
+
+  - id: team-lead-extension
+    path: priority-dev/team_lead_extension/priority-board.ts
+    public_interface: ["priorityBoard (default export)"]
+    allowed_inbound: [probes, cobuilder-priority hosts/durable (secret_sharing/team_lead_launch.ts, as text)]
+    allowed_outbound: []
+    rule: "A Pi extension that is copied alone into the agent folder of a team lead, so it has no relative import: it imports only node:fs, node:path, and @earendil-works/pi-coding-agent, which Pi gives every extension. It reads the agent type files of the user, project, and package folders. It also strips inherit_context from a sub agent spawn of another extension (the pi-subagents registry and the subagents:rpc:spawn event). The Durable host installs it for each sandboxed team lead, and for a team lead with its own job folder; probes/board_seat also copies and tests it."
+  - id: probes
+    path: priority-dev/probes
+    members: [board_seat, answer_quality, reference_decider, route_choice, remote_coding, host_survival, host-probe, ask-hold]
+    allowed_inbound: [cobuilder-priority hosts/durable (web_page_host.ts, remote_coding and route_choice only)]
+    allowed_outbound: [team-lead-extension, priority-core, cobuilder-priority, brief, transcripts, config, evaluation, read-session]
+    rule: "Spikes and measurements, not product code. Probes import product code: board_seat (secret_sharing/team_lead_launch.ts, team_lead_sandbox/team_lead_sandbox.ts, test_support/sandbox_launch_fixture.ts of hosts/durable), route_choice (core host_ports and policy_execution; model_settings, stop_delivery, steer_gate, and team_lead_oversight of hosts/durable), remote_coding and host_survival (conversation_host; host_survival also waiting_work_report), answer_quality (core host_ports; workspace_inspection, model_settings), and reference_decider (decider_call). board_seat runs Board 0.13 on Pi Durable and also imports probes/remote_coding."
 
 verifies:
   - tests

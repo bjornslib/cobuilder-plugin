@@ -1,0 +1,82 @@
+sequenceDiagram
+    autonumber
+    participant E as Engineer
+    participant P as Page or Telegram
+    participant H as Host code
+    participant C as Chief orchestrator
+    participant A as Co-orchestrator A
+    participant B as Co-orchestrator B (new)
+    participant G as Steer gate
+    participant D as Durable Board
+    participant W as Wake outbox
+    participant L as Team lead of B (Pi)
+
+    Note over H,W: One Durable host on the studio and one SQLite store. Co-orchestrator A runs already
+
+    E->>P: name a goal
+    P->>H: your words
+    H->>C: host input
+    C->>H: propose_orchestrator (new)
+    H-->>P: start card and its hash (new)
+    E->>P: Confirm
+    P->>H: confirm the hash
+    H->>H: check the hash and the count (config file, default 5)
+    H->>B: new conversation, with record and card in one commit
+    H->>D: board family of B, then board targets both ways
+    H->>B: start message with the goal and the names
+    Note over H,D: Each orchestrator gets a write target on the boards of the others
+    B->>H: start_team_lead
+    H->>L: start
+
+    A->>G: board_post to B, notify the team lead (action board-post)
+    Note over A,G: If the gate asks, an item waits for your press
+    G->>W: allowed post, through the board tool
+    W->>D: post and wake entry in one commit
+    W->>W: resolve each name to a conversation
+    W->>G: board-steer with fixed text, decided for owner B
+    alt the team lead does not run
+        H->>B: one input: your team lead is stopped and a post names it
+        B->>G: steer, which starts it first
+    else the team lead runs
+        opt the team lead waits on you
+            G-->>P: item of B: allow the wake
+            E->>P: Allow
+            P->>H: press
+            H->>G: send the fixed text
+        end
+        G->>L: Read board thread X
+    end
+    L->>D: read the thread on the board of B
+    L->>W: reply on the board of B, notify /root/A
+    Note over L,W: Each team lead call goes through the board bridge and its seat
+    W->>D: post and wake entry in one commit
+    W->>W: resolve /root/A to conversation A
+    W->>A: one board-data input, with the board id
+    Note over A,W: A wakes once
+
+    L->>H: raise_blocker to engineer (new value of to)
+    H->>H: open an item, owner B
+    H-->>P: one entry in your decide list
+    E->>P: answer
+    P->>H: POST /api/answer with the item number
+    H->>H: find the team lead and its owner
+    H->>L: your answer, as typed, to the team lead of B
+    H->>B: one note: the item closed
+    Note over H,L: No model picks the target
+
+    opt you set a cost target for goal B
+        E->>P: set the target
+        P->>H: POST /api/cost-target
+        Note over H,L: Later, the goal reaches the target
+        H->>L: stop the running turn (route stop call)
+        H-->>P: item of B: cost target reached
+    end
+
+    opt the studio stops and starts again
+        Note over H,L: Each team lead process ends. The last writes can be lost
+        H->>H: read the open orchestrator records (new)
+        H->>B: prompt, tools, model, and team lead records again
+        H->>D: board targets again
+        H->>H: resume turns and drain waiting wakes
+        B->>G: steer, which starts its team lead on its session
+    end

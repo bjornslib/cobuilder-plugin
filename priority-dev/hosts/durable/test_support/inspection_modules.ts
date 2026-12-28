@@ -6,7 +6,8 @@ import { fakeProcessPort, READ_OUTPUT } from "./process_port.ts";
 
 /**
  * The pinned contract of slice 21, the workspace inspection.
- *   - workspace_inspection/workspace_inspection.ts: INSPECTION_TOOLS, inspectionArgv, inspectWorkspaceAt, teamLeadFolder.
+ *   - workspace_inspection/workspace_inspection.ts: inspectionArgv, inspectWorkspaceAt, teamLeadFolder.
+ *   - coding_harness/pi/pi_harness.ts: INSPECTION_TOOLS, the read-only tools of the inspector session.
  *   - workspace_inspection/inspection_quote.ts: quoteInspection, which escapes with the two functions that stop_delivery/team_lead_data_quote.ts exports.
  *   - workspace_inspection/workspace_inspection_tool.ts: the Durable tool `inspect_workspace` that the oversight host offers.
  */
@@ -18,6 +19,7 @@ export type QuoteInspection = (childId: string, question: string, result: Inspec
 export type Escape = (text: string) => string;
 
 const INSPECTION_FILE = "../workspace_inspection/workspace_inspection.ts";
+const HARNESS_FILE = "../coding_harness/pi/pi_harness.ts";
 export const loadInspectionArgv = () => exportOf<InspectionArgv>(INSPECTION_FILE, "inspectionArgv");
 export const loadInspectWorkspaceAt = () => exportOf<InspectWorkspaceAt>(INSPECTION_FILE, "inspectWorkspaceAt");
 export const loadTeamLeadFolder = () => exportOf<TeamLeadFolder>(INSPECTION_FILE, "teamLeadFolder");
@@ -28,13 +30,13 @@ export const loadEscapeAttribute = () => exportOf<Escape>("../stop_delivery/team
 /** The constant list of tools of the inspector session, or undefined when the module does not export it. */
 export async function inspectionTools(): Promise<unknown> {
 	// A variable specifier keeps a missing module a failing assertion, not an import error.
-	const loaded: Record<string, unknown> = await import(/* @vite-ignore */ INSPECTION_FILE).catch(() => ({}));
+	const loaded: Record<string, unknown> = await import(/* @vite-ignore */ HARNESS_FILE).catch(() => ({}));
 	return loaded.INSPECTION_TOOLS;
 }
 
 /** The flags of the inspector session, in order, up to the prompt. */
 export const INSPECTOR_FLAGS = ["pi", "-p", "--no-session", "--no-mcp", "--no-extensions", "--no-skills", "--tools", "read,grep,find,ls", "--model"];
-export const DEFAULT_INSPECTOR_MODEL = "ollama/deepseek-v4-pro:cloud";
+export const DEFAULT_INSPECTOR_MODEL = "openrouter/deepseek/deepseek-v4-pro-0813";
 export const INSPECTION_ANSWER = "FAKE-INSPECTION-ANSWER: the tests in reader.test.ts fail on the queue order.";
 
 export type PortCall = { argv: string[]; cwd: string; timeoutMs: number };

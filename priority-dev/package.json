@@ -11,7 +11,8 @@
     "probes/remote_coding",
     "probes/answer_quality",
     "probes/reference_decider",
-    "probes/route_choice"
+    "probes/route_choice",
+    "probes/board_seat"
   ],
   "scripts": {
     "test": "npm test --workspaces --if-present",

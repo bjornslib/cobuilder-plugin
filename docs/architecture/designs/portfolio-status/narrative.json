@@ -1,0 +1,117 @@
+{
+  "intent": {
+    "tagline": "Ask for the status of a portfolio and see every epic and slice, as a page and on the board.",
+    "narration": "A client build can span many programs, and each plan table holds hand-written State cells that drift. This design adds a portfolio that groups the programs. It adds a report that reads the tracker and the merged pull requests, and a Kanban board scoped to the portfolio.",
+    "beats": []
+  },
+  "problem_solution": {
+    "problem": "A client build can span five programs and three extra designs, and no record holds the whole. Each plan table keeps a hand-written State cell, and the cells drift. N29 is merged and reads planned. Cut slices read pending. With no tracker database, the index build refuses to write, so the viewer cannot open.",
+    "solution": "A portfolio file lists the member programs and holds no state. A pure fold reads the tracker and the merged pull requests, and it counts each epic and slice once. A State cell only raises a drift flag. A page and a scoped Kanban board show the fold. With no tracker database, the build degrades and labels each figure.",
+    "narration": "The AWAMS build has five programs and three extra designs. N29 is merged and reads planned. The report reads the tracker and a file of merged pull requests instead, and it shows a drift line where the table is wrong.",
+    "beats": [
+      {
+        "kind": "problem",
+        "text": "The plan tables of the AWAMS build disagree with the code. N29 is merged and reads planned. PACA E2 stage 1 merged in pull request 6 and reads pending. N27 and N28 are cut and read pending."
+      },
+      {
+        "kind": "constraint",
+        "text": "ADR-0047 makes the tracker the source of status, and the tracker port reads no GitHub (ADR-0029). A new record kind would change every adapter (ADR-0044, ADR-0048). So the grouping must live outside the tracker."
+      },
+      {
+        "kind": "decision",
+        "text": "A portfolio is one authored file that lists member programs. A program joins by an added entry and leaves by a left date. The file holds no stage or count, so nothing in it can drift."
+      },
+      {
+        "kind": "decision",
+        "text": "A slice reads merged, integrated, validated, in progress, planned, cut, or unknown. A closed slice is merged only when its whole epic has closed and a merged pull request tracks the epic. A slice branch in the integration branch reads integrated. The report states counts and no percentage."
+      },
+      {
+        "kind": "decision",
+        "text": "An unreadable tracker store degrades the index and the report. Each figure carries its evidence, and each gap prints one repair command. A bad portfolio file marks that portfolio invalid, and the index still builds."
+      },
+      {
+        "kind": "decision",
+        "text": "The Kanban board gains a portfolio scope. It shows every epic of every member as a card in a status column, tagged with its program. The slices sit under each epic, and each card shows its drift and unread labels."
+      },
+      {
+        "kind": "risk",
+        "text": "A merged pull request tracks an epic, not a slice, and a degraded report may match few pull requests. The board status map grows by five words, and a missed word reads In progress."
+      }
+    ],
+    "alternatives": [
+      {
+        "option": "A part-of line in the goal.json of each member design",
+        "rejected_because": "It edits every member to join or leave, gives the portfolio no outcome, and a typo hides a member. One parent file shows the whole in one diff."
+      },
+      {
+        "option": "A new portfolio record kind in the tracker port, with a parent edge",
+        "rejected_because": "It changes every adapter and the contract tests (ADR-0040, ADR-0044, ADR-0048). The grouping would also be unreadable in the no-database case."
+      },
+      {
+        "option": "An append-only journal or ledger of joins, and hashed status certificates",
+        "rejected_because": "Git history already records each join. A certificate shows every slice as unproven when no tracker database exists, and it stores one artefact for each run."
+      },
+      {
+        "option": "Git tags, commit trailers, and git notes as the status ledger",
+        "rejected_because": "A squash merge drops a trailer, and notes are not fetched by default. A backfill is a migration, and the ledger is a third source beside ADR-0047."
+      },
+      {
+        "option": "Lens files with nesting and a committed facts ledger",
+        "rejected_because": "The ledger changes on each run and conflicts between branches. A selector language and nesting solve no case that this build holds."
+      },
+      {
+        "option": "One script that calls gh and writes its own page",
+        "rejected_because": "It adds a second status writer beside build_index.py, and a script reads GitHub, which ADR-0029 keeps out of the port. The index would still refuse to build."
+      },
+      {
+        "option": "A stored portfolio stage in the tracker",
+        "rejected_because": "A stored stage can differ from its members, as ADR-0047 found for programs. The report derives the figure on each read, so nothing can drift."
+      },
+      {
+        "option": "A portfolio key on the address of the Kanban board",
+        "rejected_because": "The board shows programs by stage (ADR-0050). A portfolio needs member rows with epics and counts, so a page of its own keeps the board address small."
+      },
+      {
+        "option": "A portfolio key that only narrows the program board to the member programs",
+        "rejected_because": "It shows programs and not the epics and slices of the members. The reader still opens each program in turn, as ADR-0050 set out to end."
+      },
+      {
+        "option": "A board that derives the portfolio state in the browser",
+        "rejected_because": "ADR-0050 says the board computes no status. The page and the board could show two states for one epic, so the fold stays in shared/."
+      }
+    ]
+  },
+  "architecture": {
+    "narration": "A pure fold in shared/ reads the portfolio file, the tracker records, and the evidence file. build_index.py stays the only writer of the index, and the viewer page reads the index only.",
+    "beats": [
+      {
+        "kind": "read",
+        "text": "The fold reads the program, epic, and slice records through reader.snapshot. It reads the plan tables for ids, names, and order only. It reads slice reports for hours only."
+      },
+      {
+        "kind": "read",
+        "text": "The session runs gh and pipes the result to portfolio_report.py evidence, which writes .cobuilder/merged-pull-requests.json. A second command reads local git for the branch refs that the integration branch contains. No script and no adapter calls GitHub. A tracker tracks list or a branch name matches an epic. No code reads the text of a pull request."
+      },
+      {
+        "kind": "rule",
+        "text": "A State cell sets no count. The fold compares each cell with the derived state and prints a drift line with one repair command. A table behind the tracker gets regenerate-status-files."
+      },
+      {
+        "kind": "rule",
+        "text": "tracker.py doctor reports store ok or store unreadable and still exits 0. An unreadable store gives an index with a warning and with stage unread for a design that holds no stage."
+      },
+      {
+        "kind": "route",
+        "text": "The viewer gains #/portfolio and #/portfolio/<name>. Each epic row opens the existing epic page of its program. The page reads the index and computes no status."
+      },
+      {
+        "kind": "route",
+        "text": "The board address gains portfolio=<name> and member=<program>. The board reads the portfolio rows of the index through src/data/ and computes no state. build_index.py writes the epic state of the fold into joins.epic_status, so every surface shows one state for one epic."
+      },
+      {
+        "kind": "boundary",
+        "text": "The index schema moves to 1.7 with the entity kind portfolio. The tracker port, the adapters, the plan files, and the design files do not change."
+      }
+    ]
+  }
+}

@@ -4,6 +4,8 @@ import type { Harness } from "@earendil-works/pi-durable";
 import type { ProcessPort } from "../../../core/host_ports.ts";
 import type { Reading } from "../../../core/cards_generation/reading.ts";
 import { exportOf } from "./host_modules.ts";
+import type { CodingHarnessAdapter } from "../coding_harness/coding_harness.ts";
+import { piHarness } from "../coding_harness/pi/pi_harness.ts";
 
 export type Route = "R1" | "R2a" | "R2b";
 export type TranscriptRef = { route: Route; machine?: string; sessionFile?: string; conversationId?: string };
@@ -29,8 +31,12 @@ export type TeamLeadRoute = {
 	onStop(handler: (stop: { childId: string; leafId: string }) => Promise<void>): void;
 	steer(childId: string, text: string): Promise<"queued" | "refused">;
 	restart(childId: string): Promise<void>;
+	/** True while the process of the team lead lives. */
+	running?(childId: string): boolean;
 };
 export type RpcTeamLeadRouteOptions = {
+	/** The coding harness of the team lead: its program, its flags, and its session files. */
+	codingHarness: CodingHarnessAdapter;
 	/** The second machine. The route starts `pi --mode rpc` on it through pi-env `openProcess`. */
 	env: RemoteExecutionEnv;
 	/** The folder on the second machine for the session files. Each session file sits directly in it and ends in `.jsonl`. */
@@ -40,7 +46,8 @@ export type RpcTeamLeadRouteOptions = {
 	/** Called with the error when the stop handler or `leafId` fails for a stop, and with the id of the team lead. The next stop still runs. */
 	onError?(error: unknown, childId: string): void;
 };
-export type CreateRpcTeamLeadRoute = (options: RpcTeamLeadRouteOptions) => TeamLeadRoute;
+/** The route with the Pi harness: a caller names no harness. */
+export type CreateRpcTeamLeadRoute = (options: Omit<RpcTeamLeadRouteOptions, "codingHarness">) => TeamLeadRoute;
 
 /** The pinned contract of transcript_lookup/session_transcript_tool.ts. Lines are numbered from 1, and `from` and `to` are inclusive. */
 export type SessionTranscript = (
@@ -63,7 +70,10 @@ export type { Writable };
 export const loadReadStop = () => exportOf<ReadStop>("../stop_delivery/child_reading.ts", "readStop");
 export const loadChildReadingRequestId = () => exportOf<ChildReadingRequestId>("../stop_delivery/child_reading.ts", "childReadingRequestId");
 export const loadQuoteTeamLeadData = () => exportOf<QuoteTeamLeadData>("../stop_delivery/team_lead_data_quote.ts", "quoteTeamLeadData");
-export const loadCreateRpcTeamLeadRoute = () => exportOf<CreateRpcTeamLeadRoute>("../stop_delivery/rpc_team_lead_route.ts", "createRpcTeamLeadRoute");
+export const loadCreateRpcTeamLeadRoute = async (): Promise<CreateRpcTeamLeadRoute> => {
+	const create = await exportOf<(options: RpcTeamLeadRouteOptions) => TeamLeadRoute>("../stop_delivery/rpc_team_lead_route.ts", "createRpcTeamLeadRoute");
+	return (o) => create({ codingHarness: piHarness, ...o });
+};
 export const loadSessionTranscript = () => exportOf<SessionTranscript>("../transcript_lookup/session_transcript_tool.ts", "sessionTranscript");
 
 /** A ChildReading for the quote tests. A test overrides the fields it cares about. */

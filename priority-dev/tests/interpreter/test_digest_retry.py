@@ -44,9 +44,10 @@ PAUSES: list[float] = []
 
 def run_cli(monkeypatch, capsys, run=None, lm=None):
     interpreter, cli = interpreter_api(), require("priority.cli")
+    read_session = require("priority.reading.read_session")
     model = lm or dummy([])
     PAUSES.clear()
-    monkeypatch.setattr(cli.time, "sleep", PAUSES.append)
+    monkeypatch.setattr(read_session.time, "sleep", PAUSES.append)
     monkeypatch.setattr(interpreter, "digest_lm", lambda *a, **k: model)
     monkeypatch.setattr(cli, "digest_lm", lambda *a, **k: model, raising=False)
     if run is not None:
@@ -119,3 +120,10 @@ def test_the_real_run_retries_a_model_error(monkeypatch, capsys):
     _, data = run_cli(monkeypatch, capsys, lm=lm)
     assert lm.count == 2, f"the model got {lm.count} calls, not 2"
     assert data.get("ran") == DIGEST["ran"]
+
+
+def test_the_command_takes_the_attempt_count_from_read_session(monkeypatch, capsys):
+    monkeypatch.setattr(require("priority.reading.read_session"), "DIGEST_ATTEMPTS", 1)
+    run = Script([abstain("invalid_output")] * 3)
+    run_cli(monkeypatch, capsys, run)
+    assert run.calls == 1, f"the command made {run.calls} attempts, not 1"

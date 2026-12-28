@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import { createModels } from "@earendil-works/pi-ai/models";
+import { createModels , type Models } from "@earendil-works/pi-ai/models";
 import { fauxAssistantMessage, fauxProvider, fauxText, fauxToolCall, type FauxResponseFactory } from "@earendil-works/pi-ai/providers/faux";
 import type { Harness } from "@earendil-works/pi-durable";
 import { expect } from "vitest";
@@ -16,6 +16,7 @@ import { type SeenStop, seenStop } from "./steering_model.ts";
 import { loadServeTelegram, type ServeTelegramOptions, type TelegramApi, type TelegramGateway, type TelegramUpdate, textUpdate } from "./telegram_channel_modules.ts";
 import { loadServeWebPage, type WebGateway, type WebPageState } from "./web_channel_modules.ts";
 import { waitUntil } from "./transcript_reader.ts";
+import type { TeamLeadBoard } from "../team_lead_board/team_lead_board_contract.ts";
 
 /**
  * The pinned contract of telegram_delivery/ (slice 23, Telegram follows a job, epic E8).
@@ -96,7 +97,13 @@ export type JobHostOptions = {
 	api: TelegramApi;
 	allow: Set<number>;
 	onStop(stop: SeenStop, index: number): StopAnswer;
+	/** A test seam: the orchestrator model in place of the job model, so `onStop` is not asked. */
+	models?: Models;
 	setting?: TelegramSetting;
+	/** Gives the board calls of the team leads, as the route of a real host gets them. */
+	onBoard?(board: TeamLeadBoard): void;
+	/** The clock and the timers of the wake for board posts. Omitted: the real ones. */
+	clock?: { now(): number; setTimer(run: () => unknown, ms: number): () => void };
 	/** Run the rule orchestrator-reply as ASK, so a reply of the orchestrator opens an attention item. */
 	replyAsk?: boolean;
 };
@@ -121,8 +128,10 @@ export async function openJobHost(o: JobHostOptions) {
 		},
 	};
 	const gate = o.replyAsk === true ? await loadReplyAskGate() : undefined;
-	const model = jobModel(o.onStop);
-	const host = await startOversightHost({ storeFile: o.storeFile, model: SCRIPTED_MODEL, models: model.models, route: fake.route, ports: port, notifier, ...(gate === undefined ? {} : { gate }) } as Parameters<typeof startOversightHost>[0]);
+	const models = o.models ?? jobModel(o.onStop).models;
+	const route = o.onBoard === undefined ? fake.route : { ...fake.route, onBoard: o.onBoard };
+	const timing = o.clock === undefined ? {} : { now: o.clock.now, wake: { setTimer: o.clock.setTimer } };
+	const host = await startOversightHost({ storeFile: o.storeFile, model: SCRIPTED_MODEL, models, route, ports: port, notifier, ...timing, ...(gate === undefined ? {} : { gate }) } as Parameters<typeof startOversightHost>[0]);
 	const web: WebGateway = await (await loadServeWebPage())({ host, storeFile: o.storeFile, token: WEB_TOKEN, port: 0 });
 	const logged: string[] = [];
 	const serveTelegram = await loadServeTelegramJobs();

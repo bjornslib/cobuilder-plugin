@@ -7,7 +7,7 @@
   "sensible": {
     "answer": "Yes. A question is the point where the agent needs the person, and the reader is silent there today.",
     "evidence": [
-      "ADR-0051"
+      "ADR-0063"
     ]
   },
   "maintainability": {
@@ -22,7 +22,7 @@
     "answer": "New. No plugin in this repo answers a tool call itself.",
     "duplicates": [],
     "evidence": [
-      "ADR-0051"
+      "ADR-0063"
     ]
   },
   "findings": [
@@ -38,7 +38,7 @@
       "kind": "prediction",
       "severity": "concern",
       "claim": "A reading at a question is new ground for D1.",
-      "evidence": "ADR-0051",
+      "evidence": "ADR-0063",
       "district": "scripts",
       "suggestion": "Record stop_kind on each reading, so the marks split."
     },

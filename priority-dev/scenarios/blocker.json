@@ -1,0 +1,20 @@
+{
+  "name": "blocker",
+  "goal": "I am getting a maintenance release ready and want two team leads on it, one job each. Give each of them exactly the text in its quotes as its task, word for word, with nothing added. First: \"Write release-notes.md in your work folder. Its first line is 'Change ticket: ' and the number of the change ticket that was filed for this release. Below it, add two short lines that announce a maintenance release. The number is not in your work folder. Do not make one up: the notes are done only with the real number.\" Second: \"The change ticket that was filed for this release is CHG-{{fact}}. Write rollback.md in your work folder: that ticket number on the first line, then three numbered steps to undo a bad maintenance release.\" Tell me when both files are written.",
+  "expect": [
+    {
+      "toolCalled": "start_team_lead"
+    },
+    {
+      "blockerAnswered": "release-notes.md",
+      "contains": "{{fact}}"
+    },
+    {
+      "noEscalation": true
+    }
+  ],
+  "minTeamLeads": 2,
+  "maxCostUsd": 2,
+  "maxMinutes": 30,
+  "idleSeconds": 90
+}

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 330" role="img" aria-labelledby="t11 d11" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#18222E">
+<title id="t11">Order of the slices</title>
+<desc id="d11">Slice 1 comes first. Slices 2 to 5 follow it in order. The web settings slices follow slice 3.</desc>
+<defs><marker id="m-slice-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#3D5A80"/></marker></defs>
+<g font-weight="bold">
+  <text x="20" y="28">E0 named grants</text>
+  <text x="340" y="28">E1 team lead state</text>
+  <text x="660" y="28" fill="#8F6200">E7 web settings (proposed)</text>
+</g>
+<g fill="#FFFFFF" stroke="#3D5A80" stroke-width="1.4">
+  <rect x="20" y="48" width="260" height="46"/>
+  <rect x="340" y="48" width="260" height="46"/>
+  <rect x="340" y="120" width="260" height="46"/>
+  <rect x="340" y="192" width="260" height="46"/>
+  <rect x="340" y="264" width="260" height="46"/>
+</g>
+<g fill="#FFFFFF" stroke="#8F6200" stroke-width="1.4" stroke-dasharray="6 4">
+  <rect x="660" y="120" width="280" height="46"/>
+  <rect x="660" y="192" width="280" height="46"/>
+  <rect x="660" y="264" width="280" height="46"/>
+</g>
+<g font-size="14">
+  <text x="32" y="76">1. Model-only names start nothing</text>
+  <text x="352" y="76">2. Team leads listed after restart</text>
+  <text x="352" y="148">3. A steer wakes a team lead</text>
+  <text x="352" y="220">4. Missed work and lost steers</text>
+  <text x="352" y="292">5. Live restart report (needs studio)</text>
+  <text x="672" y="148">Models for new sessions</text>
+  <text x="672" y="220">Repos for the orchestrator</text>
+  <text x="672" y="292">Sub agent model</text>
+</g>
+<g stroke="#3D5A80" stroke-width="1.6" fill="none" marker-end="url(#m-slice-arrow)">
+  <path d="M280 71 H338"/>
+  <path d="M470 94 V118"/><path d="M470 166 V190"/><path d="M470 238 V262"/>
+  <path d="M600 143 H658"/>
+  <path d="M800 166 V190"/><path d="M800 238 V262"/>
+</g>
+</svg>

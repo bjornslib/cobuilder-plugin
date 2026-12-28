@@ -1,0 +1,167 @@
+classDiagram
+    class TeamLeadRecord {
+        <<existing, extended>>
+        +string childId
+        +string task
+        +string sessionFile
+        +string[] secrets
+        +string[] writable
+        +number startedAt
+        +string name
+        +number grantRule
+        +string noRestart
+        +string model
+        +string subAgentModel
+        +string check
+        +CheckResult checkResult
+    }
+    class SavedStop {
+        <<existing>>
+        +string leafId
+        +string readingHash
+        +Reading reading
+    }
+    class LeadThread {
+        <<new>>
+        +string childId
+        +string threadId
+        +post(author, text, key) string
+    }
+    class AuthorRole {
+        <<enumeration, new>>
+        engineer
+        own orchestrator
+        chief orchestrator
+        team lead
+        other orchestrator
+    }
+    class DigestState {
+        <<new>>
+        +string leafId
+        +RunDigest digest
+        +string[] gaps
+    }
+    class HostConfig {
+        <<new>>
+        +int version
+        +ModelNames models
+        +string[] repos
+    }
+    class RunState {
+        <<enumeration, derived>>
+        working
+        stopped
+        done
+        lost link
+        unknown
+    }
+    class DoneCheck {
+        <<new>>
+        +run(childId, command) CheckResult
+    }
+    class CheckResult {
+        <<new>>
+        +string outcome
+        +number time
+        +string outputHead
+    }
+    class AttentionItem {
+        <<existing, extended>>
+        +string childId
+        +string level
+        +string verdict
+        +string ruleId
+        +string actionHash
+        +string readingHash
+        +string text
+        +string reason
+        +number number
+        +number time
+        +string kind
+    }
+    class ClosedItem {
+        <<new>>
+        +number number
+        +ClosingReason closingReason
+        +number time
+        +string answerText
+    }
+    class ClosingReason {
+        <<enumeration, new>>
+        allowed
+        denied
+        answered
+        withdrawn
+        overtaken
+        team lead ended
+    }
+    class AuthorizationRecord {
+        <<existing>>
+        +string childId
+        +string actionHash
+        +string readingHash
+        +boolean followsD1
+        +string ruleId
+        +number at
+        +number sentAt
+        +string text
+        +number lostAt
+        +DeciderOutcome decidedBy
+    }
+    class DayReport {
+        <<new>>
+        +string date
+        +DayLine[] lines
+        +build(date) DayReport
+    }
+    class DayLine {
+        <<new>>
+        +string childId
+        +string kind
+        +string recordLink
+    }
+    class TeamFile {
+        <<new>>
+        +int version
+        +string name
+        +string description
+        +string goal
+        +string repo
+        +string[] secrets
+        +TeamLeadModel teamLead
+    }
+    class TeamLeadModel {
+        <<new>>
+        +string provider
+        +string model
+    }
+    class TeamFileCard {
+        <<new>>
+        +string fileHash
+        +confirm(fileHash) TeamLeadRecord
+    }
+
+    TeamLeadRecord ..> RunState : derives
+    TeamLeadRecord --> SavedStop : newest stop, kept apart
+    TeamLeadRecord "1" --> "1" LeadThread : childId
+    LeadThread ..> AuthorRole : the host sets it
+    SavedStop ..> DigestState : reads
+    HostConfig ..> TeamLeadRecord : sets the model at start
+    TeamLeadRecord --> CheckResult : keeps the last
+    DoneCheck ..> TeamLeadRecord : reads check
+    DoneCheck ..> CheckResult : gives
+    TeamLeadRecord "1" --> "0..*" AttentionItem : childId
+    TeamLeadRecord "1" --> "0..*" AuthorizationRecord : childId
+    ClosedItem --> ClosingReason : states one
+    AttentionItem "1" ..> "0..1" ClosedItem : written on close
+    AttentionItem "0..1" --> "0..1" AuthorizationRecord : actionHash after Allow
+    DayReport "1" o-- "0..*" DayLine
+    DayLine ..> TeamLeadRecord : derived from
+    DayLine ..> AttentionItem : links to
+    DayLine ..> ClosedItem : links to
+    DayLine ..> AuthorizationRecord : links to
+    TeamFile --> TeamLeadModel
+    TeamFileCard --> TeamFile : shows whole
+    TeamFileCard ..> TeamLeadRecord : starts after confirmation
+
+    note for ClosedItem "NEW. The open item is retired as today,<br>so a repeat ask still opens"

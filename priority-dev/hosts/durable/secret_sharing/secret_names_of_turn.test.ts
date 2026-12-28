@@ -3,9 +3,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createModels } from "@earendil-works/pi-ai/models";
 import { fauxAssistantMessage, fauxProvider, fauxText, fauxToolCall, type FauxResponseFactory } from "@earendil-works/pi-ai/providers/faux";
-import type * as PiEnv from "@earendil-works/pi-env";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fakeEnv, opened, resetOpened } from "../../../probes/remote_coding/test_support/fake_open_process.ts";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { fakeOpenProcess, opened, resetOpened } from "../../../probes/remote_coding/test_support/fake_open_process.ts";
+import { fakeTeamLeadMachine } from "../test_support/fake_team_lead_machine.ts";
 import { messageText } from "../test_support/scripted_model.ts";
 import { seenStop } from "../test_support/steering_model.ts";
 import { loadCreateRpcTeamLeadRoute } from "../test_support/stop_delivery_modules.ts";
@@ -14,13 +14,8 @@ import { loadCreateRedactor, loadTeamLeadArgv, OTHER_NAME, OTHER_VALUE, type Ope
 
 // Slice 24, Secrets by name. Live-run finding of 2026-12-17: the engineer's goal said `secret:DEMO_SECRET`, the orchestrator model rewrote the task for
 // start_team_lead without that token, and the team lead started with no secret. The secret names of a start are the names in the task, and the names in the
-// engineer input that the orchestrator is answering in that turn. The tests run offline: the real route with a fake `openProcess`, a fake machine with a
-// vault, a scripted orchestrator model that leaves the token out of its task, and the real oversight host.
-vi.mock("@earendil-works/pi-env", async (importOriginal) => {
-	const actual = await importOriginal<typeof PiEnv>();
-	const { fakeOpenProcess } = await import("../../../probes/remote_coding/test_support/fake_open_process.ts");
-	return { ...actual, openProcess: fakeOpenProcess };
-});
+// engineer input that the orchestrator is answering in that turn. The tests run offline: the real route on a fake team lead machine with a vault, a scripted
+// orchestrator model that leaves the token out of its task, and the real oversight host.
 
 const SCENE = { timeout: 40_000 };
 const SESSION_DIR = "/tmp/priority-dev/sessions";
@@ -63,11 +58,11 @@ afterEach(async () => {
 	await rm(dir, { recursive: true, force: true });
 });
 
-/** A host with the real route R2a (a `launch` setting, a fake `openProcess`) and a model that starts one team lead per input with the task that `plan` gives. */
+/** A host with the real route R2a (a `launch` setting, a fake team lead machine) and a model that starts one team lead per input with the task that `plan` gives. */
 async function open(plan: (input: string, index: number) => string | undefined) {
 	const createRpcTeamLeadRoute = await loadCreateRpcTeamLeadRoute();
-	const { env } = fakeEnv("/work/box");
-	const route = createRpcTeamLeadRoute({ env, sessionDir: SESSION_DIR, leafId: async () => "leaf-1", launch: LAUNCH } as Parameters<typeof createRpcTeamLeadRoute>[0]);
+	const machine = fakeTeamLeadMachine("/work/box", {}, fakeOpenProcess);
+	const route = createRpcTeamLeadRoute({ machine, sessionDir: SESSION_DIR, launch: LAUNCH } as Parameters<typeof createRpcTeamLeadRoute>[0]);
 	const model = turnModel(plan);
 	const o = await openSecretHost({ storeFile: join(dir, "store.sqlite"), redactor, onStop: () => "Noted.", models: model.models, route });
 	hosts.push(o);
@@ -114,7 +109,7 @@ describe("the secret names of a start", SCENE, () => {
 
 	it("keeps the names of the task and adds the names of the input, each name once", async () => {
 		const { o } = await open(() => `Deploy with secret:${OTHER_NAME} and secret:${TOKEN_NAME}.`);
-		await o.webGoal(`Deploy with secret:${TOKEN_NAME}.`);
+		await o.webGoal(`Deploy with secret:${TOKEN_NAME} and secret:${OTHER_NAME}.`);
 		await firstResult(o);
 		const { argv, expected } = await launched(o, 0, [OTHER_NAME, TOKEN_NAME]);
 		const { expected: reversed } = await launched(o, 0, [TOKEN_NAME, OTHER_NAME]);
@@ -123,13 +118,14 @@ describe("the secret names of a start", SCENE, () => {
 		expect(redactor.redact(`${TOKEN} ${OTHER_VALUE}`)).toBe(`[secret:${TOKEN_NAME}] [secret:${OTHER_NAME}]`);
 	});
 
-	it("adds the name of the input to the name of the task that is not in the input", async () => {
+	it("refuses a task that names a secret that no input of the engineer holds", async () => {
 		const { o } = await open(() => `Deploy with secret:${OTHER_NAME}.`);
 		await o.webGoal(`Deploy with secret:${TOKEN_NAME}.`);
-		await firstResult(o);
-		const { argv, expected } = await launched(o, 0, [OTHER_NAME, TOKEN_NAME]);
-		const { expected: reversed } = await launched(o, 0, [TOKEN_NAME, OTHER_NAME]);
-		expect([expected, reversed]).toContainEqual(argv);
+		const result = await firstResult(o);
+		expect(result).toContain("started: none");
+		expect(result).toContain(`secret:${OTHER_NAME}`);
+		expect(opened.calls).toEqual([]);
+		expect(vaultReads(o)).toEqual([]);
 	});
 
 	it("fails the start with a result that names a secret that only the input names and the vault does not hold, and starts no process", async () => {

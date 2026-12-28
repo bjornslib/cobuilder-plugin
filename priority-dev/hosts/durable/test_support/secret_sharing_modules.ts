@@ -5,6 +5,8 @@ import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { Models } from "@earendil-works/pi-ai/models";
 import { expect } from "vitest";
 import type { ProcessPort } from "../../../core/host_ports.ts";
+import type { CodingHarnessAdapter } from "../coding_harness/coding_harness.ts";
+import { piHarness } from "../coding_harness/pi/pi_harness.ts";
 import { exportOf } from "./host_modules.ts";
 import { fakeNotifier } from "./attention_modules.ts";
 import { GOAL_INTRO } from "./goal_model.ts";
@@ -38,7 +40,7 @@ import { loadServeWebPage, type WebGateway, type WebPageState } from "./web_chan
  *
  * team_lead_launch.ts:
  *   - `teamLeadArgv({ names, vaultDir, modelKeyEnv, sessionFile, envFile?, piPath?, piArgs? })`: `["bash", "-c", <script>]`. The script puts into the
- *     environment of pi the files `<vaultDir>/<NAME>` of `names`, and the variables of `modelKeyEnv` that it reads by name from `envFile` (a dotenv file,
+ *     environment of pi the files `<vaultDir>/<NAME>` of `names`, and the variables of `modelKeyEnv` (for a team lead with the board extension, the provider keys go on fd 3 instead) that it reads by name from `envFile` (a dotenv file,
  *     default `$HOME/priority-dev-vision/.env`), and nothing else of either. It never runs the text of a file. Then it execs `piPath` (default `pi`) with
  *     `--mode rpc --session <sessionFile>` and `piArgs`. A name or a key name that is not `[A-Z][A-Z0-9_]*` throws. No value is in the argv.
  *   - stop_delivery/rpc_team_lead_route.ts takes `launch?: { vaultDir, modelKeyEnv, envFile?, piPath?, piArgs? }`. With it, each team lead starts (and restarts)
@@ -69,7 +71,10 @@ export type TeamLeadArgv = (o: LaunchOptions & { names: string[]; sessionFile: s
 export const loadCreateRedactor = () => exportOf<CreateRedactor>("../secret_sharing/secret_redaction.ts", "createRedactor");
 export const loadSecretNames = () => exportOf<SecretNames>("../secret_sharing/secret_vault.ts", "secretNames");
 export const loadReadVaultSecrets = () => exportOf<ReadVaultSecrets>("../secret_sharing/secret_vault.ts", "readVaultSecrets");
-export const loadTeamLeadArgv = () => exportOf<TeamLeadArgv>("../secret_sharing/team_lead_launch.ts", "teamLeadArgv");
+export const loadTeamLeadArgv = async (): Promise<TeamLeadArgv> => {
+	const real = await exportOf<(o: Parameters<TeamLeadArgv>[0] & { codingHarness: CodingHarnessAdapter }) => string[]>("../secret_sharing/team_lead_launch.ts", "teamLeadArgv");
+	return (o) => real({ codingHarness: piHarness, ...o });
+};
 
 export const VAULT_DIR = "/home/lightning/vault";
 export const TOKEN_NAME = "API_TOKEN";

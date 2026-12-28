@@ -26,6 +26,7 @@ import {
   RUBRIC_TITLES,
   SLICE_TITLES,
   WORK,
+  installOpenSliceRecords,
   installRecords,
 } from "./testSupport/Rubrics/fixtures";
 import { installJsdomStubs } from "./testSupport/jsdom";
@@ -139,10 +140,34 @@ async function namesRubricsInRailRow() {
   );
 }
 
+async function hidesTheRubricOfAnOpenSlice() {
+  installOpenSliceRecords();
+  await openPage(`#/${WORK}/build/rubrics`);
+
+  expect(screen.queryByRole("button", { name: "Open the acceptance rubric for slice 2" })).toBeNull();
+  const sealed = screen.getByTestId("rubric-sealed");
+  expect(sealed.textContent).toContain("Hidden until the slice closes.");
+  expect(sealed.textContent).not.toContain(RUBRIC_BODIES[1]);
+  expect(document.body.textContent).not.toContain(RUBRIC_BODIES[1]);
+  expect(within(sealed).queryByRole("button")).toBeNull();
+  expect(rubricRow(1)).toBeTruthy();
+}
+
+async function opensNoSheetAtTheTailRouteOfAnOpenSlice() {
+  installOpenSliceRecords();
+  window.location.hash = `#/${WORK}/build/rubrics/2`;
+  render(<Shell />);
+
+  await waitFor(() => expect(screen.getByTestId("rubric-sealed")).toBeTruthy());
+  expect(screen.queryByRole("dialog")).toBeNull();
+}
+
 describe("the rubrics page", () => {
   it("renders one row per slice, in slice order, beside the gate record", rendersRowPerSlice);
   it("keeps another plan's rubrics off this page", keepsOtherPlansOff);
   it("opens the rubric in the Sheet when a row is pressed", opensRubricInSheet);
   it("opens the named rubric's Sheet at a slice tail route", opensSheetAtTailRoute);
   it("names the rubric documents in the rail row", namesRubricsInRailRow);
+  it("hides the rubric of an open slice and makes its row a non-button", hidesTheRubricOfAnOpenSlice);
+  it("opens no Sheet at the tail route of an open slice", opensNoSheetAtTheTailRouteOfAnOpenSlice);
 });

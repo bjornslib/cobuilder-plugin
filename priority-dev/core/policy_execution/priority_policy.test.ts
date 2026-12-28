@@ -1,5 +1,5 @@
 // Slice 13, the rule orchestrator-reply (epic-E6 decision of 2026-12-15, ADR-0054 "The orchestrator answers for the engineer").
-//   priority-policy.json holds { id: "orchestrator-reply", kinds: ["reply"], verdict: "ALLOW", scope: "steer" }.
+//   priority-policy.json holds { id: "orchestrator-reply", kinds: ["reply", "board-post"], verdict: "ALLOW", scope: "steer" }.
 //   A file rule with scope "steer" applies only to a steer (a `continue` or `reply` with a childId) that the orchestrator wrote.
 //   A file rule with no scope applies only to an action that is not a steer, as before.
 //   The two ADR-0053 guards do not turn an ALLOW of a scope-"steer" file rule into ASK. They still apply to every other ALLOW.
@@ -19,7 +19,7 @@ type PolicyFile = { version: 1; rules: FileRule[] }
 type PolicyFromFile = (file: PolicyFile) => Policy
 
 const POLICY_FILE = join(fileURLToPath(new URL('.', import.meta.url)), 'priority-policy.json')
-const ORCHESTRATOR_REPLY = { id: 'orchestrator-reply', kinds: ['reply'], verdict: 'ALLOW', scope: 'steer' }
+const ORCHESTRATOR_REPLY = { id: 'orchestrator-reply', kinds: ['reply', 'board-post'], verdict: 'ALLOW', scope: 'steer' }
 const OWN_REPLY = 'Take the session store, it is the stated default.'
 
 const evaluateModule = () => needModule('policy_execution/evaluate', () => import('./evaluate'))

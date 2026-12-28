@@ -1,3 +1,4 @@
+import { stageWord } from "@/data/stageWord";
 import type { DesignRow, PullRequest } from "@/data/types";
 
 /**
@@ -25,7 +26,7 @@ export type BoardSource =
  * and those two words join the six design stages in the strip's vocabulary.
  */
 export function boardStatus(source: BoardSource): string {
-  return source.kind === "design" ? source.row.design.stage : source.row.state;
+  return source.kind === "design" ? stageWord(source.row.design) : source.row.state;
 }
 
 /*

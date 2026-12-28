@@ -1,4 +1,6 @@
 import { exportOf } from "./host_modules.ts";
+import type { CodingHarnessAdapter } from "../coding_harness/coding_harness.ts";
+import { piHarness } from "../coding_harness/pi/pi_harness.ts";
 
 /**
  * The pinned contract of team_lead_sandbox/ (slice 26, A team lead with every tool in its own folder, epic E6).
@@ -36,5 +38,11 @@ export type SandboxedInspectorArgv = (o: SandboxedLaunch, args: string[], folder
 
 export const loadSandboxArgv = () => exportOf<SandboxArgv>("../team_lead_sandbox/sandbox_argv.ts", "sandboxArgv");
 export const loadTeamLeadAgentDir = () => exportOf<TeamLeadAgentDir>("../team_lead_sandbox/team_lead_agent_dir.ts", "teamLeadAgentDir");
-export const loadSandboxedTeamLeadArgv = () => exportOf<SandboxedTeamLeadArgv>("../secret_sharing/team_lead_launch.ts", "teamLeadArgv");
-export const loadSandboxedInspectorArgv = () => exportOf<SandboxedInspectorArgv>("../secret_sharing/team_lead_launch.ts", "inspectorArgv");
+export const loadSandboxedTeamLeadArgv = async (): Promise<SandboxedTeamLeadArgv> => {
+	const real = await exportOf<(o: Parameters<SandboxedTeamLeadArgv>[0] & { codingHarness: CodingHarnessAdapter }) => string[]>("../secret_sharing/team_lead_launch.ts", "teamLeadArgv");
+	return (o) => real({ codingHarness: piHarness, ...o });
+};
+export const loadSandboxedInspectorArgv = async (): Promise<SandboxedInspectorArgv> => {
+	const real = await exportOf<(o: SandboxedLaunch & { codingHarness: CodingHarnessAdapter }, args: string[], folder: string) => string[]>("../secret_sharing/team_lead_launch.ts", "inspectorArgv");
+	return (o, args, folder) => real({ codingHarness: piHarness, ...o }, args, folder);
+};

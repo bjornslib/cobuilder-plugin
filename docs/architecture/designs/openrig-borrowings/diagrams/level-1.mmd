@@ -1,0 +1,53 @@
+C4Container
+    title openrig-borrowings (design) - one record for each job, and code builds every view from it
+
+    Person(eng, "Engineer", "Reads the report, presses on items, confirms cards")
+    System_Ext(file, "Team file (NEW)", "Goal, repo, secret names, model. No policy, values, or commands")
+
+    Container_Boundary(host, "Durable host process, one writer of one store") {
+        Container(channels, "Web page and Telegram (extended)", "TypeScript", "Daily report, run state, presses, card confirmation, settings. The page is on a Unix socket")
+        ContainerDb(settings, "Config file (NEW)", "YAML, E4", "Models and repos, shared across hosts. The engineer and the web gateway write it")
+        Container(loader, "Team file loader (NEW)", "TypeScript, E9", "Refuses unknown fields. Starts only a confirmed file hash")
+        Container(day, "Day report (NEW)", "TypeScript, E6", "Code folds records. No model call")
+        Container(attn, "Attention items (extended)", "Durable documents", "Escalate also opens one. Each closes with a reason. A closed record stays")
+        ContainerDb(store, "Durable store", "SQLite", "Team lead records, newest stops, attention items, closed records, authorization records")
+        Container(gate, "Steer gate and steer tool", "TypeScript, extended in E0", "evaluate decides each steer. A steer needs a name and a text. A press skips evaluate")
+        Container(threads, "Lead threads (NEW)", "Durable Board, E0", "One for each team lead: each steer, report, and stop")
+        Container(over, "Oversight host (extended)", "TypeScript, E3", "Starts team leads, reads stops, finds missed work after a restart")
+        Container(adapter, "Coding harness adapter (extended)", "TypeScript, board E9", "Each Pi flag, line, and session parser")
+        Container(orch, "Orchestrator conversation", "Durable agent, existing", "Reads each stop. Gets no new judgement")
+        Container(view, "Conversation view (extended)", "TypeScript, E7", "Adds own session entries of a team lead, redacted")
+        Container(check, "Done check (NEW)", "TypeScript, E8", "Host only. Runs the command of the engineer in the sandbox, no secrets")
+    }
+
+    Container_Boundary(machine, "Team lead machine, the studio or a host over ssh") {
+        ContainerDb(session, "Job folders", "Disk", "Session file, work folder, temporary files")
+        Container(digest, "Rolling digest (NEW)", "Python, DSPy, E0", "Folds each new part of a session while the lead works")
+        Container(lead, "Team lead", "Pi, sandbox", "Works on one job")
+    }
+
+    Rel(eng, channels, "Reads and presses, through ssh")
+    Rel(file, loader, "Loads")
+    Rel(channels, loader, "Confirms")
+    Rel(channels, day, "Asks")
+    Rel(channels, settings, "Saves")
+    Rel(day, store, "Reads")
+    Rel(view, session, "Reads")
+    Rel(loader, over, "Starts job")
+    Rel(over, orch, "Stop and goal")
+    Rel(orch, gate, "Steer")
+    Rel(gate, attn, "ASK, DENY")
+    Rel(gate, threads, "Posts steer")
+    Rel(over, threads, "Posts stop")
+    Rel(channels, threads, "Shows")
+    Rel(over, digest, "Runs")
+    Rel(digest, session, "Reads")
+    Rel(over, store, "Team lead records")
+    Rel(over, adapter, "Parses")
+    Rel(view, adapter, "Parses")
+    Rel(over, check, "Asks")
+    Rel(over, lead, "Starts, steers")
+    Rel(check, lead, "Runs in sandbox")
+    Rel(lead, session, "Writes")
+
+    UpdateLayoutConfig($c4ShapeInRow="4", $c4BoundaryInRow="1")

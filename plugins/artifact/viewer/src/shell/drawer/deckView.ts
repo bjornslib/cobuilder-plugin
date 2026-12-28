@@ -4,7 +4,7 @@ import { entitiesOf } from "@/data/bundle";
 import { resolvedJoinsOf, type ResolvedJoins } from "@/data/joins";
 import type { DesignRow, RecordIndex } from "@/data/types";
 
-import { FILTER_ALL, LANES, filterChipsOf, walkedRows, type Lane } from "../workDeck";
+import { FILTER_ALL, LANES, filterChipsOf, unreadDesigns, walkedRows, type Lane } from "../workDeck";
 import type { DeckState, Selection } from "./deckState";
 
 function useVisibleLanes(laneFilter: string): Lane[] {
@@ -28,15 +28,16 @@ export function useDeckView(rows: DesignRow[], state: DeckState) {
   const walk = useMemo(() => walkedRows(visibleLanes, rows, needleText), [visibleLanes, rows, needleText]);
   const chips = useMemo(() => filterChipsOf(LANES), []);
   const selected = selectedRow(rows, state.selection);
-  return { needleText, visibleLanes, walk, chips, selected, shown: walk.length };
+  const unread = useMemo(() => unreadDesigns(rows).map((row) => row.design), [rows]);
+  return { needleText, visibleLanes, walk, chips, selected, unread, shown: walk.length };
 }
 
 export type DeckView = ReturnType<typeof useDeckView>;
 
 export function filterCountOf(rows: DesignRow[], laneKey: string): number {
-  if (laneKey === FILTER_ALL) return rows.length;
+  if (laneKey === FILTER_ALL) return rows.length - unreadDesigns(rows).length;
   const stages = LANES.find((lane) => lane.key === laneKey)?.stages ?? [];
-  return rows.filter((row) => stages.includes(row.design.stage)).length;
+  return rows.filter((row) => row.design.stage !== null && stages.includes(row.design.stage)).length;
 }
 
 function trackerNoteOf(joins: ResolvedJoins): string | null {

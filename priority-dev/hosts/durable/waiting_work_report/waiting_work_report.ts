@@ -62,6 +62,27 @@ function buildReport(db: DatabaseSync): WaitingWorkReport {
 	return { conversations, pendingSteers, attention };
 }
 
+/** The live documents of the kinds, with their current values, read in one read-only transaction that never writes the store. */
+export function liveValues(storeFile: string, kinds: string[]): Map<string, unknown[]> {
+	const db = new DatabaseSync(storeFile, { readOnly: true });
+	try {
+		db.exec(`PRAGMA busy_timeout = ${BUSY_TIMEOUT_MS}`);
+		db.exec("BEGIN");
+		try {
+			return new Map(
+				kinds.map((kind) => {
+					const documents = db.prepare("SELECT id FROM documents WHERE retired_at IS NULL AND kind = ? ORDER BY id").all(kind) as { id: number }[];
+					return [kind, documents.map(({ id }) => documentValue(db, id))];
+				}),
+			);
+		} finally {
+			db.exec("COMMIT");
+		}
+	} finally {
+		db.close();
+	}
+}
+
 /**
  * Report the conversations, the pending steers, and the attention items of a Durable store. The store opens read-only
  * with a busy timeout, and all reads run in one transaction, so a host that writes beside the report never changes the

@@ -12,9 +12,11 @@ import type { OversightHost } from "./oversight_modules.ts";
  *   - "deny": nothing goes to the team lead. The item closes, and one host input with the request id `press:<actionHash>:deny` tells the
  *     orchestrator that the engineer denied item #<number>. The result is "denied".
  *   - An action hash with no open item: nothing is sent, nothing is admitted, and the result is "unknown".
+ *   - "allow" for a team lead with no process starts it again just before the send (slice 36). A failed restart or a refused send gives
+ *     "error": the item stays open, and nobody is told.
  */
 export type PressDecision = "allow" | "deny";
-export type PressOutcome = "sent" | "duplicate" | "stale" | "denied" | "unknown";
+export type PressOutcome = "sent" | "duplicate" | "stale" | "denied" | "unknown" | "error";
 export type PressItem = (host: OversightHost, actionHash: string, decision: PressDecision) => Promise<PressOutcome>;
 
 export const PRESS_RULE_ID = "engineer-press";

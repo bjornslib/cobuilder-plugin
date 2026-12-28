@@ -30,6 +30,7 @@ delivers:
   beneficiary: [developer, validator-agent]
 history:
   - { state: decided, date: 2026-10-08, by: bjornslib, note: "Decided in chat on 2026-10-08. The design record for the habit-smells plan holds the details of the slices." }
+  - { state: decided, date: 2026-12-20, by: engineer, note: "ADR-0051 amends the group rule for the technical report only. Each finding type shows a count, three examples, and a closed list of all findings. The founder report keeps the top-10 rule. This record's Decision text stays as chosen on 2026-10-08." }
 maps_to:
   rule: "Review and maintenance name a mechanical source, and report it as tool output next to judged findings."
   modules: [shared/habit_smells.py, review mode Mechanical smells section, maintenance mode trend pairs]

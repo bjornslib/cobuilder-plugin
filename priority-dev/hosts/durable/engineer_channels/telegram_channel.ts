@@ -1,7 +1,9 @@
+import { inertText } from "./inert_text.ts";
+
 /** One update of the Telegram bot, with the fields that the channel reads. */
 export type TelegramUpdate = {
 	update_id: number;
-	message?: { message_id: number; date: number; chat: { id: number; type?: string }; from?: { id: number; is_bot?: boolean; first_name?: string; username?: string }; text?: string };
+	message?: { message_id: number; date: number; chat: { id: number; type?: string }; from?: { id: number; is_bot?: boolean; first_name?: string; username?: string }; text?: string; forward_origin?: object; forward_date?: number; via_bot?: object };
 	edited_message?: object;
 };
 
@@ -13,7 +15,8 @@ export const TELEGRAM_INTRO = "The engineer writes on Telegram";
 
 /**
  * Read one update of the bot. A text message from a sender in `allow` gives the content for the orchestrator and the request id
- * `telegram:<update_id>`, so a repeat of the update keeps its id. An unknown sender, or an update with no text message, gives null.
+ * `telegram:<update_id>`, so a repeat of the update keeps its id. An unknown sender, or an update with no text message, gives null. The text of a
+ * forwarded message, or of a message that a bot wrote for him, is not his own, so no word of it can grant.
  */
 export function telegramUpdate(u: TelegramUpdate, allow: Set<number>): TelegramMessage | null {
 	const message = u.message;
@@ -21,7 +24,8 @@ export function telegramUpdate(u: TelegramUpdate, allow: Set<number>): TelegramM
 	if (sender === undefined || !allow.has(sender)) return null;
 	const text = message?.text;
 	if (typeof text !== "string" || text.trim() === "") return null;
-	return { content: `${TELEGRAM_INTRO}: ${text}`, requestId: `telegram:${u.update_id}` };
+	const typed = message?.forward_origin === undefined && message?.forward_date === undefined && message?.via_bot === undefined;
+	return { content: `${TELEGRAM_INTRO}: ${typed ? text : inertText(text)}`, requestId: `telegram:${u.update_id}` };
 }
 
 /** The Telegram API port: `getUpdates` long polls (offset = the newest update id seen + 1, timeout in seconds), and `sendMessage` posts one message. */

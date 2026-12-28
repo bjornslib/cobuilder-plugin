@@ -50,7 +50,7 @@ classDiagram
         +address string
         +childId string
         +pending_outcomes PendingOutcome[]
-        +last_read_message_id string
+        +last_read Map
     }
     class BridgeModel {
         +respond(request) ToolCall
@@ -100,6 +100,58 @@ classDiagram
         +routes string[]
         +redact(text) string
     }
+    class TeamLeadRoute {
+        +start(task)
+        +steer(childId, text)
+        +restart(childId)
+        +turnRunning(childId) boolean
+    }
+    class CodingHarnessAdapter {
+        <<interface>>
+        +sessionFile(dir, childId) string
+        +leadCommand(start) HarnessCommand
+        +inspectorArgs(question, model) string[]
+        +signalOf(line) LeadSignal
+        +taskLine(text) string
+        +steerLine(text) string
+        +boardAnswerLine(callId, result) string
+        +session SessionReader
+    }
+    class PiHarnessAdapter
+    class TeamLeadMachine {
+        <<interface>>
+        +ports ProcessPort
+        +open(cwd, argv, onStdout) LeadProcess
+        +makeFolder(path) void
+        +folder string
+    }
+    class SshMachine
+    class LocalMachine
+    class KeepAwake {
+        +mustStayAwake(signs, now) boolean
+    }
+    class MachineFile {
+        <<interface>>
+        +machine_in_use()
+        +stop_machine()
+    }
+    class LightningStudio
+    class IdleGuard
+    class AgentPrompt {
+        +role
+        +goals
+        +process
+        +tools
+    }
+    TeamLeadRoute ..> CodingHarnessAdapter : uses
+    TeamLeadRoute ..> TeamLeadMachine : runs on
+    PiHarnessAdapter ..|> CodingHarnessAdapter
+    SshMachine ..|> TeamLeadMachine
+    LocalMachine ..|> TeamLeadMachine
+    LightningStudio ..|> MachineFile
+    IdleGuard ..> MachineFile : loads
+    IdleGuard ..> KeepAwake : reads its beat file
+    CodingHarnessAdapter ..> AgentPrompt : delivers
     PiBoardExtension ..> BridgeRequest : builds
     PiBoardExtension ..> BridgeResult : reads
     BoardBridge ..> BridgeChecker : uses

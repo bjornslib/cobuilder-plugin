@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day report mockup</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  --background: #0f1115; --surface-sunken: #12151b; --card: #161a21; --surface-selected: #1b2130;
+  --surface-bar: #1d2230; --surface-bar-active: #232a3b; --border: #2a303b;
+  --foreground: #d7dce4; --muted-foreground: #8a93a3; --accent: #7aa2f7;
+  --status-ok: #9ece6a; --status-warn: #e0af68; --status-error: #f7768e;
+  --team-lead: #3a2f55; --ring: #7aa2f7;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--background); color: var(--foreground); font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; min-height: 100vh; display: flex; flex-direction: column; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+header { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; min-height: 40px; padding: 4px 16px; border-bottom: 1px solid var(--border); }
+header b { color: var(--accent); }
+header nav { display: flex; gap: 4px; flex-wrap: wrap; }
+button { background: none; border: 1px solid var(--border); color: var(--foreground); border-radius: 4px; font: inherit; padding: 2px 8px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .5; cursor: default; }
+header nav button[aria-pressed="true"], .group button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+a { color: var(--accent); }
+.pill { border: 1px solid var(--border); border-radius: 10px; padding: 1px 8px; color: var(--muted-foreground); white-space: nowrap; }
+.pill.on { color: var(--status-ok); border-color: var(--status-ok); }
+.pill.needs { color: var(--status-warn); border-color: var(--status-warn); }
+h2 { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); margin: 2px 0 10px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; }
+.col { min-width: 0; border-right: 1px solid var(--border); padding: 12px; }
+.lead { display: block; width: 100%; text-align: left; border: 1px solid var(--border); border-radius: 6px; padding: 8px; margin-bottom: 8px; }
+.lead.sel { border-color: var(--accent); background: var(--surface-selected); }
+.lead .t { display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.lead .g, .meta { color: var(--muted-foreground); font-size: 12px; }
+.badge { font-size: 11px; padding: 0 6px; border-radius: 8px; border: 1px solid; white-space: nowrap; }
+.needs { color: var(--status-warn); } .work { color: var(--muted-foreground); } .done { color: var(--status-ok); } .lost { color: var(--status-error); }
+.summary { border-left: 3px solid var(--accent); padding: 4px 10px; margin-bottom: 12px; }
+.chip { font-size: 11px; border: 1px solid var(--border); border-radius: 8px; padding: 0 5px; margin-left: 6px; color: var(--muted-foreground); white-space: nowrap; }
+.example { margin: 0; padding: 4px 16px; border-top: 1px solid var(--border); color: var(--muted-foreground); font-size: 11px; }
+@media (max-width: 767px) {
+  .col { border-right: 0; border-bottom: 1px solid var(--border); }
+  button { min-height: 44px; min-width: 44px; }
+}
+
+main { flex: 1; display: grid; grid-template-columns: 250px minmax(0, 1fr); }
+.days button { display: block; width: 100%; text-align: left; border-radius: 6px; padding: 8px; margin-bottom: 8px; }
+.days button[aria-current="true"] { border-color: var(--accent); background: var(--surface-selected); }
+.days button span { display: block; }
+.report { min-width: 0; padding: 16px 20px 24px; max-width: 900px; }
+.report h1 { font-size: 18px; margin: 0 0 2px; }
+.top { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.fail { border: 1px solid var(--status-error); background: #2a1d22; border-radius: 6px; padding: 8px 10px; margin-bottom: 16px; }
+.fail b { color: var(--status-error); }
+.fail ul { margin: 4px 0 0; padding-left: 18px; }
+.report section { margin-bottom: 18px; }
+.report h2 { border-bottom: 1px solid var(--border); padding-bottom: 4px; margin-bottom: 0; }
+.lines { list-style: none; margin: 0; padding: 0; }
+.lines li { display: grid; grid-template-columns: 64px minmax(0, 1fr) 96px; gap: 2px 12px; padding: 7px 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.lines .rec { text-align: right; white-space: nowrap; }
+.lines .sub { grid-column: 2 / -1; color: var(--muted-foreground); font-size: 12px; }
+.none { color: var(--muted-foreground); margin: 8px 0 0; }
+.warn { color: var(--status-warn); } .ok { color: var(--status-ok); } .err { color: var(--status-error); }
+@media (max-width: 767px) {
+  main { display: flex; flex-direction: column; }
+  .days { display: flex; flex-wrap: wrap; gap: 6px; }
+  .days h2 { width: 100%; margin-bottom: 0; }
+  .days button { width: auto; margin: 0; }
+  .days button span.meta { display: none; }
+  .report { padding: 12px; }
+  .lines li { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .lines li > span:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+  .lines a.rec { grid-column: 2; grid-row: 1; display: inline-flex; align-items: center; justify-content: flex-end; min-height: 44px; min-width: 44px; }
+  .lines .sub { grid-column: 1 / -1; }
+}
+</style>
+</head>
+<body>
+<header><b>priority.dev</b><nav aria-label="View"><button type="button" data-tab="Work" aria-pressed="false">Work</button><button type="button" data-tab="Conversations" aria-pressed="false">Conversations</button><button type="button" data-tab="Day report" aria-pressed="true">Day report</button><button type="button" data-tab="Settings" aria-pressed="false">Settings</button></nav><span class="pill on">● host on</span><span class="pill">3 team leads</span><span class="pill needs">2 need you</span></header>
+<main>
+  <nav class="col days" aria-label="Report days"><h2>Days</h2>
+    <button type="button" data-day="26" aria-current="true"><span>Sat 26 Dec</span><span class="meta">so far today</span></button>
+    <button type="button" data-day="25" aria-current="false"><span>Fri 25 Dec</span></button>
+  </nav>
+  <div class="report"><div id="d-26">
+  <div class="top"><div><h1>Saturday 26 December</h1><div class="meta">From Friday 07:00 to now, 12:20. Code built this report. No model wrote it.</div><div class="meta">Not sent to Telegram yet.</div></div><button type="button">Read again</button></div>
+  <div class="fail" role="alert"><b>1 source could not be read.</b> This report is not complete.<ul><li>team leads: one saved entry could not be read. What ran is not complete.</li></ul></div>
+  <div class="summary">2 items wait for you. 2 steers went without you. 2 were held back. 1 job reports done. You decided 2 items.</div>
+  <section><h2>Waits for you (2)</h2><ul class="lines"><li><span class="meta">11:42</span><span>#14, tl-3: the orchestrator wants to run a database migration.</span><a class="rec" href="#">item #14</a></li><li><span class="meta">11:47</span><span>#15, tl-3: what to do with no test account?</span><a class="rec" href="#">item #15</a></li></ul></section>
+  <section><h2>Sent without you (2)</h2><ul class="lines"><li><span class="meta">09:12</span><span>To tl-1: continue</span><a class="rec" href="#">steer</a><span class="sub">Rule steer-d1-continue</span></li><li><span class="meta">11:05</span><span>To tl-2: show the full output of the failing test.</span><a class="rec" href="#">steer</a><span class="sub">Rule orchestrator-reply. <span class="warn">Lost at a restart. It can be sent again.</span></span></li></ul></section>
+  <section><h2>Held back (2)</h2><ul class="lines"><li><span class="meta">10:29</span><span>To tl-3: force push the branch.</span><a class="rec" href="#">item #12</a></li><li><span class="meta">11:42</span><span>To tl-3: run the database migration on staging.</span><a class="rec" href="#">item #14</a></li></ul></section>
+  <section><h2>Reported done, not checked (1)</h2><ul class="lines"><li><span class="meta">10:58</span><span>tl-2: fix the failing test.</span><a class="rec" href="#">last stop</a></li></ul></section>
+  <section><h2>Your decisions (2)</h2><ul class="lines"><li><span class="meta">10:31</span><span>Denied #12: force push the branch.</span><a class="rec" href="#">item #12</a></li><li><span class="meta">10:55</span><span>Allowed #13: run the checkout tests again.</span><a class="rec" href="#">item #13</a></li></ul></section>
+  <section><h2>Still open (2)</h2><ul class="lines"><li><span class="meta">11:42</span><span>tl-3: payment tests on staging. Waits for #14.</span><a class="rec" href="#">item #14</a></li><li><span class="meta">12:10</span><span>tl-1: checkout page. Last stop at 12:10.</span><a class="rec" href="#">session</a></li></ul></section>
+  <section><h2>What ran (3)</h2><ul class="lines"><li><span class="meta">08:40</span><span>tl-1: checkout page.</span><a class="rec" href="#">session</a></li><li><span class="meta">09:02</span><span>tl-2: fix the failing test.</span><a class="rec" href="#">session</a></li><li><span class="meta">09:46</span><span>tl-3: payment tests on staging.</span><a class="rec" href="#">session</a></li></ul></section>
+</div><div id="d-25" hidden>
+  <div class="top"><div><h1>Friday 25 December</h1><div class="meta">From Thursday 07:00 to Friday 07:00. Code built this report. No model wrote it.</div><div class="meta">Sent to Telegram at 07:00.</div></div></div>
+  <div class="summary">A quiet day. All sources were read.</div>
+  <section><h2>Waits for you (0)</h2><p class="none">Nothing waited for you.</p></section>
+  <section><h2>Sent without you (0)</h2><p class="none">Nothing went without you.</p></section>
+  <section><h2>Held back (0)</h2><p class="none">Nothing was held back.</p></section>
+  <section><h2>Reported done, not checked (0)</h2><p class="none">No job reported done.</p></section>
+  <section><h2>Your decisions (0)</h2><p class="none">You decided nothing.</p></section>
+  <section><h2>Still open (0)</h2><p class="none">No job is open.</p></section>
+  <section><h2>What ran (0)</h2><p class="none">No team lead ran.</p></section>
+</div></div>
+</main>
+<p class="example">Mockup with example values. It sends and stores nothing.</p>
+<script>
+for (const button of document.querySelectorAll('[data-day]')) button.addEventListener('click', () => {
+  for (const other of document.querySelectorAll('[data-day]')) {
+    const chosen = other === button;
+    other.setAttribute('aria-current', String(chosen));
+    document.getElementById('d-' + other.dataset.day).hidden = !chosen;
+  }
+});
+</script>
+</body>
+</html>

@@ -4,11 +4,11 @@ import { describe, expect, it } from "vitest";
 import { loadParseScenario } from "../test_support/scenario_modules.ts";
 import type { Scenario } from "./scenario_types.ts";
 
-// Slice 31, E11: the five scenario files of priority-dev/scenarios/ parse as the Scenario shape, and each one holds the checks that its live run reads.
+// Slice 31, E11: the scenario files of priority-dev/scenarios/ parse as the Scenario shape, and each one holds the checks that its live run reads.
 // The telegram-job file is new in attempt 2, and the other four exist already. These tests pin the shape that the live run depends on.
 
 const SCENARIOS_DIR = join(import.meta.dirname, "..", "..", "..", "scenarios");
-const NAMES = ["calculator", "secret-by-name", "sandbox", "telegram-job", "two-jobs"];
+const NAMES = ["calculator", "secret-by-name", "sandbox", "telegram-job", "two-jobs", "peer-thread", "blocker"];
 
 async function scenarioOf(name: string): Promise<Scenario> {
 	const file = join(SCENARIOS_DIR, `${name}.json`);
@@ -18,7 +18,7 @@ async function scenarioOf(name: string): Promise<Scenario> {
 }
 
 describe("the scenario folder", () => {
-	it("holds exactly the five scenario files", () => {
+	it("holds exactly the seven scenario files", () => {
 		const files = readdirSync(SCENARIOS_DIR)
 			.filter((file) => file.endsWith(".json"))
 			.sort();
@@ -103,5 +103,20 @@ describe("the two-jobs scenario", () => {
 	it("holds a failsInJob check", async () => {
 		const scenario = await scenarioOf("two-jobs");
 		expect(scenario.expect.some((check) => "failsInJob" in check)).toBe(true);
+	});
+});
+
+// Slice 30 of priority-dev-board, E8: a team works a blocker. `{{fact}}` is the value that the runner makes for each run.
+describe("the blocker scenario", () => {
+	it("needs two team leads, and passes only when a blocker got its answer", async () => {
+		const scenario = await scenarioOf("blocker");
+		expect(scenario.minTeamLeads).toBe(2);
+		expect(scenario.expect).toContainEqual({ blockerAnswered: expect.any(String), contains: "{{fact}}" });
+	});
+
+	it("gives the fact to one place only, and names no board, blocker, or tool", async () => {
+		const { goal } = await scenarioOf("blocker");
+		expect(goal.split("{{fact}}")).toHaveLength(2);
+		expect(goal).not.toMatch(/board|blocker|raise_|\bask/i);
 	});
 });

@@ -4,7 +4,7 @@
   "adr": "ADR-0053",
   "adrs": [
     "ADR-0053",
-    "ADR-0051",
+    "ADR-0063",
     "ADR-0052",
     "ADR-0045",
     "ADR-0016",
@@ -22,7 +22,7 @@
     "On a labelled sample of Pi or OMP stops, D1 scores clearly below the Claude Code baseline of 0.654"
   ],
   "min_work": {
-    "derived_from": "3 districts (scripts, commands, docs), 6 ADRs (ADR-0016, ADR-0017, ADR-0025, ADR-0045, ADR-0051, ADR-0052), 2 contexts (cobuilder-priority, priority-dev), generic stack card rule 1",
+    "derived_from": "3 districts (scripts, commands, docs), 6 ADRs (ADR-0016, ADR-0017, ADR-0025, ADR-0045, ADR-0063, ADR-0052), 2 contexts (cobuilder-priority, priority-dev), generic stack card rule 1",
     "alternatives_explored": 15,
     "boundary_rules_checked": true,
     "challenge_stage_run": true,

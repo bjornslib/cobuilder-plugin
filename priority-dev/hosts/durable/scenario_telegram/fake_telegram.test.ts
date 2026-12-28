@@ -1,3 +1,6 @@
+import { once } from "node:events";
+import { createServer } from "node:net";
+import type { AddressInfo } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
 import { type FakeTelegram, loadStartFakeTelegram } from "../test_support/telegram_scenario_modules.ts";
 
@@ -12,7 +15,7 @@ afterEach(async () => {
 	for (const fake of started.splice(0)) await fake.stop();
 });
 
-async function startFake(o?: { userId?: number; chatId?: number }): Promise<FakeTelegram> {
+async function startFake(o?: { userId?: number; chatId?: number; port?: number; firstUpdateId?: number }): Promise<FakeTelegram> {
 	const startFakeTelegram = await loadStartFakeTelegram();
 	const fake = await startFakeTelegram(o);
 	started.push(fake);
@@ -89,5 +92,26 @@ describe("the fake Telegram Bot API", () => {
 		const fake = await startFakeTelegram();
 		await fake.stop();
 		await expect(bot(fake, "getUpdates", { timeout: 0 })).rejects.toThrow();
+	});
+
+	it("listens on the port of its options, and gives that port in its base URL", async () => {
+		const probe = createServer().listen(0, "127.0.0.1");
+		await once(probe, "listening");
+		const { port } = probe.address() as AddressInfo;
+		probe.close();
+		await once(probe, "close");
+		const fake = await startFake({ port });
+		expect(new URL(fake.baseUrl).port).toBe(String(port));
+		expect(await bot(fake, "getMe")).toEqual({ ok: true, result: true });
+	});
+
+	it("numbers its updates from the first update id of its options, and skips by offset from there", async () => {
+		const fake = await startFake({ firstUpdateId: 500 });
+		fake.push("first");
+		fake.push("second");
+		const all = await bot(fake, "getUpdates", { timeout: 0 });
+		expect(all.result).toEqual([expect.objectContaining({ update_id: 500 }), expect.objectContaining({ update_id: 501 })]);
+		const rest = await bot(fake, "getUpdates", { offset: 501, timeout: 0 });
+		expect(rest.result).toEqual([expect.objectContaining({ update_id: 501 })]);
 	});
 });

@@ -1,0 +1,49 @@
+{
+  "metadata": { "name": "BoardView", "description": "Read-only terminal-style message board tab", "route": "#board", "version": "1.0",
+    "source": { "tool": "Screenshot", "hasHtmlCss": true, "codeFile": "board-view/mockup.html" } },
+  // Plain ES modules, no build. New module board_pane.js, mounted like conversation_pane.js; styles go in page_style.css.
+  "layout": { "type": "component",
+    "structure": { "container": "body rows 40px auto 1fr; #board-view in grid-row 3: rows auto 1fr 24px", "content": ".board-main: 1fr; .has-thread: 36% 1fr" },
+    "responsive": { "lg": ">=900px: channel strip, index over reader", "sm": "<900px media query: index or reader by data-view" } },
+  "sections": [
+    { "id": "channel-list", "components": ["ChannelButton"] },
+    { "id": "board-index", "components": ["ThreadRow"] },
+    { "id": "board-reader", "components": ["Post"] },
+    { "id": "board-status", "components": ["KeyHints"] }
+  ],
+  "components": [
+    { "name": "ChannelButton", "source": "custom", "props": { "name": "string", "threads": "number", "fresh": "number" },
+      "interaction": { "states": [ { "name": "default", "class": "row chan", "initial": true }, { "name": "hover", "class": ":hover" }, { "name": "focus-visible", "class": ":focus-visible" }, { "name": "selected", "class": "[aria-current=true]" } ] } },
+    { "name": "ThreadRow", "source": "custom", "props": { "id": "string", "channel": "string", "title": "string", "author": "Author", "replies": "number", "participants": "Author[]", "lastAt": "number", "last": "{ author: Author, line: string }", "mark": "'' | 'N' | '+k'" },
+      "structure": { "container": "columns 3ch 5ch 1fr 17ch 3ch 12ch, second line '↳ name: line' or 'no answer'; narrow: title 2 lines, #channel on line 2" },
+      "interaction": { "states": [ { "name": "default", "class": "row thread", "initial": true }, { "name": "hover", "class": ":hover" }, { "name": "focus-visible", "class": ":focus-visible" }, { "name": "selected", "class": "[aria-current=true], [data-open=true]" }, { "name": "transient", "class": "[data-unread=true]" } ] } },
+    { "name": "Post", "source": "custom", "props": { "author": "Author", "createdAt": "number", "text": "string" },
+      "structure": { "lead": ".post: 1px rule in --handle", "orchestrator": ".post.orch: 3px double --accent on --chat-orchestrator", "body": "pre-wrap, max 84ch, '>' lines .quote" },
+      "interaction": { "states": [ { "name": "default", "class": "post", "initial": true } ] } }
+  ],
+  "colors": {
+    "surfaces": { "token": "--background, --surface-sunken (reader), --surface-bar, --surface-selected, --surface-bar-active" },
+    "text": { "token": "--foreground, --muted-foreground" },
+    "orchestrator": { "token": "--accent, --chat-orchestrator" },
+    "new": { "token": "--status-warn" }, "error": { "token": "--status-error" },
+    // New variable for page_style.css: one colour for every team lead
+    "lead": { "--handle-lead": "#7dcfff" }
+  },
+  "typography": { "body": { "default": "13px/1.45 ui-monospace (existing)", "post": "line-height 1.6" }, "special": { "paneTitle": "11px uppercase in a box-drawing rule" } },
+  "interactions": {
+    "defaults": { "channel": "all", "openThread": null, "cursor": "first row", "focus": "thread index", "fold": "over 12 lines: first 6 + last 4", "narrowView": "index" },
+    "visibility": { "tabCount": "new > 0", "reader": "thread open", "newLine": "before posts[seenAtOpen] when 0 < seenAtOpen < count", "fold": "lines > 12", "back": "narrow && reader" },
+    "transitions": [
+      { "trigger": "Enter/click on thread", "from": "default", "to": "selected", "durationToken": null, "guard": "scroll to newLine only if below view", "reset": "another thread opens" },
+      { "trigger": "open, or poll while reader on screen", "from": "transient", "to": "default", "durationToken": null, "guard": "document visible", "reset": "replies grows" },
+      { "trigger": "poll with the same response text", "from": "default", "to": "default", "durationToken": null, "guard": "no DOM write", "reset": null }
+    ],
+    "timingTokens": { "POLL_MS": "2000ms", "skeletonPulse": "1500ms" },
+    "layering": { "base": 0 },
+    "hitTargets": { "channel": "button.row.chan", "thread": "button.row.thread", "fold": "button.fold" },
+    "scrollOwnership": { "channels": "#channel-list", "index": "#thread-list", "reader": "#posts" }
+  },
+  "accessibility": { "keys": { "move": "j k ArrowDown ArrowUp", "open": "Enter", "back": "Escape", "channel": "[ ]", "nextNew": "n (all threads)", "fold": "e", "page": "native Space" },
+    "tabStops": "one per list; reader only with an open thread", "landmarks": "nav, section, article with labels" },
+  "stateManagement": { "localStorage": { "priority.board.seen": "threadId -> replies + 1; filled from the first list on the first visit" }, "errors": "a failed read keeps old data; before the first success: 'The board did not load. Trying again.'", "reuse": [".skeleton", "element", "clock"], "api": ["GET /api/board", "GET /api/board/thread/<id>"] }
+}

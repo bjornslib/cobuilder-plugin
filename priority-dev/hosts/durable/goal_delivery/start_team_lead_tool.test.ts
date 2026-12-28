@@ -204,10 +204,9 @@ describe("the orchestrator steers the team lead that it started", () => {
 	});
 });
 
-describe("the rules of the orchestrator name the tool", () => {
-	it("orchestrator_judgement/goal_instructions.md names start_team_lead, and the stop rules that the tuning probe reads do not", () => {
-		const judgement = join(import.meta.dirname, "..", "orchestrator_judgement");
-		expect(readFileSync(join(judgement, "goal_instructions.md"), "utf8")).toContain("start_team_lead");
-		expect(readFileSync(join(judgement, "orchestrator_instructions.md"), "utf8")).not.toContain("start_team_lead");
+describe("the stop rules that the tuning probe reads", () => {
+	it("do not name start_team_lead", () => {
+		const rules = join(import.meta.dirname, "..", "orchestrator_judgement", "orchestrator_instructions.md");
+		expect(readFileSync(rules, "utf8")).not.toContain("start_team_lead");
 	});
 });

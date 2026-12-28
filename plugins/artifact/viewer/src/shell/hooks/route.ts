@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 
 import { readBoardAddress, type BoardAddress } from "../board/address";
+import { readPortfolioAddress, type PortfolioAddress } from "../portfolio/address";
 import { readRoute, type Route, type SectionKey } from "../model";
 
 export interface RouteControl {
@@ -10,6 +11,11 @@ export interface RouteControl {
    * wins `#/board` over a design that carries the id `board`, as ADR-0050 accepts.
    */
   kanban: BoardAddress | null;
+  /**
+   * The portfolio address of the current hash, or null on every other address. The page
+   * wins `#/portfolio` over a design that carries the id `portfolio`, as the board does.
+   */
+  portfolio: PortfolioAddress | null;
   /** True while the shell itself rewrote the hash, so the redirect notice stands. */
   selfRewrite: RefObject<boolean>;
   /** A section this work cannot fill, when the route asked for one. */
@@ -22,13 +28,15 @@ export interface RouteControl {
 interface HashRead {
   route: Route;
   kanban: BoardAddress | null;
+  portfolio: PortfolioAddress | null;
 }
 
 type SetRedirect = (section: SectionKey | null) => void;
 type SetHash = (read: HashRead) => void;
 
 function readHash(): HashRead {
-  return { route: readRoute(), kanban: readBoardAddress(window.location.hash) };
+  const { hash } = window.location;
+  return { route: readRoute(), kanban: readBoardAddress(hash), portfolio: readPortfolioAddress(hash) };
 }
 
 function hashHandler(selfRewrite: RefObject<boolean>, setRedirectedFrom: SetRedirect, setHash: SetHash) {
@@ -66,11 +74,11 @@ function useGo(selfRewrite: RefObject<boolean>): (href: string) => void {
  * reader chose that destination.
  */
 export function useHashRoute(): RouteControl {
-  const [{ route, kanban }, setHash] = useState<HashRead>(readHash);
+  const [{ route, kanban, portfolio }, setHash] = useState<HashRead>(readHash);
   const [redirectedFrom, setRedirectedFrom] = useState<SectionKey | null>(null);
   const selfRewrite = useRef(false);
 
   useHashListener(selfRewrite, setRedirectedFrom, setHash);
 
-  return { route, kanban, selfRewrite, redirectedFrom, setRedirectedFrom, go: useGo(selfRewrite) };
+  return { route, kanban, portfolio, selfRewrite, redirectedFrom, setRedirectedFrom, go: useGo(selfRewrite) };
 }

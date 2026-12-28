@@ -1,7 +1,17 @@
+import { stageWord } from "@/data/stageWord";
+
 import type { TopBarProps } from "../TopBar";
 import { PANE_ID } from "./ids";
 import type { ShellState } from "./useShellState";
 import type { ShellView } from "./view";
+
+function pageProps(s: ShellState) {
+  return {
+    kanban: s.kanban !== null,
+    portfolio: s.portfolio !== null,
+    portfolios: (s.portfolioRows?.portfolios.length ?? 0) > 0,
+  };
+}
 
 function chromeProps(s: ShellState) {
   return {
@@ -12,7 +22,7 @@ function chromeProps(s: ShellState) {
     onOpenWork: () => s.setWorkDrawerOpen(true),
     paneId: PANE_ID,
     nameId: "work-item-name",
-    kanban: s.kanban !== null,
+    ...pageProps(s),
   };
 }
 
@@ -50,7 +60,7 @@ function workNameOf(v: ShellView): string | null {
 function goalProps(work: ShellView["work"]) {
   const goal = work?.record?.goal;
   return {
-    stage: work?.design.stage ?? null,
+    stage: work ? stageWord(work.design) : null,
     supersededBy: goal?.superseded_by ?? null,
     supersedes: goal?.supersedes ?? [],
   };
@@ -76,13 +86,13 @@ function identityProps(v: ShellView) {
 function listProps(v: ShellView) {
   return {
     ready: v.load.state === "ready",
-    board: v.board || v.worklessPr !== null || v.kanban !== null,
+    board: v.board || v.worklessPr !== null || v.kanban !== null || v.portfolio !== null,
     designs: v.workList.designs,
     epics: v.workList.epics,
   };
 }
 
 export function populatedBarProps(v: ShellView): TopBarProps {
-  const identity = v.kanban === null ? identityProps(v) : { ...NO_WORK, workId: null, workName: null };
+  const identity = v.kanban === null && v.portfolio === null ? identityProps(v) : { ...NO_WORK, workId: null, workName: null };
   return { ...identity, ...listProps(v), ...chromeProps(v) };
 }

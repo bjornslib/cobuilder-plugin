@@ -1,14 +1,28 @@
-# Start pi (or git) with only the named vault files and the named model key variables in its environment.
-# Arguments: vaultDir envFile piPath secretCount keyCount sandboxMode, mode settings, then secret names, key names, and pi arguments.
-# Modes: 0 pi, 1 team lead in bubblewrap, 2 inspector in bubblewrap, 3 pi in a folder, 4 git in bubblewrap (only its writable folders and its work folder).
+# Start the coding harness (or git) with only the named vault files and the named model key variables in its environment.
+# Arguments: vaultDir envFile program secretCount keyCount sandboxMode agentVariable fileCount, a path and a text for each file, mode settings,
+# then secret names, key names, and program arguments. Each file gets its text before the program starts.
+# The files are the extension of a team lead and what it reads. Such a lead (modes 0 and 1) gets the provider model keys through a pipe on fd 3,
+# not through its environment.
+# Modes: 0 harness, 1 team lead in bubblewrap, 2 inspector in bubblewrap, 3 harness in a folder, 4 git in bubblewrap (only its writable folders and its work folder).
 set -eu
 vault=$1
 envfile=$2
-pi=$3
+program=$3
 secret_count=$4
 key_count=$5
 sandbox_mode=$6
-shift 6
+agent_var=$7
+file_count=$8
+shift 8
+file_paths=()
+file_texts=()
+i=0
+while [ "$i" -lt "$file_count" ]; do
+  file_paths+=("$1")
+  file_texts+=("$2")
+  shift 2
+  i=$((i + 1))
+done
 if [ "$sandbox_mode" = 3 ]; then
   folder=$1
   shift
@@ -41,7 +55,7 @@ if [ "$sandbox_mode" = 1 ] || [ "$sandbox_mode" = 2 ] || [ "$sandbox_mode" = 4 ]
   session=$5
   if [ "$sandbox_mode" = 2 ]; then
     folder=$work
-    agent=${TMPDIR:-/tmp}/pi-inspector-$$.agent
+    agent=${TMPDIR:-/tmp}/inspector-$$.agent
   fi
   shift 5
 fi
@@ -69,6 +83,15 @@ dotenv() {
   done < "$envfile"
   return $found
 }
+
+# A team lead with the board extension gets its model keys on a pipe, so that no shell of it sees them. Clear what
+# this machine already holds first: a vault secret of the same name is a grant of the goal, and it stays.
+key_pipe=0
+key_lines=
+if [ "$file_count" -gt 0 ] && { [ "$sandbox_mode" = 0 ] || [ "$sandbox_mode" = 1 ]; }; then
+  key_pipe=1
+  unset OPENROUTER_API_KEY NVIDIA_API_KEY OLLAMA_API_KEY
+fi
 
 i=0
 while [ "$i" -lt "$secret_count" ]; do
@@ -109,15 +132,39 @@ while [ "$i" -lt "$key_count" ]; do
       dotenv_value=${dotenv_value%\'}
       ;;
   esac
-  export "$key=$dotenv_value"
+  case $key_pipe:$key in
+    1:OPENROUTER_API_KEY | 1:NVIDIA_API_KEY | 1:OLLAMA_API_KEY) key_lines+="$key=$dotenv_value"$'\n' ;;
+    *) export "$key=$dotenv_value" ;;
+  esac
 done
 
+# A pipe, so the keys are in no file and no argument list: printf is a builtin. The extension reads fd 3 once.
+if [ "$key_pipe" = 1 ]; then
+  exec 3< <(printf '%s' "$key_lines")
+  export PRIORITY_KEY_FD=3
+fi
+
+# The team lead can write in its agent folder, and this runs outside its sandbox: follow no link that it left there.
+install_files() {
+  local i=0 file folder
+  while [ "$i" -lt "$file_count" ]; do
+    file=${file_paths[$i]}
+    folder=$(dirname "$file")
+    if [ -L "$folder" ]; then rm -f "$folder"; fi
+    mkdir -p "$folder"
+    rm -f "$file"
+    printf '%s' "${file_texts[$i]}" > "$file"
+    i=$((i + 1))
+  done
+}
+
 if [ "$sandbox_mode" = 0 ]; then
-  exec "$pi" "$@"
+  install_files
+  exec "$program" "$@"
 fi
 if [ "$sandbox_mode" = 3 ]; then
   cd "$folder"
-  exec "$pi" "$@"
+  exec "$program" "$@"
 fi
 # git_credentials: git takes its credential from a helper that reads GH_TOKEN, and it never prompts.
 git_credentials() {
@@ -147,13 +194,22 @@ for path in ${writable[@]+"${writable[@]}"}; do
   bwrap_args+=(--bind "$path" "$path")
 done
 if [ "$sandbox_mode" = 4 ]; then
-  exec "${bwrap_args[@]}" --bind "$work" "$work" --remount-ro / --setenv HOME "$work" --chdir "$work" --unshare-pid --die-with-parent -- "$pi" "$@"
+  exec "${bwrap_args[@]}" --bind "$work" "$work" --remount-ro / --setenv HOME "$work" --chdir "$work" --unshare-pid --die-with-parent -- "$program" "$@"
 fi
 
+if [ -L "$agent" ]; then rm -f "$agent"; fi
 if [ ! -d "$agent" ]; then
   mkdir -p "$agent"
   cp -R "$template/." "$agent/"
 fi
+# A stop of this machine removes node_modules. npm writes .package-lock.json, so it marks an install; the rename keeps a
+# cut-off copy from having it. rm follows no link that the lead left, and no npm command runs on its files out here.
+if [ -f "$template/npm/node_modules/.package-lock.json" ] && [ ! -f "$agent/npm/node_modules/.package-lock.json" ]; then
+  rm -rf "$agent/npm" "$agent/npm.partial"
+  cp -R "$template/npm" "$agent/npm.partial"
+  mv "$agent/npm.partial" "$agent/npm"
+fi
+install_files
 # node comes from nvm: bind its real folder (on the studio ~/.nvm is a link into /system), and source nvm.sh from there.
 nvm=$(readlink -f "$nvm")
 bwrap_args+=(--ro-bind "$nvm" "$nvm")
@@ -163,5 +219,5 @@ if [ "$sandbox_mode" = 1 ]; then
 else
   bwrap_args+=(--ro-bind "$work" "$work" --bind "$agent" "$agent")
 fi
-bwrap_args+=(--remount-ro / --setenv HOME "$work" --setenv PI_CODING_AGENT_DIR "$agent" --chdir "$work" --unshare-pid --die-with-parent -- bash -c '. "$1/nvm.sh"; shift; exec "$@"' inner "$nvm" "$pi" "$@")
+bwrap_args+=(--remount-ro / --setenv HOME "$work" --setenv "$agent_var" "$agent" --chdir "$work" --unshare-pid --die-with-parent -- bash -c '. "$1/nvm.sh"; shift; exec "$@"' inner "$nvm" "$program" "$@")
 exec "${bwrap_args[@]}"

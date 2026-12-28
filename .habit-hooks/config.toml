@@ -14,3 +14,13 @@ files = [
   "!plugins/artifact/viewer/src/components/ui/**",
   "!plugins/artifact/viewer/src/components/smoothui/**",
 ]
+
+# TypeScript limits: the plugin's shipped eslint config allows 12 lines per
+# function and 3 parameters. This repo uses the CLAUDE.md limits, 50 lines and
+# 5 parameters, so the eslint sensor reads .habit-hooks/eslint.config.mjs.
+[sensors.eslint]
+args = ["--config", ".habit-hooks/eslint.config.mjs"]
+
+# The knip run covers priority-dev, which has its own package.json and knip.json.
+[sensors.knip]
+args = ["--directory", "priority-dev", "--config", "knip.json"]

@@ -80,12 +80,12 @@ describe("teamLeadArgv with a sandbox setting", () => {
 		expect(facts.flags).not.toContain("--clearenv");
 	});
 
-	it("gives pi the named secret and the model key, and no other secret and no other variable of the .env", async () => {
+	it("gives pi the named secret, no model key, and no other secret and no other variable of the .env", async () => {
 		await f.launch(await teamLead());
 		expect(await f.bwrapCalls(), "pi runs inside bwrap").toHaveLength(1);
 		const seen = await f.seen();
 		expect(seen?.env.SECRET_A).toBe(SECRET_A);
-		expect(seen?.env.OPENROUTER_API_KEY).toBe(KEY);
+		expect(Object.keys(seen?.env ?? {})).not.toContain("OPENROUTER_API_KEY");
 		expect(Object.keys(seen?.env ?? {})).not.toContain("SECRET_B");
 		expect(Object.keys(seen?.env ?? {})).not.toContain("OTHER_PROVIDER_SECRET");
 		expect(JSON.stringify(seen?.env)).not.toContain(SECRET_B);

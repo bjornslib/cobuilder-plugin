@@ -304,7 +304,7 @@ priority-dev/
   hosts/claude-code/              the priority reader: a TypeScript hooks module and its tests
 ```
 
-Only `implement` ships agents. Only `implement` and the `cobuilder-memory` mod ship hooks in this marketplace (ADR-0025, ADR-0039). The separate priority-dev marketplace ships the `cobuilder-priority` hooks module (ADR-0051). The `implement` plugin ships four hook scripts: the `PostToolUse` habit coach, the `SessionStart` tracker reminder (ADR-0041), the `Stop` sync check, and the `SessionEnd` sync flush (ADR-0042). No plugin ships an MCP server. The commands in each plugin are thin. The skills hold the procedures.
+Only `implement` ships agents. Only `implement` and the `cobuilder-memory` mod ship hooks in this marketplace (ADR-0025, ADR-0039). The separate priority-dev marketplace ships the `cobuilder-priority` hooks module (ADR-0063). The `implement` plugin ships four hook scripts: the `PostToolUse` habit coach, the `SessionStart` tracker reminder (ADR-0041), the `Stop` sync check, and the `SessionEnd` sync flush (ADR-0042). No plugin ships an MCP server. The commands in each plugin are thin. The skills hold the procedures.
 
 ### Use the skills in another harness
 

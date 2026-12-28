@@ -1,4 +1,4 @@
-// The CLI runner: it starts the priority-dev CLI through the process port and parses its JSON output (ADR-0051).
+// The CLI runner: it starts the priority-dev CLI through the process port and parses its JSON output (ADR-0063).
 import type { ProcessPort } from '../host_ports'
 
 // What the reader needs from the host settings. A host passes the values it holds.

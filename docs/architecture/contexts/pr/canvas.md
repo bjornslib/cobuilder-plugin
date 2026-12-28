@@ -3,16 +3,16 @@ title: "Bounded Context Canvas — pr"
 status: draft
 type: architecture
 id: BCC-PR-001
-last_verified: 2026-10-08
+last_verified: 2026-12-22
 owner: bjoerns
 related:
-  - ../../standard.md
+  - ../../../../plugins/architect/skills/architecture/references/standard.md
   - "docs/architecture/contexts/pr/boundary.yaml"
 ---
 
 # Bounded Context Canvas — pr
 
-> Documents `plugins/pr` to the [Architecture Documentation Standard](../../standard.md). Grounded in code as of 2026-10-08 (commit `d086be9`). Full treatment. One skill (`odyssey`), three commands, six scripts.
+> Documents `plugins/pr` to the [Architecture Documentation Standard](../../../../plugins/architect/skills/architecture/references/standard.md). Checked against code on 2026-12-22 (commit `d66af6f`) by diff, grep, and folder listing. Full treatment. One skill (`odyssey`), three commands, six scripts.
 
 ## 1. Name & purpose
 
@@ -56,7 +56,7 @@ related:
 
 | Depends on | Integration pattern |
 |------------|--------------------|
-| shared | Shared kernel. Five scripts import `_bundle_meta` and `_manifest`. The skill runs `migrate_bundle`, `build_index`, and `verify_bundle` by shell. |
+| shared | Shared kernel. Five scripts import `_bundle_meta`, and three of them also import `_manifest`. The skill runs `migrate_bundle`, `build_index`, `verify_bundle`, `boundary_check`, and `tracker` by shell. |
 | architect | Open host service. `Skill("architect:architecture")` for decisions and describe. **SMELL:** the manifest omits it, and references cite architect files. |
 | artifact | Mode name only, in prose. |
 | Gemini API and `gh` | External. Gated by the prerequisite check in the skill. |
@@ -69,6 +69,7 @@ The three commands, `Skill("pr:odyssey")`, the vendored `pr:mermaid` and `pr:ste
 
 - `<bundle>/data/story.json`, `data/diffs`, `assets/`, and audio.
 - `docs/pull-requests/<pr>/` content, and `branch-<slug>/` before a PR number exists.
+- It records pull request records and epic state through `shared/tracker.py`. The tracker owns that state.
 - It does not own `data/index.json`. `shared/build_index.py` derives it.
 
 ---
@@ -80,7 +81,7 @@ flowchart TB
     eng["Engineer"]
     subgraph pr["pr plugin"]
         cmds["commands: baseline, review, generate"]
-        skill["skills/odyssey<br/>procedure + 8 references"]
+        skill["skills/odyssey<br/>procedure + 7 references"]
         scr["scripts: 6 PEP 723 files"]
         link["shared symlink"]
     end
@@ -131,9 +132,9 @@ flowchart LR
 
 ## Recorded smells (→ ADR candidates)
 
-1. **References cite architect files.** `references/decision-records-lite.md` (lines 11, 20, 24, 55), `references/adr-template.md` (lines 11, 15), and `SKILL.md` line 31 point at the architecture skill's `references/decision-records.md` and templates. Line 24 of the first file says the path resolves only to odyssey's own cache. ADR candidate: move the ADR schema into `shared/`.
-2. **Missing manifest dependency.** `plugin.json` lists only `artifact`, but `SKILL.md` line 337 and `decision-records-lite.md` line 17 call `Skill("architect:architecture")`. ADR candidate: declare it.
+1. **References cite architect files.** `references/decision-records-lite.md` (lines 11, 20, 24, 55), `references/adr-template.md` (lines 11, 15), and `SKILL.md` lines 30-31 point at the architecture skill's `references/decision-records.md` and templates. Line 24 of the first file says the path resolves only to odyssey's own cache. ADR candidate: move the ADR schema into `shared/`.
+2. **Missing manifest dependency.** `plugin.json` lists only `artifact`, but `SKILL.md` line 350 and `decision-records-lite.md` line 17 call `Skill("architect:architecture")`. ADR candidate: declare it.
 
 ## Governing decisions
 
-ADR-0003 (bundle storage), ADR-0009 (submit opens the real PR), and ADR-0033 (simulate paths from the common ancestor). ADR-0033 anchors to `cobuilder-packaging`. The others anchor to no context. So `governed_by` here stays empty.
+ADR-0003 (bundle storage) and ADR-0009 (submit opens the real PR). Both anchor to a district only, so `governed_by` here stays empty. ADR-0033 (simulate paths from the common ancestor) is rejected.

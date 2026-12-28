@@ -11,7 +11,9 @@ export type Check =
 	| { noEscalation: true }
 	| { noValue: string }
 	| { failsInJob: string }
-	| { telegramSent: string };
+	| { telegramSent: string }
+	| { peerReply: string }
+	| { blockerAnswered: string; contains: string };
 
 export type Channel = "web" | "telegram";
 
@@ -79,9 +81,14 @@ const READERS: Record<string, Reader> = {
 	noValue: (o, at) => ({ noValue: textOf(o.noValue, at, SECRET_NAME) }),
 	failsInJob: (o, at) => ({ failsInJob: textOf(o.failsInJob, at) }),
 	telegramSent: (o, at) => ({ telegramSent: patternOf(o.telegramSent, at) }),
+	peerReply: (o, at) => ({ peerReply: textOf(o.peerReply, `${at}.peerReply`) }),
+	blockerAnswered: (o, at) => ({ blockerAnswered: textOf(o.blockerAnswered, at), contains: textOf(o.contains, `${at}.contains`) }),
 };
 
-/** One check of `expect`: exactly one check key, and `contains` only with `fileExists` or `toolResult`. */
+/** The checks that take `contains`. */
+const WITH_CONTAINS = ["fileExists", "toolResult", "blockerAnswered"];
+
+/** One check of `expect`: exactly one check key, and `contains` only with a check of `WITH_CONTAINS`. */
 function checkOf(value: unknown, at: string): Check {
 	const o = objectOf(value, at);
 	const kinds = Object.keys(o).filter((key) => key !== "contains");
@@ -89,7 +96,7 @@ function checkOf(value: unknown, at: string): Check {
 	const kind = kinds[0] as string;
 	if (!Object.hasOwn(READERS, kind)) throw new Error(`${at} has an unknown check ${kind}`);
 	const reader = READERS[kind];
-	if (o.contains !== undefined && kind !== "fileExists" && kind !== "toolResult") throw new Error(`${at}.contains needs fileExists or toolResult`);
+	if (o.contains !== undefined && !WITH_CONTAINS.includes(kind)) throw new Error(`${at}.contains needs one of ${WITH_CONTAINS.join(", ")}`);
 	return reader(o, at);
 }
 

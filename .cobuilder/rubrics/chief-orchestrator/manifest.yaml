@@ -1,0 +1,33 @@
+feature: chief-orchestrator
+test_command: "cd priority-dev && npm test --workspace=priority-dev-durable-host"
+thresholds:
+  accept: 0.90
+  investigate: 0.70
+max_attempts: 3
+slices:
+  - {id: 1, name: "C1 Each team lead and item names its owner", weight: 0.10}
+  - {id: 2, name: "C1 A confirmed start card starts a co-orchestrator", weight: 0.25}
+  - {id: 3, name: "C1 A co-orchestrator runs its own team lead", weight: 0.20}
+  - {id: 4, name: "C1 After a studio start, every orchestrator comes back", weight: 0.20}
+  - {id: 5, name: "C1 A studio report measures several orchestrators", weight: 0.05, test_command: "cd priority-dev && npm test"}
+  - {id: 6, name: "C1 You stop a co-orchestrator", weight: 0.10}
+  - {id: 7, name: "C1 You confirm a start card on Telegram", weight: 0.10}
+  - {id: 8, name: "C2 Orchestrators post to each other and each wakes once", weight: 0.55}
+  - {id: 9, name: "C2 A post reaches a team lead of another orchestrator", weight: 0.45}
+  - {id: 11, name: "C3 The page opens on the chief and reaches every orchestrator", weight: 0.30}
+  - {id: 12, name: "C3 One decide list holds every item", weight: 0.35}
+  - {id: 13, name: "C3 Telegram carries every orchestrator", weight: 0.20}
+  - {id: 14, name: "C3 The page shows every board and every team lead", weight: 0.15}
+  - {id: 15, name: "C4 A to-read list holds what needs no decision", weight: 0.45}
+  - {id: 16, name: "C4 A due date or a reminder brings an entry back", weight: 0.55}
+  - {id: 17, name: "C5 The working list shows each co-orchestrator", weight: 0.50}
+  - {id: 18, name: "C5 A stuck co-orchestrator gets one follow-up", weight: 0.50}
+  - {id: 19, name: "C6 You can limit the co-orchestrators on the page", weight: 0.15}
+  - {id: 20, name: "C6 You set a cost target and see the spend", weight: 0.20}
+  - {id: 21, name: "C6 A goal stops at its cost target", weight: 0.30}
+  - {id: 22, name: "C6 A rule of yours starts a co-orchestrator", weight: 0.20}
+  - {id: 23, name: "C6 Your rules decide a stop and a follow-up", weight: 0.15}
+  - {id: 24, name: "C7 The build writes a kit with no Claude Code construct", weight: 0.25, test_command: "cd priority-dev && npx vitest run cobuilder_kit && npm test"}
+  - {id: 25, name: "C7 A team lead asks you and only you answer", weight: 0.35, test_command: "cd priority-dev && npm test"}
+  - {id: 26, name: "C7 A team lead runs a skill to its first gate", weight: 0.25, test_command: "cd priority-dev && npm test --workspace=priority-dev-durable-host && npx vitest run cobuilder_kit && uv run pytest tests/tools -q"}
+  - {id: 27, name: "C7 The coach advises a team lead", weight: 0.15, test_command: "cd priority-dev && npx vitest run cobuilder_kit && npm test"}
