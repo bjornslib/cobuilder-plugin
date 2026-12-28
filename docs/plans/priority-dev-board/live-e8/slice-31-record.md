@@ -51,6 +51,34 @@ command gave a summary of 2537 characters and one compaction entry. The next
 prompt asked for the same quote and got the same heading and first paragraph
 (00:22).
 
+## It holds after a compaction of a session that never quoted it
+
+Run again at 05:40 on a copy of the session and agent folder of the lead `s38`.
+No conversation entry of that session held the role text before. The copy had
+`compaction.keepRecentTokens` set to 100, because Pi refused to compact so small
+a session without it.
+
+```
+entries before: 14 | conversation entries that hold the role text: 0
+compact success: True
+summary chars: 990 | role text in summary: False
+compaction entries: 1
+```
+
+The next prompt was: "Without using any tool, quote word for word the heading
+and the first paragraph of the text about your role in your system prompt."
+
+```
+# Team lead
+
+## Role
+
+You are a team lead, a coding agent that owns one task. You are one of several team leads. The orchestrator is your manager: it gave you the task, and it reads each of your stops. The engineer is behind the orchestrator.
+```
+
+This is the proof for compaction. The quote above came from a session that had
+already quoted the role, so it proves less.
+
 ## The stop reader on stops in which a lead waits
 
 `priority read` ran with `z-ai/glm-5.4` and the production program. Six session
