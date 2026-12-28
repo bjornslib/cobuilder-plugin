@@ -3,7 +3,8 @@
 import { atom, read, update, type EngineInterface, type PluginOptions, type ToolCallResult } from 'claude-code'
 import type { HeldQuestion, Question } from '../types'
 import { recordAnswers } from './answers'
-import { allAnswered, answerOf, holdInChild, holdPaths, type AskResult } from './hold'
+import { allAnswered, answerOf, type AskResult } from '../core/cards_generation/held_question'
+import { holdInChild, holdPaths } from './hold'
 import { PANE_ID, enqueue, type StopJob } from './reader'
 
 const heldAtom = atom({ plugin: 'cobuilder-priority', key: 'held' } as const, null as HeldQuestion | null)

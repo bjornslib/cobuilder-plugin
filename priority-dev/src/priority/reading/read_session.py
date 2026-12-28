@@ -23,7 +23,7 @@ class ReadInputError(ValueError):
     """An input of `read_session` that cannot be used: the session file, the program, or the question file."""
 
 
-def _digest(lm: Any, brief: StopBrief, log_dir: Path | None) -> Any:
+def digest_with_retry(lm: Any, brief: StopBrief, log_dir: Path | None) -> Any:
     """Run the Digest call, up to DIGEST_ATTEMPTS times while it fails with a reason that a new try can clear."""
     for attempt in range(DIGEST_ATTEMPTS):
         if attempt:
@@ -83,7 +83,7 @@ def read_session(session_file: Path, program: Path | None, log_dir: Path | None,
     digest_brief = build_brief(found, stop=stop, previous=previous, shrink_lm=lm, log_dir=log_dir)
     digest, digest_abstain = None, None
     if isinstance(digest_brief, StopBrief):
-        result = _digest(lm, digest_brief, log_dir)
+        result = digest_with_retry(lm, digest_brief, log_dir)
         if isinstance(result, interpreter.RunDigest):
             digest = result
             if log_dir is not None:

@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import type { Ports } from '../core/host_ports'
 import type { Question, Reading } from '../core/cards_generation/reading'
 import { runPriority } from '../core/queue_reader/priority_process'
+import { QUESTION_ITEM_SCHEMA } from '../question_hold/question_tool'
 import type { SettingsResult } from '../reader_pane/reader_settings'
 
 export const PRIORITY_READ_TOOL = 'priority_read'
@@ -26,19 +27,7 @@ const PARAMETERS = {
     open_question: {
       type: 'array',
       description: 'The questions of an AskUserQuestion call that the session holds open.',
-      items: {
-        type: 'object',
-        properties: {
-          question: { type: 'string' },
-          header: { type: 'string' },
-          multiSelect: { type: 'boolean' },
-          options: {
-            type: 'array',
-            items: { type: 'object', properties: { label: { type: 'string' }, description: { type: 'string' } }, required: ['label'] },
-          },
-        },
-        required: ['question', 'options'],
-      },
+      items: QUESTION_ITEM_SCHEMA,
     },
   },
 }

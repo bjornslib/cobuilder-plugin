@@ -2,8 +2,8 @@
 import type { Act, HeldQuestion, Mark, Reading } from '../types'
 import { saveMark, send, toggleSummary } from './act'
 import { sendAnswers } from './ask'
-import { allAnswered } from './hold'
 import { isQuiet } from './reader'
+import { allAnswered } from '../core/cards_generation/held_question'
 import { sendableNow, summaryLabel, verdictLabel } from '../core/cards_generation/card_view'
 
 // The widest key row with its word labels. A narrower pane shows one glyph for each key.
