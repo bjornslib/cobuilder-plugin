@@ -8,7 +8,7 @@ slices:
   - {id: 27, name: "E9 Each stop arrives at once", weight: 0.2}
   - {id: 28, name: "E9 The orchestrator reaches a lead by its name", weight: 0.3}
   - {id: 29, name: "E9 You read the whole exchange in one thread", weight: 0.15}
-  - {id: 30, name: "E9 No count limits a message", weight: 0.15}
+  - {id: 30, name: "E9 Ten thousand messages an hour all arrive", weight: 0.15}
   - {id: 31, name: "E9 A digest runs with the lead, at any length", weight: 0.2, test_command: "cd priority-dev && npm test --workspace=priority-dev-durable-host && uv run pytest tests -q"}
   - {id: 1, name: "E0 Only your starting message gives a name", weight: 0.5}
   - {id: 2, name: "E0 A press gives what your message did not name", weight: 0.5}

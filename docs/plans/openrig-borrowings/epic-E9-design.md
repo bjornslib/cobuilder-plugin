@@ -39,11 +39,13 @@ Paths start at `priority-dev/hosts/durable/`, unless they start with
 | `engineer_channels/web_page_state.ts`, `web_page/digest_pane.js` | The stop with `reading`, `read`, or `not read` and the cause | 27 |
 | `lead_threads/lead_threads.ts` (new) | Open the thread, post a steer, a report, and a stop | 28 |
 | `steer_delivery/steer_team_lead_tool.ts`, `team_lead_oversight/oversight_tools.ts`, `engineer_channels/engineer_press.ts` | A name or an id, no hash, start a stopped lead, one post and one send | 28 |
-| `priority-dev/core/policy_execution/unpressed_steer_decisions/unpressed_steer_rules.ts` | `stale-reading` goes | 28 |
+| `priority-dev/core/policy_execution/unpressed_steer_decisions/unpressed_steer_rules.ts` | `stale-reading` and `steer-too-long` go | 28 |
+| `steer_delivery/steer_sent_once.ts`, `authorization_record.ts`, `steer_gate/steer_gate.ts` | Each steer has its own id. No leaf and no reading | 28 |
+| `board_wake/board_wake.ts`, `board_wake/lead_steers/lead_steers.ts`, `team_lead_board/team_lead_board.ts`, `board_post_tool.ts` | The counts and lengths go | 28 |
 | `orchestrator_board/board_post_tool.ts`, `team_lead_board/seat.ts` | The tool text, and the role of each author | 28 |
 | `priority-dev/agents/orchestrator.md`, `team_lead.md` | Lead threads, who may instruct, plan changes | 28 |
 | `conversation_view/conversation_entries.ts`, `web_page/conversation_pane.js` | The lead thread as the conversation of a lead | 29 |
-| `board_wake/board_wake.ts`, `board_wake/lead_steers/lead_steers.ts`, `team_lead_board/team_lead_board.ts`, `board_post_tool.ts`, `unpressed_steer_rules.ts` | The counts and lengths go. Waiting messages join | 30 |
+| `board_wake/board_wake.ts`, `board_wake/lead_steers/lead_steers.ts`, `team_lead_board/seat_calls/` | Waiting messages join. Queue time does not count | 30 |
 | `priority-dev/src/priority/reading/rolling_digest.py` (new), `read_session.py`, `digest_store.py`, `cli.py` | The digest that runs with the lead | 31 |
 | `stop_delivery/digest_runner.ts` (new), `stop_reader_launch.ts` | One digest run for each lead at a time | 31 |
 
@@ -89,8 +91,21 @@ whether the text is a proposed continue step. The fields `followsD1`, `stepIds`,
 and `readingHash` go. An unknown name returns the list of names. A refused steer
 says why, and what the orchestrator can do next.
 
+**Identity of a steer.** Today the action hash covers the lead, the text, and the
+reading hash. With no reading hash, a second "continue" at a later stop would look
+like a repeat, and nobody would hear that it was not sent. So each steer gets its own
+`steerId`, from the id of the tool call. It is the `key` of the post in the lead
+thread, it is part of the action hash, and the held item keeps it for the press. A
+rerun of the same call has the same id. A new call has a new one, also with the same
+text.
+
+The line that the host writes above a steer holds that id. After a kill, the host
+looks for the id in the whole session file of the lead. It needs no leaf and no
+reading, so it also works for a lead in its first run. When the host cannot read the
+file, it sends nothing, and the orchestrator hears why.
+
 **Roles.** A message to a lead starts with a line that only the host writes, such as
-`From your orchestrator, in your lead thread:`. A post of another lead arrives as a
+`From your orchestrator, in your lead thread (steer <steerId>):`. A post of another lead arrives as a
 `board-data` block with the role `team lead`. Post text that copies the first form
 is escaped, as `<board-data>` text is today.
 
@@ -125,10 +140,12 @@ or a final reply that is too long on its own is folded in the same way.
 
 1. **Slice 27** delivers each stop at once.
 2. **Slice 28** gives the lead thread, the steer by name, the roles, and the prompts.
-   It needs slice 27.
+   It also removes our own counts and lengths, so your test runs without them. It
+   needs slice 27.
 3. **Slice 29** shows the lead thread on the page. It needs slice 28. **You test
    again here.** The host on your server restarts with your consent.
-4. **Slice 30** removes the counts and joins waiting messages. It needs slice 28.
+4. **Slice 30** joins waiting messages and measures 10,000 in an hour. It needs slice
+   28.
 5. **Slice 31** adds the rolling digest. It needs slice 27 only, so it can run beside
    slices 28 to 30.
 
@@ -138,14 +155,15 @@ or a final reply that is too long on its own is folded in the same way.
 |---|---|---|
 | 27 | `team_lead_oversight/stop_first.test.ts`, `board_wake/lead_waits.test.ts` | A reader that hangs, fails, or is late. The stop arrives once. A restart repeats nothing |
 | 28 | `lead_threads/lead_threads.test.ts`, `steer_delivery/steer_team_lead_tool.test.ts`, `orchestrator_prompt.test.ts` | A steer with no reading, to a stopped lead, twice, and after Allow. Forged role lines |
+| 28 | `steer_delivery/steer_sent_once.test.ts`, `board_wake/lead_steer.test.ts` | The same text at two stops arrives twice. A rerun of one call arrives once. Each old limit is passed |
 | 28 | A blind pass with the real models, 20 runs | The reading fails, and the orchestrator still reaches the lead |
 | 29 | `conversation_view/conversation_entries.test.ts`, a browser check | The thread in order, with roles, and redacted |
 | 30 | `board_wake/many_messages.test.ts` | 10,000 posts, none lost, one turn for all that waits |
 | 31 | `priority-dev/tests/reading/test_rolling_digest.py`, a run on the long stops | Each long stop gets a digest and an assessment |
 
 The tests that a changed rule breaks are changed with it: the failed read case of
-`lead_waits.test.ts`, the stale cases of the steer tool and the press, and the cap
-tests of `board_wake`.
+`lead_waits.test.ts`, the stale and duplicate cases of the steer tool and the press,
+and the cap tests of `board_wake`.
 
 ## Risks & Open Questions
 

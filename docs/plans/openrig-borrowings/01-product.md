@@ -110,7 +110,7 @@ The engineer decided these on 2026-12-29, for epic E9.
 | Channel | The orchestrator and its team leads talk on the board, where you can read it | 28, 29 |
 | Who may instruct | The chief orchestrator instructs the other orchestrators. An orchestrator instructs its ensemble | 28 |
 | Between team leads | They coordinate. A change of plan needs the approval of the orchestrator of the ensemble | 28 |
-| Upper limits | None of our own. Agents can send tens of thousands of messages an hour | 30 |
+| Upper limits | None of our own. Agents can send tens of thousands of messages an hour | 28, 30 |
 
 The engineer decided these on 2026-12-27.
 

@@ -22,7 +22,7 @@ Memory (before Gate 3, or Gate 2): absent
 - [ ] Slice 27 — Each stop arrives at once   score: —   note: —
 - [ ] Slice 28 — The orchestrator reaches a lead by its name   score: —   note: —
 - [ ] Slice 29 — You read the whole exchange in one thread   score: —   note: —
-- [ ] Slice 30 — No count limits a message   score: —   note: —
+- [ ] Slice 30 — Ten thousand messages an hour all arrive   score: —   note: —
 - [ ] Slice 31 — A digest runs with the lead, at any length   score: —   note: —
 - [ ] Slice 1 — Only your starting message gives a name   score: —   note: —
 - [ ] Slice 2 — A press gives what your message did not name   score: —   note: —

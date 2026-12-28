@@ -23,6 +23,8 @@ These are predictions. They start from the end state of board E8 and E9 of
 
 - `steer_team_lead`: `{ childId, text }`. `childId` takes the name or the id of a
   team lead of the ensemble. It needs no reading. It starts a stopped lead.
+- Each steer has a `steerId` from its tool call. The same text in a new call is a new
+  steer. A rerun of one call sends nothing twice.
 - One lead thread for each team lead. It holds each steer, each report, and the last
   response of each stop. Only the host sets the role of an author.
 - A steer of the own orchestrator is an instruction. A post of another team lead is

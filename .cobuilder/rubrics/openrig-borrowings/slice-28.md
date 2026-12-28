@@ -2,7 +2,7 @@
 
 Feature: openrig-borrowings
 Epic: openrig-borrowings/E9
-Slice goal: A steer needs the name of the lead and the text only. It lands in the lead thread, starts a stopped lead, and arrives once. A lead treats it as an instruction, and it asks its orchestrator before it changes its plan.
+Slice goal: A steer needs the name of the lead and the text only. It lands in the lead thread, starts a stopped lead, and arrives once. No count or length of our own stops it. A lead treats it as an instruction, and it asks its orchestrator before it changes its plan.
 Test command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`
 
 All paths start at `priority-dev/hosts/durable/`, unless they start with `priority-dev/`.
@@ -20,14 +20,15 @@ All paths start at `priority-dev/hosts/durable/`, unless they start with `priori
 - 0.0 — any case ends with nothing sent, or the model must pass a hash
 
 ### C2 — One steer gives one post and one delivery [CRITICAL]
-**Must be true:** Each sent steer is one post in the lead thread and one message to the lead. This holds after a host kill at each step. A stopped lead starts first. A steer that the gate holds or denies sends and posts nothing, and says why.
+**Must be true:** Each sent steer is one post in the lead thread and one message to the lead. This holds after a host kill at each step, also for a lead in its first run and one whose reading failed. The same text in two calls arrives twice. A rerun of one call arrives once. A stopped lead starts first. A steer that the gate holds or denies sends and posts nothing, and says why.
 **Evidence to check:**
-- Run the `lead_threads` tests with a kill after the post, after the start, and after the send.
+- Run the `lead_threads` tests with a kill after the post, after the start, and after the send. Repeat them with no reading.
+- Send "continue" at two stops of one lead, then run one of the two calls again. Do the same with a held steer that you allow.
 - Turn the answer switch off and steer.
 **Scoring:**
-- 1.0 — each kill point gives one post and one delivery, and the gate still holds
-- 0.5 — it holds with no kill, but a kill point is not tested
-- 0.0 — a steer is lost or doubled, or it passes the gate
+- 1.0 — each kill point gives one post and one delivery, the same text arrives twice, and the gate still holds
+- 0.5 — it holds with no kill, but a kill point or the case with no reading is not tested
+- 0.0 — a steer is lost or doubled, a second "continue" is dropped, or a steer passes the gate
 
 ### C3 — The host alone sets the role of an author [CRITICAL]
 **Must be true:** A lead sees which message comes from its own orchestrator. A post of another lead that copies the form of an orchestrator message is shown as a post of that lead. No message grants a secret or a repo.
@@ -57,14 +58,25 @@ All paths start at `priority-dev/hosts/durable/`, unless they start with `priori
 - 0.5 — 7 or 8 of 10 in one set
 - 0.0 — fewer, or no transcripts
 
+### C6 — Our own limits are gone [CRITICAL]
+**Must be true:** No code limits the orchestrator wakes of a day, the board steers of an hour, the board calls of a minute, or the characters of a steer or a post. The host and its core copies agree.
+**Evidence to check:**
+- Search the host, the core, the extension, and the prompts for each old limit and its message.
+- Send 51 wakes in a day, 11 board steers in an hour, 31 calls in a minute, and a steer and a post of 20,000 characters.
+**Scoring:**
+- 1.0 — each one arrives whole, and no limit is left
+- 0.5 — each one arrives, but an unused limit or its message is still there
+- 0.0 — any of them is refused, cut, or dropped
+
 ## Regression check
 
-- All tests that passed before this slice still pass, apart from the assertions on the hash, `stale`, and the removed fields.
+- All tests that passed before this slice still pass, apart from the assertions on the hash, `stale`, the removed fields, and the caps.
+- A run still ends after 5 identical refused calls in a row.
 - No code, prompt, or scenario still names a removed field of the steer tool.
 - `raise_blocker` works as before.
 
 ## Out of scope — do not penalise
 
 - How the page shows the thread (slice 29)
-- The counts and lengths of messages (slice 30)
+- Joined messages and the load of 10,000 messages in an hour (slice 30)
 - Orchestrators that address each other (`chief-orchestrator` epic C2)

@@ -90,7 +90,8 @@ No message grants a secret or a repo. The grant rule of ADR-0059 stays.
 
 **Steer.** `steer_team_lead` takes the name of the lead and the text. It posts to the
 lead thread and sends the same text to the lead. It starts a stopped lead first.
-The model passes no reading hash. The gate still decides each steer, and the answer
+The model passes no reading hash. Each steer has its own id from its tool call, so the
+same words at a later stop are a new steer. The gate still decides each steer, and the answer
 switch still turns replies off. The rules `stale-reading` and `steer-too-long` go.
 
 **Stop.** The host gives the last response to the orchestrator at once. The reading
