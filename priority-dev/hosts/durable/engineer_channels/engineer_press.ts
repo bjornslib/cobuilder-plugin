@@ -41,10 +41,11 @@ export async function pressItem(host: OversightHost, actionHash: string, decisio
 }
 
 async function pressSteer(host: OversightHost, actionHash: string, decision: PressDecision): Promise<PressOutcome> {
-	// Read again: a press that ended since the read above has closed the item.
+	// The steer first: a stop can close a held wake between the two reads, and then no item is left.
+	const held = await findHeldSteer(host.harness, actionHash);
+	// Read again: a press or a stop since the read above can have closed the item.
 	const item = await findAttention(host.harness, actionHash);
 	if (item?.childId === undefined) return "unknown";
-	const held = await findHeldSteer(host.harness, actionHash);
 	let outcome: PressOutcome = "denied";
 	if (decision === "allow") {
 		try {
