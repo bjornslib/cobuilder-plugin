@@ -2,7 +2,8 @@
 
 Run on 2026-12-28 on the studio `agencheck-voice`. The models were
 `deepseek/deepseek-v4-pro-0813` and `z-ai/glm-5.4` through OpenRouter. Telegram
-was the stand-in `serve_fake_telegram.ts`. Times are UTC.
+was the stand-in `serve_fake_telegram.ts` up to the closed hour, which used the
+real bot. Times are UTC.
 
 ## A first hour that was not closed (commit `bafc0e10`)
 
@@ -87,7 +88,12 @@ Dec 28 08:39:20 sshd[97662]: Accepted publickey for zeus from 34.170.157.71 port
 The login at 07:39:10 ran `litterm --json`. The login at 08:39:20 is the check
 that reads this result. So the studio had no login from 07:39:10 to 08:39:20.
 
-Three watchers ran on the laptop, and printed nothing but their status lines:
+Three watchers ran on the laptop, and printed nothing but their status lines. The
+web watcher covered 58 minutes of the hour, from 07:40:56; a list of the
+connections at 07:40:41 also showed none to those addresses.
+
+The editor client of the section below was still connected at the end of this
+hour (`"status":"alive"` at 08:39:20).
 
 | Watcher | What it logs | Hits from 07:38:40 to 08:39:09 |
 |---|---|---|
@@ -112,7 +118,7 @@ finished
 Mon Dec 28 08:08:17 UTC 2026
 ```
 
-## An editor client that was not on the laptop
+## An editor client that was not on the laptop (first hour)
 
 The browser editor of the studio had a client from 04:28:08, two minutes after
 the start, through the whole hour:
