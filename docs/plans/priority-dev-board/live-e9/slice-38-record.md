@@ -92,14 +92,14 @@ Three watchers ran on the laptop, and printed nothing but their status lines. Th
 web watcher covered 58 minutes of the hour, from 07:40:56; a list of the
 connections at 07:40:41 also showed none to those addresses.
 
-The editor client of the section below was still connected at the end of this
-hour (`"status":"alive"` at 08:39:20).
-
 | Watcher | What it logs | Hits from 07:38:40 to 08:39:09 |
 |---|---|---|
 | processes | each new `ssh`, `scp`, or `sftp` process to Lightning | none |
 | port 22 | each new TCP connection to port 22 | none |
 | web | each TCP or UDP connection to the addresses of `lightning.ai`, its `platform` and `api` hosts, and `litng.ai`, from 07:40:56 | none, after one test connection at 07:41:02 |
+
+The editor client of the section below was still connected at the end of this
+hour (`"status":"alive"` at 08:39:20).
 
 State at 08:39:20:
 
