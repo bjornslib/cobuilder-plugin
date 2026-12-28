@@ -146,8 +146,8 @@ describe("the priority-board Pi extension", () => {
 
 	it("takes inherit_context out of a spawn that another extension asks for over the event bus", async () => {
 		const lead = await startSession("rpc");
-		expect(lead.rpcSpawn({ inheritContext: true, isolated: true })).toEqual({ inheritContext: false, isolated: true });
-		expect(lead.rpcSpawn({ isolated: true })).toEqual({ isolated: true });
+		expect(lead.rpcSpawn({ inheritContext: true, maxTurns: 3 })).toEqual({ inheritContext: false, maxTurns: 3 });
+		expect(lead.rpcSpawn({ maxTurns: 3 })).toEqual({ maxTurns: 3 });
 		expect(lead.rpcSpawn()).toBeUndefined();
 	});
 
@@ -159,8 +159,8 @@ describe("the priority-board Pi extension", () => {
 		(globalThis as any)[key] = registry;
 		try {
 			await startSession("rpc");
-			expect(registry.spawn("pi", "ctx", "explore", "p", { inheritContext: true, isolated: true })).toBe("id-1");
-			expect(spawned[0]).toEqual(["pi", "ctx", "explore", "p", { inheritContext: false, isolated: true }]);
+			expect(registry.spawn("pi", "ctx", "explore", "p", { inheritContext: true, maxTurns: 3 })).toBe("id-1");
+			expect(spawned[0]).toEqual(["pi", "ctx", "explore", "p", { inheritContext: false, maxTurns: 3 }]);
 			registry.spawn("pi", "ctx", "explore", "p");
 			expect(spawned[1]).toEqual(["pi", "ctx", "explore", "p", undefined]);
 		} finally {

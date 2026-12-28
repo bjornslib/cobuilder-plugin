@@ -9,7 +9,8 @@ type Notice = { request_id: string; action: string; thread_id?: string; outcome:
 type Result = { v: 1; ok: true; text: string; pending_outcomes?: Notice[] } | { v: 1; ok: false; reason: string; pending_outcomes?: Notice[] };
 type ToolContext = { ui: { editor(title: string, prefill?: string): Promise<string | undefined> } };
 
-type SessionContext = { mode: string };
+type SessionEntry = { type: string; customType?: string; data?: { id?: unknown; type?: unknown } };
+type SessionContext = { mode: string; sessionManager?: { getBranch(): SessionEntry[] } };
 type CallBlock = { type: "toolCall"; id: string; name: string; arguments: unknown };
 type ContentBlock = CallBlock | { type: "text" | "thinking"; text?: string };
 type Message = { role: string; content: ContentBlock[]; stopReason?: string };
@@ -19,7 +20,7 @@ type Block = { block: true; reason: string };
 type Input = { text: string };
 type RunStart = { systemPromptOptions: { sections: Record<string, string> } };
 type Rewrite = { action: "transform"; text: string } | undefined;
-type SpawnOptions = { inheritContext?: unknown } | undefined;
+type SpawnOptions = { inheritContext?: unknown; isolated?: unknown } | undefined;
 type Registry = { spawn(pi: unknown, ctx: unknown, type: string, prompt: string, options?: SpawnOptions): string };
 type Pi = {
 	events: { on(channel: string, handler: (data: unknown) => void): void };
@@ -103,7 +104,27 @@ function readIfPresent<T>(path: string, read: () => T): T | undefined {
 	}
 }
 
-type AgentFile = { path: string; name: string; inherits: boolean; disabled: boolean };
+type AgentFile = { path: string; name: string; inherits: boolean; unguarded: boolean; disabled: boolean };
+
+/** The name by which pi-subagents knows this file, `priority-board.ts`. */
+const BOARD_EXTENSION = "priority-board";
+
+/** A comma list of an agent file, as pi-subagents 0.27.0 reads it (`parseCsvField`). */
+const csv = (value: unknown) =>
+	value === undefined || value === null || String(value).trim() === "none" ? [] : String(value).split(",").map((each) => each.trim()).filter(Boolean);
+
+/** An entry of `extensions` that loads this extension (`parseExtensionsSpec`): `*`, its name, or a path to it, in any case. */
+const keepsBoard = (entry: string) =>
+	entry === "*" || (/[\\/]|^~/.test(entry) ? basename(entry).replace(/\.(ts|js)$/, "") : entry).toLowerCase() === BOARD_EXTENSION;
+
+/** Whether pi-subagents 0.27.0 runs a sub agent of this agent file without this extension (`custom-agents.ts`, `agent-runner.ts`). */
+function dropsBoard(fields: Record<string, unknown>): boolean {
+	if (fields.isolated === true) return true;
+	if (csv(fields.exclude_extensions).some((name) => name.toLowerCase() === BOARD_EXTENSION)) return true;
+	const kept = fields.extensions ?? fields.inherit_extensions;
+	if (kept === undefined || kept === null || kept === true) return false;
+	return kept === false || !csv(kept).some(keepsBoard);
+}
 
 const markdownIn = (folder: string) =>
 	(readIfPresent(folder, () => readdirSync(folder)) ?? []).filter((file) => file.endsWith(".md")).map((file) => join(folder, file));
@@ -144,7 +165,8 @@ function agentFiles(): AgentFile[] {
 		const declared = typeof fields.name === "string" ? fields.name.trim() : "";
 		// pi-subagents skips a file whose declared name holds ":".
 		if (declared.includes(":")) return [];
-		return [{ path, name: declared || basename(path, ".md"), inherits: fields.inherit_context === true, disabled: fields.enabled === false }];
+		const name = declared || basename(path, ".md");
+		return [{ path, name, inherits: fields.inherit_context === true, unguarded: dropsBoard(fields), disabled: fields.enabled === false }];
 	});
 }
 
@@ -157,33 +179,71 @@ function fallbackTypes(): string[] {
 }
 
 /**
- * The type file that would copy the conversation when pi-subagents runs `requested`. A type name ignores case. A missing, unknown, or
- * disabled type runs the fallback type, so those files count too unless an enabled file has exactly the requested name.
+ * The agent files that pi-subagents may read when it runs `requested`. A type name ignores case. A missing, unknown, or disabled type
+ * runs the fallback type, so those files count too unless an enabled file has exactly the requested name.
  */
-function inheritingFile(requested: string): string | undefined {
+function typeFiles(requested: unknown): AgentFile[] {
+	const type = typeof requested === "string" ? requested.trim() : "";
 	const files = agentFiles();
 	const named = (name: string) => files.filter((file) => file.name.toLowerCase() === name.toLowerCase());
-	const matches = named(requested);
-	const certain = matches.some((file) => file.name === requested) && !matches.some((file) => file.disabled);
-	const candidates = certain ? matches : [...matches, ...["general-purpose", ...fallbackTypes()].flatMap(named)];
-	return candidates.find((file) => file.inherits)?.path;
+	const matches = named(type);
+	const certain = matches.some((file) => file.name === type) && !matches.some((file) => file.disabled);
+	return certain ? matches : [...matches, ...["general-purpose", ...fallbackTypes()].flatMap(named)];
 }
 
-/** Why an `Agent` call would copy the lead's conversation, or `undefined` when it would not. */
-function copyReason(input: Record<string, unknown>): string | undefined {
-	if (input.inherit_context === true) {
-		return "inherit_context would copy board messages to the sub agent. Call Agent without it, and put what the sub agent needs in the prompt.";
-	}
-	// A resume continues the sub agent's own session. pi-subagents copies no conversation into it.
-	if (typeof input.resume === "string" && input.resume !== "") return undefined;
+/** The reason of `check`. A file that it cannot read blocks. */
+function unlessUnreadable(check: () => string | undefined): string | undefined {
 	try {
-		const path = inheritingFile(typeof input.subagent_type === "string" ? input.subagent_type.trim() : "");
-		if (path === undefined) return undefined;
-		return `${path} sets inherit_context, which would copy board messages to the sub agent. Pick another agent type.`;
+		return check();
 	} catch (error) {
 		const why = error instanceof Error ? error.message : String(error);
-		return `cannot check the agent type files for inherit_context, so no new sub agent starts. ${why}`;
+		return `cannot check the agent type files, so no new sub agent starts. ${why}`;
 	}
+}
+
+const NO_BOARD = "without the board extension, so with no loop limit";
+
+/** Why one of `files` gives a sub agent without this extension, or `undefined`. */
+function unguardedReason(files: AgentFile[]): string | undefined {
+	const path = files.find((file) => file.unguarded)?.path;
+	return path === undefined ? undefined : `${path} runs its sub agent ${NO_BOARD}. Use another agent type.`;
+}
+
+/**
+ * The type of a sub agent that pi-subagents 0.27.0 saved in this session (`agent-record-entry.ts`). A resume after a reload reopens it
+ * with the file of that type as it is now.
+ */
+function savedType(entries: SessionEntry[], id: unknown): unknown {
+	return entries.findLast((entry) => entry.type === "custom" && entry.customType === "subagents:record" && entry.data?.id === id)?.data?.type;
+}
+
+/**
+ * Why an `Agent` call may not run, or `undefined`. No sub agent runs without this extension, and none of the lead gets a copy of its
+ * conversation. A resume continues the sub agent's own session: pi-subagents then ignores the type and `isolated`, and copies nothing.
+ */
+function agentReason(input: Record<string, unknown>, ctx: SessionContext): string | undefined {
+	const lead = ctx.mode === "rpc";
+	if (lead && input.inherit_context === true) {
+		return "inherit_context would copy board messages to the sub agent. Call Agent without it, and put what the sub agent needs in the prompt.";
+	}
+	const resumed = typeof input.resume === "string" && input.resume !== "";
+	if (!resumed && input.isolated === true) return `isolated would run the sub agent ${NO_BOARD}. Call Agent without it.`;
+	const type = resumed ? savedType(ctx.sessionManager?.getBranch() ?? [], input.resume) : (input.subagent_type ?? "");
+	if (type === undefined) return undefined;
+	return unlessUnreadable(() => {
+		const files = typeFiles(type);
+		const copying = lead && !resumed ? files.find((file) => file.inherits) : undefined;
+		if (copying === undefined) return unguardedReason(files);
+		return `${copying.path} sets inherit_context, which would copy board messages to the sub agent. Pick another agent type.`;
+	});
+}
+
+/** A workflow script picks its agent types while it runs, so no file that it could pick may take this extension away. */
+function workflowReason(): string | undefined {
+	return unlessUnreadable(() => {
+		const reason = unguardedReason(agentFiles().filter((file) => !file.disabled));
+		return reason === undefined ? undefined : `A workflow can run every agent type. ${reason} For example, call Agent.`;
+	});
 }
 
 // What pi-subagents 0.27.0 puts before the task of a sub agent that inherits the conversation (`context.ts`).
@@ -203,8 +263,35 @@ function withoutCopy(prompt: string): string {
  */
 const MENTION = /^@[\w-]+\s/;
 
-/** The options of a spawn that no `Agent` call asked for, without the request to copy the conversation. */
-const noCopy = (options: SpawnOptions): SpawnOptions => (options?.inheritContext ? { ...options, inheritContext: false } : options);
+/** The options of a spawn that no `Agent` call asked for: no copy of the conversation, and no `isolated`, which takes this extension away. */
+function safeOptions(options: SpawnOptions): SpawnOptions {
+	if (!options?.inheritContext && options?.isolated === undefined) return options;
+	const { isolated: _, ...kept } = options;
+	return kept.inheritContext ? { ...kept, inheritContext: false } : kept;
+}
+
+/**
+ * Another extension starts a sub agent with no `Agent` call through the `subagents:rpc:spawn` event. The bus calls its listeners in the
+ * order they were added, with one shared object, and pi-subagents adds its own at `session_start`. So this one, added at load, can
+ * change the request first.
+ */
+function guardSpawnEvent(pi: Pi): void {
+	pi.events.on("subagents:rpc:spawn", (data) => {
+		const request = data as { type?: unknown; options?: SpawnOptions } | undefined;
+		if (request === undefined) return;
+		const reason = unlessUnreadable(() => unguardedReason(typeFiles(request.type)));
+		if (reason === undefined) {
+			if (request.options !== undefined) request.options = safeOptions(request.options);
+			return;
+		}
+		// pi-subagents reads `options` inside its handler, so this starts nothing and its reply carries the reason.
+		Object.defineProperty(request, "options", {
+			get: () => {
+				throw new Error(reason);
+			},
+		});
+	});
+}
 
 /**
  * Another extension starts a sub agent with no `Agent` call through `globalThis[Symbol.for("pi-subagents:manager")].spawn`
@@ -214,7 +301,11 @@ function guardRegistry(): void {
 	const registry = (globalThis as { [key: symbol]: unknown })[Symbol.for("pi-subagents:manager")] as Registry | undefined;
 	if (registry === undefined) return;
 	const spawn = registry.spawn;
-	registry.spawn = (pi, ctx, type, prompt, options) => spawn(pi, ctx, type, prompt, noCopy(options));
+	registry.spawn = (pi, ctx, type, prompt, options) => {
+		const reason = unlessUnreadable(() => unguardedReason(typeFiles(type)));
+		if (reason !== undefined) throw new Error(reason);
+		return spawn(pi, ctx, type, prompt, safeOptions(options));
+	};
 }
 
 const KEY_PROVIDERS: Record<string, string> = { OPENROUTER_API_KEY: "openrouter", NVIDIA_API_KEY: "nvidia", OLLAMA_API_KEY: "ollama" };
@@ -322,19 +413,15 @@ function guardRefusedLoop(pi: Pi): void {
 /**
  * Only the team lead runs in `--mode rpc`. A sub agent session of pi-subagents loads this file again from the same agent folder in mode
  * print, so it gets no tool. It inherits `promptSnippet` and `promptGuidelines`, so the tool sets neither. That sub agent session also
- * removes a copied conversation from its own prompt. A sub agent with extensions off loads nothing, so the lead blocks the copy too.
+ * removes a copied conversation from its own prompt, and it limits its own loops and checks its own `Agent` calls. A sub agent with
+ * extensions off would do none of this, so no route may start one.
  */
 export default function priorityBoard(pi: Pi): void {
 	ignoreDebuggerSignal();
 	takeModelKeys(pi);
 	// In every mode: a sub agent can loop too.
 	guardRefusedLoop(pi);
-	// The other spawn with no `Agent` call is the `subagents:rpc:spawn` event. The bus calls its listeners in the order they were added,
-	// with one shared object, and pi-subagents adds its own at `session_start`. So this one, added at load, can change the options first.
-	pi.events.on("subagents:rpc:spawn", (data) => {
-		const request = data as { options?: SpawnOptions } | undefined;
-		if (request?.options?.inheritContext) request.options = noCopy(request.options);
-	});
+	guardSpawnEvent(pi);
 	pi.on("session_start", (_event, ctx) => {
 		if (ctx.mode !== "rpc") return;
 		guardRegistry();
@@ -366,10 +453,9 @@ export default function priorityBoard(pi: Pi): void {
 		if (ctx.mode === "rpc") return MENTION.test(event.text) ? { action: "transform", text: ` ${event.text}` } : undefined;
 		return event.text.startsWith(COPY_START) ? { action: "transform", text: withoutCopy(event.text) } : undefined;
 	});
-	// A copy of the lead's conversation holds the board results that the lead read.
+	// A copy of the lead's conversation holds the board results that the lead read. A sub agent has `Agent` calls of its own.
 	pi.on("tool_call", (event, ctx) => {
-		if (ctx.mode !== "rpc" || event.toolName !== "Agent") return undefined;
-		const reason = copyReason(event.input);
+		const reason = event.toolName === "Agent" ? agentReason(event.input, ctx) : event.toolName === "SubagentWorkflow" ? workflowReason() : undefined;
 		return reason === undefined ? undefined : { block: true, reason };
 	});
 }
