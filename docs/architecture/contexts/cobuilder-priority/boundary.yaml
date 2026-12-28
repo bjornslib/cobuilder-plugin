@@ -251,7 +251,7 @@ modules:
     path: priority-dev/hosts/pi/stop_reading/priority_read_tool.ts
     public_interface: [PRIORITY_READ_TOOL, PriorityReadParams, PriorityReadResult, createPriorityReadTool, writeQuestionFile]
     allowed_inbound: [pi_index]
-    allowed_outbound: [pi_reader_settings, host_ports, priority_process, reading]
+    allowed_outbound: [pi_reader_settings, pi_question_tool, host_ports, priority_process, reading]
     rule: "The priority_read tool: runs `priority read` through the process port and gives one Reading. It never touches the queue, the store, or the pane, and it works with the reader switch off."
   - id: pi_question_hold
     path: priority-dev/hosts/pi/question_hold/question_hold.ts
@@ -285,8 +285,8 @@ modules:
     rule: "Lays out the question card of a held call in place of the live card. PURE."
   - id: pi_question_tool
     path: priority-dev/hosts/pi/question_hold/question_tool.ts
-    public_interface: [questionTool]
-    allowed_inbound: [pi_index]
+    public_interface: [questionTool, QUESTION_ITEM_SCHEMA]
+    allowed_inbound: [pi_index, pi_priority_read_tool]
     allowed_outbound: [pi_question_hold]
     rule: "The AskUserQuestion tool as Pi registers it: its name, its schema, and the call that goes to the question hold. Host-bound (pi)."
   - id: durable_team_lead_route
