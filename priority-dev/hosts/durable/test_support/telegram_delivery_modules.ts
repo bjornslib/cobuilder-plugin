@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import { createModels } from "@earendil-works/pi-ai/models";
+import { createModels , type Models } from "@earendil-works/pi-ai/models";
 import { fauxAssistantMessage, fauxProvider, fauxText, fauxToolCall, type FauxResponseFactory } from "@earendil-works/pi-ai/providers/faux";
 import type { Harness } from "@earendil-works/pi-durable";
 import { expect } from "vitest";
@@ -96,6 +96,8 @@ export type JobHostOptions = {
 	api: TelegramApi;
 	allow: Set<number>;
 	onStop(stop: SeenStop, index: number): StopAnswer;
+	/** A test seam: the orchestrator model in place of the job model, so `onStop` is not asked. */
+	models?: Models;
 	setting?: TelegramSetting;
 	/** Run the rule orchestrator-reply as ASK, so a reply of the orchestrator opens an attention item. */
 	replyAsk?: boolean;
@@ -121,8 +123,8 @@ export async function openJobHost(o: JobHostOptions) {
 		},
 	};
 	const gate = o.replyAsk === true ? await loadReplyAskGate() : undefined;
-	const model = jobModel(o.onStop);
-	const host = await startOversightHost({ storeFile: o.storeFile, model: SCRIPTED_MODEL, models: model.models, route: fake.route, ports: port, notifier, ...(gate === undefined ? {} : { gate }) } as Parameters<typeof startOversightHost>[0]);
+	const models = o.models ?? jobModel(o.onStop).models;
+	const host = await startOversightHost({ storeFile: o.storeFile, model: SCRIPTED_MODEL, models, route: fake.route, ports: port, notifier, ...(gate === undefined ? {} : { gate }) } as Parameters<typeof startOversightHost>[0]);
 	const web: WebGateway = await (await loadServeWebPage())({ host, storeFile: o.storeFile, token: WEB_TOKEN, port: 0 });
 	const logged: string[] = [];
 	const serveTelegram = await loadServeTelegramJobs();

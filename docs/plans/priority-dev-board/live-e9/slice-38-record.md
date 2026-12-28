@@ -4,7 +4,13 @@ Run on 2026-12-28 on the studio `agencheck-voice`. The models were
 `deepseek/deepseek-v4-pro-0813` and `z-ai/glm-5.4` through OpenRouter. Telegram
 was the stand-in `serve_fake_telegram.ts`. Times are UTC.
 
-## A closed hour (commit `bafc0e10`)
+## A first hour that was not closed (commit `bafc0e10`)
+
+The work of this run was done, but the run does not show an hour with no
+connection. The `sshd` log of the studio holds logins from the Lightning gateway
+inside the hour, at 04:50:31, 04:51:39, 04:51:47, 05:16:04, 05:22:22, and
+05:27:55. The commands of this run did not make them. 04:50:31 and 05:16:04 match
+an unlock of the laptop. Their source is not known.
 
 Message to the orchestrator, through the stand-in, at 04:31:59:
 
@@ -13,8 +19,8 @@ Start one team lead named s38. Its task, word for word: Run the bash command: sl
 ```
 
 At 04:32:59 the lead was `working`, one `sleep 1800` process ran, and the laptop
-had no `ssh` process to the studio. The last connection from the laptop, one
-status check, closed at 04:33:11. The next one opened at 05:33:27.
+had no `ssh` process to the studio. The last command of this run, one status
+check, closed at 04:33:11. The next one opened at 05:33:27.
 
 State at 05:33:34, from `GET /api/state`:
 
