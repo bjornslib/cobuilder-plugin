@@ -2,7 +2,8 @@
 
 Run on 2026-12-28 on the studio `agencheck-voice`. The models were
 `deepseek/deepseek-v4-pro-0813` and `z-ai/glm-5.4` through OpenRouter. Telegram
-was the stand-in `serve_fake_telegram.ts`. Times are UTC.
+was the stand-in `serve_fake_telegram.ts` up to the closed hour, which used the
+real bot. Times are UTC.
 
 ## A first hour that was not closed (commit `bafc0e10`)
 
@@ -45,7 +46,79 @@ The Telegram stand-in received the report:
 sent 4242: The goal is met: report.md holds "finished" and the date output.
 ```
 
-## An editor client that was not on the laptop
+## A second hour with logins inside it (commit `ffdc8c7c`)
+
+From 06:20:49 the run held no command of its own, and a watcher on the laptop saw
+no `ssh`, `scp`, or `sftp` process to Lightning. The `sshd` log still holds 17
+logins between 06:21:32 and 07:08:25. This hour does not count.
+
+## What makes those logins
+
+Every login since the start of the studio came from one address,
+34.170.157.71, with one key, `SHA256:3KxJ...rTBYQ`. That is the only key in
+`/lightning/authorized_keys`, and it is accepted only from a list of gateway
+addresses. No login failed. `~/.ssh/authorized_keys` and `authorized_keys2` of
+the studio user are absent. `sshd` allows a password on port 2222; the port was
+not reachable from the laptop at the outbound address of the studio.
+
+A login that was caught in a quiet window, at 07:30:36, ran
+`eval "${LAI_EXECUTE_SCRIPT}"` with the script `litterm --json`, which lists the
+terminal sessions of the studio. The gateway serves anyone who holds the
+Lightning account or the key, so these facts do not name the client behind a
+login.
+
+## The closed hour (commit `465703da`)
+
+Message to the orchestrator, through `POST /api/answer`, at 07:37:53. The host
+used the real Telegram bot.
+
+```
+Start one team lead named s38c. Its task, word for word: Run the bash command: sleep 1800 . Then write report.md holding the word finished and the output of the date command, then report.
+```
+
+The last command of this run ended at 07:38:38. The next one opened at 08:39:20.
+
+The `sshd` log of the studio from 07:38:39, with the address as logged:
+
+```
+Dec 28 07:39:10 sshd[78033]: Accepted publickey for zeus from 34.170.157.71 port 28674
+Dec 28 08:39:20 sshd[97662]: Accepted publickey for zeus from 34.170.157.71 port 28672
+```
+
+The login at 07:39:10 ran `litterm --json`. The login at 08:39:20 is the check
+that reads this result. So the studio had no login from 07:39:10 to 08:39:20.
+
+Three watchers ran on the laptop, and printed nothing but their status lines. The
+web watcher covered 58 minutes of the hour, from 07:40:56; a list of the
+connections at 07:40:41 also showed none to those addresses.
+
+| Watcher | What it logs | Hits from 07:38:40 to 08:39:09 |
+|---|---|---|
+| processes | each new `ssh`, `scp`, or `sftp` process to Lightning | none |
+| port 22 | each new TCP connection to port 22 | none |
+| web | each TCP or UDP connection to the addresses of `lightning.ai`, its `platform` and `api` hosts, and `litng.ai`, from 07:40:56 | none, after one test connection at 07:41:02 |
+
+The editor client of the section below was still connected at the end of this
+hour (`"status":"alive"` at 08:39:20).
+
+State at 08:39:20:
+
+```
+07:37:55 orchestrator-to-engineer Team lead s38c started on its task.
+08:08:27 team-lead Done.
+08:08:27 orchestrator-to-engineer The goal is met—report.md holds "finished" and the date output as required.
+lead s38c: status done, turnRunning false; attention: []
+```
+
+`report.md` of the job:
+
+```
+finished
+
+Mon Dec 28 08:08:17 UTC 2026
+```
+
+## An editor client that was not on the laptop (first hour)
 
 The browser editor of the studio had a client from 04:28:08, two minutes after
 the start, through the whole hour:

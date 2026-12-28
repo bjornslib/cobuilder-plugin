@@ -57,8 +57,9 @@ const assistantText = (entry: EntryRecord) =>
 		.join("")
 		.trim();
 
-/** True for an assistant entry that calls tools: its run goes on, so an input that follows joins that run. */
-const runsOn = (entry: EntryRecord) => (entry.model ?? []).some((message) => message.role === "assistant" && message.stopReason === "toolUse");
+/** True for an assistant entry that calls tools: its run goes on, so an input that follows joins that run. A reply can stop for a tool use and call no tool, and its run ends. */
+const runsOn = (entry: EntryRecord) =>
+	(entry.model ?? []).some((message) => message.role === "assistant" && message.stopReason === "toolUse" && message.content.some((block) => block.type === "toolCall"));
 
 /**
  * The text of the answer at the entry `answer`, and `end`, the last entry of its turn. A run that the refused call guard ends has a tool call as

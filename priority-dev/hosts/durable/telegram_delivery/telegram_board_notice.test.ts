@@ -1,10 +1,11 @@
-// --telegram-all-jobs, and a team lead that posts on the board during a turn from Telegram: the engineer gets each answer of the orchestrator once.
+// --telegram-all-jobs, and a team lead that posts on the board during or after a turn from Telegram: the engineer gets each answer of the orchestrator once.
 // A real host, the real web page, and the Telegram gateway over the fake Telegram port, with a scripted model.
 import { randomUUID } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createModels } from "@earendil-works/pi-ai/models";
+import { fauxAssistantMessage, fauxText } from "@earendil-works/pi-ai/providers/faux";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { testClock, wakeRequestIds } from "../board_wake/wake_host.ts";
 import type { TeamLeadBoard } from "../team_lead_board/team_lead_board_contract.ts";
@@ -32,8 +33,8 @@ afterEach(async () => {
 	await rm(dir, { recursive: true, force: true });
 });
 
-/** One turn from a Telegram message with `script`, where a team lead posts to the orchestrator before the 2nd request is answered. Gives what the engineer got. */
-async function turnWithBoardPost(script: (Call | string)[]): Promise<string[]> {
+/** A host with `--telegram-all-jobs` and a scripted model. `post` makes a team lead post to the orchestrator and waits for the board notice. */
+async function openNoticeHost() {
 	const storeFile = join(dir, "store.sqlite");
 	const model = repeatingCallModel();
 	const models = createModels();
@@ -43,10 +44,9 @@ async function turnWithBoardPost(script: (Call | string)[]): Promise<string[]> {
 	let board: TeamLeadBoard | undefined;
 	const o = await openJobHost({ storeFile, api: telegram.api, allow: new Set([ENGINEER]), onStop: () => "unused", models, setting: { allJobs: true, username: "bjorn_u" }, clock, onBoard: (next) => void (board = next) });
 	hosts.push(o);
-	model.state.onRequest = async (request) => {
-		if (request !== 2) return;
-		const post = await board!.callBoard("team-lead-7", randomUUID(), { action: "post", new_channel_name: "findings", text: "The queue has a second reader.", agents_to_notify: ["/root"] });
-		expect(post.ok).toBe(true);
+	const post = async () => {
+		const posted = await board!.callBoard("team-lead-7", randomUUID(), { action: "post", new_channel_name: "findings", text: "The queue has a second reader.", agents_to_notify: ["/root"] });
+		expect(posted.ok).toBe(true);
 		clock.advance(5000);
 		await expectSoon(
 			async () => wakeRequestIds(storeFile),
@@ -54,19 +54,33 @@ async function turnWithBoardPost(script: (Call | string)[]): Promise<string[]> {
 			"the board notice waits for the orchestrator",
 		);
 	};
-	model.play(script);
-	telegram.push(userUpdate(8001, ENGINEER, "bjorn_u", "Read the transcript.", ENGINEER));
-	await expectSoon(
-		async () => (await isIdle(o.host.harness, o.host.orchestratorId)) && sentTo(telegram.sent, ENGINEER).length > 0,
-		(done) => done,
-		"the turns end and the engineer gets a message",
-	);
-	await settle();
-	expect(wakeRequestIds(storeFile)).toHaveLength(1);
-	return sentTo(telegram.sent, ENGINEER);
+	const ask = () => telegram.push(userUpdate(8001, ENGINEER, "bjorn_u", "Read the transcript.", ENGINEER));
+	const turnsEnd = async () => {
+		await expectSoon(
+			async () => (await isIdle(o.host.harness, o.host.orchestratorId)) && sentTo(telegram.sent, ENGINEER).length > 0,
+			(done) => done,
+			"the turns end and the engineer gets a message",
+		);
+		await settle();
+	};
+	const sent = () => sentTo(telegram.sent, ENGINEER);
+	return { storeFile, model, post, ask, turnsEnd, sent };
 }
 
-describe("--telegram-all-jobs, and a board post of a team lead during a Telegram turn", { timeout: 40_000 }, () => {
+/** One turn from a Telegram message with `script`, where a team lead posts to the orchestrator before the 2nd request is answered. Gives what the engineer got. */
+async function turnWithBoardPost(script: (Call | string)[]): Promise<string[]> {
+	const o = await openNoticeHost();
+	o.model.state.onRequest = async (request) => {
+		if (request === 2) await o.post();
+	};
+	o.model.play(script);
+	o.ask();
+	await o.turnsEnd();
+	expect(wakeRequestIds(o.storeFile)).toHaveLength(1);
+	return o.sent();
+}
+
+describe("--telegram-all-jobs, and a board post of a team lead during or after a Telegram turn", { timeout: 40_000 }, () => {
 	it("sends the reply of the orchestrator once", async () => {
 		const sent = await turnWithBoardPost([{ name: "board", args: { action: "help" } }, REPLY, ABOUT_POST]);
 		expect(sent).toEqual([REPLY, ABOUT_POST]);
@@ -76,5 +90,15 @@ describe("--telegram-all-jobs, and a board post of a team lead during a Telegram
 		const sent = await turnWithBoardPost([...times(5, { name: TOOL, args: { childId: "nobody" } }), ABOUT_POST]);
 		expect(sent.filter((text) => text.includes(TOOL))).toHaveLength(1);
 		expect(sent.filter((text) => text.includes(ABOUT_POST))).toHaveLength(1);
+	});
+
+	it("sends the answer to a later board notice once, after a reply that stopped for a tool use and called no tool", async () => {
+		const o = await openNoticeHost();
+		o.model.faux.setResponses([fauxAssistantMessage(fauxText(REPLY), { stopReason: "toolUse" }), fauxAssistantMessage(fauxText(ABOUT_POST))]);
+		o.ask();
+		await o.turnsEnd();
+		await o.post();
+		await o.turnsEnd();
+		expect(o.sent()).toEqual([REPLY, ABOUT_POST]);
 	});
 });
