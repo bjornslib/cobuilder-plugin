@@ -132,6 +132,24 @@ not. Its own body (`plugins/implement/agents/vocabulary.md`) holds the finding
 tags and the evidence-file format. Running both agents in parallel costs no
 extra wall time, because neither waits for the other's report.
 
+**Habit smells: the orchestrator runs them after each VALIDATE.** This step
+runs in every harness, not only in Claude Code, so the orchestrator does not
+check which harness it is in. After VALIDATE returns, run these from the repo
+root, with the slice base (`<sliceBase>`) and the slice number (`<N>`):
+
+```
+mkdir -p .cobuilder/rubrics/<slug>/evidence/slice-<N>-habit
+uv run shared/habit_smells.py --repo . --branch <sliceBase> --out .cobuilder/rubrics/<slug>/evidence/slice-<N>-habit
+uv run shared/structure_evidence.py --base <sliceBase> --out .cobuilder/rubrics/<slug>/evidence/slice-<N>-packet.json
+```
+
+Run them after VALIDATE returns, not in parallel with it, because VALIDATE
+writes the same packet at step 4a. Post the counts per smell, and the new
+findings in the files the slice changed. Then judge each new finding yourself:
+GREEN fixes it in the next attempt, or you queue it as a fix in the epic. The
+habit-smell result never enters the score or the verdict. VALIDATE does not
+judge habit smells.
+
 **The vocabulary verdict is a separate axis, not part of the score.** A
 `CLEAN` or `FINDINGS` verdict never enters `overall_score`, and it never
 turns a PASS into a FAIL by itself. A `FINDINGS` verdict routes through the
