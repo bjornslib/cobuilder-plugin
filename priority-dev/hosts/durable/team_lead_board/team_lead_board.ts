@@ -4,6 +4,7 @@ import { redactStrings } from "../secret_sharing/secret_redaction.ts";
 import { escapeAttribute } from "../stop_delivery/team_lead_data_quote.ts";
 import type { BridgeResult } from "./bridge_result.ts";
 import { withAuthorNames } from "./author_names.ts";
+import { BLOCKER_ACTION, blockerPost, blockerText } from "./blocker_threads.ts";
 import { type MemberDeps, membersOf } from "./members.ts";
 import { runSeatCall, seatOf, type SeatResult, unreadAndMark } from "./seat.ts";
 import { seatCallQueue } from "./seat_calls/seat_call_queue.ts";
@@ -14,7 +15,7 @@ import type { BoardArgs, TeamLeadBoard } from "./team_lead_board_contract.ts";
 const MAX_TEXT_CHARS = 8000;
 const CALLS_PER_MINUTE = 30;
 const DEFAULT_BUDGET_MS = 90_000;
-const ALLOWED = new Set(["get_channels", "list_threads", "read_thread", "read_post", "search_posts", "post", "reply", "subscribe", "unsubscribe", "help", "members"]);
+const ALLOWED = new Set(["get_channels", "list_threads", "read_thread", "read_post", "search_posts", "post", "reply", "subscribe", "unsubscribe", "help", "members", BLOCKER_ACTION]);
 
 export type TeamLeadBoardDeps = MemberDeps & { now(): number; budgetMs?: number | undefined };
 
@@ -29,7 +30,9 @@ function refusal(args: BoardArgs): string | undefined {
 	const action = args.action ?? "help";
 	if (!ALLOWED.has(action)) return `a team lead cannot ${action}`;
 	if (args["board_id"] !== undefined) return "a team lead cannot name a board_id";
-	const text = args["text"];
+	const blocker = action === BLOCKER_ACTION;
+	if (blocker && ["problem", "tried", "need"].some((field) => typeof args[field] !== "string")) return `${BLOCKER_ACTION} needs problem, tried, and need`;
+	const text = blocker ? blockerText(args) : args["text"];
 	if (typeof text === "string" && text.length > MAX_TEXT_CHARS) return `a post holds at most ${MAX_TEXT_CHARS} characters`;
 	return undefined;
 }
@@ -74,11 +77,15 @@ async function write(d: TeamLeadBoardDeps, seat: ConversationId, requestId: stri
 
 async function answer(d: TeamLeadBoardDeps, childId: string, dialogId: string, args: BoardArgs, open: (childId: string) => Promise<void>): Promise<BridgeResult> {
 	if (args["target_agent"] !== undefined && (await namesAnother(d, childId, args["target_agent"]))) return { v: 1, ok: false, reason: "target_agent can name only your own seat" };
-	const result = await write(d, await seatOf(d, childId), `board-call:${dialogId}`, redactStrings(d.redact, args));
+	let members = args.action === BLOCKER_ACTION ? await membersOf(d, childId, open) : undefined;
+	const call = args.action === BLOCKER_ACTION ? blockerPost(args, members!) : args;
+	if (typeof call === "string") return { v: 1, ok: false, reason: call };
+	const result = await write(d, await seatOf(d, childId), `board-call:${dialogId}`, redactStrings(d.redact, call));
 	if (!result.ok) return { v: 1, ok: false, reason: result.reason };
 	const reads = args.action === "read_thread" || args.action === "list_threads";
 	const unread = reads ? await unreadAndMark(d, childId, args, result.text) : undefined;
-	const names = new Map((await membersOf(d, childId, open)).map((member) => [member.address, member.name]));
+	members ??= await membersOf(d, childId, open);
+	const names = new Map(members.map((member) => [member.address, member.name]));
 	return { v: 1, ok: true, text: dataBlock(childId, args, withAuthorNames(result.text, (address) => names.get(address)), unread) };
 }
 

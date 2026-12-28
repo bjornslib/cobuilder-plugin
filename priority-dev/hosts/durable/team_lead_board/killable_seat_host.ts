@@ -3,6 +3,7 @@
 //   before-commit  killed before the Board commit of `first`
 //   after-commit   killed after the Board commit of `first`, before the call can be stored as `done`
 //   queued         the reply `second` waits behind `first`; killed before the Board commit of `first`
+//   blocker-before-commit, blocker-after-commit   the same two points, of the `raise_blocker` call `blocker` of team-lead-7
 // Exit code 3: the kill point was never reached.
 import { DatabaseSync } from "node:sqlite";
 import { boardModel } from "../orchestrator_board/board_scene.ts";
@@ -12,7 +13,8 @@ import { fakeProcessPort } from "../test_support/process_port.ts";
 import { SCRIPTED_MODEL } from "../test_support/scripted_model.ts";
 import type { TeamLeadBoard } from "./team_lead_board_contract.ts";
 
-const [storeFile, scenario] = process.argv.slice(2) as [string, "before-commit" | "after-commit" | "queued"];
+const [storeFile, scenario] = process.argv.slice(2) as [string, "before-commit" | "after-commit" | "queued" | "blocker-before-commit" | "blocker-after-commit"];
+const killAfter = scenario.endsWith("after-commit");
 
 /** The SQLite COMMIT that first holds a new Board mutation receipt is the board commit. No host code has a kill point, so the hook sits on the database. */
 function armKill(): void {
@@ -26,9 +28,9 @@ function armKill(): void {
 			return;
 		}
 		const board = sql === "COMMIT" && baseline !== undefined && receipts(this) > baseline;
-		if (board && scenario !== "after-commit") process.kill(process.pid, "SIGKILL");
+		if (board && !killAfter) process.kill(process.pid, "SIGKILL");
 		exec.call(this, sql);
-		if (board && scenario === "after-commit") process.kill(process.pid, "SIGKILL");
+		if (board && killAfter) process.kill(process.pid, "SIGKILL");
 	};
 }
 
@@ -61,6 +63,15 @@ const untouchedId = (await listedThreads("seed-list-other")).find((id) => id !==
 if (threadId === undefined || untouchedId === undefined) throw new Error("The seed did not give two threads");
 console.log(`THREAD ${threadId}`);
 console.log(`UNTOUCHED ${untouchedId}`);
+
+// The channel exists before the kill point, so the next Board commit is the one of the blocker.
+if (scenario.startsWith("blocker-")) {
+	await done("team-lead-8", "seed-blockers", { action: "post", new_channel_name: "blockers", text: "earlier" });
+	armKill();
+	await board!.callBoard("team-lead-7", "blocker", { action: "raise_blocker", problem: "KILLED-BLOCKER", tried: "a retry", need: "the rule" });
+	console.error(`The kill point of ${scenario} was never reached`);
+	process.exit(3);
+}
 
 armKill();
 const reply = (dialogId: string) => board!.callBoard("team-lead-7", dialogId, { action: "reply", thread_id: threadId, text: dialogId });

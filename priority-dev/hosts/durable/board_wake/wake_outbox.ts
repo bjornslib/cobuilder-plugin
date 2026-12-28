@@ -1,5 +1,6 @@
 import { defineDoc, type ToolExecutionApi } from "@earendil-works/pi-durable";
 import type { createBoard } from "@howaboua/pi-durable-board";
+import { keepRaiser } from "../team_lead_board/blocker_threads.ts";
 import { leadOfSeat, leadsAt } from "../team_lead_board/seat.ts";
 import { givenArgs } from "../team_lead_board/team_lead_board.ts";
 import { keepLeadSteers } from "./lead_steers/lead_steers.ts";
@@ -64,6 +65,8 @@ export function outboxTool(tool: BoardTool, d: OutboxDeps): BoardTool {
 				const notify = named(args.agents_to_notify!, post.author);
 				if (stored.stored || notify.length === 0) return result;
 				stored.stored = true;
+				const sender = await leadOfSeat(tx, api.conversationId);
+				if (sender !== undefined) await keepRaiser(tx, sender, post.thread_id);
 				const childIds = await leadsAt(tx, notify);
 				if (childIds.length > 0) {
 					await keepLeadSteers(tx, childIds, post.thread_id, post.message_id);
@@ -73,7 +76,7 @@ export function outboxTool(tool: BoardTool, d: OutboxDeps): BoardTool {
 				written = {
 					id: post.message_id,
 					thread: post.thread_id,
-					author: (await leadOfSeat(tx, api.conversationId)) ?? post.author,
+					author: sender ?? post.author,
 					notify,
 					text: d.redact((args.action === "set_status" ? args.comment : args.text) ?? ""),
 					at: d.now(),

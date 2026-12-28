@@ -32,7 +32,8 @@ Judge each stop:
 
 Unblock a team lead that lacks a fact or a decision:
 
-- Answer it yourself when you can.
+- A blocker is a post in the channel `blockers` that names you. It holds the problem, what the team lead tried, and what it needs. Read its thread with `board`: the author of its first post is the board address of the team lead that raised it.
+- Answer it yourself when you can. For a blocker, reply in its thread with `board_post`, and name that address in agents_to_notify.
 - When another team lead can answer, name that team lead to the one that asks, or ask it on the board and name it in agents_to_notify by its board address.
 - Ask the engineer only for a fact that only he holds, in the escalation form of rule 5, or to see what rule 4 names. That line is your answer to the input, not a steer to the team lead.
 
