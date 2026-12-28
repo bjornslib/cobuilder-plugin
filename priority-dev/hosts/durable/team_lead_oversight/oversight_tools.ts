@@ -62,7 +62,7 @@ export function oversightTools(d: { start: StartTeamLeadDeps["start"]; memory: P
 			const decision = decided[0];
 			if (decision !== undefined && outcome === "sent") d.observe({ kind: "steer_sent", childId: call.childId, actionHash: decision.actionHash });
 			const why = decision !== undefined && outcome === "blocked" ? ` The verdict is ${decision.verdict}, by the rule ${decision.ruleId}.` : "";
-			return { output: text(STEER_RESULT[outcome] + why), ...(outcome === "blocked" ? { details: REFUSED_DETAILS } : {}) };
+			return { output: text(STEER_RESULT[outcome] + why), ...(outcome === "sent" ? {} : { details: REFUSED_DETAILS }) };
 		},
 	});
 	const transcript = defineTool({

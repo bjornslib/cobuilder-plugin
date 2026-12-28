@@ -57,6 +57,9 @@ const assistantText = (entry: EntryRecord) =>
 		.join("")
 		.trim();
 
+/** True for an assistant entry that calls tools: its run goes on, so an input that follows joins that run. */
+const runsOn = (entry: EntryRecord) => (entry.model ?? []).some((message) => message.role === "assistant" && message.stopReason === "toolUse");
+
 /**
  * The text of the answer at the entry `answer`, and `end`, the last entry of its turn. A run that the refused call guard ends has a tool call as
  * its answer, so the text also takes each later assistant entry before the next input: the note of the guard.
@@ -70,15 +73,19 @@ export async function answerText(harness: Harness, orchestratorId: string, answe
 
 /**
  * The orchestrator messages to the engineer in `entries` (oldest first), and `resume`, the id of the input entry of the last turn.
- * A message is the text of an assistant entry. The answer to a Telegram input is not one, because the gateway sends it.
+ * A message is the text of an assistant entry. The answer to a Telegram input is not one, because the gateway sends it. An input that joins the run
+ * of a Telegram input (a board notice during its tool calls) has no answer of its own, so the turn stays that of the Telegram input.
  * A message is about the team lead that its input is about.
  */
 export function engineerMessages(entries: readonly EntryRecord[]): { messages: EntryMessage[]; resume: number } {
 	const messages: EntryMessage[] = [];
 	let turn: Turn = { start: Number(entries[0]?.id ?? 0), telegram: false };
+	let running = false;
 	for (const entry of entries) {
-		if (isInput(entry)) turn = turnOf(entry);
-		if (!AssistantEntry.is(entry) || turn.telegram) continue;
+		if (isInput(entry) && !(running && turn.telegram)) turn = turnOf(entry);
+		if (!AssistantEntry.is(entry)) continue;
+		running = runsOn(entry);
+		if (turn.telegram) continue;
 		const text = assistantText(entry);
 		if (text === "") continue;
 		messages.push({ key: String(entry.id), turn: turn.start, message: { kind: "orchestrator-to-engineer", text, ...(turn.about === undefined ? {} : { about: turn.about }) } });

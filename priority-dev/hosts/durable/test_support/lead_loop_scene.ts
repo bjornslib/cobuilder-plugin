@@ -5,15 +5,16 @@ import { join } from "node:path";
 import { createAgentSession, DefaultResourceLoader, type ExtensionMode, ModelRuntime, SessionManager, SettingsManager, type ToolDefinition } from "@earendil-works/pi-coding-agent";
 import { vi } from "vitest";
 import { type Call, repeatingCallModel } from "./repeating_call_model.ts";
+import { messageText } from "./scripted_model.ts";
 
 const said = (text: string) => ({ content: [{ type: "text" as const, text }], details: {} });
 
 function tool(name: string, execute: () => Promise<ReturnType<typeof said>>, required: string[] = []): ToolDefinition {
-	const parameters = { type: "object", required, properties: { a: { type: "string" }, b: { type: "string" }, inherit_context: { type: "boolean" } } };
+	const parameters = { type: "object", required, properties: { a: { type: "string" }, b: { type: "string" }, inherit_context: { type: "boolean" }, n: { type: "number" } } };
 	return { name, label: name, description: name, parameters, execute } as unknown as ToolDefinition;
 }
 
-/** The tools of the machine: one that always fails, one that works, one that works on its 5th run only, one that needs `a`, and the sub agent tool. */
+/** The tools of the machine: one that always fails, one with a number parameter that always fails, one that works, one that works on its 5th run only, one that needs `a`, and the sub agent tool. */
 function machineTools(): ToolDefinition[] {
 	let flakyRuns = 0;
 	const fail = async (): Promise<never> => {
@@ -22,6 +23,7 @@ function machineTools(): ToolDefinition[] {
 	return [
 		tool("probe", fail),
 		tool("other_probe", fail),
+		tool("measure", fail),
 		tool("echo", async () => said("echoed")),
 		tool("flaky", async () => (++flakyRuns === 5 ? said("worked") : fail())),
 		tool("strict", async () => said("ran"), ["a"]),
@@ -36,8 +38,17 @@ export type LeadLoop = {
 	errors: string[];
 	/** One prompt of the lead, with the calls that the model makes in it. Resolves when the turn has ended. */
 	prompt(text: string, calls: Call[]): Promise<void>;
+	/** An input that arrives during a turn, as the host sends it to a running lead. */
+	queue(text: string, behavior: "steer" | "followUp"): Promise<void>;
+	/** Replace what is left of the calls of the model. */
+	play(calls: Call[]): void;
+	/** `run` runs before the model answers each request, with its number and the text of the newest message. */
+	onRequest(run: (request: number, newest: string) => Promise<void>): void;
+	idle(): boolean;
 	/** How many requests reached the model so far. */
 	requests(): number;
+	/** The text of each user input that the session gave to the model, in order. */
+	userTexts(): string[];
 	/** The tool results of the session, in order. */
 	results(): { tool: string; isError: boolean }[];
 	close(): Promise<void>;
@@ -71,7 +82,14 @@ export async function openLeadLoop(agentDir: string, mode: ExtensionMode): Promi
 			model.play(calls);
 			await session.prompt(text);
 		},
+		queue: (text, behavior) => session.prompt(text, { streamingBehavior: behavior }),
+		play: (calls) => model.play(calls),
+		onRequest(run) {
+			model.state.onRequest = run;
+		},
+		idle: () => session.isIdle,
 		requests: () => model.state.requests,
+		userTexts: () => session.messages.flatMap((message) => (message.role === "user" ? [messageText(message as never)] : [])),
 		results: () => session.messages.flatMap((message) => (message.role === "toolResult" ? [{ tool: message.toolName, isError: message.isError }] : [])),
 		async close() {
 			session.dispose();

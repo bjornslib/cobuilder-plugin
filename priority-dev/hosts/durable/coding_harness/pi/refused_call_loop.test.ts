@@ -53,6 +53,12 @@ describe("what ends the turn of a lead", () => {
 		expect(await requestsOf([probe, swapped, probe, swapped, probe, ...times(7, probe)])).toBe(5);
 	});
 
+	// The tool works, so only the cut-off answer refuses these calls.
+	it("5 identical calls of answers that were cut off, and not before the 5th", async () => {
+		expect(await requestsOf(times(12, { ...echo, cutOff: true }))).toBe(5);
+		expect(lead.results().every((result) => result.isError)).toBe(true);
+	});
+
 	it("5 identical refused calls that follow other calls", async () => {
 		expect(await requestsOf([echo, ...times(12, probe)])).toBe(6);
 	});
