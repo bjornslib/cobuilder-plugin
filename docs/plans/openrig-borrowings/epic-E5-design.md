@@ -1,20 +1,25 @@
-# Epic Technical Solution Design: E5, done check
+# Epic Technical Solution Design: E5, engineer asks
 
 Feature: openrig-borrowings
 Epic ID: openrig-borrowings/E5
 
 ## Scope and Intent
 
-A job shows met only after the host ran the check of the engineer, and it passed.
-His goal words travel with each stop. A team lead that stays idle for 30 minutes,
-not done and with no open item, gives one item.
+Each question to the engineer is one attention item. The item stays open until it
+closes with one stated reason. The host keeps a closed record of it.
 
-Board E8 makes the orchestrator give the done criteria to a team lead. It does
-not carry his own words with each stop, and no code checks them.
+The host already opens items for a blocked steer, a held Board post, and a held
+Board steer of a waiting team lead. Board slice 36 makes a press start a stopped
+team lead. Slice 7 adds the grant item and its `/allow` press on Telegram. This
+epic adds no orchestrator tool, no item choices, and no Telegram press for another
+kind.
 
-Only he writes a check, in a `Goal:` message that he typed. Only the host runs it,
-in a sandbox with no secrets and no model keys. No model decides met. The epic adds
-no retry, no time setting, and no check for a team file.
+Board E8 adds `raise_blocker`, and the orchestrator gets the blocker by default.
+When it needs you, it answers with `Escalate:`. That answer opens a question item
+for the team lead that raised the blocker. Your answer reaches the orchestrator,
+which replies on the thread. The reply wakes a team lead that runs. It does not
+start a stopped one. The orchestrator then gets one message, and its steer starts
+that team lead (slice 13).
 
 ## Files Touched
 
@@ -22,98 +27,97 @@ All paths start at `priority-dev/hosts/durable/`.
 
 | Path | Change | Slice |
 |---|---|---|
-| `done_check/goal_input.ts`, `done_check.ts`, `check_sandbox.ts`, `check_sandbox.sh`, `check_overlay.js` (new) | Goal, check, and run | 22 |
-| `team_lead_oversight/oversight_host.ts`, `team_lead_registry/` | Save goal, check, and result. Run at a done stop | 22 |
-| `stop_delivery/team_lead_data_quote.ts` | Result row and goal row | 22, 23 |
-| `priority-dev/agents/orchestrator.md` (board slice 27) | What the rows mean | 22, 23 |
-| `engineer_channels/web_page_state.ts`, `web_page/page_view.js`, `conversation_pane.js` | Check line | 22 |
-| `attention_notification/silent_stop.ts` (new) | Silent stop | 24 |
-| `goal_delivery/held_start.ts` | A held start keeps its goal and check | 22 |
+| `attention_notification/attention_item.ts` | All five kinds, a number for each item | 20 |
+| `attention_notification/open_ask.ts`, `escalation_watch.ts` (new) | Question items from `Escalate:` answers | 20 |
+| `attention_notification/closed_item.ts` (new) | Claim, close, list | 20, 21 |
+| `attention_notification/later_facts.ts` (new) | Close on a sent steer, a stop, or a dismissal | 21, 22 |
+| `engineer_channels/engineer_press.ts`, `engineer_channels/web_page/digest_pane.js` | The press and the card go by `kind`. Today an item with no `childId` counts as a held post | 20 |
+| `engineer_channels/engineer_press.ts`, `orchestrator_board/press_held_post.ts`, `press_task.ts`, `board_post_tool.ts`, `waiting_lead/held_steer.ts`, `waiting_state.ts` | Each close writes a record, also the closes that exist today | 21 |
+| `engineer_channels/web_gateway.ts` | `itemNumber`, `GET /api/items/closed` | 20, 21 |
+| `engineer_channels/telegram_channel.ts`, `telegram_gateway.ts`, `telegram_delivery/telegram_outbox.ts` | Item text by kind, and `#N` answers from a typed message | 20 |
+| `engineer_channels/web_page/digest_pane.js`, `closed_items.js` (new), `page_view.js` | Cards by kind, closed list | 20, 21 |
+| `stop_delivery/team_lead_route.ts`, `rpc_team_lead_route.ts` | Exit signal | 22 |
 
 ## Types & Signatures
 
 ```ts
-export type Goal = { goal: string; check?: string };
-export function goalOfInput(input: string): Goal | undefined;
-export function goalForStart(inputs: string[], leads: { childId: string; goal?: string; check?: string }[]): Goal | undefined;
-export function checkArgv(o: { nvmDir: string; readOnly: string[]; readWrite: string[]; cwd: string; inner: string[] }): string[];
-export function runDoneCheck(setting: CheckSetting, o: { workDir: string; command: string }): Promise<CheckOutcome & { state: "met" | "not met" }>;
-// TeamLeadRecord gains goal?, check?, baseCommit?, checkResult?, silentReported?
-export function silentLeads(leads: SilentFacts[], withOpenItem: Set<string>, now: number): string[];
+export type ClosingReason = "allowed" | "denied" | "answered" | "withdrawn" | "overtaken" | "team lead ended";
+export type ClosedItem = { item: AttentionItem; reason: ClosingReason; by: "engineer" | "host"; closedAt: number; answer: string };
+export function openAsk(ask: { kind: "question" | "process-exit"; childId?: string; source: string;
+  text: string; reason: string; label?: "Silent stop" }, deps): Promise<AttentionItem | null>;
+export function isEscalation(text: string): boolean; // starts with "Escalate:" after spaces
+export function closeItem(harness: Harness, actionHash: string, c: Omit<ClosedItem, "item">): Promise<ClosedItem | null>;
+export function listClosedItems(storeFile: string): ClosedItem[];
+onExit?(handler: (exit: { childId: string }) => void | Promise<void>): void;
 ```
 
-**Goal.** Only an engineer entry whose body starts with `Goal:` counts. A forwarded
-message is no engineer entry after slice 1. `Check:` counts only at the start of a
-line. Two such lines fail the start. An item answer is no goal input.
+**Question items.** The watch scans after each commit from a saved cursor. The
+source of a question is its entry id. The team lead comes from the input that the
+answer replies to: a stop, or the post of a blocker. A steer whose text is an
+escalation sends nothing and opens a question item.
 
-**Goal of a job.** A start takes the goal of the `Goal:` message that started its
-turn. A turn about one team lead passes on the goal and check of that team lead.
-Such a turn is its stop, its blocker, or your answer on its item. A turn that
-points to two different goals starts nothing and says why. Each other start gets
-no goal and no check. A held start keeps the goal and check of its turn, and the
-press uses them (`goal_delivery/held_start.ts`, slice 22).
+**Answers.** The page sends the item number and the text that the page builds
+today, with the item text made inert. Telegram builds the same form for `#N`. A
+forwarded or bot message answers no item.
 
-**A check needs a repo job.** A start with a check and no `repo:` in its task
-starts nothing, and the reply says why.
+**Who closes, and why.**
 
-**Base copy.** For a repo job, the host makes a base clone from its own mirror at
-the start, into `<jobDir>/check/base`, with no token. No sandbox of a team lead
-binds that folder.
+| Fact | Items | Reason | By |
+|---|---|---|---|
+| Allow press that did its act | gate, board-post, grant | `allowed` | engineer |
+| Deny or Dismiss | gate, board-post, grant, question | `denied` | engineer |
+| Deny of a gate item whose Reading is old | gate | `overtaken` | engineer |
+| The board refuses an allowed post | board-post | `withdrawn` | host |
+| A steer of the orchestrator reaches that team lead | gate | `overtaken` | host |
+| The first stop after a steer reached that team lead | held Board steer | `overtaken` | host |
+| The gate allows the same post in a later call | board-post | `allowed` | host |
+| Your answer | question, process-exit | `answered` | engineer |
+| A stop or a steer of that team lead | process-exit | `withdrawn` | host |
+| Dismiss of a process-exit item | all open items of that team lead | `team lead ended` | engineer |
+| A new stop | silent stop only | `overtaken` | host |
 
-**Run.** A first sandbox copies the committed work into `<jobDir>/check/copy`. A
-second sandbox puts the test and script files of the base over the copy, then runs
-the command. The script uses `env -i`, so no host variable reaches the run. Work
-that is not committed gives `not met`. The run ends after 10 minutes. Only exit 0
-gives `met`. The page flags each replaced file.
+`closeItem` writes the record and retires the item in one commit. Items, held
+posts, and closed records sit in one store, so a studio stop takes them back
+together. A closed item can then be open again.
 
-**Stop path.** The host saves the stop, runs the check for a done Reading, saves the
-result for that leaf, and then admits the stop. After a restart, a result that still
-says running runs again.
+**Exit.** The route calls the handler only when the current process ends by itself.
+A host stop marks the route as closing first, so it calls nothing. A studio stop
+from outside can end a team lead before the host. So the host waits 30 seconds
+after an exit, and then opens one item when the newest Reading does not say done.
 
-**Goal row.** `engineerGoal` and `doneCheck` come before `reading:`, as escaped JSON
-on one line. Only `met` means that a job with a check is met.
-
-**Silent stop.** One `question` item with the label "Silent stop" for each stop. No
-item opens while a check runs, or for an ended team lead. A team lead that the host
-did not start in this run gives no item until it runs again. So a studio stop gives
-none. The item names the newest blocker thread that the team lead raised and that
-has no reply (board slice 28). The idle time starts when the turn in progress of
-board slice 37 ends.
+**Sleep rule.** Board slice 37 counts a waiting team lead, and each open item with a
+time, of any kind. So a question or a grant item holds the studio awake for up to 8
+hours with no new code. It can cost money.
 
 ## Slice Decomposition
 
-1. **Slice 22**: goal, check, run, result, and page. It needs slices 3, 9, and 21.
-2. **Slice 23**: the goal row. It needs slice 22 and board slice 27.
-3. **Slice 24**: the silent stop. It needs slices 16, 21, and 22, and board slices
-   28 and 37.
+1. **Slice 20**: question items, the watch, answers on the page and Telegram. It
+   needs board slices 28 and 29 for the blocker case, and board slice 37 for the
+   sleep rule.
+2. **Slice 21**: closed records and reasons for each kind, and the closed list.
+3. **Slice 22**: the exit signal and its item. It needs slice 13.
 
 ## Test Plan
 
 | Slice | Test files | What they assert |
 |---|---|---|
-| 22 | `goal_input.test.ts`, `check_sandbox.test.ts`, `done_check.test.ts`, `oversight_host_done_check.test.ts` | Real `bwrap` and git: no parent variable, no vault, changed tests replaced, one run for one leaf |
-| 23 | `team_lead_data_quote.test.ts` | The goal row, forged rows, no grant from a stop |
-| 24 | `silent_stop.test.ts`, `oversight_host_silent_stop.test.ts` | Each exclusion, one item, the blocker thread, no item after a restart |
+| 20 | `escalation_watch.test.ts`, `open_ask.test.ts`, `item_answer.test.ts`, `telegram_item_answer.test.ts` | One item for each escalation, also after a restart. A blocker escalation names its team lead. No steer. No grant from item text. An open item keeps the studio awake |
+| 21 | `closed_item.test.ts`, `later_facts.test.ts`, `web_gateway_closed.test.ts`, `engineer_channels/web_page/closed_items.test.ts` | One record and one reason for each kind. Two presses give one |
+| 22 | `rpc_team_lead_route_exit.test.ts`, `oversight_host_exit.test.ts` | A killed process gives one item. A deliberate close gives none. A host stop inside the wait gives none |
 
-Slices 22 and 23 each need one blind pass on the changed prompt, with its
-transcript.
-
-One live run on the studio proves slice 22. A real repo job reads `met`, and a
-failing check reads `not met`. Its record is
-`docs/plans/openrig-borrowings/live/slice-22-record.md`.
+Two live runs on the studio follow. For slice 20, a real escalation reaches the page
+and real Telegram, and a `#N` answer closes it. For slice 22, a killed team lead
+gives one item, and a studio stop gives none. The records are `slice-20-record.md`
+and `slice-22-record.md` in `docs/plans/openrig-borrowings/live/`.
 
 ## Risks & Open Questions
 
-- A team lead can still pass a check falsely, because the code under test is its
-  own. A job with no repo can take no check.
-- A goal that changes tests or scripts cannot pass.
-- The network stays open for the run.
-- The done trigger is a model reading. A missed done runs no check.
-- The sleep rule of board slice 37 keeps the studio awake for 2 hours after a
-  stop, which covers one check. A studio stop from outside cuts a check, and it
-  runs again after the start.
-- A studio stop removes each `node_modules` folder. A check that needs one must
-  install it first.
-- With `--team-leads local`, the check runs on the machine of the host, and the
-  network is open. Only the page token protects the web page from it.
-- A team lead that waits on a teammate can give a silent item after 30 minutes.
+- The policy file allows an orchestrator reply today, so an `Escalate:` text could
+  reach the team lead. The steer tool check stops it.
+- A model that writes words before `Escalate:` opens no item.
+- An answered item gives the orchestrator the item text made inert. Its `secret`
+  words read with a space.
+- A crash between the item commit and the send leaves an item with no Telegram
+  message.
+- A host that stops with `SIGKILL` sees no exit, so no process-exit item opens.
+- A studio stop can lose an answer that Telegram already counts as read.

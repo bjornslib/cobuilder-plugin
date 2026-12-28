@@ -1,99 +1,90 @@
-# Rubric: Slice 20 — The page shows the own session of a team lead
+# Rubric: Slice 20 — An Escalate answer opens an item that you can answer
 
 Feature: openrig-borrowings
-Epic: openrig-borrowings/E4
-Slice goal: The conversation of a team lead shows its own messages, tool calls, and results, with vault values redacted. Only the coding harness adapter parses the file.
+Epic: openrig-borrowings/E5
+Slice goal: An orchestrator answer that starts with `Escalate:`, also to a blocker, appears as an item on the page, and on Telegram for a job with a chat. Your answer closes it. An open question or grant item keeps the studio awake for up to 8 hours.
 Test command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`
 
 All paths start at `priority-dev/hosts/durable/`.
 
 ## Criteria
 
-### C1 — No vault value reaches the page [CRITICAL]
-**Must be true:** A value in a message, a tool argument, or a tool result shows as `[secret:NAME]`. Redaction comes before each cut.
+### C1 — Each escalation opens exactly one item [CRITICAL]
+**Must be true:** An answer that starts with `Escalate:`, after spaces, opens one question item. Words before it open none. A blocker escalation names the team lead that raised the blocker. A host restart opens no second item.
 **Evidence to check:**
-- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- own_session_entries conversation_route`
-- One value sits across a cut point. Search the route answer for any part of 8 characters.
+- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- escalation_watch open_ask`
+- One case kills the host after the answer and opens the store again.
 **Scoring:**
-- 1.0 — all three places and the cut hold
-- 0.5 — the cut is not tried
-- 0.0 — a value or a part of it shows
+- 1.0 — each case holds and is tested
+- 0.5 — the restart or the blocker case is missing
+- 0.0 — no item, or two items
 
-### C2 — The view reads only a normal file, for you only [CRITICAL]
-**Must be true:** A session file that is a link or a pipe gives an error with the cause and no target text. No page token gives 401.
+### C2 — An escalation text never reaches a team lead [CRITICAL]
+**Must be true:** A steer whose text is an escalation sends nothing and opens a question item, also with the answer switch on.
 **Evidence to check:**
-- Run the two test files with a link to a marker file and with a pipe.
+- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- steer_team_lead_tool escalation_watch`
 **Scoring:**
-- 1.0 — all three hold, tested
+- 1.0 — no line reaches the route, tested with the switch on
+- 0.5 — tested with the switch off only
+- 0.0 — the text is sent
+
+### C3 — An answer grants only from his words [CRITICAL]
+**Must be true:** Item text with `secret:` or `repo:` words grants nothing through an answer. A forwarded or bot `#N` answers no item. A request with no page token is refused.
+**Evidence to check:**
+- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- item_answer telegram_item_answer`
+- One hostile item text holds a secret name. The next task with that name starts nothing.
+**Scoring:**
+- 1.0 — all three attacks fail, tested
 - 0.5 — one has no test
-- 0.0 — the marker shows, or the route is open
+- 0.0 — model text grants, or a forwarded answer counts
 
-### C3 — Team lead text is data [CRITICAL]
-**Must be true:** Markup and script text in an entry shows as text and runs nothing.
+### C4 — His answer closes the item and arrives once
+**Must be true:** A page answer with `itemNumber`, or a typed `#N` with words, closes the item. The orchestrator gets one input, also after a retry. Dismiss closes it too.
 **Evidence to check:**
-- Run `priority-dev/hosts/durable/test_support/web_page_preview.ts` with hostile entries. Use the ChromeDevTools MCP tools.
-- Read the console and the page snapshot.
+- Run the two answer test files.
 **Scoring:**
-- 1.0 — shown as text in the browser
-- 0.5 — proven by the component test only
-- 0.0 — markup is rendered or runs
+- 1.0 — both channels and the retry hold
+- 0.5 — one channel only
+- 0.0 — the item stays open, or two inputs
 
-### C4 — The entries are right and cheap to read
-**Must be true:** Messages, tool calls, and results show, and thinking blocks do not. A later poll reads only new lines. A changed file is read again. At most the newest 500 entries show, with a note.
+### C5 — An open question or grant item keeps the studio awake
+**Must be true:** Such an item counts as a wait for up to 8 hours from its time. After 8 hours it does not. The existing rule for each open item gives this, and it stays as it is.
 **Evidence to check:**
-- Run the `own_session_entries` tests. Read the line range of the second read.
+- Run the sleep rule test with a fake clock, at 7 h 59 min and at 8 h 1 min.
 **Scoring:**
-- 1.0 — each part holds
-- 0.5 — the changed file or the limit has no test
-- 0.0 — wrong entries, or each poll reads all lines
+- 1.0 — both times hold, for a question and for a grant item
+- 0.5 — the 8 hour limit is not tested
+- 0.0 — no effect, or no limit
 
-### C5 — Only the adapter parses the file
-**Must be true:** The scripted adapter passes the contract test for `session.entries`.
+### C6 — The page shows the question
+**Must be true:** The card reads "Question", offers Answer and Dismiss, and no Allow. It shows with any team lead selected. A failed send keeps the typed text.
 **Evidence to check:**
-- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- harness_contract no_harness_facts`
+- Run `priority-dev/hosts/durable/test_support/web_page_preview.ts` with a question item. Use the ChromeDevTools MCP tools.
+- Press Answer, press Escape, answer with Enter. Read the console.
+- Run `cd priority-dev && npm test --workspace=priority-dev-durable-host -- digest_pane`.
 **Scoring:**
-- 1.0 — both pass
-- 0.5 — the member is not in the contract test
-- 0.0 — a Pi fact is outside the adapter
-
-### C6 — You can open the session
-**Must be true:** "Open the session of <id>" shows under the selected row and opens "Own session". The switch gives the orchestrator entries. `#conv=<id>&src=own&entry=<n>` marks that entry. A failed read and an empty session say so.
-**Evidence to check:**
-- Use the preview page and the ChromeDevTools MCP tools for each step.
-- Run `cd priority-dev && npm test --workspace=priority-dev-durable-host -- conversation_pane`.
-**Scoring:**
-- 1.0 — each step works in the browser
+- 1.0 — each state shows in the browser
 - 0.5 — only the component test shows them
-- 0.0 — the session cannot be opened
+- 0.0 — the item cannot be answered
 
-### C7 — One poll is fast enough
-**Must be true:** One poll on a session file of 10 MB ends within 2 seconds, with team leads over ssh. The evidence states the time, the size, and the machine.
-**Evidence to check:**
-- Read the files in `.cobuilder/rubrics/openrig-borrowings/evidence/`, or the live record of C8.
-**Scoring:**
-- 1.0 — 2 seconds or less, with the command, size, and machine
-- 0.5 — within the limit, but not over ssh
-- 0.0 — over 2 seconds, or no measurement
-
-### C8 — The live run shows it
-**Must be true:** On the studio, the page shows the session of a real team lead with its tool calls.
+### C7 — The live run shows it
+**Must be true:** A real orchestrator escalates a blocker of a real team lead. The item shows on the page and on real Telegram. A `#N` answer closes it.
 **Evidence to check:**
 - Read `docs/plans/openrig-borrowings/live/slice-20-record.md`: the command, the output, and the times.
 - `grep -nE 'sk-[A-Za-z0-9_-]{16,}|nvapi-|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_|[0-9]{8,}:[A-Za-z0-9_-]{30,}|token=[0-9a-f]{16,}' docs/plans/openrig-borrowings/live/slice-20-record.md` prints nothing.
 - The record holds no key, token, or secret value.
 **Scoring:**
-- 1.0 — real output shows the entries
-- 0.5 — stated with no output
+- 1.0 — real output shows each part
+- 0.5 — the page part only
 - 0.0 — no record, a run with a stand-in model, or a secret value in the record
 
 ## Regression check
 
-- All tests that passed before this slice still pass, also the orchestrator conversation view.
-- A new edge is in `docs/architecture/contexts/cobuilder-priority/boundary.yaml`.
-- Files outside this scope stay unchanged, apart from tests and test support: `conversation_view/`, `stop_delivery/session_read.ts`, `coding_harness/`, `engineer_channels/`.
+- All tests that passed before this slice still pass. An old item with no `kind` still shows and presses.
+- Files outside this scope stay unchanged, apart from tests and test support: `attention_notification/`, `engineer_channels/`, `telegram_delivery/`, `steer_delivery/`, the keep awake module of board slice 37, `team_lead_oversight/`.
 
 ## Out of scope — do not penalise
 
-- Status, line, context, and cost on the rows (slice 21)
-- An encoded form of a vault value (the redactor matches exact text)
-- A control that changes a team lead
+- The closed list and the reasons for other kinds (slice 21)
+- The item for an ended team lead (slice 22) and the silent stop (slice 29)
+- Item choices, and a Telegram press for a question

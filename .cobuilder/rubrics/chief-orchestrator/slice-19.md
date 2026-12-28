@@ -65,4 +65,4 @@ Paths: under `priority-dev/hosts/durable`, unless they start with `priority-dev/
 ## Out of scope — do not penalise
 
 - Cost targets and the Rules file (slices 20 to 23)
-- The models and the repo list (openrig-borrowings slices 12 and 13)
+- The models and the repo list (openrig-borrowings slices 17 and 18)

@@ -43,8 +43,8 @@ priority.dev
 |   `-- Conversation with the chosen orchestrator
 |-- Conversations: each orchestrator and each team lead
 |-- Board: one board for each orchestrator
-|-- Day report (openrig-borrowings E3)
-`-- Settings: the config file (openrig-borrowings E7), plus the optional number
+|-- Day report (openrig-borrowings E6)
+`-- Settings: the config file (openrig-borrowings E4), plus the optional number
 ```
 
 The address fragment holds the target. New forms are `#orc=<name>` and

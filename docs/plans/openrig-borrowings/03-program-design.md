@@ -1,7 +1,7 @@
 # Program Design: openrig-borrowings
 
 All paths start at `priority-dev/hosts/durable/`. The signatures are predictions.
-Board slices 26 to 31 and 36 to 38 are not built, and they change several of these
+Board slices 26 to 31, 36, and 37 were built after this plan, and they changed several of these
 files first. Read each file again before you build. The `consult` tool was not in
 the planning session. Each epic design holds the detail.
 
@@ -9,23 +9,25 @@ the planning session. Each epic design holds the detail.
 
 | Epic | New | Main changes | Slices |
 |---|---|---|---|
-| E9 | `lead_threads/`, `stop_delivery/digest_runner.ts`, `src/priority/reading/rolling_digest.py` | Stop handler, steer tool, steer rules, board wake, prompts, conversation view, stop reader | 27 to 31 |
-| E0 | `goal_delivery/held_start.ts` | `engineer_grant.ts`, `telegram_channel.ts`, `telegram_gateway.ts`, oversight host, press, item card | 1, 2 |
-| E8 | `stop_delivery/session_read.ts` | `repo_workspace/`, launch builder, route, inspection tool, harness adapter, team lead records, web page host flags | 3 to 6 |
-| E1 | `model_check.ts`, `team_lead_registry/missed_work.ts` | Route, restart, steer tool, harness adapter, launch script | 7 to 11 |
-| E7 | `host_config/`, `coding_harness/pi/sub_agents/` | `host_models.ts`, web gateway, Settings tab, `deploy.sh` | 12 to 14 |
-| E2 | `open_ask.ts`, `escalation_watch.ts`, `closed_item.ts`, `later_facts.ts` | Items, press, answers, Telegram, exit signal | 15 to 17 |
-| E3 | `day_report/` | Board send records, day route, Day report tab | 18, 19 |
-| E4 | `own_session_entries.ts`, `team_lead_status.ts` | Session read, adapter, state route, rows | 20, 21 |
-| E5 | `done_check/`, `silent_stop.ts` | Stop handler, quoted stop, prompt, rows | 22 to 24 |
-| E6 | `team_file/`, `team_file_dialog.js` | Web gateway, confirmed start | 25, 26 |
+| E0 | `lead_threads/`, `stop_delivery/digest_runner.ts`, `src/priority/reading/rolling_digest.py` | Stop handler, steer tool, steer rules, board wake, prompts, conversation view, stop reader | 1 to 5 |
+| E1 | `goal_delivery/held_start.ts` | `engineer_grant.ts`, `telegram_channel.ts`, `telegram_gateway.ts`, oversight host, press, item card | 6, 7 |
+| E2 | `stop_delivery/session_read.ts` | `repo_workspace/`, launch builder, route, inspection tool, harness adapter, team lead records, web page host flags | 8 to 11 |
+| E3 | `model_check.ts`, `team_lead_registry/missed_work.ts` | Route, restart, steer tool, harness adapter, launch script | 12 to 16 |
+| E4 | `host_config/`, `coding_harness/pi/sub_agents/` | `host_models.ts`, web gateway, Settings tab, `deploy.sh` | 17 to 19 |
+| E5 | `open_ask.ts`, `escalation_watch.ts`, `closed_item.ts`, `later_facts.ts` | Items, press, answers, Telegram, exit signal | 20 to 22 |
+| E6 | `day_report/` | Board send records, day route, Day report tab | 23, 24 |
+| E7 | `own_session_entries.ts`, `team_lead_status.ts` | Session read, adapter, state route, rows | 25, 26 |
+| E8 | `done_check/`, `silent_stop.ts` | Stop handler, quoted stop, prompt, rows | 27 to 29 |
+| E9 | `team_file/`, `team_file_dialog.js` | Web gateway, confirmed start | 30, 31 |
 
 ## Types & signatures
 
 Only the types that two or more epics use.
 
 ```ts
-// secret_sharing/engineer_grant.ts (E0; used by the press, E6)
+// secret_sharing/engineer_grant.ts (E1; used by the press, E9)
+// Today `turn` holds the names of the turn, and `secrets` every typed name. E1 renames
+// `turn` to `secrets`, and the old `secrets` to `named`. So `secrets` changes its meaning.
 export type EngineerGrant = {
   typed: boolean;       // the engineer started the turn
   secrets: string[];    // names in the message that started the turn
@@ -35,11 +37,11 @@ export type EngineerGrant = {
 export type Missing = { secrets: string[]; repo: RepoRef | null };
 export function missingGrant(task: string, grant: EngineerGrant): Missing | null;
 
-// host_config/config_file.ts (E7; used by E6 and by chief-orchestrator)
+// host_config/config_file.ts (E4; used by E9 and by chief-orchestrator)
 export type HostConfig = { version: 1; repos: string[];
   models: Partial<Record<"orchestrator" | "teamLead" | "subAgent", string>> };
 
-// attention_notification/attention_item.ts (E0, E2; used by E3 and E5)
+// attention_notification/attention_item.ts (E1, E5; used by E6 and E8)
 export type ItemKind = "gate" | "question" | "process-exit" | "board-post" | "grant";
 export type AttentionItem = {
   childId?: string; level: AttentionLevel; kind?: ItemKind;
@@ -49,26 +51,26 @@ export type AttentionItem = {
   label?: "Silent stop";
 };
 
-// stop_delivery/team_lead_route.ts (E8, E1; used by E4 to E7)
+// stop_delivery/team_lead_route.ts (E2, E3; used by E4, E7, E8, and E9)
 export type TeamLeadRecord = {
   childId: string; task: string; sessionFile: string; secrets: string[];
   writable: string[]; startedAt: number; name?: string;   // as today
-  grantRule?: 1;        // E8: saved under the grant rule
-  noRestart?: string;   // E8: why this record never starts again
-  model?: string;       // E1: "provider/model", chosen by the host
-  subAgentModel?: string; // E7
+  grantRule?: 1;        // E2: saved under the grant rule
+  noRestart?: string;   // E2: why this record never starts again
+  model?: string;       // E3: "provider/model", chosen by the host
+  subAgentModel?: string; // E4
 };
 start(task: string, options?: { secrets?: string[]; model?: string;
   subAgentModel?: string; onStarted?(lead: StartedProcess): Promise<void> }): Promise<StartedProcess>;
-workFolder?(childId: string): string | undefined;   // E8
-close?(): Promise<void>;                            // E1
-onExit?(handler: (exit: { childId: string }) => void | Promise<void>): void; // E2
+workFolder?(childId: string): string | undefined;   // E2
+close?(): Promise<void>;                            // E3
+onExit?(handler: (exit: { childId: string }) => void | Promise<void>): void; // E5
 
 // coding_harness/coding_harness.ts, new members
-modelOf, modelListArgs, modelListed                     // E1
-session.resumeStateOf                                   // E1
-session.entries, statsLine, LeadSignal kind "stats"     // E4
-// session.workFolder is removed                        // E8
+modelOf, modelListArgs, modelListed                     // E3
+session.resumeStateOf                                   // E3
+session.entries, statsLine, LeadSignal kind "stats"     // E7
+// session.workFolder is removed                        // E2
 ```
 
 A missing `kind` reads as `gate`, or as `board-post` when the item has no
@@ -88,7 +90,7 @@ host open
   -> adoptTeamLeads (grant mark, noRestart)
   -> catchUpTeamLeads -> session_read -> readAndAdmit | admit
 
-stop of a team lead (E9)
+stop of a team lead (E0)
   -> post to the lead thread -> host input -> page
   -> later: rolling digest -> assessment -> page, and the next input
 
@@ -106,16 +108,16 @@ restart, so they start one process.
 
 | Path | Guard | Slice |
 |---|---|---|
-| Task of the orchestrator | Names of the starting message only | 1 |
-| Board notice, blocker, tool result, team lead stop | Give nothing | 1 |
-| Forwarded or bot Telegram message | Not an engineer input | 1 |
-| Press on a grant item, on the page or with `/allow <code>` | Exactly the names on the item, one start | 2 |
-| Forwarded or bot `/allow` | Presses nothing | 2 |
-| Restart of an old record | No secret, no token | 6 |
-| Config file | Lists only limit. It grants nothing | 13 |
-| Item answer | Item text made inert. Only your words can grant | 15 |
-| Team file | Nothing before the confirm of a card that shows each name | 25, 26 |
-| Command line | `--team-lead-task` grants its own start only | 2 |
+| Task of the orchestrator | Names of the starting message only | 6 |
+| Board notice, blocker, tool result, team lead stop | Give nothing | 6 |
+| Forwarded or bot Telegram message | Not an engineer input | 6 |
+| Press on a grant item, on the page or with `/allow <code>` | Exactly the names on the item, one start | 7 |
+| Forwarded or bot `/allow` | Presses nothing | 7 |
+| Restart of an old record | No secret, no token | 11 |
+| Config file | Lists only limit. It grants nothing | 18 |
+| Item answer | Item text made inert. Only your words can grant | 20 |
+| Team file | Nothing before the confirm of a card that shows each name | 30, 31 |
+| Command line | `--team-lead-task` grants its own start only | 7 |
 
 ## Test plan
 
@@ -124,18 +126,18 @@ test uses the network. Each epic design names its test files.
 
 | Slices | Proof | Platform |
 |---|---|---|
-| 27 to 31 | Fake route and reader. Blind runs with real models (28), a live run (29), a load run (30), long real stops (31) | Any |
-| 1, 2 | Real board path, real web and Telegram gateways, fake route | Any |
-| 3 to 6 | Real git, real programs, the real launch script | Linux, `bwrap` |
-| 7 to 9 | Fake machine, scripted harness adapter, a killed host process | Linux, `/proc` |
-| 10 | The real launch script in a sandbox | Linux, `bwrap` |
-| 11 | A live run on the studio, with a studio stop | Studio |
-| 12 to 26 | Fake ports, fake clock, fake Telegram | Any. Slice 22 needs Linux and `bwrap` |
+| 1 to 5 | Fake route and reader. Blind runs with real models (2), a live run (3), a load run (4), long real stops (5) | Any |
+| 6, 7 | Real board path, real web and Telegram gateways, fake route | Any |
+| 8 to 11 | Real git, real programs, the real launch script | Linux, `bwrap` |
+| 12 to 14 | Fake machine, scripted harness adapter, a killed host process | Linux, `/proc` |
+| 15 | The real launch script in a sandbox | Linux, `bwrap` |
+| 16 | A live run on the studio, with a studio stop | Studio |
+| 17 to 31 | Fake ports, fake clock, fake Telegram | Any. Slice 27 needs Linux and `bwrap` |
 
 The test that finds no Pi fact outside the adapter (board slice 34) must still
 pass. The prompt test of board E8 must still pass after each prompt change.
 
-Slices 2, 3, 4, 11, 12, 14, 15, 17, 19 to 22, and 26 also need a live run. Each
+Slices 3, 7, 8, 9, 16, 17, 19, 20, 22, 24 to 27, and 31 also need a live run. Each
 epic design names it. Its record is `live/slice-<N>-record.md` in this folder.
 
 ## Least confident decisions

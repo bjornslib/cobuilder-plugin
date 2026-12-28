@@ -1,25 +1,39 @@
-# Epic Technical Solution Design: E1, team lead state
+# Epic Technical Solution Design: E1, named grants
 
 Feature: openrig-borrowings
 Epic ID: openrig-borrowings/E1
 
 ## Scope and Intent
 
-A team lead comes through a host restart and a studio stop on the same session and
-model. The host finds what it missed and reports a lost steer.
+A new team lead gets only what the message that started the turn names. Each other
+case waits for a press of the engineer. A forwarded or bot message is never his
+input. The command line of the host grants its own start only. For a new
+co-orchestrator, a confirmed start card or a rule of the Rules file is the
+starting message (`chief-orchestrator`).
 
-The host already saves a record of each team lead, adopts it at host open, keeps
-its newest Reading, and starts it with `restart_team_lead`. Board slice 36 starts a
-stopped team lead on an Allow press. It covers a press only. This epic builds none
-of that again. It adds no new store of team lead state.
+This branch holds the grant fix, in the commits `a4ad56a6`, `cbb49d6f`, and
+`b26f0c3a`. A turn that a stop or a post starts gets nothing. A turn that he starts
+can still use each name that he typed before. A reading of the code found these
+faults.
 
-A studio stop ends each team lead process. It can lose the writes of the last
-seconds, in the store and in a session file.
+| Fault | Where |
+|---|---|
+| A name from any earlier message of his is usable in a turn that he starts | `engineer_grant.ts`, the sets `secrets` and `repos` |
+| A Board notice enters a run as a user entry, not as a run input. The turn still counts as his | `@howaboua/pi-durable-board`, `receiveBoardNotices` |
+| A tool result in his turn can lead to a start with an earlier name. So can a retry when he types "thanks" | same |
+| A forwarded or bot message is placed as his input. Its `secret:` and `repo:` words are inert, but the turn counts as his | `telegram_gateway.ts`, `admit` |
 
-Epic E9 comes first since 2026-12-29. Its slice 27 gives each stop at once, and its
-slice 28 lets a steer start a stopped team lead. So slice 8 here adds what is left:
-the mark, the clean stop, and the notice of a dropped wake between team leads. Slice
-9 uses the stop input of slice 27.
+Board E8 adds `raise_blocker`. A blocker is one more Board post that a model wrote,
+so it gives nothing.
+
+The strict rule also refuses these cases. The press makes them usable.
+
+- A name that he typed before the turn, also before the upgrade.
+- A name that he gave only with `--team-lead-task`.
+
+A second team lead that starts after the first one stops is refused today, because
+a stop starts that turn. `scenarios/peer-thread.json` asks for such a start. This
+is a reading of the code, and no scenario ran after the grant fix.
 
 ## Files Touched
 
@@ -27,119 +41,117 @@ All paths start at `priority-dev/hosts/durable/`.
 
 | Path | Change | Slice |
 |---|---|---|
-| `stop_delivery/team_lead_route.ts`, `rpc_team_lead_route.ts` | Model at start and restart, mark, stop, clean close | 7, 8 |
-| `stop_delivery/model_check.ts` (new), `coding_harness/coding_harness.ts`, `coding_harness/pi/` | Chosen model, model list, exact match, model flags | 7 |
-| `model_settings/host_models.ts` | The Pi flag parsing of `teamLeadModel` moves to the adapter | 7 |
-| `steer_delivery/steer_team_lead_tool.ts`, `team_lead_registry/restart_team_lead_tool.ts`, `waiting_lead/waiting_state.ts` | One restart for the tool, the press, and a steer | 8 |
-| `secret_sharing/team_lead_launch.ts`, `team_lead_launch.sh` | Team lead mark | 8 |
-| `board_wake/lead_steers/lead_steers.ts` | One message for a dropped Board steer | 8 |
-| `engineer_channels/web_page_host.ts` | Close the route at a host stop. Warn for a path under `/tmp` | 8, 10 |
-| `team_lead_registry/missed_work.ts` (new), `team_lead_oversight/oversight_host.ts`, `steer_delivery/authorization_record.ts` | Catch-up and lost steers | 9 |
-| `coding_harness/coding_harness.ts`, `coding_harness/pi/pi_session.ts` | `resumeStateOf` on the session reader | 9 |
-| `secret_sharing/team_lead_launch.sh` | Job `tmp` folder at `/tmp` | 10 |
-| `docs/plans/openrig-borrowings/live/slice-11-record.md`, from the repo root (new) | The report | 11 |
+| `secret_sharing/engineer_grant.ts` and test | Names of the starting message only | 6 |
+| `engineer_channels/telegram_channel.ts`, `telegram_gateway.ts` and tests | No engineer entry for a forwarded or bot message | 6 |
+| `team_lead_oversight/oversight_host.ts` | The new check, then the held start | 6, 7 |
+| `priority-dev/agents/orchestrator.md` (board slice 27) | Do not retry a start that waits | 7 |
+| `goal_delivery/held_start.ts` (new), `start_team_lead_tool.ts` | Held start. A stored start is read before a start | 7 |
+| `attention_notification/attention_item.ts` | Kind `grant` | 7 |
+| `engineer_channels/engineer_press.ts`, `web_page_state.ts`, `engineer_channels/web_page/digest_pane.js`, `page_style.css` | Grant item and its press | 7 |
+| `telegram_delivery/telegram_outbox.ts`, `telegram_job_chat.ts` | The grant item text with its code, and its chat. Not named as a Board post | 7 |
+| `engineer_channels/telegram_channel.ts`, `telegram_gateway.ts` | `/allow <code>` presses a grant item | 7 |
+| `scenario_run/`, `priority-dev/scenarios/peer-thread.json` | A scenario may press Allow | 7 |
 
 ## Types & Signatures
 
 ```ts
-// TeamLeadRecord gains model?: string. StartedProcess gains model?: string.
-close?(): Promise<void>;
+// secret_sharing/engineer_grant.ts
+export type EngineerGrant = { typed: boolean; secrets: string[]; repos: Set<string>; named: Set<string> };
+export function engineerGrant(harness, conversationId, context): Promise<EngineerGrant>;
+export type Missing = { secrets: string[]; repo: RepoRef | null };
+export function missingGrant(task: string, grant: EngineerGrant): Missing | null; // replaces checkTaskGrant
 
-// coding_harness adapter, added members
-modelOf(hostModel: string, extraArgs: string[]): string;
-modelListArgs(): string[];
-modelListed(output: string, model: string): boolean;
+// engineer_channels/telegram_channel.ts
+export type TelegramMessage = { content: string; requestId: string; typed: boolean };
 
-// session reader, added member
-resumeStateOf(text: string, savedLeafId: string | undefined):
-  { state: "same" | "settled" | "cut off"; messageId?: string };
-
-// authorization record gains text?: string and lostAt?: number.
-
-// team_lead_registry/missed_work.ts
-export function lostSteers(session: SessionReader, text: string, savedLeafId: string,
-  records: AuthorizationRecord[]): AuthorizationRecord[]; // uses holdsSteer
-export function catchUpTeamLeads(d: CatchUpDeps): Promise<void>;
+// goal_delivery/held_start.ts
+export type HeldStart = {
+  actionHash: string; task: string; name: string; secrets: string[]; repo: RepoRef | null;
+  state: "held" | "starting" | "started" | "denied"; childId?: string;
+};
+export function holdStart(harness: Harness, start: Omit<HeldStart, "state">): Promise<HeldStart>;
+export function pressHeldStart(host: OversightHost, actionHash: string, decision: PressDecision): Promise<PressOutcome>;
 ```
 
-**Model.** The host saves the model that it chose at the start. It never reads a
-model from a session file. Today a restart passes the model that the host has now.
-With slice 7, a restart passes the saved model, and the Pi adapter drops the model
-flags of `--pi-arg`. The host checks the exact id in the model list first. A record
-with no model takes the model of the host, and the host says so.
+**The rule.** `secrets` and `repos` come from the inputs that started the running
+turn. Each input of that turn must be an engineer entry. Else both are empty.
+`secrets` replaces the field `turn` of today. `named` holds every name of every
+engineer entry. Only the grant item reads it.
 
-**Wake.** The steer tool starts a team lead that does not run, then sends. It uses
-the same single restart as the press of board slice 36 and `restart_team_lead`, so
-two paths start one process. A Board steer alone starts nothing, also the wake of
-a blocker reply. The steer gate decides first. A steer that it asks or denies
-starts no process and sends nothing, and the reply gives the rule.
+**Added names.** As today, the host gives each team lead of that turn the names of
+the starting message.
 
-**Dropped Board steer.** Today `board_wake/lead_steers/lead_steers.ts` drops a
-steer to a team lead that does not run, with no notice. With slice 8, the host
-admits one input to the orchestrator, with the request id
-`board-steer-dropped:<childId>:<threadId>:<messageId>`. It names the team lead and
-the thread, so the orchestrator can steer it, which starts it.
+**The held start.** A start that lacks a grant opens one item of kind `grant`. The
+key is a hash of the task, the name, the secret names, and the repo. A repeat
+opens no second item. The host checks first that the vault holds each name. Slice
+18 adds the repo list check before it.
 
-**Mark and stop.** The launch gives each team lead
-`PRIORITY_TEAM_LEAD=<childId>`. Before a restart, the route kills each process
-whose `/proc/<pid>/environ` holds that entry. At a host stop, it closes each input,
-waits at most 10 seconds, and then kills what is left. The idle guard of board
-slice 37 ends the host this way before it stops the studio.
+**A name that he never typed.** A press can give it, when the vault holds it. The
+item then says "you never named it".
 
-**Missed work.** The saved leaf is in the newest Reading of the waiting state. A
-settled assistant message after it gives one stop read. A request id makes a
-repeat harmless. A run that was cut off gives one input,
-`restore:<childId>:<messageId>`. After a studio start, each team lead that was in a
-run gives this input once.
+**The item.** It has no team lead. So `pressItem` and the Telegram text branch on
+the kind, before the branch for a held Board post. It shows the whole task as
+quoted, redacted data. It lists each secret name and the repo. Each name says "you
+named it before" or "you never named it".
 
-**Lost steer.** A sent record after the saved stop, whose text no user message
-holds, gets `lostAt`. The host keeps the record and admits one input,
-`restore-steer:<actionHash>`. The steer tool accepts a new send when `lostAt` is
-set. A read that fails marks no steer lost. A studio stop can cut the session
-file, so a steer can look lost when the
-team lead got it.
+**The press.** Allow starts that team lead with exactly those names. Deny starts
+nothing. Answer sends your words with the item text made inert.
 
-**Job files.** Session files and work folders sit in the jobs root today, which
-`--sandbox` requires. The launch script binds `<jobsRoot>/<childId>/tmp` at `/tmp`
-for a team lead only. The inspector and git sandboxes keep a memory `/tmp`. A
-studio stop removes each `node_modules` folder, also in a work folder.
+**Press on Telegram.** The Telegram message of a
+grant item holds the task, the names, and a code: `<number>-<first 8 characters of
+the action hash>`. Code reads `/allow <code>` before it admits an input. Only a
+typed message of an allowed sender presses. A forwarded or bot message presses
+nothing. The code of a closed item does nothing, and the reply says so. There is
+no `/deny`, and no other item kind has a Telegram press.
+
+**The chat of a grant item.** It names no team lead, so `telegramChatFor` gives
+it no chat today. It goes to the chat of the Telegram message that started the
+turn. If there is none, it goes to the all-jobs chat. With neither, only the
+page holds it.
+
+**Once only.** A press moves the state from `held` to `starting` in one commit.
+The start runs after it. A host that opens and finds `starting` closes the item
+and tells the orchestrator once to check the team leads. It does not start again.
+
+**A failed start.** A start that fails leaves no process and writes no start
+document. The state goes back to `held`, and the item stays open. The page, or the
+Telegram reply, says why. Only a new press tries again.
+
+**Stored start.** The press writes the `priority.team_lead_start` document of the
+task and name. `start_team_lead` reads that document before it starts.
 
 ## Slice Decomposition
 
-1. **Slice 7**: the saved model and the check.
-2. **Slice 8**: the wake, the dropped steer message, the mark, and the clean close.
-   It needs board slices 29 and 36.
-3. **Slice 9**: the catch-up and the lost steers.
-4. **Slice 10**: temporary files on disk.
-5. **Slice 11**: the live report. It uses `deploy.sh` and `on_start.sh` of board slice
-   35.
-
-The safe read of a session file is now slice 5, in epic E8.
+1. **Slice 6** builds the strict rule on the grant fix. A missing name gives a
+   stated refusal.
+2. **Slice 7** turns the refusal into the grant item and its press. It needs board
+   slice 27.
 
 ## Test Plan
 
 | Slice | Test files | What they assert |
 |---|---|---|
-| 7 | `stop_delivery/model_check.test.ts`, `rpc_team_lead_route_model.test.ts` | The saved model wins. An unlisted model starts nothing |
-| 8 | `steer_delivery/steer_wake.test.ts`, `rpc_team_lead_route_stop.test.ts` | One start, one send, also with a press at the same time. One message for a dropped blocker wake, also after a restart. A marked process is gone. A host stop closes each input |
-| 9 | `team_lead_registry/missed_work.test.ts` | Each resume state, one lost steer, no repeat on a second restart |
-| 10 | `secret_sharing/team_lead_launch_sandbox.test.ts` | The job `tmp` folder is at `/tmp` |
-| 11 | A studio run | A host restart and a studio stop. The report states each figure, or why it could not, and whether a restarted team lead still has its Pi packages |
+| 6 | `secret_sharing/engineer_grant.test.ts`, `engineer_channels/telegram_gateway.test.ts` | Each of the four faults on the real board path and the real gateways. A blocker grants nothing. A name in the starting message passes |
+| 7 | `goal_delivery/held_start.test.ts`, `engineer_channels/grant_press.test.ts`, `telegram_gateway.test.ts`, `engineer_channels/web_page/digest_pane.test.ts` | One start for a page press and a `/allow`. No start on Deny, on a forwarded `/allow`, or on a wrong code. A host kill during a start starts nothing twice. The task shows as text |
 
-A restart test kills a real child process with `SIGKILL` and opens the same store.
-The harness contract test gives the new members to the scripted adapter too.
+One blind pass scores the changed prompt of slice 7, with its transcript. The
+prompt test of board E8 must still pass.
+
+One live run proves slice 7 with a real model and real team leads. `peer-thread.json`
+passes with one press, and `/allow` on real Telegram starts one team lead. Its
+record is `docs/plans/openrig-borrowings/live/slice-7-record.md`.
 
 ## Risks & Open Questions
 
-- The restart tests of 2026-12-26 ran Pi 1.11.0 with a stub model
-  (`docs/plans/openrig-borrowings/restore-and-resume.md`). The studio version is
-  not known.
-- A command that clears its environment escapes the mark.
-- A steer that Pi only queued is lost when Pi dies.
-- A lost Board steer is not reported. The post stays on the board.
-- A job `tmp` folder on disk keeps stale lock files.
-- `team_lead_launch.sh` copies the agent template only when the agent folder is
-  missing. A studio stop removes `node_modules` folders (ADR-0057). The
-  `on_start.sh` of board slice 35 installs the template again, and not the copy in
-  a job folder. Board slice 36 copies the packages of the template again when a
-  copy is not complete. The live report of slice 11 confirms it.
+- A planted text in his turn can still shape the task of a team lead that gets the
+  named secret. The rule limits the names, not the task.
+- One message can name a secret for one job, and the orchestrator can start two
+  team leads with it in that turn.
+- He cannot see that a web message holds pasted text of another writer.
+- A second message that he sends while the orchestrator works gives nothing.
+- A studio stop can lose the last writes. A grant item can then be open again, and
+  he presses again. The team lead of the first press ended with the stop.
+- A team lead that asks for a secret through `raise_blocker` cannot get it in that
+  run. Secrets are fixed at the start.
+- The engineer accepted that a misled orchestrator can reply to a team lead that
+  holds a secret, with no press, while the answer switch is on.

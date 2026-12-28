@@ -55,7 +55,7 @@ Memory (before Gate 3, or Gate 2): absent
   review of what is built.
 - This plan was rebased on 2026-12-27 on the planned end of board E8 and board E9
   at `cf65302f`. Compare it with the built code before any gate.
-- Slices 1 to 6, 15, and 16 of `openrig-borrowings` come before slice 1.
+- Slices 6 to 11, 20, and 21 of `openrig-borrowings` come before slice 1.
 - The tracker holds no records for this program, and setup needs the engineer's
   consent. This file follows the template.
 - Not checked: no host ran, no Board call ran, and no Pi run happened. The

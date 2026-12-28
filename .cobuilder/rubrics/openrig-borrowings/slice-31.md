@@ -1,69 +1,79 @@
-# Rubric: Slice 31 — A digest runs with the lead, at any length
+# Rubric: Slice 31 — A confirmed card starts the job of a team file
 
 Feature: openrig-borrowings
 Epic: openrig-borrowings/E9
-Slice goal: The digest of a session grows while the lead works, and a stop adds only the last part. A run of any length gets a digest and an assessment.
-Test command: `cd priority-dev && npm test --workspace=priority-dev-durable-host && uv run pytest tests -q`
+Slice goal: The card shows the whole goal, and each repo, secret name, and model of the job. Only a confirm with its hash starts the job.
+Test command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`
 
-Paths start at `priority-dev/`.
+All paths start at `priority-dev/hosts/durable/`.
 
 ## Criteria
 
-### C1 — No run is too long [CRITICAL]
-**Must be true:** No size of a run, a record, a request, or a final reply gives `brief_too_large`. Each part of a run reaches a model call.
+### C1 — Only a confirm with the card hash starts one job [CRITICAL]
+**Must be true:** A load starts nothing. A wrong hash or a changed file starts nothing. Two confirms at once start one job. A confirm with no page token is refused.
 **Evidence to check:**
-- Run `uv run pytest tests/reading/test_rolling_digest.py -q` with a run of 5 million characters, one record of 1 million, and a long request and final reply.
-- Read the call log of the scripted model. Each record is in one call at least.
+- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- team_card oversight_host_team_file`
 **Scoring:**
-- 1.0 — each case gives a digest and an assessment, and no record is missing
-- 0.5 — long runs work, but one of the single long items does not
-- 0.0 — a size still refuses a run, or text is dropped with no gap
+- 1.0 — each case holds and is tested
+- 0.5 — the two confirms case is missing
+- 0.0 — a start with no good confirm, or two starts
 
-### C2 — A stop adds only the last part [CRITICAL]
-**Must be true:** The digest advances while the lead works. At the stop, only records after the saved leaf go to a model. One run works at a time for each lead. After a kill, the next run goes on from the saved leaf.
+### C2 — The job gets exactly what the card shows [CRITICAL]
+**Must be true:** The team lead gets the listed secrets, the repo with its token, and the model, and no other. The input `team-file:<childId>` grants nothing.
 **Evidence to check:**
-- Grow a session file in steps, then stop. Read the call log.
-- Kill a run between two parts, then start it again.
+- Read the launch names in the tests.
+- After the confirm, a task of the orchestrator with one of the names starts nothing.
 **Scoring:**
-- 1.0 — no record is digested twice, and each case holds
-- 0.5 — it advances, but the kill case repeats or is not tested
-- 0.0 — the whole run is read again at the stop
+- 1.0 — both hold
+- 0.5 — the later task is not tried
+- 0.0 — an extra name, or the input grants
 
-### C3 — A failed part loses only itself
-**Must be true:** A part is tried three times. Then the digest names the gap and the run goes on. A digest text over its length is trimmed, not refused.
+### C3 — The card hides nothing [CRITICAL]
+**Must be true:** The card holds the whole goal, the repo, the token name, each secret name, and the model with its source. It holds no value. The hash covers file text, repo, token, secrets, and model.
 **Evidence to check:**
-- Fail one part in the middle, and let another give a text that is too long.
+- Run the `team_card` tests. Change each hashed part, and the hash changes.
 **Scoring:**
-- 1.0 — the digest holds the other parts and names the gap
-- 0.5 — the run goes on, but no gap is named
-- 0.0 — one failed part ends the digest
+- 1.0 — each part shows and changes the hash
+- 0.5 — a hashed part has no case
+- 0.0 — a name or part of the goal is missing
 
-### C4 — The long stops of real sessions get an assessment [CRITICAL]
-**Must be true:** With the reader model of the server, at least 50 long stops of real local sessions each get a digest and an assessment. The runs that fit give the same model input as before.
+### C4 — The host refuses a card that it cannot keep
+**Must be true:** No vault, no repos root, an unlisted repo or model, and a goal that the redactor changes each refuse the card. A missing secret fails the start with its name. The team file model wins over the config file.
 **Evidence to check:**
-- Read `probes/rolling-digest-report.md`: the number of stops, failures, gaps, calls, tokens, and the time at the stop. It holds no session text.
-- Compare the model input of ten short stops before and after the slice.
+- Run the refusal cases.
 **Scoring:**
-- 1.0 — every long stop gets both, and the short inputs are equal
-- 0.5 — at least 95 in 100 get both, and the short inputs are equal
-- 0.0 — fewer, no report, or a short input changed
+- 1.0 — each case has a test and a stated reason
+- 0.5 — one case is missing
+- 0.0 — such a card starts a job
 
-### C5 — The report scores the long runs apart
-**Must be true:** The report gives the assessment score of the long stops with its interval, beside the score of the short ones. It says how the stops were chosen and judged.
+### C5 — The dialog puts the names before the button
+**Must be true:** The names come above the goal, and "Start this job" after it. Focus starts on the title. One press gives "Starting…", then the team lead id, or "The job did not start." with the reason.
 **Evidence to check:**
-- Read the report, and run its script on the saved data.
+- Run `priority-dev/hosts/durable/test_support/web_page_preview.ts`. Load a file with the ChromeDevTools MCP tools.
+- Read the focus, press Escape, load again, and press Start two times. Read the console.
 **Scoring:**
-- 1.0 — both scores, with intervals, and the script gives the same figures
-- 0.5 — a score with no interval, or it does not repeat
-- 0.0 — no score, or the long stops are mixed with the short ones
+- 1.0 — each part works in the browser
+- 0.5 — only the component test shows them
+- 0.0 — the button comes before the names, or no start
+
+### C6 — The live run shows it
+**Must be true:** On the studio, a file with one secret and one repo is confirmed, and a real team lead works on its goal.
+**Evidence to check:**
+- Read `docs/plans/openrig-borrowings/live/slice-31-record.md`: the command, the output, and the times.
+- `grep -nE 'sk-[A-Za-z0-9_-]{16,}|nvapi-|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_|[0-9]{8,}:[A-Za-z0-9_-]{30,}|token=[0-9a-f]{16,}' docs/plans/openrig-borrowings/live/slice-31-record.md` prints nothing.
+- The record holds no key, token, or secret value.
+**Scoring:**
+- 1.0 — real output shows the card, the confirm, and the work
+- 0.5 — the start is shown but no work
+- 0.0 — no record, a run with a stand-in model, or a secret value in the record
 
 ## Regression check
 
-- All tests that passed before this slice still pass, apart from those of the size limit.
-- Each digest and each model input is redacted as before.
+- All tests that passed before this slice still pass, also the grant tests and each bad file test.
+- Files outside this scope stay unchanged, apart from tests and test support: `team_file/`, `engineer_channels/`, `team_lead_oversight/oversight_host.ts`, `goal_delivery/`.
 
 ## Out of scope — do not penalise
 
-- A low score of the long runs, when the report states it. No message waits for it
-- The protected copy of the session file (slice 5)
-- The cost of the digest on the page (`chief-orchestrator` slice 20)
+- A done check for a team file
+- Saving a job as a team file
+- A Pi that ends just after the start. Slice 22 reports it

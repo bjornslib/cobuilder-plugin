@@ -200,7 +200,7 @@ co-orchestrator alone. Only the engineer writes it, and no model reads it. A
 start rule may name a repo and secrets. No one then reads the goal before that
 start.
 
-**Order.** Slices 1 to 6, 15, and 16 of `openrig-borrowings` come before the owner
+**Order.** Slices 6 to 11, 20, and 21 of `openrig-borrowings` come before the owner
 work, and the owner comes before a second orchestrator. They finish the grant
 rule, keep the files of the host away from team leads, and close each item. The team lead views use its view epic, and the
 limits go into its config file.

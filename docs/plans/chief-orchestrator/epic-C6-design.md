@@ -10,8 +10,8 @@ also from the Settings tab. A cost target is optional. When you set one, the hos
 enforces it. A Rules file that only you
 write says what the chief may do alone.
 
-It depends on C1 and C5, on `openrig-borrowings` slice 12 for the config file,
-and on slice 21 for the figures of a team lead.
+It depends on C1 and C5, on `openrig-borrowings` slice 17 for the config file,
+and on slice 26 of that program for the figures of a team lead.
 
 ## Files Touched
 
@@ -20,7 +20,7 @@ All paths start at `priority-dev/hosts/durable/`, unless they start with
 
 | Path | Change | Slice |
 |---|---|---|
-| `host_config/` of `openrig-borrowings` slice 12, and its Settings tab | `limits.max_orchestrators` | 19 |
+| `host_config/` of `openrig-borrowings` slice 17, and its Settings tab | `limits.max_orchestrators` | 19 |
 | `cost_target/goal_spend.ts`, `cost_route.ts` | New: count and `POST /api/cost-target` | 20 |
 | `engineer_channels/web_page/` | Spend and target on each goal row and on the card | 20 |
 | `cost_target/stop_at_target.ts` | New: the stop and the item | 21 |
@@ -57,7 +57,7 @@ from. It keeps the comments of the file, and it refuses a save over a changed
 file.
 
 **Spend.** The host adds the `UsageDoc` of the orchestrator conversation and the
-`stats(childId)` cost of each team lead. Slice 21 of `openrig-borrowings` gives
+`stats(childId)` cost of each team lead. Slice 26 of `openrig-borrowings` gives
 that call, through the coding harness adapter. The host keeps the largest count of each team lead, because
 a team lead can edit its session file. The page lists what it does not count: the
 stop reader, the inspector, and a decider.
@@ -98,7 +98,7 @@ proposal.
 The co-orchestrator then gets the repo, secrets, and models of the rule, with the
 default for a model that the rule lacks. When the shared list is not empty, the repo must be in it. The host writes
 the start message as `priority.rule_start`, and the grant check accepts that entry
-kind as a start message. `openrig-borrowings` slice 4 already requires `--sandbox`
+kind as a start message. `openrig-borrowings` slice 9 already requires `--sandbox`
 for a host with team leads.
 
 ## Slice Decomposition

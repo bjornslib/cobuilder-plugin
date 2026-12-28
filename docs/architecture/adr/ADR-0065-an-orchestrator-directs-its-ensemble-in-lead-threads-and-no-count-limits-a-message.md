@@ -43,7 +43,7 @@ delivers:
   benefit: "A slow or failed reading stops no work, and a long run gets a digest."
   beneficiary: [developer, operator]
 related:
-  - "docs/plans/openrig-borrowings/epic-E9-design.md"
+  - "docs/plans/openrig-borrowings/epic-E0-design.md"
   - "docs/architecture/designs/openrig-borrowings/contracts.md"
 ---
 
@@ -127,7 +127,7 @@ These stay, because they are no limit on normal work:
 - **Negative:** two agents can write to each other without end, and that costs
   money. A cost target is the only stop, and it comes with `chief-orchestrator`.
 - **Negative:** the digest calls a model while a lead works.
-- **Negative:** nobody measured the store at 10,000 messages an hour. Slice 30 does.
+- **Negative:** nobody measured the store at 10,000 messages an hour. Slice 4 of that program does.
 - **Negative:** the assessment of a long run is new. In November a digest scored
   0.453 against 0.498 for the full brief on 56 stops, and that gap can be chance.
 
@@ -140,5 +140,5 @@ These stay, because they are no limit on normal work:
 
 ## Maps to
 
-The modules in the frontmatter. `docs/plans/openrig-borrowings/epic-E9-design.md`
+The modules in the frontmatter. `docs/plans/openrig-borrowings/epic-E0-design.md`
 holds the slices.

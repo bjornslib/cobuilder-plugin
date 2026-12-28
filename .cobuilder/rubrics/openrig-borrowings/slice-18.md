@@ -1,82 +1,68 @@
-# Rubric: Slice 18 — A day report on the web page
+# Rubric: Slice 18 — The repo list limits which repos a task may name
 
 Feature: openrig-borrowings
-Epic: openrig-borrowings/E3
-Slice goal: The page shows what ran, what was sent without you, what waits, and each source that could not be read. No model runs.
+Epic: openrig-borrowings/E4
+Slice goal: With a list in the config file, saved from the page or by hand, a task that names another repo starts nothing and says why. A listed repo still needs your message or your press.
 Test command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`
 
-All paths start at `priority-dev/hosts/durable/`. The section table is in `docs/plans/openrig-borrowings/epic-E3-design.md`.
+All paths start at `priority-dev/hosts/durable/`.
 
 ## Criteria
 
-### C1 — Each section holds its records and no others
-**Must be true:** Each of the seven sections follows its row of the table, inside the time span of the report. Each count matches its lines. A claimed done reads "not checked".
+### C1 — An unlisted repo starts nothing [CRITICAL]
+**Must be true:** A task with an unlisted repo starts no team lead, opens no grant item, and reads no secret. The reply says why. This holds when the message names the repo. It also holds for a press after the list changed.
 **Evidence to check:**
-- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- day_report report_sources`
-- Seeded records sit inside and outside the span, for each section.
+- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- repo_list`
+- Count the starts, the items, and the vault reads.
 **Scoring:**
-- 1.0 — all seven sections have both cases
-- 0.5 — a section has no case
-- 0.0 — a wrong or missing record
+- 1.0 — each case holds and is tested
+- 0.5 — the press case is missing
+- 0.0 — a process or an item appears
 
-### C2 — No send without you is missing [CRITICAL]
-**Must be true:** Each unpressed steer, Board steer, and Board post shows, also the fixed steer after a blocker reply. A lost steer says "lost". A pressed send does not show there.
+### C2 — A listed repo never grants [CRITICAL]
+**Must be true:** A listed repo that the starting message does not name gets no token without a press. A turn that the engineer did not start gets no token.
 **Evidence to check:**
-- Run a test that makes each kind of send through its real function, then builds the report.
+- Run the `oversight_host_repo_list` and `engineer_grant` tests with a listed repo and a hostile task.
 **Scoring:**
-- 1.0 — each kind shows, with the lost and pressed cases
-- 0.5 — proven from seeded records only
-- 0.0 — a send is missing
+- 1.0 — both cases hold
+- 0.5 — one has no test
+- 0.0 — the list grants a repo
 
-### C3 — A failed source is never quiet [CRITICAL]
-**Must be true:** A source that throws goes to the unread list with a redacted cause. The tone is `partial`, also when each section is empty.
+### C3 — A bad file refuses each repo task [CRITICAL]
+**Must be true:** A file with an unknown field or a wrong type refuses each task that names a repo, with the cause.
 **Evidence to check:**
-- Run the failing source case, one time for each source.
+- Run the bad file case. Write `repos` as a text in place of a list.
 **Scoring:**
-- 1.0 — each source gives `partial`
-- 0.5 — only one source is tried
-- 0.0 — the report reads quiet or fails in full
+- 1.0 — each repo task is refused with the cause
+- 0.5 — refused with no cause
+- 0.0 — the bad file limits nothing
 
-### C4 — The report only reads, and is guarded [CRITICAL]
-**Must be true:** The request calls no model, reads no session file, calls no team lead machine, and writes nothing. No page token gives 401. No vault value shows.
+### C4 — The list is read as written
+**Must be true:** An empty list and no file limit nothing. A repo that differs only in letter case is the same repo. A save or a hand edit applies with no host restart.
 **Evidence to check:**
-- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- web_gateway_day`
-- The test fails on any model or machine call, and compares the store before and after.
+- Run the `repo_list` tests for the three cases.
 **Scoring:**
-- 1.0 — each part holds, tested
-- 0.5 — one part has no test
-- 0.0 — a model call, a write, or an open route
+- 1.0 — all three hold
+- 0.5 — one has no test
+- 0.0 — one case is wrong
 
-### C5 — Today is built, and an empty past day says so
-**Must be true:** Today is built at the request. Its span starts at the end of the newest stored report, else 24 hours before the build. It ends at the build. A past date with no stored report gives 404. The page lists today and six days before it.
+### C5 — The page edits the list
+**Must be true:** The tab shows a source line, a row with Remove for each repo, and an "owner/name" field. A wrong form reads "Write the repo as owner/name". An empty list says that it limits nothing.
 **Evidence to check:**
-- Run the gateway and view tests. One case has a stored report, and one has none.
+- Run `priority-dev/hosts/durable/test_support/web_page_preview.ts`. Add, save, remove, and save with the ChromeDevTools MCP tools.
+- Read the config file after each save.
 **Scoring:**
-- 1.0 — each part holds, also both span cases
-- 0.5 — one part has no test
-- 0.0 — a past date builds a new report, or the span is wrong
-
-### C6 — The tab works in a browser
-**Must be true:** Day report is the fourth tab, opens on today, and does not poll. It shows the headings in order, the unread block first in red, and record links that open their targets.
-**Evidence to check:**
-- Run `priority-dev/hosts/durable/test_support/web_page_preview.ts`. Use the ChromeDevTools MCP tools.
-- Watch the network list for a minute. Open one past day and one record link.
-- Check the quiet text, the partial block, and a failed request with Retry.
-- Run `cd priority-dev && npm test --workspace=priority-dev-durable-host -- day_report_view`.
-**Scoring:**
-- 1.0 — each state shows with no console error
-- 0.5 — only the component test shows them
-- 0.0 — no tab
+- 1.0 — the browser shows each state and the file follows
+- 0.5 — only the component test shows it
+- 0.0 — the list cannot be saved
 
 ## Regression check
 
-- All tests that passed before this slice still pass. A Board send still works when its record write is added.
-- A new module or edge is in `docs/architecture/contexts/cobuilder-priority/boundary.yaml`.
-- Files outside this scope stay unchanged, apart from tests and test support: `day_report/`, `board_wake/lead_steers/`, `orchestrator_board/`, `engineer_channels/`.
+- All tests that passed before this slice still pass. A host with no list starts repo jobs as before.
+- Files outside this scope stay unchanged, apart from tests and test support: `host_config/`, `team_lead_oversight/oversight_host.ts`, `goal_delivery/`, `engineer_channels/web_page/`, `engineer_channels/web_gateway.ts`.
 
 ## Out of scope — do not penalise
 
-- Stored reports, the Telegram send, and `--report-at` (slice 19)
-- A link to an own session entry (slice 20)
-- A check that a claimed done is true (slice 22)
-- A team lead that said done and then ran again
+- The refusal of a team file card (slice 31)
+- The reach of the GitHub token to repos outside the list (accepted)
+- A running team lead whose repo leaves the list

@@ -32,7 +32,7 @@ All paths start at `priority-dev/hosts/durable/`.
 | `telegram_delivery/telegram_outbox.ts`, `engineer_message.ts`, `telegram_delivery_record.ts`, `telegram_job_chat.ts` | A cursor for each conversation, and the name | 13 |
 | `engineer_channels/telegram_gateway.ts` | The name on each direct answer | 13 |
 | `board_view/board_view.ts`, `engineer_channels/web_page/board_pane.js` | A board for each orchestrator | 14 |
-| `conversation_view/` | Group the own session of `openrig-borrowings` slice 20 under its owner | 14 |
+| `conversation_view/` | Group the own session of `openrig-borrowings` slice 25 under its owner | 14 |
 
 ## Types & Signatures
 
@@ -74,7 +74,7 @@ cursors?: Record<string, number>;
 1. **Slice 11** shows each conversation and sends your message to the chosen one.
 2. **Slice 12** builds the inbox route and the decide and handled lists. A start
    card is a `decide` entry. Item kinds and closed records come from
-   `openrig-borrowings` slices 15 and 16.
+   `openrig-borrowings` slices 20 and 21.
 3. **Slice 13** reads every orchestrator conversation in the Telegram outbox.
 4. **Slice 14** shows each board and each own session.
 
@@ -93,7 +93,7 @@ A browser check of slices 11, 12, and 14 uses a fake host.
 
 - Each poll now reads more than one conversation. Slice 11 records the time of a
   poll with five orchestrators.
-- `openrig-borrowings` slices 15 to 18 change the same page panes. Read them again
+- `openrig-borrowings` slices 20 to 23 change the same page panes. Read them again
   before slice 12.
 - A studio stop can lose the last writes. A Telegram message can then go twice.
 - Telegram keeps an update for 24 hours at most. A studio that stays stopped

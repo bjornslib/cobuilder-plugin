@@ -22,16 +22,16 @@ The plan starts from the end of board E8 and board E9.
 | The deploy, host, and start scripts of the studio (built) | The kit goes through the first two |
 | `--sandbox-ro`, the agent template, and the deploy script | The kit needs no new bind code |
 
-`openrig-borrowings` slices 1 to 6 give the finished grant rule, the press for a
-grant, and the fences around the files of the host. Its slices 15 and 16 give item
-kinds and closed records. Its slice 8 wakes a stopped lead on a steer, and tells
+`openrig-borrowings` slices 6 to 11 give the finished grant rule, the press for a
+grant, and the fences around the files of the host. Its slices 20 and 21 give item
+kinds and closed records. Its slice 13 wakes a stopped lead on a steer, and tells
 the orchestrator when a post names one. It also marks each process, so that a stop
-can end it. Its slice 12 gives the
-shared config file, and slice 13 the repo list in it.
+can end it. Its slice 17 gives the
+shared config file, and slice 18 the repo list in it.
 
 ## The grant of a co-orchestrator
 
-The engineer decided the rule on 2026-12-27. Slices 1 to 3 of
+The engineer decided the rule on 2026-12-27. Slices 6 to 8 of
 `openrig-borrowings` build its parts:
 
 - A new team lead gets a secret or a repo with no press only when the message

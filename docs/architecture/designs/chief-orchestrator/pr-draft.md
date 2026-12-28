@@ -29,8 +29,8 @@ each skill.
 
 ## Needs first
 
-The design uses parts of `openrig-borrowings` that are not built. Slices 1 to 6,
-15, and 16 of that program come before the owner work. The owner on each record
+The design uses parts of `openrig-borrowings` that are not built. Slices 6 to 11,
+20, and 21 of that program come before the owner work. The owner on each record
 comes before a second orchestrator. The engineer decided the grant rule on
 2026-12-27. The team lead views use its view epic. The limits go into its shared
 config file.

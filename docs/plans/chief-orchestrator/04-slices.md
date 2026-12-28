@@ -15,21 +15,23 @@ holds no key, token, or secret value.
 
 - Board E8 (slices 31 and 26 to 30) and board slices 36 to 38 do not exist yet.
   Board slices 32 to 35 are done (`40b9ec5e`).
-- Slices 1 to 6, 15, and 16 of `openrig-borrowings` come before slice 1. They
+- Slices 6 to 11, 20, and 21 of `openrig-borrowings` come before slice 1. They
   finish the grant rule, keep the files of the host away from team leads, and
-  close each item. Slices 15 and 16 need board slices 28 and 29.
+  close each item. Those last two need board slices 28 and 29.
 - Some slices also need a later slice of `openrig-borrowings`, as this list shows.
 
-- Epic E9 of `openrig-borrowings` (slices 27 to 31) comes before all of them. It
+- Epic E0 of `openrig-borrowings` (slices 1 to 5) comes before all of them. It
   gives the lead thread, the roles, and messages with no count limit (ADR-0065).
 - Number 10 is not used. It was the wake cap, which the engineer removed on
   2026-12-29.
 
-Slice 2 needs its slices 7, 12, and 13. Slice 3 needs 8. Slice 4 needs 8, 9, and
-10. Slice 6 needs 8 and 17. Slice 9 needs 8.
+In this list, the first number is a slice here. The numbers after "needs" are slices
+of `openrig-borrowings`.
 
-Slice 14 needs 20, and slice 15 needs 18. Slice 18 needs 24. Slice 20 needs 21.
-Slice 21 needs 8 and 21. Slice 25 needs 8. Slice 26 needs 10.
+- Slice 2 needs 12, 17, and 18. Slice 3 needs 13. Slice 4 needs 13, 14, and 15.
+- Slice 6 needs 13 and 22. Slice 9 needs 13. Slice 14 needs 25. Slice 15 needs 23.
+- Slice 18 needs 29. Slice 20 needs 26. Slice 21 needs 13 and 26.
+- Slice 25 needs 13. Slice 26 needs 15.
 
 ## Program slices
 

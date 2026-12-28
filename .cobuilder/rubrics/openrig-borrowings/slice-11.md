@@ -1,69 +1,69 @@
-# Rubric: Slice 11 — The live restart report
+# Rubric: Slice 11 — An old record starts with no secret
 
 Feature: openrig-borrowings
-Epic: openrig-borrowings/E1
-Slice goal: A report from the studio shows a host restart, and a studio stop and start, with a team lead in a run. It states the model, the number of processes, what was lost, and whether the Pi packages are still there.
+Epic: openrig-borrowings/E2
+Slice goal: A team lead saved before the grant rule starts with no secret and no token, also after a press. The page names what was dropped. An old repo job does not start, and the reply says why.
 Test command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`
 
-This slice is a measurement. Score how complete and true the report is, not how good the numbers are.
-
-The report and its run output are in `docs/plans/openrig-borrowings/live/slice-11-record.md`.
+All paths start at `priority-dev/hosts/durable/`. An old record has no grant mark.
 
 ## Criteria
 
-### C1 — A host restart with a team lead in a run [CRITICAL]
-**Must be true:** A real team lead is in a run when the host restarts. The record shows the model and the marked process count, before and after. It shows what was lost.
+### C1 — An old record gets no secret and no token, on each restart path [CRITICAL]
+**Must be true:** A seeded old record names a secret and the GitHub token, also in its task. `restart_team_lead` and an Allow press each start it with no name.
 **Evidence to check:**
-- Read `docs/plans/openrig-borrowings/live/slice-11-record.md`: the commands, the output, and the times.
+- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- old_records`
+- Read the launch names of the new process, and `GH_TOKEN` in its environment.
+- The press case uses the press of board slice 36.
 **Scoring:**
-- 1.0 — each figure has its command output
-- 0.5 — a figure is stated with no output
-- 0.0 — no record, no run in progress, or a run with a stand-in model
+- 1.0 — both paths give no name, and the task text adds none
+- 0.5 — only one path is tested
+- 0.0 — a dropped name reaches a process
 
-### C2 — A studio stop and start with a team lead in a run [CRITICAL]
-**Must be true:** The record shows the same figures for a real studio stop. It states whether the restarted team lead still has its Pi packages.
+### C2 — An old repo job never starts [CRITICAL]
+**Must be true:** An old record with a writable folder starts no process on any path. The reply states the reason, and after a press the page shows it.
 **Evidence to check:**
-- Read the record. Find the stop, the start, and the package listing.
+- Run the `old_records` tests. Count the started processes.
 **Scoring:**
-- 1.0 — each figure and the packages have output
-- 0.5 — a host restart is shown in place of one part of the stop
-- 0.0 — no studio stop, or a run with a stand-in model
+- 1.0 — no start, and the reason shows on both paths
+- 0.5 — no start, with no stated reason
+- 0.0 — the job starts
 
-### C3 — Each restarted team lead takes a steer
-**Must be true:** After each restart, a steer starts the team lead on its own session and model. The record shows the delivery, or why it failed.
+### C3 — The drop is saved and said once
+**Must be true:** The host saves the changed record. The orchestrator gets one input `grant-reset:<childId>` that names what was dropped. A second restart adds no input.
 **Evidence to check:**
-- Read the record for the session file path, the model, and the steer line, before and after.
+- Run the `old_records` tests. Read the stored record and the inputs after two host opens.
 **Scoring:**
-- 1.0 — shown for both restarts
-- 0.5 — shown for one
-- 0.0 — not measured
+- 1.0 — each part holds
+- 0.5 — the input repeats, or the record is not saved
+- 0.0 — no message
 
-### C4 — A figure that is missing has a reason
-**Must be true:** The report gives each figure of the slice goal, or says why it could not. It states each fault that the run found.
+### C4 — The page names what was dropped
+**Must be true:** The conversation on the Work view shows the dropped names, and no secret value.
 **Evidence to check:**
-- Read the report beside its run output. No claim lacks a source line.
-- The report names the commit that ran. `git merge-base --is-ancestor <commit> HEAD` succeeds.
+- Serve the page of a test host that opened a seeded store. Take a snapshot with the ChromeDevTools MCP tools.
 **Scoring:**
-- 1.0 — complete, and each claim matches the output
-- 0.5 — one figure or the commit is missing with no reason
-- 0.0 — a claim that the output does not support
+- 1.0 — the browser shows the names
+- 0.5 — only `GET /api/state` shows them
+- 0.0 — nothing shows, or a value shows
 
-### C5 — No secret is in the record [CRITICAL]
-**Must be true:** The record holds no key, token, or secret value.
+### C5 — A new record keeps its names
+**Must be true:** A record saved after this slice has the grant mark. A restart gives it its secrets, and a new repo job starts again.
 **Evidence to check:**
-- `grep -nE 'sk-[A-Za-z0-9_-]{16,}|nvapi-|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_|[0-9]{8,}:[A-Za-z0-9_-]{30,}|token=[0-9a-f]{16,}' docs/plans/openrig-borrowings/live/slice-11-record.md` prints nothing.
-- Read any environment listing in the record.
+- Run the restart tests for a marked record with a secret and a repo.
 **Scoring:**
-- 1.0 — no value
-- 0.0 — a value in the record
+- 1.0 — holds for both kinds
+- 0.5 — the repo job case is missing
+- 0.0 — a new record loses its names
 
 ## Regression check
 
 - All tests that passed before this slice still pass.
-- No product code changes in this slice.
+- Files outside this scope stay unchanged, apart from tests and test support: `stop_delivery/`, `team_lead_registry/team_lead_records.ts`, `team_lead_oversight/oversight_host.ts`, `engineer_channels/`.
 
 ## Out of scope — do not penalise
 
-- A fix for a fault that the report finds
-- A link drop through pi-env
-- The model keys question of slice 3
+- A start on a steer of the orchestrator (slice 13)
+- The saved model (slice 12)
+- A record saved between slice 6 and this slice loses its names (accepted)
+- Removal of old worktrees

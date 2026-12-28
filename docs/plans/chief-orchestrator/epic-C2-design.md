@@ -33,7 +33,7 @@ All paths start at `priority-dev/hosts/durable/`, unless they start with
 | `team_lead_board/members.ts`, `author_names.ts` | Name the other orchestrators | 9 |
 | `board_wake/lead_steers/lead_steers.ts`, `steer_gate/steer_gate.ts` | The gate state of the owner of the named lead | 9 |
 | `board_wake/`, the blocker wake of board E8 | A reply across families | 9 |
-| `board_wake/lead_steers/lead_steers.ts` | The notice of `openrig-borrowings` slice 8 goes to the owner | 9 |
+| `board_wake/lead_steers/lead_steers.ts` | The notice of `openrig-borrowings` slice 13 goes to the owner | 9 |
 
 ## Types & Signatures
 
@@ -69,7 +69,7 @@ The answer switch is one for the host. With it off, a post between orchestrators
 waits for a press.
 
 **A stopped team lead.** Board E5 sends no steer to a lead that does not run.
-After a studio start, no lead runs. `openrig-borrowings` slice 8 then tells the
+After a studio start, no lead runs. `openrig-borrowings` slice 13 then tells the
 orchestrator, with the request id
 `board-steer-dropped:<childId>:<threadId>:<messageId>`. Slice 9 adds only the
 owner: the input goes to the owner of the lead. The owner decides whether to steer
@@ -85,7 +85,7 @@ it, and a steer starts it.
    names `/root/<name>`. A reply of another orchestrator in a blocker thread
    wakes the raiser in the same way.
 
-Slice 10, the wake cap, is gone since 2026-12-29. Slice 30 of `openrig-borrowings`
+Slice 10, the wake cap, is gone since 2026-12-29. Slice 4 of `openrig-borrowings`
 joins the waiting messages of a busy orchestrator into its next turn.
 
 ## Test Plan

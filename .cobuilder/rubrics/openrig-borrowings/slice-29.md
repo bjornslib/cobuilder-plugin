@@ -1,57 +1,68 @@
-# Rubric: Slice 29 — You read the whole exchange in one thread
+# Rubric: Slice 29 — A silent stop is reported once
 
 Feature: openrig-borrowings
-Epic: openrig-borrowings/E9
-Slice goal: The page shows the lead thread of each team lead: each message, report, and stop, in order, with its author. You can test the orchestrator again on your server.
+Epic: openrig-borrowings/E8
+Slice goal: A team lead idle for 30 minutes, not done and with no open item, gives you one item. It names an open blocker thread of that team lead. A studio stop gives none.
 Test command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`
 
 All paths start at `priority-dev/hosts/durable/`.
 
 ## Criteria
 
-### C1 — The thread is complete and in order [CRITICAL]
-**Must be true:** The conversation of a lead shows each steer, each report, and the last response of each stop, once and in order. Each one names its author. A stop shows whether its reading runs, is done, or failed with a cause.
+### C1 — One item for each silent stop [CRITICAL]
+**Must be true:** At 30 idle minutes, one question item with the label "Silent stop" opens. Later ticks open none. A new stop closes it as `overtaken`, and a new idle time opens one more.
 **Evidence to check:**
-- Run the `conversation_entries` tests, also with a held steer that you allowed and one that you denied.
-- Browser check on the real page: open a lead, take a snapshot, and read the console messages.
+- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- silent_stop`
+- The fake clock stands at 29 minutes, 30 minutes, and hours later.
 **Scoring:**
-- 1.0 — each kind shows once, with its author, and the console has no error
-- 0.5 — the messages show, but a stop or its reading state is missing
-- 0.0 — a steer is missing, doubled, or shown with the wrong author
+- 1.0 — each part holds and is tested
+- 0.5 — the new stop case is missing
+- 0.0 — no item, or a repeat
 
-### C2 — The thread updates while the lead works
-**Must be true:** A progress post of a lead shows on the open page with no reload, and it starts no turn of the orchestrator.
+### C2 — A restart or a studio stop gives none [CRITICAL]
+**Must be true:** A team lead that the host did not start in this run gives no silent item until it runs again.
 **Evidence to check:**
-- Post from a fake lead during a turn, with the page open. Count the turns.
+- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- oversight_host_silent_stop`
+- Open the same store again, then move the clock by some hours.
 **Scoring:**
-- 1.0 — it shows, and no turn starts
-- 0.5 — it shows only after a reload
-- 0.0 — it never shows, or it wakes the orchestrator
+- 1.0 — no item, and one after it runs again and is idle
+- 0.5 — the second part has no test
+- 0.0 — a restart gives items
 
-### C3 — No secret and no markup reaches the page [CRITICAL]
-**Must be true:** Each vault value is redacted, and post text shows as text only.
+### C3 — The exclusions hold
+**Must be true:** No item opens for a done team lead, an ended one, one with an open item, or one with a running check. The idle time starts when the turn in progress ends.
 **Evidence to check:**
-- Post a vault value and an HTML script from a lead. Read the response and the page.
+- Run the two silent stop test files.
 **Scoring:**
-- 1.0 — both are safe on each path
-- 0.5 — one of the two is not tested
-- 0.0 — a value or a script gets through
+- 1.0 — all five cases hold
+- 0.5 — one has no test
+- 0.0 — one gives an item
 
-### C4 — The live test works on the server [CRITICAL]
-**Must be true:** On the real host with real models, the scene of 2026-12-28 works. A lead stops, its reading fails, you ask for one more step, and the lead does it. You press nothing.
+### C4 — The item names the open blocker thread
+**Must be true:** It names the newest blocker thread of that team lead with no reply. A thread with a reply, or of another team lead, is not named.
 **Evidence to check:**
-- Read `docs/plans/openrig-borrowings/live/slice-29-record.md`. It holds the time of each step, the thread, and the models. It holds no key or secret.
+- Run the blocker thread cases.
 **Scoring:**
-- 1.0 — the record shows the whole scene with no press
-- 0.5 — it works, but the reading did not fail in the run
-- 0.0 — the lead does not get the message, or no record exists
+- 1.0 — all three cases hold
+- 0.5 — only the simple case
+- 0.0 — no thread or the wrong one
+
+### C5 — You can answer or dismiss it
+**Must be true:** The card reads "Silent stop" with the team lead, and offers Answer and Dismiss. Each closes it with its reason.
+**Evidence to check:**
+- Run `priority-dev/hosts/durable/test_support/web_page_preview.ts` with such an item. Use the ChromeDevTools MCP tools.
+**Scoring:**
+- 1.0 — label, buttons, and closed record show
+- 0.5 — only the component test shows them
+- 0.0 — no card
 
 ## Regression check
 
-- All tests that passed before this slice still pass.
-- The Board tab and the conversation of the orchestrator show what they showed before.
+- All tests that passed before this slice still pass, also each question item test of slice 20.
+- Files outside this scope stay unchanged, apart from tests and test support: `attention_notification/`, `team_lead_oversight/`, `team_lead_registry/`, `team_lead_board/blocker_threads.ts`, `engineer_channels/web_page/`.
 
 ## Out of scope — do not penalise
 
-- The tool calls and results of a team lead (slice 20)
-- A direct chat between you and a team lead
+- A setting for the 30 minutes
+- A steer to the silent team lead with no act of yours
+- A team lead that waits on a teammate and still gets an item

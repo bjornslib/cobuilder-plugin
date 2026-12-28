@@ -11,7 +11,7 @@
 {
   "metadata": {
     "name": "PriorityDevPageBorrowings",
-    "description": "New parts of the priority.dev web page for epics E0 to E7.",
+    "description": "New parts of the priority.dev web page for epics E1 to E9.",
     "route": "/",
     "version": "1.3",
     "transport": "A Unix socket of the host with team leads on its machine. An ssh forward gives the browser a local port.",

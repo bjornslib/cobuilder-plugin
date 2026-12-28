@@ -12,7 +12,7 @@ orchestrator.
 
 The owner comes first. The code keys a start by task and name only, so a second
 orchestrator would get the team lead of the first. The held start of
-`openrig-borrowings` slice 2 has the same key fault.
+`openrig-borrowings` slice 7 has the same key fault.
 
 The studio stops itself (board E9). So the epic also brings every orchestrator
 back after a start, and measures what one studio carries.
@@ -42,7 +42,7 @@ All paths start at `priority-dev/hosts/durable/`, unless they start with
 | `team_lead_board/seat.ts`, `team_lead_board.ts`, `members.ts`, `seat_calls/report_interrupted_calls.ts` | The family of the owner | 3 |
 | `engineer_channels/engineer_press.ts`, `orchestrator_board/press_held_post.ts` | Send, restart, and tell as the owner | 3 |
 | `board_wake/wake_outbox.ts`, `board_wake.ts`, `board_wake/lead_steers/` | Each wake goes to the owner of its board family | 3 |
-| `secret_sharing/engineer_grant.ts`, the escalation watch of `openrig-borrowings` slice 15 | Read each orchestrator conversation | 3 |
+| `secret_sharing/engineer_grant.ts`, the escalation watch of `openrig-borrowings` slice 20 | Read each orchestrator conversation | 3 |
 | `orchestrator_start/restore_orchestrators.ts` | New: bring back each open one at host open | 4 |
 | `priority-dev/probes/orchestrator_load/` | New: the probe | 5 |
 | `docs/plans/chief-orchestrator/live/slice-5-record.md` | New: the record of the live run | 5 |
@@ -97,8 +97,8 @@ lives.
 - A goal that holds `secret:`, `repo:`, or a line that starts with `Check:`.
 - A secret name that is not a vault name, or a repo that is not `owner/name`.
 - A repo that the shared repo list does not hold, when the list is not empty
-  (`openrig-borrowings` slice 13).
-- A model that the model check refuses (`openrig-borrowings` slice 12).
+  (`openrig-borrowings` slice 18).
+- A model that the model check refuses (`openrig-borrowings` slice 17).
 
 The shared config file holds one repo list and the default models. The card sets
 the repo and both models of a co-orchestrator. A proposal with no model takes the
@@ -144,7 +144,7 @@ again. The
 host then adopts its team leads with their owner, reports its interrupted board
 calls to it, and drains its wakes. A card with no start message gets one. Every
 team lead process ended with the studio. A steer of its owner starts it
-(`openrig-borrowings` slice 8). That end is not a team lead that ends by itself,
+(`openrig-borrowings` slice 13). That end is not a team lead that ends by itself,
 and not a silent stop.
 
 **Sleep rule.** `mustStayAwake` of board E9 stays as it is. The host collects its
@@ -154,9 +154,9 @@ awake.
 
 **Stop.** One commit sets `stopped by engineer`, closes each item as `withdrawn`,
 and sets `noRestart` on each team lead record of the owner. `openrig-borrowings`
-slice 6 adds that field, so no press, steer, or restart starts the lead again.
+slice 11 adds that field, so no press, steer, or restart starts the lead again.
 The host then stops the turn and calls `stop(childId)`. That call kills the marked
-processes of `openrig-borrowings` slice 8. It opens no process-exit item.
+processes of `openrig-borrowings` slice 13. It opens no process-exit item.
 
 ## Slice Decomposition
 
@@ -203,7 +203,7 @@ co-orchestrator runs a long turn. The live run of slice 7 uses the real bot.
   message gives.
 - With `--team-leads local`, a team lead runs on the machine of the host. A read
   that follows a link, or a bind of a named folder, could reach the store, the
-  page token, `.env`, or the vault. So slices 3 to 6 of `openrig-borrowings` come
+  page token, `.env`, or the vault. So slices 8 to 11 of `openrig-borrowings` come
   before slice 2.
 - A studio stop loses the writes of the last seconds (board slice 32). A card can
   be open again, and a stop of yours can be undone. Then you press again.

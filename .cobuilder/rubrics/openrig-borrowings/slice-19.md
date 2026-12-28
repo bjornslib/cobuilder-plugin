@@ -1,87 +1,87 @@
-# Rubric: Slice 19 — The day report reaches Telegram once a day
+# Rubric: Slice 19 — New team leads start their sub agents on your default model
 
 Feature: openrig-borrowings
-Epic: openrig-borrowings/E3
-Slice goal: At the set time, or at the next host start, the host sends one report to Telegram. A host restart sends none twice. A studio stop during a send can send one again.
-Test command: `cd priority-dev && npm test --workspace=priority-dev-durable-host && uv run pytest tests/tools -q`
+Epic: openrig-borrowings/E4
+Slice goal: A built-in sub agent of a new team lead runs on the sub agent model of the config file, unless a work folder file names another. It gets no role prompt of the team lead.
+Test command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`
 
-All paths start at `priority-dev/hosts/durable/`, unless they start with `priority-dev/`.
+All paths start at `priority-dev/hosts/durable/`.
 
 ## Criteria
 
-### C1 — One send for each date [CRITICAL]
-**Must be true:** With a fake clock, the set time gives one send. Later ticks give none. A host restart after the send, or during it, gives none.
+### C1 — The launch writes the agent files and follows no link [CRITICAL]
+**Must be true:** The team lead puts links where the agent folder and each agent file go. A restart writes nothing outside its job folder.
 **Evidence to check:**
-- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- report_delivery web_page_host_report`
-- One case kills the host while the stored state is `sending`.
+- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- team_lead_launch_sub_agents`
+- The test runs the real launch script. Each link target keeps its bytes.
 **Scoring:**
-- 1.0 — all cases hold and are tested
-- 0.5 — the kill case is missing
-- 0.0 — two sends for one date
+- 1.0 — file links and folder links change nothing outside
+- 0.5 — only one kind of link is tried
+- 0.0 — a target changes
 
-### C2 — The report goes only to your chats, redacted [CRITICAL]
-**Must be true:** With `--telegram-all-jobs` it goes to that user, else to each allowed sender. No other chat gets it. No vault value or token shows.
+### C2 — Each built-in sub agent gets the model
+**Must be true:** The adapter gives one file for each built-in type. Each file names the sub agent model and keeps the prompt mode of its type.
 **Evidence to check:**
-- Run the delivery tests with the fake Telegram and a seeded vault value.
+- Run the launch test. Compare the written files with the built-in types of the installed package.
 **Scoring:**
-- 1.0 — both routings and the redaction hold
-- 0.5 — one routing has no test
-- 0.0 — a wrong chat or a value
+- 1.0 — each type has a file with both
+- 0.5 — a type is missing
+- 0.0 — no file names the model
 
-### C3 — A late host start sends, and the report never holds the studio awake
-**Must be true:** A start after the set time sends on the first tick. A start before it sends nothing. The report and its timer add no work to the sleep rule.
+### C3 — A sub agent gets no role prompt of the team lead [CRITICAL]
+**Must be true:** No written agent file holds or appends the role prompt of the team lead.
 **Evidence to check:**
-- Run the late start case, and the sleep signs before and after a tick.
+- Run the role prompt case. Search each written agent file for a marker in the role prompt.
 **Scoring:**
-- 1.0 — all three hold
-- 0.5 — the sleep signs are not tested
-- 0.0 — no late send, or the timer keeps the studio awake
+- 1.0 — no marker, tested
+- 0.5 — holds, untested
+- 0.0 — the role prompt reaches a sub agent
 
-### C4 — A sent report is kept
-**Must be true:** A past date returns its stored report with its delivery record. A report starts where the last one ended. A host with no `--report-at` sends none.
+### C4 — Unset and work folder cases
+**Must be true:** With no sub agent model, the launch writes no agent file. A file under `.pi/agents/` or `.agents/agents/` of the work folder still wins.
 **Evidence to check:**
-- Run the delivery and gateway tests over three fake days.
+- Run both cases.
 **Scoring:**
-- 1.0 — all three hold
-- 0.5 — a gap or an overlap between two reports
-- 0.0 — a stored report changes or is lost
+- 1.0 — both hold
+- 0.5 — the work folder file is not tried
+- 0.0 — the host overrides the work folder
 
-### C5 — The studio passes the flag
-**Must be true:** The studio host script passes `--report-at` to the host.
+### C5 — A restart writes the saved model again
+**Must be true:** The record holds `subAgentModel`. A restart writes it, also after the config file changed.
 **Evidence to check:**
-- `cd priority-dev && uv run pytest tests/tools/test_studio_host.py -q`
+- Run the restart case.
 **Scoring:**
-- 1.0 — tested
-- 0.5 — the script passes it, untested
-- 0.0 — no flag
+- 1.0 — the saved model is written
+- 0.5 — the files stay but are not written again
+- 0.0 — the new config value reaches an old team lead
 
-### C6 — The page shows the delivery
-**Must be true:** Today reads "so far today". A past day reads `sent HH:MM` or `not sent`, and the report shows its delivery line. The day list reads each past day one time.
+### C6 — The Settings field states its limit
+**Must be true:** The sub agent field shows its value and source. On a host with no sandbox it is inert with "Needs a host with the sandbox.".
 **Evidence to check:**
-- Run `priority-dev/hosts/durable/test_support/web_page_preview.ts` with stored reports. Use the ChromeDevTools MCP tools.
+- Run `priority-dev/hosts/durable/test_support/web_page_preview.ts` and take snapshots with the ChromeDevTools MCP tools.
+- Run `cd priority-dev && npm test --workspace=priority-dev-durable-host -- settings_pane`.
 **Scoring:**
-- 1.0 — the three texts show
-- 0.5 — only the delivery line shows
-- 0.0 — nothing shows
+- 1.0 — both states show
+- 0.5 — only the component test shows the inert state
+- 0.0 — the field is missing
 
 ### C7 — The live run shows it
-**Must be true:** On the studio, one report reaches real Telegram at the set time. A host restart sends no second one. The record states the time zone that `--report-at` used.
+**Must be true:** On the studio, a real sub agent of a new team lead runs on the set model.
 **Evidence to check:**
 - Read `docs/plans/openrig-borrowings/live/slice-19-record.md`: the command, the output, and the times.
 - `grep -nE 'sk-[A-Za-z0-9_-]{16,}|nvapi-|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_|[0-9]{8,}:[A-Za-z0-9_-]{30,}|token=[0-9a-f]{16,}' docs/plans/openrig-borrowings/live/slice-19-record.md` prints nothing.
 - The record holds no key, token, or secret value.
 **Scoring:**
-- 1.0 — real output shows each part
-- 0.5 — the time zone or the restart is missing
-- 0.0 — no record, a stand-in Telegram or model, or a secret value in the record
+- 1.0 — real output names the model of the sub agent
+- 0.5 — the files are shown but no sub agent ran
+- 0.0 — no record, a run with a stand-in model, or a secret value in the record
 
 ## Regression check
 
-- All tests that passed before this slice still pass, also each Telegram test.
-- Files outside this scope stay unchanged, apart from tests and test support: `day_report/`, `engineer_channels/`, `priority-dev/tools/machines/lightning_studio/host.sh`.
+- All tests that passed before this slice still pass, also `coding_harness/no_harness_facts.test.ts`.
+- Files outside this scope stay unchanged, apart from tests and test support: `coding_harness/`, `secret_sharing/team_lead_launch.ts` and `.sh`, `stop_delivery/`, `team_lead_registry/`, `engineer_channels/web_page/`.
 
 ## Out of scope — do not penalise
 
-- A second send after a studio stop that lost the last writes
-- A send time on the Settings tab
-- A report for a day on which the studio never ran
+- A sub agent model that a work folder file or a workflow script names
+- A copy of a built-in prompt that falls behind the package later

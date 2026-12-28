@@ -1,58 +1,71 @@
-# Rubric: Slice 10 — Job files survive a machine restart
+# Rubric: Slice 10 — A session file that is a link reads nothing
 
 Feature: openrig-borrowings
-Epic: openrig-borrowings/E1
-Slice goal: Temporary files of each team lead sit on disk in its job folder and survive a studio stop. Each team lead sees only its own. Session files and work folders do this already.
+Epic: openrig-borrowings/E2
+Slice goal: A team lead that replaces its session file with a link gets an error. No text of the target reaches a model, the store, or the page. With `--team-leads local`, this keeps the files of the host out.
 Test command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`
 
-All paths start at `priority-dev/hosts/durable/`. The sandbox tests need Linux and `bwrap`.
+All paths start at `priority-dev/hosts/durable/`. The tests run real programs on Linux.
 
 ## Criteria
 
-### C1 — Each team lead sees only its own temporary files [CRITICAL]
-**Must be true:** Team lead A writes a file at `/tmp`. Team lead B cannot see it at `/tmp` or in the jobs root. A team lead cannot replace its `/tmp` with a link.
+### C1 — A link reads nothing, at each reader [CRITICAL]
+**Must be true:** The session file is a link to a file with a marker. The stop read, the session transcript tool, and the sent-once check each give an error. The sent-once check then sends nothing, and the reply says why. The marker reaches no model request, store file, or page route.
 **Evidence to check:**
-- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- team_lead_launch_sandbox`
-- The test runs the real launch script and tries each act from inside.
+- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- session_read child_reading session_transcript steer_sent_once`
+- Each reader has a link case. The sent-once case counts the lines that the route received. Search the store file and `GET /api/state` for the marker.
 **Scoring:**
-- 1.0 — all acts fail with real `bwrap`
+- 1.0 — all three readers refuse, and the search finds nothing
+- 0.5 — only the read function is tested
+- 0.0 — the marker appears anywhere
+
+### C2 — A pipe and a swap read nothing [CRITICAL]
+**Must be true:** A named pipe gives an error and the call returns. A file that is swapped for a link during the read never gives the target text.
+**Evidence to check:**
+- Run the `session_read` tests. One swaps the file in a loop while the host reads.
+- The pipe test has a time limit.
+**Scoring:**
+- 1.0 — both attacks fail, tested with real programs
+- 0.5 — the swap is not tried
+- 0.0 — the call hangs, or the target is read
+
+### C3 — `priority read` sees only a copy of the host [CRITICAL]
+**Must be true:** The stop reader opens a copy under `<jobsRoot>/.host/<childId>/`. No sandbox binds that folder. A team lead cannot replace its session folder.
+**Evidence to check:**
+- Run the `stop_reader_launch` test. Read the path that the reader gets.
+- From inside a real team lead sandbox, try to write `.host` and to move the session folder.
+**Scoring:**
+- 1.0 — both attacks fail, and the reader gets the copy
 - 0.5 — proven from the argv only
-- 0.0 — one team lead reads another
+- 0.0 — the reader opens the file of the team lead
 
-### C2 — The files are on disk and come back
-**Must be true:** A file that the team lead writes at `/tmp` is at `<jobsRoot>/<childId>/tmp`. A killed and new launch of the same team lead sees it. A job made before this slice gets the folder.
+### C4 — No other host path reads a session file
+**Must be true:** Each host read of a session file goes through the safe read.
 **Evidence to check:**
-- Run the launch test: write, kill, launch again, read.
+- `grep -rnE '"(cat|head|tail)"' priority-dev/hosts/durable --include=*.ts --exclude=*.test.ts` shows no session file read.
+- A link set before host open makes each startup path report an error and keep running.
 **Scoring:**
-- 1.0 — all three hold
-- 0.5 — the old job case is missing
-- 0.0 — the file is gone
+- 1.0 — no other read, and the host stays up
+- 0.5 — a test helper path or a second reader is left
+- 0.0 — a product path still follows a link
 
-### C3 — The inspector and git sandboxes keep a memory `/tmp`
-**Must be true:** A file that an inspector or a git command writes at `/tmp` reaches no job folder.
+### C5 — A normal session file still works
+**Must be true:** A stop is read once, the transcript tool returns lines, and a sent steer is found. A missing file gives a stated error.
 **Evidence to check:**
-- Run the sandbox argv tests for both launch modes.
+- Run the route, transcript, and sent-once tests, with a local machine and a fake ssh machine.
 **Scoring:**
-- 1.0 — both keep the memory folder
-- 0.5 — one mode is not tested
-- 0.0 — a job folder is bound there
-
-### C4 — The host warns of a path under `/tmp`
-**Must be true:** A `--store` or `--jobs-root` under `/tmp` gives a warning at start. Another path gives none.
-**Evidence to check:**
-- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- web_page_host`
-**Scoring:**
-- 1.0 — both flags warn and a good path does not
-- 0.5 — one flag warns
-- 0.0 — no warning
+- 1.0 — all pass
+- 0.5 — one reader is not exercised
+- 0.0 — a normal read fails
 
 ## Regression check
 
-- All tests that passed before this slice still pass.
-- Files outside this scope stay unchanged, apart from tests and test support: `secret_sharing/team_lead_launch.sh`, `secret_sharing/team_lead_launch.ts`, `engineer_channels/web_page_host.ts`.
+- All tests that passed before this slice still pass. A test that pinned a `cat` command now pins the safe read.
+- A new edge to `stop_delivery/session_read.ts` is in `docs/architecture/contexts/cobuilder-priority/boundary.yaml`.
+- Files outside this scope stay unchanged, apart from tests and test support: `stop_delivery/`, `transcript_lookup/session_transcript_tool.ts`, `steer_delivery/steer_sent_once.ts`.
 
 ## Out of scope — do not penalise
 
-- The proof with a real studio stop (slice 11)
-- Removal of `node_modules` by a studio stop
-- Stale lock files in the job `tmp` folder, and cleanup of old job folders
+- The own session view and a read from a line number (slice 25)
+- Lost steers and missed work (slice 14)
+- A team lead that writes false text in its own session file

@@ -1,26 +1,20 @@
-# Epic Technical Solution Design: E8, lead isolation
+# Epic Technical Solution Design: E8, done check
 
 Feature: openrig-borrowings
 Epic ID: openrig-borrowings/E8
 
 ## Scope and Intent
 
-One team lead cannot reach what belongs to another team lead or to the host. A
-reading of the code found four faults, and each is still there after board slice
-34.
+A job shows met only after the host ran the check of the engineer, and it passed.
+His goal words travel with each stop. A team lead that stays idle for 30 minutes,
+not done and with no open item, gives one item.
 
-| Fault | Where |
-|---|---|
-| Each repo job gets the shared mirror read-write. A hook or a setting there runs in a later job, which holds its secrets | `rpc_team_lead_route.ts`, `withWritable` and `prepareRepo` |
-| `inspect_workspace` binds the `cwd` of a session header that the team lead writes | `workspace_inspection.ts`, `teamLeadFolder`, then `codingHarness.session.workFolder` |
-| The host reads session files with `cat`, outside each sandbox. A team lead can put a link there | `child_reading.ts`, `session_transcript_tool.ts`, `steer_sent_once.ts` |
-| A record saved before the grant rule keeps names that only a model wrote | `team_lead_records.ts`, `adopt` |
+Board E8 makes the orchestrator give the done criteria to a team lead. It does
+not carry his own words with each stop, and no code checks them.
 
-With `--team-leads local`, the team lead machine is the machine of the Durable
-host. So the second and third faults can reach the store, the page token, `.env`,
-and the vault. The model can then read them through a tool result.
-
-This is not the board E8 work, which gives each agent its role prompt.
+Only he writes a check, in a `Goal:` message that he typed. Only the host runs it,
+in a sandbox with no secrets and no model keys. No model decides met. The epic adds
+no retry, no time setting, and no check for a team file.
 
 ## Files Touched
 
@@ -28,112 +22,99 @@ All paths start at `priority-dev/hosts/durable/`.
 
 | Path | Change | Slice |
 |---|---|---|
-| `repo_workspace/repo_mirror.ts`, `repo_git.ts` and tests | Host-only mirror path. One clone for each job | 3 |
-| `secret_sharing/team_lead_launch.ts` | `gitArgv` takes read-only binds. The script has them already | 3 |
-| `stop_delivery/rpc_team_lead_route.ts` | No mirror in a team lead sandbox | 3, 6 |
-| `priority-dev/scenarios/peer-thread.json` | The check reads `.git/config`, because `.git` is now a folder | 3 |
-| `workspace_inspection/`, `stop_delivery/team_lead_route.ts`, `rpc_team_lead_route.ts` | The folder comes from the route | 4 |
-| `coding_harness/coding_harness.ts`, `coding_harness/pi/pi_session.ts`, `harness_contract.test.ts` | Remove `session.workFolder` | 4 |
-| `engineer_channels/web_page_host.ts` | `--team-leads ssh:` also needs `--sandbox` | 4 |
-| `stop_delivery/session_read.ts` (new) | The one read of a session file | 5 |
-| `stop_delivery/child_reading.ts`, `transcript_lookup/session_transcript_tool.ts`, `steer_delivery/steer_sent_once.ts` | Read through it | 5 |
-| `stop_delivery/team_lead_route.ts`, `team_lead_registry/team_lead_records.ts` | Grant mark, `noRestart` | 6 |
-| `team_lead_oversight/oversight_host.ts` | Mark at save, one host input for each reset record | 6 |
+| `done_check/goal_input.ts`, `done_check.ts`, `check_sandbox.ts`, `check_sandbox.sh`, `check_overlay.js` (new) | Goal, check, and run | 27 |
+| `team_lead_oversight/oversight_host.ts`, `team_lead_registry/` | Save goal, check, and result. Run at a done stop | 27 |
+| `stop_delivery/team_lead_data_quote.ts` | Result row and goal row | 27, 28 |
+| `priority-dev/agents/orchestrator.md` (board slice 27) | What the rows mean | 27, 28 |
+| `engineer_channels/web_page_state.ts`, `engineer_channels/web_page/page_view.js`, `conversation_pane.js` | Check line | 27 |
+| `attention_notification/silent_stop.ts` (new) | Silent stop | 29 |
+| `team_lead_board/blocker_threads.ts` | Keep the time of each blocker thread and whether it has a reply. Today it holds the raiser only | 29 |
+| `goal_delivery/held_start.ts` | A held start keeps its goal and check | 27 |
 
 ## Types & Signatures
 
 ```ts
-// repo_workspace/repo_mirror.ts
-export function mirrorPath(reposRoot: string, repo: RepoRef): string; // <reposRoot>/.host/<owner>/<name>.git
-export function cloneJob(git: GitRun, o: { mirror: string; workDir: string; branch: string;
-  defaultBranch: string; url: string }): Promise<void>; // replaces addWorktree
-
-// repo_workspace/repo_git.ts
-repoGitArgv(o: { launch; sessionFile; reposRoot; mirror; args; use: "mirror" | "job" }): string[];
-
-// secret_sharing/team_lead_launch.ts
-gitArgv(o: { vaultDir; names; readOnly: string[]; writable: string[]; workDir; args }): string[];
-
-// stop_delivery/session_read.ts
-export function readSessionFile(ports: ProcessPort, file: string): Promise<string>;
-export function copyForReader(ports: ProcessPort, file: string, hostDir: string): Promise<string>;
-
-// stop_delivery/team_lead_route.ts
-workFolder?(childId: string): string | undefined;
-// TeamLeadRecord gains grantRule?: 1 and noRestart?: string.
-
-// team_lead_registry/team_lead_records.ts
-export type GrantReset = { childId: string; secrets: string[]; repoJob: boolean };
-export function adoptTeamLeads(harness, route, remember): Promise<GrantReset[]>;
+export type Goal = { goal: string; check?: string };
+export function goalOfInput(input: string): Goal | undefined;
+export function goalForStart(inputs: string[], leads: { childId: string; goal?: string; check?: string }[]): Goal | undefined;
+export function checkArgv(o: { nvmDir: string; readOnly: string[]; readWrite: string[]; cwd: string; inner: string[] }): string[];
+export function runDoneCheck(setting: CheckSetting, o: { workDir: string; command: string }): Promise<CheckOutcome & { state: "met" | "not met" }>;
+// TeamLeadRecord gains goal?, check?, baseCommit?, checkResult?, silentReported?
+export function silentLeads(leads: SilentFacts[], withOpenItem: Set<string>, now: number): string[];
 ```
 
-**Clone.** A `mirror` command writes the mirror and may hold the token. A `job`
-command reads the mirror, writes the job work folder, and holds no token.
-`repoGitArgv` checks today that the mirror sits two levels under the repos root,
-so that check learns the `.host` folder. The steps are:
+**Goal.** Only an engineer entry whose body starts with `Goal:` counts. A forwarded
+message is no engineer entry after slice 6. `Check:` counts only at the start of a
+line. Two such lines fail the start. An item answer is no goal input.
 
-1. `git clone --no-hardlinks <mirror> <workDir>`. A hard link would let the team
-   lead change an object of the mirror.
-2. `git fetch <mirror> +refs/remotes/origin/*:refs/remotes/origin/*`. The clone
-   alone holds only the old branch heads of the mirror.
-3. `git remote set-url origin <the GitHub URL>`.
-4. `git checkout -b pl/<childId> origin/<default branch>`.
+**Goal of a job.** A start takes the goal of the `Goal:` message that started its
+turn. A turn about one team lead passes on the goal and check of that team lead.
+Such a turn is its stop, its blocker, or your answer on its item. A turn that
+points to two different goals starts nothing and says why. Each other start gets
+no goal and no check. A held start keeps the goal and check of its turn, and the
+press uses them (`goal_delivery/held_start.ts`, slice 27).
 
-**Old mirrors.** The new path differs, so the host never runs git in a mirror that
-a team lead could write. The old folders stay on disk, unused.
+**A check needs a repo job.** A start with a check and no `repo:` in its task
+starts nothing, and the reply says why.
 
-**Inspector.** The route knows the work folder from the jobs root and the team
-lead id. No file of the team lead names it, and `head` on the session file goes
-away. `--team-leads local` needs `--sandbox` today, and slice 4 adds the same need
-for `ssh:`.
+**Base copy.** For a repo job, the host makes a base clone from its own mirror at
+the start, into `<jobDir>/check/base`, with no token. No sandbox of a team lead
+binds that folder.
 
-**Safe read.** The command is `dd if=<file> iflag=nofollow,nonblock status=none`. A
-test and then a `cat` is not enough, because the team lead can swap the file
-between them. `priority read` reads a copy under `<jobsRoot>/.host/<childId>/`,
-which no sandbox binds. A team lead cannot replace its session folder, because
-the sandbox mounts it. When a read fails, the sent-once check sends nothing, and
-the reply says why. The catch-up then marks no steer lost.
+**Run.** A first sandbox copies the committed work into `<jobDir>/check/copy`. A
+second sandbox puts the test and script files of the base over the copy, then runs
+the command. The script uses `env -i`, so no host variable reaches the run. Work
+that is not committed gives `not met`. The run ends after 10 minutes. Only exit 0
+gives `met`. The page flags each replaced file.
 
-**Page socket.** Board slice 38 puts the web page on a Unix socket that no
-sandbox mounts, so this epic does not plan it. If board slice 38 did not build it,
-tell the engineer before slice 4.
+**Stop path.** The host saves the stop, runs the check for a done Reading, saves the
+result for that leaf, and then admits the stop. After a restart, a result that still
+says running runs again.
 
-**Old records.** A record with no `grantRule` loads with no secret. A record with a
-`writable` folder is an old repo job, and it gets `noRestart`. The host saves the
-changed record. It admits one input with the request id `grant-reset:<childId>`
-that names what it dropped. `restart` throws the `noRestart` text, so a press of
-board slice 36 states it too.
+**Goal row.** `engineerGoal` and `doneCheck` come before `reading:`, as escaped JSON
+on one line. Only `met` means that a job with a check is met.
+
+**Silent stop.** One `question` item with the label "Silent stop" for each stop. No
+item opens while a check runs, or for an ended team lead. A team lead that the host
+did not start in this run gives no item until it runs again. So a studio stop gives
+none. The item names the newest blocker thread that the team lead raised and that
+has no reply (board slice 28). The idle time starts when the turn in progress of
+board slice 37 ends.
 
 ## Slice Decomposition
 
-1. **Slice 3**: the clone.
-2. **Slice 4**: the inspector folder and the sandbox requirement.
-3. **Slice 5**: the safe read. It was slice 6, in epic E1.
-4. **Slice 6**: old records. It was slice 5. It needs slices 1 and 3, and board
-   slice 36, so that a press restart is proved too.
+1. **Slice 27**: goal, check, run, result, and page. It needs slices 8, 14, and 26.
+2. **Slice 28**: the goal row. It needs slice 27 and board slice 27.
+3. **Slice 29**: the silent stop. It needs slices 21, 26, and 27, and board slices
+   28 and 37.
 
 ## Test Plan
 
 | Slice | Test files | What they assert |
 |---|---|---|
-| 3 | `repo_workspace/repo_clone_isolation.test.ts` | Real git and real `bwrap`. A hook and a `core.hooksPath` of job A do not run in job B. No lead argv holds the mirror. A push goes to the GitHub URL |
-| 4 | `workspace_inspection/workspace_inspection_tool.test.ts`, `web_page_host_sandbox.test.ts`, a studio run | A rewritten header changes no bind. A start over ssh with no sandbox fails with the reason |
-| 5 | `stop_delivery/session_read.test.ts` | Real programs. A link, a pipe, and a swap read nothing |
-| 6 | `team_lead_registry/old_records.test.ts` | A seeded old record starts with no name. A press restart does the same. One message, also after a second restart |
+| 27 | `goal_input.test.ts`, `check_sandbox.test.ts`, `done_check.test.ts`, `oversight_host_done_check.test.ts` | Real `bwrap` and git: no parent variable, no vault, changed tests replaced, one run for one leaf |
+| 28 | `team_lead_data_quote.test.ts` | The goal row, forged rows, no grant from a stop |
+| 29 | `silent_stop.test.ts`, `oversight_host_silent_stop.test.ts` | Each exclusion, one item, the blocker thread, no item after a restart |
 
-Existing tests that pin the worktree, the writable mirror, and the `cat` commands
-change. One live run of slice 3 on
-the studio does a repo job with a push. It also tests whether a team lead can read
-the model keys after a restart, through a file that it writes in its agent folder
-or work folder. If it can, the plan gets one more slice.
+Slices 27 and 28 each need one blind pass on the changed prompt, with its
+transcript.
+
+One live run on the studio proves slice 27. A real repo job reads `met`, and a
+failing check reads `not met`. Its record is
+`docs/plans/openrig-borrowings/live/slice-27-record.md`.
 
 ## Risks & Open Questions
 
-- A team lead with the token can push to a branch that a later job checks out. The
-  token reaches every repo that it allows. This epic does not close that.
-- Each job holds a full copy of its repo, and a large repo starts slower.
-- An extension that a team lead writes in its agent folder, or a repo keeps in its
-  work folder, may read the model keys before the board extension. Not tested.
-- A team lead shares the network of the host. After slice 4, no page port is
-  there for it. Its other network reach stays open.
-- A record saved between slice 1 and slice 6 has no mark, so it loses its names.
+- A team lead can still pass a check falsely, because the code under test is its
+  own. A job with no repo can take no check.
+- A goal that changes tests or scripts cannot pass.
+- The network stays open for the run.
+- The done trigger is a model reading. A missed done runs no check.
+- The sleep rule of board slice 37 keeps the studio awake for 2 hours after a
+  stop, which covers one check. A studio stop from outside cuts a check, and it
+  runs again after the start.
+- A studio stop removes each `node_modules` folder. A check that needs one must
+  install it first.
+- With `--team-leads local`, the check runs on the machine of the host, and the
+  network is open. Only the page token protects the web page from it.
+- A team lead that waits on a teammate can give a silent item after 30 minutes.
