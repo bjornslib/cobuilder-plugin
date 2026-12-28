@@ -11,8 +11,8 @@ export const LATER = "later";
 
 export type RepeatingCallModel = {
 	faux: FauxProviderHandle;
-	/** `requests` counts the requests that reach the model. `onRequest` runs before the answer to each, with its number. */
-	state: { requests: number; onRequest?: (request: number) => Promise<void> };
+	/** `requests` counts the requests that reach the model. `onRequest` runs before the answer to each, with its number and the text of the newest message. */
+	state: { requests: number; onRequest?: (request: number, newest: string) => Promise<void> };
 	/** Replace what is left of the script. */
 	play(rounds: (Call | Call[])[]): void;
 };
@@ -29,9 +29,9 @@ export function repeatingCallModel(): RepeatingCallModel {
 		if (options?.signal?.aborted) return fauxAssistantMessage(fauxText("Not sent"));
 		// Counted first: an optional call evaluates no argument when there is no function.
 		const request = ++state.requests;
-		await state.onRequest?.(request);
 		const last = [...context.messages].reverse().find((message) => message.role !== "system");
 		const text = messageText(last);
+		await state.onRequest?.(request, text);
 		if (last?.role === "user" && text.startsWith(LATER)) return fauxAssistantMessage(fauxText(`Heard: ${text}`));
 		const next = script.shift();
 		if (next === undefined) return fauxAssistantMessage(fauxText("Script done"));

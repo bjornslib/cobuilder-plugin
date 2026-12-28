@@ -9,9 +9,14 @@ type Notice = { request_id: string; action: string; thread_id?: string; outcome:
 type Result = { v: 1; ok: true; text: string; pending_outcomes?: Notice[] } | { v: 1; ok: false; reason: string; pending_outcomes?: Notice[] };
 type ToolContext = { ui: { editor(title: string, prefill?: string): Promise<string | undefined> } };
 
-type SessionContext = { mode: string };
-type TurnEnd = { message: { content: { type: string; id?: string; name?: string; arguments?: unknown }[] }; toolResults: { toolCallId: string; isError: boolean }[] };
+type SessionContext = { mode: string; hasPendingMessages(): boolean };
+type TurnEnd = {
+	message: { content: { type: string; id?: string; name?: string; arguments?: unknown }[] };
+	toolResults: { toolCallId: string; isError: boolean }[];
+	context: { pendingMessages: unknown[] };
+};
 type ToolCall = { toolName: string; input: Record<string, unknown> };
+type Block = { block: true; reason: string; terminate?: true };
 type Input = { text: string };
 type RunStart = { systemPromptOptions: { sections: Record<string, string> } };
 type Rewrite = { action: "transform"; text: string } | undefined;
@@ -21,12 +26,14 @@ type Pi = {
 	events: { on(channel: string, handler: (data: unknown) => void): void };
 	registerTool(tool: object): void;
 	registerProvider(name: string, config: { apiKey: string }): void;
+	sendUserMessage(content: string): void;
 	on(event: "session_start", handler: (event: unknown, ctx: SessionContext) => void): void;
 	on(event: "before_agent_start", handler: (event: RunStart, ctx: SessionContext) => void): void;
-	on(event: "tool_call", handler: (event: ToolCall, ctx: SessionContext) => { block: true; reason: string } | undefined): void;
+	on(event: "tool_call", handler: (event: ToolCall, ctx: SessionContext) => Block | undefined): void;
 	on(event: "input", handler: (event: Input, ctx: SessionContext) => Rewrite): void;
-	on(event: "agent_start", handler: () => void): void;
+	on(event: "message_start", handler: (event: { message: { role: string } }) => void): void;
 	on(event: "turn_end", handler: (event: TurnEnd, ctx: { abort(): void }) => void): void;
+	on(event: "agent_settled", handler: (event: unknown, ctx: SessionContext) => void): void;
 };
 
 const BLOCK_END = "</board-data>";
@@ -253,27 +260,64 @@ const callKey = (name: unknown, args: unknown) =>
 		typeof value === "object" && value !== null && !Array.isArray(value) ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b))) : value,
 	);
 
+const REFUSED_NOTE = `The host ended this turn: ${REFUSED_LIMIT} identical tool calls in a row were refused.`;
+
+type Streak = { key: string; count: number };
+
+/** The newest run of identical refused calls, after the calls of one turn. */
+function streakAfter(streak: Streak, { message, toolResults }: TurnEnd): Streak {
+	const failed = new Set(toolResults.flatMap((result) => (result.isError ? [result.toolCallId] : [])));
+	let { key, count } = streak;
+	for (const block of message.content) {
+		if (block.type !== "toolCall") continue;
+		const next = callKey(block.name, block.arguments);
+		count = !failed.has(block.id!) ? 0 : next === key ? count + 1 : 1;
+		key = next;
+	}
+	return { key, count };
+}
+
 /**
- * Ends the turn after 5 identical refused tool calls in a row: a model can repeat such a call without end. `turn_end` sees every
- * result, also of an unknown tool, invalid arguments, and a blocked call, which fire no `tool_result`.
+ * Ends the turn after 5 identical refused tool calls in a row: a model can repeat such a call without end. Each input counts from zero.
+ *
+ * While a message waits, the 5th call is blocked with `terminate`: Pi then ends the turn itself and delivers that message. Else
+ * `turn_end` aborts, which also stops an unknown tool, invalid arguments, and a blocked call: those fire no `tool_call` here. An
+ * abort keeps the queue but answers nothing, so a prompt after the run brings a message to the model: each time one reached the
+ * session after the abort, but only once in a row for one that stays queued. `ctx.hasPendingMessages()` does not count a queued
+ * custom message, so `turn_end` also reads `pendingMessages`.
  */
 function guardRefusedLoop(pi: Pi): void {
-	let last = "";
-	let count = 0;
-	pi.on("agent_start", () => {
-		count = 0;
+	let streak: Streak = { key: "", count: 0 };
+	let terminated = false;
+	let queued = false;
+	let aborted: { delivered: boolean } | undefined;
+	let resumed = false;
+	pi.on("message_start", ({ message }) => {
+		if (message.role !== "user" && message.role !== "custom") return;
+		streak.count = 0;
+		if (aborted) aborted.delivered = true;
+	});
+	pi.on("tool_call", (event, ctx) => {
+		const last = streak.count === REFUSED_LIMIT - 1 && callKey(event.toolName, event.input) === streak.key;
+		if (!last || !(queued || ctx.hasPendingMessages())) return undefined;
+		terminated = true;
+		return { block: true, reason: REFUSED_NOTE, terminate: true };
 	});
 	pi.on("turn_end", (event, ctx) => {
-		const failed = new Set(event.toolResults.flatMap((result) => (result.isError ? [result.toolCallId] : [])));
-		for (const block of event.message.content) {
-			if (block.type !== "toolCall") continue;
-			const key = callKey(block.name, block.arguments);
-			count = !failed.has(block.id!) ? 0 : key === last ? count + 1 : 1;
-			last = key;
+		queued = event.context.pendingMessages.length > 0;
+		streak = streakAfter(streak, event);
+		if (!terminated && streak.count < REFUSED_LIMIT) return;
+		streak.count = 0;
+		if (!terminated) {
+			aborted = { delivered: false };
+			ctx.abort();
 		}
-		if (count < REFUSED_LIMIT) return;
-		count = 0;
-		ctx.abort();
+		terminated = false;
+	});
+	pi.on("agent_settled", (_event, ctx) => {
+		resumed = aborted !== undefined && (aborted.delivered || (!resumed && (queued || ctx.hasPendingMessages())));
+		aborted = undefined;
+		if (resumed) pi.sendUserMessage(`${REFUSED_NOTE} Read the messages that arrived.`);
 	});
 }
 

@@ -36,6 +36,13 @@ export type LeadLoop = {
 	errors: string[];
 	/** One prompt of the lead, with the calls that the model makes in it. Resolves when the turn has ended. */
 	prompt(text: string, calls: Call[]): Promise<void>;
+	/** An input that arrives during a turn, as the host sends it to a running lead. */
+	queue(text: string, behavior: "steer" | "followUp"): Promise<void>;
+	/** Replace what is left of the calls of the model. */
+	play(calls: Call[]): void;
+	/** `run` runs before the model answers each request, with its number and the text of the newest message. */
+	onRequest(run: (request: number, newest: string) => Promise<void>): void;
+	idle(): boolean;
 	/** How many requests reached the model so far. */
 	requests(): number;
 	/** The tool results of the session, in order. */
@@ -71,6 +78,12 @@ export async function openLeadLoop(agentDir: string, mode: ExtensionMode): Promi
 			model.play(calls);
 			await session.prompt(text);
 		},
+		queue: (text, behavior) => session.prompt(text, { streamingBehavior: behavior }),
+		play: (calls) => model.play(calls),
+		onRequest(run) {
+			model.state.onRequest = run;
+		},
+		idle: () => session.isIdle,
 		requests: () => model.state.requests,
 		results: () => session.messages.flatMap((message) => (message.role === "toolResult" ? [{ tool: message.toolName, isError: message.isError }] : [])),
 		async close() {

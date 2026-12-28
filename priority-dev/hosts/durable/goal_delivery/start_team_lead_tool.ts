@@ -3,6 +3,7 @@ import { BACKGROUND_CONTEXT, type Context } from "@earendil-works/chord/context"
 import { type ConversationId, defineDocFamily, defineTool, type Harness } from "@earendil-works/pi-durable";
 import { obj, opt, str } from "@earendil-works/pi-schema";
 import { escapeAttribute, escapeData } from "../stop_delivery/team_lead_data_quote.ts";
+import { REFUSED_DETAILS } from "../team_lead_oversight/refused_call_guard.ts";
 
 /** The document kind of one team lead that the orchestrator started with `start_team_lead`. The goal run log counts these documents. */
 export const TEAM_LEAD_START_KIND = "priority.team_lead_start";
@@ -54,14 +55,16 @@ export function startTeamLeadTool(d: StartTeamLeadDeps) {
 		replay: "unsafe",
 		execute: async (args, api, context) => {
 			let rows: string[];
+			let refused = false;
 			try {
 				const { childId, name, address } = await startOnce(args.task, args.name ?? "", { conversationId: api.conversationId, context });
 				rows = [`<team-lead-data childId="${escapeAttribute(childId)}">`, `started: ${escapeData(childId)}`, `name: ${escapeData(name)}`, `address: ${escapeData(address)}`];
 			} catch (error) {
+				refused = true;
 				rows = ['<team-lead-data childId="">', "started: none", `failure: ${escapeData(error instanceof Error ? error.message : String(error))}`];
 			}
 			const text = [...rows, `task: ${escapeData(args.task)}`, "</team-lead-data>"].join("\n");
-			return { output: [{ type: "text" as const, text }] };
+			return { output: [{ type: "text" as const, text }], ...(refused ? { details: REFUSED_DETAILS } : {}) };
 		},
 	});
 }

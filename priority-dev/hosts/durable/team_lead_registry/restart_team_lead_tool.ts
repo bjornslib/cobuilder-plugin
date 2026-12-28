@@ -2,6 +2,7 @@ import { defineTool } from "@earendil-works/pi-durable";
 import { obj, str } from "@earendil-works/pi-schema";
 import { escapeData } from "../stop_delivery/team_lead_data_quote.ts";
 import type { TeamLeadRoute } from "../stop_delivery/team_lead_route.ts";
+import { REFUSED_DETAILS } from "../team_lead_oversight/refused_call_guard.ts";
 
 export type RestartOutcome = "running" | "started";
 
@@ -42,7 +43,8 @@ export function restartTeamLeadTool(d: RestartTeamLeadDeps) {
 		replay: "unsafe",
 		execute: async (args) => {
 			if (!d.known(args.childId)) throw new Error(`Unknown team lead ${escapeData(args.childId)}`);
-			return { output: [{ type: "text" as const, text: RESULT[await d.restart(args.childId)](args.childId) }] };
+			const outcome = await d.restart(args.childId);
+			return { output: [{ type: "text" as const, text: RESULT[outcome](args.childId) }], ...(outcome === "running" ? { details: REFUSED_DETAILS } : {}) };
 		},
 	});
 }
