@@ -7,7 +7,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { admitHostInput } from "../conversation_host/host_input.ts";
 import { readConversations } from "../conversation_view/conversation_entries.ts";
 import { fakeNotifier } from "../test_support/attention_modules.ts";
-import { fakeRoute, STEERABLE_READ_OUTPUT } from "../test_support/oversight_modules.ts";
+import { fakeRoute, STEERABLE_READ_OUTPUT, toolResultTexts } from "../test_support/oversight_modules.ts";
+import { CORE_POLICY_FILE, editByHand, loadOpenPolicySource, policyWithReply } from "../test_support/policy_source_modules.ts";
 import { fakeProcessPort } from "../test_support/process_port.ts";
 import { type Call, repeatingCallModel, type RepeatingCallModel, times } from "../test_support/repeating_call_model.ts";
 import { SCRIPTED_MODEL } from "../test_support/scripted_model.ts";
@@ -32,7 +33,9 @@ afterEach(async () => {
 	await rm(dir, { recursive: true, force: true });
 });
 
-async function open(options: Pick<OversightHostOptions, "gate"> = {}): Promise<void> {
+type Options = Pick<OversightHostOptions, "gate" | "policy">;
+
+async function open(options: Options = {}): Promise<void> {
 	model = repeatingCallModel();
 	const models = createModels();
 	models.setProvider(model.faux.provider);
@@ -60,7 +63,7 @@ async function settled(before = 0): Promise<number> {
 }
 
 /** The requests that one input with these calls makes. */
-async function requestsOf(calls: Call[], options: Pick<OversightHostOptions, "gate"> = {}): Promise<number> {
+async function requestsOf(calls: Call[], options: Options = {}): Promise<number> {
 	await open(options);
 	model.play(calls);
 	await submit("go");
@@ -91,6 +94,29 @@ describe("what lets a run of the orchestrator go on", () => {
 		["identical successful calls", times(8, boardHelp)],
 	])("%s", async (_what, calls) => {
 		expect(await requestsOf(calls)).toBe(calls.length + 1);
+	});
+});
+
+// The rule orchestrator-reply decides a board post. Neither refusal is an error of the tool.
+describe("a board post that the gate refuses", () => {
+	const post: Call = { name: "board_post", args: { action: "post", channel_name: "findings", text: "Use the new parser." } };
+
+	async function policyOf(verdict: string) {
+		const file = `${storeFile}.policy.json`;
+		editByHand(file, policyWithReply(verdict));
+		return (await loadOpenPolicySource())({ file, defaultFile: CORE_POLICY_FILE, now: () => 1_700_000_000_000, log: () => {} });
+	}
+
+	it.each([["DENY"], ["ASK"]])("5 identical posts under %s end the run", async (verdict) => {
+		expect(await requestsOf(times(12, post), { policy: await policyOf(verdict) })).toBe(5);
+		const results = await toolResultTexts(host.harness, host.orchestratorId);
+		expect(results).toHaveLength(5);
+		for (const result of results) expect(result).toContain("orchestrator-reply");
+	});
+
+	it.each([["DENY"], ["ASK"]])("4 identical posts under %s do not end the run", async (verdict) => {
+		expect(await requestsOf(times(4, post), { policy: await policyOf(verdict) })).toBe(5);
+		expect((await textsOf(host.harness, host.orchestratorId, "assistant")).join("")).toContain("Script done");
 	});
 });
 
