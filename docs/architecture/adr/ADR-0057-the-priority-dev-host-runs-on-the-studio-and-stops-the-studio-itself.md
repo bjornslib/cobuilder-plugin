@@ -85,7 +85,8 @@ The measurement does not show if an idle host holds the studio by itself.
 
 **Place.** The host runs on the studio from the copy of `priority-dev` there. Its
 store, page token, and log sit in one folder of the home folder, outside each
-sandbox. The web page listens on the loopback address, as before.
+sandbox. The web page listens on a Unix socket in that folder, on no TCP port. A
+team lead shares the network of the studio, but no sandbox mounts that folder.
 
 **Team leads.** The host starts a pi-env daemon on the same machine. The daemon
 starts with a clean environment: the home folder, the path, and the locale.
@@ -115,7 +116,9 @@ The guard first ends the host in the normal way. A host that fails or hangs
 writes no beat, so the guard also covers it.
 
 **After a sleep.** The stored records and waiting items stay. An answer to a
-stopped team lead starts that lead again on its session file, then sends.
+stopped team lead starts that lead again on its session file, then sends. The
+launch script copies the packages of the agent template again when a studio stop
+removed them.
 
 ## The team-lead machine
 
@@ -144,8 +147,9 @@ The studio is the first team-lead machine, and no other one is built.
   4 hours can then be billed. The engineer accepts this cost.
 - A program that a dead ssh session left running holds the studio until it ends.
 - The host and the team leads share one machine. The sandbox hides the host
-  files and processes. A team lead can reach the port of the web page, and only
-  the page token stops it.
+  files and processes. The page has no TCP port, so a team lead cannot reach it
+  or take its place. Other services of the studio on the loopback address stay
+  open to a team lead.
 - The guard can stop work of the engineer that it does not see, such as a
   background script with no ssh session, editor, or container.
 - The studio must hold a model key with credit on an active line of `.env`.

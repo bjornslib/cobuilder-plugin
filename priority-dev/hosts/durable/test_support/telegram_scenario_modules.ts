@@ -11,7 +11,7 @@ import { exportOf } from "./host_modules.ts";
  */
 export type TelegramMessage = { chat_id: number; text: string };
 export type FakeTelegram = { baseUrl: string; push(text: string): void; sent(): TelegramMessage[]; stop(): Promise<void> };
-export type StartFakeTelegram = (o?: { userId?: number; chatId?: number }) => Promise<FakeTelegram>;
+export type StartFakeTelegram = (o?: { userId?: number; chatId?: number; port?: number; firstUpdateId?: number }) => Promise<FakeTelegram>;
 
 /** The Telegram part of the host start: the fake's URL, and the user and username that the host admits. */
 export type TelegramHost = { baseUrl: string; userId: number; username: string };

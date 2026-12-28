@@ -36,7 +36,7 @@ forces:
 related_decisions:
   - { type: depends-on, target: ADR-0054 }
   - { type: is-related-to, target: ADR-0053 }
-  - { type: is-related-to, target: ADR-0055 }
+  - { type: is-related-to, target: ADR-0064 }
   - { type: is-related-to, target: ADR-0045 }
 related_concerns: []
 history:
@@ -295,7 +295,7 @@ without a human press. The engineer approved this on 2026-12-22, except for a le
 that waits on him.
 board-steer ALLOW does not depend on the
 orchestrator's answer switch. The switch controls the `orchestrator-reply` rule,
-which covers the `reply` steer of ADR-0055 and the orchestrator's
+which covers the `reply` steer of ADR-0064 and the orchestrator's
 board_post. The dialog id names the seat call in the store. The host, not Durable, uses it to find a stored call. The steer
 key (lead, thread id, last message id) is a different key for a different path.
 The host first sends the wake input or the steer. It then saves the watermark. On

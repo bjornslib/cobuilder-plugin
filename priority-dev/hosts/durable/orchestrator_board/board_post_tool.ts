@@ -7,6 +7,7 @@ import { attentionOnBlocked, type Notifier } from "../attention_notification/att
 import { redactStrings } from "../secret_sharing/secret_redaction.ts";
 import type { GateDecision, OrchestratorState } from "../steer_gate/steer_gate.ts";
 import { givenArgs } from "../team_lead_board/team_lead_board.ts";
+import { REFUSED_DETAILS } from "../team_lead_oversight/refused_call_guard.ts";
 import { type HeldPost, HeldPosts, holdPost } from "./held_post.ts";
 import { claimedByPress } from "./press_held_post.ts";
 import { type BoardPostArgs, runBoardPost } from "./run_board_post.ts";
@@ -76,12 +77,17 @@ const Committed = defineDoc<{ posted: boolean; held?: boolean }>({
 });
 
 const said = (value: string) => ({ output: [{ type: "text" as const, text: value }] });
+/** A result that posts nothing and lets no retry post: the refused call guard counts it. */
+const refused = (value: string) => ({ ...said(value), details: REFUSED_DETAILS });
 
 const ON_BOARD = "Board post outcome: the engineer allowed this post. Do not post it again.";
 const CLOSED = "Board post outcome: denied. The held post was closed with nothing posted, and it stays closed. Do not try again.";
 
 /** A held post that this call must not post: the engineer already decided it. The message is the tool result. */
 class Decided extends Error {}
+
+/** The result of a call whose held post the engineer decided. */
+const decided = (outcome: string) => (outcome === ON_BOARD ? said(outcome) : refused(outcome));
 
 /** The held post with the action hash of a call, and the number of its open item. */
 type Earlier = { post: Readonly<HeldPost>; number: number | undefined } | undefined;
@@ -143,19 +149,19 @@ export function boardPostTool(d: BoardPostDeps) {
 			const decision = d.gate(args);
 			const earlier = await earlierHold(d.harness(), decision.actionHash);
 			// A rerun of a call whose held post the engineer decided meanwhile: the decision stands, whatever the gate says now.
-			if (heldByThisTask && earlier && earlier.post.state !== "held") return said(earlier.post.state === "posted" ? ON_BOARD : CLOSED);
+			if (heldByThisTask && earlier && earlier.post.state !== "held") return decided(earlier.post.state === "posted" ? ON_BOARD : CLOSED);
 			if (decision.verdict === "ALLOW") {
 				try {
 					return await runBoardPost(d.board.tool, args, marking(api, earlier, heldByThisTask), context);
 				} catch (error) {
-					if (error instanceof Decided) return said(error.message);
+					if (error instanceof Decided) return decided(error.message);
 					throw error;
 				}
 			}
-			if (decision.verdict === "DENY") return said(`Board post outcome: denied by the rule ${decision.ruleId}. Nothing was posted.`);
+			if (decision.verdict === "DENY") return refused(`Board post outcome: denied by the rule ${decision.ruleId}. Nothing was posted.`);
 			const held = await hold(d, decision, args, api.taskId);
-			if (held !== "held") return said(held === "posted" ? ON_BOARD : CLOSED);
-			return said(`Board post outcome: held by the rule ${decision.ruleId}. Nothing was posted, and an attention item is open for the engineer. Do not try again.`);
+			if (held !== "held") return decided(held === "posted" ? ON_BOARD : CLOSED);
+			return refused(`Board post outcome: held by the rule ${decision.ruleId}. Nothing was posted, and an attention item is open for the engineer. Do not try again.`);
 		},
 	});
 }

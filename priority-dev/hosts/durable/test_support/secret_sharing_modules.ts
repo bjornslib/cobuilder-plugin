@@ -5,6 +5,8 @@ import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { Models } from "@earendil-works/pi-ai/models";
 import { expect } from "vitest";
 import type { ProcessPort } from "../../../core/host_ports.ts";
+import type { CodingHarnessAdapter } from "../coding_harness/coding_harness.ts";
+import { piHarness } from "../coding_harness/pi/pi_harness.ts";
 import { exportOf } from "./host_modules.ts";
 import { fakeNotifier } from "./attention_modules.ts";
 import { GOAL_INTRO } from "./goal_model.ts";
@@ -69,7 +71,10 @@ export type TeamLeadArgv = (o: LaunchOptions & { names: string[]; sessionFile: s
 export const loadCreateRedactor = () => exportOf<CreateRedactor>("../secret_sharing/secret_redaction.ts", "createRedactor");
 export const loadSecretNames = () => exportOf<SecretNames>("../secret_sharing/secret_vault.ts", "secretNames");
 export const loadReadVaultSecrets = () => exportOf<ReadVaultSecrets>("../secret_sharing/secret_vault.ts", "readVaultSecrets");
-export const loadTeamLeadArgv = () => exportOf<TeamLeadArgv>("../secret_sharing/team_lead_launch.ts", "teamLeadArgv");
+export const loadTeamLeadArgv = async (): Promise<TeamLeadArgv> => {
+	const real = await exportOf<(o: Parameters<TeamLeadArgv>[0] & { codingHarness: CodingHarnessAdapter }) => string[]>("../secret_sharing/team_lead_launch.ts", "teamLeadArgv");
+	return (o) => real({ codingHarness: piHarness, ...o });
+};
 
 export const VAULT_DIR = "/home/lightning/vault";
 export const TOKEN_NAME = "API_TOKEN";

@@ -1,16 +1,11 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fakeEnv, opened, resetOpened, type FakeRpcProcess } from "../../../probes/remote_coding/test_support/fake_open_process.ts";
+import { beforeEach, describe, expect, it } from "vitest";
+import { fakeOpenProcess, opened, resetOpened, type FakeRpcProcess } from "../../../probes/remote_coding/test_support/fake_open_process.ts";
+import { fakeTeamLeadMachine } from "../test_support/fake_team_lead_machine.ts";
 import { loadCreateRpcTeamLeadRoute } from "../test_support/stop_delivery_modules.ts";
 import type { BridgeResult, TeamLeadBoard } from "../team_lead_board/team_lead_board_contract.ts";
 import type { TeamLeadRoute } from "./team_lead_route.ts";
 
-// Slice 10: a team lead process is answered over its pipe. pi-env `openProcess` is a fake: no program starts.
-vi.mock("@earendil-works/pi-env", async (importOriginal) => {
-	const actual = await importOriginal<typeof import("@earendil-works/pi-env")>();
-	const { fakeOpenProcess } = await import("../../../probes/remote_coding/test_support/fake_open_process.ts");
-	return { ...actual, openProcess: fakeOpenProcess };
-});
-
+// Slice 10: a team lead process is answered over its pipe. The machine's `open` is a fake: no program starts.
 beforeEach(() => {
 	resetOpened();
 });
@@ -45,8 +40,7 @@ function fakeBoard(answer: (dialogId: string) => BridgeResult | Promise<BridgeRe
 
 async function makeRoute(board?: TeamLeadBoard) {
 	const createRpcTeamLeadRoute = await loadCreateRpcTeamLeadRoute();
-	const { env } = fakeEnv("/work/box");
-	const route = createRpcTeamLeadRoute({ env, sessionDir: "/tmp/priority-dev/sessions", leafId: async () => "leaf-1" }) as TeamLeadRoute;
+	const route = createRpcTeamLeadRoute({ machine: fakeTeamLeadMachine("/work/box", {}, fakeOpenProcess), sessionDir: "/tmp/priority-dev/sessions" }) as TeamLeadRoute;
 	if (board !== undefined) {
 		expect(typeof route.onBoard, "the route takes the board").toBe("function");
 		route.onBoard?.(board);

@@ -1,5 +1,5 @@
 // Send and Edit (IxD 4.1, 5.2). Send submits the draft as the person. Edit puts it in the prompt box.
-// Both record what they did on the mark and clear the selection. Nothing reaches the session without one of them (ADR-0051).
+// Both record what they did on the mark and clear the selection. Nothing reaches the session without one of them (ADR-0063).
 import type { ExtensionAPI, ExtensionContext } from '@earendil-works/pi-coding-agent'
 import { markAfter } from '../core/cards_generation/act_state'
 import { draftOf } from '../core/cards_generation/draft_text'

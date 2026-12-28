@@ -21,7 +21,7 @@ describe("seat_post_run", () => {
 	it("gives the record its output: thread ids, unread count, seat addresses, and call times", async () => {
 		const output = await runOnTempStore();
 
-		// The thread ids of Board 0.13 against the steer pattern of ADR-0055.
+		// The thread ids of Board 0.13 against the steer pattern of ADR-0064.
 		expect(output.threadIds.length).toBeGreaterThan(0);
 		for (const id of output.threadIds) expect(id).toMatch(THREAD_ID);
 

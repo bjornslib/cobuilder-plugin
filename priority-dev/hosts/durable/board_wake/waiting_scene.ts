@@ -56,7 +56,9 @@ export async function startWaitingHost(storeFile: string, clock: TestClock, opti
 	};
 
 	const steers: Steer[] = [];
-	const route = { answer: "queued" as "queued" | "refused" };
+	// A lead in `stopped` has no process: a steer to it is refused until `restart` starts it.
+	// "fails": the steer of the route throws.
+	const route = { answer: "queued" as "queued" | "refused" | "fails", stopped: new Set<string>(), restarts: [] as string[], restartFails: false };
 	let started = 0;
 	let onStop: ((stop: { childId: string; leafId: string }) => Promise<void>) | undefined;
 	const host = await startWakeHost(storeFile, clock, {
@@ -70,8 +72,16 @@ export async function startWaitingHost(storeFile: string, clock: TestClock, opti
 			},
 			onStop: (handler) => void (onStop = handler),
 			async steer(childId, text) {
+				if (route.stopped.has(childId)) return "refused";
 				steers.push({ childId, text });
+				if (route.answer === "fails") throw new Error("fake: the steer did not reach the team lead");
 				return route.answer;
+			},
+			running: (childId) => !route.stopped.has(childId),
+			async restart(childId) {
+				route.restarts.push(childId);
+				if (route.restartFails) throw new Error("fake: the team lead did not start");
+				route.stopped.delete(childId);
 			},
 		},
 	});

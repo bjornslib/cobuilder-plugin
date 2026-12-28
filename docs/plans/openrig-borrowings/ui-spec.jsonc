@@ -1,0 +1,2339 @@
+// ui-spec.jsonc for openrig-borrowings: the new parts of the priority.dev web page.
+// Version 1.1 adds the Board tab, the board post and grant items, and the grant names. The grant item has no mockup.
+// Version 1.2 starts from the end state of board E8 and E9. No component changes. Section 7.2 of the interaction
+// design adds the cases of a studio stop.
+// Version 1.3 applies the decisions of 2026-12-27: the Settings tab edits one config file and shows the source of each
+// value, and the page is served on a Unix socket behind an ssh forward. The mockup does not show the source lines.
+// Source: the five mockups in ./mockups/. The engineer accepted web-settings.html.
+// Interaction design: interaction-design.md. The "interactions" block and "components[].interaction.states" carry it.
+// Each component is plain DOM in engineer_channels/web_page. "existing" extends a current component. "custom" is new.
+// Colours name variables of page_style.css. No literal colour value appears.
+{
+  "metadata": {
+    "name": "PriorityDevPageBorrowings",
+    "description": "New parts of the priority.dev web page for epics E0 to E7.",
+    "route": "/",
+    "version": "1.3",
+    "transport": "A Unix socket of the host with team leads on its machine. An ssh forward gives the browser a local port.",
+    "source": {
+      "tool": "HtmlMockup",
+      "hasHtmlCss": true,
+      "codeFile": "docs/plans/openrig-borrowings/mockups/",
+      "noMockup": ["grant item"],
+      "mockups": [
+        "web-settings.html",
+        "items.html",
+        "day-report.html",
+        "team-lead.html",
+        "team-file-card.html"
+      ],
+      "approved": "web-settings.html only"
+    },
+    "research": {
+      "step2": "local only",
+      "reason": "The page is plain DOM and CSS in engineer_channels/web_page. No component library is installed, so no library lookup applies."
+    }
+  },
+  "layout": {
+    "type": "page",
+    "structure": {
+      "container": "body grid: header 40px, banner, main",
+      "content": "main grid 250px 1fr 340px",
+      "grid": "day report grid 250px 1fr, conversations grid 280px 1fr"
+    },
+    "responsive": {
+      "sm": "No phone layout in this plan. Each new form, card, dialog, and report wraps inside 390 px of its own width.",
+      "md": "Under 1100 px: 190px 1fr 250px, as today.",
+      "lg": "1100 px and over: 250px 1fr 340px.",
+      "xl": "The centre grows."
+    }
+  },
+  "sections": [
+    {
+      "id": "header",
+      "description": "The current header, with its Board tab, and two more tabs",
+      "layout": "flex flex-wrap items-center gap, min height 40 px",
+      "components": [
+        "ViewTabs"
+      ]
+    },
+    {
+      "id": "items",
+      "description": "Top pane of the Work view: open items, other team leads, closed items",
+      "layout": "the .digest scroll region",
+      "components": [
+        "ItemCard",
+        "ItemAction",
+        "ClosedItems"
+      ]
+    },
+    {
+      "id": "team-leads",
+      "description": "Left column of the Work view",
+      "layout": "the .col scroll region",
+      "components": [
+        "TeamLeadRow",
+        "OpenSessionLink"
+      ]
+    },
+    {
+      "id": "day-report",
+      "description": "Day list and report",
+      "layout": "grid 250px 1fr",
+      "components": [
+        "DayButton",
+        "ReportBody",
+        "RecordLink"
+      ]
+    },
+    {
+      "id": "own-session",
+      "description": "Main region of the Conversations view for a team lead",
+      "layout": "#conv-body column, entries scroll",
+      "components": [
+        "SourceSwitch",
+        "SessionEntries"
+      ]
+    },
+    {
+      "id": "team-file",
+      "description": "Entry button and modal card",
+      "layout": "dialog over the Work view",
+      "components": [
+        "TeamFileButton",
+        "TeamFileDialog",
+        "StartJobButton"
+      ]
+    },
+    {
+      "id": "settings",
+      "description": "Form column and Changes column",
+      "layout": "grid 1fr 300px, one column under 720 px",
+      "components": [
+        "ModelField",
+        "RepoList",
+        "SaveSettings"
+      ]
+    }
+  ],
+  "components": [
+    {
+      "name": "ViewTabs",
+      "description": "The five tabs: Work, Conversations, Board, Day report, Settings.",
+      "instances": 5,
+      "source": "existing",
+      "props": {
+        "current": "'Work' | 'Conversations' | 'Board' | 'Day report' | 'Settings'"
+      },
+      "structure": {
+        "container": "header nav",
+        "control": "button[aria-pressed]"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "treatment": "Border --border.",
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "treatment": "Border turns --accent. Pointer cursor.",
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "treatment": "2 px ring in --ring, 2 px offset.",
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "treatment": "The browser press style only.",
+            "timerArming": null
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "treatment": "Border and text --accent. aria-pressed is true.",
+            "timerArming": null
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "applicable": false,
+            "reason": "A tab is always usable, also with the host down.",
+            "timerArming": null
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "applicable": false,
+            "reason": "The view shows its own loading state.",
+            "timerArming": null
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "applicable": false,
+            "reason": "The view shows its own error.",
+            "timerArming": null
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "applicable": false,
+            "reason": "A tab always has its label.",
+            "timerArming": null
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "applicable": false,
+            "reason": "A tab has no temporary change.",
+            "timerArming": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "ItemCard",
+      "description": "One open item of kind gate, question, process exit, board post, or grant.",
+      "instances": 4,
+      "source": "existing",
+      "props": {
+        "item": "OpenItem",
+        "kind": "'gate' | 'question' | 'process-exit' | 'board-post' | 'grant'",
+        "label": "'Silent stop' | null",
+        "number": "number",
+        "level": "'N0' | 'N1' | 'N2'",
+        "childId": "string | null",
+        "grant": "{ task, secrets: { name, namedBefore }[], repo } | null"
+      },
+      "structure": {
+        "container": "article.item (add .error for DENY and process exit)",
+        "header": ".head with .kind and .chip",
+        "data": ".data for quoted model or team lead text",
+        "grantNames": "ul.grant aria-label='Names that Allow gives', for a grant item only",
+        "actions": ".acts"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "treatment": "Border --status-warn. Kind, number, and level at the left, time at the right. Then the text and the actions. A DENY and a process exit use --status-error. A grant item adds its names and repo above the actions.",
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "applicable": false,
+            "reason": "The card is not a control. Its buttons are.",
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "applicable": false,
+            "reason": "Focus lands on the buttons inside the card.",
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "applicable": false,
+            "reason": "The card is not a control.",
+            "timerArming": null
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "treatment": "An open answer box. The box replaces the actions.",
+            "timerArming": null
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "treatment": "The host is down. Each button in the card is inert at half opacity.",
+            "timerArming": null
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "treatment": "A press or a send runs. The buttons are inert and the sent button reads \"Sending…\".",
+            "timerArming": {
+              "starts": "when the person presses a button",
+              "resets": "when the host answers, or --hold-send-timeout ends"
+            }
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "treatment": "Red line: \"Not sent. Try again.\" The typed text stays.",
+            "timerArming": null
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "applicable": false,
+            "reason": "An item with no text is not opened by the host.",
+            "timerArming": null
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "treatment": "A stale Allow of a gate item: \"The Reading changed, so nothing was sent.\" Only Answer and Dismiss stay. A failed Allow of a grant item shows the cause, and the actions stay.",
+            "timerArming": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "ItemAction",
+      "description": "Answer, Allow, Deny, Dismiss, and Send on an item. A gate, board post, or grant item offers Answer, Allow, and Deny. A question and a process exit offer Answer and Dismiss.",
+      "instances": 3,
+      "source": "existing",
+      "props": {
+        "action": "'answer' | 'allow' | 'deny' | 'dismiss' | 'send'"
+      },
+      "structure": {
+        "control": ".acts button, .answer button"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "treatment": "Border --border.",
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "treatment": "Border turns --accent. Pointer cursor.",
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "treatment": "2 px ring in --ring, 2 px offset.",
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "treatment": "The browser press style only.",
+            "timerArming": null
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "applicable": false,
+            "reason": "The control holds no choice.",
+            "timerArming": null
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "treatment": "The host is down. Send is also inert while the box is blank.",
+            "timerArming": null
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "treatment": "The label reads \"Sending…\".",
+            "timerArming": {
+              "starts": "when the person presses Send, Allow, Deny, or Dismiss",
+              "resets": "when the host answers, or --hold-send-timeout ends"
+            }
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "applicable": false,
+            "reason": "The item card shows the error.",
+            "timerArming": null
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "applicable": false,
+            "reason": "Each button has a label.",
+            "timerArming": null
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "applicable": false,
+            "reason": "The item card holds the stale note.",
+            "timerArming": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "ClosedItems",
+      "description": "The disclosure \"Closed items (n)\" and its rows.",
+      "instances": 1,
+      "source": "custom",
+      "props": {
+        "records": "ClosedItemRecord[]",
+        "open": "boolean"
+      },
+      "structure": {
+        "container": "details",
+        "label": "summary",
+        "list": "ul.closed",
+        "row": "li with .why, .what, .at, .said"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "treatment": "Closed. One line with a triangle, the label, and the count.",
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "treatment": "Label turns --foreground.",
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "treatment": "2 px ring in --ring, 2 px offset.",
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "treatment": "The browser press style only.",
+            "timerArming": null
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "treatment": "Open. Each row shows the reason, number, text, answer, and time. Newest first.",
+            "timerArming": null
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "applicable": false,
+            "reason": "The list is readable with the host down, from the last read.",
+            "timerArming": null
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "treatment": "One skeleton line under the label.",
+            "timerArming": {
+              "starts": "when the person opens the list",
+              "resets": "when the rows arrive, or --hold-send-timeout ends"
+            }
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "treatment": "\"The closed items did not load.\" and a Retry button.",
+            "timerArming": null
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "treatment": "\"No item is closed yet.\"",
+            "timerArming": null
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "applicable": false,
+            "reason": "A new row appears with no animation.",
+            "timerArming": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "DayButton",
+      "description": "One day in the left list of the Day report view.",
+      "instances": 7,
+      "source": "custom",
+      "props": {
+        "date": "string"
+      },
+      "structure": {
+        "container": "nav.days",
+        "control": "button[aria-current]"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "treatment": "Day name and date. Under it \"so far today\", \"sent 07:00\", or \"not sent\".",
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "treatment": "Border turns --accent. Pointer cursor.",
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "treatment": "2 px ring in --ring, 2 px offset.",
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "treatment": "The browser press style only.",
+            "timerArming": null
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "treatment": "Border --accent, surface --surface-selected, aria-current true. Today is selected first.",
+            "timerArming": null
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "applicable": false,
+            "reason": "A day is always selectable.",
+            "timerArming": null
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "applicable": false,
+            "reason": "The report body shows the load.",
+            "timerArming": null
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "applicable": false,
+            "reason": "The report body shows the error.",
+            "timerArming": null
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "treatment": "A day with no report is selectable. The body says so.",
+            "timerArming": null
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "applicable": false,
+            "reason": "The list has no temporary change.",
+            "timerArming": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "ReportBody",
+      "description": "The report of one day, built by code.",
+      "instances": 1,
+      "source": "custom",
+      "props": {
+        "report": "DayReport",
+        "unreadSources": "{ source: string; cause: string }[]"
+      },
+      "structure": {
+        "container": ".report",
+        "fault": ".fail",
+        "summary": ".summary",
+        "section": "section > h2 + ul.lines"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": false,
+            "treatment": "Title, time span, delivery line, summary, then seven sections with a count in each heading: Waits for you, Sent without you, Held back, Reported done (not checked), Your decisions, Still open, What ran.",
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "applicable": false,
+            "reason": "The element holds text only.",
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "treatment": "2 px ring in --ring, 2 px offset. The body is a keyboard scroll region.",
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "applicable": false,
+            "reason": "The element holds text only.",
+            "timerArming": null
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "applicable": false,
+            "reason": "The element holds text only.",
+            "timerArming": null
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "applicable": false,
+            "reason": "The element holds text only.",
+            "timerArming": null
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": true,
+            "treatment": "Title and skeleton lines.",
+            "timerArming": {
+              "starts": "when the person selects a day or presses Read again",
+              "resets": "when the report arrives, or --hold-send-timeout ends"
+            }
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "treatment": "\"The report did not load.\" and a Retry button. No counts show.",
+            "timerArming": null
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "treatment": "A quiet day: \"A quiet day. All sources were read.\" Each section says what did not happen.",
+            "timerArming": null
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "treatment": "A partial read: a red block first, \"n sources could not be read.\", with each source and its cause.",
+            "timerArming": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "RecordLink",
+      "description": "The link from a report line or a session entry to its record.",
+      "instances": 10,
+      "source": "existing",
+      "props": {
+        "href": "string",
+        "label": "string"
+      },
+      "structure": {
+        "control": "a.rec, .entry .head a"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "treatment": "Underlined text in --accent.",
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "treatment": "Pointer cursor.",
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "treatment": "2 px ring in --ring, 2 px offset.",
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "treatment": "The browser press style only.",
+            "timerArming": null
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "applicable": false,
+            "reason": "The control holds no choice.",
+            "timerArming": null
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "applicable": false,
+            "reason": "A line with no record shows no link.",
+            "timerArming": null
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "applicable": false,
+            "reason": "The target view shows its load.",
+            "timerArming": null
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "treatment": "The target is gone: the target view says \"This record did not load.\"",
+            "timerArming": null
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "applicable": false,
+            "reason": "A link always has a label.",
+            "timerArming": null
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "applicable": false,
+            "reason": "A link has no temporary change.",
+            "timerArming": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "TeamLeadRow",
+      "description": "One team lead: name, needs you badge, state with age, one line, context, cost, and check.",
+      "instances": 6,
+      "source": "existing",
+      "props": {
+        "id": "string",
+        "state": "'working' | 'stopped' | 'done' | 'lost link' | 'unknown'",
+        "age": "string",
+        "oneLine": "string",
+        "contextPercent": "number | null",
+        "cost": "number | null",
+        "checkResult": "'not run' | 'running' | 'met' | 'not met' | null",
+        "testFilesChanged": "boolean",
+        "openItems": "number"
+      },
+      "structure": {
+        "control": "button.lead.row",
+        "name": ".t",
+        "state": ".state",
+        "line": ".line",
+        "facts": ".facts with .meter",
+        "check": ".check"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "treatment": "Line 1: name and, with open items, \"n need you\". Line 2: state with age. Line 3: one line of text, at most 2 rows. Line 4: context bar and cost. Line 5: check.",
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "treatment": "Border turns --accent. Pointer cursor.",
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "treatment": "2 px ring in --ring, 2 px offset.",
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "treatment": "The browser press style only.",
+            "timerArming": null
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "treatment": "Border --accent, surface --surface-selected, aria-current true.",
+            "timerArming": null
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "applicable": false,
+            "reason": "A team lead can always be viewed.",
+            "timerArming": null
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "treatment": "Two skeleton rows before the first state read.",
+            "timerArming": {
+              "starts": "when the page loads",
+              "resets": "when the first state read ends"
+            }
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "treatment": "State \"lost link since HH:MM\" in --status-error.",
+            "timerArming": null
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "treatment": "State \"unknown\" in italic. \"No stop was read yet.\" \"context unknown\" and \"cost unknown\".",
+            "timerArming": null
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "applicable": false,
+            "reason": "A new state replaces the old one at the next read, with no flash.",
+            "timerArming": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "OpenSessionLink",
+      "description": "\"Open the session of <id>\", under the selected row.",
+      "instances": 1,
+      "source": "custom",
+      "props": {
+        "childId": "string"
+      },
+      "structure": {
+        "control": "button.open-session"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "treatment": "Full column width.",
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "treatment": "Border turns --accent. Pointer cursor.",
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "treatment": "2 px ring in --ring, 2 px offset.",
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "treatment": "The browser press style only.",
+            "timerArming": null
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "applicable": false,
+            "reason": "The control holds no choice.",
+            "timerArming": null
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "applicable": false,
+            "reason": "It exists only with a selected team lead.",
+            "timerArming": null
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "applicable": false,
+            "reason": "The Conversations view shows its load.",
+            "timerArming": null
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "applicable": false,
+            "reason": "The Conversations view shows the error.",
+            "timerArming": null
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "applicable": false,
+            "reason": "It has a label.",
+            "timerArming": null
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "applicable": false,
+            "reason": "It has no temporary change.",
+            "timerArming": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "SourceSwitch",
+      "description": "\"Own session\" or \"Orchestrator entries\" for a team lead conversation.",
+      "instances": 2,
+      "source": "custom",
+      "props": {
+        "source": "'own' | 'orchestrator'"
+      },
+      "structure": {
+        "container": ".group[role=group]",
+        "control": "button[aria-pressed]"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": false,
+            "treatment": "The choice that is not current: border --border.",
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "treatment": "Border turns --accent. Pointer cursor.",
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "treatment": "2 px ring in --ring, 2 px offset.",
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "treatment": "The browser press style only.",
+            "timerArming": null
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": true,
+            "treatment": "Current choice: border and text --accent, aria-pressed true. \"Own session\" is current first.",
+            "timerArming": null
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "applicable": false,
+            "reason": "Both sources are always selectable.",
+            "timerArming": null
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "applicable": false,
+            "reason": "The entries show the load.",
+            "timerArming": null
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "applicable": false,
+            "reason": "The entries show the error.",
+            "timerArming": null
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "applicable": false,
+            "reason": "Each choice has a label.",
+            "timerArming": null
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "applicable": false,
+            "reason": "It has no temporary change.",
+            "timerArming": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "SessionEntries",
+      "description": "The entries of the own session of a team lead, redacted, as data.",
+      "instances": 1,
+      "source": "existing",
+      "props": {
+        "entries": "ConversationEntry[]",
+        "marked": "number | null"
+      },
+      "structure": {
+        "container": "#conv-entries",
+        "row": ".entry with .head and .text"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": false,
+            "treatment": "Each entry: kind, tool, time, number link, then the text. A redacted value shows as [secret:NAME].",
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "applicable": false,
+            "reason": "The element holds text only.",
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "treatment": "2 px ring in --ring, 2 px offset. The list is a keyboard scroll region.",
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "applicable": false,
+            "reason": "The element holds text only.",
+            "timerArming": null
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "treatment": "The entry that a link named: left rule --accent, aria-current true.",
+            "timerArming": null
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "applicable": false,
+            "reason": "The element holds text only.",
+            "timerArming": null
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": true,
+            "treatment": "Skeleton lines.",
+            "timerArming": {
+              "starts": "when the person opens the conversation or changes the source",
+              "resets": "when the entries arrive, or --hold-send-timeout ends"
+            }
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "treatment": "\"The session file could not be read.\" and the cause. Orchestrator entries stay available.",
+            "timerArming": null
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "treatment": "\"No entries to show.\"",
+            "timerArming": null
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "treatment": "A new entry is added at the end. The scroll position holds unless it is at the end.",
+            "timerArming": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "TeamFileButton",
+      "description": "\"Start from a team file…\" at the top of the team lead column.",
+      "instances": 1,
+      "source": "custom",
+      "props": {
+        "disabled": "boolean"
+      },
+      "structure": {
+        "control": "button.wide, plus a hidden input[type=file][accept='.json']"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "treatment": "Full column width.",
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "treatment": "Border turns --accent. Pointer cursor.",
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "treatment": "2 px ring in --ring, 2 px offset.",
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "treatment": "The browser press style only.",
+            "timerArming": null
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "applicable": false,
+            "reason": "The control holds no choice.",
+            "timerArming": null
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "treatment": "The host is down.",
+            "timerArming": null
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "treatment": "Reads \"Reading the file\". Inert.",
+            "timerArming": {
+              "starts": "when the person picks a file",
+              "resets": "when the host returns a card or a fault, or --hold-send-timeout ends"
+            }
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "applicable": false,
+            "reason": "The dialog shows the load error.",
+            "timerArming": null
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "applicable": false,
+            "reason": "It has a label.",
+            "timerArming": null
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "applicable": false,
+            "reason": "It has no temporary change.",
+            "timerArming": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "TeamFileDialog",
+      "description": "The card of one team file in a modal dialog.",
+      "instances": 1,
+      "source": "custom",
+      "props": {
+        "card": "TeamCard | null",
+        "fault": "string | null",
+        "startedChildId": "string | null"
+      },
+      "structure": {
+        "container": "dialog.card",
+        "title": ".bar h1[tabindex=-1]",
+        "body": ".body",
+        "grants": "ul.grants",
+        "goal": ".goal",
+        "hash": ".hash",
+        "fault": ".error[role=alert]"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "treatment": "Absent. After a good load: description, \"This job gets\", the whole goal, file name and hash, then Start this job.",
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "applicable": false,
+            "reason": "The dialog is not a control.",
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "treatment": "Focus starts on the title, never on Start this job.",
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "applicable": false,
+            "reason": "The dialog is not a control.",
+            "timerArming": null
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "applicable": false,
+            "reason": "The control holds no choice.",
+            "timerArming": null
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "applicable": false,
+            "reason": "The buttons hold the inert state.",
+            "timerArming": null
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "treatment": "The card stays. Start this job reads \"Starting…\".",
+            "timerArming": {
+              "starts": "when the person presses Start this job",
+              "resets": "when the host answers, or --hold-send-timeout ends"
+            }
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "treatment": "Load fault: \"The file did not load.\" with the exact reason. Start fault: \"The job did not start.\" with the reason.",
+            "timerArming": null
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "treatment": "A file with no repo and no secret: the list shows the model only, or \"Nothing besides the goal.\"",
+            "timerArming": null
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "treatment": "\"Job started. The team lead <id> is working.\" It stays until the person closes it.",
+            "timerArming": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "StartJobButton",
+      "description": "\"Start this job\", after the goal, in the scroll flow of the card.",
+      "instances": 1,
+      "source": "custom",
+      "props": {
+        "hash": "string"
+      },
+      "structure": {
+        "control": ".go button.primary"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "treatment": "Border and text --accent.",
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "treatment": "Surface --surface-selected.",
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "treatment": "2 px ring in --ring, 2 px offset.",
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "treatment": "The browser press style only.",
+            "timerArming": null
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "applicable": false,
+            "reason": "The control holds no choice.",
+            "timerArming": null
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "treatment": "The host is down.",
+            "timerArming": null
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "treatment": "Reads \"Starting…\". Inert, so one card starts one job.",
+            "timerArming": {
+              "starts": "when the person presses it",
+              "resets": "when the host answers, or --hold-send-timeout ends"
+            }
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "applicable": false,
+            "reason": "The dialog shows the fault.",
+            "timerArming": null
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "applicable": false,
+            "reason": "It has a label.",
+            "timerArming": null
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "applicable": false,
+            "reason": "The dialog shows the result.",
+            "timerArming": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "ModelField",
+      "description": "The model name for the orchestrator, team leads, or sub agents.",
+      "instances": 3,
+      "source": "custom",
+      "props": {
+        "role": "'orchestrator' | 'teamLead' | 'subAgent'",
+        "value": "string",
+        "inUse": "string",
+        "source": "'config' | 'flag' | 'variable' | 'env file' | 'default'",
+        "fault": "string | null"
+      },
+      "structure": {
+        "container": "label.field",
+        "control": "input",
+        "help": "small (add .error for a fault)",
+        "source": "small, names the value in use and its source"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "treatment": "The value of the config file, or blank. A source line names the value in use and its source. A help line states when a change applies.",
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "treatment": "Border lifts.",
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "treatment": "2 px ring in --ring, 2 px offset.",
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "applicable": false,
+            "reason": "A text field has no press state.",
+            "timerArming": null
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "applicable": false,
+            "reason": "The control holds no choice.",
+            "timerArming": null
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "treatment": "Sub agents only, on a host with no sandbox: \"Needs a host with the sandbox.\"",
+            "timerArming": null
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "treatment": "Skeleton before the first read.",
+            "timerArming": {
+              "starts": "when the person opens Settings",
+              "resets": "when the settings arrive"
+            }
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "treatment": "Border and help line --status-error with the cause from the host.",
+            "timerArming": null
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "treatment": "Blank. The config file sets no value, and the source line names what the host uses.",
+            "timerArming": null
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "applicable": false,
+            "reason": "The save note shows the result.",
+            "timerArming": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "RepoList",
+      "description": "The repos of the orchestrator, with Add repo and Remove.",
+      "instances": 1,
+      "source": "custom",
+      "props": {
+        "repos": "string[]",
+        "source": "'config' | 'default'"
+      },
+      "structure": {
+        "container": "ul.repos",
+        "row": "li with button",
+        "add": ".add input + button"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "treatment": "A source line that names the config file. One row for each repo with Remove. Then an \"owner/name\" field and Add repo.",
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "treatment": "Border turns --accent. Pointer cursor.",
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "treatment": "2 px ring in --ring, 2 px offset.",
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "treatment": "The browser press style only.",
+            "timerArming": null
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "applicable": false,
+            "reason": "The control holds no choice.",
+            "timerArming": null
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "treatment": "The host is down. Save is inert, but the person can still edit the list.",
+            "timerArming": null
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "treatment": "Skeleton rows.",
+            "timerArming": {
+              "starts": "when the person opens Settings",
+              "resets": "when the settings arrive"
+            }
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "treatment": "\"Write the repo as owner/name\" under the field.",
+            "timerArming": null
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "treatment": "\"No repo in the list, so the list limits nothing. A task still needs your message to name its repo.\"",
+            "timerArming": null
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "treatment": "The note \"Not saved yet\" after an add or a remove.",
+            "timerArming": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "SaveSettings",
+      "description": "\"Save settings\" and its status note.",
+      "instances": 1,
+      "source": "custom",
+      "props": {
+        "dirty": "boolean",
+        "note": "string"
+      },
+      "structure": {
+        "container": ".save",
+        "control": "button[type=submit].primary",
+        "note": ".note[role=status]"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": true,
+            "treatment": "Border and text --accent.",
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "treatment": "Border turns --accent. Pointer cursor.",
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "treatment": "2 px ring in --ring, 2 px offset.",
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "treatment": "The browser press style only.",
+            "timerArming": null
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "applicable": false,
+            "reason": "The control holds no choice.",
+            "timerArming": null
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "treatment": "The host is down.",
+            "timerArming": null
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "treatment": "Reads \"Saving…\". Inert.",
+            "timerArming": {
+              "starts": "when the person presses Save settings",
+              "resets": "when the host answers, or --hold-send-timeout ends"
+            }
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "treatment": "Note: \"Not saved.\" and the cause. For a changed file, the note says that the config file changed, and untouched fields show the new values. Every typed value stays.",
+            "timerArming": null
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": false,
+            "applicable": false,
+            "reason": "It has a label.",
+            "timerArming": null
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "treatment": "Note \"Saved.\" for --hold-ack, then the note is blank.",
+            "timerArming": {
+              "starts": "when the host confirms the save",
+              "resets": "when after --hold-ack, or at the next edit"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "colors": {
+    "note": "Each role maps to a variable of page_style.css. No new colour.",
+    "background": {
+      "token": "var(--background)",
+      "usage": "Page"
+    },
+    "surfaceSunken": {
+      "token": "var(--surface-sunken)",
+      "usage": "Top pane and goal block"
+    },
+    "card": {
+      "token": "var(--card)",
+      "usage": "Items, fields, dialog"
+    },
+    "surfaceSelected": {
+      "token": "var(--surface-selected)",
+      "usage": "Selected row"
+    },
+    "surfaceBar": {
+      "token": "var(--surface-bar)",
+      "usage": "Grab bar"
+    },
+    "border": {
+      "token": "var(--border)",
+      "usage": "Lines"
+    },
+    "foreground": {
+      "token": "var(--foreground)",
+      "usage": "Text"
+    },
+    "mutedForeground": {
+      "token": "var(--muted-foreground)",
+      "usage": "Meta text"
+    },
+    "accent": {
+      "token": "var(--accent)",
+      "usage": "Selection, links, primary button, answered"
+    },
+    "statusOk": {
+      "token": "var(--status-ok)",
+      "usage": "Done, met, allowed"
+    },
+    "statusWarn": {
+      "token": "var(--status-warn)",
+      "usage": "Needs you, stopped, test files changed, GitHub token, team lead ended"
+    },
+    "statusError": {
+      "token": "var(--status-error)",
+      "usage": "Lost link, not met, denied, unread source, fault"
+    },
+    "teamLead": {
+      "token": "var(--team-lead)",
+      "usage": "Left rule of quoted team lead and file text"
+    },
+    "ring": {
+      "token": "var(--ring)",
+      "usage": "Focus ring"
+    }
+  },
+  "typography": {
+    "headings": {
+      "paneTitle": "h2: 11px, letter-spacing .08em, uppercase, muted, as today",
+      "report": "h1: 18px",
+      "dialog": "h1: 15px"
+    },
+    "body": {
+      "default": "13px/1.45 ui-monospace",
+      "small": "12px muted",
+      "label": "11px"
+    },
+    "special": {
+      "reason": "bold word in its status colour",
+      "badge": "11px"
+    }
+  },
+  "interactions": {
+    "stateClasses": {
+      "default": "the base class",
+      "hover": ":hover",
+      "focusVisible": ":focus-visible",
+      "pressed": ":active",
+      "selected": "[aria-pressed=true], [aria-current=true], or details[open]",
+      "disabled": ":disabled",
+      "loading": ".skeleton, or a disabled button with a -ing label",
+      "error": ".error-line, .error, or .fail",
+      "empty": "p.meta or p.none",
+      "transient": "a status note"
+    },
+    "transitions": [
+      {
+        "trigger": "a state read holds a new item",
+        "from": "absent",
+        "to": "ItemCard default",
+        "durationToken": "--motion-none",
+        "easing": "none",
+        "guard": null,
+        "reset": "the focused field keeps focus and text"
+      },
+      {
+        "trigger": "press Answer",
+        "from": "ItemCard default",
+        "to": "ItemCard selected",
+        "durationToken": "--motion-none",
+        "easing": "none",
+        "guard": null,
+        "reset": "Escape closes the box"
+      },
+      {
+        "trigger": "Escape in the answer field",
+        "from": "ItemCard selected",
+        "to": "ItemCard default",
+        "durationToken": "--motion-none",
+        "easing": "none",
+        "guard": null,
+        "reset": null
+      },
+      {
+        "trigger": "press Send, Allow, Deny, or Dismiss",
+        "from": "ItemCard default",
+        "to": "ItemCard loading",
+        "durationToken": "--motion-fade",
+        "easing": "ease-out",
+        "guard": "the host is up",
+        "reset": null
+      },
+      {
+        "trigger": "the host takes the press or answer",
+        "from": "ItemCard loading",
+        "to": "absent",
+        "durationToken": "--motion-none",
+        "easing": "none",
+        "guard": null,
+        "reset": null
+      },
+      {
+        "trigger": "the host does not answer",
+        "from": "ItemCard loading",
+        "to": "ItemCard error",
+        "durationToken": "--motion-fade",
+        "easing": "ease-out",
+        "guard": null,
+        "reset": "the next press"
+      },
+      {
+        "trigger": "the Allow is stale",
+        "from": "ItemCard loading",
+        "to": "ItemCard transient",
+        "durationToken": "--motion-fade",
+        "easing": "ease-out",
+        "guard": null,
+        "reset": "Dismiss or an answer"
+      },
+      {
+        "trigger": "a fact closes the item",
+        "from": "ItemCard default",
+        "to": "absent",
+        "durationToken": "--motion-none",
+        "easing": "none",
+        "guard": "a box with text keeps the card and says that the item closed",
+        "reset": null
+      },
+      {
+        "trigger": "press Closed items",
+        "from": "ClosedItems default",
+        "to": "ClosedItems selected",
+        "durationToken": "--motion-none",
+        "easing": "none",
+        "guard": null,
+        "reset": "a second press closes the list"
+      },
+      {
+        "trigger": "select a day",
+        "from": "ReportBody default",
+        "to": "ReportBody loading",
+        "durationToken": "--motion-none",
+        "easing": "none",
+        "guard": null,
+        "reset": "a late answer for another day is dropped"
+      },
+      {
+        "trigger": "the report arrives",
+        "from": "ReportBody loading",
+        "to": "ReportBody default, empty, or transient",
+        "durationToken": "--motion-fade",
+        "easing": "ease-out",
+        "guard": "a partial read wins over a quiet day",
+        "reset": null
+      },
+      {
+        "trigger": "select a team lead row",
+        "from": "TeamLeadRow default",
+        "to": "TeamLeadRow selected",
+        "durationToken": "--motion-none",
+        "easing": "none",
+        "guard": null,
+        "reset": null
+      },
+      {
+        "trigger": "press Open the session",
+        "from": "Work view",
+        "to": "Conversations view, own session",
+        "durationToken": "--motion-none",
+        "easing": "none",
+        "guard": null,
+        "reset": "Back returns to Work"
+      },
+      {
+        "trigger": "change the source",
+        "from": "SessionEntries default",
+        "to": "SessionEntries loading",
+        "durationToken": "--motion-none",
+        "easing": "none",
+        "guard": null,
+        "reset": "the kind filter returns to all"
+      },
+      {
+        "trigger": "pick a team file",
+        "from": "TeamFileButton default",
+        "to": "TeamFileButton loading",
+        "durationToken": "--motion-fade",
+        "easing": "ease-out",
+        "guard": null,
+        "reset": null
+      },
+      {
+        "trigger": "the card or the fault arrives",
+        "from": "TeamFileButton loading",
+        "to": "TeamFileDialog default or error",
+        "durationToken": "--motion-pane",
+        "easing": "ease-out",
+        "guard": null,
+        "reset": "focus moves to the title"
+      },
+      {
+        "trigger": "press Start this job",
+        "from": "TeamFileDialog default",
+        "to": "TeamFileDialog loading",
+        "durationToken": "--motion-fade",
+        "easing": "ease-out",
+        "guard": "one press only",
+        "reset": null
+      },
+      {
+        "trigger": "the host confirms the start",
+        "from": "TeamFileDialog loading",
+        "to": "TeamFileDialog transient",
+        "durationToken": "--motion-fade",
+        "easing": "ease-out",
+        "guard": null,
+        "reset": null
+      },
+      {
+        "trigger": "press Close or Escape",
+        "from": "TeamFileDialog default",
+        "to": "absent",
+        "durationToken": "--motion-pane",
+        "easing": "ease-in",
+        "guard": "not while loading",
+        "reset": "focus returns to the team file button"
+      },
+      {
+        "trigger": "press Save settings",
+        "from": "SaveSettings default",
+        "to": "SaveSettings loading",
+        "durationToken": "--motion-fade",
+        "easing": "ease-out",
+        "guard": "the host is up",
+        "reset": null
+      },
+      {
+        "trigger": "the host saves",
+        "from": "SaveSettings loading",
+        "to": "SaveSettings transient",
+        "durationToken": "--motion-fade",
+        "easing": "ease-out",
+        "guard": null,
+        "reset": "after --hold-ack the note clears"
+      },
+      {
+        "trigger": "the host refuses the save",
+        "from": "SaveSettings loading",
+        "to": "SaveSettings error",
+        "durationToken": "--motion-fade",
+        "easing": "ease-out",
+        "guard": null,
+        "reset": "the next edit"
+      }
+    ],
+    "visibility": [
+      {
+        "control": "Allow and Deny",
+        "rendersWhen": "an open gate, board post, or grant item with no open answer box",
+        "removedWhen": "the box opens, or the Allow is stale"
+      },
+      {
+        "control": "grant names",
+        "rendersWhen": "an open grant item",
+        "removedWhen": "the item closes"
+      },
+      {
+        "control": "Dismiss",
+        "rendersWhen": "a question or process exit item, or a gate item after a stale Allow",
+        "removedWhen": "the item closes"
+      },
+      {
+        "control": "answer box",
+        "rendersWhen": "the person presses Answer",
+        "removedWhen": "Escape, or the host takes the answer"
+      },
+      {
+        "control": "Other team leads heading",
+        "rendersWhen": "an open item is not of the selected team lead",
+        "removedWhen": "no such item"
+      },
+      {
+        "control": "need you badge",
+        "rendersWhen": "openItems is above 0",
+        "removedWhen": "openItems is 0"
+      },
+      {
+        "control": "check line",
+        "rendersWhen": "the job has a Check: line",
+        "removedWhen": "the job has none"
+      },
+      {
+        "control": "Test files changed",
+        "rendersWhen": "the team lead changed a test or script file",
+        "removedWhen": "no change"
+      },
+      {
+        "control": "OpenSessionLink",
+        "rendersWhen": "a team lead row is selected",
+        "removedWhen": "no selection"
+      },
+      {
+        "control": "SourceSwitch",
+        "rendersWhen": "the conversation is a team lead",
+        "removedWhen": "the orchestrator conversation"
+      },
+      {
+        "control": "unread sources block",
+        "rendersWhen": "unreadSources holds one or more",
+        "removedWhen": "it is empty"
+      },
+      {
+        "control": "GitHub token row",
+        "rendersWhen": "the team file names a repo",
+        "removedWhen": "no repo"
+      },
+      {
+        "control": "StartJobButton",
+        "rendersWhen": "a card loaded and no job started from it",
+        "removedWhen": "load fault, start fault, or started"
+      }
+    ],
+    "defaults": {
+      "theme": "dark",
+      "view": "Work, or the view of the fragment",
+      "closedItems": "closed",
+      "reportDay": "today",
+      "sessionSource": "own",
+      "kindFilter": "all",
+      "teamFileDialog": "absent",
+      "modelFields": "the saved value, else blank",
+      "repoList": "empty, which limits nothing",
+      "teamLeadOrder": "open items, stopped, working, lost link, unknown, done, then newest first"
+    },
+    "timingTokens": {
+      "--motion-none": "0ms",
+      "--motion-fade": "200ms",
+      "--motion-pane": "180ms",
+      "--motion-skeleton": "1500ms",
+      "--hold-poll": "2000ms",
+      "--hold-heartbeat": "15000ms",
+      "--hold-send-timeout": "10000ms",
+      "--hold-ack": "1800ms",
+      "--hold-long-timeout": "90000ms"
+    },
+    "layering": {
+      "chrome": {
+        "token": "--z-chrome",
+        "surfaces": [
+          "header",
+          "host banner"
+        ],
+        "collisionRule": "never covers a pane"
+      },
+      "panel": {
+        "token": "--z-panel",
+        "surfaces": [
+          "columns",
+          "panes"
+        ],
+        "collisionRule": "grid cells do not overlap"
+      },
+      "overlay": {
+        "token": "--z-overlay",
+        "surfaces": [
+          "TeamFileDialog",
+          "page gate"
+        ],
+        "collisionRule": "the dialog uses the browser top layer. The page gate closes it first"
+      }
+    },
+    "hitTargets": [
+      {
+        "control": "ViewTabs",
+        "eventElement": "the button",
+        "clickableBounds": "the bordered box",
+        "ancestorPointerEvents": "not set",
+        "restorePointerEvents": null
+      },
+      {
+        "control": "ItemAction",
+        "eventElement": "the button",
+        "clickableBounds": "the bordered box",
+        "ancestorPointerEvents": "not set",
+        "restorePointerEvents": null
+      },
+      {
+        "control": "ClosedItems",
+        "eventElement": "the summary element",
+        "clickableBounds": "the full pane width",
+        "ancestorPointerEvents": "not set",
+        "restorePointerEvents": null
+      },
+      {
+        "control": "DayButton",
+        "eventElement": "the button",
+        "clickableBounds": "the whole box",
+        "ancestorPointerEvents": "not set",
+        "restorePointerEvents": null
+      },
+      {
+        "control": "RecordLink",
+        "eventElement": "the a element",
+        "clickableBounds": "the link text",
+        "ancestorPointerEvents": "not set",
+        "restorePointerEvents": null
+      },
+      {
+        "control": "TeamLeadRow",
+        "eventElement": "the row button",
+        "clickableBounds": "the whole row",
+        "ancestorPointerEvents": "not set",
+        "restorePointerEvents": null
+      },
+      {
+        "control": "OpenSessionLink",
+        "eventElement": "the button",
+        "clickableBounds": "the full column width",
+        "ancestorPointerEvents": "not set",
+        "restorePointerEvents": null
+      },
+      {
+        "control": "SourceSwitch and kind filter",
+        "eventElement": "the button",
+        "clickableBounds": "the bordered box",
+        "ancestorPointerEvents": "not set",
+        "restorePointerEvents": null
+      },
+      {
+        "control": "TeamFileButton",
+        "eventElement": "the button, which opens the file field",
+        "clickableBounds": "the full column width",
+        "ancestorPointerEvents": "not set",
+        "restorePointerEvents": null
+      },
+      {
+        "control": "Close and StartJobButton",
+        "eventElement": "the button",
+        "clickableBounds": "the bordered box",
+        "ancestorPointerEvents": "not set",
+        "restorePointerEvents": null
+      },
+      {
+        "control": "ModelField",
+        "eventElement": "the input",
+        "clickableBounds": "the field and its label",
+        "ancestorPointerEvents": "not set",
+        "restorePointerEvents": null
+      },
+      {
+        "control": "Add repo, Remove, SaveSettings",
+        "eventElement": "the button",
+        "clickableBounds": "the bordered box",
+        "ancestorPointerEvents": "not set",
+        "restorePointerEvents": null
+      }
+    ],
+    "scrollOwnership": [
+      {
+        "region": "page",
+        "owner": "no surface",
+        "other": "the document does not scroll",
+        "overflow": "clip"
+      },
+      {
+        "region": "team lead column",
+        "owner": "the column",
+        "other": "nothing else moves",
+        "overflow": "auto"
+      },
+      {
+        "region": "top pane with items and closed items",
+        "owner": "the top pane",
+        "other": "the closed list has no scroll of its own",
+        "overflow": "auto"
+      },
+      {
+        "region": "conversation list and day list",
+        "owner": "the list",
+        "other": "the main region does not move",
+        "overflow": "auto"
+      },
+      {
+        "region": "day report body",
+        "owner": "the report body",
+        "other": "the day list does not move",
+        "overflow": "auto"
+      },
+      {
+        "region": "session entries",
+        "owner": "the entry list",
+        "other": "the source switch and filters stay",
+        "overflow": "auto"
+      },
+      {
+        "region": "team file dialog",
+        "owner": "the dialog body, overscroll-behavior contain",
+        "other": "the page behind does not scroll",
+        "overflow": "auto"
+      }
+    ]
+  },
+  "accessibility": {
+    "landmarks": {
+      "header": "header",
+      "teamLeads": "section aria-label='Team leads'",
+      "items": "section aria-label='Since you last looked'",
+      "days": "nav aria-label='Report days'",
+      "dialog": "dialog, aria-labelledby the title"
+    },
+    "labels": {
+      "itemCard": "Item <n>, <kind>, <team lead>",
+      "source": "role=group aria-label='Source'"
+    },
+    "keyboard": {
+      "focusOrder": "follows the page",
+      "escapeClose": "Escape closes the answer box and the dialog",
+      "send": "Enter sends, Shift and Enter add a line",
+      "dialogFocus": "starts on the title, returns to the team file button"
+    },
+    "screenReader": {
+      "items": "aria-live polite summary, role alert for a new N0 item",
+      "report": "role alert for unread sources",
+      "teamFile": "role alert for a fault, role status for a start"
+    },
+    "colourIndependence": "Each reason, state, check result, and level is a word.",
+    "reducedMotion": "Each --motion token is 0 ms. Each --hold token stays."
+  },
+  "stateManagement": {
+    "required": true,
+    "store": "The module state of page_view.js and each pane. No library.",
+    "slices": {
+      "existing": [
+        "state",
+        "selected",
+        "view"
+      ],
+      "new": {
+        "name": "pane state",
+        "state": {
+          "openBoxes": "Map<itemNumber, { text, status, requestId }>",
+          "closedOpen": "boolean",
+          "reportDate": "string",
+          "sessionSource": "'own' | 'orchestrator'",
+          "card": "TeamCard | null",
+          "settingsDraft": "{ models, repos, baseHash } | null"
+        },
+        "actions": [
+          "answerItem",
+          "pressItem",
+          "openClosed",
+          "loadReport",
+          "loadSession",
+          "readTeamFile",
+          "confirmTeamFile",
+          "saveSettings"
+        ]
+      }
+    },
+    "realtime": {
+      "source": "GET /api/state each --hold-poll, as today",
+      "events": []
+    }
+  }
+}

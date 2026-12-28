@@ -2,7 +2,7 @@
 // own level of work, so the killable child process uses it too.
 import { randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
-import { createModels } from "@earendil-works/pi-ai/models";
+import { createModels, type Models } from "@earendil-works/pi-ai/models";
 import { fauxAssistantMessage, fauxProvider, fauxText, fauxToolCall, type FauxResponseFactory } from "@earendil-works/pi-ai/providers/faux";
 import type { ConversationId } from "@earendil-works/pi-durable";
 import { readSavedThreads } from "@howaboua/pi-durable-board";
@@ -75,7 +75,7 @@ function machine(port: ProcessPort = fakeProcessPort({}, {}).port): ProcessPort 
 	};
 }
 
-export type WakeHostOptions = { dailyCap?: number; route?: Partial<TeamLeadRoute>; policy?: PolicySource; ports?: ProcessPort; observe?(event: OversightEvent): void };
+export type WakeHostOptions = { dailyCap?: number; route?: Partial<TeamLeadRoute>; policy?: PolicySource; ports?: ProcessPort; observe?(event: OversightEvent): void; models?: Models };
 
 export async function startWakeHost(storeFile: string, clock: TestClock, options: WakeHostOptions = {}) {
 	const startOversightHost = await loadStartOversightHost();
@@ -84,7 +84,7 @@ export async function startWakeHost(storeFile: string, clock: TestClock, options
 	const host = await startOversightHost({
 		storeFile,
 		model: SCRIPTED_MODEL,
-		models: wakeModel(),
+		models: options.models ?? wakeModel(),
 		route: { ...fakeRoute().route, onBoard: (next: TeamLeadBoard) => void (board = next), ...options.route },
 		...(options.policy === undefined ? {} : { policy: options.policy }),
 		ports: machine(options.ports),

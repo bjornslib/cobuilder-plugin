@@ -60,7 +60,7 @@ describe("inspectionAnswer", () => {
 		const run = await answerOf(row, (_prompt, call) => (call === 1 ? `  inspect: ${QUESTION}` : ANSWER_IN_SECOND_CALL));
 		expect(run.port.calls).toHaveLength(1);
 		const [inspected] = run.port.calls;
-		expect(inspected?.argv).toEqual(inspectionArgv(QUESTION, INSPECTOR_MODEL));
+		expect(inspected?.argv).toEqual(inspectionArgv(QUESTION, INSPECTOR_MODEL, undefined, inspected?.cwd ?? ""));
 		expect(inspected?.aText).toBe("v2");
 		expect(relative(run.tmpRoot, inspected?.cwd ?? "").startsWith("..")).toBe(false);
 		expect(relative(repo.dir, inspected?.cwd ?? "").startsWith("..")).toBe(true);
@@ -169,7 +169,7 @@ describe("inspectionAnswer, the modes", () => {
 		const { row } = rowWithWorkspace();
 		const [quoteInspection, inspectionArgv] = [await loadQuoteInspection(), await loadInspectionArgv()];
 		const run = await answerIn("always", row, (_prompt, call) => (call === 1 ? `INSPECT: ${QUESTION}` : ANSWER_IN_SECOND_CALL));
-		expect(run.port.calls.map((call) => call.argv)).toEqual([inspectionArgv(QUESTION, INSPECTOR_MODEL)]);
+		expect(run.port.calls.map((call) => call.argv)).toEqual([inspectionArgv(QUESTION, INSPECTOR_MODEL, undefined, run.port.calls[0]?.cwd ?? "")]);
 		expect(run.port.calls[0]?.aText).toBe("v2");
 		expect(run.prompts).toHaveLength(2);
 		expect(run.prompts[1]).toContain(quoteInspection(row.id, QUESTION, { ok: true, answer: INSPECTION_ANSWER }));

@@ -3,6 +3,7 @@ import { join, relative } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { teamLeadArgv } from "../../../hosts/durable/secret_sharing/team_lead_launch.ts";
 import { openSandboxFixture, type SandboxFixture } from "../../../hosts/durable/test_support/sandbox_launch_fixture.ts";
+import { roleFileName } from "../../../hosts/durable/test_support/team_lead_extension_scene.ts";
 import { teamLeadAgentDir } from "../../../hosts/durable/team_lead_sandbox/team_lead_sandbox.ts";
 import { EXTENSION_FILE, loadPrepareSandboxedLead } from "../test_support/pi_lead_modules.ts";
 
@@ -37,13 +38,13 @@ describe("the launch of the sandboxed lead run", () => {
 		expect((await f.seen())?.env).toEqual(today?.env);
 	});
 
-	it("adds only the extension file to the fresh agent folder of the lead, and leaves the template as it was", async () => {
+	it("adds only the files of the lead to its fresh agent folder, and leaves the template as it was", async () => {
 		const prepare = await loadPrepareSandboxedLead();
 		const template = await filesOf(f.template);
 		await f.launch(await prepare(options()));
 		const agentDir = teamLeadAgentDir(f.sessionFile);
 		const added = join("extensions", "priority-board.ts");
-		expect(await filesOf(agentDir)).toEqual([...template, added].sort());
+		expect(await filesOf(agentDir)).toEqual([...template, added, join("extensions", roleFileName()), join("extensions", "openrouter-routing.ts")].sort());
 		expect(await readFile(join(agentDir, added), "utf8")).toBe(await readFile(EXTENSION_FILE, "utf8"));
 		expect(await filesOf(f.template)).toEqual(template);
 	});

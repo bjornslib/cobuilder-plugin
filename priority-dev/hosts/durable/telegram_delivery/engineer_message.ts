@@ -3,6 +3,7 @@ import type { Message } from "@earendil-works/pi-ai";
 import { AssistantEntry, type ConversationId, type Cursor, type EntryId, type EntryRecord, type Harness, UserEntry } from "@earendil-works/pi-durable";
 import { TELEGRAM_INTRO } from "../engineer_channels/telegram_channel.ts";
 import { inputMessage } from "../engineer_channels/web_page_state.ts";
+import { isEngineerEntry } from "../engineer_channels/engineer_input.ts";
 
 /** One message to the engineer. `about` is the id of the team lead that the message is about. */
 export type EngineerMessage = { kind: "orchestrator-to-engineer" | "attention"; text: string; about?: string };
@@ -63,7 +64,7 @@ export function engineerMessages(entries: readonly EntryRecord[]): { messages: E
 	const messages: EntryMessage[] = [];
 	let turn: Turn = { start: Number(entries[0]?.id ?? 0), telegram: false };
 	for (const entry of entries) {
-		if (UserEntry.is(entry)) turn = turnOf(entry);
+		if (UserEntry.is(entry) || isEngineerEntry(entry)) turn = turnOf(entry);
 		if (!AssistantEntry.is(entry) || turn.telegram) continue;
 		const text = assistantText(entry);
 		if (text === "") continue;

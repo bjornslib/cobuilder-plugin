@@ -1,0 +1,57 @@
+C4Container
+    title chief-orchestrator (design) - several orchestrators on one Durable host on the studio
+
+    System_Ext(tg, "Telegram Bot API", "Your chat with the host")
+    Person(eng, "Engineer", "Confirms cards, presses, answers")
+
+    Container_Boundary(host, "One Durable host process, one SQLite store") {
+        ContainerDb(rules, "Config and rules files", "YAML and JSON", "Limits, repos, models, rules")
+        Container(page, "Web page and Telegram", "TypeScript, changed", "One inbox, cost targets")
+
+        Container(hcode, "Host code", "TypeScript, new", "Start card, restore, targets, limits, cost, follow-up")
+        Container(awake, "Sleep rule", "TypeScript, changed", "Counts every orchestrator")
+        Container(chief, "Chief orchestrator", "Durable agent, changed", "Proposes co-orchestrators")
+
+        Container(co, "Co-orchestrators", "Durable agents, new", "Own team leads and boards")
+        Container(gate, "Steer gate", "TypeScript, changed", "Owner and grant checks")
+
+        Container(board, "Durable Board, wake outbox", "Board 0.13.0, changed", "One family for each one")
+    }
+
+    Container_Boundary(machine, "Team lead sandboxes on the same studio") {
+        Container(leads, "Team leads of each orchestrator", "Pi sandbox, existing", "Write on own board only")
+        Container(ext, "priority-board", "Pi extension, changed", "Role prompt, board, raise_blocker")
+    }
+
+    Container_Boundary(kit, "CoBuilder kit") {
+        Container(pkg, "cobuilder-kit", "Pi package, new", "In the Pi agent template")
+        Container(plugins, "CoBuilder plugins", "Claude Code, existing", "The one source")
+    }
+
+    Rel(eng, page, "Uses")
+    Rel(page, tg, "Long poll")
+    Rel(page, hcode, "Confirm, set")
+    Rel(page, chief, "Your words")
+    Rel(chief, hcode, "Start card")
+    Rel(hcode, rules, "Reads")
+    Rel(hcode, co, "Starts, restores")
+    Rel(hcode, awake, "Turns and waits")
+    Rel(chief, gate, "board_post")
+    Rel(co, gate, "board_post")
+    Rel(gate, board, "Allowed post")
+    Rel(gate, leads, "Steer")
+    Rel(leads, board, "Own board")
+    Rel(leads, ext, "Calls")
+    Rel(pkg, leads, "Template copy")
+    Rel(plugins, pkg, "Build")
+
+    UpdateRelStyle(eng, page, $offsetX="8", $offsetY="-22")
+    UpdateRelStyle(chief, hcode, $offsetX="-24", $offsetY="-8")
+    UpdateRelStyle(co, gate, $offsetX="-26", $offsetY="-8")
+    UpdateRelStyle(leads, ext, $offsetX="-12", $offsetY="-8")
+    UpdateRelStyle(page, hcode, $offsetX="-30", $offsetY="-10")
+    UpdateRelStyle(gate, leads, $offsetX="10", $offsetY="-6")
+    UpdateRelStyle(hcode, awake, $offsetX="-40", $offsetY="18")
+    UpdateRelStyle(leads, board, $offsetX="-30", $offsetY="10")
+
+    UpdateLayoutConfig($c4ShapeInRow="2", $c4BoundaryInRow="1")

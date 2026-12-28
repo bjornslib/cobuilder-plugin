@@ -3,6 +3,7 @@ import { chmod, mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from "
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
+import { piHarness } from "../coding_harness/pi/pi_harness.ts";
 
 const run = promisify(execFile);
 
@@ -73,6 +74,8 @@ export async function openSandboxFixture(o: { bwrapFails?: boolean } = {}) {
 	await writeFile(envFile, `OPENROUTER_API_KEY=${KEY}\nOTHER_PROVIDER_SECRET=${OTHER}\n`);
 	await writeFile(join(template, "settings.json"), JSON.stringify({ packages: ["npm:@tintinweb/pi-subagents"], defaultProvider: "openrouter", defaultModel: "deepseek/deepseek-v4-pro-0813" }));
 	await writeFile(join(template, "npm", "node_modules", "@tintinweb", "pi-subagents", "package.json"), '{"name":"@tintinweb/pi-subagents"}');
+	// npm writes this file last, so it marks a complete install.
+	await writeFile(join(template, "npm", "node_modules", ".package-lock.json"), '{"name":"team-lead-agent","lockfileVersion":3}');
 	await writeFile(join(nvmDir, "nvm.sh"), "export FAKE_NVM=loaded\n");
 	await writeFile(join(workDir, "notes.txt"), "the workspace\n");
 	await writeFile(piPath, `#!/bin/sh\nfor a in "$@"; do printf '%s\\0' "$a"; done > "${dir}/args.bin"\nenv > "${dir}/env.txt"\npwd > "${dir}/cwd.txt"\n`);
@@ -95,8 +98,8 @@ export async function openSandboxFixture(o: { bwrapFails?: boolean } = {}) {
 		sessionFile,
 		sandbox,
 		/** The launch setting without and with the sandbox. */
-		launchOptions: { vaultDir, modelKeyEnv: ["OPENROUTER_API_KEY"], envFile, piPath, piArgs: ["--provider", "openrouter", "--model", "some/model"] },
-		sandboxedLaunchOptions: { vaultDir, modelKeyEnv: ["OPENROUTER_API_KEY"], envFile, piPath, piArgs: ["--provider", "openrouter", "--model", "some/model"], sandbox },
+		launchOptions: { codingHarness: piHarness, vaultDir, modelKeyEnv: ["OPENROUTER_API_KEY"], envFile, piPath, piArgs: ["--provider", "openrouter", "--model", "some/model"] },
+		sandboxedLaunchOptions: { codingHarness: piHarness, vaultDir, modelKeyEnv: ["OPENROUTER_API_KEY"], envFile, piPath, piArgs: ["--provider", "openrouter", "--model", "some/model"], sandbox },
 		async launch(argv: string[], cwd: string = dir): Promise<void> {
 			await run(argv[0] as string, argv.slice(1), { cwd, env: { PATH: `${binDir}:${process.env.PATH ?? "/usr/bin:/bin"}`, HOME: home } });
 		},

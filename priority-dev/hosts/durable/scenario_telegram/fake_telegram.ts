@@ -27,8 +27,11 @@ async function readBody(req: IncomingMessage): Promise<string> {
 	return Buffer.concat(chunks).toString();
 }
 
-/** Start the fake. `userId` and `chatId` give the sender and the chat of each pushed message, and default to SCENARIO_USER. */
-export async function startFakeTelegram(o: { userId?: number; chatId?: number } = {}): Promise<FakeTelegram> {
+/**
+ * Start the fake. `userId` and `chatId` give the sender and the chat of each pushed message, and default to SCENARIO_USER. `port` is the port it listens
+ * on, default a free one. `firstUpdateId` is the id of the first pushed update, default 1: a host drops an update id that its store already holds.
+ */
+export async function startFakeTelegram(o: { userId?: number; chatId?: number; port?: number; firstUpdateId?: number } = {}): Promise<FakeTelegram> {
 	const userId = o.userId ?? SCENARIO_USER.id;
 	const chatId = o.chatId ?? SCENARIO_USER.id;
 	const updates: Update[] = [];
@@ -72,14 +75,14 @@ export async function startFakeTelegram(o: { userId?: number; chatId?: number } 
 	});
 	const listening = Promise.withResolvers<void>();
 	server.once("error", listening.reject);
-	server.listen(0, "127.0.0.1", listening.resolve);
+	server.listen(o.port ?? 0, "127.0.0.1", listening.resolve);
 	await listening.promise;
 	const { port } = server.address() as AddressInfo;
 
 	return {
 		baseUrl: `http://127.0.0.1:${port}`,
 		push(text) {
-			const id = updates.length + 1;
+			const id = (o.firstUpdateId ?? 1) + updates.length;
 			const message = { message_id: id, date: Math.floor(Date.now() / 1000), chat: { id: chatId, type: "private" as const }, from: { id: userId, is_bot: false as const, username: SCENARIO_USER.username }, text };
 			updates.push({ update_id: id, message });
 		},

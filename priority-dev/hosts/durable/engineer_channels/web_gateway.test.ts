@@ -162,6 +162,20 @@ describe("GET /api/state", () => {
 		expect(["needs you", "working", "done", "lost link"]).toContain(state.teamLeads[0]?.status);
 	});
 
+	it("says of a team lead when it last stopped, null before its first stop, and whether a turn of it runs", async () => {
+		const o = await openGateway();
+		let running = true;
+		o.fake.route.turnRunning = () => running;
+		expect((await getState(o)).teamLeads).toEqual([expect.objectContaining({ lastStopAt: null, turnRunning: true })]);
+		running = false;
+		await o.fake.stop("m4");
+		const state = await waitUntil(
+			() => getState(o),
+			(found) => found.teamLeads[0]?.lastStopAt !== null,
+		);
+		expect(state.teamLeads).toEqual([expect.objectContaining({ lastStopAt: expect.any(Number), turnRunning: false })]);
+	});
+
 	it("holds an answer of the engineer after a POST, and the answer of the orchestrator after it", async () => {
 		const o = await openGateway();
 		await postAnswer(o, { text: "What is the team lead doing now?", requestId: "page-1" });

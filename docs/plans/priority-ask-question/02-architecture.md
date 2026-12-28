@@ -39,5 +39,5 @@ None. The mod hooks the engine event `tool.call` for `AskUserQuestion`.
 
 ## External
 
-- No new service. E2 and E3 use the same Mercury calls as ADR-0051.
+- No new service. E2 and E3 use the same Mercury calls as ADR-0063.
 - No new environment variable.

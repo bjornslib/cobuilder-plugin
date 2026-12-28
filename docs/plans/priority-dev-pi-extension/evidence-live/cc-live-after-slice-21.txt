@@ -68,4 +68,4 @@ to use.                                                                         
 {"host": "claude-code", "dialect": "claude-code", "score_holds": true, "status": "waiting_answer", "priority": "P2", "needs_human": true}
 
 ===== note =====
-The keys of the pane did not reach it over tmux: `ctrl+x tab` (CC binding abovePrompt:focus) moved the focus between panels but `1` and `space` landed in the prompt. Send and Edit in Claude Code are unchanged by this program (ADR-0051, ADR-0052) and their plugin tests pass (181).
+The keys of the pane did not reach it over tmux: `ctrl+x tab` (CC binding abovePrompt:focus) moved the focus between panels but `1` and `space` landed in the prompt. Send and Edit in Claude Code are unchanged by this program (ADR-0063, ADR-0052) and their plugin tests pass (181).

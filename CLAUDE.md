@@ -151,7 +151,7 @@ tests/                            pytest suite for packaging, scripts, and gates
 - Decisions live in `docs/architecture/adr/`. Read the ADR before you change
   what it decided. ADR-0016 covers the plugin split, and ADR-0017 covers
   `shared/`. ADR-0025 covers the install surface. ADR-0039 amends it for
-  the `cobuilder-memory` mod. ADR-0051 records the separate priority-dev
+  the `cobuilder-memory` mod. ADR-0063 records the separate priority-dev
   marketplace and its reader.
 - The repo commits two fixtures: `.cobuilder-architect/cobuilder-harness-a103a550/`
   and `.cobuilder-architect/digital-curator-80f83abb/`. Do not delete them as
@@ -177,7 +177,7 @@ tests/                            pytest suite for packaging, scripts, and gates
    four hook scripts: the coach, the tracker reminder, the sync check, and the
    sync flush. The `cobuilder-memory` mod ships its hooks module (ADR-0025,
    ADR-0039, ADR-0041, ADR-0042). The separate priority-dev marketplace ships
-   the `cobuilder-priority` hooks module (ADR-0051). No plugin ships an MCP
+   the `cobuilder-priority` hooks module (ADR-0063). No plugin ships an MCP
    server.
 6. **Never overwrite authored content.** `extract_story.py` keeps authored
    narrative fields. A data migration declares the fields it touches. Its guard

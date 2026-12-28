@@ -1,0 +1,11 @@
+flowchart TD
+    A["Task written by the orchestrator"] --> B["Find secret:NAME and repo:owner/name"]
+    B --> C{"Each secret in your newest message?"}
+    C -- no --> X["Start nothing. Say which name is missing"]
+    C -- yes --> D{"Repo in the task?"}
+    D -- no --> E["Grant the names of the task and of your current message"]
+    D -- yes --> F{"Repo in your newest message?"}
+    F -- yes --> G["Grant the names, and start a repo job"]
+    F -- no --> H{"Open question: repo assigned in settings?"}
+    H -. "only if you say yes" .-> G
+    H -- no --> X

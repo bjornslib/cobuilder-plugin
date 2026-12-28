@@ -1,23 +1,22 @@
-import { execFile } from "node:child_process";
 import { lstat, mkdir, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { join, relative } from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fakeEnv, opened, resetOpened } from "../../../probes/remote_coding/test_support/fake_open_process.ts";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { fakeOpenProcess, opened, resetOpened } from "../../../probes/remote_coding/test_support/fake_open_process.ts";
 import { teamLeadArgv } from "../secret_sharing/team_lead_launch.ts";
 import { teamLeadAgentDir } from "../team_lead_sandbox/team_lead_sandbox.ts";
+import { fakeTeamLeadMachine } from "../test_support/fake_team_lead_machine.ts";
 import { openSandboxFixture, type SandboxFixture } from "../test_support/sandbox_launch_fixture.ts";
 import { loadCreateRpcTeamLeadRoute } from "../test_support/stop_delivery_modules.ts";
+import { roleFileName } from "../test_support/team_lead_extension_scene.ts";
 
-// Slice 10: a team lead starts with the board extension in its agent folder. The second machine is this one: the env runs commands and writes files
-// in a temporary folder, and the test runs the argv that the route gave to the fake `openProcess`, with a fake bwrap and a fake pi.
-vi.mock("@earendil-works/pi-env", async (importOriginal) => {
-	const actual = await importOriginal<typeof import("@earendil-works/pi-env")>();
-	const { fakeOpenProcess } = await import("../../../probes/remote_coding/test_support/fake_open_process.ts");
-	return { ...actual, openProcess: fakeOpenProcess };
-});
+// Slice 10: a team lead starts with the board extension in its agent folder. The second machine is this one: the fake team lead machine makes its folders
+// in a temporary folder, and the test runs the argv that the route gave to the fake `open`, with a fake bwrap and a fake pi.
 
 const SOURCE = new URL("../../../team_lead_extension/priority-board.ts", import.meta.url);
 const EXTENSION = join("extensions", "priority-board.ts");
+const ROUTING = join("extensions", "openrouter-routing.ts");
+/** The role prompt that the launch writes beside the extension. */
+const ROLE_FILE = join("extensions", roleFileName());
 
 let f: SandboxFixture;
 
@@ -30,26 +29,9 @@ afterEach(async () => {
 	await f.close();
 });
 
-function localEnv() {
-	const { env } = fakeEnv(f.dir);
-	return {
-		...env,
-		createDir: async (path: string) => {
-			await mkdir(path, { recursive: true });
-			return { ok: true };
-		},
-		writeFile: async (path: string, content: string | Uint8Array) => {
-			await writeFile(path, content);
-			return { ok: true };
-		},
-		exec: (argv: string[]) =>
-			new Promise((resolve) => execFile(argv[0]!, argv.slice(1), (error, stdout, stderr) => resolve({ ok: true, value: { exitCode: error === null ? 0 : 1, stdout, stderr } }))),
-	};
-}
-
 async function startLead(launch: object) {
 	const createRpcTeamLeadRoute = await loadCreateRpcTeamLeadRoute();
-	const route = createRpcTeamLeadRoute({ env: localEnv(), sessionDir: f.sessionDir, jobsRoot: join(f.dir, "jobs"), leafId: async () => "leaf-1", launch } as unknown as Parameters<typeof createRpcTeamLeadRoute>[0]);
+	const route = createRpcTeamLeadRoute({ machine: fakeTeamLeadMachine(f.dir, {}, fakeOpenProcess), sessionDir: f.sessionDir, jobsRoot: join(f.dir, "jobs"), launch } as unknown as Parameters<typeof createRpcTeamLeadRoute>[0]);
 	return { route, ...(await route.start("Fix the reader")) };
 }
 
@@ -69,7 +51,7 @@ describe("the launch of a sandboxed team lead", () => {
 		await f.launch(argvOf(0));
 		const agentDir = teamLeadAgentDir(sessionFile);
 		expect(await textOf(join(agentDir, EXTENSION))).toBe(await readFile(SOURCE, "utf8"));
-		expect(await filesOf(agentDir)).toEqual([...template, EXTENSION].sort());
+		expect(await filesOf(agentDir)).toEqual([...template, EXTENSION, ROLE_FILE, ROUTING].sort());
 		expect(await filesOf(f.template)).toEqual(template);
 	});
 
@@ -90,27 +72,27 @@ describe("the launch of a sandboxed team lead", () => {
 	});
 });
 
+/** Start a lead, let `plant` replace a part of its agent folder, restart it, and return its agent folder. */
+async function restartedAfter(plant: (agentDir: string) => Promise<void>): Promise<string> {
+	const { route, childId, sessionFile } = await startLead(f.sandboxedLaunchOptions);
+	const agentDir = teamLeadAgentDir(sessionFile);
+	await f.launch(argvOf(0));
+	await plant(agentDir);
+	await route.restart(childId);
+	await f.launch(argvOf(1));
+	return agentDir;
+}
+
+/** A folder outside the agent folder, with a file of the name of the extension. */
+async function otherFolder(): Promise<string> {
+	const folder = join(f.dir, "other");
+	await mkdir(folder);
+	await writeFile(join(folder, "priority-board.ts"), "not the extension");
+	return folder;
+}
+
 // The script writes into the agent folder outside the sandbox, and the lead can leave a link there between two starts.
 describe("the restart of a sandboxed team lead that left a link in its agent folder", () => {
-	/** Start a lead, let `plant` replace a part of its agent folder, restart it, and return its agent folder. */
-	async function restartedAfter(plant: (agentDir: string) => Promise<void>): Promise<string> {
-		const { route, childId, sessionFile } = await startLead(f.sandboxedLaunchOptions);
-		const agentDir = teamLeadAgentDir(sessionFile);
-		await f.launch(argvOf(0));
-		await plant(agentDir);
-		await route.restart(childId);
-		await f.launch(argvOf(1));
-		return agentDir;
-	}
-
-	/** A folder outside the agent folder, with a file of the name of the extension. */
-	async function otherFolder(): Promise<string> {
-		const folder = join(f.dir, "other");
-		await mkdir(folder);
-		await writeFile(join(folder, "priority-board.ts"), "not the extension");
-		return folder;
-	}
-
 	async function expectRealExtension(agentDir: string): Promise<void> {
 		for (const path of [agentDir, join(agentDir, "extensions"), join(agentDir, EXTENSION)]) expect((await lstat(path)).isSymbolicLink()).toBe(false);
 		expect(await textOf(join(agentDir, EXTENSION))).toBe(await readFile(SOURCE, "utf8"));
@@ -145,8 +127,49 @@ describe("the restart of a sandboxed team lead that left a link in its agent fol
 		});
 		expect(await filesOf(other)).toEqual(["priority-board.ts"]);
 		expect(await textOf(join(other, "priority-board.ts"))).toBe("not the extension");
-		expect(await filesOf(agentDir)).toEqual([...(await filesOf(f.template)), EXTENSION].sort());
+		expect(await filesOf(agentDir)).toEqual([...(await filesOf(f.template)), EXTENSION, ROLE_FILE, ROUTING].sort());
 		await expectRealExtension(agentDir);
+	});
+});
+
+// A stop of the second machine removes `node_modules` folders, and the agent folder of the lead stays.
+describe("the packages of a restarted sandboxed team lead", () => {
+	const PACKAGE = join("node_modules", "@tintinweb", "pi-subagents", "package.json");
+	const MARKER = join("node_modules", ".package-lock.json");
+
+	async function expectTemplatePackages(agentDir: string): Promise<void> {
+		for (const file of [PACKAGE, MARKER]) expect(await textOf(join(agentDir, "npm", file))).toBe(await readFile(join(f.template, "npm", file), "utf8"));
+	}
+
+	it.each([
+		{ state: "removed", leave: async (_modules: string) => {} },
+		{ state: "left empty", leave: async (modules: string) => void (await mkdir(modules)) },
+	])("are the template's again when node_modules was $state", async ({ leave }) => {
+		const agentDir = await restartedAfter(async (agent) => {
+			const modules = join(agent, "npm", "node_modules");
+			await rm(modules, { recursive: true });
+			await leave(modules);
+		});
+		await expectTemplatePackages(agentDir);
+	});
+
+	it("go into a real npm folder, and nothing through a linked one", async () => {
+		const other = await otherFolder();
+		const agentDir = await restartedAfter(async (agent) => {
+			await rm(join(agent, "npm"), { recursive: true });
+			await symlink(other, join(agent, "npm"));
+		});
+		expect(await filesOf(other)).toEqual(["priority-board.ts"]);
+		expect((await lstat(join(agentDir, "npm"))).isSymbolicLink()).toBe(false);
+		await expectTemplatePackages(agentDir);
+	});
+
+	it("stay as they are when the install is complete", async () => {
+		const added = join("npm", "node_modules", "added-by-the-lead.js");
+		const agentDir = await restartedAfter(async (agent) => {
+			await writeFile(join(agent, added), "kept");
+		});
+		expect(await textOf(join(agentDir, added))).toBe("kept");
 	});
 });
 

@@ -6,12 +6,12 @@
   "summary": "The design moves the reader to a harness-neutral contract at a fair cost. It reuses the decision model of priority-dev instead of a new one. Three host unknowns and the Pi Durable route are open, so probes E1 and E8 come before the work that depends on them.",
   "sensible": {
     "answer": "Yes. The reader judges sessions that the engineer runs, and those sessions now run in Pi and OMP. The transcript belongs in priority-dev, which owns the brief, and the host code belongs in thin adapters.",
-    "evidence": ["ADR-0045", "ADR-0051"]
+    "evidence": ["ADR-0045", "ADR-0063"]
   },
   "maintainability": {
     "answer": "It helps. One core replaces engine-bound copies, and the golden readings lock the card text across hosts. It costs a move of an approved plugin, which its tests guard.",
     "constraint_introduced": "Each host adapter calls priority-dev only as a process and gives cards only through the shared core. Only evaluate may allow an answer without a person.",
-    "evidence": ["ADR-0017", "ADR-0051", "ADR-0053"]
+    "evidence": ["ADR-0017", "ADR-0063", "ADR-0053"]
   },
   "pattern": {
     "verdict": "new-valuable",
@@ -20,18 +20,18 @@
     "evidence": ["ADR-0045", "ADR-0052"]
   },
   "findings": [
-    {"kind": "prediction", "severity": "concern", "claim": "A Claude Code transcript adapter that changes one brief voids the 0.654 score of D1.", "evidence": "ADR-0051", "district": "scripts", "suggestion": "Make byte-identical briefs on the 56 scored stops a check in E2."},
-    {"kind": "prediction", "severity": "concern", "claim": "The move of the approved plugin onto the core can break a working reader.", "evidence": "ADR-0051", "district": "scripts", "suggestion": "Keep every Claude Code test file unchanged, and move one module for each slice."},
+    {"kind": "prediction", "severity": "concern", "claim": "A Claude Code transcript adapter that changes one brief voids the 0.654 score of D1.", "evidence": "ADR-0063", "district": "scripts", "suggestion": "Make byte-identical briefs on the 56 scored stops a check in E2."},
+    {"kind": "prediction", "severity": "concern", "claim": "The move of the approved plugin onto the core can break a working reader.", "evidence": "ADR-0063", "district": "scripts", "suggestion": "Keep every Claude Code test file unchanged, and move one module for each slice."},
     {"kind": "prediction", "severity": "concern", "claim": "Pi and OMP fire different stop events, so a reading can run twice or not at all.", "evidence": "ADR-0053", "district": "scripts", "suggestion": "Run probe E1 first, and dedupe by leaf id."},
-    {"kind": "prediction", "severity": "concern", "claim": "An answer with no press amends ADR-0051, and a wrong rule sends text to an agent.", "evidence": "ADR-0051", "district": "docs", "suggestion": "Start from the schemas.md section 4 verdicts, where approve_gate and interrupt stay ASK, and add the two ADR-0053 guards."},
-    {"kind": "prediction", "severity": "concern", "claim": "D1 may score far below 0.654 on Pi and OMP stops, which would void the host work.", "evidence": "ADR-0051", "district": "scripts", "suggestion": "Score D1 in E4, before the core and the Pi package."},
+    {"kind": "prediction", "severity": "concern", "claim": "An answer with no press amends ADR-0063, and a wrong rule sends text to an agent.", "evidence": "ADR-0063", "district": "docs", "suggestion": "Start from the schemas.md section 4 verdicts, where approve_gate and interrupt stay ASK, and add the two ADR-0053 guards."},
+    {"kind": "prediction", "severity": "concern", "claim": "D1 may score far below 0.654 on Pi and OMP stops, which would void the host work.", "evidence": "ADR-0063", "district": "scripts", "suggestion": "Score D1 in E4, before the core and the Pi package."},
     {"kind": "prediction", "severity": "note", "claim": "A shared TypeScript core under shared/ reaches every plugin through its symlink, and npm does not pack a symlink.", "evidence": "ADR-0017", "district": "scripts", "suggestion": "Keep the core free of engine imports. A published Pi package carries a vendored copy of the core."},
     {"kind": "prediction", "severity": "note", "claim": "A top-level pi/ folder is a new install surface, and no district in inventory.yaml covers pi/ or shared/.", "evidence": "ADR-0016", "district": "docs", "suggestion": "Record the layout in ADR-0053 and CLAUDE.md, and add the district at the next baseline."}
   ],
   "boundary_checks": [
     {"rule": "The Python package in priority-dev/src never imports from plugins/, shared/, or the TypeScript folders of priority-dev, and nothing imports it", "source": "ADR-0045", "result": "ok", "evidence": "The hosts call priority read as a process. The transcript adapters sit inside the Python package. The core and the host adapters share the priority-dev folder but not the runtime."},
     {"rule": "The core imports no host engine, and no other layer does", "source": "generic stack card, boundary rule 1", "result": "ok", "evidence": "Host APIs reach the core through ports. Rendering stays in each host adapter."},
-    {"rule": "Nothing reaches a session without a press", "source": "ADR-0051", "result": "amended", "evidence": "ADR-0053 lets the orchestrator answer only when evaluate allows the action."},
+    {"rule": "Nothing reaches a session without a press", "source": "ADR-0063", "result": "amended", "evidence": "ADR-0053 lets the orchestrator answer only when evaluate allows the action."},
     {"rule": "boundary_check --require on the touched paths", "source": "shared/boundary_check.py", "result": "fail", "evidence": "priority-dev/core, priority-dev/hosts/claude-code, and priority-dev/hosts/pi are uncovered, because they do not exist yet. E0 moves the cobuilder-priority boundary record to priority-dev/hosts and narrows the priority-dev record to priority-dev/src."},
     {"rule": "cobuilder-priority allowed_dependencies name only the claude-code engine", "source": "docs/architecture/contexts/cobuilder-priority/boundary.yaml", "result": "amended", "evidence": "ADR-0053 adds priority-dev/core. E5 updates the record."},
     {"rule": "Every Claude Code plugin of cobuilder-plugin sits under plugins/ and is listed in its marketplace", "source": "ADR-0016, tests/test_plugin_manifests.py", "result": "amended", "evidence": "cobuilder-priority leaves the cobuilder-plugin marketplace for the priority-dev marketplace. E0 drops it from the hooks allow list."}

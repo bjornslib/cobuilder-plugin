@@ -3,6 +3,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { RemoteExecutionEnv } from "@earendil-works/pi-env";
+import { piHarness } from "../../../hosts/durable/coding_harness/pi/pi_harness.ts";
 import { remoteEnv } from "../../remote_coding/durable_lead_remote_tools.ts";
 import type { LeadLaunch, LeadMachine } from "./sandboxed_lead_run.ts";
 
@@ -45,6 +46,7 @@ export function leadLaunch(root: string, lead: string): LeadLaunch {
 	const [provider, ...model] = MODEL.split("/");
 	return {
 		vaultDir: `${root}/vault`,
+		codingHarness: piHarness,
 		modelKeyEnv: [`${provider!.toUpperCase()}_API_KEY`],
 		piPath: `${VISION}/pi-cli/node_modules/.bin/pi`,
 		piArgs: ["--provider", provider!, "--model", model.join("/")],

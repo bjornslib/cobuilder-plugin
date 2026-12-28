@@ -37,6 +37,16 @@ Test command: `cd priority-dev && npm test --workspace hosts/durable --workspace
 - 0.5 — the record shows part of it, or states it with no output
 - 0.0 — no record, or a run with a stand-in model
 
+### C4 — No team lead can reach the page or its token [CRITICAL]
+**Must be true:** On the studio, the host serves the page on a Unix socket of mode 600, in a folder that no sandbox mounts, and on no TCP port. The command forwards `127.0.0.1` on the laptop to that socket, and fails when the forward fails. No token is in a command line.
+**Evidence to check:**
+- Run the host, gateway, and command tests.
+- The live record: no listener on port 62600 on the studio, the page answers through the tunnel, and a sandboxed lead fails to connect to the socket.
+**Scoring:**
+- 1.0 — tested and shown live
+- 0.5 — tested or shown live, not both
+- 0.0 — a lead can reach the page or take its port
+
 ## Regression check
 
 - All tests that passed before this slice must still pass.

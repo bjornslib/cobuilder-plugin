@@ -49,6 +49,23 @@ function ollamaProvider(modelIds: string[]): Provider<"openai-completions"> {
 }
 
 /**
+ * The OpenRouter upstream providers that no request through Pi may use, from PRIORITY_OPENROUTER_IGNORE (split by commas; empty: none).
+ * "Inworld" drops arguments of tool calls of deepseek/deepseek-v4-pro-0813, and the model then repeats the refused call for ever.
+ */
+export function openRouterIgnore(): string[] {
+	return (process.env.PRIORITY_OPENROUTER_IGNORE ?? "Inworld").split(",").map((name) => name.trim()).filter(Boolean);
+}
+
+/** The OpenRouter provider of pi-ai, with that list as the `openRouterRouting` of each model. */
+function routedOpenrouterProvider(): Provider {
+	const base = openrouterProvider();
+	const ignore = openRouterIgnore();
+	if (ignore.length === 0) return base;
+	const models = base.getModels().map((model) => ({ ...model, compat: { ...model.compat, openRouterRouting: { ignore } } }));
+	return { ...base, getModels: () => models };
+}
+
+/**
  * The real models of the host. The provider prefix of each model string picks the pi-ai provider, which reads its key
  * from the environment: nvidia (NVIDIA_API_KEY), openrouter (OPENROUTER_API_KEY), ollama (OLLAMA_API_KEY).
  */
@@ -56,7 +73,7 @@ export function realModels(refs: ModelRef[]): Models {
 	const models = createModels();
 	for (const provider of new Set(refs.map((ref) => ref.provider))) {
 		if (provider === "nvidia") models.setProvider(nvidiaProvider());
-		else if (provider === "openrouter") models.setProvider(openrouterProvider());
+		else if (provider === "openrouter") models.setProvider(routedOpenrouterProvider());
 		else if (provider === "ollama") models.setProvider(ollamaProvider([...new Set(refs.filter((ref) => ref.provider === "ollama").map((ref) => ref.modelId))]));
 		else throw new Error(`no real provider for "${provider}"; pass \`models\` or use nvidia, openrouter, or ollama`);
 	}

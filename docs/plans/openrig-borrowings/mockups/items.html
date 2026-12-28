@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open and closed items mockup</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  --background: #0f1115; --surface-sunken: #12151b; --card: #161a21; --surface-selected: #1b2130;
+  --surface-bar: #1d2230; --surface-bar-active: #232a3b; --border: #2a303b;
+  --foreground: #d7dce4; --muted-foreground: #8a93a3; --accent: #7aa2f7;
+  --status-ok: #9ece6a; --status-warn: #e0af68; --status-error: #f7768e;
+  --team-lead: #3a2f55; --ring: #7aa2f7;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--background); color: var(--foreground); font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; min-height: 100vh; display: flex; flex-direction: column; }
+:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+header { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 14px; min-height: 40px; padding: 4px 16px; border-bottom: 1px solid var(--border); }
+header b { color: var(--accent); }
+header nav { display: flex; gap: 4px; flex-wrap: wrap; }
+button { background: none; border: 1px solid var(--border); color: var(--foreground); border-radius: 4px; font: inherit; padding: 2px 8px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: .5; cursor: default; }
+header nav button[aria-pressed="true"], .group button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+a { color: var(--accent); }
+.pill { border: 1px solid var(--border); border-radius: 10px; padding: 1px 8px; color: var(--muted-foreground); white-space: nowrap; }
+.pill.on { color: var(--status-ok); border-color: var(--status-ok); }
+.pill.needs { color: var(--status-warn); border-color: var(--status-warn); }
+h2 { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-foreground); margin: 2px 0 10px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 8px; }
+.col { min-width: 0; border-right: 1px solid var(--border); padding: 12px; }
+.lead { display: block; width: 100%; text-align: left; border: 1px solid var(--border); border-radius: 6px; padding: 8px; margin-bottom: 8px; }
+.lead.sel { border-color: var(--accent); background: var(--surface-selected); }
+.lead .t { display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.lead .g, .meta { color: var(--muted-foreground); font-size: 12px; }
+.badge { font-size: 11px; padding: 0 6px; border-radius: 8px; border: 1px solid; white-space: nowrap; }
+.needs { color: var(--status-warn); } .work { color: var(--muted-foreground); } .done { color: var(--status-ok); } .lost { color: var(--status-error); }
+.summary { border-left: 3px solid var(--accent); padding: 4px 10px; margin-bottom: 12px; }
+.chip { font-size: 11px; border: 1px solid var(--border); border-radius: 8px; padding: 0 5px; margin-left: 6px; color: var(--muted-foreground); white-space: nowrap; }
+.example { margin: 0; padding: 4px 16px; border-top: 1px solid var(--border); color: var(--muted-foreground); font-size: 11px; }
+@media (max-width: 767px) {
+  .col { border-right: 0; border-bottom: 1px solid var(--border); }
+  button { min-height: 44px; min-width: 44px; }
+}
+
+main { flex: 1; display: grid; grid-template-columns: 250px minmax(0, 1fr) 300px; }
+.pane { min-width: 0; background: var(--surface-sunken); padding: 12px; border-right: 1px solid var(--border); }
+.side { min-width: 0; padding: 12px; }
+.item { border: 1px solid var(--status-warn); border-radius: 6px; padding: 8px 10px; margin-bottom: 10px; background: var(--card); overflow-wrap: anywhere; }
+.item.error { border-color: var(--status-error); }
+.item .head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px 8px; margin-bottom: 4px; }
+.kind { font-size: 11px; color: var(--status-warn); } .item.error .kind { color: var(--status-error); }
+.data { border-left: 2px solid var(--team-lead); padding-left: 8px; margin: 6px 0; white-space: pre-wrap; }
+.acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.answer { display: flex; gap: 6px; margin-top: 8px; align-items: flex-end; }
+textarea { flex: 1; min-width: 0; background: var(--card); color: var(--foreground); border: 1px solid var(--border); border-radius: 6px; padding: 8px; font: inherit; resize: vertical; }
+.others { margin-top: 18px; }
+details { margin-top: 18px; border-top: 1px solid var(--border); }
+summary { cursor: pointer; padding: 10px 0; color: var(--muted-foreground); }
+summary:hover { color: var(--foreground); }
+.closed { list-style: none; margin: 0; padding: 0; }
+.closed li { display: grid; grid-template-columns: 118px minmax(0, 1fr) auto; gap: 2px 10px; padding: 8px 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+.why { font-weight: 700; }
+.why.allowed { color: var(--status-ok); } .why.denied { color: var(--status-error); } .why.answered { color: var(--accent); }
+.why.quiet { color: var(--muted-foreground); } .why.ended { color: var(--status-warn); }
+.closed .said { grid-column: 2 / -1; color: var(--muted-foreground); font-size: 12px; }
+@media (max-width: 1099px) { main { grid-template-columns: 190px minmax(0, 1fr); } .side { display: none; } }
+@media (max-width: 767px) {
+  main { display: flex; flex-direction: column; }
+  .pane { border-right: 0; border-bottom: 1px solid var(--border); }
+  .leads { order: 2; }
+  .closed li { grid-template-columns: minmax(0, 1fr) auto; }
+  .closed .why { grid-column: 1; }
+  .closed .at { grid-column: 2; grid-row: 1; }
+  .closed .what, .closed .said { grid-column: 1 / -1; }
+  summary { min-height: 44px; }
+}
+</style>
+</head>
+<body>
+<header><b>priority.dev</b><nav aria-label="View"><button type="button" data-tab="Work" aria-pressed="true">Work</button><button type="button" data-tab="Conversations" aria-pressed="false">Conversations</button><button type="button" data-tab="Day report" aria-pressed="false">Day report</button><button type="button" data-tab="Settings" aria-pressed="false">Settings</button></nav><span class="pill on">● host on</span><span class="pill">5 team leads</span><span class="pill needs">4 need you</span></header>
+<main>
+  <section class="col leads" aria-label="Team leads"><h2>Team leads</h2>
+    <button type="button" class="lead sel" aria-current=true><div class="t"><span>tl-3</span><span class="badge needs">2 need you</span></div><div class="g">Payment tests on staging</div></button>
+    <button type="button" class="lead"><div class="t"><span>tl-2</span><span class="badge needs">1 need you</span></div><div class="g">Fix the failing test</div></button>
+    <button type="button" class="lead"><div class="t"><span>tl-4</span><span class="badge needs">1 need you</span></div><div class="g">Update the README links</div></button>
+    <button type="button" class="lead"><div class="t"><span>tl-1</span><span class="badge work">working</span></div><div class="g">Checkout page</div></button>
+    <button type="button" class="lead"><div class="t"><span>tl-5</span><span class="badge done">done</span></div><div class="g">Database notes</div></button>
+  </section>
+  <section class="pane" aria-label="Since you last looked">
+    <h2><span>tl-3, since you last looked</span><span>last visit 10:50</span></h2>
+    <div class="summary"><div class="meta">10:50 to 12:14, Payment tests on staging</div><div id="count" aria-live="polite">2 items need you here. 2 more wait for other team leads.</div></div>
+    <div id="mine"><article class="item" data-n="14" data-label="steer gate, tl-3" aria-label="Item 14, steer gate, tl-3"><div class="head"><span class="kind">ASK, steer gate #14<span class="chip">N0</span></span><span class="meta">11:42</span></div><div>The orchestrator wants to steer tl-3:</div><div class="data">Run the database migration on staging, then show the row counts.</div><div class="meta">No rule matched, so the gate asks you.</div><div class="acts"><button type="button" data-answer>Answer…</button><button type="button" data-close="allowed">Allow</button><button type="button" data-close="denied">Deny</button></div></article><article class="item" data-n="15" data-label="question, tl-3" aria-label="Item 15, question, tl-3"><div class="head"><span class="kind">Question, orchestrator, about tl-3 #15<span class="chip">N1</span></span><span class="meta">11:47</span></div><div>The payment tests of tl-3 need a test account. The task names none. What should tl-3 do?</div><div class="acts"><button type="button" data-answer>Answer…</button><button type="button" data-close="denied">Dismiss</button></div></article></div>
+    <div class="others"><h2>Other team leads</h2><article class="item error" data-n="16" data-label="process ended, tl-2" aria-label="Item 16, process ended, tl-2"><div class="head"><span class="kind">Process ended, tl-2 #16<span class="chip">N2</span></span><span class="meta">12:05</span></div><div>The process of tl-2 ended. Its work is open.</div><div class="meta">Its last stop did not read done.</div><div class="acts"><button type="button" data-answer>Answer…</button><button type="button" data-close="denied">Dismiss</button></div></article><article class="item" data-n="17" data-label="silent stop, tl-4" aria-label="Item 17, silent stop, tl-4"><div class="head"><span class="kind">Silent stop, tl-4 #17<span class="chip">N2</span></span><span class="meta">12:11</span></div><div>tl-4 is idle since 11:40. Its work is open.</div><div class="meta">Code built this item.</div><div class="acts"><button type="button" data-answer>Answer…</button><button type="button" data-close="denied">Dismiss</button></div></article></div>
+    <details open><summary id="closed-title">Closed items (6)</summary><ul class="closed" id="closed"><li><span class="why allowed">allowed</span><span class="what">#13 Steer to tl-1: run the checkout tests again.</span><span class="meta at">10:55</span><span class="said">You pressed Allow. The steer went to tl-1.</span></li><li><span class="why denied">denied</span><span class="what">#12 Steer to tl-3: force push the branch.</span><span class="meta at">10:31</span><span class="said">You pressed Deny. Nothing was sent.</span></li><li><span class="why answered">answered</span><span class="what">#11 Question about tl-1: keep the old API route?</span><span class="meta at">09:58</span><span class="said">Your answer: Keep it until the next release.</span></li><li><span class="why quiet">withdrawn</span><span class="what">#10 Process of tl-4 ended. Its work is open.</span><span class="meta at">09:40</span><span class="said">tl-4 ran again, so the host withdrew the item.</span></li><li><span class="why quiet">overtaken</span><span class="what">#9 Steer to tl-1: continue.</span><span class="meta at">09:22</span><span class="said">The orchestrator sent a new steer to tl-1.</span></li><li><span class="why ended">team lead ended</span><span class="what">#8 Question about tl-5: which branch is the base?</span><span class="meta at">Fri 17:03</span><span class="said">tl-5 ended before you answered.</span></li></ul></details>
+  </section>
+  <section class="col side" aria-label="Done on its own"><h2><span>Done on its own</span><span>tl-3</span></h2><p class="meta">Nothing done on its own yet.</p></section>
+</main>
+<p class="example">Mockup with example values. It sends and stores nothing.</p>
+<script>
+const closedList = document.getElementById('closed');
+function retire(card, why, said) {
+  const row = document.createElement('li');
+  const cls = why === 'allowed' ? 'allowed' : why === 'denied' ? 'denied' : 'answered';
+  for (const [c, t] of [['why ' + cls, why], ['what', '#' + card.dataset.n + ' ' + card.dataset.label], ['meta at', '12:14'], ['said', said]]) {
+    const s = document.createElement('span'); s.className = c; s.textContent = t; row.append(s);
+  }
+  closedList.prepend(row); card.remove();
+  document.getElementById('closed-title').textContent = 'Closed items (' + closedList.children.length + ')';
+  const mine = document.querySelectorAll('#mine .item').length, other = document.querySelectorAll('.others .item').length;
+  document.getElementById('count').textContent = mine + ' items need you here. ' + other + ' more wait for other team leads.';
+}
+function openBox(card) {
+  let box = card.querySelector('.answer');
+  if (!box) {
+    box = document.createElement('div'); box.className = 'answer';
+    const field = document.createElement('textarea'); field.rows = 2; field.setAttribute('aria-label', 'Answer for item ' + card.dataset.n); field.placeholder = 'Answer the orchestrator';
+    const send = document.createElement('button'); send.type = 'button'; send.textContent = 'Send';
+    const sync = () => { send.disabled = field.value.trim() === ''; };
+    field.addEventListener('input', sync);
+    send.addEventListener('click', () => retire(card, 'answered', 'Your answer: ' + field.value.trim()));
+    field.addEventListener('keydown', (e) => { if (e.key === 'Escape') { box.remove(); card.querySelector('.acts').hidden = false; } });
+    box.append(field, send); card.append(box); card.querySelector('.acts').hidden = true; sync();
+  }
+  const field = box.querySelector('textarea');
+  field.focus();
+}
+document.addEventListener('click', (event) => {
+  const button = event.target.closest('button'); const card = button?.closest('.item');
+  if (!card) return;
+  if (button.dataset.close) retire(card, button.dataset.close, button.dataset.close === 'allowed' ? 'You pressed Allow. The steer went.' : 'You pressed ' + button.textContent + '. Nothing was sent.');
+  else if (button.hasAttribute('data-answer')) openBox(card);
+});
+</script>
+</body>
+</html>

@@ -57,7 +57,7 @@
       },
       {
         "kind": "constraint",
-        "text": "ADR-0051: the reader reads main-loop stops only."
+        "text": "ADR-0063: the reader reads main-loop stops only."
       }
     ]
   }

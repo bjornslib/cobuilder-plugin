@@ -1,0 +1,171 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { fakeOpenProcess, opened, resetOpened, type FakeRpcProcess } from "../../../probes/remote_coding/test_support/fake_open_process.ts";
+import { fakeTeamLeadMachine } from "../test_support/fake_team_lead_machine.ts";
+import { createRpcTeamLeadRoute } from "../stop_delivery/rpc_team_lead_route.ts";
+import { scriptedHarness, scriptedSession } from "../test_support/scripted_harness.ts";
+import { waitUntil } from "../test_support/transcript_reader.ts";
+import type { CodingHarnessAdapter } from "./coding_harness.ts";
+import { piHarness } from "./pi/pi_harness.ts";
+import type { BoardArgs } from "../team_lead_board/team_lead_board_contract.ts";
+
+const SESSION_DIR = "/tmp/priority-dev/sessions";
+const CWD = "/work/box";
+const ENTRIES = [
+	{ id: "e1", role: "user", text: "Fix the reader" },
+	{ id: "e2", role: "assistant", text: "done" },
+	{ id: "e3", role: "user", text: "steer text" },
+	{ id: "e4", role: "assistant", text: "final" },
+];
+
+type HarnessCase = {
+	adapter: CodingHarnessAdapter;
+	sessionText: (entries: typeof ENTRIES) => string;
+	lines: {
+		stopped: string;
+		queued: string;
+		refused: string;
+		board: (callId: string, args: BoardArgs) => string;
+	};
+};
+
+const piSessionText = (entries: typeof ENTRIES) =>
+	[
+		JSON.stringify({ type: "session", cwd: CWD }),
+		...entries.map((e) => JSON.stringify({ type: "message", id: e.id, message: { role: e.role, content: [{ type: "text", text: e.text }] } })),
+	].join("\n") + "\n";
+
+const CASES: Record<string, HarnessCase> = {
+	pi: {
+		adapter: piHarness,
+		sessionText: piSessionText,
+		lines: {
+			stopped: '{"type":"agent_settled","aborted":false}\n',
+			queued: '{"type":"response","command":"prompt","success":true,"data":{"disposition":"queued"}}\n',
+			refused: '{"type":"response","command":"prompt","success":false,"error":"prompt rejected"}\n',
+			board: (callId, args) =>
+				`${JSON.stringify({ type: "extension_ui_request", id: callId, method: "editor", title: "priority-board", prefill: JSON.stringify({ v: 1, args }) })}\n`,
+		},
+	},
+	scripted: {
+		adapter: scriptedHarness,
+		sessionText: (entries) => scriptedSession(CWD, entries),
+		lines: {
+			stopped: "IDLE\n",
+			queued: "STEER-OK\n",
+			refused: "STEER-NO\n",
+			board: (callId, args) => `ASK ${callId} ${JSON.stringify(args)}\n`,
+		},
+	},
+};
+
+beforeEach(() => {
+	resetOpened();
+});
+
+function makeRoute(c: HarnessCase, model?: string) {
+	const sessionText = c.sessionText(ENTRIES);
+	const machine = fakeTeamLeadMachine(CWD, {}, fakeOpenProcess, false, {
+		run: async (argv) => (argv[0] === "cat" ? { exitCode: 0, stdout: sessionText, stderr: "" } : undefined),
+	});
+	return createRpcTeamLeadRoute({ codingHarness: c.adapter, model, machine, sessionDir: SESSION_DIR, onError: () => {} });
+}
+
+const processOf = (index: number): FakeRpcProcess => {
+	const call = opened.calls[index];
+	if (call === undefined) throw new Error(`no process ${index} was opened`);
+	return call.process;
+};
+
+const written = (index: number) => processOf(index).written.join("");
+
+describe.each(Object.entries(CASES))("%s coding harness contract", (_name, c) => {
+	const { adapter } = c;
+
+	it("starts the program with its command args and sends the task first on stdin", async () => {
+		const route = makeRoute(c);
+		const { sessionFile } = await route.start("Fix the reader");
+		const argv = opened.calls[0]?.options.argv ?? [];
+		expect(argv[0]).toBe(adapter.program);
+		expect(argv).toContain(sessionFile);
+		await waitUntil(
+			async () => written(0),
+			(out) => out.startsWith(adapter.taskLine("Fix the reader")),
+		);
+	});
+
+	it("starts the lead with the argv of its lead command for the model of the route", async () => {
+		const model = "openrouter/a/b";
+		const route = makeRoute(c, model);
+		const { sessionFile } = await route.start("Fix the reader");
+		const { args } = adapter.leadCommand({ sessionFile, agentDir: "", model, extraArgs: [], sandboxed: false, board: false });
+		expect(opened.calls[0]?.options.argv).toEqual([adapter.program, ...args]);
+	});
+
+	it("gives the stop handler the child id and the newest leaf of the session", async () => {
+		const route = makeRoute(c);
+		const stop = Promise.withResolvers<{ childId: string; leafId: string }>();
+		route.onStop(async (s) => stop.resolve(s));
+		const { childId } = await route.start("Fix the reader");
+		processOf(0).emitStdout(c.lines.stopped);
+		expect(await stop.promise).toEqual({ childId, leafId: "e4" });
+	});
+
+	it("writes the steer line and resolves queued or refused from the answer line", async () => {
+		const route = makeRoute(c);
+		const { childId } = await route.start("Fix the reader");
+		const queued = route.steer(childId, "change course");
+		await waitUntil(
+			async () => written(0),
+			(out) => out.includes(adapter.steerLine("change course")),
+		);
+		processOf(0).emitStdout(c.lines.queued);
+		expect(await queued).toBe("queued");
+
+		const refused = route.steer(childId, "change course again");
+		await waitUntil(
+			async () => written(0),
+			(out) => out.includes(adapter.steerLine("change course again")),
+		);
+		processOf(0).emitStdout(c.lines.refused);
+		expect(await refused).toBe("refused");
+	});
+
+	it("answers a board call with the result of the board, under the same call id", async () => {
+		const route = makeRoute(c);
+		const calls: { childId: string; dialogId: string; args: BoardArgs }[] = [];
+		route.onBoard({
+			callBoard: async (childId, dialogId, args) => {
+				calls.push({ childId, dialogId, args });
+				return { v: 1, ok: true, text: "listed" };
+			},
+		});
+		await route.start("Fix the reader");
+		processOf(0).emitStdout(c.lines.board("c1", { action: "list" }));
+		const expected = adapter.boardAnswerLine("c1", { v: 1, ok: true, text: "listed" });
+		await waitUntil(
+			async () => written(0),
+			(out) => out.includes(expected),
+		);
+		expect(calls).toEqual([{ childId: expect.any(String), dialogId: "c1", args: { action: "list" } }]);
+	});
+
+	it("restarts on the same session file and writes no task line", async () => {
+		const route = makeRoute(c);
+		const { childId, sessionFile } = await route.start("Fix the reader");
+		await route.restart(childId);
+		expect(opened.calls).toHaveLength(2);
+		expect(opened.calls[1]?.options.argv).toContain(sessionFile);
+		expect(written(1)).not.toContain(adapter.taskLine("Fix the reader"));
+	});
+
+	it("reads the last response, the newest leaf, the steer and the work folder from a session", () => {
+		const text = c.sessionText(ENTRIES);
+		const header = text.split("\n")[0] ?? "";
+		expect(adapter.session.lastResponse(text)).toBe("final");
+		expect(adapter.session.newestLeafId(text)).toBe("e4");
+		expect(adapter.session.holdsSteer(text, "e2", "steer text")).toBe(true);
+		expect(adapter.session.holdsSteer(text, "e2", "other")).toBe(false);
+		expect(adapter.session.holdsSteer(text, "e9", "steer text")).toBeUndefined();
+		expect(adapter.session.workFolder(header)).toBe(CWD);
+	});
+});

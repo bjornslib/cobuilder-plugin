@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { extname, join, normalize, sep } from "node:path";
 import { boardView } from "../board_view/board_view.ts";
@@ -11,9 +11,13 @@ import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
 import { pressItem } from "./engineer_press.ts";
 import { bearerMatches, webAnswer } from "./web_channel.ts";
 import { webPageState } from "./web_page_state.ts";
+import { ENGINEER_ENTRY } from "./engineer_input.ts";
+import { listenOnSocket } from "./page_socket.ts";
 
 /** `policy` is the policy file of the host: `GET /api/state` then shows its answer switch. `redact` runs on every text that the conversation view and the board view return. */
-export type ServeWebPageOptions = { host: OversightHost; storeFile: string; token: string; port: number; hostname?: string; policy?: PolicySource; redact?: Redact };
+export type PageOptions = { host: OversightHost; storeFile: string; token: string; policy?: PolicySource; redact?: Redact };
+
+export type ServeWebPageOptions = PageOptions & { port: number; hostname?: string };
 
 export type WebGateway = { url: string; port: number; close(): Promise<void> };
 
@@ -57,17 +61,17 @@ async function bodyOf(req: IncomingMessage): Promise<Buffer> {
 }
 
 /** `POST /api/answer`: one web answer becomes one host input of the orchestrator. Durable keeps the first input of a request id. */
-async function admitAnswer(req: IncomingMessage, res: ServerResponse, o: ServeWebPageOptions): Promise<void> {
+async function admitAnswer(req: IncomingMessage, res: ServerResponse, o: PageOptions): Promise<void> {
 	const headers = new Headers();
 	for (const [name, value] of Object.entries(req.headers)) if (typeof value === "string") headers.set(name, value);
 	const answer = await webAnswer(new Request("http://page/api/answer", { method: "POST", headers, body: new Uint8Array(await bodyOf(req)) }), o.token);
 	if (answer === null) return sendJson(res, 400, { error: "The answer needs a text and a request id." });
-	await admitHostInput(o.host.harness, o.host.orchestratorId, answer.content, answer.requestId);
+	await admitHostInput(o.host.harness, o.host.orchestratorId, answer.content, answer.requestId, ENGINEER_ENTRY);
 	sendJson(res, 200, { requestId: answer.requestId });
 }
 
 /** `POST /api/item`: the press of the engineer on one attention item, with the JSON body `{ actionHash, decision: "allow" | "deny" }`. */
-async function admitPress(req: IncomingMessage, res: ServerResponse, o: ServeWebPageOptions): Promise<void> {
+async function admitPress(req: IncomingMessage, res: ServerResponse, o: PageOptions): Promise<void> {
 	let body: unknown;
 	try {
 		body = JSON.parse((await bodyOf(req)).toString("utf8"));
@@ -97,7 +101,7 @@ async function admitPolicy(req: IncomingMessage, res: ServerResponse, policy: Po
 	}
 }
 
-async function route(req: IncomingMessage, res: ServerResponse, o: ServeWebPageOptions): Promise<void> {
+async function route(req: IncomingMessage, res: ServerResponse, o: PageOptions): Promise<void> {
 	const path = new URL(req.url ?? "/", "http://page").pathname;
 	if (!path.startsWith("/api/")) return req.method === "GET" ? servePageFile(path, res) : send(res, 405, "text/plain", "method not allowed");
 	if (!bearerMatches(req.headers.authorization, o.token)) return sendJson(res, 401, { error: "The host refused this page." });
@@ -111,30 +115,40 @@ async function route(req: IncomingMessage, res: ServerResponse, o: ServeWebPageO
 }
 
 /**
- * Serve the web page in front of one oversight host: `GET /` and the static files of `web_page/`, `GET /api/state`, the read-only `GET /api/conversations`, `GET /api/conversation/<id>`, `GET /api/board` and `GET /api/board/thread/<id>`, `POST /api/answer`, `POST /api/item`, and `POST /api/policy` when the host has a policy file.
- * Each API call needs `Authorization: Bearer <token>`, and the page files never hold the token. Listens on 127.0.0.1 unless `hostname` says otherwise.
+ * The server of the web page in front of one oversight host: `GET /` and the static files of `web_page/`, `GET /api/state`, the read-only `GET /api/conversations`, `GET /api/conversation/<id>`, `GET /api/board` and `GET /api/board/thread/<id>`, `POST /api/answer`, `POST /api/item`, and `POST /api/policy` when the host has a policy file.
+ * Each API call needs `Authorization: Bearer <token>`, and the page files never hold the token.
  */
-export async function serveWebPage(o: ServeWebPageOptions): Promise<WebGateway> {
-	const hostname = o.hostname ?? "127.0.0.1";
-	const server = createServer((req, res) => {
+function pageServer(o: PageOptions): Server {
+	return createServer((req, res) => {
 		route(req, res, o).catch((error: unknown) => {
 			if (!res.headersSent) sendJson(res, 500, { error: error instanceof Error ? error.message : String(error) });
 			else res.end();
 		});
 	});
+}
+
+async function closeServer(server: Server): Promise<void> {
+	const closed = Promise.withResolvers<void>();
+	server.closeAllConnections();
+	server.close((error) => (error === undefined ? closed.resolve() : closed.reject(error)));
+	await closed.promise;
+}
+
+/** Serve the web page on TCP, on 127.0.0.1 unless `hostname` says otherwise. */
+export async function serveWebPage(o: ServeWebPageOptions): Promise<WebGateway> {
+	const hostname = o.hostname ?? "127.0.0.1";
+	const server = pageServer(o);
 	const listening = Promise.withResolvers<void>();
 	server.once("error", listening.reject);
 	server.listen(o.port, hostname, listening.resolve);
 	await listening.promise;
 	const { port } = server.address() as AddressInfo;
-	return {
-		url: `http://${hostname}:${port}/`,
-		port,
-		async close() {
-			const closed = Promise.withResolvers<void>();
-			server.closeAllConnections();
-			server.close((error) => (error === undefined ? closed.resolve() : closed.reject(error)));
-			await closed.promise;
-		},
-	};
+	return { url: `http://${hostname}:${port}/`, port, close: () => closeServer(server) };
+}
+
+/** Serve the web page on the Unix socket `socket` of mode 600, and open no TCP port. */
+export async function serveWebPageOnSocket(o: PageOptions, socket: string): Promise<{ close(): Promise<void> }> {
+	const server = pageServer(o);
+	await listenOnSocket(server, socket);
+	return { close: () => closeServer(server) };
 }

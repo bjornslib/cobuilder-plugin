@@ -28,7 +28,9 @@ Paths are under `priority-dev/`.
 | `hosts/durable/keep_awake/` | New: the sleep rule and the beat |
 | `hosts/durable/stop_delivery/` | The route loses each Pi word, and tracks a turn in progress |
 | `hosts/durable/secret_sharing/team_lead_launch.{ts,sh}` | Takes the command and the agent folder variable from the adapter |
-| `hosts/durable/engineer_channels/` | `--team-leads local` or `ssh:<name>`, `--home <folder>`, and a press that restarts a stopped lead |
+| `hosts/durable/engineer_channels/` | `--team-leads local` or `ssh:<name>`, `--home <folder>`, a press that restarts a stopped lead, and `--socket <path>` for the web page |
+| `hosts/durable/secret_sharing/team_lead_launch.sh` | Slice 36: copies the `npm/` of the agent template again when the copy of a lead is not complete |
+| `tools/machines/lightning_studio/host.sh` | Slice 38: serves the page on `state/web.sock`, not on a port |
 | `tools/idle_guard.sh` | New: the loop that stops an idle machine |
 | `tools/machines/lightning_studio/` | New: `machine.sh`, `on_start.sh`, `deploy.sh`, `open.sh` |
 | `tools/studio_keepalive.sh` and its test, `tools/studio_on_start.sh` | Deleted or moved into the folder above |
@@ -139,6 +141,22 @@ stored team lead record gets no harness field until there is a second harness.
 If slice 32 fails, the way to hold a studio awake comes back to the engineer. The
 two interfaces stay as they are.
 
+Two risks, found by reading the code after slice 35, add to two slices.
+
+- **Slice 36, packages.** A restart never copies the agent template again, and a
+  studio stop can remove `node_modules`. The launch script copies the `npm/` of the
+  template again when the copy of a lead has no `node_modules/.package-lock.json`.
+  It copies, and it runs no `npm` command, because the lead can edit its own
+  `package.json`.
+- **Slice 38, page port.** A team lead shares the network of the studio. A stop
+  of the host closes the port while team leads still run, so a lead could take the
+  port and get the page token. A lead does not outlive a host crash, because
+  `bwrap --die-with-parent` ends it. The host serves the page on a Unix socket in
+  `state/`, which no sandbox mounts, and `open.sh` forwards to it with `ssh -L`.
+  A laptop host keeps its TCP port. If the studio disk refuses a socket, the
+  socket goes in a mode 700 folder under `/tmp`, and each sandbox has its own
+  `/tmp`.
+
 ## Test Plan
 
 - One contract test of the machine runs on a fake and on a real local daemon:
@@ -149,7 +167,11 @@ two interfaces stay as they are.
   route and the launch, and no Lightning name in the Durable host outside
   `scenario_run/`.
 - The guard test loads a fake machine file, so it needs no Lightning and no ssh.
-- The live runs of slices 32, 33, 35, 37, and 38 on the studio.
+- Slice 36: the real launch script starts a lead twice, with the `node_modules`
+  of its copy removed, linked, or complete.
+- Slice 38: the host answers on the socket, mode 600, and on no TCP port. On the
+  studio, a sandboxed lead fails to connect to the socket.
+- The live runs of slices 32, 33, 35, 36, 37, and 38 on the studio.
 
 ## Risks & Open Questions
 

@@ -93,7 +93,7 @@ No folder holds more than 20 files.
 | `plugins/cobuilder-full-lifecycle/skills/cobuilder-setup/SKILL.md` | modify | Drop the reader settings step; name the new command |
 | `tests/test_plugin_manifests.py` | modify | Drop `cobuilder-priority` from `PLUGINS_ALLOWED_HOOKS` and its hooks test |
 | `tests/test_install_priority_settings.py` → `priority-dev/tests/install/test_install_priority_settings.py` | move; `SCRIPT`, `SKILL`, `KEY` change | Test lives with the script |
-| `CLAUDE.md`, `README.md`, ADR-0016, ADR-0051 | modify | Drop the plugin from the cobuilder-plugin list; name the priority-dev marketplace |
+| `CLAUDE.md`, `README.md`, ADR-0016, ADR-0063 | modify | Drop the plugin from the cobuilder-plugin list; name the priority-dev marketplace |
 | `docs/architecture/contexts/cobuilder-priority/boundary.yaml` (and `canvas.md`) | modify | `path` becomes `priority-dev/hosts/claude-code`; every module path moves |
 | `docs/architecture/contexts/priority-dev/boundary.yaml` (and `canvas.md`) | modify | `path` becomes `priority-dev/src`; add the new folders |
 | `docs/architecture/contexts/shared/boundary.yaml` (and `canvas.md`) | check, modify if it names the plugin path | A grep names `cobuilder-priority` there |

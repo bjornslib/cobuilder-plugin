@@ -47,7 +47,13 @@ describe("web_page_host.ts --team-leads", { timeout: 30_000 }, () => {
 	});
 
 	it("accepts --team-leads ssh:<host> at flag parsing", async () => {
-		const { output } = await runEntry(["--team-leads", "ssh:x"]);
+		const { output } = await runEntry(["--team-leads", "ssh:no-machine.invalid"]);
 		expect(output).not.toMatch(/--team-leads/);
+	});
+
+	it("refuses a relative --home, and the error names --home", async () => {
+		const { code, output } = await runEntry(["--team-leads", "ssh:no-machine.invalid", "--home", "relative/dir"]);
+		expect(code).toBe(1);
+		expect(output).toMatch(/--home/);
 	});
 });

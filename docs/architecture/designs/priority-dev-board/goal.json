@@ -7,7 +7,7 @@
     "ADR-0058",
     "ADR-0054",
     "ADR-0053",
-    "ADR-0055",
+    "ADR-0064",
     "ADR-0045"
   ],
   "created": "2026-12-19",
@@ -29,7 +29,7 @@
     "The seat of a team lead cannot run the board tool of Board 0.13 on Durable 1.8 without a model call"
   ],
   "min_work": {
-    "derived_from": "1 district (the cobuilder-priority context), 4 colliding ADRs (ADR-0045, ADR-0053, ADR-0054, ADR-0055), 3 boundary rules (one gated send path, one writer of the store, process-only calls), and the Board 0.13 and Durable 1.8 pins",
+    "derived_from": "1 district (the cobuilder-priority context), 4 colliding ADRs (ADR-0045, ADR-0053, ADR-0054, ADR-0064), 3 boundary rules (one gated send path, one writer of the store, process-only calls), and the Board 0.13 and Durable 1.8 pins",
     "alternatives_explored": 6,
     "boundary_rules_checked": true,
     "challenge_stage_run": true,
@@ -276,7 +276,7 @@
         "reviewer": "reviewer, blind rubric, full design",
         "score": 0.77,
         "verdict": "FAIL",
-        "note": "Round-15 gaps closed. Open: assessment steer-gate line, ADR-0055 reply switch scope, seat reuse owned by no build epic, 8000-character edge, level-2 read path skipped the bridge, ADR history; fixed after this round"
+        "note": "Round-15 gaps closed. Open: assessment steer-gate line, ADR-0064 reply switch scope, seat reuse owned by no build epic, 8000-character edge, level-2 read path skipped the bridge, ADR history; fixed after this round"
       }
     },
     {

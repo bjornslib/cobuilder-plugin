@@ -12,12 +12,12 @@ The policy file stays the one control. The host reads its own copy again when
 its mtime changes, and a switch on the web page rewrites one verdict. A file
 rule may carry a decider URL. `evaluate` stays pure and sync, and it returns ASK
 with a decider field. The steer gate of the host calls the decider, and every
-failure gives ASK. ADR-0055 holds the decision. It extends ADR-0054 and keeps
+failure gives ASK. ADR-0064 holds the decision. It extends ADR-0054 and keeps
 ADR-0053.
 
 ## Alternatives considered
 
-See `intent.alternatives` and ADR-0055. In short: an async core, ALLOW on a
+See `intent.alternatives` and ADR-0064. In short: an async core, ALLOW on a
 failed call, a host flag, a rewrite of the package source, a System One model
 now, decider settings outside the rule, a decider tool for the orchestrator, and
 a file watcher.

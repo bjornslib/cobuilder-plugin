@@ -13,6 +13,7 @@ import { webAnswerContent } from "../engineer_channels/web_channel.ts";
 import { type OversightHost, startOversightHost } from "../team_lead_oversight/oversight_host.ts";
 import { replayRoute } from "./replay_route.ts";
 import type { Recording } from "./scenario_recording.ts";
+import { ENGINEER_ENTRY } from "../engineer_channels/engineer_input.ts";
 
 /** The model of priority-orchestrator: the one that the scenario runs and the launcher use. */
 export const PRIORITY_ORCHESTRATOR_MODEL = "openrouter/deepseek/deepseek-v4-pro-0813";
@@ -106,7 +107,7 @@ export async function replay(recording: Recording, o: ReplayOptions): Promise<Re
 	});
 	try {
 		const idleMs = (o.idleSeconds ?? DEFAULT_IDLE_SECONDS) * 1000;
-		await admitHostInput(host.harness, host.orchestratorId, webAnswerContent(recording.goal), `replay-${recording.name}-goal`);
+		await admitHostInput(host.harness, host.orchestratorId, webAnswerContent(recording.goal), `replay-${recording.name}-goal`, ENGINEER_ENTRY);
 		for (const [at, stop] of recording.stops.entries()) {
 			const startedOne: Done | undefined = at === 0 ? (entries) => entries.some((entry) => entry.kind === "tool-call" && entry.tool === "start_team_lead") : undefined;
 			await waitQuiet(host, o, idleMs, startedOne);

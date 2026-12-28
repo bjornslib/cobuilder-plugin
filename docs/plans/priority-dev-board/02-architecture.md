@@ -169,7 +169,9 @@ flowchart TD
 ```
 
 From the laptop, one command starts the studio, waits for the host, opens an ssh
-tunnel, and prints the address of the web page.
+tunnel, and prints the address of the web page. On the studio the page is a Unix
+socket in the state folder, and the tunnel forwards a laptop port to it, so no
+team lead can take the port of the page.
 
 ### External
 

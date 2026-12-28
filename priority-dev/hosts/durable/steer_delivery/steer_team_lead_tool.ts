@@ -1,5 +1,7 @@
 import type { Harness } from "@earendil-works/pi-durable";
 import type { ProcessPort } from "../../../core/host_ports.ts";
+import type { SessionReader } from "../coding_harness/coding_harness.ts";
+import { piSession } from "../coding_harness/pi/pi_session.ts";
 import { steerGate, type GateDecision, type OrchestratorState, type SteerCall } from "../steer_gate/steer_gate.ts";
 import type { DeciderDeps } from "../decider_call/decider_call.ts";
 import { resolveDecider } from "../decider_call/steer_decider.ts";
@@ -18,6 +20,8 @@ export type SteerDeps = {
 	harness: Harness;
 	/** Reads the session file on the machine of the team lead. */
 	ports: ProcessPort;
+	/** The coding harness that reads a session file. Omitted: `piSession`. */
+	session?: SessionReader;
 	/** The clock, in milliseconds. It gives `at` and `sentAt` of the record. */
 	now(): number;
 	/** The gate that decides the steer. Omitted: `steerGate`, which calls evaluate. A spike that needs another rule list gives its own. */
@@ -66,7 +70,7 @@ export async function steerTeamLead(call: SteerCall, deps: SteerDeps): Promise<S
 		await retireAuthorizationRecord(deps.harness, decision.actionHash);
 		return "stale";
 	}
-	if (await steerWasSent(deps.ports, newest.transcriptRef, newest.leafId, call.text)) {
+		if (await steerWasSent(deps.ports, newest.transcriptRef, newest.leafId, call.text, deps.session ?? piSession)) {
 		await markSent(deps.harness, record, deps.now());
 		return "duplicate";
 	}

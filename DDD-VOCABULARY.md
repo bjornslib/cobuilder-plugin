@@ -840,7 +840,7 @@ The pane slides and fades in the direction of travel. Reduced motion turns the m
 
 ## cobuilder-priority
 
-These terms come from the `priority-dev-cc-plugin` design (ADR-0051). The plugin lives in `priority-dev/hosts/claude-code/` and ships from the `priority-dev` marketplace.
+These terms come from the `priority-dev-cc-plugin` design (ADR-0063). The plugin lives in `priority-dev/hosts/claude-code/` and ships from the `priority-dev` marketplace.
 
 <a id="live-reading"></a>
 **Live reading** (`cobuilder-priority`):
@@ -1119,8 +1119,53 @@ These terms come from the `priority-dev-vision` design (ADR-0054).
 
 <a id="orchestrator"></a>
 **Orchestrator** (`priority-dev`):
-The Durable conversation that plans the work, hands it to team leads, and reads each team-lead stop first. It is the one agent that the engineer talks to, until an uber orchestrator takes that role.
+The Durable conversation that plans the work, hands it to team leads, and reads each team-lead stop first. A host can hold several: see Chief orchestrator and Co-orchestrator.
 _Avoid_: one agent (the role, not a second conversation), advisor, actuator (ADR-0053 parts that ADR-0054 drops)
+
+<a id="chief-orchestrator"></a>
+**Chief orchestrator** (`priority-dev`):
+The first orchestrator of a host, which can start co-orchestrators. The engineer works with it first.
+_Avoid_: uber orchestrator, chief of staff (the name in the repository that the engineer reviewed)
+
+<a id="co-orchestrator"></a>
+**Co-orchestrator** (`priority-dev`):
+An orchestrator that the chief orchestrator started as a new conversation in the same host. It has its own team leads and board family, and it cannot start an orchestrator.
+_Avoid_: child orchestrator, child alone (a Durable subagent of any role)
+
+<a id="board-target"></a>
+**Board target** (`priority-dev`):
+The write grant that lets one orchestrator post on the board of another, under an address there.
+_Avoid_: pipe, message queue
+
+<a id="start-card"></a>
+**Start card** (`priority-dev`):
+The name, goal, repo, secret names, two model names, and optional cost target that the engineer confirms before a co-orchestrator starts.
+_Avoid_: team file card (it starts a team lead, not an orchestrator)
+
+<a id="cost-target"></a>
+**Cost target** (`priority-dev`):
+An optional amount for one goal. When the goal reaches it, the host stops spending for that goal and asks the engineer.
+_Avoid_: cost cap (a target is optional, and a goal with none has no limit)
+
+<a id="chief-inbox"></a>
+**Chief inbox** (`priority-dev`):
+The five lists that code builds from the records of every orchestrator: decide, read, working, reminder, and handled.
+_Avoid_: board (the Agent board of ADR-0056), message queue
+
+<a id="rules-file"></a>
+**Rules file** (`priority-dev`):
+The closed file in which the engineer states what the chief orchestrator may do alone. Only the engineer writes it, and no model reads it.
+_Avoid_: policy file (it decides steers), delegation rules
+
+<a id="engineer-question"></a>
+**Engineer question** (`priority-dev`):
+A blocker that a team lead raises to the engineer with `raise_blocker`. It opens an attention item, and no model may answer it.
+_Avoid_: question stop (a stop that the orchestrator may answer)
+
+<a id="cobuilder-kit"></a>
+**CoBuilder kit** (`priority-dev`):
+The Pi package that a build step makes from the CoBuilder plugins. It is derived output, and no one edits it by hand.
+_Avoid_: export (the output of `export-agent-skills.sh`, which drops scripts and hooks)
 
 <a id="team-lead"></a>
 **Team lead** (`priority-dev`):
@@ -1324,7 +1369,7 @@ The folder of `--vault-dir` on the machine of the team leads, one file for each 
 
 <a id="secret-names-of-the-turn"></a>
 **Secret names of the turn** (`priority-dev`):
-The names that a started team lead gets: each `secret:NAME` of the `start_team_lead` task and of the engineer input that the orchestrator is answering in that turn (`secretNamesOfTurn`). A team-lead stop never adds a name. Secrets are fixed when the team lead starts.
+The names that a started team lead gets: each `secret:NAME` of its task and of the engineer input that started the turn. In a turn that the engineer did not start, or for a name that he did not give, the start fails (`checkTaskGrant`). Secrets are fixed when the team lead starts.
 
 <a id="narrowed-launch"></a>
 **Narrowed launch** (`priority-dev`):
@@ -1395,6 +1440,53 @@ _Avoid_: pending record (the newest saved stop in the reader queue of `cobuilder
 <a id="attention-item"></a>
 **Attention item** (`priority-dev`):
 The session-scope Durable document of kind `priority.attention_item`, keyed by `actionHash`. An ASK or DENY of the steer gate or of a decider on a steer opens it, and so does an ASK on a board post (a DENY on a board post opens none), and the engineer sees it. It holds the team lead, the attention level, the verdict, the rule id, the action hash, and the reading hash. The item of a held post holds no team lead, its text is the post, its reading hash is empty, and its level is N2. When the host passes the blocked steer or post, it also holds the text, the reason, a number, and a time; for a decider the reason names its URL, its answer, and its latency. The session document `priority.attention_count` gives the number. A press closes it, except a stale Allow. Closing it retires the document.
+
+<a id="team-lead-state"></a>
+**Team lead state** (`priority-dev`):
+The entry of one team lead in the Durable document `priority.team_leads`: what a start and a restore need, its newest stop, and the steers sent since that stop. It holds names and paths, and never a secret value.
+_Avoid_: job record (the report of 24 December 2026), run state (the state that code derives at read time)
+
+<a id="grant"></a>
+**Grant** (`priority-dev`):
+The secret names and the repo that one start of a team lead gets. Only an input of the engineer gives them, and only in a turn that he started (`engineerGrant`).
+_Avoid_: permission (a policy verdict is not a grant)
+
+<a id="team-lead-mark"></a>
+**Team lead mark** (`priority-dev`):
+The environment entry `PRIORITY_TEAM_LEAD=<childId>` of each process of one team lead. The host stops a team lead by this entry, because Pi renames its process.
+
+<a id="lost-steer"></a>
+**Lost steer** (`priority-dev`):
+A sent steer that the session file does not hold after a restart. The restore reports it, and it can be sent again.
+_Avoid_: pending steer (a steer that the host has not sent yet)
+
+<a id="config-file"></a>
+**Config file** (`priority-dev`):
+The YAML file of the models, the repo list, and the limits of a host, which you can copy to another host. It holds no secret, no path, and no machine name.
+_Avoid_: web settings, settings file, policy file (it controls steer verdicts)
+
+<a id="closing-reason"></a>
+**Closing reason** (`priority-dev`):
+The one reason of a closed attention item, such as `allowed`, `answered`, or `withdrawn`. Code sets it from facts, and a model never writes it.
+
+<a id="day-report"></a>
+**Day report** (`priority-dev`):
+The report that code builds from records for the time since the last report. No model writes it.
+_Avoid_: digest (the Interpreter digest of a run), waiting-work report (the read-only JSON of a host store)
+
+<a id="done-check"></a>
+**Done check** (`priority-dev`):
+The command of a `Check:` line that the engineer types, which the host runs with no secrets before a job shows met.
+_Avoid_: scenario check (a check of a scenario run)
+
+<a id="silent-stop"></a>
+**Silent stop** (`priority-dev`):
+A team lead that is idle for 30 minutes, is not done, and has no open attention item. The host opens one item for it.
+
+<a id="team-file"></a>
+**Team file** (`priority-dev`):
+A closed file that shares a goal, a repo, secret names, and a team lead model. It starts a job only after the engineer confirms its card.
+_Avoid_: bundle (the derived output tree of this repository)
 
 <a id="attention-level"></a>
 **Attention level** (`priority-dev`):
@@ -1480,7 +1572,7 @@ _Avoid_: policy store, policy loader
 <a id="answer-switch"></a>
 **Answer switch** (`priority-dev`):
 The switch "Orchestrator answers for me" on the web page. Through `POST /api/policy`, it sets the verdict of the file rule `orchestrator-reply` in the host policy file, so it controls the orchestrator's replies and its board posts: on is ALLOW, or DECIDE when the rule holds a decider (a board post then gets ASK), and off is ASK, which keeps the decider. `GET /api/state` shows it as `answerSwitch` (`on`, `off`, `custom`, or `error`). With `custom` or `error`, the host refuses the change with 409 and writes nothing.
-_Avoid_: autopilot, auto-reply toggle, host flag (the policy file is the one control, ADR-0055)
+_Avoid_: autopilot, auto-reply toggle, host flag (the policy file is the one control, ADR-0064)
 
 <a id="policy-change"></a>
 **Policy change** (`priority-dev`):
@@ -1673,6 +1765,63 @@ _Avoid_: steer (a board post names no team lead)
 **Held post** (`priority-dev`):
 The session-scope Durable document of kind `priority.held_post`, keyed by `actionHash`: a board post that waits for a press, with redacted arguments and the state `held`, `posted`, or `denied` (after a Deny, a board refusal, or an aborted press task). After an Allow, the task `priority.held_post_press` posts it once, and the same post asked again is held again.
 _Avoid_: pending steer (an allowed steer that is not sent yet)
+
+These terms come from the designs `openrig-borrowings` and `chief-orchestrator` (ADR-0059 to ADR-0062).
+
+<a id="page-socket"></a>
+**Page socket** (`priority-dev`):
+The Unix socket, outside every sandbox, that serves the web page.
+_Avoid_: page port
+
+<a id="grant-item"></a>
+**Grant item** (`priority-dev`):
+An attention item that holds the start of a team lead until a press of the engineer.
+_Avoid_: grant request
+
+<a id="held-start"></a>
+**Held start** (`priority-dev`):
+The stored start of a team lead that a grant item waits on.
+_Avoid_: pending start
+
+<a id="job-clone"></a>
+**Job clone** (`priority-dev`):
+The clone of a repo that one repo job has for itself.
+_Avoid_: job worktree (a worktree of the shared repo mirror)
+
+<a id="team-lead-machine"></a>
+**Team-lead machine** (`priority-dev`):
+The machine where the team leads run, which can be the machine of the Durable host.
+_Avoid_: second machine, studio
+
+<a id="start-message"></a>
+**Start message** (`priority-dev`):
+The input that code writes to start a co-orchestrator from a confirmed start card or a rule.
+_Avoid_: start prompt (the `artifact` line on the clipboard), task
+
+<a id="orchestrator-record"></a>
+**Orchestrator record** (`priority-dev`):
+The stored facts of one co-orchestrator.
+_Avoid_: team lead record
+
+<a id="owner"></a>
+**Owner** (`priority-dev`):
+The orchestrator that a team lead, an item, or another record belongs to.
+_Avoid_: parent, assignee
+
+<a id="working-list"></a>
+**Working list** (`priority-dev`):
+The list of the chief inbox that shows the open co-orchestrators.
+_Avoid_: job list
+
+<a id="role-part"></a>
+**Role part** (`priority-dev`):
+The prompt text that the host adds for one orchestrator role.
+_Avoid_: role prompt (the team lead prompt of board epic E8), persona
+
+<a id="kit-manifest"></a>
+**Kit manifest** (`priority-dev`):
+The file of the CoBuilder kit that names the plugin, the version, and the commit of each file.
+_Avoid_: package manifest, index
 
 ## Cross-cutting
 

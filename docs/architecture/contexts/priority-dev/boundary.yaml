@@ -15,7 +15,7 @@ name: "priority.dev: stop-brief interpreter, evaluation, optimiser, and replay f
 # Checked on 2026-12-22 (HEAD 55081c1f) for epic E7 of priority-dev-board: only scenarios/peer-thread.json changed under this record's folders. No new import edge.
 # Checked on 2026-12-23 (HEAD a93597b0): only hosts/durable changed, which this record does not hold. No new import edge.
 # Checked on 2026-12-23 (HEAD 063c2a8a): team_lead_extension/priority-board.ts gained the action members and reads the model keys on file descriptor 3 (node:fs only, no new import edge); probes/board_seat gained a test.
-verified_at: 063c2a8ade18270001fdc749d4bbbff6dee5b43f
+verified_at: b26f0c3a79423d11f55d5796db44cbbd7207cfb7
 
 public_interface:
   - "console script: priority = priority.cli:main (the only entry point other contexts use, as a process; see the cli_contract block)"

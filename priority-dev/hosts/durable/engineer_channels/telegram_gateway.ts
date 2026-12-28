@@ -8,6 +8,7 @@ import { createTelegramOutbox, textParts } from "../telegram_delivery/telegram_o
 import { jobsStartedIn, type TelegramSetting } from "../telegram_delivery/telegram_job_chat.ts";
 import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
 import { type TelegramApi, type TelegramMessage, type TelegramUpdate, telegramUpdate } from "./telegram_channel.ts";
+import { ENGINEER_ENTRY } from "./engineer_input.ts";
 
 /**
  * `log` takes each line that the gateway reports, default the console. `setting` is `--telegram-all-jobs`: without it, only the jobs that the engineer
@@ -79,7 +80,7 @@ export async function serveTelegram(o: ServeTelegramOptions): Promise<TelegramGa
 		if (message === null || admitted.has(message.requestId)) return;
 		admitted.add(message.requestId);
 		if (u.message?.from?.username !== undefined) await outbox.userWrote(u.message.from.username, u.message.chat.id);
-		await admitHostInput(o.host.harness, o.host.orchestratorId, message.content, message.requestId);
+		await admitHostInput(o.host.harness, o.host.orchestratorId, message.content, message.requestId, ENGINEER_ENTRY);
 		const sent = reply(u, message).catch((error: unknown) => log(`Telegram reply to update ${u.update_id} failed: ${messageOf(error)}`));
 		replies.add(sent);
 		void sent.finally(() => {

@@ -2,16 +2,20 @@
 // Each check gives ok and a detail that names what was looked for. A detail never holds a vault value; runScenario redacts the rest.
 
 import type { ConversationEntry } from "../conversation_view/conversation_entries.ts";
+import { type Blocker, blockerAnswered } from "./scenario_blocker_check.ts";
 import { peerReply } from "./scenario_board_check.ts";
 import type { RunPorts } from "./scenario_ports.ts";
 import type { Check, CheckResult } from "./scenario_types.ts";
 
 export type RunView = {
-	conversations: { id: string; kind: string; entries: ConversationEntry[] }[];
-	state: { attention: { text?: string }[] };
+	/** `title` of a team lead is its task. */
+	conversations: { id: string; kind: string; title?: string; entries: ConversationEntry[] }[];
+	state: { attention: { text?: string; childId?: string }[] };
 	jobDirs: string[];
 	/** The messages that the host sent to the Telegram chat of a telegram run. */
 	telegram?: { chat_id: number; text: string }[];
+	/** The blocker threads of the run, read for a `blockerAnswered` check. */
+	blockers?: Blocker[];
 };
 
 type Verdict = { ok: boolean; detail: string };
@@ -33,6 +37,7 @@ async function runCheck(check: Check, view: RunView, ports: RunPorts): Promise<V
 	if ("noValue" in check) return noValue(check.noValue, view, ports);
 	if ("telegramSent" in check) return telegramSent(check.telegramSent, view);
 	if ("peerReply" in check) return peerReply(check.peerReply, view);
+	if ("blockerAnswered" in check) return blockerAnswered(check.blockerAnswered, check.contains, view, ports);
 	return failsInJob(check.failsInJob, view.jobDirs, ports);
 }
 

@@ -1,7 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { ATTENTION_ITEM_KIND } from "../attention_notification/attention_item.ts";
-import { PRESS_RULE_ID } from "../engineer_channels/engineer_press.ts";
-import { AUTHORIZATION_RECORD_KIND, type AuthorizationRecord } from "../steer_delivery/authorization_record.ts";
+import { AUTHORIZATION_RECORD_KIND, type AuthorizationRecord, PRESS_RULE_ID } from "../steer_delivery/authorization_record.ts";
 import { documentValue } from "../waiting_work_report/waiting_work_report.ts";
 
 /** How long a read waits for the host to release a write lock, in milliseconds. */

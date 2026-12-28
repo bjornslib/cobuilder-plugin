@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ProcessPort } from "../../../core/host_ports.ts";
-import { DEFAULT_MODELS, machineModelSettings, MODEL_VARIABLES, resolveHostModels, teamLeadModel, teamLeadPiArgs } from "./host_models.ts";
+import { DEFAULT_MODELS, machineModelSettings, MODEL_VARIABLES, resolveHostModels, teamLeadModel } from "./host_models.ts";
 
 const portOf = (exitCode: number, stdout: string, calls: (readonly string[])[] = []): ProcessPort => ({
 	run: async (argv) => {
@@ -39,6 +39,12 @@ describe("machineModelSettings", () => {
 		expect(calls[0]).not.toContain("cat");
 	});
 
+	it("reads the .env of the home folder when no file is named", async () => {
+		const calls: (readonly string[])[] = [];
+		await machineModelSettings(portOf(0, "", calls), undefined, "/srv/pdv");
+		expect(calls[0]?.at(-1)).toBe("/srv/pdv/.env");
+	});
+
 	it("gives nothing when the file holds no model line or does not exist", async () => {
 		for (const exitCode of [1, 2]) expect(await machineModelSettings(portOf(exitCode, ""), undefined)).toEqual({});
 	});
@@ -52,13 +58,3 @@ describe("teamLeadModel", () => {
 	});
 });
 
-describe("teamLeadPiArgs", () => {
-	it("names the provider and the model for pi", () => {
-		expect(teamLeadPiArgs("openrouter/deepseek/x", [])).toEqual(["--provider", "openrouter", "--model", "deepseek/x"]);
-	});
-
-	it("leaves the choice to --pi-arg when it names a provider or a model", () => {
-		for (const given of [["--model", "m"], ["--provider", "p"]]) expect(teamLeadPiArgs("openrouter/deepseek/x", given)).toEqual(given);
-		expect(teamLeadPiArgs("openrouter/deepseek/x", ["--verbose"])).toEqual(["--provider", "openrouter", "--model", "deepseek/x", "--verbose"]);
-	});
-});

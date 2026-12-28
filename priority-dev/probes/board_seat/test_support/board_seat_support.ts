@@ -8,7 +8,7 @@ import { loadOpenBoardFamilyHost } from "./board_seat_modules.ts";
 /** The two seats of the slice, as team lead ids. */
 export const LEAD_IDS = ["alpha", "beta"];
 
-/** The steer pattern of ADR-0055. E1 checks the Board 0.13 thread ids against it. */
+/** The steer pattern of ADR-0064. E1 checks the Board 0.13 thread ids against it. */
 export const THREAD_ID = /^[A-Za-z0-9_-]{1,64}$/;
 
 export const ALPHA_TEXT = "Parser rejects the new format";

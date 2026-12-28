@@ -234,9 +234,9 @@ describe("the priority-board Pi extension", () => {
 		expect(result?.reason).toContain(file.replace(/\/x$/, ""));
 	});
 
-	it("registers one tool, board, with an object schema", async () => {
+	it("registers board, with an object schema, and raise_blocker", async () => {
 		const tools = await registeredTools();
-		expect(tools.map((tool) => tool.name)).toEqual(["board"]);
+		expect(tools.map((tool) => tool.name)).toEqual(["board", "raise_blocker"]);
 		expect(tools[0]!.parameters.type).toBe("object");
 		expect(Object.keys(tools[0]!.parameters.properties ?? {})).toEqual(expect.arrayContaining(["action", "thread_id", "new_channel_name", "text"]));
 	});

@@ -7,6 +7,7 @@ import { rm } from "node:fs/promises";
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { sandboxArgv } from "../team_lead_sandbox/sandbox_argv.ts";
+import { blockerRaisersOf } from "./scenario_blockers.ts";
 import { listStudioFolder, readStudioFile, REMOTE_HOME, removeStudioPath, STUDIO, studioEnvValue, vaultDir, vaultValueOf, onStudio } from "./scenario_remote.ts";
 
 export type StartedHost = { url: string; token: string; stop(): Promise<void> };
@@ -17,6 +18,8 @@ export type HostStart = { port: number; storeFile: string; jobsRoot: string; tel
 
 export type RunPorts = {
 	startHost(start: HostStart): Promise<StartedHost>;
+	/** The team lead id by blocker thread id, from the store of the run. */
+	blockerRaisers(storeFile: string): Promise<Record<string, string>>;
 	jobDirs(): Promise<string[]>;
 	readJobFile(jobDir: string, path: string): Promise<string | undefined>;
 	runInJob(jobDir: string, command: string): Promise<{ code: number }>;
@@ -60,11 +63,13 @@ export function sandboxReadOnly(): string[] {
  */
 export function hostArgs(start: HostStart): string[] {
 	const reposRoot = process.env.PRIORITY_HOST_CHECKOUT === undefined ? ["--repos-root", `${REMOTE_HOME}/repos`] : [];
+	// An older checkout takes the plain studio name.
+	const teamLeads = process.env.PRIORITY_HOST_CHECKOUT === undefined ? `ssh:${STUDIO}` : STUDIO;
 	const telegram = start.telegram === undefined ? [] : ["--telegram-allow", String(start.telegram.userId), "--telegram-all-jobs", start.telegram.username];
 	return [
 		hostScript(), "--store", start.storeFile, "--port", String(start.port),
 		"--model", `openrouter/${MODEL}`, "--inspector-model", `openrouter/${MODEL}`,
-		"--team-leads", STUDIO, "--vault-dir", vaultDir(), "--pi-path", `${REMOTE_HOME}/pi-cli/node_modules/.bin/pi`,
+		"--team-leads", teamLeads, "--vault-dir", vaultDir(), "--pi-path", `${REMOTE_HOME}/pi-cli/node_modules/.bin/pi`,
 		"--sandbox", ...reposRoot, "--jobs-root", start.jobsRoot,
 		"--agent-template", `${REMOTE_HOME}/team-lead-agent`, "--nvm-dir", "/teamspace/studios/this_studio/.nvm",
 		...sandboxReadOnly().flatMap((folder) => ["--sandbox-ro", folder]),
@@ -164,6 +169,7 @@ export async function productionPorts(jobsRoot: string): Promise<RunPorts> {
 	const baseline = await usageOf(openrouterKey);
 	return {
 		startHost: (start) => startScenarioHost({ ...start, openrouterKey }),
+		blockerRaisers: blockerRaisersOf,
 		jobDirs: () => listStudioFolder(jobsRoot),
 		readJobFile: (jobDir, path) => readStudioFile(`${jobsRoot}/${jobDir}/work/${path}`),
 		runInJob: (jobDir, command) => runSandboxed(jobsRoot, jobDir, command),

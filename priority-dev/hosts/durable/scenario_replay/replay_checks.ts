@@ -1,5 +1,5 @@
 // The checks of a replay. A replay has no team lead and no machine, so only the checks over the orchestrator run: toolCalled, noToolCalled,
-// messageToEngineer, and noEscalation. fileExists, failsInJob, noValue, and toolResult need a team lead, and they are reported as skipped. A replay also fails
+// messageToEngineer, and noEscalation. fileExists, failsInJob, noValue, toolResult, and blockerAnswered need a team lead, and they are reported as skipped. A replay also fails
 // when the orchestrator started more team leads than the recording holds.
 
 import type { ConversationEntry } from "../conversation_view/conversation_entries.ts";
@@ -34,6 +34,7 @@ const refuse = (): never => {
 };
 const noMachinePorts: RunPorts = {
 	startHost: refuse,
+	blockerRaisers: refuse,
 	jobDirs: refuse,
 	readJobFile: refuse,
 	runInJob: refuse,
@@ -49,7 +50,7 @@ export async function checkReplay(recording: Recording, result: ReplayResult, ch
 	const runnable: Check[] = [];
 	const skipped: ReplayCheck["skipped"] = [];
 	for (const check of checks) {
-		if ("fileExists" in check || "failsInJob" in check || "noValue" in check || "toolResult" in check) skipped.push({ check, reason: SKIPPED_NEEDS_TEAM_LEAD });
+		if ("fileExists" in check || "failsInJob" in check || "noValue" in check || "toolResult" in check || "blockerAnswered" in check) skipped.push({ check, reason: SKIPPED_NEEDS_TEAM_LEAD });
 		else if ("telegramSent" in check) skipped.push({ check, reason: SKIPPED_NEEDS_CHAT });
 		else runnable.push(check);
 	}

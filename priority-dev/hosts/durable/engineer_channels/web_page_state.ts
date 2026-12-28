@@ -7,8 +7,7 @@ import { redactStrings } from "../secret_sharing/secret_redaction.ts";
 import type { OversightHost, StartedTeamLead } from "../team_lead_oversight/oversight_host.ts";
 import { STEER_RESULT } from "../team_lead_oversight/oversight_tools.ts";
 import { waitingWorkReport } from "../waiting_work_report/waiting_work_report.ts";
-import { TELEGRAM_INTRO } from "./telegram_channel.ts";
-import { WEB_ANSWER_INTRO } from "./web_channel.ts";
+import { ENGINEER_INPUT } from "./engineer_input.ts";
 
 /**
  * One message of the orchestrator conversation. `kind` is "engineer", "team-lead" (a stop of a team lead), "orchestrator-to-engineer",
@@ -16,7 +15,8 @@ import { WEB_ANSWER_INTRO } from "./web_channel.ts";
  */
 export type StateMessage = { kind: string; sender: string; time: number; text: string; about?: string };
 
-export type StateTeamLead = { id: string; task: string; status: "needs you" | "working" | "done" | "lost link"; lastActivity: number | null; openItems: number };
+/** `lastStopAt` is null before the first stop of the team lead. `turnRunning` is true while a turn of it runs, also one that a later steer started. */
+export type StateTeamLead = { id: string; task: string; status: "needs you" | "working" | "done" | "lost link"; lastActivity: number | null; openItems: number; lastStopAt: number | null; turnRunning: boolean };
 
 /** An open attention item, with the text, the reason, the number, and the time always set. A held board post has no `childId`. */
 export type StateAttention = Required<Omit<AttentionItem, "childId">> & Pick<AttentionItem, "childId">;
@@ -25,7 +25,6 @@ export type StateAttention = Required<Omit<AttentionItem, "childId">> & Pick<Att
 export type WebPageState = { messages: StateMessage[]; teamLeads: StateTeamLead[]; attention: StateAttention[]; answerSwitch?: AnswerSwitch };
 
 const TEAM_LEAD_DATA = /^<team-lead-data childId="([^"]*)">[\s\S]*?\nlastResponse:\n([\s\S]*)\n<\/team-lead-data>$/;
-const ENGINEER_INPUT = new RegExp(`^(?:${WEB_ANSWER_INTRO}|${TELEGRAM_INTRO})(?: about team lead (.+?))?: ([\\s\\S]*)$`);
 
 export const unescapeData = (text: string) => text.replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
 
@@ -68,7 +67,7 @@ async function conversationMessages(host: OversightHost): Promise<StateMessage[]
 
 function teamLeadOf(lead: StartedTeamLead, openItems: number): StateTeamLead {
 	const status = openItems > 0 ? "needs you" : lead.newest?.reading.result?.status === "done" ? "done" : "working";
-	return { id: lead.childId, task: lead.task, status, lastActivity: lead.lastStopAt ?? lead.startedAt, openItems };
+	return { id: lead.childId, task: lead.task, status, lastActivity: lead.lastStopAt ?? lead.startedAt, openItems, lastStopAt: lead.lastStopAt ?? null, turnRunning: lead.turnRunning === true };
 }
 
 /** What the page shows: the orchestrator conversation, the team leads that the host started, the open attention items of the store, and the answer switch. Each text goes through `host.redact`. */

@@ -7,7 +7,7 @@
   "sensible": {
     "answer": "Yes. The engineer runs many Pi agents and is the only link between them. The orchestrator reads each Reading first, so the engineer sees only what the steer gate sends to attention.",
     "evidence": [
-      "ADR-0051",
+      "ADR-0063",
       "ADR-0053"
     ]
   },
@@ -49,7 +49,7 @@
       "kind": "prediction",
       "severity": "concern",
       "claim": "Team-lead text reaches the orchestrator as input and can steer it.",
-      "evidence": "ADR-0051",
+      "evidence": "ADR-0063",
       "district": "scripts",
       "suggestion": "Wrap ChildReading text as quoted data, and give the orchestrator no write tool other than the gated steer tool."
     },
