@@ -84,6 +84,32 @@ describe("a sub agent in print mode that starts its own sub agent", () => {
 	});
 });
 
+describe("a scheduled Agent call of the lead", () => {
+	/** The lead schedules one job, due in a second. Gives the events of the scheduler. Resolves when the job has ended, if there is one. */
+	async function schedule(args: Record<string, unknown>): Promise<unknown[]> {
+		const events: unknown[] = [];
+		const stop = scene.eventBus.on("subagents:scheduled", (event) => void events.push(event));
+		const end = settled();
+		await scene.lead([agentCall({ schedule: "+1s", run_in_background: true, ...args })]);
+		if (!scene.results()[0]!.isError) await end;
+		stop();
+		return events;
+	}
+
+	it.each(ISOLATION)("schedules no job without the loop limit, for $what", async ({ type, options, prepare }) => {
+		await prepare();
+		const events = await schedule({ subagent_type: type, ...options });
+		expect(scene.results()).toMatchObject([{ tool: "Agent", isError: true }]);
+		expect(events).toEqual([]);
+		expect(scene.requests(SUB), "requests of the sub agent").toBe(0);
+	});
+
+	it("still runs a scheduled sub agent with the loop limit", async () => {
+		expect(await schedule({})).toContainEqual(expect.objectContaining({ type: "added" }));
+		expect(scene.requests(SUB)).toBe(5);
+	});
+});
+
 describe("a workflow of the lead", () => {
 	/** The lead runs a workflow with one agent of `type`. Resolves when the workflow has ended, or when it did not start. */
 	async function workflow(type: string): Promise<void> {

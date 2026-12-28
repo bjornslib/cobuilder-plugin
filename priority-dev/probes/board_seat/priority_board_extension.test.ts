@@ -26,7 +26,7 @@ async function startSession(mode: SessionContext["mode"]) {
 	};
 	/** The prompt text that goes on after the `input` handler, as Pi applies its result. */
 	const input = (text: string): string => handlers.input?.({ type: "input", text, source: "rpc" }, { mode })?.text ?? text;
-	return { tools, input, rpcSpawn, toolCall: (event: ToolCall) => handlers.tool_call?.(event, { mode }) };
+	return { tools, input, rpcSpawn, toolCall: (event: ToolCall) => handlers.tool_call?.(event, { mode, cwd: process.cwd() }) };
 }
 
 const registeredTools = async () => (await startSession("rpc")).tools;

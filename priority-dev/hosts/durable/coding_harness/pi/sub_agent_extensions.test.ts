@@ -94,6 +94,24 @@ describe("an Agent call of the lead that keeps the extensions", () => {
 		await limitedSubAgent({ subagent_type: "full" });
 	});
 
+	it("starts the project type that keeps them, over a global file of the same name that takes them away", async () => {
+		await scene.write("agent/agents/full.md", agentFile("extensions: false"));
+		await scene.write("work/.pi/agents/full.md", agentFile("extensions: true"));
+		await limitedSubAgent({ subagent_type: "full" });
+	});
+
+	it("starts a general-purpose sub agent while only the fallback type takes them away", async () => {
+		await scene.write("work/.pi/agents/helper.md", agentFile("extensions: false"));
+		await scene.write("work/.pi/subagents.json", JSON.stringify({ fallbackSubagent: "helper" }));
+		await scene.reload();
+		await limitedSubAgent({});
+	});
+
+	it("starts the built-in Explore while a general-purpose file takes them away", async () => {
+		await scene.write("agent/agents/general-purpose.md", agentFile("isolated: true"));
+		await limitedSubAgent({ subagent_type: "Explore" });
+	});
+
 	/** The lead starts one sub agent, which answers at once. Gives its id. */
 	async function startedSubAgent(args: Record<string, unknown> = {}): Promise<string> {
 		scene.script(SUB, []);
@@ -123,5 +141,19 @@ describe("an Agent call of the lead that keeps the extensions", () => {
 		await scene.reload();
 		await scene.lead([agentCall({ resume: id, subagent_type: "helper" })]);
 		expect(scene.requests(SUB) - 1, "requests of the resumed sub agent").toBeLessThanOrEqual(5);
+	});
+
+	// A resume ignores the type of the call, so another type is no way on.
+	it("says to start a new sub agent without resume, when it refuses a resume", async () => {
+		await scene.write("work/.pi/agents/helper.md", agentFile("extensions: true"));
+		const id = await startedSubAgent({ subagent_type: "helper" });
+		await scene.write("work/.pi/agents/helper.md", agentFile("extensions: false"));
+		await scene.reload();
+		await scene.lead([agentCall({ resume: id, subagent_type: "helper" })]);
+		const refused = scene.results().at(-1)!;
+		expect(refused.isError).toBe(true);
+		expect(refused.text).not.toMatch(/another agent type/i);
+		expect(refused.text).toMatch(/new sub[ -]?agent/i);
+		expect(refused.text).toMatch(/without\W+resume/i);
 	});
 });

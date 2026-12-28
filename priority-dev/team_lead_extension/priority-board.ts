@@ -10,7 +10,7 @@ type Result = { v: 1; ok: true; text: string; pending_outcomes?: Notice[] } | { 
 type ToolContext = { ui: { editor(title: string, prefill?: string): Promise<string | undefined> } };
 
 type SessionEntry = { type: string; customType?: string; data?: { id?: unknown; type?: unknown } };
-type SessionContext = { mode: string; sessionManager?: { getBranch(): SessionEntry[] } };
+type SessionContext = { mode: string; cwd: string; sessionManager?: { getBranch(): SessionEntry[] } };
 type CallBlock = { type: "toolCall"; id: string; name: string; arguments: unknown };
 type ContentBlock = CallBlock | { type: "text" | "thinking"; text?: string };
 type Message = { role: string; content: ContentBlock[]; stopReason?: string };
@@ -126,87 +126,173 @@ function dropsBoard(fields: Record<string, unknown>): boolean {
 	return kept === false || !csv(kept).some(keepsBoard);
 }
 
-const markdownIn = (folder: string) =>
-	(readIfPresent(folder, () => readdirSync(folder)) ?? []).filter((file) => file.endsWith(".md")).map((file) => join(folder, file));
+/** How a check reads a path: `readIfPresent` blocks on a failure, `orSkip` skips it, as pi-subagents does. */
+type Load = <T>(path: string, read: () => T) => T | undefined;
+
+const orSkip: Load = (_path, read) => {
+	try {
+		return read();
+	} catch {
+		return undefined;
+	}
+};
+
+const markdownIn = (folder: string, load: Load) =>
+	(load(folder, () => readdirSync(folder)) ?? []).filter((file) => file.endsWith(".md")).map((file) => join(folder, file));
 
 /**
  * The agent files that configured Pi packages declare (pi-subagents 0.27.0, `package-resources.ts`). This check reads more than it does:
  * it ignores project trust, the `packageAgents` setting, and `!` exclusions, so it can only block more.
  */
-function packageAgentPaths(): string[] {
-	const cwd = process.cwd();
+function packageAgentPaths(cwd: string, load: Load): string[] {
 	const agentDir = getAgentDir();
 	const settingsManager = SettingsManager.create(cwd, agentDir, { projectTrusted: true });
 	const packages = new DefaultPackageManager({ cwd, agentDir, settingsManager }).listConfiguredPackages();
 	return packages.flatMap(({ installedPath: root }) => {
 		if (root === undefined) return [];
 		const manifestPath = join(root, "package.json");
-		const manifest = readIfPresent(manifestPath, () => JSON.parse(readFileSync(manifestPath, "utf8")) as Record<string, any>);
+		const manifest = load(manifestPath, () => JSON.parse(readFileSync(manifestPath, "utf8")) as Record<string, any>);
 		const entries = [manifest?.pi?.subagents, manifest?.["pi-subagents"]].flatMap((declared) => {
 			const agents: unknown = Array.isArray(declared) ? declared : declared?.agents;
 			return Array.isArray(agents) ? agents.filter((entry): entry is string => typeof entry === "string" && !entry.startsWith("!")) : [];
 		});
 		return entries.flatMap((entry) => {
 			const path = resolve(root, entry);
-			const found = readIfPresent(path, () => statSync(path));
+			const found = load(path, () => statSync(path));
 			if (found === undefined) return [];
-			return found.isDirectory() ? markdownIn(path) : path.endsWith(".md") ? [path] : [];
+			return found.isDirectory() ? markdownIn(path, load) : path.endsWith(".md") ? [path] : [];
 		});
 	});
 }
 
-/** The agent type files of the user, the project, and the packages, named as pi-subagents 0.27.0 names them (`custom-agents.ts`). */
+const agentDirs = (cwd: string) => [join(getAgentDir(), "agents"), join(cwd, ".agents", "agents"), join(cwd, ".pi", "agents")];
+
+const settingsFiles = () => [join(getAgentDir(), "subagents.json"), join(process.cwd(), ".pi", "subagents.json")];
+
+/** One agent type file, named as pi-subagents 0.27.0 names it (`custom-agents.ts`), or nothing when pi-subagents skips the file. */
+function agentFile(path: string, load: Load): AgentFile[] {
+	const fields = load(path, () => parseFrontmatter(readFileSync(path, "utf8").replace(/^\uFEFF/, "")).frontmatter);
+	if (fields === undefined) return [];
+	const declared = typeof fields.name === "string" ? fields.name.trim() : "";
+	// pi-subagents skips a file whose declared name holds ":".
+	if (declared.includes(":")) return [];
+	const name = declared || basename(path, ".md");
+	return [{ path, name, inherits: fields.inherit_context === true, unguarded: dropsBoard(fields), disabled: fields.enabled === false }];
+}
+
+// The `inherit_context` check reads more than pi-subagents loads, on purpose: every file of a name counts, and a file that it cannot
+// read blocks.
+
+/** The agent type files of the user, the project, and the packages. */
 function agentFiles(): AgentFile[] {
 	const cwd = process.cwd();
-	const folders = [join(getAgentDir(), "agents"), join(cwd, ".agents", "agents"), join(cwd, ".pi", "agents")];
-	return [...folders.flatMap(markdownIn), ...packageAgentPaths()].flatMap((path) => {
-		const fields = readIfPresent(path, () => parseFrontmatter(readFileSync(path, "utf8").replace(/^\uFEFF/, "")).frontmatter);
-		if (fields === undefined) return [];
-		const declared = typeof fields.name === "string" ? fields.name.trim() : "";
-		// pi-subagents skips a file whose declared name holds ":".
-		if (declared.includes(":")) return [];
-		const name = declared || basename(path, ".md");
-		return [{ path, name, inherits: fields.inherit_context === true, unguarded: dropsBoard(fields), disabled: fields.enabled === false }];
-	});
+	const paths = [...agentDirs(cwd).flatMap((folder) => markdownIn(folder, readIfPresent)), ...packageAgentPaths(cwd, readIfPresent)];
+	return paths.flatMap((path) => agentFile(path, readIfPresent));
 }
 
 /** The `fallbackSubagent` of both settings files. pi-subagents takes the project one; this check takes both. */
 function fallbackTypes(): string[] {
-	return [join(getAgentDir(), "subagents.json"), join(process.cwd(), ".pi", "subagents.json")].flatMap((path) => {
+	return settingsFiles().flatMap((path) => {
 		const settings = readIfPresent(path, () => JSON.parse(readFileSync(path, "utf8")) as { fallbackSubagent?: unknown } | null);
 		return typeof settings?.fallbackSubagent === "string" ? [settings.fallbackSubagent.trim()] : [];
 	});
 }
 
 /**
- * The agent files that pi-subagents may read when it runs `requested`. A type name ignores case. A missing, unknown, or disabled type
- * runs the fallback type, so those files count too unless an enabled file has exactly the requested name.
+ * The type file that would copy the conversation when pi-subagents runs `requested`. A type name ignores case. A missing, unknown, or
+ * disabled type runs the fallback type, so those files count too unless an enabled file has exactly the requested name.
  */
-function typeFiles(requested: unknown): AgentFile[] {
-	const type = typeof requested === "string" ? requested.trim() : "";
+function inheritingFile(requested: string): string | undefined {
 	const files = agentFiles();
 	const named = (name: string) => files.filter((file) => file.name.toLowerCase() === name.toLowerCase());
-	const matches = named(type);
-	const certain = matches.some((file) => file.name === type) && !matches.some((file) => file.disabled);
-	return certain ? matches : [...matches, ...["general-purpose", ...fallbackTypes()].flatMap(named)];
+	const matches = named(requested);
+	const certain = matches.some((file) => file.name === requested) && !matches.some((file) => file.disabled);
+	const candidates = certain ? matches : [...matches, ...["general-purpose", ...fallbackTypes()].flatMap(named)];
+	return candidates.find((file) => file.inherits)?.path;
 }
 
-/** The reason of `check`. A file that it cannot read blocks. */
-function unlessUnreadable(check: () => string | undefined): string | undefined {
+/** Why a sub agent of the type `requested` would get a copy of the lead's conversation, or `undefined` when it would not. */
+function copyReason(requested: unknown): string | undefined {
 	try {
-		return check();
+		const path = inheritingFile(typeof requested === "string" ? requested.trim() : "");
+		if (path === undefined) return undefined;
+		return `${path} sets inherit_context, which would copy board messages to the sub agent. Pick another agent type.`;
 	} catch (error) {
 		const why = error instanceof Error ? error.message : String(error);
-		return `cannot check the agent type files, so no new sub agent starts. ${why}`;
+		return `cannot check the agent type files for inherit_context, so no new sub agent starts. ${why}`;
 	}
+}
+
+// The extension check judges only what pi-subagents loads: it skips a file that it cannot read, so no broken file stops a type.
+
+/**
+ * The agent files that pi-subagents 0.27.0 loads in the folder `cwd`, by type name. For one name, the project file wins over the user
+ * file, and both win over a package. Every package file of a name stays when no other file takes it, so this check can only block more.
+ */
+function loadedTypes(cwd: string): Map<string, AgentFile[]> {
+	const types = new Map<string, AgentFile[]>();
+	const packaged = orSkip(cwd, () => packageAgentPaths(cwd, orSkip)) ?? [];
+	for (const file of packaged.flatMap((path) => agentFile(path, orSkip))) types.set(file.name, [...(types.get(file.name) ?? []), file]);
+	const local = agentDirs(cwd).flatMap((folder) => markdownIn(folder, orSkip));
+	for (const file of local.flatMap((path) => agentFile(path, orSkip))) types.set(file.name, [file]);
+	return types;
+}
+
+/** The types that pi-subagents has with no file (`default-agents.ts`). */
+const BUILT_IN_TYPES = ["general-purpose", "Explore", "Plan"];
+
+type Settings = { fallbackSubagent?: unknown; disableDefaultAgents?: unknown };
+
+/** The settings of pi-subagents that pick the type that runs (`loadSettings`): the project file wins over the user file. */
+function subagentSettings(): { fallback: string; builtIns: string[] } {
+	let fallback = "general-purpose";
+	let builtIns = BUILT_IN_TYPES;
+	for (const path of settingsFiles()) {
+		const settings = orSkip(path, () => JSON.parse(readFileSync(path, "utf8")) as Settings | null);
+		if (typeof settings?.fallbackSubagent === "string" && settings.fallbackSubagent.trim()) fallback = settings.fallbackSubagent.trim();
+		if (typeof settings?.disableDefaultAgents === "boolean") builtIns = settings.disableDefaultAgents ? [] : BUILT_IN_TYPES;
+	}
+	return { fallback, builtIns };
+}
+
+/** The type names that `name` can mean: the exact one, else each one that differs only in case. */
+const sameName = (names: string[], name: string) =>
+	names.includes(name) ? [name] : names.filter((each) => each.toLowerCase() === name.toLowerCase());
+
+/**
+ * The agent files that pi-subagents 0.27.0 runs `requested` with, in the folder `cwd` (`resolveSpawnType`). A built-in type with no
+ * file gives none. A missing, unknown, ambiguous, or disabled type runs the fallback type.
+ */
+function filesFor(cwd: string, requested: string): AgentFile[] {
+	const types = loadedTypes(cwd);
+	const { fallback, builtIns } = subagentSettings();
+	const names = [...new Set([...builtIns, ...types.keys()])];
+	const filesOf = (name: string) => types.get(name) ?? [];
+	const matches = sameName(names, requested);
+	const own = matches.length === 1 ? filesOf(matches[0]!) : [];
+	const enabled = own.filter((file) => !file.disabled);
+	if (matches.length === 1 && enabled.length === own.length) return own;
+	return [...enabled, ...sameName(names, fallback).flatMap(filesOf)];
+}
+
+/**
+ * The folders whose agent files count: pi-subagents runs a type with the files of the process folder, and the `Agent` tool of a sub
+ * agent in a worktree reads the files of its own session folder too.
+ */
+const agentFolders = (sessionCwd: string) => [...new Set([process.cwd(), sessionCwd])];
+
+/** The agent files of `requested` in each of `folders`. */
+function typeFiles(requested: unknown, folders = [process.cwd()]): AgentFile[] {
+	const type = typeof requested === "string" ? requested.trim() : "";
+	return folders.flatMap((cwd) => filesFor(cwd, type));
 }
 
 const NO_BOARD = "without the board extension, so with no loop limit";
 
 /** Why one of `files` gives a sub agent without this extension, or `undefined`. */
-function unguardedReason(files: AgentFile[]): string | undefined {
+function unguardedReason(files: AgentFile[], wayOn = "Use another agent type."): string | undefined {
 	const path = files.find((file) => file.unguarded)?.path;
-	return path === undefined ? undefined : `${path} runs its sub agent ${NO_BOARD}. Use another agent type.`;
+	return path === undefined ? undefined : `${path} runs its sub agent ${NO_BOARD}. ${wayOn}`;
 }
 
 /**
@@ -230,20 +316,16 @@ function agentReason(input: Record<string, unknown>, ctx: SessionContext): strin
 	if (!resumed && input.isolated === true) return `isolated would run the sub agent ${NO_BOARD}. Call Agent without it.`;
 	const type = resumed ? savedType(ctx.sessionManager?.getBranch() ?? [], input.resume) : (input.subagent_type ?? "");
 	if (type === undefined) return undefined;
-	return unlessUnreadable(() => {
-		const files = typeFiles(type);
-		const copying = lead && !resumed ? files.find((file) => file.inherits) : undefined;
-		if (copying === undefined) return unguardedReason(files);
-		return `${copying.path} sets inherit_context, which would copy board messages to the sub agent. Pick another agent type.`;
-	});
+	const copying = lead && !resumed ? copyReason(type) : undefined;
+	const wayOn = resumed ? "Start a new sub agent: call Agent without resume." : undefined;
+	return copying ?? unguardedReason(typeFiles(type, agentFolders(ctx.cwd)), wayOn);
 }
 
 /** A workflow script picks its agent types while it runs, so no file that it could pick may take this extension away. */
-function workflowReason(): string | undefined {
-	return unlessUnreadable(() => {
-		const reason = unguardedReason(agentFiles().filter((file) => !file.disabled));
-		return reason === undefined ? undefined : `A workflow can run every agent type. ${reason} For example, call Agent.`;
-	});
+function workflowReason(ctx: SessionContext): string | undefined {
+	const files = agentFolders(ctx.cwd).flatMap((cwd) => [...loadedTypes(cwd).values()].flat());
+	const reason = unguardedReason(files.filter((file) => !file.disabled));
+	return reason === undefined ? undefined : `A workflow can run every agent type. ${reason} For example, call Agent.`;
 }
 
 // What pi-subagents 0.27.0 puts before the task of a sub agent that inherits the conversation (`context.ts`).
@@ -279,7 +361,7 @@ function guardSpawnEvent(pi: Pi): void {
 	pi.events.on("subagents:rpc:spawn", (data) => {
 		const request = data as { type?: unknown; options?: SpawnOptions } | undefined;
 		if (request === undefined) return;
-		const reason = unlessUnreadable(() => unguardedReason(typeFiles(request.type)));
+		const reason = unguardedReason(typeFiles(request.type));
 		if (reason === undefined) {
 			if (request.options !== undefined) request.options = safeOptions(request.options);
 			return;
@@ -302,7 +384,7 @@ function guardRegistry(): void {
 	if (registry === undefined) return;
 	const spawn = registry.spawn;
 	registry.spawn = (pi, ctx, type, prompt, options) => {
-		const reason = unlessUnreadable(() => unguardedReason(typeFiles(type)));
+		const reason = unguardedReason(typeFiles(type));
 		if (reason !== undefined) throw new Error(reason);
 		return spawn(pi, ctx, type, prompt, safeOptions(options));
 	};
@@ -455,7 +537,7 @@ export default function priorityBoard(pi: Pi): void {
 	});
 	// A copy of the lead's conversation holds the board results that the lead read. A sub agent has `Agent` calls of its own.
 	pi.on("tool_call", (event, ctx) => {
-		const reason = event.toolName === "Agent" ? agentReason(event.input, ctx) : event.toolName === "SubagentWorkflow" ? workflowReason() : undefined;
+		const reason = event.toolName === "Agent" ? agentReason(event.input, ctx) : event.toolName === "SubagentWorkflow" ? workflowReason(ctx) : undefined;
 		return reason === undefined ? undefined : { block: true, reason };
 	});
 }
