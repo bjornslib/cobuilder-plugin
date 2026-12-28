@@ -1,30 +1,21 @@
-import { setTimeout as pause } from "node:timers/promises";
-import { describe, expect, it, onTestFinished } from "vitest";
-import { type BlockerHost, expectSteers, line, raise, reply, settle } from "./blocker_scene.ts";
+import { describe, it } from "vitest";
+import { expectHeldRaiser, expectSteers, line, openBlockerHost, raise, reply, settle } from "./blocker_scene.ts";
 import { openWaiting } from "./held_item_scene.ts";
-import { LEADS, startSteerHost } from "./steer_scene.ts";
+import { LEADS } from "./steer_scene.ts";
 import { NEEDS_HUMAN } from "./waiting_scene.ts";
-import { testClock } from "./wake_host.ts";
-import { expectInputs, storeFile } from "./wake_scene.ts";
+import { expectInputs } from "./wake_scene.ts";
 
 // Slice 29 of priority-dev-board: the answer in a blocker thread reaches the lead that raised it.
 
 const TIMEOUT = 90_000;
 const [A, B, C] = LEADS;
 
-async function open() {
-	const clock = testClock();
-	const host = await startSteerHost(storeFile(), clock);
-	onTestFinished(() => host.close());
-	return { ...host, clock };
-}
-
 describe("a reply in a blocker thread", () => {
 	it.each([
 		["another lead", B],
 		["the orchestrator", "orchestrator"],
 	])("by %s that names nobody steers the raiser once for each new message", { timeout: TIMEOUT }, async (_case, by) => {
-		const h = await open();
+		const h = await openBlockerHost();
 		const thread = await raise(h);
 		await expectSteers(h, [], "of the blocker itself");
 		await reply(h, by, thread, "first answer");
@@ -36,7 +27,7 @@ describe("a reply in a blocker thread", () => {
 	});
 
 	it("by the raiser steers nobody", { timeout: TIMEOUT }, async () => {
-		const h = await open();
+		const h = await openBlockerHost();
 		const thread = await raise(h);
 		await reply(h, A, thread, "more facts");
 		await reply(h, A, thread, "still open", ["/root"]);
@@ -44,21 +35,21 @@ describe("a reply in a blocker thread", () => {
 	});
 
 	it("that also names the raiser steers it once", { timeout: TIMEOUT }, async () => {
-		const h = await open();
+		const h = await openBlockerHost();
 		const thread = await raise(h);
 		await reply(h, B, thread, "for you", [h.addresses[A]!]);
 		await expectSteers(h, [line(A, thread)]);
 	});
 
 	it("that names a third lead steers that lead and the raiser", { timeout: TIMEOUT }, async () => {
-		const h = await open();
+		const h = await openBlockerHost();
 		const thread = await raise(h);
 		await reply(h, B, thread, "ask the third", [h.addresses[C]!]);
 		await expectSteers(h, [line(A, thread), line(C, thread)]);
 	});
 
 	it("that names the orchestrator wakes the orchestrator and the raiser", { timeout: TIMEOUT }, async () => {
-		const h = await open();
+		const h = await openBlockerHost();
 		const thread = await raise(h);
 		await settle(h);
 		await expectInputs(h, 1, "of the blocker");
@@ -68,7 +59,7 @@ describe("a reply in a blocker thread", () => {
 	});
 
 	it("counts against the 10 steers of the raiser in an hour", { timeout: 180_000 }, async () => {
-		const h = await open();
+		const h = await openBlockerHost();
 		const thread = await raise(h);
 		const sent = [];
 		for (let i = 1; i <= 10; i++) {
@@ -93,23 +84,17 @@ describe("a reply in a blocker thread of a raiser that waits on the engineer", (
 		["the orchestrator", "orchestrator", false],
 		["another lead that also names it", B, true],
 	])("by %s opens one attention item and sends no steer", { timeout: TIMEOUT }, async (_case, by, names) => {
-		const h: BlockerHost & Awaited<ReturnType<typeof openWaiting>> = await openWaiting();
+		const h = await openWaiting();
 		const thread = await raise(h);
 		await h.stop(A, NEEDS_HUMAN);
 		await reply(h, by, thread, "the answer", names ? [h.addresses[A]!] : undefined);
-		await settle(h);
-		for (let i = 0; i < 50 && (await h.items()).length === 0; i++) await pause(20);
-		await settle(h);
-		expect(h.steers).toEqual([]);
-		expect((await h.items()).map(({ childId, verdict, ruleId, text }) => ({ childId, verdict, ruleId, text }))).toEqual([
-			{ childId: A, verdict: "ASK", ruleId: "lead-waits-for-engineer", text: line(A, thread).text },
-		]);
+		await expectHeldRaiser(h, thread);
 	});
 });
 
 describe("a reply in a thread that no blocker started", () => {
 	it("steers only the leads that it names, also in the channel blockers", { timeout: TIMEOUT }, async () => {
-		const h = await open();
+		const h = await openBlockerHost();
 		await h.call(A, { action: "post", new_channel_name: "blockers", text: "a plain post" });
 		const thread = (await h.posts()).find((row) => row.text === "a plain post")!.threadId;
 		await reply(h, B, thread, "no names");

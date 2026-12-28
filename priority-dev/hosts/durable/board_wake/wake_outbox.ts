@@ -33,7 +33,10 @@ const Stored = defineDoc<{ stored: boolean }>({
 
 const WRITES = new Set(["post", "reply", "set_status"]);
 
-type Args = { action?: string; agents_to_notify?: string[]; text?: string; comment?: string };
+type Args = { action?: string; thread_id?: string; agents_to_notify?: string[]; text?: string; comment?: string };
+
+/** True for a write into a thread that exists: a reply, or a post that names the thread. */
+const answers = (args: Args) => args.action === "reply" || (args.action === "post" && !!args.thread_id);
 
 /** The addresses that a post names, in full, without its author. */
 function named(names: string[], author: string): string[] {
@@ -50,10 +53,10 @@ export type OutboxDeps = {
 	namedLeads(): void;
 };
 
-/** The team leads that a post steers: the named ones, and for a reply in a blocker thread its raiser, unless the raiser sends it. */
-async function steeredLeads(tx: Transaction, action: string | undefined, threadId: string, sender: string | undefined, notify: string[]): Promise<string[]> {
+/** The team leads that a post steers: the named ones, and for an answer in a blocker thread its raiser, unless the raiser sends it. */
+async function steeredLeads(tx: Transaction, answer: boolean, threadId: string, sender: string | undefined, notify: string[]): Promise<string[]> {
 	const named = await leadsAt(tx, notify);
-	const raiser = action === "reply" ? await raiserIn(tx, threadId) : undefined;
+	const raiser = answer ? await raiserIn(tx, threadId) : undefined;
 	return raiser === undefined || raiser === sender ? named : [...named, raiser];
 }
 
@@ -69,7 +72,7 @@ function wakeEntry(post: Post, args: Args, author: string, notify: string[], d: 
 async function keepWakes(tx: Transaction, post: Post, args: Args, api: ToolExecutionApi, d: OutboxDeps): Promise<Kept> {
 	const notify = named(args.agents_to_notify ?? [], post.author);
 	const sender = await leadOfSeat(tx, api.conversationId);
-	const childIds = await steeredLeads(tx, args.action, post.thread_id, sender, notify);
+	const childIds = await steeredLeads(tx, answers(args), post.thread_id, sender, notify);
 	if (notify.length === 0 && childIds.length === 0) return {};
 	const stored = await tx.doc(Stored, api.taskId);
 	if (stored.stored) return {};
@@ -87,8 +90,8 @@ async function keepWakes(tx: Transaction, post: Post, args: Args, api: ToolExecu
 export function outboxTool(tool: BoardTool, d: OutboxDeps): BoardTool {
 	const execute: BoardTool["execute"] = async (input, api, context) => {
 		const args = givenArgs(input as Args);
-		// A reply can name nobody and still wake: its thread can be a blocker.
-		const wakes = args.action === "reply" || (WRITES.has(args.action ?? "") && !!args.agents_to_notify?.length);
+		// An answer can name nobody and still wake: its thread can be a blocker.
+		const wakes = answers(args) || (WRITES.has(args.action ?? "") && !!args.agents_to_notify?.length);
 		if (!wakes) return tool.execute(args, api, context);
 		const commit: ToolExecutionApi["commit"] = async (change, ...rest) => {
 			let kept: Kept = {};
