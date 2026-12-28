@@ -21,6 +21,16 @@ one of several team leads. The orchestrator is your manager: it gave you the
 task, and it reads each of your stops. The engineer is behind the orchestrator.
 ```
 
+## The lead acts on the text
+
+The task of the lead `e8-bare2` (01:53, commit `bafc0e10`) named no role, no
+manager, and no way to stop. Its stop names the orchestrator as its manager,
+names the board for other leads, and ends with the four labelled lines of the
+role text. The stop is in `slice-26-record.md`.
+
+Each lead of these runs was sandboxed: the studio host starts with `--sandbox`
+(`priority-dev/tools/machines/lightning_studio/host.sh`).
+
 ## No sub agent gets it
 
 `e8-c` started a `general-purpose` sub agent at 00:08:50 with this prompt:
@@ -45,6 +55,8 @@ prompt asked for the same quote and got the same heading and first paragraph
 
 `priority read` ran with `z-ai/glm-5.4` and the production program. Six session
 files were built from a real lead session, each with a written final stop.
+`slice-31-reader-check.md` holds the script, each stop text, and the full output
+of the reader.
 
 | Stop waits on | `needs_human` |
 |---|---|
@@ -57,7 +69,7 @@ files were built from a real lead session, each with a written final stop.
 | control: the engineer, to approve a delete | true |
 
 Later real stops of live leads did not all pass. The reader output of each comes
-from the recordings of the `blocker` scenario runs.
+from the recordings of the `blocker` scenario runs, which are in `blocker-runs/`.
 
 | The lead wrote | `needs_human` | Right |
 |---|---|---|
