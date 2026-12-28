@@ -165,3 +165,14 @@ One Durable host and one SQLite store hold all of it.
 
 `Start message`, `Orchestrator record`, `Owner`, `Working list`, `Role part`, and
 `Kit manifest`. Add each to `DDD-VOCABULARY.md` with its slice.
+
+## Open after approval: where the chief runs
+
+The engineer, on 2026-12-28, after the approval: the process of the chief
+orchestrator ought to run in an environment that is guaranteed to be always up.
+
+This plan and ADR-0061 put every orchestrator in one host on the studio, and
+ADR-0057 stops an idle studio. While the studio is stopped, the Telegram bot does
+not answer. ADR-0061 also excludes a second host. So the requirement needs a
+design change before slice 1: move the whole host to an always-on machine, or
+move the host and keep the team leads on the studio.
