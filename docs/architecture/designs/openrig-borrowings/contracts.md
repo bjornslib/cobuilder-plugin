@@ -19,6 +19,22 @@ These are predictions. They start from the end state of board E8 and E9 of
   written. A model name that is not listed by Pi on the team lead machine is
   refused with the cause, and nothing is saved.
 
+## Messages in an ensemble (E0, ADR-0065)
+
+- `steer_team_lead`: `{ childId, text }`. `childId` takes the name or the id of a
+  team lead of the ensemble. It needs no reading. It starts a stopped lead.
+- Each steer has a `steerId` from its tool call. The same text in a new call is a new
+  steer. A rerun of one call sends nothing twice.
+- One lead thread for each team lead. It holds each steer, each report, and the last
+  response of each stop. Only the host sets the role of an author.
+- A steer of the own orchestrator is an instruction. A post of another team lead is
+  coordination. No message grants a secret or a repo.
+- A stop gives one input, `stop:<sessionId>:<leafId>`, with the last response. The
+  reading has the state `reading`, `read`, or `not read` with a cause.
+- No count or length of our own stops a message. Messages that wait for a busy agent
+  join into its next turn.
+- `DigestState`: `leaf_id`, `digest`, and `gaps`, one file for each session.
+
 ## Data models
 
 ### Team lead record
@@ -31,8 +47,8 @@ adds the fields below. A restart of the host starts no Pi.
 |---|---|
 | `grantRule`, `noRestart` | The record was saved under the grant rule, or it never starts again |
 | `model`, `subAgentModel` | The models that the host chose at the start. The host never reads them from the session file |
-| `goal`, `check`, `baseCommit`, `checkResult` | The done check (E5) |
-| `silentReported` | The silent stop that already has an item (E5) |
+| `goal`, `check`, `baseCommit`, `checkResult` | The done check (E8) |
+| `silentReported` | The silent stop that already has an item (E8) |
 
 The newest stop stays in `priority.waiting_leads`. A sent steer stays in its
 authorization record. A work folder comes from the jobs root and `childId`. No
@@ -46,13 +62,13 @@ Board slice 34 gives the adapter and the session reader. Only
 
 | Member | Use |
 |---|---|
-| `modelOf`, `modelListArgs`, `modelListed` | The chosen model and its check (E1) |
-| `session.resumeStateOf` | Missed work after a restart (E1) |
-| `session.entries` | The own session view (E4) |
-| `statsLine`, the signal `stats` | Context use and cost (E4) |
+| `modelOf`, `modelListArgs`, `modelListed` | The chosen model and its check (E3) |
+| `session.resumeStateOf` | Missed work after a restart (E3) |
+| `session.entries` | The own session view (E7) |
+| `statsLine`, the signal `stats` | Context use and cost (E7) |
 
 It removes `session.workFolder`, which reads a folder from a file that the team
-lead writes (E8).
+lead writes (E2).
 
 ### Job folders
 
@@ -168,7 +184,6 @@ models:
   sub_agent: <provider>/<model>
 limits:
   max_orchestrators: <number>
-  wake_cap: <number>
 ```
 
 Each part but `version` is optional. The schema is closed, and an unknown field

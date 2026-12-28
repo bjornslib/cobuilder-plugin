@@ -1,87 +1,69 @@
-# Rubric: Slice 14 — New team leads start their sub agents on your default model
+# Rubric: Slice 14 — After a restart, missed work and lost steers are found
 
 Feature: openrig-borrowings
-Epic: openrig-borrowings/E7
-Slice goal: A built-in sub agent of a new team lead runs on the sub agent model of the config file, unless a work folder file names another. It gets no role prompt of the team lead.
+Epic: openrig-borrowings/E3
+Slice goal: After a host restart or a studio stop, a stop that the host never read is admitted once. A run that was cut off gives one message. A lost steer is reported and can be sent again.
 Test command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`
 
 All paths start at `priority-dev/hosts/durable/`.
 
 ## Criteria
 
-### C1 — The launch writes the agent files and follows no link [CRITICAL]
-**Must be true:** The team lead puts links where the agent folder and each agent file go. A restart writes nothing outside its job folder.
+### C1 — A missed stop is admitted once, and a cut run is said once
+**Must be true:** A settled answer after the saved stop gives one stop input. A cut run gives one input `restore:<childId>:<messageId>`. A stop that was read gives none. A second restart adds nothing.
 **Evidence to check:**
-- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- team_lead_launch_sub_agents`
-- The test runs the real launch script. Each link target keeps its bytes.
+- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- missed_work`
+- The test kills a real child host with `SIGKILL` and opens the same store twice.
 **Scoring:**
-- 1.0 — file links and folder links change nothing outside
-- 0.5 — only one kind of link is tried
-- 0.0 — a target changes
+- 1.0 — all three resume states hold over two restarts
+- 0.5 — the second restart is not tried
+- 0.0 — a stop is lost or admitted twice
 
-### C2 — Each built-in sub agent gets the model
-**Must be true:** The adapter gives one file for each built-in type. Each file names the sub agent model and keeps the prompt mode of its type.
+### C2 — A lost steer is reported once and kept [CRITICAL]
+**Must be true:** A sent record after the saved stop, with no matching user message, gets `lostAt`. The record stays. The orchestrator gets one input `restore-steer:<actionHash>`. A steer that the session holds is not lost.
 **Evidence to check:**
-- Run the launch test. Compare the written files with the built-in types of the installed package.
+- Run the `missed_work` tests. Read the stored record and the inputs after two restarts.
 **Scoring:**
-- 1.0 — each type has a file with both
-- 0.5 — a type is missing
-- 0.0 — no file names the model
+- 1.0 — each part holds and is tested
+- 0.5 — the held steer case is missing
+- 0.0 — the record is retired, or the report repeats
 
-### C3 — A sub agent gets no role prompt of the team lead [CRITICAL]
-**Must be true:** No written agent file holds or appends the role prompt of the team lead.
+### C3 — A new send still passes the gate [CRITICAL]
+**Must be true:** Only a record with `lostAt` can be sent again, and the steer gate decides it anew. A sent record with no `lostAt` stays a duplicate.
 **Evidence to check:**
-- Run the role prompt case. Search each written agent file for a marker in the role prompt.
+- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- steer_team_lead_tool missed_work`
+- One case sends again with a gate that denies. Nothing is sent.
 **Scoring:**
-- 1.0 — no marker, tested
-- 0.5 — holds, untested
-- 0.0 — the role prompt reaches a sub agent
+- 1.0 — all three cases hold
+- 0.5 — the denied case is missing
+- 0.0 — a resend skips the gate, or a duplicate goes out
 
-### C4 — Unset and work folder cases
-**Must be true:** With no sub agent model, the launch writes no agent file. A file under `.pi/agents/` or `.agents/agents/` of the work folder still wins.
+### C4 — The catch-up reads safely and starts nothing [CRITICAL]
+**Must be true:** Host open starts no team lead process. A session file that is a link gives no text, marks no steer lost, and does not stop the other team leads.
 **Evidence to check:**
-- Run both cases.
+- Run a test with two team leads, one with a link to a marker file. Search the store for the marker.
 **Scoring:**
-- 1.0 — both hold
-- 0.5 — the work folder file is not tried
-- 0.0 — the host overrides the work folder
+- 1.0 — no start, no marker, and the other lead is caught up
+- 0.5 — the link case is not tried
+- 0.0 — a process starts, or the marker is read
 
-### C5 — A restart writes the saved model again
-**Must be true:** The record holds `subAgentModel`. A restart writes it, also after the config file changed.
+### C5 — The adapter holds the session facts
+**Must be true:** `resumeStateOf` passes the contract test with the scripted adapter.
 **Evidence to check:**
-- Run the restart case.
+- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- harness_contract no_harness_facts`
 **Scoring:**
-- 1.0 — the saved model is written
-- 0.5 — the files stay but are not written again
-- 0.0 — the new config value reaches an old team lead
-
-### C6 — The Settings field states its limit
-**Must be true:** The sub agent field shows its value and source. On a host with no sandbox it is inert with "Needs a host with the sandbox.".
-**Evidence to check:**
-- Run `priority-dev/hosts/durable/test_support/web_page_preview.ts` and take snapshots with the ChromeDevTools MCP tools.
-- Run `cd priority-dev && npm test --workspace=priority-dev-durable-host -- settings_pane`.
-**Scoring:**
-- 1.0 — both states show
-- 0.5 — only the component test shows the inert state
-- 0.0 — the field is missing
-
-### C7 — The live run shows it
-**Must be true:** On the studio, a real sub agent of a new team lead runs on the set model.
-**Evidence to check:**
-- Read `docs/plans/openrig-borrowings/live/slice-14-record.md`: the command, the output, and the times.
-- `grep -nE 'sk-[A-Za-z0-9_-]{16,}|nvapi-|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_|[0-9]{8,}:[A-Za-z0-9_-]{30,}|token=[0-9a-f]{16,}' docs/plans/openrig-borrowings/live/slice-14-record.md` prints nothing.
-- The record holds no key, token, or secret value.
-**Scoring:**
-- 1.0 — real output names the model of the sub agent
-- 0.5 — the files are shown but no sub agent ran
-- 0.0 — no record, a run with a stand-in model, or a secret value in the record
+- 1.0 — both pass
+- 0.5 — the contract test skips the member
+- 0.0 — the host parses a Pi line outside the adapter
 
 ## Regression check
 
-- All tests that passed before this slice still pass, also `coding_harness/no_harness_facts.test.ts`.
-- Files outside this scope stay unchanged, apart from tests and test support: `coding_harness/`, `secret_sharing/team_lead_launch.ts` and `.sh`, `stop_delivery/`, `team_lead_registry/`, `engineer_channels/web_page/`.
+- All tests that passed before this slice still pass.
+- Files outside this scope stay unchanged, apart from tests and test support: `team_lead_registry/`, `team_lead_oversight/oversight_host.ts`, `steer_delivery/`, `coding_harness/`, `waiting_lead/`.
 
 ## Out of scope — do not penalise
 
-- A sub agent model that a work folder file or a workflow script names
-- A copy of a built-in prompt that falls behind the package later
+- The live proof on the studio (slice 16)
+- A lost Board steer. It stays on the board and is not reported
+- A steer that Pi only queued, when the session holds its text
+- The day report line for a lost steer (slice 23)

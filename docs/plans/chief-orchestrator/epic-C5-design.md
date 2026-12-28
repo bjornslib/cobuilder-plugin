@@ -9,7 +9,7 @@ The working list shows each open co-orchestrator with its goal and next check. A
 stuck one gets one follow-up with fixed text. If it is still stuck at the next
 check, you get an item. Code decides each step, and no model judges it.
 
-The silent stop of one team lead belongs to `openrig-borrowings` slice 24. This
+The silent stop of one team lead belongs to `openrig-borrowings` slice 29. This
 epic reads the co-orchestrator as a whole.
 
 A studio stop ends every team lead process. It must not make a goal stuck.
@@ -69,7 +69,7 @@ Your goal is open and nothing runs. State what blocks it, or go on.
 Activity after the follow-up clears `followedUpAt`.
 
 A `stuck` item offers Answer and Dismiss, as a question item of `openrig-borrowings`
-slice 15 does. Your answer goes to the co-orchestrator as your input, and closes the
+slice 20 does. Your answer goes to the co-orchestrator as your input, and closes the
 item as `answered`. Dismiss closes it as `denied` and sends nothing. After Dismiss,
 no follow-up or item goes until new activity.
 

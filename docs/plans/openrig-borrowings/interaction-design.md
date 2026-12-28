@@ -29,12 +29,12 @@ It covers six screens. Five have a mockup in `./mockups/`. The grant item has no
 
 | Screen | Mockup | Slices |
 |---|---|---|
-| Grant item | none | 2 |
-| Settings tab | `web-settings.html` | 12 to 14 |
-| Open and closed items | `items.html` | 15 to 17, 24 |
-| Day report | `day-report.html` | 18 and 19 |
-| Team lead row and own session | `team-lead.html` | 20 to 23 |
-| Team file card | `team-file-card.html` | 25 and 26 |
+| Grant item | none | 7 |
+| Settings tab | `web-settings.html` | 17 to 19 |
+| Open and closed items | `items.html` | 20 to 22, 29 |
+| Day report | `day-report.html` | 23 and 24 |
+| Team lead row and own session | `team-lead.html` | 25 to 28 |
+| Team file card | `team-file-card.html` | 30 and 31 |
 
 The new parts use the colour variables, the monospace type, and the three columns of `web_page/page_style.css`.
 The engineer accepted `web-settings.html`. This document does not change its layout. The mockup does not show the source
@@ -523,7 +523,7 @@ The age of a state is computed at each state read. It reads "2 min", "1 h", or "
 2. The page opens an empty box.
 3. The person types and presses Send or Enter.
 4. The host takes the answer and closes the item as `answered`.
-5. The row appears under Closed items. Closed items come with slice 16.
+5. The row appears under Closed items. Closed items come with slice 21.
 
 **Edge cases:**
 
@@ -704,7 +704,7 @@ list have a source line.
 
 **Handling:** as built, each `secret:` and `repo:` word of the item text and of the team lead id gets a space before its colon (P3). So only the typed
 words can give a name. A grant item shows its names from fields of the host, not from the task text. A forwarded or bot Telegram message is not an input
-of the engineer, so it gives nothing. Slices 1 and 2 test these rules.
+of the engineer, so it gives nothing. Slices 6 and 7 test these rules.
 
 ### 7.2 Cases to Check
 
@@ -846,7 +846,7 @@ No ancestor of these controls sets `pointer-events: none`, except a centre pane 
 
 ## 12. Future Considerations
 
-1. **More presses on Telegram:** slice 2 gives `/allow <code>` for a grant item only. A Deny, and a press on
+1. **More presses on Telegram:** slice 7 gives `/allow <code>` for a grant item only. A Deny, and a press on
    another kind, are later work.
 2. **An End team lead control:** not in these epics, and the team lead list only grows.
 3. **The send time on the Settings tab:** not in these epics.

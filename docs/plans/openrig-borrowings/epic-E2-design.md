@@ -1,25 +1,26 @@
-# Epic Technical Solution Design: E2, engineer asks
+# Epic Technical Solution Design: E2, lead isolation
 
 Feature: openrig-borrowings
 Epic ID: openrig-borrowings/E2
 
 ## Scope and Intent
 
-Each question to the engineer is one attention item. The item stays open until it
-closes with one stated reason. The host keeps a closed record of it.
+One team lead cannot reach what belongs to another team lead or to the host. A
+reading of the code found four faults, and each is still there after board slice
+34.
 
-The host already opens items for a blocked steer, a held Board post, and a held
-Board steer of a waiting team lead. Board slice 36 makes a press start a stopped
-team lead. Slice 2 adds the grant item and its `/allow` press on Telegram. This
-epic adds no orchestrator tool, no item choices, and no Telegram press for another
-kind.
+| Fault | Where |
+|---|---|
+| Each repo job gets the shared mirror read-write. A hook or a setting there runs in a later job, which holds its secrets | `rpc_team_lead_route.ts`, `withWritable` and `prepareRepo` |
+| `inspect_workspace` binds the `cwd` of a session header that the team lead writes | `workspace_inspection.ts`, `teamLeadFolder`, then `codingHarness.session.workFolder` |
+| The host reads session files with `cat`, outside each sandbox. A team lead can put a link there | `child_reading.ts`, `session_transcript_tool.ts`, `steer_sent_once.ts` |
+| A record saved before the grant rule keeps names that only a model wrote | `team_lead_records.ts`, `adopt` |
 
-Board E8 adds `raise_blocker`, and the orchestrator gets the blocker by default.
-When it needs you, it answers with `Escalate:`. That answer opens a question item
-for the team lead that raised the blocker. Your answer reaches the orchestrator,
-which replies on the thread. The reply wakes a team lead that runs. It does not
-start a stopped one. The orchestrator then gets one message, and its steer starts
-that team lead (slice 8).
+With `--team-leads local`, the team lead machine is the machine of the Durable
+host. So the second and third faults can reach the store, the page token, `.env`,
+and the vault. The model can then read them through a tool result.
+
+This is not the board E8 work, which gives each agent its role prompt.
 
 ## Files Touched
 
@@ -27,96 +28,113 @@ All paths start at `priority-dev/hosts/durable/`.
 
 | Path | Change | Slice |
 |---|---|---|
-| `attention_notification/attention_item.ts` | All five kinds, a number for each item | 15 |
-| `attention_notification/open_ask.ts`, `escalation_watch.ts` (new) | Question items from `Escalate:` answers | 15 |
-| `attention_notification/closed_item.ts` (new) | Claim, close, list | 15, 16 |
-| `attention_notification/later_facts.ts` (new) | Close on a sent steer, a stop, or a dismissal | 16, 17 |
-| `engineer_channels/engineer_press.ts`, `orchestrator_board/press_held_post.ts`, `waiting_lead/held_steer.ts` | Each close writes a record | 16 |
-| `keep_awake/` (board slice 37) | An open question or grant item counts as a wait | 15 |
-| `engineer_channels/web_gateway.ts` | `itemNumber`, `GET /api/items/closed` | 15, 16 |
-| `engineer_channels/telegram_channel.ts`, `telegram_gateway.ts`, `telegram_delivery/telegram_outbox.ts` | Item text by kind, and `#N` answers from a typed message | 15 |
-| `web_page/digest_pane.js`, `closed_items.js` (new), `page_view.js` | Cards by kind, closed list | 15, 16 |
-| `stop_delivery/team_lead_route.ts`, `rpc_team_lead_route.ts` | Exit signal | 17 |
+| `repo_workspace/repo_mirror.ts`, `repo_git.ts` and tests | Host-only mirror path. One clone for each job | 8 |
+| `secret_sharing/team_lead_launch.ts` | `gitArgv` takes read-only binds. The script has them already | 8 |
+| `stop_delivery/rpc_team_lead_route.ts` | No mirror in a team lead sandbox | 8, 11 |
+| `priority-dev/scenarios/peer-thread.json` | The check reads `.git/config`, because `.git` is now a folder | 8 |
+| `workspace_inspection/`, `stop_delivery/team_lead_route.ts`, `rpc_team_lead_route.ts`, `team_lead_oversight/oversight_tools.ts` | The folder comes from the route, which the tool gets | 9 |
+| `coding_harness/coding_harness.ts`, `coding_harness/pi/pi_session.ts`, `harness_contract.test.ts` | Remove `session.workFolder` | 9 |
+| `engineer_channels/web_page_host.ts` | `--team-leads ssh:` also needs `--sandbox` | 9 |
+| `stop_delivery/session_read.ts` (new) | The one read of a session file | 10 |
+| `stop_delivery/child_reading.ts`, `transcript_lookup/session_transcript_tool.ts`, `steer_delivery/steer_sent_once.ts` | Read through it | 10 |
+| `stop_delivery/team_lead_route.ts`, `team_lead_registry/team_lead_records.ts` | Grant mark, `noRestart` | 11 |
+| `team_lead_oversight/oversight_host.ts` | Mark at save, one host input for each reset record | 11 |
+| `engineer_channels/engineer_press.ts`, `web_gateway.ts`, `engineer_channels/web_page/digest_pane.js` | A press shows the `noRestart` text. Today the page says only "Not sent. Try again." | 11 |
 
 ## Types & Signatures
 
 ```ts
-export type ClosingReason = "allowed" | "denied" | "answered" | "withdrawn" | "overtaken" | "team lead ended";
-export type ClosedItem = { item: AttentionItem; reason: ClosingReason; by: "engineer" | "host"; closedAt: number; answer: string };
-export function openAsk(ask: { kind: "question" | "process-exit"; childId?: string; source: string;
-  text: string; reason: string; label?: "Silent stop" }, deps): Promise<AttentionItem | null>;
-export function isEscalation(text: string): boolean; // starts with "Escalate:" after spaces
-export function closeItem(harness: Harness, actionHash: string, c: Omit<ClosedItem, "item">): Promise<ClosedItem | null>;
-export function listClosedItems(storeFile: string): ClosedItem[];
-onExit?(handler: (exit: { childId: string }) => void | Promise<void>): void;
+// repo_workspace/repo_mirror.ts
+export function mirrorPath(reposRoot: string, repo: RepoRef): string; // <reposRoot>/.host/<owner>/<name>.git
+export function cloneJob(git: GitRun, o: { mirror: string; workDir: string; branch: string;
+  defaultBranch: string; url: string }): Promise<void>; // replaces addWorktree
+
+// repo_workspace/repo_git.ts
+repoGitArgv(o: { launch; sessionFile; reposRoot; mirror; args; use: "mirror" | "job" }): string[];
+
+// secret_sharing/team_lead_launch.ts
+gitArgv(o: { vaultDir; names; readOnly: string[]; writable: string[]; workDir; args }): string[];
+
+// stop_delivery/session_read.ts
+export function readSessionFile(ports: ProcessPort, file: string): Promise<string>;
+export function copyForReader(ports: ProcessPort, file: string, hostDir: string): Promise<string>;
+
+// stop_delivery/team_lead_route.ts
+workFolder?(childId: string): string | undefined;
+// TeamLeadRecord gains grantRule?: 1 and noRestart?: string.
+
+// team_lead_registry/team_lead_records.ts
+export type GrantReset = { childId: string; secrets: string[]; repoJob: boolean };
+export function adoptTeamLeads(harness, route, remember): Promise<GrantReset[]>;
 ```
 
-**Question items.** The watch scans after each commit from a saved cursor. The
-source of a question is its entry id. The team lead comes from the input that the
-answer replies to: a stop, or the post of a blocker. A steer whose text is an
-escalation sends nothing and opens a question item.
+**Clone.** A `mirror` command writes the mirror and may hold the token. A `job`
+command reads the mirror, writes the job work folder, and holds no token.
+`repoGitArgv` checks today that the mirror sits two levels under the repos root,
+so that check learns the `.host` folder. The steps are:
 
-**Answers.** The page sends the item number and the text that the page builds
-today, with the item text made inert. Telegram builds the same form for `#N`. A
-forwarded or bot message answers no item.
+1. `git clone --no-hardlinks <mirror> <workDir>`. A hard link would let the team
+   lead change an object of the mirror.
+2. `git fetch <mirror> +refs/remotes/origin/*:refs/remotes/origin/*`. The clone
+   alone holds only the old branch heads of the mirror.
+3. `git remote set-url origin <the GitHub URL>`.
+4. `git checkout -b pl/<childId> origin/<default branch>`.
 
-**Who closes, and why.**
+**Old mirrors.** The new path differs, so the host never runs git in a mirror that
+a team lead could write. The old folders stay on disk, unused.
 
-| Fact | Items | Reason | By |
-|---|---|---|---|
-| Allow press that did its act | gate, board-post, grant | `allowed` | engineer |
-| Deny or Dismiss | gate, board-post, grant, question | `denied` | engineer |
-| Deny of a gate item whose Reading is old | gate | `overtaken` | engineer |
-| The board refuses an allowed post | board-post | `withdrawn` | host |
-| A steer of the orchestrator reaches that team lead | gate | `overtaken` | host |
-| Your answer | question, process-exit | `answered` | engineer |
-| A stop or a steer of that team lead | process-exit | `withdrawn` | host |
-| Dismiss of a process-exit item | all open items of that team lead | `team lead ended` | engineer |
-| A new stop | silent stop only | `overtaken` | host |
+**Inspector.** The route knows the work folder from the jobs root and the team
+lead id. No file of the team lead names it, and `head` on the session file goes
+away. `--team-leads local` needs `--sandbox` today, and slice 9 adds the same need
+for `ssh:`.
 
-`closeItem` writes the record and retires the item in one commit. Items, held
-posts, and closed records sit in one store, so a studio stop takes them back
-together. A closed item can then be open again.
+**Safe read.** The command is `dd if=<file> iflag=nofollow,nonblock status=none`. A
+test and then a `cat` is not enough, because the team lead can swap the file
+between them. `priority read` reads a copy under `<jobsRoot>/.host/<childId>/`,
+which no sandbox binds. A team lead cannot replace its session folder, because
+the sandbox mounts it. When a read fails, the sent-once check sends nothing, and
+the reply says why. The catch-up then marks no steer lost.
 
-**Exit.** The route calls the handler only when the current process ends by itself.
-A host stop marks the route as closing first, so it calls nothing. A studio stop
-from outside can end a team lead before the host. So the host waits 30 seconds
-after an exit, and then opens one item when the newest Reading does not say done.
+**Page socket.** Board slice 38 puts the web page on a Unix socket that no
+sandbox mounts, so this epic does not plan it. The code is there
+(`engineer_channels/page_socket.ts`). Board slice 38 is open for its live proof only.
 
-**Sleep rule.** Board slice 37 counts a waiting team lead, from its Reading. It
-reads no attention item. Slice 15 also gives the time of the newest open question
-or grant item as `newestWaitSince`, so such an item holds the studio awake for up
-to 8 hours. It can cost money.
+**Old records.** A record with no `grantRule` loads with no secret. A record with a
+`writable` folder is an old repo job, and it gets `noRestart`. The host saves the
+changed record. It admits one input with the request id `grant-reset:<childId>`
+that names what it dropped. `restart` throws the `noRestart` text. The press passes
+it on, and the page shows it.
 
 ## Slice Decomposition
 
-1. **Slice 15**: question items, the watch, answers on the page and Telegram. It
-   needs board slices 28 and 29 for the blocker case, and board slice 37 for the
-   sleep rule.
-2. **Slice 16**: closed records and reasons for each kind, and the closed list.
-3. **Slice 17**: the exit signal and its item. It needs slice 8.
+1. **Slice 8**: the clone.
+2. **Slice 9**: the inspector folder and the sandbox requirement.
+3. **Slice 10**: the safe read.
+4. **Slice 11**: old records. It needs slices 6 and 8, and board
+   slice 36, so that a press restart is proved too.
 
 ## Test Plan
 
 | Slice | Test files | What they assert |
 |---|---|---|
-| 15 | `escalation_watch.test.ts`, `open_ask.test.ts`, `item_answer.test.ts`, `telegram_item_answer.test.ts` | One item for each escalation, also after a restart. A blocker escalation names its team lead. No steer. No grant from item text. An open item keeps the studio awake |
-| 16 | `closed_item.test.ts`, `later_facts.test.ts`, `web_gateway_closed.test.ts`, `web_page/closed_items.test.ts` | One record and one reason for each kind. Two presses give one |
-| 17 | `rpc_team_lead_route_exit.test.ts`, `oversight_host_exit.test.ts` | A killed process gives one item. A deliberate close gives none. A host stop inside the wait gives none |
+| 8 | `repo_workspace/repo_clone_isolation.test.ts` | Real git and real `bwrap`. A hook and a `core.hooksPath` of job A do not run in job B. No lead argv holds the mirror. A push goes to the GitHub URL |
+| 9 | `workspace_inspection/workspace_inspection_tool.test.ts`, `web_page_host_sandbox.test.ts`, a studio run | A rewritten header changes no bind. A start over ssh with no sandbox fails with the reason |
+| 10 | `stop_delivery/session_read.test.ts` | Real programs. A link, a pipe, and a swap read nothing |
+| 11 | `team_lead_registry/old_records.test.ts` | A seeded old record starts with no name. A press restart does the same. One message, also after a second restart |
 
-Two live runs on the studio follow. For slice 15, a real escalation reaches the page
-and real Telegram, and a `#N` answer closes it. For slice 17, a killed team lead
-gives one item, and a studio stop gives none. The records are `slice-15-record.md`
-and `slice-17-record.md` in `docs/plans/openrig-borrowings/live/`.
+Existing tests that pin the worktree, the writable mirror, and the `cat` commands
+change. One live run of slice 8 on
+the studio does a repo job with a push. It also tests whether a team lead can read
+the model keys after a restart, through a file that it writes in its agent folder
+or work folder. If it can, the plan gets one more slice.
 
 ## Risks & Open Questions
 
-- The policy file allows an orchestrator reply today, so an `Escalate:` text could
-  reach the team lead. The steer tool check stops it.
-- A model that writes words before `Escalate:` opens no item.
-- An answered item gives the orchestrator the item text made inert. Its `secret`
-  words read with a space.
-- A crash between the item commit and the send leaves an item with no Telegram
-  message.
-- A host that stops with `SIGKILL` sees no exit, so no process-exit item opens.
-- A studio stop can lose an answer that Telegram already counts as read.
+- A team lead with the token can push to a branch that a later job checks out. The
+  token reaches every repo that it allows. This epic does not close that.
+- Each job holds a full copy of its repo, and a large repo starts slower.
+- An extension that a team lead writes in its agent folder, or a repo keeps in its
+  work folder, may read the model keys before the board extension. Not tested.
+- A team lead shares the network of the host. After slice 9, no page port is
+  there for it. Its other network reach stays open.
+- A record saved between slice 6 and slice 11 has no mark, so it loses its names.

@@ -1,20 +1,23 @@
 # Handover: build `openrig-borrowings` and `chief-orchestrator`
 
-Written on 2026-12-27. Paste the block into a new session on your machine.
+Written on 2026-12-27, and changed on 2026-12-29 for epic E0. Paste the block into a
+new session on your machine.
 
 ```text
 You are taking over the build of two programs in the repository
-bjornslib/cobuilder-plugin, on my machine: openrig-borrowings (26 slices) and
-chief-orchestrator (27 slices). Both add to priority.dev. A cloud session designed
+bjornslib/cobuilder-plugin, on my machine: openrig-borrowings (31 slices) and
+chief-orchestrator (26 slices). Both add to priority.dev. A cloud session designed
 them and wrote the plans and rubrics. You can test here what it could not.
 
 BEFORE YOU START
 1. The plans start where the board program ends: epics E8 (slices 26 to 31) and
    E9 (slices 32 to 38) of priority-dev-board. If they are not built and merged,
-   tell me and stop.
+   tell me and stop. Epic E0 of openrig-borrowings (slices 1 to 5) is the
+   exception. It builds first. I merge design/priority-dev-board into another branch
+   before that, so ask me which branch to build on.
 2. Pull request 73 puts the plans and a security fix on
    design/priority-dev-board. If it is not merged, ask me. Do not merge it yourself.
-   The fix is part of the work, and slice 1 of openrig-borrowings completes it.
+   The fix is part of the work, and slice 6 of openrig-borrowings completes it.
 3. git fetch origin, check out design/priority-dev-board, and pull. Use a full
    clone. Make a branch for your work.
 
@@ -26,27 +29,30 @@ SET UP
    work.
 6. Run habit-hooks --version. If it fails, tell me to run
    /cobuilder-full-lifecycle:install.
-7. The tracker does not hold these plans yet. Follow shared/tracker-backfill.md.
+7. The tracker holds openrig-borrowings. It does not hold chief-orchestrator yet. For
+   that one, follow shared/tracker-backfill.md.
    Run the dry run, show me the list, and wait for my approval before the write.
 
 READ
 - docs/plans/openrig-borrowings/ and docs/plans/chief-orchestrator/
 - docs/architecture/designs/openrig-borrowings/ and chief-orchestrator/
-- ADR-0059 to ADR-0062
+- ADR-0059 to ADR-0062, and ADR-0065
 
 FIRST TASK
 Compare the built board code with the list of board work that each plan was
 waiting for. Tell me each difference. Where the board differs, change the plan and
 the rubric of the slice, and say what you changed. Check two things in particular:
 board slice 36 restores the packages of a restarted team lead, and board slice 38
-serves the page on a Unix socket. If either is missing, tell me before slice 1.
+serves the page on a Unix socket. If either is missing, tell me before slice 6.
 
 APPROVAL
 Read the gate lines in each 00-status.md. If a gate reads pending, ask me to
-approve it before slice 1 of that program.
+approve it before the first slice of that program. The gates of
+openrig-borrowings have my approval of 2026-12-29.
 
 ORDER
-- openrig-borrowings first, in table order. Slices 1 to 6 are security work.
+- openrig-borrowings first, in table order. Slices 1 to 5 come first. After slice
+  3, stop and let me test. Slices 6 to 11 are security work.
 - Then chief-orchestrator, in table order. Its 04-slices.md names what it needs.
 
 DECIDED. Ask again only if a build shows that a choice cannot work.

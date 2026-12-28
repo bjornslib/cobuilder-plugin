@@ -27,7 +27,7 @@ alternatives:
 forces:
   - "The engineer asked that orchestrators address each other and the team leads of co-orchestrators, with Durable message targets."
   - "Board 0.13.0 lets a conversation read any board, and write on another board only with a host grant."
-  - "A post is discussion data and never an instruction (ADR-0056)."
+  - "The role of the sender decides whether a post is an instruction (ADR-0065)."
   - "Only the host writes the store (ADR-0054)."
   - "A secret or a repo reaches a team lead only by the grant rule of ADR-0059."
 related_decisions:
@@ -40,11 +40,12 @@ related_decisions:
   - {type: is-related-to, target: ADR-0062}
 related_concerns: []
 history:
-  - { state: approved, date: 2026-12-27, note: "The engineer answered D2 to D6 and asked to complete the design and to write the handover. An agent read this as approval of both designs. The build gates stay pending." }
-  - { state: decided, date: 2026-12-27, note: "Rebased on the planned end of board E8 and E9: role prompts and the studio host. It waits for the final approval of the engineer." }
-  - { state: approved, date: 2026-12-27, note: "The engineer approved both revised designs. Secrets are central, and one orchestrator may use the access of another." }
-  - { state: tentative, date: 2026-12-27, note: "First draft: a host for each orchestrator, linked by a pipe. It was designed on code from master." }
   - { state: tentative, date: 2026-12-27, note: "The engineer rejected the pipe and asked for a design on design/priority-dev-board, with Durable message targets. This text replaces the first draft." }
+  - { state: tentative, date: 2026-12-27, note: "First draft: a host for each orchestrator, linked by a pipe. It was designed on code from master." }
+  - { state: approved, date: 2026-12-27, note: "The engineer approved both revised designs. Secrets are central, and one orchestrator may use the access of another." }
+  - { state: decided, date: 2026-12-27, note: "Rebased on the planned end of board E8 and E9: role prompts and the studio host. It waits for the final approval of the engineer." }
+  - { state: approved, date: 2026-12-27, note: "The engineer answered D2 to D6 and asked to complete the design and to write the handover. An agent read this as approval of both designs. The build gates stay pending." }
+  - { state: approved, date: 2026-12-29, note: "The engineer decided that the chief instructs the other orchestrators, and that no artificial upper limit applies. The wake cap and the default of 5 go (ADR-0065)." }
 maps_to:
   context: cobuilder-priority
   modules: [priority-dev/hosts/durable/team_lead_oversight, priority-dev/hosts/durable/orchestrator_board, priority-dev/hosts/durable/board_wake, priority-dev/hosts/durable/engineer_channels, priority-dev/core/policy_execution]
@@ -120,11 +121,13 @@ team lead that waits on the engineer still needs a press.
 wakes one orchestrator for a post that names `/root`. The outbox changes to
 resolve each name to a conversation, from the member and grant records of Board,
 in the commit of the post. It keeps the board id in the entry and in the
-`board-data` input. Each orchestrator then gets its own inputs. The daily cap
-counts for each orchestrator, and it is a setting. At the cap an item opens, and
-no post is dropped without a word.
+`board-data` input. Each orchestrator then gets its own inputs. No count limits
+them. Posts that wait for a busy orchestrator join into its next turn (ADR-0065).
 
-**Authority.** A post is data. It grants no secret and no repo. A grant comes only
+**Authority.** A post of the chief to a co-orchestrator is an instruction. Each other
+post across ensembles is coordination, and a team lead asks its own orchestrator
+before it changes its plan for one. The host sets the role of each author
+(ADR-0065). No post grants a secret or a repo. A grant comes only
 from the starting message of the turn or from a press.
 
 **Central secrets.** One vault serves every orchestrator, and one orchestrator may
@@ -167,9 +170,8 @@ to the owner of the lead. A stop of a co-orchestrator marks its team leads, so n
 press or steer starts them again.
 
 **Number of co-orchestrators.** `limits.max_orchestrators` in the shared config
-file sets the most that run at once. With no value there, the variable
-`PRIORITY_MAX_ORCHESTRATORS` applies, and then the default of 5. The same file
-holds the wake cap.
+file can set the most that run at once. With no value there, the variable
+`PRIORITY_MAX_ORCHESTRATORS` applies. With neither, the host has no limit.
 
 **The shared config file.** One YAML file holds the repo list, the default models,
 and the limits (`openrig-borrowings`). It holds no secret, path, or machine name,
@@ -198,7 +200,7 @@ co-orchestrator alone. Only the engineer writes it, and no model reads it. A
 start rule may name a repo and secrets. No one then reads the goal before that
 start.
 
-**Order.** Slices 1 to 6, 15, and 16 of `openrig-borrowings` come before the owner
+**Order.** Slices 6 to 11, 20, and 21 of `openrig-borrowings` come before the owner
 work, and the owner comes before a second orchestrator. They finish the grant
 rule, keep the files of the host away from team leads, and close each item. The team lead views use its view epic, and the
 limits go into its config file.

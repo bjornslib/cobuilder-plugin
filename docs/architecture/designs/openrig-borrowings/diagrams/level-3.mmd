@@ -21,6 +21,26 @@ classDiagram
         +string readingHash
         +Reading reading
     }
+    class LeadThread {
+        <<new>>
+        +string childId
+        +string threadId
+        +post(author, text, key) string
+    }
+    class AuthorRole {
+        <<enumeration, new>>
+        engineer
+        own orchestrator
+        chief orchestrator
+        team lead
+        other orchestrator
+    }
+    class DigestState {
+        <<new>>
+        +string leafId
+        +RunDigest digest
+        +string[] gaps
+    }
     class HostConfig {
         <<new>>
         +int version
@@ -123,6 +143,9 @@ classDiagram
 
     TeamLeadRecord ..> RunState : derives
     TeamLeadRecord --> SavedStop : newest stop, kept apart
+    TeamLeadRecord "1" --> "1" LeadThread : childId
+    LeadThread ..> AuthorRole : the host sets it
+    SavedStop ..> DigestState : reads
     HostConfig ..> TeamLeadRecord : sets the model at start
     TeamLeadRecord --> CheckResult : keeps the last
     DoneCheck ..> TeamLeadRecord : reads check

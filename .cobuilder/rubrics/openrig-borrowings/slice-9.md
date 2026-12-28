@@ -1,69 +1,72 @@
-# Rubric: Slice 9 — After a restart, missed work and lost steers are found
+# Rubric: Slice 9 — The inspector reads only the job folder
 
 Feature: openrig-borrowings
-Epic: openrig-borrowings/E1
-Slice goal: After a host restart or a studio stop, a stop that the host never read is admitted once. A run that was cut off gives one message. A lost steer is reported and can be sent again.
+Epic: openrig-borrowings/E2
+Slice goal: A team lead that rewrites its session header changes nothing that the inspector reads. With team leads over ssh, the host refuses to start with no sandbox.
 Test command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`
 
-All paths start at `priority-dev/hosts/durable/`.
+All paths start at `priority-dev/hosts/durable/`. The sandbox tests need Linux and `bwrap`.
 
 ## Criteria
 
-### C1 — A missed stop is admitted once, and a cut run is said once
-**Must be true:** A settled answer after the saved stop gives one stop input. A cut run gives one input `restore:<childId>:<messageId>`. A stop that was read gives none. A second restart adds nothing.
+### C1 — A rewritten header changes no bind [CRITICAL]
+**Must be true:** The team lead sets the header folder to `/`, the vault, the store folder, or another job. The inspector still runs only in `<jobsRoot>/<childId>/work`.
 **Evidence to check:**
-- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- missed_work`
-- The test kills a real child host with `SIGKILL` and opens the same store twice.
+- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- workspace_inspection`
+- The test rewrites the header for each of the four targets and reads the inspector argv.
 **Scoring:**
-- 1.0 — all three resume states hold over two restarts
-- 0.5 — the second restart is not tried
-- 0.0 — a stop is lost or admitted twice
+- 1.0 — all four targets have no effect, tested
+- 0.5 — fewer targets are tried
+- 0.0 — the header moves the inspector
 
-### C2 — A lost steer is reported once and kept [CRITICAL]
-**Must be true:** A sent record after the saved stop, with no matching user message, gets `lostAt`. The record stays. The orchestrator gets one input `restore-steer:<actionHash>`. A steer that the session holds is not lost.
+### C2 — A link in the work folder gives no file of the host [CRITICAL]
+**Must be true:** A team lead puts links to `.env`, the vault, the store, and another job in its work folder. The inspector reads none of them.
 **Evidence to check:**
-- Run the `missed_work` tests. Read the stored record and the inputs after two restarts.
+- A test with real `bwrap` runs the inspector launch with a program that prints each link. Each target holds a marker.
 **Scoring:**
-- 1.0 — each part holds and is tested
-- 0.5 — the held steer case is missing
-- 0.0 — the record is retired, or the report repeats
+- 1.0 — no marker is printed, proven with real `bwrap`
+- 0.5 — proven from the argv only
+- 0.0 — a marker is printed
 
-### C3 — A new send still passes the gate [CRITICAL]
-**Must be true:** Only a record with `lostAt` can be sent again, and the steer gate decides it anew. A sent record with no `lostAt` stays a duplicate.
+### C3 — No host over ssh starts with no sandbox [CRITICAL]
+**Must be true:** `--team-leads ssh:<name>` with no `--sandbox` exits with an error that names the reason. No team lead starts. `local` with no sandbox still fails.
 **Evidence to check:**
-- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- steer_team_lead_tool missed_work`
-- One case sends again with a gate that denies. Nothing is sent.
+- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- web_page_host_sandbox`
+- Run `node web_page_host.ts --store <scratch file> --team-leads ssh:none` from `engineer_channels/`. Read the exit code.
 **Scoring:**
-- 1.0 — all three cases hold
-- 0.5 — the denied case is missing
-- 0.0 — a resend skips the gate, or a duplicate goes out
+- 1.0 — both cases fail with the reason
+- 0.5 — it fails with no useful reason
+- 0.0 — the host starts
 
-### C4 — The catch-up reads safely and starts nothing [CRITICAL]
-**Must be true:** Host open starts no team lead process. A session file that is a link gives no text, marks no steer lost, and does not stop the other team leads.
+### C4 — No file of the team lead names a folder
+**Must be true:** The coding harness adapter has no member that reads a folder from a session file. A team lead with no known work folder gives a stated failure, and no other folder.
 **Evidence to check:**
-- Run a test with two team leads, one with a link to a marker file. Search the store for the marker.
+- `grep -rn "workFolder(header" priority-dev/hosts/durable` prints nothing.
+- Run the `harness_contract` and inspection tool tests. A real file in the work folder is still answered.
 **Scoring:**
-- 1.0 — no start, no marker, and the other lead is caught up
-- 0.5 — the link case is not tried
-- 0.0 — a process starts, or the marker is read
+- 1.0 — removed, and the inspector still works
+- 0.5 — the member stays unused
+- 0.0 — a header still gives a folder, or the inspector fails for a good job
 
-### C5 — The adapter holds the session facts
-**Must be true:** `resumeStateOf` passes the contract test with the scripted adapter.
+### C5 — The live run shows it
+**Must be true:** On the studio, a real team lead rewrites its header, and the inspector still reads its job folder. A start over ssh with no sandbox fails.
 **Evidence to check:**
-- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- harness_contract no_harness_facts`
+- Read `docs/plans/openrig-borrowings/live/slice-9-record.md`: the command, the output, and the times.
+- `grep -nE 'sk-[A-Za-z0-9_-]{16,}|nvapi-|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_|[0-9]{8,}:[A-Za-z0-9_-]{30,}|token=[0-9a-f]{16,}' docs/plans/openrig-borrowings/live/slice-9-record.md` prints nothing.
+- The record holds no key, token, or secret value.
 **Scoring:**
-- 1.0 — both pass
-- 0.5 — the contract test skips the member
-- 0.0 — the host parses a Pi line outside the adapter
+- 1.0 — real output shows each part
+- 0.5 — the record shows part of it, or states it with no output
+- 0.0 — no record, a run with a stand-in model, or a secret value in the record
 
 ## Regression check
 
-- All tests that passed before this slice still pass.
-- Files outside this scope stay unchanged, apart from tests and test support: `team_lead_registry/`, `team_lead_oversight/oversight_host.ts`, `steer_delivery/`, `coding_harness/`.
+- All tests that passed before this slice still pass, also `coding_harness/no_harness_facts.test.ts`.
+- A new edge is in `docs/architecture/contexts/cobuilder-priority/boundary.yaml`.
+- Files outside this scope stay unchanged, apart from tests and test support: `workspace_inspection/`, `stop_delivery/`, `coding_harness/`, `team_lead_oversight/`, `engineer_channels/web_page_host.ts`.
 
 ## Out of scope — do not penalise
 
-- The live proof on the studio (slice 11)
-- A lost Board steer. It stays on the board and is not reported
-- A steer that Pi only queued, when the session holds its text
-- The day report line for a lost steer (slice 18)
+- The safe read of a session file (slice 10)
+- The page socket and the open command (board slice 38)
+- The network reach of a team lead

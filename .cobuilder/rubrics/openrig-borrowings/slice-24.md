@@ -1,68 +1,87 @@
-# Rubric: Slice 24 — A silent stop is reported once
+# Rubric: Slice 24 — The day report reaches Telegram once a day
 
 Feature: openrig-borrowings
-Epic: openrig-borrowings/E5
-Slice goal: A team lead idle for 30 minutes, not done and with no open item, gives you one item. It names an open blocker thread of that team lead. A studio stop gives none.
-Test command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`
+Epic: openrig-borrowings/E6
+Slice goal: At the set time, or at the next host start, the host sends one report to Telegram. A host restart sends none twice. A studio stop during a send can send one again.
+Test command: `cd priority-dev && npm test --workspace=priority-dev-durable-host && uv run pytest tests/tools -q`
 
-All paths start at `priority-dev/hosts/durable/`.
+All paths start at `priority-dev/hosts/durable/`, unless they start with `priority-dev/`.
 
 ## Criteria
 
-### C1 — One item for each silent stop [CRITICAL]
-**Must be true:** At 30 idle minutes, one question item with the label "Silent stop" opens. Later ticks open none. A new stop closes it as `overtaken`, and a new idle time opens one more.
+### C1 — One send for each date [CRITICAL]
+**Must be true:** With a fake clock, the set time gives one send. Later ticks give none. A host restart after the send, or during it, gives none.
 **Evidence to check:**
-- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- silent_stop`
-- The fake clock stands at 29 minutes, 30 minutes, and hours later.
+- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- report_delivery web_page_host_report`
+- One case kills the host while the stored state is `sending`.
 **Scoring:**
-- 1.0 — each part holds and is tested
-- 0.5 — the new stop case is missing
-- 0.0 — no item, or a repeat
+- 1.0 — all cases hold and are tested
+- 0.5 — the kill case is missing
+- 0.0 — two sends for one date
 
-### C2 — A restart or a studio stop gives none [CRITICAL]
-**Must be true:** A team lead that the host did not start in this run gives no silent item until it runs again.
+### C2 — The report goes only to your chats, redacted [CRITICAL]
+**Must be true:** With `--telegram-all-jobs` it goes to that user, else to each allowed sender. No other chat gets it. No vault value or token shows.
 **Evidence to check:**
-- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- oversight_host_silent_stop`
-- Open the same store again, then move the clock by some hours.
+- Run the delivery tests with the fake Telegram and a seeded vault value.
 **Scoring:**
-- 1.0 — no item, and one after it runs again and is idle
-- 0.5 — the second part has no test
-- 0.0 — a restart gives items
+- 1.0 — both routings and the redaction hold
+- 0.5 — one routing has no test
+- 0.0 — a wrong chat or a value
 
-### C3 — The exclusions hold
-**Must be true:** No item opens for a done team lead, an ended one, one with an open item, or one with a running check. The idle time starts when the turn in progress ends.
+### C3 — A late host start sends, and the report never holds the studio awake
+**Must be true:** A start after the set time sends on the first tick. A start before it sends nothing. The report and its timer add no work to the sleep rule.
 **Evidence to check:**
-- Run the two silent stop test files.
+- Run the late start case, and the sleep signs before and after a tick.
 **Scoring:**
-- 1.0 — all five cases hold
-- 0.5 — one has no test
-- 0.0 — one gives an item
+- 1.0 — all three hold
+- 0.5 — the sleep signs are not tested
+- 0.0 — no late send, or the timer keeps the studio awake
 
-### C4 — The item names the open blocker thread
-**Must be true:** It names the newest blocker thread of that team lead with no reply. A thread with a reply, or of another team lead, is not named.
+### C4 — A sent report is kept
+**Must be true:** A past date returns its stored report with its delivery record. A report starts where the last one ended. A host with no `--report-at` sends none.
 **Evidence to check:**
-- Run the blocker thread cases.
+- Run the delivery and gateway tests over three fake days.
 **Scoring:**
-- 1.0 — all three cases hold
-- 0.5 — only the simple case
-- 0.0 — no thread or the wrong one
+- 1.0 — all three hold
+- 0.5 — a gap or an overlap between two reports
+- 0.0 — a stored report changes or is lost
 
-### C5 — You can answer or dismiss it
-**Must be true:** The card reads "Silent stop" with the team lead, and offers Answer and Dismiss. Each closes it with its reason.
+### C5 — The studio passes the flag
+**Must be true:** The studio host script passes `--report-at` to the host.
 **Evidence to check:**
-- Run `priority-dev/hosts/durable/test_support/web_page_preview.ts` with such an item. Use the ChromeDevTools MCP tools.
+- `cd priority-dev && uv run pytest tests/tools/test_studio_host.py -q`
 **Scoring:**
-- 1.0 — label, buttons, and closed record show
-- 0.5 — only the component test shows them
-- 0.0 — no card
+- 1.0 — tested
+- 0.5 — the script passes it, untested
+- 0.0 — no flag
+
+### C6 — The page shows the delivery
+**Must be true:** Today reads "so far today". A past day reads `sent HH:MM` or `not sent`, and the report shows its delivery line. The day list reads each past day one time.
+**Evidence to check:**
+- Run `priority-dev/hosts/durable/test_support/web_page_preview.ts` with stored reports. Use the ChromeDevTools MCP tools.
+**Scoring:**
+- 1.0 — the three texts show
+- 0.5 — only the delivery line shows
+- 0.0 — nothing shows
+
+### C7 — The live run shows it
+**Must be true:** On the studio, one report reaches real Telegram at the set time. A host restart sends no second one. The record states the time zone that `--report-at` used.
+**Evidence to check:**
+- Read `docs/plans/openrig-borrowings/live/slice-24-record.md`: the command, the output, and the times.
+- `grep -nE 'sk-[A-Za-z0-9_-]{16,}|nvapi-|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_|[0-9]{8,}:[A-Za-z0-9_-]{30,}|token=[0-9a-f]{16,}' docs/plans/openrig-borrowings/live/slice-24-record.md` prints nothing.
+- The record holds no key, token, or secret value.
+**Scoring:**
+- 1.0 — real output shows each part
+- 0.5 — the time zone or the restart is missing
+- 0.0 — no record, a stand-in Telegram or model, or a secret value in the record
 
 ## Regression check
 
-- All tests that passed before this slice still pass, also each question item test of slice 15.
-- Files outside this scope stay unchanged, apart from tests and test support: `attention_notification/`, `team_lead_oversight/`, `team_lead_registry/`, `engineer_channels/web_page/`.
+- All tests that passed before this slice still pass, also each Telegram test.
+- Files outside this scope stay unchanged, apart from tests and test support: `day_report/`, `engineer_channels/`, `priority-dev/tools/machines/lightning_studio/host.sh`.
 
 ## Out of scope — do not penalise
 
-- A setting for the 30 minutes
-- A steer to the silent team lead with no act of yours
-- A team lead that waits on a teammate and still gets an item
+- A second send after a studio stop that lost the last writes
+- A send time on the Settings tab
+- A report for a day on which the studio never ran

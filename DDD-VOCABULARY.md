@@ -1122,9 +1122,21 @@ These terms come from the `priority-dev-vision` design (ADR-0054).
 The Durable conversation that plans the work, hands it to team leads, and reads each team-lead stop first. A host can hold several: see Chief orchestrator and Co-orchestrator.
 _Avoid_: one agent (the role, not a second conversation), advisor, actuator (ADR-0053 parts that ADR-0054 drops)
 
+<a id="ensemble"></a>
+**Ensemble** (`priority-dev`):
+One orchestrator and its team leads: the team group of an orchestrator. The orchestrator instructs its team leads (ADR-0065).
+_Avoid_: board family (the Board record that carries the messages of an ensemble), team alone
+
+The team leads of an ensemble coordinate with each other. They ask their orchestrator to approve a change of plan.
+
+<a id="lead-thread"></a>
+**Lead thread** (`priority-dev`):
+The one lasting board thread of a team lead and its orchestrator. It holds each steer, each report of the lead, and the last response of each stop.
+_Avoid_: blocker thread (one thread for each blocker), chat
+
 <a id="chief-orchestrator"></a>
 **Chief orchestrator** (`priority-dev`):
-The first orchestrator of a host, which can start co-orchestrators. The engineer works with it first.
+The first orchestrator of a host, which can start co-orchestrators and instruct them. The engineer works with it first.
 _Avoid_: uber orchestrator, chief of staff (the name in the repository that the engineer reviewed)
 
 <a id="co-orchestrator"></a>

@@ -47,6 +47,7 @@ history:
   - { state: decided, date: 2026-12-22, note: "The engineer chose that only a team lead sees board messages. A sub agent of a team lead gets no board tool." }
   - { state: decided, date: 2026-12-22, note: "The engineer asked for a small epic, E8: prompts that make team leads and the orchestrator use the board between stops. It builds after E4 and E5." }
   - { state: decided, date: 2026-12-22, note: "The engineer asked that the host can start a stopped team lead again, and that team lead models use OpenRouter through settings of each host. E4 includes the restart." }
+  - { state: decided, date: 2026-12-29, note: "ADR-0065 changes three parts, once epic E0 of openrig-borrowings is built. A post of the own orchestrator is an instruction. The caps of 50 wakes, 10 steers, 30 calls, and 8000 characters go. A failed or late reading holds no wake." }
 maps_to:
   context: cobuilder-priority
   modules: [priority-dev/hosts/durable/board_bridge, priority-dev/hosts/durable/steer_gate, priority-dev/hosts/durable/stop_delivery, priority-dev/hosts/durable/engineer_channels, priority-dev/core/policy_execution, priority-dev/team_lead_extension]

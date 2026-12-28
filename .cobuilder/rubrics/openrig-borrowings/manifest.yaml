@@ -5,29 +5,34 @@ thresholds:
   investigate: 0.70
 max_attempts: 3
 slices:
-  - {id: 1, name: "E0 Only your starting message gives a name", weight: 0.5}
-  - {id: 2, name: "E0 A press gives what your message did not name", weight: 0.5}
-  - {id: 3, name: "E8 Each repo job has its own clone", weight: 0.3}
-  - {id: 4, name: "E8 The inspector reads only the job folder", weight: 0.2}
-  - {id: 5, name: "E8 A session file that is a link reads nothing", weight: 0.3}
-  - {id: 6, name: "E8 An old record starts with no secret", weight: 0.2}
-  - {id: 7, name: "E1 A restarted team lead keeps its model", weight: 0.2}
-  - {id: 8, name: "E1 A steer wakes a stopped team lead", weight: 0.3}
-  - {id: 9, name: "E1 After a restart, missed work and lost steers are found", weight: 0.25}
-  - {id: 10, name: "E1 Job files survive a machine restart", weight: 0.1}
-  - {id: 11, name: "E1 The live restart report", weight: 0.15}
-  - {id: 12, name: "E7 One config file sets the models, and the page edits it", weight: 0.5, test_command: "cd priority-dev && npm test --workspace=priority-dev-durable-host && uv run pytest tests/tools -q"}
-  - {id: 13, name: "E7 The repo list limits which repos a task may name", weight: 0.25}
-  - {id: 14, name: "E7 New team leads start their sub agents on your default model", weight: 0.25}
-  - {id: 15, name: "E2 An Escalate answer opens an item that you can answer", weight: 0.4}
-  - {id: 16, name: "E2 Every item closes with one reason and keeps a record", weight: 0.35}
-  - {id: 17, name: "E2 A team lead that ends asks you", weight: 0.25}
-  - {id: 18, name: "E3 A day report on the web page", weight: 0.6}
-  - {id: 19, name: "E3 The day report reaches Telegram once a day", weight: 0.4, test_command: "cd priority-dev && npm test --workspace=priority-dev-durable-host && uv run pytest tests/tools -q"}
-  - {id: 20, name: "E4 The page shows the own session of a team lead", weight: 0.5}
-  - {id: 21, name: "E4 Each team lead shows a true state with its age, context, and cost", weight: 0.5}
-  - {id: 22, name: "E5 A job with a check shows met only after the host ran it", weight: 0.5}
-  - {id: 23, name: "E5 Your goal words arrive with each stop", weight: 0.2}
-  - {id: 24, name: "E5 A silent stop is reported once", weight: 0.3}
-  - {id: 25, name: "E6 A bad team file fails with the exact reason", weight: 0.4}
-  - {id: 26, name: "E6 A confirmed card starts the job of a team file", weight: 0.6}
+  - {id: 1, name: "E0 Each stop arrives at once", weight: 0.2}
+  - {id: 2, name: "E0 The orchestrator reaches a lead by its name", weight: 0.3}
+  - {id: 3, name: "E0 You read the whole exchange in one thread", weight: 0.15}
+  - {id: 4, name: "E0 Ten thousand messages an hour all arrive", weight: 0.15}
+  - {id: 5, name: "E0 A digest runs with the lead, at any length", weight: 0.2, test_command: "cd priority-dev && npm test --workspace=priority-dev-durable-host && uv run pytest tests -q"}
+  - {id: 6, name: "E1 Only your starting message gives a name", weight: 0.5}
+  - {id: 7, name: "E1 A press gives what your message did not name", weight: 0.5}
+  - {id: 8, name: "E2 Each repo job has its own clone", weight: 0.3}
+  - {id: 9, name: "E2 The inspector reads only the job folder", weight: 0.2}
+  - {id: 10, name: "E2 A session file that is a link reads nothing", weight: 0.3}
+  - {id: 11, name: "E2 An old record starts with no secret", weight: 0.2}
+  - {id: 12, name: "E3 A restarted team lead keeps its model", weight: 0.2}
+  - {id: 13, name: "E3 A steer wakes a stopped team lead", weight: 0.3}
+  - {id: 14, name: "E3 After a restart, missed work and lost steers are found", weight: 0.25}
+  - {id: 15, name: "E3 Job files survive a machine restart", weight: 0.1}
+  - {id: 16, name: "E3 The live restart report", weight: 0.15}
+  - {id: 17, name: "E4 One config file sets the models, and the page edits it", weight: 0.5, test_command: "cd priority-dev && npm test --workspace=priority-dev-durable-host && uv run pytest tests/tools -q"}
+  - {id: 18, name: "E4 The repo list limits which repos a task may name", weight: 0.25}
+  - {id: 19, name: "E4 New team leads start their sub agents on your default model", weight: 0.25}
+  - {id: 20, name: "E5 An Escalate answer opens an item that you can answer", weight: 0.4}
+  - {id: 21, name: "E5 Every item closes with one reason and keeps a record", weight: 0.35}
+  - {id: 22, name: "E5 A team lead that ends asks you", weight: 0.25}
+  - {id: 23, name: "E6 A day report on the web page", weight: 0.6}
+  - {id: 24, name: "E6 The day report reaches Telegram once a day", weight: 0.4, test_command: "cd priority-dev && npm test --workspace=priority-dev-durable-host && uv run pytest tests/tools -q"}
+  - {id: 25, name: "E7 The page shows the own session of a team lead", weight: 0.5}
+  - {id: 26, name: "E7 Each team lead shows a true state with its age, context, and cost", weight: 0.5}
+  - {id: 27, name: "E8 A job with a check shows met only after the host ran it", weight: 0.5}
+  - {id: 28, name: "E8 Your goal words arrive with each stop", weight: 0.2}
+  - {id: 29, name: "E8 A silent stop is reported once", weight: 0.3}
+  - {id: 30, name: "E9 A bad team file fails with the exact reason", weight: 0.4}
+  - {id: 31, name: "E9 A confirmed card starts the job of a team file", weight: 0.6}

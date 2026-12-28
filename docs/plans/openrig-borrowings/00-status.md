@@ -1,17 +1,21 @@
 # Status: openrig-borrowings
 
-These gates cover epics E0 to E8 of the design `openrig-borrowings`. The plan
+These gates cover epics E0 to E9 of the design `openrig-borrowings`. The plan
 starts from the end state of board E8 and E9 of `priority-dev-board`. It replaces
 the earlier plans of this program, which described older code. Git holds them.
 
-- Gate 1 — Product: pending
-- Gate 2 — Architecture: pending
-- Gate 2b — Interaction design: pending
-- Gate 3 — Program Design: pending
-- Gate 4 — Slice plan, epic designs, and rubrics: pending
-  - 4a Slice plan: pending
-  - 4b Epic technical solution designs: pending
-  - 4c Blind rubrics: pending
+- Gate 1 — Product: APPROVED 2026-12-29
+  view: #/openrig-borrowings/build/plan/product
+- Gate 2 — Architecture: APPROVED 2026-12-29
+  view: #/openrig-borrowings/build/plan/architecture
+- Gate 2b — Interaction design: APPROVED 2026-12-29
+- Gate 3 — Program Design: APPROVED 2026-12-29
+  view: #/openrig-borrowings/build/plan/program
+- Gate 4 — Slice plan, epic designs, and rubrics: APPROVED 2026-12-29
+  view: #/openrig-borrowings/build/epics
+  - 4a Slice plan: APPROVED 2026-12-29
+  - 4b Epic technical solution designs: APPROVED 2026-12-29
+  - 4c Blind rubrics: APPROVED 2026-12-29
 
 Design mode: openrig-borrowings
 Memory (Gate 1): absent
@@ -19,45 +23,54 @@ Memory (before Gate 3, or Gate 2): absent
 
 ## Slices
 
-- [ ] Slice 1 — Only your starting message gives a name   score: —   note: —
-- [ ] Slice 2 — A press gives what your message did not name   score: —   note: —
-- [ ] Slice 3 — Each repo job has its own clone   score: —   note: —
-- [ ] Slice 4 — The inspector reads only the job folder   score: —   note: —
-- [ ] Slice 5 — A session file that is a link reads nothing   score: —   note: —
-- [ ] Slice 6 — An old record starts with no secret   score: —   note: —
-- [ ] Slice 7 — A restarted team lead keeps its model   score: —   note: —
-- [ ] Slice 8 — A steer wakes a stopped team lead   score: —   note: —
-- [ ] Slice 9 — After a restart, missed work and lost steers are found   score: —   note: —
-- [ ] Slice 10 — Job files survive a machine restart   score: —   note: —
-- [ ] Slice 11 — The live restart report   score: —   note: —
-- [ ] Slice 12 — One config file sets the models, and the page edits it   score: —   note: —
-- [ ] Slice 13 — The repo list limits which repos a task may name   score: —   note: —
-- [ ] Slice 14 — New team leads start their sub agents on your default model   score: —   note: —
-- [ ] Slice 15 — An Escalate answer opens an item that you can answer   score: —   note: —
-- [ ] Slice 16 — Every item closes with one reason and keeps a record   score: —   note: —
-- [ ] Slice 17 — A team lead that ends asks you   score: —   note: —
-- [ ] Slice 18 — A day report on the web page   score: —   note: —
-- [ ] Slice 19 — The day report reaches Telegram once a day   score: —   note: —
-- [ ] Slice 20 — The page shows the own session of a team lead   score: —   note: —
-- [ ] Slice 21 — Each team lead shows a true state with its age, context, and cost   score: —   note: —
-- [ ] Slice 22 — A job with a check shows met only after the host ran it   score: —   note: —
-- [ ] Slice 23 — Your goal words arrive with each stop   score: —   note: —
-- [ ] Slice 24 — A silent stop is reported once   score: —   note: —
-- [ ] Slice 25 — A bad team file fails with the exact reason   score: —   note: —
-- [ ] Slice 26 — A confirmed card starts the job of a team file   score: —   note: —
+- [ ] Slice 1 — Each stop arrives at once   score: —   note: —
+- [ ] Slice 2 — The orchestrator reaches a lead by its name   score: —   note: —
+- [ ] Slice 3 — You read the whole exchange in one thread   score: —   note: —
+- [ ] Slice 4 — Ten thousand messages an hour all arrive   score: —   note: —
+- [ ] Slice 5 — A digest runs with the lead, at any length   score: —   note: —
+- [ ] Slice 6 — Only your starting message gives a name   score: —   note: —
+- [ ] Slice 7 — A press gives what your message did not name   score: —   note: —
+- [ ] Slice 8 — Each repo job has its own clone   score: —   note: —
+- [ ] Slice 9 — The inspector reads only the job folder   score: —   note: —
+- [ ] Slice 10 — A session file that is a link reads nothing   score: —   note: —
+- [ ] Slice 11 — An old record starts with no secret   score: —   note: —
+- [ ] Slice 12 — A restarted team lead keeps its model   score: —   note: —
+- [ ] Slice 13 — A steer wakes a stopped team lead   score: —   note: —
+- [ ] Slice 14 — After a restart, missed work and lost steers are found   score: —   note: —
+- [ ] Slice 15 — Job files survive a machine restart   score: —   note: —
+- [ ] Slice 16 — The live restart report   score: —   note: —
+- [ ] Slice 17 — One config file sets the models, and the page edits it   score: —   note: —
+- [ ] Slice 18 — The repo list limits which repos a task may name   score: —   note: —
+- [ ] Slice 19 — New team leads start their sub agents on your default model   score: —   note: —
+- [ ] Slice 20 — An Escalate answer opens an item that you can answer   score: —   note: —
+- [ ] Slice 21 — Every item closes with one reason and keeps a record   score: —   note: —
+- [ ] Slice 22 — A team lead that ends asks you   score: —   note: —
+- [ ] Slice 23 — A day report on the web page   score: —   note: —
+- [ ] Slice 24 — The day report reaches Telegram once a day   score: —   note: —
+- [ ] Slice 25 — The page shows the own session of a team lead   score: —   note: —
+- [ ] Slice 26 — Each team lead shows a true state with its age, context, and cost   score: —   note: —
+- [ ] Slice 27 — A job with a check shows met only after the host ran it   score: —   note: —
+- [ ] Slice 28 — Your goal words arrive with each stop   score: —   note: —
+- [ ] Slice 29 — A silent stop is reported once   score: —   note: —
+- [ ] Slice 30 — A bad team file fails with the exact reason   score: —   note: —
+- [ ] Slice 31 — A confirmed card starts the job of a team file   score: —   note: —
 
 ## Escalated
 
 ## Notes for a fresh session
 
-- Do not build. The engineer finishes board E8 and E9 first, then asks for a
-  review.
-- Before the review, compare each file in `02-architecture.md` with the code.
-- On 2026-12-27 the safe read moved from epic E1 to epic E8. Its slice number
-  changed from 6 to 5, and the old records slice changed from 5 to 6.
+- Epic E0 came on 2026-12-29, after the engineer tested the host. It builds first,
+  and it does not wait for board slice 38.
+- The engineer approved the whole program on 2026-12-29. He merges this branch into
+  another one first. Do not build before he says so.
+- Stop after slice 3, so that the engineer can test. Ask before you restart his host.
+- Board slice 38 has its code. Its live proof is open.
+- On 2026-12-29 two agents compared the plan with the built board code. The plan holds
+  their corrections. Do it again for a changed file after the merge.
+- On 2026-12-29 the epics and slices got new numbers in build order. `04-slices.md`
+  holds the map from the old ones.
 - The rubrics are in `.cobuilder/rubrics/openrig-borrowings/`.
-- The tracker holds no records for this program, and setup needs the engineer's
-  consent. This file comes from the template.
-- The commits `a4ad56a6`, `cbb49d6f`, and `b26f0c3a` build part of epic E0. They
-  are on this branch. Slice 1 closes the rest.
+- The tracker holds the state of this program. Change it with `shared/tracker.py`.
+- The commits `a4ad56a6`, `cbb49d6f`, and `b26f0c3a` build part of epic E1. They
+  are on this branch. Slice 6 closes the rest.
 - The engineer decided each question of `01-product.md` on 2026-12-27.

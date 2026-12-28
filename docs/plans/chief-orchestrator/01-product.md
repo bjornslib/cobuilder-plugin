@@ -53,7 +53,7 @@ CoBuilder method, and they wait for you at each gate.
 | Inbox lists | Decide, read, working, reminders, and handled | 12, 15 to 17 |
 | Views | Read each orchestrator, each team lead, and each board | 11, 14 |
 | Start card | Check each name and model, then confirm or reject | 2, 7 |
-| Settings | Set the limits, which the tab writes to the config file | 19 |
+| Settings | Limit the co-orchestrators, if you want to. The tab writes it to the config file | 19 |
 | Cost target | Set it on a goal, and see the spend | 20, 21 |
 
 ## Decisions
@@ -76,6 +76,14 @@ The engineer decided each of these on 2026-12-27.
 8. **Repos and models.** One shared config file holds the repo list and the default
    models. The start card of a co-orchestrator sets its repo and both models. No
    slice changes its models after its start.
+
+The engineer decided these on 2026-12-29 (ADR-0065):
+
+9. **No upper limits of our own.** The wake cap is gone. The number of
+   co-orchestrators has no default. A number or a cost target applies only when you
+   set it.
+10. **Who may instruct.** The chief instructs the co-orchestrators, and each
+    orchestrator instructs its ensemble. Every other post is coordination.
 
 Two gaps of the grant rule are accepted risks. A misled orchestrator can reply to
 a team lead that holds a secret, while the answer switch is on. Text that arrives

@@ -35,7 +35,7 @@
      "components": ["InboxTabs", "InboxEntry", "StartCard", "EntryAction", "ReminderControl"]},
     {"id": "views", "description": "Board and Conversations tabs", "layout": "choice row, then the current view",
      "components": ["BoardChoice"]},
-    {"id": "settings", "description": "Settings tab", "layout": "the config file form of openrig-borrowings E7",
+    {"id": "settings", "description": "Settings tab", "layout": "the config file form of openrig-borrowings E4",
      "components": ["LimitFields"]}
   ],
   "components": [
@@ -105,10 +105,10 @@
     },
     {
       "name": "LimitFields",
-      "description": "Two number fields",
-      "instances": 2,
+      "description": "One optional number field",
+      "instances": 1,
       "source": "custom",
-      "props": {"maxOrchestrators": "number?", "wakeCap": "number?"},
+      "props": {"maxOrchestrators": "number?"},
       "interaction": {"states": ["default", "focus-visible", "disabled", "loading", "error", "empty", "transient"]},
       "tokens": {"border": "--border", "error": "--status-error"},
       "slices": [19]

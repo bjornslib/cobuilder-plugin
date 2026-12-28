@@ -1,71 +1,83 @@
-# Rubric: Slice 8 — A steer wakes a stopped team lead
+# Rubric: Slice 8 — Each repo job has its own clone
 
 Feature: openrig-borrowings
-Epic: openrig-borrowings/E1
-Slice goal: A steer of the orchestrator starts a stopped team lead on its session, then arrives once. A press and a steer use one restart. A dropped Board steer, also a blocker wake, gives the orchestrator one message that names the team lead. No process of the old run survives. A host stop ends each process cleanly.
+Epic: openrig-borrowings/E2
+Slice goal: A git hook or setting that one team lead writes never runs for another. No team lead can open the mirror. A repo job still pushes its branch.
 Test command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`
 
-All paths start at `priority-dev/hosts/durable/`. The process tests need Linux and `/proc`.
+All paths start at `priority-dev/hosts/durable/`. The isolation tests need Linux and `bwrap`. A skipped test is not evidence.
 
 ## Criteria
 
-### C1 — One start and one send [CRITICAL]
-**Must be true:** A steer to a stopped team lead starts it on its session, then arrives once. A steer, a press, and `restart_team_lead` at the same time give one process and one delivery.
+### C1 — A hook or setting of job A never runs for job B [CRITICAL]
+**Must be true:** Job A writes a `post-checkout` hook, a `core.hooksPath`, and a git setting that runs a program. None runs in job B, or in a git command of the host.
 **Evidence to check:**
-- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- steer_wake`
-- Count the started processes and the steer lines that each one received.
-- A steer that the steer gate asks or denies starts no process and sends no line. The reply gives the rule.
+- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- repo_clone_isolation`
+- The test uses real git and real `bwrap`. Each planted program writes a marker file.
+- After job B starts and pushes, no marker exists, and no secret of job B is in job A.
 **Scoring:**
-- 1.0 — one of each in the concurrent case, and the gate still holds
-- 0.5 — only the steer alone is tested
-- 0.0 — two processes, two lines, or a blocked steer is sent
+- 1.0 — all three attacks fail, proven with real programs
+- 0.5 — only the hook attack is tried
+- 0.0 — one marker appears
 
-### C2 — No process of the old run survives [CRITICAL]
-**Must be true:** Before a restart, the host kills each process with the mark of that team lead. This covers a renamed process and a running command. Processes of other team leads stay.
+### C2 — No team lead can open the mirror [CRITICAL]
+**Must be true:** No team lead launch binds the mirror. A team lead cannot read, list, or write it. No object file of a job clone is a hard link to the mirror. The host runs no git command in an old mirror folder.
 **Evidence to check:**
-- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- rpc_team_lead_route_stop`
-- The test uses real processes with `PRIORITY_TEAM_LEAD=<childId>`, and one with another id.
+- The test reads each team lead argv, and tries the three acts from inside the sandbox.
+- The test compares the inode numbers of the objects.
+- The test seeds a hostile hook in the old mirror path, and starts a job.
 **Scoring:**
-- 1.0 — the marked ones die and the other one lives
-- 0.5 — only the main process is tried
-- 0.0 — a marked process survives, or another lead dies
+- 1.0 — each part holds with real programs
+- 0.5 — proven from the argv only
+- 0.0 — the mirror is reachable, or a hard link exists
 
-### C3 — A Board steer starts nothing and says so once [CRITICAL]
-**Must be true:** A Board steer or a blocker wake to a stopped team lead starts no process. The orchestrator gets one input that names the team lead and the thread. A host restart does not repeat it.
+### C3 — The clone commands hold no token [CRITICAL]
+**Must be true:** A git command that writes the job work folder has no GitHub token in its environment. A command that writes the mirror does not write a work folder.
 **Evidence to check:**
-- Run the `lead_steer` and `steer_wake` tests. Read the request id `board-steer-dropped:<childId>:<threadId>:<messageId>`.
-- A steer of the orchestrator then starts that team lead.
+- Run the `repo_git` and clone tests. Read the environment that each git command received.
+- Put a marker token in the vault. It is in no file of the job clone.
 **Scoring:**
-- 1.0 — each part holds and is tested
-- 0.5 — the restart case or the blocker case is missing
-- 0.0 — the team lead starts, or no message
+- 1.0 — holds for each command, tested
+- 0.5 — holds, but no test reads the environment
+- 0.0 — the token reaches a job command or the clone
 
-### C4 — A host stop ends each process cleanly
-**Must be true:** The host closes each input, waits at most 10 seconds, and then kills what is left. No marked process stays after the host ends.
+### C4 — A repo job works as before
+**Must be true:** The job is on `pl/<childId>` from the default branch. Each branch of the remote shows as `origin/<branch>`. `origin` is the GitHub URL, and a push reaches it. Two jobs on one repo both work.
 **Evidence to check:**
-- Run the stop test with one process that ends on a closed input and one that ignores it.
+- Run the clone and `repo_mirror_two_jobs` tests with a local git remote.
 **Scoring:**
-- 1.0 — both are gone in the time limit, and the first ended by itself
-- 0.5 — the host kills each process at once
-- 0.0 — a process survives, or the stop hangs
+- 1.0 — each part holds
+- 0.5 — a branch is missing, or two jobs are not tried
+- 0.0 — the push fails or goes to the mirror
 
-### C5 — A start that cannot happen says why
-**Must be true:** A saved model that is not listed, or a record that never starts again, gives no process. The reply states the cause, and the steer does not count as sent.
+### C5 — The peer thread scenario reads the new layout
+**Must be true:** The repo check of `priority-dev/scenarios/peer-thread.json` passes for a clone, where `.git` is a folder.
 **Evidence to check:**
-- Run the tests for both records.
+- Read the check. Run `cd priority-dev && npm test --workspace=priority-dev-durable-host -- scenario_files scenario_checks`.
 **Scoring:**
-- 1.0 — both cases hold
-- 0.5 — one case has no test
-- 0.0 — a process starts, or the steer reads as sent
+- 1.0 — the check passes on a real clone
+- 0.5 — the file changed with no run of the check
+- 0.0 — the check fails
+
+### C6 — The live run shows it
+**Must be true:** On the studio, a real team lead does a repo job and pushes. The record states if a team lead can read the model keys after a restart. It tries a file in its agent folder and in its work folder.
+**Evidence to check:**
+- Read `docs/plans/openrig-borrowings/live/slice-8-record.md`: the command, the output, and the times.
+- `grep -nE 'sk-[A-Za-z0-9_-]{16,}|nvapi-|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_|[0-9]{8,}:[A-Za-z0-9_-]{30,}|token=[0-9a-f]{16,}' docs/plans/openrig-borrowings/live/slice-8-record.md` prints nothing.
+- The record holds no key, token, or secret value.
+**Scoring:**
+- 1.0 — real output shows the push and the answer on the model keys
+- 0.5 — one of the two has no output
+- 0.0 — no record, a run with a stand-in model, or a secret value in the record
 
 ## Regression check
 
-- All tests that passed before this slice still pass, also the press tests and `restart_team_lead`.
-- Files outside this scope stay unchanged, apart from tests and test support: `stop_delivery/`, `steer_delivery/`, `team_lead_registry/`, `waiting_lead/`, `secret_sharing/team_lead_launch.ts` and `.sh`, `board_wake/lead_steers/`, `engineer_channels/web_page_host.ts`.
+- All tests that passed before this slice still pass. A test that pinned the worktree or the writable mirror now pins the clone.
+- Files outside this scope stay unchanged, apart from tests and test support: `repo_workspace/`, `secret_sharing/team_lead_launch.ts`, `stop_delivery/rpc_team_lead_route.ts`, `priority-dev/scenarios/peer-thread.json`.
 
 ## Out of scope — do not penalise
 
-- Missed stops and lost steers (slice 9)
-- An item for a team lead that ends (slice 17)
-- A command that clears its environment and so escapes the mark (accepted)
-- The live proof on the studio (slice 11)
+- The inspector folder (slice 9), the safe read (slice 10), and old repo records (slice 11)
+- Removal of old mirror folders or old job folders
+- A push to a branch that a later job checks out (accepted risk)
+- A fix for model keys that a team lead can read. The record only reports it

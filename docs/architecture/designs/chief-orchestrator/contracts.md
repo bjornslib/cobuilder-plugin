@@ -53,7 +53,8 @@ E8 runs once for each role. Lead names and orchestrator names are one set, with
 | Gate kind of a wake of a team lead | `board-steer`, decided for its owner |
 | Grants | The grant rule below. A post grants nothing |
 | Wake routing | Each name resolves to a conversation in the commit of the post |
-| Wake inputs for each day | `limits.wake_cap` of the config file, else 50, for each orchestrator |
+| Role of a post | The host sets it (ADR-0065). A post of the chief to a co-orchestrator is an instruction. Each other post across ensembles is coordination |
+| Number of messages | No limit. Waiting messages join into the next turn |
 | A named team lead that does not run | No steer. Its owner gets one input |
 | Name of an orchestrator | Letters, digits, `_`, and `-` |
 
@@ -80,7 +81,7 @@ default is `priority.yaml` beside the store. This program uses these values.
 version: 1
 repos: [owner/name]
 models: {orchestrator: provider/model, team_lead: provider/model, sub_agent: provider/model}
-limits: {max_orchestrators: 5, wake_cap: 50}
+limits: {max_orchestrators: 8}   # optional. With no value there is no limit
 ```
 
 Each part but `version` is optional. A value in the file wins over a flag or a

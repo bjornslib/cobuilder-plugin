@@ -56,4 +56,4 @@ Paths: under `priority-dev/hosts/durable`, unless they start with `priority-dev/
 ## Out of scope — do not penalise
 
 - A post from the page
-- The own session reader and its parsing (openrig-borrowings slice 20)
+- The own session reader and its parsing (openrig-borrowings slice 25)

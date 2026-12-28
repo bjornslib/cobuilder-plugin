@@ -66,5 +66,5 @@ Paths: under `priority-dev/hosts/durable`, unless they start with `priority-dev/
 ## Out of scope — do not penalise
 
 - A rule that turns follow-ups off (slice 23)
-- The silent stop of one team lead (openrig-borrowings slice 24)
+- The silent stop of one team lead (openrig-borrowings slice 29)
 - The cost stop itself (slice 21)

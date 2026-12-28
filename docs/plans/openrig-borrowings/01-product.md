@@ -1,19 +1,30 @@
 # Product: openrig-borrowings
 
 Grounded in `docs/architecture/designs/openrig-borrowings/intent.json`, ADR-0059,
-and ADR-0060. This document covers epics E0 to E8 of this program. It starts from
+and ADR-0060. This document covers epics E0 to E9 of this program. ADR-0065 decides
+epic E0, which came on 2026-12-29 after a live test. The plan starts from
 the end state of board E8 and E9 of `priority-dev-board`. The facts come from
 reading the code of this branch and the board plans on 2026-12-27. No host ran for
 this plan.
 
-Board slices 32 to 35 are done. Board slices 26 to 31 and 36 to 38 are not built. This branch holds the
-grant fix of epic E0, with gaps. Slice 1 closes them.
+On 2026-12-29, board slices 26 to 37 have code, and board slice 38 is open. This branch holds the
+grant fix of epic E1, with gaps. Slice 6 closes them.
 
 ## Problem
 
 After board E8 and E9, each agent starts from a role prompt, and the team runs on
 the studio with your laptop closed. The host saves a record of each team lead, and
 a tool starts a stopped one again. These faults are left.
+
+**How an orchestrator and its team leads talk (E0)**
+
+- A slow reading drops the stop of a team lead, and nobody hears of it.
+- With no reading, no steer reaches the lead, also after you press Allow.
+- The orchestrator has the board address of the lead, and nothing tells it that a
+  post there wakes the lead.
+- A long run gets no assessment. That was 52 of 224 recent stops.
+- Counts stop messages: 50 wakes a day, 10 steers an hour, 30 calls a minute.
+- You cannot read the exchange of an orchestrator and a lead in one place.
 
 **Who gets a secret**
 
@@ -54,6 +65,8 @@ a tool starts a stopped one again. These faults are left.
 
 ## Success metric
 
+- An orchestrator reaches each team lead of its ensemble with no press from you,
+  also when the reading failed. Target: 19 of 20 blind runs.
 - A team lead gets a secret or a repo only from your starting message, a press, or
   the command line. Target: every start.
 - No team lead reads a file that another team lead can change in a shared place.
@@ -62,7 +75,7 @@ a tool starts a stopped one again. These faults are left.
   its own session and model. Target: all of them.
 - Each closed question shows one reason. Target: all of them.
 
-The tests of each slice measure these. Slice 11 measures the third one on the
+The tests of each slice measure these. Slice 16 measures the third one on the
 studio.
 
 ## Announcement: the blog post before the feature
@@ -83,29 +96,40 @@ list, a team lead view, and a team file dialog. See `interaction-design.md`.
 
 ## Order
 
-Security comes first: E0, then E8. E8 now holds the safe session read. Then come
-E1, E7, E2, E3, E4, E5, and E6.
+E0 comes first, so that you can test working software again after its slice 3.
+Then comes security: E1, then E2, which holds the safe session read. Then come E3,
+E4, E5, E6, E7, E8, and E9. The faults that E1 and E2 close stay open until then.
 
 ## Decisions
+
+The engineer decided these on 2026-12-29, for epic E0.
+
+| Topic | Decision | Slices |
+|---|---|---|
+| Digest | It runs while the lead works, and it has no upper size or time | 5 |
+| Channel | The orchestrator and its team leads talk on the board, where you can read it | 2, 3 |
+| Who may instruct | The chief orchestrator instructs the other orchestrators. An orchestrator instructs its ensemble | 2 |
+| Between team leads | They coordinate. A change of plan needs the approval of the orchestrator of the ensemble | 2 |
+| Upper limits | None of our own. Agents can send tens of thousands of messages an hour | 2, 4 |
 
 The engineer decided these on 2026-12-27.
 
 | Topic | Decision | Slices |
 |---|---|---|
-| Stopped team lead | A reply or a steer of the orchestrator starts it. A Board post or a blocker answer does not, and the orchestrator gets one message | 8 |
-| `lost link` | A stopped team lead that was not done shows it after a restart until something starts it. A done one shows `done` | 21 |
-| Grant rule | A new team lead gets a secret or a repo with no press only when the starting message names it. Each other case waits for a press | 1, 2 |
-| Forwarded or bot message | It is never your input | 1 |
-| Name that you never typed | A press can give it, when the vault holds it | 2 |
-| Sandbox | A host with team leads over ssh needs `--sandbox`, as `local` does today | 4 |
-| Old records | An old repo job does not start again. Each other old record starts with no secret | 6 |
-| Late day report | The host sends it at the next start. A report never keeps the studio awake | 19 |
-| Silent stop after a start | A team lead gives no silent item until it runs again | 24 |
-| Open item and sleep | An open grant or question item holds the studio awake for up to 8 hours. It can cost money | 15 |
+| Stopped team lead | A reply or a steer of the orchestrator starts it. A Board post or a blocker answer does not, and the orchestrator gets one message | 13 |
+| `lost link` | A stopped team lead that was not done shows it after a restart until something starts it. A done one shows `done` | 26 |
+| Grant rule | A new team lead gets a secret or a repo with no press only when the starting message names it. Each other case waits for a press | 6, 7 |
+| Forwarded or bot message | It is never your input | 6 |
+| Name that you never typed | A press can give it, when the vault holds it | 7 |
+| Sandbox | A host with team leads over ssh needs `--sandbox`, as `local` does today | 9 |
+| Old records | An old repo job does not start again. Each other old record starts with no secret | 11 |
+| Late day report | The host sends it at the next start. A report never keeps the studio awake | 24 |
+| Silent stop after a start | A team lead gives no silent item until it runs again | 29 |
+| Open item and sleep | An open grant or question item holds the studio awake for up to 8 hours. It can cost money | 20 |
 | Telegram and a stopped studio | Messages older than 24 hours are lost. No slice. Start the studio with the command of board slice 38 before the day ends | none |
-| Telegram press | `/allow <code>` presses a grant item. Other item kinds get no Telegram press | 2 |
+| Telegram press | `/allow <code>` presses a grant item. Other item kinds get no Telegram press | 7 |
 | Page | It listens on a Unix socket. Board slice 38 plans it, so this program does not | none |
-| Config file | One YAML file holds the models and repos, and every host can share it | 12 to 14 |
+| Config file | One YAML file holds the models and repos, and every host can share it | 17 to 19 |
 
 The grant rule has two gaps, and you accepted them:
 

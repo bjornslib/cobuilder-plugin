@@ -45,7 +45,7 @@ Paths: under `priority-dev/hosts/durable`, unless they start with `priority-dev/
 - 0.0 — a post reaches the board, or a co-orchestrator proposes another one
 
 ### C4 — The limit and the models hold
-**Must be true:** A confirm over the number returns a reason and keeps the card open. The number is `PRIORITY_MAX_ORCHESTRATORS`, else 5. A card with no model shows the default.
+**Must be true:** A confirm over the number returns a reason and keeps the card open. The number is `PRIORITY_MAX_ORCHESTRATORS`. With no value there is no limit. A card with no model shows the default.
 **Evidence to check:**
 - Run the cap tests with the variable set to 1, then with no variable and six cards.
 - Read the models of the new conversation and of its record, and compare them with the card.

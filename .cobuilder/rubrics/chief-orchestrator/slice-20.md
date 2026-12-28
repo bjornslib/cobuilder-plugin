@@ -67,4 +67,4 @@ Paths: under `priority-dev/hosts/durable`, unless they start with `priority-dev/
 ## Out of scope — do not penalise
 
 - Any stop, block, or item at the target (slice 21)
-- The cost figure of a team lead from its adapter (openrig-borrowings slice 21)
+- The cost figure of a team lead from its adapter (openrig-borrowings slice 26)

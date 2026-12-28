@@ -8,12 +8,17 @@
     "ADR-0057",
     "ADR-0058",
     "ADR-0060",
-    "ADR-0064"
+    "ADR-0064",
+    "ADR-0065"
   ],
   "created": "2026-12-24",
   "stage": "approved",
   "outcome": "priority.dev keeps one record for each job in its host store. The engineer gets a daily report and sees each team lead's own session. Every question is an item that closes. A shared team file can start a job. One config file sets the models and repos of every host.",
   "done_when": [
+    "An orchestrator reaches each team lead of its ensemble by name, also when the reading of its stop failed.",
+    "The page shows each message, report, and stop of a team lead in one thread, with its author.",
+    "No count or length of our own stops a message, and 10,000 messages in an hour all arrive.",
+    "A run of any length gets a digest and an assessment.",
     "A new team lead gets a secret or the GitHub token only when the starting message names it, the engineer presses Allow, or the command line grants it.",
     "After a host restart or a studio stop, each started team lead is listed, and a steer starts it on the same session.",
     "A daily report lists each open item, unpressed steer, claimed done, and decision you made, with a record link, and calls no model.",
@@ -40,7 +45,7 @@
     "boundary_rules_checked": true,
     "challenge_stage_run": true,
     "draft_review_run": true,
-    "note": "The challenge ran with agents only. The engineer did not adjudicate it. The engineer approved gates 1 to 4 for E0 and E1 on 26 December 2026. The web settings epic and the disk rule for job files came after that, from restart tests and from the engineer's request."
+    "note": "The challenge ran with agents only. The engineer did not adjudicate it. The engineer approved gates 1 to 4 for E1 and E3 on 26 December 2026. The web settings epic and the disk rule for job files came after that, from restart tests and from the engineer's request. On 2026-12-29 the engineer approved the whole program, and the epics got new numbers in build order."
   },
   "limits": {
     "warn_after_rounds": 3,
@@ -49,48 +54,53 @@
   "epics": [
     {
       "id": "E0",
+      "slug": "ensemble-talk",
+      "outcome": "An orchestrator always reaches its team leads in one thread that you can read, and no reading, count, or length stops a message."
+    },
+    {
+      "id": "E1",
       "slug": "named-grants",
       "outcome": "A new team lead gets a secret or the GitHub token only from your starting message, a press, or the command line."
     },
     {
-      "id": "E1",
+      "id": "E2",
+      "slug": "lead-isolation",
+      "outcome": "No team lead can read a secret of another or make the host read a file for it. The safe session read sits here."
+    },
+    {
+      "id": "E3",
       "slug": "team-lead-state",
       "outcome": "A team lead keeps its model and its state across a restart or a studio stop, and a steer starts a stopped lead."
     },
     {
-      "id": "E2",
-      "slug": "engineer-asks",
-      "outcome": "Each item has a kind and closes with one stated reason, and an Escalate answer opens an item."
-    },
-    {
-      "id": "E3",
-      "slug": "day-report",
-      "outcome": "A daily report that code builds from records reaches the web page and Telegram."
-    },
-    {
       "id": "E4",
-      "slug": "team-lead-view",
-      "outcome": "The web page shows each team lead's own session, a state with its age, one line, and its context and cost."
-    },
-    {
-      "id": "E5",
-      "slug": "done-check",
-      "outcome": "The host checks a job before it shows met, sends the goal text with each stop, and reports a silent stop once."
-    },
-    {
-      "id": "E6",
-      "slug": "team-file",
-      "outcome": "A closed team file starts a job only after the engineer confirms its card."
-    },
-    {
-      "id": "E7",
       "slug": "web-settings",
       "outcome": "One config file holds the models and repos for every host, the page edits it, and it wins over flags and variables."
     },
     {
+      "id": "E5",
+      "slug": "engineer-asks",
+      "outcome": "Each item has a kind and closes with one stated reason, and an Escalate answer opens an item."
+    },
+    {
+      "id": "E6",
+      "slug": "day-report",
+      "outcome": "A daily report that code builds from records reaches the web page and Telegram."
+    },
+    {
+      "id": "E7",
+      "slug": "team-lead-view",
+      "outcome": "The web page shows each team lead's own session, a state with its age, one line, and its context and cost."
+    },
+    {
       "id": "E8",
-      "slug": "lead-isolation",
-      "outcome": "No team lead can read a secret of another or make the host read a file for it. The safe session read sits here."
+      "slug": "done-check",
+      "outcome": "The host checks a job before it shows met, sends the goal text with each stop, and reports a silent stop once."
+    },
+    {
+      "id": "E9",
+      "slug": "team-file",
+      "outcome": "A closed team file starts a job only after the engineer confirms its card."
     }
   ],
   "supersedes": null,

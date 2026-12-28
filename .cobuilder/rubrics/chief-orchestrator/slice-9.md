@@ -65,6 +65,5 @@ Paths: under `priority-dev/hosts/durable`, unless they start with `priority-dev/
 
 ## Out of scope — do not penalise
 
-- The wake cap (slice 10)
 - A steer of a team lead by a foreign orchestrator, which no slice adds
-- The restart of a stopped lead by its owner (openrig-borrowings slice 8)
+- The restart of a stopped lead by its owner (openrig-borrowings slice 13)

@@ -46,16 +46,17 @@ related_decisions:
   - {type: is-related-to, target: ADR-0060}
 related_concerns: []
 history:
-  - { state: approved, date: 2026-12-27, note: "An agent made the wake rule and the team file goal rule exact, and limited the done check to repo jobs. The engineer has not read these edits." }
-  - { state: approved, date: 2026-12-27, note: "The engineer answered D2 to D6 and asked to complete the design and to write the handover. An agent read this as approval of both designs. The build gates stay pending." }
-  - { state: decided, date: 2026-12-27, note: "A review found two grant rules in the design. The rule of the plan is now stated here." }
-  - { state: decided, date: 2026-12-27, note: "An agent moved the design onto the end state of board E8 and E9 and added the studio stop rule. It waits for the final approval of the engineer." }
-  - { state: approved, date: 2026-12-27, note: "The engineer approved both revised designs. Secrets are central, and one orchestrator may use the access of another." }
-  - { state: tentative, date: 2026-12-27, note: "Reopened by the engineer to be placed on design/priority-dev-board. That branch already saves a record of each team lead and can restart one." }
-  - { state: approved, date: 2026-12-27, note: "The engineer approved the program, with every default in the gate questions." }
-  - { state: decided, date: 2026-12-26, note: "The engineer approved gates 1 to 4 for E0 and E1 and asked to complete the design. Restart tests changed the restore rules, and job files moved to disk." }
-  - { state: tentative, date: 2026-12-26, note: "The engineer chose to build E0 and E1 first, and said that team lead state needs a consistent way to save and restore. The implement gates of docs/plans/openrig-borrowings are pending." }
   - { state: tentative, date: 2026-12-24, note: "Drafted by an agent in design mode. The engineer asked for independent work and did not take part in an interview or a challenge. Nothing here is decided." }
+  - { state: tentative, date: 2026-12-26, note: "The engineer chose to build E0 and E1 first, and said that team lead state needs a consistent way to save and restore. The implement gates of docs/plans/openrig-borrowings are pending." }
+  - { state: decided, date: 2026-12-26, note: "The engineer approved gates 1 to 4 for E0 and E1 and asked to complete the design. Restart tests changed the restore rules, and job files moved to disk." }
+  - { state: approved, date: 2026-12-27, note: "The engineer approved the program, with every default in the gate questions." }
+  - { state: tentative, date: 2026-12-27, note: "Reopened by the engineer to be placed on design/priority-dev-board. That branch already saves a record of each team lead and can restart one." }
+  - { state: approved, date: 2026-12-27, note: "The engineer approved both revised designs. Secrets are central, and one orchestrator may use the access of another." }
+  - { state: decided, date: 2026-12-27, note: "An agent moved the design onto the end state of board E8 and E9 and added the studio stop rule. It waits for the final approval of the engineer." }
+  - { state: decided, date: 2026-12-27, note: "A review found two grant rules in the design. The rule of the plan is now stated here." }
+  - { state: approved, date: 2026-12-27, note: "The engineer answered D2 to D6 and asked to complete the design and to write the handover. An agent read this as approval of both designs. The build gates stay pending." }
+  - { state: approved, date: 2026-12-27, note: "An agent made the wake rule and the team file goal rule exact, and limited the done check to repo jobs. The engineer has not read these edits." }
+  - { state: approved, date: 2026-12-29, note: "The engineer approved the whole openrig-borrowings program. Its epics and slices got new numbers in build order. The notes above use the old ones, and 04-slices.md holds the map." }
 maps_to:
   context: cobuilder-priority
   modules: [priority-dev/hosts/durable/goal_delivery, priority-dev/hosts/durable/team_lead_oversight, priority-dev/hosts/durable/conversation_view, priority-dev/hosts/durable/attention_notification, priority-dev/hosts/durable/engineer_channels, priority-dev/hosts/durable/secret_sharing, priority-dev/hosts/durable/stop_delivery, priority-dev/hosts/durable/day_report, priority-dev/hosts/durable/done_check, priority-dev/hosts/durable/team_file, priority-dev/hosts/durable/host_config]

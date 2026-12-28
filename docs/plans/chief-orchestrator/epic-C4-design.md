@@ -8,7 +8,7 @@ Epic ID: chief-orchestrator/C4
 A to-read list holds what needs no decision. A due date, a snooze, or a reminder
 brings an entry back. A decision is never in the read list.
 
-It depends on C3. The day report comes from `openrig-borrowings` slice 18. That
+It depends on C3. The day report comes from `openrig-borrowings` slice 23. That
 report reads one orchestrator, so slice 15 adds the others.
 
 A reminder never keeps the studio awake. The studio stops as board E9 decides, and
@@ -52,7 +52,7 @@ The read list holds these kinds:
 |---|---|
 | Message to you | `engineerMessages` of each orchestrator, not an answer to your input |
 | Job done | A newest Reading that says done, or a co-orchestrator closed as `done` |
-| Day report | A stored report of `openrig-borrowings` slice 18 |
+| Day report | A stored report of `openrig-borrowings` slice 23 |
 
 A due date sends no message. At its time it ends a snooze, so the entry shows in its
 list again. This follows the `done_when` line of the design: a due date or a reminder

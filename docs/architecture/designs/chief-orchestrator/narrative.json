@@ -73,7 +73,7 @@
       },
       {
         "kind": "turn",
-        "text": "The wake outbox resolves each name to a conversation in the commit of the post. Each orchestrator has its own daily cap, and an item opens at the cap."
+        "text": "The wake outbox resolves each name to a conversation in the commit of the post. Waiting posts join into the next turn of an orchestrator."
       },
       {
         "kind": "turn",

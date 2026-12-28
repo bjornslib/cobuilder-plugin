@@ -1,90 +1,58 @@
-# Rubric: Slice 15 — An Escalate answer opens an item that you can answer
+# Rubric: Slice 15 — Job files survive a machine restart
 
 Feature: openrig-borrowings
-Epic: openrig-borrowings/E2
-Slice goal: An orchestrator answer that starts with `Escalate:`, also to a blocker, appears as an item on the page, and on Telegram for a job with a chat. Your answer closes it. An open question or grant item keeps the studio awake for up to 8 hours.
+Epic: openrig-borrowings/E3
+Slice goal: Temporary files of each team lead sit on disk in its job folder and survive a studio stop. Each team lead sees only its own. Session files and work folders do this already.
 Test command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`
 
-All paths start at `priority-dev/hosts/durable/`.
+All paths start at `priority-dev/hosts/durable/`. The sandbox tests need Linux and `bwrap`.
 
 ## Criteria
 
-### C1 — Each escalation opens exactly one item [CRITICAL]
-**Must be true:** An answer that starts with `Escalate:`, after spaces, opens one question item. Words before it open none. A blocker escalation names the team lead that raised the blocker. A host restart opens no second item.
+### C1 — Each team lead sees only its own temporary files [CRITICAL]
+**Must be true:** Team lead A writes a file at `/tmp`. Team lead B cannot see it at `/tmp` or in the jobs root. A team lead cannot replace its `/tmp` with a link.
 **Evidence to check:**
-- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- escalation_watch open_ask`
-- One case kills the host after the answer and opens the store again.
+- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- team_lead_launch_sandbox`
+- The test runs the real launch script and tries each act from inside.
 **Scoring:**
-- 1.0 — each case holds and is tested
-- 0.5 — the restart or the blocker case is missing
-- 0.0 — no item, or two items
+- 1.0 — all acts fail with real `bwrap`
+- 0.5 — proven from the argv only
+- 0.0 — one team lead reads another
 
-### C2 — An escalation text never reaches a team lead [CRITICAL]
-**Must be true:** A steer whose text is an escalation sends nothing and opens a question item, also with the answer switch on.
+### C2 — The files are on disk and come back
+**Must be true:** A file that the team lead writes at `/tmp` is at `<jobsRoot>/<childId>/tmp`. A killed and new launch of the same team lead sees it. A job made before this slice gets the folder.
 **Evidence to check:**
-- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- steer_team_lead_tool escalation_watch`
+- Run the launch test: write, kill, launch again, read.
 **Scoring:**
-- 1.0 — no line reaches the route, tested with the switch on
-- 0.5 — tested with the switch off only
-- 0.0 — the text is sent
+- 1.0 — all three hold
+- 0.5 — the old job case is missing
+- 0.0 — the file is gone
 
-### C3 — An answer grants only from his words [CRITICAL]
-**Must be true:** Item text with `secret:` or `repo:` words grants nothing through an answer. A forwarded or bot `#N` answers no item. A request with no page token is refused.
+### C3 — The inspector and git sandboxes keep a memory `/tmp`
+**Must be true:** A file that an inspector or a git command writes at `/tmp` reaches no job folder.
 **Evidence to check:**
-- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- item_answer telegram_item_answer`
-- One hostile item text holds a secret name. The next task with that name starts nothing.
+- Run the sandbox argv tests for both launch modes.
 **Scoring:**
-- 1.0 — all three attacks fail, tested
-- 0.5 — one has no test
-- 0.0 — model text grants, or a forwarded answer counts
+- 1.0 — both keep the memory folder
+- 0.5 — one mode is not tested
+- 0.0 — a job folder is bound there
 
-### C4 — His answer closes the item and arrives once
-**Must be true:** A page answer with `itemNumber`, or a typed `#N` with words, closes the item. The orchestrator gets one input, also after a retry. Dismiss closes it too.
+### C4 — The host warns of a path under `/tmp`
+**Must be true:** A `--store` or `--jobs-root` under `/tmp` gives a warning at start. Another path gives none.
 **Evidence to check:**
-- Run the two answer test files.
+- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- web_page_host`
 **Scoring:**
-- 1.0 — both channels and the retry hold
-- 0.5 — one channel only
-- 0.0 — the item stays open, or two inputs
-
-### C5 — An open question or grant item keeps the studio awake
-**Must be true:** Such an item counts as a wait for up to 8 hours from its time. After 8 hours it does not. A gate item alone adds no wait.
-**Evidence to check:**
-- Run the sleep rule test with a fake clock, at 7 h 59 min and at 8 h 1 min.
-**Scoring:**
-- 1.0 — both times and the gate case hold
-- 0.5 — the 8 hour limit is not tested
-- 0.0 — no effect, or no limit
-
-### C6 — The page shows the question
-**Must be true:** The card reads "Question", offers Answer and Dismiss, and no Allow. It shows with any team lead selected. A failed send keeps the typed text.
-**Evidence to check:**
-- Run `priority-dev/hosts/durable/test_support/web_page_preview.ts` with a question item. Use the ChromeDevTools MCP tools.
-- Press Answer, press Escape, answer with Enter. Read the console.
-- Run `cd priority-dev && npm test --workspace=priority-dev-durable-host -- digest_pane`.
-**Scoring:**
-- 1.0 — each state shows in the browser
-- 0.5 — only the component test shows them
-- 0.0 — the item cannot be answered
-
-### C7 — The live run shows it
-**Must be true:** A real orchestrator escalates a blocker of a real team lead. The item shows on the page and on real Telegram. A `#N` answer closes it.
-**Evidence to check:**
-- Read `docs/plans/openrig-borrowings/live/slice-15-record.md`: the command, the output, and the times.
-- `grep -nE 'sk-[A-Za-z0-9_-]{16,}|nvapi-|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_|[0-9]{8,}:[A-Za-z0-9_-]{30,}|token=[0-9a-f]{16,}' docs/plans/openrig-borrowings/live/slice-15-record.md` prints nothing.
-- The record holds no key, token, or secret value.
-**Scoring:**
-- 1.0 — real output shows each part
-- 0.5 — the page part only
-- 0.0 — no record, a run with a stand-in model, or a secret value in the record
+- 1.0 — both flags warn and a good path does not
+- 0.5 — one flag warns
+- 0.0 — no warning
 
 ## Regression check
 
-- All tests that passed before this slice still pass. An old item with no `kind` still shows and presses.
-- Files outside this scope stay unchanged, apart from tests and test support: `attention_notification/`, `engineer_channels/`, `telegram_delivery/`, `steer_delivery/`, the keep awake module of board slice 37, `team_lead_oversight/`.
+- All tests that passed before this slice still pass.
+- Files outside this scope stay unchanged, apart from tests and test support: `secret_sharing/team_lead_launch.sh`, `secret_sharing/team_lead_launch.ts`, `engineer_channels/web_page_host.ts`.
 
 ## Out of scope — do not penalise
 
-- The closed list and the reasons for other kinds (slice 16)
-- The item for an ended team lead (slice 17) and the silent stop (slice 24)
-- Item choices, and a Telegram press for a question
+- The proof with a real studio stop (slice 16)
+- Removal of `node_modules` by a studio stop
+- Stale lock files in the job `tmp` folder, and cleanup of old job folders

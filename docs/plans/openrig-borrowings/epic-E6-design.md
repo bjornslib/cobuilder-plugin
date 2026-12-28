@@ -1,18 +1,13 @@
-# Epic Technical Solution Design: E6, team file
+# Epic Technical Solution Design: E6, day report
 
 Feature: openrig-borrowings
 Epic ID: openrig-borrowings/E6
 
 ## Scope and Intent
 
-A colleague loads a team file on the web page, reads its card, and confirms it.
-The host then starts one team lead for the goal of the file. A file carries a goal,
-a repo, secret names, and a team lead model. It never carries policy, values,
-paths, or commands (ADR-0059).
-
-The file is input from another person. Loading it starts nothing. Only the web page
-can load or confirm it. The confirm is a press: it gives exactly the names on the
-card. The epic adds no registry and no Telegram form.
+Code folds the records of the host into one day report. No model runs. The report
+reads no session file and calls no team lead machine. It does not check that a
+done job is done.
 
 ## Files Touched
 
@@ -20,73 +15,82 @@ All paths start at `priority-dev/hosts/durable/`.
 
 | Path | Change | Slice |
 |---|---|---|
-| `team_file/team_file.ts` (new) | Parse the closed format | 25 |
-| `engineer_channels/web_gateway.ts` | `POST /api/team-file` and `/confirm` | 25, 26 |
-| `web_page/team_file_dialog.js` (new), `index.html`, `page_view.js`, `page_style.css` | Button and dialog | 25 |
-| `team_file/team_card.ts` (new) | Card, hash, and confirm | 26 |
-| `team_lead_oversight/oversight_host.ts` | Start a confirmed job | 26 |
-| `DDD-VOCABULARY.md` | `Team card` | 25 |
+| `day_report/day_report.ts`, `report_sources.ts` (new) | Sources and the fold | 23 |
+| `board_wake/lead_steers/lead_steers.ts`, `engineer_channels/engineer_press.ts`, `orchestrator_board/board_post_tool.ts`, `press_task.ts` | Keep one record of each Board send, where the sender is known. A replay adds none | 23 |
+| `engineer_channels/web_gateway.ts` | `GET /api/day/<date>` | 23, 24 |
+| `engineer_channels/web_page/day_report_view.js` (new), `page_view.js`, `index.html`, `page_style.css` | The tab | 23 |
+| `day_report/report_text.ts`, `report_delivery.ts` (new) | Text, stored reports, send | 24 |
+| `engineer_channels/web_page_host.ts`, `telegram_gateway.ts` | `--report-at HH:MM` | 24 |
+| `priority-dev/tools/machines/lightning_studio/host.sh` (board slice 35) | Pass the flag to the host | 24 |
 
 ## Types & Signatures
 
 ```ts
-export type TeamFile = {
-  version: 1; name: string; description: string; goal: string;
-  repo?: string; secrets: string[]; teamLead?: { provider: string; model: string };
+export type SectionName = "ran" | "needsYou" | "reportedDone" | "sentWithoutYou" | "yourDecisions" | "heldBack" | "stillOpen";
+export type DayReport = {
+  date: string; from: number; to: number;
+  sections: Record<SectionName, ReportLine[]>;
+  counts: { escalations: number; blockedSteers: number };
+  unread: { source: string; cause: string }[];
+  tone: "quiet" | "busy" | "partial";
 };
-export const MAX_TEAM_FILE_BYTES = 65_536;
-export function parseTeamFile(text: string): TeamFile;
-
-export type TeamCard = {
-  hash: string; name: string; description: string; goal: string;
-  repo: string | null; token: string | null; secrets: string[];
-  model: string | null; modelFrom: "team file" | "config" | "host";
-};
-export type ConfirmedJob = { name: string; goal: string; secrets: string[]; repo: RepoRef | null; model?: string };
-startConfirmedJob(job: ConfirmedJob): Promise<{ childId: string; sessionFile: string }>;
+export function buildDayReport(s: ReportSources, window: { from: number; to: number }, redact: (t: string) => string): Promise<DayReport>;
+export type BoardSend = { at: number; kind: "board-steer" | "board-post"; childId?: string; text: string; by: "host" | "engineer" };
+export function createReportDelivery(o: DeliveryOptions): Promise<{ tick(): Promise<void>; close(): Promise<void> }>;
 ```
 
-**Parse.** `version`, `name`, and `goal` are required. An unknown field fails, at
-any level. `name` passes `checkLeadName` of `team_lead_registry/lead_names.ts`, so
-it takes 1 to 32 characters. A taken or reserved name gets a number, as today.
-`goal` holds no `secret:` or `repo:` word anywhere, and no line that starts with
-`Check:`. A control or
-format character fails. A message names the field and line, and never quotes a
-value.
+| Section | Source and rule |
+|---|---|
+| `ran` | Team lead records with a start or a newest Reading in the window |
+| `needsYou` | Each open item |
+| `reportedDone` | Newest Reading says done, in the window. The heading says "not checked" |
+| `sentWithoutYou` | Steer records and Board sends in the window that no press made, also the fixed steer after a blocker reply. A lost steer says "lost" |
+| `yourDecisions` | Closed records of the engineer in the window |
+| `heldBack` | Items opened in the window and not closed as `allowed` |
+| `stillOpen` | Each team lead not done and not ended, with its oldest item |
 
-**Card.** The hash covers the file text, repo, token, secrets, and model. A confirm
-removes its hash before the first wait, so one card starts one job. The host
-refuses a card that it cannot keep: no vault, no repos root, an unlisted repo or
-model, or a goal that the redactor would change.
+Each source runs in its own `try`. A failed source goes to `unread` with its
+redacted cause, and the tone is then `partial`, never `quiet`.
 
-**Start.** The host checks the repo list, reads the secrets, starts the route, and
-saves the goal in the record. The route takes a repo from a `repo:` line of the
-task, so the host adds that line from the card. The team lead gets the role prompt
-of board slice 26 as each team lead does. The host admits one input with the
-request id `team-file:<childId>`. That input is no engineer entry, so it grants
-nothing.
+The page lists today and six days before it. Today is built at the request. A past
+date gives the stored report, or 404. The day list reads each past day one time
+to label it `sent HH:MM` or `not sent`. Today reads `so far today`.
+
+**Window.** The report starts at the end of the newest stored report. With no
+stored report, it starts 24 hours before the build. It ends at the build time.
+
+**Delivery.** A tick runs every 30 seconds. A report is due when the set time of
+today is past and the store holds no report for today. The host stores it as
+`sending`, sends it, and stores `sent`. A stored date is not sent again. On a
+studio that was stopped at the set time, the first tick after the start sends it.
+The report and its timer never count as work for the sleep rule.
+
+A studio stop can lose the writes of the last seconds. A report that was sent in
+those seconds is then sent again.
 
 ## Slice Decomposition
 
-1. **Slice 25**: parser, route, button, and fault view. Nothing can start. It needs
-   slice 1.
-2. **Slice 26**: card, hash, confirm, and start. It needs slices 12, 13, 22, and
-   25.
+1. **Slice 23**: sources, fold, Board send records, route, and tab. It needs slices
+   14 and 21.
+2. **Slice 24**: text, stored reports, flag, and send. It needs board slice 37.
 
 ## Test Plan
 
 | Slice | Test files | What they assert |
 |---|---|---|
-| 25 | `team_file.test.ts`, `web_gateway_team_file.test.ts`, `web_page/team_file_dialog.test.ts` | Each fault, no quoted value, body limit, fault as text |
-| 26 | `team_card.test.ts`, `oversight_host_team_file.test.ts` | One start with the confirmed names, a changed hash refused, no grant from the host input |
+| 23 | `day_report.test.ts`, `report_sources.test.ts`, `web_gateway_day.test.ts`, `engineer_channels/web_page/day_report_view.test.ts` | Each section from seeded records. A failing source gives `partial`. No model call. The request writes nothing |
+| 24 | `report_delivery.test.ts`, `web_page_host_report.test.ts` | Fake clock and fake Telegram. One send for each date, also after a restart and after a late start |
 
-One live run on the studio confirms a file with one secret and one repo.
+One live run on the studio proves slice 24 with real Telegram. It states the time
+zone of `--report-at`. Its record is
+`docs/plans/openrig-borrowings/live/slice-24-record.md`.
 
 ## Risks & Open Questions
 
-- Goal text is model input. No schema makes it safe. Your reading of the whole goal
-  is the control.
-- A file model can send work to another provider whose key you hold. The card shows
-  the model.
-- The route returns before Pi answers, so "Job started" can show for a Pi that then
-  dies. Slice 17 reports that end.
+- A team lead that said done and ran again leaves no trace in `reportedDone`.
+- Items closed before E5 are not in the report.
+- A crash during a send leaves the delivery unknown. The host does not send again.
+- The studio writes its logs in UTC (board slice 32 record), so `--report-at` is
+  likely in UTC there. Slice 24 checks it on the studio.
+- A studio that was stopped at the set time sends the report at the next start,
+  so it can arrive late.

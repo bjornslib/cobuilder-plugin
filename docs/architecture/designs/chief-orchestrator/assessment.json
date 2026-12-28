@@ -32,7 +32,7 @@
       "id": "F3",
       "severity": "high",
       "title": "Records have no owner",
-      "detail": "Team lead records, items, the wake queue, and the start record assume one orchestrator. Its cap of 50 wakes a day is shared.",
+      "detail": "Team lead records, items, the wake queue, and the start record assume one orchestrator.",
       "cites": "ADR-0061, district priority-dev/hosts/durable",
       "mitigation": "Add the owner in one epic before any second orchestrator starts."
     },
@@ -97,7 +97,7 @@
       "title": "Team leads run beside the files of the host",
       "detail": "A read that follows a link, or a bind of a named folder, reaches the store, the page token, and the vault.",
       "cites": "ADR-0057, priority-dev/hosts/durable/workspace_inspection/workspace_inspection.ts",
-      "mitigation": "Finish slices 1 to 6 of openrig-borrowings before a second orchestrator starts."
+      "mitigation": "Finish slices 6 to 11 of openrig-borrowings before a second orchestrator starts."
     },
     {
       "kind": "prediction",

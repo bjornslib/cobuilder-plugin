@@ -1,140 +1,111 @@
-# Epic Technical Solution Design: E7, web settings
+# Epic Technical Solution Design: E7, team lead view
 
 Feature: openrig-borrowings
 Epic ID: openrig-borrowings/E7
 
 ## Scope and Intent
 
-The engineer sets the models for new sessions and a repo list on a Settings tab.
-The host keeps them in one YAML config file that every host and environment can
-share (ADR-0060). The engineer and the web gateway write that file.
+The web page shows what each team lead did and where it is now. Code builds each
+value from records and from harness events. No model writes a status. The one line
+is a quote of the team lead, so it is data. The epic adds no control that changes a
+team lead.
 
-The list of repos only limits. It never grants a repo or a secret. The sub agent
-model is a default only. The epic adds no model call and no key field.
-
-The host already resolves each model from a flag, a variable, the `.env` file, or a
-default (`model_settings/host_models.ts`). A value in the config file wins over all
-four.
+The coding harness adapter of board slice 34 parses each session file and each
+output line. This epic adds members to it, and no Pi format appears in the host.
+Board slice 37 makes the route track a turn in progress. So `live` comes from
+`route.running` and `busy` from `route.turnRunning`. The new names replace the
+`status` that a row has today (`needs you`, `working`, `done`, `lost link`).
 
 ## Files Touched
 
-Paths start at `priority-dev/hosts/durable/`, unless they start with
-`priority-dev/`.
+All paths start at `priority-dev/hosts/durable/`.
 
 | Path | Change | Slice |
 |---|---|---|
-| `host_config/config_file.ts`, `config_source.ts`, `model_check.ts` (new) | Parse, reload, save, check | 12 |
-| `package.json` | `yaml` becomes a direct dependency | 12 |
-| `model_settings/host_models.ts` | The config file comes first, and each value keeps its source | 12 |
-| `team_lead_oversight/oversight_host.ts` | Read the file at each start. Set the orchestrator model at open | 12, 13 |
-| `stop_delivery/team_lead_route.ts`, `rpc_team_lead_route.ts` | `start` takes `model` and `subAgentModel` | 12, 14 |
-| `engineer_channels/web_gateway.ts`, `web_page_state.ts`, `web_page_host.ts` | `--config`, `POST /api/settings`, and `settings` in the state | 12 |
-| `web_page/settings_pane.js` (new), `index.html`, `page_view.js`, `page_style.css` | The tab | 12 to 14 |
-| `priority-dev/tools/machines/lightning_studio/deploy.sh` | `--config <file>` copies a file to the studio. With none, the file stays | 12 |
-| `host_config/repo_list.ts` (new) | Refuse an unlisted repo | 13 |
-| `coding_harness/pi/sub_agents/` (new), `pi_harness.ts`, `coding_harness.ts` | Agent files for one model | 14 |
-| `secret_sharing/team_lead_launch.ts`, `team_lead_launch.sh` | A launch writes more files | 14 |
-| `test_support/web_page_preview.ts` (new) | The real page on a fake machine | 12 |
+| `conversation_view/own_session_entries.ts` (new), `conversation_route.ts` | Own session entries | 25 |
+| `stop_delivery/session_read.ts` | Read from a line number | 25 |
+| `coding_harness/coding_harness.ts`, `coding_harness/pi/pi_session.ts` | Entries from session text | 25 |
+| `engineer_channels/web_page/conversation_pane.js`, `page_view.js`, `page_style.css` | Source switch and link | 25 |
+| `team_lead_registry/team_lead_status.ts` (new) | The status rule | 26 |
+| `stop_delivery/rpc_team_lead_route.ts`, `coding_harness/coding_harness.ts`, `coding_harness/pi/pi_harness.ts` | Activity and session figures | 26 |
+| `engineer_channels/web_page_state.ts`, `engineer_channels/web_page/page_view.js`, `page_rules.js`, `digest_pane.js` | Row fields, order, and the state that the pane prints | 26 |
 
 ## Types & Signatures
 
-```yaml
-# priority.yaml, version 1. Each part but version is optional.
-version: 1
-repos:
-  - <owner>/<name>
-models:
-  orchestrator: <provider>/<model>
-  team_lead: <provider>/<model>
-  sub_agent: <provider>/<model>
-# limits: added by chief-orchestrator slice 19
-```
-
 ```ts
-// host_config/config_file.ts
-export type ModelField = "orchestrator" | "teamLead" | "subAgent"; // YAML: team_lead, sub_agent
-export type HostConfig = { version: 1; repos: string[]; models: Partial<Record<ModelField, string>> };
-export function parseConfig(text: string): HostConfig; // throws and names the unknown field
+export type OwnSession = { entries: ConversationEntry[]; note?: string };
+export function createOwnSessionReader(ports: ProcessPort, session: SessionReader): (childId: string, file: string) => Promise<OwnSession>;
 
-// host_config/config_source.ts
-export type ValueSource = "config" | "flag" | "variable" | "env file" | "default";
-export type ConfigRead = { config: HostConfig; hash: string; error?: string };
-export function openConfigSource(o: { file: string; changesFile: string; now(): number }): {
-  read(): ConfigRead;
-  save(next: HostConfig, baseHash: string): "saved" | "changed" | "refused";
-  changes(limit: number): ConfigChange[];
-};
+// session reader, added member
+entries(text: string, fromLine: number): { entries: ConversationEntry[]; lines: number };
 
-// host_config/model_check.ts
-export type ModelCheck = (field: ModelField, model: string) => Promise<string | null>;
+// coding harness adapter: a request line for the figures, and a signal with them
+statsLine(): string;
+// LeadSignal gains { kind: "stats"; percent: number | null; window: number | null; cost: number | null }
 
-// host_config/repo_list.ts
-export function assertRepoListed(read: ConfigRead, repo: RepoRef): void;
+export type LeadActivity = { live: boolean; busy: boolean; since?: number; text?: string };
+export type SessionStats = { percent: number | null; window: number | null; cost: number | null };
+activity?(childId: string): LeadActivity | undefined;
+stats?(childId: string): Promise<SessionStats | null>;
+
+export type TeamLeadStatusName = "working" | "stopped" | "done" | "lost link" | "unknown";
+export function teamLeadStatus(facts: StatusFacts): { status: TeamLeadStatusName; since: number | null };
 ```
 
-**The file.** `--config <file>` names it. The default is `priority.yaml` in the
-folder of the store, which is `~/priority-dev-vision/state` on the studio. The
-host refuses a path inside the jobs folder or the repos folder. A file that
-`--config` names and that does not exist stops the start. A missing default file
-means no value. The host reads the file again when its time of change differs.
+**Own session.** Each read uses the safe read of slice 10. The reader keeps the line
+count and reads only new lines. A changed file is read again. Thinking blocks give
+no entry. The route redacts each text and returns at most the newest 500 entries,
+with a note. The page link is `#conv=<id>&src=own&entry=<n>`.
 
-**Order of values.** The config file, then the flag, then the variable, then the
-`.env` file, then the default. A sub agent model that no file sets is the model of
-the team lead. To let one environment differ, leave the value out of the file.
+**Poll limit.** One poll of an open own session ends within 2 seconds, on a session
+file of 10 MB, with team leads over ssh. Over that limit, slice 25 does not pass,
+and the engineer decides (abort rule of the design).
 
-**Bad file.** A file with an unknown field or a wrong type gives no value. The page
-shows the cause, a save writes nothing, and each repo task is refused.
+**Status rules, in order.**
 
-**Save.** The page sends the values and the hash that it read. A file that changed
-since then is not written, and the page says so. A save keeps the comments of the
-file, because it edits the parsed `yaml` document. It writes a temporary file,
-renames it, and adds one line to `<store>.config-changes.jsonl`.
+1. No activity from the route: `unknown`.
+2. Live and in a run: `working`.
+3. The last stop read failed: `unknown`.
+4. Settled after the last read stop: `stopped`.
+5. The newest Reading says done: `done`.
+6. Not live: `lost link`.
+7. No stop read yet: `unknown`.
+8. Else: `stopped`.
 
-**Model check.** The team lead check runs the model list of the adapter with the
-model keys only. The exact provider and id must be there. The orchestrator check
-accepts `nvidia`, `openrouter`, or `ollama` with its key. A shared file can name a
-model that one host does not list. A start then fails with the cause (slice 7).
+After a host restart, the route reports each adopted team lead as not live. So a
+done one reads `done`, and each other one reads `lost link`.
 
-The orchestrator model applies at the next host start. Board slice 27 sets the
-instructions of the orchestrator at each start, and slice 12 adds the model to that
-call. A restored team lead keeps its saved model.
-
-`assertRepoListed` runs before a secret is read, and before a grant item opens. An
-empty list limits nothing. Repo names compare with no regard to letter case.
-
-**Sub agent files.** The Pi adapter returns one agent file for each built-in sub
-agent type, with the other files of a start. A launch takes one file today, and
-board slice 26 adds the role prompt file. Slice 14 takes as many as the adapter
-returns. Each start writes them again, so the record holds `subAgentModel` too.
-Each file keeps the prompt mode of its built-in type, so a sub agent still gets no
-role prompt of the team lead (board slice 31).
+The row keeps the badge for open items. The one line is the first line of the newest
+text, redacted, then cut at 160 characters. The state route starts no command on the
+team lead machine. The host asks for figures at each stop.
 
 ## Slice Decomposition
 
-1. **Slice 12**: the config file, its source on the page, the save, the model
-   check, and the deploy option. It needs slice 7 and board slice 27.
-2. **Slice 13**: the repo list. It needs slices 2 and 12.
-3. **Slice 14**: the sub agent default. It needs slice 12 and board slice 26.
-
-`chief-orchestrator` slice 19 adds `limits` to the same file.
+1. **Slice 25**: the own session. It needs slice 10.
+2. **Slice 26**: status, line, and figures. It needs slices 13 and 25, and board
+   slice 37.
 
 ## Test Plan
 
 | Slice | Test files | What they assert |
 |---|---|---|
-| 12 | `host_config/config_file.test.ts`, `config_source.test.ts`, `model_check.test.ts`, `oversight_host_config.test.ts`, `web_gateway_settings.test.ts`, `web_page/settings_pane.test.ts`, `priority-dev/tests/tools/test_studio_deploy.py` | Closed schema, order of values, comments kept, a changed file refused, two hosts with one copy show the same values, a path in the jobs folder refused, deploy keeps the file |
-| 13 | `host_config/repo_list.test.ts`, `oversight_host_repo_list.test.ts` | Refusal with no start and no item, case, empty list, bad file |
-| 14 | `secret_sharing/team_lead_launch_sub_agents.test.ts` | The real script writes each file, and follows no link. A sub agent gets no role prompt |
+| 25 | `own_session_entries.test.ts`, `conversation_route.test.ts`, `engineer_channels/web_page/conversation_pane.test.ts` | Entry kinds, only new lines, a link reads nothing, redaction before the cut, markup shows as text |
+| 26 | `team_lead_status.test.ts`, `session_stats.test.ts`, `web_gateway.test.ts`, `engineer_channels/web_page/page_view.test.ts` | Each rule, a refused figure request, row order, no command at a state read |
 
-Two live checks remain for the studio: the model of a new team lead, and the model
-of a real sub agent.
+Slice 25 also records the time of one poll on a large session file. The harness
+contract test gives the new members to the scripted adapter too.
+
+Two live runs on the studio follow. For slice 25, the page shows the session of a
+real team lead. For slice 26, a real team lead reads `working`, then `stopped` or
+`done`. The records are `slice-25-record.md` and `slice-26-record.md` in
+`docs/plans/openrig-borrowings/live/`.
 
 ## Risks & Open Questions
 
-- A value in the file hides a variable of `state/host.env`. The source line on the
-  page is how the engineer sees it.
-- A pull in a git checkout changes a running host at its next read.
-- A list through ssh can take longer than the page waits for a request today.
-- The Ollama list may not hold ids with a tag. Nobody has checked this.
-- A copy of a built-in sub agent prompt can fall behind the package.
-- A file in the work folder, or a workflow script, can name another model.
+- A team lead can forge its own figures and line. The gate never reads them.
+- Cost may miss sub agents. Not checked.
+- The redactor matches exact text. An encoded value shows.
+- After a host restart or a studio start, many rows that are not done show
+  `lost link` until a press or a steer starts them.
+- Each poll of an open session starts one process. The design aborts if the page
+  becomes too slow.

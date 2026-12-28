@@ -1,72 +1,50 @@
-# Rubric: Slice 4 — The inspector reads only the job folder
+# Rubric: Slice 4 — Ten thousand messages an hour all arrive
 
 Feature: openrig-borrowings
-Epic: openrig-borrowings/E8
-Slice goal: A team lead that rewrites its session header changes nothing that the inspector reads. With team leads over ssh, the host refuses to start with no sandbox.
+Epic: openrig-borrowings/E0
+Slice goal: A busy agent gets every waiting message together in its next turn. 10,000 messages in an hour all arrive.
 Test command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`
 
-All paths start at `priority-dev/hosts/durable/`. The sandbox tests need Linux and `bwrap`.
+All paths start at `priority-dev/hosts/durable/`, unless they start with `priority-dev/`.
 
 ## Criteria
 
-### C1 — A rewritten header changes no bind [CRITICAL]
-**Must be true:** The team lead sets the header folder to `/`, the vault, the store folder, or another job. The inspector still runs only in `<jobsRoot>/<childId>/work`.
+### C1 — Waiting messages join and none is lost [CRITICAL]
+**Must be true:** Messages that arrive while an agent is busy reach it in one next turn, in order. A host kill loses none and repeats none that the agent already got.
 **Evidence to check:**
-- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- workspace_inspection`
-- The test rewrites the header for each of the four targets and reads the inspector argv.
+- Run the `many_messages` test with 500 posts during one turn of an orchestrator, and of a lead. Count the turns and the posts.
+- Kill the host in the middle and restart it.
 **Scoring:**
-- 1.0 — all four targets have no effect, tested
-- 0.5 — fewer targets are tried
-- 0.0 — the header moves the inspector
+- 1.0 — one next turn holds all of them, and the kill case holds
+- 0.5 — none is lost, but they take more than one turn, or the kill case is not tested
+- 0.0 — a post is lost, or each post starts a turn
 
-### C2 — A link in the work folder gives no file of the host [CRITICAL]
-**Must be true:** A team lead puts links to `.env`, the vault, the store, and another job in its work folder. The inspector reads none of them.
+### C2 — 10,000 messages in an hour [CRITICAL]
+**Must be true:** A script writes the posts, and a scripted model answers. The test calls no AI model and needs no model key. With one orchestrator and five leads, 10,000 posts at an even rate over at most one hour all arrive once. The page answers in less than 2 seconds all the time. The record states the figures.
 **Evidence to check:**
-- A test with real `bwrap` runs the inspector launch with a program that prints each link. Each target holds a marker.
+- Read `docs/plans/openrig-borrowings/live/slice-4-record.md`: posts, losses, longest wait, page time, store size, load, and the machine.
+- Run a shorter part of the load again, and compare.
 **Scoring:**
-- 1.0 — no marker is printed, proven with real `bwrap`
-- 0.5 — proven from the argv only
-- 0.0 — a marker is printed
+- 1.0 — none lost, the page time holds, and the figures repeat
+- 0.5 — none lost, but the page is slower at times
+- 0.0 — a loss, a failed call, no record, or any call to an AI model
 
-### C3 — No host over ssh starts with no sandbox [CRITICAL]
-**Must be true:** `--team-leads ssh:<name>` with no `--sandbox` exits with an error that names the reason. No team lead starts. `local` with no sandbox still fails.
+### C3 — A queued call does not time out
+**Must be true:** The time of a board call starts when it runs. A call that waits longer than that time in the queue still works.
 **Evidence to check:**
-- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- web_page_host_sandbox`
-- Run `node web_page_host.ts --store <scratch file> --team-leads ssh:none` from `engineer_channels/`. Read the exit code.
+- Queue calls behind one that takes most of the time limit.
 **Scoring:**
-- 1.0 — both cases fail with the reason
-- 0.5 — it fails with no useful reason
-- 0.0 — the host starts
-
-### C4 — No file of the team lead names a folder
-**Must be true:** The coding harness adapter has no member that reads a folder from a session file. A team lead with no known work folder gives a stated failure, and no other folder.
-**Evidence to check:**
-- `grep -rn "workFolder(header" priority-dev/hosts/durable` prints nothing.
-- Run the `harness_contract` and inspection tool tests. A real file in the work folder is still answered.
-**Scoring:**
-- 1.0 — removed, and the inspector still works
-- 0.5 — the member stays unused
-- 0.0 — a header still gives a folder, or the inspector fails for a good job
-
-### C5 — The live run shows it
-**Must be true:** On the studio, a real team lead rewrites its header, and the inspector still reads its job folder. A start over ssh with no sandbox fails.
-**Evidence to check:**
-- Read `docs/plans/openrig-borrowings/live/slice-4-record.md`: the command, the output, and the times.
-- `grep -nE 'sk-[A-Za-z0-9_-]{16,}|nvapi-|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_|[0-9]{8,}:[A-Za-z0-9_-]{30,}|token=[0-9a-f]{16,}' docs/plans/openrig-borrowings/live/slice-4-record.md` prints nothing.
-- The record holds no key, token, or secret value.
-**Scoring:**
-- 1.0 — real output shows each part
-- 0.5 — the record shows part of it, or states it with no output
-- 0.0 — no record, a run with a stand-in model, or a secret value in the record
+- 1.0 — all succeed, and a call that hangs still ends
+- 0.5 — they succeed, but the hanging call is not tested
+- 0.0 — a queued call fails for its wait
 
 ## Regression check
 
-- All tests that passed before this slice still pass, also `coding_harness/no_harness_facts.test.ts`.
-- A new edge is in `docs/architecture/contexts/cobuilder-priority/boundary.yaml`.
-- Files outside this scope stay unchanged, apart from tests and test support: `workspace_inspection/`, `stop_delivery/`, `coding_harness/`, `engineer_channels/web_page_host.ts`.
+- All tests that passed before this slice still pass. No count or length limit comes back.
+- A run still ends after 5 identical refused calls in a row.
 
 ## Out of scope — do not penalise
 
-- The safe read of a session file (slice 5)
-- The page socket and the open command (board slice 38)
-- The network reach of a team lead
+- The cost of an exchange without end (cost target, `chief-orchestrator`)
+- The limits of Telegram and of a model
+- The number of co-orchestrators (`chief-orchestrator`)

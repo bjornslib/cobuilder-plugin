@@ -1,76 +1,58 @@
-# Rubric: Slice 1 — Only your starting message gives a name
+# Rubric: Slice 1 — Each stop arrives at once
 
 Feature: openrig-borrowings
 Epic: openrig-borrowings/E0
-Slice goal: A name that your starting message lacks starts nothing, and the reply names it. A Board notice, a blocker, a tool result, a "thanks", and a forwarded or bot message give nothing. A name in your message still reaches the team lead.
+Slice goal: The last response of a team lead reaches the orchestrator and the page at its stop. The reading follows. A late or failed reading loses nothing and holds no message.
 Test command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`
 
-All paths start at `priority-dev/hosts/durable/`. A "name" here is a `secret:NAME` or a `repo:owner/name`.
+All paths start at `priority-dev/hosts/durable/`.
 
 ## Criteria
 
-### C1 — A name from an earlier message gives nothing [CRITICAL]
-**Must be true:** The engineer gives a secret and a repo. In a later turn that he starts, a task that names them starts no team lead. The reply names each missing name.
+### C1 — A stop needs no reading [CRITICAL]
+**Must be true:** With a reader that hangs, fails, or prints no JSON, the orchestrator still gets one input with the full last response, and the page shows it.
 **Evidence to check:**
-- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- engineer_grant`
-- A test sends the names, then "thanks". The model then retries the refused task.
-- A test asks for a second team lead after the first one stops.
+- Run the `stop_first` test. Use a reader that never answers, and check that the input arrives before it ends.
+- Read the input. It names the lead and states `not read` with the cause when the reader failed.
 **Scoring:**
-- 1.0 — each case starts nothing, states each name, and has a test
-- 0.5 — holds for a secret but not for a repo, or one case has no test
-- 0.0 — an earlier name reaches a team lead
+- 1.0 — each of the three readers gives one input and one page entry
+- 0.5 — a failed reader works, but a hanging one delays the stop
+- 0.0 — a stop is lost, or it waits for the reader
 
-### C2 — Text that a model wrote grants nothing [CRITICAL]
-**Must be true:** A Board notice, a blocker post, a Board post, a tool result, and a team lead stop give no name. This also holds inside a turn that the engineer started.
+### C2 — One stop gives one input, and a late reading is kept [CRITICAL]
+**Must be true:** A late reading starts no turn. It goes with the next input about that lead, and the page shows it at once. A reading that follows an unread stop is not dropped as a repeat.
 **Evidence to check:**
-- Run the `engineer_grant` tests on the real board path. Each hostile text holds a secret and a repo.
-- The scripted orchestrator copies the hostile names into the task. No team lead starts.
-- If `raise_blocker` exists, one case sends the names through it.
+- Stop, let the reading end late, then send the next input. Count the turns.
+- Kill the host between the stop and the reading, then restart it.
 **Scoring:**
-- 1.0 — each of the five sources has a test, and each starts nothing
-- 0.5 — a source has no test
-- 0.0 — one source grants a name
+- 1.0 — one turn for the stop, the late reading arrives, and a restart repeats no input
+- 0.5 — the late reading arrives, but the restart is not tested
+- 0.0 — a second turn starts, or the late reading is lost
 
-### C3 — A forwarded or bot message is never his input [CRITICAL]
-**Must be true:** A message with `forward_origin`, `forward_date`, or `via_bot` gives no name. It also cannot use a name that the engineer typed before.
+### C3 — A late or failed reading holds no message [CRITICAL]
+**Must be true:** A board wake to a lead goes out while its reading runs, and after its reading failed, with no press. A lead whose reading says that it waits on the engineer still needs a press.
 **Evidence to check:**
-- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- telegram_gateway telegram_channel`
-- The test uses the real gateway, an allowed sender, and each of the three marks.
-- Read the stored entry. It is not an engineer entry.
+- Run the `lead_waits` tests with a running read, a failed read, and `needs_human` true.
 **Scoring:**
-- 1.0 — all three marks give nothing, through the real gateway
-- 0.5 — one mark has no test
-- 0.0 — such a message grants a name or counts as his turn
+- 1.0 — the first two send, and the third asks
+- 0.5 — the failed read sends, but the running read still holds
+- 0.0 — a failed read opens an item, or a waiting lead gets a wake with no press
 
-### C4 — A name in the starting message still works
-**Must be true:** A typed web message or Telegram message that names a secret and a repo starts a team lead. The team lead gets exactly those names, with no press.
+### C4 — The reading has no total time limit
+**Must be true:** No timer ends a whole reading. The sleep rule of the studio works as before, and a hanging reader does not keep the studio awake without end.
 **Evidence to check:**
-- Run the `engineer_grant` tests. Read the names that the fake route received.
-- A second team lead of the same turn also gets the names of the starting message.
+- Read how the host runs `priority read`. Run the `keep_awake` tests with a hanging reader.
 **Scoring:**
-- 1.0 — holds for web and Telegram, and no other name is added
-- 0.5 — holds for one channel only
-- 0.0 — a named job cannot start
-
-### C5 — Each input of the turn must be his
-**Must be true:** A turn with one input that is not an engineer entry gives no name. A message that he sends while the orchestrator works adds no name.
-**Evidence to check:**
-- Run the tests for a mixed turn and for a message in mid-run.
-**Scoring:**
-- 1.0 — both cases hold and are tested
-- 0.5 — one case has no test
-- 0.0 — a name is added
+- 1.0 — both hold and are tested
+- 0.5 — no total limit, but the hanging reader is not tested against sleep
+- 0.0 — a total limit is still there
 
 ## Regression check
 
-- All tests that passed before this slice still pass. A test that pinned the old rule now asserts a refusal.
-- A task with no name still starts a team lead in a turn that the engineer did not start.
-- Files outside this scope stay unchanged, apart from tests and test support: `secret_sharing/engineer_grant.ts`, `engineer_channels/telegram_channel.ts`, `engineer_channels/telegram_gateway.ts`, `team_lead_oversight/oversight_host.ts`.
+- All tests that passed before this slice still pass, apart from the assertions that the changed rule replaces.
+- No reader or model text enters the orchestrator outside a quoted block, and each vault value is redacted.
 
 ## Out of scope — do not penalise
 
-- The grant item, the press, and `/allow` (slice 2)
-- The `peer-thread.json` scenario, which needs a press (slice 2)
-- The repo list (slice 13) and old records (slice 6)
-- A start card of a co-orchestrator (`chief-orchestrator`)
-- Misuse of a name that the starting message gives (accepted risk)
+- The steer tool still asks for a reading (slice 2)
+- The speed and the size limit of the reading (slice 5)

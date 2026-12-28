@@ -1,68 +1,71 @@
-# Rubric: Slice 13 — The repo list limits which repos a task may name
+# Rubric: Slice 13 — A steer wakes a stopped team lead
 
 Feature: openrig-borrowings
-Epic: openrig-borrowings/E7
-Slice goal: With a list in the config file, saved from the page or by hand, a task that names another repo starts nothing and says why. A listed repo still needs your message or your press.
+Epic: openrig-borrowings/E3
+Slice goal: A steer of the orchestrator starts a stopped team lead on its session, then arrives once. A press and a steer use one restart. A dropped Board steer, also a blocker wake, gives the orchestrator one message that names the team lead. No process of the old run survives. A host stop ends each process cleanly.
 Test command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`
 
-All paths start at `priority-dev/hosts/durable/`.
+All paths start at `priority-dev/hosts/durable/`. The process tests need Linux and `/proc`.
 
 ## Criteria
 
-### C1 — An unlisted repo starts nothing [CRITICAL]
-**Must be true:** A task with an unlisted repo starts no team lead, opens no grant item, and reads no secret. The reply says why. This holds when the message names the repo. It also holds for a press after the list changed.
+### C1 — One start and one send [CRITICAL]
+**Must be true:** A steer to a stopped team lead starts it on its session, then arrives once. A steer, a press, and `restart_team_lead` at the same time give one process and one delivery.
 **Evidence to check:**
-- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- repo_list`
-- Count the starts, the items, and the vault reads.
+- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- steer_wake`
+- Count the started processes and the steer lines that each one received.
+- A steer that the steer gate asks or denies starts no process and sends no line. The reply gives the rule.
 **Scoring:**
-- 1.0 — each case holds and is tested
-- 0.5 — the press case is missing
-- 0.0 — a process or an item appears
+- 1.0 — one of each in the concurrent case, and the gate still holds
+- 0.5 — only the steer alone is tested
+- 0.0 — two processes, two lines, or a blocked steer is sent
 
-### C2 — A listed repo never grants [CRITICAL]
-**Must be true:** A listed repo that the starting message does not name gets no token without a press. A turn that the engineer did not start gets no token.
+### C2 — No process of the old run survives [CRITICAL]
+**Must be true:** Before a restart, the host kills each process with the mark of that team lead. This covers a renamed process and a running command. Processes of other team leads stay.
 **Evidence to check:**
-- Run the `oversight_host_repo_list` and `engineer_grant` tests with a listed repo and a hostile task.
+- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- rpc_team_lead_route_stop`
+- The test uses real processes with `PRIORITY_TEAM_LEAD=<childId>`, and one with another id.
+**Scoring:**
+- 1.0 — the marked ones die and the other one lives
+- 0.5 — only the main process is tried
+- 0.0 — a marked process survives, or another lead dies
+
+### C3 — A Board steer starts nothing and says so once [CRITICAL]
+**Must be true:** A Board steer or a blocker wake to a stopped team lead starts no process. The orchestrator gets one input that names the team lead and the thread. A host restart does not repeat it.
+**Evidence to check:**
+- Run the `lead_steer` and `steer_wake` tests. Read the request id `board-steer-dropped:<childId>:<threadId>:<messageId>`.
+- A steer of the orchestrator then starts that team lead.
+**Scoring:**
+- 1.0 — each part holds and is tested
+- 0.5 — the restart case or the blocker case is missing
+- 0.0 — the team lead starts, or no message
+
+### C4 — A host stop ends each process cleanly
+**Must be true:** The host closes each input, waits at most 10 seconds, and then kills what is left. No marked process stays after the host ends.
+**Evidence to check:**
+- Run the stop test with one process that ends on a closed input and one that ignores it.
+**Scoring:**
+- 1.0 — both are gone in the time limit, and the first ended by itself
+- 0.5 — the host kills each process at once
+- 0.0 — a process survives, or the stop hangs
+
+### C5 — A start that cannot happen says why
+**Must be true:** A saved model that is not listed, or a record that never starts again, gives no process. The reply states the cause, and the steer does not count as sent.
+**Evidence to check:**
+- Run the tests for both records.
 **Scoring:**
 - 1.0 — both cases hold
-- 0.5 — one has no test
-- 0.0 — the list grants a repo
-
-### C3 — A bad file refuses each repo task [CRITICAL]
-**Must be true:** A file with an unknown field or a wrong type refuses each task that names a repo, with the cause.
-**Evidence to check:**
-- Run the bad file case. Write `repos` as a text in place of a list.
-**Scoring:**
-- 1.0 — each repo task is refused with the cause
-- 0.5 — refused with no cause
-- 0.0 — the bad file limits nothing
-
-### C4 — The list is read as written
-**Must be true:** An empty list and no file limit nothing. A repo that differs only in letter case is the same repo. A save or a hand edit applies with no host restart.
-**Evidence to check:**
-- Run the `repo_list` tests for the three cases.
-**Scoring:**
-- 1.0 — all three hold
-- 0.5 — one has no test
-- 0.0 — one case is wrong
-
-### C5 — The page edits the list
-**Must be true:** The tab shows a source line, a row with Remove for each repo, and an "owner/name" field. A wrong form reads "Write the repo as owner/name". An empty list says that it limits nothing.
-**Evidence to check:**
-- Run `priority-dev/hosts/durable/test_support/web_page_preview.ts`. Add, save, remove, and save with the ChromeDevTools MCP tools.
-- Read the config file after each save.
-**Scoring:**
-- 1.0 — the browser shows each state and the file follows
-- 0.5 — only the component test shows it
-- 0.0 — the list cannot be saved
+- 0.5 — one case has no test
+- 0.0 — a process starts, or the steer reads as sent
 
 ## Regression check
 
-- All tests that passed before this slice still pass. A host with no list starts repo jobs as before.
-- Files outside this scope stay unchanged, apart from tests and test support: `host_config/`, `team_lead_oversight/oversight_host.ts`, `goal_delivery/`, `engineer_channels/web_page/`, `engineer_channels/web_gateway.ts`.
+- All tests that passed before this slice still pass, also the press tests and `restart_team_lead`.
+- Files outside this scope stay unchanged, apart from tests and test support: `stop_delivery/`, `steer_delivery/`, `team_lead_registry/`, `waiting_lead/`, `secret_sharing/team_lead_launch.ts` and `.sh`, `board_wake/lead_steers/`, `board_wake/board_wake.ts`, `engineer_channels/web_page_host.ts`.
 
 ## Out of scope — do not penalise
 
-- The refusal of a team file card (slice 26)
-- The reach of the GitHub token to repos outside the list (accepted)
-- A running team lead whose repo leaves the list
+- Missed stops and lost steers (slice 14)
+- An item for a team lead that ends (slice 22)
+- A command that clears its environment and so escapes the mark (accepted)
+- The live proof on the studio (slice 16)

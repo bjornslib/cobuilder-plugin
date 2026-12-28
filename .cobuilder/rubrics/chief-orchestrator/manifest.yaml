@@ -12,9 +12,8 @@ slices:
   - {id: 5, name: "C1 A studio report measures several orchestrators", weight: 0.05, test_command: "cd priority-dev && npm test"}
   - {id: 6, name: "C1 You stop a co-orchestrator", weight: 0.10}
   - {id: 7, name: "C1 You confirm a start card on Telegram", weight: 0.10}
-  - {id: 8, name: "C2 Orchestrators post to each other and each wakes once", weight: 0.45}
-  - {id: 9, name: "C2 A post reaches a team lead of another orchestrator", weight: 0.35}
-  - {id: 10, name: "C2 The wake cap opens an item", weight: 0.20}
+  - {id: 8, name: "C2 Orchestrators post to each other and each wakes once", weight: 0.55}
+  - {id: 9, name: "C2 A post reaches a team lead of another orchestrator", weight: 0.45}
   - {id: 11, name: "C3 The page opens on the chief and reaches every orchestrator", weight: 0.30}
   - {id: 12, name: "C3 One decide list holds every item", weight: 0.35}
   - {id: 13, name: "C3 Telegram carries every orchestrator", weight: 0.20}
@@ -23,7 +22,7 @@ slices:
   - {id: 16, name: "C4 A due date or a reminder brings an entry back", weight: 0.55}
   - {id: 17, name: "C5 The working list shows each co-orchestrator", weight: 0.50}
   - {id: 18, name: "C5 A stuck co-orchestrator gets one follow-up", weight: 0.50}
-  - {id: 19, name: "C6 You set the limits on the page", weight: 0.15}
+  - {id: 19, name: "C6 You can limit the co-orchestrators on the page", weight: 0.15}
   - {id: 20, name: "C6 You set a cost target and see the spend", weight: 0.20}
   - {id: 21, name: "C6 A goal stops at its cost target", weight: 0.30}
   - {id: 22, name: "C6 A rule of yours starts a co-orchestrator", weight: 0.20}
