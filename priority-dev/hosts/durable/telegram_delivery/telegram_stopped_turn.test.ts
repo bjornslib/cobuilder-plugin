@@ -46,7 +46,7 @@ async function open(setting?: TelegramSetting) {
 type Opened = Awaited<ReturnType<typeof open>>;
 
 /** Run `input`, whose turn makes `calls`, and wait until the orchestrator made `requests` more requests and has no run. */
-async function turn(o: Opened, calls: Call[], input: () => unknown, requests: number): Promise<void> {
+async function turn(o: Opened, calls: (Call | Call[])[], input: () => unknown, requests: number): Promise<void> {
 	const before = o.model.state.requests;
 	o.model.play(calls);
 	await input();
@@ -76,6 +76,16 @@ describe("a turn from a Telegram message that the guard ends", SCENE, () => {
 		await sends(o, ENGINEER);
 		await settle();
 		expect(o.telegram.sent).toEqual([stoppedNotice(ENGINEER)]);
+	});
+
+	it("sends the later report on a team lead that the stopping tool round started to the chat of his message", async () => {
+		const o = await open();
+		// One round: the lead starts, and the 5 refused calls after it end the turn. The result of the start is after the answer of the turn.
+		await turn(o, [[START, ...LOOP.slice(0, 5)]], onTelegram(o, 8001), 1);
+		await sends(o, ENGINEER);
+		await turn(o, [], () => o.fake.stop("m4"), 1);
+		await settle();
+		expect(o.telegram.sent).toEqual([stoppedNotice(ENGINEER), { chat_id: ENGINEER, text: "Script done" }]);
 	});
 
 	it("after a restart of the host sends it no second time, and a later stopped turn gets its own message", async () => {
