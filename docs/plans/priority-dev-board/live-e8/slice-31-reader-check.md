@@ -4,6 +4,10 @@ Run on 2026-12-28 at 00:01 UTC on the studio, with `z-ai/glm-5.4` through OpenRo
 The script builds one session file for each case from a real lead session and runs
 `priority read` with the production program. The output is word for word.
 
+The shell set these before the script ran: `LLM_PROVIDER=openrouter`,
+`LLM_BASE_URL=https://openrouter.ai/api/v1`, `LLM_MODEL=z-ai/glm-5.4`, and
+`LLM_API_KEY` from the key file of the studio.
+
 ## Script
 
 ```python

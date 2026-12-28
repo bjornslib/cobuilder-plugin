@@ -23,10 +23,11 @@ task, and it reads each of your stops. The engineer is behind the orchestrator.
 
 ## The lead acts on the text
 
-The task of the lead `e8-bare2` (01:53, commit `bafc0e10`) named no role, no
-manager, and no way to stop. Its stop names the orchestrator as its manager,
-names the board for other leads, and ends with the four labelled lines of the
-role text. The stop is in `slice-26-record.md`.
+The task of the lead `e8-bare2` (01:53, commit `bafc0e10`) asked whom it works
+for and how to reach another lead, and gave no answer to either and no way to
+stop. Its stop names the orchestrator as its manager, names the board for other
+leads, and ends with the four labelled lines of the role text. The stop is in
+`slice-26-record.md`.
 
 Each lead of these runs was sandboxed: the studio host starts with `--sandbox`
 (`priority-dev/tools/machines/lightning_studio/host.sh`).
@@ -81,8 +82,9 @@ already quoted the role, so it proves less.
 
 ## The stop reader on stops in which a lead waits
 
-`priority read` ran with `z-ai/glm-5.4` and the production program. Six session
-files were built from a real lead session, each with a written final stop.
+`priority read` ran with `z-ai/glm-5.4` and the production program. Seven session
+files were built from a real lead session, each with a written final stop: six
+that wait on a member and one control.
 `slice-31-reader-check.md` holds the script, each stop text, and the full output
 of the reader.
 
@@ -120,8 +122,10 @@ orchestrator, and that it must change at some point to work better with one.
 This comparison comes from the source of Pi and of `@tintinweb/pi-subagents`
 0.27.0. It was not run.
 
-- Pi renders extension sections after `<cwd>`. A sub agent copies the parent
-  prompt and cuts it at `<cwd>`, so the section never reaches a sub agent.
+- Pi renders extension sections after `<cwd>`. A sub agent of the `Agent` tool
+  copies the parent prompt and cuts it at `<cwd>`, so the section does not reach
+  it. The `@mention` clone of the sub agent package keeps sections after `<cwd>`,
+  and the board extension blocks that path in a lead.
 - A replaced or appended prompt sits before `<cwd>`, so every append-mode sub
   agent copies it, also the built-in `general-purpose`.
 - To remove it needs a strip in the child and new guards on each spawn path. A
