@@ -128,6 +128,52 @@ describe("runScenario, a run that is done", () => {
 	});
 });
 
+describe("runScenario, a team lead at work", () => {
+	/** The run of `liveRun` with what the host says of its team lead. */
+	const runWith = (lastStopAt: number | null, turnRunning: boolean): FakeRun => ({ ...liveRun(), teamLeads: [{ id: "tl-7", lastStopAt, turnRunning }] });
+
+	/** The checks read the job files only after the run is judged done. */
+	const judgedAt = (scripted: Scripted): number => Math.min(...scripted.calls.jobReads.map((read) => read.at));
+
+	it("is not done while a team lead has never stopped, also when no entry arrives and no turn shows", async () => {
+		const run = runWith(null, false);
+		const onTick = (at: number) => {
+			if (at >= 30_000) run.teamLeads = [{ id: "tl-7", lastStopAt: 30_000, turnRunning: false }];
+		};
+		const { result, scripted } = await runOnce(SCENARIO, run, { onTick });
+		expect(result.stopped).toBe("done");
+		expect(judgedAt(scripted)).toBeGreaterThanOrEqual(38_000);
+	});
+
+	it("ends at the time limit when a team lead never stops", async () => {
+		const { result } = await runOnce({ ...SCENARIO, maxMinutes: 1 }, runWith(null, true));
+		expect(result.stopped).toBe("timeout");
+	});
+
+	it("is done after the idle time when the team lead stopped", async () => {
+		const { result, scripted } = await runOnce(SCENARIO, runWith(5_000, false));
+		expect(result.stopped).toBe("done");
+		expect(judgedAt(scripted)).toBeLessThan(20_000);
+	});
+
+	it("is not done while a team lead that was steered again works, and counts the idle time from the end of that turn", async () => {
+		const run = runWith(5_000, true);
+		const onTick = (at: number) => {
+			if (at >= 30_000) run.teamLeads = [{ id: "tl-7", lastStopAt: 5_000, turnRunning: false }];
+		};
+		const { result, scripted } = await runOnce(SCENARIO, run, { onTick });
+		expect(result.stopped).toBe("done");
+		expect(judgedAt(scripted)).toBeGreaterThanOrEqual(38_000);
+	});
+
+	it("is done when the team lead stopped and waits, though the page still shows it as working", async () => {
+		const run = liveRun();
+		run.teamLeads = [{ id: "tl-7", lastStopAt: 5_000, turnRunning: false, status: "working" } as NonNullable<FakeRun["teamLeads"]>[number]];
+		const { result } = await runOnce({ ...SCENARIO, maxMinutes: 1 }, run);
+		expect(result.stopped).toBe("done");
+	});
+});
+
 describe("runScenario, a run that stops", () => {
 	it("stops at the time limit when the run is never done, then runs the checks and cleans up", async () => {
 		const run = liveRun();

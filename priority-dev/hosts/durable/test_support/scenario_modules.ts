@@ -42,7 +42,9 @@ export type FakeConversation = { id: string; kind: "orchestrator" | "team-lead";
 export type FakePost = { author: { address: string; kind: "orchestrator" | "team-lead"; name: string }; text: string };
 export type FakeThread = { id: string; channel: string; posts: FakePost[] };
 /** The live state that the fake gateway serves. A test changes it on the scripted clock. */
-export type FakeRun = { conversations: FakeConversation[]; attention: object[]; threads?: FakeThread[] };
+/** What `GET /api/state` says of one team lead that the runner reads. */
+export type FakeTeamLead = { id: string; lastStopAt: number | null; turnRunning: boolean };
+export type FakeRun = { conversations: FakeConversation[]; attention: object[]; teamLeads?: FakeTeamLead[]; threads?: FakeThread[] };
 export type Posted = { auth: string | undefined; body: { text: string; requestId: string } };
 export type FakeGateway = { url: string; posted: Posted[]; close(): Promise<void> };
 
@@ -73,7 +75,7 @@ function routeFake(run: FakeRun, posted: Posted[], req: IncomingMessage, res: Se
 		return send(200, { ok: true });
 	}
 	if (req.method !== "GET") return send(405, { error: "method not allowed" });
-	if (path === "/api/state") return send(200, { messages: [], teamLeads: [], attention: run.attention });
+	if (path === "/api/state") return send(200, { messages: [], teamLeads: run.teamLeads ?? [], attention: run.attention });
 	if (path === "/api/conversations") {
 		return send(200, run.conversations.map(({ entries, ...summary }) => ({ ...summary, entries: entries.length })));
 	}

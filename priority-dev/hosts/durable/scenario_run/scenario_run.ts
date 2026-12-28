@@ -1,5 +1,6 @@
 // Run one scenario: start a throwaway host, post the goal, poll it until the run is done or stopped, run the checks, then stop the host and remove the run.
-// The run is done when enough team leads exist, the entries hold still for idleSeconds, and no attention item is open. It stops at the cost cap or the time limit.
+// The run is done when enough team leads exist, each has stopped and has no turn in progress, the entries hold still for idleSeconds after that, and no
+// attention item is open. It stops at the cost cap or the time limit.
 // Every path ends in the cleanup, and no vault value reaches the result. `{{fact}}` in the goal and the checks is a value that each run makes anew.
 
 import { randomBytes } from "node:crypto";
@@ -7,6 +8,7 @@ import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ConversationEntry, ConversationSummary } from "../conversation_view/conversation_entries.ts";
+import type { StateTeamLead } from "../engineer_channels/web_page_state.ts";
 import { recordingOf } from "../scenario_replay/scenario_recording.ts";
 import { type FakeTelegram, SCENARIO_USER, startFakeTelegram } from "../scenario_telegram/fake_telegram.ts";
 import type { Blocker } from "./scenario_blocker_check.ts";
@@ -47,10 +49,11 @@ async function entriesOf(host: StartedHost, id: string): Promise<ConversationEnt
 	return body.entries as ConversationEntry[];
 }
 
-async function attentionOf(host: StartedHost): Promise<RunView["state"]["attention"]> {
+/** The open attention items and the team leads of `GET /api/state`. An older host checkout gives no `lastStopAt` and no `turnRunning`. */
+async function stateOf(host: StartedHost): Promise<{ attention: RunView["state"]["attention"]; teamLeads: Partial<StateTeamLead>[] }> {
 	const body = await gatewayJson(host, "api/state");
-	if (!isRecord(body) || !Array.isArray(body.attention)) throw new Error("the host gave no attention list");
-	return body.attention as RunView["state"]["attention"];
+	if (!isRecord(body) || !Array.isArray(body.attention) || !Array.isArray(body.teamLeads)) throw new Error("the host gave no attention list or no team lead list");
+	return { attention: body.attention as RunView["state"]["attention"], teamLeads: body.teamLeads as Partial<StateTeamLead>[] };
 }
 
 /** The threads of the channel `blockers` that the store names a raiser for, with their posts. A plain post there has none. */
@@ -91,7 +94,10 @@ function telegramOf(fake: FakeTelegram | undefined): TelegramHost | undefined {
 	return { baseUrl: fake.baseUrl, userId: SCENARIO_USER.id, username: SCENARIO_USER.username };
 }
 
-/** Poll every 2 s until the run is done, the cost cap is reached, or the time limit ends. Each poll reads the entry counts and the attention items. */
+/**
+ * Poll every 2 s until the run is done, the cost cap is reached, or the time limit ends. Each poll reads the entry counts, the attention items, and what each
+ * team lead does. A team lead at work may add no entry for a long time, so the idle time starts only when each one has stopped and runs no turn.
+ */
 async function pollUntilStop(s: Scenario, host: StartedHost, ports: RunPorts, begin: number, meter: Meter): Promise<StopReason> {
 	const idleMs = (s.idleSeconds ?? DEFAULT_IDLE_SECONDS) * 1000;
 	const minTeamLeads = s.minTeamLeads ?? DEFAULT_MIN_TEAM_LEADS;
@@ -100,9 +106,10 @@ async function pollUntilStop(s: Scenario, host: StartedHost, ports: RunPorts, be
 	for (;;) {
 		const now = ports.now();
 		const summaries = await summariesOf(host);
-		const attention = await attentionOf(host);
+		const { attention, teamLeads: leads } = await stateOf(host);
+		const atWork = leads.some((lead) => lead.lastStopAt === null || lead.turnRunning === true);
 		const fingerprint = summaries.map((summary) => `${summary.id}:${summary.entries}`).join(",");
-		if (fingerprint !== mark) {
+		if (atWork || fingerprint !== mark) {
 			mark = fingerprint;
 			changedAt = now;
 		}
@@ -120,7 +127,7 @@ async function readView(host: StartedHost, ports: RunPorts, telegram: RunView["t
 	const conversations = await Promise.all(
 		(await summariesOf(host)).map(async (summary) => ({ id: summary.id, kind: summary.kind, title: summary.title, entries: await entriesOf(host, summary.id) })),
 	);
-	return { conversations, state: { attention: await attentionOf(host) }, jobDirs: await ports.jobDirs(), telegram };
+	return { conversations, state: { attention: (await stateOf(host)).attention }, jobDirs: await ports.jobDirs(), telegram };
 }
 
 /** Replace each of `targets` with `by` in every string of `value`. */

@@ -15,7 +15,8 @@ import { ENGINEER_INPUT } from "./engineer_input.ts";
  */
 export type StateMessage = { kind: string; sender: string; time: number; text: string; about?: string };
 
-export type StateTeamLead = { id: string; task: string; status: "needs you" | "working" | "done" | "lost link"; lastActivity: number | null; openItems: number };
+/** `lastStopAt` is null before the first stop of the team lead. `turnRunning` is true while a turn of it runs, also one that a later steer started. */
+export type StateTeamLead = { id: string; task: string; status: "needs you" | "working" | "done" | "lost link"; lastActivity: number | null; openItems: number; lastStopAt: number | null; turnRunning: boolean };
 
 /** An open attention item, with the text, the reason, the number, and the time always set. A held board post has no `childId`. */
 export type StateAttention = Required<Omit<AttentionItem, "childId">> & Pick<AttentionItem, "childId">;
@@ -66,7 +67,7 @@ async function conversationMessages(host: OversightHost): Promise<StateMessage[]
 
 function teamLeadOf(lead: StartedTeamLead, openItems: number): StateTeamLead {
 	const status = openItems > 0 ? "needs you" : lead.newest?.reading.result?.status === "done" ? "done" : "working";
-	return { id: lead.childId, task: lead.task, status, lastActivity: lead.lastStopAt ?? lead.startedAt, openItems };
+	return { id: lead.childId, task: lead.task, status, lastActivity: lead.lastStopAt ?? lead.startedAt, openItems, lastStopAt: lead.lastStopAt ?? null, turnRunning: lead.turnRunning === true };
 }
 
 /** What the page shows: the orchestrator conversation, the team leads that the host started, the open attention items of the store, and the answer switch. Each text goes through `host.redact`. */

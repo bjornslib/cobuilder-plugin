@@ -87,8 +87,8 @@ export type OversightHostOptions = {
 	observe?(event: OversightEvent): void;
 };
 
-/** A team lead that the host started: its task, its start time, the time of its newest stop, and its newest Reading. Times are ms since the epoch. */
-export type StartedTeamLead = { childId: string; task: string; startedAt: number; lastStopAt?: number; newest?: ChildReading };
+/** A team lead that the host started: its task, its start time, the time of its newest stop, its newest Reading, and whether a turn of it runs now. Times are ms since the epoch. */
+export type StartedTeamLead = { childId: string; task: string; startedAt: number; lastStopAt?: number; newest?: ChildReading; turnRunning?: true };
 
 export type OversightHost = {
 	harness: Harness;
@@ -261,7 +261,12 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		orchestratorId,
 		startTeamLead,
 		leadName: (childId: string) => memory.names.get(childId),
-		teamLeads: () => [...memory.started.values()].map((lead) => ({ ...lead, ...(memory.newest.has(lead.childId) ? { newest: memory.newest.get(lead.childId) } : {}) })),
+		teamLeads: () =>
+			[...memory.started.values()].map((lead): StartedTeamLead => ({
+				...lead,
+				...(memory.newest.has(lead.childId) ? { newest: memory.newest.get(lead.childId) } : {}),
+				...(route.turnRunning?.(lead.childId) === true ? { turnRunning: true } : {}),
+			})),
 		steering: { state: memory.state, route: waiting, ports, now, session: codingHarness.session },
 		restartIfStopped,
 		boardPress,
