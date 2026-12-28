@@ -21,6 +21,11 @@ export async function blockerRaiser(harness: Harness, threadId: string): Promise
 	return (await harness.snapshot(BlockerThreads, BACKGROUND_CONTEXT))?.raisers[threadId];
 }
 
+/** The same as `blockerRaiser`, read in a commit. */
+export async function raiserIn(tx: Transaction, threadId: string): Promise<string | undefined> {
+	return (await tx.doc(BlockerThreads)).raisers[threadId];
+}
+
 /**
  * Keep the raiser in the commit of a post of a team lead, when its call in flight raises a blocker. The calls of one team lead
  * run one at a time, so the post is the one of that call.

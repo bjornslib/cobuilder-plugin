@@ -2,12 +2,13 @@
 //   lead          team-lead-7 makes one post that names team-lead-8
 //   orchestrator  the orchestrator makes that post by `board_post`; the steer goes out before the call has its result,
 //                 so the next host runs the call again
+//   blocker       team-lead-7 raises a blocker, and the orchestrator replies in it by `board_post` and names nobody
 // It prints each steer. Exit code 3: no steer was sent.
 import { writeSync } from "node:fs";
 import { LEADS, startSteerHost } from "./steer_scene.ts";
 import { testClock } from "./wake_host.ts";
 
-const [storeFile, poster] = process.argv.slice(2) as [string, "lead" | "orchestrator"];
+const [storeFile, poster] = process.argv.slice(2) as [string, "lead" | "orchestrator" | "blocker"];
 const clock = testClock();
 const host = await startSteerHost(
 	storeFile,
@@ -22,7 +23,11 @@ const host = await startSteerHost(
 );
 const post = { text: "survives the kill", agents_to_notify: [host.addresses[LEADS[1]]!] };
 if (poster === "lead") await host.call(LEADS[0], { action: "post", new_channel_name: "findings", ...post });
-else {
+else if (poster === "blocker") {
+	await host.call(LEADS[0], { action: "raise_blocker", problem: "seed", tried: "nothing", need: "an answer" });
+	const [seed] = await host.posts();
+	await host.orchestratorPost({ action: "reply", thread_id: seed!.threadId, text: post.text });
+} else {
 	await host.call(LEADS[0], { action: "post", new_channel_name: "findings", text: "seed" });
 	await host.orchestratorPost({ action: "post", channel_name: "findings", ...post });
 }
