@@ -1,4 +1,3 @@
-import { DatabaseSync } from "node:sqlite";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { Message } from "@earendil-works/pi-ai";
 import type { ConversationId } from "@earendil-works/pi-durable";
@@ -6,7 +5,7 @@ import { ATTENTION_ITEM_KIND, type AttentionItem } from "../attention_notificati
 import { AUTHORIZATION_RECORD_KIND, type AuthorizationRecord } from "../steer_delivery/authorization_record.ts";
 import { inputMessage } from "../engineer_channels/web_page_state.ts";
 import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
-import { documentValue } from "../waiting_work_report/waiting_work_report.ts";
+import { liveValues } from "../waiting_work_report/waiting_work_report.ts";
 
 /** One entry of a conversation. `n` counts from 1 in the order of the entries, and `time` is ms since the epoch. */
 export type ConversationEntry = { n: number; kind: string; role?: string; tool?: string; text: string; time: number };
@@ -17,33 +16,11 @@ export type ConversationSummary = { id: string; kind: "orchestrator" | "team-lea
 /** An entry before it has a number. `childId` names the team lead that the entry is about, when it is about one. */
 type Raw = Omit<ConversationEntry, "n"> & { childId?: string };
 
-const BUSY_TIMEOUT_MS = 5_000;
 const STEER_TOOL = "steer_team_lead";
 const ORCHESTRATOR_TITLE = "Orchestrator";
 
 const textOf = (content: Message["content"]): string =>
 	typeof content === "string" ? content : content.map((block) => (block.type === "text" ? block.text : "")).join("");
-
-/** The live documents of the kinds, with their current values, read in one read-only transaction that never writes the store. */
-function liveValues(storeFile: string, kinds: string[]): Map<string, unknown[]> {
-	const db = new DatabaseSync(storeFile, { readOnly: true });
-	try {
-		db.exec(`PRAGMA busy_timeout = ${BUSY_TIMEOUT_MS}`);
-		db.exec("BEGIN");
-		try {
-			return new Map(
-				kinds.map((kind) => {
-					const documents = db.prepare("SELECT id FROM documents WHERE retired_at IS NULL AND kind = ? ORDER BY id").all(kind) as { id: number }[];
-					return [kind, documents.map(({ id }) => documentValue(db, id))];
-				}),
-			);
-		} finally {
-			db.exec("COMMIT");
-		}
-	} finally {
-		db.close();
-	}
-}
 
 /** The entries of the Durable messages of the orchestrator, in the order of the conversation. */
 async function messageEntries(host: OversightHost): Promise<Raw[]> {

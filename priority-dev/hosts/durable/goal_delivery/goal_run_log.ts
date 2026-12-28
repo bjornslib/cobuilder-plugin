@@ -1,6 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
-import { PRESS_RULE_ID } from "../engineer_channels/engineer_press.ts";
-import { AUTHORIZATION_RECORD_KIND, type AuthorizationRecord } from "../steer_delivery/authorization_record.ts";
+import { AUTHORIZATION_RECORD_KIND, type AuthorizationRecord, PRESS_RULE_ID } from "../steer_delivery/authorization_record.ts";
 import { documentValue } from "../waiting_work_report/waiting_work_report.ts";
 import { TEAM_LEAD_START_KIND } from "./start_team_lead_tool.ts";
 

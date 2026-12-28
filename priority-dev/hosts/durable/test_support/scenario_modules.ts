@@ -38,8 +38,11 @@ export const runView = (o: Partial<RunView> = {}): RunView => ({ conversations: 
 export const FAKE_TOKEN = "scenario-token-4f2a9c";
 
 export type FakeConversation = { id: string; kind: "orchestrator" | "team-lead"; title: string; entries: ConversationEntry[] };
+/** One post of a board thread, as `GET /api/board/thread/<id>` shows it. */
+export type FakePost = { author: { address: string; kind: "orchestrator" | "team-lead"; name: string }; text: string };
+export type FakeThread = { id: string; channel: string; posts: FakePost[] };
 /** The live state that the fake gateway serves. A test changes it on the scripted clock. */
-export type FakeRun = { conversations: FakeConversation[]; attention: object[] };
+export type FakeRun = { conversations: FakeConversation[]; attention: object[]; threads?: FakeThread[] };
 export type Posted = { auth: string | undefined; body: { text: string; requestId: string } };
 export type FakeGateway = { url: string; posted: Posted[]; close(): Promise<void> };
 
@@ -47,6 +50,14 @@ async function readBody(req: IncomingMessage): Promise<string> {
 	const chunks: Buffer[] = [];
 	for await (const chunk of req) chunks.push(chunk as Buffer);
 	return Buffer.concat(chunks).toString();
+}
+
+function routeBoard(threads: FakeThread[], path: string, send: (status: number, value: unknown) => void): void {
+	if (path === "/api/board") {
+		return send(200, { threads: threads.map(({ id, channel, posts }) => ({ id, channel, author: posts[0]!.author, replies: posts.length - 1 })) });
+	}
+	const thread = threads.find((one) => path === `/api/board/thread/${one.id}`);
+	return thread === undefined ? send(404, { error: "not found" }) : send(200, thread);
 }
 
 function routeFake(run: FakeRun, posted: Posted[], req: IncomingMessage, res: ServerResponse, body: string): void {
@@ -66,14 +77,15 @@ function routeFake(run: FakeRun, posted: Posted[], req: IncomingMessage, res: Se
 	if (path === "/api/conversations") {
 		return send(200, run.conversations.map(({ entries, ...summary }) => ({ ...summary, entries: entries.length })));
 	}
+	if (path === "/api/board" || path.startsWith("/api/board/thread/")) return routeBoard(run.threads ?? [], path, send);
 	const found = run.conversations.find((conversation) => path === `/api/conversation/${conversation.id}`);
 	if (found === undefined) return send(404, { error: "not found" });
 	return send(200, { entries: found.entries });
 }
 
 /**
- * A fake gateway on loopback: the routes of web_gateway.ts that the runner reads (`/api/state`, `/api/conversations`, `/api/conversation/<id>`) and
- * `POST /api/answer`. Every call needs `Authorization: Bearer FAKE_TOKEN`. `posted` lists each answer that the gateway took.
+ * A fake gateway on loopback: the routes of web_gateway.ts that the runner reads (`/api/state`, `/api/conversations`, `/api/conversation/<id>`,
+ * `/api/board`, `/api/board/thread/<id>`) and `POST /api/answer`. Every call needs `Authorization: Bearer FAKE_TOKEN`. `posted` lists each answer that the gateway took.
  */
 export async function fakeGateway(run: FakeRun): Promise<FakeGateway> {
 	const posted: Posted[] = [];
@@ -104,6 +116,8 @@ export type ScriptedOptions = {
 	files?: Record<string, string>;
 	vault?: Record<string, string>;
 	commandCode?: number;
+	/** The team lead id by blocker thread id, as the store of the run records it. */
+	raisers?: Record<string, string>;
 	costs?: number[];
 	onTick?: (at: number) => void;
 };
@@ -141,6 +155,9 @@ export function scriptedPorts(o: ScriptedOptions = {}): Scripted {
 					calls.stops += 1;
 				},
 			};
+		},
+		async blockerRaisers() {
+			return o.raisers ?? {};
 		},
 		async jobDirs() {
 			return o.jobs ?? [];

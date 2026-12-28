@@ -2,6 +2,7 @@ import { type AttentionItem, closeAttention, findAttention } from "../attention_
 import { type BoardSteer, sendLeadSteer } from "../board_wake/lead_steers/send_lead_steer.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
 import { pressHeldPost } from "../orchestrator_board/press_held_post.ts";
+import { PRESS_RULE_ID } from "../steer_delivery/authorization_record.ts";
 import { type SteerDeps, steerTeamLead } from "../steer_delivery/steer_team_lead_tool.ts";
 import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
 import { closeHeldSteer, findHeldSteer } from "../waiting_lead/held_steer.ts";
@@ -9,8 +10,7 @@ import { closeHeldSteer, findHeldSteer } from "../waiting_lead/held_steer.ts";
 export type PressDecision = "allow" | "deny";
 export type PressOutcome = "sent" | "duplicate" | "stale" | "denied" | "unknown" | "error";
 
-/** The rule id of the authorization record of a steer that the engineer allowed. */
-export const PRESS_RULE_ID = "engineer-press";
+export { PRESS_RULE_ID };
 
 /** The steer items that a press works on now, so a second press of one does nothing, whatever it decides. A held board post has its own claim. */
 const pressing = new Set<string>();

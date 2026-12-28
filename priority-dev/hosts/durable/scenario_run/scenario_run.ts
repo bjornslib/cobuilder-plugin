@@ -1,13 +1,15 @@
 // Run one scenario: start a throwaway host, post the goal, poll it until the run is done or stopped, run the checks, then stop the host and remove the run.
 // The run is done when enough team leads exist, the entries hold still for idleSeconds, and no attention item is open. It stops at the cost cap or the time limit.
-// Every path ends in the cleanup, and no vault value reaches the result.
+// Every path ends in the cleanup, and no vault value reaches the result. `{{fact}}` in the goal and the checks is a value that each run makes anew.
 
+import { randomBytes } from "node:crypto";
 import { mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ConversationEntry, ConversationSummary } from "../conversation_view/conversation_entries.ts";
 import { recordingOf } from "../scenario_replay/scenario_recording.ts";
 import { type FakeTelegram, SCENARIO_USER, startFakeTelegram } from "../scenario_telegram/fake_telegram.ts";
+import type { Blocker } from "./scenario_blocker_check.ts";
 import { runChecks, type RunView } from "./scenario_checks.ts";
 import type { RunPorts, StartedHost, TelegramHost } from "./scenario_ports.ts";
 import type { Scenario, ScenarioResult, StopReason } from "./scenario_types.ts";
@@ -20,6 +22,7 @@ const REQUEST_MS = 30_000;
 const MINUTE_MS = 60_000;
 const DEFAULT_IDLE_SECONDS = 60;
 const DEFAULT_MIN_TEAM_LEADS = 1;
+const FACT = "{{fact}}";
 
 /** The cost of the run so far, read at each poll and kept for a result that fails before the end. */
 type Meter = { costUsd: number };
@@ -44,10 +47,25 @@ async function entriesOf(host: StartedHost, id: string): Promise<ConversationEnt
 	return body.entries as ConversationEntry[];
 }
 
-async function attentionOf(host: StartedHost): Promise<{ text?: string }[]> {
+async function attentionOf(host: StartedHost): Promise<RunView["state"]["attention"]> {
 	const body = await gatewayJson(host, "api/state");
 	if (!isRecord(body) || !Array.isArray(body.attention)) throw new Error("the host gave no attention list");
-	return body.attention as { text?: string }[];
+	return body.attention as RunView["state"]["attention"];
+}
+
+/** The threads of the channel `blockers` that the store names a raiser for, with their posts. A plain post there has none. */
+async function blockersOf(host: StartedHost, ports: RunPorts, storeFile: string): Promise<Blocker[]> {
+	const raisers = await ports.blockerRaisers(storeFile);
+	const body = await gatewayJson(host, "api/board");
+	if (!isRecord(body) || !Array.isArray(body.threads)) throw new Error("the host gave no board");
+	const raised = (body.threads as { id: string; channel: string }[]).filter((thread) => thread.channel === "blockers" && Object.hasOwn(raisers, thread.id));
+	return Promise.all(
+		raised.map(async ({ id }) => {
+			const thread = await gatewayJson(host, `api/board/thread/${encodeURIComponent(id)}`);
+			if (!isRecord(thread) || !Array.isArray(thread.posts)) throw new Error(`the host gave no posts for thread ${id}`);
+			return { childId: raisers[id] as string, posts: thread.posts as Blocker["posts"] };
+		}),
+	);
 }
 
 /** The goal, then one `secret:NAME` line for each secret of the scenario. */
@@ -100,16 +118,16 @@ async function pollUntilStop(s: Scenario, host: StartedHost, ports: RunPorts, be
 /** The conversations with their entries, the attention items, and the Telegram messages, as the checks see them. */
 async function readView(host: StartedHost, ports: RunPorts, telegram: RunView["telegram"]): Promise<RunView> {
 	const conversations = await Promise.all(
-		(await summariesOf(host)).map(async (summary) => ({ id: summary.id, kind: summary.kind, entries: await entriesOf(host, summary.id) })),
+		(await summariesOf(host)).map(async (summary) => ({ id: summary.id, kind: summary.kind, title: summary.title, entries: await entriesOf(host, summary.id) })),
 	);
 	return { conversations, state: { attention: await attentionOf(host) }, jobDirs: await ports.jobDirs(), telegram };
 }
 
-/** Replace each secret value in every string of `value`. */
-function redactDeep<T>(value: T, secrets: string[]): T {
-	if (typeof value === "string") return secrets.reduce((text, secret) => text.replaceAll(secret, "[redacted]"), value) as T;
-	if (Array.isArray(value)) return value.map((item) => redactDeep(item, secrets)) as T;
-	if (isRecord(value)) return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, redactDeep(item, secrets)])) as T;
+/** Replace each of `targets` with `by` in every string of `value`. */
+function replaceDeep<T>(value: T, targets: string[], by: string): T {
+	if (typeof value === "string") return targets.reduce((text, target) => text.replaceAll(target, by), value) as T;
+	if (Array.isArray(value)) return value.map((item) => replaceDeep(item, targets, by)) as T;
+	if (isRecord(value)) return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, replaceDeep(item, targets, by)])) as T;
 	return value;
 }
 
@@ -117,7 +135,7 @@ function redactDeep<T>(value: T, secrets: string[]): T {
 async function redacted(s: Scenario, ports: RunPorts, result: ScenarioResult): Promise<ScenarioResult> {
 	const names = new Set([...(s.secrets ?? []), ...s.expect.flatMap((check) => ("noValue" in check ? [check.noValue] : []))]);
 	const values = (await Promise.all([...names].map((name) => ports.vaultValue(name)))).filter((value) => value !== "");
-	return redactDeep(result, values);
+	return replaceDeep(result, values, "[redacted]");
 }
 
 /** Why a run that did not end as done was still waiting: the team lead conversations, and the first open attention item. */
@@ -130,7 +148,8 @@ function waitingNote(view: RunView): string {
 }
 
 /** Run `s` on a host of its own, and give the result. The host and the fake stop, and the run is removed, on every path. */
-export async function runScenario(s: Scenario, o: RunScenarioOptions): Promise<ScenarioResult> {
+export async function runScenario(scenario: Scenario, o: RunScenarioOptions): Promise<ScenarioResult> {
+	const s = replaceDeep(scenario, [FACT], randomBytes(6).toString("hex"));
 	const { ports } = o;
 	const begin = ports.now();
 	const storeFile = join(await mkdtemp(join(tmpdir(), "scenario-store-")), "store.json");
@@ -144,6 +163,7 @@ export async function runScenario(s: Scenario, o: RunScenarioOptions): Promise<S
 		const stopped = await pollUntilStop(s, host, ports, begin, meter);
 		const minutes = (ports.now() - begin) / MINUTE_MS;
 		const view = await readView(host, ports, fake?.sent() ?? []);
+		if (s.expect.some((check) => "blockerAnswered" in check)) view.blockers = await blockersOf(host, ports, storeFile);
 		const checks = await runChecks(s.expect, view, ports);
 		const waiting = stopped === "done" ? [] : [{ error: waitingNote(view) }];
 		return await redacted(s, ports, { name: s.name, passed: stopped === "done" && checks.every((check) => check.ok), checks, costUsd: meter.costUsd, minutes, stopped, recording: recordingOf(s, view), ...waiting[0] });

@@ -7,9 +7,11 @@ import type { BoardArgs } from "./team_lead_board_contract.ts";
 
 export const BLOCKER_ACTION = "raise_blocker";
 
+export const BLOCKER_THREADS_KIND = "priority.blocker_threads";
+
 /** The team lead id by the id of the blocker thread that it raised. */
 const BlockerThreads = defineDoc<{ raisers: Record<string, string> }>({
-	kind: "priority.blocker_threads",
+	kind: BLOCKER_THREADS_KIND,
 	version: 1,
 	scope: "session",
 	initial: () => ({ raisers: {} }),
