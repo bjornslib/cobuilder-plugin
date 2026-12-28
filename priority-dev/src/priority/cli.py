@@ -6,7 +6,6 @@ import json
 import logging
 import os
 import sys
-import time
 from pathlib import Path
 
 from priority.brief import StopBrief, build_brief
@@ -18,10 +17,6 @@ from priority.transcripts import read_transcript
 
 PREDICTION_FIELDS = ("status", "needs_human", "priority", "steps", "abstain")
 
-
-DIGEST_ATTEMPTS = 3  # the most runs of the Digest call for one stop
-RETRY_REASONS = ("invalid_output", "model_error")
-RETRY_PAUSE_SECONDS = 2  # the pause before the second attempt, doubled before the third, so a rate limit can clear
 
 DIGEST_LABELS = {"previous": "PREVIOUS RUN", "current": "CURRENT RUN"}
 
@@ -68,18 +63,14 @@ def interpret(transcript: Path, stop: int | None, log_dir: Path | None, program:
 def digest(transcript: Path, stop: int | None, log_dir: Path | None) -> int:
     """Build the brief with the digest model as the shrink model, digest it, and print one JSON object."""
     from priority import interpreter  # a lazy import: only this command needs dspy and the key
+    from priority.reading.read_session import digest_with_retry
 
     lm = interpreter.digest_lm()
     found = read_transcript(transcript)
     brief = build_brief(found, stop=stop, shrink_lm=lm, log_dir=log_dir,
                         previous=load_digest(log_dir, found.session_id))
     if isinstance(brief, StopBrief):
-        for attempt in range(DIGEST_ATTEMPTS):
-            if attempt:
-                time.sleep(RETRY_PAUSE_SECONDS * 2 ** (attempt - 1))
-            result = interpreter.DigestRun(lm, log_dir=log_dir)(brief)
-            if getattr(result, "reason", None) not in RETRY_REASONS:
-                break
+        result = digest_with_retry(lm, brief, log_dir)
         if log_dir is not None and isinstance(result, interpreter.RunDigest):
             save_digest(log_dir, found.session_id, result)
     else:

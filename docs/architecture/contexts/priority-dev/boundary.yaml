@@ -24,6 +24,7 @@ public_interface:
   - "priority.optimiser.compile_program (optimiser run; imported lazily by cli.py)"
   - "priority.replay.options, priority.replay.replay_folder"
   - "priority.reading.read_session.read_session (one Reading for one session file; imported by cli.py)"
+  - "priority.reading.read_session.digest_with_retry (the Digest call with its retries; imported lazily by cli.py)"
   - "priority.transcripts.read_transcript, priority.transcripts.host_transcript_dialect (the session-file dialects: claude-code, pi, omp)"
   - "priority.evaluation.check, priority.evaluation.score_split, priority.evaluation.judge.agreement_bar"
   - "team_lead_extension/priority-board.ts (default export priorityBoard: the Pi tool `board`, one `editor` dialog titled priority-board for each call; the tool is registered only in mode rpc; there an Agent call whose input or agent type file sets inherit_context is blocked and a leading @type prompt is defused; in a sub agent the inherited parent conversation is removed from its prompt)"
@@ -151,7 +152,7 @@ modules:
   - id: read-session
     path: priority-dev/src/priority/reading
     members: [read_session.py, program_scores.py]
-    public_interface: ["priority.reading.read_session.read_session", "priority.reading.read_session.ReadInputError"]
+    public_interface: ["priority.reading.read_session.read_session", "priority.reading.read_session.ReadInputError", "priority.reading.read_session.digest_with_retry"]
     allowed_inbound: [cli]
     allowed_outbound: [brief, interpreter, digest-store, transcripts]
     rule: "One Reading for one session file: parses the file once, runs the digest, then the interpretation, and returns the fields that `priority read` prints. program_scores.py answers score_holds for a program hash and a dialect. A bad session file, program, or question file raises ReadInputError before any model call."
