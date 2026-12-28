@@ -15,6 +15,8 @@ export type LeadSignal =
 	| { kind: "board_call"; callId: string; args: BoardArgs | undefined };
 
 export type SessionReader = {
+	/** The id that the header of the session file names. */
+	sessionId(text: string): string | undefined;
 	newestLeafId(text: string): string | undefined;
 	lastResponse(text: string): string;
 	/** undefined: the text has no entry `afterLeafId`. */

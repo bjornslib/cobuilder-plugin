@@ -28,14 +28,14 @@ const REF: TranscriptRef = { route: "R2a", machine: "lightning", sessionFile: SE
 const CHILD_ID = "team-lead-7";
 
 describe("readStop, one stop of a team lead on route R2a", () => {
-	it("runs `priority read` on the session file through the process port, once", async () => {
+	it("runs `priority read` on the session file through the process port, once, with no time limit", async () => {
 		const readStop = await loadReadStop();
 		const { port, calls } = fakeProcessPort({ [SESSION_FILE]: SESSION_TEXT });
 		await readStop(port, REF, CHILD_ID, piSession);
 		const reads = calls.filter((call) => call.argv.includes("priority") && call.argv.includes("read"));
 		expect(reads).toHaveLength(1);
 		expect(reads[0]?.argv).toContain(SESSION_FILE);
-		expect(reads[0]?.timeoutMs).toBeGreaterThan(0);
+		expect(reads[0]?.timeoutMs).toBeUndefined();
 	});
 
 	it("gives a child.reading with the ids of the team lead, the session, and the leaf that `priority read` named", async () => {

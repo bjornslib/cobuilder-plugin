@@ -12,8 +12,10 @@ type SessionEntry = { id: string; role: string; text: string };
 export function scriptedSession(
   cwd: string,
   entries: { id: string; role: string; text: string }[],
+  sessionId?: string,
 ): string {
-  const lines = [`H|${cwd}`, ...entries.map((e) => `E|${e.id}|${e.role}|${JSON.stringify(e.text)}`)];
+  const header = sessionId === undefined ? [] : [`S|${sessionId}`];
+  const lines = [`H|${cwd}`, ...header, ...entries.map((e) => `E|${e.id}|${e.role}|${JSON.stringify(e.text)}`)];
   return `${lines.join("\n")}\n`;
 }
 
@@ -32,7 +34,13 @@ function parseEntries(text: string): SessionEntry[] {
   return entries;
 }
 
-const session: SessionReader = {
+const session: SessionReader & { sessionId(text: string): string | undefined } = {
+  sessionId(text) {
+    return text
+      .split("\n")
+      .find((line) => line.startsWith("S|"))
+      ?.slice(2);
+  },
   newestLeafId(text) {
     const entries = parseEntries(text);
     return entries.length ? entries[entries.length - 1].id : undefined;

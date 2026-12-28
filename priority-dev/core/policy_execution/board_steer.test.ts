@@ -6,7 +6,7 @@ import { describe, expect, test } from 'vitest'
 import { CHILD, holdingReading, NEWEST_HASH, stateOf, steer, type Reading, type State } from '../test_support/policy_scenes'
 import { evaluate, type Action } from './evaluate'
 import { parsePolicyFile, type FileRule } from './policy_file'
-import { policyFromFile, PRIORITY_POLICY, type Policy } from './priority_policy'
+import { leadWaitsForEngineer, policyFromFile, PRIORITY_POLICY, type Policy } from './priority_policy'
 
 const RULE: FileRule = { id: 'board-steer', kinds: ['board-steer'], verdict: 'ALLOW' }
 const POLICY_TEXT = readFileSync(new URL('./priority-policy.json', import.meta.url), 'utf8')
@@ -17,6 +17,8 @@ const boardSteer = (childId: string = CHILD): Action => ({
   payload: { childId, threadId: 'thread-1', lastMessageId: 'message-1', text: 'Read board thread thread-1' },
   author: 'host',
 })
+
+const NO_JUDGEMENT = { status: null, needs_human: null, priority: null, steps: [], abstain: { reason: 'model_error', detail: '404 page not found' } }
 
 const decide = (state: State, policy: Policy = realPolicy(), act: Action = boardSteer()) => evaluate(act, state, policy)
 
@@ -42,6 +44,8 @@ describe('board-steer is ALLOW for a known team lead that does not wait', () => 
     ['a turn end with needs_human false', {}, {}],
     ['score_holds false, as the guards do not apply', { score_holds: false }, {}],
     ['an abstain with needs_human false', {}, { abstain: { reason: 'no_actionable_stop' } }],
+    ['a failed read', { state: 'failed', result: undefined }, {}],
+    ['an abstention with no judgement, as when the model of the reading fails', {}, NO_JUDGEMENT],
   ])('after %s', async (_name, patch, resultPatch) => {
     expect(decide(await leadState(patch, resultPatch))).toMatchObject({ verdict: 'ALLOW', rule_id: 'board-steer' })
   })
@@ -58,9 +62,13 @@ describe('board-steer is ASK for a team lead that waits on the engineer', () => 
     ['needs_human true', {}, { needs_human: true }],
     ['needs_human null', {}, { needs_human: null }],
     ['a question stop', { stop_kind: 'question' }, {}],
-    ['a failed read', { state: 'failed', result: undefined }, {}],
+    ['an abstention on a question stop', { stop_kind: 'question' }, NO_JUDGEMENT],
   ])('after %s', async (_name, patch, resultPatch) => {
     expect(decide(await leadState(patch, resultPatch))).toMatchObject({ verdict: 'ASK', rule_id: 'lead-waits-for-engineer' })
+  })
+
+  test('the sleep rule still counts an abstention with no judgement as a wait', async () => {
+    expect(leadWaitsForEngineer((await leadState({}, NO_JUDGEMENT)).newest)).toBe(true)
   })
 
   test('the rule leaves a reply of the orchestrator alone', async () => {

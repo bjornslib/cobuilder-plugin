@@ -38,20 +38,23 @@ export type LeadSteerDeps = {
 	ask(decision: GateDecision, steer: BoardSteer): Promise<void>;
 };
 
+/** The Reading that may hold a steer of a lead. One that is not there yet holds nothing. */
+const holdingReading = (lead: Awaited<ReturnType<typeof waitingLeadsIn>>[string] | undefined) => (lead === undefined || lead.reading ? null : lead.newest);
+
 type Taken = { send?: BoardSteer; ask?: { key: string; steer: BoardSteer; decision: GateDecision } };
 
 /**
- * Take the oldest pending steer whose lead has no read in progress, and answer what to do with it. A steer to send leaves
+ * Take the oldest pending steer, and answer what to do with it. A reading that is not there yet holds nothing. A steer to send leaves
  * the store before the send, so a kill cannot send it twice. A steer for the engineer stays until its item is open.
  * A steer that the gate denies, or that is over the hour cap, is dropped.
  */
 async function take(tx: Transaction, d: LeadSteerDeps, now: number): Promise<Taken | undefined> {
 	const box = await tx.doc(LeadSteers);
 	const waiting = await waitingLeadsIn(tx);
-	const key = Object.keys(box.pending).find((pending) => !waiting[box.pending[pending]!.childId]?.reading);
+	const key = Object.keys(box.pending)[0];
 	if (key === undefined) return undefined;
 	const steer = { ...box.pending[key]! };
-	const decision = isFixedLine(steer) ? boardSteerGate(steer, d.state(), waiting[steer.childId]?.newest ?? null, d.policy()) : undefined;
+	const decision = isFixedLine(steer) ? boardSteerGate(steer, d.state(), holdingReading(waiting[steer.childId]), d.policy()) : undefined;
 	if (decision?.verdict === "ASK") return { ask: { key, steer, decision } };
 	delete box.pending[key];
 	if (decision?.verdict !== "ALLOW") return {};
@@ -61,7 +64,7 @@ async function take(tx: Transaction, d: LeadSteerDeps, now: number): Promise<Tak
 	return { send: steer };
 }
 
-/** Sends the pending steers, one at a time. `posted` follows a commit that kept a steer or ended a read; `start` sends what an earlier host left. */
+/** Sends the pending steers, one at a time. `posted` follows a commit that kept a steer; `start` sends what an earlier host left. */
 export function leadSteers(d: LeadSteerDeps & { now(): number; setTimer(run: () => unknown, ms: number): unknown }) {
 	let harness: Harness | undefined;
 	let queue = Promise.resolve();

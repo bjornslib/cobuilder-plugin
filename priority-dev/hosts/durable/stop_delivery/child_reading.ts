@@ -16,7 +16,6 @@ export type ChildReading = {
 	transcriptRef: TranscriptRef;
 };
 
-const READ_TIMEOUT_MS = 180_000;
 const CAT_TIMEOUT_MS = 60_000;
 
 /** The JSON that `priority read` prints. The host needs these fields of it. */
@@ -48,7 +47,8 @@ function sessionFileOf(ref: TranscriptRef): string {
 }
 
 async function priorityRead(ports: ProcessPort, file: string): Promise<Printed> {
-	const run = await ports.run(["priority", "read", file], { cwd: ".", timeoutMs: READ_TIMEOUT_MS });
+	// No time limit: a reading of a long run takes as long as it takes, and no stop waits for it.
+	const run = await ports.run(["priority", "read", file], { cwd: "." });
 	if (run.exitCode !== 0) throw failure("priority read", run);
 	let printed: Printed;
 	try {
@@ -61,7 +61,7 @@ async function priorityRead(ports: ProcessPort, file: string): Promise<Printed> 
 }
 
 /** The text of a session file. */
-async function sessionText(ports: ProcessPort, file: string): Promise<string> {
+export async function sessionText(ports: ProcessPort, file: string): Promise<string> {
 	const run = await ports.run(["cat", file], { cwd: ".", timeoutMs: CAT_TIMEOUT_MS });
 	if (run.exitCode !== 0) throw failure("cat", run);
 	return run.stdout;
@@ -74,14 +74,23 @@ export async function newestLeafId(ports: ProcessPort, file: string, session: Se
 	return id;
 }
 
+/** Why a Reading holds no judgement, when `priority read` abstained. It then exits 0, as when its model call fails. */
+export function noJudgement({ result }: Reading): string | undefined {
+	const abstain = result?.abstain;
+	return abstain ? `priority read gave no judgement: ${[abstain.reason, abstain.detail].filter(Boolean).join(": ")}` : undefined;
+}
+
 const hashOf = (value: unknown) => createHash("sha256").update(JSON.stringify(value)).digest("hex");
 
-/** Read one stop of a team lead on route R2a: run `priority read` on its session file, and take the last response from the same file. */
-export async function readStop(ports: ProcessPort, ref: TranscriptRef, childId: string, session: SessionReader): Promise<ChildReading> {
+/**
+ * Read one stop of a team lead on route R2a: run `priority read` on its session file, and take the last response from the same file.
+ * `atStop` is the text of that file when the caller already reads it, so the last response is the one of the stop, however long the reading takes.
+ */
+export async function readStop(ports: ProcessPort, ref: TranscriptRef, childId: string, session: SessionReader, atStop?: Promise<string>): Promise<ChildReading> {
 	const file = sessionFileOf(ref);
 	const started = Date.now();
 	const printed = await priorityRead(ports, file);
-	const lastResponse = session.lastResponse(await sessionText(ports, file));
+	const lastResponse = session.lastResponse(await (atStop ?? sessionText(ports, file)));
 	const result = { status: printed.status, needs_human: printed.needs_human, priority: printed.priority, steps: printed.steps, abstain: printed.abstain };
 	const digest = printed.digest ? { digest: printed.digest } : printed.digest_abstain ? { digestAbstain: printed.digest_abstain } : {};
 	const reading: Reading = {

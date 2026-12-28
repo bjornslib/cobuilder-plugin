@@ -1186,8 +1186,18 @@ _Avoid_: child alone (a Durable subagent of any role). ADR-0054 keeps the compou
 
 <a id="child-reading"></a>
 **Child reading** (`priority-dev`):
-The `child.reading` input that the Durable host admits to the orchestrator for one team-lead stop. It holds the Reading, its hash, the full last response, and the transcript ref, inside one team-lead data block. Its request id is `child.reading:<sessionId>:<leafId>`, so one stop gives one input.
+The Reading of one team-lead stop for the orchestrator, with its hash, the full last response, and the transcript ref, inside one team-lead data block. The stop input `stop:<sessionId>:<leafId>` holds it or goes without a reading, and `child.reading:<sessionId>:<leafId>` is the request id of the later host record.
 _Avoid_: live reading (the reading that the reader pane shows), Agents report (the `[Agent result]` of a Durable child)
+
+<a id="late-reading"></a>
+**Late reading** (`priority-dev`):
+A reading of a stop that ended after the stop input went to the orchestrator. It follows as a host record, which holds the Reading or the reason that there is none.
+_Avoid_: second stop (it belongs to the stop that the orchestrator already has)
+
+<a id="read-state"></a>
+**Read state** (`priority-dev`):
+How the reading of the newest stop of a team lead stands: `reading`, `read`, or `not read` with the cause. The web page shows it, and a host restart turns `reading` into `not read`.
+_Avoid_: Reading (the result of one read, not its progress)
 
 <a id="team-lead-data-block"></a>
 **Team-lead data block** (`priority-dev`):
@@ -1530,6 +1540,11 @@ The Durable host with the team-lead tools: `startOversightHost` in `hosts/durabl
 One message that the Durable host admits to the orchestrator with a `requestId`. An idle orchestrator wakes on it, and a busy one takes it as a follow-up. Durable keeps only the first submission of a `requestId`.
 _Avoid_: prompt (a message that a person types into a coding host)
 
+<a id="host-record"></a>
+**Host record** (`priority-dev`):
+One write of the Durable host to the orchestrator conversation, with a `requestId`, that starts no turn. `noteHostRecord` in `conversation_host/host_input.ts` makes it, and a record with no text only takes the id.
+_Avoid_: host input (it wakes an idle orchestrator)
+
 <a id="engineer-channel"></a>
 **Engineer channel** (`priority-dev`):
 A way for the engineer to talk to the orchestrator through the Durable host, in `hosts/durable/engineer_channels/`. Each channel gives host inputs with its own request id prefix, such as `web:`. The web page is the first channel, and Telegram is the next.
@@ -1731,7 +1746,7 @@ _Avoid_: board notice, wake input (the orchestrator gets an input, a team lead g
 
 <a id="waiting-lead"></a>
 **Waiting lead** (`priority-dev`):
-A team lead whose newest Reading asks the engineer something, needs a person, failed, or is not finished. A lead steer to it needs the press of the engineer, and any steer that the route accepts ends the wait.
+A team lead whose newest Reading asks the engineer something, needs a person, is not finished, or failed. A lead steer to it needs the press of the engineer until the route accepts a steer, but a failed or running reading holds no lead steer.
 _Avoid_: blocked lead (blocked is a steer outcome)
 
 <a id="lead-name"></a>

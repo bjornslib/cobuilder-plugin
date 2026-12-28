@@ -23,7 +23,7 @@ Memory (before Gate 3, or Gate 2): absent
 
 ## Slices
 
-- [ ] Slice 1 — Each stop arrives at once   score: —   note: —
+- [x] Slice 1 — Each stop arrives at once   score: 1 on attempt 1   note: —
 - [ ] Slice 2 — The orchestrator reaches a lead by its name   score: —   note: —
 - [ ] Slice 3 — You read the whole exchange in one thread   score: —   note: —
 - [ ] Slice 4 — Ten thousand messages an hour all arrive   score: —   note: —

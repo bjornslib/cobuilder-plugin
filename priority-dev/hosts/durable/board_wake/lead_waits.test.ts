@@ -4,7 +4,7 @@ import { describe, expect, it, onTestFinished } from "vitest";
 import { pressItem } from "../engineer_channels/engineer_press.ts";
 import { webPageState } from "../engineer_channels/web_page_state.ts";
 import { LEADS, type Steer } from "./steer_scene.ts";
-import { NEEDS_HUMAN, NOT_WAITING, type Read, startWaitingHost, type WaitingSceneOptions } from "./waiting_scene.ts";
+import { NEEDS_HUMAN, NOT_WAITING, type Printed, type Read, startWaitingHost, type WaitingSceneOptions } from "./waiting_scene.ts";
 import { START, testClock, type TestClock } from "./wake_host.ts";
 import { saved, storeFile } from "./wake_scene.ts";
 
@@ -71,10 +71,32 @@ async function reply(h: Host, threadId: string, text: string): Promise<void> {
 
 const WAITING: [string, Read][] = [
 	["needs_human true", NEEDS_HUMAN],
-	["an abstain with needs_human null", { needs_human: null, stop_kind: "turn_end", abstain: { reason: "no_actionable_stop" } }],
+	["an abstention on a question stop", { needs_human: null, stop_kind: "question", abstain: { reason: "model_error" } }],
 	["a question stop with needs_human false", { needs_human: false, stop_kind: "question", abstain: null }],
-	["a failed read", "fail"],
 ];
+
+/** What `priority read` prints, with exit 0, when it gives no judgement: for example when its model call fails. */
+const abstention = (reason: string): Printed => {
+	const why = { reason, detail: "404 page not found" };
+	return { needs_human: null, stop_kind: "turn_end", status: null, priority: null, abstain: why, digest_abstain: why };
+};
+
+describe("a post that names a lead whose reading abstains", () => {
+	it.each(["model_error", "brief_too_large", "no_actionable_stop"])("sends the steer with no press after %s", { timeout: TIMEOUT }, async (reason) => {
+		const h = await open();
+		await h.stop(B, abstention(reason));
+		const thread = await post(h, "after the abstention");
+		await expectSteers(h, [line(thread)]);
+		expect(await items(h)).toEqual([]);
+	});
+
+	it.each(["model_error", "brief_too_large"])("shows the stop on the page as not read, with the cause %s", { timeout: TIMEOUT }, async (reason) => {
+		const h = await open();
+		await h.stop(B, abstention(reason));
+		const lead = (await webPageState(h.oversight, h.store)).teamLeads.find((found) => found.id === B);
+		expect(lead?.reading).toEqual({ state: "not read", cause: expect.stringContaining(reason) });
+	});
+});
 
 describe("a post that names a lead that waits on the engineer", () => {
 	it.each(WAITING)("sends no steer and opens an attention item after %s", { timeout: TIMEOUT }, async (_name, read) => {
@@ -88,25 +110,42 @@ describe("a post that names a lead that waits on the engineer", () => {
 		await expectHeld(h, [thread], [], "an hour later");
 	});
 
-	it("holds the steer while the read is in progress, and asks when the Reading says the lead waits", { timeout: TIMEOUT }, async () => {
+	it.each(["fail", "no-json"] as const)("sends the steer with no press after a read that ends as %s", { timeout: TIMEOUT }, async (read) => {
 		const h = await open();
-		const stopped = h.stop(B, "hang");
-		const thread = await post(h, "during the read");
-		await expectHeld(h, [], [], "during the read");
-		await h.release(B, NEEDS_HUMAN);
-		await stopped;
-		await expectHeld(h, [thread], [], "after the read");
+		await h.stop(B, read);
+		const thread = await post(h, "after the failed read");
+		await expectSteers(h, [line(thread)]);
+		expect(await items(h)).toEqual([]);
 	});
 
-	it("holds the steer while the read is in progress, and sends it with no press when the lead does not wait", { timeout: TIMEOUT }, async () => {
+	it.each([
+		["waits", NEEDS_HUMAN],
+		["does not wait", NOT_WAITING],
+	] as const)("sends the steer at once while the read is in progress, and opens no item when the Reading says the lead %s", { timeout: TIMEOUT }, async (_name, printed) => {
 		const h = await open();
 		const stopped = h.stop(B, "hang");
 		const thread = await post(h, "during the read");
-		await expectSteers(h, [], "during the read");
-		await h.release(B, NOT_WAITING);
+		await expectSteers(h, [line(thread)], "during the read");
+		expect(await items(h)).toEqual([]);
+		await h.release(B, printed);
 		await stopped;
 		await expectSteers(h, [line(thread)], "after the read");
 		expect(await items(h)).toEqual([]);
+	});
+});
+
+describe("a new stop of a lead whose earlier Reading says it waits", () => {
+	it("holds no board steer while its reading runs: the steer goes with no press, and the earlier item stays open", { timeout: TIMEOUT }, async () => {
+		const h = await open();
+		await h.stop(B, NEEDS_HUMAN);
+		const first = await post(h, "while it waits");
+		const [held] = await expectHeld(h, [first]);
+		const stopped = h.stop(B, "hang");
+		const second = await post(h, "during the read of the new stop");
+		await expectSteers(h, [line(second)], "during the read");
+		expect((await items(h)).map((item) => item.actionHash)).toEqual([held?.actionHash]);
+		await h.release(B, NEEDS_HUMAN);
+		await stopped;
 	});
 });
 
@@ -233,8 +272,8 @@ describe("a lead that does not wait", () => {
 	});
 });
 
-/** Run the killable host to its SIGKILL, and check that it sent no steer. */
-async function killedHost(store: string, mode: "read" | "reading"): Promise<void> {
+/** Run the killable host to its SIGKILL, and give what it printed: each steer that it sent. */
+async function killedHost(store: string, mode: "read" | "reading"): Promise<string> {
 	const resolveTs = `data:text/javascript,import{registerHooks}from"node:module";registerHooks({resolve(s,c,next){try{return next(s,c)}catch(e){if(s.startsWith("."))return next(s+".ts",c);throw e}}})`;
 	const child = spawn(process.execPath, ["--import", resolveTs, join(import.meta.dirname, "killable_waiting_host.ts"), store, mode], { stdio: ["ignore", "pipe", "pipe"], timeout: 60_000 });
 	let output = "";
@@ -242,26 +281,26 @@ async function killedHost(store: string, mode: "read" | "reading"): Promise<void
 	child.stderr.on("data", (chunk: Buffer) => (output += chunk));
 	const signal = await new Promise<NodeJS.Signals | null>((resolve) => child.once("close", (_code, ended) => resolve(ended)));
 	expect(output, "the host reached its kill").toContain("DYING");
-	expect(output, "the dead host sent no steer").not.toContain("STEER ");
 	expect(signal, output).toBe("SIGKILL");
+	return output;
 }
 
 describe("a waiting lead after a host kill", () => {
 	it("still waits: the next post asks the engineer", { timeout: TIMEOUT }, async () => {
 		const store = storeFile();
-		await killedHost(store, "read");
+		expect(await killedHost(store, "read"), "the dead host sent no steer").not.toContain("STEER ");
 		const next = await open(store, testClock(START + 60_000));
 		const thread = await post(next, "after the kill");
 		await expectHeld(next, [thread]);
 	});
 
-	it("whose Reading was not saved is read again or counts as failed, and the held steer asks too", { timeout: TIMEOUT }, async () => {
+	it("whose read was cut off holds nothing: its steer went during the read, goes once, and the next one needs no press", { timeout: TIMEOUT }, async () => {
 		const store = storeFile();
-		await killedHost(store, "reading");
+		expect(await killedHost(store, "reading"), "the steer of the dead host").toContain(`STEER {"childId":"${B}"`);
 		const next = await open(store, testClock(START + 60_000));
-		const held = (await saved(next, "held by the read")).threadId;
-		await expectHeld(next, [held], [], "of the held steer");
+		await expectSteers(next, [], "of the steer of the dead host");
 		const fresh = await post(next, "after the kill");
-		await expectHeld(next, [held, fresh], [], "of a new post");
+		await expectSteers(next, [line(fresh)], "of a new post");
+		expect(await items(next)).toEqual([]);
 	});
 });

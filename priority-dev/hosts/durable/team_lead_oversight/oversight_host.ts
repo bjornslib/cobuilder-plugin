@@ -11,7 +11,6 @@ import type { BoardSteer } from "../board_wake/lead_steers/send_lead_steer.ts";
 import { boardWake, type WakeOptions } from "../board_wake/board_wake.ts";
 import type { CodingHarnessAdapter } from "../coding_harness/coding_harness.ts";
 import { piHarness } from "../coding_harness/pi/pi_harness.ts";
-import { admitHostInput } from "../conversation_host/host_input.ts";
 import { modelRef, realModels } from "../conversation_host/orchestrator_model.ts";
 import { settleEarlierPresses } from "../orchestrator_board/press_held_post.ts";
 import { heldPostPressTask, type HeldPostPressTask } from "../orchestrator_board/press_task.ts";
@@ -24,19 +23,19 @@ import { leadAddresses } from "../team_lead_board/seat.ts";
 import { teamLeadBoard } from "../team_lead_board/team_lead_board.ts";
 import { steerGate, type GateDecision, type OrchestratorState } from "../steer_gate/steer_gate.ts";
 import type { SteerDeps } from "../steer_delivery/steer_team_lead_tool.ts";
-import { childReadingRequestId, readStop, type ChildReading } from "../stop_delivery/child_reading.ts";
-import { quoteTeamLeadData } from "../stop_delivery/team_lead_data_quote.ts";
+import type { ChildReading } from "../stop_delivery/child_reading.ts";
+import { deliverStops } from "../stop_delivery/deliver_stop.ts";
 import type { StartedProcess, TeamLeadRecord, TeamLeadRoute, TranscriptRef } from "../stop_delivery/team_lead_route.ts";
 import { checkLeadName, freeLeadName } from "../team_lead_registry/lead_names.ts";
 import { teamLeadRestarter } from "../team_lead_registry/restart_team_lead_tool.ts";
 import { adoptTeamLeads, saveTeamLeadRecord } from "../team_lead_registry/team_lead_records.ts";
 import { DEFAULT_MODELS } from "../model_settings/host_models.ts";
-import { redactModels, redactStrings, type Redactor } from "../secret_sharing/secret_redaction.ts";
+import { redactModels, type Redactor } from "../secret_sharing/secret_redaction.ts";
 import { checkTaskGrant, engineerGrant } from "../secret_sharing/engineer_grant.ts";
 import { learnSecrets, learnWholeVault, secretNames } from "../secret_sharing/secret_vault.ts";
 import type { LaunchOptions } from "../secret_sharing/team_lead_launch.ts";
 import { askEngineer } from "../waiting_lead/held_steer.ts";
-import { waitingState } from "../waiting_lead/waiting_state.ts";
+import { type ReadState, waitingState } from "../waiting_lead/waiting_state.ts";
 import { oversightTools } from "./oversight_tools.ts";
 import { refusedCallGuard } from "./refused_call_guard.ts";
 
@@ -88,8 +87,8 @@ export type OversightHostOptions = {
 	observe?(event: OversightEvent): void;
 };
 
-/** A team lead that the host started: its task, its start time, the time of its newest stop, its newest Reading, and whether a turn of it runs now. Times are ms since the epoch. */
-export type StartedTeamLead = { childId: string; task: string; startedAt: number; lastStopAt?: number; newest?: ChildReading; turnRunning?: true };
+/** A team lead that the host started: its task, its start time, the time of its newest stop, its newest Reading, how the reading of that stop stands, and whether a turn of it runs now. Times are ms since the epoch. */
+export type StartedTeamLead = { childId: string; task: string; startedAt: number; lastStopAt?: number; newest?: ChildReading; reading?: ReadState; turnRunning?: true };
 
 export type OversightHost = {
 	harness: Harness;
@@ -116,19 +115,19 @@ export type OversightHost = {
 };
 
 /** What the host knows about its team leads: where each session file sits, the newest ChildReading of each, and what each was started with. */
-export type Memory = { refs: Map<string, TranscriptRef>; newest: Map<string, ChildReading>; started: Map<string, StartedTeamLead>; names: Map<string, string>; state(): OrchestratorState };
+export type Memory = { refs: Map<string, TranscriptRef>; newest: Map<string, ChildReading>; reading: Map<string, ReadState>; started: Map<string, StartedTeamLead>; names: Map<string, string>; state(): OrchestratorState };
 
 function teamLeadMemory(): Memory {
 	const refs = new Map<string, TranscriptRef>();
 	const newest = new Map<string, ChildReading>();
 	const state = (): OrchestratorState => ({ teamLeads: [...refs.keys()], newestReadings: Object.fromEntries(newest) });
-	return { refs, newest, started: new Map(), names: new Map(), state };
+	return { refs, newest, reading: new Map(), started: new Map(), names: new Map(), state };
 }
 
 /**
  * Open the host of route R2a: one Durable harness on a SQLite store, with one orchestrator that has the tools `steer_team_lead` and `session_transcript`, a `board` tool that only reads, and `board_post`.
- * A stop of a team lead (the route calls the handler that the host gave to `route.onStop`) reads the session file, keeps the Reading as the newest of
- * its team lead, and admits one quoted child reading to the orchestrator.
+ * A stop of a team lead (the route calls the handler that the host gave to `route.onStop`) admits one quoted input with the last response to the
+ * orchestrator. The Reading follows, and becomes the newest of its team lead.
  */
 export async function startOversightHost(options: OversightHostOptions): Promise<OversightHost> {
 	const { route, ports } = options;
@@ -223,7 +222,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	const storage = await openNodeSqliteStorage(options.storeFile);
 	harness = await Harness.open(storage, { models: withSeatModel(options.secrets === undefined ? (options.models ?? realModels([model])) : redactModels(options.models ?? realModels([model]), redact)), registry }, BACKGROUND_CONTEXT);
 	board.bind(harness, storage);
-	await waiting.start(memory.newest);
+	await waiting.start(memory);
 	const agent = { extensions: [tools, boardExtension, refusedCallGuard], instructions: options.instructions ?? ORCHESTRATOR_INSTRUCTIONS };
 	const root = await harness.root(BACKGROUND_CONTEXT, { agent: { model, ...agent } });
 	// `root` sets the agent only when it makes the conversation, so a root of an older store gets the selection and the instructions here.
@@ -239,23 +238,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	route.onBoard?.(leadBoard);
 	const [opened, orchestratorId] = [harness, String(root.id)];
 
-	const admitted = new Set<string>();
-	route.onStop(async ({ childId }) => {
-		const ref = memory.refs.get(childId);
-		if (ref === undefined) throw new Error(`No transcript ref for team lead ${childId}`);
-		// The held steers of this lead are decided after its read, also a failed one.
-		const reading = await waiting.read(childId, () => readStop(ports, ref, childId, codingHarness.session)).finally(wake.leadRead);
-		memory.newest.set(childId, reading);
-		const lead = memory.started.get(childId);
-		if (lead !== undefined) lead.lastStopAt = now();
-		observe({ kind: "stop_read", reading });
-		const requestId = childReadingRequestId(reading);
-		await admitHostInput(opened, orchestratorId, quoteTeamLeadData(redactStrings(redact, reading)), requestId);
-		if (!admitted.has(requestId)) {
-			admitted.add(requestId);
-			observe({ kind: "reading_admitted", requestId });
-		}
-	});
+	route.onStop(deliverStops({ harness: opened, orchestratorId, ports, session: codingHarness.session, memory, waiting, now, redact, observe }));
 
 	const host = {
 		harness: opened,
@@ -267,6 +250,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 			[...memory.started.values()].map((lead): StartedTeamLead => ({
 				...lead,
 				...(memory.newest.has(lead.childId) ? { newest: memory.newest.get(lead.childId) } : {}),
+				...(memory.reading.has(lead.childId) ? { reading: memory.reading.get(lead.childId) } : {}),
 				...(route.turnRunning?.(lead.childId) === true ? { turnRunning: true } : {}),
 			})),
 		steering: { state: memory.state, route: waiting, ports, now, session: codingHarness.session },

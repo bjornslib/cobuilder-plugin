@@ -31,7 +31,7 @@ async function messageEntries(host: OversightHost): Promise<Raw[]> {
 		if (message.role === "user") {
 			const text = textOf(message.content);
 			const stop = inputMessage(text, 0);
-			return [{ kind: "input", role: "user", text, time: message.timestamp ?? 0, ...(stop.kind === "team-lead" && stop.about !== undefined ? { childId: stop.about } : {}) }];
+			return [{ kind: "input", role: "user", text, time: message.timestamp ?? 0, ...((stop.kind === "team-lead" || stop.kind === "reading") && stop.about !== undefined ? { childId: stop.about } : {}) }];
 		}
 		if (message.role === "toolResult") {
 			const childId = steerCalls.get(message.toolCallId);

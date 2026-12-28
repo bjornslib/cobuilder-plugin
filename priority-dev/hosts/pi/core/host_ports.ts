@@ -2,7 +2,8 @@
 // A host builds them from its engine, and the core never calls an engine itself.
 
 export type ProcessPort = {
-  run(argv: string[], o: { cwd: string; env?: Record<string, string>; timeoutMs: number }): Promise<{ exitCode: number; stdout: string; stderr: string }>
+  // With no `timeoutMs` the program runs until it ends.
+  run(argv: string[], o: { cwd: string; env?: Record<string, string>; timeoutMs?: number }): Promise<{ exitCode: number; stdout: string; stderr: string }>
 }
 
 export type StorePort = {

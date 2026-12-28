@@ -24,12 +24,19 @@ export function leadWaitsForEngineer(newest: State['newest']): boolean {
   return stop_kind === 'question' || readState === 'failed' || result?.needs_human !== false
 }
 
+// A reading that failed or abstained judged nothing, so only a question stop still holds a board steer. The sleep rule counts each wait.
+function holdsBoardSteer(newest: State['newest']): boolean {
+  if (newest === null || !leadWaitsForEngineer(newest)) return false
+  const { stop_kind, state: readState, result } = newest.reading
+  return stop_kind === 'question' || (readState !== 'failed' && !result?.abstain)
+}
+
 // The host wakes a team lead with a fixed line. The engineer keeps a lead that waits on him.
 const LEAD_WAITS_FOR_ENGINEER: Rule = {
   id: 'lead-waits-for-engineer',
   kinds: ['board-steer'],
   verdict: 'ASK',
-  when: (_action, state) => leadWaitsForEngineer(state.newest),
+  when: (_action, state) => holdsBoardSteer(state.newest),
 }
 
 /** The policy of the data of a policy file: the rules of the unpressed steer, the rule of the fixed steer, then the rules of the file. */

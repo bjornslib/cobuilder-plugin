@@ -24,7 +24,7 @@ export function enginePorts(pi: ExtensionAPI, cwd: () => string): EnginePorts {
       async run(argv, init) {
         const [command, ...args] = commandOf(argv, init.env)
         const done = await pi.exec(command as string, args, { cwd: init.cwd || cwd(), timeout: init.timeoutMs })
-        const stopped = done.killed ? `The command was stopped after ${init.timeoutMs / 1000} seconds.` : ''
+        const stopped = done.killed && init.timeoutMs !== undefined ? `The command was stopped after ${init.timeoutMs / 1000} seconds.` : ''
         return { exitCode: done.code, stdout: done.stdout, stderr: [done.stderr.trim(), stopped].filter(Boolean).join('\n') }
       },
     },

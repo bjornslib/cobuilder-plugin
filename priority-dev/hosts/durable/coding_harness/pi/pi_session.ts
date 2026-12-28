@@ -37,6 +37,10 @@ function lastResponseOf(entries: Entry[]): string {
 }
 
 export const piSession: SessionReader = {
+	sessionId(text) {
+		const header = entriesOf(text.split("\n", 1)[0] ?? "")[0];
+		return header?.type === "session" ? header.id : undefined;
+	},
 	newestLeafId(text) {
 		return entriesOf(text).reduceRight<string | undefined>(
 			(found, entry) => found ?? (entry.type !== "session" && typeof entry.id === "string" ? entry.id : undefined),

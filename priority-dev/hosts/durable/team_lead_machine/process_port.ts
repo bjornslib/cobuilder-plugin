@@ -8,7 +8,7 @@ export type Wrap = (argv: readonly string[]) => readonly string[];
 
 /**
  * A process port on the machine of `connection`. Each `run` starts one program through pi-env `openProcess` in `folder`
- * (the `cwd` of the call is not used) and ends it at `timeoutMs`. `wrap` gives the argv that really runs.
+ * (the `cwd` of the call is not used) and ends it at `timeoutMs`, when the call names one. `wrap` gives the argv that really runs.
  */
 export function machinePort(connection: Connection, folder: string, wrap: Wrap = (argv) => argv): ProcessPort {
 	return {
@@ -25,10 +25,11 @@ export function machinePort(connection: Connection, folder: string, wrap: Wrap =
 			});
 			child.closeStdin();
 			let timedOut = false;
-			const timer = setTimeout(() => {
+			const end = () => {
 				timedOut = true;
 				child.close();
-			}, options.timeoutMs);
+			};
+			const timer = options.timeoutMs === undefined ? undefined : setTimeout(end, options.timeoutMs);
 			try {
 				const exitCode = await child.exited.catch(() => (timedOut ? TIMED_OUT : 1));
 				return { exitCode, stdout: stdout + decoders.out.end(), stderr: timedOut ? `${stderr}timed out after ${options.timeoutMs} ms` : stderr + decoders.err.end() };

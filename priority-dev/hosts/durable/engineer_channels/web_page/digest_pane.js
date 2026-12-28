@@ -4,6 +4,13 @@ import { orderItems } from "./page_rules.js";
 
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 
+/** How the reading of the newest stop of a lead stands, as the end of its summary line. */
+const readingNote = (reading) => {
+	if (reading === undefined) return "";
+	if (reading.state === "not read") return ` · stop not read: ${reading.cause}`;
+	return reading.state === "read" ? " · stop read" : " · reading the stop";
+};
+
 /** An item with no team lead is a held board post. */
 const isBoardPost = (item) => item.childId === undefined;
 
@@ -142,7 +149,7 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 		render({ lead, items, visitedAt, openedAt }) {
 			title.textContent = lead === undefined ? "Since you last looked" : `${lead.id} — since you last looked`;
 			lastVisit.textContent = lead === undefined ? "" : visitedAt === null ? "first visit" : `last visit ${clock(visitedAt)}`;
-			span.textContent = lead === undefined ? "" : `${visitedAt === null ? "first visit" : clock(visitedAt)} → ${clock(openedAt)} · ${lead.task} · ${lead.status}`;
+			span.textContent = lead === undefined ? "" : `${visitedAt === null ? "first visit" : clock(visitedAt)} → ${clock(openedAt)} · ${lead.task} · ${lead.status}${readingNote(lead.reading)}`;
 			summary.textContent =
 				lead === undefined && items.length === 0
 					? "No team lead is running. You can still talk to the orchestrator below."

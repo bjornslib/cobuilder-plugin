@@ -93,21 +93,18 @@ describe("a held wake that was raised after the steer", () => {
 		await expectOpen(h, [], "after its own steer and stop");
 	});
 
-	it("stays when it waited for the read of the stop that closes the older item", { timeout: TIMEOUT }, async () => {
+	it("opens no new item for a post during the read of the stop that closes the older item", { timeout: TIMEOUT }, async () => {
 		const h = await openHeld();
 		await steerReaches(h, B);
 		const stop = await hangingStop(h);
 		await h.call(LEADS[0], { action: "post", new_channel_name: "findings", text: "during the read", agents_to_notify: [h.addresses[B]!] });
 		await settle(h);
-		const newItems = async () => (await h.items()).map((item) => item.actionHash).filter((hash) => hash !== h.hash);
-		expect(await newItems(), "the post waits for the read").toEqual([]);
+		for (let i = 0; i < 50 && h.steers.length < 2; i++) await pause(20);
+		expect(h.steers.map((steer) => steer.text), "the post does not wait for the read").toEqual([answerTo(B).text, expect.stringMatching(/^Read board thread \S+$/)]);
 		await h.release(B, NEEDS_HUMAN);
 		await stop.done;
 		await settle(h);
-		for (let i = 0; i < 50 && (await newItems()).length === 0; i++) await pause(20);
-		const [later] = await newItems();
-		expect(later, "the item of the post of the read").toBeDefined();
-		await expectStays(h, [later!], "after the read");
+		await expectStays(h, [], "after the read");
 		await expectHeldSteers(h, [], [h.hash]);
 	});
 

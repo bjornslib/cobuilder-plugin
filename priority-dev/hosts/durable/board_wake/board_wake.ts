@@ -83,8 +83,6 @@ export function boardWake(o: WakeOptions & LeadSteerDeps & { now(): number; reda
 	};
 
 	return {
-		/** A read of a lead ended, so its held steers can be decided. */
-		leadRead: steers.posted,
 		tool: (tool: ReturnType<typeof createBoard>["tool"]) => outboxTool(tool, { now: o.now, redact: o.redact, posted: later, namedLeads: steers.posted }),
 		async start(harness: Harness, orchestratorId: string): Promise<void> {
 			target = { harness, orchestratorId };

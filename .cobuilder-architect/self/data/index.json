@@ -1,14 +1,14 @@
 {
   "schema_version": "1.7",
-  "built_at": "2026-12-28T22:05:02Z",
+  "built_at": "2026-12-28T23:46:43Z",
   "sources": {
-    "git_head": "d2f412e8103ea6adf667d96f053de90c86953987",
+    "git_head": "9067f6c7ed9c0e109bf9ba6b7b3d0cc45605ca2c",
     "trees": {
       "docs/architecture/adr": "sha256:f9f045a3f5eb4c6cc2f4b7e41ac3ee7c56c1a6106dd2dfb8391ba38681dc71ce",
-      "docs/architecture/designs": "sha256:0c45ee40340ca1bd63e9987323673e6af1124962798fddd69df0768ff98f9cd0",
-      "docs/architecture/contexts": "sha256:35996233ac2f83ecbc22683b83bd3afc8603d21fb9a23ff7f650cb181ec8a523",
-      "docs/plans": "sha256:3db9c6881a7302d9e3727eac9421383fa91768e2ab60a4734af93d2ce372ed28",
-      ".cobuilder/rubrics": "sha256:ff8cd4fbad765568e765f5f389bf4050d0da7cf23c95db9cf5ed1f9e9ba79b89"
+      "docs/architecture/designs": "sha256:50d69e09b06ac450770145aa6904c0e93fde4cef5c7e84355d41c6dbf51019e0",
+      "docs/architecture/contexts": "sha256:5b6b00ee6fe66b30f184550957c7a7511177ebd1dd3221c1ec711c2220dbd4f9",
+      "docs/plans": "sha256:6c8d6d9748cf2d32da7c5b498e7108650ee887ffa8852a4c11d703dc60583248",
+      ".cobuilder/rubrics": "sha256:c4067e2cf8a6e21c7c3b7267b70789df9f1f15ebed9498e6095680157e4bc39e"
     }
   },
   "entities": {
@@ -3759,7 +3759,8 @@
           "allowed_outbound": [
             "answers",
             "hold",
-            "reader"
+            "reader",
+            "held_question"
           ],
           "rule": "Holds a main-loop AskUserQuestion call in the pane. Engine-bound ($.fs, $.ui, atoms)."
         }
@@ -3813,22 +3814,17 @@
           "public_interface": [
             "holdPaths",
             "waitArgv",
-            "typedOr",
-            "answeredCount",
-            "allAnswered",
-            "answerOf",
             "holdInChild",
-            "AskResult",
             "HoldPaths",
             "Outcome"
           ],
           "allowed_inbound": [
-            "ask",
-            "keys",
-            "question"
+            "ask"
           ],
-          "allowed_outbound": [],
-          "rule": "Leaf. PURE except holdInChild and drain, which use $.process.spawn and $.fs. The rest is plain functions over HeldQuestion."
+          "allowed_outbound": [
+            "held_question"
+          ],
+          "rule": "Leaf. PURE except holdInChild and drain, which use $.process.spawn and $.fs. The rest is plain functions. The held-answer rules are in the core (held_question)."
         }
       },
       {
@@ -3913,9 +3909,9 @@
           "allowed_outbound": [
             "act",
             "ask",
-            "hold",
             "reader",
-            "card_view"
+            "card_view",
+            "held_question"
           ],
           "rule": "The key row of the pane. Engine-bound (ui buttons)."
         }
@@ -3936,7 +3932,7 @@
           "allowed_outbound": [
             "ask",
             "card",
-            "hold"
+            "held_question"
           ],
           "rule": "Draws the held question. Engine-bound (ui)."
         }
@@ -4437,6 +4433,7 @@
           ],
           "allowed_outbound": [
             "pi_reader_settings",
+            "pi_question_tool",
             "host_ports",
             "priority_process",
             "reading"
@@ -4579,10 +4576,12 @@
           "id": "pi_question_tool",
           "path": "priority-dev/hosts/pi/question_hold/question_tool.ts",
           "public_interface": [
-            "questionTool"
+            "questionTool",
+            "QUESTION_ITEM_SCHEMA"
           ],
           "allowed_inbound": [
-            "pi_index"
+            "pi_index",
+            "pi_priority_read_tool"
           ],
           "allowed_outbound": [
             "pi_question_hold"
@@ -7225,7 +7224,7 @@
         "detail": {
           "with": "priority-core",
           "pattern": "conformist",
-          "note": "The reader queue, the pending record, the process runner, and the one-command ReadStop (readWithOneCommand) come from priority-dev/core through hosts/claude-code/core, a copy that `npm run sync-core` writes. hooks/reader.ts supplies the switch, the missing-settings guard, and the event handler. The card, draft, name, and label code is read from the same copy, with no re-export file between. Only hooks/engine_ports.ts and hooks/reader.ts import the core queue. The Pi package takes the same core through hosts/pi/core, written by the same command. pi_stop_reading supplies the same readWithOneCommand, and pi_index builds the queue."
+          "note": "The reader queue, the pending record, the process runner, and the one-command ReadStop (readWithOneCommand) come from priority-dev/core through hosts/claude-code/core, a copy that `npm run sync-core` writes. hooks/reader.ts supplies the switch, the missing-settings guard, and the event handler. The card, draft, name, label, and held-answer code is read from the same copy, with no re-export file between. Only hooks/engine_ports.ts and hooks/reader.ts import the core queue. The Pi package takes the same core through hosts/pi/core, written by the same command. pi_stop_reading supplies the same readWithOneCommand, and pi_index builds the queue."
         }
       },
       {
@@ -8379,7 +8378,8 @@
           ],
           "public_interface": [
             "priority.reading.read_session.read_session",
-            "priority.reading.read_session.ReadInputError"
+            "priority.reading.read_session.ReadInputError",
+            "priority.reading.read_session.digest_with_retry"
           ],
           "allowed_inbound": [
             "cli"
@@ -10490,9 +10490,9 @@
         "n": 1,
         "title": "Each stop arrives at once",
         "ends_with": "The last response of a team lead reaches the orchestrator and the page at its stop. The reading follows. A late or failed reading loses nothing and holds no message.",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
       },
       {
         "id": "openrig-borrowings/2",
@@ -16081,7 +16081,7 @@
         "feature_slug": "openrig-borrowings",
         "n": 1,
         "title": "Slice 1 — Each stop arrives at once",
-        "body_md": "",
+        "body_md": "# Rubric: Slice 1 — Each stop arrives at once\n\nFeature: openrig-borrowings\nEpic: openrig-borrowings/E0\nSlice goal: The last response of a team lead reaches the orchestrator and the page at its stop. The reading follows. A late or failed reading loses nothing and holds no message.\nTest command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`\n\nAll paths start at `priority-dev/hosts/durable/`.\n\n## Criteria\n\n### C1 — A stop needs no reading [CRITICAL]\n**Must be true:** With a reader that hangs, fails, or prints no JSON, the orchestrator still gets one input with the full last response, and the page shows it.\n**Evidence to check:**\n- Run the `stop_first` test. Use a reader that never answers, and check that the input arrives before it ends.\n- Read the input. It names the lead and states `not read` with the cause when the reader failed.\n**Scoring:**\n- 1.0 — each of the three readers gives one input and one page entry\n- 0.5 — a failed reader works, but a hanging one delays the stop\n- 0.0 — a stop is lost, or it waits for the reader\n\n### C2 — One stop gives one input, and a late reading is kept [CRITICAL]\n**Must be true:** A late reading starts no turn. It goes with the next input about that lead, and the page shows it at once. A reading that follows an unread stop is not dropped as a repeat.\n**Evidence to check:**\n- Stop, let the reading end late, then send the next input. Count the turns.\n- Kill the host between the stop and the reading, then restart it.\n**Scoring:**\n- 1.0 — one turn for the stop, the late reading arrives, and a restart repeats no input\n- 0.5 — the late reading arrives, but the restart is not tested\n- 0.0 — a second turn starts, or the late reading is lost\n\n### C3 — A late or failed reading holds no message [CRITICAL]\n**Must be true:** A board wake to a lead goes out while its reading runs, and after its reading failed, with no press. A lead whose reading says that it waits on the engineer still needs a press.\n**Evidence to check:**\n- Run the `lead_waits` tests with a running read, a failed read, and `needs_human` true.\n**Scoring:**\n- 1.0 — the first two send, and the third asks\n- 0.5 — the failed read sends, but the running read still holds\n- 0.0 — a failed read opens an item, or a waiting lead gets a wake with no press\n\n### C4 — The reading has no total time limit\n**Must be true:** No timer ends a whole reading. The sleep rule of the studio works as before, and a hanging reader does not keep the studio awake without end.\n**Evidence to check:**\n- Read how the host runs `priority read`. Run the `keep_awake` tests with a hanging reader.\n**Scoring:**\n- 1.0 — both hold and are tested\n- 0.5 — no total limit, but the hanging reader is not tested against sleep\n- 0.0 — a total limit is still there\n\n## Regression check\n\n- All tests that passed before this slice still pass, apart from the assertions that the changed rule replaces.\n- No reader or model text enters the orchestrator outside a quoted block, and each vault value is redacted.\n\n## Out of scope — do not penalise\n\n- The steer tool still asks for a reading (slice 2)\n- The speed and the size limit of the reading (slice 5)\n",
         "source_path": ".cobuilder/rubrics/openrig-borrowings/slice-1.md"
       },
       {
@@ -21022,7 +21022,7 @@
       },
       "openrig-borrowings": {
         "stage_source": "tracker",
-        "next_ready": "openrig-borrowings/1",
+        "next_ready": "openrig-borrowings/2",
         "pull_requests": []
       },
       "options-mode": {

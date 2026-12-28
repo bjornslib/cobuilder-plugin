@@ -1,0 +1,131 @@
+// Each stop of a team lead goes to the orchestrator at once, with its last response. The reading of the stop follows on its own:
+// with the stop when it has already ended, and else as a record that starts no turn.
+import { setImmediate } from "node:timers/promises";
+import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
+import type { ConversationId, Harness } from "@earendil-works/pi-durable";
+import type { ProcessPort } from "../../../core/host_ports.ts";
+import type { SessionReader } from "../coding_harness/coding_harness.ts";
+import { admitHostInput, noteHostRecord } from "../conversation_host/host_input.ts";
+import { redactStrings } from "../secret_sharing/secret_redaction.ts";
+import type { Memory, OversightEvent } from "../team_lead_oversight/oversight_host.ts";
+import type { ReadOutcome, waitingState } from "../waiting_lead/waiting_state.ts";
+import { childReadingRequestId, readStop, sessionText, type ChildReading } from "./child_reading.ts";
+import { quoteLateReading, quoteTeamLeadData, quoteUnreadStop, type StopFacts } from "./team_lead_data_quote.ts";
+import type { TranscriptRef } from "./team_lead_route.ts";
+
+export type StopDeliveryDeps = {
+	harness: Harness;
+	orchestratorId: string;
+	ports: ProcessPort;
+	session: SessionReader;
+	memory: Memory;
+	waiting: Pick<ReturnType<typeof waitingState>, "begin" | "settle">;
+	now(): number;
+	redact(text: string): string;
+	observe(event: OversightEvent): void;
+};
+
+/** One stop between its begin and the end of its reading. `ended` is set as soon as the reading ends. */
+type Running = { childId: string; stop: number; reading: Promise<ReadOutcome>; ended?: ReadOutcome };
+
+async function outcomeOf(read: Promise<ChildReading>): Promise<ReadOutcome> {
+	try {
+		return { child: await read };
+	} catch (error) {
+		return { cause: error instanceof Error ? error.message : String(error) };
+	}
+}
+
+/** Keep how the reading ended. The reading of an older stop of the lead does not replace the newest one. */
+async function keep(d: StopDeliveryDeps, { childId, stop }: Running, outcome: ReadOutcome): Promise<void> {
+	const state = await d.waiting.settle(childId, stop, outcome);
+	if (state !== undefined) {
+		d.memory.reading.set(childId, state);
+		if ("child" in outcome) d.memory.newest.set(childId, outcome.child);
+	}
+	if ("child" in outcome) d.observe({ kind: "stop_read", reading: outcome.child });
+}
+
+/** The session id, the leaf, and the last response of a stop, from its session file. */
+function factsOf(session: SessionReader, transcriptRef: TranscriptRef, childId: string, leafId: string, file: string): StopFacts {
+	const sessionId = session.sessionId(file);
+	if (sessionId === undefined) throw new Error(`The session file of team lead ${childId} names no session id`);
+	return { childId, sessionId, leafId, transcriptRef, lastResponse: session.lastResponse(file) };
+}
+
+/** Admit the one input of a stop. False: the store already holds it. */
+async function admitStop(d: StopDeliveryDeps, facts: StopFacts, early: ReadOutcome | undefined): Promise<boolean> {
+	const requestId = `stop:${facts.sessionId}:${facts.leafId}`;
+	const known = await d.harness.commit((tx) => tx.submissionByRequest(Number(d.orchestratorId) as ConversationId, requestId), BACKGROUND_CONTEXT);
+	const text =
+		early !== undefined && "child" in early
+			? quoteTeamLeadData(redactStrings(d.redact, early.child))
+			: quoteUnreadStop(redactStrings(d.redact, facts), early === undefined ? "not read yet" : d.redact(`not read: ${early.cause}`));
+	await admitHostInput(d.harness, d.orchestratorId, text, requestId);
+	return known === undefined;
+}
+
+/** Read one stop, deliver it, and give the orchestrator its reading, with the stop or after it. */
+function stopDelivery(d: StopDeliveryDeps) {
+	const admitted = new Set<string>();
+	/** A record with no `text` only takes the request id of a reading that the stop input holds, so no later record repeats it. */
+	const recordReading = async (requestId: string, text?: string) => {
+		await noteHostRecord(d.harness, d.orchestratorId, requestId, text === undefined ? undefined : { text, at: d.now() });
+		if (admitted.has(requestId)) return;
+		admitted.add(requestId);
+		d.observe({ kind: "reading_admitted", requestId });
+	};
+	const sendReading = async (facts: StopFacts, outcome: ReadOutcome) => {
+		if ("child" in outcome) {
+			const child = redactStrings(d.redact, outcome.child);
+			return recordReading(childReadingRequestId(outcome.child), quoteLateReading(child, child));
+		}
+		const requestId = `child.reading.failed:${facts.sessionId}:${facts.leafId}`;
+		await noteHostRecord(d.harness, d.orchestratorId, requestId, { text: quoteLateReading(facts, d.redact(`not read: ${outcome.cause}`)), at: d.now() });
+	};
+	/** A reading that ends after its stop went. A host that closed meanwhile keeps nothing of it: the next host shows the stop as not read. */
+	const follow = (running: Running, facts: StopFacts) =>
+		void running.reading
+			.then(async (outcome) => {
+				await keep(d, running, outcome);
+				await sendReading(facts, outcome);
+			})
+			.catch((error: unknown) => console.error(`The reading of a stop of team lead ${running.childId} was lost: ${d.redact(String(error))}`));
+
+	return async (running: Running, facts: StopFacts): Promise<void> => {
+		// A reading that needs no further input or output has ended after this turn of the event loop. No stop waits for a slower one.
+		await setImmediate();
+		const early = running.ended;
+		const fresh = await admitStop(d, facts, early);
+		const lead = d.memory.started.get(running.childId);
+		if (lead !== undefined) lead.lastStopAt = d.now();
+		d.memory.reading.set(running.childId, { state: "reading" });
+		if (early === undefined) return follow(running, facts);
+		await keep(d, running, early);
+		if (!("child" in early)) return;
+		if (fresh) await recordReading(childReadingRequestId(early.child));
+		else await sendReading(facts, early);
+	};
+}
+
+/** The stop handler of the host. It settles when the stop is with the orchestrator, and waits for no reading that is still running. */
+export function deliverStops(d: StopDeliveryDeps): (stop: { childId: string; leafId: string }) => Promise<void> {
+	const deliver = stopDelivery(d);
+	return async ({ childId, leafId }) => {
+		const ref = d.memory.refs.get(childId);
+		if (ref?.sessionFile === undefined) throw new Error(`No transcript ref for team lead ${childId}`);
+		const stop = await d.waiting.begin(childId);
+		const file = sessionText(d.ports, ref.sessionFile);
+		const running: Running = { childId, stop, reading: outcomeOf(readStop(d.ports, ref, childId, d.session, file)) };
+		void running.reading.then((outcome) => (running.ended = outcome));
+		let facts: StopFacts;
+		try {
+			facts = factsOf(d.session, ref, childId, leafId, await file);
+		} catch (error) {
+			// The stop is lost: the page must not show its reading as running.
+			await keep(d, running, { cause: String(error) });
+			throw error;
+		}
+		await deliver(running, facts);
+	};
+}
