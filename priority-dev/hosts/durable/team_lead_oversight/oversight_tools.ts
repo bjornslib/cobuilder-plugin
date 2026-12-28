@@ -16,6 +16,7 @@ import { type RestartTeamLeadDeps, restartTeamLeadTool } from "../team_lead_regi
 import { inspectWorkspaceTool } from "../workspace_inspection/workspace_inspection_tool.ts";
 import type { LaunchOptions } from "../secret_sharing/team_lead_launch.ts";
 import type { Memory, OversightEvent, OversightHostOptions } from "./oversight_host.ts";
+import { REFUSED_DETAILS } from "./refused_call_guard.ts";
 
 const text = (value: string) => [{ type: "text" as const, text: value }];
 
@@ -61,7 +62,7 @@ export function oversightTools(d: { start: StartTeamLeadDeps["start"]; memory: P
 			const decision = decided[0];
 			if (decision !== undefined && outcome === "sent") d.observe({ kind: "steer_sent", childId: call.childId, actionHash: decision.actionHash });
 			const why = decision !== undefined && outcome === "blocked" ? ` The verdict is ${decision.verdict}, by the rule ${decision.ruleId}.` : "";
-			return { output: text(STEER_RESULT[outcome] + why) };
+			return { output: text(STEER_RESULT[outcome] + why), ...(outcome === "blocked" ? { details: REFUSED_DETAILS } : {}) };
 		},
 	});
 	const transcript = defineTool({

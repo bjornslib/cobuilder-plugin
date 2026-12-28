@@ -38,6 +38,7 @@ import type { LaunchOptions } from "../secret_sharing/team_lead_launch.ts";
 import { askEngineer } from "../waiting_lead/held_steer.ts";
 import { waitingState } from "../waiting_lead/waiting_state.ts";
 import { oversightTools } from "./oversight_tools.ts";
+import { refusedCallGuard } from "./refused_call_guard.ts";
 
 /** The authored prompt of the orchestrator, with the reply rules at their mark in its process part. */
 export const ORCHESTRATOR_INSTRUCTIONS = readFileSync(new URL("../../../agents/orchestrator.md", import.meta.url), "utf8")
@@ -216,13 +217,14 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	let rootId: ConversationId | undefined;
 	const boardExtension = readOnlyBoard(board, (id) => id === rootId);
 	registry.install(boardExtension);
+	registry.install(refusedCallGuard);
 	const boardPress = heldPostPressTask(board.tool);
 	registry.install(defineExtension({ name: "held-post-press", tasks: [boardPress] }));
 	const storage = await openNodeSqliteStorage(options.storeFile);
 	harness = await Harness.open(storage, { models: withSeatModel(options.secrets === undefined ? (options.models ?? realModels([model])) : redactModels(options.models ?? realModels([model]), redact)), registry }, BACKGROUND_CONTEXT);
 	board.bind(harness, storage);
 	await waiting.start(memory.newest);
-	const agent = { extensions: [tools, boardExtension], instructions: options.instructions ?? ORCHESTRATOR_INSTRUCTIONS };
+	const agent = { extensions: [tools, boardExtension, refusedCallGuard], instructions: options.instructions ?? ORCHESTRATOR_INSTRUCTIONS };
 	const root = await harness.root(BACKGROUND_CONTEXT, { agent: { model, ...agent } });
 	// `root` sets the agent only when it makes the conversation, so a root of an older store gets the selection and the instructions here.
 	await root.configure(agent, BACKGROUND_CONTEXT);

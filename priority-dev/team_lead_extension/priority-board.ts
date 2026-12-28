@@ -10,6 +10,7 @@ type Result = { v: 1; ok: true; text: string; pending_outcomes?: Notice[] } | { 
 type ToolContext = { ui: { editor(title: string, prefill?: string): Promise<string | undefined> } };
 
 type SessionContext = { mode: string };
+type TurnEnd = { message: { content: { type: string; id?: string; name?: string; arguments?: unknown }[] }; toolResults: { toolCallId: string; isError: boolean }[] };
 type ToolCall = { toolName: string; input: Record<string, unknown> };
 type Input = { text: string };
 type RunStart = { systemPromptOptions: { sections: Record<string, string> } };
@@ -24,6 +25,8 @@ type Pi = {
 	on(event: "before_agent_start", handler: (event: RunStart, ctx: SessionContext) => void): void;
 	on(event: "tool_call", handler: (event: ToolCall, ctx: SessionContext) => { block: true; reason: string } | undefined): void;
 	on(event: "input", handler: (event: Input, ctx: SessionContext) => Rewrite): void;
+	on(event: "agent_start", handler: () => void): void;
+	on(event: "turn_end", handler: (event: TurnEnd, ctx: { abort(): void }) => void): void;
 };
 
 const BLOCK_END = "</board-data>";
@@ -242,6 +245,38 @@ function ignoreDebuggerSignal(): void {
 	if (!process.listeners("SIGUSR1").includes(ignore)) process.on("SIGUSR1", ignore);
 }
 
+const REFUSED_LIMIT = 5;
+
+/** The same call gives the same text, whatever the order of the keys of its arguments. */
+const callKey = (name: unknown, args: unknown) =>
+	JSON.stringify([name, args], (_key, value: unknown) =>
+		typeof value === "object" && value !== null && !Array.isArray(value) ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b))) : value,
+	);
+
+/**
+ * Ends the turn after 5 identical refused tool calls in a row: a model can repeat such a call without end. `turn_end` sees every
+ * result, also of an unknown tool, invalid arguments, and a blocked call, which fire no `tool_result`.
+ */
+function guardRefusedLoop(pi: Pi): void {
+	let last = "";
+	let count = 0;
+	pi.on("agent_start", () => {
+		count = 0;
+	});
+	pi.on("turn_end", (event, ctx) => {
+		const failed = new Set(event.toolResults.flatMap((result) => (result.isError ? [result.toolCallId] : [])));
+		for (const block of event.message.content) {
+			if (block.type !== "toolCall") continue;
+			const key = callKey(block.name, block.arguments);
+			count = !failed.has(block.id!) ? 0 : key === last ? count + 1 : 1;
+			last = key;
+		}
+		if (count < REFUSED_LIMIT) return;
+		count = 0;
+		ctx.abort();
+	});
+}
+
 /**
  * Only the team lead runs in `--mode rpc`. A sub agent session of pi-subagents loads this file again from the same agent folder in mode
  * print, so it gets no tool. It inherits `promptSnippet` and `promptGuidelines`, so the tool sets neither. That sub agent session also
@@ -250,6 +285,8 @@ function ignoreDebuggerSignal(): void {
 export default function priorityBoard(pi: Pi): void {
 	ignoreDebuggerSignal();
 	takeModelKeys(pi);
+	// In every mode: a sub agent can loop too.
+	guardRefusedLoop(pi);
 	// The other spawn with no `Agent` call is the `subagents:rpc:spawn` event. The bus calls its listeners in the order they were added,
 	// with one shared object, and pi-subagents adds its own at `session_start`. So this one, added at load, can change the options first.
 	pi.events.on("subagents:rpc:spawn", (data) => {
