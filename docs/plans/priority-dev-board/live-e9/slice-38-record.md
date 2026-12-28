@@ -67,7 +67,15 @@ terminal sessions of the studio. The gateway serves anyone who holds the
 Lightning account or the key, so these facts do not name the client behind a
 login.
 
-## The closed hour (commit `465703da`)
+## A third hour that was not closed either (commit `465703da`)
+
+Found after this run: Safari on the laptop held a connection to the browser
+editor of the studio through this hour, and through the two hours before it. The
+engineer found the Safari tab and closed it at about 09:34. So no hour above had
+every connection of the laptop closed. The watchers missed it, because the web
+watcher listed only some Lightning host names.
+
+The output of the third hour follows, as recorded then.
 
 Message to the orchestrator, through `POST /api/answer`, at 07:37:53. The host
 used the real Telegram bot.
@@ -118,7 +126,7 @@ finished
 Mon Dec 28 08:08:17 UTC 2026
 ```
 
-## An editor client that was not on the laptop (first hour)
+## The editor client: Safari on the laptop (first hour)
 
 The browser editor of the studio had a client from 04:28:08, two minutes after
 the start, through the whole hour:
@@ -130,9 +138,10 @@ the start, through the whole hour:
 {"status":"alive","lastHeartbeat":1798436044680}   (47 s later)
 ```
 
-The engineer states that no browser tab was open on the laptop. The studio does
-not show where the client runs. The idle guard counts this heartbeat as use, so
-it does not stop a studio while such a client stays.
+The engineer first stated that no browser tab was open on the laptop, and later
+found the Safari tab. After he closed it, the editor answered
+`{"status":"expired"}` at 09:35 with no open editor socket. The idle guard counts
+this heartbeat as use, so it does not stop a studio while such a client stays.
 
 ## The command (commit `cdf8de96`, 05:36)
 
