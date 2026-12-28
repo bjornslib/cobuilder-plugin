@@ -158,7 +158,7 @@ or a final reply that is too long on its own is folded in the same way.
 | 28 | `steer_delivery/steer_sent_once.test.ts`, `board_wake/lead_steer.test.ts` | The same text at two stops arrives twice. A rerun of one call arrives once. Each old limit is passed |
 | 28 | A blind pass with the real models, 20 runs | The reading fails, and the orchestrator still reaches the lead |
 | 29 | `conversation_view/conversation_entries.test.ts`, a browser check | The thread in order, with roles, and redacted |
-| 30 | `board_wake/many_messages.test.ts` | 10,000 posts, none lost, one turn for all that waits |
+| 30 | `board_wake/many_messages.test.ts` | 10,000 posts from a script, none lost, one turn for all that waits. No AI model runs |
 | 31 | `priority-dev/tests/reading/test_rolling_digest.py`, a run on the long stops | Each long stop gets a digest and an assessment |
 
 The tests that a changed rule breaks are changed with it: the failed read case of

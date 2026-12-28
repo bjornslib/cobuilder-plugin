@@ -20,14 +20,14 @@ All paths start at `priority-dev/hosts/durable/`, unless they start with `priori
 - 0.0 — a post is lost, or each post starts a turn
 
 ### C2 — 10,000 messages in an hour [CRITICAL]
-**Must be true:** With one orchestrator, five leads, and a scripted model, 10,000 posts at an even rate over at most one hour all arrive once. The page answers in less than 2 seconds all the time. The record states the figures.
+**Must be true:** A script writes the posts, and a scripted model answers. The test calls no AI model and needs no model key. With one orchestrator and five leads, 10,000 posts at an even rate over at most one hour all arrive once. The page answers in less than 2 seconds all the time. The record states the figures.
 **Evidence to check:**
 - Read `docs/plans/openrig-borrowings/live/slice-30-record.md`: posts, losses, longest wait, page time, store size, load, and the machine.
 - Run a shorter part of the load again, and compare.
 **Scoring:**
 - 1.0 — none lost, the page time holds, and the figures repeat
 - 0.5 — none lost, but the page is slower at times
-- 0.0 — a loss, a failed call, or no record
+- 0.0 — a loss, a failed call, no record, or any call to an AI model
 
 ### C3 — A queued call does not time out
 **Must be true:** The time of a board call starts when it runs. A call that waits longer than that time in the queue still works.
