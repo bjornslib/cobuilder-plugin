@@ -4191,6 +4191,11 @@
         "state": "decided",
         "date": "2026-12-15",
         "note": "ADR-0064 extends the steer gate: a policy rule can ask an HTTP decider for ALLOW, ASK, or DENY, and a switch on the web page turns the rule orchestrator-reply on and off. The decision text of this record is unchanged."
+      },
+      {
+        "state": "decided",
+        "date": "2026-12-29",
+        "note": "ADR-0065 changes two parts, once epic E9 of openrig-borrowings is built. A stop reaches the orchestrator before its reading, and a steer needs no reading hash. The gate still decides each steer."
       }
     ],
     "related": [
@@ -4430,6 +4435,11 @@
         "state": "decided",
         "date": "2026-12-22",
         "note": "The engineer asked that the host can start a stopped team lead again, and that team lead models use OpenRouter through settings of each host. E4 includes the restart."
+      },
+      {
+        "state": "decided",
+        "date": "2026-12-29",
+        "note": "ADR-0065 changes three parts, once epic E9 of openrig-borrowings is built. A post of the own orchestrator is an instruction. The caps of 50 wakes, 10 steers, 30 calls, and 8000 characters go. A failed or late reading holds no wake."
       }
     ],
     "related": [
@@ -4590,6 +4600,426 @@
     ],
     "related": [
       "docs/plans/priority-dev-board/epic-E9-design.md"
+    ]
+  },
+  "ADR-0059": {
+    "id": "ADR-0059",
+    "title": "The host keeps one record for each job and builds every view from it",
+    "state": "approved",
+    "source_pr": null,
+    "problem": "The engineer cannot see a team lead's own work, gets no daily account, loses track of a goal at a host restart, and cannot share the setup of a job.",
+    "decision": "The Durable host saves and restores each team lead state in one way, code builds every report and view from records, and a closed team file shares a goal and names without policy, values, or commands.",
+    "alternatives": [
+      {
+        "option": "Goal parcels: remove the host and keep each job as a file in its worktree.",
+        "rejected_because": "It breaks the one-store, one-writer rule. A team lead could forge records in its own folder."
+      },
+      {
+        "option": "Signed warrants and a hash-chained register for every act.",
+        "rejected_because": "The model picks the clause it cites, and the only writer can rewrite the chain."
+      },
+      {
+        "option": "One Markdown file for each job, written by the engineer and the host.",
+        "rejected_because": "It has two writers, and a shared mount leaks one job into another."
+      },
+      {
+        "option": "Goal capsules that replace the orchestrator wake path.",
+        "rejected_because": "It rewrites the wake path of ADR-0054 before the simpler record exists."
+      },
+      {
+        "option": "Copy the OpenRig Press, where agents write posts, journals, and a front page.",
+        "rejected_because": "One orchestrator needs no layers, and the accuracy rule of the Press is prose only."
+      },
+      {
+        "option": "Copy the OpenRig bundle, with permission posture, environment values, and start commands.",
+        "rejected_because": "The file could widen permissions, run commands, and send a host key to a stranger."
+      },
+      {
+        "option": "Keep the temporary files of a team lead in a memory folder, as the sandbox did before.",
+        "rejected_because": "A restart loses long command output, sub agent transcripts, and sub agent worktrees."
+      },
+      {
+        "option": "A press for each new team lead that gets a secret or a repo, also when the message names it.",
+        "rejected_because": "The engineer chose the starting message rule, so a job that he asks for needs no press."
+      },
+      {
+        "option": "A free-text standing mode in which an agent judges whether it may decide.",
+        "rejected_because": "Only evaluate may allow an unpressed answer, and the orchestrator score is under its bar."
+      }
+    ],
+    "forces": [
+      "The engineer wants a daily account, addressed asks, goal-focused work, one view of all agents, and shareable setups.",
+      "The orchestrator scores 0.550 untuned and 0.538 tuned against a 0.60 bar. Both 95 percent intervals include 0.60.",
+      "ADR-0054 records that the score does not gate the rule orchestrator-reply, and this design leaves that rule alone.",
+      "The host is the one writer of one SQLite store (ADR-0054).",
+      "Team lead text is data, never an instruction.",
+      "A policy rule can name an endpoint and an environment variable, so a received policy is unsafe (ADR-0064)."
+    ],
+    "delivers": {
+      "capability": "The engineer reads a daily report, watches each team lead's own work, closes each question, and starts a job from a shared file.",
+      "benefit": "He can leave agents to work and check them in minutes, without trusting a model to report on itself.",
+      "beneficiary": [
+        "developer",
+        "operator"
+      ]
+    },
+    "body": "# ADR-0059: the host keeps one record for each job\n\n## Context\n\nThe engineer asked what OpenRig shows that priority.dev should take. OpenRig is an\nApache 2.0 project for teams of coding agents. This study read it at commit\n`6b74268`. It did not run OpenRig.\n\nThe Durable host of priority.dev (ADR-0054) runs an orchestrator and team leads. A\nread of the host code found these gaps. It did not run the host.\n\n- Team lead refs and readings live in memory, and a restart does not reload them.\n- The conversation view of a team lead shows the orchestrator entries about it, and\n  not the team lead's own session.\n- The `Done on its own` pane is fixed text, and the summary line holds counts only.\n- An `Escalate:` answer opens no attention item.\n- No daily report, team file, or done check exists.\n- A host restart ends each team lead process (ADR-0054, ADR-0056).\n- A team lead receives each `secret:NAME` in its task, and a `repo:` line adds the\n  GitHub token. The orchestrator model writes the task.\n- At the first study, a board wake input could also name a secret. The grant fix\n  on this branch closed that case. A turn that the engineer starts can still use\n  an earlier name.\n\nThe plan now starts from the end state of board E8 and E9. There the host runs on\nthe studio, and the team leads can run on the same machine.\n\n## Options considered\n\n1. **Goal parcels.** Remove the host and keep each job as a file. Rejected because\n   it breaks the one-store rule and lets a team lead forge records.\n2. **Warrants and a hash-chained register.** Rejected because a citation is not a\n   justification, and the only writer controls the chain.\n3. **One Markdown file for each job.** Rejected because of two writers and a shared\n   mount.\n4. **Goal capsules.** Rejected for now, because it rewrites the wake path.\n5. **The OpenRig Press.** Rejected in full. Its \"records only\" rule and its quiet-day\n   report are taken.\n6. **The OpenRig bundle.** Rejected in full. Its before-start view of what a team\n   would do is taken.\n7. **A free-text standing mode.** Rejected, because only `evaluate` may allow an\n   unpressed answer.\n8. **A saved record that stores the run state.** Rejected, because it can drift\n   from the Durable documents.\n9. **A saved team lead state and views built by code (chosen).** It uses the store\n   and the pages that exist.\n\n## Decision\n\n**The grant rule.** A new team lead gets a secret or a repo with no press only\nwhen the message that started the turn names it. For a new co-orchestrator, a\nconfirmed start card or a rule of the Rules file is that message (ADR-0061). Each\nother case waits for a press of the engineer. A forwarded or bot message is never\nthe input of the engineer. The command line of the host grants its own start only.\nThis comes first. Under this rule, an orchestrator that uses the access of another\nneeds a press.\n\n**The built code today** gives a new team lead a secret or a repo only in a turn\nthat the engineer started. In such a turn, each name that he typed before stays\nusable. A forwarded or bot message counts as his turn, with its `secret:` and\n`repo:` words inert. A board post or a tool result inside his turn can put an\nearlier name to a new use. A turn that a board post or a stop starts gets nothing.\n\n**Rejected:** a press for each new team lead that gets a secret or a repo, also\nwhen his message names it. The engineer chose the rule above on 2026-12-27.\n\n**Accepted risks.** Text that arrives during a turn can still misuse a name that\nthe starting message gives. A misled orchestrator can also reply to a team lead\nthat already holds a secret, with no press, while the answer switch is on (rule\n`orchestrator-reply`). The engineer accepted both.\n\nThe host names an engineer input by its web or Telegram gateway, which place it as\nits own kind of entry, so no text can look like it.\n\nThe host keeps the team lead record that ADR-0056 added, and the waiting state of\neach lead. The record gains the provider and model, which the host writes at the\nstart and never reads from a session file. A restart starts no Pi. The\norchestrator starts a lead with `restart_team_lead`. The host also starts it when a\nsteer of the orchestrator or an Allow press reaches a stopped lead. A blocker\nanswer on the Board does not start one. A start of the same task is not repeated\nafter a restart. Each team lead carries an environment mark, and the host stops its\nprocesses by that mark. The host reports a steer that Pi lost, and keeps its\nauthorization record. A host stop closes each Pi first.\n\nThe host reads a session file only as a normal file, never through a link. Only\nthe coding harness adapter parses it (ADR-0058).\n\nA studio stop ends each team lead process. The host does not count it as a team\nlead that ends by itself, or as a silent stop. The stop can lose the last writes,\nso an item can open again. An open grant or question item holds the studio awake\nfor up to 8 hours, which adds to the sleep rule of ADR-0057.\n\nWith team leads on the machine of the host, board slice 38 puts the page on a Unix socket\nthat no sandbox holds. Telegram can press a grant item with `/allow <code>`.\n\nThe job files of a team lead are on disk. The host requires a sandbox and a jobs\nroot when it starts team leads, and the sandbox binds a job folder at `/tmp`.\n\nCode builds the report, the status, and the views from records. No model writes a\ncount, a state, or a daily line.\n\nEach question to the engineer is an attention item. Each item closes with one\nreason, and the host keeps a closed record beside the retired item.\n\nA repo job may carry a done check. The engineer writes it. Only the host runs it, in a\nsandbox with no secrets and no model keys.\n\nA team file carries a goal, a repo, secret names, and a team lead model. Its goal\nholds no `secret:` or `repo:` word, and no line that starts with `Check:`. It starts\na job only after the engineer confirms a card bound to the file hash.\n\nOne config file holds the model names and the repos, and the web page edits it\n(ADR-0060).\n\nOut of scope: messages between agents, which ADR-0056 and ADR-0061 cover. Also out of scope:\nmore autonomy for the orchestrator model, and any change to the reply rule.\n\n## Consequences\n\n- **Positive:** the engineer can check the work of the agents from records.\n- **Constraint introduced:** code computes every state, count, and daily line that\n  the engineer sees. A team file never carries policy, values, or commands.\n- **Negative:** eight epics form a program. A restart loses a queued steer and a\n  running command. Job folders grow on disk. A team lead can still try to game a\n  done check.\n\n## Value delivered\n\n- **New capability:** a daily report, a session view, closing asks, and a shared\n  team file.\n- **Benefit:** the engineer can leave agents to work and check them in minutes.\n- **Beneficiary:** the engineer as developer and as operator.\n\n## Maps to\n\nContext `cobuilder-priority`, modules under `priority-dev/hosts/durable`. See the\nboundary record.\n",
+    "maps_to": {
+      "context": "cobuilder-priority",
+      "modules": [
+        "priority-dev/hosts/durable/goal_delivery",
+        "priority-dev/hosts/durable/team_lead_oversight",
+        "priority-dev/hosts/durable/conversation_view",
+        "priority-dev/hosts/durable/attention_notification",
+        "priority-dev/hosts/durable/engineer_channels",
+        "priority-dev/hosts/durable/secret_sharing",
+        "priority-dev/hosts/durable/stop_delivery",
+        "priority-dev/hosts/durable/day_report",
+        "priority-dev/hosts/durable/done_check",
+        "priority-dev/hosts/durable/team_file",
+        "priority-dev/hosts/durable/host_config"
+      ],
+      "rule": "Code computes every state, count, and daily line that the engineer sees, from records that the host keeps. A shared team file never carries policy, decider rules, orchestrator instructions, values, or commands."
+    },
+    "approved_by": "bjornslib",
+    "history": [
+      {
+        "state": "tentative",
+        "date": "2026-12-24",
+        "note": "Drafted by an agent in design mode. The engineer asked for independent work and did not take part in an interview or a challenge. Nothing here is decided."
+      },
+      {
+        "state": "tentative",
+        "date": "2026-12-26",
+        "note": "The engineer chose to build E0 and E1 first, and said that team lead state needs a consistent way to save and restore. The implement gates of docs/plans/openrig-borrowings are pending."
+      },
+      {
+        "state": "decided",
+        "date": "2026-12-26",
+        "note": "The engineer approved gates 1 to 4 for E0 and E1 and asked to complete the design. Restart tests changed the restore rules, and job files moved to disk."
+      },
+      {
+        "state": "approved",
+        "date": "2026-12-27",
+        "note": "The engineer approved the program, with every default in the gate questions."
+      },
+      {
+        "state": "tentative",
+        "date": "2026-12-27",
+        "note": "Reopened by the engineer to be placed on design/priority-dev-board. That branch already saves a record of each team lead and can restart one."
+      },
+      {
+        "state": "approved",
+        "date": "2026-12-27",
+        "note": "The engineer approved both revised designs. Secrets are central, and one orchestrator may use the access of another."
+      },
+      {
+        "state": "decided",
+        "date": "2026-12-27",
+        "note": "An agent moved the design onto the end state of board E8 and E9 and added the studio stop rule. It waits for the final approval of the engineer."
+      },
+      {
+        "state": "decided",
+        "date": "2026-12-27",
+        "note": "A review found two grant rules in the design. The rule of the plan is now stated here."
+      },
+      {
+        "state": "approved",
+        "date": "2026-12-27",
+        "note": "The engineer answered D2 to D6 and asked to complete the design and to write the handover. An agent read this as approval of both designs. The build gates stay pending."
+      },
+      {
+        "state": "approved",
+        "date": "2026-12-27",
+        "note": "An agent made the wake rule and the team file goal rule exact, and limited the done check to repo jobs. The engineer has not read these edits."
+      }
+    ],
+    "related": [
+      "docs/architecture/contexts/cobuilder-priority/boundary.yaml"
+    ]
+  },
+  "ADR-0060": {
+    "id": "ADR-0060",
+    "title": "One config file holds the model names and repos of every host",
+    "state": "approved",
+    "source_pr": null,
+    "problem": "The engineer sets models with command line flags, no setting says which repos an orchestrator has, and each host needs its own setup.",
+    "decision": "One YAML config file holds the model names and repos, the web page edits it, a value in it wins over a flag or a variable, and one copy works on each host.",
+    "alternatives": [
+      {
+        "option": "Command line flags only.",
+        "rejected_because": "The engineer asked to set the values on the web page."
+      },
+      {
+        "option": "A JSON settings file beside each store, which only the web page writes.",
+        "rejected_because": "The engineer asked for one file that all hosts and environments can share."
+      },
+      {
+        "option": "Put the values in the policy file.",
+        "rejected_because": "The policy file controls steer verdicts (ADR-0064). One bad model name could then stop every steer."
+      },
+      {
+        "option": "A document in the Durable store.",
+        "rejected_because": "A file is readable and follows the reload pattern of the policy file."
+      },
+      {
+        "option": "Count a listed repo as named by the engineer.",
+        "rejected_because": "A model-written repo line could then get the GitHub token with no message of the engineer (ADR-0059). The engineer can still choose this."
+      }
+    ],
+    "forces": [
+      "The engineer asked for the assigned repos and the model names of orchestrators, team leads, and sub agents on the web page.",
+      "The engineer asked for a YAML config file that all orchestrator hosts and environments can share.",
+      "A secret or a repo reaches a team lead only under the grant rule of ADR-0059.",
+      "A restored team lead must start on the model that its session used."
+    ],
+    "delivers": {
+      "capability": "The engineer sets the models and repos once, on the web page or in a file, and uses it on each host.",
+      "benefit": "A change needs no restart for new team leads, and a second host needs one copied file.",
+      "beneficiary": [
+        "developer",
+        "operator"
+      ]
+    },
+    "body": "# ADR-0060: one config file for every host\n\n## Context\n\nThe web host resolves the orchestrator model and the team lead model from a flag,\na variable, the `.env` file, or a default. A sub agent uses the model of its parent\nunless an agent file names one. No setting lists repos. A goal names a repo as\n`repo:owner/name`. Each host, such as the studio, sets these values alone. On\n2026-12-27 the engineer asked for a config file that every host can share.\n\n## Decision\n\nThe host reads one YAML file. `--config <file>` names it, and the default is\n`priority.yaml` in the folder of the store.\n\n```yaml\nversion: 1\nrepos:\n  - <owner>/<name>\nmodels:\n  orchestrator: <provider>/<model>\n  team_lead: <provider>/<model>\n  sub_agent: <provider>/<model>\nlimits:\n  max_orchestrators: <number>\n```\n\nEach part but `version` is optional. The schema is closed, and an unknown field\nrefuses the file and names it. The program `chief-orchestrator` adds `limits`\n(ADR-0061). The file holds no secret, no secret name, no path, and no machine\nname. So one copy works on each host.\n\nA value in the file wins over a flag or a variable. A value that the file does not\nset falls back to the order of today. To let one environment differ, leave the\nvalue out.\n\nThe repo list limits which repos a task may name, when the list is not empty. A\nmessage of the engineer still names the repo. A listed repo never grants.\n\nThe Settings tab reads and writes the file, and shows where each value comes from.\nIt keeps the comments of the file. It refuses a save over a file that changed\nsince it read it. At save, the host checks each model name against a model list.\nEach save adds one line to a change log beside the store.\n\nTo share the file, the engineer copies it, or keeps it in a git repository and\npoints `--config` at the checkout. The host refuses a path inside the jobs folder\nor the repos folder, so no team lead can write it. The deploy script never\nreplaces the file of a host unless the engineer passes one.\n\nThe orchestrator model applies at the next host start. Team lead and sub agent\nmodels apply to new team leads. A restored team lead keeps its saved model. The\nsub agent model is a default: an agent file in the work folder wins over it.\n\nThe host uses the package `yaml` as a direct dependency.\n\n## Consequences\n\n- **Positive:** one file sets up each host and environment.\n- **Constraint introduced:** only the engineer and the web gateway write the\n  config file.\n- **Negative:** a value in the file hides a flag or a variable of one host. The\n  token of a repo job reaches every repo that the token allows, not only the listed\n  ones. A sub agent model needs `--sandbox` and a copy of each built-in sub agent\n  prompt, and a repo or a team lead can override it.\n\n## Value delivered\n\n- **New capability:** models and repos in one file that every host reads.\n- **Benefit:** a second host needs one copied file, and a change needs no restart\n  for new team leads.\n- **Beneficiary:** the engineer as developer and as operator.\n\n## Maps to\n\nContext `cobuilder-priority`, the new module\n`priority-dev/hosts/durable/host_config`.\n",
+    "maps_to": {
+      "context": "cobuilder-priority",
+      "modules": [
+        "priority-dev/hosts/durable/host_config",
+        "priority-dev/hosts/durable/engineer_channels"
+      ],
+      "rule": "Only the engineer and the web gateway write the config file, and no model and no team lead has a tool that writes it."
+    },
+    "approved_by": "bjornslib",
+    "history": [
+      {
+        "state": "tentative",
+        "date": "2026-12-26",
+        "note": "Drafted by an agent from the engineer's request. The engineer has not said whether a listed repo counts as named."
+      },
+      {
+        "state": "tentative",
+        "date": "2026-12-26",
+        "note": "A draft review found that counting a listed repo as named breaks the grant rule. The list now limits, until the engineer says otherwise. The sub agent model is a default only."
+      },
+      {
+        "state": "approved",
+        "date": "2026-12-27",
+        "note": "The engineer approved the program, with every default in the gate questions."
+      },
+      {
+        "state": "tentative",
+        "date": "2026-12-27",
+        "note": "Reopened by the engineer to be placed on design/priority-dev-board, which resolves each model from a flag, a variable, the .env file, or a default."
+      },
+      {
+        "state": "approved",
+        "date": "2026-12-27",
+        "note": "The engineer approved both revised designs. Secrets are central, and one orchestrator may use the access of another."
+      },
+      {
+        "state": "decided",
+        "date": "2026-12-27",
+        "note": "An agent moved the design onto the end state of board E8 and E9. The decision did not change. It waits for the final approval of the engineer."
+      },
+      {
+        "state": "approved",
+        "date": "2026-12-27",
+        "note": "The engineer answered D2 to D6 and asked to complete the design and to write the handover. An agent read this as approval of both designs. The build gates stay pending."
+      },
+      {
+        "state": "approved",
+        "date": "2026-12-29",
+        "note": "The engineer removed the wake cap, so `limits` holds the optional number of co-orchestrators only (ADR-0065)."
+      }
+    ],
+    "related": [
+      "docs/architecture/contexts/cobuilder-priority/boundary.yaml"
+    ]
+  },
+  "ADR-0061": {
+    "id": "ADR-0061",
+    "title": "Co-orchestrators are conversations in one host, and the Durable Board carries their messages",
+    "state": "approved",
+    "source_pr": null,
+    "problem": "One orchestrator holds every goal. It cannot start another one, and no orchestrator can address another or a team lead of another.",
+    "decision": "The chief orchestrator starts each co-orchestrator as a conversation in the same Durable host and store, with its own board family, and the host grants each orchestrator a write target on the boards of the others.",
+    "alternatives": [
+      {
+        "option": "One host process for each co-orchestrator, linked to the chief by a pipe.",
+        "rejected_because": "It adds a transport beside Durable and the Board, and a second store of conversations. The engineer rejected it on 2026-12-27."
+      },
+      {
+        "option": "One board family for every orchestrator and team lead.",
+        "rejected_because": "Every team lead would read every thread of every goal, and one resident would own all threads."
+      },
+      {
+        "option": "Grant team leads a write target on the boards of other orchestrators.",
+        "rejected_because": "Nobody asked for it. The orchestrator is the link between families, and the team lead bridge stays as it is."
+      },
+      {
+        "option": "Let one orchestrator steer the team lead of another.",
+        "rejected_because": "A team lead would have two senders, and the steer gate of its owner would be passed by."
+      },
+      {
+        "option": "The child subagents of the Agents component as the link.",
+        "rejected_because": "The Board already gives addresses, threads, a gate, and a wake rule in this host (ADR-0056)."
+      },
+      {
+        "option": "A press for each new team lead that gets a secret or a repo.",
+        "rejected_because": "Each team lead of a co-orchestrator would wait, also of a rule-started one. The engineer rejected it on 2026-12-27."
+      }
+    ],
+    "forces": [
+      "The engineer asked that orchestrators address each other and the team leads of co-orchestrators, with Durable message targets.",
+      "Board 0.13.0 lets a conversation read any board, and write on another board only with a host grant.",
+      "The role of the sender decides whether a post is an instruction (ADR-0065).",
+      "Only the host writes the store (ADR-0054).",
+      "A secret or a repo reaches a team lead only by the grant rule of ADR-0059."
+    ],
+    "delivers": {
+      "capability": "The engineer talks to one chief, which starts co-orchestrators that can address each other and each other's team leads.",
+      "benefit": "Goals stay apart, work can cross them, and the engineer sees one inbox.",
+      "beneficiary": [
+        "developer",
+        "operator"
+      ]
+    },
+    "body": "# ADR-0061: the chief orchestrator and its co-orchestrators\n\n## Context\n\nADR-0056 gave the host a Durable Board. The orchestrator is the anchor and the\nresident of one board family. Each team lead has a seat in that family. A team\nlead posts through a bridge on its RPC pipe. A wake rule turns a post into one\ninput, and the steer gate decides each send to a team lead.\n\nThe code assumes one orchestrator. It has one root conversation, one stop route,\none wake queue, and one board view. Team lead records and items hold no owner.\n\nThis decision starts from the planned end of board epics E8 and E9. Each agent\nthen starts from an authored prompt, and a team lead can raise a blocker. The host\nruns on the studio, starts with it, and stops the studio when the team needs it no\nlonger (ADR-0057). Team leads run on that same machine.\n\nThe package offers what several orchestrators need. Each independent conversation\ngets its own board. A conversation reads any board. `grantParticipation` gives one\nconversation a write target on another board, with an address there. A post can\nthen name any member of that board in `agents_to_notify`.\n\n## Decision\n\n**One host.** The chief orchestrator is the orchestrator that exists today, with\none new tool that proposes a co-orchestrator. A co-orchestrator is a new Durable\nconversation in the same harness and store. It has its own tools, instructions,\nteam leads, and board family. It cannot start an orchestrator.\n\n**Prompts.** Every orchestrator starts from the orchestrator prompt of board E8,\nbuilt again at each host start. The host adds one part for the chief or for a\nco-orchestrator. Each part names only the tools of its role. An orchestrator reads\nthe others and their addresses from a tool, because the list changes while it\nlives.\n\n**Message targets.** When a co-orchestrator starts, the host grants it a write\ntarget on the board of the chief and of each other co-orchestrator. It grants each\nof them a target on the new board. The address is the name of the orchestrator.\n`board_post` takes the name of the orchestrator whose board gets the post. A tool\nlists the orchestrators, their team leads, and their addresses.\n\n**Who can address whom.**\n\n| From | To | How |\n|---|---|---|\n| An orchestrator | Another orchestrator | A post on the board of that orchestrator, which names it |\n| An orchestrator | A team lead of another | A post on that board, which names the team lead |\n| A team lead | Its own orchestrator, or a team lead of its family | As today |\n| A team lead | An orchestrator that posted on its board | A reply that names that address |\n| An orchestrator | Its own team lead | A steer or a post, as today |\n\nA team lead writes on its own board only.\n\n**Gate.** Every post of an orchestrator passes the steer gate as `board-post`,\nwith the target board in the action. Only the owner steers a team lead. A wake of\na team lead is the fixed `board-steer`, decided by the gate of its owner. So a\nteam lead that waits on the engineer still needs a press.\n\n**Wake.** The host has no wake scan. An outbox wraps the `board` tool, and it\nwakes one orchestrator for a post that names `/root`. The outbox changes to\nresolve each name to a conversation, from the member and grant records of Board,\nin the commit of the post. It keeps the board id in the entry and in the\n`board-data` input. Each orchestrator then gets its own inputs. No count limits\nthem. Posts that wait for a busy orchestrator join into its next turn (ADR-0065).\n\n**Authority.** A post of the chief to a co-orchestrator is an instruction. Each other\npost across ensembles is coordination, and a team lead asks its own orchestrator\nbefore it changes its plan for one. The host sets the role of each author\n(ADR-0065). No post grants a secret or a repo. A grant comes only\nfrom the starting message of the turn or from a press.\n\n**Central secrets.** One vault serves every orchestrator, and one orchestrator may\nuse the access of another. The engineer chose this on 2026-12-27.\n\n**The grant rule.** The engineer decided it on 2026-12-27. A new team lead gets a\nsecret or a repo with no press only when the message that started the turn names\nit. A new co-orchestrator has a starting message that code writes from a confirmed\nstart card, or from a rule in the Rules file. Each other case waits for a press.\nSo a new team lead that uses the access of another also needs a press.\n\n**Accepted gaps.** A misled orchestrator can reply to a team lead that already\nholds a secret. No press is needed while the answer switch is on. So a post can\nask a team lead of another orchestrator to use its access. Text that arrives\nduring a turn can also misuse a name that the starting message gives.\n\n**Owner on each record.** Team lead records, attention items, held posts, wake\nentries, and start records get the id of their orchestrator. A press on a held\npost sends it as its owner. The steer, restart, and transcript tools see own team\nleads only. A seat joins the family of its owner. The policy file and the answer switch stay one for the host. With the switch\noff, a post between orchestrators also waits for a press.\n\n**Start.** The chief proposes a start card: name, goal, repo, secret names, and\nthe orchestrator and team lead models. The engineer confirms it on the page or on\nTelegram, and may set a cost target there. A rule in the rules file can allow a\nstart with no card. The shared config file holds one repo list for all, and the\ndefault models.\n\n**After a studio start.** The host restores each open co-orchestrator before it\nruns a turn: its prompt, tools, team leads, board targets, and waiting wakes. It\ncan write on no board before the host knows its id.\n\n**Sleep.** The studio stays awake while any orchestrator or team lead needs it, by\nthe rule of board E9. A reminder, a follow-up timer, or an open start card does\nnot hold it.\n\n**Stopped team leads.** Board E5 sends no line to a lead that does not run.\n`openrig-borrowings` tells the orchestrator then, and this design sends that notice\nto the owner of the lead. A stop of a co-orchestrator marks its team leads, so no\npress or steer starts them again.\n\n**Number of co-orchestrators.** `limits.max_orchestrators` in the shared config\nfile can set the most that run at once. With no value there, the variable\n`PRIORITY_MAX_ORCHESTRATORS` applies. With neither, the host has no limit.\n\n**The shared config file.** One YAML file holds the repo list, the default models,\nand the limits (`openrig-borrowings`). It holds no secret, path, or machine name,\nso one copy works on each host. The Settings tab reads and writes it. The Rules\nfile stays a separate file, because a rule names secrets.\n\n**Cost target.** A goal can have a cost target, and it is not required. The\nengineer sets or changes it on the page, for any goal, also a goal of the chief.\nThe host counts the usage that Durable keeps for each conversation, and the\nsession figures of each team lead. It keeps the largest count that it saw, because\na team lead can edit its session file. At the target, the host starts no team lead\nfor that goal, sends no steer, stops the running turns, and opens an item. The\nteam lead route gets a stop call for this.\n\n**One inbox and every view.** The page opens on the chief, with the items of every\norchestrator: decide, read, working, reminders, and handled. It shows the\nconversation of each orchestrator and of each team lead. An answer on an item\ngoes to the orchestrator that owns it. No model picks the target.\n\n**Follow-up.** A working entry has an owner and a next check. A stuck\nco-orchestrator gets one input with fixed text. If it is still stuck at the next\ncheck, the engineer gets an item.\n\n**Rules file.** A closed file says when the chief may start or stop a\nco-orchestrator alone. Only the engineer writes it, and no model reads it. A\nstart rule may name a repo and secrets. No one then reads the goal before that\nstart.\n\n**Order.** Slices 1 to 6, 15, and 16 of `openrig-borrowings` come before the owner\nwork, and the owner comes before a second orchestrator. They finish the grant\nrule, keep the files of the host away from team leads, and close each item. The team lead views use its view epic, and the\nlimits go into its config file.\n\n## Consequences\n\n- **Positive:** no new transport and one store of conversations. The page, the\n  gate, the wake rule, and the redactor serve every orchestrator.\n- **Constraint introduced:** each record that an orchestrator owns holds its id.\n- **Negative:** one process and one store hold every goal. A fault in the host\n  stops all of them.\n- **Negative:** every orchestrator and team lead shares one studio with 4 CPUs.\n  Nobody measured that, so one slice measures it.\n- **Negative:** a studio stop loses the writes of the last seconds. A card or an\n  item can be open again, and a press can be needed again.\n- **Negative:** a co-orchestrator reads every board, because Board has no read\n  rule. A team lead reads its own family only, through the bridge. A name of an\n  orchestrator holds letters, digits, `_`, and `-` only.\n\n## Value delivered\n\n- **New capability:** several orchestrators that work apart and can address each\n  other.\n- **Benefit:** the engineer deals with one inbox, and can still read every\n  conversation.\n- **Beneficiary:** the engineer as developer and as operator.\n\n## Maps to\n\nThe packages under `priority-dev/hosts/durable` in the frontmatter, and the gate\nrules in `priority-dev/core/policy_execution`. The host runs where ADR-0057 puts\nit.\n",
+    "maps_to": {
+      "context": "cobuilder-priority",
+      "modules": [
+        "priority-dev/hosts/durable/team_lead_oversight",
+        "priority-dev/hosts/durable/orchestrator_board",
+        "priority-dev/hosts/durable/board_wake",
+        "priority-dev/hosts/durable/engineer_channels",
+        "priority-dev/core/policy_execution"
+      ],
+      "rule": "Only the owner steers its team lead. Every other send between orchestrators is a board post that passes the steer gate."
+    },
+    "approved_by": "bjornslib",
+    "history": [
+      {
+        "state": "tentative",
+        "date": "2026-12-27",
+        "note": "The engineer rejected the pipe and asked for a design on design/priority-dev-board, with Durable message targets. This text replaces the first draft."
+      },
+      {
+        "state": "tentative",
+        "date": "2026-12-27",
+        "note": "First draft: a host for each orchestrator, linked by a pipe. It was designed on code from master."
+      },
+      {
+        "state": "approved",
+        "date": "2026-12-27",
+        "note": "The engineer approved both revised designs. Secrets are central, and one orchestrator may use the access of another."
+      },
+      {
+        "state": "decided",
+        "date": "2026-12-27",
+        "note": "Rebased on the planned end of board E8 and E9: role prompts and the studio host. It waits for the final approval of the engineer."
+      },
+      {
+        "state": "approved",
+        "date": "2026-12-27",
+        "note": "The engineer answered D2 to D6 and asked to complete the design and to write the handover. An agent read this as approval of both designs. The build gates stay pending."
+      },
+      {
+        "state": "approved",
+        "date": "2026-12-29",
+        "note": "The engineer decided that the chief instructs the other orchestrators, and that no artificial upper limit applies. The wake cap and the default of 5 go (ADR-0065)."
+      }
+    ],
+    "related": [
+      "docs/architecture/designs/chief-orchestrator/contracts.md",
+      "docs/architecture/designs/priority-dev-board/contracts.md"
+    ]
+  },
+  "ADR-0062": {
+    "id": "ADR-0062",
+    "title": "A build step makes a Pi package from the CoBuilder plugins",
+    "state": "approved",
+    "source_pr": null,
+    "problem": "Orchestrators and team leads run in priority.dev, and the CoBuilder skills and agents are Claude Code plugins that they cannot use.",
+    "decision": "One build step makes a Pi package from the plugins, with renamed agents, rewritten paths, and copied scripts, and the team lead agent template installs it.",
+    "alternatives": [
+      {
+        "option": "Keep a second, hand-written Pi copy of each skill.",
+        "rejected_because": "Two copies drift. A change to a skill would need two edits and two reviews."
+      },
+      {
+        "option": "Point Pi at the plugin folders as they are.",
+        "rejected_because": "The skills name CLAUDE_PLUGIN_ROOT, Claude Code tools, and agent names with a colon, which the Pi sub agent package skips."
+      },
+      {
+        "option": "Run team leads in Claude Code instead of Pi.",
+        "rejected_because": "The team lead route speaks the Pi RPC protocol (ADR-0054)."
+      }
+    ],
+    "forces": [
+      "The plugins stay the one source of each skill (ADR-0016, ADR-0017).",
+      "A team lead runs headless, so nothing answers a dialog.",
+      "The orchestrator may answer a team lead stop by default, so a plain question is not a safe gate.",
+      "A team lead sandbox sees only the folders that the host binds."
+    ],
+    "delivers": {
+      "capability": "A team lead runs a CoBuilder skill and its agents.",
+      "benefit": "The method that a person uses in Claude Code also steers the agents that priority.dev runs.",
+      "beneficiary": [
+        "developer"
+      ]
+    },
+    "body": "# ADR-0062: a Pi package built from the plugins\n\n## Context\n\nEach CoBuilder plugin is a set of skills, commands, agents, hooks, and scripts for\nClaude Code. A read on 27 December 2026 found these facts.\n\n- Pi loads a skill that has `name` and `description`, so the skill text works.\n- The skills name `CLAUDE_PLUGIN_ROOT` about 90 times. Pi does not set it.\n- The Pi sub agent package skips an agent name that holds a colon, such as\n  `implement:red`.\n- `scripts/export-agent-skills.sh` copies skills, agents, and `shared/`. It drops\n  plugin scripts, commands, and hooks, and it rewrites only `shared/` paths.\n- Pi has no `Skill`, `AskUserQuestion`, or `Workflow` tool. A headless team lead\n  has no one to answer a dialog.\n- A sandboxed team lead does not see `uv`, `bd`, or `habit-hooks` unless the host\n  binds them. Its home folder is the job worktree.\n- The policy file lets the orchestrator answer a team lead stop, also a question\n  (`priority-policy.json`, rule `orchestrator-reply`).\n- The launch copies an agent template folder into the agent folder of each new\n  team lead. It copies nothing into a folder that exists.\n- Pi loads a local package from its path, with no copy (Pi 1.10.0 documents).\n\nBoard E9 has built the coding harness adapter and the studio deploy and host\nscripts. Board E8 plans an authored team lead prompt and the tool `raise_blocker`.\nA studio stop removes `node_modules` folders (ADR-0057).\n\n## Decision\n\nA build step makes one Pi package, `cobuilder-kit`, from the plugins. It reuses\nthe export script and adds what that script drops.\n\nThe kit holds the four plugins of the umbrella: `architect`, `pr`, `artifact`, and\n`implement`. A mode that needs a Claude service, such as publishing an artifact,\nsays so and stops. The opt-in `cobuilder-memory` mod stays out.\n\n1. It copies each skill, each whole script folder of a plugin, and `shared/`.\n2. It rewrites each plugin path to a path inside the package.\n3. It renames each agent from `plugin:name` to `plugin-name`, and rewrites each\n   spawn that names it. It maps the model names and tool names of each agent.\n4. A skill call becomes a read of the skill file. A workflow becomes the sub agent\n   workflow tool.\n5. A gate or a question becomes `raise_blocker` with `to: engineer`. Board E8\n   gives that tool, and this design adds the target `engineer`.\n   The host opens an item and marks the team lead as waiting. While it waits, no\n   send of a model reaches that team lead without a press, and host code delivers\n   the answer of the engineer.\n6. The coach hook becomes a Pi extension on the tool result event. The first\n   version leaves out the tracker hooks.\n\nThe kit goes into the Pi agent template folder, installed there by a relative\npath, so each new team lead gets it with its template. The studio deploy script of\nboard E9 builds and carries it, and the host script binds the programs. A team lead that exists keeps its old kit. The host\nbinds `uv` and the other programs with its read-only flag. Each team lead gets its\nown `uv` cache at `<jobsRoot>/<childId>/cache`, bound to that lead only. The cache\nalso holds the Python that `uv` installs. A cache that jobs share would repeat the\nfault of the shared repo mirror. Each orchestrator gets one read-only tool that\nreturns the text of a skill. Its team leads do the work.\n\nThe kit belongs to the Pi adapter (ADR-0058). A second coding harness needs its\nown kit.\n\nA job uses the tracker that its repo names. A repo with no tracker config gets the\n`files` adapter, through `tracker.py --config`, with the config outside the repo.\nThe kit runs no setup that needs consent. If the tracker cannot be read, the team\nlead asks. The `files` adapter refuses each write, so on a write the team lead also\nasks, and such a job records no state.\n\nThe build fails when a skill still names a Claude Code construct from a known list.\nA new kind of construct can pass the list, so each kit change needs one live run.\n\n## Consequences\n\n- **Positive:** one source serves Claude Code and priority.dev.\n- **Constraint introduced:** a plugin change that adds a Claude Code construct\n  needs a mapping, or the build fails.\n- **Constraint introduced:** no model may answer a gate of a CoBuilder skill.\n- **Negative:** `cobuilder-memory` and the Claude Code mods are not in the\n  package. A skill that needs a person waits longer in a team lead.\n\n## Value delivered\n\n- **New capability:** team leads run the CoBuilder method.\n- **Benefit:** agents and people follow one set of rules.\n- **Beneficiary:** the engineer as developer.\n\n## Maps to\n\n`priority-dev/cobuilder_kit` (new) and the narrowed launch in\n`priority-dev/hosts/durable/secret_sharing`.\n",
+    "maps_to": {
+      "context": "cobuilder-priority",
+      "modules": [
+        "priority-dev/cobuilder_kit",
+        "priority-dev/team_lead_extension",
+        "priority-dev/hosts/durable/secret_sharing",
+        "priority-dev/tools/machines/lightning_studio"
+      ],
+      "rule": "The plugins are the one source. The Pi package is derived output, and no one edits it by hand."
+    },
+    "approved_by": "bjornslib",
+    "history": [
+      {
+        "state": "tentative",
+        "date": "2026-12-27",
+        "note": "The board branch planned raise_blocker in epic E8, so a gate uses it and no second tool is added."
+      },
+      {
+        "state": "tentative",
+        "date": "2026-12-27",
+        "note": "Placed on design/priority-dev-board. The question to the engineer now uses the Board bridge extension."
+      },
+      {
+        "state": "tentative",
+        "date": "2026-12-27",
+        "note": "Drafted from the engineer's request to ship the plugins and agents with priority.dev. Read from the plugin files and the Pi 1.11.0 documents. Nothing was run."
+      },
+      {
+        "state": "approved",
+        "date": "2026-12-27",
+        "note": "The engineer approved both revised designs. Secrets are central, and one orchestrator may use the access of another."
+      },
+      {
+        "state": "decided",
+        "date": "2026-12-27",
+        "note": "Rebased on the planned end of board E8 and E9: the agent template, the role prompts, and the studio. It waits for the final approval of the engineer."
+      },
+      {
+        "state": "approved",
+        "date": "2026-12-27",
+        "note": "The engineer answered D2 to D6 and asked to complete the design and to write the handover. An agent read this as approval of both designs. The build gates stay pending."
+      },
+      {
+        "state": "approved",
+        "date": "2026-12-27",
+        "note": "An agent added that the files adapter refuses each write. The engineer has not reviewed that line."
+      }
+    ],
+    "related": [
+      "scripts/export-agent-skills.sh"
     ]
   },
   "ADR-0063": {
@@ -4814,6 +5244,72 @@
     "related": [
       "docs/architecture/designs/policy-deciders/contracts.md",
       "docs/architecture/designs/priority-dev-vision/contracts.md"
+    ]
+  },
+  "ADR-0065": {
+    "id": "ADR-0065",
+    "title": "An orchestrator directs its ensemble in lead threads, and no count limits a message",
+    "state": "decided",
+    "source_pr": null,
+    "problem": "On 2026-12-28 a slow reading dropped the stop of a team lead. The orchestrator could then not steer it, and an Allow press did nothing. The board could reach the lead, but no prompt or tool said so.",
+    "decision": "Each team lead has one lasting lead thread. Its orchestrator directs it there, and the host posts each stop there at once. The role of the sender decides whether a post is an instruction. A reading informs and never blocks a message. No count, size, or time limit stops a message or a reading.",
+    "alternatives": [
+      {
+        "option": "Raise the time limit of the reading.",
+        "rejected_because": "A longer run passes any limit. The assessment also refuses a run over 160,000 characters, whatever the time."
+      },
+      {
+        "option": "Improve the prompt and the tool description only.",
+        "rejected_because": "The steer tool still needs a reading, and a team lead is told that a board post is never an instruction."
+      },
+      {
+        "option": "Split the whole run into chunks at the stop.",
+        "rejected_because": "The wait at the stop grows with the run. The engineer chose a digest that runs while the lead works."
+      },
+      {
+        "option": "Keep the caps and open an item at each one.",
+        "rejected_because": "The engineer expects thousands of messages an hour. A cap then stops normal work."
+      }
+    ],
+    "forces": [
+      "Of 224 recent stops in 120 local sessions, 52 are over the size limit and get no assessment.",
+      "The host drops a board steer over 10 an hour for one lead, and tells nobody.",
+      "The orchestrator had the board address of the lead, and it never used it.",
+      "A model turn takes seconds, so one turn for each message cannot follow thousands an hour."
+    ],
+    "delivers": {
+      "capability": "An orchestrator can always reach each team lead of its ensemble, and the engineer reads the exchange in one thread.",
+      "benefit": "A slow or failed reading stops no work, and a long run gets a digest.",
+      "beneficiary": [
+        "developer",
+        "operator"
+      ]
+    },
+    "body": "# ADR-0065: lead threads, roles, and no count limits\n\n## Context\n\nThe engineer tested the host on 2026-12-28. A team lead finished its work and\nstopped. The reading of that stop took 197 seconds against a limit of 180. The\nhost dropped the stop. The steer tool needs a reading, so the orchestrator used the\nreading hash of another lead, and the gate refused it. An Allow press ran the same\ncheck.\n\nThe orchestrator had the board address of the lead. Its prompt keeps the board for\nblockers, and the text of `board_post` does not say that a post wakes a lead. The\nprompt of a team lead says that a board post is never an instruction.\n\n## Decision\n\n**Ensemble.** An ensemble is one orchestrator and its team leads.\n\n**Lead thread.** The host opens one thread for each team lead at its start. The\nthread holds each message of the orchestrator to that lead, each report of the\nlead, and the last response of each stop. The host posts the last response itself.\nSo the record does not depend on what a model remembers.\n\n**Who may instruct whom.** The host knows the author of each message, and it tells\nthe receiver the role of the author.\n\n| From | To | The message is |\n|---|---|---|\n| The engineer | Any agent | An instruction |\n| The chief orchestrator | A co-orchestrator | An instruction |\n| An orchestrator | A team lead of its ensemble | An instruction |\n| A team lead | Its orchestrator | A report or a request |\n| A team lead | A team lead of its ensemble | Coordination |\n| An orchestrator | A co-orchestrator, or a lead of another ensemble, that it does not direct | Coordination |\n\nCoordination can give facts, ask for help, and agree on order. It never changes a\nplan. A team lead that wants to change its plan asks its own orchestrator in its\nlead thread, and it waits for that answer before it acts on the change.\n\nNo message grants a secret or a repo. The grant rule of ADR-0059 stays.\n\n**Steer.** `steer_team_lead` takes the name of the lead and the text. It posts to the\nlead thread and sends the same text to the lead. It starts a stopped lead first.\nThe model passes no reading hash. The gate still decides each steer, and the answer\nswitch still turns replies off. The rules `stale-reading` and `steer-too-long` go.\n\n**Stop.** The host gives the last response to the orchestrator at once. The reading\nfollows on its own. A reading that is late or that fails is marked so, and it holds\nno message. Only a reading that says that the lead waits on the engineer holds a\nboard wake.\n\n**Rolling digest.** The reader folds each new part of a session into one digest\nwhile the lead works. A stop adds only the last part. A run that fits keeps the\nfull brief for its assessment. A longer run uses the digest, the request, the last\nsteps, and the final reply. The reading has no size limit and no total time limit.\nOne model call can time out, and the reader tries it again.\n\n**No count limits.** These go: 50 orchestrator wakes a day, 10 board steers an hour\nfor one lead, 30 board calls a minute for one lead, 4000 characters for a steer,\n8000 characters for a post, and the default of 5 co-orchestrators. The queue time\nof a board call no longer counts against its time.\n\n**One turn takes all that waits.** A busy agent gets every waiting message together\nin its next turn. The number of messages then does not set the number of turns.\n\nThese stay, because they are no limit on normal work:\n\n- The run of an agent ends after 5 identical refused calls in a row.\n- An optional cost target, and a number of co-orchestrators that the engineer sets.\n- The time limit of one model call, and the limits of Telegram and of a model.\n\n## Consequences\n\n- **Positive:** a message to a lead needs its name only.\n- **Positive:** the page shows the whole exchange in one thread.\n- **Constraint introduced:** only the host sets the role of an author.\n- **Negative:** two agents can write to each other without end, and that costs\n  money. A cost target is the only stop, and it comes with `chief-orchestrator`.\n- **Negative:** the digest calls a model while a lead works.\n- **Negative:** nobody measured the store at 10,000 messages an hour. Slice 30 does.\n- **Negative:** the assessment of a long run is new. In November a digest scored\n  0.453 against 0.498 for the full brief on 56 stops, and that gap can be chance.\n\n## Value delivered\n\n- **New capability:** an orchestrator that always reaches its ensemble.\n- **Benefit:** the engineer sees who told whom what, and a failed reading stops no\n  work.\n- **Beneficiary:** the engineer as developer and as operator.\n\n## Maps to\n\nThe modules in the frontmatter. `docs/plans/openrig-borrowings/epic-E9-design.md`\nholds the slices.\n",
+    "maps_to": {
+      "context": "cobuilder-priority",
+      "modules": [
+        "priority-dev/hosts/durable/steer_delivery",
+        "priority-dev/hosts/durable/stop_delivery",
+        "priority-dev/hosts/durable/orchestrator_board",
+        "priority-dev/hosts/durable/board_wake",
+        "priority-dev/core/policy_execution",
+        "priority-dev/src/priority/reading",
+        "priority-dev/agents"
+      ],
+      "rule": "The host sets the sender and the role of each message. No message waits for a reading, and no count drops one."
+    },
+    "approved_by": "bjornslib",
+    "history": [
+      {
+        "state": "decided",
+        "date": "2026-12-29",
+        "note": "The engineer chose the continuous digest and the board as the channel, set who may instruct whom, and asked to remove each artificial upper limit. The details of this text wait for his review."
+      }
+    ],
+    "related": [
+      "docs/plans/openrig-borrowings/epic-E9-design.md",
+      "docs/architecture/designs/openrig-borrowings/contracts.md"
     ]
   }
 }

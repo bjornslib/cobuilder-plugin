@@ -1,7 +1,8 @@
 # Product: openrig-borrowings
 
 Grounded in `docs/architecture/designs/openrig-borrowings/intent.json`, ADR-0059,
-and ADR-0060. This document covers epics E0 to E8 of this program. It starts from
+and ADR-0060. This document covers epics E0 to E9 of this program. ADR-0065 decides
+epic E9, which came on 2026-12-29 after a live test. The plan starts from
 the end state of board E8 and E9 of `priority-dev-board`. The facts come from
 reading the code of this branch and the board plans on 2026-12-27. No host ran for
 this plan.
@@ -14,6 +15,16 @@ grant fix of epic E0, with gaps. Slice 1 closes them.
 After board E8 and E9, each agent starts from a role prompt, and the team runs on
 the studio with your laptop closed. The host saves a record of each team lead, and
 a tool starts a stopped one again. These faults are left.
+
+**How an orchestrator and its team leads talk (E9)**
+
+- A slow reading drops the stop of a team lead, and nobody hears of it.
+- With no reading, no steer reaches the lead, also after you press Allow.
+- The orchestrator has the board address of the lead, and nothing tells it that a
+  post there wakes the lead.
+- A long run gets no assessment. That was 52 of 224 recent stops.
+- Counts stop messages: 50 wakes a day, 10 steers an hour, 30 calls a minute.
+- You cannot read the exchange of an orchestrator and a lead in one place.
 
 **Who gets a secret**
 
@@ -54,6 +65,8 @@ a tool starts a stopped one again. These faults are left.
 
 ## Success metric
 
+- An orchestrator reaches each team lead of its ensemble with no press from you,
+  also when the reading failed. Target: 19 of 20 blind runs.
 - A team lead gets a secret or a repo only from your starting message, a press, or
   the command line. Target: every start.
 - No team lead reads a file that another team lead can change in a shared place.
@@ -83,10 +96,21 @@ list, a team lead view, and a team file dialog. See `interaction-design.md`.
 
 ## Order
 
-Security comes first: E0, then E8. E8 now holds the safe session read. Then come
-E1, E7, E2, E3, E4, E5, and E6.
+E9 comes first, so that you can test working software again after its slice 29.
+Then comes security: E0, then E8, which holds the safe session read. Then come E1,
+E7, E2, E3, E4, E5, and E6. The faults that E0 and E8 close stay open until then.
 
 ## Decisions
+
+The engineer decided these on 2026-12-29, for epic E9.
+
+| Topic | Decision | Slices |
+|---|---|---|
+| Digest | It runs while the lead works, and it has no upper size or time | 31 |
+| Channel | The orchestrator and its team leads talk on the board, where you can read it | 28, 29 |
+| Who may instruct | The chief orchestrator instructs the other orchestrators. An orchestrator instructs its ensemble | 28 |
+| Between team leads | They coordinate. A change of plan needs the approval of the orchestrator of the ensemble | 28 |
+| Upper limits | None of our own. Agents can send tens of thousands of messages an hour | 30 |
 
 The engineer decided these on 2026-12-27.
 

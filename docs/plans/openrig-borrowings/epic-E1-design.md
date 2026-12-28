@@ -16,6 +16,11 @@ of that again. It adds no new store of team lead state.
 A studio stop ends each team lead process. It can lose the writes of the last
 seconds, in the store and in a session file.
 
+Epic E9 comes first since 2026-12-29. Its slice 27 gives each stop at once, and its
+slice 28 lets a steer start a stopped team lead. So slice 8 here adds what is left:
+the mark, the clean stop, and the notice of a dropped wake between team leads. Slice
+9 uses the stop input of slice 27.
+
 ## Files Touched
 
 All paths start at `priority-dev/hosts/durable/`.

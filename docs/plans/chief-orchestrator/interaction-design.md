@@ -44,7 +44,7 @@ priority.dev
 |-- Conversations: each orchestrator and each team lead
 |-- Board: one board for each orchestrator
 |-- Day report (openrig-borrowings E3)
-`-- Settings: the config file (openrig-borrowings E7), plus the two limits
+`-- Settings: the config file (openrig-borrowings E7), plus the optional number
 ```
 
 The address fragment holds the target. New forms are `#orc=<name>` and
@@ -78,8 +78,7 @@ no selection before slice 11. Until slice 12, an open card shows in the item pan
 | Inbox list | Decide | Read, Working, Reminders, Handled | This document |
 | Order of Decide | N0, N1, N2, then oldest first | None | `inbox_entries.ts` |
 | Order of other lists | Newest first. Reminders: next time first | None | `inbox_entries.ts` |
-| Co-orchestrators at once | 5 | 1 or more | Config file `limits`, else the variable |
-| Wake inputs each day | 50 for each orchestrator | 1 or more | Config file `limits` |
+| Co-orchestrators at once | No limit | 1 or more | Config file `limits`, else the variable |
 | Cost target | None | An amount above 0 | ADR-0061 |
 | Next check | 1 hour after the last activity, or after a host start if later | None on the page | Epic C5 |
 
@@ -388,7 +387,7 @@ no entry text. Each name in a card goal is refused before the card shows.
 | Case | What you see |
 |---|---|
 | A card name is taken | The proposal is refused, and no card shows |
-| The cap is reached at Confirm | The reason on the card. The card stays open |
+| Your number of co-orchestrators is reached at Confirm | The reason on the card. The card stays open |
 | The orchestrator closed while you type | "This orchestrator stopped. Nothing was sent." |
 | Two tabs press one item | One press. The other tab says "Already done." |
 | The studio stops while the page is open | The host banner. Nothing sends until the studio starts again |

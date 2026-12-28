@@ -71,7 +71,7 @@ misuse a name that the starting message gives.
 | `stuck_follow_up/` (new) | None | Next check, one follow-up, then an item |
 | `cost_target/` (new) | None | Counts the spend and stops a goal |
 | `rules_file/` (new) | None | Reads the Rules file |
-| `host_config/` (`openrig-borrowings`) | Models and repos of the config file | Gains the two limits |
+| `host_config/` (`openrig-borrowings`) | Models and repos of the config file | Gains the optional number of co-orchestrators |
 | `engineer_question/` (new) | None | An item for the engineer, and his answer to the team lead |
 | `priority-dev/cobuilder_kit/` (new) | None | A build step that writes the CoBuilder kit |
 | `team_lead_oversight/` | One orchestrator | Each tool reads its owner from the calling conversation |
@@ -116,7 +116,7 @@ Each route needs the page token.
 | `priority.start_cards` (new) | Each open and closed start card | Host |
 | Team lead record, attention item, held start, held post, held steer, start record, wake entry | Gain `orchestratorId`. Absent reads as the chief | Host |
 | `priority.inbox_marks` (new) | Due, reminder, snooze, and read times | Web gateway |
-| `priority.yaml`, the shared config file (`openrig-borrowings`) | Gains `limits.max_orchestrators` and `limits.wake_cap` | Web gateway and the engineer |
+| `priority.yaml`, the shared config file (`openrig-borrowings`) | Gains `limits.max_orchestrators`, which is optional | Web gateway and the engineer |
 | `<store>.rules.json` (new) | The Rules file | The engineer only |
 
 One Durable host and one SQLite store hold all of it.
@@ -155,8 +155,8 @@ One Durable host and one SQLite store hold all of it.
   long turn. The design aborts if it cannot.
 - Slice 4: a lead that restarts after a studio stop must still have its Pi
   packages.
-- Slice 5: the studio must carry the default number of co-orchestrators. Else the
-  default drops.
+- Slice 5: the report says how many co-orchestrators the studio carries. No default
+  number exists, so you decide from the report whether to set one.
 - Slice 8: a board target of an orchestrator must give its team leads no write
   right. The design aborts if it does.
 - Slice 9: a participant names a seat of another family, and the wake reaches it.

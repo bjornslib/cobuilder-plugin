@@ -41,7 +41,7 @@
   ],
   "risks": [
     "Every goal depends on one process and one store.",
-    "A post between orchestrators can start a loop of wakes, up to the daily cap.",
+    "A post between orchestrators can start a loop of wakes. Only an optional cost target stops it.",
     "A co-orchestrator reads every board, because Board has no read rule.",
     "A start rule that names secrets grants them for a goal that no one reads first.",
     "No single total of cost exists today.",

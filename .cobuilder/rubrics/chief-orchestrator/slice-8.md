@@ -79,5 +79,4 @@ Paths: under `priority-dev/hosts/durable`, unless they start with `priority-dev/
 ## Out of scope — do not penalise
 
 - A wake of a team lead of another orchestrator (slice 9)
-- The cap for each orchestrator and its item (slice 10)
 - The board view of each orchestrator on the page (slice 14)

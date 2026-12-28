@@ -1,17 +1,20 @@
 # Handover: build `openrig-borrowings` and `chief-orchestrator`
 
-Written on 2026-12-27. Paste the block into a new session on your machine.
+Written on 2026-12-27, and changed on 2026-12-29 for epic E9. Paste the block into a
+new session on your machine.
 
 ```text
 You are taking over the build of two programs in the repository
-bjornslib/cobuilder-plugin, on my machine: openrig-borrowings (26 slices) and
-chief-orchestrator (27 slices). Both add to priority.dev. A cloud session designed
+bjornslib/cobuilder-plugin, on my machine: openrig-borrowings (31 slices) and
+chief-orchestrator (26 slices). Both add to priority.dev. A cloud session designed
 them and wrote the plans and rubrics. You can test here what it could not.
 
 BEFORE YOU START
 1. The plans start where the board program ends: epics E8 (slices 26 to 31) and
    E9 (slices 32 to 38) of priority-dev-board. If they are not built and merged,
-   tell me and stop.
+   tell me and stop. Epic E9 of openrig-borrowings (slices 27 to 31) is the
+   exception. It builds first, on design/priority-dev-board, and waits only for my
+   approval of its gates.
 2. Pull request 73 puts the plans and a security fix on
    design/priority-dev-board. If it is not merged, ask me. Do not merge it yourself.
    The fix is part of the work, and slice 1 of openrig-borrowings completes it.
@@ -32,7 +35,7 @@ SET UP
 READ
 - docs/plans/openrig-borrowings/ and docs/plans/chief-orchestrator/
 - docs/architecture/designs/openrig-borrowings/ and chief-orchestrator/
-- ADR-0059 to ADR-0062
+- ADR-0059 to ADR-0062, and ADR-0065
 
 FIRST TASK
 Compare the built board code with the list of board work that each plan was
@@ -46,7 +49,8 @@ Read the gate lines in each 00-status.md. If a gate reads pending, ask me to
 approve it before slice 1 of that program.
 
 ORDER
-- openrig-borrowings first, in table order. Slices 1 to 6 are security work.
+- openrig-borrowings first, in table order. Slices 27 to 31 come first. After slice
+  29, stop and let me test. Slices 1 to 6 are security work.
 - Then chief-orchestrator, in table order. Its 04-slices.md names what it needs.
 
 DECIDED. Ask again only if a build shows that a choice cannot work.

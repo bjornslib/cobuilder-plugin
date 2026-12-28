@@ -1,8 +1,9 @@
 # Slices: openrig-borrowings
 
-Gate 4a for epics E0 to E8 of this program. The rows are in build order. Security
-slices come first. The plan starts from the end state of board E8 and E9 of
-`priority-dev-board`. The build starts after that work and your review.
+Gate 4a for epics E0 to E9 of this program. The rows are in build order. Epic E9
+comes first, so that you can test the orchestrator again after slice 29. Then come
+the security slices. E9 needs only board work that is built. The other epics start
+from the end state of board E8 and E9 of `priority-dev-board`.
 
 Test command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`
 
@@ -10,8 +11,9 @@ Rubrics path: `.cobuilder/rubrics/openrig-borrowings/`.
 
 ## Board work that is not built yet
 
-Board slices 32 to 35 are done. Board slices 26 to 31 and 36 to 38 are not built. The code of board slice 35 is on
-`design/priority-dev-board` and not on this branch. These slices here rest on the slices that are not built:
+This list is from 2026-12-27. Since then, board slices 26 to 31, 36, and 37 have
+code on `design/priority-dev-board`. Board slice 38 is still open. These slices rest
+on that work:
 
 - Board slice 26, a role prompt file in a lead launch: slice 14.
 - Board slice 27, the orchestrator prompt file: slices 2, 12, 22, and 23.
@@ -23,6 +25,9 @@ Board slices 32 to 35 are done. Board slices 26 to 31 and 36 to 38 are not built
 
 A slice needs the slices above it in its own epic. It also needs these:
 
+- Slice 31 needs 27 only, so it can run beside 28 to 30.
+- Slice 5 moves the rolling digest of slice 31 to the protected copy too.
+- Slices 8, 9, 23, and 24 build on the lead thread and the stop of slices 27 and 28.
 - Slice 3 needs 1. Slice 5 needs 4. Slice 6 needs 1 and 3.
 - Slice 7 needs 3. Slice 8 needs 6. Slice 9 needs 5. Slice 10 needs 4.
 - Slice 11 needs 9 and 10. Slice 12 needs 7. Slice 13 needs 2.
@@ -35,6 +40,12 @@ A slice needs the slices above it in its own epic. It also needs these:
 
 | # | Epic | Slice | Ends with | Score | State |
 |---|---|---|---|---|---|
+| | **`openrig-borrowings/E9` - Ensemble talk.** An orchestrator always reaches its team leads, and you read the exchange. | | | | |
+| 27 | `openrig-borrowings/E9` | **Each stop arrives at once** | The last response of a team lead reaches the orchestrator and the page at its stop. The reading follows. A late or failed reading loses nothing and holds no message. |  | pending |
+| 28 | `openrig-borrowings/E9` | **The orchestrator reaches a lead by its name** | A steer needs the name and the text only. It lands in the lead thread, starts a stopped lead, and arrives once. A lead treats it as an instruction, and it asks its orchestrator before it changes its plan. |  | pending |
+| 29 | `openrig-borrowings/E9` | **You read the whole exchange in one thread** | The page shows the lead thread of each team lead: each message, report, and stop, in order, with its author. You can test the orchestrator again on your server. |  | pending |
+| 30 | `openrig-borrowings/E9` | **No count limits a message** | No count or length of our own stops a message. A busy agent gets every waiting message together in its next turn. 10,000 messages in an hour all arrive. |  | pending |
+| 31 | `openrig-borrowings/E9` | **A digest runs with the lead, at any length** | The digest of a session grows while the lead works, and a stop adds only the last part. A run of any length gets a digest and an assessment. |  | pending |
 | | **`openrig-borrowings/E0` - Named grants.** A team lead gets only what you give. | | | | |
 | 1 | `openrig-borrowings/E0` | **Only your starting message gives a name** | A name that your starting message lacks starts nothing, and the reply names it. A Board notice, a blocker, a tool result, a "thanks", and a forwarded or bot message give nothing. A name in your message still reaches the team lead. |  | pending |
 | 2 | `openrig-borrowings/E0` | **A press gives what your message did not name** | The page shows an item with the task, the secret names, and the repo. Telegram sends it with a code to the chat that started the turn, or to your all-jobs chat. Allow, or your `/allow <code>`, starts that team lead once. Deny starts nothing. A forwarded or bot message presses nothing. The peer thread scenario passes with one press. |  | pending |

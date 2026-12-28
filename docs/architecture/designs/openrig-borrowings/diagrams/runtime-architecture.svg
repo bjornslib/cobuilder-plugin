@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 780" role="img" aria-label="Runtime of the design: the Durable host folds records into a team lead state, a day report, and views, and reads team leads on a second machine" font-family="system-ui, sans-serif" font-size="13" fill="currentColor">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 860" role="img" aria-label="Runtime of the design: the Durable host folds records into a team lead state, a day report, and views, and reads team leads on a second machine" font-family="system-ui, sans-serif" font-size="13" fill="currentColor">
 <title>Runtime for openrig-borrowings (a prediction)</title>
 <defs>
 <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
@@ -52,7 +52,7 @@
 <text x="526" y="538" text-anchor="middle" font-size="11" opacity="0.7">new</text>
 </g>
 <g id="bound-data"><title>Host data</title>
-<rect x="846" y="150" width="340" height="260" rx="10" fill="none" stroke="currentColor" opacity="0.5"/>
+<rect x="846" y="150" width="340" height="420" rx="10" fill="none" stroke="currentColor" opacity="0.5"/>
 <text x="858" y="170" opacity="0.7">data</text>
 <path d="M880 202 v56 c0 10 50 18 110 18 s110 -8 110 -18 v-56" fill="none" stroke="currentColor"/>
 <ellipse cx="990" cy="202" rx="110" ry="16" fill="none" stroke="currentColor"/>
@@ -62,9 +62,14 @@
 <rect x="880" y="350" width="220" height="48" fill="none" stroke="currentColor"/>
 <text x="990" y="371" text-anchor="middle">Config file (YAML)</text>
 <text x="990" y="389" text-anchor="middle" font-size="11" opacity="0.7">new</text>
+<rect x="880" y="496" width="220" height="52" rx="12" fill="none" stroke="currentColor"/>
+<text x="990" y="519" text-anchor="middle">Lead threads (Board)</text>
+<text x="990" y="538" text-anchor="middle" font-size="11" opacity="0.7">new</text>
+<path d="M790 434 L818 434 L818 522 L880 522" fill="none" stroke="currentColor" marker-end="url(#arrow)"/>
+<text x="860" y="482">in-process post</text>
 </g>
 <g id="bound-infra"><title>Team lead machine</title>
-<rect x="246" y="640" width="940" height="118" rx="12" fill="none" stroke="currentColor" opacity="0.5"/>
+<rect x="246" y="640" width="940" height="204" rx="12" fill="none" stroke="currentColor" opacity="0.5"/>
 <text x="258" y="660" opacity="0.7">infra: team lead machine (the studio, or a host over ssh)</text>
 <rect x="300" y="682" width="190" height="52" fill="none" stroke="currentColor"/>
 <text x="395" y="706" text-anchor="middle">Job folders</text>
@@ -72,6 +77,11 @@
 <rect x="600" y="682" width="220" height="52" rx="12" fill="none" stroke="currentColor"/>
 <text x="710" y="706" text-anchor="middle">Team lead (Pi, sandbox)</text>
 <text x="710" y="724" text-anchor="middle" font-size="11" opacity="0.7">network open</text>
+<rect x="300" y="776" width="190" height="52" fill="none" stroke="currentColor"/>
+<text x="395" y="800" text-anchor="middle">Rolling digest</text>
+<text x="395" y="818" text-anchor="middle" font-size="11" opacity="0.7">new</text>
+<path d="M395 734 L395 776" fill="none" stroke="currentColor" marker-end="url(#arrow)"/>
+<text x="404" y="760">fs read</text>
 <rect x="930" y="682" width="190" height="52" fill="none" stroke="currentColor"/>
 <text x="1025" y="713" text-anchor="middle">Secret vault</text>
 </g>

@@ -35,6 +35,10 @@ files of the host. So epic E8 comes early.
 
 | Module | Role today or after board E8 and E9 | Change | Epic |
 |---|---|---|---|
+| `lead_threads/` (new) | None | One thread for each team lead, with each steer, report, and stop | E9 |
+| `steer_delivery/`, `core/policy_execution/` | A steer needs a reading hash | A name and a text. No reading and no length holds a steer | E9 |
+| `board_wake/`, `waiting_lead/` | Counts, and a hold after a failed reading | No counts. Waiting messages join into one turn | E9 |
+| `priority-dev/src/priority/reading/` | One read at the stop, up to 160,000 characters | A digest that runs with the lead, at any length | E9 |
 | `secret_sharing/` | Grant rule (E0 in part), narrowed launch | Names from the starting message only. A read-only bind for git | E0, E8 |
 | `engineer_channels/` | Web page, gateways, presses | Forwarded messages are not his. Grant press. New routes and tabs | E0, E8, all |
 | `goal_delivery/` | `start_team_lead` | Held start. A repeat of a stored start starts nothing | E0 |
@@ -81,13 +85,17 @@ New host flags: `--config <file>` and `--report-at HH:MM`.
 | `priority.board_send`, `priority.day_report` (new) | Board sends and stored reports | Host | E3 |
 | `priority.yaml`, or the file of `--config` (new) | Models and repos, shared across hosts | The engineer and the web gateway | E7 |
 | `<store>.config-changes.jsonl` (new) | One line for each save | Web gateway | E7 |
-| `<jobsRoot>/.host/` (new) | Copies of session files for `priority read` | Host | E8 |
+| `<jobsRoot>/.host/` (new) | The rolling digest of each lead (E9), and copies of session files for `priority read` (E8) | Host | E9, E8 |
+| Lead threads in the Board documents (new) | Each steer, report, and stop of one team lead | Host | E9 |
 
 The newest stop of a team lead stays in `priority.waiting_leads`. No second copy
 of it appears in the team lead record.
 
 ## Flow
 
+0. **Stop and steer (E9).** At a stop, the host posts the last response to the lead
+   thread and gives it to the orchestrator. The reading follows. A steer goes to
+   the lead thread and to the lead, by name.
 1. **Grant.** The host reads the message that started the turn. A task inside it
    starts at once. A task outside it opens a grant item. A press on the page, or
    `/allow <code>` on Telegram, decides.

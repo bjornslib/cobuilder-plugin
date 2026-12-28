@@ -36,7 +36,7 @@ export function ownerOf(record: Owned, chiefId: string): string;
 export function openOrchestrators(harness: Harness, chiefId: string): Promise<{ id: string; name: string }[]>;
 
 // attention_notification/attention_item.ts, added to ItemKind of openrig-borrowings
-"engineer-question" | "cost-target" | "stuck" | "wake-cap"
+"engineer-question" | "cost-target" | "stuck"
 
 // chief_inbox/inbox_entries.ts (C3)
 export type InboxList = "decide" | "read" | "working" | "reminder" | "handled";

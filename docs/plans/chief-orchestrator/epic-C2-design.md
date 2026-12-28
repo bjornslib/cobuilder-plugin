@@ -7,7 +7,10 @@ Epic ID: chief-orchestrator/C2
 
 The host grants each orchestrator a board target on the board of each other one.
 A post can then name an orchestrator or a team lead of another one. The steer
-gate decides every post. A post is data and grants nothing.
+gate decides every post. A post of the chief to a co-orchestrator is an instruction.
+Each other post across ensembles is coordination: a lead asks its own orchestrator
+before it changes its plan for one. The host sets the role of each author
+(ADR-0065). No post grants anything.
 
 Slice 3 already sends each wake to the owner of the board family of the post. This
 epic adds the targets across boards, and resolves each name to its conversation.
@@ -31,7 +34,6 @@ All paths start at `priority-dev/hosts/durable/`, unless they start with
 | `board_wake/lead_steers/lead_steers.ts`, `steer_gate/steer_gate.ts` | The gate state of the owner of the named lead | 9 |
 | `board_wake/`, the blocker wake of board E8 | A reply across families | 9 |
 | `board_wake/lead_steers/lead_steers.ts` | The notice of `openrig-borrowings` slice 8 goes to the owner | 9 |
-| `board_wake/board_wake.ts`, `attention_notification/attention_item.ts` | A count for each orchestrator, and the cap item | 10 |
 
 ## Types & Signatures
 
@@ -46,8 +48,6 @@ export function resolveNames(tx: Transaction, boardId: string, addresses: string
 // board_wake/wake_outbox.ts, added to WakeEntry in slice 3
 boardId?: string;
 target?: string;   // the orchestrator conversation id
-// added to the outbox document
-sentBy?: Record<string, number>;
 ```
 
 - `grantTargets` calls `grantParticipation` both ways, with the orchestrator name
@@ -84,9 +84,9 @@ it, and a steer starts it.
    The gate of its owner decides it. The team lead replies on its own board and
    names `/root/<name>`. A reply of another orchestrator in a blocker thread
    wakes the raiser in the same way.
-3. **Slice 10** counts wake inputs for each orchestrator, 50 a day. At the cap the
-   host opens one item of kind `wake-cap` with the threads. The posts stay on the
-   boards. The count starts again each UTC day.
+
+Slice 10, the wake cap, is gone since 2026-12-29. Slice 30 of `openrig-borrowings`
+joins the waiting messages of a busy orchestrator into its next turn.
 
 ## Test Plan
 
@@ -94,7 +94,6 @@ it, and a steer starts it.
 |---|---|---|
 | 8 | `board_targets/*.test.ts`, `board_wake/pending_wake.test.ts`, `orchestrator_board/board_post.test.ts` | One input each way, also after a kill. `/root` on a co board wakes that one. A secret name in a post starts nothing |
 | 9 | `board_wake/lead_waits.test.ts`, `team_lead_board/team_lead_members.test.ts` | The owner gate, a waiting lead, a blocker reply from another family, the stopped-lead notice at its owner |
-| 10 | `board_wake/wake_restart.test.ts` | The count for each one, one item at the cap, a new day |
 
 Slices 8 and 9 each end with a live run on one host. The tests use real Board on a
 real store.
@@ -103,8 +102,8 @@ real store.
 
 - That a participant can name a seat of the other family, and that the wake
   reaches it, comes from the package code. Nothing ran.
-- Two orchestrators can wake each other until the cap. The cap limits the cost,
-  and the item tells you.
+- Two orchestrators can wake each other without end. Only a cost target stops that,
+  and you set it (slice 21).
 - A co-orchestrator reads every board, because Board has no read rule.
 - A post can ask a team lead of another orchestrator to use its access. You
   accepted this.

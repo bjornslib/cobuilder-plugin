@@ -27,7 +27,6 @@ Memory (before Gate 3, or Gate 2): absent
 - [ ] Slice 7 — You confirm a start card on Telegram   score: —   note: —
 - [ ] Slice 8 — Orchestrators post to each other and each wakes once   score: —   note: —
 - [ ] Slice 9 — A post reaches a team lead of another orchestrator   score: —   note: —
-- [ ] Slice 10 — The wake cap opens an item   score: —   note: —
 - [ ] Slice 11 — The page opens on the chief and reaches every orchestrator   score: —   note: —
 - [ ] Slice 12 — One decide list holds every item   score: —   note: —
 - [ ] Slice 13 — Telegram carries every orchestrator   score: —   note: —
@@ -36,7 +35,7 @@ Memory (before Gate 3, or Gate 2): absent
 - [ ] Slice 16 — A due date or a reminder brings an entry back   score: —   note: —
 - [ ] Slice 17 — The working list shows each co-orchestrator   score: —   note: —
 - [ ] Slice 18 — A stuck co-orchestrator gets one follow-up   score: —   note: —
-- [ ] Slice 19 — You set the limits on the page   score: —   note: —
+- [ ] Slice 19 — You can limit the co-orchestrators on the page   score: —   note: —
 - [ ] Slice 20 — You set a cost target and see the spend   score: —   note: —
 - [ ] Slice 21 — A goal stops at its cost target   score: —   note: —
 - [ ] Slice 22 — A rule of yours starts a co-orchestrator   score: —   note: —

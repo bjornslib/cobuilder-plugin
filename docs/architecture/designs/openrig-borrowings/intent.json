@@ -44,6 +44,10 @@
       "rejected_because": "A restart loses long command output, sub agent transcripts, and sub agent worktrees."
     },
     {
+      "option": "Raise the time limit of a reading, and keep the steer tied to it.",
+      "rejected_because": "A longer run passes any limit, and the orchestrator then loses its team lead again."
+    },
+    {
       "option": "Set the model names and repos with command line flags only.",
       "rejected_because": "The engineer asked to set them on the web page."
     },
@@ -64,9 +68,12 @@
     "New autonomy for the orchestrator model while its score is under 0.60.",
     "A model-written daily summary, until a citation check exists.",
     "Entering or showing a secret or a model key on the web page.",
-    "Removing old job folders."
+    "Removing old job folders.",
+    "A direct chat between the engineer and a team lead."
   ],
   "risks": [
+    "With no count limit, two agents can write to each other without end, and only a later cost target stops that.",
+    "The rolling digest calls a model while a team lead works, and nobody measured its cost.",
     "Reading session files may slow the two-second page poll on a second machine.",
     "The redactor cannot hide a secret it never learned, and the session view shows tool output.",
     "A team lead can edit the tests or scripts that a done check runs.",

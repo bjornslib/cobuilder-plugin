@@ -111,9 +111,9 @@ and one `secret:` word for each name. The host admits it with
 **Confirm.** Each step repeats safely after a host kill.
 
 1. Check the hash and that the card is open.
-2. Count the open co-orchestrators. The number is `PRIORITY_MAX_ORCHESTRATORS`,
-   else 5. Slice 19 adds `limits.max_orchestrators` to the config file, which
-   wins.
+2. When `PRIORITY_MAX_ORCHESTRATORS` is set, count the open co-orchestrators against
+   it. With no value there is no limit. Slice 19 adds `limits.max_orchestrators` to
+   the config file, which wins.
 3. Call `createConversation` with the model, extensions, and instructions of the
    role. Its `init` writes the record and closes the card in the same commit.
 4. Send the start message.
@@ -169,8 +169,8 @@ processes of `openrig-borrowings` slice 8. It opens no process-exit item.
    `board_post` on its own board. Wakes go to the owner. A name that the starting
    message of a turn lacks waits on a `grant` item, and that item holds the owner.
 4. **Slice 4** adds the restore and proves it with a live stop and start.
-5. **Slice 5** measures the load on the studio. The number that it finds can
-   change the default of 5.
+5. **Slice 5** measures the load on the studio. No default number
+   exists, so you decide from it whether to set one.
 6. **Slice 6** adds the stop.
 7. **Slice 7** adds Telegram. The card goes to the chat of the message that
    started the turn, else to the all-jobs chat. The card text holds each name and a code of the same

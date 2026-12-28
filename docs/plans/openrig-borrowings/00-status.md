@@ -1,6 +1,6 @@
 # Status: openrig-borrowings
 
-These gates cover epics E0 to E8 of the design `openrig-borrowings`. The plan
+These gates cover epics E0 to E9 of the design `openrig-borrowings`. The plan
 starts from the end state of board E8 and E9 of `priority-dev-board`. It replaces
 the earlier plans of this program, which described older code. Git holds them.
 
@@ -19,6 +19,11 @@ Memory (before Gate 3, or Gate 2): absent
 
 ## Slices
 
+- [ ] Slice 27 — Each stop arrives at once   score: —   note: —
+- [ ] Slice 28 — The orchestrator reaches a lead by its name   score: —   note: —
+- [ ] Slice 29 — You read the whole exchange in one thread   score: —   note: —
+- [ ] Slice 30 — No count limits a message   score: —   note: —
+- [ ] Slice 31 — A digest runs with the lead, at any length   score: —   note: —
 - [ ] Slice 1 — Only your starting message gives a name   score: —   note: —
 - [ ] Slice 2 — A press gives what your message did not name   score: —   note: —
 - [ ] Slice 3 — Each repo job has its own clone   score: —   note: —
@@ -50,8 +55,10 @@ Memory (before Gate 3, or Gate 2): absent
 
 ## Notes for a fresh session
 
-- Do not build. The engineer finishes board E8 and E9 first, then asks for a
-  review.
+- Epic E9 came on 2026-12-29, after the engineer tested the host. It builds first,
+  and it does not wait for board slice 38. It needs his approval of the gates.
+- Do not build the other epics. The engineer finishes board E8 and E9 first, then
+  asks for a review.
 - Before the review, compare each file in `02-architecture.md` with the code.
 - On 2026-12-27 the safe read moved from epic E1 to epic E8. Its slice number
   changed from 6 to 5, and the old records slice changed from 5 to 6.

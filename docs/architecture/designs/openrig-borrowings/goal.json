@@ -8,12 +8,17 @@
     "ADR-0057",
     "ADR-0058",
     "ADR-0060",
-    "ADR-0064"
+    "ADR-0064",
+    "ADR-0065"
   ],
   "created": "2026-12-24",
   "stage": "approved",
   "outcome": "priority.dev keeps one record for each job in its host store. The engineer gets a daily report and sees each team lead's own session. Every question is an item that closes. A shared team file can start a job. One config file sets the models and repos of every host.",
   "done_when": [
+    "An orchestrator reaches each team lead of its ensemble by name, also when the reading of its stop failed.",
+    "The page shows each message, report, and stop of a team lead in one thread, with its author.",
+    "No count or length of our own stops a message, and 10,000 messages in an hour all arrive.",
+    "A run of any length gets a digest and an assessment.",
     "A new team lead gets a secret or the GitHub token only when the starting message names it, the engineer presses Allow, or the command line grants it.",
     "After a host restart or a studio stop, each started team lead is listed, and a steer starts it on the same session.",
     "A daily report lists each open item, unpressed steer, claimed done, and decision you made, with a record link, and calls no model.",
@@ -47,6 +52,11 @@
     "cutoff_rounds": 6
   },
   "epics": [
+    {
+      "id": "E9",
+      "slug": "ensemble-talk",
+      "outcome": "An orchestrator always reaches its team leads in one thread that you can read, and no reading, count, or length stops a message."
+    },
     {
       "id": "E0",
       "slug": "named-grants",

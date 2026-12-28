@@ -19,6 +19,20 @@ These are predictions. They start from the end state of board E8 and E9 of
   written. A model name that is not listed by Pi on the team lead machine is
   refused with the cause, and nothing is saved.
 
+## Messages in an ensemble (E9, ADR-0065)
+
+- `steer_team_lead`: `{ childId, text }`. `childId` takes the name or the id of a
+  team lead of the ensemble. It needs no reading. It starts a stopped lead.
+- One lead thread for each team lead. It holds each steer, each report, and the last
+  response of each stop. Only the host sets the role of an author.
+- A steer of the own orchestrator is an instruction. A post of another team lead is
+  coordination. No message grants a secret or a repo.
+- A stop gives one input, `stop:<sessionId>:<leafId>`, with the last response. The
+  reading has the state `reading`, `read`, or `not read` with a cause.
+- No count or length of our own stops a message. Messages that wait for a busy agent
+  join into its next turn.
+- `DigestState`: `leaf_id`, `digest`, and `gaps`, one file for each session.
+
 ## Data models
 
 ### Team lead record
@@ -168,7 +182,6 @@ models:
   sub_agent: <provider>/<model>
 limits:
   max_orchestrators: <number>
-  wake_cap: <number>
 ```
 
 Each part but `version` is optional. The schema is closed, and an unknown field

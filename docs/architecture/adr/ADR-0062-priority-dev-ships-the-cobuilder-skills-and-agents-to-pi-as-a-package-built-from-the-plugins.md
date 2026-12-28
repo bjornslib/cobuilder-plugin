@@ -32,13 +32,13 @@ related_decisions:
   - {type: is-related-to, target: ADR-0061}
 related_concerns: []
 history:
-  - { state: approved, date: 2026-12-27, note: "An agent added that the files adapter refuses each write. The engineer has not reviewed that line." }
-  - { state: approved, date: 2026-12-27, note: "The engineer answered D2 to D6 and asked to complete the design and to write the handover. An agent read this as approval of both designs. The build gates stay pending." }
-  - { state: decided, date: 2026-12-27, note: "Rebased on the planned end of board E8 and E9: the agent template, the role prompts, and the studio. It waits for the final approval of the engineer." }
-  - { state: approved, date: 2026-12-27, note: "The engineer approved both revised designs. Secrets are central, and one orchestrator may use the access of another." }
-  - { state: tentative, date: 2026-12-27, note: "Drafted from the engineer's request to ship the plugins and agents with priority.dev. Read from the plugin files and the Pi 1.11.0 documents. Nothing was run." }
-  - { state: tentative, date: 2026-12-27, note: "Placed on design/priority-dev-board. The question to the engineer now uses the Board bridge extension." }
   - { state: tentative, date: 2026-12-27, note: "The board branch planned raise_blocker in epic E8, so a gate uses it and no second tool is added." }
+  - { state: tentative, date: 2026-12-27, note: "Placed on design/priority-dev-board. The question to the engineer now uses the Board bridge extension." }
+  - { state: tentative, date: 2026-12-27, note: "Drafted from the engineer's request to ship the plugins and agents with priority.dev. Read from the plugin files and the Pi 1.11.0 documents. Nothing was run." }
+  - { state: approved, date: 2026-12-27, note: "The engineer approved both revised designs. Secrets are central, and one orchestrator may use the access of another." }
+  - { state: decided, date: 2026-12-27, note: "Rebased on the planned end of board E8 and E9: the agent template, the role prompts, and the studio. It waits for the final approval of the engineer." }
+  - { state: approved, date: 2026-12-27, note: "The engineer answered D2 to D6 and asked to complete the design and to write the handover. An agent read this as approval of both designs. The build gates stay pending." }
+  - { state: approved, date: 2026-12-27, note: "An agent added that the files adapter refuses each write. The engineer has not reviewed that line." }
 maps_to:
   context: cobuilder-priority
   modules: [priority-dev/cobuilder_kit, priority-dev/team_lead_extension, priority-dev/hosts/durable/secret_sharing, priority-dev/tools/machines/lightning_studio]

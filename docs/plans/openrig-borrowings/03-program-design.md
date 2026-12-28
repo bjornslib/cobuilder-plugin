@@ -9,6 +9,7 @@ the planning session. Each epic design holds the detail.
 
 | Epic | New | Main changes | Slices |
 |---|---|---|---|
+| E9 | `lead_threads/`, `stop_delivery/digest_runner.ts`, `src/priority/reading/rolling_digest.py` | Stop handler, steer tool, steer rules, board wake, prompts, conversation view, stop reader | 27 to 31 |
 | E0 | `goal_delivery/held_start.ts` | `engineer_grant.ts`, `telegram_channel.ts`, `telegram_gateway.ts`, oversight host, press, item card | 1, 2 |
 | E8 | `stop_delivery/session_read.ts` | `repo_workspace/`, launch builder, route, inspection tool, harness adapter, team lead records, web page host flags | 3 to 6 |
 | E1 | `model_check.ts`, `team_lead_registry/missed_work.ts` | Route, restart, steer tool, harness adapter, launch script | 7 to 11 |
@@ -87,8 +88,13 @@ host open
   -> adoptTeamLeads (grant mark, noRestart)
   -> catchUpTeamLeads -> session_read -> readAndAdmit | admit
 
-steer_team_lead
+stop of a team lead (E9)
+  -> post to the lead thread -> host input -> page
+  -> later: rolling digest -> assessment -> page, and the next input
+
+steer_team_lead(name, text)
   -> steer gate: ASK or DENY starts nothing
+  -> post to the lead thread
   -> not running: stop marked processes -> check model -> route.restart
   -> route.steer
 ```
@@ -118,6 +124,7 @@ test uses the network. Each epic design names its test files.
 
 | Slices | Proof | Platform |
 |---|---|---|
+| 27 to 31 | Fake route and reader. Blind runs with real models (28), a live run (29), a load run (30), long real stops (31) | Any |
 | 1, 2 | Real board path, real web and Telegram gateways, fake route | Any |
 | 3 to 6 | Real git, real programs, the real launch script | Linux, `bwrap` |
 | 7 to 9 | Fake machine, scripted harness adapter, a killed host process | Linux, `/proc` |
