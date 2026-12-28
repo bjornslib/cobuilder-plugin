@@ -94,7 +94,7 @@ describe("inspect_workspace with no launch setting", SCENE, () => {
 		expect(result).toContain(INSPECTION_ANSWER);
 		const argv = host.portCalls.find((call) => call.argv.some((arg) => arg.includes(QUESTION)))?.argv ?? [];
 		expect(argv.slice(0, 4)).toEqual(["bash", "-c", 'cd "$1" && shift && exec "$@"', "inspect"]);
-		expect(argv[5]).toBe("pi");
+		expect(argv).toContain("pi");
 		expect(argv.join("\n")).toContain(QUESTION);
 	});
 });

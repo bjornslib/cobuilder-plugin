@@ -129,6 +129,7 @@ only on the studio. The host reads it at each start. The guard reads it when
 | `PRIORITY_STOP_READER_MODEL` | model of the stop reader |
 | `PRIORITY_TEAM_LEAD_MODEL` | model of a team lead |
 | `PRIORITY_MODEL_KEY_ENV` | name of the model key of the team leads, default `OPENROUTER_API_KEY` |
+| `PRIORITY_OPENROUTER_IGNORE` | OpenRouter upstream providers that the orchestrator, the inspector, and the team leads never use, split by commas, default `Inworld`. Set and empty: none. `Inworld` drops arguments of DeepSeek tool calls. |
 | `PRIORITY_RESTART_PAUSE` | seconds before a failed host starts again, default 10 |
 | `PRIORITY_AWAKE_AFTER_WORK_MINUTES` | minutes that the host keeps the studio awake after the last work or message of the engineer, default 120 |
 | `PRIORITY_AWAKE_WAITING_MINUTES` | minutes that the host keeps the studio awake while a team lead waits on the engineer, default 480 |

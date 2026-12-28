@@ -44,7 +44,7 @@ describe("the launch of the sandboxed lead run", () => {
 		await f.launch(await prepare(options()));
 		const agentDir = teamLeadAgentDir(f.sessionFile);
 		const added = join("extensions", "priority-board.ts");
-		expect(await filesOf(agentDir)).toEqual([...template, added, join("extensions", roleFileName())].sort());
+		expect(await filesOf(agentDir)).toEqual([...template, added, join("extensions", roleFileName()), join("extensions", "openrouter-routing.ts")].sort());
 		expect(await readFile(join(agentDir, added), "utf8")).toBe(await readFile(EXTENSION_FILE, "utf8"));
 		expect(await filesOf(f.template)).toEqual(template);
 	});

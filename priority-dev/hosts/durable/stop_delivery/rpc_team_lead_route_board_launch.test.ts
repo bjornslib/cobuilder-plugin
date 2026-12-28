@@ -14,6 +14,7 @@ import { roleFileName } from "../test_support/team_lead_extension_scene.ts";
 
 const SOURCE = new URL("../../../team_lead_extension/priority-board.ts", import.meta.url);
 const EXTENSION = join("extensions", "priority-board.ts");
+const ROUTING = join("extensions", "openrouter-routing.ts");
 /** The role prompt that the launch writes beside the extension. */
 const ROLE_FILE = join("extensions", roleFileName());
 
@@ -50,7 +51,7 @@ describe("the launch of a sandboxed team lead", () => {
 		await f.launch(argvOf(0));
 		const agentDir = teamLeadAgentDir(sessionFile);
 		expect(await textOf(join(agentDir, EXTENSION))).toBe(await readFile(SOURCE, "utf8"));
-		expect(await filesOf(agentDir)).toEqual([...template, EXTENSION, ROLE_FILE].sort());
+		expect(await filesOf(agentDir)).toEqual([...template, EXTENSION, ROLE_FILE, ROUTING].sort());
 		expect(await filesOf(f.template)).toEqual(template);
 	});
 
@@ -126,7 +127,7 @@ describe("the restart of a sandboxed team lead that left a link in its agent fol
 		});
 		expect(await filesOf(other)).toEqual(["priority-board.ts"]);
 		expect(await textOf(join(other, "priority-board.ts"))).toBe("not the extension");
-		expect(await filesOf(agentDir)).toEqual([...(await filesOf(f.template)), EXTENSION, ROLE_FILE].sort());
+		expect(await filesOf(agentDir)).toEqual([...(await filesOf(f.template)), EXTENSION, ROLE_FILE, ROUTING].sort());
 		await expectRealExtension(agentDir);
 	});
 });

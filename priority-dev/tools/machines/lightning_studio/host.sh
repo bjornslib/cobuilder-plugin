@@ -3,7 +3,7 @@
 # on_start.sh runs it in the tmux session priority-host. The host writes to state/host.log, without the page token.
 # It serves the page on the Unix socket state/web.sock and on no TCP port; open.sh on the laptop forwards to it.
 # state/host.env is optional shell. It may set PRIORITY_TELEGRAM_ALLOW, PRIORITY_TELEGRAM_USER, TELEGRAM_API_URL,
-# PRIORITY_*_MODEL, PRIORITY_MODEL_KEY_ENV, PRIORITY_AWAKE_AFTER_WORK_MINUTES, and PRIORITY_AWAKE_WAITING_MINUTES.
+# PRIORITY_*_MODEL, PRIORITY_MODEL_KEY_ENV, PRIORITY_OPENROUTER_IGNORE, PRIORITY_AWAKE_AFTER_WORK_MINUTES, and PRIORITY_AWAKE_WAITING_MINUTES.
 root=$HOME/priority-dev-vision
 src=$root/priority-dev
 state=$root/state

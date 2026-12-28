@@ -65,8 +65,8 @@ export const scriptedHarness: CodingHarnessAdapter = {
       files: start.board ? [{ path: `${start.agentDir}/plugins/board.js`, text: "// board" }] : [],
     };
   },
-  inspectorArgs(question: string, model: string): string[] {
-    return ["ask", question, "--as", model];
+  inspectorCommand(program: string, question: string, model: string): string[] {
+    return [program, "ask", question, "--as", model];
   },
   signalOf(line: string): LeadSignal | undefined {
     switch (line) {

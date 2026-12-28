@@ -13,10 +13,10 @@ const HEAD_TIMEOUT_MS = 60_000;
  * With `launch`, it is the narrowed launch of the real harness: the model key variables and no vault secret.
  */
 export function inspectionArgv(question: string, model: string, launch: LaunchOptions | undefined, folder: string, codingHarness: CodingHarnessAdapter = piHarness): string[] {
-	const args = codingHarness.inspectorArgs(question, model);
+	const [program, ...args] = codingHarness.inspectorCommand(launch?.piPath ?? codingHarness.program, question, model) as [string, ...string[]];
 	return launch === undefined
-		? ["bash", "-c", 'cd "$1" && shift && exec "$@"', "inspect", folder, codingHarness.program, ...args]
-		: narrowedInspectorArgv({ ...launch, codingHarness }, args, folder);
+		? ["bash", "-c", 'cd "$1" && shift && exec "$@"', "inspect", folder, program, ...args]
+		: narrowedInspectorArgv({ ...launch, piPath: program, codingHarness }, args, folder);
 }
 
 export type InspectionResult = { ok: true; answer: string } | { ok: false; reason: string };

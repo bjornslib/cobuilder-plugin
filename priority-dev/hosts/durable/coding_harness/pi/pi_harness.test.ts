@@ -18,13 +18,15 @@ describe("piHarness.leadCommand argv", () => {
 
 	it("loads the board extension of the lead for a board lead", () => {
 		const command = piHarness.leadCommand(start({ board: true }));
-		expect(command.args).toEqual(["--mode", "rpc", "--session", SESSION, "-e", EXTENSION, "--provider", "openrouter", "--model", "deepseek/x"]);
+		const routing = `${dirname(EXTENSION)}/openrouter-routing.ts`;
+		expect(command.args).toEqual(["--mode", "rpc", "--session", SESSION, "-e", EXTENSION, "-e", routing, "--provider", "openrouter", "--model", "deepseek/x"]);
+		expect(command.files.map((file) => file.path)).toContain(routing);
 	});
 
 	it.each([{ board: true }, { board: true, sandboxed: true }])("returns the role prompt as one more file beside the extension (%o)", (overrides) => {
 		const command = piHarness.leadCommand(start(overrides));
 		expect(command.files).toContainEqual({ path: EXTENSION, text: expect.any(String) });
-		const others = command.files.filter((file) => file.path !== EXTENSION);
+		const others = command.files.filter((file) => !file.path.endsWith(".ts"));
 		expect(others).toEqual([{ path: expect.any(String), text: ROLE }]);
 		expect(dirname(others[0]!.path)).toBe(dirname(EXTENSION));
 		// Pi loads each .ts and .js file of that folder as an extension.

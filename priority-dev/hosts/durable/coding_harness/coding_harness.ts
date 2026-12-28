@@ -27,7 +27,8 @@ export type CodingHarnessAdapter = {
 	agentDirVariable: string;
 	sessionFile(sessionDir: string, childId: string): string;
 	leadCommand(start: LeadStart): HarnessCommand;
-	inspectorArgs(question: string, model: string): string[];
+	/** The whole argv of one fresh inspector run of `program`, the program of this harness. */
+	inspectorCommand(program: string, question: string, model: string): string[];
 	/** One stdout line with no "\n". Never throws; undefined for noise. */
 	signalOf(line: string): LeadSignal | undefined;
 	/** The three line members return the line with its "\n". */
