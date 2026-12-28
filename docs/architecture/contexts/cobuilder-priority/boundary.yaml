@@ -55,7 +55,7 @@ context_map:
     note: "Runs `uv run priority read` as a process in the priority-dev folder (core/queue_reader/priority_process.ts through the process port that hooks/engine_ports.ts builds), and reads its JSON output. Never imports the package (ADR-0045, ADR-0063). The Durable host also reads priority-dev/team_lead_extension/priority-board.ts as text (secret_sharing/team_lead_launch.ts) and installs it for a team lead."
   - with: priority-core
     pattern: conformist
-    note: "The reader queue, the pending record, the process runner, and the one-command ReadStop (readWithOneCommand) come from priority-dev/core through hosts/claude-code/core, a copy that `npm run sync-core` writes. hooks/reader.ts supplies the switch, the missing-settings guard, and the event handler. The card, draft, name, and label code is read from the same copy, with no re-export file between. Only hooks/engine_ports.ts and hooks/reader.ts import the core queue. The Pi package takes the same core through hosts/pi/core, written by the same command. pi_stop_reading supplies the same readWithOneCommand, and pi_index builds the queue."
+    note: "The reader queue, the pending record, the process runner, and the one-command ReadStop (readWithOneCommand) come from priority-dev/core through hosts/claude-code/core, a copy that `npm run sync-core` writes. hooks/reader.ts supplies the switch, the missing-settings guard, and the event handler. The card, draft, name, label, and held-answer code is read from the same copy, with no re-export file between. Only hooks/engine_ports.ts and hooks/reader.ts import the core queue. The Pi package takes the same core through hosts/pi/core, written by the same command. pi_stop_reading supplies the same readWithOneCommand, and pi_index builds the queue."
   - with: priority-core
     pattern: conformist
     note: "The Durable host imports ProcessPort and the Reading type straight from priority-dev/core (host_ports.ts, cards_generation/reading.ts), with no copy. policy_source also imports policy_file, priority_policy, and evaluate, and web_page_host copies core/policy_execution/priority-policy.json for a new policy file. It runs `priority read` and `cat` on the machine of a team lead through a ProcessPort that a caller gives it (child_reading.ts, session_transcript_tool.ts). The steer gate calls evaluate and continueStepSent of core/policy_execution, so the policy decides each steer and each board post of the orchestrator (steer_gate.ts). policy_source/answer_switch.ts imports policy_file to check a policy file before it adds the kind board-post to it (ADR-0056). It never imports the package (ADR-0045, ADR-0054)."
@@ -94,7 +94,7 @@ modules:
     path: priority-dev/hosts/claude-code/hooks/ask.ts
     public_interface: [holdAsk, notePrompt, isHolding, sendAnswers, declineAnswers, pickOption, setOther, dropHeld, AskEvent, Next]
     allowed_inbound: [register, keys, question]
-    allowed_outbound: [answers, hold, reader]
+    allowed_outbound: [answers, hold, reader, held_question]
     rule: "Holds a main-loop AskUserQuestion call in the pane. Engine-bound ($.fs, $.ui, atoms)."
   - id: answers
     path: priority-dev/hosts/claude-code/hooks/answers.ts
@@ -110,10 +110,10 @@ modules:
     rule: "Leaf. Builds the three ports of the core (process, store, clock) from the engine. The only file that calls $.process.run. Engine-bound ($.process, $.store, $.clock)."
   - id: hold
     path: priority-dev/hosts/claude-code/hooks/hold.ts
-    public_interface: [holdPaths, waitArgv, typedOr, answeredCount, allAnswered, answerOf, holdInChild, AskResult, HoldPaths, Outcome]
-    allowed_inbound: [ask, keys, question]
-    allowed_outbound: []
-    rule: "Leaf. PURE except holdInChild and drain, which use $.process.spawn and $.fs. The rest is plain functions over HeldQuestion."
+    public_interface: [holdPaths, waitArgv, holdInChild, HoldPaths, Outcome]
+    allowed_inbound: [ask]
+    allowed_outbound: [held_question]
+    rule: "Leaf. PURE except holdInChild and drain, which use $.process.spawn and $.fs. The rest is plain functions. The held-answer rules are in the core (held_question)."
   - id: act
     path: priority-dev/hosts/claude-code/hooks/act.ts
     public_interface: [EMPTY, marksKey, actFor, toggleStep, pick, answer, toggleSummary, openCard, saveMark, draftFor, send]
@@ -130,13 +130,13 @@ modules:
     path: priority-dev/hosts/claude-code/hooks/keys.tsx
     public_interface: [keyRow, questionKeyRow]
     allowed_inbound: [pane]
-    allowed_outbound: [act, ask, hold, reader, card_view]
+    allowed_outbound: [act, ask, reader, card_view, held_question]
     rule: "The key row of the pane. Engine-bound (ui buttons)."
   - id: question
     path: priority-dev/hosts/claude-code/hooks/question.tsx
     public_interface: [questionBlocks]
     allowed_inbound: [pane]
-    allowed_outbound: [ask, card, hold]
+    allowed_outbound: [ask, card, held_question]
     rule: "Draws the held question. Engine-bound (ui)."
   - id: band
     path: priority-dev/hosts/claude-code/hooks/band.tsx

@@ -1,9 +1,7 @@
-// The held call: its answer, its hand-off paths, and the wait in a child process.
+// The held call: its hand-off paths and the wait in a child process.
 // The wait runs inside $.process.spawn, which the engine's 10 s hook budget does not cut.
 import type { EngineInterface, ProcessSpawnChunk, ProcessSpawnResult } from 'claude-code'
-import type { HeldQuestion, Question } from '../types'
-
-export type AskResult = { questions: Question[]; answers: Record<string, string>; response?: string }
+import type { AskResult } from '../core/cards_generation/held_question'
 
 export type HoldPaths = { answer: string; done: string }
 
@@ -17,22 +15,6 @@ export function holdPaths(dir: string, toolUseId: string): HoldPaths {
 
 export function waitArgv(paths: HoldPaths): string[] {
   return ['/bin/sh', '-c', SCRIPT, 'sh', paths.done, paths.answer]
-}
-
-export function typedOr(held: HeldQuestion, i: number): string[] {
-  const text = (held.other[i] ?? '').trim()
-  return text ? [text] : (held.picks[i] ?? [])
-}
-
-export const answeredCount = (held: HeldQuestion): number =>
-  held.questions.filter((_, i) => typedOr(held, i).length > 0).length
-
-export const allAnswered = (held: HeldQuestion): boolean =>
-  held.questions.length > 0 && answeredCount(held) === held.questions.length
-
-export function answerOf(held: HeldQuestion): AskResult {
-  const answers = held.questions.map((q, i) => [q.question, typedOr(held, i).join(', ')])
-  return { questions: held.questions, answers: Object.fromEntries(answers) }
 }
 
 // Reads the child for the whole hold. The time in that read is a $ call, so the 10 s hook budget

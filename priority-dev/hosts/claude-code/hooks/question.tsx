@@ -2,7 +2,7 @@
 import type { HeldQuestion, Question } from '../types'
 import { declineAnswers, pickOption, sendAnswers, setOther } from './ask'
 import { draftBox, keyed, sendLink } from './card'
-import { allAnswered, answeredCount, typedOr } from './hold'
+import { allAnswered, answeredCount, typedOr } from '../core/cards_generation/held_question'
 
 const option = (multi: boolean, on: boolean) => (on ? (multi ? '[x]' : '[•]') : '[ ]')
 
