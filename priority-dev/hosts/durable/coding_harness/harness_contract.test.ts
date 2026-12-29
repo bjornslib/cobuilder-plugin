@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { fakeOpenProcess, opened, resetOpened, type FakeRpcProcess } from "../../../probes/remote_coding/test_support/fake_open_process.ts";
-import { fakeTeamLeadMachine, modelTable } from "../test_support/fake_team_lead_machine.ts";
+import { fakeTeamLeadMachine, modelTable, readsOpenRouter } from "../test_support/fake_team_lead_machine.ts";
 import { createRpcTeamLeadRoute } from "../stop_delivery/rpc_team_lead_route.ts";
 import { scriptedHarness, scriptedSession } from "../test_support/scripted_harness.ts";
 import { waitUntil } from "../test_support/transcript_reader.ts";
@@ -22,6 +22,8 @@ type HarnessCase = {
 	/** Model flags as extra arguments of the lead, and the output of the model list for these models. */
 	modelFlags: (model: string) => string[];
 	modelList: (models: string[]) => string;
+	/** True when the harness has a second list for an OpenRouter model. */
+	secondList: boolean;
 	sessionText: (entries: typeof ENTRIES) => string;
 	lines: {
 		stopped: string;
@@ -42,6 +44,7 @@ const CASES: Record<string, HarnessCase> = {
 		adapter: piHarness,
 		modelFlags: (model) => ["--provider", model.slice(0, model.indexOf("/")), "--model", model.slice(model.indexOf("/") + 1)],
 		modelList: modelTable,
+		secondList: true,
 		sessionText: piSessionText,
 		lines: {
 			stopped: '{"type":"agent_settled","aborted":false}\n',
@@ -55,6 +58,7 @@ const CASES: Record<string, HarnessCase> = {
 		adapter: scriptedHarness,
 		modelFlags: (model) => ["--as", model],
 		modelList: (models) => models.map((model) => `M|${model}\n`).join(""),
+		secondList: false,
 		sessionText: (entries) => scriptedSession(CWD, entries),
 		lines: {
 			stopped: "IDLE\n",
@@ -176,6 +180,13 @@ describe.each(Object.entries(CASES))("%s coding harness contract", (_name, c) =>
 		expect(adapter.modelListed(output, "openrouter/a/b-1")).toBe(true);
 		expect(adapter.modelListed(output, "openrouter/a/b")).toBe(false);
 		expect(adapter.modelListed(output, "openrouter/c/d")).toBe(false);
+	});
+
+	it("names a second list only for an OpenRouter model, and only if it has one", () => {
+		expect(adapter.providerListCommand).toBeTypeOf("function");
+		expect(adapter.providerListCommand("openrouter/a/b") !== undefined && readsOpenRouter(adapter.providerListCommand("openrouter/a/b")!)).toBe(c.secondList);
+		expect(adapter.providerListCommand("nvidia/a/b")).toBeUndefined();
+		expect(adapter.providerListCommand("ollama/openrouter/a")).toBeUndefined();
 	});
 
 	it("restarts on the same session file and writes no task line", async () => {

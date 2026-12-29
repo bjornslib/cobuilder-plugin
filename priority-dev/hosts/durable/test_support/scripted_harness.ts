@@ -74,6 +74,9 @@ export const scriptedHarness: CodingHarnessAdapter = {
   modelListed(output: string, model: string): boolean {
     return output.split("\n").includes(`M|${model}`);
   },
+  providerListCommand(): string[] | undefined {
+    return undefined;
+  },
   leadCommand(start: LeadStart): HarnessCommand {
     // A given model replaces the model flags of the extra arguments.
     const extra = start.model === "" ? start.extraArgs : start.extraArgs.filter((arg, at) => arg !== "--as" && start.extraArgs[at - 1] !== "--as");

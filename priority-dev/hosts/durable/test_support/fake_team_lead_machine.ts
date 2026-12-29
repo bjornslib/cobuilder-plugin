@@ -35,10 +35,16 @@ export function modelTable(models: string[]): string {
 /** The models that the default model list holds: the ones that the launch tests name in their `piArgs`. */
 const LISTED_MODELS = ["openrouter/some/model", "openrouter/a/b", "some/model"];
 
+/** True when `argv` reads the public model list of OpenRouter. */
+export const readsOpenRouter = (argv: readonly string[]) => argv.some((arg) => arg.includes("openrouter.ai/api/v1/models"));
+
+/** The answer of the public model list of OpenRouter with these ids, each with no `openrouter/` prefix. */
+export const openRouterList = (ids: string[]) => JSON.stringify({ data: ids.map((id) => ({ id, name: id })) });
+
 /**
  * A team lead machine whose processes start through `open`, on `connection`.
  * Its `ports` answers `cat <file>` with a session whose newest entry is `leaf-1` on the first read, `leaf-2` on the second, and so on.
- * With `failFirstLeafRead`, the first read exits 1. A command with `--list-models` prints `LISTED_MODELS`. Any other command exits 1.
+ * With `failFirstLeafRead`, the first read exits 1. A command with `--list-models` prints `LISTED_MODELS`, and a read of the OpenRouter list gives no model. Any other command exits 1.
  * Its `makeFolder` makes a folder under the OS temp folder and does nothing elsewhere. `overrides` replaces either one.
  */
 export function fakeTeamLeadMachine(folder: string, connection: object, open: FakeOpen, failFirstLeafRead = false, overrides: FakeMachineOverrides = {}): TeamLeadMachine {
@@ -50,6 +56,7 @@ export function fakeTeamLeadMachine(folder: string, connection: object, open: Fa
 				const answer = await overrides.run?.(argv);
 				if (answer !== undefined) return answer;
 				if (argv.includes("--list-models")) return { exitCode: 0, stdout: modelTable(LISTED_MODELS), stderr: "" };
+				if (readsOpenRouter(argv)) return { exitCode: 0, stdout: openRouterList([]), stderr: "" };
 				if (argv[0] !== "cat" || argv.length !== 2) return { exitCode: 1, stdout: "", stderr: "fake: no such command" };
 				leafReads += 1;
 				if (failFirstLeafRead && leafReads === 1) return { exitCode: 1, stdout: "", stderr: "fake: cat failed" };
