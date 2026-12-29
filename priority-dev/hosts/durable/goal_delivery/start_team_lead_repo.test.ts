@@ -151,7 +151,7 @@ async function expectNoValue(texts: string[]): Promise<void> {
 }
 
 describe("a link of a mapped repo starts a team lead with its access", SCENE, () => {
-	it.each([`${LINK}`, "acme/site", "https://github.com/ACME/Site/tree/main", "git@github.com:acme/site.git"])("clones the repo and gives the token and the mapped secrets for repo %s", async (repo) => {
+	it.each([`${LINK}`, "acme/site", "https://github.com/ACME/Site/tree/main", "git@github.com:acme/site.git", "github.com/acme/site", "www.github.com/acme/site", "https://www.github.com/acme/site", `${LINK}/pull/12`, `${LINK}/blob/main/a.ts`, `${LINK}/issues/3`, `${LINK}#readme`, `${LINK}?tab=readme`, `${LINK}/`])("clones the repo and gives the token and the mapped secrets for repo %s", async (repo) => {
 		const o = await open([{ task: TASK, repo }]);
 		await o.say(`fix ${repo} please.`);
 		const [result] = await o.results(1);

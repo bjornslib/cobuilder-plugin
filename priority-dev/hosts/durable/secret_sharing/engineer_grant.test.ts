@@ -359,6 +359,9 @@ describe("a mapped repo that the starting message names", SCENE, () => {
 		"fix https://github.com/acme/site/tree/main.",
 		"fix git@github.com:acme/site.git now.",
 		"fix repo:acme/site now.",
+		"fix github.com/acme/site please.",
+		"fix www.github.com/acme/site.",
+		"fix https://www.github.com/acme/site please.",
 	])("starts the team lead with its secrets for %j", async (words) => {
 		const { o, asked, started } = await openMapped(TASK);
 		await say(o, words);
@@ -376,6 +379,9 @@ describe("a mapped repo that the starting message names", SCENE, () => {
 		"fix https://github.com/acme/site-two.",
 		"fix https://github.com/x-acme/site.",
 		"fix https://gitlab.com/acme/site.",
+		"fix gitlab.com/acme/site.",
+		"fix notgithub.com/acme/site.",
+		"fix github.com.evil.io/acme/site.",
 	])("starts nothing for %j, which does not name the repo", async (words) => {
 		const { o, started } = await openMapped(TASK);
 		await say(o, words);

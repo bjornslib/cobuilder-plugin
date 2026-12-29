@@ -94,3 +94,28 @@ describe("repoFromLink", () => {
 		expect(repoFromLink(text)).toBeUndefined();
 	});
 });
+
+describe("repoFromLink, each link into a repo", () => {
+	it.each([
+		"github.com/acme/app",
+		"www.github.com/acme/app",
+		"https://www.github.com/acme/app",
+		"GitHub.com/acme/app.git",
+		"https://github.com/acme/app/pull/12",
+		"https://github.com/acme/app/blob/main/a.ts",
+		"https://github.com/acme/app/issues/3",
+		"github.com/acme/app/tree/x",
+		"https://github.com/acme/app#readme",
+		"https://github.com/acme/app?tab=readme",
+		"https://github.com/acme/app/?tab=readme#top",
+	])("reads owner and name from %s", async (text) => {
+		const repoFromLink = await loadRepoFromLink();
+		const repo = repoFromLink(text);
+		expect(`${repo?.owner}/${repo?.name}`).toBe("acme/app");
+	});
+
+	it.each(["gitlab.com/acme/app", "notgithub.com/acme/app", "github.com.evil.io/acme/app", "www.github.com.evil.io/acme/app", "evil.io/github.com/acme/app", "evilwww.github.com/acme/app"])("gives undefined for %j", async (text) => {
+		const repoFromLink = await loadRepoFromLink();
+		expect(repoFromLink(text)).toBeUndefined();
+	});
+});
