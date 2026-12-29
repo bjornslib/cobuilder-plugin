@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Harness } from "@earendil-works/pi-durable";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { readEntries } from "../telegram_delivery/engineer_message.ts";
+import { engineerMessages, readEntries } from "../telegram_delivery/engineer_message.ts";
 import { fakeNotifier } from "../test_support/attention_modules.ts";
 import { fakeRoute, loadStartOversightHost } from "../test_support/oversight_modules.ts";
 import { fakeProcessPort } from "../test_support/process_port.ts";
@@ -181,6 +181,21 @@ describe("serveTelegram places only a typed message as an input of the engineer"
 		["a message that a bot wrote for the engineer", { via_bot: { id: 1 } }],
 	])("gives %s to the orchestrator as no input of his", async (_what, extra) => {
 		expect(isEngineerEntry(await placed(extra, "Deploy the site today."))).toBe(false);
+	});
+
+	// The gateway sends the answer of a Telegram turn itself, so the outbox must not count it as a message to send.
+	it("opens a Telegram turn for a forwarded message, so the outbox does not send its answer a second time", async () => {
+		const fake = fakeTelegramApi();
+		const o = await openGateway(fake.api);
+		const update = textUpdate(5031, ENGINEER, "Deploy the site today.", CHAT);
+		fake.push({ ...update, message: { ...update.message!, forward_origin: { type: "user" } } });
+		await waitUntil(
+			async () => fake.sent,
+			(sent) => sent.length >= 1,
+		);
+		const entries = await readEntries(o.host.harness, o.host.orchestratorId, 0);
+		expect(JSON.stringify(entries)).toContain("Heard");
+		expect(engineerMessages(entries).messages).toEqual([]);
 	});
 
 	it("gives a typed message to the orchestrator as his input", async () => {
