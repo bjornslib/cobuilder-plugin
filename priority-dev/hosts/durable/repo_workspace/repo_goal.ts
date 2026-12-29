@@ -1,6 +1,30 @@
 export type RepoRef = { owner: string; name: string };
 
 const PART = /^[A-Za-z0-9][A-Za-z0-9_.-]*$/;
+const LINK_START = /^(?:(?:https:\/\/)?(?:www\.)?github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)/i;
+/** What stands around a word of a sentence: spaces, punctuation, quotes, brackets, and the marks of markdown. */
+const BETWEEN_WORDS = /[\s"'`<>()\[\]{},;!?*|“”‘’«»…—]+/;
+
+/** One repo has one key: letter case does not count. */
+export const repoKey = ({ owner, name }: RepoRef) => `${owner}/${name}`.toLowerCase();
+
+/** The repo of a whole `owner/name`, or of any GitHub link into the repo: https with or without the scheme, or ssh. Else undefined. */
+export function repoFromLink(text: string): RepoRef | undefined {
+	const path = text.replace(LINK_START, "");
+	// Only a link goes on after the name: a page of the repo, a query, or a fragment.
+	const [owner = "", rawName = "", ...rest] = path.split(path === text ? "/" : /[/?#]/);
+	if (path === text && rest.length > 0) return undefined;
+	const name = rawName.replace(/\.git$/i, "");
+	return PART.test(owner) && PART.test(name) ? { owner, name } : undefined;
+}
+
+/** Each repo that a message names, by a link or by `owner/name`. A word that is no repo name, as `a/b/c`, names none. */
+export const reposNamed = (text: string): RepoRef[] =>
+	text.split(BETWEEN_WORDS).flatMap((word) => {
+		// The marks of italic text and the punctuation of the sentence are not part of the word.
+		const bare = (word.startsWith("_") ? word.replace(/^_+|_+$/g, "") : word).replace(/[.:]+$/, "").replace(/^repo:/, "");
+		return repoFromLink(bare) ?? [];
+	});
 
 /**
  * The repo that a goal or a task names: the first whole word `repo:owner/name`. A name that ends in `.git` drops that suffix.
