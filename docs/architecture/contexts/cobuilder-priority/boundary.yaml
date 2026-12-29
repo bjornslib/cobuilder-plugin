@@ -478,7 +478,7 @@ modules:
   - id: durable_held_start
     path: priority-dev/hosts/durable/goal_delivery/held_start.ts
     public_interface: [HELD_START_KIND, HeldStart, HoldInput, GrantHost, findHeldStart, telegramInputOf, holdStart, pressHeldStart, settleHeldStarts]
-    allowed_inbound: [durable_oversight_host, durable_engineer_press, durable_telegram_gateway, durable_telegram_allow]
+    allowed_inbound: [durable_oversight_host, durable_engineer_press, durable_telegram_gateway, durable_telegram_allow, durable_telegram_outbox]
     allowed_outbound: [durable_attention_item, durable_host_input, durable_engineer_press, durable_repo_goal, durable_oversight_host, durable_start_team_lead_tool]
     rule: "A start that lacks a grant, kept in the session document family priority.held_start with one attention item of kind grant. A press of the engineer starts it once or drops it, and a restart closes a start that was still starting. Engine-bound (pi-durable, chord)."
   - id: durable_telegram_allow
@@ -689,7 +689,7 @@ modules:
     path: priority-dev/hosts/durable/telegram_delivery/telegram_outbox.ts
     public_interface: [TELEGRAM_TEXT_LIMIT, textParts, TelegramOutboxOptions, TelegramOutbox, createTelegramOutbox]
     allowed_inbound: [durable_telegram_gateway]
-    allowed_outbound: [durable_attention_item, durable_attention_notifier, durable_engineer_message, durable_oversight_host, durable_telegram_channel, durable_telegram_delivery_record, durable_telegram_job_chat, durable_telegram_allow]
+    allowed_outbound: [durable_attention_item, durable_attention_notifier, durable_engineer_message, durable_oversight_host, durable_telegram_channel, durable_telegram_delivery_record, durable_telegram_job_chat, durable_telegram_allow, durable_held_start]
     rule: "Sends the new messages and attention items to the chat of their job. Gives the Notifier of Telegram."
   - id: durable_inspection_quote
     path: priority-dev/hosts/durable/workspace_inspection/inspection_quote.ts
