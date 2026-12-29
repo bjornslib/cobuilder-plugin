@@ -61,7 +61,7 @@ async function startHost(config: string) {
 	return { output: () => output, api, requests, startResult };
 }
 
-type State = { settings: { hash: string; error?: string; models: Record<string, { model: string; source: string }> } };
+type State = { settings: { hash: string; error?: string; models: Record<string, { value?: string; model: string; source: string; next?: string }> } };
 
 describe("web_page_host.ts with a config file", { timeout: 60_000 }, () => {
 	it("runs the orchestrator on the model of the file, shows the file on the page, and saves a change with its log", async () => {
@@ -80,6 +80,21 @@ describe("web_page_host.ts with a config file", { timeout: 60_000 }, () => {
 		expect(saved.status).toBe(200);
 		expect(await readFile(join(dir, "priority.yaml"), "utf8")).toContain("openrouter/new/orch");
 		expect((await readFile(join(dir, "store.sqlite.config-changes.jsonl"), "utf8")).trim().split("\n")).toHaveLength(1);
+	});
+
+	it("keeps its old orchestrator model after a save, and says so on the page", async () => {
+		const host = await startHost(`version: 1\n${MODELS}`);
+		const read = async () => ((await (await host.api("/api/state")).json()) as State).settings;
+		const before = await read();
+		expect(before.models.orchestrator).not.toHaveProperty("next");
+		expect((await host.api("/api/settings", { hash: before.hash, models: { orchestrator: "openrouter/new/orch" } })).status).toBe(200);
+		expect((await read()).models.orchestrator).toEqual({ value: "openrouter/new/orch", model: "openrouter/from/the-file", source: "config", next: "openrouter/new/orch" });
+		await host.startResult();
+		expect((await host.requests()).map((request) => request.model)).toEqual(expect.arrayContaining(["from/the-file"]));
+		expect((await host.requests()).filter((request) => request.model !== "from/the-file")).toEqual([]);
+		// With the value gone from the file, the next start takes the variable.
+		expect((await host.api("/api/settings", { hash: (await read()).hash, models: {} })).status).toBe(200);
+		expect((await read()).models.orchestrator).toEqual({ model: "openrouter/from/the-file", source: "config", next: "openrouter/from/the-variable" });
 	});
 
 	it("gives the config file to the oversight host: a bad file is the cause of a refused start", async () => {

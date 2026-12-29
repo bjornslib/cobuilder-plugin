@@ -22,6 +22,7 @@ import { messageText, SCRIPTED_MODEL } from "../test_support/scripted_model.ts";
 import { loadCreateRedactor, OTHER_NAME, TOKEN_NAME, VAULT_DIR, VAULT_FILES } from "../test_support/secret_sharing_modules.ts";
 import { loadCreateRpcTeamLeadRoute } from "../test_support/stop_delivery_modules.ts";
 import { context } from "../test_support/transcript_reader.ts";
+import { sessionReadOf } from "../test_support/session_read_argv.ts";
 
 // Slice 13 of priority-dev-board: the orchestrator starts a stopped team lead again. Real Durable, real Board, and the real RPC route.
 // Only the team lead machine's `open` and commands, and the commands of the second machine, are fakes. A host restart is a new host and a new route on the same store.
@@ -68,7 +69,7 @@ async function startRun(store: string, o: { jobs?: boolean } = {}) {
 	const git: string[][] = [];
 	const leadMachine = fakeTeamLeadMachine("/work/box", {}, fakeOpenProcess, false, {
 		run: async (argv) => {
-			if (argv[0] === "cat" || argv[0] === "test" || argv.includes("--list-models")) return undefined;
+			if (sessionReadOf(argv) !== undefined || argv[0] === "test" || argv.includes("--list-models") || argv.includes("kill-marked")) return undefined;
 			git.push(argv);
 			return { exitCode: 0, stdout: argv.includes("symbolic-ref") ? "main\n" : "", stderr: "" };
 		},

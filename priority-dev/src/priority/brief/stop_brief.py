@@ -93,6 +93,7 @@ class StopBrief:
     stop: str = ""
     digest_label: str = "PREVIOUS RUN"  # "CURRENT RUN" when the digest is of this stop's own run
     open_questions: tuple[OpenQuestion, ...] = ()
+    gaps: tuple[str, ...] = ()  # the parts of a long run that its digest does not hold
 
     @property
     def stop_kind(self) -> str:
@@ -105,7 +106,7 @@ class StopBrief:
         return BriefText(self._render_compact(digest))
 
     def _render_compact(self, digest: Any) -> str:
-        lines = ["HUMAN ASKED:", self.ask.text, "RUN DIGEST:", *_digest_lines(digest)]
+        lines = ["HUMAN ASKED:", self.ask.text, "RUN DIGEST:", *digest_lines(digest)]
         return "\n".join(lines + self._closing_lines())
 
     def _render(self, exclude_older_payloads: bool = False) -> str:
@@ -150,12 +151,13 @@ class StopBrief:
         return lines
 
     def _render_previous(self) -> list[str]:
-        if self.previous is None:
-            return []
-        return [f"{self.digest_label}:", *_digest_lines(self.previous)]
+        lines = [] if self.previous is None else [f"{self.digest_label}:", *digest_lines(self.previous)]
+        if self.gaps:
+            lines += ["NOT IN THE DIGEST (these records failed):", *(f"- {gap}" for gap in self.gaps)]
+        return lines
 
 
-def _digest_lines(digest: Any) -> list[str]:
+def digest_lines(digest: Any) -> list[str]:
     lines = [f"ran: {digest.ran}", f"result: {digest.result}"]
     for title, texts in (("open items", digest.open_items), ("decisions", digest.decisions)):
         if texts:

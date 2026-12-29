@@ -9,7 +9,8 @@ import { admitHostInput, noteHostRecord } from "../conversation_host/host_input.
 import { redactStrings } from "../secret_sharing/secret_redaction.ts";
 import type { OversightEvent } from "../team_lead_oversight/oversight_host.ts";
 import type { ReadOutcome } from "../waiting_lead/waiting_state.ts";
-import { childReadingRequestId, readStop, sessionText, type ChildReading } from "./child_reading.ts";
+import { childReadingRequestId, readStop, type ChildReading } from "./child_reading.ts";
+import { readSessionFile } from "./session_read.ts";
 import { quoteLateReading, quoteTeamLeadData, quoteUnreadStop, type StopFacts } from "./team_lead_data_quote.ts";
 import type { TranscriptRef } from "./team_lead_route.ts";
 import { causeOf, deliverUnreadStop, type UnreadStopDeps } from "./unread_stop.ts";
@@ -17,6 +18,8 @@ import { causeOf, deliverUnreadStop, type UnreadStopDeps } from "./unread_stop.t
 export type StopDeliveryDeps = UnreadStopDeps & {
 	ports: ProcessPort;
 	session: SessionReader;
+	/** The folder of the rolling digest of a lead, when it has one. */
+	logDir(childId: string): string | undefined;
 	/** Posts the last response of a stop into the lead thread, once for each `key` and after `admitted`. The call takes its place in the thread. */
 	post(childId: string, stop: { text: string; key: string; leafId: string }, admitted: Promise<unknown>): Promise<unknown>;
 	observe(event: OversightEvent): void;
@@ -126,8 +129,8 @@ async function readAndDeliver(d: StopDeliveryDeps, deliver: ReturnType<typeof st
 	const stop = await d.waiting.begin(childId, leafId);
 	// The reading of an earlier stop decides no later steer.
 	d.memory.newest.delete(childId);
-	const file = sessionText(d.ports, ref.sessionFile);
-	const running: Running = { childId, stop, leafId, reading: outcomeOf(readStop(d.ports, ref, childId, d.session, file)) };
+	const file = readSessionFile(d.ports, ref.sessionFile);
+	const running: Running = { childId, stop, leafId, reading: outcomeOf(readStop(d.ports, ref, childId, d.session, { atStop: file, logDir: d.logDir(childId), copyDir: d.copyDir(childId) })) };
 	void running.reading.then((outcome) => (running.ended = outcome));
 	let facts: StopFacts;
 	try {

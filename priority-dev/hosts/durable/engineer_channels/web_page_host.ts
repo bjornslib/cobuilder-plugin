@@ -243,6 +243,7 @@ async function main(): Promise<void> {
 		inspectorModel: models.inspector,
 		route,
 		ports,
+		...(jobsRoot === undefined ? {} : { jobsRoot }),
 		...(vaultDir === undefined || launch === undefined ? {} : { secrets: { vaultDir, launch, redactor: createRedactor({ keyNames: [...DEFAULT_KEY_NAMES, ...modelKeyEnv] }) } }),
 		policy,
 		decider: { fetch, env: process.env },
@@ -259,6 +260,7 @@ async function main(): Promise<void> {
 		check: openModelCheck({ ports, codingHarness: piHarness, launch, env: process.env }),
 		fallback,
 		noSandbox: !sandboxEnabled,
+		running: sources.orchestrator,
 	};
 	const page = { host, storeFile: values.store, token, policy, redact: host.redact, settings };
 	const gateway = socket === undefined ? await serveWebPage({ ...page, port }) : await serveWebPageOnSocket(page, socket);
@@ -268,8 +270,10 @@ async function main(): Promise<void> {
 	if (task !== undefined) console.log(`team lead started: ${(await host.startTeamLead(task)).childId}`);
 	const stop = async () => {
 		keeper?.close();
+		host.stopDigests();
 		await gateway.close();
 		await telegram?.close();
+		await route.close?.();
 		await host.harness.close(BACKGROUND_CONTEXT);
 		process.exit(0);
 	};

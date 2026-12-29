@@ -91,8 +91,8 @@ since then is not written, and the page says so. A save keeps the comments of th
 file, because it edits the parsed `yaml` document. It writes a temporary file,
 renames it, and adds one line to `<store>.config-changes.jsonl`.
 
-**Model check.** The team lead check runs the model list of the adapter with the
-model keys only. The exact provider and id must be there. The orchestrator check
+**Model check.** The team lead check runs the model list of the adapter through
+the launch of that team lead, with no sandbox: the model keys and its own secrets. The exact provider and id must be there. The orchestrator check
 accepts `nvidia`, `openrouter`, or `ollama` with its key. A shared file can name a
 model that one host does not list. A start then fails with the cause (slice 12).
 

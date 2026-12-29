@@ -1,8 +1,9 @@
 // The config file of the host as a source: its values with a hash of its bytes, a save that keeps its comments, and the log of the saves (ADR-0060).
 import { createHash } from "node:crypto";
-import { appendFileSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { Document, isMap, parseDocument } from "yaml";
-import { emptyConfig, type HostConfig, MODEL_FIELDS, MODEL_KEYS, parseConfig } from "./config_file.ts";
+import { appendFileSync, chmodSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { Document, isMap, parseDocument, type YAMLMap } from "yaml";
+import { emptyConfig, type HostConfig, MODEL_FIELDS, MODEL_KEYS, type ModelField, parseConfig } from "./config_file.ts";
+import { removeKey, setKey, setList } from "./yaml_edits.ts";
 
 export type ConfigRead = { config: HostConfig; hash: string; error?: string };
 /** One save. `changed` names each model field that differs, and "repos". */
@@ -48,23 +49,38 @@ function changedFields(before: HostConfig, next: HostConfig): string[] {
 /** The text of the file with the values of `changed`. It edits the parsed document, so each comment and `repo_access` stay. */
 function editedText(text: string | undefined, next: HostConfig, changed: string[]): string {
 	const document = text === undefined ? new Document({ version: 1 }) : parseDocument(text);
-	if (!isMap(document.get("models"))) document.set("models", document.createNode({}));
-	for (const field of MODEL_FIELDS.filter((candidate) => changed.includes(candidate))) {
-		const path = ["models", MODEL_KEYS[field]];
-		if (next.models[field] === undefined) document.deleteIn(path);
-		else document.setIn(path, next.models[field]);
-	}
-	const models = document.get("models");
-	if (isMap(models) && models.items.length === 0) document.delete("models");
-	if (changed.includes("repos")) document.set("repos", document.createNode(next.repos));
+	// `parseConfig` accepted the text, so the document is a map.
+	const root = document.contents as YAMLMap;
+	const fields = MODEL_FIELDS.filter((field) => changed.includes(field));
+	if (fields.length > 0) editModels(document, root, next, fields);
+	if (changed.includes("repos")) setList(document, root, "repos", next.repos);
 	return document.toString({ lineWidth: 0 });
 }
 
-/** A temporary file beside `file` takes its place, so a reader never gets half a file. */
+function editModels(document: Document, root: YAMLMap, next: HostConfig, fields: ModelField[]): void {
+	if (!isMap(root.get("models"))) setKey(document, root, "models", {});
+	const models = root.get("models") as YAMLMap;
+	for (const field of fields) {
+		if (next.models[field] === undefined) removeKey(document, models, MODEL_KEYS[field]);
+		else setKey(document, models, MODEL_KEYS[field], next.models[field]);
+	}
+	if (models.items.length === 0) removeKey(document, root, "models");
+}
+
+/** The permission bits of `file`, or undefined with no file. */
+function modeOf(file: string): number | undefined {
+	const found = statSync(file, { throwIfNoEntry: false });
+	return found === undefined ? undefined : found.mode & 0o7777;
+}
+
+/** A temporary file beside `file` takes its place, so a reader never gets half a file. The new file has the mode of the old one. */
 function replaceFile(file: string, text: string): void {
 	const temporary = `${file}.${process.pid}.tmp`;
+	const mode = modeOf(file);
 	try {
-		writeFileSync(temporary, text);
+		// Closed until it has the mode of the old file, so no other user reads it in between.
+		writeFileSync(temporary, text, mode === undefined ? {} : { mode: 0o600 });
+		if (mode !== undefined) chmodSync(temporary, mode);
 		renameSync(temporary, file);
 	} finally {
 		rmSync(temporary, { force: true });
