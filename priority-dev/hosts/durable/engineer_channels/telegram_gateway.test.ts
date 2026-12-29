@@ -5,10 +5,11 @@ import type { Harness } from "@earendil-works/pi-durable";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { engineerMessages, readEntries } from "../telegram_delivery/engineer_message.ts";
 import { fakeNotifier } from "../test_support/attention_modules.ts";
+import { codeOf, type GrantItem, heldStartScene, launchNames, processes, settle as waitFor, USERNAME, VALUES } from "../test_support/held_start_scene.ts";
 import { fakeRoute, loadStartOversightHost } from "../test_support/oversight_modules.ts";
 import { fakeProcessPort } from "../test_support/process_port.ts";
 import { SCRIPTED_MODEL } from "../test_support/scripted_model.ts";
-import { sessionTextAt, TEAM_LEAD_FILE } from "../test_support/steer_gate_modules.ts";
+import { REPLY_TEXT, sessionTextAt, TEAM_LEAD_FILE } from "../test_support/steer_gate_modules.ts";
 import { steeringModel } from "../test_support/steering_model.ts";
 import {
 	fakeTelegramApi,
@@ -19,6 +20,8 @@ import {
 	type TelegramUpdate,
 	textUpdate,
 } from "../test_support/telegram_channel_modules.ts";
+import { expectSoon, openJobHost, sentTo } from "../test_support/telegram_delivery_modules.ts";
+import { GOAL_INTRO } from "../test_support/goal_model.ts";
 import { context, textsOf, waitUntil } from "../test_support/transcript_reader.ts";
 import { isEngineerEntry } from "./engineer_input.ts";
 
@@ -263,5 +266,196 @@ describe("the bot token", () => {
 		expect(logged.length).toBeGreaterThanOrEqual(1);
 		expect(logged.join("\n")).not.toContain(TOKEN);
 		expect(logged.join("\n")).not.toContain("fake-bot-token");
+	});
+});
+
+// Slice 7 of openrig-borrowings: a grant item on Telegram. Its message holds a code, and only a typed `/allow <code>` of an allowed sender presses.
+
+const GRANT_TASK = "Fix the failing test. secret:API_TOKEN";
+const ORIGIN = 77;
+const ALL_JOBS = { allJobs: true as const, username: USERNAME };
+
+describe("the Telegram message of a grant item", { timeout: 40_000 }, () => {
+	const scene = heldStartScene();
+	type Scene = Awaited<ReturnType<typeof scene.open>>;
+
+	const messagesWith = (o: Scene, item: GrantItem) => o.telegram.sent.filter((message) => message.text.includes(codeOf(item)));
+	const delivered = async (o: Scene, item: GrantItem) => {
+		await expectSoon(async () => messagesWith(o, item), (found) => found.length >= 1, "the item went to Telegram with its code");
+		await waitFor(500);
+		return messagesWith(o, item);
+	};
+
+	it("holds the task, the secret names, the repo, and the code, and goes once to the chat that started the turn", async () => {
+		const o = await scene.open({ telegram: {} });
+		await o.sayOnTelegram("fix it.", ORIGIN, { task: `${GRANT_TASK} Log in with ${VALUES.DB_PASSWORD}.`, repo: "acme/other" });
+		const item = await o.grant();
+		const found = await delivered(o, item);
+		expect(found.map((message) => message.chat_id)).toEqual([ORIGIN]);
+		for (const part of ["Fix the failing test.", "API_TOKEN", "acme/other"]) expect(found[0]!.text).toContain(part);
+		expect(found[0]!.text).not.toContain(VALUES.DB_PASSWORD);
+		expect(found[0]!.text).not.toMatch(/board post/i);
+	});
+
+	it("goes to the chat that started the turn also when the host has an all-jobs chat", async () => {
+		const o = await scene.open({ telegram: { setting: ALL_JOBS } });
+		await o.sayOnTelegram("hello.", 4242);
+		await o.sayOnTelegram("fix it.", ORIGIN, { task: GRANT_TASK });
+		expect((await delivered(o, await o.grant())).map((message) => message.chat_id)).toEqual([ORIGIN]);
+	});
+
+	it("goes to the all-jobs chat for a turn that started on the web page", async () => {
+		const o = await scene.open({ telegram: { setting: ALL_JOBS } });
+		await o.sayOnTelegram("hello.", 4242);
+		await o.say("fix it.", { task: GRANT_TASK });
+		expect((await delivered(o, await o.grant())).map((message) => message.chat_id)).toEqual([4242]);
+	});
+
+	it("stays on the page only for a web turn with no all-jobs chat", async () => {
+		const o = await scene.open({ telegram: {} });
+		await o.sayOnTelegram("hello.", 4242);
+		await o.say("fix it.", { task: GRANT_TASK });
+		const item = await o.grant();
+		await waitFor(1_000);
+		expect(messagesWith(o, item)).toEqual([]);
+		expect(o.telegram.sent.some((message) => message.text.includes("API_TOKEN"))).toBe(false);
+	});
+
+	it("opens no second message for a repeat", async () => {
+		const o = await scene.open({ telegram: {} });
+		await o.sayOnTelegram("fix it.", ORIGIN, { task: GRANT_TASK });
+		const item = await o.grant();
+		await delivered(o, item);
+		await o.sayOnTelegram("go on.", ORIGIN, { task: GRANT_TASK });
+		await waitFor(500);
+		expect(messagesWith(o, item)).toHaveLength(1);
+	});
+});
+
+describe("/allow <code> on Telegram", { timeout: 40_000 }, () => {
+	const scene = heldStartScene();
+
+	async function held() {
+		const o = await scene.open({ telegram: {} });
+		await o.sayOnTelegram("fix it.", ORIGIN, { task: GRANT_TASK });
+		const item = await o.grant();
+		await expectSoon(async () => o.telegram.sent, (sent) => sent.some((message) => message.text.includes(codeOf(item))), "the item went to Telegram");
+		await waitFor();
+		return { o, item, code: codeOf(item) };
+	}
+
+	const started = async (o: Awaited<ReturnType<typeof held>>["o"]) => {
+		await expectSoon(async () => processes(), (count) => count >= 1, "the team lead started");
+		await expectSoon(() => o.grants(), (items) => items.length === 0, "the item closed");
+	};
+
+	it("starts that team lead once with exactly the names, and reaches no model", async () => {
+		const { o, code } = await held();
+		await o.telegramMessage(`/allow ${code}`, {}, undefined, ORIGIN);
+		await started(o);
+		await waitFor();
+		expect(processes()).toBe(1);
+		expect(launchNames(0)).toEqual(["API_TOKEN"]);
+		expect((await o.userInputs()).filter((input) => input.includes("/allow"))).toEqual([]);
+	});
+
+	it.each([
+		["a forwarded message", { forward_origin: { type: "user" } }],
+		["a forwarded message of the older form", { forward_date: 1_765_700_000 }],
+		["a message that a bot wrote for him", { via_bot: { id: 9 } }],
+	])("presses nothing for %s, and then starts for the typed one", async (_what, extra) => {
+		const { o, code } = await held();
+		await o.telegramMessage(`/allow ${code}`, extra);
+		await waitFor(500);
+		expect(o.route.calls).toBe(0);
+		expect(await o.grants()).toHaveLength(1);
+		await o.telegramMessage(`/allow ${code}`);
+		await started(o);
+		expect(processes()).toBe(1);
+	});
+
+	it("presses nothing for a sender who is not allowed", async () => {
+		const { o, code } = await held();
+		await o.telegramMessage(`/allow ${code}`, {}, STRANGER, STRANGER);
+		await waitFor(500);
+		expect(o.route.calls).toBe(0);
+		expect(await o.grants()).toHaveLength(1);
+		expect(o.telegram.sent.filter((message) => message.chat_id === STRANGER)).toEqual([]);
+	});
+
+	it("presses nothing for a wrong code, and replies", async () => {
+		const { o, item, code } = await held();
+		const hash = item.actionHash.slice(0, 8);
+		const otherHash = `${hash.startsWith("0") ? "1" : "0"}${hash.slice(1)}`;
+		for (const wrong of [`${item.number}-${otherHash}`, `${item.number + 1}-${hash}`, `${item.number}`, hash]) {
+			const before = o.telegram.sent.length;
+			await o.telegramMessage(`/allow ${wrong}`);
+			await expectSoon(async () => o.telegram.sent.length, (count) => count > before, `a reply to /allow ${wrong}`);
+		}
+		await o.telegramMessage(`/deny ${code}`);
+		await waitFor();
+		expect(o.route.calls).toBe(0);
+		expect(await o.grants()).toHaveLength(1);
+		await o.telegramMessage(`/allow ${code}`);
+		await started(o);
+		expect(processes()).toBe(1);
+	});
+
+	it.each(["allow", "deny"] as const)("does nothing and replies for the code of an item that a press of %s closed", async (decision) => {
+		const { o, item, code } = await held();
+		await o.press(item.actionHash, decision);
+		await waitFor(500);
+		const calls = o.route.calls;
+		const before = o.telegram.sent.length;
+		await o.telegramMessage(`/allow ${code}`);
+		await expectSoon(async () => o.telegram.sent.length, (count) => count > before, "a reply to the closed code");
+		await waitFor();
+		expect(o.route.calls).toBe(calls);
+		expect(processes()).toBe(decision === "allow" ? 1 : 0);
+	});
+
+	it("starts one team lead for /allow and a page press at once", async () => {
+		const { o, item, code } = await held();
+		await Promise.all([o.telegramMessage(`/allow ${code}`), o.press(item.actionHash, "allow")]);
+		await started(o);
+		await waitFor(500);
+		expect(o.route.calls).toBe(1);
+		expect(processes()).toBe(1);
+	});
+
+	it("replies with the reason of a failed start, and keeps the item for a new press", async () => {
+		const { o, code } = await held();
+		o.route.reason = `fake: the studio is full ${VALUES.DB_PASSWORD}`;
+		await o.telegramMessage(`/allow ${code}`);
+		const sent = await expectSoon(async () => o.telegram.sent, (all) => all.some((message) => message.text.includes("the studio is full")), "the reply says why");
+		expect(sent.some((message) => message.text.includes(VALUES.DB_PASSWORD!))).toBe(false);
+		expect(await o.grants()).toHaveLength(1);
+		o.route.reason = undefined;
+		await o.telegramMessage(`/allow ${code}`);
+		await started(o);
+		expect(processes()).toBe(1);
+	});
+});
+
+describe("/allow on an item that is no grant item", { timeout: 40_000 }, () => {
+	let opened: Awaited<ReturnType<typeof openJobHost>> | undefined;
+	afterEach(async () => {
+		await opened?.close();
+		opened = undefined;
+	});
+
+	it("presses nothing: a held steer of the orchestrator stays", async () => {
+		const fake = fakeTelegramApi();
+		const o = await openJobHost({ storeFile, api: fake.api, allow: new Set([ENGINEER]), replyAsk: true, onStop: (stop) => ({ name: "steer_team_lead", args: { childId: stop.childId, text: REPLY_TEXT } }) });
+		opened = o;
+		fake.push(textUpdate(9501, ENGINEER, `${GOAL_INTRO}Fix it.`, CHAT));
+		await expectSoon(async () => sentTo(fake.sent, CHAT), (texts) => texts.length >= 1, "the goal was answered");
+		await o.laterStop();
+		const state = await expectSoon(() => o.state(), (found) => found.attention.length === 1, "the steer item opened");
+		const item = state.attention[0] as unknown as { number: number; actionHash: string };
+		fake.push(textUpdate(9502, ENGINEER, `/allow ${item.number}-${item.actionHash.slice(0, 8)}`, CHAT));
+		await settle(600);
+		expect(o.fake.steered).toEqual([]);
+		expect((await o.state()).attention).toHaveLength(1);
 	});
 });

@@ -119,3 +119,92 @@ describe("the answer on an item", () => {
 		expect(sent[0]?.text).not.toContain("repo:acme/site");
 	});
 });
+
+// Slice 7 of openrig-borrowings: the grant item (interaction design 6.1 and 7.1). It has no team lead. It shows the whole task as quoted data, each
+// secret name with whether the engineer named it before, and the repo.
+
+const GRANT_TASK = `Deploy it <img src=x onerror=alert(1)> with secret:DEPLOY_KEY in repo:example-owner/example-repo. ${"Check each step. ".repeat(60)}The end.`;
+const GRANT_ITEM = {
+	kind: "grant",
+	level: "N2",
+	verdict: "ASK",
+	ruleId: "grant",
+	actionHash: "action-grant",
+	readingHash: "",
+	text: GRANT_TASK,
+	reason: "The studio had no room.",
+	number: 15,
+	time: NOW,
+	grant: {
+		task: GRANT_TASK,
+		secrets: [
+			{ name: "NPM_TOKEN", namedBefore: true },
+			{ name: "DEPLOY_KEY", namedBefore: false },
+		],
+		repo: "example-owner/example-repo",
+	},
+};
+
+describe("a grant item on the page", () => {
+	async function grantCard(post: (body: object) => Promise<boolean> = async () => true) {
+		const { mountDigestPane } = (await import("./digest_pane.js")) as { mountDigestPane: MountDigestPane };
+		const presses: [string, string][] = [];
+		const press: Press = async (actionHash, decision) => {
+			presses.push([actionHash, decision]);
+			return "sent";
+		};
+		const pane = mountDigestPane({ post, press, canSend: () => true, onSent: async () => {} });
+		pane.render({ lead: LEAD, items: [GRANT_ITEM as unknown as typeof ASK_ITEM], visitedAt: null, openedAt: NOW });
+		return { card: () => cards()[0] as FakeElement, presses };
+	}
+
+	it("shows its number, the whole task as quoted text, the repo, and the reason", async () => {
+		const { card } = await grantCard();
+		expect(card().querySelector(".data")?.textContent ?? "").toContain(GRANT_TASK);
+		for (const part of ["Grant", "#15", "example-owner/example-repo", GRANT_ITEM.reason]) expect(card().textContent).toContain(part);
+		const head = card().querySelector(".head")?.textContent ?? "";
+		expect(head).not.toMatch(/steer|board/i);
+		expect(card().textContent).not.toContain("The orchestrator wants to");
+	});
+
+	it("lists each secret name, and whether the engineer named it before", async () => {
+		const { card } = await grantCard();
+		const list = card().querySelector("ul.grant");
+		expect(list?.getAttribute("aria-label")).toBe("Names that Allow gives");
+		const row = (name: string) => list?.children.find((child) => child.textContent.includes(name))?.textContent ?? "";
+		expect(row("NPM_TOKEN")).toContain("you named it before");
+		expect(row("NPM_TOKEN")).not.toContain("you never named it");
+		expect(row("DEPLOY_KEY")).toContain("you never named it");
+		expect(row("DEPLOY_KEY")).not.toContain("you named it before");
+	});
+
+	it("presses allow and deny for its item", async () => {
+		const { card, presses } = await grantCard();
+		pressButton(card(), "allow")?.click();
+		await flush();
+		pressButton(card(), "deny")?.click();
+		await flush();
+		expect(presses).toEqual([
+			[GRANT_ITEM.actionHash, "allow"],
+			[GRANT_ITEM.actionHash, "deny"],
+		]);
+	});
+
+	it("sends the answer with the item text made inert, and names no board post", async () => {
+		const sent: { text: string }[] = [];
+		const { card } = await grantCard(async (body) => {
+			sent.push(body as { text: string });
+			return true;
+		});
+		card().querySelectorAll("button").find((button) => button.dataset.press === undefined)?.click();
+		const field = card().querySelector("textarea") as FakeElement;
+		field.value = "Not yet.";
+		field.dispatchEvent({ type: "input" });
+		card().querySelector(".answer")?.querySelector("button")?.click();
+		await flush();
+		expect(sent).toHaveLength(1);
+		for (const part of ["Not yet.", "#15", "DEPLOY_KEY", "example-owner/example-repo"]) expect(sent[0]?.text).toContain(part);
+		expect(sent[0]?.text).not.toMatch(/(secret|repo):/);
+		expect(sent[0]?.text).not.toMatch(/board post|the steer/i);
+	});
+});
