@@ -6,10 +6,10 @@ import { entryText, turnEntries } from "../secret_sharing/engineer_grant.ts";
 
 export type Goal = { goal: string };
 
-/** The goal of the text of an engineer input. Only his own message counts that starts with `Goal:`. An answer about a team lead is none. */
+/** The goal of the text of an engineer input. Only his own message counts that starts with `Goal:`, also one about a team lead. */
 export function goalOfInput(input: string): Goal | undefined {
-	const [, about, body] = ENGINEER_INPUT.exec(input) ?? [];
-	if (about !== undefined || !body?.startsWith("Goal:")) return undefined;
+	const body = ENGINEER_INPUT.exec(input)?.[2];
+	if (!body?.startsWith("Goal:")) return undefined;
 	const goal = body.slice("Goal:".length).trim();
 	return goal === "" ? undefined : { goal };
 }
@@ -23,8 +23,9 @@ type GoalOfLead = (childId: string) => string | undefined;
 function goalOfEntry(entry: EntryRecord, goalOfLead: GoalOfLead): string | undefined {
 	const text = entryText(entry);
 	if (isEngineerEntry(entry)) {
-		const about = ENGINEER_INPUT.exec(text)?.[1];
-		return about === undefined ? goalOfInput(text)?.goal : goalOfLead(about);
+		const [, about, body] = ENGINEER_INPUT.exec(text) ?? [];
+		if (about === undefined || body?.startsWith("Goal:")) return goalOfInput(text)?.goal;
+		return goalOfLead(about);
 	}
 	if (isSentByEngineer(entry)) return undefined;
 	const [, stopped, author] = LEAD_INPUT.exec(text) ?? [];
