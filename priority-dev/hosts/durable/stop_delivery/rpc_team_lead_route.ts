@@ -40,8 +40,8 @@ export type RouteOptions = {
 	repos?: { reposRoot: string };
 };
 
-/** One team lead. `token` names its live process, so that a replaced process can no longer speak for it. `writable` is set only by an old record of a repo job: its mirror. `model` is the one chosen at its start. */
-type Lead = { sessionFile: string; workDir: string; secrets: string[]; writable: string[]; model: string | undefined; process: LeadProcess | undefined; token: object; turnRunning: boolean; steers: ((answer: SteerAnswer) => void)[]; stops: Promise<void> };
+/** One team lead. `token` names its live process, so that a replaced process can no longer speak for it. `writable` is set only by an old record of a repo job: its mirror. `model` and `subAgentModel` are the ones chosen at its start. */
+type Lead = { sessionFile: string; workDir: string; secrets: string[]; writable: string[]; model: string | undefined; subAgentModel: string | undefined; process: LeadProcess | undefined; token: object; turnRunning: boolean; steers: ((answer: SteerAnswer) => void)[]; stops: Promise<void> };
 
 /** The state of one route: its options, its team leads, the stop handlers, and the board. */
 type Hub = { options: RouteOptions; leads: Map<string, Lead>; handlers: StopHandlers; board: TeamLeadBoard | undefined };
@@ -87,7 +87,7 @@ function leadArgv(options: RouteOptions, lead: Lead): string[] {
 		const command = codingHarness.leadCommand({ sessionFile: lead.sessionFile, agentDir: "", model, extraArgs: options.extraArgs ?? [], sandboxed: false, board: false });
 		return [codingHarness.program, ...command.args];
 	}
-	return teamLeadArgv({ ...withWritable(options.launch, lead.writable), names: lead.secrets, sessionFile: lead.sessionFile, workDir: lead.workDir, boardExtension: options.jobsRoot !== undefined, codingHarness, model });
+	return teamLeadArgv({ ...withWritable(options.launch, lead.writable), names: lead.secrets, sessionFile: lead.sessionFile, workDir: lead.workDir, boardExtension: options.jobsRoot !== undefined, codingHarness, model, subAgentModel: lead.subAgentModel });
 }
 
 /** Start the coding harness on the session file of `lead`. Signals come only from the newest process of the lead. */
@@ -168,6 +168,17 @@ function hostModel(options: RouteOptions): string | undefined {
 	return options.codingHarness.modelOf(options.model ?? "", extraArgs) || undefined;
 }
 
+/** The sub agent model that a team lead of this route gets: none with no sandbox, where the lead has no agent folder of its own for the files. */
+function subAgentModelOf(options: RouteOptions, chosen: string | undefined): string | undefined {
+	return options.launch?.sandbox === undefined ? undefined : chosen || undefined;
+}
+
+/** Throws unless the list of the coding harness holds `model`. Its sub agents take the model of the lead for any other one, with no notice. */
+async function checkSubAgentModel(options: RouteOptions, model: string | undefined, names: string[]): Promise<void> {
+	if (model === undefined) return;
+	await checkModel({ ports: options.machine.ports, codingHarness: options.codingHarness, model, launch: options.launch, names, harnessListOnly: true });
+}
+
 /** The model of a restart, once a model list holds it: the saved one, else the one of the host. */
 async function restartModel(options: RouteOptions, childId: string, lead: Lead): Promise<string | undefined> {
 	const model = lead.model ?? hostModel(options);
@@ -177,7 +188,7 @@ async function restartModel(options: RouteOptions, childId: string, lead: Lead):
 	return model;
 }
 
-function newLead(o: Pick<Lead, "sessionFile" | "workDir" | "secrets" | "writable" | "model">): Lead {
+function newLead(o: Pick<Lead, "sessionFile" | "workDir" | "secrets" | "writable" | "model" | "subAgentModel">): Lead {
 	return { ...o, process: undefined, token: {}, turnRunning: false, steers: [], stops: Promise.resolve() };
 }
 
@@ -188,6 +199,8 @@ async function startLead(hub: Hub, task: string, startOptions: StartOptions): Re
 	const chosen = startOptions?.model;
 	// Before anything is made, so that a refused model starts nothing.
 	if (chosen !== undefined) await checkModel({ ports: options.machine.ports, codingHarness: options.codingHarness, model: chosen, launch: options.launch, names: secrets });
+	const subAgentModel = subAgentModelOf(options, startOptions?.subAgentModel);
+	await checkSubAgentModel(options, subAgentModel, secrets);
 	const { jobDir, workDir } = jobFolders(options, childId);
 	const sessionDir = jobDir === undefined ? options.sessionDir : posix.join(jobDir, "session");
 	if (jobDir !== undefined) {
@@ -197,11 +210,11 @@ async function startLead(hub: Hub, task: string, startOptions: StartOptions): Re
 	const sessionFile = options.codingHarness.sessionFile(sessionDir, childId);
 	const repoSetting = options.repos === undefined || options.launch === undefined ? undefined : { repos: reposOn(options.repos.reposRoot, options.machine), launch: options.launch };
 	const repo = repoSetting === undefined ? undefined : repoOf(task);
-	const lead = newLead({ sessionFile, workDir, secrets: repo === undefined ? secrets : [...new Set([...secrets, TOKEN_NAME])], writable: [], model: chosen ?? hostModel(options) });
+	const lead = newLead({ sessionFile, workDir, secrets: repo === undefined ? secrets : [...new Set([...secrets, TOKEN_NAME])], writable: [], model: chosen ?? hostModel(options), subAgentModel });
 	if (repoSetting !== undefined && repo !== undefined) await prepareRepo(repoSetting, { repo, childId, sessionFile, workDir });
 	const process = await launch(hub, childId, lead);
 	hub.leads.set(childId, lead);
-	const started = { childId, sessionFile, secrets: lead.secrets, writable: lead.writable, model: lead.model };
+	const started = { childId, sessionFile, secrets: lead.secrets, writable: lead.writable, model: lead.model, ...(subAgentModel === undefined ? {} : { subAgentModel }) };
 	await startOptions?.onStarted?.(started);
 	const note = startOptions?.note;
 	process.write(options.codingHarness.taskLine(note === undefined ? task : `${task}\n\n${note}`));
@@ -211,7 +224,7 @@ async function startLead(hub: Hub, task: string, startOptions: StartOptions): Re
 /**
  * Route R2a. Each team lead is one process of the coding harness on the second machine, started through `machine.open`.
  * A stop is the `stopped` signal on stdout. A steer is one steer line on stdin, and the steer is answered when the harness answers with a `steer_answered` signal.
- * A restart starts a new process on the same session file, on the model of the start, and sends no task. It starts nothing when no model list holds that model. `adopt` takes the stored record of a lead of an earlier host run, with no process.
+ * A restart starts a new process on the same session file, on the models of the start, and sends no task. It starts nothing when no model list holds one of them. `adopt` takes the stored record of a lead of an earlier host run, with no process.
  * With `launch`, each team lead starts through `teamLeadArgv`, with the secrets that `start` names, or else those that its task names as `secret:NAME`, and keeps them at a restart.
  * A board call of a team lead is answered on the pipe that asked, and only while that process lives.
  * With `repos`, a task that names `repo:owner/name` gets its own clone of that repo on `pl/<childId>`, before its process starts. Git and the mirror checks run on the team lead machine.
@@ -243,6 +256,7 @@ export function createRpcTeamLeadRoute(options: RouteOptions): TeamLeadRoute {
 			if (lead === undefined) throw new Error(`Unknown team lead ${childId}`);
 			// Before the old process ends, so that a refused model changes nothing.
 			const model = await restartModel(hub.options, childId, lead);
+			await checkSubAgentModel(hub.options, subAgentModelOf(hub.options, lead.subAgentModel), lead.secrets);
 			lead.model = model;
 			lead.token = {};
 			refuseSteers(lead);
@@ -251,8 +265,8 @@ export function createRpcTeamLeadRoute(options: RouteOptions): TeamLeadRoute {
 			lead.process = undefined;
 			await launch(hub, childId, lead);
 		},
-		async adopt({ childId, sessionFile, secrets, writable, model }) {
-			if (!hub.leads.has(childId)) hub.leads.set(childId, newLead({ sessionFile, workDir: jobFolders(options, childId).workDir, secrets: [...secrets], writable: [...writable], model }));
+		async adopt({ childId, sessionFile, secrets, writable, model, subAgentModel }) {
+			if (!hub.leads.has(childId)) hub.leads.set(childId, newLead({ sessionFile, workDir: jobFolders(options, childId).workDir, secrets: [...secrets], writable: [...writable], model, subAgentModel }));
 		},
 		running: (childId) => hub.leads.get(childId)?.process !== undefined,
 		turnRunning: (childId) => hub.leads.get(childId)?.turnRunning === true,

@@ -151,9 +151,9 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		const names = [...new Set([...secretNames(task), ...inputNames])];
 		if (options.secrets !== undefined) await learnSecrets(ports, options.secrets, names);
 		let saved = false;
-		const save = async ({ childId, sessionFile, secrets = names, writable = [], model }: StartedProcess) => {
+		const save = async ({ childId, sessionFile, secrets = names, writable = [], model, subAgentModel }: StartedProcess) => {
 			// No await between the choice of the name and `remember`, so concurrent starts get different names.
-			const record = { childId, task, sessionFile, secrets, writable, startedAt: now(), name: freeLeadName(requested, childId, memory.names.values()), ...(model === undefined ? {} : { model }) };
+			const record = { childId, task, sessionFile, secrets, writable, startedAt: now(), name: freeLeadName(requested, childId, memory.names.values()), ...(model === undefined ? {} : { model }), ...(subAgentModel === undefined ? {} : { subAgentModel }) };
 			remember(record);
 			await saveTeamLeadRecord(currentHarness(), record);
 			saved = true;

@@ -62,7 +62,7 @@ function narrowedArgv(o: LaunchOptions & { names: string[]; args: string[]; codi
  * A sandboxed lead gets the board extension in its own agent folder, where its harness finds it. A lead with no sandbox uses the agent folder
  * of the machine, so with `boardExtension` its harness is given the file on its command line, and no other session on the machine gets the tool.
  */
-export function teamLeadArgv(o: LaunchOptions & { names: string[]; sessionFile: string; workDir?: string; boardExtension?: boolean; codingHarness: CodingHarnessAdapter; model?: string }): string[] {
+export function teamLeadArgv(o: LaunchOptions & { names: string[]; sessionFile: string; workDir?: string; boardExtension?: boolean; codingHarness: CodingHarnessAdapter; model?: string; subAgentModel?: string }): string[] {
 	const codingHarness = o.codingHarness;
 	const sandboxed = o.sandbox !== undefined;
 	const command = codingHarness.leadCommand({
@@ -73,6 +73,7 @@ export function teamLeadArgv(o: LaunchOptions & { names: string[]; sessionFile: 
 		sandboxed,
 		board: sandboxed || o.boardExtension === true,
 		rolePrompt: ROLE_PROMPT,
+		subAgentModel: o.subAgentModel,
 	});
 	return narrowedArgv({ ...o, codingHarness, files: command.files, args: command.args });
 }

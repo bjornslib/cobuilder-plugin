@@ -206,6 +206,7 @@ kbd { font: inherit; color: var(--accent); }
 #settings-view { grid-row: 3; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); grid-template-rows: minmax(0, 1fr); min-height: 0; }
 #settings-view .field { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; align-items: center; margin-top: 16px; }
 #settings-view input { min-width: 0; background: var(--card); color: var(--foreground); border: 1px solid var(--border); border-radius: 4px; padding: 4px 8px; font: inherit; }
+#settings-view input:disabled { opacity: .5; }
 #settings-view input.bad { border-color: var(--status-error); }
 #settings-view small { display: block; margin-left: 132px; color: var(--muted-foreground); overflow-wrap: anywhere; }
 #settings-view small.error-line { color: var(--status-error); }

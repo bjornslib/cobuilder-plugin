@@ -4,17 +4,17 @@ import type { ConfigChange, ConfigRead, ConfigSource } from "../host_config/conf
 import type { ModelCheck } from "../host_config/model_check.ts";
 import type { HostModelSources, SourcedModel } from "../model_settings/host_models.ts";
 
-/** `fallback`: the model of each role that the file does not set, with its source. A sub agent takes the model of the team lead. */
-export type PageSettings = { source: ConfigSource; check: ModelCheck; fallback: Pick<HostModelSources, "orchestrator" | "teamLead"> };
+/** `fallback`: the model of each role that the file does not set, with its source. A sub agent takes the model of the team lead. `noSandbox`: the host runs its team leads with no sandbox, so no sub agent model reaches them. */
+export type PageSettings = { source: ConfigSource; check: ModelCheck; fallback: Pick<HostModelSources, "orchestrator" | "teamLead">; noSandbox?: boolean };
 
 /** The value that the file sets, when it sets one, and the model in use with its source. */
 export type StateModel = SourcedModel & { value?: string };
 
-export type StateSettings = { hash: string; error?: string; models: Record<ModelField, StateModel>; repos: string[]; changes: ConfigChange[] };
+export type StateSettings = { hash: string; error?: string; models: Record<ModelField, StateModel>; repos: string[]; changes: ConfigChange[]; noSandbox?: true };
 
 const SHOWN_CHANGES = 20;
 
-export function settingsState({ source, fallback }: PageSettings, read: ConfigRead = source.read()): StateSettings {
+export function settingsState({ source, fallback, noSandbox }: PageSettings, read: ConfigRead = source.read()): StateSettings {
 	const { config, hash, error } = read;
 	const inUse = (field: ModelField, other: SourcedModel): StateModel => {
 		const value = config.models[field];
@@ -22,7 +22,7 @@ export function settingsState({ source, fallback }: PageSettings, read: ConfigRe
 	};
 	const teamLead = inUse("teamLead", fallback.teamLead);
 	const models = { orchestrator: inUse("orchestrator", fallback.orchestrator), teamLead, subAgent: inUse("subAgent", { model: teamLead.model, source: teamLead.source }) };
-	return { hash, ...(error === undefined ? {} : { error }), models, repos: config.repos, changes: source.changes(SHOWN_CHANGES) };
+	return { hash, ...(error === undefined ? {} : { error }), models, repos: config.repos, changes: source.changes(SHOWN_CHANGES), ...(noSandbox ? { noSandbox: true } : {}) };
 }
 
 export type SettingsReply = { status: number; body: { error?: string; field?: ModelField; settings?: StateSettings } };

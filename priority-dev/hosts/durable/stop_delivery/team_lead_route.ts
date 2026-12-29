@@ -7,17 +7,17 @@ export type Route = "R1" | "R2a" | "R2b";
 export type TranscriptRef = { route: Route; machine?: string; sessionFile?: string; conversationId?: string };
 
 /** What the host keeps of one team lead, so that a later host run can take it again. */
-export type TeamLeadRecord = { childId: string; task: string; sessionFile: string; secrets: string[]; writable: string[]; startedAt: number; name?: string; model?: string };
+export type TeamLeadRecord = { childId: string; task: string; sessionFile: string; secrets: string[]; writable: string[]; startedAt: number; name?: string; model?: string; subAgentModel?: string };
 
-/** What a route names of a team lead that it started: with the `secrets`, the `writable` folders, and the chosen `model`, when it knows them, for the record. */
-export type StartedProcess = { childId: string; sessionFile: string; secrets?: string[]; writable?: string[]; model?: string };
+/** What a route names of a team lead that it started: with the `secrets`, the `writable` folders, and the chosen `model` and `subAgentModel`, when it knows them, for the record. */
+export type StartedProcess = { childId: string; sessionFile: string; secrets?: string[]; writable?: string[]; model?: string; subAgentModel?: string };
 
 /** The port through which the host reaches the team leads. A route starts a team lead, tells the host of each stop, and sends a steer. */
 export type TeamLeadRoute = {
 	/** `secrets`: the vault names that the team lead starts with. Omitted: the names of `secret:NAME` in the task. */
 	/** `note`: a line of the host that the team lead gets after its task. It is not part of the task. */
 	/** `model`: the model of the config file of the host. It wins over the model and the model flags of the route, and a start on a model that no list holds starts nothing. */
-	/** `subAgentModel`: the default model of the sub agents of this team lead. No route reads it before slice 19. */
+	/** `subAgentModel`: the default model of the sub agents of this team lead. A start on a model that the list of the coding harness lacks starts nothing. A lead with no sandbox does not get it. */
 	/** `onStarted`: the route calls it, and waits, before it sends the task, so the host can save the team lead first. */
 	start(task: string, options?: { secrets?: string[]; note?: string; model?: string; subAgentModel?: string; onStarted?(lead: StartedProcess): Promise<void> }): Promise<StartedProcess>;
 	onStop(handler: (stop: { childId: string; leafId: string }) => Promise<void>): void;
