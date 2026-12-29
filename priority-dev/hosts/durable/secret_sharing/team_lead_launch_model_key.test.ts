@@ -122,7 +122,7 @@ describe("a launch that is not a team lead with the extension", () => {
 	it("gives git in the sandbox no key pipe marker", async () => {
 		const gitArgv = await exportOf<(o: object) => string[]>("../secret_sharing/team_lead_launch.ts", "gitArgv");
 		await writeFile(join(f.dir, "bin", "git"), `#!/bin/sh\nenv > "${f.dir}/git-env.txt"\n`, { mode: 0o755 });
-		await launch(gitArgv({ vaultDir: f.vaultDir, names: [], writable: [], workDir: f.workDir, args: ["status"] }));
+		await launch(gitArgv({ vaultDir: f.vaultDir, names: [], readOnly: [], writable: [], workDir: f.workDir, args: ["status"] }));
 		const env = await read("git-env.txt");
 		expect(env).toContain("GIT_TERMINAL_PROMPT=0");
 		expect(env).not.toContain("PRIORITY_KEY_FD");
