@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { fakeOpenProcess, opened, resetOpened, type FakeRpcProcess } from "../../../probes/remote_coding/test_support/fake_open_process.ts";
-import { fakeTeamLeadMachine } from "../test_support/fake_team_lead_machine.ts";
+import { fakeTeamLeadMachine, modelTable } from "../test_support/fake_team_lead_machine.ts";
 import { createRpcTeamLeadRoute } from "../stop_delivery/rpc_team_lead_route.ts";
 import { scriptedHarness, scriptedSession } from "../test_support/scripted_harness.ts";
 import { waitUntil } from "../test_support/transcript_reader.ts";
@@ -19,6 +19,9 @@ const ENTRIES = [
 
 type HarnessCase = {
 	adapter: CodingHarnessAdapter;
+	/** Model flags as extra arguments of the lead, and the output of the model list for these models. */
+	modelFlags: (model: string) => string[];
+	modelList: (models: string[]) => string;
 	sessionText: (entries: typeof ENTRIES) => string;
 	lines: {
 		stopped: string;
@@ -37,6 +40,8 @@ const piSessionText = (entries: typeof ENTRIES) =>
 const CASES: Record<string, HarnessCase> = {
 	pi: {
 		adapter: piHarness,
+		modelFlags: (model) => ["--provider", model.slice(0, model.indexOf("/")), "--model", model.slice(model.indexOf("/") + 1)],
+		modelList: modelTable,
 		sessionText: piSessionText,
 		lines: {
 			stopped: '{"type":"agent_settled","aborted":false}\n',
@@ -48,6 +53,8 @@ const CASES: Record<string, HarnessCase> = {
 	},
 	scripted: {
 		adapter: scriptedHarness,
+		modelFlags: (model) => ["--as", model],
+		modelList: (models) => models.map((model) => `M|${model}\n`).join(""),
 		sessionText: (entries) => scriptedSession(CWD, entries),
 		lines: {
 			stopped: "IDLE\n",
@@ -147,6 +154,28 @@ describe.each(Object.entries(CASES))("%s coding harness contract", (_name, c) =>
 			(out) => out.includes(expected),
 		);
 		expect(calls).toEqual([{ childId: expect.any(String), dialogId: "c1", args: { action: "list" } }]);
+	});
+
+	it("names the model of a lead: the one of the extra arguments, else the one of the host", () => {
+		expect(adapter.modelOf).toBeTypeOf("function");
+		expect(adapter.modelOf("openrouter/a/b", [])).toBe("openrouter/a/b");
+		expect(adapter.modelOf("openrouter/a/b", c.modelFlags("nvidia/c/d"))).toBe("nvidia/c/d");
+	});
+
+	it("starts a lead with the given model in the place of the model flags of the extra arguments", () => {
+		const start = { sessionFile: "/s/lead", agentDir: "", sandboxed: false, board: false } as const;
+		const { args } = adapter.leadCommand({ ...start, model: "openrouter/a/b", extraArgs: c.modelFlags("nvidia/c/d") });
+		expect(args).toEqual(adapter.leadCommand({ ...start, model: "openrouter/a/b", extraArgs: [] }).args);
+	});
+
+	it("finds a model in its list only by the exact provider and id", () => {
+		expect(adapter.modelListArgs).toBeTypeOf("function");
+		expect(adapter.modelListed).toBeTypeOf("function");
+		expect(adapter.modelListArgs().length).toBeGreaterThan(0);
+		const output = c.modelList(["openrouter/a/b-1", "nvidia/c/d"]);
+		expect(adapter.modelListed(output, "openrouter/a/b-1")).toBe(true);
+		expect(adapter.modelListed(output, "openrouter/a/b")).toBe(false);
+		expect(adapter.modelListed(output, "openrouter/c/d")).toBe(false);
 	});
 
 	it("restarts on the same session file and writes no task line", async () => {
