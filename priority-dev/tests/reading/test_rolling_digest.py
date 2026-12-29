@@ -175,6 +175,26 @@ def test_a_later_run_keeps_the_gap_and_does_not_try_the_failed_part_again(tmp_pa
     assert state.gaps == first.gaps and state.leaf_id == "later"
 
 
+def test_a_model_service_that_stays_down_leaves_no_saved_gap(tmp_path):
+    run, marks = long_run(tmp_path, 10, 100_000)
+    log_dir = tmp_path / "log"
+    down = Recorder()
+    works = down.forward
+    down.forward = lambda *a, **k: works(*a, **k) if len(down.calls) < 3 else refuse(down, *a, **k)
+    assert advance(run.path, log_dir, down).gaps, "the run itself names what it could not fold"
+    lm = Recorder()
+    state = advance(run.path, log_dir, lm)
+    assert (state.leaf_id, state.gaps) == ("final", ())
+    lost = [mark for mark in marks if not lm.saw(mark) and not any(mark in text for text in down.calls[:3])]
+    assert not lost, f"the outage lost the records {lost}"
+    assert FOLDED in lm.calls[0], "the parts before the outage were folded again"
+
+
+def refuse(lm: Recorder, *args, **kwargs):
+    lm.calls.append("refused")
+    raise RuntimeError("402: the account has no credit")
+
+
 # ---- advance: the saved leaf --------------------------------------------------------
 
 def test_the_next_run_reads_only_the_records_after_the_saved_leaf(tmp_path):
@@ -284,6 +304,30 @@ def test_a_long_request_and_a_long_final_reply_are_folded_and_the_run_is_assesse
     assessment_of(rig, assess(monkeypatch, rig, run.write(), tmp_path / "log"))
     lost = [mark for mark in request_marks + final_marks if not rig.digest.saw(mark)]
     assert not lost, f"{len(lost)} segments reached no digest call, first {lost[:3]}"
+
+
+def test_a_long_line_after_the_final_reply_is_folded_and_the_run_is_assessed(monkeypatch, tmp_path):
+    later, later_marks = segments("aft", 100)
+    run, _ = long_run(tmp_path, 3, 1_000)
+    run.lines.append(user("u9", run.parent, later))
+    run.write()
+    rig = Rig()
+    reading = assess(monkeypatch, rig, run.path, tmp_path / "log")
+    assert reading["abstain"] is None, f"abstain: {reading['abstain']}"
+    assert_calls_fit(rig.interpreter)
+    lost = [mark for mark in later_marks if not rig.digest.saw(mark)]
+    assert not lost, f"{len(lost)} segments reached no digest call, first {lost[:3]}"
+
+
+def test_a_secret_in_a_record_reaches_no_digest_call(tmp_path):
+    secret = "sk-or-v1-" + "a1b2c3d4" * 8
+    run = Run(tmp_path / "run.jsonl", request=f"REQUEST-7d2e use {secret} for it.")
+    run.reply(text=f"FINAL-91bc I used {secret}.")
+    run.write()
+    lm = Recorder()
+    advance(run.path, tmp_path / "log", lm)
+    assert lm.saw("REQUEST-7d2e") and lm.saw("FINAL-91bc")
+    assert not lm.saw(secret)
 
 
 def test_the_last_three_tool_exchanges_of_any_size_give_no_abstain(monkeypatch, tmp_path):

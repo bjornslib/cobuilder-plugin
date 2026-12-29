@@ -36,8 +36,8 @@ Memory (before Gate 3, or Gate 2): absent
 - [x] Slice 10 — A session file that is a link reads nothing   score: 1 on attempt 1   note: —
 - [x] Slice 11 — An old record starts with no secret   score: 1 on attempt 1   note: —
 - [ ] Slice 35 — A restarted team lead cannot read the model keys   score: —   note: —
-- [ ] Slice 12 — A restarted team lead keeps its model   score: —   note: —
-- [ ] Slice 13 — A steer wakes a stopped team lead   score: —   note: —
+- [x] Slice 12 — A restarted team lead keeps its model   score: 1 on attempt 2   note: —
+- [x] Slice 13 — A steer wakes a stopped team lead   score: 1 on attempt 1   note: —
 - [ ] Slice 14 — After a restart, missed work and lost steers are found   score: —   note: —
 - [ ] Slice 15 — Job files survive a machine restart   score: —   note: —
 - [ ] Slice 16 — The live restart report   score: —   note: —
