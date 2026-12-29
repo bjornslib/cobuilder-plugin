@@ -5,6 +5,8 @@
 //   returns the cancel, as `keepAwake` has. A digest run is `priority advance SESSION_FILE --log-dir FOLDER` through `ports`, and the stop
 //   read gets the same `--log-dir`. FOLDER is `<jobsRoot>/.host/digests/<childId>`. A lead with no job folder gets none.
 //   No sandbox of a team lead or of an inspector mounts that folder.
+//   At a stop, the stop read starts only after the digest run of the lead has ended, also when the run fails or ends at its process timeout.
+//   The stop reaches the orchestrator and the page without a wait for either.
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -14,12 +16,13 @@ import type { ProcessPort } from "../../../core/host_ports.ts";
 import { fakeNotifier } from "../test_support/attention_modules.ts";
 import { isInside, parseBwrap } from "../test_support/bwrap_argv.ts";
 import { gatedModel } from "../test_support/gated_model.ts";
+import { webPageState } from "../engineer_channels/web_page_state.ts";
 import { fakeRoute, STEERABLE_READ_OUTPUT } from "../test_support/oversight_modules.ts";
 import { openSandboxFixture } from "../test_support/sandbox_launch_fixture.ts";
 import { CHILD_ID } from "../test_support/steer_gate_modules.ts";
 import { SCRIPTED_MODEL } from "../test_support/scripted_model.ts";
 import { loadSandboxedInspectorArgv, loadSandboxedTeamLeadArgv } from "../test_support/team_lead_sandbox_modules.ts";
-import { context, waitUntil } from "../test_support/transcript_reader.ts";
+import { context, textsOf, waitUntil } from "../test_support/transcript_reader.ts";
 import { type OversightHostOptions, startOversightHost } from "../team_lead_oversight/oversight_host.ts";
 
 const TIMEOUT = 60_000;
@@ -35,20 +38,31 @@ function sessionOf(length: number): string {
 	return `${JSON.stringify(header)}\n${JSON.stringify(message)}\n`;
 }
 
-/** The real oversight host with one team lead, on a fake machine and a fake timer. */
-async function open(jobsRoot: string | undefined) {
+type Ran = { exitCode: number; stdout: string; stderr: string };
+
+/** One `priority advance` that still runs: the process timeout that the host gave it, and its end. */
+type Advance = { timeoutMs: number | undefined; end(exitCode: number): void };
+
+/** The real oversight host with one team lead, on a fake machine and a fake timer. With `held`, each `priority advance` runs until the test ends it. */
+async function open(jobsRoot: string | undefined, { held = false } = {}) {
 	const storeFile = join(mkdtempSync(join(tmpdir(), "digest-wiring-")), "store.sqlite");
 	const calls: string[][] = [];
 	let text = sessionOf(100);
 	let working = false;
+	const running: Advance[] = [];
 	const ports: ProcessPort = {
-		async run(argv) {
+		async run(argv, { timeoutMs }) {
 			calls.push(argv);
 			const ran = (stdout: string) => ({ exitCode: 0, stdout, stderr: "" });
 			if (argv[0] === "cat") return ran(text);
 			if (argv[0] === "wc") return ran(`${text.length} ${argv.at(-1)}\n`);
 			if (argv[0] === "stat") return ran(`${text.length}\n`);
 			if (argv[1] === "read") return ran(JSON.stringify(STEERABLE_READ_OUTPUT));
+			if (argv[1] === "advance" && held) {
+				const { promise, resolve } = Promise.withResolvers<Ran>();
+				running.push({ timeoutMs, end: (exitCode) => resolve({ exitCode, stdout: "{}", stderr: exitCode === 0 ? "" : "the run ended early" }) });
+				return promise;
+			}
 			if (argv[1] === "advance") return ran("{}");
 			return { exitCode: 127, stdout: "", stderr: "fake: no such command" };
 		},
@@ -75,6 +89,14 @@ async function open(jobsRoot: string | undefined) {
 	return {
 		timers,
 		of,
+		running,
+		/** The inputs of the orchestrator and the team lead messages of the page that hold the last response. */
+		async arrived() {
+			const holds = (value: string) => value.includes("x".repeat(100));
+			const inputs = await waitUntil(async () => (await textsOf(host.harness, host.orchestratorId, "user")).filter(holds), (found) => found.length > 0, 5000);
+			const page = (await webPageState(host, storeFile)).messages.filter((message) => message.kind === "team-lead" && holds(message.text));
+			return { inputs: inputs.length, page: page.length };
+		},
 		stop: () => fake.stop("m1"),
 		settle,
 		/** One minute passes, with the lead working or not and its session file at about `length` characters. */
@@ -131,6 +153,64 @@ describe("the digest runs while the lead works", { timeout: TIMEOUT }, () => {
 		expect(host.timers.map((timer) => timer.ms)).toContain(60_000);
 		await host.minute({ working: false, length: 90_000 });
 		expect(host.of("advance")).toEqual([]);
+	});
+});
+
+/** A stop whose digest run still works. The route does not wait for the test. */
+async function stopDuringRun() {
+	const host = await open(JOBS, { held: true });
+	void host.stop();
+	await waitUntil(async () => host.running.length, (count) => count > 0, 5000);
+	await host.settle();
+	return host;
+}
+
+describe("the stop read waits for the digest run", { timeout: TIMEOUT }, () => {
+	it("starts `priority read` only after the run has ended", async () => {
+		const host = await stopDuringRun();
+		expect(host.of("advance")).toEqual([ADVANCE]);
+		expect(host.of("read"), "the read started beside the digest run").toEqual([]);
+		host.running[0]!.end(0);
+		expect(await host.first("read")).toHaveLength(1);
+	});
+
+	it("gives the stop to the orchestrator and the page while the run still works", async () => {
+		const host = await stopDuringRun();
+		expect(await host.arrived()).toEqual({ inputs: 1, page: 1 });
+		expect(host.of("read"), "the read started beside the digest run").toEqual([]);
+	});
+
+	it("reads after a run that fails", async () => {
+		const host = await stopDuringRun();
+		expect(host.of("read"), "the read started beside the digest run").toEqual([]);
+		host.running[0]!.end(1);
+		expect(await host.first("read")).toHaveLength(1);
+	});
+
+	it("gives the run a process timeout, and reads after a run that hangs until it", async () => {
+		const host = await stopDuringRun();
+		const run = host.running[0]!;
+		expect(run.timeoutMs, "a hung run would hold the reading for ever").toBeGreaterThan(0);
+		// Node runs a timer over 2^31 - 1 ms at once.
+		expect(run.timeoutMs).toBeLessThan(2 ** 31);
+		expect(host.of("read"), "the read started beside the digest run").toEqual([]);
+		run.end(124);
+		expect(await host.first("read")).toHaveLength(1);
+	});
+
+	it("waits also for the run that the stop adds after a run of the minute timer", async () => {
+		const host = await open(JOBS, { held: true });
+		void host.minute({ working: true, length: 45_000 });
+		await waitUntil(async () => host.running.length, (count) => count > 0, 5000);
+		void host.stop();
+		await host.settle();
+		expect(host.of("read")).toEqual([]);
+		host.running[0]!.end(0);
+		await waitUntil(async () => host.running.length, (count) => count > 1, 5000);
+		await host.settle();
+		expect(host.of("read"), "the read started before the run of the stop ended").toEqual([]);
+		host.running[1]!.end(0);
+		expect(await host.first("read")).toHaveLength(1);
 	});
 });
 
