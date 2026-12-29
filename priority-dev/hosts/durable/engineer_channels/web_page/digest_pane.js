@@ -14,7 +14,7 @@ const inert = (text) => String(text).replace(/(secret|repo):/g, "$1 :");
 const answerText = (item, text) => `About attention item #${item.number} (the ${isBoardPost(item) ? "board post" : "steer"} "${inert(item.text)}"): ${text}`;
 
 /**
- * Mount the digest. `post(body)` sends one answer and resolves true when the host took it, `press(actionHash, decision)` presses Allow or Deny on
+ * Mount the digest. `post(body)` sends one answer and resolves true when the host took it, `press(actionHash, decision, onReason)` presses Allow or Deny on
  * an item and resolves with the outcome of the host or null, `canSend()` is false while the host is down, and `onSent()` reloads the state.
  * An open Answer box keeps its text and its request id until the host takes the answer.
  */
@@ -25,7 +25,7 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 	const summary = document.getElementById("summary-text");
 	const list = document.getElementById("items");
 	const boxes = new Map();
-	/** The press state of an item: "pressing", or "failed" (the host did not answer). */
+	/** The press state of an item: "pressing", or the line of a failed press. */
 	const presses = new Map();
 	let shown = "";
 	let last;
@@ -77,8 +77,9 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 		if (!canSend() || presses.get(hash) === "pressing") return;
 		presses.set(hash, "pressing");
 		draw(last, true);
-		const outcome = await press(hash, decision);
-		if (outcome === null || outcome === "error") presses.set(hash, "failed");
+		let reason;
+		const outcome = await press(hash, decision, (why) => (reason = why));
+		if (outcome === null || outcome === "error") presses.set(hash, reason === undefined ? "Not sent. Try again." : `Not sent. ${reason}`);
 		else {
 			presses.delete(hash);
 			await onSent();
@@ -118,7 +119,7 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 		const state = presses.get(item.actionHash);
 		acts.append(open, pressButton(item, "allow", "Allow"), pressButton(item, "deny", "Deny"));
 		card.append(acts);
-		if (state === "failed") card.append(element("div", "error-line", "Not sent. Try again."));
+		if (state !== undefined && state !== "pressing") card.append(element("div", "error-line", state));
 		return card;
 	}
 
