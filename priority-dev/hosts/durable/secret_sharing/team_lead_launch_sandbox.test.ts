@@ -1,7 +1,11 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { execFile } from "node:child_process";
+import { lstat, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { promisify } from "node:util";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { isInside, parseBwrap, SYSTEM_FOLDERS } from "../test_support/bwrap_argv.ts";
+import { gitArgv } from "./team_lead_launch.ts";
 import { KEY, openSandboxFixture, OTHER, SECRET_A, SECRET_B, type SandboxFixture } from "../test_support/sandbox_launch_fixture.ts";
 import { loadSandboxedInspectorArgv, loadSandboxedTeamLeadArgv, loadTeamLeadAgentDir } from "../test_support/team_lead_sandbox_modules.ts";
 
@@ -18,6 +22,9 @@ beforeEach(async () => {
 afterEach(async () => {
 	await f.close();
 });
+
+/** Openrig slice 15: the temporary folder of the job, beside its work folder and its session folder. */
+const jobTmp = () => join(dirname(f.sessionDir), "tmp");
 
 const teamLead = async (names: string[] = ["SECRET_A"]) => (await loadSandboxedTeamLeadArgv())({ ...f.sandboxedLaunchOptions, names, sessionFile: f.sessionFile, workDir: f.workDir });
 
@@ -40,14 +47,14 @@ describe("teamLeadArgv with a sandbox setting", () => {
 		expect(() => teamLeadArgv({ ...f.sandboxedLaunchOptions, names: [], sessionFile: f.sessionFile })).toThrow();
 	});
 
-	it("runs pi inside one bwrap that binds the work folder and the session folder read-write and nothing else", async () => {
+	it("runs pi inside one bwrap that binds the work folder, the session folder, and the job tmp folder read-write and nothing else", async () => {
 		await f.launch(await teamLead());
 		const { facts } = await theBwrapRun();
 		const agentDir = (await loadTeamLeadAgentDir())(f.sessionFile);
 		const rw = facts.rw.map((bind) => bind.src);
 		expect(rw).toContain(f.workDir);
 		expect(rw).toContain(f.sessionDir);
-		for (const source of rw) expect([f.workDir, f.sessionDir, agentDir], `read-write bind ${source}`).toContain(source);
+		for (const source of rw) expect([f.workDir, f.sessionDir, agentDir, jobTmp()], `read-write bind ${source}`).toContain(source);
 		expect(facts.rw.some((bind) => isInside(agentDir, bind.src))).toBe(true);
 	});
 
@@ -56,7 +63,7 @@ describe("teamLeadArgv with a sandbox setting", () => {
 		const { facts } = await theBwrapRun();
 		const ro = facts.ro.map((bind) => bind.src);
 		for (const folder of ["/usr", "/bin", "/lib", "/etc", f.nvmDir, f.piInstall]) expect(ro, `${folder} is bound read-only`).toContain(folder);
-		const allowed = new Set([...SYSTEM_FOLDERS, f.nvmDir, f.piInstall, f.workDir, f.sessionDir, (await loadTeamLeadAgentDir())(f.sessionFile)]);
+		const allowed = new Set([...SYSTEM_FOLDERS, f.nvmDir, f.piInstall, f.workDir, f.sessionDir, jobTmp(), (await loadTeamLeadAgentDir())(f.sessionFile)]);
 		for (const bind of facts.binds) expect(allowed.has(bind.src), `bind of ${bind.src}`).toBe(true);
 		const sources = facts.binds.map((bind) => bind.src);
 		for (const path of [f.home, f.vaultDir, join(f.home, "priority-dev-vision"), f.template, join(f.dir, "jobs")]) expect(sources).not.toContain(path);
@@ -258,5 +265,137 @@ describe("inspectorArgv with no sandbox setting", () => {
 		await f.launch((await loadSandboxedInspectorArgv())(f.launchOptions, INSPECTOR_ARGS, f.workDir), f.workDir);
 		expect(await f.bwrapCalls()).toEqual([]);
 		expect((await f.seen())?.args).toEqual(INSPECTOR_ARGS);
+	});
+});
+
+/** What is mounted at /tmp when the command starts: the last mount of /tmp wins. "memory" is a tmpfs, else the source folder of the bind. */
+function atTmp(args: string[]): string | undefined {
+	const facts = parseBwrap(args);
+	const bind = facts.binds.filter((entry) => entry.dest === "/tmp").at(-1);
+	const tmpfs = args.findLastIndex((word, at) => word === "--tmpfs" && args[at + 1] === "/tmp");
+	if (bind !== undefined && bind.index > tmpfs) return bind.src;
+	return tmpfs < 0 ? undefined : "memory";
+}
+
+/** The launch of a second team lead on the same machine, with its own job folder beside the first one. */
+async function secondTeamLead() {
+	const jobDir = join(f.dir, "jobs", "team-lead-2");
+	const workDir = join(jobDir, "work");
+	const sessionDir = join(jobDir, "session");
+	for (const folder of [workDir, sessionDir]) await mkdir(folder, { recursive: true });
+	const argv = (await loadSandboxedTeamLeadArgv())({ ...f.sandboxedLaunchOptions, names: [], sessionFile: join(sessionDir, "team-lead-2.jsonl"), workDir });
+	return { jobDir, tmp: join(jobDir, "tmp"), workDir, argv };
+}
+
+// Openrig slice 15, Job files survive a machine restart: /tmp of a team lead is the folder <jobsRoot>/<childId>/tmp on disk.
+describe("/tmp of a sandboxed team lead", () => {
+	it("is the tmp folder of its job on disk, writable, and the launch makes it", async () => {
+		expect(await f.exists(jobTmp())).toBe(false);
+		await f.launch(await teamLead([]));
+		const { args, facts } = await theBwrapRun();
+		expect(atTmp(args)).toBe(jobTmp());
+		expect(facts.rw.filter((bind) => bind.dest === "/tmp").map((bind) => bind.src)).toEqual([jobTmp()]);
+		expect((await lstat(jobTmp())).isDirectory()).toBe(true);
+	});
+
+	it("keeps its files at the next start", async () => {
+		const argv = await teamLead([]);
+		await f.launch(argv);
+		await mkdir(jobTmp(), { recursive: true });
+		await writeFile(join(jobTmp(), "half-done.patch"), "a patch\n");
+		await f.launch(argv);
+		const calls = await f.bwrapCalls();
+		expect(calls.map(atTmp)).toEqual([jobTmp(), jobTmp()]);
+		expect(await readFile(join(jobTmp(), "half-done.patch"), "utf8")).toBe("a patch\n");
+	});
+
+	it("is its own folder only: a second team lead gets the tmp folder of its own job, and no bind shows that of the first", async () => {
+		await f.launch(await teamLead([]));
+		const second = await secondTeamLead();
+		await f.launch(second.argv);
+		const calls = await f.bwrapCalls();
+		expect(calls.map(atTmp)).toEqual([jobTmp(), second.tmp]);
+		for (const bind of parseBwrap(calls[1] as string[]).binds) {
+			expect(isInside(jobTmp(), bind.src), `bind of ${bind.src} shows the first tmp folder`).toBe(false);
+			expect(isInside(bind.src, dirname(f.sessionDir)), `bind of ${bind.src} lies in the first job`).toBe(false);
+		}
+	});
+
+	it("is mounted before every bind under /tmp, so it hides none of them", async () => {
+		const shared = await mkdtemp("/tmp/sandbox-ro-");
+		try {
+			const argv = (await loadSandboxedTeamLeadArgv())({ ...f.sandboxedLaunchOptions, sandbox: { ...f.sandbox, readOnly: [...f.sandbox.readOnly, shared] }, names: [], sessionFile: f.sessionFile, workDir: f.workDir });
+			await f.launch(argv);
+			const { facts } = await theBwrapRun();
+			const tmp = facts.binds.find((bind) => bind.dest === "/tmp");
+			const under = facts.binds.find((bind) => bind.dest === shared);
+			expect(tmp?.src).toBe(jobTmp());
+			expect(under?.index).toBeGreaterThan(tmp?.index ?? Number.POSITIVE_INFINITY);
+		} finally {
+			await rm(shared, { recursive: true, force: true });
+		}
+	});
+
+	it("never follows a link in place of the tmp folder to another job: that job's files are neither bound nor changed", async () => {
+		const other = join(f.dir, "jobs", "team-lead-2", "tmp");
+		await mkdir(other, { recursive: true });
+		await writeFile(join(other, "private.txt"), "of team lead 2\n");
+		await symlink(join("..", "team-lead-2", "tmp"), jobTmp());
+		await f.launch(await teamLead([]));
+		const { args, facts } = await theBwrapRun();
+		expect(atTmp(args)).toBe(jobTmp());
+		expect((await lstat(jobTmp())).isSymbolicLink(), "the link is gone before bwrap follows it").toBe(false);
+		expect((await lstat(jobTmp())).isDirectory()).toBe(true);
+		expect(await readdir(jobTmp())).toEqual([]);
+		for (const bind of facts.binds) expect(isInside(bind.src, dirname(other)), `bind of ${bind.src}`).toBe(false);
+		expect(await readdir(other)).toEqual(["private.txt"]);
+		expect(await readFile(join(other, "private.txt"), "utf8")).toBe("of team lead 2\n");
+	});
+
+	it("never follows a link to a folder that does not exist: it makes nothing there, and the team lead starts", async () => {
+		const elsewhere = join(f.dir, "home", "not-yet");
+		await symlink(elsewhere, jobTmp());
+		await expect(f.launch(await teamLead([]))).resolves.toBeUndefined();
+		const { args } = await theBwrapRun();
+		expect(atTmp(args)).toBe(jobTmp());
+		expect((await lstat(jobTmp())).isDirectory()).toBe(true);
+		expect(await f.exists(elsewhere)).toBe(false);
+	});
+});
+
+describe("/tmp of the other sandboxes", () => {
+	it("stays in memory for an inspector, and it makes no tmp folder in the job it reads", async () => {
+		await f.launch((await loadSandboxedInspectorArgv())(f.sandboxedLaunchOptions, INSPECTOR_ARGS, f.workDir), f.workDir);
+		const { args } = await theBwrapRun();
+		expect(atTmp(args)).toBe("memory");
+		expect(await f.exists(jobTmp())).toBe(false);
+	});
+
+	it("stays in memory for a git command", async () => {
+		await f.launch(gitArgv({ vaultDir: f.vaultDir, names: [], writable: [], workDir: f.workDir, args: ["version"] }));
+		const { args } = await theBwrapRun();
+		expect(atTmp(args)).toBe("memory");
+		expect(await f.exists(jobTmp())).toBe(false);
+	});
+});
+
+const bwrapOnPath = (process.env.PATH ?? "").split(":").some((folder) => existsSync(join(folder, "bwrap")));
+
+describe.skipIf(!bwrapOnPath)("/tmp with real bwrap (skipped: bwrap is not on PATH)", { timeout: 60_000 }, () => {
+	/** Run a team lead launch with the machine's own bwrap. The fake pi is the shell text `body`; its folder is the work folder. */
+	const realRun = async (argv: string[], body: string) => {
+		await writeFile(f.piPath, `#!/bin/sh\nset -e\n${body}\n`);
+		await promisify(execFile)(argv[0] as string, argv.slice(1), { cwd: f.dir, env: { PATH: process.env.PATH ?? "/usr/bin:/bin", HOME: f.home } });
+	};
+
+	it("keeps what one start wrote to /tmp for the next one, and shows it to no other team lead", async () => {
+		const argv = await teamLead([]);
+		await realRun(argv, "echo kept > /tmp/note");
+		expect(await readFile(join(jobTmp(), "note"), "utf8")).toBe("kept\n");
+		await realRun(argv, "cat /tmp/note > read-back");
+		expect(await readFile(join(f.workDir, "read-back"), "utf8")).toBe("kept\n");
+		const second = await secondTeamLead();
+		await realRun(second.argv, "if [ -e /tmp/note ]; then echo seen; else echo none; fi > read-back");
+		expect(await readFile(join(second.workDir, "read-back"), "utf8")).toBe("none\n");
 	});
 });
