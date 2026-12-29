@@ -8,12 +8,18 @@ import { boardPostGate } from "../steer_gate/steer_gate.ts";
 import { steerTool, type SteerToolDeps } from "../steer_delivery/steer_tool.ts";
 import { quoteTranscriptLines } from "../stop_delivery/team_lead_data_quote.ts";
 import { sessionTranscript } from "../transcript_lookup/session_transcript_tool.ts";
+import { leadIdOf } from "../team_lead_registry/lead_names.ts";
 import { type RestartTeamLeadDeps, restartTeamLeadTool } from "../team_lead_registry/restart_team_lead_tool.ts";
 import { inspectWorkspaceTool } from "../workspace_inspection/workspace_inspection_tool.ts";
 import type { TeamLeadRoute } from "../stop_delivery/team_lead_route.ts";
 import type { LaunchOptions } from "../secret_sharing/team_lead_launch.ts";
 
 const text = (value: string) => [{ type: "text" as const, text: value }];
+
+/** `tool`, which also takes the name of a team lead as its `childId`. */
+function byName<A extends { childId: string }, R extends unknown[], T>(names: ReadonlyMap<string, string>, tool: { execute(args: A, ...rest: R): T }) {
+	return { ...tool, execute: (args: A, ...rest: R) => tool.execute({ ...args, childId: leadIdOf(names, args.childId) }, ...rest) } as typeof tool;
+}
 
 /** The tools of the orchestrator. */
 export function oversightTools(d: SteerToolDeps & { start: StartTeamLeadDeps["start"]; lead: StartTeamLeadDeps["lead"]; restart: RestartTeamLeadDeps["restart"]; inspectorModel: string; route: Pick<TeamLeadRoute, "workFolder">; launch?: LaunchOptions; redact(text: string): string; board: ReturnType<typeof createBoard>; policy?: PolicySource }) {
@@ -34,5 +40,7 @@ export function oversightTools(d: SteerToolDeps & { start: StartTeamLeadDeps["st
 	const inspect = inspectWorkspaceTool({ refs: d.memory.refs, route: d.route, ports: d.ports, codingHarness: d.codingHarness, inspectorModel: d.inspectorModel, redact: d.redact, ...(d.launch === undefined ? {} : { launch: d.launch }) });
 	const start = startTeamLeadTool({ start: d.start, lead: d.lead, harness: d.harness, now: d.now });
 	const post = boardPostTool({ board: d.board, gate: (args) => boardPostGate(args, d.memory.state(), d.policy?.current()), harness: d.harness, state: d.memory.state, notifier: d.notifier, now: d.now, redact: d.redact });
-	return defineExtension({ name: "team-lead-oversight", tools: [steer, transcript, inspect, start, post, restartTeamLeadTool({ restart: d.restart, known: (childId) => d.memory.refs.has(childId) })] });
+	const restart = restartTeamLeadTool({ restart: d.restart, known: (childId) => d.memory.refs.has(childId) });
+	const { names } = d.memory;
+	return defineExtension({ name: "team-lead-oversight", tools: [steer, byName(names, transcript), byName(names, inspect), start, post, byName(names, restart)] });
 }

@@ -81,11 +81,35 @@ function signalOf(line: string): LeadSignal | undefined {
 	return undefined;
 }
 
-/** The provider and model flags of a lead. None when the model is empty or the extra arguments already name one. */
-function modelArgs(model: string, extraArgs: string[]): string[] {
-	if (model === "" || extraArgs.includes("--provider") || extraArgs.includes("--model")) return [];
+const MODEL_FLAGS = ["--provider", "--model"];
+
+/** The model flags of a lead, then the extra arguments. A model replaces the model flags of the extra arguments. */
+function withModel(model: string, extraArgs: string[]): string[] {
+	if (model === "") return extraArgs;
 	const { provider, modelId } = modelRef(model);
-	return ["--provider", provider, "--model", modelId];
+	const others = extraArgs.filter((arg, at) => !MODEL_FLAGS.includes(arg) && !MODEL_FLAGS.includes(extraArgs[at - 1] ?? ""));
+	return ["--provider", provider, "--model", modelId, ...others];
+}
+
+function modelOf(hostModel: string, extraArgs: string[]): string {
+	const after = new Map(extraArgs.map((arg, at) => [arg, extraArgs[at + 1]]));
+	const [provider, modelId] = MODEL_FLAGS.map((flag) => after.get(flag));
+	if (hostModel === "") return provider !== undefined && modelId !== undefined ? `${provider}/${modelId}` : "";
+	const host = modelRef(hostModel);
+	return `${provider ?? host.provider}/${modelId ?? host.modelId}`;
+}
+
+const OPENROUTER_LIST = "https://openrouter.ai/api/v1/models";
+
+/** The table of `pi --list-models` starts each row with the provider and the model. The list of OpenRouter is JSON, with ids that have no provider. */
+function modelListed(output: string, model: string): boolean {
+	if (!output.startsWith("{")) return output.split("\n").some((line) => line.split(/\s+/, 2).join("/") === model);
+	try {
+		const { data } = JSON.parse(output) as { data?: { id?: unknown }[] };
+		return Array.isArray(data) && data.some((entry) => `openrouter/${entry?.id}` === model);
+	} catch {
+		return false;
+	}
 }
 
 function leadCommand(start: LeadStart): HarnessCommand {
@@ -94,7 +118,7 @@ function leadCommand(start: LeadStart): HarnessCommand {
 	const routing = posix.join(folder, "openrouter-routing.ts");
 	const tools = start.sandboxed ? ["--tools", "+grep,+find,+ls"] : start.board ? ["-e", extension, "-e", routing] : [];
 	return {
-		args: ["--mode", "rpc", "--session", start.sessionFile, ...tools, ...modelArgs(start.model, start.extraArgs), ...start.extraArgs],
+		args: ["--mode", "rpc", "--session", start.sessionFile, ...tools, ...withModel(start.model, start.extraArgs)],
 		// The extension reads the role prompt beside it. Pi loads only the .ts and .js files of that folder as extensions.
 		files: start.board
 			? [{ path: extension, text: BOARD_EXTENSION }, { path: posix.join(folder, "team_lead.md"), text: start.rolePrompt }, { path: routing, text: routingExtension(openRouterIgnore()) }]
@@ -114,6 +138,10 @@ export const piHarness: CodingHarnessAdapter = {
 	program: "pi",
 	agentDirVariable: "PI_CODING_AGENT_DIR",
 	sessionFile: (sessionDir, childId) => `${sessionDir}/${childId}.jsonl`,
+	modelOf,
+	modelListArgs: () => ["--list-models"],
+	modelListed,
+	providerListCommand: (model) => (model.startsWith("openrouter/") ? ["curl", "-fsS", "--max-time", "60", OPENROUTER_LIST] : undefined),
 	leadCommand,
 	inspectorCommand,
 	signalOf,

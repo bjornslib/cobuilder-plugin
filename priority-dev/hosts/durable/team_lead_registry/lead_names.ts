@@ -8,6 +8,12 @@ export function checkLeadName(name: string | undefined): void {
 	if (name && !NAME.test(name)) throw new Error(`A team lead name holds 1 to ${MAX_LENGTH} letters, digits, spaces, "_" or "-"`);
 }
 
+/** The id of the team lead that `named` names, by id or by name. An unknown one stays as it is. */
+export function leadIdOf(names: ReadonlyMap<string, string>, named: string): string {
+	if (names.has(named)) return named;
+	return [...names].find(([, name]) => name === named)?.[0] ?? named;
+}
+
 /** The name of a team lead that was started with none. */
 export const defaultLeadName = (childId: string) => `lead-${childId.replace(/^team-lead-/, "").slice(0, 4)}`;
 

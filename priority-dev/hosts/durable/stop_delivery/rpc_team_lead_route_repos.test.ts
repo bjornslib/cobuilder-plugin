@@ -35,7 +35,7 @@ beforeEach(() => {
 function machineWith(clone: { exitCode: number; stderr: string } = { exitCode: 0, stderr: "" }): TeamLeadMachine {
 	return fakeTeamLeadMachine("/work/box", {}, fakeOpenProcess, false, {
 		run: async (argv) => {
-			if (sessionReadOf(argv) !== undefined) return undefined;
+			if (sessionReadOf(argv) !== undefined || argv.includes("--list-models") || argv.includes("kill-marked")) return undefined;
 			if (argv[0] === "test") return { exitCode: existing.has(argv.at(-1) ?? "") ? 0 : 1, stdout: "", stderr: "" };
 			events.push({ kind: "git", argv: [...argv], processesOpened: opened.calls.length });
 			if (argv.includes("clone") && argv.includes("--bare")) {

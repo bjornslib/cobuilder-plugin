@@ -17,7 +17,7 @@ Paths start at `priority-dev/hosts/durable/`, unless they start with `priority-d
 
 | Path | Change | Slice |
 |---|---|---|
-| `conversation_view/conversation_entries.ts`, `conversation_view/lead_thread_entries.ts` | A lead with no thread record keeps its earlier entries | 32 |
+| `conversation_view/conversation_entries.ts`, `conversation_view/lead_thread_entries.ts` | A lead from before the lead threads keeps its earlier entries, also after its first new steer or stop | 32 |
 | `steer_delivery/steer_team_lead_tool.ts`, `conversation_view/lead_thread_entries.ts` | A steer that was not sent shows so | 32 |
 | `priority-dev/agents/team_lead.md` | No part of a peer's change before the answer | 32 |
 | `lead_threads/lead_threads.ts` | A post that never ends holds no later steer | 33 |
@@ -27,8 +27,8 @@ Paths start at `priority-dev/hosts/durable/`, unless they start with `priority-d
 
 ## Types & Signatures
 
-No new public type is fixed here. A thread entry of kind `message` gains a state
-that says it was not sent. The names come from `DDD-VOCABULARY.md`.
+No new public type is fixed here. A thread entry of kind `message` gains
+`state: "not sent"` while its steer has not reached the lead. A sent one has no `state`. The names come from `DDD-VOCABULARY.md`.
 
 ## Slice Decomposition
 
