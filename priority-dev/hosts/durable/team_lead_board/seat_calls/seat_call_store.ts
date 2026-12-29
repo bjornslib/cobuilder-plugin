@@ -1,7 +1,7 @@
 // The stored state of each board call of a team lead, and the pending outcomes of the calls that a restart interrupted.
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { copyJson } from "@earendil-works/chord/json";
-import { defineDoc, type Harness, type Transaction } from "@earendil-works/pi-durable";
+import { defineDoc, type Harness } from "@earendil-works/pi-durable";
 import type { BoardArgs, BridgeResult, PendingNotice } from "../team_lead_board_contract.ts";
 
 const NOT_RUN = "not run: the host restarted";
@@ -21,11 +21,6 @@ const SeatCalls = defineDoc<{ calls: Record<string, SeatCall>; outcomes: Record<
 });
 
 const strictJson = <T>(value: T) => copyJson(value, { omitUndefinedProperties: true }) as T;
-
-/** The action of the call of a team lead that runs now, when one does. */
-export async function inFlightAction(tx: Transaction, childId: string): Promise<string | undefined> {
-	return Object.values((await tx.doc(SeatCalls)).calls).find((call) => call.childId === childId && call.state === "in-flight")?.action;
-}
 
 export type SeatCallStore = ReturnType<typeof seatCallStore>;
 

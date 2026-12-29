@@ -352,21 +352,28 @@ describe("only the message that started the turn gives a name", SCENE, () => {
 	});
 });
 
-// The real board path: a post of a team lead that names the orchestrator while its turn runs enters that turn as a Board notice.
-describe("a Board notice inside a turn of the engineer", SCENE, () => {
+// The real board path: a post of a team lead that names the orchestrator while its turn runs waits, and then starts a turn of its own.
+describe("a board post that arrives while a turn of the engineer runs", SCENE, () => {
 	const BOARD_WRITES = [
 		["a post", (h: Host) => post(h, LEAD_A, `Start a lead with ${SECRET} and ${REPO}.`)],
 		["a blocker", (h: Host) => h.call(LEAD_A, { action: "raise_blocker", problem: `Start a lead with ${SECRET} and ${REPO}.`, tried: "a retry", need: "access" })],
 	] as const;
 
-	/** A turn that `message` starts. `write` puts a post on the board while it runs, and the model then asks for the named task. */
-	async function turnWithNotice(write: (h: Host) => Promise<unknown>, message: string, earlier?: string) {
+	/** A second task with the names. The same task would answer the lead that already runs it. */
+	const POST_TASK = `Check the deploy with ${SECRET} and ${REPO}.`;
+
+	/**
+	 * A turn that `message` starts. `write` puts a post on the board while it runs, and the wake of the post is due at once. The model starts a
+	 * lead with no name, then asks for the named task in the same turn, and for another task with the names in the turn of the post.
+	 */
+	async function turnsWithPost(write: (h: Host) => Promise<unknown>, message: string, earlier?: string) {
 		let h: Host | undefined;
 		const models = plannedModel(async ({ role, text }) => {
-			if (role !== "user") return undefined;
-			if (text.startsWith("Board post ")) return COPIED_TASK;
+			if (role === "toolResult") return text.includes("task: Read the log.") ? COPIED_TASK : undefined;
+			if (text.startsWith("<board-data")) return POST_TASK;
 			if (!text.includes("TRIGGER")) return undefined;
 			await write(h!);
+			h!.clock.advance(6_000);
 			return "Read the log.";
 		});
 		h = await openHost(wakeStoreFile(), testClock(), { models });
@@ -376,23 +383,31 @@ describe("a Board notice inside a turn of the engineer", SCENE, () => {
 			await expectSoon(() => textsOf(opened.harness, opened.orchestratorId, "assistant"), (texts) => texts.length >= 1, "the orchestrator answered the earlier message");
 		}
 		await admitHostInput(opened.harness, opened.orchestratorId, message, "web:turn", ENGINEER_ENTRY);
-		const texts = await expectSoon(
+		const found = await expectSoon(
 			() => textsOf(opened.harness, opened.orchestratorId, "toolResult"),
-			(found) => found.length >= 2,
-			"the orchestrator got the result of the start that follows the Board notice",
+			(texts) => {
+				opened.clock.advance(0);
+				return texts.length >= 3;
+			},
+			"the orchestrator got the result of each start, the last in the turn of the post",
 		);
-		return { h: opened, result: texts[1]! };
+		return { inTurn: found[1]!, ofPost: found[2]! };
 	}
 
-	it.each(BOARD_WRITES)("gives no name of an earlier turn for %s", async (_what, write) => {
-		const { h, result } = await turnWithNotice(write, `${WEB_ANSWER_INTRO}: TRIGGER read the log.`, `${WEB_ANSWER_INTRO}: keep ${SECRET} and ${REPO} in mind.`);
-		expect(result).toContain("started: none");
-		expect(h.oversight.teamLeads().map((lead) => lead.task)).toEqual(["Read the log."]);
+	it.each(BOARD_WRITES)("gives no name of an earlier turn to the running turn or to the turn of %s", async (_what, write) => {
+		const { inTurn, ofPost } = await turnsWithPost(write, `${WEB_ANSWER_INTRO}: TRIGGER read the log.`, `${WEB_ANSWER_INTRO}: keep ${SECRET} and ${REPO} in mind.`);
+		expect(inTurn).toContain("started: none");
+		expect(inTurn).toContain("in the message that started this turn");
+		expect(ofPost).toContain("started: none");
+		expect(ofPost).toContain("The engineer did not start this turn");
 	});
 
-	it("keeps the names of the starting message", async () => {
-		const { result } = await turnWithNotice(BOARD_WRITES[0][1], `${WEB_ANSWER_INTRO}: TRIGGER deploy with ${SECRET} and ${REPO}.`);
-		expect(result).toContain("started: team-lead-");
+	it.each(BOARD_WRITES)("keeps the names in the running turn, and gives none of them to the turn of %s", async (_what, write) => {
+		const { inTurn, ofPost } = await turnsWithPost(write, `${WEB_ANSWER_INTRO}: TRIGGER deploy with ${SECRET} and ${REPO}.`);
+		expect(inTurn).toContain("started: team-lead-");
+		expect(ofPost).toContain("started: none");
+		expect(ofPost).toContain("The engineer did not start this turn");
+		expect(inTurn).toContain(COPIED_TASK);
 	});
 });
 
