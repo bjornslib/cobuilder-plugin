@@ -77,6 +77,11 @@ export function teamLeadArgv(o: LaunchOptions & { names: string[]; sessionFile: 
 	return narrowedArgv({ ...o, codingHarness, files: command.files, args: command.args });
 }
 
+/** The argv of the model list of the harness: the narrowed launch of a team lead with no sandbox and no file, so no extension that a lead wrote runs. */
+export function modelListArgv(o: LaunchOptions & { names: string[]; codingHarness: CodingHarnessAdapter }): string[] {
+	return narrowedArgv({ ...o, sandbox: undefined, files: [], args: o.codingHarness.modelListArgs() });
+}
+
 export function inspectorArgv(o: LaunchOptions & { codingHarness: CodingHarnessAdapter }, args: string[], folder: string): string[] {
 	return narrowedArgv({ ...o, codingHarness: o.codingHarness, names: [], files: [], args, inspector: true, folder });
 }
