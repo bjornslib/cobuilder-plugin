@@ -19,6 +19,7 @@ import { READ_OUTPUT } from "./process_port.ts";
 import { SCRIPTED_MODEL } from "./scripted_model.ts";
 import { type FakeOpen, fakeTeamLeadMachine } from "./fake_team_lead_machine.ts";
 import { context, isIdle, waitUntil } from "./transcript_reader.ts";
+import { sessionReadOf } from "./session_read_argv.ts";
 
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
@@ -110,7 +111,7 @@ async function awakeHost(processes: FakeProcesses, o: HostRun) {
 	const ports: ProcessPort = {
 		async run(argv) {
 			if (argv.includes("read")) return { exitCode: 0, stdout: JSON.stringify(read.output), stderr: "" };
-			if (argv[0] === "cat") return { exitCode: 0, stdout: SESSION_TEXT, stderr: "" };
+			if (sessionReadOf(argv) !== undefined) return { exitCode: 0, stdout: SESSION_TEXT, stderr: "" };
 			return { exitCode: 127, stdout: "", stderr: "fake: no such command" };
 		},
 	};

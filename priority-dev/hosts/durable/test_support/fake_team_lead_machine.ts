@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { resolve, sep } from "node:path";
 import type { ProcessPort } from "../../../core/host_ports.ts";
 import type { LeadProcess, TeamLeadMachine } from "../team_lead_machine/team_lead_machine.ts";
+import { sessionReadOf } from "./session_read_argv.ts";
 
 /** The `open` that a fake team lead machine calls. The test injects it, so no program starts and no connection opens. */
 export type FakeOpen = (connection: object, options: Parameters<TeamLeadMachine["open"]>[0]) => ReturnType<TeamLeadMachine["open"]>;
@@ -43,7 +44,7 @@ export const openRouterList = (ids: string[]) => JSON.stringify({ data: ids.map(
 
 /**
  * A team lead machine whose processes start through `open`, on `connection`.
- * Its `ports` answers `cat <file>` with a session whose newest entry is `leaf-1` on the first read, `leaf-2` on the second, and so on.
+ * Its `ports` answers a session read with a session whose newest entry is `leaf-1` on the first read, `leaf-2` on the second, and so on.
  * With `failFirstLeafRead`, the first read exits 1. A command with `--list-models` prints `LISTED_MODELS`, and a read of the OpenRouter list gives no model. Any other command exits 1.
  * Its `makeFolder` makes a folder under the OS temp folder and does nothing elsewhere. `overrides` replaces either one.
  */
@@ -57,7 +58,7 @@ export function fakeTeamLeadMachine(folder: string, connection: object, open: Fa
 				if (answer !== undefined) return answer;
 				if (argv.includes("--list-models")) return { exitCode: 0, stdout: modelTable(LISTED_MODELS), stderr: "" };
 				if (readsOpenRouter(argv)) return { exitCode: 0, stdout: openRouterList([]), stderr: "" };
-				if (argv[0] !== "cat" || argv.length !== 2) return { exitCode: 1, stdout: "", stderr: "fake: no such command" };
+				if (sessionReadOf(argv) === undefined) return { exitCode: 1, stdout: "", stderr: "fake: no such command" };
 				leafReads += 1;
 				if (failFirstLeafRead && leafReads === 1) return { exitCode: 1, stdout: "", stderr: "fake: cat failed" };
 				return { exitCode: 0, stdout: sessionText(`leaf-${leafReads}`), stderr: "" };

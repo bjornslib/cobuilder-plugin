@@ -4,6 +4,7 @@ import type { TeamLeadMachine } from "../team_lead_machine/team_lead_machine.ts"
 import { fakeTeamLeadMachine } from "../test_support/fake_team_lead_machine.ts";
 import { loadCreateRpcTeamLeadRoute } from "../test_support/stop_delivery_modules.ts";
 import { loadSandboxedInspectorArgv, loadSandboxedTeamLeadArgv } from "../test_support/team_lead_sandbox_modules.ts";
+import { sessionReadOf } from "../test_support/session_read_argv.ts";
 
 // Slice 27, A job starts from a repo, and openrig-borrowings slice 8: a goal that names `repo:owner/name` gets the host's mirror of that repo, and its
 // own clone on `pl/<childId>` in its work folder. No team lead argv names the mirror. The git commands run as the sandboxed argv of repoGitArgv, through a fake machine, before pi starts. The machine's `open`
@@ -34,7 +35,7 @@ beforeEach(() => {
 function machineWith(clone: { exitCode: number; stderr: string } = { exitCode: 0, stderr: "" }): TeamLeadMachine {
 	return fakeTeamLeadMachine("/work/box", {}, fakeOpenProcess, false, {
 		run: async (argv) => {
-			if (argv[0] === "cat" || argv.includes("--list-models")) return undefined;
+			if (sessionReadOf(argv) !== undefined || argv.includes("--list-models")) return undefined;
 			if (argv[0] === "test") return { exitCode: existing.has(argv.at(-1) ?? "") ? 0 : 1, stdout: "", stderr: "" };
 			events.push({ kind: "git", argv: [...argv], processesOpened: opened.calls.length });
 			if (argv.includes("clone") && argv.includes("--bare")) {

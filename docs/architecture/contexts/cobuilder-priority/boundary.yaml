@@ -301,8 +301,14 @@ modules:
     path: priority-dev/hosts/durable/stop_delivery/child_reading.ts
     public_interface: [ChildReading, readStop, newestLeafId, childReadingRequestId]
     allowed_inbound: [durable_team_lead_data_quote, durable_orchestrator_host, durable_steer_gate, durable_attention_level, durable_oversight_host, durable_decider_request, durable_steer_decider, durable_web_page_host, durable_waiting_state]
-    allowed_outbound: [durable_team_lead_route, host_ports, reading]
-    rule: "Reads one stop on route R2a: `priority read` and `cat` on the session file through the ProcessPort. Gives the Reading, the full last response, and the request id child.reading:<sessionId>:<leafId>."
+    allowed_outbound: [durable_session_read, durable_team_lead_route, host_ports, reading]
+    rule: "Reads one stop on route R2a: the safe read of the session file, and `priority read` on the copy of the host. Gives the Reading, the full last response, and the request id child.reading:<sessionId>:<leafId>."
+  - id: durable_session_read
+    path: priority-dev/hosts/durable/stop_delivery/session_read.ts
+    public_interface: [readSessionFile, copyForReader]
+    allowed_inbound: [durable_steer_sent_once, durable_child_reading, durable_session_transcript_tool]
+    allowed_outbound: [host_ports]
+    rule: "The one read of a session file, which a team lead can write. A link, a pipe, an empty file, or a missing file throws. Gives the text, or a copy in a folder that no sandbox binds."
   - id: durable_team_lead_data_quote
     path: priority-dev/hosts/durable/stop_delivery/team_lead_data_quote.ts
     public_interface: [quoteTeamLeadData, quoteTranscriptLines, escapeData, escapeAttribute]
@@ -325,8 +331,8 @@ modules:
     path: priority-dev/hosts/durable/transcript_lookup/session_transcript_tool.ts
     public_interface: [sessionTranscript]
     allowed_inbound: [durable_oversight_tools]
-    allowed_outbound: [durable_team_lead_route, host_ports]
-    rule: "Read-only. Gives the raw lines of a session file through `cat`, cut by range, search, and byte limit. The oversight host registers it as the session_transcript tool."
+    allowed_outbound: [durable_session_read, durable_team_lead_route, host_ports]
+    rule: "Read-only. Gives the raw lines of a session file through the safe read, cut by range, search, and byte limit. The oversight host registers it as the session_transcript tool."
   - id: durable_host_input
     path: priority-dev/hosts/durable/conversation_host/host_input.ts
     public_interface: [admitHostInput]
@@ -367,8 +373,8 @@ modules:
     path: priority-dev/hosts/durable/steer_delivery/steer_sent_once.ts
     public_interface: [steerWasSent]
     allowed_inbound: [durable_steer_team_lead_tool]
-    allowed_outbound: [durable_team_lead_route, host_ports]
-    rule: "Reads the session file of a team lead with `cat` through the ProcessPort. True when a user message after the entry of the stop holds the steer text. Throws on a read that fails, so the tool never sends on a guess."
+    allowed_outbound: [durable_session_read, durable_team_lead_route, host_ports]
+    rule: "Reads the session file of a team lead through the safe read. True when a user message after the entry of the stop holds the steer text. Throws on a read that fails, so the tool never sends on a guess."
   - id: durable_steer_team_lead_tool
     path: priority-dev/hosts/durable/steer_delivery/steer_team_lead_tool.ts
     public_interface: [steerTeamLead, SteerDeps, SteerOutcome]

@@ -8,6 +8,7 @@ import { fakeTeamLeadMachine } from "../test_support/fake_team_lead_machine.ts";
 import { capture, makeRemote, setup, UPSTREAM } from "../test_support/local_git_remote.ts";
 import { openSandboxFixture, type SandboxFixture } from "../test_support/sandbox_launch_fixture.ts";
 import { loadCreateRpcTeamLeadRoute } from "../test_support/stop_delivery_modules.ts";
+import { sessionReadOf } from "../test_support/session_read_argv.ts";
 
 // Slice 29, Two team leads, one repo: two `start` calls of the route on one repo, at the same moment. The git commands of the route run for real
 // on a local bare remote. The machine's port runs each sandboxed argv whole, with a fake `bwrap` on PATH (no isolation) and a git config file
@@ -50,7 +51,7 @@ function machineOn() {
 	const env = { PATH: `${join(f.dir, "bin")}:${process.env.PATH ?? "/usr/bin:/bin"}`, HOME: f.home, GIT_CONFIG_GLOBAL: gitConfig, GIT_CONFIG_NOSYSTEM: "1" };
 	return fakeTeamLeadMachine(dir, {}, fakeOpenProcess, false, {
 		run: async (argv) => {
-			if (argv[0] === "cat") return undefined;
+			if (sessionReadOf(argv) !== undefined) return undefined;
 			if (argv[0] === "test") {
 				const present = await stat(argv.at(-1) ?? "").then(() => true, () => false);
 				return { exitCode: present ? 0 : 1, stdout: "", stderr: "" };

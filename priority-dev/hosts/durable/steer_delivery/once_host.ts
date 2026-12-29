@@ -13,6 +13,7 @@ import { messageText, SCRIPTED_MODEL } from "../test_support/scripted_model.ts";
 import { messageLine } from "../test_support/steer_gate_modules.ts";
 import type { TeamLeadRoute } from "../test_support/stop_delivery_modules.ts";
 import { context, textsOf } from "../test_support/transcript_reader.ts";
+import { sessionReadOf } from "../test_support/session_read_argv.ts";
 
 export const LEAD = "team-lead-7";
 export const TEXT = "Rebase on main, then report.";
@@ -73,7 +74,7 @@ function leadRoute(dir: string, running: boolean, killAt: KillAt | undefined): T
 function sessionPort(session: string, unreadable: boolean): ProcessPort {
 	return {
 		async run(argv) {
-			if (argv[0] !== "cat" || argv[1] !== session) return { exitCode: 127, stdout: "", stderr: "fake: no such command" };
+			if (sessionReadOf(argv) !== session) return { exitCode: 127, stdout: "", stderr: "fake: no such command" };
 			if (unreadable) return { exitCode: 1, stdout: "", stderr: "cat: Input/output error" };
 			return { exitCode: 0, stdout: readFileSync(session, "utf8"), stderr: "" };
 		},
