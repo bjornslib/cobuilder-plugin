@@ -6,6 +6,7 @@ import { exportOf } from "./host_modules.ts";
  *
  * repo_workspace/repo_goal.ts: `repoOf(text)` is the first `repo:owner/name` token of a goal or a task, or undefined.
  *   owner and name match `^[A-Za-z0-9][A-Za-z0-9_.-]*$`, and a name that ends in `.git` drops that suffix.
+ *   `repoFromLink(text)` (slice 34, ADR-0066) reads `owner/name`, or an https or ssh GitHub link, with or without `.git` or `/tree/...`. Else undefined.
  *
  * repo_workspace/repo_mirror.ts: a GitRun runs ONE git command, given the arguments after `git`, and resolves with its code and output.
  *   - `mirrorPath(reposRoot, repo)` is `reposRoot/owner/name.git`.
@@ -29,6 +30,7 @@ export type AddWorktree = (git: GitRun, o: { mirror: string; workDir: string; br
 export type RepoGitArgv = (o: { launch: LaunchOptions; sessionFile: string; reposRoot: string; mirror: string; args: string[] }) => string[];
 
 export const loadRepoOf = () => exportOf<RepoOf>("../repo_workspace/repo_goal.ts", "repoOf");
+export const loadRepoFromLink = () => exportOf<RepoOf>("../repo_workspace/repo_goal.ts", "repoFromLink");
 export const loadMirrorPath = () => exportOf<MirrorPath>("../repo_workspace/repo_mirror.ts", "mirrorPath");
 export const loadEnsureMirror = () => exportOf<EnsureMirror>("../repo_workspace/repo_mirror.ts", "ensureMirror");
 export const loadAddWorktree = () => exportOf<AddWorktree>("../repo_workspace/repo_mirror.ts", "addWorktree");

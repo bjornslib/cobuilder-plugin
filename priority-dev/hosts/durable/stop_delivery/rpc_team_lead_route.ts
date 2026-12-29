@@ -184,7 +184,8 @@ async function startLead(hub: Hub, task: string, startOptions: StartOptions): Re
 	hub.leads.set(childId, lead);
 	const started = { childId, sessionFile, secrets: lead.secrets, writable: lead.writable };
 	await startOptions?.onStarted?.(started);
-	process.write(options.codingHarness.taskLine(task));
+	const note = startOptions?.note;
+	process.write(options.codingHarness.taskLine(note === undefined ? task : `${task}\n\n${note}`));
 	return started;
 }
 
