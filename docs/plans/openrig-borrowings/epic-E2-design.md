@@ -111,7 +111,8 @@ sandbox mounts, so this epic does not plan it. The code is there
 **Old records.** A record with no `grantRule` loads with no secret. A record with a
 `writable` folder is an old repo job, and it gets `noRestart`. The host saves the
 changed record. It admits one input with the request id `grant-reset:<childId>`
-that names what it dropped. `restart` throws the `noRestart` text. The press passes
+that names what it dropped. It admits the input before it saves the record, so a kill
+between the two loses nothing. A record with nothing to drop gets the mark and no input. `restart` throws the `noRestart` text. The press passes
 it on, and the page shows it.
 
 **Agent folder.** At each start of a team lead, the launch script removes the agent
@@ -122,6 +123,12 @@ copies no packages, and a team lead cannot change them. It also removes
 there. Then it writes the files of the host. The session file, the sub agent sessions
 beside it, the work folder, and the job `tmp` folder stay. What a team lead installs in
 its agent folder is gone at its next start.
+
+Two more files of a team lead ran at a start, and both hold the same fault. `HOME` is
+the work folder, so the inner `bash` read `.bashrc` there: it starts with `--norc` and
+`--noprofile`. Pi keeps compiled code in `/tmp`, which survives since slice 15: the
+launch sets `JITI_FS_CACHE=false` and `NODE_DISABLE_COMPILE_CACHE=1`. Node also looks
+in `$HOME/.node_modules`: the launch turns that search off.
 
 ## Slice Decomposition
 
