@@ -187,7 +187,18 @@ if [ "$sandbox_mode" = 1 ] && [ "$token_named" = 1 ]; then
   export GIT_AUTHOR_EMAIL=${GIT_AUTHOR_EMAIL:-$team_lead_email} GIT_COMMITTER_EMAIL=${GIT_COMMITTER_EMAIL:-$team_lead_email}
 fi
 
-bwrap_args=(bwrap --ro-bind-try /usr /usr --ro-bind-try /bin /bin --ro-bind-try /sbin /sbin --ro-bind-try /lib /lib --ro-bind-try /lib32 /lib32 --ro-bind-try /lib64 /lib64 --ro-bind-try /libx32 /libx32 --ro-bind-try /etc /etc --proc /proc --dev /dev --tmpfs /tmp)
+# /tmp of a team lead is the tmp folder of its job, on disk, so it survives a restart of this machine; each other sandbox gets a
+# /tmp in memory. It is mounted first, so it hides no bind under /tmp. A link in its place goes: bwrap would follow it.
+tmp_mount=(--tmpfs /tmp)
+if [ "$sandbox_mode" = 1 ]; then
+  session_dir=$(dirname "$session")
+  job_tmp=$(dirname "$session_dir")/tmp
+  if [ -L "$job_tmp" ]; then rm -f "$job_tmp"; fi
+  mkdir -p "$job_tmp"
+  tmp_mount=(--bind "$job_tmp" /tmp)
+fi
+
+bwrap_args=(bwrap --ro-bind-try /usr /usr --ro-bind-try /bin /bin --ro-bind-try /sbin /sbin --ro-bind-try /lib /lib --ro-bind-try /lib32 /lib32 --ro-bind-try /lib64 /lib64 --ro-bind-try /libx32 /libx32 --ro-bind-try /etc /etc --proc /proc --dev /dev "${tmp_mount[@]}")
 for path in ${read_only[@]+"${read_only[@]}"}; do bwrap_args+=(--ro-bind "$path" "$path"); done
 for path in ${writable[@]+"${writable[@]}"}; do
   mkdir -p "$path"
@@ -214,7 +225,6 @@ install_files
 nvm=$(readlink -f "$nvm")
 bwrap_args+=(--ro-bind "$nvm" "$nvm")
 if [ "$sandbox_mode" = 1 ]; then
-  session_dir=$(dirname "$session")
   bwrap_args+=(--bind "$work" "$work" --bind "$session_dir" "$session_dir")
 else
   bwrap_args+=(--ro-bind "$work" "$work" --bind "$agent" "$agent")
