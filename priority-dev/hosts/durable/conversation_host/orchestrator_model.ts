@@ -56,12 +56,30 @@ export function openRouterIgnore(): string[] {
 	return (process.env.PRIORITY_OPENROUTER_IGNORE ?? "Inworld").split(",").map((name) => name.trim()).filter(Boolean);
 }
 
-/** The OpenRouter provider of pi-ai, with that list as the `openRouterRouting` of each model. */
-function routedOpenrouterProvider(): Provider {
+/** A model that OpenRouter serves and pi-ai does not list yet. Its limits are safe guesses, and its cost reads as zero. */
+function unlistedOpenrouterModel(base: Provider, id: string) {
+	return {
+		id,
+		name: id,
+		api: "openai-completions" as const,
+		provider: base.id,
+		baseUrl: "https://openrouter.ai/api/v1",
+		reasoning: false,
+		input: ["text" as const],
+		cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+		contextWindow: 128_000,
+		maxTokens: 8192,
+	};
+}
+
+/** The OpenRouter provider of pi-ai for `modelIds`, also one that pi-ai does not list, with that list as the `openRouterRouting` of each model. */
+function routedOpenrouterProvider(modelIds: string[]): Provider {
 	const base = openrouterProvider();
+	const listed = new Set(base.getModels().map((model) => model.id));
+	const unlisted = modelIds.filter((id) => !listed.has(id)).map((id) => unlistedOpenrouterModel(base, id));
+	const all = [...base.getModels(), ...unlisted];
 	const ignore = openRouterIgnore();
-	if (ignore.length === 0) return base;
-	const models = base.getModels().map((model) => ({ ...model, compat: { ...model.compat, openRouterRouting: { ignore } } }));
+	const models = ignore.length === 0 ? all : all.map((model) => ({ ...model, compat: { ...model.compat, openRouterRouting: { ignore } } }));
 	return { ...base, getModels: () => models };
 }
 
@@ -72,9 +90,10 @@ function routedOpenrouterProvider(): Provider {
 export function realModels(refs: ModelRef[]): Models {
 	const models = createModels();
 	for (const provider of new Set(refs.map((ref) => ref.provider))) {
+		const ids = [...new Set(refs.filter((ref) => ref.provider === provider).map((ref) => ref.modelId))];
 		if (provider === "nvidia") models.setProvider(nvidiaProvider());
-		else if (provider === "openrouter") models.setProvider(routedOpenrouterProvider());
-		else if (provider === "ollama") models.setProvider(ollamaProvider([...new Set(refs.filter((ref) => ref.provider === "ollama").map((ref) => ref.modelId))]));
+		else if (provider === "openrouter") models.setProvider(routedOpenrouterProvider(ids));
+		else if (provider === "ollama") models.setProvider(ollamaProvider(ids));
 		else throw new Error(`no real provider for "${provider}"; pass \`models\` or use nvidia, openrouter, or ollama`);
 	}
 	return models;
