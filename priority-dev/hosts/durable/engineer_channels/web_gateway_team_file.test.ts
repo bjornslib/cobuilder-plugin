@@ -2,8 +2,10 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
+import { format } from "node:util";
 import type { Harness } from "@earendil-works/pi-durable";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { parseAllDocuments } from "yaml";
 import { fakeNotifier } from "../test_support/attention_modules.ts";
 import { fakeRoute, loadStartOversightHost, STEERABLE_READ_OUTPUT } from "../test_support/oversight_modules.ts";
 import { fakeProcessPort } from "../test_support/process_port.ts";
@@ -141,5 +143,79 @@ describe("POST /api/team-file", () => {
 		};
 		expect((await send(GOOD)).status).toBe(200);
 		expect([400, 413]).toContain((await send(paddedTo(GOOD, MAX_BYTES + 1))).status);
+	});
+});
+
+const MARK = "Zq9hidden4471";
+const HEAD = "version: 1\nname: fix-one-test\n";
+
+/** One file for each kind of fault that `yaml` reports. Several of its messages quote the source: a tag, a directive, a header, an escape, a token. */
+const LIBRARY_FAULTS: [string, string][] = [
+	["TAG_RESOLVE_FAILED", `${HEAD}goal: !${MARK} foo\n`],
+	["TAG_RESOLVE_FAILED", `${HEAD}goal: !<tag:${MARK}> foo\n`],
+	["TAG_RESOLVE_FAILED", `${HEAD}goal: !${MARK}!x foo\n`],
+	["TAG_RESOLVE_FAILED", `${HEAD}goal: !!int ${MARK}\n`],
+	["BAD_DIRECTIVE", `%${MARK}\n---\n${HEAD}goal: x\n`],
+	["BAD_DIRECTIVE", `%YAML ${MARK}\n---\n${HEAD}goal: x\n`],
+	["BAD_DQ_ESCAPE", `${HEAD}goal: "\\x${MARK}"\n`],
+	["UNEXPECTED_TOKEN", `${HEAD}goal: |${MARK}\n x\n`],
+	["UNEXPECTED_TOKEN", `${HEAD}goal: ]${MARK}\n`],
+	["BAD_SCALAR_START", `${HEAD}goal: @${MARK}\n`],
+	["DUPLICATE_KEY", `${HEAD}goal: x\n${MARK}: 1\n${MARK}: 2\n`],
+	["MULTIPLE_ANCHORS", `${HEAD}goal: &a &${MARK} x\n`],
+	["MULTIPLE_TAGS", `${HEAD}goal: !a !${MARK} x\n`],
+	["ALIAS_PROPS", `${HEAD}goal: &${MARK} *b\n`],
+	["BAD_ALIAS", `${HEAD}goal: *${MARK}:\n`],
+	["BLOCK_AS_IMPLICIT_KEY", `${HEAD}goal: ${MARK}: y: z\n`],
+	["BAD_INDENT", `${HEAD}goal: [\n- ${MARK}]\n`],
+	["MULTILINE_IMPLICIT_KEY", `${HEAD}goal: x\n"${MARK}\n b": 1\n`],
+	["KEY_OVER_1024_CHARS", `? x\n: y\n${MARK.repeat(90)}: 1\n`],
+	["TAB_AS_INDENT", `${HEAD}goal: x\n\t${MARK}: 1\n`],
+	["MISSING_CHAR", `${HEAD}goal: "${MARK}\n`],
+	["RESOURCE_EXHAUSTION", `${HEAD}goal: ${MARK}\nsecrets: ${"[".repeat(20_000)}\n`],
+];
+
+describe("the error text of the YAML library never reaches the reply", () => {
+	it.each(LIBRARY_FAULTS)("answers a %s fault with words of the host only", async (code, text) => {
+		const faults = [...parseAllDocuments(text, { prettyErrors: false })].flatMap((document) => [...document.errors, ...document.warnings]);
+		expect(faults.map((fault) => fault.code)).toContain(code);
+		const o = await openGateway();
+		const res = await postFile(o, text);
+		expect(res.status).toBe(400);
+		const reply = await res.text();
+		expect(reply).not.toContain(MARK);
+		for (const fault of faults) expect(reply).not.toContain(fault.message);
+	});
+});
+
+describe("no part of a file reaches the log", () => {
+	afterEach(() => void vi.restoreAllMocks());
+
+	it("writes nothing of a good file or of a refused file to the console, the output streams, or the process warnings", async () => {
+		const o = await openGateway();
+		const written: string[] = [];
+		const record = (...args: unknown[]) => void written.push(format(...args));
+		for (const way of ["log", "error", "warn", "info", "debug", "trace", "dir"] as const) vi.spyOn(console, way).mockImplementation(record);
+		vi.spyOn(process, "emitWarning").mockImplementation(record);
+		for (const stream of [process.stdout, process.stderr]) {
+			vi.spyOn(stream, "write").mockImplementation((chunk) => {
+				written.push(String(chunk));
+				return true;
+			});
+		}
+		const good = `version: 1\nname: ${MARK}\ndescription: ${MARK}\ngoal: ${MARK}\nrepo: ${MARK}/${MARK}\nsecrets: [ZQ9HIDDEN4471]\nteamLead: {provider: ${MARK}, model: ${MARK}}\n`;
+		expect((await postFile(o, good)).status).toBe(200);
+		const bad = [
+			...LIBRARY_FAULTS.map(([, text]) => text),
+			`${HEAD}goal: ${MARK}\n${MARK}: 1\n`,
+			`${HEAD}goal: secret:ZQ9HIDDEN4471 ${MARK}\n`,
+			`${HEAD}goal: *${MARK}\n`,
+			`${HEAD}goal: {? [${MARK}] : x}\n`,
+		];
+		for (const text of bad) expect((await postFile(o, text)).status).toBe(400);
+		expect((await postFile(o, paddedTo(`${HEAD}goal: ${MARK}\n`, MAX_BYTES + 1))).status).toBe(413);
+		await wait(50);
+		vi.restoreAllMocks();
+		expect(written.join("\n").toLowerCase()).not.toContain(MARK.toLowerCase());
 	});
 });

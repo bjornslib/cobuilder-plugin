@@ -266,3 +266,69 @@ describe("control and format characters", () => {
 		expect((await load())(file({ goal: "goal: Prüfe die Rundung für 0,5 € 🙂" })).goal).toBe("Prüfe die Rundung für 0,5 € 🙂");
 	});
 });
+
+// The host parses on its one event loop, so a slow file stops each team lead and each page. A healthy parse of a file of this size takes under half a
+// second. The bound leaves room for a loaded machine, and a parse that grows with the square of the file takes 5 s or more.
+describe("a file of the largest size parses fast", () => {
+	const BOUND_MS = 2_500;
+
+	/** `head`, then `unit` as often as the byte limit allows, then `tail`. */
+	const largest = (head: string, unit: string, tail: string) => head + unit.repeat(Math.floor((65_536 - head.length - tail.length) / unit.length)) + tail;
+	const HEAD = "version: 1\nname: a\n";
+
+	/** What the parser does with `text`, and how long it takes. */
+	async function timed(text: string): Promise<{ parsed?: TeamFile; message?: string; ms: number }> {
+		const parse = await load();
+		const start = performance.now();
+		try {
+			return { parsed: parse(text), ms: performance.now() - start };
+		} catch (error) {
+			return { message: (error as Error).message, ms: performance.now() - start };
+		}
+	}
+
+	it.each([
+		["literal", "|-", "\n"],
+		["literal, with spaces on each blank line,", "|-", "  \n"],
+		["folded", ">-", "\n"],
+	])("takes a %s goal that is almost only blank lines", async (_what, style, unit) => {
+		const { parsed, ms } = await timed(largest(`${HEAD}goal: ${style}\n  x\n`, unit, "  y\n"));
+		expect(parsed?.goal.startsWith("x")).toBe(true);
+		expect(ms).toBeLessThan(BOUND_MS);
+	});
+
+	it("still refuses a Check: line that stands after the blank lines", async () => {
+		const { message, ms } = await timed(largest(`${HEAD}goal: |-\n  x\n`, "\n", "  Check: npm test\n"));
+		expect(message).toContain("Check:");
+		expect(ms).toBeLessThan(BOUND_MS);
+	});
+
+	it("refuses a repo that is almost only full stops", async () => {
+		const { message, ms } = await timed(largest(`${HEAD}goal: x\nrepo: a/`, ".", "y\n"));
+		expect(message).toContain("repo");
+		expect(ms).toBeLessThan(BOUND_MS);
+	});
+
+	it.each([
+		["deeply nested lists", largest(`${HEAD}goal: `, "[", "")],
+		["deeply nested maps", largest(`${HEAD}goal: `, "{a: ", "")],
+		["deeply nested blocks", largest(`${HEAD}goal:\n `, "- ", "")],
+		["many aliases", largest(`${HEAD}goal: &a [x]\nsecrets: [`, "*a,", "]\n")],
+		["many documents", largest(`${HEAD}goal: x\n`, "---\n", "")],
+		["many faults", largest(`${HEAD}goal: x\n`, "]\n", "")],
+	])("refuses %s", async (_what, text) => {
+		const { message, ms } = await timed(text);
+		expect(message).toMatch(/\bline \d+\b/i);
+		expect(ms).toBeLessThan(BOUND_MS);
+	});
+
+	it.each([
+		["one long line", largest(`${HEAD}goal: "`, "x", `"\n`)],
+		["one long line of near words", largest(`${HEAD}goal: "`, "secre Chec ", `"\n`)],
+		["many comment lines", largest(`${HEAD}goal: x\n`, "#\n", "")],
+	])("takes %s", async (_what, text) => {
+		const { parsed, ms } = await timed(text);
+		expect(parsed?.name).toBe("a");
+		expect(ms).toBeLessThan(BOUND_MS);
+	});
+});
