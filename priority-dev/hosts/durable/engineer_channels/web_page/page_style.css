@@ -70,6 +70,7 @@ dialog.card .primary { border-color: var(--accent); color: var(--accent); paddin
 .summary .since, .meta { color: var(--muted-foreground); font-size: 12px; }
 .item { border: 1px solid var(--status-warn); border-radius: 6px; padding: 8px 10px; margin-bottom: 10px; background: var(--card); }
 .item.deny { border-color: var(--status-error); }
+#items .group { margin: 4px 0 8px; font-size: 12px; opacity: 0.7; }
 .item.open { border-color: var(--accent); }
 .item .head { display: flex; justify-content: space-between; margin-bottom: 4px; }
 .kind { font-size: 11px; color: var(--status-warn); } .item.deny .kind { color: var(--status-error); }

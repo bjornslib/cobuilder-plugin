@@ -6,8 +6,11 @@ import { TELEGRAM_INTRO } from "../engineer_channels/telegram_channel.ts";
 import { inputMessage } from "../engineer_channels/web_page_state.ts";
 import { isSentByEngineer } from "../engineer_channels/engineer_input.ts";
 
-/** One message to the engineer. `about` is the id of the team lead that the message is about, and `from` the request id of the Telegram input of a grant item. */
-export type EngineerMessage = { kind: "orchestrator-to-engineer" | "attention"; text: string; about?: string; from?: string };
+/**
+ * One message to the engineer. `about` is the id of the team lead that the message is about, `from` the request id of the Telegram input of a
+ * grant item, and `chat` the one chat of an answer to a Telegram input.
+ */
+export type EngineerMessage = { kind: "orchestrator-to-engineer" | "attention"; text: string; about?: string; from?: string; chat?: number };
 
 /** One orchestrator message to the engineer, the id of its entry as `key`, and `turn`, the id of the input entry that its answer belongs to. */
 export type EntryMessage = { key: string; turn: number; message: EngineerMessage };
@@ -117,12 +120,12 @@ export function answersIn(entries: readonly EntryRecord[]): { answers: Orchestra
 /**
  * The orchestrator messages to the engineer in `entries`, and `resume` as in `answersIn`. A message is the text of an assistant entry, and it is
  * about the team lead that its input is about. The answer to a Telegram input is not one, because the gateway sends it, and neither is an
- * escalation, because its question item sends it.
+ * escalation after the entry `askedAfter`, because its question item sends it. An older one has no item, so it is a message.
  */
-export function engineerMessages(entries: readonly EntryRecord[]): { messages: EntryMessage[]; resume: number } {
+export function engineerMessages(entries: readonly EntryRecord[], askedAfter = 0): { messages: EntryMessage[]; resume: number } {
 	const { answers, resume } = answersIn(entries);
 	const messages = answers
-		.filter((answer) => !answer.telegram && !isEscalation(answer.text))
+		.filter((answer) => !answer.telegram && !(isEscalation(answer.text) && Number(answer.key) > askedAfter))
 		.map(({ key, turn, text, about }): EntryMessage => ({ key, turn, message: { kind: "orchestrator-to-engineer", text, ...(about === undefined ? {} : { about }) } }));
 	return { messages, resume };
 }

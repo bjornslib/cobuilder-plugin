@@ -55,7 +55,7 @@ async function mounted(outcome: string | null = "sent", canSend = true) {
 }
 
 /** The cards of the items, in the order of the page: the ASK item (older), then the DENY item. */
-const cards = (): FakeElement[] => (doc.getElementById("items") as FakeElement).children;
+const cards = (): FakeElement[] => (doc.getElementById("items") as FakeElement).querySelectorAll(".item");
 const pressButton = (card: FakeElement | undefined, decision: string) => card?.querySelector(`button[data-press="${decision}"]`) ?? null;
 
 describe("an attention item on the page", () => {

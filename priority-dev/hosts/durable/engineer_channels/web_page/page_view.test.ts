@@ -135,3 +135,22 @@ describe("the chat pane before the first team lead exists", () => {
 		expect(messages.children.length).toBeGreaterThan(0);
 	});
 });
+
+describe("the open items of every team lead", () => {
+	const item = (actionHash: string, number: number, childId?: string) => ({ kind: "question", ...(childId === undefined ? {} : { childId }), level: "N1", verdict: "ASK", ruleId: "escalation", actionHash, readingHash: "", text: `Escalate: question-${actionHash}`, reason: "The orchestrator asks you.", number, time: NOW + number });
+	const cards = () => (doc.getElementById("items") as FakeElement).querySelectorAll(".item");
+
+	it.each([LEAD_7, LEAD_8])("shows each one while $id is selected, its own first, and names the team lead on the card", async (selected) => {
+		location.hash = `#tl=${selected.id}`;
+		state = { messages: [], teamLeads: [LEAD_7, LEAD_8], attention: [item("seven", 1, LEAD_7.id), item("eight", 2, LEAD_8.id), item("none", 3)] as never };
+		await openPage();
+		const drawn = cards();
+		expect(drawn).toHaveLength(3);
+		expect(drawn[0]!.textContent).toContain(`question-${selected === LEAD_7 ? "seven" : "eight"}`);
+		for (const [text, lead] of [["question-seven", LEAD_7.id], ["question-eight", LEAD_8.id]] as const) {
+			const card = drawn.find((found) => found.textContent.includes(text))!;
+			expect(card.querySelector(".head")?.textContent).toContain(lead);
+		}
+		expect(drawn.find((found) => found.textContent.includes("question-none"))!.querySelector(".head")?.textContent).not.toContain("team-lead");
+	});
+});

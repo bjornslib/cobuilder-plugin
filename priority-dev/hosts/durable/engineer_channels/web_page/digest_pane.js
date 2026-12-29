@@ -1,4 +1,4 @@
-// The top pane, "Since you last looked": the summary, and the attention items of the selected team lead (interaction design 6.4, 6.6, 3.3).
+// The top pane, "Since you last looked": the summary, and the open attention items, those of the selected team lead first (interaction design P1, 6.4, 6.6, 3.3).
 import { clock, element, fitRows } from "./page_dom.js";
 import { orderItems, readingNote } from "./page_rules.js";
 
@@ -135,7 +135,8 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 	function itemCard(item) {
 		const box = boxes.get(item.actionHash);
 		const card = element("div", `item${item.verdict === "DENY" ? " deny" : ""}${box === undefined ? "" : " open"}`);
-		const kind = element("span", "kind", `${kindOf(item)} · #${item.number}`);
+		const lead = item.childId === undefined ? "" : ` · ${item.childId}`;
+		const kind = element("span", "kind", `${kindOf(item)} · #${item.number}${lead}`);
 		kind.append(element("span", "chip", item.level));
 		const head = element("div", "head");
 		head.append(kind, element("span", "meta", clock(item.time)));
@@ -159,6 +160,13 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 		return card;
 	}
 
+	/** The cards: the items of `lead` first, then the other items under their heading. With no lead, all in one list. */
+	function cardsOf(lead, items) {
+		const own = items.filter((item) => lead === undefined || item.childId === lead.id);
+		const others = items.filter((item) => !own.includes(item));
+		return [...own.map(itemCard), ...(others.length === 0 ? [] : [element("div", "group", "Other team leads"), ...others.map(itemCard)])];
+	}
+
 	function draw(view, force = false) {
 		last = view;
 		const items = orderItems(view.items);
@@ -166,12 +174,12 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 		if (signature === shown && !force) return;
 		shown = signature;
 		const focused = document.activeElement?.dataset?.hash;
-		list.replaceChildren(...items.map(itemCard));
+		list.replaceChildren(...cardsOf(view.lead, items));
 		if (focused !== undefined) list.querySelector(`textarea[data-hash="${focused}"]`)?.focus();
 	}
 
 	return {
-		/** Draw the pane for `lead` (undefined with no team lead), its open items, the last visit, and the time the view opened. */
+		/** Draw the pane for `lead` (undefined with no team lead), every open item, the last visit, and the time the view opened. */
 		render({ lead, items, visitedAt, openedAt }) {
 			title.textContent = lead === undefined ? "Since you last looked" : `${lead.id} — since you last looked`;
 			lastVisit.textContent = lead === undefined ? "" : visitedAt === null ? "first visit" : `last visit ${clock(visitedAt)}`;

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { Harness } from "@earendil-works/pi-durable";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { fakeOpenProcess, opened, resetOpened } from "../../../probes/remote_coding/test_support/fake_open_process.ts";
+import { holdStart } from "../goal_delivery/held_start.ts";
 import { fakeNotifier, loadOpenAttention } from "../test_support/attention_modules.ts";
 import { type Ask, loadIsEscalation, loadOpenAsk } from "../test_support/escalation_modules.ts";
 import { loadStartHost, loadWaitingWorkReport } from "../test_support/host_modules.ts";
@@ -94,8 +95,22 @@ describe("openAsk", () => {
 	});
 });
 
-describe("an open question item", { timeout: 60_000 }, () => {
+describe("an open question or grant item", { timeout: 60_000 }, () => {
 	const awakeHost = awakeHosts({ open: fakeOpenProcess, opened, reset: resetOpened });
+
+	it("of a held start keeps the studio awake for less than 8 hours since it opened", async () => {
+		const clock = testClock();
+		const run = await awakeHost({ dir: await sceneFolder(), clock });
+		const awake = await run.keepAwake();
+		expect(await awake.tick()).toBe(false);
+		const start = { task: "Fix it. secret:API_TOKEN", name: "", secrets: ["API_TOKEN"], repo: null, callKey: "call-1" };
+		const { opened: item } = await holdStart(run.host.harness, { start, named: new Set<string>(), from: undefined, now: clock.now });
+		expect(item).toMatchObject({ kind: "grant" });
+		clock.advance(8 * HOUR - MINUTE);
+		expect(await awake.tick()).toBe(true);
+		clock.advance(2 * MINUTE);
+		expect(await awake.tick()).toBe(false);
+	});
 
 	it("keeps the studio awake for less than 8 hours since it opened", async () => {
 		const openAsk = await loadOpenAsk();

@@ -2,7 +2,10 @@ import { setTimeout as pause } from "node:timers/promises";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
+import type { ConversationId } from "@earendil-works/pi-durable";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { engineerGrant } from "../secret_sharing/engineer_grant.ts";
 import { type AskItem, escalatingModel } from "../test_support/escalation_modules.ts";
 import { GOAL_INTRO } from "../test_support/goal_model.ts";
 import { CHILD_ID } from "../test_support/steer_gate_modules.ts";
@@ -31,8 +34,8 @@ afterEach(async () => {
 });
 
 /** A host with one job and one open item: the question of an escalation, or with `gate` the item of a blocked steer. */
-async function openItem(gate = false) {
-	const models = escalatingModel({ stop: (stop) => (gate ? { name: "steer_team_lead", args: { childId: stop.childId, text: "Take the other store." } } : "Escalate: which store-1a2b?") });
+async function openItem(gate = false, asked = "Escalate: which store-1a2b?") {
+	const models = escalatingModel({ stop: (stop) => (gate ? { name: "steer_team_lead", args: { childId: stop.childId, text: "Take the other store." } } : asked) });
 	const o = await openJobHost({ storeFile, api: fakeTelegramApi().api, allow: new Set(), onStop: () => "Heard", models, replyAsk: gate });
 	hosts.push(o);
 	const items = async () => (await o.state()).attention as unknown as AskItem[];
@@ -78,7 +81,29 @@ describe("an answer on the web page to a question item", SCENE, () => {
 	});
 });
 
+describe("a GitHub link in the text of a question item", SCENE, () => {
+	it("grants nothing by the answer on it, while a link in your own words counts", async () => {
+		const h = await openItem(false, "Escalate: may I use https://github.com/acme/site for this?");
+		const text = `About attention item #${h.item.number} (the question "${h.item.text}"): yes, and see https://github.com/acme/mine`;
+		await h.post("/api/answer", { text, requestId: "g1", childId: CHILD_ID, itemNumber: h.item.number });
+		await h.answered("acme/mine");
+		const mapped = new Map([["acme/site", []], ["acme/mine", []]]);
+		const grant = await engineerGrant(h.host.harness, Number(h.host.orchestratorId) as ConversationId, BACKGROUND_CONTEXT, mapped);
+		expect([...grant.named]).toEqual(["acme/mine"]);
+	});
+});
+
 describe("a press on a question item", SCENE, () => {
+	it("tells the orchestrator once that you dismissed it, also for two presses at once", async () => {
+		const h = await openItem();
+		await Promise.all([h.press(h.item.actionHash, "deny"), h.press(h.item.actionHash, "deny")]);
+		await h.press(h.item.actionHash, "deny");
+		const dismissed = `dismissed attention item #${h.item.number} `;
+		await h.answered(dismissed);
+		await quiet();
+		expect((await h.inputs()).filter((input) => input.includes(dismissed))).toHaveLength(1);
+	});
+
 	it("sends nothing on allow, and the item stays open", async () => {
 		const h = await openItem();
 		await h.press(h.item.actionHash, "allow");
