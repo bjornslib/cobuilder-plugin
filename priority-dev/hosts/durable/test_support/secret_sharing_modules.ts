@@ -13,7 +13,7 @@ import { GOAL_INTRO } from "./goal_model.ts";
 import { INSPECTION_ANSWER, inspectionProcessPort, type PiReply, type PortCall } from "./inspection_modules.ts";
 import { fakeRoute, loadStartOversightHost, type OversightHost, toolResultTexts } from "./oversight_modules.ts";
 import { SCRIPTED_MODEL } from "./scripted_model.ts";
-import { loadReplyAskGate, messageLine, sessionTextAt, TEAM_LEAD_FILE } from "./steer_gate_modules.ts";
+import { CHILD_ID, loadReplyAskGate, messageLine, sessionTextAt, TEAM_LEAD_FILE } from "./steer_gate_modules.ts";
 import type { SeenStop } from "./steering_model.ts";
 import { fakeTelegramApi, textUpdate } from "./telegram_channel_modules.ts";
 import { expectSoon, jobModel, loadServeTelegramJobs, sentTo, type StopAnswer, type TelegramJobGateway } from "./telegram_delivery_modules.ts";
@@ -107,7 +107,7 @@ export type SecretHostOptions = {
 	vault?: Record<string, string>;
 	/** The orchestrator model. Default: the job model, which starts one team lead with each goal and answers each stop with `onStop`. */
 	models?: Models;
-	/** The route of the host. Default: the fake route. */
+	/** The route of the host. Default: the fake route, with a job folder for its one team lead. */
 	route?: TeamLeadRoute;
 	/** The launch setting of the host (`secrets.launch`). With it, the host also reads the `.env` at `launch.envFile`, and the inspector starts through the narrowed launch. Default: none. */
 	launch?: LaunchOptions;
@@ -203,7 +203,8 @@ export async function openSecretHost(o: SecretHostOptions): Promise<OpenedSecret
 		storeFile: o.storeFile,
 		model: SCRIPTED_MODEL,
 		models: o.models ?? model.models,
-		route: o.route ?? fake.route,
+		// Slice 9: the inspector runs in the folder that the route names.
+		route: o.route ?? { ...fake.route, workFolder: (childId: string) => (childId === CHILD_ID ? "/teamspace/jobs/team-lead-1/work" : undefined) },
 		ports,
 		notifier,
 		secrets: { vaultDir: VAULT_DIR, redactor: o.redactor, ...(o.launch === undefined ? {} : { launch: o.launch }) },

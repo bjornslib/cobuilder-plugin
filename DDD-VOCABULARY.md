@@ -1662,21 +1662,22 @@ The model that the reference decider asks for one verdict on one decider request
 
 <a id="repo-reference"></a>
 **Repo reference** (`priority-dev`):
-The text `repo:<owner>/<name>` in a goal or a task (`repoOf` in `repo_workspace/`). It makes the job a repo job, with a job worktree and the vault secret `GITHUB_PERSONAL_ACCESS_TOKEN` and no `secret:` line.
+The text `repo:<owner>/<name>` in a goal or a task (`repoOf` in `repo_workspace/`). It makes the job a repo job, with a job clone and the vault secret `GITHUB_PERSONAL_ACCESS_TOKEN` and no `secret:` line.
 _Avoid_: repo line
 
 <a id="repo-mirror"></a>
 **Repo mirror** (`priority-dev`):
-The one bare clone of a repo on the team-lead machine, at `<reposRoot>/<owner>/<name>.git`, which all repo jobs on that repo share. Its fetch refspec is `+refs/heads/*:refs/remotes/origin/*`, so a fetch never changes the `pl/*` branches of other jobs (a `--mirror` clone would).
+The one bare clone of a repo on the team-lead machine, at `<reposRoot>/.host/<owner>/<name>.git`. The host makes each job clone from it, and no team lead can open it. Its fetch refspec is `+refs/heads/*:refs/remotes/origin/*`.
 _Avoid_: shared clone, cache
 
-<a id="job-worktree"></a>
-**Job worktree** (`priority-dev`):
-The `work` folder of a repo job: a git worktree of the repo mirror on the new branch `pl/<childId>`, from `origin/<default branch>`. The team lead commits, pushes, and opens its pull request from it.
+<a id="job-clone"></a>
+**Job clone** (`priority-dev`):
+The `work` folder of a repo job: its own clone of the repo mirror (`cloneJob`), on the new branch `pl/<childId>` from `origin/<default branch>`. Its `origin` is the GitHub URL. The team lead commits, pushes, and opens its pull request from it.
+_Avoid_: job worktree (the earlier form, which shared the mirror between team leads)
 
 <a id="repo-git"></a>
 **Repo git** (`priority-dev`):
-One git command of the host in a repo mirror (clone, fetch, worktree add). It runs inside a sandbox with the binds of a team lead of that repo (`repoGitArgv`), because a team lead can write the config and hooks of the mirror.
+One git command of the host for a repo mirror or a job clone. It runs inside a sandbox (`repoGitArgv`). A `mirror` command writes the mirror and may hold the token. A `job` command reads the mirror, writes the job clone, and holds no token.
 _Avoid_: host git (a git command outside the sandbox)
 
 <a id="mirror-queue"></a>
@@ -1828,6 +1829,11 @@ _Avoid_: grant request
 **Held start** (`priority-dev`):
 The stored start of a team lead that a grant item waits on.
 _Avoid_: pending start
+
+<a id="team-card"></a>
+**Team card** (`priority-dev`):
+What the web page shows of one team file before a start: its goal, its repo, its token name, its secret names, and its team lead model.
+_Avoid_: team file (the file that a person loads, which the card is made from), preview
 
 <a id="job-clone"></a>
 **Job clone** (`priority-dev`):

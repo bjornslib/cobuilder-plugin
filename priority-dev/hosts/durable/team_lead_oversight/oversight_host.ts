@@ -200,6 +200,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		ports,
 		restart: restartIfStopped,
 		steering: waiting,
+		route,
 		post: threads.postSteer,
 		notifier,
 		gate: options.gate ?? ((call, state) => steerGate(call, state, options.policy?.current())),

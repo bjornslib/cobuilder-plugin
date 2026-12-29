@@ -21,7 +21,6 @@ export type SessionReader = {
 	lastResponse(text: string): string;
 	/** True when a user message holds `mark`. */
 	holdsSteer(text: string, mark: string): boolean;
-	workFolder(header: string): string | undefined;
 };
 
 export type CodingHarnessAdapter = {
