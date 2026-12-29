@@ -67,7 +67,7 @@ export async function startWaitingHost(storeFile: string, clock: TestClock, opti
 	const messages: string[] = [];
 	// A lead in `stopped` has no process: a steer to it is refused until `restart` starts it.
 	// "fails": the steer of the route throws.
-	const route = { answer: "queued" as "queued" | "refused" | "fails", stopped: new Set<string>(), restarts: [] as string[], restartFails: false };
+	const route = { answer: "queued" as "queued" | "refused" | "fails", stopped: new Set<string>(), restarts: [] as string[], restartFails: false, restartHeld: undefined as Promise<void> | undefined };
 	let started = 0;
 	let onStop: ((stop: { childId: string; leafId: string }) => Promise<void>) | undefined;
 	const host = await startWakeHost(storeFile, clock, {
@@ -90,6 +90,7 @@ export async function startWaitingHost(storeFile: string, clock: TestClock, opti
 			running: (childId) => !route.stopped.has(childId),
 			async restart(childId) {
 				route.restarts.push(childId);
+				await route.restartHeld;
 				if (route.restartFails) throw new Error("fake: the team lead did not start");
 				route.stopped.delete(childId);
 			},
@@ -122,9 +123,9 @@ export async function startWaitingHost(storeFile: string, clock: TestClock, opti
 		 * One stop of a lead, with what `priority read` of it does. It settles when the stop handler of the host does and, unless the read
 		 * hangs, when the reading ended: also for a failed read, where the handler may reject.
 		 */
-		async stop(childId: string, read: Read): Promise<void> {
+		async stop(childId: string, read: Read, leafId = "m1"): Promise<void> {
 			reads.set(childId, read);
-			await onStop!({ childId, leafId: "m1" }).catch((error: unknown) => {
+			await onStop!({ childId, leafId }).catch((error: unknown) => {
 				if (read !== "fail" && read !== "no-json") throw error;
 			});
 			if (read !== "hang") await readingEnded(childId);
