@@ -1267,7 +1267,7 @@
         "disabled": "boolean"
       },
       "structure": {
-        "control": "button.wide, plus a hidden input[type=file][accept='.json']"
+        "control": "button.wide, plus a hidden input[type=file][accept='.json,.yaml,.yml']"
       },
       "interaction": {
         "states": [

@@ -30,6 +30,7 @@ forces:
 related_decisions:
   - {type: depends-on, target: ADR-0059}
   - {type: is-related-to, target: ADR-0064}
+  - {type: is-related-to, target: ADR-0066}
 related_concerns: []
 history:
   - { state: tentative, date: 2026-12-26, note: "Drafted by an agent from the engineer's request. The engineer has not said whether a listed repo counts as named." }
@@ -40,6 +41,7 @@ history:
   - { state: decided, date: 2026-12-27, note: "An agent moved the design onto the end state of board E8 and E9. The decision did not change. It waits for the final approval of the engineer." }
   - { state: approved, date: 2026-12-27, note: "The engineer answered D2 to D6 and asked to complete the design and to write the handover. An agent read this as approval of both designs. The build gates stay pending." }
   - { state: approved, date: 2026-12-29, note: "The engineer removed the wake cap, so `limits` holds the optional number of co-orchestrators only (ADR-0065)." }
+  - { state: approved, date: 2026-12-29, note: "ADR-0066 adds `repo_access`. It holds secret names, and a repo in it counts as listed." }
 maps_to:
   context: cobuilder-priority
   modules: [priority-dev/hosts/durable/host_config, priority-dev/hosts/durable/engineer_channels]
@@ -81,8 +83,9 @@ limits:
 
 Each part but `version` is optional. The schema is closed, and an unknown field
 refuses the file and names it. The program `chief-orchestrator` adds `limits`
-(ADR-0061). The file holds no secret, no secret name, no path, and no machine
-name. So one copy works on each host.
+(ADR-0061), and ADR-0066 adds `repo_access`. The file holds no secret value, no
+path, and no machine name. Only `repo_access` holds secret names. So one copy works
+on each host.
 
 A value in the file wins over a flag or a variable. A value that the file does not
 set falls back to the order of today. To let one environment differ, leave the

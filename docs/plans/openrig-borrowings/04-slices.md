@@ -30,6 +30,9 @@ A slice needs the slices above it in its own epic. It also needs these:
 - Slice 10 moves the rolling digest of slice 5 to the protected copy too.
 - Slices 13, 14, 28, and 29 build on the lead thread and the stop of slices 1 and 2.
 - Slice 8 needs 6. Slice 10 needs 9. Slice 11 needs 6 and 8.
+- Slice 34 needs 6, and slice 7 needs 34. Slice 17 extends the config reader of
+  slice 34. The engineer asked for slice 34 on 2026-12-29, so its number is out
+  of order.
 - Slice 12 needs 8. Slice 13 needs 11. Slice 14 needs 10. Slice 15 needs 9.
 - Slice 16 needs 14 and 15. Slice 17 needs 12. Slice 18 needs 7.
 - Slice 20 needs 7. Slice 22 needs 13. Slice 23 needs 14 and 21.
@@ -56,7 +59,8 @@ are 1 to 5, and old slices 1 to 26 are 6 to 31.
 | 4 | `openrig-borrowings/E0` | **Ten thousand messages an hour all arrive** | A busy agent gets every waiting message together in its next turn. 10,000 messages in an hour all arrive. | — | pending |
 | 5 | `openrig-borrowings/E0` | **A digest runs with the lead, at any length** | The digest of a session grows while the lead works, and a stop adds only the last part. A run of any length gets a digest and an assessment. | — | pending |
 | | **`openrig-borrowings/E1` - Named grants.** A team lead gets only what you give. | | | | |
-| 6 | `openrig-borrowings/E1` | **Only your starting message gives a name** | A name that your starting message lacks starts nothing, and the reply names it. A Board notice, a blocker, a tool result, a "thanks", and a forwarded or bot message give nothing. A name in your message still reaches the team lead. | — | pending |
+| 6 | `openrig-borrowings/E1` | **Only your starting message gives a name** | A name that your starting message lacks starts nothing, and the reply names it. A Board notice, a blocker, a tool result, a "thanks", and a forwarded or bot message give nothing. A name in your message still reaches the team lead. | 1 (attempt 2) | done |
+| 34 | `openrig-borrowings/E1` | **A GitHub link of a mapped repo is enough** | With a repo in `repo_access`, you send its link, and the team lead starts with a clone, the GitHub token, and the mapped secrets. The reply names them. A message that does not name the repo gives nothing. | — | pending |
 | 7 | `openrig-borrowings/E1` | **A press gives what your message did not name** | The page shows an item with the task, the secret names, and the repo. Telegram sends it with a code to the chat that started the turn, or to your all-jobs chat. Allow, or your `/allow <code>`, starts that team lead once. Deny starts nothing. A forwarded or bot message presses nothing. The peer thread scenario passes with one press. | — | pending |
 | | **`openrig-borrowings/E2` - Lead isolation.** One team lead cannot reach what belongs to another or to the host. | | | | |
 | 8 | `openrig-borrowings/E2` | **Each repo job has its own clone** | A git hook or setting that one team lead writes never runs for another. No team lead can open the mirror. A repo job still pushes its branch. | — | pending |
