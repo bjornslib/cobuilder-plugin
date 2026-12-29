@@ -175,6 +175,26 @@ def test_a_later_run_keeps_the_gap_and_does_not_try_the_failed_part_again(tmp_pa
     assert state.gaps == first.gaps and state.leaf_id == "later"
 
 
+def test_a_model_service_that_stays_down_leaves_no_saved_gap(tmp_path):
+    run, marks = long_run(tmp_path, 10, 100_000)
+    log_dir = tmp_path / "log"
+    down = Recorder()
+    works = down.forward
+    down.forward = lambda *a, **k: works(*a, **k) if len(down.calls) < 3 else refuse(down, *a, **k)
+    assert advance(run.path, log_dir, down).gaps, "the run itself names what it could not fold"
+    lm = Recorder()
+    state = advance(run.path, log_dir, lm)
+    assert (state.leaf_id, state.gaps) == ("final", ())
+    lost = [mark for mark in marks if not lm.saw(mark) and not any(mark in text for text in down.calls[:3])]
+    assert not lost, f"the outage lost the records {lost}"
+    assert FOLDED in lm.calls[0], "the parts before the outage were folded again"
+
+
+def refuse(lm: Recorder, *args, **kwargs):
+    lm.calls.append("refused")
+    raise RuntimeError("402: the account has no credit")
+
+
 # ---- advance: the saved leaf --------------------------------------------------------
 
 def test_the_next_run_reads_only_the_records_after_the_saved_leaf(tmp_path):
