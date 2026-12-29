@@ -9,14 +9,15 @@ The load used a scripted model, with no AI model and no model key.
 |---|---|
 |Posts|10,000, from five team leads to one orchestrator, in five threads|
 |Losses|0 lost, 0 repeated|
-|Turns|1 turn after the busy turn, with one input that holds all posts|
-|Other model requests|1: Durable asked for a summary of the older context|
-|Longest wait|3,600 s on the host clock, the full length of the busy turn. The input was delivered 0.2 s after that turn ended|
-|Size of the one input|1,568,889 characters|
-|`GET /api/state`|1,666 samples: median 48 ms, 99th percentile 683 ms, maximum 1,670 ms. No sample reached 2 s|
-|Store size|110,841,120 bytes (database and write-ahead log)|
-|Peak memory|509,493,248 bytes resident|
-|Real time of the load|1,837 s. The host clock moved 360 ms for each post, which is one hour in total|
+|Inputs|8 after the busy turn, one turn each|
+|Posts in each input|1,280, then six times 1,273, then 1,082|
+|Characters in each input|199,849, then six times 199,860, then 169,873. The limit is 200,000|
+|Other model requests|0: the scripted model has a context window of 10,000,000 tokens|
+|Longest wait|3,600 s on the host clock, the full length of the busy turn. All 8 inputs were delivered 0.4 s after that turn ended|
+|`GET /api/state`|947 samples: median 8 ms, 99th percentile 67 ms, maximum 214 ms|
+|Store size|108,480,720 bytes (database and write-ahead log)|
+|Peak memory|589,692,928 bytes resident|
+|Real time of the load|965 s. The host clock moved 360 ms for each post, which is one hour in total|
 
 ## Load command
 
@@ -34,23 +35,30 @@ one second after each answer.
 
 Apple M4 Pro, 14 cores, 48 GB, macOS 26.6.2, Node v22.22.3.
 
-Other work ran on the machine at the same time. The load average was 97 at the
-start of this run and 6 at its end.
+Other work ran on the machine at the same time. The load average was 81 at the
+start of this run and 12 at its end.
 
-## Earlier runs of the same day
+## Earlier runs, before the input limit
+
+In these runs one input of 1,568,889 characters held all 10,000 posts.
 
 |Run|Losses|Slowest `GET /api/state`|
 |---|---|---|
 |No gap between posts, and the page reader inside the host process|0|6,974 ms|
-|50 ms gap, separate page reader|0|2,464 ms. 4 of 1,343 samples were over 2 s, all between 6,316 and 6,400 posts|
+|50 ms gap, separate page reader|0|2,464 ms. 4 of 1,343 samples were over 2 s|
+|The same, later|0|1,670 ms|
 
 The first of these runs does not show what a browser sees, because the reader
-waited for the event loop of the load itself. The second run used the same script
-as the figures above. So the page time is under 2 s in the last run, but the
-margin is small on a busy machine.
+waited for the event loop of the load itself. The page time depends on the other
+work on the machine.
 
-## What this does not show
+## Size of an input
 
-A scripted model accepts an input of any size. The one input here is 1.57 million
-characters. A real model can have a context window that is smaller than that.
-The slice adds no count limit, so this case stays open.
+One input holds at most 200,000 characters of posts, about 50,000 tokens. The
+rest goes in the next input, in post order. One post is never split, so a longer
+post is an input of its own. A kill between two inputs loses and repeats nothing.
+
+The limit is for one input, not for the whole conversation. When the inputs fill
+the context window of a model, Durable asks that model for a summary of the older
+context. A scripted model with a small window showed this: the older inputs left
+the model context. The posts stay on the board.

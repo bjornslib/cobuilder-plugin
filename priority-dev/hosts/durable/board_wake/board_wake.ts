@@ -9,6 +9,11 @@ import { ORCHESTRATOR_ADDRESS, outboxTool, type WakeEntry, WakeOutbox } from "./
 
 /** A wake waits this long after a post, so that posts close together share one input. */
 const JOIN_MS = 5000;
+/**
+ * The most characters that one input of posts holds. A model reads an input whole, so an input with no end would not fit its
+ * context window; this is about 50,000 tokens. One post is never split, so a longer post is an input of its own.
+ */
+const MAX_INPUT_CHARS = 200_000;
 
 export type WakeOptions = {
 	/** Runs `run` after `ms` milliseconds, and answers the cancel. Omitted: setTimeout. */
@@ -26,8 +31,8 @@ const block = (e: WakeEntry) =>
 type Group = { id: string; members: string[]; input: string };
 
 /**
- * Freeze every waiting post as one group, in post order, once the oldest one waited JOIN_MS. A group that is already frozen goes
- * again first and unchanged, so its request id still names the same input.
+ * Freeze the waiting posts as one group, in post order, once the oldest one waited JOIN_MS: as many as MAX_INPUT_CHARS holds. A
+ * group that is already frozen goes again first and unchanged, so its request id still names the same input.
  */
 async function freeze(tx: Transaction, now: number): Promise<Group | undefined> {
 	const waiting = Object.values((await tx.doc(WakeOutbox)).entries).sort((a, b) => a.at - b.at);
@@ -36,7 +41,13 @@ async function freeze(tx: Transaction, now: number): Promise<Group | undefined> 
 		const first = waiting[0];
 		if (first === undefined || now < first.at + JOIN_MS) return undefined;
 		id = first.id;
-		for (const entry of waiting) entry.group = id;
+		// The first block has no line break before it.
+		let size = -1;
+		for (const entry of waiting) {
+			size += 1 + block(entry).length;
+			if (size > MAX_INPUT_CHARS && entry !== first) break;
+			entry.group = id;
+		}
 	}
 	const members = waiting.filter((e) => e.group === id);
 	return { id, members: members.map((e) => e.id), input: members.map(block).join("\n") };

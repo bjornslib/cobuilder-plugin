@@ -74,7 +74,9 @@ const releasedAt = performance.now();
 const releasedClock = clock.now();
 model.release();
 const running = async () => (await host.harness.snapshot(LiveDoc, Number(host.orchestratorId) as ConversationId, context))?.run !== undefined;
-while ((await host.inputs()).length === 0 || (await running())) {
+// The orchestrator is idle for a moment between two inputs, so the end is the arrival of the last post.
+const arrived = async () => (await host.inputs()).some((input) => input.includes(`"${textOf(COUNT - 1)}"`));
+while (!(await arrived()) || (await running())) {
 	clock.advance(0);
 	await pause(200);
 }
@@ -94,7 +96,8 @@ console.log(
 		repeated: got.length - new Set(got).size,
 		inOrder: got.every((text, at) => text === textOf(at)),
 		wakeInputs: inputs.length,
-		inputCharacters: inputs.reduce((sum, input) => sum + input.length, 0),
+		inputCharacters: inputs.map((input) => input.length),
+		inputPosts: inputs.map((input) => input.match(/^<board-data /gm)!.length),
 		turnsAfterTheBusyOne: model.requests.filter((request) => request.startsWith("<board-data")).length,
 		// Durable asks the model to summarize the older context when the new input makes it long.
 		otherModelRequests: model.requests.filter((request) => request !== HOLD && !request.startsWith("<board-data")).length,
