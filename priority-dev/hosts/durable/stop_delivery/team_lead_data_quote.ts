@@ -40,6 +40,11 @@ export function quoteUnreadStop(stop: StopFacts, why: string): string {
 	return stopBlock(stop, [], [readingRow(why)]);
 }
 
+/** The input of a stop whose session cannot be read. The cause stands where the last response would. */
+export function quoteUnreadSession(childId: string, cause: string): string {
+	return dataBlock(childId, ["The team lead stopped.", "lastResponse:", escapeData(`(Its session could not be read: ${cause})`)]);
+}
+
 /** The reading of a stop that went without it: the Reading, or why there is none. */
 export function quoteLateReading(stop: Pick<ChildReading, "childId" | "sessionId" | "leafId">, reading: ChildReading | string): string {
 	const rows = typeof reading === "string" ? [readingRow(reading)] : [hashRow(reading), ...readingRows(reading)];

@@ -12,9 +12,9 @@ import type { TeamLeadBoard } from "../team_lead_board/team_lead_board_contract.
 import type { LeadProcess, TeamLeadMachine } from "../team_lead_machine/team_lead_machine.ts";
 import { answerBoardCall } from "./board_dialog.ts";
 import { newestLeafId } from "./child_reading.ts";
+import { queueStop, type StopHandlers } from "./stop_queue.ts";
 import type { TeamLeadRecord, TeamLeadRoute } from "./team_lead_route.ts";
 
-type StopHandler = Parameters<TeamLeadRoute["onStop"]>[0];
 type StartOptions = Parameters<TeamLeadRoute["start"]>[1];
 type SteerAnswer = "queued" | "refused";
 
@@ -42,8 +42,8 @@ export type RouteOptions = {
 /** One team lead. `token` names its live process, so that a replaced process can no longer speak for it. `writable` is the mirror of a repo job. */
 type Lead = { sessionFile: string; workDir: string; secrets: string[]; writable: string[]; process: LeadProcess | undefined; token: object; turnRunning: boolean; steers: ((answer: SteerAnswer) => void)[]; stops: Promise<void> };
 
-/** The state of one route: its options, its team leads, the stop handler, and the board. */
-type Hub = { options: RouteOptions; leads: Map<string, Lead>; handler: StopHandler | undefined; board: TeamLeadBoard | undefined };
+/** The state of one route: its options, its team leads, the stop handlers, and the board. */
+type Hub = { options: RouteOptions; leads: Map<string, Lead>; handlers: StopHandlers; board: TeamLeadBoard | undefined };
 
 /** Where the team leads of a route with no jobs folder keep their session files, on their machine. */
 export const DEFAULT_SESSION_DIR = "/tmp/priority-dev-route-choice";
@@ -62,19 +62,12 @@ function report(hub: Hub, error: unknown, childId: string): void {
 	}
 }
 
-// The stops of one team lead run one after the other, so the handler sees them in order, each with the newest leaf.
-// A failed stop goes to `onError` and does not stop the next one. A failing `onError` cannot stop it either.
-function queueStop(hub: Hub, childId: string, lead: Lead): void {
-	lead.stops = lead.stops
-		.then(async () => hub.handler?.({ childId, leafId: await newestLeafId(hub.options.machine.ports, lead.sessionFile, hub.options.codingHarness.session) }))
-		.catch((error: unknown) => report(hub, error, childId));
-}
-
 function onEvent(hub: Hub, childId: string, lead: Lead, signal: LeadSignal): void {
 	if (signal.kind === "run_started") lead.turnRunning = true;
 	else if (signal.kind === "stopped") {
 		lead.turnRunning = false;
-		queueStop(hub, childId, lead);
+		const newestLeaf = () => newestLeafId(hub.options.machine.ports, lead.sessionFile, hub.options.codingHarness.session);
+		lead.stops = queueStop(lead.stops, { childId, newestLeaf, handlers: hub.handlers, report: (error) => report(hub, error, childId) });
 	} else if (signal.kind === "steer_answered") lead.steers.shift()?.(signal.answer);
 }
 
@@ -206,11 +199,14 @@ async function startLead(hub: Hub, task: string, startOptions: StartOptions): Re
 export function createRpcTeamLeadRoute(options: RouteOptions): TeamLeadRoute {
 	if (options.launch?.sandbox !== undefined && options.jobsRoot === undefined) throw new Error("A sandbox needs jobsRoot so each team lead has its own folders");
 	if (options.repos !== undefined && options.launch?.sandbox === undefined) throw new Error("A repos setting needs a sandboxed launch: git runs only inside a sandbox");
-	const hub: Hub = { options, leads: new Map(), handler: undefined, board: undefined };
+	const hub: Hub = { options, leads: new Map(), handlers: {}, board: undefined };
 	return {
 		start: (task, startOptions) => startLead(hub, task, startOptions),
 		onStop(next) {
-			hub.handler = next;
+			hub.handlers.stop = next;
+		},
+		onUnreadStop(next) {
+			hub.handlers.unread = next;
 		},
 		onBoard(board) {
 			hub.board = board;

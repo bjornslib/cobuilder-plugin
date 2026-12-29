@@ -233,7 +233,9 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	route.onBoard?.(leadBoard);
 	const [opened, orchestratorId] = [harness, String(root.id)];
 
-	route.onStop(deliverStops({ harness: opened, orchestratorId, ports, session: codingHarness.session, memory, waiting, post: threads.postStop, now, redact, observe }));
+	const stops = deliverStops({ harness: opened, orchestratorId, ports, session: codingHarness.session, memory, waiting, post: threads.postStop, now, redact, observe });
+	route.onStop(stops.stop);
+	route.onUnreadStop?.(stops.unread);
 
 	const host = {
 		harness: opened,

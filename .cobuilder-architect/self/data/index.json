@@ -1,14 +1,14 @@
 {
   "schema_version": "1.7",
-  "built_at": "2026-12-29T04:01:41Z",
+  "built_at": "2026-12-29T04:36:07Z",
   "sources": {
-    "git_head": "bd9a0d7e4961761bc2a3b1d9a5cf0cc3877be172",
+    "git_head": "1b84ff40868e2e17f8264b5396d38f723287cf55",
     "trees": {
       "docs/architecture/adr": "sha256:f9f045a3f5eb4c6cc2f4b7e41ac3ee7c56c1a6106dd2dfb8391ba38681dc71ce",
       "docs/architecture/designs": "sha256:43a0f686621051f514f152be9e9b12ac546f54bcf74d92c300e779ca5487a679",
       "docs/architecture/contexts": "sha256:5b6b00ee6fe66b30f184550957c7a7511177ebd1dd3221c1ec711c2220dbd4f9",
-      "docs/plans": "sha256:c84133f62538f8c33fe14f5b8ab9ba9628b459f817d01dcb5c9adef3a4b99989",
-      ".cobuilder/rubrics": "sha256:b05520a8dfcd6d788eba5b6a44c9dba14a0ab48d0771e65914b8671729944316"
+      "docs/plans": "sha256:416239d436730b7d7a1310175f475120a37977fbc70f82bd01eace881ef8d135",
+      ".cobuilder/rubrics": "sha256:94c210a335b220095ac79e5e5194e59183e2bdd7bd0f80517627efa64aab6e7a"
     }
   },
   "entities": {
@@ -1714,7 +1714,8 @@
         "pr": null,
         "state": "open",
         "note": null,
-        "title": "Lead thread follow-ups"
+        "title": "Lead thread follow-ups",
+        "design_doc": "openrig-borrowings/E10"
       },
       {
         "id": "options-mode/E1",
@@ -10815,6 +10816,16 @@
         "state": "planned"
       },
       {
+        "id": "openrig-borrowings/33",
+        "feature": "openrig-borrowings",
+        "n": 33,
+        "title": "No fault leaves a lead thread stuck or silent",
+        "ends_with": "A hung write holds no later steer. A stop that could not be read or posted shows in the thread. An unknown name opens no item that Allow cannot clear. The orchestrator hears once of a reading that a restart cut off.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
         "id": "options-mode/1",
         "feature": "options-mode",
         "n": 1,
@@ -14037,6 +14048,15 @@
         "source_path": "docs/plans/openrig-borrowings/epic-E1-design.md"
       },
       {
+        "id": "openrig-borrowings/E10",
+        "epic_id": "E10",
+        "feature_slug": "openrig-borrowings",
+        "title": "Epic Technical Solution Design: E10, lead thread follow-ups",
+        "body_md": "# Epic Technical Solution Design: E10, lead thread follow-ups\n\nFeature: openrig-borrowings\nEpic ID: openrig-borrowings/E10\n\n## Scope and Intent\n\nClose what slices 1 to 3 found and left open. The lead thread keeps older history,\nshows what did not reach a lead, and no fault of the thread holds a later steer.\n\nOut of scope: the page time under load (slice 4), and a stop that a killed host\nnever delivered (slice 14).\n\n## Files Touched\n\nPaths start at `priority-dev/hosts/durable/`, unless they start with `priority-dev/`.\n\n| Path | Change | Slice |\n|---|---|---|\n| `conversation_view/conversation_entries.ts`, `conversation_view/lead_thread_entries.ts` | A lead with no thread record keeps its earlier entries | 32 |\n| `steer_delivery/steer_team_lead_tool.ts`, `conversation_view/lead_thread_entries.ts` | A steer that was not sent shows so | 32 |\n| `priority-dev/agents/team_lead.md` | No part of a peer's change before the answer | 32 |\n| `lead_threads/lead_threads.ts` | A post that never ends holds no later steer | 33 |\n| `stop_delivery/unread_stop.ts`, `stop_delivery/deliver_stop.ts` | An unread or unposted stop has a thread entry | 33 |\n| `steer_delivery/`, `steer_gate/` | An unknown name opens no item that Allow cannot clear | 33 |\n| `waiting_lead/waiting_state.ts` | The orchestrator learns once that a restart cut off a reading | 33 |\n\n## Types & Signatures\n\nNo new public type is fixed here. A thread entry of kind `message` gains a state\nthat says it was not sent. The names come from `DDD-VOCABULARY.md`.\n\n## Slice Decomposition\n\n1. **Slice 32** covers what the page shows: older history, unsent steers, and the\n   lead prompt.\n2. **Slice 33** covers faults: a hung post, a stop with no entry, an unknown name,\n   and a reading that a restart cut off. It needs slice 32.\n\n## Test Plan\n\n| Slice | Test files | What they assert |\n|---|---|---|\n| 32 | `conversation_view/lead_thread_view.test.ts`, the blind runs of slice 2 | Old entries stay, an unsent steer says so, 10 runs change nothing |\n| 33 | `lead_threads/stop_post_fault.test.ts`, `stop_delivery/unreadable_stop.test.ts`, `steer_delivery/steer_by_name.test.ts` | A hung post, a killed host, an unknown name, a restart during a reading |\n\n## Risks & Open Questions\n\n- Posts of one thread keep their order because each waits for the one before. A\n  steer that no longer waits can appear above a stop that is still being written.\n",
+        "approved_date": null,
+        "source_path": "docs/plans/openrig-borrowings/epic-E10-design.md"
+      },
+      {
         "id": "openrig-borrowings/E2",
         "epic_id": "E2",
         "feature_slug": "openrig-borrowings",
@@ -16351,6 +16371,14 @@
         "title": "Slice 32 — The thread keeps older history and shows what did not reach a lead",
         "body_md": "",
         "source_path": ".cobuilder/rubrics/openrig-borrowings/slice-32.md"
+      },
+      {
+        "id": "openrig-borrowings/33",
+        "feature_slug": "openrig-borrowings",
+        "n": 33,
+        "title": "Slice 33 — No fault leaves a lead thread stuck or silent",
+        "body_md": "",
+        "source_path": ".cobuilder/rubrics/openrig-borrowings/slice-33.md"
       },
       {
         "id": "options-mode/1",
@@ -19493,6 +19521,7 @@
       "openrig-borrowings/30": "openrig-borrowings/E9",
       "openrig-borrowings/31": "openrig-borrowings/E9",
       "openrig-borrowings/32": "openrig-borrowings/E10",
+      "openrig-borrowings/33": "openrig-borrowings/E10",
       "options-mode/1": "options-mode/E1",
       "options-mode/2": "options-mode/E1",
       "options-mode/3": "options-mode/E1",

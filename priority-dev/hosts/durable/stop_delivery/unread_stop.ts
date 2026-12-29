@@ -1,0 +1,38 @@
+// A stop whose session cannot be read still reaches the orchestrator: one input with the cause, and the page shows the stop as not read.
+import { randomUUID } from "node:crypto";
+import type { Harness } from "@earendil-works/pi-durable";
+import { admitHostInput } from "../conversation_host/host_input.ts";
+import type { Memory } from "../team_lead_oversight/team_lead_memory.ts";
+import type { waitingState } from "../waiting_lead/waiting_state.ts";
+import { quoteUnreadSession } from "./team_lead_data_quote.ts";
+
+export const causeOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
+
+export type UnreadStopDeps = {
+	harness: Harness;
+	orchestratorId: string;
+	memory: Memory;
+	waiting: Pick<ReturnType<typeof waitingState>, "begin" | "settle">;
+	now(): number;
+	redact(text: string): string;
+};
+
+/** `leafId` is absent when the leaf could not be read. `stop` is the number of a stop whose reading has begun. */
+export type UnreadStop = { childId: string; cause: string; leafId?: string; stop?: number };
+
+/** A lead that the host holds no transcript ref for has no row on the page, so it gets no waiting state. */
+async function showAsUnread(d: UnreadStopDeps, { childId, cause, stop }: UnreadStop, leafId: string): Promise<void> {
+	if (!d.memory.refs.has(childId)) return;
+	d.memory.newest.delete(childId);
+	const state = await d.waiting.settle({ childId, leafId, stop: stop ?? (await d.waiting.begin(childId, leafId)) }, { cause });
+	if (state === undefined) return;
+	d.memory.reading.set(childId, state);
+	const lead = d.memory.started.get(childId);
+	if (lead !== undefined) lead.lastStopAt = d.now();
+}
+
+export async function deliverUnreadStop(d: UnreadStopDeps, stop: UnreadStop): Promise<void> {
+	const leafId = stop.leafId ?? `unread:${randomUUID()}`;
+	await showAsUnread(d, stop, leafId);
+	await admitHostInput(d.harness, d.orchestratorId, quoteUnreadSession(stop.childId, d.redact(stop.cause)), `stop.unread:${stop.childId}:${leafId}`);
+}

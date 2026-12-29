@@ -2,29 +2,23 @@
 // with the stop when it has already ended, and else as a record that starts no turn.
 import { setImmediate } from "node:timers/promises";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import type { ConversationId, Harness } from "@earendil-works/pi-durable";
+import type { ConversationId } from "@earendil-works/pi-durable";
 import type { ProcessPort } from "../../../core/host_ports.ts";
 import type { SessionReader } from "../coding_harness/coding_harness.ts";
 import { admitHostInput, noteHostRecord } from "../conversation_host/host_input.ts";
 import { redactStrings } from "../secret_sharing/secret_redaction.ts";
 import type { OversightEvent } from "../team_lead_oversight/oversight_host.ts";
-import type { Memory } from "../team_lead_oversight/team_lead_memory.ts";
-import type { ReadOutcome, waitingState } from "../waiting_lead/waiting_state.ts";
+import type { ReadOutcome } from "../waiting_lead/waiting_state.ts";
 import { childReadingRequestId, readStop, sessionText, type ChildReading } from "./child_reading.ts";
 import { quoteLateReading, quoteTeamLeadData, quoteUnreadStop, type StopFacts } from "./team_lead_data_quote.ts";
 import type { TranscriptRef } from "./team_lead_route.ts";
+import { causeOf, deliverUnreadStop, type UnreadStopDeps } from "./unread_stop.ts";
 
-export type StopDeliveryDeps = {
-	harness: Harness;
-	orchestratorId: string;
+export type StopDeliveryDeps = UnreadStopDeps & {
 	ports: ProcessPort;
 	session: SessionReader;
-	memory: Memory;
-	waiting: Pick<ReturnType<typeof waitingState>, "begin" | "settle">;
 	/** Posts the last response of a stop into the lead thread, once for each `key` and after `admitted`. The call takes its place in the thread. */
 	post(childId: string, stop: { text: string; key: string; leafId: string }, admitted: Promise<unknown>): Promise<unknown>;
-	now(): number;
-	redact(text: string): string;
 	observe(event: OversightEvent): void;
 };
 
@@ -35,7 +29,7 @@ async function outcomeOf(read: Promise<ChildReading>): Promise<ReadOutcome> {
 	try {
 		return { child: await read };
 	} catch (error) {
-		return { cause: error instanceof Error ? error.message : String(error) };
+		return { cause: causeOf(error) };
 	}
 }
 
@@ -127,26 +121,36 @@ function stopDelivery(d: StopDeliveryDeps) {
 	};
 }
 
-/** The stop handler of the host. It settles when the stop is with the orchestrator, and waits for no reading that is still running. */
-export function deliverStops(d: StopDeliveryDeps): (stop: { childId: string; leafId: string }) => Promise<void> {
+/** Read one stop whose lead has a session file, and deliver it. */
+async function readAndDeliver(d: StopDeliveryDeps, deliver: ReturnType<typeof stopDelivery>, ref: TranscriptRef & { sessionFile: string }, { childId, leafId }: { childId: string; leafId: string }): Promise<void> {
+	const stop = await d.waiting.begin(childId, leafId);
+	// The reading of an earlier stop decides no later steer.
+	d.memory.newest.delete(childId);
+	const file = sessionText(d.ports, ref.sessionFile);
+	const running: Running = { childId, stop, leafId, reading: outcomeOf(readStop(d.ports, ref, childId, d.session, file)) };
+	void running.reading.then((outcome) => (running.ended = outcome));
+	let facts: StopFacts;
+	try {
+		facts = factsOf(d.session, ref, childId, leafId, await file);
+	} catch (error) {
+		await deliverUnreadStop(d, { childId, leafId, stop, cause: causeOf(error) });
+		throw error;
+	}
+	await deliver(running, facts);
+}
+
+/**
+ * The stop handlers of the host. `stop` settles when the stop is with the orchestrator, and waits for no reading that is still running.
+ * `unread` takes a stop whose leaf the route could not read.
+ */
+export function deliverStops(d: StopDeliveryDeps) {
 	const deliver = stopDelivery(d);
-	return async ({ childId, leafId }) => {
-		const ref = d.memory.refs.get(childId);
-		if (ref?.sessionFile === undefined) throw new Error(`No transcript ref for team lead ${childId}`);
-		const stop = await d.waiting.begin(childId, leafId);
-		// The reading of an earlier stop decides no later steer.
-		d.memory.newest.delete(childId);
-		const file = sessionText(d.ports, ref.sessionFile);
-		const running: Running = { childId, stop, leafId, reading: outcomeOf(readStop(d.ports, ref, childId, d.session, file)) };
-		void running.reading.then((outcome) => (running.ended = outcome));
-		let facts: StopFacts;
-		try {
-			facts = factsOf(d.session, ref, childId, leafId, await file);
-		} catch (error) {
-			// The stop is lost: the page must not show its reading as running.
-			await keep(d, running, { cause: String(error) });
-			throw error;
-		}
-		await deliver(running, facts);
+	const stop = async (stopped: { childId: string; leafId: string }): Promise<void> => {
+		const ref = d.memory.refs.get(stopped.childId);
+		if (ref?.sessionFile !== undefined) return readAndDeliver(d, deliver, { ...ref, sessionFile: ref.sessionFile }, stopped);
+		const cause = `No transcript ref for team lead ${stopped.childId}`;
+		await deliverUnreadStop(d, { ...stopped, cause });
+		throw new Error(cause);
 	};
+	return { stop, unread: (unread: { childId: string; cause: string }) => deliverUnreadStop(d, unread) };
 }

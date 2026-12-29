@@ -18,6 +18,8 @@ export type TeamLeadRoute = {
 	/** `onStarted`: the route calls it, and waits, before it sends the task, so the host can save the team lead first. */
 	start(task: string, options?: { secrets?: string[]; onStarted?(lead: StartedProcess): Promise<void> }): Promise<StartedProcess>;
 	onStop(handler: (stop: { childId: string; leafId: string }) => Promise<void>): void;
+	/** A stop whose newest leaf the route could not read. A route that reads no leaf has none. */
+	onUnreadStop?(handler: (stop: { childId: string; cause: string }) => Promise<void>): void;
 	steer(childId: string, text: string): Promise<"queued" | "refused">;
 	restart(childId: string): Promise<void>;
 	/** Take a stored team lead with no process: a steer is refused until `restart`. */
