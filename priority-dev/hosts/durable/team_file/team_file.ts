@@ -29,7 +29,7 @@ const UNPRINTABLE = /(?!\n)[\p{Cc}\p{Cf}]/u;
 const GOAL_WORDS = [
 	{ word: "secret:", inValue: /(?<![A-Za-z0-9])secret:/, inSource: /(?<![A-Za-z0-9])secret:/ },
 	{ word: "repo:", inValue: /(?<![A-Za-z0-9])repo:/, inSource: /(?<![A-Za-z0-9])repo:/ },
-	{ word: "Check:", inValue: /^\s*Check:/m, inSource: /^[ \t]*Check:/m },
+	{ word: "Check:", inValue: /^[^\S\n\r\u2028\u2029]*Check:/m, inSource: /^[ \t]*Check:/m },
 ];
 
 type Source = { text: string; lineAt(offset: number): number };
@@ -45,7 +45,7 @@ function refuse(line: number | null, reason: string): never {
 function documentOf(text: string): { top: ParsedNode | null; source: Source } {
 	const counter = new LineCounter();
 	const source: Source = { text, lineAt: (offset) => counter.linePos(offset).line };
-	const [first, second] = [...parseAllDocuments(text, { lineCounter: counter, prettyErrors: false })];
+	const [first, second] = [...parseAllDocuments(text, { lineCounter: counter, prettyErrors: false, uniqueKeys: false })];
 	const fault = first?.errors[0] ?? first?.warnings[0];
 	if (fault !== undefined) refuse(source.lineAt(fault.pos[0]), `the file is not valid YAML or JSON (${fault.code.toLowerCase().replaceAll("_", " ")})`);
 	if (second !== undefined) refuse(source.lineAt(second.range[0]), "a team file holds one document only");
@@ -62,6 +62,8 @@ function fieldsOf(source: Source, node: ParsedNode, allowed: Set<string>, prefix
 			const shown = SHOWN_KEY.test(name) ? ` "${prefix}${name}"` : prefix === "" ? "" : ` of "${prefix.slice(0, -1)}"`;
 			refuse(lineOf(source, key), `the field${shown} is not allowed in a team file`);
 		}
+		// The duplicate check of `yaml` is off, because its time grows with the square of the keys.
+		if (fields.has(name)) refuse(lineOf(source, key), `the field "${prefix}${name}" stands twice`);
 		fields.set(name, { key, value });
 	}
 	return fields;
