@@ -10,15 +10,15 @@ const marksOf = (entry) => [
 	["reading", readingNote(entry.reading)],
 ];
 
-/** The row of `entry` of the conversation `conv`. `filter` hides the other kinds, and `marked` is the number of the entry of the link. */
-export function entryRow(entry, { conv, filter, marked }) {
+/** The row of `entry` of the conversation `conv`. `filter` hides the other kinds, and `marked` is the number of the entry of the link. `own` marks an entry of an own session. */
+export function entryRow(entry, { conv, filter, marked, own }) {
 	const row = element("div", `entry k-${entry.kind}`);
 	row.dataset.entry = String(entry.n);
 	row.dataset.kind = entry.kind;
 	row.hidden = filter !== "all" && entry.kind !== filter;
 	if (entry.n === marked) row.setAttribute("aria-current", "true");
 	const link = element("a", "", `#${entry.n}`);
-	link.setAttribute("href", `#conv=${encodeURIComponent(conv)}&entry=${entry.n}`);
+	link.setAttribute("href", `#conv=${encodeURIComponent(conv)}${own ? "&src=own" : ""}&entry=${entry.n}`);
 	const head = element("div", "head");
 	const marks = marksOf(entry).filter(([, text]) => text !== undefined && text !== "");
 	head.append(element("span", "kind", entry.kind), ...marks.map(([className, text]) => element("span", className, text)), element("span", "meta", clock(entry.time)), link);

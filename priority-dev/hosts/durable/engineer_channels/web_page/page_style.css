@@ -103,7 +103,11 @@ textarea:hover { border-color: #3d5180; }
 #conv-view { grid-row: 3; display: grid; grid-template-columns: 280px 1fr; min-height: 0; }
 #conv-body { display: flex; flex-direction: column; min-height: 0; padding: 12px; }
 #conv-kinds { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 10px; }
-#conv-kinds button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+#conv-kinds button[aria-pressed="true"], #conv-source button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+#conv-source { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 10px; }
+#conv-source[hidden] { display: none; }
+#conv-source button:hover, .open-session:hover { border-color: var(--accent); cursor: pointer; }
+.open-session { width: 100%; margin-bottom: 8px; }
 #conv-entries { overflow: auto; min-height: 0; }
 .conv-item { display: block; width: 100%; text-align: left; border: 1px solid var(--border); border-radius: 6px; padding: 8px; margin-bottom: 8px; }
 .conv-item[aria-current="true"] { border-color: var(--accent); background: var(--surface-selected); }

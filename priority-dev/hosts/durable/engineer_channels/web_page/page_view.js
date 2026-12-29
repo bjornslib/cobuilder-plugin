@@ -1,7 +1,7 @@
 // The entry of the web page: the token, the link to the host, the header, and the team leads. It reads GET /api/state, posts answers to /api/answer,
 // and posts the Allow and Deny presses on an attention item to /api/item, and posts the answer switch to /api/policy.
 // The team file button (team_file_dialog.js) posts the text of a picked file to /api/team-file.
-// The Conversations tab reads GET /api/conversations and GET /api/conversation/<id>, and opens on the fragment #conv=<id>&entry=<n>.
+// The Conversations tab reads GET /api/conversations and GET /api/conversation/<id>, and opens on the fragment #conv=<id>&entry=<n>, or #conv=<id>&src=own&entry=<n>.
 // The Board tab (board_pane.js) opens on the fragment #board or #board&thread=<id>. The board is read on every poll, so the tab count stays current.
 import { mountAnswerSwitch } from "./answer_switch.js";
 import { mountBoardPane } from "./board_pane.js";
@@ -111,12 +111,12 @@ async function load(path) {
 	}
 }
 
-/** The target of a #conv=<id>&entry=<n> fragment, or null when the fragment names no conversation. */
+/** The target of a #conv=<id>&entry=<n> fragment, or null when the fragment names no conversation. With no `src=own` it names an orchestrator entry. */
 function convTarget() {
 	const fragment = new URLSearchParams(location.hash.slice(1));
 	const conv = fragment.get("conv");
 	const entry = Number(fragment.get("entry"));
-	return conv === null ? null : { conv, ...(Number.isInteger(entry) && entry > 0 ? { entry } : {}) };
+	return conv === null ? null : { conv, src: fragment.get("src") === "own" ? "own" : "orchestrator", ...(Number.isInteger(entry) && entry > 0 ? { entry } : {}) };
 }
 
 /** The target of a #board or #board&thread=<id> fragment, or null when the fragment does not name the board. */
@@ -138,6 +138,7 @@ function showView(name) {
 	}
 	// The board fragment must not outlive its tab: a reload would open the board again.
 	if (name !== "board" && boardTarget() !== null) history.replaceState(null, "", teamLeadUrl(selected));
+	if (name === "work" && convTarget() !== null) history.replaceState(null, "", teamLeadUrl(selected));
 	return true;
 }
 
@@ -181,6 +182,17 @@ function leadRow(lead) {
 	return row;
 }
 
+/** "Open the session of <id>". It adds a step to the history, so Back returns to Work. */
+function openSessionButton(id) {
+	const button = element("button", "open-session", `Open the session of ${id}`);
+	button.type = "button";
+	button.addEventListener("click", () => {
+		history.pushState?.(null, "", `#conv=${encodeURIComponent(id)}&src=own`);
+		showConversations({ conv: id, src: "own" });
+	});
+	return button;
+}
+
 function renderLink() {
 	const status = linkStatus({ ...link, now: Date.now() });
 	const pill = document.getElementById("host-pill");
@@ -204,7 +216,7 @@ function render() {
 	document.getElementById("need-count").hidden = need === 0;
 	document.getElementById("need-count").textContent = `${need} need you`;
 	const list = document.getElementById("lead-list");
-	list.replaceChildren(...(leads.length === 0 ? [element("p", "meta", "No team leads yet. Give the orchestrator a goal.")] : leads.map(leadRow)));
+	list.replaceChildren(...(leads.length === 0 ? [element("p", "meta", "No team leads yet. Give the orchestrator a goal.")] : leads.flatMap((lead) => (lead.id === selected ? [leadRow(lead), openSessionButton(lead.id)] : [leadRow(lead)]))));
 	const lead = leads.find((candidate) => candidate.id === selected);
 	const items = state.attention.filter((item) => item.childId === selected || item.childId === undefined);
 	digest.render({ lead, items, visitedAt: view.visitedAt, openedAt: view.openedAt });
@@ -278,7 +290,9 @@ addEventListener("hashchange", () => {
 	const onBoard = boardTarget();
 	if (onBoard !== null) return showBoard(onBoard);
 	const wanted = hashTeamLead();
-	if (knownTeamLead(wanted)) select(wanted);
+	if (!knownTeamLead(wanted)) return;
+	showWork();
+	select(wanted);
 });
 let hiddenTimer;
 document.addEventListener("visibilitychange", () => {

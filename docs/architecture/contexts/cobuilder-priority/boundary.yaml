@@ -305,8 +305,8 @@ modules:
     rule: "Reads one stop on route R2a: the safe read of the session file, and `priority read` on the copy of the host. Gives the Reading, the full last response, and the request id child.reading:<sessionId>:<leafId>."
   - id: durable_session_read
     path: priority-dev/hosts/durable/stop_delivery/session_read.ts
-    public_interface: [readSessionFile, copyForReader]
-    allowed_inbound: [durable_steer_sent_once, durable_child_reading, durable_session_transcript_tool]
+    public_interface: [readSessionFile, copyForReader, readSessionFrom, SessionMark]
+    allowed_inbound: [durable_own_session_entries, durable_steer_sent_once, durable_child_reading, durable_session_transcript_tool]
     allowed_outbound: [host_ports]
     rule: "The one read of a session file, which a team lead can write. A link, a pipe, an empty file, or a missing file throws. Gives the text, or a copy in a folder that no sandbox binds."
   - id: durable_team_lead_data_quote
@@ -405,11 +405,17 @@ modules:
     allowed_inbound: [durable_conversation_route, durable_replay_checks, durable_scenario_checks, durable_scenario_replay, durable_scenario_run]
     allowed_outbound: [durable_attention_item, durable_authorization_record, durable_oversight_host, durable_waiting_work_report, durable_web_page_state]
     rule: "Reads the Durable conversations of the store (node:sqlite, read-only) as numbered entries, with the steers and attention items that belong to them."
+  - id: durable_own_session_entries
+    path: priority-dev/hosts/durable/conversation_view/own_session_entries.ts
+    public_interface: [OwnSession, createOwnSessionReader]
+    allowed_inbound: [durable_conversation_route]
+    allowed_outbound: [durable_session_read, host_ports]
+    rule: "The own session of a team lead as entries, by the safe read. Keeps the newest 500 of each session file and reads only what is new. Only the coding harness adapter parses the file."
   - id: durable_conversation_route
     path: priority-dev/hosts/durable/conversation_view/conversation_route.ts
     public_interface: [Redact, ConversationViewOptions, conversationView]
     allowed_inbound: [durable_web_gateway, durable_board_view]
-    allowed_outbound: [durable_conversation_entries, durable_oversight_host]
+    allowed_outbound: [durable_conversation_entries, durable_oversight_host, durable_own_session_entries]
     rule: "The GET routes /api/conversations and /api/conversation/<id> of the web page. Calls the redactor on every text that it returns."
   - id: durable_decider_answer
     path: priority-dev/hosts/durable/decider_call/decider_answer.ts
