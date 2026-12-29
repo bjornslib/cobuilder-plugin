@@ -8,6 +8,12 @@ import type { TeamLeadRoute, TranscriptRef } from "./team_lead_route.ts";
 export const DIGEST_STEP_CHARS = 40_000;
 const LOOK_MS = 60_000;
 const WC_TIMEOUT_MS = 60_000;
+/**
+ * One part that fails takes about 6 minutes: three model calls of at most 120 seconds, and the pauses. An hour holds ten such parts, and a backlog of
+ * millions of characters at the usual speed. The run saves its state after each part, so the next run goes on from where a run that was cut ended.
+ * The reading of a stop waits for the run, so a hung run must end.
+ */
+const ADVANCE_TIMEOUT_MS = 60 * 60_000;
 
 type DigestDeps = { length(file: string): Promise<number>; advance(file: string): Promise<void> };
 /** `read`: the length of the file at the start of the last run. `stopped`: a stop came while a run works. */
@@ -83,7 +89,7 @@ export function hostDigests({ ports, route, jobsRoot, every = interval, refs, re
 		if (runner === undefined) {
 			runner = digestRunner({
 				length: async (file) => Number.parseInt(await succeed(["wc", "-m", file], WC_TIMEOUT_MS), 10),
-				advance: async (file) => void (await succeed(["priority", "advance", file, "--log-dir", logDir])),
+				advance: async (file) => void (await succeed(["priority", "advance", file, "--log-dir", logDir], ADVANCE_TIMEOUT_MS)),
 			});
 			runners.set(childId, runner);
 		}
@@ -100,5 +106,6 @@ export function hostDigests({ ports, route, jobsRoot, every = interval, refs, re
 			: every(LOOK_MS, async () => {
 					await Promise.all([...refs.keys()].filter((childId) => route.turnRunning?.(childId) === true).map((childId) => look(childId, "grown")));
 				});
-	return { folder, stopped: (childId: string) => void look(childId, "stopped"), close };
+	// `stopped` settles when the run that holds the text of the stop has ended, also when it failed. It never rejects.
+	return { folder, stopped: (childId: string) => look(childId, "stopped"), close };
 }
