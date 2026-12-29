@@ -113,6 +113,8 @@ export type SecretHostOptions = {
 	launch?: LaunchOptions;
 	/** The text of the `.env` file at `launch.envFile` on the fake machine. Default: no such file. */
 	envText?: string;
+	/** The config file of the host (slice 34, ADR-0066). Default: none. */
+	configFile?: string;
 };
 
 export type OpenedSecretHost = {
@@ -207,6 +209,7 @@ export async function openSecretHost(o: SecretHostOptions): Promise<OpenedSecret
 		notifier,
 		secrets: { vaultDir: VAULT_DIR, redactor: o.redactor, ...(o.launch === undefined ? {} : { launch: o.launch }) },
 		...(gate === undefined ? {} : { gate }),
+		...(o.configFile === undefined ? {} : { configFile: o.configFile }),
 	} as Parameters<typeof startOversightHost>[0]);
 	const startCalls = machine.calls.length;
 	const web: WebGateway = await (await loadServeWebPage())({ host, storeFile: o.storeFile, token: WEB_TOKEN, port: 0 });

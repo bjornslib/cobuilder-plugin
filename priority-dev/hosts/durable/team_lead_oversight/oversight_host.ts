@@ -32,7 +32,9 @@ import { teamLeadRestarter } from "../team_lead_registry/restart_team_lead_tool.
 import { adoptTeamLeads, saveTeamLeadRecord } from "../team_lead_registry/team_lead_records.ts";
 import { DEFAULT_MODELS } from "../model_settings/host_models.ts";
 import { redactModels, type Redactor } from "../secret_sharing/secret_redaction.ts";
-import { engineerGrant, missingGrant, refusalOf } from "../secret_sharing/engineer_grant.ts";
+import { repoStart } from "../goal_delivery/repo_start.ts";
+import { engineerGrant } from "../secret_sharing/engineer_grant.ts";
+import { readConfig } from "../host_config/config_file.ts";
 import { learnSecrets, learnWholeVault, secretNames } from "../secret_sharing/secret_vault.ts";
 import type { LaunchOptions } from "../secret_sharing/team_lead_launch.ts";
 import { askEngineer } from "../waiting_lead/held_steer.ts";
@@ -81,6 +83,8 @@ export type OversightHostOptions = {
 	 * It also learns the value of each secret that a started team lead names. With `launch`, the inspector starts through the narrowed launch. Omitted: no redaction.
 	 */
 	secrets?: { vaultDir: string; redactor: Redactor; launch?: LaunchOptions };
+	/** The config file of the host (ADR-0060). The host reads it at each start of a team lead. Omitted: no config. */
+	configFile?: string;
 	now?(): number;
 	/** The timers of the orchestrator's wake for board posts. */
 	wake?: WakeOptions;
@@ -140,7 +144,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		memory.started.set(childId, { childId, task, startedAt });
 		memory.names.set(childId, name);
 	};
-	const startNamed = async (task: string, inputNames: string[] = [], requested?: string) => {
+	const startNamed = async (task: string, inputNames: string[] = [], { name: requested, note }: { name?: string; note?: string } = {}) => {
 		checkLeadName(requested);
 		const names = [...new Set([...secretNames(task), ...inputNames])];
 		if (options.secrets !== undefined) await learnSecrets(ports, options.secrets, names);
@@ -152,7 +156,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 			await saveTeamLeadRecord(currentHarness(), record);
 			saved = true;
 		};
-		const started = await route.start(task, { ...(options.secrets === undefined ? {} : { secrets: names }), onStarted: save });
+		const started = await route.start(task, { ...(options.secrets === undefined ? {} : { secrets: names }), ...(note === undefined ? {} : { note }), onStarted: save });
 		// A route that does not call `onStarted` gets its record saved here.
 		if (!saved) await save(started);
 		const { childId, sessionFile } = started;
@@ -183,11 +187,13 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		...(options.policy === undefined ? {} : { policy: options.policy }),
 		// The model may leave `secret:NAME` out of its task, so the start adds the names of the message that started the turn. A secret or a repo that
 		// this message does not name starts nothing: a board post or a stop could have put it there.
-		start: async (task, turn, name) => {
-			const grant = await engineerGrant(currentHarness(), turn.conversationId, turn.context);
-			const missing = missingGrant(task, grant);
-			if (missing !== null) throw new Error(refusalOf(missing, grant));
-			return startNamed(task, options.secrets === undefined ? [] : grant.secrets, name);
+		start: async (task, turn, { name, repo } = {}) => {
+			const { config, error } = options.configFile === undefined ? { config: undefined, error: undefined } : readConfig(options.configFile);
+			const repoAccess = config?.repoAccess ?? new Map<string, string[]>();
+			const grant = await engineerGrant(currentHarness(), turn.conversationId, turn.context, repoAccess);
+			const plan = repoStart({ task, repo, grant, repoAccess, configError: error, vault: options.secrets !== undefined });
+			const lead = await startNamed(plan.task, plan.secrets, { name, note: plan.note });
+			return { ...lead, ...(plan.access === undefined ? {} : { access: plan.access }) };
 		},
 		memory,
 		ports,

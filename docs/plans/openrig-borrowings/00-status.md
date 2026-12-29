@@ -35,6 +35,7 @@ Memory (before Gate 3, or Gate 2): absent
 - [ ] Slice 9 — The inspector reads only the job folder   score: —   note: —
 - [ ] Slice 10 — A session file that is a link reads nothing   score: —   note: —
 - [ ] Slice 11 — An old record starts with no secret   score: —   note: —
+- [ ] Slice 35 — A restarted team lead cannot read the model keys   score: —   note: —
 - [ ] Slice 12 — A restarted team lead keeps its model   score: —   note: —
 - [ ] Slice 13 — A steer wakes a stopped team lead   score: —   note: —
 - [ ] Slice 14 — After a restart, missed work and lost steers are found   score: —   note: —
