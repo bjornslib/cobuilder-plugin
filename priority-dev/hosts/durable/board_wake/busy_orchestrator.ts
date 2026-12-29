@@ -11,7 +11,7 @@ export const HOLD = "HOLD";
 
 /** `requests` holds the newest message of each request to the orchestrator model. */
 export function holdingModel() {
-	const faux = fauxProvider({ provider: "faux", models: [{ id: "scripted" }] });
+	const faux = fauxProvider({ provider: "faux", models: [{ id: "scripted", contextWindow: 10_000_000 }] });
 	const models = createModels();
 	models.setProvider(faux.provider);
 	const gate = Promise.withResolvers<void>();
