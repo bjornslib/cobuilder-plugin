@@ -7,6 +7,7 @@ import { waitUntil } from "../test_support/transcript_reader.ts";
 import type { CodingHarnessAdapter } from "./coding_harness.ts";
 import { piHarness } from "./pi/pi_harness.ts";
 import type { BoardArgs } from "../team_lead_board/team_lead_board_contract.ts";
+import { sessionReadOf } from "../test_support/session_read_argv.ts";
 
 const SESSION_DIR = "/tmp/priority-dev/sessions";
 const CWD = "/work/box";
@@ -65,7 +66,7 @@ beforeEach(() => {
 function makeRoute(c: HarnessCase, model?: string) {
 	const sessionText = c.sessionText(ENTRIES);
 	const machine = fakeTeamLeadMachine(CWD, {}, fakeOpenProcess, false, {
-		run: async (argv) => (argv[0] === "cat" ? { exitCode: 0, stdout: sessionText, stderr: "" } : undefined),
+		run: async (argv) => (sessionReadOf(argv) !== undefined ? { exitCode: 0, stdout: sessionText, stderr: "" } : undefined),
 	});
 	return createRpcTeamLeadRoute({ codingHarness: c.adapter, model, machine, sessionDir: SESSION_DIR, onError: () => {} });
 }

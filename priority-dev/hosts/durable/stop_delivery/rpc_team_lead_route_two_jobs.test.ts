@@ -6,6 +6,7 @@ import { fakeOpenProcess } from "../../../probes/remote_coding/test_support/fake
 import { fakeTeamLeadMachine } from "../test_support/fake_team_lead_machine.ts";
 import { localGit, makeRemote, setup } from "../test_support/local_git_remote.ts";
 import { loadCreateRpcTeamLeadRoute } from "../test_support/stop_delivery_modules.ts";
+import { sessionReadOf } from "../test_support/session_read_argv.ts";
 
 // Slice 29, Two team leads, one repo: two `start` calls of the route on one repo, at the same moment. The git commands of the route run for real
 // on a local bare remote. The machine's port runs the git arguments of each sandboxed argv, which follow the last secret name (repo_git.ts), with the URL
@@ -41,7 +42,7 @@ function machineOn() {
 	const git = localGit(upstream);
 	return fakeTeamLeadMachine(dir, {}, fakeOpenProcess, false, {
 		run: async (argv) => {
-			if (argv[0] === "cat") return undefined;
+			if (sessionReadOf(argv) !== undefined) return undefined;
 			if (argv[0] === "test") {
 				const present = await stat(argv.at(-1) ?? "").then(() => true, () => false);
 				return { exitCode: present ? 0 : 1, stdout: "", stderr: "" };
