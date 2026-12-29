@@ -7,6 +7,8 @@ import { createBoard } from "@howaboua/pi-durable-board";
 import type { ProcessPort } from "../../../core/host_ports.ts";
 import { type AttentionItem } from "../attention_notification/attention_item.ts";
 import type { Notifier } from "../attention_notification/attention_notifier.ts";
+import { startEscalationWatch } from "../attention_notification/escalation_watch.ts";
+import { askedIn } from "../attention_notification/open_ask.ts";
 import type { BoardSteer } from "../board_wake/lead_steers/send_lead_steer.ts";
 import { boardWake, type WakeOptions } from "../board_wake/board_wake.ts";
 import type { CodingHarnessAdapter } from "../coding_harness/coding_harness.ts";
@@ -34,10 +36,12 @@ import { teamLeadRestarter } from "../team_lead_registry/restart_team_lead_tool.
 import { adoptTeamLeads, grantResetText, saveTeamLeadRecord } from "../team_lead_registry/team_lead_records.ts";
 import { DEFAULT_MODELS } from "../model_settings/host_models.ts";
 import { redactModels, type Redactor } from "../secret_sharing/secret_redaction.ts";
-import { repoStart } from "../goal_delivery/repo_start.ts";
-import { engineerGrant } from "../secret_sharing/engineer_grant.ts";
+import { holdStart, settleHeldStarts, telegramInputOf } from "../goal_delivery/held_start.ts";
+import { type RepoStart, repoStart } from "../goal_delivery/repo_start.ts";
+import type { StartedByTool, StartTurn } from "../goal_delivery/start_team_lead_tool.ts";
+import { type EngineerGrant, engineerGrant } from "../secret_sharing/engineer_grant.ts";
 import { readConfig } from "../host_config/config_file.ts";
-import { learnSecrets, learnWholeVault, secretNames } from "../secret_sharing/secret_vault.ts";
+import { checkVaultHolds, learnSecrets, learnWholeVault, secretNames } from "../secret_sharing/secret_vault.ts";
 import type { LaunchOptions } from "../secret_sharing/team_lead_launch.ts";
 import { askEngineer } from "../waiting_lead/held_steer.ts";
 import { type ReadState, waitingState } from "../waiting_lead/waiting_state.ts";
@@ -112,6 +116,8 @@ export type OversightHost = {
 	 * It starts with the secrets that `secret:NAME` names in the task, and in `inputNames`.
 	 */
 	startTeamLead(task: string, inputNames?: string[]): Promise<{ childId: string; sessionFile: string }>;
+	/** Start a team lead with exactly these secret names besides those of the task: the start that the engineer allowed. */
+	startAllowed(task: string, secrets: string[], asked: { name?: string; note?: string }): Promise<{ childId: string }>;
 	/** The name of a team lead on the board. */
 	leadName(childId: string): string | undefined;
 	/** The team leads that this host started, in start order. */
@@ -120,6 +126,8 @@ export type OversightHost = {
 	steering: Pick<SteerDeps, "state" | "route" | "ports" | "now" | "session" | "transcriptRef" | "post" | "start">;
 	/** Start a team lead again when its process does not run. It shares one restart with `restart_team_lead`. */
 	restartIfStopped(childId: string): Promise<"running" | "started">;
+	/** The number of each question item that the orchestrator answers from entry `from` to entry `to` asked. */
+	askedIn(from: number, to: number): Promise<number[]>;
 	/** Stop the timer of the rolling digest. */
 	stopDigests(): void;
 	/** The task that posts a held board post that the engineer allowed. */
@@ -171,8 +179,24 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		if (!saved) await save(started);
 		const { childId, sessionFile } = started;
 		await threads.open(childId);
+		return { sessionFile, ...(await leadOf(childId)) };
+	};
+	const leadOf = async (childId: string) => {
 		const address = [...(await leadAddresses(currentHarness()))].find(([, id]) => id === childId)![0];
-		return { childId, sessionFile, name: memory.names.get(childId)!, address };
+		return { childId, name: memory.names.get(childId)!, address };
+	};
+	// A start that lacks a grant waits for a press. It throws with what the result says, and gives the team lead when a press started it already.
+	const hold = async (plan: RepoStart & Required<Pick<RepoStart, "lacks">>, grant: EngineerGrant, turn: StartTurn, name = ""): Promise<StartedByTool> => {
+		checkLeadName(name || undefined);
+		// The vault must hold each name before the engineer is asked.
+		if (options.secrets !== undefined) await checkVaultHolds(ports, options.secrets.vaultDir, plan.secrets);
+		const start = { task: plan.task, name, secrets: plan.secrets, repo: plan.lacks.repo, ...(plan.note === undefined ? {} : { note: plan.note }), callKey: turn.key };
+		const from = await telegramInputOf(currentHarness(), turn.conversationId, turn.context);
+		const { held, opened } = await holdStart(currentHarness(), { start, named: grant.named, from, now });
+		if (opened !== null) await notifier.send(opened);
+		if (held.childId !== undefined) return leadOf(held.childId);
+		const waits = held.state === "denied" ? `The engineer denied attention item #${held.number}, so do not try it again.` : `The start waits for a press of the engineer on attention item #${held.number}. Do not call start_team_lead again for it.`;
+		throw new Error(`${plan.lacks.why} ${waits}`);
 	};
 	const startTeamLead = async (task: string, inputNames?: string[]) => {
 		const { childId, sessionFile } = await startNamed(task, inputNames);
@@ -204,9 +228,11 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 			const repoAccess = read?.config.repoAccess ?? new Map<string, string[]>();
 			const grant = await engineerGrant(currentHarness(), turn.conversationId, turn.context, repoAccess);
 			const plan = repoStart({ task, repo, grant, repoAccess, configError: read?.error, vault: options.secrets !== undefined });
+			if (plan.lacks !== undefined) return hold({ ...plan, lacks: plan.lacks }, grant, turn, name);
 			const lead = await startNamed(plan.task, plan.secrets, { name, note: plan.note, read });
 			return { ...lead, ...(plan.access === undefined ? {} : { access: plan.access }) };
 		},
+		lead: leadOf,
 		memory,
 		ports,
 		restart: restartIfStopped,
@@ -247,7 +273,10 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	await endInterruptedCalls(harness);
 	// Before scheduling starts: a turn that runs again must know each stored team lead.
 	await adoptTeamLeads(harness, route, remember, (reset) => admitHostInput(currentHarness(), String(root.id), grantResetText(reset), `grant-reset:${reset.childId}`));
+	const escalations = await startEscalationWatch({ harness, conversation: root, state: memory.state, now, notifier });
 	harness.resume();
+	// Before a press can come: a start that this settles must not be one of this run.
+	await settleHeldStarts({ harness, storage, orchestratorId: String(root.id) });
 	await reportInterruptedCalls(harness, String(root.id), redact);
 	await wake.start(harness, String(root.id));
 	route.onBoard?.(leadBoard);
@@ -263,6 +292,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		storage,
 		orchestratorId,
 		startTeamLead,
+		startAllowed: startNamed,
 		leadName: (childId: string) => memory.names.get(childId),
 		teamLeads: () =>
 			[...memory.started.values()].map((lead): StartedTeamLead => ({
@@ -276,6 +306,10 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		stopDigests: digests.close,
 		boardPress,
 		redact,
+		askedIn: async (from: number, to: number) => {
+			await escalations.scan();
+			return askedIn(opened, from, to);
+		},
 	};
 	// Not awaited: a press task may still run, and the host must not wait for it. A close of the host ends the wait.
 	void settleEarlierPresses(host).catch((error: unknown) => console.error("A press of an earlier host run was not settled:", error));

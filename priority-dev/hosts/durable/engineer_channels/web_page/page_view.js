@@ -19,6 +19,8 @@ const TOKEN_KEY = "priority.pageToken";
 const VISIT_KEY = "priority.lastVisit.";
 const VIEWS = { work: "page-main", conversations: "conv-view", board: "board-view", settings: "settings-view" };
 const STATUS_CLASS = { "needs you": "needs", working: "work", done: "done", "lost link": "lost" };
+/** An Allow on a grant item answers only when the team lead started, with its clone. */
+const PRESS_TIMEOUT_MS = 5 * 60_000;
 /** How often the page redraws the host pill and the reconnect count. */
 const LINK_CHECK_MS = 1_000;
 /** --hold-leave: a tab that stays hidden this long counts as leaving the view (P2). */
@@ -52,7 +54,7 @@ function showGate(text, askToken) {
 const canSend = () => linkStatus({ ...link, now: Date.now() }) === "on";
 
 async function api(path, init = {}, timeout = SEND_TIMEOUT_MS) {
-	const res = await fetch(path, { ...init, headers: { ...init.headers, authorization: `Bearer ${sessionStorage.getItem(TOKEN_KEY)}` }, signal: AbortSignal.timeout(timeout) });
+	const res = await fetch(path, { signal: AbortSignal.timeout(timeout), ...init, headers: { ...init.headers, authorization: `Bearer ${sessionStorage.getItem(TOKEN_KEY)}` } });
 	if (res.status === 401) {
 		link.refused = true;
 		sessionStorage.removeItem(TOKEN_KEY);
@@ -73,7 +75,7 @@ async function post(body) {
 /** Press Allow or Deny on an attention item. Resolves with the outcome of the host, or null when the host did not take the press. `onReason` gets the reason of a press that the host refuses for good. */
 async function press(actionHash, decision, onReason) {
 	try {
-		const res = await api("/api/item", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ actionHash, decision }) });
+		const res = await api("/api/item", { signal: AbortSignal.timeout(PRESS_TIMEOUT_MS), method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ actionHash, decision }) });
 		if (!res.ok) return null;
 		const { outcome, reason } = await res.json();
 		if (reason !== undefined) onReason(reason);
@@ -223,8 +225,7 @@ function render() {
 	const list = document.getElementById("lead-list");
 	list.replaceChildren(...(leads.length === 0 ? [element("p", "meta", "No team leads yet. Give the orchestrator a goal.")] : leads.map(leadRow)));
 	const lead = leads.find((candidate) => candidate.id === selected);
-	const items = state.attention.filter((item) => item.childId === selected || item.childId === undefined);
-	digest.render({ lead, items, visitedAt: view.visitedAt, openedAt: view.openedAt });
+	digest.render({ lead, items: state.attention, visitedAt: view.visitedAt, openedAt: view.openedAt });
 	document.getElementById("chat-title").textContent = lead === undefined ? "Conversation" : `Conversation — ${lead.id}`;
 	document.getElementById("activity-lead").textContent = lead?.id ?? "";
 	chat.render(state);

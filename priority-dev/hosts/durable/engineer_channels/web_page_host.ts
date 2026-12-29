@@ -161,7 +161,7 @@ function awakeLimitsOf(afterWork: string | undefined, whileWaiting: string | und
 }
 
 /** Start the long polling of the Telegram bot in front of `host`. Without TELEGRAM_BOT_TOKEN, Telegram is off. */
-async function startTelegram(host: Pick<OversightHost, "harness" | "orchestratorId" | "redact">, allow: Set<number>, setting: TelegramSetting): Promise<TelegramGateway | undefined> {
+async function startTelegram(host: OversightHost, allow: Set<number>, setting: TelegramSetting): Promise<TelegramGateway | undefined> {
 	const token = process.env.TELEGRAM_BOT_TOKEN;
 	if (!token) {
 		console.log("Telegram is off: TELEGRAM_BOT_TOKEN is not set.");
@@ -249,7 +249,7 @@ async function main(): Promise<void> {
 		decider: { fetch, env: process.env },
 		notifier: {
 			send: async (item) => {
-				console.log(`attention item: ${item.verdict} ${item.level} for ${item.childId ?? "a board post"}`);
+				console.log(`attention item: ${item.verdict} ${item.level} for ${item.childId ?? (item.kind === "question" ? "the orchestrator" : "a board post")}`);
 				await telegram?.notifier.send(item);
 			},
 		},

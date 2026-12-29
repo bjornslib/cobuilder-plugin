@@ -20,12 +20,15 @@ const REPO_WORD = /(?<![A-Za-z0-9])(_?)repo:([A-Za-z0-9][A-Za-z0-9_.-]*\/[A-Za-z
 export const reposIn = (text: string): RepoRef[] =>
 	[...text.matchAll(REPO_WORD)].flatMap(([, italic, path]) => repoOf(`repo:${italic ? path!.replace(/_+$/, "") : path}`) ?? []);
 
+/** The head of an answer on an attention item. The page quotes model text there, so he typed no name in it. Greedy: it can only cut more. */
+const ANSWER_HEAD = /^About attention item #\d+ \([\s\S]*"\): /;
+
 /** The words that the engineer typed in an entry, or "" for an entry that is not his. */
 function typedText(entry: EntryRecord): string {
 	if (!isEngineerEntry(entry)) return "";
 	const content = entry.model?.[0]?.content ?? "";
 	const text = typeof content === "string" ? content : content.map((block) => (block.type === "text" ? block.text : "")).join("");
-	return ENGINEER_INPUT.exec(text)?.[2] ?? "";
+	return (ENGINEER_INPUT.exec(text)?.[2] ?? "").replace(ANSWER_HEAD, "");
 }
 
 /** The entries of the inputs that started the running turn, when each one is an input of the engineer. Else none. */
