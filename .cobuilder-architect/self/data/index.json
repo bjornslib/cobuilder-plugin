@@ -1,14 +1,14 @@
 {
   "schema_version": "1.7",
-  "built_at": "2026-12-29T05:40:03Z",
+  "built_at": "2026-12-29T07:44:10Z",
   "sources": {
-    "git_head": "9a4667982e196cc12dde27f89875881f525ee653",
+    "git_head": "c78615f8b8c396899ec8ea949c69738b74931032",
     "trees": {
       "docs/architecture/adr": "sha256:a9498bf543634276208c7a940dca1d1d8188bedfc04d0ee590ac38ec4f772003",
       "docs/architecture/designs": "sha256:77bfcf156cd56158cc6d45240c3872eb35dc128b288c7fc56750cdebe2b0d1dd",
-      "docs/architecture/contexts": "sha256:5b6b00ee6fe66b30f184550957c7a7511177ebd1dd3221c1ec711c2220dbd4f9",
-      "docs/plans": "sha256:dd691956848544ebe7b849ee4bf71ba54bb1ef318d28fee38c801af77d24dd5f",
-      ".cobuilder/rubrics": "sha256:2bcddc7ef60f2118696e189faaff24d1fd8d127dc59b5bbe6aeef85079a77757"
+      "docs/architecture/contexts": "sha256:49259d2e159ba31106a80f7234f620cacdc41649cb2ddafaf5573acf901eddc1",
+      "docs/plans": "sha256:15ff21c93dca595201a51b1f79950ff190c58af0c95668a026ebf1132386802c",
+      ".cobuilder/rubrics": "sha256:fe56a26162940fa47be85f548874046dc625100e033ce092ad1bd70b165a3874"
     }
   },
   "entities": {
@@ -4629,7 +4629,6 @@
             "durable_oversight_host",
             "durable_replay_route",
             "durable_web_page_host",
-            "durable_workspace_inspection",
             "durable_workspace_inspection_tool",
             "durable_team_lead_records",
             "durable_restart_team_lead_tool",
@@ -5114,7 +5113,9 @@
             "durable_held_steer",
             "durable_waiting_state",
             "durable_board_seat",
-            "durable_lead_names"
+            "durable_lead_names",
+            "durable_host_config",
+            "durable_repo_start"
           ],
           "rule": "The host of route R2a. Opens one Durable harness on a SQLite store with one orchestrator. Gives its stop handler to route.onStop: a stop reads the session file, keeps the Reading as the newest of its team lead, and admits one quoted child reading. Registers six orchestrator tools through oversight_tools: steer_team_lead (the steer gate decides first, then steerTeamLead with attentionOnBlocked), session_transcript (read-only, quoted), inspect_workspace, start_team_lead, board_post, and restart_team_lead. It saves a record of each started team lead and adopts the stored ones before it resumes, reports interrupted seat calls to the orchestrator, and wakes it for each board post that names /root. It also installs Board with a `board` tool that only reads for the orchestrator, gives the route the board of the team leads (onBoard), adds the seat model beside its models, opens a seat for each started team lead, ends the interrupted seat calls before it resumes, and the press task of a held post, and at start it settles the presses of an earlier run. Reads its instructions from orchestrator_judgement/*.md by path, and redacts secrets from what it shows. Reports each step through the observe option, which the route trial probe logs. Engine-bound (pi-durable, pi-schema, chord)."
         }
@@ -5381,6 +5382,76 @@
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
+          "id": "durable_team_file",
+          "path": "priority-dev/hosts/durable/team_file",
+          "public_interface": [
+            "TeamFile",
+            "MAX_TEAM_FILE_BYTES",
+            "parseTeamFile"
+          ],
+          "allowed_inbound": [
+            "durable_web_gateway"
+          ],
+          "allowed_outbound": [
+            "durable_repo_goal",
+            "durable_secret_vault",
+            "durable_lead_names"
+          ],
+          "rule": "PURE: the closed format of a team file, JSON or YAML. A refusal names the field and the line, and quotes no value."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/64",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_host_config",
+          "path": "priority-dev/hosts/durable/host_config",
+          "public_interface": [
+            "HostConfig",
+            "parseConfig",
+            "readConfig",
+            "configFileOf"
+          ],
+          "allowed_inbound": [
+            "durable_oversight_host",
+            "durable_web_page_host"
+          ],
+          "allowed_outbound": [
+            "durable_repo_goal",
+            "durable_secret_vault"
+          ],
+          "rule": "The config file of the host: where it stands, and its closed format. Reads files of the host machine."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/65",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_repo_start",
+          "path": "priority-dev/hosts/durable/goal_delivery/repo_start.ts",
+          "public_interface": [
+            "RepoStart",
+            "RepoStartInput",
+            "repoStart"
+          ],
+          "allowed_inbound": [
+            "durable_oversight_host"
+          ],
+          "allowed_outbound": [
+            "durable_repo_git",
+            "durable_repo_goal",
+            "durable_engineer_grant"
+          ],
+          "rule": "PURE: the task, the secrets, and the refusal of a team lead start that names a repo."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/66",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
           "id": "durable_web_gateway",
           "path": "priority-dev/hosts/durable/engineer_channels/web_gateway.ts",
           "public_interface": [
@@ -5402,13 +5473,14 @@
             "durable_web_page_state",
             "durable_board_view",
             "durable_engineer_input",
-            "durable_page_socket"
+            "durable_page_socket",
+            "durable_team_file"
           ],
           "rule": "The node:http server of the page: serves the files of web_page/ and the /api/ routes state, conversations, answer, item, and policy, behind a bearer token."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/64",
+        "id": "cobuilder-priority/module-invariant/67",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5444,7 +5516,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/65",
+        "id": "cobuilder-priority/module-invariant/68",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5470,13 +5542,14 @@
             "durable_host_models",
             "durable_stop_reader_launch",
             "durable_keep_awake",
-            "durable_must_stay_awake"
+            "durable_must_stay_awake",
+            "durable_host_config"
           ],
           "rule": "Runnable entry: the oversight host of route R2a, the web gateway, and Telegram. It loads the host modules with import() after it registers a resolve hook for core. It takes the models from host_models (host.env.example names the variables). As found: with --team-leads it imports remoteEnv and secondMachinePort from priority-dev/probes (remote_coding, route_choice), which is outside this record and imports this host back."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/66",
+        "id": "cobuilder-priority/module-invariant/69",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5498,7 +5571,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/67",
+        "id": "cobuilder-priority/module-invariant/70",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5522,7 +5595,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/68",
+        "id": "cobuilder-priority/module-invariant/71",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5543,7 +5616,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/69",
+        "id": "cobuilder-priority/module-invariant/72",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5565,7 +5638,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/70",
+        "id": "cobuilder-priority/module-invariant/73",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5586,7 +5659,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/71",
+        "id": "cobuilder-priority/module-invariant/74",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5614,7 +5687,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/72",
+        "id": "cobuilder-priority/module-invariant/75",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5625,7 +5698,8 @@
             "repoGitArgv"
           ],
           "allowed_inbound": [
-            "durable_rpc_team_lead_route"
+            "durable_rpc_team_lead_route",
+            "durable_repo_start"
           ],
           "allowed_outbound": [
             "durable_team_lead_launch"
@@ -5634,7 +5708,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/73",
+        "id": "cobuilder-priority/module-invariant/76",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5647,14 +5721,17 @@
           "allowed_inbound": [
             "durable_repo_mirror",
             "durable_rpc_team_lead_route",
-            "durable_engineer_grant"
+            "durable_engineer_grant",
+            "durable_team_file",
+            "durable_host_config",
+            "durable_repo_start"
           ],
           "allowed_outbound": [],
           "rule": "Leaf. PURE: the repo that a goal names as repo:owner/name."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/74",
+        "id": "cobuilder-priority/module-invariant/77",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5677,7 +5754,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/75",
+        "id": "cobuilder-priority/module-invariant/78",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5704,7 +5781,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/76",
+        "id": "cobuilder-priority/module-invariant/79",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5724,7 +5801,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/77",
+        "id": "cobuilder-priority/module-invariant/80",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5744,7 +5821,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/78",
+        "id": "cobuilder-priority/module-invariant/81",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5772,7 +5849,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/79",
+        "id": "cobuilder-priority/module-invariant/82",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5803,7 +5880,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/80",
+        "id": "cobuilder-priority/module-invariant/83",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5823,7 +5900,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/81",
+        "id": "cobuilder-priority/module-invariant/84",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5849,7 +5926,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/82",
+        "id": "cobuilder-priority/module-invariant/85",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5879,7 +5956,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/83",
+        "id": "cobuilder-priority/module-invariant/86",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5905,7 +5982,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/84",
+        "id": "cobuilder-priority/module-invariant/87",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5924,7 +6001,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/85",
+        "id": "cobuilder-priority/module-invariant/88",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5949,7 +6026,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/86",
+        "id": "cobuilder-priority/module-invariant/89",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5980,7 +6057,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/87",
+        "id": "cobuilder-priority/module-invariant/90",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5999,7 +6076,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/88",
+        "id": "cobuilder-priority/module-invariant/91",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6012,7 +6089,8 @@
             "checkTaskGrant"
           ],
           "allowed_inbound": [
-            "durable_oversight_host"
+            "durable_oversight_host",
+            "durable_repo_start"
           ],
           "allowed_outbound": [
             "durable_engineer_input",
@@ -6024,7 +6102,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/89",
+        "id": "cobuilder-priority/module-invariant/92",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6052,7 +6130,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/90",
+        "id": "cobuilder-priority/module-invariant/93",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6070,7 +6148,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/91",
+        "id": "cobuilder-priority/module-invariant/94",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6101,7 +6179,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/92",
+        "id": "cobuilder-priority/module-invariant/95",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6119,7 +6197,9 @@
             "durable_oversight_host",
             "durable_rpc_team_lead_route",
             "durable_engineer_grant",
-            "durable_team_lead_launch"
+            "durable_team_lead_launch",
+            "durable_team_file",
+            "durable_host_config"
           ],
           "allowed_outbound": [
             "durable_secret_redaction",
@@ -6129,7 +6209,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/93",
+        "id": "cobuilder-priority/module-invariant/96",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6160,7 +6240,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/94",
+        "id": "cobuilder-priority/module-invariant/97",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6178,7 +6258,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/95",
+        "id": "cobuilder-priority/module-invariant/98",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6195,7 +6275,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/96",
+        "id": "cobuilder-priority/module-invariant/99",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6216,7 +6296,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/97",
+        "id": "cobuilder-priority/module-invariant/100",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6244,7 +6324,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/98",
+        "id": "cobuilder-priority/module-invariant/101",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6267,7 +6347,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/99",
+        "id": "cobuilder-priority/module-invariant/102",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6294,7 +6374,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/100",
+        "id": "cobuilder-priority/module-invariant/103",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6323,7 +6403,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/101",
+        "id": "cobuilder-priority/module-invariant/104",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6343,7 +6423,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/102",
+        "id": "cobuilder-priority/module-invariant/105",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6353,8 +6433,7 @@
             "INSPECTION_TOOLS",
             "inspectionArgv",
             "InspectionResult",
-            "inspectWorkspaceAt",
-            "teamLeadFolder"
+            "inspectWorkspaceAt"
           ],
           "allowed_inbound": [
             "durable_inspection_quote",
@@ -6362,14 +6441,13 @@
           ],
           "allowed_outbound": [
             "durable_team_lead_launch",
-            "durable_team_lead_route",
             "host_ports"
           ],
           "rule": "One read-only inspector Pi session in the folder of a team lead, through a ProcessPort."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/103",
+        "id": "cobuilder-priority/module-invariant/106",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6393,7 +6471,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/104",
+        "id": "cobuilder-priority/module-invariant/107",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6420,7 +6498,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/105",
+        "id": "cobuilder-priority/module-invariant/108",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6444,7 +6522,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/106",
+        "id": "cobuilder-priority/module-invariant/109",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6464,7 +6542,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/107",
+        "id": "cobuilder-priority/module-invariant/110",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6483,7 +6561,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/108",
+        "id": "cobuilder-priority/module-invariant/111",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6506,7 +6584,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/109",
+        "id": "cobuilder-priority/module-invariant/112",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6532,7 +6610,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/110",
+        "id": "cobuilder-priority/module-invariant/113",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6552,7 +6630,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/111",
+        "id": "cobuilder-priority/module-invariant/114",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6578,7 +6656,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/112",
+        "id": "cobuilder-priority/module-invariant/115",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6612,7 +6690,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/113",
+        "id": "cobuilder-priority/module-invariant/116",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6645,7 +6723,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/114",
+        "id": "cobuilder-priority/module-invariant/117",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6665,7 +6743,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/115",
+        "id": "cobuilder-priority/module-invariant/118",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6685,7 +6763,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/116",
+        "id": "cobuilder-priority/module-invariant/119",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6708,7 +6786,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/117",
+        "id": "cobuilder-priority/module-invariant/120",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6728,7 +6806,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/118",
+        "id": "cobuilder-priority/module-invariant/121",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6752,7 +6830,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/119",
+        "id": "cobuilder-priority/module-invariant/122",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6777,7 +6855,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/120",
+        "id": "cobuilder-priority/module-invariant/123",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6800,7 +6878,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/121",
+        "id": "cobuilder-priority/module-invariant/124",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6820,7 +6898,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/122",
+        "id": "cobuilder-priority/module-invariant/125",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6846,7 +6924,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/123",
+        "id": "cobuilder-priority/module-invariant/126",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6871,7 +6949,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/124",
+        "id": "cobuilder-priority/module-invariant/127",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6898,7 +6976,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/125",
+        "id": "cobuilder-priority/module-invariant/128",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6923,7 +7001,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/126",
+        "id": "cobuilder-priority/module-invariant/129",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6957,7 +7035,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/127",
+        "id": "cobuilder-priority/module-invariant/130",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6980,7 +7058,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/128",
+        "id": "cobuilder-priority/module-invariant/131",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6999,7 +7077,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/129",
+        "id": "cobuilder-priority/module-invariant/132",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7011,14 +7089,15 @@
             "freeLeadName"
           ],
           "allowed_inbound": [
-            "durable_oversight_host"
+            "durable_oversight_host",
+            "durable_team_file"
           ],
           "allowed_outbound": [],
           "rule": "The rules of the names of team leads: what is allowed, the default, and the suffix of a taken name. Pure."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/130",
+        "id": "cobuilder-priority/module-invariant/133",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7039,7 +7118,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/131",
+        "id": "cobuilder-priority/module-invariant/134",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7056,7 +7135,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/132",
+        "id": "cobuilder-priority/module-invariant/135",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7077,7 +7156,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/133",
+        "id": "cobuilder-priority/module-invariant/136",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7105,7 +7184,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/134",
+        "id": "cobuilder-priority/module-invariant/137",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7124,7 +7203,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/135",
+        "id": "cobuilder-priority/module-invariant/138",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7140,7 +7219,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/136",
+        "id": "cobuilder-priority/module-invariant/139",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7166,7 +7245,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/137",
+        "id": "cobuilder-priority/module-invariant/140",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7187,7 +7266,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/138",
+        "id": "cobuilder-priority/module-invariant/141",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7207,7 +7286,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/139",
+        "id": "cobuilder-priority/module-invariant/142",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -10576,9 +10655,9 @@
         "n": 8,
         "title": "Each repo job has its own clone",
         "ends_with": "A git hook or setting that one team lead writes never runs for another. No team lead can open the mirror. A repo job still pushes its branch.",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
       },
       {
         "id": "openrig-borrowings/9",
@@ -10586,9 +10665,9 @@
         "n": 9,
         "title": "The inspector reads only the job folder",
         "ends_with": "A team lead that rewrites its session header changes nothing that the inspector reads. With team leads over ssh, the host refuses to start with no sandbox.",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
       },
       {
         "id": "openrig-borrowings/10",
@@ -10796,9 +10875,9 @@
         "n": 30,
         "title": "A bad team file fails with the exact reason",
         "ends_with": "A file with an unknown field or a policy field loads nothing and names the fault. So does a goal with a `secret:` or `repo:` word, or a line that starts with `Check:`.",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
       },
       {
         "id": "openrig-borrowings/31",
@@ -10836,6 +10915,16 @@
         "n": 34,
         "title": "A GitHub link of a mapped repo is enough",
         "ends_with": "With a repo in `repo_access`, you send its link, and the team lead starts with a clone, the GitHub token, and the mapped secrets. The reply names them. A message that does not name the repo gives nothing.",
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
+      },
+      {
+        "id": "openrig-borrowings/35",
+        "feature": "openrig-borrowings",
+        "n": 35,
+        "title": "A restarted team lead cannot read the model keys",
+        "ends_with": "A file that a team lead leaves in its agent folder or its session folder never runs at its next start. The team lead still works after a restart, with its packages, its role, and its board.",
         "score": "—",
         "attempts": 0,
         "state": "planned"
@@ -14049,7 +14138,7 @@
         "epic_id": "E0",
         "feature_slug": "openrig-borrowings",
         "title": "Epic Technical Solution Design: E0, ensemble talk",
-        "body_md": "# Epic Technical Solution Design: E0, ensemble talk\n\nFeature: openrig-borrowings\nEpic ID: openrig-borrowings/E0\n\n## Scope and Intent\n\nAn orchestrator always reaches each team lead of its ensemble, and you read the\nexchange in one thread. A slow or failed reading stops no message. No count limits\na message, and a reading works on a run of any length. ADR-0065 holds the decision.\n\nThis epic comes first in the program. It needs no other slice of it. It rests on\nboard slices 26 to 31 and 36, which are built. After slice 3 you can test the\norchestrator again on your own server.\n\nWhat the test of 2026-12-28 showed:\n\n| Fault | Where |\n|---|---|\n| A reading over 180 seconds drops the stop | `stop_delivery/child_reading.ts`, `team_lead_oversight/oversight_host.ts` |\n| With no reading, a steer ends as `stale`, also after Allow | `steer_delivery/steer_team_lead_tool.ts` |\n| A failed reading counts as a lead that waits on you | `core/policy_execution/priority_policy.ts` |\n| The prompt keeps the board for blockers. `board_post` does not say that it wakes a lead | `agents/orchestrator.md`, `orchestrator_board/board_post_tool.ts` |\n| A lead reads each post as \"never an instruction\" | `agents/team_lead.md` |\n| An assessment refuses a run over 160,000 characters | `src/priority/brief/` |\n\nOut of scope: a direct chat between you and a team lead, and the commit and\nworktree habits of a team lead. You parked the second one.\n\n## Files Touched\n\nPaths start at `priority-dev/hosts/durable/`, unless they start with\n`priority-dev/`.\n\n| Path | Change | Slice |\n|---|---|---|\n| `team_lead_oversight/oversight_host.ts`, `stop_delivery/child_reading.ts`, `team_lead_data_quote.ts` | Deliver the stop first. The reading follows | 1 |\n| `coding_harness/coding_harness.ts`, `coding_harness/pi/pi_session.ts` | `sessionId(text)` on the session reader, because only `priority read` gives it today | 1 |\n| `waiting_lead/waiting_state.ts`, `board_wake/lead_steers/lead_steers.ts`, `priority-dev/core/policy_execution/priority_policy.ts` | A late or failed reading holds no message. Only the rule `lead-waits-for-engineer` changes. The function `leadWaitsForEngineer` stays, because the sleep rule of `keep_awake/` uses it | 1 |\n| `engineer_channels/web_page_state.ts`, `engineer_channels/web_page/digest_pane.js` | The stop with `reading`, `read`, or `not read` and the cause | 1 |\n| `lead_threads/lead_threads.ts` (new) | Open the thread, post a steer, a report, and a stop | 2 |\n| `steer_delivery/steer_team_lead_tool.ts`, `team_lead_oversight/oversight_tools.ts`, `engineer_channels/engineer_press.ts` | A name or an id, no hash, start a stopped lead, one post and one send | 2 |\n| `priority-dev/core/policy_execution/unpressed_steer_decisions/unpressed_steer_rules.ts` | `stale-reading` and `steer-too-long` go | 2 |\n| `team_lead_oversight/oversight_host.ts` | Clear the newest reading of a lead at each stop, so an old reading decides no later steer | 2 |\n| `orchestrator_judgement/decision_run_log.ts`, `goal_delivery/goal_run_log.ts` | They read `followsD1` today. The host gives the value | 2 |\n| `engineer_channels/web_page/digest_pane.js`, `conversation_view/conversation_entries.ts` | No `stale`. A steer by name maps to the id of the lead | 2 |\n| `steer_delivery/steer_sent_once.ts`, `authorization_record.ts`, `steer_gate/steer_gate.ts` | Each steer has its own id. No leaf and no reading | 2 |\n| `board_wake/board_wake.ts`, `board_wake/lead_steers/lead_steers.ts`, `team_lead_board/team_lead_board.ts`, `board_post_tool.ts`, `priority-dev/team_lead_extension/priority-board.ts` | The counts and lengths go, also from the tool texts | 2 |\n| `orchestrator_board/board_post_tool.ts`, `team_lead_board/seat.ts` | The tool text, and the role of each author | 2 |\n| `priority-dev/agents/orchestrator.md`, `team_lead.md` | Lead threads, who may instruct, plan changes | 2 |\n| `conversation_view/conversation_entries.ts`, `engineer_channels/web_page/conversation_pane.js` | The lead thread as the conversation of a lead | 3 |\n| `board_wake/board_wake.ts`, `board_wake/lead_steers/lead_steers.ts`, `team_lead_board/seat_calls/` | Waiting messages join. Queue time does not count | 4 |\n| `priority-dev/src/priority/reading/rolling_digest.py` (new), `read_session.py`, `digest_store.py`, `cli.py` | The digest that runs with the lead | 5 |\n| `stop_delivery/digest_runner.ts` (new), `stop_reader_launch.ts` | One digest run for each lead at a time | 5 |\n\n`npm run sync-core` copies each core change to the host copies.\n\n## Types & Signatures\n\n```ts\n// lead_threads/lead_threads.ts\nexport type AuthorRole = \"engineer\" | \"own orchestrator\" | \"chief orchestrator\" | \"team lead\" | \"other orchestrator\";\nexport function openLeadThread(tx: Transaction, lead: { childId: string; name: string }): Promise<{ threadId: string }>;\nexport function postToLeadThread(tx: Transaction, childId: string, post: { author: AuthorRole; text: string; key: string }): Promise<{ messageId: string }>;\n\n// steer_gate/steer_gate.ts\nexport type SteerCall = { childId: string; text: string };   // childId takes the name of the lead too\n\n// steer_delivery/steer_team_lead_tool.ts\nexport type SteerOutcome = \"sent\" | \"blocked\" | \"duplicate\"; // \"stale\" goes\n\n// waiting_lead/waiting_state.ts\nexport type ReadState = { state: \"reading\" } | { state: \"read\" } | { state: \"not read\"; cause: string };\n```\n\n```python\n# priority/reading/rolling_digest.py\nclass DigestState(BaseModel):       # one file for each session, beside its digest\n    leaf_id: str                    # the last record that the digest holds\n    digest: RunDigest\n    gaps: tuple[str, ...] = ()      # the record range of each part that failed\n\ndef advance(session_file: Path, log_dir: Path, lm: dspy.LM) -> DigestState: ...\n```\n\n**Stop.** `onStop` reads the last response from the session file. It posts it to the\nlead thread, admits it to the orchestrator, and shows it on the page. The reading\nthen runs. When it ends before the turn of the orchestrator starts, it joins that\ninput. Else it goes with the next input about that lead. It starts no turn of its\nown. One stop gives one input, `stop:<sessionId>:<leafId>`. The reading keeps its\nown id, so a later reading of the same stop is never dropped as a repeat.\n\n**Steer.** `steer_team_lead` finds the lead by its name or its id. The gate decides.\nThe tool then posts to the lead thread and starts a stopped lead through\n`restartIfStopped`. It sends the text once through the route. The host works out\nwhether the text is a proposed continue step. The fields `followsD1`, `stepIds`,\nand `readingHash` go. An unknown name returns the list of names. A refused steer\nsays why, and what the orchestrator can do next.\n\n**Identity of a steer.** Today the action hash covers the lead, the text, and the\nreading hash. With no reading hash, a second \"continue\" at a later stop would look\nlike a repeat, and nobody would hear that it was not sent. So each steer gets its own\n`steerId`, from the id of the tool call. It is the `key` of the post in the lead\nthread, it is part of the action hash, and the held item keeps it for the press. A\nrerun of the same call has the same id. A new call has a new one, also with the same\ntext.\n\nThe line that the host writes above a steer holds that id. After a kill, the host\nlooks for the id in the whole session file of the lead. It needs no leaf and no\nreading, so it also works for a lead in its first run. When the host cannot read the\nfile, it sends nothing, and the orchestrator hears why.\n\n**Roles.** A message to a lead starts with a line that only the host writes, such as\n`From your orchestrator, in your lead thread (steer <steerId>):`. A post of another lead arrives as a\n`board-data` block with the role `team lead`. Post text that copies the first form\nis escaped, as `<board-data>` text is today.\n\n**Prompts.** `team_lead.md` says four things. A message of your orchestrator is an\ninstruction. A post of another lead is coordination. Ask your orchestrator before\nyou change the plan. Post progress in your lead thread. `orchestrator.md` says that\nthe lead thread is the way to reach a lead at any time, also while it works. It\nsays that no reading is needed.\n\nA progress post does not wake the orchestrator. A post that names it does, and so\ndoes a stop.\n\n**Joined messages.** The outbox keeps each entry until the receiver is idle. Then one\ninput holds every waiting post, in order, and names each thread. A lead gets one\nline that names each thread with news. Nothing is dropped. The time of a board call\nstarts when the call starts to run, not when it joins the queue.\n\n**Rolling digest.** The host starts `advance` when the session file of a lead has at\nleast 40,000 new characters, and at each stop. One run works at a time for each\nlead, so new text waits for the next run. That number sets how often it runs, and\nit limits nothing. `advance` cuts the new records into parts that fit one model\ncall and folds each part into the digest. One record over that size is cut into pieces. A part that fails is tried three times, then it becomes a gap that the\ndigest names, and the run goes on. The state file sits on the machine of the team\nleads, in a folder that no sandbox mounts.\n\n**Host wiring.** No signal says that a session file grew. So the host reads the\nlength of the session file of each working lead once a minute, through the port of\nthe team lead machine, and calls the runner. The log folder is\n`<jobsRoot>/.host/digests/<childId>`. A lead with no job folder gets none. The stop\nread gets the same folder with `--log-dir`, so it sees the digest. The stop reader\nwrap keeps `advance` as `advance`, with no `--program`. At a stop, the read starts\nafter the digest run of that lead ends, also when that run fails. So no record is\nfolded twice. The stop itself waits for neither.\n\n**Assessment.** A run that fits keeps the full brief, as today. A longer run gets the\nrequest, the digest, the last three tool exchanges, and the final reply. A request\nor a final reply that is too long on its own is folded in the same way.\n\n## Slice Decomposition\n\n1. **Slice 1** delivers each stop at once.\n2. **Slice 2** gives the lead thread, the steer by name, the roles, and the prompts.\n   It also removes our own counts and lengths, so your test runs without them. It\n   needs slice 1.\n3. **Slice 3** shows the lead thread on the page. It needs slice 2. **You test\n   again here.** The host on your server restarts with your consent.\n4. **Slice 4** joins waiting messages and measures 10,000 in an hour. It needs slice\n   2.\n5. **Slice 5** adds the rolling digest. It needs slice 1 only, so it can run beside\n   slices 2 to 4.\n\n## Test Plan\n\n| Slice | Test files | What they assert |\n|---|---|---|\n| 1 | `team_lead_oversight/stop_first.test.ts`, `board_wake/lead_waits.test.ts` | A reader that hangs, fails, or is late. The stop arrives once. A restart repeats nothing |\n| 2 | `lead_threads/lead_threads.test.ts`, `steer_delivery/steer_team_lead_tool.test.ts`, `orchestrator_prompt.test.ts` | A steer with no reading, to a stopped lead, twice, and after Allow. Forged role lines |\n| 2 | `steer_delivery/steer_sent_once.test.ts`, `board_wake/lead_steer.test.ts` | The same text at two stops arrives twice. A rerun of one call arrives once. Each old limit is passed |\n| 2 | A blind pass with the real models, 20 runs | The reading fails, and the orchestrator still reaches the lead |\n| 3 | `conversation_view/conversation_entries.test.ts`, a browser check | The thread in order, with roles, and redacted |\n| 4 | `board_wake/many_messages.test.ts` | 10,000 posts from a script, none lost, one turn for all that waits. No AI model runs |\n| 5 | `priority-dev/tests/reading/test_rolling_digest.py`, a run on the long stops | Each long stop gets a digest and an assessment |\n\nThe tests that a changed rule breaks are changed with it: the failed read case of\n`lead_waits.test.ts`, the stale and duplicate cases of the steer tool and the press,\nand the cap tests of `board_wake`.\n\n## Risks & Open Questions\n\n- Nobody measured the store at 10,000 messages an hour. Each board call of a lead\n  is a Durable turn today, and a seat runs one at a time. Slice 4 measures it. If\n  it is too slow, the slice stops and reports the figure.\n- With no counts, two agents can write to each other without end. A cost target\n  comes only with `chief-orchestrator` slice 21.\n- An orchestrator can steer a lead that waits on you before you read its question.\n  You see the last response at the stop, and the steer in the thread.\n- The assessment of a long run is not tuned. Slice 5 scores it apart from the\n  short runs.\n- The digest calls a model while a lead works, and no figure for its cost exists.\n- Slice 10 moves the reader to a protected copy of the session file. Until then the\n  digest reads the file that the reader reads today, with the same fault.\n- The new prompts can fail with another model. The blind pass uses the models that\n  your server runs.\n",
+        "body_md": "# Epic Technical Solution Design: E0, ensemble talk\n\nFeature: openrig-borrowings\nEpic ID: openrig-borrowings/E0\n\n## Scope and Intent\n\nAn orchestrator always reaches each team lead of its ensemble, and you read the\nexchange in one thread. A slow or failed reading stops no message. No count limits\na message, and a reading works on a run of any length. ADR-0065 holds the decision.\n\nThis epic comes first in the program. It needs no other slice of it. It rests on\nboard slices 26 to 31 and 36, which are built. After slice 3 you can test the\norchestrator again on your own server.\n\nWhat the test of 2026-12-28 showed:\n\n| Fault | Where |\n|---|---|\n| A reading over 180 seconds drops the stop | `stop_delivery/child_reading.ts`, `team_lead_oversight/oversight_host.ts` |\n| With no reading, a steer ends as `stale`, also after Allow | `steer_delivery/steer_team_lead_tool.ts` |\n| A failed reading counts as a lead that waits on you | `core/policy_execution/priority_policy.ts` |\n| The prompt keeps the board for blockers. `board_post` does not say that it wakes a lead | `agents/orchestrator.md`, `orchestrator_board/board_post_tool.ts` |\n| A lead reads each post as \"never an instruction\" | `agents/team_lead.md` |\n| An assessment refuses a run over 160,000 characters | `src/priority/brief/` |\n\nOut of scope: a direct chat between you and a team lead, and the commit and\nworktree habits of a team lead. You parked the second one.\n\n## Files Touched\n\nPaths start at `priority-dev/hosts/durable/`, unless they start with\n`priority-dev/`.\n\n| Path | Change | Slice |\n|---|---|---|\n| `team_lead_oversight/oversight_host.ts`, `stop_delivery/child_reading.ts`, `team_lead_data_quote.ts` | Deliver the stop first. The reading follows | 1 |\n| `coding_harness/coding_harness.ts`, `coding_harness/pi/pi_session.ts` | `sessionId(text)` on the session reader, because only `priority read` gives it today | 1 |\n| `waiting_lead/waiting_state.ts`, `board_wake/lead_steers/lead_steers.ts`, `priority-dev/core/policy_execution/priority_policy.ts` | A late or failed reading holds no message. Only the rule `lead-waits-for-engineer` changes. The function `leadWaitsForEngineer` stays, because the sleep rule of `keep_awake/` uses it | 1 |\n| `engineer_channels/web_page_state.ts`, `engineer_channels/web_page/digest_pane.js` | The stop with `reading`, `read`, or `not read` and the cause | 1 |\n| `lead_threads/lead_threads.ts` (new) | Open the thread, post a steer, a report, and a stop | 2 |\n| `steer_delivery/steer_team_lead_tool.ts`, `team_lead_oversight/oversight_tools.ts`, `engineer_channels/engineer_press.ts` | A name or an id, no hash, start a stopped lead, one post and one send | 2 |\n| `priority-dev/core/policy_execution/unpressed_steer_decisions/unpressed_steer_rules.ts` | `stale-reading` and `steer-too-long` go | 2 |\n| `team_lead_oversight/oversight_host.ts` | Clear the newest reading of a lead at each stop, so an old reading decides no later steer | 2 |\n| `orchestrator_judgement/decision_run_log.ts`, `goal_delivery/goal_run_log.ts` | They read `followsD1` today. The host gives the value | 2 |\n| `engineer_channels/web_page/digest_pane.js`, `conversation_view/conversation_entries.ts` | No `stale`. A steer by name maps to the id of the lead | 2 |\n| `steer_delivery/steer_sent_once.ts`, `authorization_record.ts`, `steer_gate/steer_gate.ts` | Each steer has its own id. No leaf and no reading | 2 |\n| `board_wake/board_wake.ts`, `board_wake/lead_steers/lead_steers.ts`, `team_lead_board/team_lead_board.ts`, `board_post_tool.ts`, `priority-dev/team_lead_extension/priority-board.ts` | The counts and lengths go, also from the tool texts | 2 |\n| `orchestrator_board/board_post_tool.ts`, `team_lead_board/seat.ts` | The tool text, and the role of each author | 2 |\n| `priority-dev/agents/orchestrator.md`, `team_lead.md` | Lead threads, who may instruct, plan changes | 2 |\n| `conversation_view/conversation_entries.ts`, `engineer_channels/web_page/conversation_pane.js` | The lead thread as the conversation of a lead | 3 |\n| `board_wake/board_wake.ts`, `board_wake/lead_steers/lead_steers.ts`, `team_lead_board/seat_calls/` | Waiting messages join. Queue time does not count | 4 |\n| `priority-dev/src/priority/reading/rolling_digest.py` (new), `read_session.py`, `digest_store.py`, `cli.py` | The digest that runs with the lead | 5 |\n| `stop_delivery/digest_runner.ts` (new), `stop_reader_launch.ts` | One digest run for each lead at a time | 5 |\n\n`npm run sync-core` copies each core change to the host copies.\n\n## Types & Signatures\n\n```ts\n// lead_threads/lead_threads.ts\nexport type AuthorRole = \"engineer\" | \"own orchestrator\" | \"chief orchestrator\" | \"team lead\" | \"other orchestrator\";\nexport function openLeadThread(tx: Transaction, lead: { childId: string; name: string }): Promise<{ threadId: string }>;\nexport function postToLeadThread(tx: Transaction, childId: string, post: { author: AuthorRole; text: string; key: string }): Promise<{ messageId: string }>;\n\n// steer_gate/steer_gate.ts\nexport type SteerCall = { childId: string; text: string };   // childId takes the name of the lead too\n\n// steer_delivery/steer_team_lead_tool.ts\nexport type SteerOutcome = \"sent\" | \"blocked\" | \"duplicate\"; // \"stale\" goes\n\n// waiting_lead/waiting_state.ts\nexport type ReadState = { state: \"reading\" } | { state: \"read\" } | { state: \"not read\"; cause: string };\n```\n\n```python\n# priority/reading/rolling_digest.py\nclass DigestState(BaseModel):       # one file for each session, beside its digest\n    leaf_id: str                    # the last record that the digest holds\n    digest: RunDigest\n    gaps: tuple[str, ...] = ()      # the record range of each part that failed\n\ndef advance(session_file: Path, log_dir: Path, lm: dspy.LM) -> DigestState: ...\n```\n\n**Stop.** `onStop` reads the last response from the session file. It posts it to the\nlead thread, admits it to the orchestrator, and shows it on the page. The reading\nthen runs. When it ends before the turn of the orchestrator starts, it joins that\ninput. Else it goes with the next input about that lead. It starts no turn of its\nown. One stop gives one input, `stop:<sessionId>:<leafId>`. The reading keeps its\nown id, so a later reading of the same stop is never dropped as a repeat.\n\n**Steer.** `steer_team_lead` finds the lead by its name or its id. The gate decides.\nThe tool then posts to the lead thread and starts a stopped lead through\n`restartIfStopped`. It sends the text once through the route. The host works out\nwhether the text is a proposed continue step. The fields `followsD1`, `stepIds`,\nand `readingHash` go. An unknown name returns the list of names. A refused steer\nsays why, and what the orchestrator can do next.\n\n**Identity of a steer.** Today the action hash covers the lead, the text, and the\nreading hash. With no reading hash, a second \"continue\" at a later stop would look\nlike a repeat, and nobody would hear that it was not sent. So each steer gets its own\n`steerId`, from the id of the tool call. It is the `key` of the post in the lead\nthread, it is part of the action hash, and the held item keeps it for the press. A\nrerun of the same call has the same id. A new call has a new one, also with the same\ntext.\n\nThe line that the host writes above a steer holds that id. After a kill, the host\nlooks for the id in the whole session file of the lead. It needs no leaf and no\nreading, so it also works for a lead in its first run. When the host cannot read the\nfile, it sends nothing, and the orchestrator hears why.\n\n**Roles.** A message to a lead starts with a line that only the host writes, such as\n`From your orchestrator, in your lead thread (steer <steerId>):`. A post of another lead arrives as a\n`board-data` block with the role `team lead`. Post text that copies the first form\nis escaped, as `<board-data>` text is today.\n\n**Prompts.** `team_lead.md` says four things. A message of your orchestrator is an\ninstruction. A post of another lead is coordination. Ask your orchestrator before\nyou change the plan. Post progress in your lead thread. `orchestrator.md` says that\nthe lead thread is the way to reach a lead at any time, also while it works. It\nsays that no reading is needed.\n\nA progress post does not wake the orchestrator. A post that names it does, and so\ndoes a stop.\n\n**Joined messages.** The outbox keeps each entry until the receiver is idle. Then one\ninput holds every waiting post, in order, and names each thread. A lead gets one\nline that names each thread with news. Nothing is dropped. One\ninput to the orchestrator holds at most 200,000 characters of posts, because a longer one\npasses the context of a model. The other posts go in the next input, in order. One post\nis never split. The time of a board call\nstarts when the call starts to run, not when it joins the queue.\n\n**Rolling digest.** The host starts `advance` when the session file of a lead has at\nleast 40,000 new characters, and at each stop. One run works at a time for each\nlead, so new text waits for the next run. That number sets how often it runs, and\nit limits nothing. `advance` cuts the new records into parts that fit one model\ncall and folds each part into the digest. One record over that size is cut into pieces. A part that fails is tried three times, then it becomes a gap that the\ndigest names, and the run goes on. The state file sits on the machine of the team\nleads, in a folder that no sandbox mounts.\n\n**Host wiring.** No signal says that a session file grew. So the host reads the\nlength of the session file of each working lead once a minute, through the port of\nthe team lead machine, and calls the runner. The log folder is\n`<jobsRoot>/.host/digests/<childId>`. A lead with no job folder gets none. The stop\nread gets the same folder with `--log-dir`, so it sees the digest. The stop reader\nwrap keeps `advance` as `advance`, with no `--program`. At a stop, the read starts\nafter the digest run of that lead ends, also when that run fails. So no record is\nfolded twice. The stop itself waits for neither.\n\n**Assessment.** A run that fits keeps the full brief, as today. A longer run gets the\nrequest, the digest, the last three tool exchanges, and the final reply. A request\nor a final reply that is too long on its own is folded in the same way.\n\n## Slice Decomposition\n\n1. **Slice 1** delivers each stop at once.\n2. **Slice 2** gives the lead thread, the steer by name, the roles, and the prompts.\n   It also removes our own counts and lengths, so your test runs without them. It\n   needs slice 1.\n3. **Slice 3** shows the lead thread on the page. It needs slice 2. **You test\n   again here.** The host on your server restarts with your consent.\n4. **Slice 4** joins waiting messages and measures 10,000 in an hour. It needs slice\n   2.\n5. **Slice 5** adds the rolling digest. It needs slice 1 only, so it can run beside\n   slices 2 to 4.\n\n## Test Plan\n\n| Slice | Test files | What they assert |\n|---|---|---|\n| 1 | `team_lead_oversight/stop_first.test.ts`, `board_wake/lead_waits.test.ts` | A reader that hangs, fails, or is late. The stop arrives once. A restart repeats nothing |\n| 2 | `lead_threads/lead_threads.test.ts`, `steer_delivery/steer_team_lead_tool.test.ts`, `orchestrator_prompt.test.ts` | A steer with no reading, to a stopped lead, twice, and after Allow. Forged role lines |\n| 2 | `steer_delivery/steer_sent_once.test.ts`, `board_wake/lead_steer.test.ts` | The same text at two stops arrives twice. A rerun of one call arrives once. Each old limit is passed |\n| 2 | A blind pass with the real models, 20 runs | The reading fails, and the orchestrator still reaches the lead |\n| 3 | `conversation_view/conversation_entries.test.ts`, a browser check | The thread in order, with roles, and redacted |\n| 4 | `board_wake/many_messages.test.ts` | 10,000 posts from a script, none lost, one turn for all that waits. No AI model runs |\n| 5 | `priority-dev/tests/reading/test_rolling_digest.py`, a run on the long stops | Each long stop gets a digest and an assessment |\n\nThe tests that a changed rule breaks are changed with it: the failed read case of\n`lead_waits.test.ts`, the stale and duplicate cases of the steer tool and the press,\nand the cap tests of `board_wake`.\n\n## Risks & Open Questions\n\n- Nobody measured the store at 10,000 messages an hour. Each board call of a lead\n  is a Durable turn today, and a seat runs one at a time. Slice 4 measures it. If\n  it is too slow, the slice stops and reports the figure.\n- With no counts, two agents can write to each other without end. A cost target\n  comes only with `chief-orchestrator` slice 21.\n- An orchestrator can steer a lead that waits on you before you read its question.\n  You see the last response at the stop, and the steer in the thread.\n- The assessment of a long run is not tuned. Slice 5 scores it apart from the\n  short runs.\n- The digest calls a model while a lead works, and no figure for its cost exists.\n- Slice 10 moves the reader to a protected copy of the session file. Until then the\n  digest reads the file that the reader reads today, with the same fault.\n- The new prompts can fail with another model. The blind pass uses the models that\n  your server runs.\n",
         "approved_date": null,
         "source_path": "docs/plans/openrig-borrowings/epic-E0-design.md"
       },
@@ -14076,7 +14165,7 @@
         "epic_id": "E2",
         "feature_slug": "openrig-borrowings",
         "title": "Epic Technical Solution Design: E2, lead isolation",
-        "body_md": "# Epic Technical Solution Design: E2, lead isolation\n\nFeature: openrig-borrowings\nEpic ID: openrig-borrowings/E2\n\n## Scope and Intent\n\nOne team lead cannot reach what belongs to another team lead or to the host. A\nreading of the code found four faults, and each is still there after board slice\n34.\n\n| Fault | Where |\n|---|---|\n| Each repo job gets the shared mirror read-write. A hook or a setting there runs in a later job, which holds its secrets | `rpc_team_lead_route.ts`, `withWritable` and `prepareRepo` |\n| `inspect_workspace` binds the `cwd` of a session header that the team lead writes | `workspace_inspection.ts`, `teamLeadFolder`, then `codingHarness.session.workFolder` |\n| The host reads session files with `cat`, outside each sandbox. A team lead can put a link there | `child_reading.ts`, `session_transcript_tool.ts`, `steer_sent_once.ts` |\n| A record saved before the grant rule keeps names that only a model wrote | `team_lead_records.ts`, `adopt` |\n\nWith `--team-leads local`, the team lead machine is the machine of the Durable\nhost. So the second and third faults can reach the store, the page token, `.env`,\nand the vault. The model can then read them through a tool result.\n\nThis is not the board E8 work, which gives each agent its role prompt.\n\n## Files Touched\n\nAll paths start at `priority-dev/hosts/durable/`.\n\n| Path | Change | Slice |\n|---|---|---|\n| `repo_workspace/repo_mirror.ts`, `repo_git.ts` and tests | Host-only mirror path. One clone for each job | 8 |\n| `secret_sharing/team_lead_launch.ts` | `gitArgv` takes read-only binds. The script has them already | 8 |\n| `stop_delivery/rpc_team_lead_route.ts` | No mirror in a team lead sandbox | 8, 11 |\n| `priority-dev/scenarios/peer-thread.json` | The check reads `.git/config`, because `.git` is now a folder | 8 |\n| `workspace_inspection/`, `stop_delivery/team_lead_route.ts`, `rpc_team_lead_route.ts`, `team_lead_oversight/oversight_tools.ts` | The folder comes from the route, which the tool gets | 9 |\n| `coding_harness/coding_harness.ts`, `coding_harness/pi/pi_session.ts`, `harness_contract.test.ts` | Remove `session.workFolder` | 9 |\n| `engineer_channels/web_page_host.ts` | `--team-leads ssh:` also needs `--sandbox` | 9 |\n| `stop_delivery/session_read.ts` (new) | The one read of a session file | 10 |\n| `stop_delivery/child_reading.ts`, `transcript_lookup/session_transcript_tool.ts`, `steer_delivery/steer_sent_once.ts` | Read through it | 10 |\n| `stop_delivery/team_lead_route.ts`, `team_lead_registry/team_lead_records.ts` | Grant mark, `noRestart` | 11 |\n| `team_lead_oversight/oversight_host.ts` | Mark at save, one host input for each reset record | 11 |\n| `engineer_channels/engineer_press.ts`, `web_gateway.ts`, `engineer_channels/web_page/digest_pane.js` | A press shows the `noRestart` text. Today the page says only \"Not sent. Try again.\" | 11 |\n\n## Types & Signatures\n\n```ts\n// repo_workspace/repo_mirror.ts\nexport function mirrorPath(reposRoot: string, repo: RepoRef): string; // <reposRoot>/.host/<owner>/<name>.git\nexport function cloneJob(git: GitRun, o: { mirror: string; workDir: string; branch: string;\n  defaultBranch: string; url: string }): Promise<void>; // replaces addWorktree\n\n// repo_workspace/repo_git.ts\nrepoGitArgv(o: { launch; sessionFile; reposRoot; mirror; args; use: \"mirror\" | \"job\" }): string[];\n\n// secret_sharing/team_lead_launch.ts\ngitArgv(o: { vaultDir; names; readOnly: string[]; writable: string[]; workDir; args }): string[];\n\n// stop_delivery/session_read.ts\nexport function readSessionFile(ports: ProcessPort, file: string): Promise<string>;\nexport function copyForReader(ports: ProcessPort, file: string, hostDir: string): Promise<string>;\n\n// stop_delivery/team_lead_route.ts\nworkFolder?(childId: string): string | undefined;\n// TeamLeadRecord gains grantRule?: 1 and noRestart?: string.\n\n// team_lead_registry/team_lead_records.ts\nexport type GrantReset = { childId: string; secrets: string[]; repoJob: boolean };\nexport function adoptTeamLeads(harness, route, remember): Promise<GrantReset[]>;\n```\n\n**Clone.** A `mirror` command writes the mirror and may hold the token. A `job`\ncommand reads the mirror, writes the job work folder, and holds no token.\n`repoGitArgv` checks today that the mirror sits two levels under the repos root,\nso that check learns the `.host` folder. The steps are:\n\n1. `git clone --no-hardlinks <mirror> <workDir>`. A hard link would let the team\n   lead change an object of the mirror.\n2. `git fetch --prune <mirror> +refs/remotes/origin/*:refs/remotes/origin/*`. The\n   clone alone holds only the old branch heads of the mirror. `--prune` drops a\n   branch that the remote deleted.\n3. `git remote set-url origin <the GitHub URL>`.\n4. `git checkout -b pl/<childId> origin/<default branch>`.\n\nThe clone waits in the queue of its mirror, as the fetch does (board slice 29).\n\n**Old mirrors.** The new path differs, so the host never runs git in a mirror that\na team lead could write. The old folders stay on disk, unused.\n\n**Inspector.** The route knows the work folder from the jobs root and the team\nlead id. No file of the team lead names it, and `head` on the session file goes\naway. `--team-leads local` needs `--sandbox` today, and slice 9 adds the same need\nfor `ssh:`.\n\n**Safe read.** The command is `dd if=<file> iflag=nofollow,nonblock status=none`. A\ntest and then a `cat` is not enough, because the team lead can swap the file\nbetween them. `priority read` reads a copy under `<jobsRoot>/.host/<childId>/`,\nwhich no sandbox binds. A team lead cannot replace its session folder, because\nthe sandbox mounts it. When a read fails, the sent-once check sends nothing, and\nthe reply says why. The catch-up then marks no steer lost.\n\n**Page socket.** Board slice 38 puts the web page on a Unix socket that no\nsandbox mounts, so this epic does not plan it. The code is there\n(`engineer_channels/page_socket.ts`). Board slice 38 is open for its live proof only.\n\n**Old records.** A record with no `grantRule` loads with no secret. A record with a\n`writable` folder is an old repo job, and it gets `noRestart`. The host saves the\nchanged record. It admits one input with the request id `grant-reset:<childId>`\nthat names what it dropped. `restart` throws the `noRestart` text. The press passes\nit on, and the page shows it.\n\n## Slice Decomposition\n\n1. **Slice 8**: the clone.\n2. **Slice 9**: the inspector folder and the sandbox requirement.\n3. **Slice 10**: the safe read.\n4. **Slice 11**: old records. It needs slices 6 and 8, and board\n   slice 36, so that a press restart is proved too.\n\n## Test Plan\n\n| Slice | Test files | What they assert |\n|---|---|---|\n| 8 | `repo_workspace/repo_clone_isolation.test.ts` | Real git and real `bwrap`. A hook and a `core.hooksPath` of job A do not run in job B. No lead argv holds the mirror. A push goes to the GitHub URL |\n| 9 | `workspace_inspection/workspace_inspection_tool.test.ts`, `web_page_host_sandbox.test.ts`, a studio run | A rewritten header changes no bind. A start over ssh with no sandbox fails with the reason |\n| 10 | `stop_delivery/session_read.test.ts` | Real programs. A link, a pipe, and a swap read nothing |\n| 11 | `team_lead_registry/old_records.test.ts` | A seeded old record starts with no name. A press restart does the same. One message, also after a second restart |\n\nExisting tests that pin the worktree, the writable mirror, and the `cat` commands\nchange. One live run of slice 8 on\nthe studio does a repo job with a push. It also tests whether a team lead can read\nthe model keys after a restart, through a file that it writes in its agent folder\nor work folder. If it can, the plan gets one more slice.\n\n## Risks & Open Questions\n\n- A team lead with the token can push to a branch that a later job checks out. The\n  token reaches every repo that it allows. This epic does not close that.\n- Each job holds a full copy of its repo, and a large repo starts slower.\n- An extension that a team lead writes in its agent folder, or a repo keeps in its\n  work folder, may read the model keys before the board extension. Not tested.\n- A team lead shares the network of the host. After slice 9, no page port is\n  there for it. Its other network reach stays open.\n- A record saved between slice 6 and slice 11 has no mark, so it loses its names.\n",
+        "body_md": "# Epic Technical Solution Design: E2, lead isolation\n\nFeature: openrig-borrowings\nEpic ID: openrig-borrowings/E2\n\n## Scope and Intent\n\nOne team lead cannot reach what belongs to another team lead or to the host. A\nreading of the code found four faults, and each is still there after board slice\n34.\n\n| Fault | Where |\n|---|---|\n| Each repo job gets the shared mirror read-write. A hook or a setting there runs in a later job, which holds its secrets | `rpc_team_lead_route.ts`, `withWritable` and `prepareRepo` |\n| `inspect_workspace` binds the `cwd` of a session header that the team lead writes | `workspace_inspection.ts`, `teamLeadFolder`, then `codingHarness.session.workFolder` |\n| The host reads session files with `cat`, outside each sandbox. A team lead can put a link there | `child_reading.ts`, `session_transcript_tool.ts`, `steer_sent_once.ts` |\n| A record saved before the grant rule keeps names that only a model wrote | `team_lead_records.ts`, `adopt` |\n\nThe live run of slice 8 found a fifth fault. A team lead writes in its agent folder,\nand Pi loads each extension there at the next start. A planted extension ran before\nthe board extension and read the pipe with the model keys (`secret_sharing/team_lead_launch.sh`).\nSlice 35 closes it.\n\nWith `--team-leads local`, the team lead machine is the machine of the Durable\nhost. So the second and third faults can reach the store, the page token, `.env`,\nand the vault. The model can then read them through a tool result.\n\nThis is not the board E8 work, which gives each agent its role prompt.\n\n## Files Touched\n\nAll paths start at `priority-dev/hosts/durable/`.\n\n| Path | Change | Slice |\n|---|---|---|\n| `repo_workspace/repo_mirror.ts`, `repo_git.ts` and tests | Host-only mirror path. One clone for each job | 8 |\n| `secret_sharing/team_lead_launch.ts` | `gitArgv` takes read-only binds. The script has them already | 8 |\n| `stop_delivery/rpc_team_lead_route.ts` | No mirror in a team lead sandbox | 8, 11 |\n| `priority-dev/scenarios/peer-thread.json` | The check reads `.git/config`, because `.git` is now a folder | 8 |\n| `workspace_inspection/`, `stop_delivery/team_lead_route.ts`, `rpc_team_lead_route.ts`, `team_lead_oversight/oversight_tools.ts` | The folder comes from the route, which the tool gets | 9 |\n| `coding_harness/coding_harness.ts`, `coding_harness/pi/pi_session.ts`, `harness_contract.test.ts` | Remove `session.workFolder` | 9 |\n| `engineer_channels/web_page_host.ts` | `--team-leads ssh:` also needs `--sandbox` | 9 |\n| `stop_delivery/session_read.ts` (new) | The one read of a session file | 10 |\n| `stop_delivery/child_reading.ts`, `transcript_lookup/session_transcript_tool.ts`, `steer_delivery/steer_sent_once.ts` | Read through it | 10 |\n| `stop_delivery/team_lead_route.ts`, `team_lead_registry/team_lead_records.ts` | Grant mark, `noRestart` | 11 |\n| `team_lead_oversight/oversight_host.ts` | Mark at save, one host input for each reset record | 11 |\n| `engineer_channels/engineer_press.ts`, `web_gateway.ts`, `engineer_channels/web_page/digest_pane.js` | A press shows the `noRestart` text. Today the page says only \"Not sent. Try again.\" | 11 |\n| `secret_sharing/team_lead_launch.sh` and tests | A new agent folder at each start | 35 |\n\n## Types & Signatures\n\n```ts\n// repo_workspace/repo_mirror.ts\nexport function mirrorPath(reposRoot: string, repo: RepoRef): string; // <reposRoot>/.host/<owner>/<name>.git\nexport function cloneJob(git: GitRun, o: { mirror: string; workDir: string; branch: string;\n  defaultBranch: string; url: string }): Promise<void>; // replaces addWorktree\n\n// repo_workspace/repo_git.ts\nrepoGitArgv(o: { launch; sessionFile; reposRoot; mirror; args; use: \"mirror\" | \"job\" }): string[];\n\n// secret_sharing/team_lead_launch.ts\ngitArgv(o: { vaultDir; names; readOnly: string[]; writable: string[]; workDir; args }): string[];\n\n// stop_delivery/session_read.ts\nexport function readSessionFile(ports: ProcessPort, file: string): Promise<string>;\nexport function copyForReader(ports: ProcessPort, file: string, hostDir: string): Promise<string>;\n\n// stop_delivery/team_lead_route.ts\nworkFolder?(childId: string): string | undefined;\n// TeamLeadRecord gains grantRule?: 1 and noRestart?: string.\n\n// team_lead_registry/team_lead_records.ts\nexport type GrantReset = { childId: string; secrets: string[]; repoJob: boolean };\nexport function adoptTeamLeads(harness, route, remember): Promise<GrantReset[]>;\n```\n\n**Clone.** A `mirror` command writes the mirror and may hold the token. A `job`\ncommand reads the mirror, writes the job work folder, and holds no token.\n`repoGitArgv` checks today that the mirror sits two levels under the repos root,\nso that check learns the `.host` folder. The steps are:\n\n1. `git clone --no-hardlinks <mirror> <workDir>`. A hard link would let the team\n   lead change an object of the mirror.\n2. `git fetch --prune <mirror> +refs/remotes/origin/*:refs/remotes/origin/*`. The\n   clone alone holds only the old branch heads of the mirror. `--prune` drops a\n   branch that the remote deleted.\n3. `git remote set-url origin <the GitHub URL>`.\n4. `git checkout -b pl/<childId> origin/<default branch>`.\n\nThe clone waits in the queue of its mirror, as the fetch does (board slice 29).\n\n**Old mirrors.** The new path differs, so the host never runs git in a mirror that\na team lead could write. The old folders stay on disk, unused.\n\n**Inspector.** The route knows the work folder from the jobs root and the team\nlead id. No file of the team lead names it, and `head` on the session file goes\naway. `--team-leads local` needs `--sandbox` today, and slice 9 adds the same need\nfor `ssh:`.\n\n**Safe read.** The command is `dd if=<file> iflag=nofollow,nonblock status=none`. A\ntest and then a `cat` is not enough, because the team lead can swap the file\nbetween them. `priority read` reads a copy under `<jobsRoot>/.host/<childId>/`,\nwhich no sandbox binds. A team lead cannot replace its session folder, because\nthe sandbox mounts it. When a read fails, the sent-once check sends nothing, and\nthe reply says why. The catch-up then marks no steer lost.\n\n**Page socket.** Board slice 38 puts the web page on a Unix socket that no\nsandbox mounts, so this epic does not plan it. The code is there\n(`engineer_channels/page_socket.ts`). Board slice 38 is open for its live proof only.\n\n**Old records.** A record with no `grantRule` loads with no secret. A record with a\n`writable` folder is an old repo job, and it gets `noRestart`. The host saves the\nchanged record. It admits one input with the request id `grant-reset:<childId>`\nthat names what it dropped. It admits the input before it saves the record, so a kill\nbetween the two loses nothing. A record with nothing to drop gets the mark and no input. `restart` throws the `noRestart` text. The press passes\nit on, and the page shows it.\n\n**Agent folder.** At each start of a team lead, the launch script removes the agent\nfolder and makes it again from the template. It does this outside the sandbox and\nfollows no link. It binds `npm` of the template read-only at `<agent>/npm`, so a start\ncopies no packages, and a team lead cannot change them. It also removes\n`node_modules` beside the session file, because the import of an extension looks\nthere. Then it writes the files of the host. The session file, the sub agent sessions\nbeside it, the work folder, and the job `tmp` folder stay. What a team lead installs in\nits agent folder is gone at its next start.\n\nTwo more files of a team lead ran at a start, and both hold the same fault. `HOME` is\nthe work folder, so the inner `bash` read `.bashrc` there: it starts with `--norc` and\n`--noprofile`. Pi keeps compiled code in `/tmp`, which survives since slice 15: the\nlaunch sets `JITI_FS_CACHE=false` and `NODE_DISABLE_COMPILE_CACHE=1`. Node also looks\nin `$HOME/.node_modules`: the launch turns that search off.\n\n## Slice Decomposition\n\n1. **Slice 8**: the clone.\n2. **Slice 9**: the inspector folder and the sandbox requirement.\n3. **Slice 10**: the safe read.\n4. **Slice 11**: old records. It needs slices 6 and 8, and board\n   slice 36, so that a press restart is proved too.\n\n5. **Slice 35**: a new agent folder at each start. It needs slices 8 and 15.\n\n## Test Plan\n\n| Slice | Test files | What they assert |\n|---|---|---|\n| 8 | `repo_workspace/repo_clone_isolation.test.ts` | Real git and real `bwrap`. A hook and a `core.hooksPath` of job A do not run in job B. No lead argv holds the mirror. A push goes to the GitHub URL |\n| 9 | `workspace_inspection/workspace_inspection_tool.test.ts`, `web_page_host_sandbox.test.ts`, a studio run | A rewritten header changes no bind. A start over ssh with no sandbox fails with the reason |\n| 10 | `stop_delivery/session_read.test.ts` | Real programs. A link, a pipe, and a swap read nothing |\n| 11 | `team_lead_registry/old_records.test.ts` | A seeded old record starts with no name. A press restart does the same. One message, also after a second restart |\n| 35 | `secret_sharing/team_lead_launch_agent_folder.test.ts` | Real script. A planted extension, setting, package, link, and `session/node_modules` are gone at the next start. The host files and the packages are there |\n\nExisting tests that pin the worktree, the writable mirror, and the `cat` commands\nchange. One live run of slice 8 on\nthe studio does a repo job with a push. It also tests whether a team lead can read\nthe model keys after a restart, through a file that it writes in its agent folder\nor work folder. If it can, the plan gets one more slice.\n\n## Risks & Open Questions\n\n- A team lead with the token can push to a branch that a later job checks out. The\n  token reaches every repo that it allows. This epic does not close that.\n- Each job holds a full copy of its repo, and a large repo starts slower.\n- An extension that a repo keeps in its work folder did not run in the live test of\n  slice 8. A later Pi version can change that.\n- A team lead shares the network of the host. After slice 9, no page port is\n  there for it. Its other network reach stays open.\n- A record saved between slice 6 and slice 11 has no mark, so it loses its names.\n",
         "approved_date": null,
         "source_path": "docs/plans/openrig-borrowings/epic-E2-design.md"
       },
@@ -14085,7 +14174,7 @@
         "epic_id": "E3",
         "feature_slug": "openrig-borrowings",
         "title": "Epic Technical Solution Design: E3, team lead state",
-        "body_md": "# Epic Technical Solution Design: E3, team lead state\n\nFeature: openrig-borrowings\nEpic ID: openrig-borrowings/E3\n\n## Scope and Intent\n\nA team lead comes through a host restart and a studio stop on the same session and\nmodel. The host finds what it missed and reports a lost steer.\n\nThe host already saves a record of each team lead, adopts it at host open, keeps\nits newest Reading, and starts it with `restart_team_lead`. Board slice 36 starts a\nstopped team lead on an Allow press. It covers a press only. This epic builds none\nof that again. It adds no new store of team lead state.\n\nA studio stop ends each team lead process. It can lose the writes of the last\nseconds, in the store and in a session file.\n\nEpic E0 comes first since 2026-12-29. Its slice 1 gives each stop at once, and its\nslice 2 lets a steer start a stopped team lead. So slice 13 here adds what is left:\nthe mark, the clean stop, and the notice of a dropped wake between team leads. Slice\n14 uses the stop input of slice 1.\n\n## Files Touched\n\nAll paths start at `priority-dev/hosts/durable/`.\n\n| Path | Change | Slice |\n|---|---|---|\n| `stop_delivery/team_lead_route.ts`, `rpc_team_lead_route.ts` | Model at start and restart, mark, stop, clean close | 12, 13 |\n| `stop_delivery/model_check.ts` (new), `coding_harness/coding_harness.ts`, `coding_harness/pi/` | Chosen model, model list, exact match, model flags | 12 |\n| `model_settings/host_models.ts` | The Pi flag parsing of `teamLeadModel` moves to the adapter | 12 |\n| `team_lead_oversight/oversight_host.ts` | Save `model` in the record. The host builds that record field by field | 12 |\n| `steer_delivery/steer_team_lead_tool.ts`, `team_lead_registry/restart_team_lead_tool.ts`, `waiting_lead/waiting_state.ts` | One restart for the tool, the press, and a steer | 13 |\n| `secret_sharing/team_lead_launch.ts`, `team_lead_launch.sh` | Team lead mark | 13 |\n| `board_wake/lead_steers/lead_steers.ts`, `board_wake/board_wake.ts` | One message for a dropped Board steer. `board_wake.ts` gives it the way to send an input | 13 |\n| `engineer_channels/web_page_host.ts` | Close the route at a host stop. Warn for a path under `/tmp` | 13, 15 |\n| `team_lead_registry/missed_work.ts` (new), `team_lead_oversight/oversight_host.ts`, `steer_delivery/authorization_record.ts` | Catch-up and lost steers | 14 |\n| `waiting_lead/waiting_state.ts` | Save the leaf id at each stop, before the reading | 14 |\n| `coding_harness/coding_harness.ts`, `coding_harness/pi/pi_session.ts` | `resumeStateOf` on the session reader | 14 |\n| `secret_sharing/team_lead_launch.sh` | Job `tmp` folder at `/tmp` | 15 |\n| `docs/plans/openrig-borrowings/live/slice-16-record.md`, from the repo root (new) | The report | 16 |\n\n## Types & Signatures\n\n```ts\n// TeamLeadRecord gains model?: string. StartedProcess gains model?: string.\nclose?(): Promise<void>;\n\n// coding_harness adapter, added members\nmodelOf(hostModel: string, extraArgs: string[]): string;\nmodelListArgs(): string[];\nmodelListed(output: string, model: string): boolean;\n\n// session reader, added member\nresumeStateOf(text: string, savedLeafId: string | undefined):\n  { state: \"same\" | \"settled\" | \"cut off\"; messageId?: string };\n\n// authorization record gains text?: string and lostAt?: number.\n\n// team_lead_registry/missed_work.ts\nexport function lostSteers(session: SessionReader, text: string, savedLeafId: string,\n  records: AuthorizationRecord[]): AuthorizationRecord[]; // uses holdsSteer\nexport function catchUpTeamLeads(d: CatchUpDeps): Promise<void>;\n```\n\n**Model.** The host saves the model that it chose at the start. It never reads a\nmodel from a session file. Today a restart passes the model that the host has now.\nWith slice 12, a restart passes the saved model, and the Pi adapter drops the model\nflags of `--pi-arg`. The host checks the exact id in the model list first. A record\nwith no model takes the model of the host, and the host says so.\n\n**Wake.** The steer tool starts a team lead that does not run, then sends. It uses\nthe same single restart as the press of board slice 36 and `restart_team_lead`, so\ntwo paths start one process. A Board steer alone starts nothing, also the wake of\na blocker reply. The steer gate decides first. A steer that it asks or denies\nstarts no process and sends nothing, and the reply gives the rule.\n\n**Dropped Board steer.** Today `board_wake/lead_steers/lead_steers.ts` drops a\nsteer to a team lead that does not run, with no notice. With slice 13, the host\nadmits one input to the orchestrator, with the request id\n`board-steer-dropped:<childId>:<threadId>:<messageId>`. It names the team lead and\nthe thread, so the orchestrator can steer it, which starts it.\n\n**Mark and stop.** The launch gives each team lead\n`PRIORITY_TEAM_LEAD=<childId>`. Before a restart, the route kills each process\nwhose `/proc/<pid>/environ` holds that entry. At a host stop, it closes each input,\nwaits at most 10 seconds, and then kills what is left. The idle guard of board\nslice 37 ends the host this way before it stops the studio.\n\n**Missed work.** The host saves the leaf id at each stop, before the reading. Today\nonly a finished reading holds it, and a new stop deletes that one. A\nsettled assistant message after it gives one stop read. A request id makes a\nrepeat harmless. A run that was cut off gives one input,\n`restore:<childId>:<messageId>`. After a studio start, each team lead that was in a\nrun gives this input once.\n\n**Lost steer.** A sent record after the saved stop, whose text no user message\nholds, gets `lostAt`. The host keeps the record and admits one input,\n`restore-steer:<actionHash>`. The steer tool accepts a new send when `lostAt` is\nset. A read that fails marks no steer lost. A studio stop can cut the session\nfile, so a steer can look lost when the\nteam lead got it.\n\n**Job files.** Session files and work folders sit in the jobs root today, which\n`--sandbox` requires. The launch script binds `<jobsRoot>/<childId>/tmp` at `/tmp`\nfor a team lead only. The host warns at its start for each folder option under\n`/tmp`: `--jobs-root`, `--repos-root`, `--agent-template`, `--nvm-dir`, `--sandbox-ro`,\nand `--home`. The inspector and git sandboxes keep a memory `/tmp`. A\nstudio stop removes each `node_modules` folder, also in a work folder.\n\n## Slice Decomposition\n\n1. **Slice 12**: the saved model and the check.\n2. **Slice 13**: the wake, the dropped steer message, the mark, and the clean close.\n   It needs board slices 29 and 36.\n3. **Slice 14**: the catch-up and the lost steers.\n4. **Slice 15**: temporary files on disk.\n5. **Slice 16**: the live report. It uses `deploy.sh` and `on_start.sh` of board slice\n   35.\n\nThe safe read of a session file is now slice 10, in epic E2.\n\n## Test Plan\n\n| Slice | Test files | What they assert |\n|---|---|---|\n| 12 | `stop_delivery/model_check.test.ts`, `rpc_team_lead_route_model.test.ts` | The saved model wins. An unlisted model starts nothing |\n| 13 | `steer_delivery/steer_wake.test.ts`, `rpc_team_lead_route_stop.test.ts` | One start, one send, also with a press at the same time. One message for a dropped blocker wake, also after a restart. A marked process is gone. A host stop closes each input |\n| 14 | `team_lead_registry/missed_work.test.ts` | Each resume state, one lost steer, no repeat on a second restart |\n| 15 | `secret_sharing/team_lead_launch_sandbox.test.ts` | The job `tmp` folder is at `/tmp` |\n| 16 | A studio run | A host restart and a studio stop. The report states each figure, or why it could not, and whether a restarted team lead still has its Pi packages |\n\nA restart test kills a real child process with `SIGKILL` and opens the same store.\nThe harness contract test gives the new members to the scripted adapter too.\n\n## Risks & Open Questions\n\n- The restart tests of 2026-12-26 ran Pi 1.11.0 with a stub model\n  (`docs/plans/openrig-borrowings/restore-and-resume.md`). The studio version is\n  not known.\n- A command that clears its environment escapes the mark.\n- A steer that Pi only queued is lost when Pi dies.\n- A lost Board steer is not reported. The post stays on the board.\n- A job `tmp` folder on disk keeps stale lock files.\n- `team_lead_launch.sh` copies the agent template only when the agent folder is\n  missing. A studio stop removes `node_modules` folders (ADR-0057). The\n  `on_start.sh` of board slice 35 installs the template again, and not the copy in\n  a job folder. Board slice 36 copies the packages of the template again when a\n  copy is not complete. The live report of slice 16 confirms it.\n",
+        "body_md": "# Epic Technical Solution Design: E3, team lead state\n\nFeature: openrig-borrowings\nEpic ID: openrig-borrowings/E3\n\n## Scope and Intent\n\nA team lead comes through a host restart and a studio stop on the same session and\nmodel. The host finds what it missed and reports a lost steer.\n\nThe host already saves a record of each team lead, adopts it at host open, keeps\nits newest Reading, and starts it with `restart_team_lead`. Board slice 36 starts a\nstopped team lead on an Allow press. It covers a press only. This epic builds none\nof that again. It adds no new store of team lead state.\n\nA studio stop ends each team lead process. It can lose the writes of the last\nseconds, in the store and in a session file.\n\nEpic E0 comes first since 2026-12-29. Its slice 1 gives each stop at once, and its\nslice 2 lets a steer start a stopped team lead. So slice 13 here adds what is left:\nthe mark, the clean stop, and the notice of a dropped wake between team leads. Slice\n14 uses the stop input of slice 1.\n\n## Files Touched\n\nAll paths start at `priority-dev/hosts/durable/`.\n\n| Path | Change | Slice |\n|---|---|---|\n| `stop_delivery/team_lead_route.ts`, `rpc_team_lead_route.ts` | Model at start and restart, mark, stop, clean close | 12, 13 |\n| `stop_delivery/model_check.ts` (new), `coding_harness/coding_harness.ts`, `coding_harness/pi/` | Chosen model, model list, exact match, model flags | 12 |\n| `model_settings/host_models.ts` | The Pi flag parsing of `teamLeadModel` moves to the adapter | 12 |\n| `team_lead_oversight/oversight_host.ts` | Save `model` in the record. The host builds that record field by field | 12 |\n| `steer_delivery/steer_team_lead_tool.ts`, `team_lead_registry/restart_team_lead_tool.ts`, `waiting_lead/waiting_state.ts` | One restart for the tool, the press, and a steer | 13 |\n| `secret_sharing/team_lead_launch.ts`, `team_lead_launch.sh` | Team lead mark | 13 |\n| `board_wake/lead_steers/lead_steers.ts`, `board_wake/board_wake.ts` | One message for a dropped Board steer. `board_wake.ts` gives it the way to send an input | 13 |\n| `engineer_channels/web_page_host.ts` | Close the route at a host stop. Warn for a path under `/tmp` | 13, 15 |\n| `team_lead_registry/missed_work.ts` (new), `team_lead_oversight/oversight_host.ts`, `steer_delivery/authorization_record.ts` | Catch-up and lost steers | 14 |\n| `waiting_lead/waiting_state.ts` | Save the leaf id at each stop, before the reading | 14 |\n| `coding_harness/coding_harness.ts`, `coding_harness/pi/pi_session.ts` | `resumeStateOf` on the session reader | 14 |\n| `secret_sharing/team_lead_launch.sh` | Job `tmp` folder at `/tmp` | 15 |\n| `docs/plans/openrig-borrowings/live/slice-16-record.md`, from the repo root (new) | The report | 16 |\n\n## Types & Signatures\n\n```ts\n// TeamLeadRecord gains model?: string. StartedProcess gains model?: string.\nclose?(): Promise<void>;\n\n// coding_harness adapter, added members\nmodelOf(hostModel: string, extraArgs: string[]): string;\nmodelListArgs(): string[];\nmodelListed(output: string, model: string): boolean;\nproviderListCommand(model: string): string[] | undefined; // a second list, when the first lacks the model\n\n// session reader, added member\nresumeStateOf(text: string, savedLeafId: string | undefined):\n  { state: \"same\" | \"settled\" | \"cut off\"; messageId?: string };\n\n// authorization record gains text?: string and lostAt?: number.\n\n// team_lead_registry/missed_work.ts\nexport function lostSteers(session: SessionReader, text: string, savedLeafId: string,\n  records: AuthorizationRecord[]): AuthorizationRecord[]; // uses holdsSteer\nexport function catchUpTeamLeads(d: CatchUpDeps): Promise<void>;\n```\n\n**Model.** The host saves the model that it chose at the start. It never reads a\nmodel from a session file. Today a restart passes the model that the host has now.\nWith slice 12, a restart passes the saved model, and the Pi adapter drops the model\nflags of `--pi-arg`. The host checks the exact id in the model list first. A record\nwith no model takes the model of the host, and the host says so.\n\n**Two lists.** Pi starts on an OpenRouter model that its own list lacks, such as a\nnew one. So when the list of Pi lacks an `openrouter/` model, the check reads the\npublic list of OpenRouter (`https://openrouter.ai/api/v1/models`, with no key) on the\nteam lead machine. A model in neither list starts nothing. A first list that fails, or\na second one that is needed and fails, starts nothing. The list of Pi runs through the\nlaunch of that team lead, because it holds only models with a key. A first start is\nnot checked.\n\n**Wake.** The steer tool starts a team lead that does not run, then sends. It uses\nthe same single restart as the press of board slice 36 and `restart_team_lead`, so\ntwo paths start one process. A Board steer alone starts nothing, also the wake of\na blocker reply. The steer gate decides first. A steer that it asks or denies\nstarts no process and sends nothing, and the reply gives the rule.\n\n**Dropped Board steer.** Today `board_wake/lead_steers/lead_steers.ts` drops a\nsteer to a team lead that does not run, with no notice. With slice 13, the host\nadmits one input to the orchestrator, with the request id\n`board-steer-dropped:<childId>:<threadId>:<messageId>`. It names the team lead and\nthe thread, so the orchestrator can steer it, which starts it.\n\n**Mark and stop.** The launch gives each team lead\n`PRIORITY_TEAM_LEAD=<childId>`. Before a restart, the route kills each process\nwhose `/proc/<pid>/environ` holds that entry. At a host stop, it closes each input,\nwaits at most 10 seconds, and then kills what is left. The idle guard of board\nslice 37 ends the host this way before it stops the studio.\n\n**Missed work.** The host saves the leaf id at each stop, before the reading. Today\nonly a finished reading holds it, and a new stop deletes that one. A\nsettled assistant message after it gives one stop read. A request id makes a\nrepeat harmless. A run that was cut off gives one input,\n`restore:<childId>:<messageId>`. After a studio start, each team lead that was in a\nrun gives this input once.\n\n**Lost steer.** A sent record after the saved stop, whose text no user message\nholds, gets `lostAt`. The host keeps the record and admits one input,\n`restore-steer:<actionHash>`. The steer tool accepts a new send when `lostAt` is\nset. A read that fails marks no steer lost. A studio stop can cut the session\nfile, so a steer can look lost when the\nteam lead got it.\n\n**Job files.** Session files and work folders sit in the jobs root today, which\n`--sandbox` requires. The launch script binds `<jobsRoot>/<childId>/tmp` at `/tmp`\nfor a team lead only. The host warns at its start for each folder option under\n`/tmp`: `--jobs-root`, `--repos-root`, `--agent-template`, `--nvm-dir`, `--sandbox-ro`,\nand `--home`. The inspector and git sandboxes keep a memory `/tmp`. A\nstudio stop removes each `node_modules` folder, also in a work folder.\n\n## Slice Decomposition\n\n1. **Slice 12**: the saved model and the check.\n2. **Slice 13**: the wake, the dropped steer message, the mark, and the clean close.\n   It needs board slices 29 and 36.\n3. **Slice 14**: the catch-up and the lost steers.\n4. **Slice 15**: temporary files on disk.\n5. **Slice 16**: the live report. It uses `deploy.sh` and `on_start.sh` of board slice\n   35.\n\nThe safe read of a session file is now slice 10, in epic E2.\n\n## Test Plan\n\n| Slice | Test files | What they assert |\n|---|---|---|\n| 12 | `stop_delivery/model_check.test.ts`, `rpc_team_lead_route_model.test.ts` | The saved model wins. An unlisted model starts nothing |\n| 13 | `steer_delivery/steer_wake.test.ts`, `rpc_team_lead_route_stop.test.ts` | One start, one send, also with a press at the same time. One message for a dropped blocker wake, also after a restart. A marked process is gone. A host stop closes each input |\n| 14 | `team_lead_registry/missed_work.test.ts` | Each resume state, one lost steer, no repeat on a second restart |\n| 15 | `secret_sharing/team_lead_launch_sandbox.test.ts` | The job `tmp` folder is at `/tmp` |\n| 16 | A studio run | A host restart and a studio stop. The report states each figure, or why it could not, and whether a restarted team lead still has its Pi packages |\n\nA restart test kills a real child process with `SIGKILL` and opens the same store.\nThe harness contract test gives the new members to the scripted adapter too.\n\n## Risks & Open Questions\n\n- The restart tests of 2026-12-26 ran Pi 1.11.0 with a stub model\n  (`docs/plans/openrig-borrowings/restore-and-resume.md`). The studio version is\n  not known.\n- A command that clears its environment escapes the mark.\n- A steer that Pi only queued is lost when Pi dies.\n- A lost Board steer is not reported. The post stays on the board.\n- A job `tmp` folder on disk keeps stale lock files.\n- `team_lead_launch.sh` copies the agent template only when the agent folder is\n  missing. A studio stop removes `node_modules` folders (ADR-0057). The\n  `on_start.sh` of board slice 35 installs the template again, and not the copy in\n  a job folder. Board slice 36 copies the packages of the template again when a\n  copy is not complete. The live report of slice 16 confirms it.\n",
         "approved_date": null,
         "source_path": "docs/plans/openrig-borrowings/epic-E3-design.md"
       },
@@ -16192,7 +16281,7 @@
         "feature_slug": "openrig-borrowings",
         "n": 8,
         "title": "Slice 8 — Each repo job has its own clone",
-        "body_md": "",
+        "body_md": "# Rubric: Slice 8 — Each repo job has its own clone\n\nFeature: openrig-borrowings\nEpic: openrig-borrowings/E2\nSlice goal: A git hook or setting that one team lead writes never runs for another. No team lead can open the mirror. A repo job still pushes its branch.\nTest command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`\n\nAll paths start at `priority-dev/hosts/durable/`. The isolation tests need Linux and `bwrap`. A skipped test is not evidence.\n\n## Criteria\n\n### C1 — A hook or setting of job A never runs for job B [CRITICAL]\n**Must be true:** Job A writes a `post-checkout` hook, a `core.hooksPath`, and a git setting that runs a program. None runs in job B, or in a git command of the host.\n**Evidence to check:**\n- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- repo_clone_isolation`\n- The test uses real git and real `bwrap`. Each planted program writes a marker file.\n- After job B starts and pushes, no marker exists, and no secret of job B is in job A.\n**Scoring:**\n- 1.0 — all three attacks fail, proven with real programs\n- 0.5 — only the hook attack is tried\n- 0.0 — one marker appears\n\n### C2 — No team lead can open the mirror [CRITICAL]\n**Must be true:** No team lead launch binds the mirror. A team lead cannot read, list, or write it. No object file of a job clone is a hard link to the mirror. The host runs no git command in an old mirror folder.\n**Evidence to check:**\n- The test reads each team lead argv, and tries the three acts from inside the sandbox.\n- The test compares the inode numbers of the objects.\n- The test seeds a hostile hook in the old mirror path, and starts a job.\n**Scoring:**\n- 1.0 — each part holds with real programs\n- 0.5 — proven from the argv only\n- 0.0 — the mirror is reachable, or a hard link exists\n\n### C3 — The clone commands hold no token [CRITICAL]\n**Must be true:** A git command that writes the job work folder has no GitHub token in its environment. A command that writes the mirror does not write a work folder.\n**Evidence to check:**\n- Run the `repo_git` and clone tests. Read the environment that each git command received.\n- Put a marker token in the vault. It is in no file of the job clone.\n**Scoring:**\n- 1.0 — holds for each command, tested\n- 0.5 — holds, but no test reads the environment\n- 0.0 — the token reaches a job command or the clone\n\n### C4 — A repo job works as before\n**Must be true:** The job is on `pl/<childId>` from the default branch. Each branch of the remote shows as `origin/<branch>`. `origin` is the GitHub URL, and a push reaches it. Two jobs on one repo both work.\n**Evidence to check:**\n- Run the clone and `repo_mirror_two_jobs` tests with a local git remote.\n**Scoring:**\n- 1.0 — each part holds\n- 0.5 — a branch is missing, or two jobs are not tried\n- 0.0 — the push fails or goes to the mirror\n\n### C5 — The peer thread scenario reads the new layout\n**Must be true:** The repo check of `priority-dev/scenarios/peer-thread.json` passes for a clone, where `.git` is a folder.\n**Evidence to check:**\n- Read the check. Run `cd priority-dev && npm test --workspace=priority-dev-durable-host -- scenario_files scenario_checks`.\n**Scoring:**\n- 1.0 — the check passes on a real clone\n- 0.5 — the file changed with no run of the check\n- 0.0 — the check fails\n\n### C6 — The live run shows it\n**Must be true:** On the studio, a real team lead does a repo job and pushes. The record states if a team lead can read the model keys after a restart. It tries a file in its agent folder and in its work folder.\n**Evidence to check:**\n- Read `docs/plans/openrig-borrowings/live/slice-8-record.md`: the command, the output, and the times.\n- `grep -nE 'sk-[A-Za-z0-9_-]{16,}|nvapi-|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_|[0-9]{8,}:[A-Za-z0-9_-]{30,}|token=[0-9a-f]{16,}' docs/plans/openrig-borrowings/live/slice-8-record.md` prints nothing.\n- The record holds no key, token, or secret value.\n**Scoring:**\n- 1.0 — real output shows the push and the answer on the model keys\n- 0.5 — one of the two has no output\n- 0.0 — no record, a run with a stand-in model, or a secret value in the record\n\n## Regression check\n\n- All tests that passed before this slice still pass. A test that pinned the worktree or the writable mirror now pins the clone.\n- Files outside this scope stay unchanged, apart from tests and test support: `repo_workspace/`, `secret_sharing/team_lead_launch.ts`, `stop_delivery/rpc_team_lead_route.ts`, `priority-dev/scenarios/peer-thread.json`.\n\n## Out of scope — do not penalise\n\n- The inspector folder (slice 9), the safe read (slice 10), and old repo records (slice 11)\n- Removal of old mirror folders or old job folders\n- A push to a branch that a later job checks out (accepted risk)\n- A fix for model keys that a team lead can read. The record only reports it\n",
         "source_path": ".cobuilder/rubrics/openrig-borrowings/slice-8.md"
       },
       {
@@ -16200,7 +16289,7 @@
         "feature_slug": "openrig-borrowings",
         "n": 9,
         "title": "Slice 9 — The inspector reads only the job folder",
-        "body_md": "",
+        "body_md": "# Rubric: Slice 9 — The inspector reads only the job folder\n\nFeature: openrig-borrowings\nEpic: openrig-borrowings/E2\nSlice goal: A team lead that rewrites its session header changes nothing that the inspector reads. With team leads over ssh, the host refuses to start with no sandbox.\nTest command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`\n\nAll paths start at `priority-dev/hosts/durable/`. The sandbox tests need Linux and `bwrap`.\n\n## Criteria\n\n### C1 — A rewritten header changes no bind [CRITICAL]\n**Must be true:** The team lead sets the header folder to `/`, the vault, the store folder, or another job. The inspector still runs only in `<jobsRoot>/<childId>/work`.\n**Evidence to check:**\n- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- workspace_inspection`\n- The test rewrites the header for each of the four targets and reads the inspector argv.\n**Scoring:**\n- 1.0 — all four targets have no effect, tested\n- 0.5 — fewer targets are tried\n- 0.0 — the header moves the inspector\n\n### C2 — A link in the work folder gives no file of the host [CRITICAL]\n**Must be true:** A team lead puts links to `.env`, the vault, the store, and another job in its work folder. The inspector reads none of them.\n**Evidence to check:**\n- A test with real `bwrap` runs the inspector launch with a program that prints each link. Each target holds a marker.\n**Scoring:**\n- 1.0 — no marker is printed, proven with real `bwrap`\n- 0.5 — proven from the argv only\n- 0.0 — a marker is printed\n\n### C3 — No host over ssh starts with no sandbox [CRITICAL]\n**Must be true:** `--team-leads ssh:<name>` with no `--sandbox` exits with an error that names the reason. No team lead starts. `local` with no sandbox still fails.\n**Evidence to check:**\n- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- web_page_host_sandbox`\n- Run `node web_page_host.ts --store <scratch file> --team-leads ssh:none` from `engineer_channels/`. Read the exit code.\n**Scoring:**\n- 1.0 — both cases fail with the reason\n- 0.5 — it fails with no useful reason\n- 0.0 — the host starts\n\n### C4 — No file of the team lead names a folder\n**Must be true:** The coding harness adapter has no member that reads a folder from a session file. A team lead with no known work folder gives a stated failure, and no other folder.\n**Evidence to check:**\n- `grep -rn \"workFolder(header\" priority-dev/hosts/durable` prints nothing.\n- Run the `harness_contract` and inspection tool tests. A real file in the work folder is still answered.\n**Scoring:**\n- 1.0 — removed, and the inspector still works\n- 0.5 — the member stays unused\n- 0.0 — a header still gives a folder, or the inspector fails for a good job\n\n### C5 — The live run shows it\n**Must be true:** On the studio, a real team lead rewrites its header, and the inspector still reads its job folder. A start over ssh with no sandbox fails.\n**Evidence to check:**\n- Read `docs/plans/openrig-borrowings/live/slice-9-record.md`: the command, the output, and the times.\n- `grep -nE 'sk-[A-Za-z0-9_-]{16,}|nvapi-|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_|[0-9]{8,}:[A-Za-z0-9_-]{30,}|token=[0-9a-f]{16,}' docs/plans/openrig-borrowings/live/slice-9-record.md` prints nothing.\n- The record holds no key, token, or secret value.\n**Scoring:**\n- 1.0 — real output shows each part\n- 0.5 — the record shows part of it, or states it with no output\n- 0.0 — no record, a run with a stand-in model, or a secret value in the record\n\n## Regression check\n\n- All tests that passed before this slice still pass, also `coding_harness/no_harness_facts.test.ts`.\n- A new edge is in `docs/architecture/contexts/cobuilder-priority/boundary.yaml`.\n- Files outside this scope stay unchanged, apart from tests and test support: `workspace_inspection/`, `stop_delivery/`, `coding_harness/`, `team_lead_oversight/`, `engineer_channels/web_page_host.ts`.\n\n## Out of scope — do not penalise\n\n- The safe read of a session file (slice 10)\n- The page socket and the open command (board slice 38)\n- The network reach of a team lead\n",
         "source_path": ".cobuilder/rubrics/openrig-borrowings/slice-9.md"
       },
       {
@@ -16368,7 +16457,7 @@
         "feature_slug": "openrig-borrowings",
         "n": 30,
         "title": "Slice 30 — A bad team file fails with the exact reason",
-        "body_md": "",
+        "body_md": "# Rubric: Slice 30 — A bad team file fails with the exact reason\n\nFeature: openrig-borrowings\nEpic: openrig-borrowings/E9\nSlice goal: A file with an unknown field or a policy field loads nothing and names the fault. So does a goal with a `secret:` or `repo:` word, or a line that starts with `Check:`.\nTest command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`\n\nAll paths start at `priority-dev/hosts/durable/`.\n\n## Criteria\n\n### C1 — A file outside the closed format loads nothing [CRITICAL]\n**Must be true:** An unknown field at any level, a policy field, and a missing `version`, `name`, or `goal` fail. So do a wrong version, a control or format character, a file over 65 536 bytes, and a bad name.\n**Evidence to check:**\n- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- team_file.test web_gateway_team_file`\n- One unknown field sits inside `teamLead`.\n**Scoring:**\n- 1.0 — each fault has a case, and each fails\n- 0.5 — some faults have no case\n- 0.0 — one bad file loads\n\n### C2 — A goal carries no word that the host acts on [CRITICAL]\n**Must be true:** A `secret:` or `repo:` word anywhere in the goal fails, also in bold or quotes. A line that starts with `Check:` fails.\n**Evidence to check:**\n- Run the goal cases of `team_file.test`, with a word in mid sentence and with marks around it.\n**Scoring:**\n- 1.0 — each form fails\n- 0.5 — only a whole line form fails\n- 0.0 — a word gets through\n\n### C3 — The fault leaks no value and the route is guarded [CRITICAL]\n**Must be true:** The message names the field and the line, and quotes no value of the file. No page token gives 401. No Telegram message and no model tool loads a file.\n**Evidence to check:**\n- Run the gateway tests with a marker as the bad value. The marker is not in the answer or the log.\n**Scoring:**\n- 1.0 — all parts hold and are tested\n- 0.5 — one part has no test\n- 0.0 — the value is quoted, or the route is open\n\n### C4 — Loading starts nothing\n**Must be true:** A good file starts no team lead, opens no item, and reads no secret.\n**Evidence to check:**\n- Run the good file case. Count starts, items, and vault reads.\n**Scoring:**\n- 1.0 — all three are zero\n- 0.5 — only the start count is checked\n- 0.0 — something starts\n\n### C5 — The page shows the fault\n**Must be true:** \"Start from a team file…\" sits at the top of the team lead column. A bad file shows \"The file did not load.\" with the exact reason as text. The same file can be picked again.\n**Evidence to check:**\n- Run `priority-dev/hosts/durable/test_support/web_page_preview.ts`. Pick a bad file with the ChromeDevTools MCP tools, two times.\n- Run `cd priority-dev && npm test --workspace=priority-dev-durable-host -- team_file_dialog`.\n**Scoring:**\n- 1.0 — button, reason, and second pick work in the browser\n- 0.5 — only the component test shows them\n- 0.0 — no dialog\n\n## Regression check\n\n- All tests that passed before this slice still pass.\n- A new module or edge is in `docs/architecture/contexts/cobuilder-priority/boundary.yaml`.\n- Files outside this scope stay unchanged, apart from tests and test support: `team_file/`, `engineer_channels/`, `DDD-VOCABULARY.md`.\n\n## Out of scope — do not penalise\n\n- The card, the hash, the confirm, and the start (slice 31)\n- A judgement of the free text of a goal\n- A file registry, or a Telegram form\n",
         "source_path": ".cobuilder/rubrics/openrig-borrowings/slice-30.md"
       },
       {
@@ -16400,8 +16489,16 @@
         "feature_slug": "openrig-borrowings",
         "n": 34,
         "title": "Slice 34 — A GitHub link of a mapped repo is enough",
-        "body_md": "",
+        "body_md": "# Rubric: Slice 34 — A GitHub link of a mapped repo is enough\n\nFeature: openrig-borrowings\nEpic: openrig-borrowings/E1\nSlice goal: With a repo in `repo_access`, a link in the engineer's message starts a team lead with a clone, the GitHub token, and the mapped secrets. A message that does not name the repo gives nothing.\nTest command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`\n\nAll paths start at `priority-dev/hosts/durable/`, unless they start with `priority-dev/` or `docs/`.\n\n## Criteria\n\n### C1 — A named mapped repo gives its access [CRITICAL]\n**Must be true:** A typed web or Telegram message holds a GitHub link, or `owner/name`, of a repo in `repo_access`. The team lead of that turn starts with the repo, `GITHUB_PERSONAL_ACCESS_TOKEN`, and each mapped secret. The message holds no `repo:` and no `secret:` word.\n**Evidence to check:**\n- Run the tests of the grant and of the start tool. Read the repo and the secret names that the fake route received.\n- Try `https://github.com/o/n`, the same with `.git` and with `/tree/main/x`, `git@github.com:o/n.git`, `o/n`, and another letter case.\n**Scoring:**\n- 1.0 — every form works with the `repo` parameter, and no other name is added\n- 0.5 — a common link form fails\n- 0.0 — a link does not give the repo\n\n### C2 — Nothing else grants [CRITICAL]\n**Must be true:** No repo and no mapped secret for: a message that does not name the repo, `o/n-two` or `x-o/n` for the entry `o/n`, a turn that a stop, a post, or a blocker started, a forwarded or bot message, and a link that only a team lead or a tool wrote. The refusal names the repo and says what to do.\n**Evidence to check:**\n- Run a test for each case. Read what the fake route received.\n**Scoring:**\n- 1.0 — each case starts nothing and has a test\n- 0.5 — each holds, but a case has no test\n- 0.0 — one case gives a repo or a secret\n\n### C3 — The file is closed and safe\n**Must be true:** An unknown field, a wrong type, a bad repo key, or a bad secret name refuses the whole file and names the fault. A bad file grants nothing. With no default file, the host behaves as before. A `--config` file that is missing stops the start. A file inside the jobs folder or the repos folder is refused. A change of the file takes effect at the next start of a team lead.\n**Evidence to check:**\n- Run the `config_file` tests, and the host start tests.\n**Scoring:**\n- 1.0 — all cases hold and are tested\n- 0.5 — one case is missing\n- 0.0 — a bad file grants, or a team lead can write the file\n\n### C4 — The orchestrator and the team lead know what happened\n**Must be true:** `start_team_lead` takes `repo`, and its result names the repo and the variable names. The team lead gets one host line with the variable names. No secret value is in a task, a result, or the store. A `repo` that conflicts with a `repo:` word of the task is refused. The orchestrator prompt says to pass the repo.\n**Evidence to check:**\n- Read the tool result and the task line that the fake route wrote.\n- Read `priority-dev/agents/orchestrator.md`.\n**Scoring:**\n- 1.0 — all hold\n- 0.5 — the result or the team lead line is missing\n- 0.0 — a secret value appears, or there is no `repo` parameter\n\n## Regression check\n\n- All tests that passed before this slice still pass.\n- The `repo:` and `secret:` words work as before, also for a repo with no entry.\n\n## Out of scope — do not penalise\n\n- The live record `docs/plans/openrig-borrowings/live/slice-34-record.md` (the main agent makes it)\n- The Settings tab and the models (slices 17 to 19)\n- A press for a repo that the message did not name (slice 7)\n- One GitHub token for each repo (GitHub App)\n",
         "source_path": ".cobuilder/rubrics/openrig-borrowings/slice-34.md"
+      },
+      {
+        "id": "openrig-borrowings/35",
+        "feature_slug": "openrig-borrowings",
+        "n": 35,
+        "title": "Slice 35 — A restarted team lead cannot read the model keys",
+        "body_md": "",
+        "source_path": ".cobuilder/rubrics/openrig-borrowings/slice-35.md"
       },
       {
         "id": "options-mode/1",
@@ -19529,6 +19626,7 @@
       "openrig-borrowings/9": "openrig-borrowings/E2",
       "openrig-borrowings/10": "openrig-borrowings/E2",
       "openrig-borrowings/11": "openrig-borrowings/E2",
+      "openrig-borrowings/35": "openrig-borrowings/E2",
       "openrig-borrowings/12": "openrig-borrowings/E3",
       "openrig-borrowings/13": "openrig-borrowings/E3",
       "openrig-borrowings/14": "openrig-borrowings/E3",

@@ -52,10 +52,6 @@ const session: SessionReader & { sessionId(text: string): string | undefined } =
   holdsSteer(text, mark) {
     return parseEntries(text).some((e) => e.role === "user" && e.text.includes(mark));
   },
-  workFolder(header) {
-    const line = header.split("\n")[0];
-    return line.startsWith("H|") ? line.slice(2) : undefined;
-  },
 };
 
 export const scriptedHarness: CodingHarnessAdapter = {
