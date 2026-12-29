@@ -16,7 +16,7 @@ Contract, per `03-program-design.md` (E3, "Types & signatures", "Call stack") an
 
 1. The shape of the Reading, for each dialect
 2. The order of the calls
-3. The shrink rule and the abstain
+3. A run over the budget: a digest and an assessment, never `brief_too_large`
 4. A digest that fails
 5. The digest store
 6. The arguments: program, open question, stop
@@ -35,7 +35,7 @@ from digest_support import ONE_SHRINK, THREE_SHRINKS, over_budget
 from pi_session_support import (OMP_FIXTURES, PI_FIXTURES, assistant, call_block, session_line, tool_result, user,
                                 write_session)
 from read_support import (DIGEST, DONE, PROPOSAL, READING_KEYS, SAVED, Rig, digest_reply, no_live_call,  # noqa: F401
-                          propose, read, read_calls, read_module, rows, sent, short_reply, step, stored_digest,
+                          propose, read, read_calls, read_module, rows, sent, step, stored_digest,
                           two_stops, write_program)
 
 CLAUDE = FIXTURES / "waiting-question.jsonl"
@@ -179,48 +179,42 @@ def test_a_stop_number_out_of_range_is_an_abstain_with_no_model_call(monkeypatch
     assert (reading["abstain"] or {}).get("reason") == "no_agent_reply"
 
 
-# ---- 3. The shrink rule and the abstain -----------------------------------------
+# ---- 3. A run over the budget ----------------------------------------------------
 
-def test_only_the_digest_brief_shrinks_and_an_over_budget_interpreter_brief_is_an_abstain(monkeypatch, tmp_path):
+def assess_over_budget(monkeypatch, session: Path, log_dir: Path) -> tuple[dict, str, str]:
+    """Read a run over the budget. Return the Reading, the text of the digest calls, and of the interpreter call."""
+    rig = Rig(digest=[digest_reply()] * 30)
+    reading = read(monkeypatch, rig, session, log_dir=log_dir)
+    assert reading["abstain"] is None, f"abstain: {reading['abstain']}"
+    assert reading["status"] == "waiting_answer" and reading["steps"]
+    assert reading["brief"] == "digest-current" and reading["digest"]["ran"] == DIGEST["ran"]
+    assert len(rig.interpreter.history) == 1
+    return reading, json.dumps(rig.digest.history, default=str), json.dumps(rig.interpreter.history, default=str)
+
+
+@pytest.mark.parametrize("sizes", [ONE_SHRINK, THREE_SHRINKS], ids=["just-over", "far-over"])
+def test_a_run_over_the_budget_is_assessed_from_its_digest_and_its_last_three_exchanges(monkeypatch, tmp_path, sizes):
+    session = over_budget(tmp_path, sizes, name="run.jsonl")
+    _, to_digest, to_interpreter = assess_over_budget(monkeypatch, session, tmp_path / "logs")
+    assert all(f"zq{i} lorem" in to_digest for i in range(len(sizes))), "an older record reached no digest call"
+    assert all(f"nw{i} lorem" in to_interpreter for i in range(3)), "the last three exchanges are not in the brief"
+    assert "zq0 lorem" not in to_interpreter and DIGEST["ran"] in to_interpreter
+
+
+def test_the_digest_of_a_run_over_the_budget_is_stored(monkeypatch, tmp_path):
     session = over_budget(tmp_path, ONE_SHRINK, name="run.jsonl")
     log_dir = tmp_path / "logs"
-    rig = Rig(digest=[short_reply("tiny"), digest_reply()])
-    reading = read(monkeypatch, rig, session, log_dir=log_dir)
-    assert rig.order == ["digest-lm", "digest-lm"], f"the calls ran in the order {rig.order}"
-    assert [row["stage"] for row in read_calls(log_dir)] == ["shrink", "digest"]
-    assert rig.interpreter.history == [], "the Interpreter was called with a brief over the budget"
-    assert (reading["abstain"] or {}).get("reason") == "brief_too_large", f"abstain: {reading['abstain']}"
-    assert reading["status"] is None and reading["steps"] == []
-    assert (reading["digest"] or {}).get("ran") == DIGEST["ran"], "the digest of the shrunk brief is in the Reading"
-
-
-def test_the_digest_is_stored_even_when_the_interpreter_brief_is_over_budget(monkeypatch, tmp_path):
-    session = over_budget(tmp_path, ONE_SHRINK, name="run.jsonl")
-    log_dir = tmp_path / "logs"
-    read(monkeypatch, Rig(digest=[short_reply("tiny"), digest_reply()]), session, log_dir=log_dir)
-    assert stored_digest(log_dir, "run").is_file()
-
-
-def test_the_digest_brief_shrinks_one_older_item_at_a_time_until_it_fits(monkeypatch, tmp_path):
-    session = over_budget(tmp_path, THREE_SHRINKS, name="run.jsonl")
-    log_dir = tmp_path / "logs"
-    shorts = [short_reply(f"tiny{i}") for i in range(3)]
-    rig = Rig(digest=[*shorts, digest_reply()])
-    reading = read(monkeypatch, rig, session, log_dir=log_dir)
-    assert [row["stage"] for row in read_calls(log_dir)] == ["shrink"] * 3 + ["digest"]
-    assert rig.interpreter.history == []
-    assert (reading["abstain"] or {}).get("reason") == "brief_too_large"
+    assess_over_budget(monkeypatch, session, log_dir)
+    assert json.loads(stored_digest(log_dir, "run").read_text())["ran"] == DIGEST["ran"]
 
 
 def test_a_pi_session_over_budget_follows_the_same_rule(monkeypatch, tmp_path):
     session = pi_over_budget(tmp_path / "big.jsonl", ONE_SHRINK)
-    log_dir = tmp_path / "logs"
-    rig = Rig(digest=[short_reply("tiny"), digest_reply()])
-    reading = read(monkeypatch, rig, session, log_dir=log_dir)
+    reading, to_digest, to_interpreter = assess_over_budget(monkeypatch, session, tmp_path / "logs")
     assert (reading["host"], reading["dialect"], reading["session_id"]) == ("pi", "pi", "pi-over-budget")
-    assert [row["stage"] for row in read_calls(log_dir)] == ["shrink", "digest"]
-    assert rig.interpreter.history == []
-    assert (reading["abstain"] or {}).get("reason") == "brief_too_large"
+    assert all(f"pz{i} lorem" in to_digest for i in range(len(ONE_SHRINK)))
+    assert "pz0 lorem" not in to_interpreter and "Check the logs." in to_interpreter
+    assert "The logs are checked." in to_interpreter
 
 
 def test_a_brief_under_the_budget_makes_no_shrink_call(monkeypatch, tmp_path):

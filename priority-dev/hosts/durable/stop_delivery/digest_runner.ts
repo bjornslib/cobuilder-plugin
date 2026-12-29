@@ -1,0 +1,104 @@
+// The rolling digest of a team lead runs while the lead works and at each stop, one run at a time for each lead. The run itself is
+// `priority advance` on the machine of the team leads. Its folder sits under `<jobsRoot>/.host`, which no sandbox mounts.
+import { posix } from "node:path";
+import type { ProcessPort } from "../../../core/host_ports.ts";
+import type { TeamLeadRoute, TranscriptRef } from "./team_lead_route.ts";
+
+/** The new characters of a session file that start a run while its lead works. It sets how often a run starts, and limits nothing. */
+export const DIGEST_STEP_CHARS = 40_000;
+const LOOK_MS = 60_000;
+const WC_TIMEOUT_MS = 60_000;
+
+type DigestDeps = { length(file: string): Promise<number>; advance(file: string): Promise<void> };
+/** `read`: the length of the file at the start of the last run. `stopped`: a stop came while a run works. */
+type Lead = { read: number; working?: Promise<void>; stopped: boolean };
+
+export function digestRunner({ length, advance }: DigestDeps) {
+	const leads = new Map<string, Lead>();
+	const run = async (childId: string, lead: Lead, file: string, atStop: boolean) => {
+		let due = atStop;
+		do {
+			lead.stopped = false;
+			try {
+				const size = await length(file);
+				if (due || size - lead.read >= DIGEST_STEP_CHARS) {
+					lead.read = size;
+					await advance(file);
+				}
+			} catch (error) {
+				console.error(`The digest of team lead ${childId} failed: ${error instanceof Error ? error.message : String(error)}`);
+			}
+			due = true;
+		} while (lead.stopped);
+		lead.working = undefined;
+	};
+	const look = (childId: string, file: string, atStop: boolean): Promise<void> => {
+		let lead = leads.get(childId);
+		if (lead === undefined) leads.set(childId, (lead = { read: 0, stopped: false }));
+		if (lead.working !== undefined) {
+			lead.stopped ||= atStop;
+			return lead.working;
+		}
+		lead.working = run(childId, lead, file, atStop);
+		return lead.working;
+	};
+	return {
+		/** A run starts when the file holds DIGEST_STEP_CHARS more than at the start of the last one. */
+		grown: (childId: string, file: string) => look(childId, file, false),
+		/** A run starts at each stop. During a run, the stop gets one more run after it. */
+		stopped: (childId: string, file: string) => look(childId, file, true),
+	};
+}
+
+export type HostDigestOptions = {
+	ports: ProcessPort;
+	route: TeamLeadRoute;
+	/** The jobs folder on the machine of the team leads. Omitted: no lead has a digest. */
+	jobsRoot?: string;
+	/** Runs `run` each `ms` and returns the cancel. Omitted: an interval that does not keep the process alive. */
+	every?(ms: number, run: () => Promise<void>): () => void;
+	/** The team leads and their session files. */
+	refs: ReadonlyMap<string, TranscriptRef>;
+	redact(text: string): string;
+};
+
+const interval = (ms: number, run: () => Promise<void>) => {
+	const timer = setInterval(run, ms);
+	timer.unref();
+	return () => clearInterval(timer);
+};
+
+/** The digests of the team leads of one host: a run at each stop, and a look at each working lead once a minute. */
+export function hostDigests({ ports, route, jobsRoot, every = interval, refs, redact }: HostDigestOptions) {
+	const folder = (childId: string) => (jobsRoot === undefined ? undefined : posix.join(jobsRoot, ".host", "digests", childId));
+	const succeed = async (argv: string[], timeoutMs?: number) => {
+		const ran = await ports.run(argv, { cwd: ".", ...(timeoutMs === undefined ? {} : { timeoutMs }) });
+		if (ran.exitCode !== 0) throw new Error(redact(`${argv.slice(0, 2).join(" ")} exited with ${ran.exitCode}: ${ran.stderr.trim()}`));
+		return ran.stdout;
+	};
+	// One runner for each lead, because a run needs the folder of its lead.
+	const runners = new Map<string, ReturnType<typeof digestRunner>>();
+	const runnerOf = (childId: string, logDir: string) => {
+		let runner = runners.get(childId);
+		if (runner === undefined) {
+			runner = digestRunner({
+				length: async (file) => Number.parseInt(await succeed(["wc", "-m", file], WC_TIMEOUT_MS), 10),
+				advance: async (file) => void (await succeed(["priority", "advance", file, "--log-dir", logDir])),
+			});
+			runners.set(childId, runner);
+		}
+		return runner;
+	};
+	const look = async (childId: string, kind: "grown" | "stopped") => {
+		const file = refs.get(childId)?.sessionFile;
+		const logDir = folder(childId);
+		if (file !== undefined && logDir !== undefined) await runnerOf(childId, logDir)[kind](childId, file);
+	};
+	const close =
+		jobsRoot === undefined
+			? () => {}
+			: every(LOOK_MS, async () => {
+					await Promise.all([...refs.keys()].filter((childId) => route.turnRunning?.(childId) === true).map((childId) => look(childId, "grown")));
+				});
+	return { folder, stopped: (childId: string) => void look(childId, "stopped"), close };
+}
