@@ -244,6 +244,7 @@ async function main(): Promise<void> {
 		keeper?.close();
 		await gateway.close();
 		await telegram?.close();
+		await route.close?.();
 		await host.harness.close(BACKGROUND_CONTEXT);
 		process.exit(0);
 	};

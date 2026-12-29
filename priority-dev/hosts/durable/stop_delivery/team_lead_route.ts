@@ -30,6 +30,8 @@ export type TeamLeadRoute = {
 	onUnreadStop?(handler: (stop: { childId: string; cause: string }) => Promise<void>): void;
 	steer(childId: string, text: string): Promise<"queued" | "refused">;
 	restart(childId: string): Promise<void>;
+	/** End each team lead process, at a stop of the host. A route with no process of its own has none. */
+	close?(): Promise<void>;
 	/** Take a stored team lead with no process: a steer is refused until `restart`. */
 	adopt?(record: TeamLeadRecord): Promise<void>;
 	/** True while the process of the team lead lives. A route with no answer restarts each time. */
