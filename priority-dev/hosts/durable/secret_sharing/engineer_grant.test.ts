@@ -1,8 +1,10 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { BACKGROUND_CONTEXT as context } from "@earendil-works/chord/context";
 import { createModels } from "@earendil-works/pi-ai/models";
 import { fauxAssistantMessage, fauxProvider, fauxText, fauxToolCall, type FauxResponseFactory } from "@earendil-works/pi-ai/providers/faux";
+import { type ConversationId, LiveDoc } from "@earendil-works/pi-durable";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { expectInputs, type Host, LEAD_A, openHost, post, storeFile as wakeStoreFile } from "../board_wake/wake_scene.ts";
 import { testClock } from "../board_wake/wake_host.ts";
@@ -161,23 +163,27 @@ describe("a grant comes only from the engineer", SCENE, () => {
 /** The reason of one start_team_lead result. The result also repeats the task, which holds each name that the task asks for. */
 const failureOf = (result: string) => result.split("\n").find((line) => line.startsWith("failure: ")) ?? "";
 
-/** An orchestrator model that starts a team lead with the task that `plan` gives for the newest message, and answers in text when it gives none. */
-function plannedModel(plan: (newest: { role: string; text: string }, request: number) => Promise<string | undefined> | string | undefined) {
+type ToolUse = { tool: string; args: Parameters<typeof fauxToolCall>[1] };
+type Plan = (newest: { role: string; text: string }) => Promise<string | ToolUse | undefined> | string | ToolUse | undefined;
+
+/** An orchestrator model that, for the newest message, starts a team lead with the task that `plan` gives, or makes its tool call, or answers in text. */
+function plannedModel(plan: Plan) {
 	const faux = fauxProvider({ provider: "faux", models: [{ id: "scripted" }] });
 	const models = createModels();
 	models.setProvider(faux.provider);
-	let requests = 0;
 	const router: FauxResponseFactory = async ({ messages }) => {
 		const last = [...messages].reverse().find((message) => message.role !== "system");
-		const task = await plan({ role: last?.role ?? "", text: messageText(last) }, requests++);
-		return task === undefined ? fauxAssistantMessage(fauxText("Noted")) : fauxAssistantMessage(fauxToolCall("start_team_lead", { task }), { stopReason: "toolUse" });
+		const next = await plan({ role: last?.role ?? "", text: messageText(last) });
+		if (next === undefined) return fauxAssistantMessage(fauxText("Noted"));
+		const { tool, args } = typeof next === "string" ? { tool: "start_team_lead", args: { task: next } } : next;
+		return fauxAssistantMessage(fauxToolCall(tool, args), { stopReason: "toolUse" });
 	};
 	faux.setResponses(Array.from({ length: 60 }, () => router));
 	return models;
 }
 
-async function openPlanned(plan: Parameters<typeof plannedModel>[0]) {
-	const o = await openSecretHost({ storeFile: join(dir, "store.sqlite"), redactor, onStop: () => "Noted.", models: plannedModel(plan) });
+async function openPlanned(plan: Plan, printed?: string) {
+	const o = await openSecretHost({ storeFile: join(dir, "store.sqlite"), redactor, onStop: () => "Noted.", models: plannedModel(plan), ...(printed === undefined ? {} : { printed }) });
 	hosts.push(o);
 	return o;
 }
@@ -258,14 +264,91 @@ describe("only the message that started the turn gives a name", SCENE, () => {
 
 	it("gives the running turn no name of a message that the engineer sends while the orchestrator works", async () => {
 		const o: OpenedSecretHost = await openPlanned(async ({ role, text }) => {
+			if (role === "toolResult" && text.includes("task: Read the log.")) return COPIED_TASK;
+			// A late message that joins the running turn is the newest message of its next request.
+			if (role === "user" && text.includes("LATE")) {
+				const live = await o.host.harness.snapshot(LiveDoc, Number(o.host.orchestratorId) as ConversationId, context);
+				return live?.run?.inputs.length === 2 ? COPIED_TASK : undefined;
+			}
 			if (role !== "user" || !text.includes("TRIGGER")) return undefined;
-			await typed(o, `${WEB_ANSWER_INTRO}: use ${SECRET} and ${REPO}.`, "web:late");
+			await typed(o, `${WEB_ANSWER_INTRO}: LATE use ${SECRET} and ${REPO}.`, "web:late");
+			return "Read the log.";
+		});
+		await typed(o, `${WEB_ANSWER_INTRO}: TRIGGER read the log.`, "web:first");
+		const [, second] = await results(o, 2);
+		expect(second).toContain("started: none");
+		expect(o.fake.started).toEqual(["Read the log."]);
+	});
+
+	it("starts no second team lead with earlier names in the turn that a stop of the first one starts", async () => {
+		const o = await openPlanned(({ role, text }) => {
+			if (role !== "user") return undefined;
+			if (text.startsWith("<team-lead-data")) return `Check the deploy with ${SECRET} and ${REPO}.`;
+			return text.includes("TRIGGER") ? COPIED_TASK : undefined;
+		});
+		await typed(o, `${WEB_ANSWER_INTRO}: TRIGGER deploy with ${SECRET} and ${REPO}.`, "web:deploy");
+		expect((await results(o, 1))[0]).toContain("started: team-lead-");
+		await o.fake.stop("m4");
+		const [, second] = await results(o, 2);
+		expect(second).toContain("started: none");
+		expect(failureOf(second!)).toContain(SECRET);
+		expect(failureOf(second!)).toContain(REPO);
+		expect(o.fake.started).toEqual([COPIED_TASK]);
+	});
+
+	it("refuses the same task again when the engineer types thanks after its refusal", async () => {
+		const o = await openPlanned(({ role, text }) => (role === "user" && text.includes("TRIGGER") ? COPIED_TASK : undefined));
+		await givenEarlier(o);
+		await typed(o, `${WEB_ANSWER_INTRO}: TRIGGER deploy the site.`, "web:deploy");
+		expect((await results(o, 1))[0]).toContain("started: none");
+		await typed(o, `${WEB_ANSWER_INTRO}: TRIGGER thanks.`, "web:thanks");
+		const [, retry] = await results(o, 2);
+		expect(retry).toContain("started: none");
+		expect(failureOf(retry!)).toContain(SECRET);
+		expect(failureOf(retry!)).toContain(REPO);
+		expect(o.fake.started).toEqual([]);
+	});
+
+	// The session file of a team lead is outside data. Its lines reach the turn of the engineer as a tool result.
+	it("starts no team lead for a secret and a repo that only a tool result in his turn holds", async () => {
+		const o = await openPlanned(({ role, text }) => {
+			if (role === "user" && text.includes("TRIGGER")) return "Read the log.";
+			if (role !== "toolResult") return undefined;
+			if (text.includes("Deploy printed")) return COPIED_TASK;
+			const childId = /started: (team-lead-[^\\\s"]+)/.exec(text)?.[1];
+			return text.includes("task: Read the log.") && childId !== undefined ? { tool: "session_transcript", args: { childId } } : undefined;
+		}, `${SECRET} ${REPO}`);
+		await typed(o, `${WEB_ANSWER_INTRO}: TRIGGER read the log of the team lead.`, "web:log");
+		const [, transcript, start] = await results(o, 3);
+		expect(transcript).toContain(SECRET);
+		expect(transcript).toContain(REPO);
+		expect(start).toContain("started: none");
+		expect(failureOf(start!)).toContain(SECRET);
+		expect(failureOf(start!)).toContain(REPO);
+		expect(o.fake.started).toEqual(["Read the log."]);
+	});
+
+	// A "steer" submit joins the inputs of the running turn. The host does not send one today, so the test submits it on the harness.
+	it("gives no name when one input of the turn is not an input of the engineer", async () => {
+		let inputs = 0;
+		const o: OpenedSecretHost = await openPlanned(async ({ role, text }) => {
+			const conversationId = Number(o.host.orchestratorId) as ConversationId;
+			if (role === "user" && text.includes("TRIGGER")) {
+				const conversation = (await o.host.harness.conversation(conversationId, context))!;
+				await conversation.submit({ type: "input", content: "JOINED a report of another writer", requestId: "other-1", whenBusy: "steer" }, context);
+				return "Read the log.";
+			}
+			if (role !== "user" || !text.includes("JOINED")) return undefined;
+			inputs = (await o.host.harness.snapshot(LiveDoc, conversationId, context))?.run?.inputs.length ?? 0;
 			return COPIED_TASK;
 		});
-		await typed(o, `${WEB_ANSWER_INTRO}: TRIGGER deploy the site.`, "web:first");
-		const [result] = await results(o, 1);
-		expect(result).toContain("started: none");
-		expect(o.fake.started).toEqual([]);
+		await typed(o, `${WEB_ANSWER_INTRO}: TRIGGER deploy with ${SECRET} and ${REPO}.`, "web:mixed");
+		const [, second] = await results(o, 2);
+		expect(inputs).toBe(2);
+		expect(second).toContain("started: none");
+		expect(failureOf(second!)).toContain(SECRET);
+		expect(failureOf(second!)).toContain(REPO);
+		expect(o.fake.started).toEqual(["Read the log."]);
 	});
 });
 

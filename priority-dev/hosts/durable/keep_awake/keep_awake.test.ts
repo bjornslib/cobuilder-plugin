@@ -1,15 +1,17 @@
 import { existsSync } from "node:fs";
 import { stat, utimes } from "node:fs/promises";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished } from "vitest";
 import { fakeOpenProcess, opened, resetOpened } from "../../../probes/remote_coding/test_support/fake_open_process.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
 import { ENGINEER_ENTRY } from "../engineer_channels/engineer_input.ts";
 import { AGENT_SETTLED, AGENT_STARTED, awakeHosts, HOUR, MINUTE, NOT_WAITING, sceneFolder, testClock } from "../test_support/keep_awake_scene.ts";
+import { fakeTelegramApi, loadServeTelegram, type TelegramUpdate, textUpdate } from "../test_support/telegram_channel_modules.ts";
 import { isIdle, waitUntil } from "../test_support/transcript_reader.ts";
 
 // Slice 37 of priority-dev-board: the Durable host writes the beat file while the team needs the machine. Work and the engineer's messages.
 
 const TIMEOUT = 60_000;
+const ENGINEER = 4242;
 const awakeHost = awakeHosts({ open: fakeOpenProcess, opened, reset: resetOpened });
 
 /** A new host with its keeper. */
@@ -113,5 +115,25 @@ describe("keepAwake: the orchestrator and the engineer", { timeout: TIMEOUT }, (
 		clock.advance(2 * MINUTE);
 		expect(await awake.tick()).toBe(false);
 		expect(existsSync(awake.beatFile)).toBe(false);
+	});
+
+	it("writes for 2 hours after a message that the engineer forwards on Telegram", async () => {
+		const { awake, run, clock } = await scene();
+		expect(await awake.tick()).toBe(false);
+		const fake = fakeTelegramApi();
+		const gateway = await (await loadServeTelegram())({ host: run.host, api: fake.api, allow: new Set([ENGINEER]), log: () => {} });
+		onTestFinished(() => gateway.close());
+		const update = textUpdate(6001, ENGINEER, "Look at this report.");
+		fake.push({ ...update, message: { ...update.message!, forward_origin: { type: "user" } } } as TelegramUpdate);
+		await waitUntil(
+			async () => fake.sent,
+			(sent) => sent.length >= 1,
+		);
+		await run.idle();
+		expect(await awake.tick()).toBe(true);
+		clock.advance(2 * HOUR - MINUTE);
+		expect(await awake.tick()).toBe(true);
+		clock.advance(2 * MINUTE);
+		expect(await awake.tick()).toBe(false);
 	});
 });
