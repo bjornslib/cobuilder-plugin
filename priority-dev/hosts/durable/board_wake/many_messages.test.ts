@@ -1,11 +1,13 @@
 import { spawn } from "node:child_process";
 import { join } from "node:path";
+import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { describe, expect, it, onTestFinished } from "vitest";
 import { isIdle } from "../test_support/transcript_reader.ts";
-import { HOLD, holdingModel, holdTurn, postMany, textOf } from "./busy_orchestrator.ts";
+import { HOLD, holdingModel, holdTurn, longText, postMany, textOf } from "./busy_orchestrator.ts";
 import { LEADS, startSteerHost, type Steer, type SteerHostOptions } from "./steer_scene.ts";
 import { START, testClock, type TestClock, wakeRequestIds } from "./wake_host.ts";
-import { blocks, type Host, openHost, saved, storeFile } from "./wake_scene.ts";
+import { WakeOutbox } from "./wake_outbox.ts";
+import { blocks, type Host, LEAD_A, openHost, post, saved, storeFile } from "./wake_scene.ts";
 
 // Slice 4 of openrig-borrowings: a busy agent gets every waiting message together in its next turn, and none is lost or repeated.
 
@@ -62,10 +64,10 @@ describe("a busy orchestrator", () => {
 // `core` imports its files with no extension. Vitest resolves that and plain Node does not, so the child adds ".ts" itself.
 const RESOLVE_TS = `data:text/javascript,import{registerHooks}from"node:module";registerHooks({resolve(s,c,next){try{return next(s,c)}catch(e){if(s.startsWith("."))return next(s+".ts",c);throw e}}})`;
 
-async function killedAt(scenario: "waiting" | "after-send", count: number): Promise<{ store: string; threadOf: string[] }> {
+async function killedAt(scenario: "waiting" | "after-send", count: number, size = 0): Promise<{ store: string; threadOf: string[] }> {
 	const store = storeFile();
 	const script = join(import.meta.dirname, "killable_many_host.ts");
-	const child = spawn(process.execPath, ["--import", RESOLVE_TS, script, store, scenario, String(count)], { stdio: ["ignore", "pipe", "pipe"], timeout: 120_000 });
+	const child = spawn(process.execPath, ["--import", RESOLVE_TS, script, store, scenario, String(count), String(size)], { stdio: ["ignore", "pipe", "pipe"], timeout: 120_000 });
 	let out = "";
 	let errors = "";
 	child.stdout.on("data", (chunk: Buffer) => (out += chunk));
@@ -87,6 +89,74 @@ describe("a host kill with many messages for a busy orchestrator", () => {
 		await drained(next);
 		await expectOneInput(next, threadOf);
 		expect(wakeRequestIds(store)).toHaveLength(1);
+	});
+});
+
+/** The most characters of posts that one input to the orchestrator holds. */
+const LIMIT = 200_000;
+/** Six posts of this size fit into one input, also with the block around each, and seven do not. */
+const SIZE = 30_000;
+
+/** Wait until the inputs hold `count` blocks and the orchestrator is idle, then let more time pass. */
+async function allArrive(h: Host, count: number): Promise<string[][]> {
+	const arrived = async () => (await h.inputs()).flatMap(blocks).length;
+	for (let i = 0; i < 250 && ((await arrived()) < count || !(await isIdle(h.harness, h.orchestratorId))); i++) await settle(h.clock, 1);
+	await settle(h.clock);
+	return (await h.inputs()).map((input) => blocks(input).map((block) => block.text));
+}
+
+/** The posts of `SIZE` characters, `perInput` of them in each input in turn, in post order. */
+function expectSplit(inputs: string[][], perInput: number[]): void {
+	expect(inputs.map((texts) => texts.length), "posts of each input").toEqual(perInput);
+	expect(inputs.flat()).toEqual(Array.from({ length: perInput.reduce((a, b) => a + b) }, (_, at) => longText(SIZE)(at)));
+	for (const texts of inputs) expect(texts.join("").length).toBeLessThanOrEqual(LIMIT);
+}
+
+describe("more posts than one input holds", () => {
+	it.each([
+		{ count: 6, perInput: [6] },
+		{ count: 15, perInput: [6, 6, 3] },
+	])("$count posts of 30,000 characters arrive as inputs of $perInput posts, in order", { timeout: TIMEOUT }, async ({ count, perInput }) => {
+		const model = holdingModel();
+		const h = await openHost(storeFile(), testClock(), { models: model.models });
+		await holdTurn(h);
+		await model.held;
+		await postMany(h, [A, B], count, THREADS, () => h.clock.advance(6000), longText(SIZE));
+		model.release();
+		expectSplit(await allArrive(h, count), perInput);
+		expect(wakeRequestIds(h.store)).toHaveLength(perInput.length);
+	});
+
+	it("does not split a post that alone is longer than an input holds", { timeout: TIMEOUT }, async () => {
+		const model = holdingModel();
+		const h = await openHost(storeFile(), testClock(), { models: model.models });
+		await holdTurn(h);
+		await model.held;
+		await post(h, LEAD_A, "before");
+		h.clock.advance(1);
+		// Board refuses a post this long, so the test puts it into the outbox itself.
+		const long = "y".repeat(LIMIT + 50_000);
+		await h.harness.commit(async (tx) => {
+			(await tx.doc(WakeOutbox)).entries["long"] = { id: "long", thread: "thread-long", author: LEAD_A, notify: ["/root"], text: long, at: h.clock.now() };
+		}, BACKGROUND_CONTEXT);
+		h.clock.advance(1);
+		await post(h, LEAD_A, "after");
+		h.clock.advance(6000);
+		model.release();
+		const inputs = await allArrive(h, 3);
+		expect(inputs.map((texts) => texts.map((text) => text.length))).toEqual([["before".length], [long.length], ["after".length]]);
+		expect(inputs.flat()).toEqual(["before", long, "after"]);
+	});
+
+	it("repeats and loses nothing across a kill between two inputs", { timeout: TIMEOUT }, async () => {
+		const { store } = await killedAt("after-send", 15, SIZE);
+		expect(wakeRequestIds(store), "what the dead host sent").toHaveLength(1);
+
+		const model = holdingModel();
+		model.release();
+		const next = await openHost(store, testClock(START + 7_200_000), { models: model.models });
+		expectSplit(await allArrive(next, 15), [6, 6, 3]);
+		expect(wakeRequestIds(store)).toHaveLength(3);
 	});
 });
 

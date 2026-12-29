@@ -37,15 +37,17 @@ export async function holdTurn(h: WakeHost): Promise<void> {
 }
 
 export const textOf = (at: number) => `message ${at}.`;
+/** The text of post `at`, filled up to `size` characters. */
+export const longText = (size: number) => (at: number) => textOf(at).padEnd(size, "x");
 
 /** `count` posts that name /root, from two team leads in turn, into `threads` threads. `between` runs after each post. It answers the thread of each post. */
-export async function postMany(h: WakeHost, leads: readonly [string, string], count: number, threads: number, between: () => Promise<void> | void = () => {}): Promise<string[]> {
+export async function postMany(h: WakeHost, leads: readonly [string, string], count: number, threads: number, between: () => Promise<void> | void = () => {}, textAt = textOf): Promise<string[]> {
 	const threadIds: string[] = [];
 	const threadOf: string[] = [];
 	for (let at = 0; at < count; at++) {
 		const lead = leads[at % 2]!;
 		const thread = at % threads;
-		const text = textOf(at);
+		const text = textAt(at);
 		if (at < threads) {
 			await h.call(lead, { action: "post", new_channel_name: "findings", text, agents_to_notify: ["/root"] });
 			threadIds.push((await h.posts()).find((row) => row.text === text)!.threadId);
