@@ -121,8 +121,9 @@ def _user_records(record: dict[str, Any], dropped: frozenset[str]) -> list[Trans
 
 
 def classify_records(records: list[dict[str, Any]],
-                     dropped: frozenset[str] = frozenset()) -> list[TranscriptRecord]:
-    """Classify records into human, client, agent, and tool-results priority records."""
+                     dropped: frozenset[str] = frozenset(), ids: list[str] | None = None) -> list[TranscriptRecord]:
+    """Classify records into human, client, agent, and tool-results priority records.
+    `ids` receives the entry id of each one."""
     classified: list[TranscriptRecord] = []
     seen_blocks: dict[str, set[tuple[Any, ...]]] = {}
 
@@ -131,6 +132,7 @@ def classify_records(records: list[dict[str, Any]],
         msg = r.get("message") or {}
         mid = msg.get("id") or r.get("uuid") or str(len(classified))
         content = msg.get("content")
+        before = len(classified)
 
         if t == "user":
             classified.extend(_user_records(r, dropped))
@@ -146,11 +148,20 @@ def classify_records(records: list[dict[str, Any]],
                 new_blocks = _extract_blocks(content, mid, seen_blocks, dropped)
                 if new_blocks:
                     classified.append(AgentRecord(mid=mid, blocks=tuple(new_blocks)))
+        if ids is not None:
+            ids.extend([r.get("uuid") or mid] * (len(classified) - before))
 
     return classified
 
 
 def records(path: Path) -> Branch:
-    """Read a Claude Code file: the file stem names the session, and it has no leaf."""
+    return records_with_ids(path)[0]
+
+
+def records_with_ids(path: Path) -> tuple[Branch, tuple[str, ...]]:
+    """Read a Claude Code file: the file stem names the session, and it has no leaf.
+    Beside the branch is the entry id of each item."""
     raw = read_records(path)
-    return Branch(session_id=path.stem, leaf_id=None, items=classify_records(raw, _dropped_ids(raw)))
+    ids: list[str] = []
+    items = classify_records(raw, _dropped_ids(raw), ids)
+    return Branch(session_id=path.stem, leaf_id=None, items=items), tuple(ids)

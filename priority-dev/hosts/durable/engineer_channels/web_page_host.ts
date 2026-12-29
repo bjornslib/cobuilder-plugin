@@ -218,6 +218,7 @@ async function main(): Promise<void> {
 		inspectorModel: models.inspector,
 		route,
 		ports,
+		...(jobsRoot === undefined ? {} : { jobsRoot }),
 		...(vaultDir === undefined || launch === undefined ? {} : { secrets: { vaultDir, launch, redactor: createRedactor({ keyNames: [...DEFAULT_KEY_NAMES, ...modelKeyEnv] }) } }),
 		policy,
 		decider: { fetch, env: process.env },
@@ -237,6 +238,7 @@ async function main(): Promise<void> {
 	if (task !== undefined) console.log(`team lead started: ${(await host.startTeamLead(task)).childId}`);
 	const stop = async () => {
 		keeper?.close();
+		host.stopDigests();
 		await gateway.close();
 		await telegram?.close();
 		await host.harness.close(BACKGROUND_CONTEXT);

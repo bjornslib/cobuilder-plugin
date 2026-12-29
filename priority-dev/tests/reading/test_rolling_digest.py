@@ -13,6 +13,7 @@ Contract, per `epic-E0-design.md` ("Rolling digest", "Assessment", and the `roll
 from __future__ import annotations
 
 import json
+import re
 import time
 from pathlib import Path
 
@@ -21,7 +22,7 @@ import pytest
 from brief_support import require
 from interpret_support import Always, dspy, no_live_call  # noqa: F401  (the guard is autouse)
 from pi_session_support import assistant, call_block, session_line, tool_result, user, write_session
-from read_support import DIGEST, PROPOSAL, install
+from read_support import DIGEST, PROPOSAL, install, run_cli
 
 CALL_LIMIT = 200_000  # one brief budget of 160,000 characters, plus the prompt and the digest so far
 FOLDED = "FOLDED-DIGEST-4c1a the run so far."
@@ -134,15 +135,18 @@ def test_each_part_is_folded_into_the_digest_of_the_parts_before_it(tmp_path):
 
 
 def test_one_record_of_a_million_characters_is_cut_into_pieces(tmp_path):
-    text, marks = segments("piece", 200)
+    words = [f"w{i:06d}q" for i in range(111_112)]  # 1,000,008 characters, each word once
     run = Run(tmp_path / "run.jsonl")
-    run.reply("huge", text)
+    run.reply("huge", " ".join(words))
     run.reply()
     run.write()
     lm = Recorder()
     state = advance(run.path, tmp_path / "log", lm)
-    lost = [mark for mark in marks if not lm.saw(mark)]
-    assert not lost, f"{len(lost)} segments of the record reached no call, first {lost[:3]}"
+    seen = {word for text in lm.calls for word in re.findall(r"w\d{6}q", text)}
+    lost = sorted(set(words) - seen)
+    # A cut may fall inside a word, so one word for each cut is allowed to be in two halves.
+    assert len(lost) < len(lm.calls), f"{len(lost)} words of the record reached no call, first {lost[:3]}"
+    assert len(lm.calls) > 1
     assert_calls_fit(lm)
     assert (state.leaf_id, state.gaps) == ("final", ())
 
@@ -294,6 +298,41 @@ def test_the_assessment_of_a_run_with_a_failed_part_names_the_gap(monkeypatch, t
     rig = Rig(poison=marks[2])
     text = assessment_of(rig, assess(monkeypatch, rig, run.path, tmp_path / "log"))
     assert "rec0002" in text, "the gap is not named in the assessment"
+
+
+def two_long_stops(tmp_path: Path) -> tuple[Path, list[str], list[str]]:
+    """A session of two stops, each over the budget. Return it with the marks of each stretch."""
+    run = Run(tmp_path / "run.jsonl")
+    first = [run.exchange(50_000) for _ in range(4)]
+    run.reply("stop1", "FIRSTREPLY the first part is done.")
+    run.lines.append(user("u1", run.parent, "Now do the second part."))
+    run.parent = "u1"
+    second = [run.exchange(50_000) for _ in range(4)]
+    run.reply("stop2", "SECONDREPLY the second part is done.")
+    return run.write(), first, second
+
+
+@pytest.mark.parametrize("folded", [False, True], ids=["no-state", "state-past-the-stop"])
+def test_an_earlier_stop_of_a_long_run_is_assessed_from_its_own_records_and_saves_no_state(monkeypatch, capsys,
+                                                                                          tmp_path, folded):
+    session, first, second = two_long_stops(tmp_path)
+    log_dir = tmp_path / "log"
+    if folded:
+        advance(session, log_dir, Recorder())
+    rig = Rig()
+    code, out, err = run_cli(monkeypatch, capsys, rig, str(session), "--stop", "1", "--log-dir", str(log_dir))
+    assert code == 0, err
+    text = assessment_of(rig, json.loads(out))
+    assert "FIRSTREPLY" in text and all(rig.digest.saw(mark) for mark in first)
+    later = [mark for mark in [*second, "SECONDREPLY"] if rig.digest.saw(mark) or mark in text]
+    assert not later, f"records after stop 1 reached a model: {later}"
+    after = Recorder()
+    state = advance(session, log_dir, after)
+    assert state.leaf_id == "stop2"
+    if folded:
+        assert after.calls == [], "the read of an earlier stop moved the saved leaf back"
+    else:
+        assert all(after.saw(mark) for mark in [*first, *second]), "the read of an earlier stop saved a state"
 
 
 def test_a_stop_adds_only_the_part_after_the_saved_leaf(monkeypatch, tmp_path):
