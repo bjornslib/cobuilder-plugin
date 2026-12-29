@@ -12,8 +12,8 @@
 // --vault-dir <absolute path on the team lead machine> (it needs --team-leads and --pi-path) turns on secrets by name: a goal or steer that holds secret:NAME
 // starts the team lead with only the vault file NAME and the model key variables of --model-key-env <NAME,NAME> (default OPENROUTER_API_KEY), read from the .env
 // of that machine (--env-file <absolute path>, default the .env beside the vault folder), and the host redacts each value from everything that it shows.
-// --repos-root <absolute path on the team lead machine> (it needs --sandbox) keeps one shared mirror of each repo that a goal names as repo:owner/name under that folder,
-// and gives each such team lead a worktree of its repo on its own branch pl/<childId>.
+// --repos-root <absolute path on the team lead machine> (it needs --sandbox) keeps one mirror of each repo that a goal names as repo:owner/name under its .host folder,
+// and gives each such team lead its own clone of its repo on its own branch pl/<childId>.
 // The host learns every vault file and every .env value when it starts. inspect_workspace starts its inspector through the same narrowed launch, so --model-key-env must also name the key of --inspector-model. --pi-path is the real pi program, and each --pi-arg is one argument for it.
 // --policy names the policy file that the steer gate decides by, default <store file>.policy.json. A missing file gets a copy of
 // core/policy_execution/priority-policy.json once. The host reads the file again at each decision, so a hand edit needs no restart.

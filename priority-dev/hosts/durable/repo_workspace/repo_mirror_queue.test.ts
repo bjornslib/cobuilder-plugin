@@ -1,14 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { loadAddWorktree, loadEnsureMirror, type GitRun, type RepoRef } from "../test_support/repo_workspace_modules.ts";
+import { loadCloneJob, loadEnsureMirror, type GitRun, type RepoRef } from "../test_support/repo_workspace_modules.ts";
 
 // Slice 29, Two team leads, one repo: the calls on one mirror run one after the other, so two jobs that start at the same moment
-// clone once and add two worktrees. Calls on different mirrors run in parallel, and a failed call does not block the next one.
+// clone the mirror once and then each make their own clone. Calls on different mirrors run in parallel, and a failed call does not block the next one.
 // The git here is a fake: each command yields a few turns before it answers, and the fake counts the commands that run at once.
 
 const REPOS = "/srv/repos";
 const REPO: RepoRef = { owner: "acme", name: "app" };
 const OTHER: RepoRef = { owner: "acme", name: "lib" };
-const MIRROR = "/srv/repos/acme/app.git";
+const MIRROR = "/srv/repos/.host/acme/app.git";
+const URL_OF_REPO = "https://github.com/acme/app.git";
 
 /** A fake GitRun. `peak` gives the most commands that ran at once. A clone adds its mirror to `cloned`, and `clones` lists the clone commands. */
 function fakeGit(o: { failFirst?: boolean } = {}) {
@@ -45,23 +46,13 @@ describe("calls on one mirror run one after the other", () => {
 		expect(fake.peak(), "one git command at a time on the mirror").toBe(1);
 	});
 
-	it("an ensureMirror fetch and an addWorktree at once on one mirror do not overlap", async () => {
+	it("an ensureMirror fetch and a cloneJob at once on one mirror do not overlap", async () => {
 		const ensureMirror = await loadEnsureMirror();
-		const addWorktree = await loadAddWorktree();
+		const cloneJob = await loadCloneJob();
 		const fake = fakeGit();
 		await Promise.all([
 			ensureMirror(fake.git, { reposRoot: REPOS, repo: REPO, exists: async () => true }),
-			addWorktree(fake.git, { mirror: MIRROR, workDir: "/srv/jobs/A/work", branch: "pl/A", defaultBranch: "main" }),
-		]);
-		expect(fake.peak(), "one git command at a time on the mirror").toBe(1);
-	});
-
-	it("two addWorktree calls at once on one mirror do not overlap", async () => {
-		const addWorktree = await loadAddWorktree();
-		const fake = fakeGit();
-		await Promise.all([
-			addWorktree(fake.git, { mirror: MIRROR, workDir: "/srv/jobs/A/work", branch: "pl/A", defaultBranch: "main" }),
-			addWorktree(fake.git, { mirror: MIRROR, workDir: "/srv/jobs/B/work", branch: "pl/B", defaultBranch: "main" }),
+			cloneJob(fake.git, { mirror: MIRROR, workDir: "/srv/jobs/A/work", branch: "pl/A", defaultBranch: "main", url: URL_OF_REPO }),
 		]);
 		expect(fake.peak(), "one git command at a time on the mirror").toBe(1);
 	});
