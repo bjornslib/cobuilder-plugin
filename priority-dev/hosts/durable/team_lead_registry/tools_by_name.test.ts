@@ -30,8 +30,8 @@ describe.each([
 	it("inspect_workspace looks for the folder of that lead", { timeout: TIMEOUT }, async () => {
 		const h = await open();
 		const result = await h.call("inspect_workspace", { childId: named(h), question: "What changed?" });
-		// The fake session file names no folder, so this answer proves that the lead was found.
-		expect(result).toContain("the session file names no folder");
+		// The fake route names no folder, so this answer proves that the lead was found.
+		expect(result).toContain("the route names no folder");
 	});
 
 	it("restart_team_lead starts that lead by its id, and leaves it when it runs", { timeout: TIMEOUT }, async () => {
