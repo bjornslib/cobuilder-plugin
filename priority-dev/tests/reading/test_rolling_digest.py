@@ -306,6 +306,30 @@ def test_a_long_request_and_a_long_final_reply_are_folded_and_the_run_is_assesse
     assert not lost, f"{len(lost)} segments reached no digest call, first {lost[:3]}"
 
 
+def test_a_long_line_after_the_final_reply_is_folded_and_the_run_is_assessed(monkeypatch, tmp_path):
+    later, later_marks = segments("aft", 100)
+    run, _ = long_run(tmp_path, 3, 1_000)
+    run.lines.append(user("u9", run.parent, later))
+    run.write()
+    rig = Rig()
+    reading = assess(monkeypatch, rig, run.path, tmp_path / "log")
+    assert reading["abstain"] is None, f"abstain: {reading['abstain']}"
+    assert_calls_fit(rig.interpreter)
+    lost = [mark for mark in later_marks if not rig.digest.saw(mark)]
+    assert not lost, f"{len(lost)} segments reached no digest call, first {lost[:3]}"
+
+
+def test_a_secret_in_a_record_reaches_no_digest_call(tmp_path):
+    secret = "sk-or-v1-" + "a1b2c3d4" * 8
+    run = Run(tmp_path / "run.jsonl", request=f"REQUEST-7d2e use {secret} for it.")
+    run.reply(text=f"FINAL-91bc I used {secret}.")
+    run.write()
+    lm = Recorder()
+    advance(run.path, tmp_path / "log", lm)
+    assert lm.saw("REQUEST-7d2e") and lm.saw("FINAL-91bc")
+    assert not lm.saw(secret)
+
+
 def test_the_last_three_tool_exchanges_of_any_size_give_no_abstain(monkeypatch, tmp_path):
     run, marks = long_run(tmp_path, 3, 1_000_000)
     rig = Rig()

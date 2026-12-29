@@ -50,6 +50,6 @@ def notes(stops: list[dict]) -> list[str]:
             "- Times were taken with 16 stops in flight on one Mac.",
             "- The advance folds the whole session up to the stop, not only the last run. Its cost grows with the "
             "session, and the host pays it once for each session, not once for each stop.",
-            "- A part that fails becomes a gap, and the saved leaf moves past it (`rolling_digest.fold_units`), so a "
-            "later run does not fold those records again. After a provider outage or a billing stop, the digest of "
-            "that session keeps the gaps.", ""]
+            "- In this run, a part that failed became a gap and the saved leaf moved past it, also in the billing outage. "
+            "Since then a gap is saved only with the next part that works, so a later run folds the records of an outage "
+            "again.", ""]
