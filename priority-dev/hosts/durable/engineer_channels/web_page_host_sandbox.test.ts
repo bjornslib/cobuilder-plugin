@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 // Slice 26: the options of web_page_host.ts that turn the sandbox on are checked before anything starts, so no ssh and no model call runs here.
-// `--sandbox` needs --vault-dir and --jobs-root. --jobs-root, --agent-template, --nvm-dir, and each --sandbox-ro are absolute paths on the machine of the team leads.
+// `--sandbox` needs --vault-dir and --jobs-root. Openrig slice 9: --team-leads ssh: needs --sandbox. --jobs-root, --agent-template, --nvm-dir, and each --sandbox-ro are absolute paths on the machine of the team leads.
 
 const SCRIPT = join(import.meta.dirname, "web_page_host.ts");
 
@@ -40,6 +40,20 @@ const without = (args: string[], option: string): string[] => {
 };
 
 describe("web_page_host.ts sandbox options", { timeout: 30_000 }, () => {
+	it.each([
+		["with every other sandbox option", without(GOOD, "--sandbox")],
+		["with no other option", ["--team-leads", "ssh:no-machine.invalid"]],
+	])("refuses --team-leads ssh: with no --sandbox, %s, and says why", async (_name, args) => {
+		const { code, output } = await runEntry(args);
+		expect(code).toBe(1);
+		expect(output).toMatch(/--team-leads[^\n]*ssh[^\n]*--sandbox/);
+	});
+
+	it("does not refuse --team-leads ssh: for the sandbox when --sandbox is there", async () => {
+		const { output } = await runEntry(GOOD);
+		expect(output).not.toMatch(/--team-leads|--sandbox/);
+	});
+
 	it("refuses --jobs-root that is not an absolute path", async () => {
 		const { code, output } = await runEntry([...without(GOOD, "--jobs-root"), "--jobs-root", "jobs/relative"]);
 		expect(code).toBe(1);
