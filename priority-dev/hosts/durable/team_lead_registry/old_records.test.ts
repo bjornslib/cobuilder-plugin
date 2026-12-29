@@ -257,6 +257,18 @@ describe("adoptTeamLeads", () => {
 		]);
 		expect(await adoptTeamLeads(run.host.harness, route, () => {}), "a saved reset is not reported again").toEqual([]);
 	});
+
+	it("tells of a reset before it saves the record, so a host that dies between the two tells it again", { timeout: TIMEOUT }, async () => {
+		const run = await startRun(storeFile());
+		await saveTeamLeadRecord(run.host.harness, OLD as Parameters<typeof saveTeamLeadRecord>[1]);
+		const route = { adopt: async () => {} } as unknown as TeamLeadRoute;
+		const died = adoptTeamLeads(run.host.harness, route, () => {}, async () => Promise.reject(new Error("the host died")));
+		await expect(died).rejects.toThrow("the host died");
+		expect((await stored(run.host.harness))[OLD.childId]).toEqual(OLD);
+		const told: string[] = [];
+		await adoptTeamLeads(run.host.harness, route, () => {}, async (reset) => void told.push(reset.childId));
+		expect(told).toEqual([OLD.childId]);
+	});
 });
 
 describe("a team lead that this host starts", () => {

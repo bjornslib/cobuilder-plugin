@@ -15,6 +15,7 @@ import { SCRIPTED_MODEL } from "./scripted_model.ts";
 import { scriptedHarness, scriptedSession } from "./scripted_harness.ts";
 import { gatedModel } from "./gated_model.ts";
 import { context, isIdle, textsOf, waitUntil } from "./transcript_reader.ts";
+import { sessionReadOf } from "./session_read_argv.ts";
 
 export const CHILD = "team-lead-7";
 export const SESSION = "lead-session";
@@ -72,7 +73,7 @@ function leadMachine(harness: Harnesses, vault: boolean) {
 	const port: ProcessPort = {
 		async run(argv, { timeoutMs }) {
 			if (argv[0] === "ls" && argv.at(-1) === VAULT_DIR) return ran(`${TOKEN_NAME}\n`);
-			if (argv[0] === "cat") return ran(argv[1] === vaultFile(TOKEN_NAME) ? `${TOKEN}\n` : file);
+			if (sessionReadOf(argv) !== undefined) return ran(sessionReadOf(argv) === vaultFile(TOKEN_NAME) ? `${TOKEN}\n` : file);
 			if (!argv.includes("read")) return { exitCode: 127, stdout: "", stderr: "fake: no such command" };
 			const next = planned.shift() ?? { leafId: "unplanned", read: "hang" as const };
 			return answer(next.leafId, next.read, timeoutMs);

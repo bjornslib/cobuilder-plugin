@@ -4,7 +4,8 @@ The status files are projections of the records. This module reads the records
 through the port and rewrites only the gate values (the Gate 4 sub-lines too), the view lines, the slice
 checkboxes, and the slice table state and score cells. Prose stays byte-identical.
 A view line may be inserted under a gate that the envelope gives a view link, so the
-line count may grow. Nothing else adds or removes a line.
+line count may grow. A slice that the table and the tracker hold gets its line when
+00-status.md lacks it. Nothing else adds or removes a line.
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ from gate_status import GATE4_SUBSTEP_RE, GATE_LINE_RE
 from .files import SLICES_FILE, STATUS_FILE
 from .port import AdapterError, ArgumentError, NoAdapterError, TrackerPort
 from .record import TrackerRecord
+from .regenerate_slice_lines import with_slice_lines
 from .regenerate_views import with_view_lines
 
 # A slice row of the slice table. The first cell holds the slice number.
@@ -48,7 +50,8 @@ def regenerate(port: TrackerPort | None, program: str, plans_dir: Path) -> list[
     # Read and compute both files before any write, so a failure leaves both untouched.
     status_text = status_path.read_text(encoding="utf-8")
     slices_text = slices_path.read_text(encoding="utf-8")
-    status_new = with_view_lines(_rewrite(status_text, lambda line: _status_line(line, gates, by_n)), gates)
+    listed = with_slice_lines(status_text, slices_text, by_n)
+    status_new = with_view_lines(_rewrite(listed, lambda line: _status_line(line, gates, by_n)), gates)
     slices_new = _rewrite(slices_text, lambda line: _table_row(line, by_n))
     for path, old, new in ((status_path, status_text, status_new), (slices_path, slices_text, slices_new)):
         if new != old:
