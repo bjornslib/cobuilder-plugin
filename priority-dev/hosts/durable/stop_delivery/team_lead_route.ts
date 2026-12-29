@@ -6,11 +6,18 @@ export type Route = "R1" | "R2a" | "R2b";
 /** Where the transcript of one team lead sits. An R2a ref names the machine and the session file. */
 export type TranscriptRef = { route: Route; machine?: string; sessionFile?: string; conversationId?: string };
 
-/** What the host keeps of one team lead, so that a later host run can take it again. */
-export type TeamLeadRecord = { childId: string; task: string; sessionFile: string; secrets: string[]; writable: string[]; startedAt: number; name?: string };
+/**
+ * What the host keeps of one team lead, so that a later host run can take it again.
+ * `grantRule` marks a record that was saved under the grant rule. `writable` is only in an older record of a repo job: its mirror.
+ * `noRestart` says why the team lead never starts again.
+ */
+export type TeamLeadRecord = { childId: string; task: string; sessionFile: string; secrets: string[]; writable?: string[]; startedAt: number; name?: string; grantRule?: 1; noRestart?: string };
 
-/** What a route names of a team lead that it started: with the `secrets` and the `writable` folders, when it knows them, for the record. */
-export type StartedProcess = { childId: string; sessionFile: string; secrets?: string[]; writable?: string[] };
+/** What a route names of a team lead that it started: with the `secrets`, when it knows them, for the record. */
+export type StartedProcess = { childId: string; sessionFile: string; secrets?: string[] };
+
+/** `restart` of a team lead that never starts again. Its message is the `noRestart` text of the record. */
+export class NoRestartError extends Error {}
 
 /** The port through which the host reaches the team leads. A route starts a team lead, tells the host of each stop, and sends a steer. */
 export type TeamLeadRoute = {

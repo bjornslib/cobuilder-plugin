@@ -11,6 +11,7 @@ import type { BoardSteer } from "../board_wake/lead_steers/send_lead_steer.ts";
 import { boardWake, type WakeOptions } from "../board_wake/board_wake.ts";
 import type { CodingHarnessAdapter } from "../coding_harness/coding_harness.ts";
 import { piHarness } from "../coding_harness/pi/pi_harness.ts";
+import { admitHostInput } from "../conversation_host/host_input.ts";
 import { modelRef, realModels } from "../conversation_host/orchestrator_model.ts";
 import { settleEarlierPresses } from "../orchestrator_board/press_held_post.ts";
 import { heldPostPressTask, type HeldPostPressTask } from "../orchestrator_board/press_task.ts";
@@ -29,7 +30,7 @@ import { deliverStops } from "../stop_delivery/deliver_stop.ts";
 import type { StartedProcess, TeamLeadRecord, TeamLeadRoute } from "../stop_delivery/team_lead_route.ts";
 import { checkLeadName, freeLeadName } from "../team_lead_registry/lead_names.ts";
 import { teamLeadRestarter } from "../team_lead_registry/restart_team_lead_tool.ts";
-import { adoptTeamLeads, saveTeamLeadRecord } from "../team_lead_registry/team_lead_records.ts";
+import { adoptTeamLeads, grantResetText, saveTeamLeadRecord } from "../team_lead_registry/team_lead_records.ts";
 import { DEFAULT_MODELS } from "../model_settings/host_models.ts";
 import { redactModels, type Redactor } from "../secret_sharing/secret_redaction.ts";
 import { repoStart } from "../goal_delivery/repo_start.ts";
@@ -149,9 +150,9 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		const names = [...new Set([...secretNames(task), ...inputNames])];
 		if (options.secrets !== undefined) await learnSecrets(ports, options.secrets, names);
 		let saved = false;
-		const save = async ({ childId, sessionFile, secrets = names, writable = [] }: StartedProcess) => {
+		const save = async ({ childId, sessionFile, secrets = names }: StartedProcess) => {
 			// No await between the choice of the name and `remember`, so concurrent starts get different names.
-			const record = { childId, task, sessionFile, secrets, writable, startedAt: now(), name: freeLeadName(requested, childId, memory.names.values()) };
+			const record = { childId, task, sessionFile, secrets, grantRule: 1 as const, startedAt: now(), name: freeLeadName(requested, childId, memory.names.values()) };
 			remember(record);
 			await saveTeamLeadRecord(currentHarness(), record);
 			saved = true;
@@ -233,7 +234,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	threads.bind({ harness, orchestratorId: root.id, seats: leadBoard });
 	await endInterruptedCalls(harness);
 	// Before scheduling starts: a turn that runs again must know each stored team lead.
-	await adoptTeamLeads(harness, route, remember);
+	await adoptTeamLeads(harness, route, remember, (reset) => admitHostInput(currentHarness(), String(root.id), grantResetText(reset), `grant-reset:${reset.childId}`));
 	harness.resume();
 	await reportInterruptedCalls(harness, String(root.id), redact);
 	await wake.start(harness, String(root.id));
