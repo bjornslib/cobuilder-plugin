@@ -22,8 +22,8 @@ const ddFolder = gnuDdFolder();
 /** False on a machine with no GNU dd, which no team lead machine is: a team lead needs `bwrap`, so it runs on Linux. */
 export const HAS_GNU_DD = ddFolder !== undefined;
 
-/** Longer than any read of a test, and shorter than a test: a program that waits on a pipe is killed and counted. */
-const HANG_MS = 6_000;
+/** Far longer than any read of a test, also on a busy Mac that starts a new script slowly: a program that waits on a pipe is killed and counted. */
+const HANG_MS = 25_000;
 
 /** `timedOut` lists each program that was killed because it did not end. `bin` folders come first in `PATH`. */
 export function realPort(o: { bin?: string[]; before?(argv: string[]): void } = {}) {

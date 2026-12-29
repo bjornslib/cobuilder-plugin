@@ -72,7 +72,7 @@ describe("a steer that did not reach its lead", () => {
 		const h = await openWaiting();
 		h.route.stopped.add(B);
 		const start = Promise.withResolvers<void>();
-		h.route.restartHeld = start.promise;
+		h.route.restartGate = start.promise;
 		const sending = steer(h, NAME_OF_B, "Start on the parser.");
 		try {
 			expect(await thread(h, 1)).toEqual([["message", "Start on the parser.", "not sent"]]);
