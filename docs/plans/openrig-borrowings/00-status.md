@@ -32,7 +32,7 @@ Memory (before Gate 3, or Gate 2): absent
 - [x] Slice 34 — A GitHub link of a mapped repo is enough   score: 1 on attempt 1   note: —
 - [ ] Slice 7 — A press gives what your message did not name   score: —   note: —
 - [x] Slice 8 — Each repo job has its own clone   score: 1 on attempt 1   note: —
-- [ ] Slice 9 — The inspector reads only the job folder   score: —   note: —
+- [x] Slice 9 — The inspector reads only the job folder   score: 1 on attempt 2   note: —
 - [ ] Slice 10 — A session file that is a link reads nothing   score: —   note: —
 - [ ] Slice 11 — An old record starts with no secret   score: —   note: —
 - [ ] Slice 35 — A restarted team lead cannot read the model keys   score: —   note: —
