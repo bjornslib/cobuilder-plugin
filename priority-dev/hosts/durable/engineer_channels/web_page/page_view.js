@@ -1,5 +1,6 @@
 // The entry of the web page: the token, the link to the host, the header, and the team leads. It reads GET /api/state, posts answers to /api/answer,
 // and posts the Allow and Deny presses on an attention item to /api/item, and posts the answer switch to /api/policy.
+// The team file button (team_file_dialog.js) posts the text of a picked file to /api/team-file.
 // The Conversations tab reads GET /api/conversations and GET /api/conversation/<id>, and opens on the fragment #conv=<id>&entry=<n>.
 // The Board tab (board_pane.js) opens on the fragment #board or #board&thread=<id>. The board is read on every poll, so the tab count stays current.
 import { mountAnswerSwitch } from "./answer_switch.js";
@@ -10,6 +11,7 @@ import { mountConversationPane } from "./conversation_pane.js";
 import { mountDigestPane } from "./digest_pane.js";
 import { clock, element } from "./page_dom.js";
 import { ACK_MS, firstTeamLead, linkStatus, orderTeamLeads, POLL_MS, retryWait, SEND_TIMEOUT_MS } from "./page_rules.js";
+import { mountTeamFileDialog } from "./team_file_dialog.js";
 
 const TOKEN_KEY = "priority.pageToken";
 const VISIT_KEY = "priority.lastVisit.";
@@ -38,6 +40,7 @@ function takeToken() {
 }
 
 function showGate(text, askToken) {
+	teamFile.close();
 	for (const id of ["page-main", "conv-view", "board-view"]) document.getElementById(id).hidden = true;
 	document.getElementById("page-gate").hidden = false;
 	document.getElementById("gate-text").textContent = text;
@@ -65,11 +68,14 @@ async function post(body) {
 	}
 }
 
-/** Press Allow or Deny on an attention item. Resolves with the outcome of the host, or null when the host did not take the press. */
-async function press(actionHash, decision) {
+/** Press Allow or Deny on an attention item. Resolves with the outcome of the host, or null when the host did not take the press. `onReason` gets the reason of a press that the host refuses for good. */
+async function press(actionHash, decision, onReason) {
 	try {
 		const res = await api("/api/item", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ actionHash, decision }) });
-		return res.ok ? (await res.json()).outcome : null;
+		if (!res.ok) return null;
+		const { outcome, reason } = await res.json();
+		if (reason !== undefined) onReason(reason);
+		return outcome;
 	} catch {
 		return null;
 	}
@@ -80,6 +86,16 @@ async function setAnswers(answers) {
 	try {
 		const res = await api("/api/policy", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ answers }) });
 		return res.ok ? (await res.json()).answerSwitch : null;
+	} catch {
+		return null;
+	}
+}
+
+/** Send the text of a team file. Resolves the status and the parsed JSON of the answer, or null when the host did not answer. */
+async function sendTeamFile(text) {
+	try {
+		const res = await api("/api/team-file", { method: "POST", headers: { "content-type": "application/yaml" }, body: text });
+		return { status: res.status, body: await res.json() };
 	} catch {
 		return null;
 	}
@@ -178,6 +194,7 @@ function renderLink() {
 	const lastSeen = link.lastAnswerAt === null ? "" : ` This page shows the state of ${clock(link.lastAnswerAt)}. The items below may be out of date.`;
 	document.getElementById("banner-text").textContent = back ? "Back online" : `The host does not answer.${lastSeen} Reconnecting. Next try in ${wait} s`;
 	chat.updateSend();
+	teamFile.update();
 }
 
 function render() {
@@ -242,6 +259,7 @@ const split = mountCentreSplit((mode) =>
 const chat = mountChatPane({ post, canSend, onSent: refresh });
 const answerSwitch = mountAnswerSwitch({ setAnswers });
 const digest = mountDigestPane({ post, press, canSend, onSent: refresh });
+const teamFile = mountTeamFileDialog({ send: sendTeamFile, canSend });
 const conversations = mountConversationPane({ load });
 const board = mountBoardPane({ load });
 

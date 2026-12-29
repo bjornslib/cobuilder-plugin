@@ -22,7 +22,8 @@ All paths start at `priority-dev/hosts/durable/`.
 
 | Path | Change | Slice |
 |---|---|---|
-| `done_check/goal_input.ts`, `done_check.ts`, `check_sandbox.ts`, `check_sandbox.sh`, `check_overlay.js` (new) | Goal, check, and run | 27 |
+| `done_check/goal_input.ts` (new) | The goal of a `Goal:` message, and its save | 28 |
+| `done_check/done_check.ts`, `check_sandbox.ts`, `check_sandbox.sh`, `check_overlay.js` (new) | Goal, check, and run | 27 |
 | `team_lead_oversight/oversight_host.ts`, `team_lead_registry/` | Save goal, check, and result. Run at a done stop | 27 |
 | `stop_delivery/team_lead_data_quote.ts` | Result row and goal row | 27, 28 |
 | `priority-dev/agents/orchestrator.md` (board slice 27) | What the rows mean | 27, 28 |
@@ -84,7 +85,10 @@ board slice 37 ends.
 ## Slice Decomposition
 
 1. **Slice 27**: goal, check, run, result, and page. It needs slices 8, 14, and 26.
-2. **Slice 28**: the goal row. It needs slice 27 and board slice 27.
+2. **Slice 28**: the goal row. It needs board slice 27. It is built before slice 27, so it
+   also holds `goalOfInput` and the saved `goal` of a team lead. The row holds his words
+   word for word, with a `Check:` line too. Slice 27 adds the check, the held start, and
+   the refusal of a turn with two different goals.
 3. **Slice 29**: the silent stop. It needs slices 21, 26, and 27, and board slices
    28 and 37.
 
