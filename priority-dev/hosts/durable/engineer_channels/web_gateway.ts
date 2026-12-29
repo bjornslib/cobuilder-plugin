@@ -2,6 +2,8 @@ import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { extname, join, normalize, sep } from "node:path";
+import { closeAttention } from "../attention_notification/attention_item.ts";
+import { openQuestion } from "../attention_notification/open_ask.ts";
 import { boardView } from "../board_view/board_view.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
 import { conversationView, type Redact } from "../conversation_view/conversation_route.ts";
@@ -60,13 +62,15 @@ async function bodyOf(req: IncomingMessage): Promise<Buffer> {
 	return Buffer.concat(chunks);
 }
 
-/** `POST /api/answer`: one web answer becomes one host input of the orchestrator. Durable keeps the first input of a request id. */
+/** `POST /api/answer`: one web answer becomes one host input of the orchestrator. Durable keeps the first input of a request id. An answer to a question item closes it. */
 async function admitAnswer(req: IncomingMessage, res: ServerResponse, o: PageOptions): Promise<void> {
 	const headers = new Headers();
 	for (const [name, value] of Object.entries(req.headers)) if (typeof value === "string") headers.set(name, value);
 	const answer = await webAnswer(new Request("http://page/api/answer", { method: "POST", headers, body: new Uint8Array(await bodyOf(req)) }), o.token);
 	if (answer === null) return sendJson(res, 400, { error: "The answer needs a text and a request id." });
 	await admitHostInput(o.host.harness, o.host.orchestratorId, answer.content, answer.requestId, ENGINEER_ENTRY);
+	const item = answer.itemNumber === undefined ? undefined : await openQuestion(o.host.harness, o.host.storage, answer.itemNumber);
+	if (item !== undefined) await closeAttention(o.host.harness, item.actionHash);
 	sendJson(res, 200, { requestId: answer.requestId });
 }
 

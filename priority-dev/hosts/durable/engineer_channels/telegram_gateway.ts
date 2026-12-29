@@ -1,12 +1,15 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { ConversationId } from "@earendil-works/pi-durable";
+import { closeAttention, isAsk, openAttentionItems } from "../attention_notification/attention_item.ts";
 import type { Notifier } from "../attention_notification/attention_notifier.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
 import { answerText } from "../telegram_delivery/engineer_message.ts";
 import { createTelegramOutbox, textParts } from "../telegram_delivery/telegram_outbox.ts";
 import { jobsStartedIn, type TelegramSetting } from "../telegram_delivery/telegram_job_chat.ts";
 import type { GrantHost } from "../goal_delivery/held_start.ts";
+import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
+import { itemAnswer } from "./telegram_item_answer.ts";
 import { allowCodeOf, pressByCode } from "./telegram_allow.ts";
 import { type TelegramApi, type TelegramMessage, type TelegramUpdate, telegramUpdate } from "./telegram_channel.ts";
 import { ENGINEER_ENTRY, FORWARDED_ENTRY } from "./engineer_input.ts";
@@ -16,7 +19,7 @@ import { ENGINEER_ENTRY, FORWARDED_ENTRY } from "./engineer_input.ts";
  * started on Telegram send their messages to Telegram.
  */
 export type ServeTelegramOptions = {
-	host: GrantHost;
+	host: GrantHost & Pick<OversightHost, "askedIn">;
 	api: TelegramApi;
 	allow: Set<number>;
 	log?: (line: string) => void;
@@ -33,8 +36,8 @@ const RETRY_MS = 1_000;
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-/** The answer of the orchestrator to one input: its text, and the ids of the team leads that it started while it answered. An input with no answer gives "" and none. */
-type Answer = { text: string; jobs: string[] };
+/** The answer of the orchestrator to one input: its text, the ids of the team leads that it started while it answered, and the numbers of the questions that it asked. An input with no answer gives "" and none. */
+type Answer = { text: string; jobs: string[]; asked: number[] };
 
 /** Wait for the answer of the orchestrator to the input of `requestId`. */
 async function answerTo(host: ServeTelegramOptions["host"], requestId: string): Promise<Answer> {
@@ -42,9 +45,10 @@ async function answerTo(host: ServeTelegramOptions["host"], requestId: string): 
 	const record = await host.harness.commit((tx) => tx.submissionByRequest(conversationId, requestId), BACKGROUND_CONTEXT);
 	const submission = record === undefined ? undefined : await host.harness.submission(record.id, BACKGROUND_CONTEXT);
 	const settled = await submission?.wait(BACKGROUND_CONTEXT);
-	if (settled?.type !== "input" || settled.status !== "done") return { text: "", jobs: [] };
+	if (settled?.type !== "input" || settled.status !== "done") return { text: "", jobs: [], asked: [] };
 	const { text, end } = await answerText(host.harness, host.orchestratorId, Number(settled.answer));
-	return { text, jobs: await jobsStartedIn(host.harness, host.orchestratorId, Number(settled.entry), end) };
+	const from = Number(settled.entry);
+	return { text, jobs: await jobsStartedIn(host.harness, host.orchestratorId, from, end), asked: await host.askedIn(from, end) };
 }
 
 /**
@@ -58,15 +62,16 @@ export async function serveTelegram(o: ServeTelegramOptions): Promise<TelegramGa
 	const log = o.log ?? ((line: string) => console.log(line));
 	const admitted = new Set<string>();
 	const replies = new Set<Promise<void>>();
-	const outbox = await createTelegramOutbox({ host: o.host, api: o.api, log, setting: o.setting ?? { allJobs: false }, answering: () => replies.size });
+	const outbox = await createTelegramOutbox({ host: o.host, api: o.api, log, setting: o.setting ?? { allJobs: false }, answering: () => replies.size, replies: (requestId) => admitted.has(requestId) });
 	let open = true;
 	let offset: number | undefined;
 
 	async function reply(u: TelegramUpdate, message: TelegramMessage): Promise<void> {
-		const { text, jobs } = await answerTo(o.host, message.requestId);
+		const { text, jobs, asked } = await answerTo(o.host, message.requestId);
 		if (u.message === undefined) return;
 		await outbox.jobsStarted(jobs, u.message.chat.id);
-		if (open && text !== "") for (const part of textParts(o.host.redact(text))) await o.api.sendMessage({ chat_id: u.message.chat.id, text: part });
+		const said = [text, ...asked.map((number) => `To answer, send: #${number} your words`)].join("\n\n");
+		if (open && text !== "") for (const part of textParts(o.host.redact(said))) await o.api.sendMessage({ chat_id: u.message.chat.id, text: part });
 	}
 
 	/** One answer of the gateway that runs beside the poll. */
@@ -96,7 +101,11 @@ export async function serveTelegram(o: ServeTelegramOptions): Promise<TelegramGa
 		const code = message.typed ? allowCodeOf(text!) : undefined;
 		if (code !== undefined) return track(u, allow(code, chat.id));
 		await outbox.inputFrom(message.requestId, chat.id);
-		await admitHostInput(o.host.harness, o.host.orchestratorId, message.content, message.requestId, message.typed ? ENGINEER_ENTRY : FORWARDED_ENTRY);
+		// Only a message that he typed answers an item.
+		const answer = message.typed ? await itemAnswer(o.host, text!) : undefined;
+		const entry = { ...(message.typed ? ENGINEER_ENTRY : FORWARDED_ENTRY), data: { telegram: message.requestId } };
+		await admitHostInput(o.host.harness, o.host.orchestratorId, answer?.content ?? message.content, message.requestId, entry);
+		if (answer !== undefined) await closeAttention(o.host.harness, answer.actionHash);
 		track(u, reply(u, message));
 	}
 
@@ -118,6 +127,8 @@ export async function serveTelegram(o: ServeTelegramOptions): Promise<TelegramGa
 		}
 	}
 
+	// A question that an earlier run opened and did not send goes now.
+	for (const item of await openAttentionItems(o.host.harness, o.host.storage)) if (isAsk(item)) await outbox.notifier.send(item);
 	void poll();
 	return {
 		notifier: outbox.notifier,

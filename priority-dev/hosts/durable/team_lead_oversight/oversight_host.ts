@@ -7,6 +7,8 @@ import { createBoard } from "@howaboua/pi-durable-board";
 import type { ProcessPort } from "../../../core/host_ports.ts";
 import { type AttentionItem } from "../attention_notification/attention_item.ts";
 import type { Notifier } from "../attention_notification/attention_notifier.ts";
+import { startEscalationWatch } from "../attention_notification/escalation_watch.ts";
+import { askedIn } from "../attention_notification/open_ask.ts";
 import type { BoardSteer } from "../board_wake/lead_steers/send_lead_steer.ts";
 import { boardWake, type WakeOptions } from "../board_wake/board_wake.ts";
 import type { CodingHarnessAdapter } from "../coding_harness/coding_harness.ts";
@@ -118,6 +120,8 @@ export type OversightHost = {
 	steering: Pick<SteerDeps, "state" | "route" | "ports" | "now" | "session" | "transcriptRef" | "post" | "start">;
 	/** Start a team lead again when its process does not run. It shares one restart with `restart_team_lead`. */
 	restartIfStopped(childId: string): Promise<"running" | "started">;
+	/** The number of each question item that the orchestrator answers from entry `from` to entry `to` asked. */
+	askedIn(from: number, to: number): Promise<number[]>;
 	/** The task that posts a held board post that the engineer allowed. */
 	boardPress: HeldPostPressTask;
 	/** Each secret value that the host holds becomes its marker. The web page and Telegram apply it to each text that they show or send. */
@@ -257,6 +261,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	await endInterruptedCalls(harness);
 	// Before scheduling starts: a turn that runs again must know each stored team lead.
 	await adoptTeamLeads(harness, route, remember);
+	const escalations = await startEscalationWatch({ harness, conversation: root, state: memory.state, now, notifier });
 	harness.resume();
 	// Before a press can come: a start that this settles must not be one of this run.
 	await settleHeldStarts({ harness, storage, orchestratorId: String(root.id) });
@@ -287,6 +292,10 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		restartIfStopped,
 		boardPress,
 		redact,
+		askedIn: async (from: number, to: number) => {
+			await escalations.scan();
+			return askedIn(opened, from, to);
+		},
 	};
 	// Not awaited: a press task may still run, and the host must not wait for it. A close of the host ends the wait.
 	void settleEarlierPresses(host).catch((error: unknown) => console.error("A press of an earlier host run was not settled:", error));

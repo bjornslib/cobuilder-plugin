@@ -1,4 +1,4 @@
-import type { AttentionItem } from "../attention_notification/attention_item.ts";
+import { type AttentionItem, isAsk } from "../attention_notification/attention_item.ts";
 import type { Notifier } from "../attention_notification/attention_notifier.ts";
 import { grantText } from "../engineer_channels/telegram_allow.ts";
 import type { TelegramApi } from "../engineer_channels/telegram_channel.ts";
@@ -33,8 +33,16 @@ export function textParts(text: string): string[] {
 	return rest === "" ? parts : [...parts, rest];
 }
 
+/** The text of the Telegram message for a question item: who asks, the question, and how to answer it. */
+function questionText(item: AttentionItem): string {
+	const who = item.childId === undefined ? "the orchestrator" : `team lead ${item.childId}`;
+	const lines = (item.text ?? "").split("\n").map((line) => `> ${line}`);
+	return [`Question #${item.number}: ${who} asks you (${item.level}).`, ...lines, `To answer, send: #${item.number} your words`].join("\n");
+}
+
 /** The text of the Telegram message for an attention item: who asks, the steer or the board post that waits, and the reason. */
 function attentionText(item: AttentionItem): string {
+	if (isAsk(item)) return questionText(item);
 	if (item.grant !== undefined) return grantText({ ...item, grant: item.grant });
 	const board = item.childId === undefined;
 	const lines = [`${board ? "A board post of the orchestrator" : `Team lead ${item.childId}`} needs you (${item.level}, ${item.verdict} by ${item.ruleId}).`];
@@ -50,6 +58,8 @@ export type TelegramOutboxOptions = {
 	setting: TelegramSetting;
 	/** How many answers to Telegram inputs the gateway still waits for. Such an answer can start a job, so a message with no chat waits for it. */
 	answering(): number;
+	/** True when the gateway sends the answer of the orchestrator to the input of `requestId`. */
+	replies?(requestId: string): boolean;
 };
 
 export type TelegramOutbox = {
@@ -180,17 +190,34 @@ export async function createTelegramOutbox(o: TelegramOutboxOptions): Promise<Te
 
 	const timer = setInterval(poke, POLL_MS);
 	timer.unref();
+	/** True when the gateway sends the escalation of this item to the chat that the item would go to. */
+	function sentByGateway(item: AttentionItem): boolean {
+		if (item.inReply !== true || item.from === undefined || o.replies?.(item.from) !== true) return false;
+		const m: EngineerMessage = { kind: "attention", text: "", ...(item.childId === undefined ? { from: item.from } : { about: item.childId }) };
+		const chat = telegramChatFor(m, record.value, o.setting);
+		return chat === (record.value.origins?.[item.from] ?? null);
+	}
+
+	/** Put the message of a new item in the queue of the record. A question item is decided once. */
+	async function enqueue(item: AttentionItem): Promise<void> {
+		const key = `attention:${item.actionHash}`;
+		if (record.value.pending.some((p) => p.key === key) || record.value.asked?.[item.actionHash] === true) return;
+		if (isAsk(item)) {
+			await record.change((r) => void (r.asked = { ...r.asked, [item.actionHash]: true }));
+			if (sentByGateway(item)) return;
+		}
+		const chat = item.grant === undefined || item.from === undefined ? undefined : record.value.origins?.[item.from];
+		if (chat !== undefined) await record.change((r) => void (r.grants = { ...r.grants, [item.actionHash]: chat }));
+		// A question about a team lead goes to the chat of its job, not to the chat of the turn.
+		const from = isAsk(item) && item.childId !== undefined ? undefined : item.from;
+		await record.change((r) => void r.pending.push({ key, text: o.host.redact(attentionText(item)), about: item.childId ?? null, ...(from === undefined ? {} : { from }) }));
+		poke();
+	}
+
 	poke();
 	return {
 		notifier: {
-			async send(item) {
-				const key = `attention:${item.actionHash}`;
-				if (record.value.pending.some((p) => p.key === key)) return;
-				const chat = item.grant === undefined || item.from === undefined ? undefined : record.value.origins?.[item.from];
-				if (chat !== undefined) await record.change((r) => void (r.grants = { ...r.grants, [item.actionHash]: chat }));
-				await record.change((r) => void r.pending.push({ key, text: o.host.redact(attentionText(item)), about: item.childId ?? null, ...(item.from === undefined ? {} : { from: item.from }) }));
-				poke();
-			},
+			send: enqueue,
 		},
 		async inputFrom(requestId, chat) {
 			// Only the newest inputs can still be the one of a running turn.

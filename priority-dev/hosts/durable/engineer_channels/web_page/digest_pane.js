@@ -6,17 +6,20 @@ const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 
 /** A grant item is the held start of a team lead. */
 const isGrant = (item) => item.kind === "grant";
+/** A question item asks the engineer, with or with no team lead. */
+const isAsk = (item) => item.kind === "question" || item.kind === "process-exit";
 /** Another item with no team lead is a held board post. */
-const isBoardPost = (item) => item.childId === undefined && !isGrant(item);
+const isBoardPost = (item) => item.childId === undefined && !isGrant(item) && !isAsk(item);
 /** The host gives this token to each team lead of a repo. */
 const REPO_TOKEN = "GITHUB_PERSONAL_ACCESS_TOKEN";
 
 /** A model wrote the item text, and the answer is an input of the engineer. So no `secret:` or `repo:` word of it may grant. */
 const inert = (text) => String(text).replace(/(secret|repo):/g, "$1 :");
 
-/** The text that an answer to an item sends to the orchestrator. It names the item and its steer or board post. */
+/** The text that an answer to an item sends to the orchestrator. It names the item and its question, steer, or board post. */
 const answerText = (item, text) => {
-	const what = isGrant(item) ? grantWords(item.grant) : `${isBoardPost(item) ? "board post" : "steer"} "${inert(item.text)}"`;
+	const quoted = `${isAsk(item) ? "question" : isBoardPost(item) ? "board post" : "steer"} "${inert(item.text)}"`;
+	const what = isGrant(item) ? grantWords(item.grant) : quoted;
 	return `About attention item #${item.number} (the ${what}): ${text}`;
 };
 
@@ -36,7 +39,7 @@ function grantBlock({ task, secrets, repo }) {
 
 /**
  * Mount the digest. `post(body)` sends one answer and resolves true when the host took it, `press(actionHash, decision)` presses Allow or Deny on
- * an item and resolves with the outcome of the host or null, `canSend()` is false while the host is down, and `onSent()` reloads the state.
+ * an item (Dismiss of a question is "deny") and resolves with the outcome of the host or null, `canSend()` is false while the host is down, and `onSent()` reloads the state.
  * An open Answer box keeps its text and its request id until the host takes the answer.
  */
 export function mountDigestPane({ post, press, canSend, onSent }) {
@@ -85,7 +88,7 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 		box.requestId ??= crypto.randomUUID();
 		box.status = "sending";
 		draw(last, true);
-		const ok = await post({ text: answerText(item, box.text.trim()), requestId: box.requestId, childId: item.childId });
+		const ok = await post({ text: answerText(item, box.text.trim()), requestId: box.requestId, childId: item.childId, ...(isAsk(item) ? { itemNumber: item.number } : {}) });
 		if (ok) {
 			boxes.delete(item.actionHash);
 			await onSent();
@@ -108,26 +111,35 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 		draw(last, true);
 	}
 
-	/** A press button: `data-press` is "allow" or "deny". */
+	/** A press button: `data-press` is "allow", "deny", or "dismiss", which denies. */
 	function pressButton(item, kind, label) {
 		const button = element("button", "", label);
 		button.dataset.press = kind;
 		button.disabled = !canSend() || presses.get(item.actionHash) === "pressing";
-		button.addEventListener("click", () => pressOn(item, kind));
+		button.addEventListener("click", () => pressOn(item, kind === "dismiss" ? "deny" : kind));
 		return button;
 	}
+
+	/** What the card says about the item, above its reason. */
+	function saidOf(item) {
+		if (isGrant(item)) return grantBlock(item.grant);
+		if (isAsk(item)) return [element("div", "data", item.text)];
+		const board = isBoardPost(item);
+		return [element("div", board ? "board-post" : "", `The orchestrator wants to ${board ? "post on the board" : "steer"}: "${item.text}"`)];
+	}
+
+	const kindOf = (item) => (isGrant(item) ? "Grant" : isAsk(item) ? "Question" : `${item.verdict} · steer gate`);
+
+	const actionsOf = (item) => (isAsk(item) ? [pressButton(item, "dismiss", "Dismiss")] : [pressButton(item, "allow", "Allow"), pressButton(item, "deny", "Deny")]);
 
 	function itemCard(item) {
 		const box = boxes.get(item.actionHash);
 		const card = element("div", `item${item.verdict === "DENY" ? " deny" : ""}${box === undefined ? "" : " open"}`);
-		const kind = element("span", "kind", isGrant(item) ? `Grant · #${item.number}` : `${item.verdict} · steer gate · #${item.number}`);
+		const kind = element("span", "kind", `${kindOf(item)} · #${item.number}`);
 		kind.append(element("span", "chip", item.level));
 		const head = element("div", "head");
 		head.append(kind, element("span", "meta", clock(item.time)));
-		const said = isGrant(item)
-			? grantBlock(item.grant)
-			: [element("div", isBoardPost(item) ? "board-post" : "", `The orchestrator wants to ${isBoardPost(item) ? "post on the board" : "steer"}: "${item.text}"`)];
-		card.append(head, ...said, element("div", "meta", item.reason));
+		card.append(head, ...saidOf(item), element("div", "meta", item.reason));
 		if (box !== undefined) {
 			card.append(...answerBox(item, box));
 			return card;
@@ -141,7 +153,7 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 		});
 		const acts = element("div", "acts");
 		const state = presses.get(item.actionHash);
-		acts.append(open, pressButton(item, "allow", "Allow"), pressButton(item, "deny", "Deny"));
+		acts.append(open, ...actionsOf(item));
 		card.append(acts);
 		if (state === "failed") card.append(element("div", "error-line", "Not sent. Try again."));
 		return card;
