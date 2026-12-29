@@ -30,6 +30,7 @@ let doc: FakeDocument;
 let location: { hash: string; pathname: string; reload(): void };
 let hashListeners: Listener[];
 let requests: { path: string; authorization: string | undefined }[];
+let leads: (typeof LEAD)[];
 
 function stub(name: (typeof GLOBALS)[number], value: unknown): void {
 	if (!saved.has(name)) saved.set(name, Object.getOwnPropertyDescriptor(globalThis, name));
@@ -51,6 +52,7 @@ beforeEach(() => {
 	(doc.getElementById("centre") as FakeElement).style.setProperty = () => {};
 	hashListeners = [];
 	requests = [];
+	leads = [LEAD];
 	const record = (type: string, listener: Listener) => {
 		if (type === "hashchange") hashListeners.push(listener);
 	};
@@ -66,7 +68,7 @@ beforeEach(() => {
 	stub("fetch", async (path: string, init?: { headers?: Record<string, string> }) => {
 		requests.push({ path, authorization: init?.headers?.authorization });
 		const url = new URL(path, "http://page");
-		const state: WebPageState = { messages: [], teamLeads: [LEAD], attention: [] };
+		const state: WebPageState = { messages: [], teamLeads: leads, attention: [] };
 		if (url.pathname === "/api/state") return { ok: true, status: 200, json: async () => state };
 		if (url.pathname === "/api/conversations") return { ok: true, status: 200, json: async () => LIST };
 		if (url.pathname.startsWith("/api/conversation/")) {
@@ -169,5 +171,62 @@ describe("the link #conv=<id>&entry=<n>", () => {
 		await flush();
 		expect(el("conv-view").hidden).toBe(false);
 		expect(marked()).toEqual(["3"]);
+	});
+});
+
+// openrig-borrowings slice 25. Under the selected team lead row, `#lead-list` holds one `button.open-session`, "Open the session of <id>". The fragment
+// `#conv=<id>&src=own&entry=<n>` names an entry of the own session, and `#conv=<id>&entry=<n>` stays an entry of the orchestrator entries.
+const openSession = () => el("lead-list").querySelectorAll("button.open-session");
+const ownAsked = () => requests.map((request) => new URL(request.path, "http://page")).filter((url) => url.pathname === `/api/conversation/${LEAD.id}`).map((url) => url.searchParams.get("src"));
+const pressed = () => el("conv-source").querySelectorAll('button[aria-pressed="true"]').map((button) => button.dataset.source);
+
+describe("Open the session", () => {
+	it("opens the own session of the selected lead", async () => {
+		await openPage();
+		expect(openSession().map((button) => button.textContent)).toEqual([`Open the session of ${LEAD.id}`]);
+		openSession()[0]?.click();
+		await flush();
+		expect(el("conv-view").hidden).toBe(false);
+		expect(el("page-main").hidden).toBe(true);
+		expect(ownAsked().at(-1)).toBe("own");
+		expect(pressed()).toEqual(["own"]);
+		expect(el("conv-list").querySelector('[aria-current="true"]')?.dataset.conv).toBe(LEAD.id);
+	});
+
+	it("is not there with no team lead", async () => {
+		leads = [];
+		await openPage();
+		expect(openSession()).toHaveLength(0);
+	});
+
+	it("names the lead that is selected, under one row only", async () => {
+		leads = [LEAD, { ...LEAD, id: "team-lead-8" }];
+		await openPage();
+		expect(openSession()).toHaveLength(1);
+		el("lead-list").querySelectorAll("button").find((row) => row.textContent.startsWith("team-lead-8"))?.click();
+		await flush();
+		expect(openSession().map((button) => button.textContent)).toEqual(["Open the session of team-lead-8"]);
+	});
+});
+
+describe("the link of an entry of an own session", () => {
+	it("opens the own session on that entry, at load and after a change of the fragment", async () => {
+		location.hash = `#conv=${LEAD.id}&src=own&entry=2`;
+		await openPage();
+		expect(pressed()).toEqual(["own"]);
+		expect(ownAsked().at(-1)).toBe("own");
+		expect(marked()).toEqual(["2"]);
+		location.hash = `#conv=${LEAD.id}&src=own&entry=3`;
+		for (const listener of hashListeners) listener({ type: "hashchange" });
+		await flush();
+		expect(marked()).toEqual(["3"]);
+	});
+
+	it("leaves a link with no src on the orchestrator entries, whose numbers it names", async () => {
+		location.hash = `#conv=${LEAD.id}&entry=2`;
+		await openPage();
+		expect(pressed()).toEqual(["orchestrator"]);
+		expect(ownAsked().at(-1)).toBeNull();
+		expect(marked()).toEqual(["2"]);
 	});
 });

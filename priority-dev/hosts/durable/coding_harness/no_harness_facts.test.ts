@@ -43,6 +43,17 @@ describe("the Pi facts outside the Pi adapter", () => {
 		expect(offenders).toEqual([]);
 	});
 
+	// Openrig slice 25: only the adapter parses a session file, so the own session reader and its route hold no fact of the Pi format.
+	it("are absent from the own session reader and the conversation route", () => {
+		const files = ["conversation_view/own_session_entries.ts", "conversation_view/conversation_route.ts"];
+		expect(files.filter((file) => !existsSync(join(DURABLE_DIR, file)))).toEqual([]);
+		const offenders = files.flatMap((file) => {
+			const text = readFileSync(join(DURABLE_DIR, file), "utf8");
+			return [...FACTS, /JSON\.parse|toolCallId|toolName|parentId/g].flatMap((fact) => [...text.matchAll(fact)].map((match) => `${file}: ${match[0]}`));
+		});
+		expect(offenders).toEqual([]);
+	});
+
 	it("are found by the patterns in the Pi adapter, so the patterns are not dead", () => {
 		expect(existsSync(PI_DIR), "coding_harness/pi/ does not exist yet").toBe(true);
 		const piText = readdirSync(PI_DIR)
