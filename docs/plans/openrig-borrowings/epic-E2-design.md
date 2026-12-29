@@ -16,6 +16,11 @@ reading of the code found four faults, and each is still there after board slice
 | The host reads session files with `cat`, outside each sandbox. A team lead can put a link there | `child_reading.ts`, `session_transcript_tool.ts`, `steer_sent_once.ts` |
 | A record saved before the grant rule keeps names that only a model wrote | `team_lead_records.ts`, `adopt` |
 
+The live run of slice 8 found a fifth fault. A team lead writes in its agent folder,
+and Pi loads each extension there at the next start. A planted extension ran before
+the board extension and read the pipe with the model keys (`secret_sharing/team_lead_launch.sh`).
+Slice 35 closes it.
+
 With `--team-leads local`, the team lead machine is the machine of the Durable
 host. So the second and third faults can reach the store, the page token, `.env`,
 and the vault. The model can then read them through a tool result.
@@ -40,6 +45,7 @@ All paths start at `priority-dev/hosts/durable/`.
 | `stop_delivery/team_lead_route.ts`, `team_lead_registry/team_lead_records.ts` | Grant mark, `noRestart` | 11 |
 | `team_lead_oversight/oversight_host.ts` | Mark at save, one host input for each reset record | 11 |
 | `engineer_channels/engineer_press.ts`, `web_gateway.ts`, `engineer_channels/web_page/digest_pane.js` | A press shows the `noRestart` text. Today the page says only "Not sent. Try again." | 11 |
+| `secret_sharing/team_lead_launch.sh` and tests | A new agent folder at each start | 35 |
 
 ## Types & Signatures
 
@@ -105,8 +111,24 @@ sandbox mounts, so this epic does not plan it. The code is there
 **Old records.** A record with no `grantRule` loads with no secret. A record with a
 `writable` folder is an old repo job, and it gets `noRestart`. The host saves the
 changed record. It admits one input with the request id `grant-reset:<childId>`
-that names what it dropped. `restart` throws the `noRestart` text. The press passes
+that names what it dropped. It admits the input before it saves the record, so a kill
+between the two loses nothing. A record with nothing to drop gets the mark and no input. `restart` throws the `noRestart` text. The press passes
 it on, and the page shows it.
+
+**Agent folder.** At each start of a team lead, the launch script removes the agent
+folder and makes it again from the template. It does this outside the sandbox and
+follows no link. It binds `npm` of the template read-only at `<agent>/npm`, so a start
+copies no packages, and a team lead cannot change them. It also removes
+`node_modules` beside the session file, because the import of an extension looks
+there. Then it writes the files of the host. The session file, the sub agent sessions
+beside it, the work folder, and the job `tmp` folder stay. What a team lead installs in
+its agent folder is gone at its next start.
+
+Two more files of a team lead ran at a start, and both hold the same fault. `HOME` is
+the work folder, so the inner `bash` read `.bashrc` there: it starts with `--norc` and
+`--noprofile`. Pi keeps compiled code in `/tmp`, which survives since slice 15: the
+launch sets `JITI_FS_CACHE=false` and `NODE_DISABLE_COMPILE_CACHE=1`. Node also looks
+in `$HOME/.node_modules`: the launch turns that search off.
 
 ## Slice Decomposition
 
@@ -116,6 +138,8 @@ it on, and the page shows it.
 4. **Slice 11**: old records. It needs slices 6 and 8, and board
    slice 36, so that a press restart is proved too.
 
+5. **Slice 35**: a new agent folder at each start. It needs slices 8 and 15.
+
 ## Test Plan
 
 | Slice | Test files | What they assert |
@@ -124,6 +148,7 @@ it on, and the page shows it.
 | 9 | `workspace_inspection/workspace_inspection_tool.test.ts`, `web_page_host_sandbox.test.ts`, a studio run | A rewritten header changes no bind. A start over ssh with no sandbox fails with the reason |
 | 10 | `stop_delivery/session_read.test.ts` | Real programs. A link, a pipe, and a swap read nothing |
 | 11 | `team_lead_registry/old_records.test.ts` | A seeded old record starts with no name. A press restart does the same. One message, also after a second restart |
+| 35 | `secret_sharing/team_lead_launch_agent_folder.test.ts` | Real script. A planted extension, setting, package, link, and `session/node_modules` are gone at the next start. The host files and the packages are there |
 
 Existing tests that pin the worktree, the writable mirror, and the `cat` commands
 change. One live run of slice 8 on
@@ -136,8 +161,8 @@ or work folder. If it can, the plan gets one more slice.
 - A team lead with the token can push to a branch that a later job checks out. The
   token reaches every repo that it allows. This epic does not close that.
 - Each job holds a full copy of its repo, and a large repo starts slower.
-- An extension that a team lead writes in its agent folder, or a repo keeps in its
-  work folder, may read the model keys before the board extension. Not tested.
+- An extension that a repo keeps in its work folder did not run in the live test of
+  slice 8. A later Pi version can change that.
 - A team lead shares the network of the host. After slice 9, no page port is
   there for it. Its other network reach stays open.
 - A record saved between slice 6 and slice 11 has no mark, so it loses its names.

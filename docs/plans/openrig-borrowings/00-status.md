@@ -29,12 +29,13 @@ Memory (before Gate 3, or Gate 2): absent
 - [ ] Slice 4 — Ten thousand messages an hour all arrive   score: —   note: —
 - [ ] Slice 5 — A digest runs with the lead, at any length   score: —   note: —
 - [x] Slice 6 — Only your starting message gives a name   score: 1 on attempt 2   note: —
-- [ ] Slice 34 — A GitHub link of a mapped repo is enough   score: —   note: —
+- [x] Slice 34 — A GitHub link of a mapped repo is enough   score: 1 on attempt 1   note: —
 - [ ] Slice 7 — A press gives what your message did not name   score: —   note: —
-- [ ] Slice 8 — Each repo job has its own clone   score: —   note: —
-- [ ] Slice 9 — The inspector reads only the job folder   score: —   note: —
+- [x] Slice 8 — Each repo job has its own clone   score: 1 on attempt 1   note: —
+- [x] Slice 9 — The inspector reads only the job folder   score: 1 on attempt 2   note: —
 - [ ] Slice 10 — A session file that is a link reads nothing   score: —   note: —
 - [ ] Slice 11 — An old record starts with no secret   score: —   note: —
+- [ ] Slice 35 — A restarted team lead cannot read the model keys   score: —   note: —
 - [ ] Slice 12 — A restarted team lead keeps its model   score: —   note: —
 - [ ] Slice 13 — A steer wakes a stopped team lead   score: —   note: —
 - [ ] Slice 14 — After a restart, missed work and lost steers are found   score: —   note: —
@@ -53,7 +54,7 @@ Memory (before Gate 3, or Gate 2): absent
 - [ ] Slice 27 — A job with a check shows met only after the host ran it   score: —   note: —
 - [ ] Slice 28 — Your goal words arrive with each stop   score: —   note: —
 - [ ] Slice 29 — A silent stop is reported once   score: —   note: —
-- [ ] Slice 30 — A bad team file fails with the exact reason   score: —   note: —
+- [x] Slice 30 — A bad team file fails with the exact reason   score: 1 on attempt 2   note: —
 - [ ] Slice 31 — A confirmed card starts the job of a team file   score: —   note: —
 - [ ] Slice 32 — The thread keeps older history and shows what did not reach a lead   score: —   note: —
 - [ ] Slice 33 — No fault leaves a lead thread stuck or silent   score: —   note: —

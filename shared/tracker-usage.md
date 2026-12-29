@@ -186,7 +186,7 @@ $ uv run shared/tracker.py migrate-mapping
 
 This example runs on a fake adapter. The fake adapter returns an empty report and keeps its records.
 
-`regenerate-status-files` rewrites only the state lines of `00-status.md` and `04-slices.md`. It keeps every prose line. With no adapter, it exits 2 and writes nothing.
+`regenerate-status-files` rewrites only the state lines of `00-status.md` and `04-slices.md`. It adds the line of a slice that `04-slices.md` and the tracker hold and `00-status.md` lacks. It keeps every prose line. With no adapter, it exits 2 and writes nothing.
 
 ## Repair stale status
 

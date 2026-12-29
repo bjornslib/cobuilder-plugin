@@ -6,14 +6,16 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { parseBwrap, SYSTEM_FOLDERS } from "../test_support/bwrap_argv.ts";
+import { isInside, parseBwrap, SYSTEM_FOLDERS } from "../test_support/bwrap_argv.ts";
 import { KEY, openSandboxFixture, OTHER, SECRET_A, SECRET_B, type SandboxFixture } from "../test_support/sandbox_launch_fixture.ts";
-import { loadAddWorktree, loadEnsureMirror, loadRepoGitArgv, type GitResult, type GitRun, type RepoRef } from "../test_support/repo_workspace_modules.ts";
+import { loadCloneJob, loadEnsureMirror, loadRepoGitArgv, type GitResult, type GitRun, type RepoRef } from "../test_support/repo_workspace_modules.ts";
 
 // Slice 27, A job starts from a repo: repoGitArgv is the argv of one git command inside the bwrap sandbox of a team lead of that repo.
 // The first group runs the real script with a fake `bwrap` (it records its argv and runs the command with no isolation) and a fake `git`
 // (it records its arguments and its environment). The last group runs REAL git inside REAL bwrap, and plants a credential helper, an
 // insteadOf rewrite, and two hooks in the mirror. It skips when bwrap is not on PATH.
+// openrig-borrowings slice 8: the mirror sits under `<reposRoot>/.host`. A `mirror` command writes it and holds the token. A `job` command
+// reads it, writes the job's work folder, and holds no token.
 
 const execFileAsync = promisify(execFile);
 const TOKEN = "ghp_fine_grained_7f3a91c2e5";
@@ -36,7 +38,7 @@ beforeEach(async () => {
 	f = await openSandboxFixture();
 	await installGit(f);
 	reposRoot = join(f.dir, "repos");
-	mirror = join(reposRoot, "acme", "app.git");
+	mirror = join(reposRoot, ".host", "acme", "app.git");
 	await writeFile(join(f.vaultDir, "GITHUB_PERSONAL_ACCESS_TOKEN"), `${TOKEN}\n`, { mode: 0o600 });
 });
 
@@ -45,14 +47,18 @@ afterEach(async () => {
 });
 
 /** The argv of one git command of the team lead of the fixture, with the fixture's sandbox setting. */
-async function argvOf(args: string[]): Promise<string[]> {
+async function argvOf(args: string[], use: "mirror" | "job" = "mirror"): Promise<string[]> {
 	const repoGitArgv = await loadRepoGitArgv();
-	return repoGitArgv({ launch: f.sandboxedLaunchOptions, sessionFile: f.sessionFile, reposRoot, mirror, args });
+	let argv: string[] = [];
+	expect(() => {
+		argv = repoGitArgv({ launch: f.sandboxedLaunchOptions, sessionFile: f.sessionFile, reposRoot, mirror, args, use });
+	}, `repoGitArgv accepts the mirror ${mirror}`).not.toThrow();
+	return argv;
 }
 
 /** Run one git command of the fixture through its argv, as the host does. */
-async function gitCall(args: string[]): Promise<void> {
-	await f.launch(await argvOf(args));
+async function gitCall(args: string[], use: "mirror" | "job" = "mirror"): Promise<void> {
+	await f.launch(await argvOf(args, use));
 }
 
 /** What the fake `git` saw in its last run: its arguments, and its environment. */
@@ -136,15 +142,15 @@ describe("repoGitArgv", () => {
 		const { facts } = await theBwrapRun();
 		const rw = facts.rw.map((bind) => bind.src);
 		const ro = facts.ro.map((bind) => bind.src);
-		expect(rw).toContain(join(reposRoot, "acme"));
-		expect(ro).not.toContain(join(reposRoot, "acme"));
+		expect(rw).toContain(join(reposRoot, ".host", "acme"));
+		expect(ro).not.toContain(join(reposRoot, ".host", "acme"));
 		expect(rw).toContain(f.workDir);
 	});
 
 	it("binds nothing of the host's home, the vault, the template, the session folder, or another job", async () => {
 		await gitCall(["-C", mirror, "fetch", "--prune", "origin"]);
 		const { facts } = await theBwrapRun();
-		const allowed = new Set([...SYSTEM_FOLDERS, f.nvmDir, f.piInstall, join(reposRoot, "acme"), f.workDir]);
+		const allowed = new Set([...SYSTEM_FOLDERS, f.nvmDir, f.piInstall, join(reposRoot, ".host", "acme"), f.workDir]);
 		for (const bind of facts.binds) expect(allowed.has(bind.src), `bind of ${bind.src}`).toBe(true);
 		const sources = facts.binds.map((bind) => bind.src);
 		for (const path of [f.home, f.vaultDir, f.template, f.sessionDir]) expect(sources).not.toContain(path);
@@ -158,19 +164,22 @@ describe("repoGitArgv", () => {
 	});
 
 	it("creates the owner folder when it is missing, so that bwrap can bind it", async () => {
-		expect(await stat(join(reposRoot, "acme")).then(() => true, () => false)).toBe(false);
+		expect(await stat(join(reposRoot, ".host", "acme")).then(() => true, () => false)).toBe(false);
 		await gitCall(["clone", "--bare", UPSTREAM, mirror]);
-		expect((await stat(join(reposRoot, "acme"))).isDirectory()).toBe(true);
+		expect((await stat(join(reposRoot, ".host", "acme"))).isDirectory()).toBe(true);
 	});
 
-	it("refuses a mirror that lies outside the repos root", async () => {
+	it.each(["mirror", "job"] as const)("refuses, for a %s command, a mirror outside <reposRoot>/.host: outside the repos root, or an old mirror that a team lead could write", async (use) => {
 		const repoGitArgv = await loadRepoGitArgv();
-		expect(() => repoGitArgv({ launch: f.sandboxedLaunchOptions, sessionFile: f.sessionFile, reposRoot, mirror: join(f.dir, "elsewhere", "acme", "app.git"), args: ["fetch"] })).toThrow();
+		await argvOf(["fetch"], use);
+		for (const wrong of [join(f.dir, "elsewhere", "acme", "app.git"), join(f.dir, "elsewhere", ".host", "acme", "app.git"), join(reposRoot, "acme", "app.git")]) {
+			expect(() => repoGitArgv({ launch: f.sandboxedLaunchOptions, sessionFile: f.sessionFile, reposRoot, mirror: wrong, args: ["fetch"], use }), wrong).toThrow();
+		}
 	});
 
 	it("refuses to build git without a sandbox setting: git never runs on the host", async () => {
 		const repoGitArgv = await loadRepoGitArgv();
-		expect(() => repoGitArgv({ launch: f.launchOptions, sessionFile: f.sessionFile, reposRoot, mirror, args: ["fetch"] })).toThrow();
+		expect(() => repoGitArgv({ launch: f.launchOptions, sessionFile: f.sessionFile, reposRoot, mirror, args: ["fetch"], use: "mirror" })).toThrow();
 	});
 
 	it("stops when bwrap refuses: git never runs outside the sandbox", async () => {
@@ -182,6 +191,41 @@ describe("repoGitArgv", () => {
 		} finally {
 			await failing.close();
 		}
+	});
+});
+
+describe("repoGitArgv of a job command", () => {
+	const clone = () => ["clone", "--no-hardlinks", mirror, f.workDir];
+
+	beforeEach(async () => {
+		await mkdir(mirror, { recursive: true });
+	});
+
+	it("gives git no token and no other secret, in no variable and no argv element", async () => {
+		const argv = await argvOf(clone(), "job");
+		await f.launch(argv);
+		const { env } = await gitSeen();
+		for (const name of ["GH_TOKEN", "GITHUB_TOKEN", "GITHUB_PERSONAL_ACCESS_TOKEN", "SECRET_A", "SECRET_B", "OPENROUTER_API_KEY"]) expect(env[name], name).toBeUndefined();
+		expect(argv).not.toContain("GITHUB_PERSONAL_ACCESS_TOKEN");
+		expect(JSON.stringify([env, argv, await f.bwrapCalls()])).not.toContain(TOKEN);
+		expect((await gitSeen()).args).toEqual(clone());
+	});
+
+	it("needs no token file in the vault, and a mirror command does", async () => {
+		await rm(join(f.vaultDir, "GITHUB_PERSONAL_ACCESS_TOKEN"));
+		await expect(gitCall(["fetch"], "mirror")).rejects.toThrow();
+		await gitCall(clone(), "job");
+		expect((await gitSeen()).args).toEqual(clone());
+	});
+
+	it("binds the mirror read-only and never read-write, and the job's work folder read-write", async () => {
+		await gitCall(clone(), "job");
+		const { facts } = await theBwrapRun();
+		expect(facts.ro.some((bind) => bind.dest === bind.src && isInside(mirror, bind.src) && !SYSTEM_FOLDERS.includes(bind.src)), "the mirror can be read").toBe(true);
+		for (const bind of facts.rw) expect(isInside(mirror, bind.src) || isInside(bind.src, mirror), `${bind.src} is read-write`).toBe(false);
+		expect(facts.rw.map((bind) => bind.src)).toContain(f.workDir);
+		const allowed = new Set([...SYSTEM_FOLDERS, f.nvmDir, f.piInstall, join(reposRoot, ".host", "acme"), mirror, f.workDir]);
+		for (const bind of facts.binds) expect(allowed.has(bind.src), `bind of ${bind.src}`).toBe(true);
 	});
 });
 
@@ -199,16 +243,16 @@ async function capture(argv: string[], env: NodeJS.ProcessEnv): Promise<GitResul
 }
 
 describe.skipIf(!bwrapOnPath)("planted entries, with real git and real bwrap (skipped: bwrap is not on PATH)", () => {
-	it("a fetch and a worktree add through repoGitArgv run no planted helper, rewrite, or hook outside the sandbox", async () => {
+	it("a fetch and a job clone through repoGitArgv run no planted helper, rewrite, or hook outside the sandbox, and a job command cannot write the mirror", async () => {
 		const ensureMirror = await loadEnsureMirror();
-		const addWorktree = await loadAddWorktree();
+		const cloneJob = await loadCloneJob();
 		const repoGitArgv = await loadRepoGitArgv();
 		const dir = await mkdtemp(join(tmpdir(), "planted-hooks-"));
 		// The canary sits in the home folder: the sandbox never binds it, and it is writable outside the sandbox. A folder under /tmp would be the sandbox's own tmpfs.
 		const canary = await mkdtemp(join(homedir(), "repo-workspace-canary-"));
 		try {
 			const reposPlanted = join(dir, "repos");
-			const owner = join(reposPlanted, "acme");
+			const owner = join(reposPlanted, ".host", "acme");
 			const plantedMirror = join(owner, "app.git");
 			const upstream = join(owner, "upstream.git");
 			const seed = join(dir, "seed");
@@ -239,15 +283,19 @@ describe.skipIf(!bwrapOnPath)("planted entries, with real git and real bwrap (sk
 				await chmod(path, 0o755);
 			}
 			const launch = { vaultDir, modelKeyEnv: [], sandbox: { readOnly: [], nvmDir, agentTemplateDir: nvmDir } };
-			const git: GitRun = (args) => capture(repoGitArgv({ launch, sessionFile, reposRoot: reposPlanted, mirror: plantedMirror, args }), { PATH: process.env.PATH ?? "/usr/bin:/bin", HOME: dir });
+			const gitAs = (use: "mirror" | "job"): GitRun => (args) => capture(repoGitArgv({ launch, sessionFile, reposRoot: reposPlanted, mirror: plantedMirror, args, use }), { PATH: process.env.PATH ?? "/usr/bin:/bin", HOME: dir });
 
-			const { defaultBranch } = await ensureMirror(git, { reposRoot: reposPlanted, repo: REPO, exists: (path) => stat(path).then(() => true, () => false) });
+			const { defaultBranch } = await ensureMirror(gitAs("mirror"), { reposRoot: reposPlanted, repo: REPO, exists: (path) => stat(path).then(() => true, () => false) });
 			expect(defaultBranch).toBe("main");
-			await addWorktree(git, { mirror: plantedMirror, workDir: work, branch: "pl/team-lead-1", defaultBranch });
+			await cloneJob(gitAs("job"), { mirror: plantedMirror, workDir: work, branch: "pl/team-lead-1", defaultBranch, url: UPSTREAM });
+			const written = await gitAs("job")(["-C", plantedMirror, "config", "planted.by", "job"]);
+			expect(written.code, "a job command cannot write the mirror").not.toBe(0);
+			const allowed = await gitAs("mirror")(["-C", plantedMirror, "config", "planted.by", "host"]);
+			expect(allowed.code, `positive control: a mirror command can (${allowed.stderr})`).toBe(0);
 
 			expect(await readdir(canary), "nothing was written outside the sandbox").toEqual([]);
 			expect(await stat(join(plantedMirror, "planted-ran-reference-transaction")).then(() => true, () => false), "the reference-transaction hook ran inside the sandbox").toBe(true);
-			expect(await stat(join(plantedMirror, "planted-ran-post-checkout")).then(() => true, () => false), "the post-checkout hook ran inside the sandbox").toBe(true);
+			expect(await stat(join(plantedMirror, "planted-ran-post-checkout")).then(() => true, () => false), "the post-checkout hook of the mirror is no hook of the job's clone").toBe(false);
 			expect(await readFile(join(work, "README.md"), "utf8")).toBe("the upstream readme\n");
 		} finally {
 			await rm(dir, { recursive: true, force: true });
