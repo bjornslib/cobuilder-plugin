@@ -5,15 +5,15 @@
 // Env: OPENROUTER_API_KEY (the orchestrator model, when its provider is openrouter), WEB_PAGE_TOKEN (the page token; a random one when unset).
 // --socket <absolute path> serves the page on a Unix socket of mode 600 in place of TCP, so that a process that shares the loopback of the machine cannot
 // reach it. It needs WEB_PAGE_TOKEN, because the host then prints the path of the socket and no token. It replaces the socket file of a killed host.
-// --team-leads local runs the team leads on this machine (it needs --sandbox); --team-leads ssh:<name> runs them on that ssh host, with the known hosts of
-// team_lead_machine/known_hosts. The orchestrator starts a team lead there as `pi --mode rpc` for a goal of the page.
+// --team-leads local runs the team leads on this machine; --team-leads ssh:<name> runs them on that ssh host, with the known hosts of
+// team_lead_machine/known_hosts. Both need --sandbox. The orchestrator starts a team lead there as `pi --mode rpc` for a goal of the page.
 // --home <absolute path on the team lead machine> is the priority-dev-vision folder there, and its .env is the default --env-file.
 // --team-lead-task needs --team-leads and starts one team lead with the task. With neither, the host runs with no team lead.
 // --vault-dir <absolute path on the team lead machine> (it needs --team-leads and --pi-path) turns on secrets by name: a goal or steer that holds secret:NAME
 // starts the team lead with only the vault file NAME and the model key variables of --model-key-env <NAME,NAME> (default OPENROUTER_API_KEY), read from the .env
 // of that machine (--env-file <absolute path>, default the .env beside the vault folder), and the host redacts each value from everything that it shows.
-// --repos-root <absolute path on the team lead machine> (it needs --sandbox) keeps one shared mirror of each repo that a goal names as repo:owner/name under that folder,
-// and gives each such team lead a worktree of its repo on its own branch pl/<childId>.
+// --repos-root <absolute path on the team lead machine> (it needs --sandbox) keeps one mirror of each repo that a goal names as repo:owner/name under its .host folder,
+// and gives each such team lead its own clone of its repo on its own branch pl/<childId>.
 // The host learns every vault file and every .env value when it starts. inspect_workspace starts its inspector through the same narrowed launch, so --model-key-env must also name the key of --inspector-model. --pi-path is the real pi program, and each --pi-arg is one argument for it.
 // --policy names the policy file that the steer gate decides by, default <store file>.policy.json. A missing file gets a copy of
 // core/policy_execution/priority-policy.json once. The host reads the file again at each decision, so a hand edit needs no restart.
@@ -201,7 +201,7 @@ async function main(): Promise<void> {
 	};
 	const { resolveHostModels } = await import("../model_settings/host_models.ts");
 	const flags = { orchestrator: values.model, inspector: values["inspector-model"] };
-	if (teamLeadsFlag === "local" && !sandboxEnabled) throw new Error("--team-leads local needs --sandbox");
+	if (teamLeadsFlag !== undefined && !sandboxEnabled) throw new Error(`--team-leads ${teamLeadsFlag} needs --sandbox: each team lead works in its own job folder`);
 	const teamLeads = teamLeadsFlag === undefined
 		? { ...NO_TEAM_LEAD, models: resolveHostModels({ flags, env: process.env }) }
 		: await teamLeadsOn({ teamLeads: teamLeadsFlag, home, launch, envFile, jobsRoot, reposRoot, flags });
