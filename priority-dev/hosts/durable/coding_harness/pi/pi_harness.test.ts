@@ -55,12 +55,13 @@ describe("piHarness.leadCommand argv", () => {
 });
 
 describe("piHarness.leadCommand model flags", () => {
-	it("leaves the choice to the extra arguments when they name a model", () => {
-		expect(piHarness.leadCommand(start({ extraArgs: ["--model", "m"] })).args).toEqual(["--mode", "rpc", "--session", SESSION, "--model", "m"]);
+	it("drops the model flags of the extra arguments, so a lead runs the model that the host chose", () => {
+		const extraArgs = ["--provider", "p", "--verbose", "--model", "m", "--models", "a,b"];
+		expect(piHarness.leadCommand(start({ extraArgs })).args).toEqual(["--mode", "rpc", "--session", SESSION, "--provider", "openrouter", "--model", "deepseek/x", "--verbose", "--models", "a,b"]);
 	});
 
-	it("leaves the choice to the extra arguments when they name a provider", () => {
-		expect(piHarness.leadCommand(start({ extraArgs: ["--provider", "p"] })).args).toEqual(["--mode", "rpc", "--session", SESSION, "--provider", "p"]);
+	it("keeps the model flags of the extra arguments for an empty model", () => {
+		expect(piHarness.leadCommand(start({ model: "", extraArgs: ["--model", "m"] })).args).toEqual(["--mode", "rpc", "--session", SESSION, "--model", "m"]);
 	});
 
 	it("puts other extra arguments after the model flags", () => {

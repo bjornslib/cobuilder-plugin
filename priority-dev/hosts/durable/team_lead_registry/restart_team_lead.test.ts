@@ -69,7 +69,7 @@ async function startRun(store: string, o: { jobs?: boolean } = {}) {
 	const git: string[][] = [];
 	const leadMachine = fakeTeamLeadMachine("/work/box", {}, fakeOpenProcess, false, {
 		run: async (argv) => {
-			if (sessionReadOf(argv) !== undefined || argv[0] === "test") return undefined;
+			if (sessionReadOf(argv) !== undefined || argv[0] === "test" || argv.includes("--list-models")) return undefined;
 			git.push(argv);
 			return { exitCode: 0, stdout: argv.includes("symbolic-ref") ? "main\n" : "", stderr: "" };
 		},
