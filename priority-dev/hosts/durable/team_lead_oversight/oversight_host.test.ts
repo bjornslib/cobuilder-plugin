@@ -198,7 +198,7 @@ describe("steer_team_lead on ASK or DENY", () => {
 	it("sends nothing and opens no item for a team lead that the host did not start", async () => {
 		const o = await openHost((stop) => steer(stop, { childId: "team-lead-99" }));
 		await o.fake.stop("m4");
-		expect(await firstToolResult(o)).toContain("team-lead-99");
+		expect(await firstToolResult(o)).toMatch(/blocked.*unknown-team-lead/);
 		await settle(200);
 		expect(o.fake.steered).toEqual([]);
 		expect(o.notifications.sent).toEqual([]);
@@ -254,7 +254,7 @@ describe("session_transcript", () => {
 	it("gives an error result for a team lead that the host did not start, and the orchestrator still answers", async () => {
 		const o = await openHost((stop) => lookup(stop, { childId: "team-lead-99" }));
 		await o.fake.stop("m4");
-		expect(await firstToolResult(o)).toContain("team-lead-99");
+		expect(await firstToolResult(o)).toMatch(/blocked.*unknown-team-lead/);
 		await waitUntil(
 			() => textsOf(o.host.harness, o.host.orchestratorId, "assistant"),
 			(texts) => texts.some((text) => text.startsWith("Tool result:")),
