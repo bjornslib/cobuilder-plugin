@@ -1,14 +1,14 @@
 {
   "schema_version": "1.7",
-  "built_at": "2026-12-29T07:44:10Z",
+  "built_at": "2026-12-29T20:17:47Z",
   "sources": {
-    "git_head": "c78615f8b8c396899ec8ea949c69738b74931032",
+    "git_head": "13185be2d55591e2872f500bdd8a048c3daf3cd7",
     "trees": {
       "docs/architecture/adr": "sha256:a9498bf543634276208c7a940dca1d1d8188bedfc04d0ee590ac38ec4f772003",
       "docs/architecture/designs": "sha256:77bfcf156cd56158cc6d45240c3872eb35dc128b288c7fc56750cdebe2b0d1dd",
-      "docs/architecture/contexts": "sha256:49259d2e159ba31106a80f7234f620cacdc41649cb2ddafaf5573acf901eddc1",
-      "docs/plans": "sha256:15ff21c93dca595201a51b1f79950ff190c58af0c95668a026ebf1132386802c",
-      ".cobuilder/rubrics": "sha256:fe56a26162940fa47be85f548874046dc625100e033ce092ad1bd70b165a3874"
+      "docs/architecture/contexts": "sha256:14061695722421ec958a565afb7b2d9fffd4a54b1c6ec12c19e30bebaba4a13d",
+      "docs/plans": "sha256:aa02ae5241e35320a038c5d78c4905d44275b1e7ddf7bc82c728d3f116dad9f2",
+      ".cobuilder/rubrics": "sha256:e367508900657921f086679badc4ddb8acfc4710fe9f552f7ac56e8a51ec0860"
     }
   },
   "entities": {
@@ -4617,9 +4617,11 @@
             "TranscriptRef",
             "TeamLeadRecord",
             "StartedProcess",
-            "TeamLeadRoute"
+            "TeamLeadRoute",
+            "NoRestartError"
           ],
           "allowed_inbound": [
+            "durable_engineer_press",
             "durable_child_reading",
             "durable_rpc_team_lead_route",
             "durable_session_transcript_tool",
@@ -4669,15 +4671,38 @@
             "durable_waiting_state"
           ],
           "allowed_outbound": [
+            "durable_session_read",
             "durable_team_lead_route",
             "host_ports",
             "reading"
           ],
-          "rule": "Reads one stop on route R2a: `priority read` and `cat` on the session file through the ProcessPort. Gives the Reading, the full last response, and the request id child.reading:<sessionId>:<leafId>."
+          "rule": "Reads one stop on route R2a: the safe read of the session file, and `priority read` on the copy of the host. Gives the Reading, the full last response, and the request id child.reading:<sessionId>:<leafId>."
         }
       },
       {
         "id": "cobuilder-priority/module-invariant/38",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_session_read",
+          "path": "priority-dev/hosts/durable/stop_delivery/session_read.ts",
+          "public_interface": [
+            "readSessionFile",
+            "copyForReader"
+          ],
+          "allowed_inbound": [
+            "durable_steer_sent_once",
+            "durable_child_reading",
+            "durable_session_transcript_tool"
+          ],
+          "allowed_outbound": [
+            "host_ports"
+          ],
+          "rule": "The one read of a session file, which a team lead can write. A link, a pipe, an empty file, or a missing file throws. Gives the text, or a copy in a folder that no sandbox binds."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/39",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -4707,7 +4732,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/39",
+        "id": "cobuilder-priority/module-invariant/40",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -4736,7 +4761,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/40",
+        "id": "cobuilder-priority/module-invariant/41",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -4749,14 +4774,15 @@
             "durable_oversight_tools"
           ],
           "allowed_outbound": [
+            "durable_session_read",
             "durable_team_lead_route",
             "host_ports"
           ],
-          "rule": "Read-only. Gives the raw lines of a session file through `cat`, cut by range, search, and byte limit. The oversight host registers it as the session_transcript tool."
+          "rule": "Read-only. Gives the raw lines of a session file through the safe read, cut by range, search, and byte limit. The oversight host registers it as the session_transcript tool."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/41",
+        "id": "cobuilder-priority/module-invariant/42",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -4781,7 +4807,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/42",
+        "id": "cobuilder-priority/module-invariant/43",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -4804,7 +4830,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/43",
+        "id": "cobuilder-priority/module-invariant/44",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -4827,7 +4853,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/44",
+        "id": "cobuilder-priority/module-invariant/45",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -4849,7 +4875,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/45",
+        "id": "cobuilder-priority/module-invariant/46",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -4888,7 +4914,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/46",
+        "id": "cobuilder-priority/module-invariant/47",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -4915,7 +4941,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/47",
+        "id": "cobuilder-priority/module-invariant/48",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -4928,14 +4954,15 @@
             "durable_steer_team_lead_tool"
           ],
           "allowed_outbound": [
+            "durable_session_read",
             "durable_team_lead_route",
             "host_ports"
           ],
-          "rule": "Reads the session file of a team lead with `cat` through the ProcessPort. True when a user message after the entry of the stop holds the steer text. Throws on a read that fails, so the tool never sends on a guess."
+          "rule": "Reads the session file of a team lead through the safe read. True when a user message after the entry of the stop holds the steer text. Throws on a read that fails, so the tool never sends on a guess."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/48",
+        "id": "cobuilder-priority/module-invariant/49",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -4965,7 +4992,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/49",
+        "id": "cobuilder-priority/module-invariant/50",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -4985,7 +5012,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/50",
+        "id": "cobuilder-priority/module-invariant/51",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5024,7 +5051,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/51",
+        "id": "cobuilder-priority/module-invariant/52",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5051,7 +5078,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/52",
+        "id": "cobuilder-priority/module-invariant/53",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5121,7 +5148,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/53",
+        "id": "cobuilder-priority/module-invariant/54",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5151,7 +5178,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/54",
+        "id": "cobuilder-priority/module-invariant/55",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5174,7 +5201,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/55",
+        "id": "cobuilder-priority/module-invariant/56",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5194,7 +5221,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/56",
+        "id": "cobuilder-priority/module-invariant/57",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5220,7 +5247,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/57",
+        "id": "cobuilder-priority/module-invariant/58",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5242,7 +5269,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/58",
+        "id": "cobuilder-priority/module-invariant/59",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5264,7 +5291,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/59",
+        "id": "cobuilder-priority/module-invariant/60",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5289,13 +5316,14 @@
             "durable_steer_team_lead_tool",
             "durable_press_held_post",
             "durable_send_lead_steer",
-            "durable_held_steer"
+            "durable_held_steer",
+            "durable_team_lead_route"
           ],
           "rule": "The Allow and Deny press of the engineer on one attention item: sends or drops its steer, and writes the authorization record under its own rule id. An item with no childId is a held board post, which goes to pressHeldPost. An item of a waiting lead sends its stored line with no hour cap. One press at a time works on a steer item. press_held_post imports only its types."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/60",
+        "id": "cobuilder-priority/module-invariant/61",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5325,7 +5353,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/61",
+        "id": "cobuilder-priority/module-invariant/62",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5352,7 +5380,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/62",
+        "id": "cobuilder-priority/module-invariant/63",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5378,7 +5406,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/63",
+        "id": "cobuilder-priority/module-invariant/64",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5401,7 +5429,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/64",
+        "id": "cobuilder-priority/module-invariant/65",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5425,7 +5453,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/65",
+        "id": "cobuilder-priority/module-invariant/66",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5448,7 +5476,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/66",
+        "id": "cobuilder-priority/module-invariant/67",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5480,7 +5508,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/67",
+        "id": "cobuilder-priority/module-invariant/68",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5516,7 +5544,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/68",
+        "id": "cobuilder-priority/module-invariant/69",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5549,7 +5577,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/69",
+        "id": "cobuilder-priority/module-invariant/70",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5571,7 +5599,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/70",
+        "id": "cobuilder-priority/module-invariant/71",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5595,7 +5623,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/71",
+        "id": "cobuilder-priority/module-invariant/72",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5616,7 +5644,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/72",
+        "id": "cobuilder-priority/module-invariant/73",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5638,7 +5666,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/73",
+        "id": "cobuilder-priority/module-invariant/74",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5659,7 +5687,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/74",
+        "id": "cobuilder-priority/module-invariant/75",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5687,7 +5715,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/75",
+        "id": "cobuilder-priority/module-invariant/76",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5708,7 +5736,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/76",
+        "id": "cobuilder-priority/module-invariant/77",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5731,7 +5759,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/77",
+        "id": "cobuilder-priority/module-invariant/78",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5754,7 +5782,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/78",
+        "id": "cobuilder-priority/module-invariant/79",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5781,7 +5809,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/79",
+        "id": "cobuilder-priority/module-invariant/80",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5801,7 +5829,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/80",
+        "id": "cobuilder-priority/module-invariant/81",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5821,7 +5849,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/81",
+        "id": "cobuilder-priority/module-invariant/82",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5849,7 +5877,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/82",
+        "id": "cobuilder-priority/module-invariant/83",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5880,7 +5908,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/83",
+        "id": "cobuilder-priority/module-invariant/84",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5900,7 +5928,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/84",
+        "id": "cobuilder-priority/module-invariant/85",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5926,7 +5954,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/85",
+        "id": "cobuilder-priority/module-invariant/86",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5956,7 +5984,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/86",
+        "id": "cobuilder-priority/module-invariant/87",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5982,7 +6010,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/87",
+        "id": "cobuilder-priority/module-invariant/88",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6001,7 +6029,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/88",
+        "id": "cobuilder-priority/module-invariant/89",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6026,7 +6054,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/89",
+        "id": "cobuilder-priority/module-invariant/90",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6057,7 +6085,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/90",
+        "id": "cobuilder-priority/module-invariant/91",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6076,7 +6104,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/91",
+        "id": "cobuilder-priority/module-invariant/92",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6102,7 +6130,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/92",
+        "id": "cobuilder-priority/module-invariant/93",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6130,7 +6158,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/93",
+        "id": "cobuilder-priority/module-invariant/94",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6148,7 +6176,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/94",
+        "id": "cobuilder-priority/module-invariant/95",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6179,7 +6207,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/95",
+        "id": "cobuilder-priority/module-invariant/96",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6209,7 +6237,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/96",
+        "id": "cobuilder-priority/module-invariant/97",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6240,7 +6268,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/97",
+        "id": "cobuilder-priority/module-invariant/98",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6258,7 +6286,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/98",
+        "id": "cobuilder-priority/module-invariant/99",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6275,7 +6303,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/99",
+        "id": "cobuilder-priority/module-invariant/100",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6296,7 +6324,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/100",
+        "id": "cobuilder-priority/module-invariant/101",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6324,7 +6352,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/101",
+        "id": "cobuilder-priority/module-invariant/102",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6347,7 +6375,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/102",
+        "id": "cobuilder-priority/module-invariant/103",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6374,7 +6402,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/103",
+        "id": "cobuilder-priority/module-invariant/104",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6403,7 +6431,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/104",
+        "id": "cobuilder-priority/module-invariant/105",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6423,7 +6451,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/105",
+        "id": "cobuilder-priority/module-invariant/106",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6447,7 +6475,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/106",
+        "id": "cobuilder-priority/module-invariant/107",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6471,7 +6499,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/107",
+        "id": "cobuilder-priority/module-invariant/108",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6498,7 +6526,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/108",
+        "id": "cobuilder-priority/module-invariant/109",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6522,7 +6550,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/109",
+        "id": "cobuilder-priority/module-invariant/110",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6542,7 +6570,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/110",
+        "id": "cobuilder-priority/module-invariant/111",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6561,7 +6589,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/111",
+        "id": "cobuilder-priority/module-invariant/112",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6584,7 +6612,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/112",
+        "id": "cobuilder-priority/module-invariant/113",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6610,7 +6638,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/113",
+        "id": "cobuilder-priority/module-invariant/114",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6630,7 +6658,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/114",
+        "id": "cobuilder-priority/module-invariant/115",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6656,7 +6684,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/115",
+        "id": "cobuilder-priority/module-invariant/116",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6690,7 +6718,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/116",
+        "id": "cobuilder-priority/module-invariant/117",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6723,7 +6751,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/117",
+        "id": "cobuilder-priority/module-invariant/118",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6743,7 +6771,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/118",
+        "id": "cobuilder-priority/module-invariant/119",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6763,7 +6791,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/119",
+        "id": "cobuilder-priority/module-invariant/120",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6786,7 +6814,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/120",
+        "id": "cobuilder-priority/module-invariant/121",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6806,7 +6834,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/121",
+        "id": "cobuilder-priority/module-invariant/122",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6830,7 +6858,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/122",
+        "id": "cobuilder-priority/module-invariant/123",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6855,7 +6883,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/123",
+        "id": "cobuilder-priority/module-invariant/124",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6878,7 +6906,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/124",
+        "id": "cobuilder-priority/module-invariant/125",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6886,7 +6914,9 @@
           "path": "priority-dev/hosts/durable/team_lead_registry/team_lead_records.ts",
           "public_interface": [
             "saveTeamLeadRecord",
-            "adoptTeamLeads"
+            "adoptTeamLeads",
+            "grantResetText",
+            "GrantReset"
           ],
           "allowed_inbound": [
             "durable_oversight_host"
@@ -6898,7 +6928,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/125",
+        "id": "cobuilder-priority/module-invariant/126",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6924,7 +6954,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/126",
+        "id": "cobuilder-priority/module-invariant/127",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6949,7 +6979,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/127",
+        "id": "cobuilder-priority/module-invariant/128",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6976,7 +7006,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/128",
+        "id": "cobuilder-priority/module-invariant/129",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7001,7 +7031,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/129",
+        "id": "cobuilder-priority/module-invariant/130",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7035,7 +7065,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/130",
+        "id": "cobuilder-priority/module-invariant/131",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7058,7 +7088,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/131",
+        "id": "cobuilder-priority/module-invariant/132",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7077,7 +7107,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/132",
+        "id": "cobuilder-priority/module-invariant/133",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7097,7 +7127,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/133",
+        "id": "cobuilder-priority/module-invariant/134",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7118,7 +7148,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/134",
+        "id": "cobuilder-priority/module-invariant/135",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7135,7 +7165,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/135",
+        "id": "cobuilder-priority/module-invariant/136",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7156,7 +7186,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/136",
+        "id": "cobuilder-priority/module-invariant/137",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7184,7 +7214,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/137",
+        "id": "cobuilder-priority/module-invariant/138",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7203,7 +7233,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/138",
+        "id": "cobuilder-priority/module-invariant/139",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7219,7 +7249,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/139",
+        "id": "cobuilder-priority/module-invariant/140",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7245,7 +7275,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/140",
+        "id": "cobuilder-priority/module-invariant/141",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7266,7 +7296,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/141",
+        "id": "cobuilder-priority/module-invariant/142",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7286,7 +7316,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/142",
+        "id": "cobuilder-priority/module-invariant/143",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -10675,9 +10705,9 @@
         "n": 10,
         "title": "A session file that is a link reads nothing",
         "ends_with": "A team lead that replaces its session file with a link gets an error. No text of the target reaches a model, the store, or the page. With `--team-leads local`, this keeps the files of the host out.",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
       },
       {
         "id": "openrig-borrowings/11",
@@ -10685,9 +10715,9 @@
         "n": 11,
         "title": "An old record starts with no secret",
         "ends_with": "A team lead saved before the grant rule starts with no secret and no token, also after a press. The page names what was dropped. An old repo job does not start, and the reply says why.",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
       },
       {
         "id": "openrig-borrowings/12",
@@ -14138,7 +14168,7 @@
         "epic_id": "E0",
         "feature_slug": "openrig-borrowings",
         "title": "Epic Technical Solution Design: E0, ensemble talk",
-        "body_md": "# Epic Technical Solution Design: E0, ensemble talk\n\nFeature: openrig-borrowings\nEpic ID: openrig-borrowings/E0\n\n## Scope and Intent\n\nAn orchestrator always reaches each team lead of its ensemble, and you read the\nexchange in one thread. A slow or failed reading stops no message. No count limits\na message, and a reading works on a run of any length. ADR-0065 holds the decision.\n\nThis epic comes first in the program. It needs no other slice of it. It rests on\nboard slices 26 to 31 and 36, which are built. After slice 3 you can test the\norchestrator again on your own server.\n\nWhat the test of 2026-12-28 showed:\n\n| Fault | Where |\n|---|---|\n| A reading over 180 seconds drops the stop | `stop_delivery/child_reading.ts`, `team_lead_oversight/oversight_host.ts` |\n| With no reading, a steer ends as `stale`, also after Allow | `steer_delivery/steer_team_lead_tool.ts` |\n| A failed reading counts as a lead that waits on you | `core/policy_execution/priority_policy.ts` |\n| The prompt keeps the board for blockers. `board_post` does not say that it wakes a lead | `agents/orchestrator.md`, `orchestrator_board/board_post_tool.ts` |\n| A lead reads each post as \"never an instruction\" | `agents/team_lead.md` |\n| An assessment refuses a run over 160,000 characters | `src/priority/brief/` |\n\nOut of scope: a direct chat between you and a team lead, and the commit and\nworktree habits of a team lead. You parked the second one.\n\n## Files Touched\n\nPaths start at `priority-dev/hosts/durable/`, unless they start with\n`priority-dev/`.\n\n| Path | Change | Slice |\n|---|---|---|\n| `team_lead_oversight/oversight_host.ts`, `stop_delivery/child_reading.ts`, `team_lead_data_quote.ts` | Deliver the stop first. The reading follows | 1 |\n| `coding_harness/coding_harness.ts`, `coding_harness/pi/pi_session.ts` | `sessionId(text)` on the session reader, because only `priority read` gives it today | 1 |\n| `waiting_lead/waiting_state.ts`, `board_wake/lead_steers/lead_steers.ts`, `priority-dev/core/policy_execution/priority_policy.ts` | A late or failed reading holds no message. Only the rule `lead-waits-for-engineer` changes. The function `leadWaitsForEngineer` stays, because the sleep rule of `keep_awake/` uses it | 1 |\n| `engineer_channels/web_page_state.ts`, `engineer_channels/web_page/digest_pane.js` | The stop with `reading`, `read`, or `not read` and the cause | 1 |\n| `lead_threads/lead_threads.ts` (new) | Open the thread, post a steer, a report, and a stop | 2 |\n| `steer_delivery/steer_team_lead_tool.ts`, `team_lead_oversight/oversight_tools.ts`, `engineer_channels/engineer_press.ts` | A name or an id, no hash, start a stopped lead, one post and one send | 2 |\n| `priority-dev/core/policy_execution/unpressed_steer_decisions/unpressed_steer_rules.ts` | `stale-reading` and `steer-too-long` go | 2 |\n| `team_lead_oversight/oversight_host.ts` | Clear the newest reading of a lead at each stop, so an old reading decides no later steer | 2 |\n| `orchestrator_judgement/decision_run_log.ts`, `goal_delivery/goal_run_log.ts` | They read `followsD1` today. The host gives the value | 2 |\n| `engineer_channels/web_page/digest_pane.js`, `conversation_view/conversation_entries.ts` | No `stale`. A steer by name maps to the id of the lead | 2 |\n| `steer_delivery/steer_sent_once.ts`, `authorization_record.ts`, `steer_gate/steer_gate.ts` | Each steer has its own id. No leaf and no reading | 2 |\n| `board_wake/board_wake.ts`, `board_wake/lead_steers/lead_steers.ts`, `team_lead_board/team_lead_board.ts`, `board_post_tool.ts`, `priority-dev/team_lead_extension/priority-board.ts` | The counts and lengths go, also from the tool texts | 2 |\n| `orchestrator_board/board_post_tool.ts`, `team_lead_board/seat.ts` | The tool text, and the role of each author | 2 |\n| `priority-dev/agents/orchestrator.md`, `team_lead.md` | Lead threads, who may instruct, plan changes | 2 |\n| `conversation_view/conversation_entries.ts`, `engineer_channels/web_page/conversation_pane.js` | The lead thread as the conversation of a lead | 3 |\n| `board_wake/board_wake.ts`, `board_wake/lead_steers/lead_steers.ts`, `team_lead_board/seat_calls/` | Waiting messages join. Queue time does not count | 4 |\n| `priority-dev/src/priority/reading/rolling_digest.py` (new), `read_session.py`, `digest_store.py`, `cli.py` | The digest that runs with the lead | 5 |\n| `stop_delivery/digest_runner.ts` (new), `stop_reader_launch.ts` | One digest run for each lead at a time | 5 |\n\n`npm run sync-core` copies each core change to the host copies.\n\n## Types & Signatures\n\n```ts\n// lead_threads/lead_threads.ts\nexport type AuthorRole = \"engineer\" | \"own orchestrator\" | \"chief orchestrator\" | \"team lead\" | \"other orchestrator\";\nexport function openLeadThread(tx: Transaction, lead: { childId: string; name: string }): Promise<{ threadId: string }>;\nexport function postToLeadThread(tx: Transaction, childId: string, post: { author: AuthorRole; text: string; key: string }): Promise<{ messageId: string }>;\n\n// steer_gate/steer_gate.ts\nexport type SteerCall = { childId: string; text: string };   // childId takes the name of the lead too\n\n// steer_delivery/steer_team_lead_tool.ts\nexport type SteerOutcome = \"sent\" | \"blocked\" | \"duplicate\"; // \"stale\" goes\n\n// waiting_lead/waiting_state.ts\nexport type ReadState = { state: \"reading\" } | { state: \"read\" } | { state: \"not read\"; cause: string };\n```\n\n```python\n# priority/reading/rolling_digest.py\nclass DigestState(BaseModel):       # one file for each session, beside its digest\n    leaf_id: str                    # the last record that the digest holds\n    digest: RunDigest\n    gaps: tuple[str, ...] = ()      # the record range of each part that failed\n\ndef advance(session_file: Path, log_dir: Path, lm: dspy.LM) -> DigestState: ...\n```\n\n**Stop.** `onStop` reads the last response from the session file. It posts it to the\nlead thread, admits it to the orchestrator, and shows it on the page. The reading\nthen runs. When it ends before the turn of the orchestrator starts, it joins that\ninput. Else it goes with the next input about that lead. It starts no turn of its\nown. One stop gives one input, `stop:<sessionId>:<leafId>`. The reading keeps its\nown id, so a later reading of the same stop is never dropped as a repeat.\n\n**Steer.** `steer_team_lead` finds the lead by its name or its id. The gate decides.\nThe tool then posts to the lead thread and starts a stopped lead through\n`restartIfStopped`. It sends the text once through the route. The host works out\nwhether the text is a proposed continue step. The fields `followsD1`, `stepIds`,\nand `readingHash` go. An unknown name returns the list of names. A refused steer\nsays why, and what the orchestrator can do next.\n\n**Identity of a steer.** Today the action hash covers the lead, the text, and the\nreading hash. With no reading hash, a second \"continue\" at a later stop would look\nlike a repeat, and nobody would hear that it was not sent. So each steer gets its own\n`steerId`, from the id of the tool call. It is the `key` of the post in the lead\nthread, it is part of the action hash, and the held item keeps it for the press. A\nrerun of the same call has the same id. A new call has a new one, also with the same\ntext.\n\nThe line that the host writes above a steer holds that id. After a kill, the host\nlooks for the id in the whole session file of the lead. It needs no leaf and no\nreading, so it also works for a lead in its first run. When the host cannot read the\nfile, it sends nothing, and the orchestrator hears why.\n\n**Roles.** A message to a lead starts with a line that only the host writes, such as\n`From your orchestrator, in your lead thread (steer <steerId>):`. A post of another lead arrives as a\n`board-data` block with the role `team lead`. Post text that copies the first form\nis escaped, as `<board-data>` text is today.\n\n**Prompts.** `team_lead.md` says four things. A message of your orchestrator is an\ninstruction. A post of another lead is coordination. Ask your orchestrator before\nyou change the plan. Post progress in your lead thread. `orchestrator.md` says that\nthe lead thread is the way to reach a lead at any time, also while it works. It\nsays that no reading is needed.\n\nA progress post does not wake the orchestrator. A post that names it does, and so\ndoes a stop.\n\n**Joined messages.** The outbox keeps each entry until the receiver is idle. Then one\ninput holds every waiting post, in order, and names each thread. A lead gets one\nline that names each thread with news. Nothing is dropped. One\ninput to the orchestrator holds at most 200,000 characters of posts, because a longer one\npasses the context of a model. The other posts go in the next input, in order. One post\nis never split. The time of a board call\nstarts when the call starts to run, not when it joins the queue.\n\n**Rolling digest.** The host starts `advance` when the session file of a lead has at\nleast 40,000 new characters, and at each stop. One run works at a time for each\nlead, so new text waits for the next run. That number sets how often it runs, and\nit limits nothing. `advance` cuts the new records into parts that fit one model\ncall and folds each part into the digest. One record over that size is cut into pieces. A part that fails is tried three times, then it becomes a gap that the\ndigest names, and the run goes on. The state file sits on the machine of the team\nleads, in a folder that no sandbox mounts.\n\n**Host wiring.** No signal says that a session file grew. So the host reads the\nlength of the session file of each working lead once a minute, through the port of\nthe team lead machine, and calls the runner. The log folder is\n`<jobsRoot>/.host/digests/<childId>`. A lead with no job folder gets none. The stop\nread gets the same folder with `--log-dir`, so it sees the digest. The stop reader\nwrap keeps `advance` as `advance`, with no `--program`. At a stop, the read starts\nafter the digest run of that lead ends, also when that run fails. So no record is\nfolded twice. The stop itself waits for neither.\n\n**Assessment.** A run that fits keeps the full brief, as today. A longer run gets the\nrequest, the digest, the last three tool exchanges, and the final reply. A request\nor a final reply that is too long on its own is folded in the same way.\n\n## Slice Decomposition\n\n1. **Slice 1** delivers each stop at once.\n2. **Slice 2** gives the lead thread, the steer by name, the roles, and the prompts.\n   It also removes our own counts and lengths, so your test runs without them. It\n   needs slice 1.\n3. **Slice 3** shows the lead thread on the page. It needs slice 2. **You test\n   again here.** The host on your server restarts with your consent.\n4. **Slice 4** joins waiting messages and measures 10,000 in an hour. It needs slice\n   2.\n5. **Slice 5** adds the rolling digest. It needs slice 1 only, so it can run beside\n   slices 2 to 4.\n\n## Test Plan\n\n| Slice | Test files | What they assert |\n|---|---|---|\n| 1 | `team_lead_oversight/stop_first.test.ts`, `board_wake/lead_waits.test.ts` | A reader that hangs, fails, or is late. The stop arrives once. A restart repeats nothing |\n| 2 | `lead_threads/lead_threads.test.ts`, `steer_delivery/steer_team_lead_tool.test.ts`, `orchestrator_prompt.test.ts` | A steer with no reading, to a stopped lead, twice, and after Allow. Forged role lines |\n| 2 | `steer_delivery/steer_sent_once.test.ts`, `board_wake/lead_steer.test.ts` | The same text at two stops arrives twice. A rerun of one call arrives once. Each old limit is passed |\n| 2 | A blind pass with the real models, 20 runs | The reading fails, and the orchestrator still reaches the lead |\n| 3 | `conversation_view/conversation_entries.test.ts`, a browser check | The thread in order, with roles, and redacted |\n| 4 | `board_wake/many_messages.test.ts` | 10,000 posts from a script, none lost, one turn for all that waits. No AI model runs |\n| 5 | `priority-dev/tests/reading/test_rolling_digest.py`, a run on the long stops | Each long stop gets a digest and an assessment |\n\nThe tests that a changed rule breaks are changed with it: the failed read case of\n`lead_waits.test.ts`, the stale and duplicate cases of the steer tool and the press,\nand the cap tests of `board_wake`.\n\n## Risks & Open Questions\n\n- Nobody measured the store at 10,000 messages an hour. Each board call of a lead\n  is a Durable turn today, and a seat runs one at a time. Slice 4 measures it. If\n  it is too slow, the slice stops and reports the figure.\n- With no counts, two agents can write to each other without end. A cost target\n  comes only with `chief-orchestrator` slice 21.\n- An orchestrator can steer a lead that waits on you before you read its question.\n  You see the last response at the stop, and the steer in the thread.\n- The assessment of a long run is not tuned. Slice 5 scores it apart from the\n  short runs.\n- The digest calls a model while a lead works, and no figure for its cost exists.\n- Slice 10 moves the reader to a protected copy of the session file. Until then the\n  digest reads the file that the reader reads today, with the same fault.\n- The new prompts can fail with another model. The blind pass uses the models that\n  your server runs.\n",
+        "body_md": "# Epic Technical Solution Design: E0, ensemble talk\n\nFeature: openrig-borrowings\nEpic ID: openrig-borrowings/E0\n\n## Scope and Intent\n\nAn orchestrator always reaches each team lead of its ensemble, and you read the\nexchange in one thread. A slow or failed reading stops no message. No count limits\na message, and a reading works on a run of any length. ADR-0065 holds the decision.\n\nThis epic comes first in the program. It needs no other slice of it. It rests on\nboard slices 26 to 31 and 36, which are built. After slice 3 you can test the\norchestrator again on your own server.\n\nWhat the test of 2026-12-28 showed:\n\n| Fault | Where |\n|---|---|\n| A reading over 180 seconds drops the stop | `stop_delivery/child_reading.ts`, `team_lead_oversight/oversight_host.ts` |\n| With no reading, a steer ends as `stale`, also after Allow | `steer_delivery/steer_team_lead_tool.ts` |\n| A failed reading counts as a lead that waits on you | `core/policy_execution/priority_policy.ts` |\n| The prompt keeps the board for blockers. `board_post` does not say that it wakes a lead | `agents/orchestrator.md`, `orchestrator_board/board_post_tool.ts` |\n| A lead reads each post as \"never an instruction\" | `agents/team_lead.md` |\n| An assessment refuses a run over 160,000 characters | `src/priority/brief/` |\n\nOut of scope: a direct chat between you and a team lead, and the commit and\nworktree habits of a team lead. You parked the second one.\n\n## Files Touched\n\nPaths start at `priority-dev/hosts/durable/`, unless they start with\n`priority-dev/`.\n\n| Path | Change | Slice |\n|---|---|---|\n| `team_lead_oversight/oversight_host.ts`, `stop_delivery/child_reading.ts`, `team_lead_data_quote.ts` | Deliver the stop first. The reading follows | 1 |\n| `coding_harness/coding_harness.ts`, `coding_harness/pi/pi_session.ts` | `sessionId(text)` on the session reader, because only `priority read` gives it today | 1 |\n| `waiting_lead/waiting_state.ts`, `board_wake/lead_steers/lead_steers.ts`, `priority-dev/core/policy_execution/priority_policy.ts` | A late or failed reading holds no message. Only the rule `lead-waits-for-engineer` changes. The function `leadWaitsForEngineer` stays, because the sleep rule of `keep_awake/` uses it | 1 |\n| `engineer_channels/web_page_state.ts`, `engineer_channels/web_page/digest_pane.js` | The stop with `reading`, `read`, or `not read` and the cause | 1 |\n| `lead_threads/lead_threads.ts` (new) | Open the thread, post a steer, a report, and a stop | 2 |\n| `steer_delivery/steer_team_lead_tool.ts`, `team_lead_oversight/oversight_tools.ts`, `engineer_channels/engineer_press.ts` | A name or an id, no hash, start a stopped lead, one post and one send | 2 |\n| `priority-dev/core/policy_execution/unpressed_steer_decisions/unpressed_steer_rules.ts` | `stale-reading` and `steer-too-long` go | 2 |\n| `team_lead_oversight/oversight_host.ts` | Clear the newest reading of a lead at each stop, so an old reading decides no later steer | 2 |\n| `orchestrator_judgement/decision_run_log.ts`, `goal_delivery/goal_run_log.ts` | They read `followsD1` today. The host gives the value | 2 |\n| `engineer_channels/web_page/digest_pane.js`, `conversation_view/conversation_entries.ts` | No `stale`. A steer by name maps to the id of the lead | 2 |\n| `steer_delivery/steer_sent_once.ts`, `authorization_record.ts`, `steer_gate/steer_gate.ts` | Each steer has its own id. No leaf and no reading | 2 |\n| `board_wake/board_wake.ts`, `board_wake/lead_steers/lead_steers.ts`, `team_lead_board/team_lead_board.ts`, `board_post_tool.ts`, `priority-dev/team_lead_extension/priority-board.ts` | The counts and lengths go, also from the tool texts | 2 |\n| `orchestrator_board/board_post_tool.ts`, `team_lead_board/seat.ts` | The tool text, and the role of each author | 2 |\n| `priority-dev/agents/orchestrator.md`, `team_lead.md` | Lead threads, who may instruct, plan changes | 2 |\n| `conversation_view/conversation_entries.ts`, `engineer_channels/web_page/conversation_pane.js` | The lead thread as the conversation of a lead | 3 |\n| `board_wake/board_wake.ts`, `board_wake/lead_steers/lead_steers.ts`, `team_lead_board/seat_calls/` | Waiting messages join. Queue time does not count | 4 |\n| `priority-dev/src/priority/reading/rolling_digest.py` (new), `read_session.py`, `digest_store.py`, `cli.py` | The digest that runs with the lead | 5 |\n| `stop_delivery/digest_runner.ts` (new), `stop_reader_launch.ts` | One digest run for each lead at a time | 5 |\n\n`npm run sync-core` copies each core change to the host copies.\n\n## Types & Signatures\n\n```ts\n// lead_threads/lead_threads.ts\nexport type AuthorRole = \"engineer\" | \"own orchestrator\" | \"chief orchestrator\" | \"team lead\" | \"other orchestrator\";\nexport function openLeadThread(tx: Transaction, lead: { childId: string; name: string }): Promise<{ threadId: string }>;\nexport function postToLeadThread(tx: Transaction, childId: string, post: { author: AuthorRole; text: string; key: string }): Promise<{ messageId: string }>;\n\n// steer_gate/steer_gate.ts\nexport type SteerCall = { childId: string; text: string };   // childId takes the name of the lead too\n\n// steer_delivery/steer_team_lead_tool.ts\nexport type SteerOutcome = \"sent\" | \"blocked\" | \"duplicate\"; // \"stale\" goes\n\n// waiting_lead/waiting_state.ts\nexport type ReadState = { state: \"reading\" } | { state: \"read\" } | { state: \"not read\"; cause: string };\n```\n\n```python\n# priority/reading/rolling_digest.py\nclass DigestState(BaseModel):       # one file for each session, beside its digest\n    leaf_id: str                    # the last record that the digest holds\n    digest: RunDigest\n    gaps: tuple[str, ...] = ()      # the record range of each part that failed\n\ndef advance(session_file: Path, log_dir: Path, lm: dspy.LM) -> DigestState: ...\n```\n\n**Stop.** `onStop` reads the last response from the session file. It posts it to the\nlead thread, admits it to the orchestrator, and shows it on the page. The reading\nthen runs. When it ends before the turn of the orchestrator starts, it joins that\ninput. Else it goes with the next input about that lead. It starts no turn of its\nown. One stop gives one input, `stop:<sessionId>:<leafId>`. The reading keeps its\nown id, so a later reading of the same stop is never dropped as a repeat.\n\n**Steer.** `steer_team_lead` finds the lead by its name or its id. The gate decides.\nThe tool then posts to the lead thread and starts a stopped lead through\n`restartIfStopped`. It sends the text once through the route. The host works out\nwhether the text is a proposed continue step. The fields `followsD1`, `stepIds`,\nand `readingHash` go. An unknown name returns the list of names. A refused steer\nsays why, and what the orchestrator can do next.\n\n**Identity of a steer.** Today the action hash covers the lead, the text, and the\nreading hash. With no reading hash, a second \"continue\" at a later stop would look\nlike a repeat, and nobody would hear that it was not sent. So each steer gets its own\n`steerId`, from the id of the tool call. It is the `key` of the post in the lead\nthread, it is part of the action hash, and the held item keeps it for the press. A\nrerun of the same call has the same id. A new call has a new one, also with the same\ntext.\n\nThe line that the host writes above a steer holds that id. After a kill, the host\nlooks for the id in the whole session file of the lead. It needs no leaf and no\nreading, so it also works for a lead in its first run. When the host cannot read the\nfile, it sends nothing, and the orchestrator hears why.\n\n**Roles.** A message to a lead starts with a line that only the host writes, such as\n`From your orchestrator, in your lead thread (steer <steerId>):`. A post of another lead arrives as a\n`board-data` block with the role `team lead`. Post text that copies the first form\nis escaped, as `<board-data>` text is today.\n\n**Prompts.** `team_lead.md` says four things. A message of your orchestrator is an\ninstruction. A post of another lead is coordination. Ask your orchestrator before\nyou change the plan. Post progress in your lead thread. `orchestrator.md` says that\nthe lead thread is the way to reach a lead at any time, also while it works. It\nsays that no reading is needed.\n\nA progress post does not wake the orchestrator. A post that names it does, and so\ndoes a stop.\n\n**Joined messages.** The outbox keeps each entry until the receiver is idle. Then one\ninput holds every waiting post, in order, and names each thread. A lead gets one\nline that names each thread with news. Nothing is dropped. One\ninput to the orchestrator holds at most 200,000 characters of posts, because a longer one\npasses the context of a model. The other posts go in the next input, in order. One post\nis never split. The time of a board call\nstarts when the call starts to run, not when it joins the queue.\n\n**Rolling digest.** The host starts `advance` when the session file of a lead has at\nleast 40,000 new characters, and at each stop. One run works at a time for each\nlead, so new text waits for the next run. That number sets how often it runs, and\nit limits nothing. `advance` cuts the new records into parts that fit one model\ncall and folds each part into the digest. One record over that size is cut into pieces. A part that fails is tried three times, then it becomes a gap that the\ndigest names, and the run goes on. A gap is saved with the next part that works. While\nthe model service is down nothing is saved, so the next run folds those records again.\nThe state file sits on the machine of the team\nleads, in a folder that no sandbox mounts.\n\n**Host wiring.** No signal says that a session file grew. So the host reads the\nlength of the session file of each working lead once a minute, through the port of\nthe team lead machine, and calls the runner. The log folder is\n`<jobsRoot>/.host/digests/<childId>`. A lead with no job folder gets none. The stop\nread gets the same folder with `--log-dir`, so it sees the digest. The stop reader\nwrap keeps `advance` as `advance`, with no `--program`. At a stop, the read starts\nafter the digest run of that lead ends, also when that run fails. So no record is\nfolded twice. The stop itself waits for neither.\n\n**Assessment.** A run that fits keeps the full brief, as today. A longer run gets the\nrequest, the digest, the last three tool exchanges, and the final reply. A request\nor a final reply that is too long on its own is folded in the same way.\n\n## Slice Decomposition\n\n1. **Slice 1** delivers each stop at once.\n2. **Slice 2** gives the lead thread, the steer by name, the roles, and the prompts.\n   It also removes our own counts and lengths, so your test runs without them. It\n   needs slice 1.\n3. **Slice 3** shows the lead thread on the page. It needs slice 2. **You test\n   again here.** The host on your server restarts with your consent.\n4. **Slice 4** joins waiting messages and measures 10,000 in an hour. It needs slice\n   2.\n5. **Slice 5** adds the rolling digest. It needs slice 1 only, so it can run beside\n   slices 2 to 4.\n\n## Test Plan\n\n| Slice | Test files | What they assert |\n|---|---|---|\n| 1 | `team_lead_oversight/stop_first.test.ts`, `board_wake/lead_waits.test.ts` | A reader that hangs, fails, or is late. The stop arrives once. A restart repeats nothing |\n| 2 | `lead_threads/lead_threads.test.ts`, `steer_delivery/steer_team_lead_tool.test.ts`, `orchestrator_prompt.test.ts` | A steer with no reading, to a stopped lead, twice, and after Allow. Forged role lines |\n| 2 | `steer_delivery/steer_sent_once.test.ts`, `board_wake/lead_steer.test.ts` | The same text at two stops arrives twice. A rerun of one call arrives once. Each old limit is passed |\n| 2 | A blind pass with the real models, 20 runs | The reading fails, and the orchestrator still reaches the lead |\n| 3 | `conversation_view/conversation_entries.test.ts`, a browser check | The thread in order, with roles, and redacted |\n| 4 | `board_wake/many_messages.test.ts` | 10,000 posts from a script, none lost, one turn for all that waits. No AI model runs |\n| 5 | `priority-dev/tests/reading/test_rolling_digest.py`, a run on the long stops | Each long stop gets a digest and an assessment |\n\nThe tests that a changed rule breaks are changed with it: the failed read case of\n`lead_waits.test.ts`, the stale and duplicate cases of the steer tool and the press,\nand the cap tests of `board_wake`.\n\n## Risks & Open Questions\n\n- Nobody measured the store at 10,000 messages an hour. Each board call of a lead\n  is a Durable turn today, and a seat runs one at a time. Slice 4 measures it. If\n  it is too slow, the slice stops and reports the figure.\n- With no counts, two agents can write to each other without end. A cost target\n  comes only with `chief-orchestrator` slice 21.\n- An orchestrator can steer a lead that waits on you before you read its question.\n  You see the last response at the stop, and the steer in the thread.\n- The assessment of a long run is not tuned. Slice 5 scores it apart from the\n  short runs.\n- The digest calls a model while a lead works, and no figure for its cost exists.\n- Slice 10 moves the reader to a protected copy of the session file. Until then the\n  digest reads the file that the reader reads today, with the same fault.\n- The new prompts can fail with another model. The blind pass uses the models that\n  your server runs.\n",
         "approved_date": null,
         "source_path": "docs/plans/openrig-borrowings/epic-E0-design.md"
       },
@@ -14183,7 +14213,7 @@
         "epic_id": "E4",
         "feature_slug": "openrig-borrowings",
         "title": "Epic Technical Solution Design: E4, web settings",
-        "body_md": "# Epic Technical Solution Design: E4, web settings\n\nFeature: openrig-borrowings\nEpic ID: openrig-borrowings/E4\n\n## Scope and Intent\n\nThe engineer sets the models for new sessions and a repo list on a Settings tab.\nThe host keeps them in one YAML config file that every host and environment can\nshare (ADR-0060). The engineer and the web gateway write that file.\n\nThe list of repos only limits. It never grants a repo or a secret. The sub agent\nmodel is a default only. The epic adds no model call and no key field.\n\nThe host already resolves each model from a flag, a variable, the `.env` file, or a\ndefault (`model_settings/host_models.ts`). A value in the config file wins over all\nfour.\n\n## Files Touched\n\nPaths start at `priority-dev/hosts/durable/`, unless they start with\n`priority-dev/`.\n\n| Path | Change | Slice |\n|---|---|---|\n| `host_config/config_file.ts`, `config_source.ts`, `model_check.ts` (new) | Parse, reload, save, check | 17 |\n| `package.json` | `yaml` becomes a direct dependency | 17 |\n| `model_settings/host_models.ts` | The config file comes first, and each value keeps its source | 17 |\n| `team_lead_oversight/oversight_host.ts` | Read the file at each start. Set the orchestrator model at open | 17, 18 |\n| `stop_delivery/team_lead_route.ts`, `rpc_team_lead_route.ts` | `start` takes `model` and `subAgentModel` | 17, 19 |\n| `engineer_channels/web_gateway.ts`, `web_page_state.ts`, `web_page_host.ts` | `--config`, `POST /api/settings`, and `settings` in the state | 17 |\n| `engineer_channels/web_page/settings_pane.js` (new), `index.html`, `page_view.js`, `page_style.css` | The tab | 17 to 19 |\n| `priority-dev/tools/machines/lightning_studio/deploy.sh` | `--config <file>` copies a file to the studio. With none, the file stays | 17 |\n| `host_config/repo_list.ts` (new) | Refuse an unlisted repo | 18 |\n| `coding_harness/pi/sub_agents/` (new), `pi_harness.ts`, `coding_harness.ts` | Agent files for one model. The launch takes any number of files already | 19 |\n| `test_support/web_page_preview.ts` (new) | The real page on a fake machine | 17 |\n\n## Types & Signatures\n\n```yaml\n# priority.yaml, version 1. Each part but version is optional.\nversion: 1\nrepos:\n  - <owner>/<name>\nmodels:\n  orchestrator: <provider>/<model>\n  team_lead: <provider>/<model>\n  sub_agent: <provider>/<model>\n# limits: added by chief-orchestrator slice 19\n```\n\n```ts\n// host_config/config_file.ts\nexport type ModelField = \"orchestrator\" | \"teamLead\" | \"subAgent\"; // YAML: team_lead, sub_agent\nexport type HostConfig = { version: 1; repos: string[]; models: Partial<Record<ModelField, string>> };\nexport function parseConfig(text: string): HostConfig; // throws and names the unknown field\n\n// host_config/config_source.ts\nexport type ValueSource = \"config\" | \"flag\" | \"variable\" | \"env file\" | \"default\";\nexport type ConfigRead = { config: HostConfig; hash: string; error?: string };\nexport function openConfigSource(o: { file: string; changesFile: string; now(): number }): {\n  read(): ConfigRead;\n  save(next: HostConfig, baseHash: string): \"saved\" | \"changed\" | \"refused\";\n  changes(limit: number): ConfigChange[];\n};\n\n// host_config/model_check.ts\nexport type ModelCheck = (field: ModelField, model: string) => Promise<string | null>;\n\n// host_config/repo_list.ts\nexport function assertRepoListed(read: ConfigRead, repo: RepoRef): void;\n```\n\n**The file.** `--config <file>` names it. The default is `priority.yaml` in the\nfolder of the store, which is `~/priority-dev-vision/state` on the studio. The\nhost refuses a path inside the jobs folder or the repos folder. A file that\n`--config` names and that does not exist stops the start. A missing default file\nmeans no value. The host reads the file again when its time of change differs.\n\n**Order of values.** The config file, then the flag, then the variable, then the\n`.env` file, then the default. The flag of the team lead model is a `--pi-arg` with\n`--model` or `--provider`. A `team_lead` value in the file removes both from the Pi\narguments, or the flag would win. A sub agent model that no file sets is the model of\nthe team lead. To let one environment differ, leave the value out of the file.\n\n**Bad file.** A file with an unknown field or a wrong type gives no value. The page\nshows the cause, a save writes nothing, and each repo task is refused.\n\n**Save.** The page sends the values and the hash that it read. A file that changed\nsince then is not written, and the page says so. A save keeps the comments of the\nfile, because it edits the parsed `yaml` document. It writes a temporary file,\nrenames it, and adds one line to `<store>.config-changes.jsonl`.\n\n**Model check.** The team lead check runs the model list of the adapter with the\nmodel keys only. The exact provider and id must be there. The orchestrator check\naccepts `nvidia`, `openrouter`, or `ollama` with its key. A shared file can name a\nmodel that one host does not list. A start then fails with the cause (slice 12).\n\nThe orchestrator model applies at the next host start. Board slice 27 sets the\ninstructions of the orchestrator at each start, and slice 17 adds the model to that\ncall. A restored team lead keeps its saved model.\n\n`assertRepoListed` runs before a secret is read, and before a grant item opens. An\nempty list limits nothing. Repo names compare with no regard to letter case.\n\n**Sub agent files.** The Pi adapter returns one agent file for each built-in sub\nagent type, with the other files of a start. It adds them only for a team lead with a\nboard, because any extra file moves the model keys to a pipe in the launch script.\nEach start writes them again, so the record holds `subAgentModel` too.\nEach file keeps the prompt mode of its built-in type, so a sub agent still gets no\nrole prompt of the team lead (board slice 31).\n\n## Slice Decomposition\n\n1. **Slice 17**: the config file, its source on the page, the save, the model\n   check, and the deploy option. It needs slice 12 and board slice 27.\n2. **Slice 18**: the repo list. It needs slices 7 and 17.\n3. **Slice 19**: the sub agent default. It needs slice 17 and board slice 26.\n\n`chief-orchestrator` slice 19 adds `limits` to the same file.\n\n## Test Plan\n\n| Slice | Test files | What they assert |\n|---|---|---|\n| 17 | `host_config/config_file.test.ts`, `config_source.test.ts`, `model_check.test.ts`, `oversight_host_config.test.ts`, `web_gateway_settings.test.ts`, `engineer_channels/web_page/settings_pane.test.ts`, `priority-dev/tests/tools/test_studio_deploy.py` | Closed schema, order of values, comments kept, a changed file refused, two hosts with one copy show the same values, a path in the jobs folder refused, deploy keeps the file |\n| 18 | `host_config/repo_list.test.ts`, `oversight_host_repo_list.test.ts` | Refusal with no start and no item, case, empty list, bad file |\n| 19 | `secret_sharing/team_lead_launch_sub_agents.test.ts` | The real script writes each file, and follows no link. A sub agent gets no role prompt |\n\nTwo live checks remain for the studio: the model of a new team lead, and the model\nof a real sub agent.\n\n## Risks & Open Questions\n\n- A value in the file hides a variable of `state/host.env`. The source line on the\n  page is how the engineer sees it.\n- A pull in a git checkout changes a running host at its next read.\n- A list through ssh can take longer than the page waits for a request today.\n- The Ollama list may not hold ids with a tag. Nobody has checked this.\n- A copy of a built-in sub agent prompt can fall behind the package.\n- A file in the work folder, or a workflow script, can name another model.\n",
+        "body_md": "# Epic Technical Solution Design: E4, web settings\n\nFeature: openrig-borrowings\nEpic ID: openrig-borrowings/E4\n\n## Scope and Intent\n\nThe engineer sets the models for new sessions and a repo list on a Settings tab.\nThe host keeps them in one YAML config file that every host and environment can\nshare (ADR-0060). The engineer and the web gateway write that file.\n\nThe list of repos only limits. It never grants a repo or a secret. The sub agent\nmodel is a default only. The epic adds no model call and no key field.\n\nThe host already resolves each model from a flag, a variable, the `.env` file, or a\ndefault (`model_settings/host_models.ts`). A value in the config file wins over all\nfour.\n\n## Files Touched\n\nPaths start at `priority-dev/hosts/durable/`, unless they start with\n`priority-dev/`.\n\n| Path | Change | Slice |\n|---|---|---|\n| `host_config/config_file.ts`, `config_source.ts`, `model_check.ts` (new) | Parse, reload, save, check | 17 |\n| `package.json` | `yaml` becomes a direct dependency | 17 |\n| `model_settings/host_models.ts` | The config file comes first, and each value keeps its source | 17 |\n| `team_lead_oversight/oversight_host.ts` | Read the file at each start. Set the orchestrator model at open | 17, 18 |\n| `stop_delivery/team_lead_route.ts`, `rpc_team_lead_route.ts` | `start` takes `model` and `subAgentModel` | 17, 19 |\n| `engineer_channels/web_gateway.ts`, `web_page_state.ts`, `web_page_host.ts` | `--config`, `POST /api/settings`, and `settings` in the state | 17 |\n| `engineer_channels/web_page/settings_pane.js` (new), `index.html`, `page_view.js`, `page_style.css` | The tab | 17 to 19 |\n| `priority-dev/tools/machines/lightning_studio/deploy.sh` | `--config <file>` copies a file to the studio. With none, the file stays | 17 |\n| `host_config/repo_list.ts` (new) | Refuse an unlisted repo | 18 |\n| `coding_harness/pi/sub_agents/` (new), `pi_harness.ts`, `coding_harness.ts` | Agent files for one model. The launch takes any number of files already | 19 |\n| `test_support/web_page_preview.ts` (new) | The real page on a fake machine | 17 |\n\n## Types & Signatures\n\n```yaml\n# priority.yaml, version 1. Each part but version is optional.\nversion: 1\nrepos:\n  - <owner>/<name>\nmodels:\n  orchestrator: <provider>/<model>\n  team_lead: <provider>/<model>\n  sub_agent: <provider>/<model>\n# limits: added by chief-orchestrator slice 19\n```\n\n```ts\n// host_config/config_file.ts\nexport type ModelField = \"orchestrator\" | \"teamLead\" | \"subAgent\"; // YAML: team_lead, sub_agent\nexport type HostConfig = { version: 1; repos: string[]; models: Partial<Record<ModelField, string>> };\nexport function parseConfig(text: string): HostConfig; // throws and names the unknown field\n\n// host_config/config_source.ts\nexport type ValueSource = \"config\" | \"flag\" | \"variable\" | \"env file\" | \"default\";\nexport type ConfigRead = { config: HostConfig; hash: string; error?: string };\nexport function openConfigSource(o: { file: string; changesFile: string; now(): number }): {\n  read(): ConfigRead;\n  save(next: HostConfig, baseHash: string): \"saved\" | \"changed\" | \"refused\";\n  changes(limit: number): ConfigChange[];\n};\n\n// host_config/model_check.ts\nexport type ModelCheck = (field: ModelField, model: string) => Promise<string | null>;\n\n// host_config/repo_list.ts\nexport function assertRepoListed(read: ConfigRead, repo: RepoRef): void;\n```\n\n**The file.** `--config <file>` names it. The default is `priority.yaml` in the\nfolder of the store, which is `~/priority-dev-vision/state` on the studio. The\nhost refuses a path inside the jobs folder or the repos folder. A file that\n`--config` names and that does not exist stops the start. A missing default file\nmeans no value. The host reads the file again when its time of change differs.\n\n**Order of values.** The config file, then the flag, then the variable, then the\n`.env` file, then the default. The flag of the team lead model is a `--pi-arg` with\n`--model` or `--provider`. A `team_lead` value in the file removes both from the Pi\narguments, or the flag would win. A sub agent model that no file sets is the model of\nthe team lead. To let one environment differ, leave the value out of the file.\n\n**Bad file.** A file with an unknown field or a wrong type gives no value. The page\nshows the cause, a save writes nothing, and each repo task is refused.\n\n**Save.** The page sends the values and the hash that it read. A file that changed\nsince then is not written, and the page says so. A save keeps the comments of the\nfile, because it edits the parsed `yaml` document. It writes a temporary file,\nrenames it, and adds one line to `<store>.config-changes.jsonl`.\n\n**Model check.** The team lead check runs the model list of the adapter through\nthe launch of that team lead, with no sandbox: the model keys and its own secrets. The exact provider and id must be there. The orchestrator check\naccepts `nvidia`, `openrouter`, or `ollama` with its key. A shared file can name a\nmodel that one host does not list. A start then fails with the cause (slice 12).\n\nThe orchestrator model applies at the next host start. Board slice 27 sets the\ninstructions of the orchestrator at each start, and slice 17 adds the model to that\ncall. A restored team lead keeps its saved model.\n\n`assertRepoListed` runs before a secret is read, and before a grant item opens. An\nempty list limits nothing. Repo names compare with no regard to letter case.\n\n**Sub agent files.** The Pi adapter returns one agent file for each built-in sub\nagent type, with the other files of a start. It adds them only for a team lead with a\nboard, because any extra file moves the model keys to a pipe in the launch script.\nEach start writes them again, so the record holds `subAgentModel` too.\nEach file keeps the prompt mode of its built-in type, so a sub agent still gets no\nrole prompt of the team lead (board slice 31).\n\n## Slice Decomposition\n\n1. **Slice 17**: the config file, its source on the page, the save, the model\n   check, and the deploy option. It needs slice 12 and board slice 27.\n2. **Slice 18**: the repo list. It needs slices 7 and 17.\n3. **Slice 19**: the sub agent default. It needs slice 17 and board slice 26.\n\n`chief-orchestrator` slice 19 adds `limits` to the same file.\n\n## Test Plan\n\n| Slice | Test files | What they assert |\n|---|---|---|\n| 17 | `host_config/config_file.test.ts`, `config_source.test.ts`, `model_check.test.ts`, `oversight_host_config.test.ts`, `web_gateway_settings.test.ts`, `engineer_channels/web_page/settings_pane.test.ts`, `priority-dev/tests/tools/test_studio_deploy.py` | Closed schema, order of values, comments kept, a changed file refused, two hosts with one copy show the same values, a path in the jobs folder refused, deploy keeps the file |\n| 18 | `host_config/repo_list.test.ts`, `oversight_host_repo_list.test.ts` | Refusal with no start and no item, case, empty list, bad file |\n| 19 | `secret_sharing/team_lead_launch_sub_agents.test.ts` | The real script writes each file, and follows no link. A sub agent gets no role prompt |\n\nTwo live checks remain for the studio: the model of a new team lead, and the model\nof a real sub agent.\n\n## Risks & Open Questions\n\n- A value in the file hides a variable of `state/host.env`. The source line on the\n  page is how the engineer sees it.\n- A pull in a git checkout changes a running host at its next read.\n- A list through ssh can take longer than the page waits for a request today.\n- The Ollama list may not hold ids with a tag. Nobody has checked this.\n- A copy of a built-in sub agent prompt can fall behind the package.\n- A file in the work folder, or a workflow script, can name another model.\n",
         "approved_date": null,
         "source_path": "docs/plans/openrig-borrowings/epic-E4-design.md"
       },
@@ -14219,7 +14249,7 @@
         "epic_id": "E8",
         "feature_slug": "openrig-borrowings",
         "title": "Epic Technical Solution Design: E8, done check",
-        "body_md": "# Epic Technical Solution Design: E8, done check\n\nFeature: openrig-borrowings\nEpic ID: openrig-borrowings/E8\n\n## Scope and Intent\n\nA job shows met only after the host ran the check of the engineer, and it passed.\nHis goal words travel with each stop. A team lead that stays idle for 30 minutes,\nnot done and with no open item, gives one item.\n\nBoard E8 makes the orchestrator give the done criteria to a team lead. It does\nnot carry his own words with each stop, and no code checks them.\n\nOnly he writes a check, in a `Goal:` message that he typed. Only the host runs it,\nin a sandbox with no secrets and no model keys. No model decides met. The epic adds\nno retry, no time setting, and no check for a team file.\n\n## Files Touched\n\nAll paths start at `priority-dev/hosts/durable/`.\n\n| Path | Change | Slice |\n|---|---|---|\n| `done_check/goal_input.ts`, `done_check.ts`, `check_sandbox.ts`, `check_sandbox.sh`, `check_overlay.js` (new) | Goal, check, and run | 27 |\n| `team_lead_oversight/oversight_host.ts`, `team_lead_registry/` | Save goal, check, and result. Run at a done stop | 27 |\n| `stop_delivery/team_lead_data_quote.ts` | Result row and goal row | 27, 28 |\n| `priority-dev/agents/orchestrator.md` (board slice 27) | What the rows mean | 27, 28 |\n| `engineer_channels/web_page_state.ts`, `engineer_channels/web_page/page_view.js`, `conversation_pane.js` | Check line | 27 |\n| `attention_notification/silent_stop.ts` (new) | Silent stop | 29 |\n| `team_lead_board/blocker_threads.ts` | Keep the time of each blocker thread and whether it has a reply. Today it holds the raiser only | 29 |\n| `goal_delivery/held_start.ts` | A held start keeps its goal and check | 27 |\n\n## Types & Signatures\n\n```ts\nexport type Goal = { goal: string; check?: string };\nexport function goalOfInput(input: string): Goal | undefined;\nexport function goalForStart(inputs: string[], leads: { childId: string; goal?: string; check?: string }[]): Goal | undefined;\nexport function checkArgv(o: { nvmDir: string; readOnly: string[]; readWrite: string[]; cwd: string; inner: string[] }): string[];\nexport function runDoneCheck(setting: CheckSetting, o: { workDir: string; command: string }): Promise<CheckOutcome & { state: \"met\" | \"not met\" }>;\n// TeamLeadRecord gains goal?, check?, baseCommit?, checkResult?, silentReported?\nexport function silentLeads(leads: SilentFacts[], withOpenItem: Set<string>, now: number): string[];\n```\n\n**Goal.** Only an engineer entry whose body starts with `Goal:` counts. A forwarded\nmessage is no engineer entry after slice 6. `Check:` counts only at the start of a\nline. Two such lines fail the start. An item answer is no goal input.\n\n**Goal of a job.** A start takes the goal of the `Goal:` message that started its\nturn. A turn about one team lead passes on the goal and check of that team lead.\nSuch a turn is its stop, its blocker, or your answer on its item. A turn that\npoints to two different goals starts nothing and says why. Each other start gets\nno goal and no check. A held start keeps the goal and check of its turn, and the\npress uses them (`goal_delivery/held_start.ts`, slice 27).\n\n**A check needs a repo job.** A start with a check and no `repo:` in its task\nstarts nothing, and the reply says why.\n\n**Base copy.** For a repo job, the host makes a base clone from its own mirror at\nthe start, into `<jobDir>/check/base`, with no token. No sandbox of a team lead\nbinds that folder.\n\n**Run.** A first sandbox copies the committed work into `<jobDir>/check/copy`. A\nsecond sandbox puts the test and script files of the base over the copy, then runs\nthe command. The script uses `env -i`, so no host variable reaches the run. Work\nthat is not committed gives `not met`. The run ends after 10 minutes. Only exit 0\ngives `met`. The page flags each replaced file.\n\n**Stop path.** The host saves the stop, runs the check for a done Reading, saves the\nresult for that leaf, and then admits the stop. After a restart, a result that still\nsays running runs again.\n\n**Goal row.** `engineerGoal` and `doneCheck` come before `reading:`, as escaped JSON\non one line. Only `met` means that a job with a check is met.\n\n**Silent stop.** One `question` item with the label \"Silent stop\" for each stop. No\nitem opens while a check runs, or for an ended team lead. A team lead that the host\ndid not start in this run gives no item until it runs again. So a studio stop gives\nnone. The item names the newest blocker thread that the team lead raised and that\nhas no reply (board slice 28). The idle time starts when the turn in progress of\nboard slice 37 ends.\n\n## Slice Decomposition\n\n1. **Slice 27**: goal, check, run, result, and page. It needs slices 8, 14, and 26.\n2. **Slice 28**: the goal row. It needs slice 27 and board slice 27.\n3. **Slice 29**: the silent stop. It needs slices 21, 26, and 27, and board slices\n   28 and 37.\n\n## Test Plan\n\n| Slice | Test files | What they assert |\n|---|---|---|\n| 27 | `goal_input.test.ts`, `check_sandbox.test.ts`, `done_check.test.ts`, `oversight_host_done_check.test.ts` | Real `bwrap` and git: no parent variable, no vault, changed tests replaced, one run for one leaf |\n| 28 | `team_lead_data_quote.test.ts` | The goal row, forged rows, no grant from a stop |\n| 29 | `silent_stop.test.ts`, `oversight_host_silent_stop.test.ts` | Each exclusion, one item, the blocker thread, no item after a restart |\n\nSlices 27 and 28 each need one blind pass on the changed prompt, with its\ntranscript.\n\nOne live run on the studio proves slice 27. A real repo job reads `met`, and a\nfailing check reads `not met`. Its record is\n`docs/plans/openrig-borrowings/live/slice-27-record.md`.\n\n## Risks & Open Questions\n\n- A team lead can still pass a check falsely, because the code under test is its\n  own. A job with no repo can take no check.\n- A goal that changes tests or scripts cannot pass.\n- The network stays open for the run.\n- The done trigger is a model reading. A missed done runs no check.\n- The sleep rule of board slice 37 keeps the studio awake for 2 hours after a\n  stop, which covers one check. A studio stop from outside cuts a check, and it\n  runs again after the start.\n- A studio stop removes each `node_modules` folder. A check that needs one must\n  install it first.\n- With `--team-leads local`, the check runs on the machine of the host, and the\n  network is open. Only the page token protects the web page from it.\n- A team lead that waits on a teammate can give a silent item after 30 minutes.\n",
+        "body_md": "# Epic Technical Solution Design: E8, done check\n\nFeature: openrig-borrowings\nEpic ID: openrig-borrowings/E8\n\n## Scope and Intent\n\nA job shows met only after the host ran the check of the engineer, and it passed.\nHis goal words travel with each stop. A team lead that stays idle for 30 minutes,\nnot done and with no open item, gives one item.\n\nBoard E8 makes the orchestrator give the done criteria to a team lead. It does\nnot carry his own words with each stop, and no code checks them.\n\nOnly he writes a check, in a `Goal:` message that he typed. Only the host runs it,\nin a sandbox with no secrets and no model keys. No model decides met. The epic adds\nno retry, no time setting, and no check for a team file.\n\n## Files Touched\n\nAll paths start at `priority-dev/hosts/durable/`.\n\n| Path | Change | Slice |\n|---|---|---|\n| `done_check/goal_input.ts` (new) | The goal of a `Goal:` message, and its save | 28 |\n| `done_check/done_check.ts`, `check_sandbox.ts`, `check_sandbox.sh`, `check_overlay.js` (new) | Goal, check, and run | 27 |\n| `team_lead_oversight/oversight_host.ts`, `team_lead_registry/` | Save goal, check, and result. Run at a done stop | 27 |\n| `stop_delivery/team_lead_data_quote.ts` | Result row and goal row | 27, 28 |\n| `priority-dev/agents/orchestrator.md` (board slice 27) | What the rows mean | 27, 28 |\n| `engineer_channels/web_page_state.ts`, `engineer_channels/web_page/page_view.js`, `conversation_pane.js` | Check line | 27 |\n| `attention_notification/silent_stop.ts` (new) | Silent stop | 29 |\n| `team_lead_board/blocker_threads.ts` | Keep the time of each blocker thread and whether it has a reply. Today it holds the raiser only | 29 |\n| `goal_delivery/held_start.ts` | A held start keeps its goal and check | 27 |\n\n## Types & Signatures\n\n```ts\nexport type Goal = { goal: string; check?: string };\nexport function goalOfInput(input: string): Goal | undefined;\nexport function goalForStart(inputs: string[], leads: { childId: string; goal?: string; check?: string }[]): Goal | undefined;\nexport function checkArgv(o: { nvmDir: string; readOnly: string[]; readWrite: string[]; cwd: string; inner: string[] }): string[];\nexport function runDoneCheck(setting: CheckSetting, o: { workDir: string; command: string }): Promise<CheckOutcome & { state: \"met\" | \"not met\" }>;\n// TeamLeadRecord gains goal?, check?, baseCommit?, checkResult?, silentReported?\nexport function silentLeads(leads: SilentFacts[], withOpenItem: Set<string>, now: number): string[];\n```\n\n**Goal.** Only an engineer entry whose body starts with `Goal:` counts. A forwarded\nmessage is no engineer entry after slice 6. `Check:` counts only at the start of a\nline. Two such lines fail the start. An item answer is no goal input.\n\n**Goal of a job.** A start takes the goal of the `Goal:` message that started its\nturn. A turn about one team lead passes on the goal and check of that team lead.\nSuch a turn is its stop, its blocker, or your answer on its item. A turn that\npoints to two different goals starts nothing and says why. Each other start gets\nno goal and no check. A held start keeps the goal and check of its turn, and the\npress uses them (`goal_delivery/held_start.ts`, slice 27).\n\n**A check needs a repo job.** A start with a check and no `repo:` in its task\nstarts nothing, and the reply says why.\n\n**Base copy.** For a repo job, the host makes a base clone from its own mirror at\nthe start, into `<jobDir>/check/base`, with no token. No sandbox of a team lead\nbinds that folder.\n\n**Run.** A first sandbox copies the committed work into `<jobDir>/check/copy`. A\nsecond sandbox puts the test and script files of the base over the copy, then runs\nthe command. The script uses `env -i`, so no host variable reaches the run. Work\nthat is not committed gives `not met`. The run ends after 10 minutes. Only exit 0\ngives `met`. The page flags each replaced file.\n\n**Stop path.** The host saves the stop, runs the check for a done Reading, saves the\nresult for that leaf, and then admits the stop. After a restart, a result that still\nsays running runs again.\n\n**Goal row.** `engineerGoal` and `doneCheck` come before `reading:`, as escaped JSON\non one line. Only `met` means that a job with a check is met.\n\n**Silent stop.** One `question` item with the label \"Silent stop\" for each stop. No\nitem opens while a check runs, or for an ended team lead. A team lead that the host\ndid not start in this run gives no item until it runs again. So a studio stop gives\nnone. The item names the newest blocker thread that the team lead raised and that\nhas no reply (board slice 28). The idle time starts when the turn in progress of\nboard slice 37 ends.\n\n## Slice Decomposition\n\n1. **Slice 27**: goal, check, run, result, and page. It needs slices 8, 14, and 26.\n2. **Slice 28**: the goal row. It needs board slice 27. It is built before slice 27, so it\n   also holds `goalOfInput` and the saved `goal` of a team lead. The row holds his words\n   word for word, with a `Check:` line too. Slice 27 adds the check, the held start, and\n   the refusal of a turn with two different goals.\n3. **Slice 29**: the silent stop. It needs slices 21, 26, and 27, and board slices\n   28 and 37.\n\n## Test Plan\n\n| Slice | Test files | What they assert |\n|---|---|---|\n| 27 | `goal_input.test.ts`, `check_sandbox.test.ts`, `done_check.test.ts`, `oversight_host_done_check.test.ts` | Real `bwrap` and git: no parent variable, no vault, changed tests replaced, one run for one leaf |\n| 28 | `team_lead_data_quote.test.ts` | The goal row, forged rows, no grant from a stop |\n| 29 | `silent_stop.test.ts`, `oversight_host_silent_stop.test.ts` | Each exclusion, one item, the blocker thread, no item after a restart |\n\nSlices 27 and 28 each need one blind pass on the changed prompt, with its\ntranscript.\n\nOne live run on the studio proves slice 27. A real repo job reads `met`, and a\nfailing check reads `not met`. Its record is\n`docs/plans/openrig-borrowings/live/slice-27-record.md`.\n\n## Risks & Open Questions\n\n- A team lead can still pass a check falsely, because the code under test is its\n  own. A job with no repo can take no check.\n- A goal that changes tests or scripts cannot pass.\n- The network stays open for the run.\n- The done trigger is a model reading. A missed done runs no check.\n- The sleep rule of board slice 37 keeps the studio awake for 2 hours after a\n  stop, which covers one check. A studio stop from outside cuts a check, and it\n  runs again after the start.\n- A studio stop removes each `node_modules` folder. A check that needs one must\n  install it first.\n- With `--team-leads local`, the check runs on the machine of the host, and the\n  network is open. Only the page token protects the web page from it.\n- A team lead that waits on a teammate can give a silent item after 30 minutes.\n",
         "approved_date": null,
         "source_path": "docs/plans/openrig-borrowings/epic-E8-design.md"
       },
@@ -16297,7 +16327,7 @@
         "feature_slug": "openrig-borrowings",
         "n": 10,
         "title": "Slice 10 — A session file that is a link reads nothing",
-        "body_md": "",
+        "body_md": "# Rubric: Slice 10 — A session file that is a link reads nothing\n\nFeature: openrig-borrowings\nEpic: openrig-borrowings/E2\nSlice goal: A team lead that replaces its session file with a link gets an error. No text of the target reaches a model, the store, or the page. With `--team-leads local`, this keeps the files of the host out.\nTest command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`\n\nAll paths start at `priority-dev/hosts/durable/`. The tests run real programs on Linux.\n\n## Criteria\n\n### C1 — A link reads nothing, at each reader [CRITICAL]\n**Must be true:** The session file is a link to a file with a marker. The stop read, the session transcript tool, and the sent-once check each give an error. The sent-once check then sends nothing, and the reply says why. The marker reaches no model request, store file, or page route.\n**Evidence to check:**\n- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- session_read child_reading session_transcript steer_sent_once`\n- Each reader has a link case. The sent-once case counts the lines that the route received. Search the store file and `GET /api/state` for the marker.\n**Scoring:**\n- 1.0 — all three readers refuse, and the search finds nothing\n- 0.5 — only the read function is tested\n- 0.0 — the marker appears anywhere\n\n### C2 — A pipe and a swap read nothing [CRITICAL]\n**Must be true:** A named pipe gives an error and the call returns. A file that is swapped for a link during the read never gives the target text.\n**Evidence to check:**\n- Run the `session_read` tests. One swaps the file in a loop while the host reads.\n- The pipe test has a time limit.\n**Scoring:**\n- 1.0 — both attacks fail, tested with real programs\n- 0.5 — the swap is not tried\n- 0.0 — the call hangs, or the target is read\n\n### C3 — `priority read` sees only a copy of the host [CRITICAL]\n**Must be true:** The stop reader opens a copy under `<jobsRoot>/.host/<childId>/`. No sandbox binds that folder. A team lead cannot replace its session folder.\n**Evidence to check:**\n- Run the `stop_reader_launch` test. Read the path that the reader gets.\n- From inside a real team lead sandbox, try to write `.host` and to move the session folder.\n**Scoring:**\n- 1.0 — both attacks fail, and the reader gets the copy\n- 0.5 — proven from the argv only\n- 0.0 — the reader opens the file of the team lead\n\n### C4 — No other host path reads a session file\n**Must be true:** Each host read of a session file goes through the safe read.\n**Evidence to check:**\n- `grep -rnE '\"(cat|head|tail)\"' priority-dev/hosts/durable --include=*.ts --exclude=*.test.ts` shows no session file read.\n- A link set before host open makes each startup path report an error and keep running.\n**Scoring:**\n- 1.0 — no other read, and the host stays up\n- 0.5 — a test helper path or a second reader is left\n- 0.0 — a product path still follows a link\n\n### C5 — A normal session file still works\n**Must be true:** A stop is read once, the transcript tool returns lines, and a sent steer is found. A missing file gives a stated error.\n**Evidence to check:**\n- Run the route, transcript, and sent-once tests, with a local machine and a fake ssh machine.\n**Scoring:**\n- 1.0 — all pass\n- 0.5 — one reader is not exercised\n- 0.0 — a normal read fails\n\n## Regression check\n\n- All tests that passed before this slice still pass. A test that pinned a `cat` command now pins the safe read.\n- A new edge to `stop_delivery/session_read.ts` is in `docs/architecture/contexts/cobuilder-priority/boundary.yaml`.\n- Files outside this scope stay unchanged, apart from tests and test support: `stop_delivery/`, `transcript_lookup/session_transcript_tool.ts`, `steer_delivery/steer_sent_once.ts`.\n\n## Out of scope — do not penalise\n\n- The own session view and a read from a line number (slice 25)\n- Lost steers and missed work (slice 14)\n- A team lead that writes false text in its own session file\n",
         "source_path": ".cobuilder/rubrics/openrig-borrowings/slice-10.md"
       },
       {
@@ -16305,7 +16335,7 @@
         "feature_slug": "openrig-borrowings",
         "n": 11,
         "title": "Slice 11 — An old record starts with no secret",
-        "body_md": "",
+        "body_md": "# Rubric: Slice 11 — An old record starts with no secret\n\nFeature: openrig-borrowings\nEpic: openrig-borrowings/E2\nSlice goal: A team lead saved before the grant rule starts with no secret and no token, also after a press. The page names what was dropped. An old repo job does not start, and the reply says why.\nTest command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`\n\nAll paths start at `priority-dev/hosts/durable/`. An old record has no grant mark.\n\n## Criteria\n\n### C1 — An old record gets no secret and no token, on each restart path [CRITICAL]\n**Must be true:** A seeded old record names a secret and the GitHub token, also in its task. `restart_team_lead` and an Allow press each start it with no name.\n**Evidence to check:**\n- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- old_records`\n- Read the launch names of the new process, and `GH_TOKEN` in its environment.\n- The press case uses the press of board slice 36.\n**Scoring:**\n- 1.0 — both paths give no name, and the task text adds none\n- 0.5 — only one path is tested\n- 0.0 — a dropped name reaches a process\n\n### C2 — An old repo job never starts [CRITICAL]\n**Must be true:** An old record with a writable folder starts no process on any path. The reply states the reason, and after a press the page shows it.\n**Evidence to check:**\n- Run the `old_records` tests. Count the started processes.\n**Scoring:**\n- 1.0 — no start, and the reason shows on both paths\n- 0.5 — no start, with no stated reason\n- 0.0 — the job starts\n\n### C3 — The drop is saved and said once\n**Must be true:** The host saves the changed record. The orchestrator gets one input `grant-reset:<childId>` that names what was dropped. A second restart adds no input.\n**Evidence to check:**\n- Run the `old_records` tests. Read the stored record and the inputs after two host opens.\n**Scoring:**\n- 1.0 — each part holds\n- 0.5 — the input repeats, or the record is not saved\n- 0.0 — no message\n\n### C4 — The page names what was dropped\n**Must be true:** The conversation on the Work view shows the dropped names, and no secret value.\n**Evidence to check:**\n- Serve the page of a test host that opened a seeded store. Take a snapshot with the ChromeDevTools MCP tools.\n**Scoring:**\n- 1.0 — the browser shows the names\n- 0.5 — only `GET /api/state` shows them\n- 0.0 — nothing shows, or a value shows\n\n### C5 — A new record keeps its names\n**Must be true:** A record saved after this slice has the grant mark. A restart gives it its secrets, and a new repo job starts again.\n**Evidence to check:**\n- Run the restart tests for a marked record with a secret and a repo.\n**Scoring:**\n- 1.0 — holds for both kinds\n- 0.5 — the repo job case is missing\n- 0.0 — a new record loses its names\n\n## Regression check\n\n- All tests that passed before this slice still pass.\n- Files outside this scope stay unchanged, apart from tests and test support: `stop_delivery/`, `team_lead_registry/team_lead_records.ts`, `team_lead_oversight/oversight_host.ts`, `engineer_channels/`.\n\n## Out of scope — do not penalise\n\n- A start on a steer of the orchestrator (slice 13)\n- The saved model (slice 12)\n- A record saved between slice 6 and this slice loses its names (accepted)\n- Removal of old worktrees\n",
         "source_path": ".cobuilder/rubrics/openrig-borrowings/slice-11.md"
       },
       {

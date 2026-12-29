@@ -1,6 +1,6 @@
 import type { ProcessPort } from "../../../core/host_ports.ts";
 import type { SessionReader } from "../coding_harness/coding_harness.ts";
-import { sessionText } from "../stop_delivery/child_reading.ts";
+import { readSessionFile } from "../stop_delivery/session_read.ts";
 import type { TranscriptRef } from "../stop_delivery/team_lead_route.ts";
 
 /** The end of the line of the host. It closes the id, so the mark of one id never matches a longer id. */
@@ -16,5 +16,5 @@ export const roleLine = (steerId: string, threadId?: string) => `From your orche
  */
 export async function steerWasSent(ports: ProcessPort, ref: TranscriptRef, steerId: string, session: SessionReader): Promise<boolean> {
 	if (ref.sessionFile === undefined) throw new Error("The transcript ref names no session file");
-	return session.holdsSteer(await sessionText(ports, ref.sessionFile), markOf(steerId));
+	return session.holdsSteer(await readSessionFile(ports, ref.sessionFile), markOf(steerId));
 }

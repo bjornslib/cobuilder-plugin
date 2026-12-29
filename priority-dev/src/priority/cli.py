@@ -14,6 +14,7 @@ from priority.reading.digest_store import load_digest, save_digest
 from priority.replay import options
 from priority.optimiser.val_set import METHODS, ValsetSize
 from priority.transcripts import read_transcript
+from priority.transcripts.host_transcript_dialect import SessionFileError
 
 PREDICTION_FIELDS = ("status", "needs_human", "priority", "steps", "abstain")
 
@@ -90,6 +91,20 @@ def read(session_file: Path, program: Path | None, log_dir: Path | None, open_qu
         print(f"read failed: {' '.join(str(exc).split())}", file=sys.stderr)
         return 1
     print(json.dumps(reading, indent=2))
+    return 0
+
+
+def advance(session_file: Path, log_dir: Path) -> int:
+    """Fold the new records of a session into its digest, and print the digest state as one JSON object."""
+    from priority import interpreter  # a lazy import: only this command needs dspy and the key
+    from priority.reading import rolling_digest
+
+    try:
+        state = rolling_digest.advance(session_file, log_dir, interpreter.digest_lm())
+    except (OSError, SessionFileError) as exc:
+        print(f"advance failed: {' '.join(str(exc).split())}", file=sys.stderr)
+        return 1
+    print(state.model_dump_json(indent=2))
     return 0
 
 
@@ -189,6 +204,10 @@ def main(argv: list[str] | None = None) -> int:
                              help="A JSON list of open questions in the AskUserQuestion input shape")
     read_parser.add_argument("--stop", type=int, default=None, help="1-based stop number")
 
+    advance_parser = subparsers.add_parser("advance", help="Fold the new records of a session into its digest")
+    advance_parser.add_argument("session_file", type=Path, help="Path to a Claude Code, Pi, or OMP session JSONL")
+    advance_parser.add_argument("--log-dir", type=Path, required=True, help="Folder for calls.jsonl and digests")
+
     replay_parser = subparsers.add_parser("replay", help="Replay the last stop of each transcript of a folder")
     replay_parser.add_argument("fixtures", type=Path, help="Folder with the transcripts (*.jsonl, at any depth)")
     replay_parser.add_argument("--out", type=Path, default=options.DEFAULT_OUT, help="Folder for report.md and results.jsonl")
@@ -286,6 +305,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "read":
         return read(args.session_file, args.program, args.log_dir, args.open_question, args.stop)
 
+    if args.command == "advance":
+        return advance(args.session_file, args.log_dir)
     if args.command == "replay":
         return replay(args)
     if args.command == "eval":

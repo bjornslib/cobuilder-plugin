@@ -154,3 +154,33 @@ describe("the open items of every team lead", () => {
 		expect(drawn.find((found) => found.textContent.includes("question-none"))!.querySelector(".head")?.textContent).not.toContain("team-lead");
 	});
 });
+
+// Slice 11 of openrig-borrowings: a press that the host refuses for good carries its reason, `{ outcome: "error", reason }`, and the card shows it.
+describe("a press that the host answers with a reason", () => {
+	const ITEM = { childId: LEAD_8.id, level: "N1", verdict: "ASK", ruleId: "no-match", actionHash: "action-old", readingHash: "reading-1", text: "Run the tests again.", reason: "No rule matched.", number: 1, time: NOW };
+	const WHY = "This repo job is from before the grant rule. <b>Start a new team lead.</b>";
+
+	it("shows the reason in place of the line of a failed press", async () => {
+		state = { messages: [], teamLeads: [LEAD_8], attention: [ITEM] };
+		let reply: object = { outcome: "error" };
+		stub("fetch", async (path: string) => ({ ok: path === "/api/state" || path === "/api/item", status: 200, json: async () => (path === "/api/item" ? reply : state) }));
+		await openPage();
+		// The buttons wake at the next read of the state, when the page knows that the host answers.
+		await vi.advanceTimersByTimeAsync(10_000);
+		await flush();
+		const items = doc.getElementById("items") as FakeElement;
+		/** Press Allow on the item, and give the error lines of its card. */
+		const press = async () => {
+			items.querySelector('button[data-press="allow"]')!.click();
+			await flush();
+			return items.querySelectorAll(".error-line").map((line) => line.textContent);
+		};
+		const without = await press();
+		expect(without).toHaveLength(1);
+		reply = { outcome: "error", reason: WHY };
+		const withReason = await press();
+		expect(withReason).toHaveLength(1);
+		expect(withReason[0]).toContain(WHY);
+		expect(withReason[0]).not.toContain(without[0]!);
+	});
+});
