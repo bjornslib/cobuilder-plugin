@@ -1134,6 +1134,10 @@ The team leads of an ensemble coordinate with each other. They ask their orchest
 The one lasting board thread of a team lead and its orchestrator, in which the host posts each steer and the last response of each stop. The reports of the lead go there too.
 _Avoid_: blocker thread (one thread for each blocker), seat (the conversation that posts for a team lead), chat
 
+<a id="lead-thread-record"></a>
+**Lead thread record** (`priority-dev`):
+What the board does not hold about a lead thread: the thread id of each team lead, which post is a stop, and which post continues the post before it (`lead_threads/lead_thread_record.ts`). The conversation view reads it.
+
 <a id="author-role"></a>
 **Author role** (`priority-dev`):
 The role that the host puts beside each author of a board result that a team lead reads: `own orchestrator` for the address `/root`, and `team lead` for the address of a seat. The host alone sets it, as it picks the conversation that posts.
@@ -1201,7 +1205,7 @@ _Avoid_: second stop (it belongs to the stop that the orchestrator already has)
 
 <a id="read-state"></a>
 **Read state** (`priority-dev`):
-How the reading of the newest stop of a team lead stands: `reading`, `read`, or `not read` with the cause. The web page shows it, and a host restart turns `reading` into `not read`.
+How the reading of a stop of a team lead stands: `reading`, `read`, or `not read` with the cause, kept for every stop. The web page shows it, and a host restart turns `reading` into `not read`.
 _Avoid_: Reading (the result of one read, not its progress)
 
 <a id="team-lead-data-block"></a>
@@ -1432,11 +1436,11 @@ A key value that the host knows and redacts as `[secret]`: each variable of the 
 
 <a id="conversation-view"></a>
 **Conversation view** (`priority-dev`):
-The read-only Conversations tab of the web page and its routes `GET /api/conversations` and `GET /api/conversation/<id>?after=<n>` (`conversation_view/`). It lists the orchestrator conversation and one view for each team lead. A team-lead view is the orchestrator's entries about that `childId`, not a Durable conversation of its own on routes R2a and R2b.
+The read-only Conversations tab of the web page and its routes `GET /api/conversations` and `GET /api/conversation/<id>?after=<n>` (`conversation_view/`). It lists the orchestrator conversation and one view for each team lead. A team-lead view is its lead thread plus the gate, authorization, and attention entries of that `childId`, not a Durable conversation of its own on routes R2a and R2b.
 
 <a id="conversation-entry"></a>
 **Conversation entry** (`priority-dev`):
-One row of the conversation view, `{ n, kind, role?, tool?, text, time }`, with `kind` one of `input`, `assistant`, `tool-call`, `tool-result`, `gate`, `authorization`, and `attention`. A gate entry comes from an authorization record (ALLOW) or an attention item (ASK, DENY).
+One row of the conversation view, `{ n, kind, role?, tool?, author?, name?, reading?, text, time }`, with `kind` one of `input`, `assistant`, `tool-call`, `tool-result`, `message`, `report`, `stop`, `gate`, `authorization`, and `attention`. A `report` is also a post of another lead in the lead thread, and a gate entry comes from an authorization record (ALLOW) or an attention item (ASK, DENY).
 
 <a id="goal"></a>
 **Goal** (`priority-dev`):

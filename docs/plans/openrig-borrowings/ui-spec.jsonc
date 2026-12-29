@@ -86,6 +86,7 @@
         "RecordLink"
       ]
     },
+    // Slice 25 work (epic E7). Until then the region holds ThreadEntries only.
     {
       "id": "own-session",
       "description": "Main region of the Conversations view for a team lead",
@@ -976,6 +977,7 @@
         ]
       }
     },
+    // Slice 25 work (epic E7).
     {
       "name": "SourceSwitch",
       "description": "\"Own session\" or \"Orchestrator entries\" for a team lead conversation.",
@@ -1068,6 +1070,7 @@
         ]
       }
     },
+    // Slice 25 work (epic E7).
     {
       "name": "SessionEntries",
       "description": "The entries of the own session of a team lead, redacted, as data.",
@@ -1157,6 +1160,99 @@
             "class": "transient",
             "initial": false,
             "treatment": "A new entry is added at the end. The scroll position holds unless it is at the end.",
+            "timerArming": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "ThreadEntries",
+      "description": "The lead thread of a team lead, redacted, as data, with its gate, authorization, and attention entries. Built in slice 3, and all that a team lead conversation shows until slice 25. Slice 25 shows it as \"Orchestrator entries\".",
+      "instances": 1,
+      "source": "existing",
+      "props": {
+        "entries": "ConversationEntry[]",
+        "marked": "number | null"
+      },
+      "structure": {
+        "container": "#conv-entries",
+        "row": ".entry with .head and .text"
+      },
+      "interaction": {
+        "states": [
+          {
+            "name": "default",
+            "class": "default",
+            "initial": false,
+            "treatment": "Each entry: kind, author, name of a team lead, time, number link, then the text. A stop says \"reading the stop\", \"stop read\", or \"stop not read: <cause>\". A redacted value shows as [secret:NAME].",
+            "timerArming": null
+          },
+          {
+            "name": "hover",
+            "class": "hover",
+            "initial": false,
+            "applicable": false,
+            "reason": "The element holds text and number links only.",
+            "timerArming": null
+          },
+          {
+            "name": "focus-visible",
+            "class": "focusVisible",
+            "initial": false,
+            "applicable": false,
+            "reason": "The element holds text and number links only.",
+            "timerArming": null
+          },
+          {
+            "name": "pressed",
+            "class": "pressed",
+            "initial": false,
+            "applicable": false,
+            "reason": "The element holds text and number links only.",
+            "timerArming": null
+          },
+          {
+            "name": "selected",
+            "class": "selected",
+            "initial": false,
+            "treatment": "The entry that a link named: left rule --accent, aria-current true.",
+            "timerArming": null
+          },
+          {
+            "name": "disabled",
+            "class": "disabled",
+            "initial": false,
+            "applicable": false,
+            "reason": "The element holds text and number links only.",
+            "timerArming": null
+          },
+          {
+            "name": "loading",
+            "class": "loading",
+            "initial": false,
+            "applicable": false,
+            "reason": "The element holds text and number links only.",
+            "timerArming": null
+          },
+          {
+            "name": "error",
+            "class": "error",
+            "initial": false,
+            "treatment": "\"The entries did not load.\"",
+            "timerArming": null
+          },
+          {
+            "name": "empty",
+            "class": "empty",
+            "initial": true,
+            "treatment": "\"No entries to show.\"",
+            "timerArming": null
+          },
+          {
+            "name": "transient",
+            "class": "transient",
+            "initial": false,
+            "treatment": "An open pane reads again. A new entry and a changed reading state show.",
             "timerArming": null
           }
         ]
@@ -1936,6 +2032,7 @@
         "guard": null,
         "reset": null
       },
+      // Slice 25 work (epic E7).
       {
         "trigger": "press Open the session",
         "from": "Work view",
@@ -1945,6 +2042,7 @@
         "guard": null,
         "reset": "Back returns to Work"
       },
+      // Slice 25 work (epic E7).
       {
         "trigger": "change the source",
         "from": "SessionEntries default",
@@ -2073,6 +2171,12 @@
         "rendersWhen": "a team lead row is selected",
         "removedWhen": "no selection"
       },
+      {
+        "control": "message, report, and stop filters",
+        "rendersWhen": "the conversation is a team lead",
+        "removedWhen": "the orchestrator conversation"
+      },
+      // Slice 25 work (epic E7).
       {
         "control": "SourceSwitch",
         "rendersWhen": "the conversation is a team lead",

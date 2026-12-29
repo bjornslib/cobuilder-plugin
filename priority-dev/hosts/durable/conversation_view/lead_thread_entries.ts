@@ -1,0 +1,69 @@
+// The lead thread of each team lead (ADR-0065) as entries of its conversation: each message of the orchestrator, each report of a lead,
+// and each stop with how its own reading stands. The store is read, never written.
+import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
+import type { ConversationId } from "@earendil-works/pi-durable";
+import { readSavedThreads, type SavedPost } from "@howaboua/pi-durable-board";
+import { ORCHESTRATOR_ADDRESS } from "../board_wake/wake_outbox.ts";
+import { type LeadThreadRecord, leadThreadRecords } from "../lead_threads/lead_thread_record.ts";
+import type { AuthorRole } from "../lead_threads/lead_threads.ts";
+import { leadAddresses } from "../team_lead_board/seat.ts";
+import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
+import { type ReadState, stopReadStatesOf } from "../waiting_lead/waiting_state.ts";
+
+/** What an entry of a lead thread holds besides its text. `name` is that of the team lead that wrote it, and `reading` is that of its stop. */
+export type ThreadFields = { author?: AuthorRole; name?: string; reading?: ReadState };
+
+export type ThreadEntry = ThreadFields & { kind: "message" | "report" | "stop"; text: string; time: number };
+
+/** How to name the author of a post, and how the reading of each stop of the lead stands. */
+type Known = { nameOf(address: string): string | undefined; readStates: Readonly<Record<string, ReadState>> };
+
+function entryOf(post: SavedPost, stop: string | undefined, known: Known): ThreadEntry {
+	const base = { text: post.text, time: Date.parse(post.createdAt) };
+	if (post.author === ORCHESTRATOR_ADDRESS) return { ...base, kind: "message", author: "own orchestrator" };
+	const name = known.nameOf(post.author);
+	const lead = { ...base, author: "team lead" as const, ...(name === undefined ? {} : { name }) };
+	if (stop === undefined) return { ...lead, kind: "report" };
+	const reading = known.readStates[stop];
+	return { ...lead, kind: "stop", ...(reading === undefined ? {} : { reading: { ...reading } }) };
+}
+
+/** The entries of the posts of one thread. The parts of a long text are one entry. */
+function entriesOfPosts(posts: SavedPost[], marks: LeadThreadRecord["marks"], known: Known): ThreadEntry[] {
+	const entries: ThreadEntry[] = [];
+	for (const post of posts) {
+		const mark = marks[post.messageId];
+		const before = entries.at(-1);
+		if (mark === undefined || "stop" in mark || before === undefined) entries.push(entryOf(post, mark !== undefined && "stop" in mark ? mark.stop : undefined, known));
+		else before.text += post.text;
+	}
+	return entries;
+}
+
+/** The thread entries of each team lead that has a lead thread, by childId, in the order of the thread. The opening post is not one. */
+export async function leadThreadEntries(host: OversightHost): Promise<Map<string, ThreadEntry[]>> {
+	// The threads first: a post and its mark are one commit, and the reading of a stop begins before its post.
+	const threads = await readSavedThreads(host.storage, Number(host.orchestratorId) as ConversationId, BACKGROUND_CONTEXT);
+	const records = await leadThreadRecords(host.harness);
+	const readStates = await stopReadStatesOf(host.harness);
+	const addresses = await leadAddresses(host.harness);
+	// A model chooses the name of a lead, so it can hold a vault value.
+	const nameOf = (address: string) => {
+		const name = host.leadName(addresses.get(address) ?? "");
+		return name === undefined ? undefined : host.redact(name);
+	};
+	const postsOf = new Map(threads.map((thread) => [thread.threadId, thread.posts]));
+	return new Map(
+		Object.entries(records).map(([childId, { threadId, marks }]) => [childId, entriesOfPosts((postsOf.get(threadId) ?? []).slice(1), marks, { nameOf, readStates: readStates[childId] ?? {} })]),
+	);
+}
+
+/** `entry` with `redact` over its text, and over the cause of its reading. */
+export function redactEntry<Entry extends ThreadFields & { text: string }>(entry: Entry, redact: (text: string) => string): Entry {
+	const { reading } = entry;
+	return {
+		...entry,
+		text: redact(entry.text),
+		...(reading?.state === "not read" ? { reading: { ...reading, cause: redact(reading.cause) } } : {}),
+	};
+}

@@ -110,8 +110,7 @@ describe("GET /api/conversation/<id> of the orchestrator", () => {
 	it("shows a steer by the name of a lead in the conversation of that lead", async () => {
 		const scene = await openScene("named");
 		const entries = await entriesOf(scene.base, CHILD_ID);
-		expect(JSON.parse(firstOf(entries, "tool-call")?.text ?? "null")).toMatchObject({ childId: "lead-7", text: CONTINUE_TEXT });
-		expect(firstOf(entries, "tool-result")?.text).toContain("Steer outcome: sent");
+		expect(entries.filter((entry) => entry.kind === "message").map((entry) => entry.text)).toEqual([CONTINUE_TEXT]);
 	});
 
 	it("holds the attention items of every team lead", async () => {

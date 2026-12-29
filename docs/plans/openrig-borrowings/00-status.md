@@ -25,7 +25,7 @@ Memory (before Gate 3, or Gate 2): absent
 
 - [x] Slice 1 — Each stop arrives at once   score: 1 on attempt 1   note: —
 - [x] Slice 2 — The orchestrator reaches a lead by its name   score: 1 on attempt 1   note: —
-- [ ] Slice 3 — You read the whole exchange in one thread   score: —   note: —
+- [x] Slice 3 — You read the whole exchange in one thread   score: 1 on attempt 1   note: —
 - [ ] Slice 4 — Ten thousand messages an hour all arrive   score: —   note: —
 - [ ] Slice 5 — A digest runs with the lead, at any length   score: —   note: —
 - [ ] Slice 6 — Only your starting message gives a name   score: —   note: —

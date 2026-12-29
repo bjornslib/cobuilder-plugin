@@ -1,12 +1,19 @@
 // The conversation tab, read-only: the Durable conversations of the host, the entries of the chosen one in order, a filter by kind, and a link for each entry.
-import { clock, element } from "./page_dom.js";
+import { entryRow } from "./conversation_entry_row.js";
+import { element } from "./page_dom.js";
 
-const ENTRY_KINDS = ["input", "assistant", "tool-call", "tool-result", "gate", "authorization", "attention"];
+const DECISION_KINDS = ["gate", "authorization", "attention"];
+/** The kinds that a conversation can hold, by the kind of the conversation. */
+const KINDS_OF = {
+	orchestrator: ["input", "assistant", "tool-call", "tool-result", ...DECISION_KINDS],
+	"team-lead": ["message", "report", "stop", ...DECISION_KINDS],
+};
+const ENTRY_KINDS = [...new Set(Object.values(KINDS_OF).flat())];
 
 /**
  * Mount the tab. `load(path)` resolves the parsed JSON of a GET on the host, or null when it failed.
  * `show(target)` opens the tab: it lists the conversations, chooses `target.conv` (the one that it chose before, or the first), and marks the entry `target.entry`.
- * `refresh()` adds the entries that the chosen conversation got since the last read.
+ * `refresh()` shows what the chosen conversation got or changed since the last read.
  */
 export function mountConversationPane({ load }) {
 	const view = document.getElementById("conv-view");
@@ -34,8 +41,16 @@ export function mountConversationPane({ load }) {
 	});
 	kinds.replaceChildren(...kindButtons);
 
+	const kindOfChosen = () => conversations.find((conversation) => conversation.id === chosen)?.kind;
+
+	/** Only the kinds of the chosen conversation have a button. A filter that it cannot hold ends. */
 	function drawKinds() {
-		for (const button of kindButtons) button.setAttribute("aria-pressed", String(button.dataset.kind === filter));
+		const held = ["all", ...(KINDS_OF[kindOfChosen()] ?? ENTRY_KINDS)];
+		if (!held.includes(filter)) filter = "all";
+		for (const button of kindButtons) {
+			button.hidden = !held.includes(button.dataset.kind);
+			button.setAttribute("aria-pressed", String(button.dataset.kind === filter));
+		}
 	}
 
 	function conversationRow(conversation) {
@@ -52,23 +67,12 @@ export function mountConversationPane({ load }) {
 		list.replaceChildren(...(conversations.length === 0 ? [element("p", "meta", "The store holds no conversation.")] : conversations.map(conversationRow)));
 	}
 
-	function entryRow(entry) {
-		const row = element("div", `entry k-${entry.kind}`);
-		row.dataset.entry = String(entry.n);
-		row.dataset.kind = entry.kind;
-		row.hidden = filter !== "all" && entry.kind !== filter;
-		if (entry.n === marked) row.setAttribute("aria-current", "true");
-		const link = element("a", "", `#${entry.n}`);
-		link.setAttribute("href", `#conv=${encodeURIComponent(chosen)}&entry=${entry.n}`);
-		const head = element("div", "head");
-		head.append(element("span", "kind", entry.kind), ...(entry.tool === undefined ? [] : [element("span", "tool", entry.tool)]), element("span", "meta", clock(entry.time)), link);
-		row.append(head, element("div", "text", entry.text));
-		return row;
+	function drawEntries() {
+		const view = { conv: chosen, filter, marked };
+		entriesBox.replaceChildren(...(shown.length === 0 ? [element("p", "meta", "No entries to show.")] : shown.map((entry) => entryRow(entry, view))));
 	}
 
-	function drawEntries() {
-		entriesBox.replaceChildren(...(shown.length === 0 ? [element("p", "meta", "No entries to show.")] : shown.map(entryRow)));
-	}
+	const lastNumber = () => shown.at(-1)?.n ?? 0;
 
 	async function entriesAfter(id, after) {
 		const body = await load(`/api/conversation/${encodeURIComponent(id)}?after=${after}`);
@@ -80,6 +84,7 @@ export function mountConversationPane({ load }) {
 		marked = entry;
 		shown = [];
 		const read = ++reads;
+		drawKinds();
 		drawList();
 		drawEntries();
 		const found = await entriesAfter(id, 0);
@@ -117,12 +122,13 @@ export function mountConversationPane({ load }) {
 		async refresh() {
 			if (chosen === undefined) return;
 			const [read, id] = [reads, chosen];
-			const found = await entriesAfter(id, shown.at(-1)?.n ?? 0);
+			// A lead conversation changes in place too: a reading ends, or a held item closes. So it is read whole.
+			const whole = kindOfChosen() === "team-lead";
+			const found = await entriesAfter(id, whole ? 0 : lastNumber());
 			if (read !== reads || found === null) return;
-			const last = shown.at(-1)?.n ?? 0;
-			const added = found.filter((entry) => entry.n > last);
-			if (added.length === 0) return;
-			shown = [...shown, ...added];
+			const next = whole ? found : [...shown, ...found.filter((entry) => entry.n > lastNumber())];
+			if (JSON.stringify(next) === JSON.stringify(shown)) return;
+			shown = next;
 			drawEntries();
 		},
 	};

@@ -100,7 +100,7 @@ textarea:hover { border-color: #3d5180; }
 .entry[aria-current="true"] { border-left-color: var(--accent); background: var(--surface-selected); }
 .entry .head { display: flex; gap: 10px; color: var(--muted-foreground); font-size: 11px; }
 .entry .head .kind { color: var(--accent); }
-.entry .head .tool { color: var(--foreground); }
+.entry .head .tool, .entry .head .author, .entry .head .name { color: var(--foreground); }
 .entry .text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .item .board-post { white-space: pre-wrap; overflow-wrap: anywhere; }
 .entry.k-gate .head .kind, .entry.k-attention .head .kind { color: var(--status-warn); }

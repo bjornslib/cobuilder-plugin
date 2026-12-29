@@ -31,7 +31,8 @@ import type { ServeWebPageOptions, WebGateway } from "./web_channel_modules.ts";
  *     authorization record (ALLOW) or the attention item (ASK or DENY), and the entry takes the time of that document.
  *   - `authorization`: one authorization record of the store, with its action hash in `text`.
  *   - `attention`: one open attention item of the store, with the text of its steer in `text`.
- * A team lead conversation (id = its childId, `title` = its task) holds the gate, authorization, and attention entries of that team lead only.
+ * A team lead conversation (id = its childId, `title` = its task) holds, in the order of `time`, the entries of its lead thread (`message` of the
+ * orchestrator, `report` and `stop` of the lead) and the gate, authorization, and attention entries of that team lead only.
  * With `redact`, each returned `text` (and each `title`) is the output of `redact` for the text that it would show with no `redact`.
  */
 export type ConversationSummary = { id: string; kind: string; title: string; entries: number };

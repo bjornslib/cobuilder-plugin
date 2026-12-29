@@ -59,7 +59,7 @@ Each row is a choice of this design. The mockups show it.
 | P5 | Closed items are closed by default, hold every team lead, and run newest first. |
 | P6 | Day report is a fourth tab. It opens on today. It reads once, and does not poll. |
 | P7 | The one line of a team lead is the first line of its newest message, redacted. The contract names no source. |
-| P8 | A team lead conversation opens on "Own session". |
+| P8 | A team lead conversation opens on "Own session" (slice 25, epic E7). Until then it shows its lead thread, with no source switch. |
 | P9 | The team file dialog puts the names above the goal. Start this job sits after the goal. |
 | P10 | A silent stop is an item of kind `question`, with the label "Silent stop". |
 | P11 | This plan adds no phone layout. Each new part fits in 390 px. The page has no phone layout today. |
@@ -80,7 +80,7 @@ priority.dev
 |   `-- Done on its own
 |-- Conversations
 |   |-- Orchestrator
-|   `-- Team lead: Own session | Orchestrator entries
+|   `-- Team lead: its lead thread (slice 25 adds Own session | Orchestrator entries)
 |-- Board (board E6, unchanged)
 |-- Day report
 |   `-- One report for each day
@@ -102,7 +102,8 @@ The address fragment holds the target, as `#tl=`, `#conv=`, and `#board` do toda
 | Closed item record | the item, closing reason, time, answer text | `GET /api/items/closed` |
 | Day report | time span, sections, unread sources, delivery record | `GET /api/day/<date>` |
 | Team lead | childId, task, state, age, one line, context, cost, checkResult, open items | `GET /api/state` |
-| Session entry | number, kind, tool, text, time | `GET /api/conversation/<id>` |
+| Session entry (slice 25) | number, kind, tool, text, time | `GET /api/conversation/<id>` |
+| Thread entry | number, kind, author, name, text, time, reading of a stop | `GET /api/conversation/<id>` |
 | Team card | name, description, goal, repo, token name, secret names, model and its source, hash | `POST /api/team-file` |
 | Config values | three model names and the repos, each with its source, the cause of a refused file, the file hash | `GET /api/state`, `POST /api/settings` |
 
@@ -118,7 +119,7 @@ The host gives each item a number and an action hash. An answer sends the number
 | View at load | Work, or the view of the fragment | Conversations, Board, Day report, Settings | `page_view.js` |
 | Closed items | Closed | Open | P5 |
 | Day of the report | Today | Each earlier day | P6 |
-| Source of a team lead conversation | Own session | Orchestrator entries | P8 |
+| Source of a team lead conversation | Own session | Orchestrator entries | P8, slice 25 |
 | Entry kind filter | all | Each kind | existing |
 | Team file dialog | Absent | Open | P9 |
 | Model fields | The value of the config file, else blank, with the source in use | Any listed model | ADR-0060 |
@@ -148,7 +149,7 @@ The declared order of team lead rows is: with open items, stopped, working, lost
 | Day report, no report | No report for the day | "No report for this day." |
 | Day report, error | The request fails | "The report did not load." and Retry |
 | Team leads, empty | No team lead | "No team leads yet. Give the orchestrator a goal." as today |
-| Own session, error | The file is not readable | The cause, and Orchestrator entries stay |
+| Own session, error (slice 25) | The file is not readable | The cause, and Orchestrator entries stay |
 | Settings, unsaved | A field or the list differs | "Not saved yet" |
 | Settings, saved | The host confirms | "Saved." and one new line under Changes |
 | Settings, file refused | The config file has an unknown field or a wrong type | The cause at the top of the tab. Save is inert |
@@ -308,7 +309,7 @@ One team lead: name, needs you badge, state with age, one line, context, cost, a
 
 #### SourceSwitch
 
-"Own session" or "Orchestrator entries" for a team lead conversation.
+Slice 25 work (epic E7). "Own session" or "Orchestrator entries" for a team lead conversation.
 
 | State | Visual treatment | Initial | Timer arming |
 |---|---|---|---|
@@ -325,7 +326,7 @@ One team lead: name, needs you badge, state with age, one line, context, cost, a
 
 #### SessionEntries
 
-The entries of the own session of a team lead, redacted, as data.
+Slice 25 work (epic E7). The entries of the own session of a team lead, redacted, as data.
 
 | State | Visual treatment | Initial | Timer arming |
 |---|---|---|---|
@@ -337,6 +338,19 @@ The entries of the own session of a team lead, redacted, as data.
 | `empty` | "No entries to show." | No | Not applicable |
 | `transient` | A new entry is added at the end. The scroll position holds unless it is at the end. | No | Not applicable |
 | `hover`, `pressed`, `disabled` | Not applicable. The element holds text only. | No | Not applicable |
+
+#### ThreadEntries
+
+The lead thread of a team lead, redacted, as data, with its gate, authorization, and attention entries. Built in slice 3, and all that a team lead conversation shows until slice 25. Slice 25 shows it as "Orchestrator entries".
+
+| State | Visual treatment | Initial | Timer arming |
+|---|---|---|---|
+| `default` | Each entry: kind, author, name of a team lead, time, number link, then the text. A stop says "reading the stop", "stop read", or "stop not read: <cause>". A redacted value shows as `[secret:NAME]`. | No | Not applicable |
+| `selected` | The entry that a link named: left rule `--accent`, `aria-current` true. | No | Not applicable |
+| `error` | "The entries did not load." | No | Not applicable |
+| `empty` | "No entries to show." | Yes | Not applicable |
+| `transient` | An open pane reads again. A new entry and a changed reading state show. | No | Not applicable |
+| `hover`, `pressed`, `focus-visible`, `disabled`, `loading` | Not applicable. The element holds text and number links only. | No | Not applicable |
 
 #### TeamFileButton
 
@@ -452,7 +466,8 @@ The repos of the orchestrator, with Add repo and Remove.
 | Check line | The job has a `Check:` line | The job has none |
 | "Test files changed" | The team lead changed a test or script file | No change |
 | Open the session | A team lead row is selected | No selection |
-| Source switch | The chosen conversation is a team lead | The orchestrator conversation |
+| Source switch (slice 25) | The chosen conversation is a team lead | The orchestrator conversation |
+| Message, report, and stop filters | The chosen conversation is a team lead | The orchestrator conversation |
 | Unread sources block | The report names a source | All sources were read |
 | GitHub token row | The team file names a repo | No repo |
 | Repo row and secret rows | The file names them | It does not |
@@ -480,8 +495,8 @@ A control that is inert stays visible. The host down state makes a control inert
 | Select a day | ReportBody any | loading | `--motion-none` | none | A late answer for another day is dropped |
 | Report arrives | loading | default, empty, or transient | `--motion-fade` | ease-out | Partial wins over quiet |
 | Select a team lead row | row default | row selected | `--motion-none` | none | The top pane follows, as today |
-| Press Open the session | Work view | Conversations, own session | `--motion-none` | none | Back returns to Work |
-| Change the source | entries default | loading | `--motion-none` | none | The kind filter returns to all |
+| Press Open the session (slice 25) | Work view | Conversations, own session | `--motion-none` | none | Back returns to Work |
+| Change the source (slice 25) | entries default | loading | `--motion-none` | none | The kind filter returns to all |
 | Pick a team file | TeamFileButton default | loading | `--motion-fade` | ease-out | The same file can be picked again |
 | Card or fault arrives | loading | dialog default or error | `--motion-pane` | ease-out | Focus moves to the title |
 | Press Start this job | dialog default | loading | `--motion-fade` | ease-out | One press only |
@@ -573,6 +588,8 @@ The age of a state is computed at each state read. It reads "2 min", "1 h", or "
 The sections are, in order: Waits for you, Sent without you, Held back, Reported done (not checked), Your decisions, Still open, What ran.
 
 ### 5.4 Read what a team lead did
+
+Slice 25 work (epic E7). Until then the person selects the team lead on the Conversations view and reads its lead thread: each message, report, and stop, in order, with its author.
 
 **User goal:** check the own work of a team lead.
 
@@ -839,7 +856,8 @@ No ancestor of these controls sets `pointer-events: none`, except a centre pane 
 | Top pane with items and closed items | The top pane | The closed list has no scroll of its own |
 | Conversation list, day list | The list | The main region does not move |
 | Day report body | The report body | The day list does not move |
-| Session entries | The entry list | The source switch and filters stay |
+| Session entries (slice 25) | The entry list | The source switch and filters stay |
+| Thread entries | The entry list | The filters stay |
 | Team file dialog | The dialog body, with `overscroll-behavior: contain` | The page behind does not scroll. The goal block has no scroll of its own |
 
 ---

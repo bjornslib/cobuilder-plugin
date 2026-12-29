@@ -84,3 +84,10 @@ export function orderTeamLeads(teamLeads) {
 export function firstTeamLead(teamLeads) {
 	return [...teamLeads].sort((a, b) => b.openItems - a.openItems || (b.lastActivity ?? 0) - (a.lastActivity ?? 0))[0];
 }
+
+/** How the reading of a stop stands, in words. "" with no reading. */
+export function readingNote(reading) {
+	if (reading === undefined) return "";
+	if (reading.state === "not read") return `stop not read: ${reading.cause}`;
+	return reading.state === "read" ? "stop read" : "reading the stop";
+}

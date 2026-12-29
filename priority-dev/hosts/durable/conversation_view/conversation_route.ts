@@ -1,5 +1,6 @@
 import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
 import { readConversations } from "./conversation_entries.ts";
+import { redactEntry } from "./lead_thread_entries.ts";
 
 /** A function that removes what the engineer must not see from a text. The routes call it on every text that they return. */
 export type Redact = (text: string) => string;
@@ -31,5 +32,5 @@ export async function conversationView(method: string | undefined, url: string, 
 	const entries = (await readConversations(o.host, o.storeFile)).entries.get(id);
 	if (entries === undefined) return { status: 404, body: { error: "not found" } };
 	const after = Number(searchParams.get("after") ?? 0);
-	return { status: 200, body: { entries: entries.filter((entry) => entry.n > (Number.isFinite(after) ? after : 0)).map((entry) => ({ ...entry, text: redact(entry.text) })) } };
+	return { status: 200, body: { entries: entries.filter((entry) => entry.n > (Number.isFinite(after) ? after : 0)).map((entry) => redactEntry(entry, redact)) } };
 }

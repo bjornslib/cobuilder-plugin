@@ -5,6 +5,7 @@ import type { ConversationId, Harness } from "@earendil-works/pi-durable";
 import type { createBoard } from "@howaboua/pi-durable-board";
 import { ORCHESTRATOR_ADDRESS } from "../board_wake/wake_outbox.ts";
 import { runSeatCall } from "../team_lead_board/seat.ts";
+import { keepThread, markPost, type PostMark } from "./lead_thread_record.ts";
 
 /** The board channel of the lead threads. */
 export const LEAD_CHANNEL = "leads";
@@ -41,11 +42,21 @@ async function makeThread(d: LeadThreadDeps, host: LeadThreadHost, childId: stri
 	if (name === undefined) throw new Error(`Unknown team lead ${childId}`);
 	const seat = await host.seats.open(childId);
 	const thread = { conversationId: host.orchestratorId, key: `lead:${childId}`, channel: LEAD_CHANNEL, text: `Lead thread of ${d.redact(name)}.` };
-	const { threadId } = await host.harness.commit((tx) => d.board.ensureThread(tx, thread), BACKGROUND_CONTEXT);
+	const { threadId } = await host.harness.commit(async (tx) => {
+		const made = await d.board.ensureThread(tx, thread);
+		await keepThread(tx, childId, made.threadId);
+		return made;
+	}, BACKGROUND_CONTEXT);
 	const unsubscribed = await runSeatCall(host.harness, seat, `lead-thread:${childId}`, { action: "unsubscribe", thread_id: threadId, target_agent: ORCHESTRATOR_ADDRESS });
 	if (!unsubscribed.ok) throw new Error(`The lead thread of team lead ${childId} is not set up: ${unsubscribed.reason}`);
 	return { threadId, seat };
 }
+
+/** One post of a lead thread. A repeat of one `key` posts nothing again. `leafId` is that of the stop that the post is. */
+type Post = { author: AuthorRole; text: string; key: string; leafId?: string };
+
+/** What the view must know of part `at` of a post, when the board does not hold it. */
+const markOf = (at: number, leafId: string | undefined): PostMark | undefined => (at > 0 ? { more: true } : leafId === undefined ? undefined : { stop: leafId });
 
 /** The lead threads of a host. `bind` comes before the first use. */
 export function leadThreads(d: LeadThreadDeps) {
@@ -65,14 +76,17 @@ export function leadThreads(d: LeadThreadDeps) {
 		}
 		return thread;
 	};
-	/** Post into the lead thread. A repeat of one `key` posts nothing again. */
-	const post = async (childId: string, { author, text, key }: { author: AuthorRole; text: string; key: string }): Promise<{ threadId: string }> => {
+	const post = async (childId: string, { author, text, key, leafId }: Post): Promise<{ threadId: string }> => {
 		const { threadId, seat } = await open(childId);
 		const { harness, orchestratorId } = bound();
 		const conversationId = author === "team lead" ? seat : orchestratorId;
 		const parts = partsOf(d.redact(text).toWellFormed());
 		await harness.commit(async (tx) => {
-			for (const [at, part] of parts.entries()) await d.board.post(tx, { conversationId, threadId, text: part, requestId: at === 0 ? key : `${key}:${at}` });
+			for (const [at, part] of parts.entries()) {
+				const { messageId } = await d.board.post(tx, { conversationId, threadId, text: part, requestId: at === 0 ? key : `${key}:${at}` });
+				const mark = markOf(at, leafId);
+				if (mark !== undefined) await markPost(tx, childId, messageId, mark);
+			}
 		}, BACKGROUND_CONTEXT);
 		return { threadId };
 	};
@@ -88,10 +102,10 @@ export function leadThreads(d: LeadThreadDeps) {
 		open,
 		postSteer: (childId: string, text: string, steerId: string) => inOrder(childId, () => post(childId, { author: "own orchestrator", text, key: `steer:${steerId}` })),
 		/** Posts after `admitted`, the admission of the stop, has ended. */
-		postStop: (childId: string, text: string, key: string, admitted: Promise<unknown>) =>
+		postStop: (childId: string, stop: { text: string; key: string; leafId: string }, admitted: Promise<unknown>) =>
 			inOrder(childId, async () => {
 				await admitted;
-				return post(childId, { author: "team lead", text, key });
+				return post(childId, { author: "team lead", ...stop });
 			}),
 	};
 }

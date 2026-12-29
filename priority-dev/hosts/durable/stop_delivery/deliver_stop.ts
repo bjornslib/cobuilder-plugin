@@ -22,14 +22,14 @@ export type StopDeliveryDeps = {
 	memory: Memory;
 	waiting: Pick<ReturnType<typeof waitingState>, "begin" | "settle">;
 	/** Posts the last response of a stop into the lead thread, once for each `key` and after `admitted`. The call takes its place in the thread. */
-	post(childId: string, text: string, key: string, admitted: Promise<unknown>): Promise<unknown>;
+	post(childId: string, stop: { text: string; key: string; leafId: string }, admitted: Promise<unknown>): Promise<unknown>;
 	now(): number;
 	redact(text: string): string;
 	observe(event: OversightEvent): void;
 };
 
 /** One stop between its begin and the end of its reading. `ended` is set as soon as the reading ends. */
-type Running = { childId: string; stop: number; reading: Promise<ReadOutcome>; ended?: ReadOutcome };
+type Running = { childId: string; stop: number; leafId: string; reading: Promise<ReadOutcome>; ended?: ReadOutcome };
 
 async function outcomeOf(read: Promise<ChildReading>): Promise<ReadOutcome> {
 	try {
@@ -40,8 +40,9 @@ async function outcomeOf(read: Promise<ChildReading>): Promise<ReadOutcome> {
 }
 
 /** Keep how the reading ended. The reading of an older stop of the lead does not replace the newest one. */
-async function keep(d: StopDeliveryDeps, { childId, stop }: Running, outcome: ReadOutcome): Promise<void> {
-	const state = await d.waiting.settle(childId, stop, outcome);
+async function keep(d: StopDeliveryDeps, stop: Running, outcome: ReadOutcome): Promise<void> {
+	const { childId } = stop;
+	const state = await d.waiting.settle(stop, outcome);
 	if (state !== undefined) {
 		d.memory.reading.set(childId, state);
 		if ("child" in outcome) d.memory.newest.set(childId, outcome.child);
@@ -63,7 +64,8 @@ const stopRequestId = (facts: StopFacts) => `stop:${facts.sessionId}:${facts.lea
  * this stop comes below it.
  */
 function postStop(d: StopDeliveryDeps, facts: StopFacts, admitted: Promise<unknown>): void {
-	d.post(facts.childId, facts.lastResponse || "(The stop has no response.)", stopRequestId(facts), admitted).catch((error: unknown) =>
+	const stop = { text: facts.lastResponse || "(The stop has no response.)", key: stopRequestId(facts), leafId: facts.leafId };
+	d.post(facts.childId, stop, admitted).catch((error: unknown) =>
 		console.error(`The stop of team lead ${facts.childId} is not in its lead thread: ${d.redact(String(error))}`),
 	);
 }
@@ -131,11 +133,11 @@ export function deliverStops(d: StopDeliveryDeps): (stop: { childId: string; lea
 	return async ({ childId, leafId }) => {
 		const ref = d.memory.refs.get(childId);
 		if (ref?.sessionFile === undefined) throw new Error(`No transcript ref for team lead ${childId}`);
-		const stop = await d.waiting.begin(childId);
+		const stop = await d.waiting.begin(childId, leafId);
 		// The reading of an earlier stop decides no later steer.
 		d.memory.newest.delete(childId);
 		const file = sessionText(d.ports, ref.sessionFile);
-		const running: Running = { childId, stop, reading: outcomeOf(readStop(d.ports, ref, childId, d.session, file)) };
+		const running: Running = { childId, stop, leafId, reading: outcomeOf(readStop(d.ports, ref, childId, d.session, file)) };
 		void running.reading.then((outcome) => (running.ended = outcome));
 		let facts: StopFacts;
 		try {
