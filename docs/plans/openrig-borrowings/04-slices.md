@@ -33,6 +33,7 @@ A slice needs the slices above it in its own epic. It also needs these:
 - Slice 34 needs 6, and slice 7 needs 34. Slice 17 extends the config reader of
   slice 34. The engineer asked for slice 34 on 2026-12-29, so its number is out
   of order.
+- Slice 35 needs 8 and 15. The live run of slice 8 on 2026-12-29 showed the fault.
 - Slice 12 needs 8. Slice 13 needs 11. Slice 14 needs 10. Slice 15 needs 9.
 - Slice 16 needs 14 and 15. Slice 17 needs 12. Slice 18 needs 7.
 - Slice 20 needs 7. Slice 22 needs 13. Slice 23 needs 14 and 21.
@@ -67,6 +68,7 @@ are 1 to 5, and old slices 1 to 26 are 6 to 31.
 | 9 | `openrig-borrowings/E2` | **The inspector reads only the job folder** | A team lead that rewrites its session header changes nothing that the inspector reads. With team leads over ssh, the host refuses to start with no sandbox. | — | pending |
 | 10 | `openrig-borrowings/E2` | **A session file that is a link reads nothing** | A team lead that replaces its session file with a link gets an error. No text of the target reaches a model, the store, or the page. With `--team-leads local`, this keeps the files of the host out. | — | pending |
 | 11 | `openrig-borrowings/E2` | **An old record starts with no secret** | A team lead saved before the grant rule starts with no secret and no token, also after a press. The page names what was dropped. An old repo job does not start, and the reply says why. | — | pending |
+| 35 | `openrig-borrowings/E2` | **A restarted team lead cannot read the model keys** | A file that a team lead leaves in its agent folder or its session folder never runs at its next start. The team lead still works after a restart, with its packages, its role, and its board. | — | pending |
 | | **`openrig-borrowings/E3` - Team lead state.** Team leads come through a restart. | | | | |
 | 12 | `openrig-borrowings/E3` | **A restarted team lead keeps its model** | After a host restart or a studio stop, a team lead starts on the model that it started with. A model that the list no longer holds starts nothing and says why. | — | pending |
 | 13 | `openrig-borrowings/E3` | **A steer wakes a stopped team lead** | A steer of the orchestrator starts a stopped team lead on its session, then arrives once. A press and a steer use one restart. A dropped Board steer, also a blocker wake, gives the orchestrator one message that names the team lead. No process of the old run survives. A host stop ends each process cleanly. | — | pending |
