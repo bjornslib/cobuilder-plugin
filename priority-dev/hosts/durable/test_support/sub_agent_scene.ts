@@ -31,7 +31,16 @@ export type ToolOutcome = { tool: string; isError: boolean; text: string };
 /** What pi-subagents puts in the process for another extension to start a sub agent with. */
 export type SubAgentRegistry = { spawn(pi: unknown, ctx: unknown, type: string, prompt: string, options: Record<string, unknown>): string };
 
+type SystemMessage = { role: string; sections?: Record<string, string>; toolsAdded?: { name: string }[] };
+
+/** One request of a session: the model that it ran on, its system prompt without the section that names the model, and the names of its tools. */
+export type SeenRequest = { model: string; system: string; tools: string[] };
+
 export type SubAgentScene = {
+	/** The requests of the session of this task, in order. */
+	seen(marker: string): SeenRequest[];
+	/** The agent folder and the work folder of the lead. */
+	folders: { agentDir: string; cwd: string };
 	errors: string[];
 	eventBus: EventBus;
 	other: { pi?: ExtensionAPI; ctx?: ExtensionContext };
@@ -50,9 +59,13 @@ export type SubAgentScene = {
 	close(): Promise<void>;
 };
 
-export async function openSubAgentScene(): Promise<SubAgentScene> {
+/** The models of the scene: the lead runs on `scripted`. */
+const MODELS = [{ id: "scripted" }, { id: "sub" }, { id: "other" }];
+
+/** `agentDir`: an agent folder that a launch wrote for the lead. The caller removes it. Omitted: the scene writes and removes its own. */
+export async function openSubAgentScene(o: { agentDir?: string } = {}): Promise<SubAgentScene> {
 	if (!existsSync(PI_SUBAGENTS)) throw new Error(`these tests need pi-subagents 0.27.0: ${PI_SUBAGENTS} does not exist (set PI_SUBAGENTS_DIR)`);
-	const folder = await writtenLeadFolder("You are a team lead.");
+	const folder = o.agentDir === undefined ? await writtenLeadFolder("You are a team lead.") : { agentDir: o.agentDir, remove: async () => {} };
 	const { agentDir } = folder;
 	const cwd = await mkdtemp(join(tmpdir(), "lead-sub-"));
 	await writeFile(join(agentDir, "settings.json"), JSON.stringify({ packages: [PI_SUBAGENTS] }));
@@ -60,11 +73,17 @@ export async function openSubAgentScene(): Promise<SubAgentScene> {
 
 	const scripts = new Map<string, Call[]>();
 	const requests = new Map<string, number>();
-	const faux = fauxProvider({ provider: "faux", models: [{ id: "scripted" }] });
-	const router: FauxResponseFactory = async (context) => {
+	const seen = new Map<string, SeenRequest[]>();
+	const faux = fauxProvider({ provider: "faux", models: MODELS });
+	const router: FauxResponseFactory = async (context, _options, _state, model) => {
 		const task = messageText(context.messages.find((message) => message.role === "user") as never);
 		const marker = [LEAD, SUB, NESTED].find((each) => task.includes(each)) ?? task;
 		requests.set(marker, (requests.get(marker) ?? 0) + 1);
+		// Pi hands the prompt as sections and the tools as `toolsAdded` of the system messages.
+		const prompt = (context.messages as unknown as SystemMessage[]).filter((message) => message.role === "system");
+		const system = prompt.flatMap((message) => Object.entries(message.sections ?? {}).filter(([name]) => name !== "model").map(([name, text]) => `${name}: ${text}`)).join("\n\n");
+		const tools = prompt.flatMap((message) => (message.toolsAdded ?? []).map((tool) => tool.name)).toSorted();
+		seen.set(marker, [...(seen.get(marker) ?? []), { model: model.id, system, tools }]);
 		const next = scripts.get(marker)?.shift();
 		if (next === undefined) return fauxAssistantMessage(fauxText("Done"));
 		return fauxAssistantMessage([fauxToolCall(next.name, next.args)], { stopReason: "toolUse" });
@@ -96,6 +115,8 @@ export async function openSubAgentScene(): Promise<SubAgentScene> {
 	await resourceLoader.reload();
 	const modelRuntime = await ModelRuntime.create({ authPath: join(cwd, "auth.json"), modelsPath: null });
 	modelRuntime.registerNativeProvider(faux.provider as never);
+	// The runtime marks the models of a new provider available in the background. A sub agent type that names one before that runs on the model of the lead.
+	await modelRuntime.refresh({ allowNetwork: false });
 	const { session, extensionsResult } = await createAgentSession({
 		cwd,
 		agentDir,
@@ -109,6 +130,8 @@ export async function openSubAgentScene(): Promise<SubAgentScene> {
 	await session.bindExtensions({ mode: "rpc", onError: (error) => errors.push(error.error) });
 
 	return {
+		seen: (marker) => seen.get(marker) ?? [],
+		folders: { agentDir, cwd },
 		errors,
 		eventBus,
 		other,
