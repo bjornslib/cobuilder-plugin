@@ -134,7 +134,8 @@ function launchNames(at: number): string[] {
 /** The text of each prompt line that the host wrote to the stdin of one team lead. */
 const written = (at: number): string => (opened.calls[at]?.process.written ?? []).join("").split("\n").filter(Boolean).map((line) => (JSON.parse(line) as { message: string }).message).join("\n");
 
-const cloned = () => git.filter((argv) => argv.includes("clone")).map((argv) => argv.at(-2)!.toLowerCase());
+/** The GitHub address of each mirror clone. A job clones its mirror after that, and that clone is not counted. */
+const cloned = () => git.filter((argv) => argv.includes("clone")).map((argv) => argv.at(-2)!.toLowerCase()).filter((source) => source.startsWith("https://"));
 const accessLines = (result: string) => result.split("\n").filter((line) => line.startsWith("access:"));
 const failureOf = (result: string) => result.split("\n").find((line) => line.startsWith("failure: ")) ?? "";
 const linesNaming = (text: string, name: string) => text.split("\n").filter((line) => line.includes(name));
