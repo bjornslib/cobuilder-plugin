@@ -126,7 +126,10 @@ does a stop.
 
 **Joined messages.** The outbox keeps each entry until the receiver is idle. Then one
 input holds every waiting post, in order, and names each thread. A lead gets one
-line that names each thread with news. Nothing is dropped. The time of a board call
+line that names each thread with news. Nothing is dropped. One
+input to the orchestrator holds at most 200,000 characters of posts, because a longer one
+passes the context of a model. The other posts go in the next input, in order. One post
+is never split. The time of a board call
 starts when the call starts to run, not when it joins the queue.
 
 **Rolling digest.** The host starts `advance` when the session file of a lead has at
