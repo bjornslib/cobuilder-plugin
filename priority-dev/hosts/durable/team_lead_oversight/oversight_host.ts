@@ -186,7 +186,9 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		},
 	};
 	const ask = (decision: GateDecision, steer: BoardSteer) => askEngineer({ harness: currentHarness(), state: memory.state, notifier, now }, decision, steer);
-	const wake = boardWake({ ...options.wake, now, redact, route: { steer: waiting.steer, turnRunning: (childId) => route.turnRunning?.(childId) === true }, ask, state: memory.state, policy: () => options.policy?.current() });
+	const running = (childId: string) => route.running?.(childId) !== false;
+	const leadName = (childId: string) => memory.names.get(childId);
+	const wake = boardWake({ ...options.wake, now, redact, route: { steer: waiting.steer, turnRunning: (childId) => route.turnRunning?.(childId) === true }, running, leadName, ask, state: memory.state, policy: () => options.policy?.current() });
 	// Each post goes through this one `board` tool, so no post misses the outbox.
 	const board = { ...plainBoard, tool: wake.tool(plainBoard.tool) };
 	const threads = leadThreads({ board: plainBoard, name: (childId) => memory.names.get(childId), redact });

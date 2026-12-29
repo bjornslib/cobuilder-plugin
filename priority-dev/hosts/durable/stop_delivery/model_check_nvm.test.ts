@@ -87,7 +87,8 @@ async function restart(sandbox: LaunchOptions["sandbox"]) {
 	const lists: { argv: string[]; exitCode: number; stderr: string }[] = [];
 	const run: typeof real.ports.run = async (argv, options) => {
 		const result = await real.ports.run(argv, options);
-		lists.push({ argv: [...argv], exitCode: result.exitCode, stderr: result.stderr });
+		// The restart also looks for processes of the old run, and that command is not a list.
+		if (!argv.includes("kill-marked")) lists.push({ argv: [...argv], exitCode: result.exitCode, stderr: result.stderr });
 		return result;
 	};
 	const jobsRoot = dirname(dirname(fixture.workDir));

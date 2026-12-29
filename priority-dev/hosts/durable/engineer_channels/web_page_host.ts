@@ -246,6 +246,7 @@ async function main(): Promise<void> {
 		host.stopDigests();
 		await gateway.close();
 		await telegram?.close();
+		await route.close?.();
 		await host.harness.close(BACKGROUND_CONTEXT);
 		process.exit(0);
 	};

@@ -12,6 +12,7 @@ import type { TeamLeadBoard } from "../team_lead_board/team_lead_board_contract.
 import type { LeadProcess, TeamLeadMachine } from "../team_lead_machine/team_lead_machine.ts";
 import { answerBoardCall } from "./board_dialog.ts";
 import { newestLeafId } from "./child_reading.ts";
+import { endProcesses, killMarked } from "./lead_processes.ts";
 import { checkModel } from "./model_check.ts";
 import { queueStop, type StopHandlers } from "./stop_queue.ts";
 import { NoRestartError, type TeamLeadRecord, type TeamLeadRoute } from "./team_lead_route.ts";
@@ -43,8 +44,8 @@ export type RouteOptions = {
 /** One team lead. `token` names its live process, so that a replaced process can no longer speak for it. A lead with `noRestart` never starts again. `model` is the one chosen at its start. */
 type Lead = { sessionFile: string; workDir: string; secrets: string[]; noRestart?: string; model: string | undefined; process: LeadProcess | undefined; token: object; turnRunning: boolean; steers: ((answer: SteerAnswer) => void)[]; stops: Promise<void> };
 
-/** The state of one route: its options, its team leads, the stop handlers, and the board. */
-type Hub = { options: RouteOptions; leads: Map<string, Lead>; handlers: StopHandlers; board: TeamLeadBoard | undefined };
+/** The state of one route: its options, its team leads, the stop handlers, and the board. A `closing` route starts no process and writes to none. */
+type Hub = { options: RouteOptions; leads: Map<string, Lead>; handlers: StopHandlers; board: TeamLeadBoard | undefined; closing: boolean };
 
 /** Where the team leads of a route with no jobs folder keep their session files, on their machine. */
 export const DEFAULT_SESSION_DIR = "/tmp/priority-dev-route-choice";
@@ -95,7 +96,7 @@ async function launch(hub: Hub, childId: string, lead: Lead): Promise<LeadProces
 	let exited = false;
 	const write = async (line: string) => {
 		const process = await running.promise;
-		if (exited || lead.token !== token) return false;
+		if (exited || hub.closing || lead.token !== token) return false;
 		process.write(line);
 		return true;
 	};
@@ -119,6 +120,10 @@ async function launch(hub: Hub, childId: string, lead: Lead): Promise<LeadProces
 		argv: leadArgv(options, lead),
 		onStdout,
 	});
+	if (hub.closing) {
+		process.close();
+		throw new Error(`The host stops, so team lead ${childId} did not start`);
+	}
 	running.resolve(process);
 	const ended = () => {
 		exited = true;
@@ -171,6 +176,15 @@ async function restartModel(options: RouteOptions, childId: string, lead: Lead):
 	return model;
 }
 
+/** End each process cleanly, then kill what a team lead left. Only a launched team lead has the mark. */
+async function closeRoute(hub: Hub): Promise<void> {
+	hub.closing = true;
+	await endProcesses([...hub.leads.values()].flatMap((lead) => lead.process ?? []));
+	if (hub.options.launch === undefined || hub.leads.size === 0) return;
+	const childIds = [...hub.leads.keys()];
+	await killMarked(hub.options.machine.ports, childIds).catch((error: unknown) => report(hub, error, childIds.join(", ")));
+}
+
 function newLead(o: Pick<Lead, "sessionFile" | "workDir" | "secrets" | "noRestart" | "model">): Lead {
 	return { ...o, process: undefined, token: {}, turnRunning: false, steers: [], stops: Promise.resolve() };
 }
@@ -203,6 +217,7 @@ async function startLead(hub: Hub, task: string, startOptions: StartOptions): Re
  * Route R2a. Each team lead is one process of the coding harness on the second machine, started through `machine.open`.
  * A stop is the `stopped` signal on stdout. A steer is one steer line on stdin, and the steer is answered when the harness answers with a `steer_answered` signal.
  * A restart starts a new process on the same session file, on the model of the start, and sends no task. It starts nothing when no model list holds that model. `adopt` takes the stored record of a lead of an earlier host run, with no process.
+ * A restart of a launched lead first kills each process that holds its mark, and starts nothing when that search fails. `close` ends each input, kills after 10 seconds, and then kills what is left.
  * With `launch`, each team lead starts through `teamLeadArgv`, with the secrets that `start` names, or else those that its task names as `secret:NAME`, and keeps them at a restart.
  * A board call of a team lead is answered on the pipe that asked, and only while that process lives.
  * With `repos`, a task that names `repo:owner/name` gets its own clone of that repo on `pl/<childId>`, before its process starts. Git and the mirror checks run on the team lead machine.
@@ -210,7 +225,7 @@ async function startLead(hub: Hub, task: string, startOptions: StartOptions): Re
 export function createRpcTeamLeadRoute(options: RouteOptions): TeamLeadRoute {
 	if (options.launch?.sandbox !== undefined && options.jobsRoot === undefined) throw new Error("A sandbox needs jobsRoot so each team lead has its own folders");
 	if (options.repos !== undefined && options.launch?.sandbox === undefined) throw new Error("A repos setting needs a sandboxed launch: git runs only inside a sandbox");
-	const hub: Hub = { options, leads: new Map(), handlers: {}, board: undefined };
+	const hub: Hub = { options, leads: new Map(), handlers: {}, board: undefined, closing: false };
 	return {
 		start: (task, startOptions) => startLead(hub, task, startOptions),
 		onStop(next) {
@@ -235,6 +250,7 @@ export function createRpcTeamLeadRoute(options: RouteOptions): TeamLeadRoute {
 			if (lead.noRestart !== undefined) throw new NoRestartError(lead.noRestart);
 			// Before the old process ends, so that a refused model changes nothing.
 			const model = await restartModel(hub.options, childId, lead);
+			if (hub.options.launch !== undefined) await killMarked(hub.options.machine.ports, [childId]);
 			lead.model = model;
 			lead.token = {};
 			refuseSteers(lead);
@@ -246,6 +262,7 @@ export function createRpcTeamLeadRoute(options: RouteOptions): TeamLeadRoute {
 		async adopt({ childId, sessionFile, secrets, noRestart, model }) {
 			if (!hub.leads.has(childId)) hub.leads.set(childId, newLead({ sessionFile, workDir: jobFolders(options, childId).workDir, secrets: [...secrets], noRestart, model }));
 		},
+		close: () => closeRoute(hub),
 		running: (childId) => hub.leads.get(childId)?.process !== undefined,
 		turnRunning: (childId) => hub.leads.get(childId)?.turnRunning === true,
 		workFolder: (childId) => hub.leads.get(childId)?.workDir,
