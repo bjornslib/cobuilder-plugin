@@ -105,7 +105,9 @@ async function admitPress(req: IncomingMessage, res: ServerResponse, o: PageOpti
 	}
 	const { actionHash, decision } = (typeof body === "object" && body !== null ? body : {}) as Record<string, unknown>;
 	if (typeof actionHash !== "string" || actionHash === "" || (decision !== "allow" && decision !== "deny")) return sendJson(res, 400, { error: "The press needs an action hash and allow or deny." });
-	sendJson(res, 200, { outcome: await pressItem(o.host, actionHash, decision) });
+	let reason: string | undefined;
+	const outcome = await pressItem(o.host, actionHash, decision, (why) => (reason = why));
+	sendJson(res, 200, { outcome, ...(reason === undefined ? {} : { reason }) });
 }
 
 /** `POST /api/policy`: the answer switch of the page, with the JSON body `{ answers: boolean }`. 409 when the policy file is custom or does not load. */
