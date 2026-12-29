@@ -160,7 +160,8 @@ change to those files.
 }
 ```
 
-The loader refuses an unknown field. It refuses a `secret:` or `repo:` word
+The file is JSON, as here, or YAML. One YAML parser reads both. The loader refuses
+an unknown field. It refuses a `secret:` or `repo:` word
 anywhere in `goal`, and a goal line that starts with `Check:`, because the host
 acts on them. The host adds the `repo:` line from
 the card to the task, because the route reads the repo from the task. The host reads `Check:` only from a

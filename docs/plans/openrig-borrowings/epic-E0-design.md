@@ -142,7 +142,9 @@ length of the session file of each working lead once a minute, through the port 
 the team lead machine, and calls the runner. The log folder is
 `<jobsRoot>/.host/digests/<childId>`. A lead with no job folder gets none. The stop
 read gets the same folder with `--log-dir`, so it sees the digest. The stop reader
-wrap keeps `advance` as `advance`, with no `--program`.
+wrap keeps `advance` as `advance`, with no `--program`. At a stop, the read starts
+after the digest run of that lead ends, also when that run fails. So no record is
+folded twice. The stop itself waits for neither.
 
 **Assessment.** A run that fits keeps the full brief, as today. A longer run gets the
 request, the digest, the last three tool exchanges, and the final reply. A request
