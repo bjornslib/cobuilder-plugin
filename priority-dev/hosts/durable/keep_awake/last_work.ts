@@ -1,7 +1,7 @@
 // The time of the last work, kept in the store, so that a host restart neither loses it nor counts as work.
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { type ConversationId, type Cursor, defineDoc, type EntryId, type Storage } from "@earendil-works/pi-durable";
-import { isEngineerEntry } from "../engineer_channels/engineer_input.ts";
+import { isSentByEngineer } from "../engineer_channels/engineer_input.ts";
 import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
 
 const PAGE = 100;
@@ -31,7 +31,7 @@ async function engineerMessagesAfter(storage: Storage, conversationId: Conversat
 		// Newest first, so the first entry of the first page is the next mark.
 		const page = await storage.scanEntries(query, PAGE, cursor, BACKGROUND_CONTEXT);
 		if (cursor === undefined) newest = page.items[0]?.id ?? mark;
-		found = page.items.some((entry) => entry.id !== mark && isEngineerEntry(entry));
+		found = page.items.some((entry) => entry.id !== mark && isSentByEngineer(entry));
 		cursor = page.next;
 	} while (!found && cursor !== undefined);
 	return { found, mark: newest };
