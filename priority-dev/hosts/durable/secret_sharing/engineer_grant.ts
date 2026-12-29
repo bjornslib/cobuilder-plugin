@@ -1,17 +1,18 @@
 import type { Context } from "@earendil-works/chord/context";
 import { type ConversationId, type EntryRecord, type Harness, LiveDoc } from "@earendil-works/pi-durable";
 import { ENGINEER_INPUT, isEngineerEntry } from "../engineer_channels/engineer_input.ts";
-import { type RepoRef, repoOf } from "../repo_workspace/repo_goal.ts";
+import { type RepoRef, repoKey, repoOf, reposNamed } from "../repo_workspace/repo_goal.ts";
 import { readEntries } from "../telegram_delivery/engineer_message.ts";
 import { secretNames } from "./secret_vault.ts";
 
 /**
- * What the engineer gave. `typed` says that he started the running turn, and `turn` holds the secret names of that input. `secrets` and `repos` hold
- * each name and repo of every input that he typed. No other input adds to them.
+ * What the engineer gave. `typed` says that he started the running turn. `secrets` and `repos` hold the names of the inputs that started it, and
+ * nothing when he did not. `named` holds each secret name and `owner/name` repo of every input that he typed, and grants nothing.
  */
-export type EngineerGrant = { typed: boolean; turn: string[]; secrets: Set<string>; repos: Set<string> };
+export type EngineerGrant = { typed: boolean; secrets: string[]; repos: Set<string>; named: Set<string> };
 
-const repoKey = ({ owner, name }: RepoRef) => `${owner}/${name}`.toLowerCase();
+/** What a task asks for and the grant does not hold. */
+export type Missing = { secrets: string[]; repo: RepoRef | null };
 
 const REPO_WORD = /(?<![A-Za-z0-9])(_?)repo:([A-Za-z0-9][A-Za-z0-9_.-]*\/[A-Za-z0-9][A-Za-z0-9_.-]*)/g;
 
@@ -35,32 +36,41 @@ async function typedTurn(harness: Harness, conversationId: ConversationId, entri
 	return turn.every((entry) => entry !== undefined && isEngineerEntry(entry)) ? (turn as EntryRecord[]) : [];
 }
 
-/** Read what the engineer gave. It reads the committed history, so a compaction of the context drops no name. */
-export async function engineerGrant(harness: Harness, conversationId: ConversationId, context: Context): Promise<EngineerGrant> {
+/** The keys of the repos that texts of the engineer give: each `repo:` word, and each repo of the map that they name. */
+const repoKeys = (texts: string[], mapped: ReadonlyMap<string, unknown>) => [
+	...texts.flatMap(reposIn).map(repoKey),
+	...texts.flatMap(reposNamed).map(repoKey).filter((key) => mapped.has(key)),
+];
+
+/** Read what the engineer gave. It reads the committed history, so a compaction of the context drops no name. `mapped`: the keys of `repo_access`. */
+export async function engineerGrant(harness: Harness, conversationId: ConversationId, context: Context, mapped: ReadonlyMap<string, unknown>): Promise<EngineerGrant> {
 	const entries = await readEntries(harness, String(conversationId), 0);
 	const turn = await typedTurn(harness, conversationId, entries, context);
-	const typed = entries.map(typedText);
+	const starting = turn.map(typedText);
+	const all = entries.map(typedText);
 	return {
 		typed: turn.length > 0,
-		turn: [...new Set(turn.map(typedText).flatMap(secretNames))],
-		secrets: new Set(typed.flatMap(secretNames)),
-		repos: new Set(typed.flatMap(reposIn).map(repoKey)),
+		secrets: [...new Set(starting.flatMap(secretNames))],
+		repos: new Set(repoKeys(starting, mapped)),
+		named: new Set([...all.flatMap(secretNames), ...repoKeys(all, mapped)]),
 	};
 }
 
 /**
- * The orchestrator model writes the task. A new team lead gets a secret or a repo only in a turn that the engineer started, and only one that he gave.
- * So a board post or a stop cannot put a name that he gave earlier to a new use.
+ * The orchestrator model writes the task. A new team lead gets a secret or a repo only when the message that started the turn names it.
+ * So a board post, a stop, or a tool result cannot put a name that the engineer gave earlier to a new use.
  */
-export function checkTaskGrant(task: string, grant: EngineerGrant): void {
-	const repo = repoOf(task);
-	const names = secretNames(task);
-	const asked = [...names.map((name) => `secret:${name}`), ...(repo === undefined ? [] : [`repo:${repo.owner}/${repo.name}`])];
-	if (asked.length === 0) return;
-	if (!grant.typed) throw new Error(`The engineer did not start this turn, so a new team lead gets no ${asked.join(" and no ")}. Ask the engineer, or leave it out of the task.`);
-	const missing = [
-		...names.filter((name) => !grant.secrets.has(name)).map((name) => `secret:${name}`),
-		...(repo === undefined || grant.repos.has(repoKey(repo)) ? [] : [`repo:${repo.owner}/${repo.name}`]),
-	];
-	if (missing.length > 0) throw new Error(`The engineer did not give ${missing.join(" and ")}. Ask the engineer for it, or leave it out of the task.`);
+export function missingGrant(task: string, grant: EngineerGrant): Missing | null {
+	const asked = repoOf(task);
+	const secrets = secretNames(task).filter((name) => !grant.secrets.includes(name));
+	const repo = asked === undefined || grant.repos.has(repoKey(asked)) ? null : asked;
+	return secrets.length === 0 && repo === null ? null : { secrets, repo };
+}
+
+/** Why a start with a missing grant is refused. */
+export function refusalOf({ secrets, repo }: Missing, { typed }: EngineerGrant): string {
+	const names = [...secrets.map((name) => `secret:${name}`), ...(repo === null ? [] : [`repo:${repo.owner}/${repo.name}`])];
+	const ways = repo === null ? "" : ` For the repo ${repo.owner}/${repo.name}, the engineer names repo:${repo.owner}/${repo.name} in his message, or adds it to repo_access of the config file and names it in his message.`;
+	if (!typed) return `The engineer did not start this turn, so a new team lead gets no ${names.join(" and no ")}. Ask the engineer, or leave it out of the task.${ways}`;
+	return `The engineer did not give ${names.join(" and ")} in the message that started this turn. Ask the engineer for it, or leave it out of the task.${ways}`;
 }

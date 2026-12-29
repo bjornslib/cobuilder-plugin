@@ -10,12 +10,14 @@ slices:
   - {id: 3, name: "E0 You read the whole exchange in one thread", weight: 0.15}
   - {id: 4, name: "E0 Ten thousand messages an hour all arrive", weight: 0.15}
   - {id: 5, name: "E0 A digest runs with the lead, at any length", weight: 0.2, test_command: "cd priority-dev && npm test --workspace=priority-dev-durable-host && uv run pytest tests -q"}
-  - {id: 6, name: "E1 Only your starting message gives a name", weight: 0.5}
-  - {id: 7, name: "E1 A press gives what your message did not name", weight: 0.5}
-  - {id: 8, name: "E2 Each repo job has its own clone", weight: 0.3}
-  - {id: 9, name: "E2 The inspector reads only the job folder", weight: 0.2}
-  - {id: 10, name: "E2 A session file that is a link reads nothing", weight: 0.3}
-  - {id: 11, name: "E2 An old record starts with no secret", weight: 0.2}
+  - {id: 6, name: "E1 Only your starting message gives a name", weight: 0.4}
+  - {id: 34, name: "E1 A GitHub link of a mapped repo is enough", weight: 0.2}
+  - {id: 7, name: "E1 A press gives what your message did not name", weight: 0.4}
+  - {id: 8, name: "E2 Each repo job has its own clone", weight: 0.25}
+  - {id: 9, name: "E2 The inspector reads only the job folder", weight: 0.15}
+  - {id: 10, name: "E2 A session file that is a link reads nothing", weight: 0.25}
+  - {id: 11, name: "E2 An old record starts with no secret", weight: 0.15}
+  - {id: 35, name: "E2 A restarted team lead cannot read the model keys", weight: 0.2}
   - {id: 12, name: "E3 A restarted team lead keeps its model", weight: 0.2}
   - {id: 13, name: "E3 A steer wakes a stopped team lead", weight: 0.3}
   - {id: 14, name: "E3 After a restart, missed work and lost steers are found", weight: 0.25}

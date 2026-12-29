@@ -53,13 +53,4 @@ export const piSession: SessionReader = {
 	holdsSteer(text, mark) {
 		return entriesOf(text).some((entry) => entry.type === "message" && entry.message?.role === "user" && messageText(entry.message.content).includes(mark));
 	},
-	workFolder(header) {
-		try {
-			const value: unknown = JSON.parse(header.split("\n")[0] ?? "");
-			const cwd = typeof value === "object" && value !== null && "cwd" in value ? value.cwd : undefined;
-			return typeof cwd === "string" && cwd !== "" ? cwd : undefined;
-		} catch {
-			return undefined;
-		}
-	},
 };

@@ -5,16 +5,18 @@ import { gitArgv, type LaunchOptions } from "../secret_sharing/team_lead_launch.
 export const TOKEN_NAME = "GITHUB_PERSONAL_ACCESS_TOKEN";
 
 /**
- * The argv of one git command of the host, run inside a bubblewrap sandbox. The sandbox binds the owner folder of `mirror` read-write, and
- * the job's work folder (`<jobDir>/work`, where `<jobDir>` holds the session file). It gives no other folder of the host, and no session folder.
- * The token is the only secret of the environment, and git reads it through its credential helper. Throws without a sandbox setting, or when
- * `mirror` does not sit in `reposRoot/<owner>/<name>.git`.
+ * The argv of one git command of the host, run inside a bubblewrap sandbox. The job's work folder (`<jobDir>/work`, where `<jobDir>` holds the
+ * session file) is bound read-write. No session folder and no other folder of the host is bound, apart from the mirror:
+ * - `mirror` use: the owner folder of `mirror` is read-write, and the token is the one secret, which git reads through its credential helper.
+ * - `job` use: `mirror` is read-only, and no secret is named.
+ * Throws without a sandbox setting, or when `mirror` does not sit in `reposRoot/.host/<owner>/<name>.git`.
  */
-export function repoGitArgv(o: { launch: LaunchOptions; sessionFile: string; reposRoot: string; mirror: string; args: string[] }): string[] {
+export function repoGitArgv(o: { launch: LaunchOptions; sessionFile: string; reposRoot: string; mirror: string; args: string[]; use: "mirror" | "job" }): string[] {
 	if (o.launch.sandbox === undefined) throw new Error("git runs only inside a sandbox: the launch needs a sandbox setting");
-	const root = posix.normalize(o.reposRoot).replace(/\/$/, "");
+	const hostRoot = posix.join(o.reposRoot, ".host");
 	const owner = posix.dirname(o.mirror);
-	if (posix.dirname(owner) !== root) throw new Error(`The mirror ${o.mirror} is not in the repos root ${o.reposRoot}`);
+	if (posix.dirname(owner) !== hostRoot) throw new Error(`The mirror ${o.mirror} is not in ${hostRoot}`);
 	const workDir = posix.join(posix.dirname(posix.dirname(o.sessionFile)), "work");
-	return gitArgv({ vaultDir: o.launch.vaultDir, names: [TOKEN_NAME], writable: [owner], workDir, args: o.args });
+	const access = o.use === "mirror" ? { names: [TOKEN_NAME], readOnly: [], writable: [owner] } : { names: [], readOnly: [o.mirror], writable: [] };
+	return gitArgv({ vaultDir: o.launch.vaultDir, ...access, workDir, args: o.args });
 }

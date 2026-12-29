@@ -44,6 +44,7 @@ related_decisions:
   - {type: is-related-to, target: ADR-0057}
   - {type: is-related-to, target: ADR-0058}
   - {type: is-related-to, target: ADR-0060}
+  - {type: is-related-to, target: ADR-0066}
 related_concerns: []
 history:
   - { state: tentative, date: 2026-12-24, note: "Drafted by an agent in design mode. The engineer asked for independent work and did not take part in an interview or a challenge. Nothing here is decided." }
@@ -57,6 +58,7 @@ history:
   - { state: approved, date: 2026-12-27, note: "The engineer answered D2 to D6 and asked to complete the design and to write the handover. An agent read this as approval of both designs. The build gates stay pending." }
   - { state: approved, date: 2026-12-27, note: "An agent made the wake rule and the team file goal rule exact, and limited the done check to repo jobs. The engineer has not read these edits." }
   - { state: approved, date: 2026-12-29, note: "The engineer approved the whole openrig-borrowings program. Its epics and slices got new numbers in build order. The notes above use the old ones, and 04-slices.md holds the map." }
+  - { state: approved, date: 2026-12-29, note: "ADR-0066 widens the grant rule: a mapped repo that the starting message names by link or owner and name is given." }
 maps_to:
   context: cobuilder-priority
   modules: [priority-dev/hosts/durable/goal_delivery, priority-dev/hosts/durable/team_lead_oversight, priority-dev/hosts/durable/conversation_view, priority-dev/hosts/durable/attention_notification, priority-dev/hosts/durable/engineer_channels, priority-dev/hosts/durable/secret_sharing, priority-dev/hosts/durable/stop_delivery, priority-dev/hosts/durable/day_report, priority-dev/hosts/durable/done_check, priority-dev/hosts/durable/team_file, priority-dev/hosts/durable/host_config]

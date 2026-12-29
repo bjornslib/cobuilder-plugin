@@ -12,3 +12,9 @@ export const ENGINEER_INPUT = new RegExp(`^(?:${WEB_ANSWER_INTRO}|${TELEGRAM_INT
 export const ENGINEER_ENTRY = { kind: "priority.engineer_input" };
 
 export const isEngineerEntry = (entry: EntryRecord): boolean => entry.kind === ENGINEER_ENTRY.kind;
+
+/** The entry of a forwarded or bot message that he sent on. His activity and the turn it opens count, and it grants nothing. */
+export const FORWARDED_ENTRY = { kind: "priority.forwarded_input" };
+
+/** An entry of a message that the engineer sent, typed or not. */
+export const isSentByEngineer = (entry: EntryRecord): boolean => isEngineerEntry(entry) || entry.kind === FORWARDED_ENTRY.kind;

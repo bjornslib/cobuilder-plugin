@@ -4737,6 +4737,11 @@
         "state": "approved",
         "date": "2026-12-29",
         "note": "The engineer approved the whole openrig-borrowings program. Its epics and slices got new numbers in build order. The notes above use the old ones, and 04-slices.md holds the map."
+      },
+      {
+        "state": "approved",
+        "date": "2026-12-29",
+        "note": "ADR-0066 widens the grant rule: a mapped repo that the starting message names by link or owner and name is given."
       }
     ],
     "related": [
@@ -4786,7 +4791,7 @@
         "operator"
       ]
     },
-    "body": "# ADR-0060: one config file for every host\n\n## Context\n\nThe web host resolves the orchestrator model and the team lead model from a flag,\na variable, the `.env` file, or a default. A sub agent uses the model of its parent\nunless an agent file names one. No setting lists repos. A goal names a repo as\n`repo:owner/name`. Each host, such as the studio, sets these values alone. On\n2026-12-27 the engineer asked for a config file that every host can share.\n\n## Decision\n\nThe host reads one YAML file. `--config <file>` names it, and the default is\n`priority.yaml` in the folder of the store.\n\n```yaml\nversion: 1\nrepos:\n  - <owner>/<name>\nmodels:\n  orchestrator: <provider>/<model>\n  team_lead: <provider>/<model>\n  sub_agent: <provider>/<model>\nlimits:\n  max_orchestrators: <number>\n```\n\nEach part but `version` is optional. The schema is closed, and an unknown field\nrefuses the file and names it. The program `chief-orchestrator` adds `limits`\n(ADR-0061). The file holds no secret, no secret name, no path, and no machine\nname. So one copy works on each host.\n\nA value in the file wins over a flag or a variable. A value that the file does not\nset falls back to the order of today. To let one environment differ, leave the\nvalue out.\n\nThe repo list limits which repos a task may name, when the list is not empty. A\nmessage of the engineer still names the repo. A listed repo never grants.\n\nThe Settings tab reads and writes the file, and shows where each value comes from.\nIt keeps the comments of the file. It refuses a save over a file that changed\nsince it read it. At save, the host checks each model name against a model list.\nEach save adds one line to a change log beside the store.\n\nTo share the file, the engineer copies it, or keeps it in a git repository and\npoints `--config` at the checkout. The host refuses a path inside the jobs folder\nor the repos folder, so no team lead can write it. The deploy script never\nreplaces the file of a host unless the engineer passes one.\n\nThe orchestrator model applies at the next host start. Team lead and sub agent\nmodels apply to new team leads. A restored team lead keeps its saved model. The\nsub agent model is a default: an agent file in the work folder wins over it.\n\nThe host uses the package `yaml` as a direct dependency.\n\n## Consequences\n\n- **Positive:** one file sets up each host and environment.\n- **Constraint introduced:** only the engineer and the web gateway write the\n  config file.\n- **Negative:** a value in the file hides a flag or a variable of one host. The\n  token of a repo job reaches every repo that the token allows, not only the listed\n  ones. A sub agent model needs `--sandbox` and a copy of each built-in sub agent\n  prompt, and a repo or a team lead can override it.\n\n## Value delivered\n\n- **New capability:** models and repos in one file that every host reads.\n- **Benefit:** a second host needs one copied file, and a change needs no restart\n  for new team leads.\n- **Beneficiary:** the engineer as developer and as operator.\n\n## Maps to\n\nContext `cobuilder-priority`, the new module\n`priority-dev/hosts/durable/host_config`.\n",
+    "body": "# ADR-0060: one config file for every host\n\n## Context\n\nThe web host resolves the orchestrator model and the team lead model from a flag,\na variable, the `.env` file, or a default. A sub agent uses the model of its parent\nunless an agent file names one. No setting lists repos. A goal names a repo as\n`repo:owner/name`. Each host, such as the studio, sets these values alone. On\n2026-12-27 the engineer asked for a config file that every host can share.\n\n## Decision\n\nThe host reads one YAML file. `--config <file>` names it, and the default is\n`priority.yaml` in the folder of the store.\n\n```yaml\nversion: 1\nrepos:\n  - <owner>/<name>\nmodels:\n  orchestrator: <provider>/<model>\n  team_lead: <provider>/<model>\n  sub_agent: <provider>/<model>\nlimits:\n  max_orchestrators: <number>\n```\n\nEach part but `version` is optional. The schema is closed, and an unknown field\nrefuses the file and names it. The program `chief-orchestrator` adds `limits`\n(ADR-0061), and ADR-0066 adds `repo_access`. The file holds no secret value, no\npath, and no machine name. Only `repo_access` holds secret names. So one copy works\non each host.\n\nA value in the file wins over a flag or a variable. A value that the file does not\nset falls back to the order of today. To let one environment differ, leave the\nvalue out.\n\nThe repo list limits which repos a task may name, when the list is not empty. A\nmessage of the engineer still names the repo. A listed repo never grants.\n\nThe Settings tab reads and writes the file, and shows where each value comes from.\nIt keeps the comments of the file. It refuses a save over a file that changed\nsince it read it. At save, the host checks each model name against a model list.\nEach save adds one line to a change log beside the store.\n\nTo share the file, the engineer copies it, or keeps it in a git repository and\npoints `--config` at the checkout. The host refuses a path inside the jobs folder\nor the repos folder, so no team lead can write it. The deploy script never\nreplaces the file of a host unless the engineer passes one.\n\nThe orchestrator model applies at the next host start. Team lead and sub agent\nmodels apply to new team leads. A restored team lead keeps its saved model. The\nsub agent model is a default: an agent file in the work folder wins over it.\n\nThe host uses the package `yaml` as a direct dependency.\n\n## Consequences\n\n- **Positive:** one file sets up each host and environment.\n- **Constraint introduced:** only the engineer and the web gateway write the\n  config file.\n- **Negative:** a value in the file hides a flag or a variable of one host. The\n  token of a repo job reaches every repo that the token allows, not only the listed\n  ones. A sub agent model needs `--sandbox` and a copy of each built-in sub agent\n  prompt, and a repo or a team lead can override it.\n\n## Value delivered\n\n- **New capability:** models and repos in one file that every host reads.\n- **Benefit:** a second host needs one copied file, and a change needs no restart\n  for new team leads.\n- **Beneficiary:** the engineer as developer and as operator.\n\n## Maps to\n\nContext `cobuilder-priority`, the new module\n`priority-dev/hosts/durable/host_config`.\n",
     "maps_to": {
       "context": "cobuilder-priority",
       "modules": [
@@ -4836,6 +4841,11 @@
         "state": "approved",
         "date": "2026-12-29",
         "note": "The engineer removed the wake cap, so `limits` holds the optional number of co-orchestrators only (ADR-0065)."
+      },
+      {
+        "state": "approved",
+        "date": "2026-12-29",
+        "note": "ADR-0066 adds `repo_access`. It holds secret names, and a repo in it counts as listed."
       }
     ],
     "related": [
@@ -5315,6 +5325,81 @@
     "related": [
       "docs/plans/openrig-borrowings/epic-E0-design.md",
       "docs/architecture/designs/openrig-borrowings/contracts.md"
+    ]
+  },
+  "ADR-0066": {
+    "id": "ADR-0066",
+    "title": "A mapped repo that the engineer names gets its token and secrets",
+    "state": "approved",
+    "source_pr": null,
+    "problem": "A team lead gets a repo and the GitHub token only when the engineer types a repo word. A GitHub link gives nothing, and each other secret needs its own word.",
+    "decision": "The config file maps a GitHub repo to the secrets of its team leads. A starting message that names a mapped repo, by a link or by owner and name, gives that repo and those secrets.",
+    "alternatives": [
+      {
+        "option": "Change the prompts only, so that the orchestrator asks for the repo word.",
+        "rejected_because": "The engineer must type a special word and each secret name for every job."
+      },
+      {
+        "option": "Give a mapped repo in each turn that the engineer starts, also when his message does not name it.",
+        "rejected_because": "A misled orchestrator could pick a repo that the message never names. The engineer can still choose this."
+      },
+      {
+        "option": "Give a mapped repo in every turn, also one that a stop or a post starts.",
+        "rejected_because": "Text of a team lead could then start a new team lead with write access."
+      },
+      {
+        "option": "Let the repo list of ADR-0060 grant.",
+        "rejected_because": "A list that limits and also grants turns a limit into a grant by surprise."
+      },
+      {
+        "option": "Let the host push, so that no team lead holds a token.",
+        "rejected_because": "A team lead needs git and gh, and each of those needs a new host tool."
+      },
+      {
+        "option": "Use GitHub App tokens, one for each repo, for one hour.",
+        "rejected_because": "It needs an app, a key store, and renewal. It stays open for later."
+      }
+    ],
+    "forces": [
+      "The engineer is the one user of priority.dev now, and asked for the map on 2026-12-29.",
+      "His test on 2026-12-29 could not push, because he gave a GitHub link and no repo word.",
+      "A team lead with a token can use each repo that the token allows. The map does not narrow the token.",
+      "Only the engineer and the web gateway write the config file (ADR-0060)."
+    ],
+    "delivers": {
+      "capability": "A GitHub link in a message is enough to start a team lead that can push.",
+      "benefit": "The engineer types no special word and no secret name.",
+      "beneficiary": [
+        "developer"
+      ],
+      "enables": []
+    },
+    "body": "# ADR-0066: a mapped repo that the engineer names\n\n## Context\n\nA team lead gets a clone of a repo and the GitHub token only when the message of\nthe engineer holds `repo:owner/name`. A GitHub link gives nothing, and nothing\nsays so. Each other secret that a repo needs takes a `secret:NAME` word in each\nmessage. On 2026-12-29 the engineer asked for a map from GitHub links to secrets.\n\n## Decision\n\nThe config file of ADR-0060 gets the key `repo_access`.\n\n```yaml\nversion: 1\nrepo_access:\n  <owner>/<name>: []                 # the GitHub token only\n  <owner>/<other>: [<SECRET_NAME>]   # the token and these secrets\n```\n\nEach value is a list of vault names. The file holds no secret value.\n\n`start_team_lead` takes an optional `repo`: a GitHub link or `owner/name`.\n\nThe host gives a repo of the map when the message that started the turn names it,\nby a link or by `owner/name`. Only a message of the engineer counts (ADR-0059).\nThe word `repo:owner/name` works as before, also for a repo with no entry.\n\nA given repo gets a clone and the GitHub token, as before. A mapped repo also gets\nits secrets as environment variables. The task holds no secret value. The host\ntells the team lead the names, and the start result tells the orchestrator.\n\nLetter case does not count. With no config file, nothing changes.\n\nTwo sentences of ADR-0060 change. The file may hold secret names, in\n`repo_access` only. A repo of the map counts as listed for the repo list.\n\n## Consequences\n\n- **Positive:** a link is enough.\n- **Constraint introduced:** only the engineer writes the map.\n- **Negative:** each message of his that names a mapped repo gives it, also \"do\n  not touch owner/name\".\n- **Negative:** the token still reaches each repo that it allows. A team lead can\n  read each mapped secret, and its network is open.\n\n## Value delivered\n\n- **New capability:** a team lead starts with push access from a link.\n- **Benefit:** no special word and no secret name in a message.\n- **Beneficiary:** the engineer as developer.\n\n## Maps to\n\nContext `cobuilder-priority`: `host_config`, `secret_sharing`, and\n`goal_delivery` under `priority-dev/hosts/durable`.\n",
+    "maps_to": {
+      "context": "cobuilder-priority",
+      "modules": [
+        "priority-dev/hosts/durable/host_config",
+        "priority-dev/hosts/durable/secret_sharing",
+        "priority-dev/hosts/durable/goal_delivery"
+      ],
+      "rule": "No model writes the map, and a repo that no starting message names is not given."
+    },
+    "approved_by": "bjornslib",
+    "history": [
+      {
+        "state": "tentative",
+        "date": "2026-12-29",
+        "note": "Drafted by an agent from the engineer's request for a map of GitHub links to secrets."
+      },
+      {
+        "state": "approved",
+        "date": "2026-12-29",
+        "note": "The engineer asked for the map and let the agent improve on it. The rule that his message must name the repo is the agent's change. He has not confirmed it."
+      }
+    ],
+    "provenance": "authored",
+    "related": [
+      "docs/plans/openrig-borrowings/epic-E1-design.md"
     ]
   }
 }

@@ -1,22 +1,24 @@
 // The runnable web page: the oversight host of route R2a and the gateway in front of it, on this machine.
-// Usage: node web_page_host.ts --store <file> [--policy <file>] [--port 62600 | --socket <absolute path>] [--model <provider/model>] [--inspector-model <provider/model>] [--team-leads local|ssh:<name>] [--home <absolute path>] [--team-lead-task <text>] [--telegram-allow <id,id>] [--telegram-all-jobs <username>] [--beat <file>] [--awake-after-work-minutes 120] [--awake-while-waiting-minutes 480]
+// Usage: node web_page_host.ts --store <file> [--policy <file>] [--config <file>] [--port 62600 | --socket <absolute path>] [--model <provider/model>] [--inspector-model <provider/model>] [--team-leads local|ssh:<name>] [--home <absolute path>] [--team-lead-task <text>] [--telegram-allow <id,id>] [--telegram-all-jobs <username>] [--beat <file>] [--awake-after-work-minutes 120] [--awake-while-waiting-minutes 480]
 // Models: model_settings/host_models.ts. For each, the flag (--model, --inspector-model, --pi-arg=--provider/--model for the team lead) wins over the
 // PRIORITY_..._MODEL variable of this machine, which wins over that variable in the .env of the machine of the team leads, which wins over the default.
 // Env: OPENROUTER_API_KEY (the orchestrator model, when its provider is openrouter), WEB_PAGE_TOKEN (the page token; a random one when unset).
 // --socket <absolute path> serves the page on a Unix socket of mode 600 in place of TCP, so that a process that shares the loopback of the machine cannot
 // reach it. It needs WEB_PAGE_TOKEN, because the host then prints the path of the socket and no token. It replaces the socket file of a killed host.
-// --team-leads local runs the team leads on this machine (it needs --sandbox); --team-leads ssh:<name> runs them on that ssh host, with the known hosts of
-// team_lead_machine/known_hosts. The orchestrator starts a team lead there as `pi --mode rpc` for a goal of the page.
+// --team-leads local runs the team leads on this machine; --team-leads ssh:<name> runs them on that ssh host, with the known hosts of
+// team_lead_machine/known_hosts. Both need --sandbox. The orchestrator starts a team lead there as `pi --mode rpc` for a goal of the page.
 // --home <absolute path on the team lead machine> is the priority-dev-vision folder there, and its .env is the default --env-file.
 // --team-lead-task needs --team-leads and starts one team lead with the task. With neither, the host runs with no team lead.
 // --vault-dir <absolute path on the team lead machine> (it needs --team-leads and --pi-path) turns on secrets by name: a goal or steer that holds secret:NAME
 // starts the team lead with only the vault file NAME and the model key variables of --model-key-env <NAME,NAME> (default OPENROUTER_API_KEY), read from the .env
 // of that machine (--env-file <absolute path>, default the .env beside the vault folder), and the host redacts each value from everything that it shows.
-// --repos-root <absolute path on the team lead machine> (it needs --sandbox) keeps one shared mirror of each repo that a goal names as repo:owner/name under that folder,
-// and gives each such team lead a worktree of its repo on its own branch pl/<childId>.
+// --repos-root <absolute path on the team lead machine> (it needs --sandbox) keeps one mirror of each repo that a goal names as repo:owner/name under its .host folder,
+// and gives each such team lead its own clone of its repo on its own branch pl/<childId>.
 // The host learns every vault file and every .env value when it starts. inspect_workspace starts its inspector through the same narrowed launch, so --model-key-env must also name the key of --inspector-model. --pi-path is the real pi program, and each --pi-arg is one argument for it.
 // --policy names the policy file that the steer gate decides by, default <store file>.policy.json. A missing file gets a copy of
 // core/policy_execution/priority-policy.json once. The host reads the file again at each decision, so a hand edit needs no restart.
+// --config names the config file of the host (ADR-0060), default priority.yaml in the folder of the store. A missing default file gives no entry. A file that
+// --config names must exist. The host refuses a file inside --jobs-root or --repos-root. It reads the file again at each start of a team lead.
 // --telegram-allow names the Telegram user ids that the bot takes messages from. With TELEGRAM_BOT_TOKEN set, the host long polls the bot next
 // to the web page, and the answer of the orchestrator goes back to the chat. TELEGRAM_API_URL replaces https://api.telegram.org (a test seam).
 // A job that the engineer starts on Telegram sends each later message to him, each Escalate: answer, and each attention item to his chat.
@@ -49,7 +51,7 @@ register(
 const DEFAULT_PORT = 62600;
 const CORE_POLICY_FILE = fileURLToPath(new URL("../../../core/policy_execution/priority-policy.json", import.meta.url));
 const USAGE =
-	"usage: node web_page_host.ts --store <file> [--policy <file>] [--port 62600 | --socket <absolute path>] [--model <provider/model>] [--inspector-model <provider/model>] [--team-leads local|ssh:<name>] [--home <absolute path>] [--team-lead-task <text>] [--telegram-allow <id,id>] [--telegram-all-jobs <username>] [--beat <file>] [--awake-after-work-minutes 120] [--awake-while-waiting-minutes 480]";
+	"usage: node web_page_host.ts --store <file> [--policy <file>] [--config <file>] [--port 62600 | --socket <absolute path>] [--model <provider/model>] [--inspector-model <provider/model>] [--team-leads local|ssh:<name>] [--home <absolute path>] [--team-lead-task <text>] [--telegram-allow <id,id>] [--telegram-all-jobs <username>] [--beat <file>] [--awake-after-work-minutes 120] [--awake-while-waiting-minutes 480]";
 
 /** The route and the port of a host with no team lead: nothing starts, and nothing runs on another machine. */
 const NO_TEAM_LEAD: { route: TeamLeadRoute; ports: ProcessPort } = {
@@ -160,7 +162,7 @@ async function startTelegram(host: Pick<OversightHost, "harness" | "orchestrator
 
 async function main(): Promise<void> {
 	const { values } = parseArgs({
-		options: { store: { type: "string" }, policy: { type: "string" }, port: { type: "string" }, socket: { type: "string" }, model: { type: "string" }, "inspector-model": { type: "string" }, "team-leads": { type: "string" }, "team-lead-task": { type: "string" }, "telegram-allow": { type: "string" }, "telegram-all-jobs": { type: "string" }, "vault-dir": { type: "string" }, "model-key-env": { type: "string" }, "env-file": { type: "string" }, "pi-path": { type: "string" }, "pi-arg": { type: "string", multiple: true }, sandbox: { type: "boolean" }, "jobs-root": { type: "string" }, "agent-template": { type: "string" }, "nvm-dir": { type: "string" }, "sandbox-ro": { type: "string", multiple: true }, "repos-root": { type: "string" }, home: { type: "string" }, beat: { type: "string" }, "awake-after-work-minutes": { type: "string" }, "awake-while-waiting-minutes": { type: "string" } },
+		options: { store: { type: "string" }, policy: { type: "string" }, port: { type: "string" }, socket: { type: "string" }, model: { type: "string" }, "inspector-model": { type: "string" }, "team-leads": { type: "string" }, "team-lead-task": { type: "string" }, "telegram-allow": { type: "string" }, "telegram-all-jobs": { type: "string" }, "vault-dir": { type: "string" }, "model-key-env": { type: "string" }, "env-file": { type: "string" }, "pi-path": { type: "string" }, "pi-arg": { type: "string", multiple: true }, sandbox: { type: "boolean" }, "jobs-root": { type: "string" }, "agent-template": { type: "string" }, "nvm-dir": { type: "string" }, "sandbox-ro": { type: "string", multiple: true }, "repos-root": { type: "string" }, config: { type: "string" }, home: { type: "string" }, beat: { type: "string" }, "awake-after-work-minutes": { type: "string" }, "awake-while-waiting-minutes": { type: "string" } },
 	});
 	if (values.store === undefined) throw new Error(USAGE);
 	const telegramAllow = telegramAllowOf(values["telegram-allow"]);
@@ -188,6 +190,8 @@ async function main(): Promise<void> {
 	if (sandboxEnabled && agentTemplateDir === undefined) throw new Error("--sandbox needs --agent-template");
 	if (sandboxEnabled && nvmDir === undefined) throw new Error("--sandbox needs --nvm-dir");
 	if (reposRoot !== undefined && !sandboxEnabled) throw new Error("--repos-root needs --sandbox: git runs only inside a sandbox");
+	const { configFileOf } = await import("../host_config/config_path.ts");
+	const configFile = configFileOf({ flag: values.config, storeFile: values.store, jobsRoot, reposRoot });
 	if (vaultDir !== undefined && (values["pi-path"] === undefined || !vaultDir.startsWith("/"))) throw new Error("--vault-dir must be an absolute path, and it needs --pi-path");
 	const modelKeyEnv = (values["model-key-env"] ?? "OPENROUTER_API_KEY").split(",").map((name) => name.trim());
 	const envFile = values["env-file"] ?? (home !== undefined ? posix.join(home, ".env") : vaultDir === undefined ? undefined : posix.join(posix.dirname(vaultDir), ".env"));
@@ -197,7 +201,7 @@ async function main(): Promise<void> {
 	};
 	const { resolveHostModels } = await import("../model_settings/host_models.ts");
 	const flags = { orchestrator: values.model, inspector: values["inspector-model"] };
-	if (teamLeadsFlag === "local" && !sandboxEnabled) throw new Error("--team-leads local needs --sandbox");
+	if (teamLeadsFlag !== undefined && !sandboxEnabled) throw new Error(`--team-leads ${teamLeadsFlag} needs --sandbox: each team lead works in its own job folder`);
 	const teamLeads = teamLeadsFlag === undefined
 		? { ...NO_TEAM_LEAD, models: resolveHostModels({ flags, env: process.env }) }
 		: await teamLeadsOn({ teamLeads: teamLeadsFlag, home, launch, envFile, jobsRoot, reposRoot, flags });
@@ -214,6 +218,7 @@ async function main(): Promise<void> {
 	let telegram: TelegramGateway | undefined;
 	const host = await startOversightHost({
 		storeFile: values.store,
+		configFile,
 		model: models.orchestrator,
 		inspectorModel: models.inspector,
 		route,

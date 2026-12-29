@@ -7,8 +7,8 @@ export type TelegramUpdate = {
 	edited_message?: object;
 };
 
-/** One message of the engineer from Telegram: the content for the orchestrator, and the request id that Durable keeps once. */
-export type TelegramMessage = { content: string; requestId: string };
+/** One message of the engineer from Telegram: the content for the orchestrator, the request id that Durable keeps once, and `typed`: he wrote its text himself. */
+export type TelegramMessage = { content: string; requestId: string; typed: boolean };
 
 /** The opening of a Telegram message in the input of the orchestrator. The page shows the text after it. */
 export const TELEGRAM_INTRO = "The engineer writes on Telegram";
@@ -16,7 +16,7 @@ export const TELEGRAM_INTRO = "The engineer writes on Telegram";
 /**
  * Read one update of the bot. A text message from a sender in `allow` gives the content for the orchestrator and the request id
  * `telegram:<update_id>`, so a repeat of the update keeps its id. An unknown sender, or an update with no text message, gives null. The text of a
- * forwarded message, or of a message that a bot wrote for him, is not his own, so no word of it can grant.
+ * forwarded message, or of a message that a bot wrote for him, is not his own, so no word of it can grant and it is no input of his.
  */
 export function telegramUpdate(u: TelegramUpdate, allow: Set<number>): TelegramMessage | null {
 	const message = u.message;
@@ -25,7 +25,7 @@ export function telegramUpdate(u: TelegramUpdate, allow: Set<number>): TelegramM
 	const text = message?.text;
 	if (typeof text !== "string" || text.trim() === "") return null;
 	const typed = message?.forward_origin === undefined && message?.forward_date === undefined && message?.via_bot === undefined;
-	return { content: `${TELEGRAM_INTRO}: ${typed ? text : inertText(text)}`, requestId: `telegram:${u.update_id}` };
+	return { content: `${TELEGRAM_INTRO}: ${typed ? text : inertText(text)}`, requestId: `telegram:${u.update_id}`, typed };
 }
 
 /** The Telegram API port: `getUpdates` long polls (offset = the newest update id seen + 1, timeout in seconds), and `sendMessage` posts one message. */

@@ -149,10 +149,12 @@ describe("telegramUpdate of a message that the engineer did not type", () => {
 		expect(answer?.content).toContain("PROD_KEY");
 		expect(answer?.content).not.toContain("secret:PROD_KEY");
 		expect(answer?.content).not.toContain("repo:acme/site");
+		expect(answer?.typed).toBe(false);
 	});
 
 	it("keeps the words of a message that the engineer typed", async () => {
 		const answer = await updateOf(textUpdate(90101, ENGINEER, HOSTILE));
 		expect(answer?.content).toContain(HOSTILE);
+		expect(answer?.typed).toBe(true);
 	});
 });
