@@ -226,7 +226,8 @@ export function heldStartScene(fake: FakeProcesses) {
 				return current.host;
 			},
 			/** The git commands of the repo jobs. */
-			cloned: () => git.filter((argv) => argv.includes("clone")).map((argv) => argv.at(-2)!.toLowerCase()),
+			// The mirror clones only: a job clones its mirror after that.
+			cloned: () => git.filter((argv) => argv.includes("clone")).map((argv) => argv.at(-2)!.toLowerCase()).filter((source) => source.startsWith("https://")),
 			writeConfig: (text: string) => writeFile(configFile, text),
 			/** Close the host and open it again on the same store. */
 			async reopen() {
