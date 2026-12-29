@@ -54,7 +54,7 @@ Memory (before Gate 3, or Gate 2): absent
 - [ ] Slice 27 — A job with a check shows met only after the host ran it   score: —   note: —
 - [ ] Slice 28 — Your goal words arrive with each stop   score: —   note: —
 - [ ] Slice 29 — A silent stop is reported once   score: —   note: —
-- [ ] Slice 30 — A bad team file fails with the exact reason   score: —   note: —
+- [x] Slice 30 — A bad team file fails with the exact reason   score: 1 on attempt 2   note: —
 - [ ] Slice 31 — A confirmed card starts the job of a team file   score: —   note: —
 - [ ] Slice 32 — The thread keeps older history and shows what did not reach a lead   score: —   note: —
 - [ ] Slice 33 — No fault leaves a lead thread stuck or silent   score: —   note: —
