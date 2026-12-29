@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ProcessPort } from "../../../core/host_ports.ts";
+import { exportOf } from "../test_support/host_modules.ts";
 import { DEFAULT_MODELS, machineModelSettings, MODEL_VARIABLES, resolveHostModels } from "./host_models.ts";
 
 const portOf = (exitCode: number, stdout: string, calls: (readonly string[])[] = []): ProcessPort => ({
@@ -47,5 +48,37 @@ describe("machineModelSettings", () => {
 
 	it("gives nothing when the file holds no model line or does not exist", async () => {
 		for (const exitCode of [1, 2]) expect(await machineModelSettings(portOf(exitCode, ""), undefined)).toEqual({});
+	});
+});
+
+// Slice 17, One config file sets the models, and the page edits it (ADR-0060): the config file comes first, and each value keeps its source.
+describe("the models with a config file", () => {
+	const CONFIG = { orchestrator: "openrouter/c/orch", teamLead: "openrouter/c/lead", subAgent: "openrouter/c/sub" };
+	const EVERY = {
+		flags: { orchestrator: "openrouter/f/orch", teamLead: "openrouter/f/lead" },
+		env: { PRIORITY_ORCHESTRATOR_MODEL: "openrouter/v/orch", PRIORITY_TEAM_LEAD_MODEL: "openrouter/v/lead" },
+		machine: { PRIORITY_ORCHESTRATOR_MODEL: "openrouter/e/orch", PRIORITY_TEAM_LEAD_MODEL: "openrouter/e/lead" },
+	};
+	type Input = Parameters<typeof resolveHostModels>[0] & { config?: Partial<typeof CONFIG> };
+	const sources = async (o: Input) => (await exportOf<(o: Input) => Record<string, { model: string; source: string }>>("../model_settings/host_models.ts", "hostModelSources"))(o);
+
+	it("takes the config value over the flag, the variable, and the .env file", () => {
+		const models = resolveHostModels({ ...EVERY, config: CONFIG } as Input);
+		expect([models.orchestrator, models.teamLead]).toEqual(["openrouter/c/orch", "openrouter/c/lead"]);
+	});
+
+	it.each([
+		["config", { ...EVERY, config: CONFIG }, "openrouter/c/lead"],
+		["flag", { ...EVERY, config: {} }, "openrouter/f/lead"],
+		["variable", { ...EVERY, flags: {} }, "openrouter/v/lead"],
+		["env file", { env: {}, machine: EVERY.machine }, "openrouter/e/lead"],
+		["default", { env: {} }, DEFAULT_MODELS.teamLead],
+	])("names the source %s of a value", async (source, o, model) => {
+		expect((await sources(o as Input)).teamLead).toEqual({ model, source });
+	});
+
+	it("gives the source of each use on its own", async () => {
+		const given = await sources({ config: { teamLead: CONFIG.teamLead }, flags: { inspector: "openrouter/f/i" }, env: {} });
+		expect([given.orchestrator?.source, given.inspector?.source, given.teamLead?.source]).toEqual(["default", "flag", "config"]);
 	});
 });

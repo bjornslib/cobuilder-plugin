@@ -2,7 +2,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { loadParseConfig, loadReadConfig } from "../test_support/host_config_modules.ts";
+import { type FullConfig, loadParseConfig, loadReadConfig } from "../test_support/host_config_modules.ts";
 
 // Slice 34, A GitHub link of a mapped repo is enough (ADR-0066): the config file of the host, with a closed schema.
 
@@ -118,5 +118,50 @@ describe("readConfig", () => {
 		const { config, error } = readConfig(await fileWith(`${GOOD}extra_field: 1\n`));
 		expect([...config.repoAccess]).toEqual([]);
 		expect(error).toMatch(/extra_field/);
+	});
+});
+
+// Slice 17, One config file sets the models, and the page edits it (ADR-0060): the same parser reads `repos` and `models`.
+
+const FULL = `${GOOD}repos:\n  - Acme/Site\nmodels:\n  orchestrator: ollama/deepseek-v4-pro:0813\n  team_lead: openrouter/mistralai/mistral-5-flash\n  sub_agent: nvidia/a/b\n`;
+
+/** A file with each value of the slice, and the one thing that makes it bad. Each names the field. */
+const BAD_MODELS: [string, string, RegExp][] = [
+	["an unknown model field", `${FULL}  team_leed: openrouter/a/b\n`, /team_leed/],
+	["the camel case name in the file", `${FULL}  teamLead: openrouter/a/b\n`, /teamLead/],
+	["a model that is a number", `${GOOD}models:\n  orchestrator: openrouter/a/b\n  team_lead: 7\n`, /team_lead/],
+	["a model with no provider", `${GOOD}models:\n  orchestrator: openrouter/a/b\n  sub_agent: glm\n`, /sub_agent/],
+	["models that are a list", `${GOOD}models:\n  - openrouter/a/b\n`, /models/],
+	["repos that are a map", `${GOOD}repos:\n  acme/site: []\n`, /repos/],
+	["a repo that is no owner/name", `${GOOD}repos:\n  - acme/site\n  - only-a-name\n`, /repos/],
+	["the limits of a later program", `${FULL}limits:\n  max_orchestrators: 2\n`, /limits/],
+];
+
+describe("parseConfig with models and repos", () => {
+	const parse = async (text: string) => (await loadParseConfig())(text) as unknown as FullConfig;
+
+	it("reads the three models and the repos, beside repo_access", async () => {
+		const config = await parse(FULL);
+		expect(config.models).toEqual({ orchestrator: "ollama/deepseek-v4-pro:0813", teamLead: "openrouter/mistralai/mistral-5-flash", subAgent: "nvidia/a/b" });
+		expect(config.repos).toEqual(["Acme/Site"]);
+		expect([...config.repoAccess]).toEqual(ENTRIES);
+	});
+
+	it("leaves out each model that the file does not set, and gives an empty repo list", async () => {
+		const config = await parse("version: 1\nmodels:\n  team_lead: openrouter/a/b\n");
+		expect(config.models).toEqual({ teamLead: "openrouter/a/b" });
+		expect(config.repos).toEqual([]);
+		expect((await parse("version: 1\n")).models).toEqual({});
+	});
+
+	it.each(BAD_MODELS)("throws for %s, and names the field", async (_what, text, named) => {
+		await expect(parse(text)).rejects.toThrow(named);
+	});
+
+	it("does not echo a pasted secret in place of a model", async () => {
+		const parseConfig = await loadParseConfig();
+		const message = messageOf(() => parseConfig(`version: 1\nmodels:\n  team_lead: ${PASTED}\n`));
+		expect(message).toContain("team_lead");
+		expect(message).not.toContain(PASTED);
 	});
 });
