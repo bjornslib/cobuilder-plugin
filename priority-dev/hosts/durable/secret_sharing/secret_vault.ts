@@ -51,15 +51,27 @@ export function dotenvValues(text: string): string[] {
 	return values;
 }
 
+/** The names that the vault folder holds. Empty when the machine has no such folder. */
+async function vaultNames(ports: ProcessPort, vaultDir: string): Promise<string[]> {
+	const listing = await ports.run(["ls", vaultDir], { cwd: ".", timeoutMs: CAT_TIMEOUT_MS });
+	return listing.exitCode === 0 ? listing.stdout.split("\n").filter((name) => SECRET_NAME.test(name)) : [];
+}
+
+/** Throws an error that names each of `names` that the vault does not hold. It reads no value. */
+export async function checkVaultHolds(ports: ProcessPort, vaultDir: string, names: string[]): Promise<void> {
+	if (names.length === 0) return;
+	const held = new Set(await vaultNames(ports, vaultDir));
+	const missing = names.filter((name) => !held.has(name));
+	if (missing.length > 0) throw new Error(`The vault holds no secret ${missing.join(", ")}`);
+}
+
 /**
  * When the host starts: teach `redactor` every vault file as `{ name, value }` and every value of the dotenv file `envFile` as a host key value.
  * A folder or a file that the machine does not have adds nothing, and nothing here fails the start.
  */
 export async function learnWholeVault(ports: ProcessPort, o: { vaultDir: string; envFile?: string; redactor: Redactor }): Promise<void> {
 	try {
-		const listing = await ports.run(["ls", o.vaultDir], { cwd: ".", timeoutMs: CAT_TIMEOUT_MS });
-		const names = listing.exitCode === 0 ? listing.stdout.split("\n").filter((name) => SECRET_NAME.test(name)) : [];
-		const { values } = await readVaultSecrets(ports, { vaultDir: o.vaultDir, names });
+		const { values } = await readVaultSecrets(ports, { vaultDir: o.vaultDir, names: await vaultNames(ports, o.vaultDir) });
 		o.redactor.add(Object.entries(values).map(([name, value]) => ({ name, value })));
 		if (o.envFile === undefined) return;
 		const env = await ports.run(["cat", o.envFile], { cwd: ".", timeoutMs: CAT_TIMEOUT_MS });

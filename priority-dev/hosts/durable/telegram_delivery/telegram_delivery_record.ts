@@ -3,8 +3,8 @@ import { defineDoc, type Harness } from "@earendil-works/pi-durable";
 import { newestEntry } from "./engineer_message.ts";
 import type { JobChats } from "./telegram_job_chat.ts";
 
-/** One attention item that waits for its send: `key` is `attention:<action hash>`, and `about` the team lead, null for none. */
-export type PendingAttention = { key: string; text: string; about: string | null };
+/** One attention item that waits for its send: `key` is `attention:<action hash>`, `about` the team lead, null for none, and `from` as in `EngineerMessage`. */
+export type PendingAttention = { key: string; text: string; about: string | null; from?: string };
 
 /**
  * What the Telegram delivery keeps in the store: the job chats, the chats of users, `cursor` (every entry up to it is decided), `sent` (how many parts of

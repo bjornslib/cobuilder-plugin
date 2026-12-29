@@ -9,10 +9,16 @@ export const ATTENTION_ITEM_KIND = "priority.attention_item";
 /**
  * One attention item: the ASK or DENY of the steer gate that waits for the engineer. A host that knows the steer adds what the page shows:
  * the steer text, the reason, a number that counts every item that the store opened, and the time it opened (ms since the epoch).
- * An item with no `childId` is a held board post of the orchestrator: no team lead, and its `text` is the post.
+ * An item with no `childId` is a held board post of the orchestrator (no team lead, and its `text` is the post), or, with `kind` "grant", a held
+ * start of a team lead, and its `text` is the task.
  */
 export type AttentionItem = {
 	childId?: string;
+	kind?: "grant";
+	/** For a grant item: the task, each name that Allow gives, and the repo. */
+	grant?: { task: string; secrets: { name: string; namedBefore: boolean }[]; repo: string | null };
+	/** The request id of the Telegram message that started the turn of a grant item. */
+	from?: string;
 	level: AttentionLevel;
 	verdict: "ASK" | "DENY";
 	ruleId: string;
@@ -87,6 +93,29 @@ export async function openAttention(d: GateDecision, childId: string | undefined
 		await tx.doc(AttentionItems, item.actionHash, item);
 	}, BACKGROUND_CONTEXT);
 	return item;
+}
+
+/** Open the item of a held start in the commit of the caller, with the next number of the store. */
+export async function openGrantItem(tx: Transaction, held: Pick<AttentionItem, "actionHash" | "text" | "grant" | "from" | "time">): Promise<AttentionItem> {
+	const count = await tx.doc(AttentionCount);
+	count.opened += 1;
+	const item: AttentionItem = {
+		...held,
+		kind: "grant",
+		level: attentionLevel(undefined),
+		verdict: "ASK",
+		ruleId: "grant",
+		readingHash: "",
+		reason: "The message that started this turn does not give it.",
+		number: count.opened,
+	};
+	await tx.doc(AttentionItems, item.actionHash, item);
+	return item;
+}
+
+/** Say on an open item why it waits now. */
+export async function setAttentionReason(tx: Transaction, item: Readonly<AttentionItem>, reason: string): Promise<void> {
+	(await tx.doc(AttentionItems, item.actionHash, item)).reason = reason;
 }
 
 /** Retire the item of an action hash, so the waiting-work report no longer lists it. */

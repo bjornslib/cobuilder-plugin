@@ -1,6 +1,6 @@
 // Run one scenario: start a throwaway host, post the goal, poll it until the run is done or stopped, run the checks, then stop the host and remove the run.
 // The run is done when enough team leads exist, each has stopped and has no turn in progress, the entries hold still for idleSeconds after that, and no
-// attention item is open. It stops at the cost cap or the time limit.
+// attention item is open. A scenario with `allowGrants` allows that many grant items. It stops at the cost cap or the time limit.
 // Every path ends in the cleanup, and no vault value reaches the result. `{{fact}}` in the goal and the checks is a value that each run makes anew.
 
 import { randomBytes } from "node:crypto";
@@ -21,6 +21,8 @@ export type RunScenarioOptions = { jobsRoot: string; port: number; ports: RunPor
 
 const POLL_MS = 2_000;
 const REQUEST_MS = 30_000;
+/** A press on a grant item answers only when the team lead started, with its clone. */
+const PRESS_MS = 5 * 60_000;
 const MINUTE_MS = 60_000;
 const DEFAULT_IDLE_SECONDS = 60;
 const DEFAULT_MIN_TEAM_LEADS = 1;
@@ -71,6 +73,21 @@ async function blockersOf(host: StartedHost, ports: RunPorts, storeFile: string)
 	);
 }
 
+/** Press Allow on each new grant item, up to `allowGrants` in the run. `pressed` keeps them, so a failed start is not pressed again. */
+async function allowGrants(s: Scenario, host: StartedHost, attention: RunView["state"]["attention"], pressed: Set<string>): Promise<void> {
+	for (const item of attention as { kind?: string; actionHash: string }[]) {
+		if (item.kind !== "grant" || pressed.has(item.actionHash) || pressed.size >= (s.allowGrants ?? 0)) continue;
+		pressed.add(item.actionHash);
+		const res = await fetch(new URL("api/item", host.url), {
+			method: "POST",
+			headers: { authorization: `Bearer ${host.token}`, "content-type": "application/json" },
+			body: JSON.stringify({ actionHash: item.actionHash, decision: "allow" }),
+			signal: AbortSignal.timeout(PRESS_MS),
+		});
+		if (!res.ok) throw new Error(`the host refused the press: ${res.status}`);
+	}
+}
+
 /** The goal, then one `secret:NAME` line for each secret of the scenario. */
 function goalTextOf(s: Scenario): string {
 	return [s.goal, ...(s.secrets ?? []).map((name) => `secret:${name}`)].join("\n");
@@ -103,10 +120,12 @@ async function pollUntilStop(s: Scenario, host: StartedHost, ports: RunPorts, be
 	const minTeamLeads = s.minTeamLeads ?? DEFAULT_MIN_TEAM_LEADS;
 	let mark = "";
 	let changedAt = begin;
+	const pressed = new Set<string>();
 	for (;;) {
 		const now = ports.now();
 		const summaries = await summariesOf(host);
 		const { attention, teamLeads: leads } = await stateOf(host);
+		await allowGrants(s, host, attention, pressed);
 		const atWork = leads.some((lead) => lead.lastStopAt === null || lead.turnRunning === true);
 		const fingerprint = summaries.map((summary) => `${summary.id}:${summary.entries}`).join(",");
 		if (atWork || fingerprint !== mark) {

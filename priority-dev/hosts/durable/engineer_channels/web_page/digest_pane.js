@@ -4,14 +4,35 @@ import { orderItems, readingNote } from "./page_rules.js";
 
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 
-/** An item with no team lead is a held board post. */
-const isBoardPost = (item) => item.childId === undefined;
+/** A grant item is the held start of a team lead. */
+const isGrant = (item) => item.kind === "grant";
+/** Another item with no team lead is a held board post. */
+const isBoardPost = (item) => item.childId === undefined && !isGrant(item);
+/** The host gives this token to each team lead of a repo. */
+const REPO_TOKEN = "GITHUB_PERSONAL_ACCESS_TOKEN";
 
 /** A model wrote the item text, and the answer is an input of the engineer. So no `secret:` or `repo:` word of it may grant. */
 const inert = (text) => String(text).replace(/(secret|repo):/g, "$1 :");
 
 /** The text that an answer to an item sends to the orchestrator. It names the item and its steer or board post. */
-const answerText = (item, text) => `About attention item #${item.number} (the ${isBoardPost(item) ? "board post" : "steer"} "${inert(item.text)}"): ${text}`;
+const answerText = (item, text) => {
+	const what = isGrant(item) ? grantWords(item.grant) : `${isBoardPost(item) ? "board post" : "steer"} "${inert(item.text)}"`;
+	return `About attention item #${item.number} (the ${what}): ${text}`;
+};
+
+const grantWords = ({ task, secrets, repo }) =>
+	`held start of a team lead with the names ${secrets.map((secret) => secret.name).join(", ") || "none"}${repo === null ? "" : ` and the repository ${repo}`}, for the task "${inert(task)}"`;
+
+/** The task in full, and each name and the repo that Allow gives. All of it is data from the host fields. */
+function grantBlock({ task, secrets, repo }) {
+	const list = element("ul", "grant");
+	list.setAttribute("aria-label", "Names that Allow gives");
+	const rows = secrets.map(({ name, namedBefore }) => `secret ${name} — ${namedBefore ? "you named it before" : "you never named it"}`);
+	if (repo !== null) rows.push(`repo ${repo}`);
+	if (repo !== null && !secrets.some((secret) => secret.name === REPO_TOKEN)) rows.push(`token ${REPO_TOKEN} — comes with the repo`);
+	list.append(...rows.map((row) => element("li", "", row)));
+	return [element("div", "data", task), list];
+}
 
 /**
  * Mount the digest. `post(body)` sends one answer and resolves true when the host took it, `press(actionHash, decision)` presses Allow or Deny on
@@ -78,7 +99,8 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 		presses.set(hash, "pressing");
 		draw(last, true);
 		const outcome = await press(hash, decision);
-		if (outcome === null || outcome === "error") presses.set(hash, "failed");
+		// A failed start of a grant item stays with its cause as the reason, so the state reloads for it too.
+		if (outcome === null || (outcome === "error" && !isGrant(item))) presses.set(hash, "failed");
 		else {
 			presses.delete(hash);
 			await onSent();
@@ -98,11 +120,14 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 	function itemCard(item) {
 		const box = boxes.get(item.actionHash);
 		const card = element("div", `item${item.verdict === "DENY" ? " deny" : ""}${box === undefined ? "" : " open"}`);
-		const kind = element("span", "kind", `${item.verdict} · steer gate · #${item.number}`);
+		const kind = element("span", "kind", isGrant(item) ? `Grant · #${item.number}` : `${item.verdict} · steer gate · #${item.number}`);
 		kind.append(element("span", "chip", item.level));
 		const head = element("div", "head");
 		head.append(kind, element("span", "meta", clock(item.time)));
-		card.append(head, element("div", isBoardPost(item) ? "board-post" : "", `The orchestrator wants to ${isBoardPost(item) ? "post on the board" : "steer"}: "${item.text}"`), element("div", "meta", item.reason));
+		const said = isGrant(item)
+			? grantBlock(item.grant)
+			: [element("div", isBoardPost(item) ? "board-post" : "", `The orchestrator wants to ${isBoardPost(item) ? "post on the board" : "steer"}: "${item.text}"`)];
+		card.append(head, ...said, element("div", "meta", item.reason));
 		if (box !== undefined) {
 			card.append(...answerBox(item, box));
 			return card;

@@ -5,8 +5,8 @@ import { TELEGRAM_INTRO } from "../engineer_channels/telegram_channel.ts";
 import { inputMessage } from "../engineer_channels/web_page_state.ts";
 import { isSentByEngineer } from "../engineer_channels/engineer_input.ts";
 
-/** One message to the engineer. `about` is the id of the team lead that the message is about. */
-export type EngineerMessage = { kind: "orchestrator-to-engineer" | "attention"; text: string; about?: string };
+/** One message to the engineer. `about` is the id of the team lead that the message is about, and `from` the request id of the Telegram input of a grant item. */
+export type EngineerMessage = { kind: "orchestrator-to-engineer" | "attention"; text: string; about?: string; from?: string };
 
 /** One orchestrator message to the engineer, the id of its entry as `key`, and `turn`, the id of the input entry that its answer belongs to. */
 export type EntryMessage = { key: string; turn: number; message: EngineerMessage };

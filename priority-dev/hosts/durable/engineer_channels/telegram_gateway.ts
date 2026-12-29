@@ -6,7 +6,8 @@ import { admitHostInput } from "../conversation_host/host_input.ts";
 import { answerText } from "../telegram_delivery/engineer_message.ts";
 import { createTelegramOutbox, textParts } from "../telegram_delivery/telegram_outbox.ts";
 import { jobsStartedIn, type TelegramSetting } from "../telegram_delivery/telegram_job_chat.ts";
-import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
+import type { GrantHost } from "../goal_delivery/held_start.ts";
+import { allowCodeOf, pressByCode } from "./telegram_allow.ts";
 import { type TelegramApi, type TelegramMessage, type TelegramUpdate, telegramUpdate } from "./telegram_channel.ts";
 import { ENGINEER_ENTRY, FORWARDED_ENTRY } from "./engineer_input.ts";
 
@@ -15,7 +16,7 @@ import { ENGINEER_ENTRY, FORWARDED_ENTRY } from "./engineer_input.ts";
  * started on Telegram send their messages to Telegram.
  */
 export type ServeTelegramOptions = {
-	host: Pick<OversightHost, "harness" | "orchestratorId" | "redact">;
+	host: GrantHost;
 	api: TelegramApi;
 	allow: Set<number>;
 	log?: (line: string) => void;
@@ -68,18 +69,35 @@ export async function serveTelegram(o: ServeTelegramOptions): Promise<TelegramGa
 		if (open && text !== "") for (const part of textParts(o.host.redact(text))) await o.api.sendMessage({ chat_id: u.message.chat.id, text: part });
 	}
 
-	async function admit(u: TelegramUpdate): Promise<void> {
-		const message = telegramUpdate(u, o.allow);
-		if (message === null || admitted.has(message.requestId)) return;
-		admitted.add(message.requestId);
-		if (u.message?.from?.username !== undefined) await outbox.userWrote(u.message.from.username, u.message.chat.id);
-		await admitHostInput(o.host.harness, o.host.orchestratorId, message.content, message.requestId, message.typed ? ENGINEER_ENTRY : FORWARDED_ENTRY);
-		const sent = reply(u, message).catch((error: unknown) => log(`Telegram reply to update ${u.update_id} failed: ${messageOf(error)}`));
+	/** One answer of the gateway that runs beside the poll. */
+	function track(u: TelegramUpdate, answering: Promise<void>): void {
+		const sent = answering.catch((error: unknown) => log(`Telegram reply to update ${u.update_id} failed: ${messageOf(error)}`));
 		replies.add(sent);
 		void sent.finally(() => {
 			replies.delete(sent);
 			outbox.poke();
 		});
+	}
+
+	/** `/allow <code>`: press Allow on the grant item of the code, and say what happened. No model sees it. */
+	async function allow(code: string, chat: number): Promise<void> {
+		const { reply: said, childId } = await pressByCode(o.host, code);
+		if (childId !== undefined) await outbox.jobsStarted([childId], chat);
+		if (open) for (const part of textParts(o.host.redact(said))) await o.api.sendMessage({ chat_id: chat, text: part });
+	}
+
+	async function admit(u: TelegramUpdate): Promise<void> {
+		const message = telegramUpdate(u, o.allow);
+		if (message === null || admitted.has(message.requestId)) return;
+		admitted.add(message.requestId);
+		const { chat, from, text } = u.message!;
+		if (from?.username !== undefined) await outbox.userWrote(from.username, chat.id);
+		// Only a message that he typed presses: a forwarded or a bot message is no command.
+		const code = message.typed ? allowCodeOf(text!) : undefined;
+		if (code !== undefined) return track(u, allow(code, chat.id));
+		await outbox.inputFrom(message.requestId, chat.id);
+		await admitHostInput(o.host.harness, o.host.orchestratorId, message.content, message.requestId, message.typed ? ENGINEER_ENTRY : FORWARDED_ENTRY);
+		track(u, reply(u, message));
 	}
 
 	async function poll(): Promise<void> {

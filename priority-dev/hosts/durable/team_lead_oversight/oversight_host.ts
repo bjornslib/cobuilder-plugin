@@ -32,10 +32,12 @@ import { teamLeadRestarter } from "../team_lead_registry/restart_team_lead_tool.
 import { adoptTeamLeads, saveTeamLeadRecord } from "../team_lead_registry/team_lead_records.ts";
 import { DEFAULT_MODELS } from "../model_settings/host_models.ts";
 import { redactModels, type Redactor } from "../secret_sharing/secret_redaction.ts";
-import { repoStart } from "../goal_delivery/repo_start.ts";
-import { engineerGrant } from "../secret_sharing/engineer_grant.ts";
+import { holdStart, settleHeldStarts, telegramInputOf } from "../goal_delivery/held_start.ts";
+import { type RepoStart, repoStart } from "../goal_delivery/repo_start.ts";
+import type { StartedByTool, StartTurn } from "../goal_delivery/start_team_lead_tool.ts";
+import { type EngineerGrant, engineerGrant } from "../secret_sharing/engineer_grant.ts";
 import { readConfig } from "../host_config/config_file.ts";
-import { learnSecrets, learnWholeVault, secretNames } from "../secret_sharing/secret_vault.ts";
+import { checkVaultHolds, learnSecrets, learnWholeVault, secretNames } from "../secret_sharing/secret_vault.ts";
 import type { LaunchOptions } from "../secret_sharing/team_lead_launch.ts";
 import { askEngineer } from "../waiting_lead/held_steer.ts";
 import { type ReadState, waitingState } from "../waiting_lead/waiting_state.ts";
@@ -106,6 +108,8 @@ export type OversightHost = {
 	 * It starts with the secrets that `secret:NAME` names in the task, and in `inputNames`.
 	 */
 	startTeamLead(task: string, inputNames?: string[]): Promise<{ childId: string; sessionFile: string }>;
+	/** Start a team lead with exactly these secret names besides those of the task: the start that the engineer allowed. */
+	startAllowed(task: string, secrets: string[], asked: { name?: string; note?: string }): Promise<{ childId: string }>;
 	/** The name of a team lead on the board. */
 	leadName(childId: string): string | undefined;
 	/** The team leads that this host started, in start order. */
@@ -161,8 +165,24 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		if (!saved) await save(started);
 		const { childId, sessionFile } = started;
 		await threads.open(childId);
+		return { sessionFile, ...(await leadOf(childId)) };
+	};
+	const leadOf = async (childId: string) => {
 		const address = [...(await leadAddresses(currentHarness()))].find(([, id]) => id === childId)![0];
-		return { childId, sessionFile, name: memory.names.get(childId)!, address };
+		return { childId, name: memory.names.get(childId)!, address };
+	};
+	// A start that lacks a grant waits for a press. It throws with what the result says, and gives the team lead when a press started it already.
+	const hold = async (plan: RepoStart & Required<Pick<RepoStart, "lacks">>, grant: EngineerGrant, turn: StartTurn, name = ""): Promise<StartedByTool> => {
+		checkLeadName(name || undefined);
+		// The vault must hold each name before the engineer is asked.
+		if (options.secrets !== undefined) await checkVaultHolds(ports, options.secrets.vaultDir, plan.secrets);
+		const start = { task: plan.task, name, secrets: plan.secrets, repo: plan.lacks.repo, ...(plan.note === undefined ? {} : { note: plan.note }), callKey: turn.key };
+		const from = await telegramInputOf(currentHarness(), turn.conversationId, turn.context);
+		const { held, opened } = await holdStart(currentHarness(), { start, named: grant.named, from, now });
+		if (opened !== null) await notifier.send(opened);
+		if (held.childId !== undefined) return leadOf(held.childId);
+		const waits = held.state === "denied" ? `The engineer denied attention item #${held.number}, so do not try it again.` : `The start waits for a press of the engineer on attention item #${held.number}. Do not call start_team_lead again for it.`;
+		throw new Error(`${plan.lacks.why} ${waits}`);
 	};
 	const startTeamLead = async (task: string, inputNames?: string[]) => {
 		const { childId, sessionFile } = await startNamed(task, inputNames);
@@ -192,9 +212,11 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 			const repoAccess = config?.repoAccess ?? new Map<string, string[]>();
 			const grant = await engineerGrant(currentHarness(), turn.conversationId, turn.context, repoAccess);
 			const plan = repoStart({ task, repo, grant, repoAccess, configError: error, vault: options.secrets !== undefined });
+			if (plan.lacks !== undefined) return hold({ ...plan, lacks: plan.lacks }, grant, turn, name);
 			const lead = await startNamed(plan.task, plan.secrets, { name, note: plan.note });
 			return { ...lead, ...(plan.access === undefined ? {} : { access: plan.access }) };
 		},
+		lead: leadOf,
 		memory,
 		ports,
 		restart: restartIfStopped,
@@ -235,6 +257,8 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	// Before scheduling starts: a turn that runs again must know each stored team lead.
 	await adoptTeamLeads(harness, route, remember);
 	harness.resume();
+	// Before a press can come: a start that this settles must not be one of this run.
+	await settleHeldStarts({ harness, storage, orchestratorId: String(root.id) });
 	await reportInterruptedCalls(harness, String(root.id), redact);
 	await wake.start(harness, String(root.id));
 	route.onBoard?.(leadBoard);
@@ -249,6 +273,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		storage,
 		orchestratorId,
 		startTeamLead,
+		startAllowed: startNamed,
 		leadName: (childId: string) => memory.names.get(childId),
 		teamLeads: () =>
 			[...memory.started.values()].map((lead): StartedTeamLead => ({

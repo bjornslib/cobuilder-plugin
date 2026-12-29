@@ -1,6 +1,7 @@
 import { type AttentionItem, closeAttention, findAttention } from "../attention_notification/attention_item.ts";
 import { type BoardSteer, sendLeadSteer } from "../board_wake/lead_steers/send_lead_steer.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
+import { pressHeldStart } from "../goal_delivery/held_start.ts";
 import { pressHeldPost } from "../orchestrator_board/press_held_post.ts";
 import { PRESS_RULE_ID } from "../steer_delivery/authorization_record.ts";
 import { type SteerDeps, steerTeamLead } from "../steer_delivery/steer_team_lead_tool.ts";
@@ -24,12 +25,13 @@ const pressRequestId = (actionHash: string, decision: PressDecision) => `press:$
  * An Allow that sends starts a team lead with no process again, just before the send.
  * A sent, duplicate, or denied press closes the item and tells the orchestrator once.
  * A failed restart or send gives "error": the item stays open, so a later press tries again, and nobody is told.
- * An action hash with no open item gives "unknown" and does nothing. An item with no team lead is a held board post.
+ * An action hash with no open item gives "unknown" and does nothing. A grant item is a held start. Another item with no team lead is a held board post.
  * A press that arrives while another works on the same steer item gives "duplicate".
  */
 export async function pressItem(host: OversightHost, actionHash: string, decision: PressDecision): Promise<PressOutcome> {
 	const item = await findAttention(host.harness, actionHash);
 	if (item === undefined) return "unknown";
+	if (item.kind === "grant") return pressHeldStart(host, actionHash, decision);
 	if (item.childId === undefined) return pressHeldPost(host, actionHash, item.number as number, decision);
 	if (pressing.has(actionHash)) return "duplicate";
 	pressing.add(actionHash);

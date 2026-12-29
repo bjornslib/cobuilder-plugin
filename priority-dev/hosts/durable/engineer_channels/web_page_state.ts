@@ -21,8 +21,8 @@ export type StateMessage = { kind: string; sender: string; time: number; text: s
 /** `lastStopAt` is null and `reading` absent before the first stop of the team lead. `turnRunning` is true while a turn of it runs, also one that a later steer started. */
 export type StateTeamLead = { id: string; task: string; status: "needs you" | "working" | "done" | "lost link"; lastActivity: number | null; openItems: number; lastStopAt: number | null; turnRunning: boolean; reading?: ReadState };
 
-/** An open attention item, with the text, the reason, the number, and the time always set. A held board post has no `childId`. */
-export type StateAttention = Required<Omit<AttentionItem, "childId">> & Pick<AttentionItem, "childId">;
+/** An open attention item, with the text, the reason, the number, and the time always set. A held board post has no `childId`, and neither has a grant item. */
+export type StateAttention = Required<Omit<AttentionItem, "childId" | "kind" | "grant" | "from">> & Pick<AttentionItem, "childId" | "kind" | "grant" | "from">;
 
 /** The JSON of `GET /api/state`. `answerSwitch` is the state of the rule orchestrator-reply in the policy file, when the host has one. */
 export type WebPageState = { messages: StateMessage[]; teamLeads: StateTeamLead[]; attention: StateAttention[]; answerSwitch?: AnswerSwitch };

@@ -15,6 +15,8 @@ const TOKEN_KEY = "priority.pageToken";
 const VISIT_KEY = "priority.lastVisit.";
 const VIEWS = { work: "page-main", conversations: "conv-view", board: "board-view" };
 const STATUS_CLASS = { "needs you": "needs", working: "work", done: "done", "lost link": "lost" };
+/** An Allow on a grant item answers only when the team lead started, with its clone. */
+const PRESS_TIMEOUT_MS = 5 * 60_000;
 /** How often the page redraws the host pill and the reconnect count. */
 const LINK_CHECK_MS = 1_000;
 /** --hold-leave: a tab that stays hidden this long counts as leaving the view (P2). */
@@ -47,7 +49,7 @@ function showGate(text, askToken) {
 const canSend = () => linkStatus({ ...link, now: Date.now() }) === "on";
 
 async function api(path, init = {}) {
-	const res = await fetch(path, { ...init, headers: { ...init.headers, authorization: `Bearer ${sessionStorage.getItem(TOKEN_KEY)}` }, signal: AbortSignal.timeout(SEND_TIMEOUT_MS) });
+	const res = await fetch(path, { signal: AbortSignal.timeout(SEND_TIMEOUT_MS), ...init, headers: { ...init.headers, authorization: `Bearer ${sessionStorage.getItem(TOKEN_KEY)}` } });
 	if (res.status === 401) {
 		link.refused = true;
 		sessionStorage.removeItem(TOKEN_KEY);
@@ -68,7 +70,7 @@ async function post(body) {
 /** Press Allow or Deny on an attention item. Resolves with the outcome of the host, or null when the host did not take the press. */
 async function press(actionHash, decision) {
 	try {
-		const res = await api("/api/item", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ actionHash, decision }) });
+		const res = await api("/api/item", { signal: AbortSignal.timeout(PRESS_TIMEOUT_MS), method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ actionHash, decision }) });
 		return res.ok ? (await res.json()).outcome : null;
 	} catch {
 		return null;

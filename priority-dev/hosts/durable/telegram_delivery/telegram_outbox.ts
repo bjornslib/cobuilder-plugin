@@ -1,5 +1,6 @@
 import type { AttentionItem } from "../attention_notification/attention_item.ts";
 import type { Notifier } from "../attention_notification/attention_notifier.ts";
+import { grantText } from "../engineer_channels/telegram_allow.ts";
 import type { TelegramApi } from "../engineer_channels/telegram_channel.ts";
 import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
 import { type EngineerMessage, engineerMessages, readEntries } from "./engineer_message.ts";
@@ -33,6 +34,7 @@ export function textParts(text: string): string[] {
 
 /** The text of the Telegram message for an attention item: who asks, the steer or the board post that waits, and the reason. */
 function attentionText(item: AttentionItem): string {
+	if (item.grant !== undefined) return grantText({ ...item, grant: item.grant });
 	const board = item.childId === undefined;
 	const lines = [`${board ? "A board post of the orchestrator" : `Team lead ${item.childId}`} needs you (${item.level}, ${item.verdict} by ${item.ruleId}).`];
 	if (item.text !== undefined) lines.push(`The ${board ? "post" : "steer"} that waits: ${item.text}`);
@@ -52,6 +54,8 @@ export type TelegramOutboxOptions = {
 export type TelegramOutbox = {
 	/** The notifier that the host hands each new attention item to. */
 	notifier: Notifier;
+	/** An allowed user sent the input of `requestId` from `chat`: a grant item of its turn goes there. */
+	inputFrom(requestId: string, chat: number): Promise<void>;
 	/** The jobs that the orchestrator started while it answered an input from `chat`. */
 	jobsStarted(childIds: string[], chat: number): Promise<void>;
 	/** An allowed user wrote from `chat`. With the setting, the chat of its username is kept when `username` is that one. */
@@ -115,7 +119,7 @@ export async function createTelegramOutbox(o: TelegramOutboxOptions): Promise<Te
 		return "final";
 	}
 
-	const attentionMessage = (item: PendingAttention): EngineerMessage => ({ kind: "attention", text: item.text, ...(item.about === null ? {} : { about: item.about }) });
+	const attentionMessage = (item: PendingAttention): EngineerMessage => ({ kind: "attention", text: item.text, ...(item.about === null ? {} : { about: item.about }), ...(item.from === undefined ? {} : { from: item.from }) });
 
 	async function pass(): Promise<void> {
 		const blocked = new Set<number>();
@@ -165,9 +169,13 @@ export async function createTelegramOutbox(o: TelegramOutboxOptions): Promise<Te
 			async send(item) {
 				const key = `attention:${item.actionHash}`;
 				if (record.value.pending.some((p) => p.key === key)) return;
-				await record.change((r) => void r.pending.push({ key, text: o.host.redact(attentionText(item)), about: item.childId ?? null }));
+				await record.change((r) => void r.pending.push({ key, text: o.host.redact(attentionText(item)), about: item.childId ?? null, ...(item.from === undefined ? {} : { from: item.from }) }));
 				poke();
 			},
+		},
+		async inputFrom(requestId, chat) {
+			// Only the newest inputs can still be the one of a running turn.
+			await record.change((r) => void (r.origins = Object.fromEntries([...Object.entries(r.origins ?? {}).slice(-99), [requestId, chat]])));
 		},
 		async jobsStarted(childIds, chat) {
 			if (childIds.length > 0) await record.change((r) => void childIds.forEach((id) => void (r.jobs[id] = chat)));
