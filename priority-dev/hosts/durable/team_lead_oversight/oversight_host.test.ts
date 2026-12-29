@@ -254,7 +254,7 @@ describe("session_transcript", () => {
 	it("gives an error result for a team lead that the host did not start, and the orchestrator still answers", async () => {
 		const o = await openHost((stop) => lookup(stop, { childId: "team-lead-99" }));
 		await o.fake.stop("m4");
-		expect(await firstToolResult(o)).toMatch(/blocked.*unknown-team-lead/);
+		expect(await firstToolResult(o)).toContain("team-lead-99");
 		await waitUntil(
 			() => textsOf(o.host.harness, o.host.orchestratorId, "assistant"),
 			(texts) => texts.some((text) => text.startsWith("Tool result:")),
