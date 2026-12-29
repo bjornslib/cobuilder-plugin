@@ -111,7 +111,8 @@ sandbox mounts, so this epic does not plan it. The code is there
 **Old records.** A record with no `grantRule` loads with no secret. A record with a
 `writable` folder is an old repo job, and it gets `noRestart`. The host saves the
 changed record. It admits one input with the request id `grant-reset:<childId>`
-that names what it dropped. `restart` throws the `noRestart` text. The press passes
+that names what it dropped. It admits the input before it saves the record, so a kill
+between the two loses nothing. A record with nothing to drop gets the mark and no input. `restart` throws the `noRestart` text. The press passes
 it on, and the page shows it.
 
 **Agent folder.** At each start of a team lead, the launch script removes the agent
