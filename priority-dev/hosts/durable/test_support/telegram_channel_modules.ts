@@ -6,7 +6,7 @@ import type { WebPageHost } from "./web_channel_modules.ts";
  *
  * engineer_channels/telegram_channel.ts:
  *   - `telegramUpdate(u, allow)`: an update whose `message.from.id` is in `allow` and whose message has a text that is not blank gives the content
- *     for the orchestrator (it holds the text) and the request id `telegram:<update_id>`. An unknown sender, or an update with no text message, gives null.
+ *     for the orchestrator (it holds the text), the request id `telegram:<update_id>`, and `typed` (false for a forwarded or bot message). An unknown sender, or an update with no text message, gives null.
  *   - `telegramBotApi({ token, fetch?, baseUrl? })`: the Telegram API port over the Bot API (`<baseUrl>/bot<token>/<method>`, default baseUrl
  *     https://api.telegram.org). A failed call rejects with an error whose text, stack, and cause never hold the token.
  */
@@ -16,7 +16,7 @@ export type TelegramUpdate = {
 	edited_message?: object;
 };
 
-export type TelegramUpdateFn = (u: TelegramUpdate, allow: Set<number>) => { content: string; requestId: string } | null;
+export type TelegramUpdateFn = (u: TelegramUpdate, allow: Set<number>) => { content: string; requestId: string; typed: boolean } | null;
 
 export const loadTelegramUpdate = () => exportOf<TelegramUpdateFn>("../engineer_channels/telegram_channel.ts", "telegramUpdate");
 

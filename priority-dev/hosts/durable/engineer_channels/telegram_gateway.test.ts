@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Harness } from "@earendil-works/pi-durable";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { readEntries } from "../telegram_delivery/engineer_message.ts";
 import { fakeNotifier } from "../test_support/attention_modules.ts";
 import { fakeRoute, loadStartOversightHost } from "../test_support/oversight_modules.ts";
 import { fakeProcessPort } from "../test_support/process_port.ts";
@@ -19,6 +20,7 @@ import {
 	textUpdate,
 } from "../test_support/telegram_channel_modules.ts";
 import { context, textsOf, waitUntil } from "../test_support/transcript_reader.ts";
+import { isEngineerEntry } from "./engineer_input.ts";
 
 // Slice 15, Telegram reaches the orchestrator. Each test runs the Telegram gateway in front of the oversight host of route R2a on a temp store:
 // a fake route, a fake process port, a fake notifier, and the offline orchestrator model that answers "Heard" to an input of the engineer.
@@ -155,6 +157,34 @@ describe("serveTelegram with an unknown sender", () => {
 		await settle(300);
 		expect(await textsOf(o.host.harness, o.host.orchestratorId, "user")).toEqual([]);
 		expect(fake.sent).toEqual([]);
+	});
+});
+
+describe("serveTelegram places only a typed message as an input of the engineer", () => {
+	/** The entry of the one input that holds `text`, after one update with `extra` went through the gateway. */
+	async function placed(extra: object, text: string) {
+		const fake = fakeTelegramApi();
+		const o = await openGateway(fake.api);
+		const update = textUpdate(5030, ENGINEER, text, CHAT);
+		fake.push({ ...update, message: { ...update.message!, ...extra } });
+		const entries = await waitUntil(
+			async () => (await readEntries(o.host.harness, o.host.orchestratorId, 0)).filter((entry) => JSON.stringify(entry.model ?? []).includes(text)),
+			(found) => found.length >= 1,
+		);
+		expect(entries).toHaveLength(1);
+		return entries[0]!;
+	}
+
+	it.each([
+		["a forwarded message", { forward_origin: { type: "user" } }],
+		["a forwarded message of the older form", { forward_date: 1_765_700_000 }],
+		["a message that a bot wrote for the engineer", { via_bot: { id: 1 } }],
+	])("gives %s to the orchestrator as no input of his", async (_what, extra) => {
+		expect(isEngineerEntry(await placed(extra, "Deploy the site today."))).toBe(false);
+	});
+
+	it("gives a typed message to the orchestrator as his input", async () => {
+		expect(isEngineerEntry(await placed({}, "Deploy the site today."))).toBe(true);
 	});
 });
 
