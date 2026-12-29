@@ -12,7 +12,7 @@ import type { ReadOutcome } from "../waiting_lead/waiting_state.ts";
 import { childReadingRequestId, readStop, sessionText, type ChildReading } from "./child_reading.ts";
 import { quoteLateReading, quoteTeamLeadData, quoteUnreadStop, type StopFacts } from "./team_lead_data_quote.ts";
 import type { TranscriptRef } from "./team_lead_route.ts";
-import { causeOf, deliverUnreadStop, type UnreadStopDeps } from "./unread_stop.ts";
+import { causeOf, deliverUnreadStop, goalOf, type UnreadStopDeps } from "./unread_stop.ts";
 
 export type StopDeliveryDeps = UnreadStopDeps & {
 	ports: ProcessPort;
@@ -68,10 +68,11 @@ function postStop(d: StopDeliveryDeps, facts: StopFacts, admitted: Promise<unkno
 async function admitStop(d: StopDeliveryDeps, facts: StopFacts, early: ReadOutcome | undefined): Promise<boolean> {
 	const requestId = stopRequestId(facts);
 	const known = await d.harness.commit((tx) => tx.submissionByRequest(Number(d.orchestratorId) as ConversationId, requestId), BACKGROUND_CONTEXT);
+	const goal = goalOf(d, facts.childId);
 	const text =
 		early !== undefined && "child" in early
-			? quoteTeamLeadData(redactStrings(d.redact, early.child))
-			: quoteUnreadStop(redactStrings(d.redact, facts), early === undefined ? "not read yet" : d.redact(`not read: ${early.cause}`));
+			? quoteTeamLeadData(redactStrings(d.redact, early.child), goal)
+			: quoteUnreadStop(redactStrings(d.redact, facts), early === undefined ? "not read yet" : d.redact(`not read: ${early.cause}`), goal);
 	await admitHostInput(d.harness, d.orchestratorId, text, requestId);
 	return known === undefined;
 }

@@ -11,6 +11,7 @@ import type { BoardSteer } from "../board_wake/lead_steers/send_lead_steer.ts";
 import { boardWake, type WakeOptions } from "../board_wake/board_wake.ts";
 import type { CodingHarnessAdapter } from "../coding_harness/coding_harness.ts";
 import { piHarness } from "../coding_harness/pi/pi_harness.ts";
+import { goalOfTurn } from "../done_check/goal_input.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
 import { modelRef, realModels } from "../conversation_host/orchestrator_model.ts";
 import { settleEarlierPresses } from "../orchestrator_board/press_held_post.ts";
@@ -140,19 +141,20 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	};
 	const redact = (value: string) => options.secrets?.redactor.redact(value) ?? value;
 	let leadBoard: ReturnType<typeof teamLeadBoard> | undefined;
-	const remember = ({ childId, sessionFile, task, startedAt, name = freeLeadName(undefined, childId, memory.names.values()) }: TeamLeadRecord) => {
+	const remember = ({ childId, sessionFile, task, startedAt, goal, name = freeLeadName(undefined, childId, memory.names.values()) }: TeamLeadRecord) => {
 		memory.refs.set(childId, { route: "R2a", sessionFile });
 		memory.started.set(childId, { childId, task, startedAt });
 		memory.names.set(childId, name);
+		if (goal !== undefined) memory.goals.set(childId, goal);
 	};
-	const startNamed = async (task: string, inputNames: string[] = [], { name: requested, note }: { name?: string; note?: string } = {}) => {
+	const startNamed = async (task: string, inputNames: string[] = [], { name: requested, note, goal }: { name?: string; note?: string; goal?: string } = {}) => {
 		checkLeadName(requested);
 		const names = [...new Set([...secretNames(task), ...inputNames])];
 		if (options.secrets !== undefined) await learnSecrets(ports, options.secrets, names);
 		let saved = false;
 		const save = async ({ childId, sessionFile, secrets = names }: StartedProcess) => {
 			// No await between the choice of the name and `remember`, so concurrent starts get different names.
-			const record = { childId, task, sessionFile, secrets, grantRule: 1 as const, startedAt: now(), name: freeLeadName(requested, childId, memory.names.values()) };
+			const record = { childId, task, sessionFile, secrets, grantRule: 1 as const, startedAt: now(), name: freeLeadName(requested, childId, memory.names.values()), ...(goal === undefined ? {} : { goal }) };
 			remember(record);
 			await saveTeamLeadRecord(currentHarness(), record);
 			saved = true;
@@ -193,7 +195,8 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 			const repoAccess = config?.repoAccess ?? new Map<string, string[]>();
 			const grant = await engineerGrant(currentHarness(), turn.conversationId, turn.context, repoAccess);
 			const plan = repoStart({ task, repo, grant, repoAccess, configError: error, vault: options.secrets !== undefined });
-			const lead = await startNamed(plan.task, plan.secrets, { name, note: plan.note });
+			const goal = await goalOfTurn(currentHarness(), turn.conversationId, turn.context, (childId) => memory.goals.get(childId));
+			const lead = await startNamed(plan.task, plan.secrets, { name, note: plan.note, goal });
 			return { ...lead, ...(plan.access === undefined ? {} : { access: plan.access }) };
 		},
 		memory,
