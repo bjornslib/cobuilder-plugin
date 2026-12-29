@@ -222,6 +222,8 @@ export function heldStartScene(fake: FakeProcesses) {
 		return {
 			route,
 			telegram,
+			/** The store of the host, for a reader of its documents. */
+			storeFile,
 			get host() {
 				return current.host;
 			},
