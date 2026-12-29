@@ -17,11 +17,45 @@ export async function saveTeamLeadRecord(harness: Harness, record: TeamLeadRecor
 	}, BACKGROUND_CONTEXT);
 }
 
-/** Give each stored team lead to the route and to `remember`, in start order. It starts no process. */
-export async function adoptTeamLeads(harness: Harness, route: TeamLeadRoute, remember: (record: TeamLeadRecord) => void): Promise<void> {
+/** What the reset of an older record dropped. `repoJob`: the team lead also never starts again. */
+export type GrantReset = { childId: string; secrets: string[]; repoJob: boolean };
+
+const OLD_REPO_JOB = "This repo job is from before the grant rule, so it does not start again. Start a new team lead for the work.";
+
+/** An older record under the grant rule: no secret, no writable folder, and for a repo job the reason why it never starts. */
+function underGrantRule({ writable = [], ...record }: TeamLeadRecord): TeamLeadRecord {
+	return { ...record, secrets: [], grantRule: 1, ...(writable.length === 0 ? {} : { noRestart: OLD_REPO_JOB }) };
+}
+
+/** The host line about one reset record. */
+export function grantResetText({ childId, secrets, repoJob }: GrantReset): string {
+	const dropped = secrets.length === 0 ? "It had no secret." : `The host dropped its secrets: ${secrets.join(", ")}. It starts with no secret.`;
+	return `Team lead ${childId} is from before the grant rule. ${dropped}${repoJob ? ` ${OLD_REPO_JOB}` : ""}`;
+}
+
+/**
+ * Give each stored team lead to the route and to `remember`, in start order. It starts no process.
+ * A record with no grant mark is saved again under the grant rule. Returns what that dropped, for each record that lost something.
+ * `tell` gets each one before its record is saved, so a host that dies between the two tells it again.
+ */
+export async function adoptTeamLeads(harness: Harness, route: TeamLeadRoute, remember: (record: TeamLeadRecord) => void, tell?: (reset: GrantReset) => Promise<void>): Promise<GrantReset[]> {
 	const stored = (await harness.snapshot(TeamLeadRecords, BACKGROUND_CONTEXT))?.leads ?? {};
+	const older: { before: TeamLeadRecord; after: TeamLeadRecord }[] = [];
 	for (const record of Object.values(stored).toSorted((a, b) => a.startedAt - b.startedAt)) {
-		await route.adopt?.(record);
-		remember(record);
+		const current = record.grantRule === 1 ? record : underGrantRule(record);
+		if (current !== record) older.push({ before: record, after: current });
+		await route.adopt?.(current);
+		remember(current);
 	}
+	// After the loop: what `tell` starts must know each stored team lead.
+	const resets: GrantReset[] = [];
+	for (const { before, after } of older) {
+		const reset = { childId: after.childId, secrets: before.secrets, repoJob: after.noRestart !== undefined };
+		if (reset.secrets.length > 0 || reset.repoJob) {
+			await tell?.(reset);
+			resets.push(reset);
+		}
+		await saveTeamLeadRecord(harness, after);
+	}
+	return resets;
 }
