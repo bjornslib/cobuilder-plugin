@@ -9,7 +9,7 @@ async function orchestratorOf(harness: Harness, orchestratorId: string) {
 
 /**
  * Hand one host input to the orchestrator. A busy orchestrator takes it after its current answer; an idle one wakes.
- * Durable keeps the first submission of a `requestId`, so a repeat admits nothing. `entry` is set for an input of the engineer only.
+ * Durable keeps the first submission of a `requestId`, so a repeat admits nothing. `entry` is set for a message of the engineer only.
  */
 export async function admitHostInput(harness: Harness, orchestratorId: string, text: string, requestId: string, entry?: InputEntry): Promise<void> {
 	const conversation = await orchestratorOf(harness, orchestratorId);

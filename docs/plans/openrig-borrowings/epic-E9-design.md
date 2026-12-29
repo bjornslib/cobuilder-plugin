@@ -46,7 +46,9 @@ export type ConfirmedJob = { name: string; goal: string; secrets: string[]; repo
 startConfirmedJob(job: ConfirmedJob): Promise<{ childId: string; sessionFile: string }>;
 ```
 
-**Parse.** `version`, `name`, and `goal` are required. An unknown field fails, at
+**Parse.** The file is JSON or YAML, and one YAML parser reads both. The body of
+`POST /api/team-file` is the raw text of the file. `version`, `name`, and `goal` are
+required, and a blank one fails. An unknown field fails, at
 any level. The parser refuses an empty `name`. Then `checkLeadName` of
 `team_lead_registry/lead_names.ts` takes at most 32 letters, digits, spaces, `_`, and
 `-`. A taken or reserved name gets a number, as today.

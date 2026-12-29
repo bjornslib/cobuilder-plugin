@@ -50,7 +50,7 @@ export function startTeamLeadTool(d: StartTeamLeadDeps) {
 	};
 	return defineTool({
 		name: "start_team_lead",
-		description: "Start one team lead with a task, and optionally a name: 1 to 32 letters, digits, spaces, _ or -. The result states the new team lead, its name, and its board address. A repeat of the same task and name starts nothing new. The team lead gets a clone of a GitHub repository and the GitHub token only when the task holds `repo:owner/name` and the engineer wrote that word; a GitHub link gives nothing. It starts on a new branch from the default branch.",
+		description: "Start one team lead with a task, and optionally a name: 1 to 32 letters, digits, spaces, _ or -. The result states the new team lead, its name, and its board address. A repeat of the same task and name starts nothing new. The team lead gets a clone of a GitHub repository and the GitHub token only when the task holds `repo:owner/name` and the message of the engineer that started this turn holds it; a GitHub link gives nothing. It starts on a new branch from the default branch.",
 		parameters: obj({ task: str(), name: opt(str()) }),
 		replay: "unsafe",
 		execute: async (args, api, context) => {
