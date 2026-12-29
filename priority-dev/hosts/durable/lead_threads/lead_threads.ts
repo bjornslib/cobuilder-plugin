@@ -31,6 +31,16 @@ export type LeadThreadHost = {
 	seats: { open(childId: string): Promise<ConversationId> };
 };
 
+/** How long a post that does not end holds the later posts of its thread, and the steer that waits for it. */
+const HOLD_MS = 30_000;
+
+/** What `work` answers, or undefined when it has not ended after `HOLD_MS`. The work goes on. */
+function atMost<T>(work: Promise<T>): Promise<T | undefined> {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	const late = new Promise<undefined>((resolve) => (timer = setTimeout(resolve, HOLD_MS)));
+	return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
+
 const partsOf = (text: string): string[] => (Buffer.byteLength(text) <= BOARD_POST_BYTES ? [text] : text.match(new RegExp(`[\\s\\S]{1,${PART_CODE_POINTS}}`, "gu")) ?? [text]);
 
 /**
@@ -91,16 +101,24 @@ export function leadThreads(d: LeadThreadDeps) {
 		return { threadId };
 	};
 	const tails = new Map<string, Promise<unknown>>();
-	/** Run `job` after every earlier post into this thread. The place is taken at the call, so posts keep the order of their calls. */
+	/** Run `job` after every earlier post into this thread, or after `HOLD_MS` of a post that hangs. The place is taken at the call, so posts keep the order of their calls. */
 	const inOrder = <T>(childId: string, job: () => Promise<T>): Promise<T> => {
-		const next = (tails.get(childId) ?? Promise.resolve()).then(job);
-		tails.set(childId, next.catch(() => {}));
+		const before = tails.get(childId) ?? Promise.resolve();
+		const next = before.then(job);
+		tails.set(childId, before.then(() => atMost(next)).catch(() => {}));
 		return next;
+	};
+	/** A steer does not wait for a post that hangs: it goes with no thread id, and its post lands when the write ends. */
+	const postSteer = async (childId: string, text: string, steerId: string) => {
+		const posted = inOrder(childId, () => post(childId, { author: "own orchestrator", text, key: `steer:${steerId}` }));
+		const inTime = await atMost(posted);
+		if (inTime === undefined) posted.catch((error: unknown) => console.error(`A steer of team lead ${childId} is not in its lead thread: ${d.redact(String(error))}`));
+		return inTime;
 	};
 	return {
 		bind: (opened: LeadThreadHost) => void (host = opened),
 		open,
-		postSteer: (childId: string, text: string, steerId: string) => inOrder(childId, () => post(childId, { author: "own orchestrator", text, key: `steer:${steerId}` })),
+		postSteer,
 		/** Posts after `admitted`, the admission of the stop, has ended. */
 		postStop: (childId: string, stop: { text: string; key: string; leafId: string }, admitted: Promise<unknown>) =>
 			inOrder(childId, async () => {

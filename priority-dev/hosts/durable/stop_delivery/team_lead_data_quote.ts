@@ -51,6 +51,11 @@ export function quoteLateReading(stop: Pick<ChildReading, "childId" | "sessionId
 	return dataBlock(stop.childId, [LATE_READING_ROW, ...idRows(stop), ...rows]);
 }
 
+/** A reading that no host finished. The host knows only the leaf of its stop. */
+export function quoteCutOffReading(childId: string, leafId: string, why: string): string {
+	return dataBlock(childId, [LATE_READING_ROW, `leafId: ${escapeData(leafId)}`, readingRow(`not read: ${why}`)]);
+}
+
 /** The lines of `sessionTranscript` for the orchestrator: one block, one escaped row for each raw line, in order. */
 export function quoteTranscriptLines(childId: string, lines: string[]): string {
 	return dataBlock(childId, lines.map(escapeData));

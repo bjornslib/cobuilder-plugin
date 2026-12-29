@@ -6,9 +6,11 @@ import { readSavedThreads, type SavedPost } from "@howaboua/pi-durable-board";
 import { ORCHESTRATOR_ADDRESS } from "../board_wake/wake_outbox.ts";
 import { type LeadThreadRecord, leadThreadRecords } from "../lead_threads/lead_thread_record.ts";
 import type { AuthorRole } from "../lead_threads/lead_threads.ts";
+import { missingStops } from "../lead_threads/missing_stop.ts";
 import { leadAddresses } from "../team_lead_board/seat.ts";
 import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
 import { type ReadState, stopReadStatesOf } from "../waiting_lead/waiting_state.ts";
+import { withMissingStops } from "./missing_stop_entries.ts";
 
 /** What an entry of a lead thread holds besides its text. `name` is that of the team lead that wrote it, and `reading` is that of its stop. */
 export type ThreadFields = { author?: AuthorRole; name?: string; reading?: ReadState };
@@ -53,9 +55,15 @@ export async function leadThreadEntries(host: OversightHost): Promise<Map<string
 		return name === undefined ? undefined : host.redact(name);
 	};
 	const postsOf = new Map(threads.map((thread) => [thread.threadId, thread.posts]));
-	return new Map(
-		Object.entries(records).map(([childId, { threadId, marks }]) => [childId, entriesOfPosts((postsOf.get(threadId) ?? []).slice(1), marks, { nameOf, readStates: readStates[childId] ?? {} })]),
-	);
+	const missing = await missingStops(host.harness);
+	const entriesOf = (childId: string) => {
+		const { threadId, marks } = records[childId] ?? { threadId: "", marks: {} };
+		const stops = readStates[childId] ?? {};
+		const posted = entriesOfPosts((postsOf.get(threadId) ?? []).slice(1), marks, { nameOf, readStates: stops });
+		const name = host.leadName(childId);
+		return withMissingStops(posted, missing[childId] ?? {}, { name: name === undefined ? undefined : host.redact(name), marks, readStates: stops });
+	};
+	return new Map([...new Set([...Object.keys(records), ...Object.keys(missing)])].map((childId) => [childId, entriesOf(childId)]));
 }
 
 /** `entry` with `redact` over its text, and over the cause of its reading. */

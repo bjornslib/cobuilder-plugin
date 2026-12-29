@@ -43,8 +43,9 @@ const gateOfSteer = (gate: SteerToolDeps["gate"], steerId: string): SteerToolDep
 
 function resultText(outcome: SteerOutcome, decision: GateDecision | undefined, names: Memory["names"], childId: string): string {
 	if (outcome !== "blocked" || decision === undefined) return STEER_RESULT[outcome];
-	const unknown = names.has(childId) ? "" : ` The team leads are: ${[...names.values()].join(", ")}.`;
-	return `${STEER_RESULT.blocked} The verdict is ${decision.verdict}, by the rule ${decision.ruleId}.${unknown}`;
+	const verdict = `The verdict is ${decision.verdict}, by the rule ${decision.ruleId}.`;
+	if (names.has(childId)) return `${STEER_RESULT.blocked} ${verdict}`;
+	return `Steer outcome: blocked. No team lead has this name or id, so nothing was sent and the engineer got no item. ${verdict} The team leads are: ${[...names.values()].join(", ")}.`;
 }
 
 export function steerTool(d: SteerToolDeps) {
@@ -75,7 +76,8 @@ export function steerTool(d: SteerToolDeps) {
 					decision = decided;
 					d.observe({ kind: "steer_decided", childId, decision: decided });
 				},
-				onBlocked: attentionOnBlocked({ harness, state: d.memory.state, notifier: d.notifier, steer: { text: args.text, now: d.now, steerId } }),
+				// An unknown name has no session, so an item of it could never clear at Allow.
+				...(d.memory.names.has(childId) ? { onBlocked: attentionOnBlocked({ harness, state: d.memory.state, notifier: d.notifier, steer: { text: args.text, now: d.now, steerId } }) } : {}),
 			});
 			if (decision !== undefined && outcome === "sent") d.observe({ kind: "steer_sent", childId, actionHash: decision.actionHash });
 			return { output: [{ type: "text" as const, text: resultText(outcome, decision, d.memory.names, childId) }], ...(outcome === "sent" ? {} : { details: REFUSED_DETAILS }) };

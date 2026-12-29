@@ -7,6 +7,7 @@ import type { ProcessPort } from "../../../core/host_ports.ts";
 import type { SessionReader } from "../coding_harness/coding_harness.ts";
 import { admitHostInput, noteHostRecord } from "../conversation_host/host_input.ts";
 import { redactStrings } from "../secret_sharing/secret_redaction.ts";
+import { keepMissingStop } from "../lead_threads/missing_stop.ts";
 import type { OversightEvent } from "../team_lead_oversight/oversight_host.ts";
 import type { ReadOutcome } from "../waiting_lead/waiting_state.ts";
 import { childReadingRequestId, readStop, type ChildReading } from "./child_reading.ts";
@@ -62,9 +63,12 @@ const stopRequestId = (facts: StopFacts) => `stop:${facts.sessionId}:${facts.lea
  */
 function postStop(d: StopDeliveryDeps, facts: StopFacts, admitted: Promise<unknown>): void {
 	const stop = { text: facts.lastResponse || "(The stop has no response.)", key: stopRequestId(facts), leafId: facts.leafId };
-	d.post(facts.childId, stop, admitted).catch((error: unknown) =>
-		console.error(`The stop of team lead ${facts.childId} is not in its lead thread: ${d.redact(String(error))}`),
-	);
+	const time = d.now();
+	d.post(facts.childId, stop, admitted).catch((error: unknown) => {
+		const cause = d.redact(String(error));
+		console.error(`The stop of team lead ${facts.childId} is not in its lead thread: ${cause}`);
+		return keepMissingStop(d.harness, facts.childId, facts.leafId, { text: `This stop could not be posted here: ${cause}\n\n${d.redact(stop.text)}`, time });
+	});
 }
 
 /** Admit the one input of a stop. False: the store already holds it. */
