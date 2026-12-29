@@ -75,7 +75,7 @@ type TeamLeadSetting = { teamLeads: "local" | `ssh:${string}`; home?: string; la
 /** The route R2a on the machine of the team leads (this machine, or an ssh host): Pi, and `priority read` from the copy of priority-dev on that machine. */
 async function teamLeadsOn(o: TeamLeadSetting): Promise<{ route: TeamLeadRoute; ports: ProcessPort; models: HostModels }> {
 	const { jobsRoot, reposRoot } = o;
-	const [{ machineOver, localConnection, sshConnectionTo }, { createRpcTeamLeadRoute, DEFAULT_SESSION_DIR }, { stopReaderWrap }, { machineModelSettings, resolveHostModels, teamLeadModel }, { piHarness }] = await Promise.all([
+	const [{ machineOver, localConnection, sshConnectionTo }, { createRpcTeamLeadRoute, DEFAULT_SESSION_DIR }, { stopReaderWrap }, { machineModelSettings, resolveHostModels }, { piHarness }] = await Promise.all([
 		import("../team_lead_machine/team_lead_machine.ts"),
 		import("../stop_delivery/rpc_team_lead_route.ts"),
 		import("../stop_delivery/stop_reader_launch.ts"),
@@ -99,7 +99,7 @@ async function teamLeadsOn(o: TeamLeadSetting): Promise<{ route: TeamLeadRoute; 
 		...(reposRoot === undefined ? {} : { repos: { reposRoot } }),
 		onError: (error, childId) => console.error(`[route error] ${childId}: ${String(error).slice(0, 300)}`),
 	});
-	return { route, ports: machine.ports, models: { ...models, teamLead: teamLeadModel(models.teamLead, o.launch?.piArgs ?? []) } };
+	return { route, ports: machine.ports, models: { ...models, teamLead: piHarness.modelOf(models.teamLead, o.launch?.piArgs ?? []) } };
 }
 
 /** The value of `--team-leads`: `local`, `ssh:<name>` with a name, or undefined without the option. */
@@ -246,6 +246,7 @@ async function main(): Promise<void> {
 		host.stopDigests();
 		await gateway.close();
 		await telegram?.close();
+		await route.close?.();
 		await host.harness.close(BACKGROUND_CONTEXT);
 		process.exit(0);
 	};

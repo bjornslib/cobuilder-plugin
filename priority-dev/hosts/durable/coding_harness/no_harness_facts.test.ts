@@ -11,6 +11,7 @@ const FILES = [
 	"stop_delivery/board_dialog.ts",
 	"stop_delivery/team_lead_route.ts",
 	"stop_delivery/child_reading.ts",
+	"stop_delivery/model_check.ts",
 	"secret_sharing/team_lead_launch.ts",
 	"secret_sharing/team_lead_launch.sh",
 	"team_lead_sandbox/team_lead_agent_dir.ts",

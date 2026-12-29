@@ -32,6 +32,15 @@ export type CodingHarnessAdapter = {
 	program: string;
 	agentDirVariable: string;
 	sessionFile(sessionDir: string, childId: string): string;
+	/** The model of a lead: what the extra arguments name, and the rest from `hostModel`. `""` when neither names a whole model. */
+	modelOf(hostModel: string, extraArgs: string[]): string;
+	/** The arguments of `program` that print its model list. */
+	modelListArgs(): string[];
+	/** True when `output`, of either list, holds exactly `model`. */
+	modelListed(output: string, model: string): boolean;
+	/** The command of a second list, for a model that the first one may lack. Undefined when there is none. */
+	providerListCommand(model: string): string[] | undefined;
+	/** A `start.model` replaces the model flags of `start.extraArgs`. */
 	leadCommand(start: LeadStart): HarnessCommand;
 	/** The whole argv of one fresh inspector run of `program`, the program of this harness. */
 	inspectorCommand(program: string, question: string, model: string): string[];
