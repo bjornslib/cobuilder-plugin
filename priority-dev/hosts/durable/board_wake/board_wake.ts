@@ -5,6 +5,7 @@ import { admitHostInput } from "../conversation_host/host_input.ts";
 import { escapeAttribute } from "../stop_delivery/team_lead_data_quote.ts";
 import { quoteJson } from "../team_lead_board/team_lead_board.ts";
 import { type LeadSteerDeps, leadSteers } from "./lead_steers/lead_steers.ts";
+import type { BoardSteer } from "./lead_steers/send_lead_steer.ts";
 import { ORCHESTRATOR_ADDRESS, outboxTool, type WakeEntry, WakeOutbox } from "./wake_outbox.ts";
 
 /** Posts of one author in one thread within this time of the first one share one input. */
@@ -45,11 +46,15 @@ async function freeze(tx: Transaction, now: number): Promise<Group[]> {
  * The wakes of board posts. `tool` wraps the `board` tool: a post that names the orchestrator enters the outbox, and a
  * post that names a team lead keeps its steer. `start` sends what an earlier host left, and the wake of each later post.
  */
-export function boardWake(o: WakeOptions & LeadSteerDeps & { now(): number; redact(text: string): string }) {
+export function boardWake(o: WakeOptions & Omit<LeadSteerDeps, "dropped"> & { now(): number; redact(text: string): string; leadName(childId: string): string | undefined }) {
 	const setTimer = o.setTimer ?? defaultTimer;
-	const steers = leadSteers({ route: o.route, state: o.state, policy: o.policy, ask: o.ask, setTimer });
 	let target: { harness: Harness; orchestratorId: string } | undefined;
 	let queue = Promise.resolve();
+	const dropped = async ({ childId, threadId, lastMessageId }: BoardSteer) => {
+		const text = `Team lead ${o.leadName(childId) ?? childId} (${childId}) does not run, so it was not told of the new post in board thread ${threadId}. A steer from you starts it.`;
+		await admitHostInput(target!.harness, target!.orchestratorId, o.redact(text), `board-steer-dropped:${childId}:${threadId}:${lastMessageId}`);
+	};
+	const steers = leadSteers({ route: o.route, state: o.state, policy: o.policy, ask: o.ask, running: o.running, dropped, setTimer });
 
 	const drain = async () => {
 		const { harness, orchestratorId } = target!;
