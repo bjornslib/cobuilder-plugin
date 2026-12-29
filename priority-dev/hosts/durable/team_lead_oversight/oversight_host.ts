@@ -10,6 +10,7 @@ import type { Notifier } from "../attention_notification/attention_notifier.ts";
 import type { BoardSteer } from "../board_wake/lead_steers/send_lead_steer.ts";
 import { boardWake, type WakeOptions } from "../board_wake/board_wake.ts";
 import type { CodingHarnessAdapter } from "../coding_harness/coding_harness.ts";
+import { keepEarlierCuts } from "../conversation_view/earlier_entries.ts";
 import { piHarness } from "../coding_harness/pi/pi_harness.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
 import { modelRef, realModels } from "../conversation_host/orchestrator_model.ts";
@@ -243,6 +244,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	await endInterruptedCalls(harness);
 	// Before scheduling starts: a turn that runs again must know each stored team lead.
 	await adoptTeamLeads(harness, route, remember, (reset) => admitHostInput(currentHarness(), String(root.id), grantResetText(reset), `grant-reset:${reset.childId}`));
+	await keepEarlierCuts(harness, root.id, [...memory.names.keys()]);
 	harness.resume();
 	await reportInterruptedCalls(harness, String(root.id), redact);
 	await wake.start(harness, String(root.id));
