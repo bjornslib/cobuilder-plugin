@@ -126,6 +126,40 @@ describe("an Escalate: answer of the orchestrator", SCENE, () => {
 		await again.itemsAfter(2, "an escalation after the restart");
 	});
 
+	it("opens the item after a restart when the host stopped between the answer and the item", async () => {
+		let dying = false;
+		const clock = {
+			// The host asks for the time of an item inside the commit that opens it. So that commit fails, as at a stop of the host.
+			now: () => {
+				if (dying && new Error().stack!.includes("open_ask.ts")) throw new Error("the host stopped");
+				return Date.now();
+			},
+			setTimer: (run: () => unknown, ms: number) => {
+				const timer = setTimeout(run, ms);
+				return () => clearTimeout(timer);
+			},
+		};
+		const first = await openJobHost({ storeFile, api: fakeTelegramApi().api, allow: new Set(), onStop: () => "Heard", models: escalatingModel({ stop: () => "Escalate: which store-ab12?" }), clock });
+		hosts.push(first);
+		await first.write(`${GOAL_INTRO}${GOAL}`, "goal");
+		await expectSoon(async () => first.fake.started, (started) => started.length === 1, "the job started");
+		dying = true;
+		await first.fake.stop("m4");
+		await expectSoon(
+			() => first.state(),
+			(state) => state.messages.some((message) => message.kind === "orchestrator-to-engineer" && message.text.includes("which store-ab12?")),
+			"the answer is committed",
+		);
+		await quiet();
+		expect((await first.state()).attention).toEqual([]);
+		await first.close();
+		const again = await openHost();
+		const [item] = await again.itemsAfter(1, "the item of the answer that the first host did not turn into an item");
+		expect(item).toMatchObject({ kind: "question", childId: CHILD_ID });
+		expect(item!.text).toContain("which store-ab12?");
+		expect(again.notifications.sent).toHaveLength(1);
+	});
+
 	it("does not open an answered item again after a restart", async () => {
 		const first = await openHost(() => "Escalate: which store-99cc?");
 		await first.startJob();

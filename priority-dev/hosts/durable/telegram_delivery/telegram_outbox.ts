@@ -1,5 +1,6 @@
 import { type AttentionItem, isAsk } from "../attention_notification/attention_item.ts";
 import type { Notifier } from "../attention_notification/attention_notifier.ts";
+import { watchedSince } from "../attention_notification/escalation_watch.ts";
 import { grantText } from "../engineer_channels/telegram_allow.ts";
 import type { TelegramApi } from "../engineer_channels/telegram_channel.ts";
 import { findHeldStart } from "../goal_delivery/held_start.ts";
@@ -67,6 +68,8 @@ export type TelegramOutbox = {
 	notifier: Notifier;
 	/** An allowed user sent the input of `requestId` from `chat`: a grant item of its turn goes there. */
 	inputFrom(requestId: string, chat: number): Promise<void>;
+	/** Send the answer of the gateway to the input of `requestId`, which asks the questions `asked`, and send it again after a failed send. */
+	answer(requestId: string, chat: number, text: string, asked: number[]): Promise<void>;
 	/** The jobs that the orchestrator started while it answered an input from `chat`. */
 	jobsStarted(childIds: string[], chat: number): Promise<void>;
 	/** An allowed user wrote from `chat`. With the setting, the chat of its username is kept when `username` is that one. */
@@ -107,7 +110,7 @@ export async function createTelegramOutbox(o: TelegramOutboxOptions): Promise<Te
 
 	/** Send the parts of one message that did not go. "final" when nothing is left to do for it, "open" when it waits. */
 	async function deliver(key: string, m: EngineerMessage, blocked: Set<number>): Promise<"final" | "open"> {
-		const chat = telegramChatFor(m, record.value, o.setting);
+		const chat = m.chat ?? telegramChatFor(m, record.value, o.setting);
 		if (chat === null) return waitsForChat() || o.answering() > 0 ? "open" : "final";
 		if (blocked.has(chat) || (failures.get(key)?.retryAt ?? 0) > Date.now()) {
 			blocked.add(chat);
@@ -130,7 +133,7 @@ export async function createTelegramOutbox(o: TelegramOutboxOptions): Promise<Te
 		return "final";
 	}
 
-	const attentionMessage = (item: PendingAttention): EngineerMessage => ({ kind: "attention", text: item.text, ...(item.about === null ? {} : { about: item.about }), ...(item.from === undefined ? {} : { from: item.from }) });
+	const attentionMessage = (item: PendingAttention): EngineerMessage => ({ kind: "attention", text: item.text, ...(item.about === null ? {} : { about: item.about }), ...(item.from === undefined ? {} : { from: item.from }), ...(item.chat === undefined ? {} : { chat: item.chat }) });
 
 	/** The team lead of an allowed grant item belongs to the chat of the message that started its turn, however he allowed it. */
 	async function attachAllowed(): Promise<void> {
@@ -148,7 +151,7 @@ export async function createTelegramOutbox(o: TelegramOutboxOptions): Promise<Te
 
 	async function pass(): Promise<void> {
 		const blocked = new Set<number>();
-		const { messages, resume } = engineerMessages(await readEntries(harness, orchestratorId, record.value.cursor + 1));
+		const { messages, resume } = engineerMessages(await readEntries(harness, orchestratorId, record.value.cursor + 1), await watchedSince(harness));
 		let undecided = resume;
 		// After the read: each message about such a team lead in these entries then has its chat.
 		await attachAllowed();
@@ -198,19 +201,24 @@ export async function createTelegramOutbox(o: TelegramOutboxOptions): Promise<Te
 		return chat === (record.value.origins?.[item.from] ?? null);
 	}
 
+	/** The action hash of each question item that the answer of the gateway asks, by its number. It is decided when that answer is queued. */
+	const awaiting = new Map<number, string>();
+
+	const askedOf = (r: { asked?: Record<string, true> }, hashes: string[]) => ({ ...r.asked, ...Object.fromEntries(hashes.map((hash) => [hash, true as const])) });
+
 	/** Put the message of a new item in the queue of the record. A question item is decided once. */
 	async function enqueue(item: AttentionItem): Promise<void> {
 		const key = `attention:${item.actionHash}`;
 		if (record.value.pending.some((p) => p.key === key) || record.value.asked?.[item.actionHash] === true) return;
-		if (isAsk(item)) {
-			await record.change((r) => void (r.asked = { ...r.asked, [item.actionHash]: true }));
-			if (sentByGateway(item)) return;
-		}
+		if (isAsk(item) && sentByGateway(item)) return void awaiting.set(item.number!, item.actionHash);
 		const chat = item.grant === undefined || item.from === undefined ? undefined : record.value.origins?.[item.from];
 		if (chat !== undefined) await record.change((r) => void (r.grants = { ...r.grants, [item.actionHash]: chat }));
 		// A question about a team lead goes to the chat of its job, not to the chat of the turn.
 		const from = isAsk(item) && item.childId !== undefined ? undefined : item.from;
-		await record.change((r) => void r.pending.push({ key, text: o.host.redact(attentionText(item)), about: item.childId ?? null, ...(from === undefined ? {} : { from }) }));
+		await record.change((r) => {
+			if (isAsk(item)) r.asked = askedOf(r, [item.actionHash]);
+			r.pending.push({ key, text: o.host.redact(attentionText(item)), about: item.childId ?? null, ...(from === undefined ? {} : { from }) });
+		});
 		poke();
 	}
 
@@ -222,6 +230,13 @@ export async function createTelegramOutbox(o: TelegramOutboxOptions): Promise<Te
 		async inputFrom(requestId, chat) {
 			// Only the newest inputs can still be the one of a running turn.
 			await record.change((r) => void (r.origins = Object.fromEntries([...Object.entries(r.origins ?? {}).slice(-99), [requestId, chat]])));
+		},
+		async answer(requestId, chat, text, asked) {
+			await record.change((r) => {
+				r.asked = askedOf(r, asked.flatMap((number) => awaiting.get(number) ?? []));
+				r.pending.push({ key: `reply:${requestId}`, text, about: null, chat });
+			});
+			poke();
 		},
 		async jobsStarted(childIds, chat) {
 			if (childIds.length > 0) await record.change((r) => void childIds.forEach((id) => void (r.jobs[id] = chat)));

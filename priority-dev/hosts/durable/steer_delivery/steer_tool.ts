@@ -7,6 +7,7 @@ import { ASK_REASON, isEscalation, openAsk } from "../attention_notification/ope
 import type { CodingHarnessAdapter } from "../coding_harness/coding_harness.ts";
 import { telegramInputOf } from "../goal_delivery/held_start.ts";
 import type { GateDecision } from "../steer_gate/steer_gate.ts";
+import { leadIdOf } from "../team_lead_registry/lead_names.ts";
 import { REFUSED_DETAILS } from "../team_lead_oversight/refused_call_guard.ts";
 import type { OversightEvent } from "../team_lead_oversight/oversight_host.ts";
 import type { Memory } from "../team_lead_oversight/team_lead_memory.ts";
@@ -32,12 +33,6 @@ export type SteerToolDeps = Pick<SteerDeps, "ports" | "post" | "now"> & {
 	notifier: Notifier;
 	observe(event: OversightEvent): void;
 };
-
-/** The id of the team lead that `named` names, by id or by name. An unknown one stays as it is, so the gate denies it. */
-function leadIdOf(names: Memory["names"], named: string): string {
-	if (names.has(named)) return named;
-	return [...names].find(([, name]) => name === named)?.[0] ?? named;
-}
 
 /** The gate with an action hash of this steer alone, so identical held steers are apart. */
 const gateOfSteer = (gate: SteerToolDeps["gate"], steerId: string): SteerToolDeps["gate"] => (call, state) => {
@@ -66,6 +61,7 @@ export function steerTool(d: SteerToolDeps) {
 		parameters: obj({ childId: str(), text: str() }),
 		replay: "safe",
 		execute: async (args, api, context) => {
+			// An unknown name stays as it is, so the gate denies it.
 			const childId = leadIdOf(d.memory.names, args.childId);
 			const steerId = String(api.taskId);
 			if (isEscalation(args.text)) return askInstead(d, childId, args.text, `steer:${steerId}`, await telegramInputOf(d.harness(), api.conversationId, context));

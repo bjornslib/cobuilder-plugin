@@ -70,11 +70,14 @@ async function post(body) {
 	}
 }
 
-/** Press Allow or Deny on an attention item. Resolves with the outcome of the host, or null when the host did not take the press. */
-async function press(actionHash, decision) {
+/** Press Allow or Deny on an attention item. Resolves with the outcome of the host, or null when the host did not take the press. `onReason` gets the reason of a press that the host refuses for good. */
+async function press(actionHash, decision, onReason) {
 	try {
 		const res = await api("/api/item", { signal: AbortSignal.timeout(PRESS_TIMEOUT_MS), method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ actionHash, decision }) });
-		return res.ok ? (await res.json()).outcome : null;
+		if (!res.ok) return null;
+		const { outcome, reason } = await res.json();
+		if (reason !== undefined) onReason(reason);
+		return outcome;
 	} catch {
 		return null;
 	}
@@ -205,8 +208,7 @@ function render() {
 	const list = document.getElementById("lead-list");
 	list.replaceChildren(...(leads.length === 0 ? [element("p", "meta", "No team leads yet. Give the orchestrator a goal.")] : leads.map(leadRow)));
 	const lead = leads.find((candidate) => candidate.id === selected);
-	const items = state.attention.filter((item) => item.childId === selected || item.childId === undefined);
-	digest.render({ lead, items, visitedAt: view.visitedAt, openedAt: view.openedAt });
+	digest.render({ lead, items: state.attention, visitedAt: view.visitedAt, openedAt: view.openedAt });
 	document.getElementById("chat-title").textContent = lead === undefined ? "Conversation" : `Conversation — ${lead.id}`;
 	document.getElementById("activity-lead").textContent = lead?.id ?? "";
 	chat.render(state);

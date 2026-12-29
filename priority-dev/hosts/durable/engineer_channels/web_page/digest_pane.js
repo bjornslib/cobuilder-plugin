@@ -1,4 +1,4 @@
-// The top pane, "Since you last looked": the summary, and the attention items of the selected team lead (interaction design 6.4, 6.6, 3.3).
+// The top pane, "Since you last looked": the summary, and the open attention items, those of the selected team lead first (interaction design P1, 6.4, 6.6, 3.3).
 import { clock, element, fitRows } from "./page_dom.js";
 import { orderItems, readingNote } from "./page_rules.js";
 
@@ -38,7 +38,7 @@ function grantBlock({ task, secrets, repo }) {
 }
 
 /**
- * Mount the digest. `post(body)` sends one answer and resolves true when the host took it, `press(actionHash, decision)` presses Allow or Deny on
+ * Mount the digest. `post(body)` sends one answer and resolves true when the host took it, `press(actionHash, decision, onReason)` presses Allow or Deny on
  * an item (Dismiss of a question is "deny") and resolves with the outcome of the host or null, `canSend()` is false while the host is down, and `onSent()` reloads the state.
  * An open Answer box keeps its text and its request id until the host takes the answer.
  */
@@ -49,7 +49,7 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 	const summary = document.getElementById("summary-text");
 	const list = document.getElementById("items");
 	const boxes = new Map();
-	/** The press state of an item: "pressing", or "failed" (the host did not answer). */
+	/** The press state of an item: "pressing", or the line of a failed press. */
 	const presses = new Map();
 	let shown = "";
 	let last;
@@ -101,9 +101,10 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 		if (!canSend() || presses.get(hash) === "pressing") return;
 		presses.set(hash, "pressing");
 		draw(last, true);
-		const outcome = await press(hash, decision);
+		let reason;
+		const outcome = await press(hash, decision, (why) => (reason = why));
 		// A failed start of a grant item stays with its cause as the reason, so the state reloads for it too.
-		if (outcome === null || (outcome === "error" && !isGrant(item))) presses.set(hash, "failed");
+		if (outcome === null || (outcome === "error" && !isGrant(item))) presses.set(hash, reason === undefined ? "Not sent. Try again." : `Not sent. ${reason}`);
 		else {
 			presses.delete(hash);
 			await onSent();
@@ -135,7 +136,8 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 	function itemCard(item) {
 		const box = boxes.get(item.actionHash);
 		const card = element("div", `item${item.verdict === "DENY" ? " deny" : ""}${box === undefined ? "" : " open"}`);
-		const kind = element("span", "kind", `${kindOf(item)} · #${item.number}`);
+		const lead = item.childId === undefined ? "" : ` · ${item.childId}`;
+		const kind = element("span", "kind", `${kindOf(item)} · #${item.number}${lead}`);
 		kind.append(element("span", "chip", item.level));
 		const head = element("div", "head");
 		head.append(kind, element("span", "meta", clock(item.time)));
@@ -155,8 +157,15 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 		const state = presses.get(item.actionHash);
 		acts.append(open, ...actionsOf(item));
 		card.append(acts);
-		if (state === "failed") card.append(element("div", "error-line", "Not sent. Try again."));
+		if (state !== undefined && state !== "pressing") card.append(element("div", "error-line", state));
 		return card;
+	}
+
+	/** The cards: the items of `lead` first, then the other items under their heading. With no lead, all in one list. */
+	function cardsOf(lead, items) {
+		const own = items.filter((item) => lead === undefined || item.childId === lead.id);
+		const others = items.filter((item) => !own.includes(item));
+		return [...own.map(itemCard), ...(others.length === 0 ? [] : [element("div", "group", "Other team leads"), ...others.map(itemCard)])];
 	}
 
 	function draw(view, force = false) {
@@ -166,12 +175,12 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 		if (signature === shown && !force) return;
 		shown = signature;
 		const focused = document.activeElement?.dataset?.hash;
-		list.replaceChildren(...items.map(itemCard));
+		list.replaceChildren(...cardsOf(view.lead, items));
 		if (focused !== undefined) list.querySelector(`textarea[data-hash="${focused}"]`)?.focus();
 	}
 
 	return {
-		/** Draw the pane for `lead` (undefined with no team lead), its open items, the last visit, and the time the view opened. */
+		/** Draw the pane for `lead` (undefined with no team lead), every open item, the last visit, and the time the view opened. */
 		render({ lead, items, visitedAt, openedAt }) {
 			title.textContent = lead === undefined ? "Since you last looked" : `${lead.id} — since you last looked`;
 			lastVisit.textContent = lead === undefined ? "" : visitedAt === null ? "first visit" : `last visit ${clock(visitedAt)}`;

@@ -71,6 +71,8 @@ export async function serveTelegram(o: ServeTelegramOptions): Promise<TelegramGa
 		if (u.message === undefined) return;
 		await outbox.jobsStarted(jobs, u.message.chat.id);
 		const said = [text, ...asked.map((number) => `To answer, send: #${number} your words`)].join("\n\n");
+		// A question must reach him, so the outbox sends it, and sends it again after a failed send.
+		if (asked.length > 0) return outbox.answer(message.requestId, u.message.chat.id, said, asked);
 		if (open && text !== "") for (const part of textParts(o.host.redact(said))) await o.api.sendMessage({ chat_id: u.message.chat.id, text: part });
 	}
 

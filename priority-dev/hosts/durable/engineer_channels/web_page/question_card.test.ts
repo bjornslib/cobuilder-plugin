@@ -43,7 +43,7 @@ async function mounted(item: Item) {
 		onSent: async () => {},
 	});
 	pane.render({ lead: LEAD, items: [item], visitedAt: null, openedAt: NOW });
-	const card = () => (doc.getElementById("items") as FakeElement).children[0]!;
+	const card = () => (doc.getElementById("items") as FakeElement).querySelector(".item")!;
 	return { card, posts, presses };
 }
 

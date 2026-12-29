@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { fakeProcessPort } from "../test_support/process_port.ts";
 import { SESSION_FILE, SESSION_LINES, SESSION_TEXT } from "../test_support/pi_session_file.ts";
 import { loadSessionTranscript, type TranscriptRef } from "../test_support/stop_delivery_modules.ts";
+import { safeReadArgv } from "../test_support/session_read_argv.ts";
 
 const REF: TranscriptRef = { route: "R2a", machine: "lightning", sessionFile: SESSION_FILE };
 
@@ -33,11 +34,11 @@ describe("sessionTranscript", () => {
 		expect((await sessionTranscript(port, REF)).lines).toEqual(odd);
 	});
 
-	it("reads the file through the process port with `cat <file>`, in one run", async () => {
+	it("reads the file through the process port with the safe read, in one run", async () => {
 		const sessionTranscript = await loadSessionTranscript();
 		const { port, calls } = fakeProcessPort({ [SESSION_FILE]: SESSION_TEXT });
 		await sessionTranscript(port, REF);
-		expect(calls.map((call) => call.argv)).toEqual([["cat", SESSION_FILE]]);
+		expect(calls.map((call) => call.argv)).toEqual([safeReadArgv(SESSION_FILE)]);
 	});
 
 	it("counts lines from 1 and takes `from` and `to` as inclusive", async () => {

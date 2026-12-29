@@ -35,7 +35,7 @@ describe("steerWasSent", () => {
 
 	it("throws when the session file cannot be read, so that the tool does not send on a guess", async () => {
 		const steerWasSent = await loadSteerWasSent();
-		await expect(steerWasSent(fakeProcessPort({}).port, REF, ID, piSession)).rejects.toThrow("cat");
+		await expect(steerWasSent(fakeProcessPort({}).port, REF, ID, piSession)).rejects.toThrow("No such file or directory");
 	});
 
 	it("throws when the transcript ref names no session file", async () => {
