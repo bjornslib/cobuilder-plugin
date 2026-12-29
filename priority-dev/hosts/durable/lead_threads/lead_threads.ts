@@ -62,11 +62,8 @@ async function makeThread(d: LeadThreadDeps, host: LeadThreadHost, childId: stri
 	return { threadId, seat };
 }
 
-/** One post of a lead thread. A repeat of one `key` posts nothing again. `leafId` is that of the stop that the post is. */
-type Post = { author: AuthorRole; text: string; key: string; leafId?: string };
-
-/** What the view must know of part `at` of a post, when the board does not hold it. */
-const markOf = (at: number, leafId: string | undefined): PostMark | undefined => (at > 0 ? { more: true } : leafId === undefined ? undefined : { stop: leafId });
+/** One post of a lead thread. A repeat of one `key` posts nothing again. `mark` says which stop or steer the post is. */
+type Post = { author: AuthorRole; text: string; key: string; mark: PostMark };
 
 /** The lead threads of a host. `bind` comes before the first use. */
 export function leadThreads(d: LeadThreadDeps) {
@@ -86,7 +83,7 @@ export function leadThreads(d: LeadThreadDeps) {
 		}
 		return thread;
 	};
-	const post = async (childId: string, { author, text, key, leafId }: Post): Promise<{ threadId: string }> => {
+	const post = async (childId: string, { author, text, key, mark }: Post): Promise<{ threadId: string }> => {
 		const { threadId, seat } = await open(childId);
 		const { harness, orchestratorId } = bound();
 		const conversationId = author === "team lead" ? seat : orchestratorId;
@@ -94,8 +91,7 @@ export function leadThreads(d: LeadThreadDeps) {
 		await harness.commit(async (tx) => {
 			for (const [at, part] of parts.entries()) {
 				const { messageId } = await d.board.post(tx, { conversationId, threadId, text: part, requestId: at === 0 ? key : `${key}:${at}` });
-				const mark = markOf(at, leafId);
-				if (mark !== undefined) await markPost(tx, childId, messageId, mark);
+				await markPost(tx, childId, messageId, at === 0 ? mark : { more: true });
 			}
 		}, BACKGROUND_CONTEXT);
 		return { threadId };
@@ -110,7 +106,7 @@ export function leadThreads(d: LeadThreadDeps) {
 	};
 	/** A steer does not wait for a post that hangs: it goes with no thread id, and its post lands when the write ends. */
 	const postSteer = async (childId: string, text: string, steerId: string) => {
-		const posted = inOrder(childId, () => post(childId, { author: "own orchestrator", text, key: `steer:${steerId}` }));
+		const posted = inOrder(childId, () => post(childId, { author: "own orchestrator", text, key: `steer:${steerId}`, mark: { steer: steerId } }));
 		const inTime = await atMost(posted);
 		if (inTime === undefined) posted.catch((error: unknown) => console.error(`A steer of team lead ${childId} is not in its lead thread: ${d.redact(String(error))}`));
 		return inTime;
@@ -123,7 +119,7 @@ export function leadThreads(d: LeadThreadDeps) {
 		postStop: (childId: string, stop: { text: string; key: string; leafId: string }, admitted: Promise<unknown>) =>
 			inOrder(childId, async () => {
 				await admitted;
-				return post(childId, { author: "team lead", ...stop });
+				return post(childId, { author: "team lead", text: stop.text, key: stop.key, mark: { stop: stop.leafId } });
 			}),
 	};
 }

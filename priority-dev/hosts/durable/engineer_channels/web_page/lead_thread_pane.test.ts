@@ -80,6 +80,18 @@ describe("the lead thread on the page", () => {
 		expect(textsOfRows()[0]).not.toContain("reading the stop");
 	});
 
+	it("says on a steer that was not sent that it was not sent, and drops that on a refresh after it went", async () => {
+		const unsent = { ...steer, state: "not sent" } as ThreadEntry;
+		const pane = await shown([unsent, entry(2, "message", "Then the writer.", { author: "own orchestrator" })]);
+		expect(textsOfRows()[0]).toContain("not sent");
+		expect(textsOfRows()[1]).not.toContain("not sent");
+		data = [steer, data[1]!];
+		await pane.refresh();
+		await flush();
+		expect(rows()).toHaveLength(2);
+		expect(textsOfRows()[0]).not.toContain("not sent");
+	});
+
 	it("filters the thread by message, report, and stop", async () => {
 		await shown([steer, entry(2, "report", "Half done.", { author: "team lead", name: "lead-8" }), stop(3, { state: "read" })]);
 		for (const [kind, number] of [["message", "1"], ["report", "2"], ["stop", "3"]]) {
