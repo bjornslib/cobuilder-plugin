@@ -1,7 +1,8 @@
-import { chmod, copyFile, link, mkdir, mkdtemp, readdir, readFile, rm, stat, utimes, writeFile } from "node:fs/promises";
+import { chmod, copyFile, link, lstat, mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { parse } from "yaml";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type FullConfig, loadOpenConfigSource, type ModelField } from "../test_support/host_config_modules.ts";
 
 // Slice 17, One config file sets the models, and the page edits it (ADR-0060): the file, its reload, and its save.
@@ -209,5 +210,112 @@ describe("the mode of the file", () => {
 		expect(source.save(withModels(config, { teamLead: "openrouter/a/b" }), hash)).toBe("saved");
 		expect((await stat(file)).mode & 0o777).toBe(mode);
 		expect((await readdir(dir)).sort()).toEqual(["priority.yaml", "store.sqlite.config-changes.jsonl"]);
+	});
+});
+
+const M = "openrouter/m"; // also an owner/name, so a repo can alias it
+const N = "openrouter/n";
+type Models = Partial<Record<ModelField, string>>;
+const V11 = "%YAML 1.1\n---\n";
+/** A file with anchors, and the models that it gives. */
+const ALIASED: [string, string, Models][] = [
+	["an alias of another role", `version: 1\nmodels:\n  orchestrator: &m ${M} #c1\n  team_lead: *m #c2\n`, { orchestrator: M, teamLead: M }],
+	["an anchor in repos", `version: 1\nrepos:\n  - &m ${M}\nmodels:\n  orchestrator: *m\n  team_lead: *m\n`, { orchestrator: M, teamLead: M }],
+	["an anchor in models that repos use", `version: 1\nmodels:\n  orchestrator: &m ${M}\n  team_lead: ${M}\nrepos:\n  - *m\n`, { orchestrator: M, teamLead: M }],
+	["an anchor in repo_access", `version: 1\nrepo_access:\n  acme/site: &names [API_TOKEN]\n  acme/two: *names\nmodels:\n  orchestrator: ${M}\n  team_lead: ${M}\n`, { orchestrator: M, teamLead: M }],
+	["a models key that is an alias", `version: 1\nrepo_access: &none {}\nmodels: *none\n`, {}],
+	["a merge key", `${V11}version: 1\nmodels:\n  <<: &d { orchestrator: ${M}, team_lead: ${M} } #c1\n`, { orchestrator: M, teamLead: M }],
+	["a merge key with an explicit role", `${V11}version: 1\nmodels:\n  <<: [&d { orchestrator: ${M}, team_lead: openrouter/x/x }]\n  team_lead: ${M}\n`, { orchestrator: M, teamLead: M }],
+];
+const ROLE_EDITS: [string, (before: Models) => Models][] = [
+	["changes the orchestrator", (before) => ({ ...before, orchestrator: N })],
+	["changes the team lead", (before) => ({ ...before, teamLead: N })],
+	["clears the orchestrator", ({ orchestrator: _gone, ...rest }) => rest],
+	["clears the team lead", ({ teamLead: _gone, ...rest }) => rest],
+];
+
+describe.each(ALIASED)("a save over %s", (_name, text, models) => {
+	it.each(ROLE_EDITS)("%s only", async (_edit, edit) => {
+		await writeFile(file, text);
+		const source = await open();
+		const before = source.read();
+		expect([before.error, before.config.models]).toEqual([undefined, models]);
+		const next = edit(models);
+		expect(source.save(withModels(before.config, next), before.hash)).toBe("saved");
+		const after = source.read();
+		expect(after.error).toBeUndefined();
+		expect(after.config.models).toEqual(next);
+		expect([after.config.repos, after.config.repoAccess]).toEqual([before.config.repos, before.config.repoAccess]);
+		const written = await readFile(file, "utf8");
+		expect(written.match(/#c\d/g) ?? []).toEqual(text.match(/#c\d/g) ?? []);
+	});
+});
+
+it("writes nothing over a merge key in a file of YAML 1.2, which reads it as an unknown field", async () => {
+	const text = `version: 1\nmodels:\n  <<: &d { team_lead: ${M} }\n`;
+	await writeFile(file, text);
+	const source = await open();
+	const { config, hash } = source.read();
+	expect(source.save(withModels(config, { teamLead: N }), hash)).toBe("refused");
+	expect(await readFile(file, "utf8")).toBe(text);
+});
+
+describe("an edit that goes wrong", () => {
+	afterEach(() => {
+		vi.doUnmock("../host_config/yaml_edits.ts");
+		vi.resetModules();
+	});
+
+	type Edits = typeof import("./yaml_edits.ts");
+	const broken: [string, (real: Edits) => Partial<Edits>, RegExp][] = [
+		["also changes another role", (real) => ({ setKey: (document, map, key, value) => (real.setKey(document, map, key, value), key === "team_lead" ? real.setKey(document, map, "orchestrator", N) : undefined) }), /models\.orchestrator/],
+		["also changes repo_access", (real) => ({ setKey: (document, map, key, value) => (real.setKey(document, map, key, value), document.setIn(["repo_access", "Acme/Site"], ["OTHER"])) }), /repo_access/],
+		["throws", () => ({ setKey: () => { throw new Error("boom in the edit"); } }), /boom in the edit/],
+	];
+
+	it.each(broken)("%s: writes nothing, logs nothing, and gives the cause", async (_name, breakIt, cause) => {
+		vi.resetModules();
+		vi.doMock("../host_config/yaml_edits.ts", async (original) => {
+			const real = await original<Edits>();
+			return { ...real, ...breakIt(real) };
+		});
+		const source = await open();
+		const { config, hash } = source.read();
+		const causes: string[] = [];
+		expect(source.save(withModels(config, { ...config.models, teamLead: N }), hash, (text) => causes.push(text))).toBe("refused");
+		expect(causes.join()).toMatch(cause);
+		expect(await readFile(file, "utf8")).toBe(FILE);
+		expect(await logLines()).toEqual([]);
+	});
+});
+
+describe("a symlinked file", () => {
+	it.each([["", true], [" that does not exist yet", false]])("writes the target%s, and keeps the link", async (_name, exists) => {
+		const real = join(dir, "real");
+		await mkdir(real);
+		const target = join(real, "shared.yaml");
+		const linked = join(dir, "linked.yaml");
+		if (exists) await writeFile(target, FILE, { mode: 0o600 });
+		await symlink("real/shared.yaml", linked);
+		const source = await open(linked);
+		const { config, hash } = source.read();
+		expect(source.save(withModels(config, { teamLead: N }), hash)).toBe("saved");
+		expect((await lstat(linked)).isSymbolicLink()).toBe(true);
+		expect(parse(await readFile(target, "utf8")).models).toEqual({ team_lead: N });
+		if (exists) expect((await stat(target)).mode & 0o777).toBe(0o600);
+		expect(await readdir(real)).toEqual(["shared.yaml"]);
+	});
+});
+
+describe("a file with CRLF line ends", () => {
+	it("keeps CRLF at each line", async () => {
+		await writeFile(file, FILE.replaceAll("\n", "\r\n"));
+		const source = await open();
+		const { config, hash } = source.read();
+		expect(source.save(withModels(config, { teamLead: N, subAgent: N }), hash)).toBe("saved");
+		const written = await readFile(file, "utf8");
+		expect(written).toContain("\r\n");
+		expect(written.replaceAll("\r\n", "")).not.toMatch(/[\r\n]/);
+		expect(source.read().config.models).toEqual({ teamLead: N, subAgent: N });
 	});
 });

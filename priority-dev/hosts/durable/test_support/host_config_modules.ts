@@ -41,7 +41,7 @@ export type ConfigRead = { config: FullConfig; hash: string; error?: string };
 export type ConfigChange = { time: number; author: "engineer"; changed: string[] };
 export type ConfigSource = {
 	read(): ConfigRead;
-	save(next: FullConfig, baseHash: string): "saved" | "changed" | "refused";
+	save(next: FullConfig, baseHash: string, refused?: (cause: string) => void): "saved" | "changed" | "refused";
 	changes(limit: number): ConfigChange[];
 };
 export type OpenConfigSource = (o: { file: string; changesFile: string; now(): number }) => ConfigSource;

@@ -1,9 +1,11 @@
 // The config file of the host as a source: its values with a hash of its bytes, a save that keeps its comments, and the log of the saves (ADR-0060).
 import { createHash } from "node:crypto";
-import { appendFileSync, chmodSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
+import { isDeepStrictEqual } from "node:util";
 import { Document, isMap, parseDocument, type YAMLMap } from "yaml";
 import { configText, emptyConfig, type HostConfig, MODEL_FIELDS, MODEL_KEYS, type ModelField, parseConfig } from "./config_file.ts";
-import { removeKey, setKey, setList } from "./yaml_edits.ts";
+import { replaceFile } from "./replace_file.ts";
+import { expandAliases, expandMerges, removeKey, setKey, setList } from "./yaml_edits.ts";
 
 export type ConfigRead = { config: HostConfig; hash: string; error?: string };
 /** One save. `changed` names each model field that differs, and "repos". */
@@ -11,8 +13,8 @@ export type ConfigChange = { time: number; author: "engineer"; changed: string[]
 
 export type ConfigSource = {
 	read(): ConfigRead;
-	/** Writes `next.models` and `next.repos`. "changed": the file is no longer the one of `baseHash`. "refused": the file is bad, or `next` is no valid config. */
-	save(next: HostConfig, baseHash: string): "saved" | "changed" | "refused";
+	/** Writes `next.models` and `next.repos`. "changed": the file is no longer the one of `baseHash`. "refused": nothing is written, and `refused` gets the cause. */
+	save(next: HostConfig, baseHash: string, refused?: (cause: string) => void): "saved" | "changed" | "refused";
 	/** The newest first. */
 	changes(limit: number): ConfigChange[];
 };
@@ -49,17 +51,29 @@ function changedFields(before: HostConfig, next: HostConfig): string[] {
 /** The text of the file with the values of `changed`. It edits the parsed document, so each comment and `repo_access` stay. */
 function editedText(text: string | undefined, next: HostConfig, changed: string[]): string {
 	const document = text === undefined ? new Document({ version: 1 }) : parseDocument(text);
+	expandAliases(document);
 	// `parseConfig` accepted the text, so the document is a map.
 	const root = document.contents as YAMLMap;
 	const fields = MODEL_FIELDS.filter((field) => changed.includes(field));
 	if (fields.length > 0) editModels(document, root, next, fields);
 	if (changed.includes("repos")) setList(document, root, "repos", next.repos);
-	return document.toString({ lineWidth: 0 });
+	const edited = document.toString({ lineWidth: 0 });
+	return text?.includes("\r\n") ? edited.replace(/\r?\n/g, "\r\n") : edited;
+}
+
+/** Each value of the new text that is not the asked one: the last guard against an edit that changes more, or less. */
+function wrongValues(text: string, before: HostConfig, next: HostConfig): string[] {
+	const after = parseConfig(text);
+	const wrong: string[] = MODEL_FIELDS.filter((field) => after.models[field] !== next.models[field]).map((field) => `models.${MODEL_KEYS[field]}`);
+	if (!isDeepStrictEqual(after.repos, next.repos)) wrong.push("repos");
+	if (!isDeepStrictEqual(after.repoAccess, before.repoAccess)) wrong.push("repo_access");
+	return wrong;
 }
 
 function editModels(document: Document, root: YAMLMap, next: HostConfig, fields: ModelField[]): void {
 	if (!isMap(root.get("models"))) setKey(document, root, "models", {});
 	const models = root.get("models") as YAMLMap;
+	expandMerges(models);
 	for (const field of fields) {
 		if (next.models[field] === undefined) removeKey(document, models, MODEL_KEYS[field]);
 		else setKey(document, models, MODEL_KEYS[field], next.models[field]);
@@ -67,23 +81,24 @@ function editModels(document: Document, root: YAMLMap, next: HostConfig, fields:
 	if (models.items.length === 0) removeKey(document, root, "models");
 }
 
-/** The permission bits of `file`, or undefined with no file. */
-function modeOf(file: string): number | undefined {
-	const found = statSync(file, { throwIfNoEntry: false });
-	return found === undefined ? undefined : found.mode & 0o7777;
+/** Writes the edited text, or nothing. It gives the cause when it wrote nothing. */
+function write(file: string, current: ConfigRead & { text?: string }, next: HostConfig, changed: string[]): string | undefined {
+	try {
+		const text = editedText(current.text, next, changed);
+		const wrong = wrongValues(text, current.config, next);
+		if (wrong.length > 0) return `The edit of the file would give another value than asked for ${wrong.join(", ")}`;
+		replaceFile(file, text);
+	} catch (error) {
+		return error instanceof Error ? error.message : String(error);
+	}
 }
 
-/** A temporary file beside `file` takes its place, so a reader never gets half a file. The new file has the mode of the old one. */
-function replaceFile(file: string, text: string): void {
-	const temporary = `${file}.${process.pid}.tmp`;
-	const mode = modeOf(file);
+/** The save is done by now, so a log that takes no line does not fail it. */
+function logChange(changesFile: string, change: ConfigChange): void {
 	try {
-		// Closed until it has the mode of the old file, so no other user reads it in between.
-		writeFileSync(temporary, text, mode === undefined ? {} : { mode: 0o600 });
-		if (mode !== undefined) chmodSync(temporary, mode);
-		renameSync(temporary, file);
-	} finally {
-		rmSync(temporary, { force: true });
+		appendFileSync(changesFile, `${JSON.stringify(change)}\n`);
+	} catch (error) {
+		console.error(`The change of the config file is not logged: ${error instanceof Error ? error.message : String(error)}`);
 	}
 }
 
@@ -94,20 +109,17 @@ export function openConfigSource(o: { file: string; changesFile: string; now(): 
 			const { text: _text, ...read } = readText(file);
 			return read;
 		},
-		save(next, baseHash) {
+		save(next, baseHash, refused) {
 			const current = readText(file);
 			if (current.hash !== baseHash) return "changed";
-			if (current.error !== undefined) return "refused";
-			const changed = changedFields(current.config, next);
-			if (changed.length === 0) return "saved";
-			const text = editedText(current.text, next, changed);
-			try {
-				parseConfig(text);
-			} catch {
+			const changed = current.error === undefined ? changedFields(current.config, next) : [];
+			if (current.error === undefined && changed.length === 0) return "saved";
+			const cause = current.error ?? write(file, current, next, changed);
+			if (cause !== undefined) {
+				refused?.(current.error ?? `${file}: ${cause}`);
 				return "refused";
 			}
-			replaceFile(file, text);
-			appendFileSync(changesFile, `${JSON.stringify({ time: o.now(), author: "engineer", changed } satisfies ConfigChange)}\n`);
+			logChange(changesFile, { time: o.now(), author: "engineer", changed });
 			return "saved";
 		},
 		changes(limit) {
