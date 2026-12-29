@@ -137,7 +137,9 @@ least 40,000 new characters, and at each stop. One run works at a time for each
 lead, so new text waits for the next run. That number sets how often it runs, and
 it limits nothing. `advance` cuts the new records into parts that fit one model
 call and folds each part into the digest. One record over that size is cut into pieces. A part that fails is tried three times, then it becomes a gap that the
-digest names, and the run goes on. The state file sits on the machine of the team
+digest names, and the run goes on. A gap is saved with the next part that works. While
+the model service is down nothing is saved, so the next run folds those records again.
+The state file sits on the machine of the team
 leads, in a folder that no sandbox mounts.
 
 **Host wiring.** No signal says that a session file grew. So the host reads the

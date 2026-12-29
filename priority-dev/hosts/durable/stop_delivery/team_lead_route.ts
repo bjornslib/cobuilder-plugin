@@ -11,10 +11,10 @@ export type TranscriptRef = { route: Route; machine?: string; sessionFile?: stri
  * `grantRule` marks a record that was saved under the grant rule. `writable` is only in an older record of a repo job: its mirror.
  * `noRestart` says why the team lead never starts again.
  */
-export type TeamLeadRecord = { childId: string; task: string; sessionFile: string; secrets: string[]; writable?: string[]; startedAt: number; name?: string; grantRule?: 1; noRestart?: string };
+export type TeamLeadRecord = { childId: string; task: string; sessionFile: string; secrets: string[]; writable?: string[]; startedAt: number; name?: string; model?: string; grantRule?: 1; noRestart?: string };
 
-/** What a route names of a team lead that it started: with the `secrets`, when it knows them, for the record. */
-export type StartedProcess = { childId: string; sessionFile: string; secrets?: string[] };
+/** What a route names of a team lead that it started: with the `secrets` and the chosen `model`, when it knows them, for the record. */
+export type StartedProcess = { childId: string; sessionFile: string; secrets?: string[]; model?: string };
 
 /** `restart` of a team lead that never starts again. Its message is the `noRestart` text of the record. */
 export class NoRestartError extends Error {}

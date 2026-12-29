@@ -138,12 +138,27 @@ def build_brief(transcript: PriorityTranscript, stop: int | None = None, previou
                 shrink_lm: Any = None, log_dir: Path | str | None = None,
                 digest_label: str = "PREVIOUS RUN",
                 open_questions: list[dict[str, Any]] | None = None) -> StopBrief | Abstain:
-    """Build a StopBrief from a priority transcript and optional 1-based stop index.
+    """Build a StopBrief from a priority transcript and optional 1-based stop index, within the budget.
 
     `previous` is the RunDigest of the run before. With `shrink_lm`, an over-budget brief shrinks its largest
     older inputs and results, one call at a time, until it fits. `open_questions` is a list in the
     AskUserQuestion input shape, checked by the caller. With it, the stop is a question stop.
     """
+    brief = assemble_brief(transcript, stop, previous, digest_label=digest_label, open_questions=open_questions)
+    if isinstance(brief, Abstain):
+        return brief
+    abstain = _check_budget(brief)
+    if abstain is None:
+        return brief
+    if shrink_lm is None or abstain.final:
+        return abstain
+    return shrink_brief(brief, shrink_lm, log_dir)
+
+
+def assemble_brief(transcript: PriorityTranscript, stop: int | None = None, previous: Any = None, *,
+                   digest_label: str = "PREVIOUS RUN",
+                   open_questions: list[dict[str, Any]] | None = None) -> StopBrief | Abstain:
+    """The StopBrief of a stop at whatever size it has. The only Abstain is for a stop that is not there."""
     records = transcript.records
     tool_results = _tool_results(records)
     stop_indices = find_stops(records)
@@ -167,7 +182,7 @@ def build_brief(transcript: PriorityTranscript, stop: int | None = None, previou
     items, final_str, item_redactions = _build_items_and_final(records, ask_idx, target_idx, tool_results)
     questions, question_redactions = _open_questions(open_questions)
 
-    brief = StopBrief(
+    return StopBrief(
         ask=Ask(text=ask_text),
         items=items,
         final=final_str,
@@ -181,10 +196,3 @@ def build_brief(transcript: PriorityTranscript, stop: int | None = None, previou
         stop=f"{stop:03d}",
         open_questions=questions,
     )
-
-    abstain = _check_budget(brief)
-    if abstain is None:
-        return brief
-    if shrink_lm is None or abstain.final:
-        return abstain
-    return shrink_brief(brief, shrink_lm, log_dir)

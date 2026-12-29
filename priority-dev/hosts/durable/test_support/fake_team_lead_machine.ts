@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { resolve, sep } from "node:path";
 import type { ProcessPort } from "../../../core/host_ports.ts";
 import type { LeadProcess, TeamLeadMachine } from "../team_lead_machine/team_lead_machine.ts";
+import { sessionReadOf } from "./session_read_argv.ts";
 
 /** The `open` that a fake team lead machine calls. The test injects it, so no program starts and no connection opens. */
 export type FakeOpen = (connection: object, options: Parameters<TeamLeadMachine["open"]>[0]) => ReturnType<TeamLeadMachine["open"]>;
@@ -24,10 +25,27 @@ const underTemp = (path: string) => resolve(path).startsWith(`${TEMP_ROOT}${sep}
 /** A Pi session file whose newest entry has the id `leaf`. */
 const sessionText = (leaf: string) => `{"type":"session","id":"session-fake"}\n{"type":"message","id":"${leaf}"}\n`;
 
+/** The table that `pi --list-models` prints for these `provider/modelId` models. */
+export function modelTable(models: string[]): string {
+	const rows = models.map((model) => [model.slice(0, model.indexOf("/")), model.slice(model.indexOf("/") + 1), "128K", "8.2K", "no", "no"]);
+	const header = ["provider", "model", "context", "max-out", "thinking", "images"];
+	const widths = header.map((_, column) => Math.max(...[header, ...rows].map((row) => (row[column] as string).length)));
+	return [header, ...rows].map((row) => `${row.map((cell, column) => cell.padEnd(widths[column] as number)).join("  ")}\n`).join("");
+}
+
+/** The models that the default model list holds: the ones that the launch tests name in their `piArgs`. */
+const LISTED_MODELS = ["openrouter/some/model", "openrouter/a/b", "some/model"];
+
+/** True when `argv` reads the public model list of OpenRouter. */
+export const readsOpenRouter = (argv: readonly string[]) => argv.some((arg) => arg.includes("openrouter.ai/api/v1/models"));
+
+/** The answer of the public model list of OpenRouter with these ids, each with no `openrouter/` prefix. */
+export const openRouterList = (ids: string[]) => JSON.stringify({ data: ids.map((id) => ({ id, name: id })) });
+
 /**
  * A team lead machine whose processes start through `open`, on `connection`.
- * Its `ports` answers `cat <file>` with a session whose newest entry is `leaf-1` on the first read, `leaf-2` on the second, and so on.
- * With `failFirstLeafRead`, the first read exits 1. Any other command exits 1.
+ * Its `ports` answers a session read with a session whose newest entry is `leaf-1` on the first read, `leaf-2` on the second, and so on.
+ * With `failFirstLeafRead`, the first read exits 1. A command with `--list-models` prints `LISTED_MODELS`, and a read of the OpenRouter list gives no model. Any other command exits 1.
  * Its `makeFolder` makes a folder under the OS temp folder and does nothing elsewhere. `overrides` replaces either one.
  */
 export function fakeTeamLeadMachine(folder: string, connection: object, open: FakeOpen, failFirstLeafRead = false, overrides: FakeMachineOverrides = {}): TeamLeadMachine {
@@ -38,7 +56,9 @@ export function fakeTeamLeadMachine(folder: string, connection: object, open: Fa
 			run: async (argv) => {
 				const answer = await overrides.run?.(argv);
 				if (answer !== undefined) return answer;
-				if (argv[0] !== "cat" || argv.length !== 2) return { exitCode: 1, stdout: "", stderr: "fake: no such command" };
+				if (argv.includes("--list-models")) return { exitCode: 0, stdout: modelTable(LISTED_MODELS), stderr: "" };
+				if (readsOpenRouter(argv)) return { exitCode: 0, stdout: openRouterList([]), stderr: "" };
+				if (sessionReadOf(argv) === undefined) return { exitCode: 1, stdout: "", stderr: "fake: no such command" };
 				leafReads += 1;
 				if (failFirstLeafRead && leafReads === 1) return { exitCode: 1, stdout: "", stderr: "fake: cat failed" };
 				return { exitCode: 0, stdout: sessionText(`leaf-${leafReads}`), stderr: "" };

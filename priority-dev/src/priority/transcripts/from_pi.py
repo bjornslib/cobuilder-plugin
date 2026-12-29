@@ -86,24 +86,33 @@ def _message_record(entry: dict[str, Any], dropped: frozenset[str]) -> Transcrip
     return None
 
 
-def _records(path: list[dict[str, Any]]) -> list[TranscriptRecord]:
+def _records(path: list[dict[str, Any]]) -> list[tuple[str, TranscriptRecord]]:
+    """Each priority record of the path with the id of its entry."""
     dropped = _dropped_call_ids(path)
-    items: list[TranscriptRecord] = []
+    items: list[tuple[str, TranscriptRecord]] = []
     for entry in path:
         kind = entry.get("type")
         record = (_message_record(entry, dropped) if kind == "message"
                   else SummaryRecord(text=entry.get("summary", "")) if kind in ("compaction", "branch_summary")
                   else None)
         if record is not None:
-            items.append(record)
+            items.append((entry["id"], record))
     return items
 
 
 def records(path: Path) -> Branch:
-    """Read a Pi or OMP file: the `session` line names the session, and the last written leaf names the branch."""
+    return records_with_ids(path)[0]
+
+
+def records_with_ids(path: Path) -> tuple[Branch, tuple[str, ...]]:
+    """Read a Pi or OMP file: the `session` line names the session, and the last written leaf names the branch.
+    Beside the branch is the entry id of each item."""
     entries = list(json_lines(path))
     header = next((e for e in entries if e.get("type") == "session"), None)
     if header is None or not isinstance(header.get("id"), str):
         raise SessionFileError(f"{path} holds no session line with an id")
     active = _active_path(entries)
-    return Branch(session_id=header["id"], leaf_id=active[-1]["id"] if active else None, items=_records(active))
+    found = _records(active)
+    branch = Branch(session_id=header["id"], leaf_id=active[-1]["id"] if active else None,
+                    items=[record for _, record in found])
+    return branch, tuple(record_id for record_id, _ in found)

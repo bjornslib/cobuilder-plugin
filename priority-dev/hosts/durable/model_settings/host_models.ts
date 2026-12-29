@@ -54,11 +54,3 @@ export async function machineModelSettings(ports: ProcessPort, envFile: string |
 	}
 	return settings;
 }
-
-/** The model that a team lead runs: what `given`, the pi arguments of the host, names, else `model`. */
-export function teamLeadModel(model: string, given: string[]): string {
-	const after = new Map(given.map((arg, at) => [arg, given[at + 1]]));
-	const { provider, modelId } = modelRef(model);
-	return `${after.get("--provider") ?? provider}/${after.get("--model") ?? modelId}`;
-}
-
