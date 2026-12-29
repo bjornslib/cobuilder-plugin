@@ -17,14 +17,29 @@ const BAD: [string, string, RegExp][] = [
 	["an unknown field", `${GOOD}repo_acces: {}\n`, /repo_acces\b/],
 	["another version", GOOD.replace("version: 1", "version: 2"), /version/],
 	["no version", GOOD.replace("version: 1\n", ""), /version/],
-	["a value that is no list", `${GOOD}  acme/bad: API_TOKEN\n`, /acme\/bad|API_TOKEN/],
-	["a secret name that is no vault name", `${GOOD}  acme/bad: [api_token]\n`, /api_token/],
-	["a secret word in place of a name", `${GOOD}  acme/bad: ["secret:API_TOKEN"]\n`, /secret:API_TOKEN/],
-	["a name that is a path", `${GOOD}  acme/bad: ["../API_TOKEN"]\n`, /\.\.\/API_TOKEN/],
-	["a name that is no text", `${GOOD}  acme/bad: [42]\n`, /42|acme\/bad/],
 	["a key that is no owner/name", `${GOOD}  only-a-name: []\n`, /only-a-name/],
 	["a key that is a link", `${GOOD}  https://github.com/acme/bad: []\n`, /github\.com/],
 ];
+
+// A bad value can be a pasted secret, so the error names the key and says what is wrong, and never echoes the value.
+const PASTED = "github_pat_11AAAA0pastedByMistake";
+const BAD_VALUES: [string, string, string][] = [
+	["a value that is no list", PASTED, PASTED],
+	["a secret name that is no vault name", `[${PASTED}]`, PASTED],
+	["a secret word in place of a name", `["secret:${PASTED}"]`, PASTED],
+	["a name that is a path", `["../${PASTED}"]`, PASTED],
+	["a name that is no text", "[90817263]", "90817263"],
+];
+
+/** The message of the error that `run` throws, or "" when it throws none. */
+function messageOf(run: () => unknown): string {
+	try {
+		run();
+		return "";
+	} catch (error) {
+		return (error as Error).message;
+	}
+}
 
 describe("parseConfig", () => {
 	it("reads each repo with its secret names, under its name in lower case", async () => {
@@ -37,6 +52,30 @@ describe("parseConfig", () => {
 	it.each(BAD)("throws for %s, and names it", async (_what, text, named) => {
 		const parseConfig = await loadParseConfig();
 		expect(() => parseConfig(text)).toThrow(named);
+	});
+
+	it.each(BAD_VALUES)("throws for %s, names the key, and does not echo the value", async (_what, value, secret) => {
+		const parseConfig = await loadParseConfig();
+		const message = messageOf(() => parseConfig(`${GOOD}  acme/bad: ${value}\n`));
+		expect(message).toContain("acme/bad");
+		expect(message).not.toContain(secret);
+	});
+
+	it("does not echo a line of a file that is no YAML", async () => {
+		const parseConfig = await loadParseConfig();
+		const message = messageOf(() => parseConfig(`version: 1\nrepo_access:\n  acme/bad: [${PASTED}\n`));
+		expect(message).not.toBe("");
+		expect(message).not.toContain(PASTED);
+	});
+
+	it("reads a file with `version` only: each other part is optional", async () => {
+		const parseConfig = await loadParseConfig();
+		expect([...parseConfig("version: 1\n").repoAccess]).toEqual([]);
+	});
+
+	it("refuses two keys that differ only in letter case, and names the repo", async () => {
+		const parseConfig = await loadParseConfig();
+		expect(() => parseConfig("version: 1\nrepo_access:\n  acme/site: []\n  Acme/Site: [API_TOKEN]\n")).toThrow(/acme\/site/i);
 	});
 
 	it.each([["a list in place of the map", "- version: 1\n"], ["a text", "version 1\n"], ["no YAML", "version: 1\nrepo_access: [\n"]])("throws for %s", async (_what, text) => {
