@@ -51,6 +51,7 @@ close?(): Promise<void>;
 modelOf(hostModel: string, extraArgs: string[]): string;
 modelListArgs(): string[];
 modelListed(output: string, model: string): boolean;
+providerListCommand(model: string): string[] | undefined; // a second list, when the first lacks the model
 
 // session reader, added member
 resumeStateOf(text: string, savedLeafId: string | undefined):
@@ -69,6 +70,14 @@ model from a session file. Today a restart passes the model that the host has no
 With slice 12, a restart passes the saved model, and the Pi adapter drops the model
 flags of `--pi-arg`. The host checks the exact id in the model list first. A record
 with no model takes the model of the host, and the host says so.
+
+**Two lists.** Pi starts on an OpenRouter model that its own list lacks, such as a
+new one. So when the list of Pi lacks an `openrouter/` model, the check reads the
+public list of OpenRouter (`https://openrouter.ai/api/v1/models`, with no key) on the
+team lead machine. A model in neither list starts nothing. A first list that fails, or
+a second one that is needed and fails, starts nothing. The list of Pi runs through the
+launch of that team lead, because it holds only models with a key. A first start is
+not checked.
 
 **Wake.** The steer tool starts a team lead that does not run, then sends. It uses
 the same single restart as the press of board slice 36 and `restart_team_lead`, so
