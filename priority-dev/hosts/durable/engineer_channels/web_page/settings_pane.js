@@ -1,7 +1,8 @@
-// The Settings tab: the model of each role in the config file of the host, where the model in use comes from, and the saves (ADR-0060).
-// It draws `settings` of GET /api/state. `save(body)` posts `{ hash, models }`, and resolves with `{ status, body }`, or null with no answer.
+// The Settings tab: the model of each role in the config file of the host, where the model in use comes from, the repo list, and the saves (ADR-0060).
+// It draws `settings` of GET /api/state. `save(body)` posts `{ hash, models, repos? }`, and resolves with `{ status, body }`, or null with no answer.
 import { clock, element } from "./page_dom.js";
 import { ACK_MS } from "./page_rules.js";
+import { mountRepoList } from "./repo_list_editor.js";
 
 const ROLES = { orchestrator: "orchestrator", teamLead: "team leads", subAgent: "sub agents" };
 const SOURCES = { config: "the config file", flag: "a flag", variable: "a variable", "env file": "the .env file", default: "the default" };
@@ -57,6 +58,7 @@ export function mountSettingsPane({ save, canSend }) {
 		clearTimeout(ackTimer);
 		byId("settings-note").textContent = text;
 	};
+	const repos = mountRepoList(() => note("Not saved yet"));
 
 	function updateSave() {
 		const button = byId("settings-save");
@@ -68,13 +70,15 @@ export function mountSettingsPane({ save, canSend }) {
 		const changed = settings !== undefined && settings.hash !== next.hash;
 		settings = next;
 		draw(next, edited);
-		if (changed && edited.size > 0) note("The config file changed. Fields that you did not edit show its values.");
+		repos.render(next.repos, next.error !== undefined);
+		if (changed && (edited.size > 0 || repos.edit() !== undefined)) note("The config file changed. Fields that you did not edit show its values.");
 		updateSave();
 	}
 
-	function saved(sent, body) {
+	function saved({ models: sent, repos: sentRepos }, body) {
 		// An edit that was made while the save ran stays.
 		for (const field of [...edited]) if (input(field).value.trim() === (sent[field] ?? "")) edited.delete(field);
+		repos.saved(sentRepos);
 		if (body.settings !== undefined) render(body.settings);
 		note("Saved.");
 		ackTimer = setTimeout(() => note(""), ACK_MS);
@@ -88,14 +92,15 @@ export function mountSettingsPane({ save, canSend }) {
 
 	async function submit() {
 		if (byId("settings-save").disabled) return;
-		const models = typedModels();
+		const list = repos.edit();
+		const sent = { models: typedModels(), ...(list === undefined ? {} : { repos: list }) };
 		busy = true;
 		note("");
 		updateSave();
-		const answer = await save({ hash: settings.hash, models });
+		const answer = await save({ hash: settings.hash, ...sent });
 		busy = false;
 		if (answer === null) note("Not saved. The host did not answer.");
-		else if (answer.status === 200) saved(models, answer.body);
+		else if (answer.status === 200) saved(sent, answer.body);
 		else refused(answer.body);
 		updateSave();
 	}

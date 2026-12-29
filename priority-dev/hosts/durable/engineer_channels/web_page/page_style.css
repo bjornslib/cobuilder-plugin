@@ -212,13 +212,18 @@ kbd { font: inherit; color: var(--accent); }
 #settings-view input.bad { border-color: var(--status-error); }
 #settings-view small { display: block; margin-left: 132px; color: var(--muted-foreground); overflow-wrap: anywhere; }
 #settings-view small.error-line { color: var(--status-error); }
+#settings-form h2 ~ h2 { margin-top: 20px; }
+#setting-repos { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--border); }
+#setting-repos li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+#settings-view .add { display: flex; gap: 8px; margin-top: 8px; }
+#settings-view .add input { flex: 1; }
 #settings-view .save { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); }
 #settings-save { border-color: var(--accent); color: var(--accent); }
 #settings-note { color: var(--status-warn); }
 #settings-changes > div { border-left: 3px solid var(--border); padding: 2px 10px; margin-bottom: 10px; }
 #settings-changes .meta { display: block; }
 @media (max-width: 720px) {
-  #settings-view { grid-template-columns: 1fr; grid-template-rows: none; overflow: auto; }
+  #settings-view { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-rows: max-content; overflow: auto; }
   #settings-view .field { grid-template-columns: 1fr; gap: 2px; }
   #settings-view small { margin-left: 0; }
 }

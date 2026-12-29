@@ -57,10 +57,13 @@ function plainRepo(text: string) {
 	return repo !== undefined && `${repo.owner}/${repo.name}` === text ? repo : undefined;
 }
 
+/** True for a plain `owner/name`: an entry of the repo list. */
+export const isRepoName = (value: unknown): value is string => typeof value === "string" && plainRepo(value) !== undefined;
+
 function repoList(value: unknown): string[] {
 	if (value === undefined || value === null) return [];
 	if (!Array.isArray(value)) throw new Error("repos must be a list of owner/name");
-	const bad = value.findIndex((repo) => typeof repo !== "string" || plainRepo(repo) === undefined);
+	const bad = value.findIndex((repo) => !isRepoName(repo));
 	if (bad !== -1) throw new Error(`repos: entry ${bad + 1} is no owner/name`);
 	return value as string[];
 }
@@ -96,12 +99,29 @@ export function parseConfig(text: string): HostConfig {
 	return { version, repos: repoList(repos), repoAccess: accessMap(repo_access), models: modelMap(models) };
 }
 
+/** The config files that a read of this run found. */
+const found = new Set<string>();
+
+/** The text of the file, or undefined with no file. A file that an earlier read of this run found, and that is gone now, cannot be read: it throws. */
+export function configText(file: string): string | undefined {
+	try {
+		const text = readFileSync(file, "utf8");
+		found.add(file);
+		return text;
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+		// Else a removed file would read as "no list", and each repo would pass.
+		if (found.has(file)) throw new Error("The file was there at an earlier read, and it is gone now");
+		return undefined;
+	}
+}
+
 /** The config of `file`. No file gives no entry. A bad file gives no entry, also not its good ones, and `error` says the cause. */
 export function readConfig(file: string): { config: HostConfig; error?: string } {
 	try {
-		return { config: parseConfig(readFileSync(file, "utf8")) };
+		const text = configText(file);
+		return { config: text === undefined ? emptyConfig() : parseConfig(text) };
 	} catch (error) {
-		if ((error as NodeJS.ErrnoException).code === "ENOENT") return { config: emptyConfig() };
 		return { config: emptyConfig(), error: `${file}: ${error instanceof Error ? error.message : String(error)}` };
 	}
 }

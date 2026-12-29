@@ -100,6 +100,13 @@
     <small id="setting-subAgent-source"></small>
     <small class="help">New team leads only.</small>
     <small class="error-line" id="setting-subAgent-error" role="alert"></small>
+    <h2>Repos for this orchestrator</h2>
+    <p class="meta">A task may name these repos only. The list gives no repo and no secret. A repo of repo_access in the config file counts as listed.</p>
+    <p class="meta" id="setting-repos-source"></p>
+    <ul id="setting-repos"></ul>
+    <p class="meta" id="setting-repos-empty" hidden>No repo is listed, so the list limits nothing.</p>
+    <div class="add"><input id="setting-repo-add" placeholder="owner/name" aria-label="Repo to add" aria-describedby="setting-repo-error" autocomplete="off" spellcheck="false"><button type="button" id="setting-repo-add-button">Add repo</button></div>
+    <p class="error-line" id="setting-repo-error" role="alert"></p>
     <div class="save"><button type="submit" id="settings-save" disabled>Save settings</button><span id="settings-note" role="status"></span></div>
   </form>
   <aside class="col" aria-label="Changes">

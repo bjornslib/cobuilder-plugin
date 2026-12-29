@@ -19,7 +19,7 @@ import { type PageSettings, saveSettings } from "./web_settings.ts";
 import { ENGINEER_ENTRY } from "./engineer_input.ts";
 import { listenOnSocket } from "./page_socket.ts";
 
-/** `settings` is the config file of the host: `GET /api/state` then shows its values, and `POST /api/settings` writes its models. `policy` is the policy file of the host: `GET /api/state` then shows its answer switch. `redact` runs on every text that the conversation view and the board view return. */
+/** `settings` is the config file of the host: `GET /api/state` then shows its values, and `POST /api/settings` writes its models and its repo list. `policy` is the policy file of the host: `GET /api/state` then shows its answer switch. `redact` runs on every text that the conversation view and the board view return. */
 export type PageOptions = { host: OversightHost; storeFile: string; token: string; policy?: PolicySource; redact?: Redact; settings?: PageSettings };
 
 export type ServeWebPageOptions = PageOptions & { port: number; hostname?: string };
@@ -134,7 +134,7 @@ async function admitPolicy(req: IncomingMessage, res: ServerResponse, policy: Po
 	}
 }
 
-/** `POST /api/settings`: the models that the engineer saves. A cause can hold output of the team lead machine, so it is redacted. */
+/** `POST /api/settings`: the models and the repos that the engineer saves. A cause can hold output of the team lead machine, so it is redacted. */
 async function admitSettings(req: IncomingMessage, res: ServerResponse, o: PageOptions, settings: PageSettings): Promise<void> {
 	const { status, body } = await saveSettings(settings, (await bodyOf(req)).toString("utf8"));
 	sendJson(res, status, redactStrings(o.host.redact, body));

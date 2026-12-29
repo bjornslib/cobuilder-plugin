@@ -1,5 +1,5 @@
-// The settings of the web page: `settings` of GET /api/state, and POST /api/settings, which writes the models to the config file of the host (ADR-0060).
-import { MODEL_FIELDS, type ModelField } from "../host_config/config_file.ts";
+// The settings of the web page: `settings` of GET /api/state, and POST /api/settings, which writes the models and the repo list to the config file of the host (ADR-0060).
+import { isRepoName, MODEL_FIELDS, type ModelField } from "../host_config/config_file.ts";
 import type { ConfigChange, ConfigRead, ConfigSource } from "../host_config/config_source.ts";
 import type { ModelCheck } from "../host_config/model_check.ts";
 import type { HostModelSources, SourcedModel } from "../model_settings/host_models.ts";
@@ -39,7 +39,7 @@ export function settingsState(settings: PageSettings, read: ConfigRead = setting
 
 export type SettingsReply = { status: number; body: { error?: string; field?: ModelField; settings?: StateSettings } };
 
-type Change = { hash: string; models: Partial<Record<ModelField, string>> };
+type Change = { hash: string; models: Partial<Record<ModelField, string>>; repos?: string[] };
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -52,16 +52,17 @@ function changeOf(text: string): Change | string {
 		body = null;
 	}
 	if (!isObject(body)) return "The change must be a JSON object.";
-	const unknown = Object.keys(body).find((key) => key !== "hash" && key !== "models");
+	const unknown = Object.keys(body).find((key) => key !== "hash" && key !== "models" && key !== "repos");
 	if (unknown !== undefined) return `Unknown field ${unknown}`;
-	const { hash, models } = body;
+	const { hash, models, repos } = body;
 	if (typeof hash !== "string") return "The change needs the hash that the page read.";
 	if (!isObject(models)) return "The change needs models.";
 	for (const [field, model] of Object.entries(models)) {
 		if (!MODEL_FIELDS.includes(field as ModelField)) return `Unknown field models.${field}`;
 		if (typeof model !== "string" || !/^[^/\s]+\/\S+$/.test(model)) return `models.${field} must be provider/model`;
 	}
-	return { hash, models: models as Change["models"] };
+	if (repos !== undefined && !(Array.isArray(repos) && repos.every(isRepoName))) return "repos must be a list of owner/name";
+	return { hash, models: models as Change["models"], ...(repos === undefined ? {} : { repos }) };
 }
 
 /** The first new value that the check refuses. A value that the file holds already is not checked: a shared file can name a model that this host does not list. */
@@ -75,7 +76,7 @@ async function refusedModel(check: ModelCheck, before: Change["models"], next: C
 	return undefined;
 }
 
-/** `POST /api/settings`, with the body `{ hash, models }`. A model that the body leaves out is removed from the file. It writes all the values or none. */
+/** `POST /api/settings`, with the body `{ hash, models, repos? }`. A model that the body leaves out is removed from the file, and a body with no `repos` keeps the list. It writes all the values or none. */
 export async function saveSettings(settings: PageSettings, text: string): Promise<SettingsReply> {
 	const change = changeOf(text);
 	if (typeof change === "string") return { status: 400, body: { error: change } };
@@ -84,7 +85,7 @@ export async function saveSettings(settings: PageSettings, text: string): Promis
 	if (read.error !== undefined || read.hash !== change.hash) return conflict(read);
 	const refused = await refusedModel(settings.check, read.config.models, change.models);
 	if (refused !== undefined) return { status: 400, body: refused };
-	const saved = settings.source.save({ ...read.config, models: change.models }, change.hash);
+	const saved = settings.source.save({ ...read.config, models: change.models, ...(change.repos === undefined ? {} : { repos: change.repos }) }, change.hash);
 	if (saved !== "saved") return conflict(settings.source.read());
 	return { status: 200, body: { settings: settingsState(settings) } };
 }

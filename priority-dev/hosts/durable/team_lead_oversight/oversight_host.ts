@@ -41,6 +41,8 @@ import { type RepoStart, repoStart } from "../goal_delivery/repo_start.ts";
 import type { StartedByTool, StartTurn } from "../goal_delivery/start_team_lead_tool.ts";
 import { type EngineerGrant, engineerGrant } from "../secret_sharing/engineer_grant.ts";
 import { readConfig } from "../host_config/config_file.ts";
+import { assertRepoListed } from "../host_config/repo_list.ts";
+import { repoOf } from "../repo_workspace/repo_goal.ts";
 import { checkVaultHolds, learnSecrets, learnWholeVault, secretNames } from "../secret_sharing/secret_vault.ts";
 import type { LaunchOptions } from "../secret_sharing/team_lead_launch.ts";
 import { askEngineer } from "../waiting_lead/held_steer.ts";
@@ -161,9 +163,15 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		memory.names.set(childId, name);
 	};
 	const fileConfig = () => (options.configFile === undefined ? undefined : readConfig(options.configFile));
+	// Before a secret is read, and before a grant item opens.
+	const assertTaskListed = (task: string, read: ReturnType<typeof fileConfig>) => {
+		const repo = repoOf(task);
+		if (read !== undefined && repo !== undefined) assertRepoListed(read, repo);
+	};
 	const startNamed = async (task: string, inputNames: string[] = [], { name: requested, note, read = fileConfig() }: { name?: string; note?: string; read?: ReturnType<typeof readConfig> } = {}) => {
 		const { teamLead, subAgent } = read?.config.models ?? {};
 		checkLeadName(requested);
+		assertTaskListed(task, read);
 		const names = [...new Set([...secretNames(task), ...inputNames])];
 		if (options.secrets !== undefined) await learnSecrets(ports, options.secrets, names);
 		let saved = false;
@@ -227,8 +235,11 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 			const read = fileConfig();
 			const repoAccess = read?.config.repoAccess ?? new Map<string, string[]>();
 			const grant = await engineerGrant(currentHarness(), turn.conversationId, turn.context, repoAccess);
-			const plan = repoStart({ task, repo, grant, repoAccess, configError: read?.error, vault: options.secrets !== undefined });
-			if (plan.lacks !== undefined) return hold({ ...plan, lacks: plan.lacks }, grant, turn, name);
+			const plan = repoStart({ task, repo, grant, repoAccess, vault: options.secrets !== undefined });
+			if (plan.lacks !== undefined) {
+				assertTaskListed(plan.task, read);
+				return hold({ ...plan, lacks: plan.lacks }, grant, turn, name);
+			}
 			const lead = await startNamed(plan.task, plan.secrets, { name, note: plan.note, read });
 			return { ...lead, ...(plan.access === undefined ? {} : { access: plan.access }) };
 		},

@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import { appendFileSync, chmodSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { Document, isMap, parseDocument, type YAMLMap } from "yaml";
-import { emptyConfig, type HostConfig, MODEL_FIELDS, MODEL_KEYS, type ModelField, parseConfig } from "./config_file.ts";
+import { configText, emptyConfig, type HostConfig, MODEL_FIELDS, MODEL_KEYS, type ModelField, parseConfig } from "./config_file.ts";
 import { removeKey, setKey, setList } from "./yaml_edits.ts";
 
 export type ConfigRead = { config: HostConfig; hash: string; error?: string };
@@ -32,7 +32,7 @@ function readText(file: string): ConfigRead & { text?: string } {
 	let text: string | undefined;
 	let hash = "";
 	try {
-		text = textOf(file);
+		text = configText(file);
 		if (text === undefined) return { config: emptyConfig(), hash };
 		hash = createHash("sha256").update(text).digest("hex");
 		return { config: parseConfig(text), hash, text };

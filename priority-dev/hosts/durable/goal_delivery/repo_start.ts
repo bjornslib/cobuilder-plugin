@@ -14,9 +14,8 @@ export type RepoStartInput = {
 	/** The `repo` of the call: a GitHub link or `owner/name`. */
 	repo: string | undefined;
 	grant: EngineerGrant;
-	/** `repo_access` of the config file, and why it gives no entry. */
+	/** `repo_access` of the config file. */
 	repoAccess: ReadonlyMap<string, string[]>;
-	configError: string | undefined;
 	/** True when the host has a vault, so a team lead can get secrets. */
 	vault: boolean;
 };
@@ -55,19 +54,18 @@ function heldStart(task: string, { asked, mapped, given, vault, why }: Held): Re
  * Check one start against what the engineer gave. A repo of the map that the message names also gives its secrets to its team lead.
  * It throws for a repo that is no GitHub repo or that conflicts with the task, and for a secret that is not given on a host with no vault.
  */
-export function repoStart({ repo, grant, repoAccess, configError, vault, ...input }: RepoStartInput): RepoStart {
+export function repoStart({ repo, grant, repoAccess, vault, ...input }: RepoStartInput): RepoStart {
 	const task = withRepo(input.task, repo);
 	const asked = repoOf(task);
 	const listed = asked !== undefined && grant.repos.has(repoKey(asked)) ? repoAccess.get(repoKey(asked)) : undefined;
 	const secrets = [...new Set([...grant.secrets, ...(listed ?? [])])];
-	const cause = configError === undefined ? "" : `The config file gives no entry: ${configError}`;
 	const missing = missingGrant(task, { ...grant, secrets });
 	if (missing !== null) {
-		const why = [refusalOf(missing, grant), cause].join(" ").trim();
+		const why = refusalOf(missing, grant);
 		if (!vault && missing.secrets.length > 0) throw new Error(why);
 		return heldStart(task, { asked, mapped: asked === undefined ? undefined : repoAccess.get(repoKey(asked)), given: secrets, vault, why });
 	}
 	const start = { task, secrets: vault ? secrets : [] };
 	if (asked !== undefined && listed !== undefined && vault) return { ...start, ...accessOf(asked, listed) };
-	return asked !== undefined && cause !== "" ? { ...start, access: `access: ${cause}` } : start;
+	return start;
 }

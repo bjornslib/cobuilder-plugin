@@ -433,7 +433,7 @@ modules:
     path: priority-dev/hosts/durable/team_lead_oversight/oversight_host.ts
     public_interface: [startOversightHost, OversightHost, OversightHostOptions, OversightEvent, ORCHESTRATOR_INSTRUCTIONS, StartedTeamLead, Memory]
     allowed_inbound: [durable_conversation_entries, durable_conversation_route, durable_engineer_press, durable_scenario_replay, durable_telegram_outbox, durable_web_gateway, durable_web_page_host, durable_web_page_state, durable_press_held_post, durable_oversight_tools, durable_board_view, durable_keep_awake, durable_last_work, durable_held_start, durable_telegram_item_answer, durable_telegram_gateway, durable_steer_tool]
-    allowed_outbound: [durable_press_held_post, durable_press_task, durable_read_only_board, durable_team_lead_route, durable_child_reading, durable_team_lead_data_quote, durable_host_input, durable_orchestrator_model, durable_steer_gate, durable_steer_team_lead_tool, durable_attention_notifier, durable_attention_item, host_ports, durable_policy_source, durable_engineer_grant, durable_secret_redaction, durable_secret_vault, durable_team_lead_launch, durable_team_lead_board, durable_bridge_model, durable_interrupted_calls, durable_board_wake, durable_report_interrupted_calls, durable_team_lead_records, durable_host_models, durable_send_lead_steer, durable_oversight_tools, durable_held_steer, durable_waiting_state, durable_board_seat, durable_lead_names, durable_config_file, durable_repo_start, durable_held_start, durable_start_team_lead_tool, durable_escalation_watch, durable_open_ask]
+    allowed_outbound: [durable_press_held_post, durable_press_task, durable_read_only_board, durable_team_lead_route, durable_child_reading, durable_team_lead_data_quote, durable_host_input, durable_orchestrator_model, durable_steer_gate, durable_steer_team_lead_tool, durable_attention_notifier, durable_attention_item, host_ports, durable_policy_source, durable_engineer_grant, durable_secret_redaction, durable_secret_vault, durable_team_lead_launch, durable_team_lead_board, durable_bridge_model, durable_interrupted_calls, durable_board_wake, durable_report_interrupted_calls, durable_team_lead_records, durable_host_models, durable_send_lead_steer, durable_oversight_tools, durable_held_steer, durable_waiting_state, durable_board_seat, durable_lead_names, durable_config_file, durable_repo_start, durable_held_start, durable_start_team_lead_tool, durable_escalation_watch, durable_open_ask, durable_config_repo_list, durable_repo_goal]
     rule: "The host of route R2a. Opens one Durable harness on a SQLite store with one orchestrator. Gives its stop handler to route.onStop: a stop reads the session file, keeps the Reading as the newest of its team lead, and admits one quoted child reading. Registers six orchestrator tools through oversight_tools: steer_team_lead (the steer gate decides first, then steerTeamLead with attentionOnBlocked), session_transcript (read-only, quoted), inspect_workspace, start_team_lead, board_post, and restart_team_lead. It saves a record of each started team lead and adopts the stored ones before it resumes, reports interrupted seat calls to the orchestrator, and wakes it for each board post that names /root. It also installs Board with a `board` tool that only reads for the orchestrator, gives the route the board of the team leads (onBoard), adds the seat model beside its models, opens a seat for each started team lead, ends the interrupted seat calls before it resumes, and the press task of a held post, and at start it settles the presses of an earlier run. Reads its instructions from orchestrator_judgement/*.md by path, and redacts secrets from what it shows. Reports each step through the observe option, which the route trial probe logs. Engine-bound (pi-durable, pi-schema, chord)."
   - id: durable_conversation_entries
     path: priority-dev/hosts/durable/conversation_view/conversation_entries.ts
@@ -521,7 +521,7 @@ modules:
     rule: "Builds the state that GET /api/state returns, from the host, the waiting-work report, and the policy source."
   - id: durable_config_file
     path: priority-dev/hosts/durable/host_config/config_file.ts
-    public_interface: [ModelField, MODEL_KEYS, MODEL_FIELDS, HostConfig, emptyConfig, parseConfig, readConfig]
+    public_interface: [ModelField, MODEL_KEYS, MODEL_FIELDS, HostConfig, emptyConfig, parseConfig, readConfig, configText, isRepoName]
     allowed_inbound: [durable_config_model_check, durable_config_source, durable_oversight_host, durable_web_page_host, durable_web_settings]
     allowed_outbound: [durable_orchestrator_model, durable_repo_goal, durable_secret_vault]
     rule: "The closed schema of the config file of the host (ADR-0060, ADR-0066). An error names a field or a key, and never a value."
@@ -534,7 +534,7 @@ modules:
   - id: durable_config_source
     path: priority-dev/hosts/durable/host_config/config_source.ts
     public_interface: [ConfigRead, ConfigChange, ConfigSource, openConfigSource]
-    allowed_inbound: [durable_web_page_host, durable_web_settings]
+    allowed_inbound: [durable_web_page_host, durable_web_settings, durable_config_repo_list]
     allowed_outbound: [durable_config_file, durable_config_yaml_edits]
     rule: "The config file with the hash of its bytes, the save that keeps its comments, and the log of the saves."
   - id: durable_config_yaml_edits
@@ -543,6 +543,12 @@ modules:
     allowed_inbound: [durable_config_source]
     allowed_outbound: []
     rule: "Leaf. Edits of a parsed YAML document that lose no comment."
+  - id: durable_config_repo_list
+    path: priority-dev/hosts/durable/host_config/repo_list.ts
+    public_interface: [assertRepoListed]
+    allowed_inbound: [durable_oversight_host]
+    allowed_outbound: [durable_config_source, durable_repo_goal]
+    rule: "PURE: throws when the repo list, or a bad config file, refuses the repo of a task. It grants nothing."
   - id: durable_config_model_check
     path: priority-dev/hosts/durable/host_config/model_check.ts
     public_interface: [ModelCheck, openModelCheck]
@@ -618,7 +624,7 @@ modules:
   - id: durable_repo_goal
     path: priority-dev/hosts/durable/repo_workspace/repo_goal.ts
     public_interface: [RepoRef, repoOf]
-    allowed_inbound: [durable_repo_mirror, durable_rpc_team_lead_route, durable_engineer_grant, durable_config_file, durable_team_file, durable_repo_start, durable_held_start]
+    allowed_inbound: [durable_repo_mirror, durable_rpc_team_lead_route, durable_engineer_grant, durable_config_file, durable_team_file, durable_repo_start, durable_held_start, durable_config_repo_list, durable_oversight_host]
     allowed_outbound: []
     rule: "Leaf. PURE: the repo that a goal names as repo:owner/name."
   - id: durable_repo_mirror
