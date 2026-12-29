@@ -60,9 +60,24 @@ export const scriptedHarness: CodingHarnessAdapter = {
   sessionFile(sessionDir: string, childId: string): string {
     return `${sessionDir}/${childId}.log`;
   },
+  modelOf(hostModel: string, extraArgs: string[]): string {
+    const at = extraArgs.lastIndexOf("--as");
+    return at < 0 ? hostModel : extraArgs[at + 1];
+  },
+  modelListArgs(): string[] {
+    return ["models"];
+  },
+  modelListed(output: string, model: string): boolean {
+    return output.split("\n").includes(`M|${model}`);
+  },
+  providerListCommand(): string[] | undefined {
+    return undefined;
+  },
   leadCommand(start: LeadStart): HarnessCommand {
+    // A given model replaces the model flags of the extra arguments.
+    const extra = start.model === "" ? start.extraArgs : start.extraArgs.filter((arg, at) => arg !== "--as" && start.extraArgs[at - 1] !== "--as");
     return {
-      args: ["serve", "--log", start.sessionFile, ...(start.model === "" ? [] : ["--as", start.model]), ...start.extraArgs],
+      args: ["serve", "--log", start.sessionFile, ...(start.model === "" ? [] : ["--as", start.model]), ...extra],
       files: start.board ? [{ path: `${start.agentDir}/plugins/board.js`, text: "// board" }] : [],
     };
   },
