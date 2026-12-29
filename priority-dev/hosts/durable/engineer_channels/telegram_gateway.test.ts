@@ -5,6 +5,7 @@ import type { Harness } from "@earendil-works/pi-durable";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { engineerMessages, readEntries } from "../telegram_delivery/engineer_message.ts";
 import { fakeNotifier } from "../test_support/attention_modules.ts";
+import * as fakeProcesses from "../../../probes/remote_coding/test_support/fake_open_process.ts";
 import { codeOf, type GrantItem, heldStartScene, launchNames, processes, settle as waitFor, USERNAME, VALUES } from "../test_support/held_start_scene.ts";
 import { fakeRoute, loadStartOversightHost } from "../test_support/oversight_modules.ts";
 import { fakeProcessPort } from "../test_support/process_port.ts";
@@ -276,7 +277,7 @@ const ORIGIN = 77;
 const ALL_JOBS = { allJobs: true as const, username: USERNAME };
 
 describe("the Telegram message of a grant item", { timeout: 40_000 }, () => {
-	const scene = heldStartScene();
+	const scene = heldStartScene(fakeProcesses);
 	type Scene = Awaited<ReturnType<typeof scene.open>>;
 
 	const messagesWith = (o: Scene, item: GrantItem) => o.telegram.sent.filter((message) => message.text.includes(codeOf(item)));
@@ -333,7 +334,7 @@ describe("the Telegram message of a grant item", { timeout: 40_000 }, () => {
 });
 
 describe("/allow <code> on Telegram", { timeout: 40_000 }, () => {
-	const scene = heldStartScene();
+	const scene = heldStartScene(fakeProcesses);
 
 	async function held() {
 		const o = await scene.open({ telegram: {} });
@@ -416,7 +417,16 @@ describe("/allow <code> on Telegram", { timeout: 40_000 }, () => {
 
 	it("starts one team lead for /allow and a page press at once", async () => {
 		const { o, item, code } = await held();
-		await Promise.all([o.telegramMessage(`/allow ${code}`), o.press(item.actionHash, "allow")]);
+		// The start of the page press is still running when /allow arrives.
+		const { promise: gate, resolve: release } = Promise.withResolvers<void>();
+		o.route.gate = gate;
+		const pressed = o.press(item.actionHash, "allow");
+		await expectSoon(async () => o.route.calls, (calls) => calls === 1, "the page press reached the start");
+		await o.telegramMessage(`/allow ${code}`);
+		await waitFor(500);
+		expect(o.route.calls).toBe(1);
+		release();
+		await pressed;
 		await started(o);
 		await waitFor(500);
 		expect(o.route.calls).toBe(1);
@@ -434,6 +444,40 @@ describe("/allow <code> on Telegram", { timeout: 40_000 }, () => {
 		await o.telegramMessage(`/allow ${code}`);
 		await started(o);
 		expect(processes()).toBe(1);
+	});
+});
+
+describe("a team lead of a grant item that a Telegram message started", { timeout: 40_000 }, () => {
+	const scene = heldStartScene(fakeProcesses);
+	type Scene = Awaited<ReturnType<typeof scene.open>>;
+
+	/** The orchestrator answers a web message about the new team lead, so that answer is a message of its job. */
+	async function jobMessageTo(o: Scene, chat: number) {
+		await expectSoon(async () => processes(), (count) => count === 1, "the team lead started");
+		await waitFor(800);
+		const before = sentTo(o.telegram.sent, chat).length;
+		await o.sayAbout(o.host.teamLeads()[0]!.childId, "how far is it?");
+		return async () => sentTo(o.telegram.sent, chat).slice(before);
+	}
+
+	it.each(["the page", "/allow"])("belongs to that chat after Allow by %s: its messages reach it", async (how) => {
+		const o = await scene.open({ telegram: {} });
+		await o.sayOnTelegram("fix it.", ORIGIN, { task: GRANT_TASK });
+		const item = await o.grant();
+		if (how === "the page") await o.press(item.actionHash, "allow");
+		else await o.telegramMessage(`/allow ${codeOf(item)}`, {}, ENGINEER, ORIGIN);
+		const later = await jobMessageTo(o, ORIGIN);
+		await expectSoon(later, (texts) => texts.length >= 1, "the message about the team lead reached the chat", 5_000);
+	});
+
+	it("belongs to no chat after a page Allow of an item from a web turn", async () => {
+		const o = await scene.open({ telegram: {} });
+		await o.sayOnTelegram("hello.", ORIGIN);
+		await o.say("fix it.", { task: GRANT_TASK });
+		await o.press((await o.grant()).actionHash, "allow");
+		const later = await jobMessageTo(o, ORIGIN);
+		await waitFor(1_000);
+		expect(await later()).toEqual([]);
 	});
 });
 

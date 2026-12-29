@@ -12,18 +12,15 @@ import {
 	inspectionTools,
 	loadInspectionArgv,
 	loadInspectWorkspaceAt,
-	loadTeamLeadFolder,
 } from "../test_support/inspection_modules.ts";
-import { sessionTextAt, TEAM_LEAD_FILE } from "../test_support/steer_gate_modules.ts";
 
 const exec = promisify(execFile);
 // Slice 21. A fresh `pi -p` session in the folder of the team lead answers one question of the orchestrator. It has only the read, grep, find,
-// and ls tools, and no session file, extension, skill, or MCP. The tests pin the argv, the result, and the folder; never the preamble wording.
+// and ls tools, and no session file, extension, skill, or MCP. The tests pin the argv, the result, and the folder of the run; never the preamble wording.
 
 const QUESTION = "Which tests fail in reader.test.ts?";
 const MODEL = "ollama/inspector-model";
 const FOLDER = "/work/app";
-const REF = { route: "R2a" as const, sessionFile: TEAM_LEAD_FILE };
 
 describe("INSPECTION_TOOLS and inspectionArgv", () => {
 	it("lists the four read-only tools", async () => {
@@ -106,36 +103,5 @@ describe("inspectWorkspaceAt", () => {
 		expect(typeof reason).toBe("string");
 		expect(String(reason).trim()).not.toBe("");
 		expect(String(reason)).not.toContain(INSPECTION_ANSWER);
-	});
-});
-
-describe("teamLeadFolder", () => {
-	it("gives the cwd of the session header, read through the port on the machine of the team lead", async () => {
-		const fake = inspectionProcessPort({ [TEAM_LEAD_FILE]: sessionTextAt() });
-		expect(await (await loadTeamLeadFolder())(fake.port, REF)).toBe(FOLDER);
-		expect(fake.calls.length).toBeGreaterThan(0);
-		expect(fake.calls.every((call) => call.argv.includes(TEAM_LEAD_FILE))).toBe(true);
-	});
-
-	it.each([
-		["a header with no cwd", `${JSON.stringify({ type: "session", version: 3, id: "sess-1", timestamp: "2026-12-12T09:00:00.000Z" })}\n`],
-		["a first line that is not JSON", "not json\n"],
-		["an empty file", ""],
-	])("gives null for %s", async (_name, text) => {
-		const fake = inspectionProcessPort({ [TEAM_LEAD_FILE]: text });
-		expect(await (await loadTeamLeadFolder())(fake.port, REF)).toBeNull();
-	});
-
-	it("gives null when the file cannot be read, and when the ref names no session file", async () => {
-		const teamLeadFolder = await loadTeamLeadFolder();
-		const fake = inspectionProcessPort({});
-		expect(await teamLeadFolder(fake.port, REF)).toBeNull();
-		const throwing: ProcessPort = {
-			run: async () => {
-				throw new Error("ssh failed");
-			},
-		};
-		expect(await teamLeadFolder(throwing, REF)).toBeNull();
-		expect(await teamLeadFolder(fake.port, { route: "R2a" })).toBeNull();
 	});
 });

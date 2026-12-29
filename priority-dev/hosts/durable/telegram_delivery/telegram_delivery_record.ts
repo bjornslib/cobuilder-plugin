@@ -8,9 +8,10 @@ export type PendingAttention = { key: string; text: string; about: string | null
 
 /**
  * What the Telegram delivery keeps in the store: the job chats, the chats of users, `cursor` (every entry up to it is decided), `sent` (how many parts of
- * each message to the engineer went already, by entry id or key), and the attention items that wait for their send. It holds no token.
+ * each message to the engineer went already, by entry id or key), the attention items that wait for their send, and `grants`, the chat of each open grant
+ * item that a Telegram message started, by action hash. It holds no token.
  */
-export type DeliveryRecord = JobChats & { cursor: number; sent: Record<string, number>; pending: PendingAttention[] };
+export type DeliveryRecord = JobChats & { cursor: number; sent: Record<string, number>; pending: PendingAttention[]; grants?: Record<string, number> };
 
 const DeliveryDoc = defineDoc<DeliveryRecord>({
 	kind: "priority.telegram_delivery",

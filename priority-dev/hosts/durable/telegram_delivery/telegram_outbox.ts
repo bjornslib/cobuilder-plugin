@@ -2,6 +2,7 @@ import type { AttentionItem } from "../attention_notification/attention_item.ts"
 import type { Notifier } from "../attention_notification/attention_notifier.ts";
 import { grantText } from "../engineer_channels/telegram_allow.ts";
 import type { TelegramApi } from "../engineer_channels/telegram_channel.ts";
+import { findHeldStart } from "../goal_delivery/held_start.ts";
 import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
 import { type EngineerMessage, engineerMessages, readEntries } from "./engineer_message.ts";
 import { openDeliveryRecord, type PendingAttention } from "./telegram_delivery_record.ts";
@@ -121,10 +122,26 @@ export async function createTelegramOutbox(o: TelegramOutboxOptions): Promise<Te
 
 	const attentionMessage = (item: PendingAttention): EngineerMessage => ({ kind: "attention", text: item.text, ...(item.about === null ? {} : { about: item.about }), ...(item.from === undefined ? {} : { from: item.from }) });
 
+	/** The team lead of an allowed grant item belongs to the chat of the message that started its turn, however he allowed it. */
+	async function attachAllowed(): Promise<void> {
+		for (const [actionHash, chat] of Object.entries(record.value.grants ?? {})) {
+			const held = await findHeldStart(harness, actionHash);
+			if (held !== undefined && held.state !== "denied" && held.childId === undefined) continue;
+			const childId = held?.childId;
+			await record.change((r) => {
+				// `/allow` from another chat has set its own.
+				if (childId !== undefined) r.jobs[childId] ??= chat;
+				delete r.grants?.[actionHash];
+			});
+		}
+	}
+
 	async function pass(): Promise<void> {
 		const blocked = new Set<number>();
 		const { messages, resume } = engineerMessages(await readEntries(harness, orchestratorId, record.value.cursor + 1));
 		let undecided = resume;
+		// After the read: each message about such a team lead in these entries then has its chat.
+		await attachAllowed();
 		for (const { key, turn, message } of messages) {
 			if ((await deliver(key, message, blocked)) === "open") undecided = Math.min(undecided, turn);
 		}
@@ -169,6 +186,8 @@ export async function createTelegramOutbox(o: TelegramOutboxOptions): Promise<Te
 			async send(item) {
 				const key = `attention:${item.actionHash}`;
 				if (record.value.pending.some((p) => p.key === key)) return;
+				const chat = item.grant === undefined || item.from === undefined ? undefined : record.value.origins?.[item.from];
+				if (chat !== undefined) await record.change((r) => void (r.grants = { ...r.grants, [item.actionHash]: chat }));
 				await record.change((r) => void r.pending.push({ key, text: o.host.redact(attentionText(item)), about: item.childId ?? null, ...(item.from === undefined ? {} : { from: item.from }) }));
 				poke();
 			},

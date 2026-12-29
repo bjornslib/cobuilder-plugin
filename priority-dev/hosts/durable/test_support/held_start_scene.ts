@@ -4,13 +4,12 @@ import { join } from "node:path";
 import { createModels } from "@earendil-works/pi-ai/models";
 import { fauxAssistantMessage, fauxProvider, fauxText, fauxToolCall, type FauxResponseFactory } from "@earendil-works/pi-ai/providers/faux";
 import { afterEach, beforeEach, expect } from "vitest";
-import { fakeOpenProcess, opened, resetOpened } from "../../../probes/remote_coding/test_support/fake_open_process.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
 import { pressItem } from "../engineer_channels/engineer_press.ts";
 import { ENGINEER_ENTRY } from "../engineer_channels/engineer_input.ts";
 import { WEB_ANSWER_INTRO } from "../engineer_channels/web_channel.ts";
 import { TEAM_LEAD_START_KIND } from "../goal_delivery/start_team_lead_tool.ts";
-import { fakeTeamLeadMachine } from "./fake_team_lead_machine.ts";
+import { type FakeOpen, fakeTeamLeadMachine } from "./fake_team_lead_machine.ts";
 import { loadStartOversightHost, toolResultTexts } from "./oversight_modules.ts";
 import { messageText, SCRIPTED_MODEL } from "./scripted_model.ts";
 import { loadCreateRedactor } from "./secret_sharing_modules.ts";
@@ -66,6 +65,18 @@ export const codeOf = (item: Pick<GrantItem, "number" | "actionHash">) => `${ite
 
 export const failureOf = (result: string) => result.split("\n").find((line) => line.startsWith("failure: ")) ?? "";
 
+/**
+ * The fake that records each team lead process. The test file imports it from the probes and passes it in, because no source outside a test
+ * imports from there (`no_probe_imports.test.ts`).
+ */
+export type FakeProcesses = {
+	fakeOpenProcess: FakeOpen;
+	opened: { calls: { options: { argv?: readonly string[] }; process: { written: string[] } }[] };
+	resetOpened(): void;
+};
+
+let opened: FakeProcesses["opened"] = { calls: [] };
+
 /** The number of team lead processes that started. */
 export const processes = () => opened.calls.length;
 
@@ -87,13 +98,14 @@ export const written = (at: number): string =>
 		.join("\n");
 
 /** Register the store, the config file, and the cleanup of one test file, and give the host of a test. */
-export function heldStartScene() {
+export function heldStartScene(fake: FakeProcesses) {
+	opened = fake.opened;
 	let dir: string;
 	let git: string[][] = [];
 	const closers: (() => Promise<unknown>)[] = [];
 
 	beforeEach(async () => {
-		resetOpened();
+		fake.resetOpened();
 		git = [];
 		dir = await mkdtemp(join(tmpdir(), "held-start-"));
 		await writeFile(join(dir, "priority.yaml"), MAP);
@@ -106,7 +118,7 @@ export function heldStartScene() {
 
 	function machine() {
 		const ok = (stdout = "") => ({ exitCode: 0, stdout, stderr: "" });
-		return fakeTeamLeadMachine("/work/box", {}, fakeOpenProcess, false, {
+		return fakeTeamLeadMachine("/work/box", {}, fake.fakeOpenProcess, false, {
 			run: async (argv) => {
 				if (argv[0] === "ls") return ok(`${Object.keys(VALUES).join("\n")}\n`);
 				if (argv[0] === "cat") {
@@ -128,8 +140,8 @@ export function heldStartScene() {
 		const configFile = join(dir, "priority.yaml");
 		const turns = new Map<number, StartArgs[]>();
 		let turnCount = 0;
-		/** What the next `route.start` does: fail with `reason`, or never end with `hang`. `calls` counts the starts that the route got. */
-		const route = { reason: undefined as string | undefined, hang: false, calls: 0 };
+		/** What the next `route.start` does: fail with `reason`, never end with `hang`, or wait for `gate`. `calls` counts the starts that the route got. */
+		const route = { reason: undefined as string | undefined, hang: false, gate: undefined as Promise<void> | undefined, calls: 0 };
 		const telegram = fakeTelegramApi();
 		let updateId = 9000;
 		let admitted = 0;
@@ -160,7 +172,8 @@ export function heldStartScene() {
 			real.start = (task, options) => {
 				route.calls += 1;
 				if (route.hang) return Promise.withResolvers<never>().promise;
-				return route.reason === undefined ? start(task, options) : Promise.reject(new Error(route.reason));
+				if (route.reason !== undefined) return Promise.reject(new Error(route.reason));
+				return route.gate === undefined ? start(task, options) : route.gate.then(() => start(task, options));
 			};
 			let gateway: TelegramJobGateway | undefined;
 			const host = await (await loadStartOversightHost())({
@@ -213,7 +226,8 @@ export function heldStartScene() {
 				return current.host;
 			},
 			/** The git commands of the repo jobs. */
-			cloned: () => git.filter((argv) => argv.includes("clone")).map((argv) => argv.at(-2)!.toLowerCase()),
+			// The mirror clones only: a job clones its mirror after that.
+			cloned: () => git.filter((argv) => argv.includes("clone")).map((argv) => argv.at(-2)!.toLowerCase()).filter((source) => source.startsWith("https://")),
 			writeConfig: (text: string) => writeFile(configFile, text),
 			/** Close the host and open it again on the same store. */
 			async reopen() {
@@ -223,16 +237,21 @@ export function heldStartScene() {
 			/** The engineer writes on the web page, and the orchestrator then makes `calls`. Gives their results. */
 			async say(words: string, ...calls: StartArgs[]): Promise<string[]> {
 				const before = (await results()).length;
-				const text = calls.length === 0 ? words : `${trigger(calls)} ${words}`;
+				// The trigger follows the words, so the words open the input, as he typed them.
+				const text = calls.length === 0 ? words : `${words} ${trigger(calls)}`;
 				await admitHostInput(current.host.harness, current.host.orchestratorId, `${WEB_ANSWER_INTRO}: ${text}`, `web:${++admitted}`, ENGINEER_ENTRY);
 				return resultsAfter(before, calls);
 			},
+			/** The engineer writes on the web page about one team lead. The orchestrator answers it, and that answer is a message about the job. */
+			sayAbout: (childId: string, words: string) => admitHostInput(current.host.harness, current.host.orchestratorId, `${WEB_ANSWER_INTRO} about team lead ${childId}: ${words}`, `web:${++admitted}`, ENGINEER_ENTRY),
+			/** `POST /api/answer`, as the page sends an answer on an item. */
+			answer: async (body: object) => void (await call("/api/answer", { method: "POST", body: JSON.stringify(body) })),
 			/** A host input that is not the engineer's. */
 			note: (words: string) => admitHostInput(current.host.harness, current.host.orchestratorId, words, `host:${++admitted}`),
 			/** The engineer writes on Telegram in `chat`, and the orchestrator then makes `calls`. */
 			async sayOnTelegram(words: string, chat: number, ...calls: StartArgs[]): Promise<string[]> {
 				const before = (await results()).length;
-				telegram.push(userUpdate(++updateId, ENGINEER, USERNAME, calls.length === 0 ? words : `${trigger(calls)} ${words}`, chat));
+				telegram.push(userUpdate(++updateId, ENGINEER, USERNAME, calls.length === 0 ? words : `${words} ${trigger(calls)}`, chat));
 				// With no call there is no result to wait for, so wait for the input: the gateway has then learned the chat.
 				if (calls.length === 0) await expectSoon(this.userInputs, (inputs) => inputs.some((input) => input.includes(words)), "the Telegram input arrived");
 				return resultsAfter(before, calls);

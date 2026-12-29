@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import * as fakeProcesses from "../../../probes/remote_coding/test_support/fake_open_process.ts";
 import { GITHUB, heldStartScene, launchNames, MAP, processes, settle, VALUES, written } from "../test_support/held_start_scene.ts";
+import { FakeDocument, type FakeElement } from "../test_support/fake_page_document.ts";
 import { expectSoon } from "../test_support/telegram_delivery_modules.ts";
 
 // Slice 7: the press of the engineer on a grant item, on the page (`POST /api/item`). Allow starts that team lead once with exactly the names on
@@ -11,7 +13,7 @@ const NAMED = `${TASK} secret:API_TOKEN`;
 const onItem = (item: { grant: { secrets: { name: string }[] } }) => item.grant.secrets.map((secret) => secret.name).filter((name) => name !== GITHUB).sort();
 
 describe("Allow on a grant item", SCENE, () => {
-	const scene = heldStartScene();
+	const scene = heldStartScene(fakeProcesses);
 
 	it("starts that team lead once with exactly the names on the item, closes the item, and tells the orchestrator", async () => {
 		const o = await scene.open();
@@ -54,7 +56,16 @@ describe("Allow on a grant item", SCENE, () => {
 		const o = await scene.open();
 		await o.say("fix it.", { task: NAMED });
 		const { actionHash } = await o.grant();
-		await Promise.all([o.press(actionHash, "allow"), o.press(actionHash, "allow")]);
+		// The first start is still running when the second press arrives.
+		const { promise: gate, resolve: release } = Promise.withResolvers<void>();
+		o.route.gate = gate;
+		const first = o.press(actionHash, "allow");
+		await expectSoon(async () => o.route.calls, (calls) => calls === 1, "the first press reached the start");
+		const second = o.press(actionHash, "allow");
+		await settle();
+		expect(o.route.calls).toBe(1);
+		release();
+		await Promise.all([first, second]);
 		expect(await o.press(actionHash, "allow")).toBe("unknown");
 		await settle();
 		expect(o.route.calls).toBe(1);
@@ -76,7 +87,7 @@ describe("Allow on a grant item", SCENE, () => {
 });
 
 describe("Deny on a grant item", SCENE, () => {
-	const scene = heldStartScene();
+	const scene = heldStartScene(fakeProcesses);
 
 	it("starts nothing, closes the item, and a later Allow does nothing, also after a host restart", async () => {
 		const o = await scene.open();
@@ -107,7 +118,7 @@ describe("Deny on a grant item", SCENE, () => {
 });
 
 describe("a start that fails after Allow", SCENE, () => {
-	const scene = heldStartScene();
+	const scene = heldStartScene(fakeProcesses);
 
 	it("leaves no process and no start document, keeps the item with the reason, and starts only at a new press", async () => {
 		const o = await scene.open();
@@ -146,6 +157,80 @@ describe("a start that fails after Allow", SCENE, () => {
 		await settle();
 		expect((await o.userInputs()).length).toBe(before);
 		await o.press((await o.grant()).actionHash, "allow");
+		expect(processes()).toBe(1);
+	});
+});
+
+// The answer on a grant item quotes the task and the repo, and a model wrote the task. The quoted head of the answer gives no name: only the words
+// that he typed after it do.
+
+type Mount = (deps: { post(body: object): Promise<boolean>; press(): Promise<string>; canSend(): boolean; onSent(): Promise<void> }) => {
+	render(view: { items: object[]; visitedAt: null; openedAt: number }): void;
+};
+
+const holder = globalThis as { document?: unknown };
+
+/** The body that the real digest pane posts when he types `words` in the Answer box of `item`. */
+async function paneAnswer(item: object, words: string): Promise<{ text: string; requestId: string }> {
+	const doc = new FakeDocument(["digest-title", "last-visit", "summary-span", "summary-text", "items"]);
+	holder.document = doc;
+	// The page script is plain JavaScript with no types, so the test names the shape that it reads.
+	const { mountDigestPane } = (await import("./web_page/digest_pane.js")) as unknown as { mountDigestPane: Mount };
+	const sent: { text: string; requestId: string }[] = [];
+	const post = async (body: object) => {
+		sent.push(body as { text: string; requestId: string });
+		return true;
+	};
+	mountDigestPane({ post, press: async () => "sent", canSend: () => true, onSent: async () => {} }).render({ items: [item], visitedAt: null, openedAt: Date.now() });
+	// The pane draws the card again at each change, so read it again each time.
+	const card = () => (doc.getElementById("items") as FakeElement).children[0]!;
+	card().querySelectorAll("button").find((button) => button.dataset.press === undefined)!.click();
+	const field = card().querySelector("textarea") as FakeElement;
+	field.value = words;
+	field.dispatchEvent({ type: "input" });
+	card().querySelector(".answer")!.querySelector("button")!.click();
+	await expectSoon(async () => sent, (all) => all.length === 1, "the pane posted the answer");
+	return sent[0]!;
+}
+
+describe("an answer on a grant item gives only what he typed", SCENE, () => {
+	const scene = heldStartScene(fakeProcesses);
+	afterEach(() => {
+		delete holder.document;
+	});
+
+	const call = { task: `${TASK} Work in acme/site.`, repo: "acme/site" };
+	async function held() {
+		const o = await scene.open({ telegram: {} });
+		await o.say("fix the site.", call);
+		return { o, item: await o.grant() };
+	}
+
+	it.each(["page", "Telegram"])("grants nothing from the quoted head, sent on the %s", async (channel) => {
+		const { o, item } = await held();
+		const { text } = await paneAnswer(item, "Not yet.");
+		expect(text).toContain("acme/site");
+		const [result] = channel === "page" ? await o.say(text, call) : await o.sayOnTelegram(text, 77, call);
+		expect(result).toContain("started: none");
+		await settle();
+		expect(processes()).toBe(0);
+		expect(o.cloned()).toEqual([]);
+	});
+
+	it("gives nothing when the pane posts the answer to the host, and the orchestrator then asks again", async () => {
+		const { o, item } = await held();
+		await o.answer(await paneAnswer(item, "Not yet."));
+		await expectSoon(o.userInputs, (inputs) => inputs.some((input) => input.includes("Not yet.")), "the answer arrived");
+		const [result] = await o.say("go on.", call);
+		expect(result).toContain("started: none");
+		expect(processes()).toBe(0);
+	});
+
+	it("still gives a repo that he names after the quoted head", async () => {
+		const { o, item } = await held();
+		const { text } = await paneAnswer(item, "Yes, use acme/site.");
+		const [result] = await o.say(text, call);
+		expect(result).toContain("started: team-lead-");
 		expect(processes()).toBe(1);
 	});
 });

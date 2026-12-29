@@ -292,7 +292,7 @@ modules:
   - id: durable_team_lead_route
     path: priority-dev/hosts/durable/stop_delivery/team_lead_route.ts
     public_interface: [Route, TranscriptRef, TeamLeadRecord, StartedProcess, TeamLeadRoute]
-    allowed_inbound: [durable_child_reading, durable_rpc_team_lead_route, durable_session_transcript_tool, durable_orchestrator_host, durable_steer_sent_once, durable_steer_team_lead_tool, durable_oversight_host, durable_replay_route, durable_web_page_host, durable_workspace_inspection, durable_workspace_inspection_tool, durable_team_lead_records, durable_restart_team_lead_tool, durable_oversight_tools, durable_send_lead_steer, durable_lead_steers, durable_waiting_state, durable_keep_awake]
+    allowed_inbound: [durable_child_reading, durable_rpc_team_lead_route, durable_session_transcript_tool, durable_orchestrator_host, durable_steer_sent_once, durable_steer_team_lead_tool, durable_oversight_host, durable_replay_route, durable_web_page_host, durable_workspace_inspection_tool, durable_team_lead_records, durable_restart_team_lead_tool, durable_oversight_tools, durable_send_lead_steer, durable_lead_steers, durable_waiting_state, durable_keep_awake]
     allowed_outbound: [durable_team_lead_board_contract]
     rule: "The port through which the host reaches the team leads: start, onStop, steer, restart, the optional adopt and running, and the optional onBoard (a type import of the board contract). A package reaches stop_delivery through this file and child_reading.ts only."
   - id: durable_child_reading
@@ -478,7 +478,7 @@ modules:
   - id: durable_held_start
     path: priority-dev/hosts/durable/goal_delivery/held_start.ts
     public_interface: [HELD_START_KIND, HeldStart, HoldInput, GrantHost, findHeldStart, telegramInputOf, holdStart, pressHeldStart, settleHeldStarts]
-    allowed_inbound: [durable_oversight_host, durable_engineer_press, durable_telegram_gateway, durable_telegram_allow]
+    allowed_inbound: [durable_oversight_host, durable_engineer_press, durable_telegram_gateway, durable_telegram_allow, durable_telegram_outbox]
     allowed_outbound: [durable_attention_item, durable_host_input, durable_engineer_press, durable_repo_goal, durable_oversight_host, durable_start_team_lead_tool]
     rule: "A start that lacks a grant, kept in the session document family priority.held_start with one attention item of kind grant. A press of the engineer starts it once or drops it, and a restart closes a start that was still starting. Engine-bound (pi-durable, chord)."
   - id: durable_telegram_allow
@@ -689,7 +689,7 @@ modules:
     path: priority-dev/hosts/durable/telegram_delivery/telegram_outbox.ts
     public_interface: [TELEGRAM_TEXT_LIMIT, textParts, TelegramOutboxOptions, TelegramOutbox, createTelegramOutbox]
     allowed_inbound: [durable_telegram_gateway]
-    allowed_outbound: [durable_attention_item, durable_attention_notifier, durable_engineer_message, durable_oversight_host, durable_telegram_channel, durable_telegram_delivery_record, durable_telegram_job_chat, durable_telegram_allow]
+    allowed_outbound: [durable_attention_item, durable_attention_notifier, durable_engineer_message, durable_oversight_host, durable_telegram_channel, durable_telegram_delivery_record, durable_telegram_job_chat, durable_telegram_allow, durable_held_start]
     rule: "Sends the new messages and attention items to the chat of their job. Gives the Notifier of Telegram."
   - id: durable_inspection_quote
     path: priority-dev/hosts/durable/workspace_inspection/inspection_quote.ts
@@ -699,9 +699,9 @@ modules:
     rule: "PURE: one escaped workspace-inspection-data block."
   - id: durable_workspace_inspection
     path: priority-dev/hosts/durable/workspace_inspection/workspace_inspection.ts
-    public_interface: [INSPECTION_TOOLS, inspectionArgv, InspectionResult, inspectWorkspaceAt, teamLeadFolder]
+    public_interface: [INSPECTION_TOOLS, inspectionArgv, InspectionResult, inspectWorkspaceAt]
     allowed_inbound: [durable_inspection_quote, durable_workspace_inspection_tool]
-    allowed_outbound: [durable_team_lead_launch, durable_team_lead_route, host_ports]
+    allowed_outbound: [durable_team_lead_launch, host_ports]
     rule: "One read-only inspector Pi session in the folder of a team lead, through a ProcessPort."
   - id: durable_workspace_inspection_tool
     path: priority-dev/hosts/durable/workspace_inspection/workspace_inspection_tool.ts

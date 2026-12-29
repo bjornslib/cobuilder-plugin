@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import * as fakeProcesses from "../../../probes/remote_coding/test_support/fake_open_process.ts";
 import { codeOf, failureOf, GITHUB, heldStartScene, launchNames, processes, settle, VALUES, written } from "../test_support/held_start_scene.ts";
 import { expectSoon } from "../test_support/telegram_delivery_modules.ts";
 
@@ -10,7 +11,7 @@ const NAMED = `${TASK} secret:API_TOKEN`;
 const names = (items: { name: string }[]) => items.map((item) => item.name).filter((name) => name !== GITHUB).sort();
 
 describe("a start that lacks a grant opens a grant item", SCENE, () => {
-	const scene = heldStartScene();
+	const scene = heldStartScene(fakeProcesses);
 
 	it("starts nothing, and the page item shows the whole task, each secret name, and no team lead", async () => {
 		const o = await scene.open();
@@ -112,7 +113,7 @@ describe("a start that lacks a grant opens a grant item", SCENE, () => {
 });
 
 describe("a held start and a host restart", SCENE, () => {
-	const scene = heldStartScene();
+	const scene = heldStartScene(fakeProcesses);
 
 	it("keeps the held item, and the press then starts the stored start", async () => {
 		const o = await scene.open();
@@ -155,7 +156,7 @@ describe("a held start and a host restart", SCENE, () => {
 });
 
 describe("the stored start document is read before a start", SCENE, () => {
-	const scene = heldStartScene();
+	const scene = heldStartScene(fakeProcesses);
 	const startedId = (result: string) => /^started: (\S+)$/m.exec(result)?.[1];
 
 	it.each([
