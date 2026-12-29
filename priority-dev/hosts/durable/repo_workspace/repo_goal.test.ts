@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loadRepoOf } from "../test_support/repo_workspace_modules.ts";
+import { loadRepoFromLink, loadRepoOf } from "../test_support/repo_workspace_modules.ts";
 
 // Slice 27, A job starts from a repo: repoOf reads the first `repo:owner/name` token of a goal or a task. A token is a whole word of the text.
 
@@ -48,5 +48,49 @@ describe("repoOf", () => {
 	it("needs a whole token: a word that ends in repo does not name a repo", async () => {
 		const repoOf = await loadRepoOf();
 		expect(repoOf("myrepo:acme/app")).toBeUndefined();
+	});
+});
+
+// Slice 34, A GitHub link of a mapped repo is enough (ADR-0066): repoFromLink reads the `repo` of a start.
+describe("repoFromLink", () => {
+	it.each([
+		"acme/app",
+		"https://github.com/acme/app",
+		"https://github.com/acme/app/",
+		"https://github.com/acme/app.git",
+		"https://github.com/acme/app/tree/main",
+		"https://github.com/acme/app/tree/feature/login",
+		"git@github.com:acme/app",
+		"git@github.com:acme/app.git",
+		"ssh://git@github.com/acme/app.git",
+	])("reads owner and name from %s", async (text) => {
+		const repoFromLink = await loadRepoFromLink();
+		expect(repoFromLink(text)).toEqual({ owner: "acme", name: "app" });
+	});
+
+	it("reads a link in any letter case", async () => {
+		const repoFromLink = await loadRepoFromLink();
+		const repo = repoFromLink("HTTPS://GitHub.com/Acme/App");
+		expect(`${repo?.owner}/${repo?.name}`.toLowerCase()).toBe("acme/app");
+	});
+
+	it.each([
+		"https://gitlab.com/acme/app",
+		"https://github.com.evil.example/acme/app",
+		"https://evilgithub.com/acme/app",
+		"https://evil.example/github.com/acme/app",
+		"https://github.com@evil.example/acme/app",
+		"git@evil.example:acme/app",
+		"https://github.com/acme",
+		"https://github.com/../app",
+		"acme",
+		"acme/app/extra",
+		"acme/..",
+		"-acme/app",
+		"acme/app and more",
+		"",
+	])("gives undefined for %j", async (text) => {
+		const repoFromLink = await loadRepoFromLink();
+		expect(repoFromLink(text)).toBeUndefined();
 	});
 });

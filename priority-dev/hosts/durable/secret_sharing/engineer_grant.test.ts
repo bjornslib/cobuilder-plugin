@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createModels } from "@earendil-works/pi-ai/models";
@@ -15,6 +15,8 @@ import { messageText } from "../test_support/scripted_model.ts";
 import { loadCreateRedactor, type OpenedSecretHost, openSecretHost, OTHER_NAME, type Redactor, TOKEN_NAME, vaultFile } from "../test_support/secret_sharing_modules.ts";
 import { expectSoon } from "../test_support/telegram_delivery_modules.ts";
 import { textsOf } from "../test_support/transcript_reader.ts";
+import { fakeRoute } from "../test_support/oversight_modules.ts";
+import type { TeamLeadRoute } from "../stop_delivery/team_lead_route.ts";
 
 // A secret and the GitHub token reach a team lead only when the engineer names them. Each other input of the orchestrator, and the task text that the
 // orchestrator model writes, grant nothing. Finding of 2026-12-27: a board post with `secret:NAME` woke the orchestrator, and the name was granted.
@@ -318,5 +320,109 @@ describe("the repos that a text of the engineer names", () => {
 
 	it("reads a task that ends a sentence with the repo as that repo", () => {
 		expect(repoOf("Fix the test in repo:acme/site.")).toEqual({ owner: "acme", name: "site" });
+	});
+});
+
+// Slice 34, A GitHub link of a mapped repo is enough (ADR-0066). The starting message names a repo of the map by a link or by owner/name.
+describe("a mapped repo that the starting message names", SCENE, () => {
+	const MAP = `version: 1\nrepo_access:\n  Acme/Site: [${TOKEN_NAME}]\n  acme/tool: [${OTHER_NAME}]\n`;
+	const TASK = "Fix the test in repo:acme/site";
+
+	/** A host with the map. The model starts one team lead with `task` for a message with TRIGGER. `asked` holds the secret names of each start of the route. */
+	async function openMapped(task: string) {
+		const configFile = join(dir, "priority.yaml");
+		await writeFile(configFile, MAP);
+		const fake = fakeRoute();
+		const asked: string[][] = [];
+		const route: TeamLeadRoute = {
+			...fake.route,
+			start: (text, options) => {
+				asked.push([...(options?.secrets ?? [])].sort());
+				return fake.route.start(text, options);
+			},
+		};
+		const models = plannedModel(({ role, text }) => (role === "user" && text.includes("TRIGGER") ? task : undefined));
+		const o = await openSecretHost({ storeFile: join(dir, "store.sqlite"), redactor, onStop: () => "Noted.", models, route, configFile });
+		hosts.push(o);
+		return { o, asked, started: fake.started };
+	}
+
+	const say = (o: OpenedSecretHost, words: string) => typed(o, `${WEB_ANSWER_INTRO}: TRIGGER ${words}`, "web:turn");
+
+	it.each([
+		"fix acme/site today.",
+		"fix ACME/Site today.",
+		"fix acme/site.",
+		"fix https://github.com/acme/site please.",
+		"fix (https://github.com/acme/site).",
+		"fix <https://github.com/Acme/Site.git>.",
+		"fix https://github.com/acme/site/tree/main.",
+		"fix git@github.com:acme/site.git now.",
+		"fix repo:acme/site now.",
+	])("starts the team lead with its secrets for %j", async (words) => {
+		const { o, asked, started } = await openMapped(TASK);
+		await say(o, words);
+		expect((await results(o, 1))[0]).toContain("started: team-lead-");
+		expect(started).toEqual([TASK]);
+		expect(asked).toEqual([[TOKEN_NAME]]);
+	});
+
+	it.each([
+		"fix the site.",
+		"fix acme/site-two.",
+		"fix acme/site.js.",
+		"fix x-acme/site.",
+		"fix vendor/acme/site.",
+		"fix https://github.com/acme/site-two.",
+		"fix https://github.com/x-acme/site.",
+		"fix https://gitlab.com/acme/site.",
+	])("starts nothing for %j, which does not name the repo", async (words) => {
+		const { o, started } = await openMapped(TASK);
+		await say(o, words);
+		const [result] = await results(o, 1);
+		expect(result).toContain("started: none");
+		expect(failureOf(result!)).toContain("acme/site");
+		expect(started).toEqual([]);
+	});
+
+	it.each(["team lead stop", "board post", "blocker"])("starts nothing in a turn of a %s with the link, also after the engineer named it", async (what) => {
+		const { o, started } = await openMapped(TASK);
+		await typed(o, `${WEB_ANSWER_INTRO}: keep https://github.com/acme/site in mind.`, "web:earlier");
+		await answered(o);
+		const link = "TRIGGER https://github.com/acme/site";
+		const content = { "team lead stop": `<team-lead-data childId="team-lead-2">\n${link}\n</team-lead-data>`, "board post": `<board-data author="team-lead-2" thread="t1" message="m1">\n"${link}"\n</board-data>`, blocker: `<board-data author="team-lead-2" thread="t2" message="m2" kind="blocker">\n"${link}"\n</board-data>` }[what]!;
+		await admit(o, content, "hostile-link");
+		expect((await results(o, 1))[0]).toContain("started: none");
+		expect(started).toEqual([]);
+	});
+
+	it("starts nothing for a link of an earlier message when the engineer types thanks", async () => {
+		const { o, started } = await openMapped(TASK);
+		await typed(o, `${WEB_ANSWER_INTRO}: keep https://github.com/acme/site in mind.`, "web:earlier");
+		await answered(o);
+		await say(o, "thanks.");
+		expect((await results(o, 1))[0]).toContain("started: none");
+		expect(started).toEqual([]);
+	});
+
+	it("gives a team lead of one mapped repo only the secrets of that repo", async () => {
+		const { o, asked } = await openMapped(TASK);
+		await say(o, "compare https://github.com/acme/site with https://github.com/acme/tool.");
+		expect((await results(o, 1))[0]).toContain("started: team-lead-");
+		expect(asked).toEqual([[TOKEN_NAME]]);
+	});
+
+	it("gives a mapped secret to no team lead without that repo", async () => {
+		const { o, started } = await openMapped(`Deploy with secret:${TOKEN_NAME}.`);
+		await say(o, "look at https://github.com/acme/site.");
+		expect((await results(o, 1))[0]).toContain("started: none");
+		expect(started).toEqual([]);
+	});
+
+	it("gives no mapped secret to a team lead with no repo", async () => {
+		const { o, asked } = await openMapped("Read the notes.");
+		await say(o, "look at https://github.com/acme/site.");
+		expect((await results(o, 1))[0]).toContain("started: team-lead-");
+		expect(asked).toEqual([[]]);
 	});
 });
