@@ -29,6 +29,7 @@ Memory (before Gate 3, or Gate 2): absent
 - [ ] Slice 4 — Ten thousand messages an hour all arrive   score: —   note: —
 - [ ] Slice 5 — A digest runs with the lead, at any length   score: —   note: —
 - [ ] Slice 6 — Only your starting message gives a name   score: —   note: —
+- [ ] Slice 34 — A GitHub link of a mapped repo is enough   score: —   note: —
 - [ ] Slice 7 — A press gives what your message did not name   score: —   note: —
 - [ ] Slice 8 — Each repo job has its own clone   score: —   note: —
 - [ ] Slice 9 — The inspector reads only the job folder   score: —   note: —
@@ -54,6 +55,8 @@ Memory (before Gate 3, or Gate 2): absent
 - [ ] Slice 29 — A silent stop is reported once   score: —   note: —
 - [ ] Slice 30 — A bad team file fails with the exact reason   score: —   note: —
 - [ ] Slice 31 — A confirmed card starts the job of a team file   score: —   note: —
+- [ ] Slice 32 — The thread keeps older history and shows what did not reach a lead   score: —   note: —
+- [ ] Slice 33 — No fault leaves a lead thread stuck or silent   score: —   note: —
 
 ## Escalated
 
@@ -63,7 +66,10 @@ Memory (before Gate 3, or Gate 2): absent
   and it does not wait for board slice 38.
 - The engineer approved the whole program on 2026-12-29. He merges this branch into
   another one first. Do not build before he says so.
-- Stop after slice 3, so that the engineer can test. Ask before you restart his host.
+- The engineer tested after slice 3 on 2026-12-29 and confirmed that the board communication
+  works. He then asked to finish the program, with E10, and to test it live. Ask before you
+  restart his host.
+- Slice 34 came on 2026-12-29 at his request (ADR-0066). It builds before slice 7.
 - Board slice 38 has its code. Its live proof is open.
 - On 2026-12-29 two agents compared the plan with the built board code. The plan holds
   their corrections. Do it again for a changed file after the merge.
