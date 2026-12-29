@@ -4,6 +4,11 @@
 - Host on the Mac, team leads on the studio in `bwrap`, a fresh store. Model of every
   role: `openrouter/mistralai/mistral-5-flash`.
 - Repo: the private `bjornslib/priority-dev-scratch`.
+- Start: `node web_page_host.ts --store <file> --port 62720 --team-leads ssh:lightning
+  --home <root> --sandbox --vault-dir <root>/secrets --pi-path <root>/pi-cli/.../pi
+  --repos-root <root>/e2e-repos --jobs-root <root>/e2e-jobs/s8 --agent-template
+  <root>/team-lead-agent --nvm-dir <nvm> --sandbox-ro <root>/pi-cli`, where `<root>` is
+  `~/priority-dev-vision` on the studio.
 
 ## A repo job with a push
 

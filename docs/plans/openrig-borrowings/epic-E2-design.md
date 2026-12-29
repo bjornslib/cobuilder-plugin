@@ -124,6 +124,12 @@ there. Then it writes the files of the host. The session file, the sub agent ses
 beside it, the work folder, and the job `tmp` folder stay. What a team lead installs in
 its agent folder is gone at its next start.
 
+Two more files of a team lead ran at a start, and both hold the same fault. `HOME` is
+the work folder, so the inner `bash` read `.bashrc` there: it starts with `--norc` and
+`--noprofile`. Pi keeps compiled code in `/tmp`, which survives since slice 15: the
+launch sets `JITI_FS_CACHE=false` and `NODE_DISABLE_COMPILE_CACHE=1`. Node also looks
+in `$HOME/.node_modules`: the launch turns that search off.
+
 ## Slice Decomposition
 
 1. **Slice 8**: the clone.
