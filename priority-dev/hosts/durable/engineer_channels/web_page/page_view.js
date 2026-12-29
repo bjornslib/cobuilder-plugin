@@ -68,11 +68,14 @@ async function post(body) {
 	}
 }
 
-/** Press Allow or Deny on an attention item. Resolves with the outcome of the host, or null when the host did not take the press. */
-async function press(actionHash, decision) {
+/** Press Allow or Deny on an attention item. Resolves with the outcome of the host, or null when the host did not take the press. `onReason` gets the reason of a press that the host refuses for good. */
+async function press(actionHash, decision, onReason) {
 	try {
 		const res = await api("/api/item", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ actionHash, decision }) });
-		return res.ok ? (await res.json()).outcome : null;
+		if (!res.ok) return null;
+		const { outcome, reason } = await res.json();
+		if (reason !== undefined) onReason(reason);
+		return outcome;
 	} catch {
 		return null;
 	}

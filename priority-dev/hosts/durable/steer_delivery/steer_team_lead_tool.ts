@@ -53,7 +53,7 @@ async function startedLead(childId: string, deps: SteerDeps): Promise<void> {
 	try {
 		await deps.start?.(childId);
 	} catch (error) {
-		throw new Error(`Team lead ${childId} did not start, so nothing was sent: ${error instanceof Error ? error.message : String(error)}`);
+		throw new Error(`Team lead ${childId} did not start, so nothing was sent: ${error instanceof Error ? error.message : String(error)}`, { cause: error });
 	}
 }
 

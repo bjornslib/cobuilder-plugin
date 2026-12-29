@@ -3,7 +3,7 @@ import type { CodingHarnessAdapter, HarnessCommand } from "../coding_harness/cod
 import { SECRET_NAME } from "./secret_vault.ts";
 import { teamLeadAgentDir } from "../team_lead_sandbox/team_lead_sandbox.ts";
 
-/** The optional bubblewrap settings for one team lead. `writable` folders are bound read-write: an old record of a repo job holds its mirror there. */
+/** The optional bubblewrap settings for one team lead. `writable` folders are bound read-write. */
 export type SandboxSetting = { readOnly: string[]; nvmDir: string; agentTemplateDir: string; writable?: string[] };
 
 /** What a launch needs besides the secrets of one team lead: where the vault is, which model key variables to pass, and which program to run. */
