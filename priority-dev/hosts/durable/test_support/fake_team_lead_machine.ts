@@ -44,6 +44,7 @@ export const openRouterList = (ids: string[]) => JSON.stringify({ data: ids.map(
 /**
  * A team lead machine whose processes start through `open`, on `connection`.
  * Its `ports` answers `cat <file>` with a session whose newest entry is `leaf-1` on the first read, `leaf-2` on the second, and so on.
+ * A command that reads `/proc` (the search for the processes of an old run) finds none and exits 0.
  * With `failFirstLeafRead`, the first read exits 1. A command with `--list-models` prints `LISTED_MODELS`, and a read of the OpenRouter list gives no model. Any other command exits 1.
  * Its `makeFolder` makes a folder under the OS temp folder and does nothing elsewhere. `overrides` replaces either one.
  */
@@ -55,6 +56,8 @@ export function fakeTeamLeadMachine(folder: string, connection: object, open: Fa
 			run: async (argv) => {
 				const answer = await overrides.run?.(argv);
 				if (answer !== undefined) return answer;
+				// The launch script names /proc for bwrap, so it is not the search.
+				if (!argv.includes("narrowed-launch") && argv.some((arg) => /\/proc(?![\w-])/.test(arg))) return { exitCode: 0, stdout: "", stderr: "" };
 				if (argv.includes("--list-models")) return { exitCode: 0, stdout: modelTable(LISTED_MODELS), stderr: "" };
 				if (readsOpenRouter(argv)) return { exitCode: 0, stdout: openRouterList([]), stderr: "" };
 				if (argv[0] !== "cat" || argv.length !== 2) return { exitCode: 1, stdout: "", stderr: "fake: no such command" };
