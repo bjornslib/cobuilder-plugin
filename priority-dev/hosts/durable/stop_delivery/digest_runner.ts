@@ -1,7 +1,9 @@
 // The rolling digest of a team lead runs while the lead works and at each stop, one run at a time for each lead. The run itself is
-// `priority advance` on the machine of the team leads. Its folder sits under `<jobsRoot>/.host`, which no sandbox mounts.
+// `priority advance` on the machine of the team leads. Its folder sits under `<jobsRoot>/.host`, which no sandbox mounts, and so does the
+// copy of the session file that the run reads.
 import { posix } from "node:path";
 import type { ProcessPort } from "../../../core/host_ports.ts";
+import { copyForReader } from "./session_read.ts";
 import type { TeamLeadRoute, TranscriptRef } from "./team_lead_route.ts";
 
 /** The new characters of a session file that start a run while its lead works. It sets how often a run starts, and limits nothing. */
@@ -70,7 +72,9 @@ const interval = (ms: number, run: () => Promise<void>) => {
 
 /** The digests of the team leads of one host: a run at each stop, and a look at each working lead once a minute. */
 export function hostDigests({ ports, route, jobsRoot, every = interval, refs, redact }: HostDigestOptions) {
-	const folder = (childId: string) => (jobsRoot === undefined ? undefined : posix.join(jobsRoot, ".host", "digests", childId));
+	const underHost = (...parts: string[]) => (jobsRoot === undefined ? undefined : posix.join(jobsRoot, ".host", ...parts));
+	const folder = (childId: string) => underHost("digests", childId);
+	const copyFolder = (childId: string) => underHost(childId);
 	const succeed = async (argv: string[], timeoutMs?: number) => {
 		const ran = await ports.run(argv, { cwd: ".", ...(timeoutMs === undefined ? {} : { timeoutMs }) });
 		if (ran.exitCode !== 0) throw new Error(redact(`${argv.slice(0, 2).join(" ")} exited with ${ran.exitCode}: ${ran.stderr.trim()}`));
@@ -81,9 +85,14 @@ export function hostDigests({ ports, route, jobsRoot, every = interval, refs, re
 	const runnerOf = (childId: string, logDir: string) => {
 		let runner = runners.get(childId);
 		if (runner === undefined) {
+			// `length` makes the copy, and the run that follows it reads that copy.
+			let copy = "";
 			runner = digestRunner({
-				length: async (file) => Number.parseInt(await succeed(["wc", "-m", file], WC_TIMEOUT_MS), 10),
-				advance: async (file) => void (await succeed(["priority", "advance", file, "--log-dir", logDir])),
+				length: async (file) => {
+					copy = await copyForReader(ports, file, copyFolder(childId)!);
+					return Number.parseInt(await succeed(["wc", "-m", copy], WC_TIMEOUT_MS), 10);
+				},
+				advance: async () => void (await succeed(["priority", "advance", copy, "--log-dir", logDir])),
 			});
 			runners.set(childId, runner);
 		}
@@ -100,5 +109,5 @@ export function hostDigests({ ports, route, jobsRoot, every = interval, refs, re
 			: every(LOOK_MS, async () => {
 					await Promise.all([...refs.keys()].filter((childId) => route.turnRunning?.(childId) === true).map((childId) => look(childId, "grown")));
 				});
-	return { folder, stopped: (childId: string) => void look(childId, "stopped"), close };
+	return { folder, copyFolder, stopped: (childId: string) => void look(childId, "stopped"), close };
 }

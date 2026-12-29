@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import type { Reading } from "../../../core/cards_generation/reading.ts";
 import type { ProcessPort } from "../../../core/host_ports.ts";
 import type { SessionReader } from "../coding_harness/coding_harness.ts";
+import { copyForReader, readSessionFile } from "./session_read.ts";
 import type { TranscriptRef } from "./team_lead_route.ts";
 
 /** One stop of a team lead as the orchestrator receives it: the Reading, the full last response, and where the transcript sits. */
@@ -15,8 +16,6 @@ export type ChildReading = {
 	lastResponse: string;
 	transcriptRef: TranscriptRef;
 };
-
-const CAT_TIMEOUT_MS = 60_000;
 
 /** The JSON that `priority read` prints. The host needs these fields of it. */
 type Printed = {
@@ -60,16 +59,9 @@ async function priorityRead(ports: ProcessPort, file: string, logDir: string | u
 	return printed;
 }
 
-/** The text of a session file. */
-export async function sessionText(ports: ProcessPort, file: string): Promise<string> {
-	const run = await ports.run(["cat", file], { cwd: ".", timeoutMs: CAT_TIMEOUT_MS });
-	if (run.exitCode !== 0) throw failure("cat", run);
-	return run.stdout;
-}
-
 /** The id of the newest entry of the session file, as the session reader reads it. A file with no entry with an id is an error. */
 export async function newestLeafId(ports: ProcessPort, file: string, session: SessionReader): Promise<string> {
-	const id = session.newestLeafId(await sessionText(ports, file));
+	const id = session.newestLeafId(await readSessionFile(ports, file));
 	if (id === undefined) throw new Error(`The session file ${file} holds no entry with an id`);
 	return id;
 }
@@ -86,12 +78,13 @@ const hashOf = (value: unknown) => createHash("sha256").update(JSON.stringify(va
  * Read one stop of a team lead on route R2a: run `priority read` on its session file, and take the last response from the same file.
  * `atStop` is the text of that file when the caller already reads it, so the last response is the one of the stop, however long the reading takes.
  * `logDir` holds the rolling digest of the lead, so the reading sees it.
+ * With `copyDir`, `priority read` gets a copy of the session file in that folder, so the team lead cannot change what it reads.
  */
-export async function readStop(ports: ProcessPort, ref: TranscriptRef, childId: string, session: SessionReader, { atStop, logDir }: { atStop?: Promise<string>; logDir?: string } = {}): Promise<ChildReading> {
+export async function readStop(ports: ProcessPort, ref: TranscriptRef, childId: string, session: SessionReader, { atStop, logDir, copyDir }: { atStop?: Promise<string>; logDir?: string; copyDir?: string } = {}): Promise<ChildReading> {
 	const file = sessionFileOf(ref);
 	const started = Date.now();
-	const printed = await priorityRead(ports, file, logDir);
-	const lastResponse = session.lastResponse(await (atStop ?? sessionText(ports, file)));
+	const printed = await priorityRead(ports, copyDir === undefined ? file : await copyForReader(ports, file, copyDir), logDir);
+	const lastResponse = session.lastResponse(await (atStop ?? readSessionFile(ports, file)));
 	const result = { status: printed.status, needs_human: printed.needs_human, priority: printed.priority, steps: printed.steps, abstain: printed.abstain };
 	const digest = printed.digest ? { digest: printed.digest } : printed.digest_abstain ? { digestAbstain: printed.digest_abstain } : {};
 	const reading: Reading = {
