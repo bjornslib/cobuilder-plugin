@@ -1,26 +1,20 @@
 import type { ProcessPort } from "../../../core/host_ports.ts";
 import type { SessionReader } from "../coding_harness/coding_harness.ts";
+import { sessionText } from "../stop_delivery/child_reading.ts";
 import type { TranscriptRef } from "../stop_delivery/team_lead_route.ts";
 
-const CAT_TIMEOUT_MS = 60_000;
+/** The end of the line of the host. It closes the id, so the mark of one id never matches a longer id. */
+const markOf = (steerId: string) => `(steer ${steerId}):`;
+
+/** The line that only the host writes above a steer, with the lead thread when the host posted into one. */
+export const roleLine = (steerId: string, threadId?: string) => `From your orchestrator, in your lead thread${threadId === undefined ? "" : ` ${threadId}`} ${markOf(steerId)}\n`;
 
 /**
- * True when the session file of a team lead holds the steer: a `message` entry with role `user`, after the entry of the stop (`afterLeafId`),
- * whose text holds `text`. Pi stores a steer once, as the user message that it takes from the queue (slice 5 counted it: 1 after the steer
- * and after a restart). The same text before the stop was the steer of an older stop, and an assistant message or a tool result is no steer.
- * Throws when the file cannot be read, or when it has no entry for the stop, so the caller never sends on a guess that the steer is missing.
+ * True when a user message of the session file of a team lead holds the id of the steer. Pi stores a steer once, as the user message that
+ * it takes from the queue. A lead can read the id in its lead thread, so an assistant message or a tool result does not count.
+ * Throws when the file cannot be read, so the caller never sends on a guess that the steer is missing.
  */
-export async function steerWasSent(
-	ports: ProcessPort,
-	ref: TranscriptRef,
-	afterLeafId: string,
-	text: string,
-	session: SessionReader,
-): Promise<boolean> {
+export async function steerWasSent(ports: ProcessPort, ref: TranscriptRef, steerId: string, session: SessionReader): Promise<boolean> {
 	if (ref.sessionFile === undefined) throw new Error("The transcript ref names no session file");
-	const run = await ports.run(["cat", ref.sessionFile], { cwd: ".", timeoutMs: CAT_TIMEOUT_MS });
-	if (run.exitCode !== 0) throw new Error(`cat exited with ${run.exitCode}: ${(run.stderr || run.stdout).trim().split("\n").pop() ?? ""}`);
-	const sent = session.holdsSteer(run.stdout, afterLeafId, text);
-	if (sent === undefined) throw new Error(`The session file ${ref.sessionFile} holds no entry ${afterLeafId}`);
-	return sent;
+	return session.holdsSteer(await sessionText(ports, ref.sessionFile), markOf(steerId));
 }

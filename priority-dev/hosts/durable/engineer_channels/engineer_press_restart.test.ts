@@ -11,7 +11,7 @@ const RESTART = `restart ${CHILD_ID}`;
 const STEER = `steer ${CHILD_ID}`;
 
 /** A second edited continue step of the same stop: its own attention item. */
-const otherAskedSteer = (stop: SeenStop) => ({ name: "steer_team_lead" as const, args: { childId: stop.childId, text: `${CONTINUE_TEXT} Also run the type check.`, followsD1: true, stepIds: [1], readingHash: stop.readingHash } });
+const otherAskedSteer = (stop: SeenStop) => ({ name: "steer_team_lead" as const, args: { childId: stop.childId, text: `${CONTINUE_TEXT} Also run the type check.` } });
 
 const restartCall = (stop: SeenStop) => ({ name: "restart_team_lead" as const, args: { childId: stop.childId } });
 
@@ -41,21 +41,30 @@ describe("Allow on the item of a stopped team lead", () => {
 		expect(lead.calls).toEqual([STEER]);
 	});
 
-	it("starts nothing for a stale item: it gives stale and keeps the item", async () => {
+	it("starts the lead and sends also after a newer Reading of the lead arrived", async () => {
 		const o = await openWithItem();
 		o.files[TEAM_LEAD_FILE] = sessionTextAt([messageLine("m5", "m4", "assistant", [{ type: "text", text: "The marks now sit in the session store." }])]);
 		o.output.leaf_id = "m5";
 		await o.fake.stop("m5");
 		const lead = stopLead(o);
-		expect(await press(o.host, o.item.actionHash, "allow")).toBe("stale");
-		expect(lead.calls).toEqual([]);
-		expect(o.report().attention).toEqual([expect.objectContaining({ actionHash: o.item.actionHash })]);
+		expect(await press(o.host, o.item.actionHash, "allow")).toBe("sent");
+		expect(lead.calls).toEqual([RESTART, STEER]);
+		expect(o.report().attention).toEqual([]);
 	});
 
 	it("starts nothing when the session file already holds the steer: it gives duplicate", async () => {
 		const o = await openWithItem();
-		o.files[TEAM_LEAD_FILE] = sessionTextAt([messageLine("m5", "m4", "user", ASKED_TEXT)]);
 		const lead = stopLead(o);
+		lead.running = true;
+		// The lead takes the message into its session file, and the host does not learn of it.
+		const steer = o.fake.route.steer;
+		o.fake.route.steer = async (_childId, message) => {
+			o.files[TEAM_LEAD_FILE] = sessionTextAt([messageLine("m5", "m4", "user", message)]);
+			throw new Error("fake: the link to the lead broke");
+		};
+		expect(await press(o.host, o.item.actionHash, "allow")).toBe("error");
+		o.fake.route.steer = steer;
+		lead.running = false;
 		expect(await press(o.host, o.item.actionHash, "allow")).toBe("duplicate");
 		expect(lead.calls).toEqual([]);
 	});

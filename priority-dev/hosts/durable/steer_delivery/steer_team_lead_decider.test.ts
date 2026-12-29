@@ -20,7 +20,9 @@ import {
 	type SteerCall,
 	type SteerDeps,
 	TEAM_LEAD_FILE,
+	transcriptRefOf,
 } from "../test_support/steer_gate_modules.ts";
+import { steerTextOf } from "../test_support/steer_message.ts";
 import { context } from "../test_support/transcript_reader.ts";
 
 // policy-deciders slice 4, the steer tool asks the decider. `steerTeamLead(call, deps)` gets `deps.decider`, { fetch, env }. When the gate gives ASK with a
@@ -31,7 +33,7 @@ import { context } from "../test_support/transcript_reader.ts";
 
 const KEY = "k-live-7c1e90ab";
 const STATE = stateOf([steerableReading()]);
-const CALL: SteerCall = { childId: CHILD_ID, text: REPLY_TEXT, followsD1: false, readingHash: "hash-newest" };
+const CALL: SteerCall = { childId: CHILD_ID, text: REPLY_TEXT };
 
 let dir: string;
 let storeFile: string;
@@ -85,13 +87,15 @@ async function sceneOf(rule: DeciderRule, o: { env?: Record<string, string | und
 		gate,
 		route: {
 			async steer(childId, steerText) {
-				sent.push({ childId, text: steerText });
+				sent.push({ childId, text: steerTextOf(steerText) });
 				return "queued";
 			},
 		},
 		harness,
 		ports: fakeProcessPort({ [TEAM_LEAD_FILE]: sessionTextAt() }).port,
 		now: Date.now,
+		steerId: "call-1",
+		transcriptRef: transcriptRefOf,
 		decider: { fetch: o.fetchWith === undefined ? globalThis.fetch : o.fetchWith(globalThis.fetch), env: o.env ?? {} },
 		onBlocked: async (decision, childId) => {
 			blocked.push(decision as DecidedGateDecision);
@@ -132,7 +136,7 @@ describe("the decider answers ALLOW", () => {
 		expect(record?.decidedBy?.latencyMs).toBeGreaterThanOrEqual(100);
 	});
 
-	it("sends a second call of the same steer as duplicate, with no second send", async () => {
+	it("sends a rerun of one call as duplicate, with no second send", async () => {
 		const fake = await fakeOf({ body: { verdict: "ALLOW" } });
 		const scene = await sceneOf(deciderRule(fake.url));
 		expect(await scene.call()).toBe("sent");
@@ -141,7 +145,7 @@ describe("the decider answers ALLOW", () => {
 		expect(authorizationRecordsOf(storeFile)).toHaveLength(1);
 	});
 
-	it("stops with stale when a newer Reading arrives while the decider answers: nothing is sent, and no record stays", async () => {
+	it("sends the steer when a newer Reading arrives while the decider answers", async () => {
 		const fake = await fakeOf({ body: { verdict: "ALLOW" } });
 		let current = STATE;
 		const newer = stateOf([steerableReading({}, { readingHash: "hash-newer", leafId: "m5" })]);
@@ -153,10 +157,9 @@ describe("the decider answers ALLOW", () => {
 				return response;
 			},
 		});
-		expect(await scene.call()).toBe("stale");
+		expect(await scene.call()).toBe("sent");
 		expect(fake.requests).toHaveLength(1);
-		expect(scene.sent).toEqual([]);
-		expect(authorizationRecordsOf(storeFile)).toEqual([]);
+		expect(scene.sent).toHaveLength(1);
 	});
 });
 
@@ -285,10 +288,10 @@ describe("the key of auth_env", () => {
 });
 
 describe("no call for a steer that no DECIDE rule decides", () => {
-	it("a DENY of the gate never calls the decider: a reply that names an older Reading", async () => {
+	it("a DENY of the gate never calls the decider: a team lead that the host does not know", async () => {
 		const fake = await fakeOf({ body: { verdict: "ALLOW" } });
 		const scene = await sceneOf(deciderRule(fake.url));
-		expect(await scene.call({ readingHash: "hash-older" })).toBe("blocked");
+		expect(await scene.call({ childId: "team-lead-99" })).toBe("blocked");
 		expect(fake.requests).toEqual([]);
 		expect(scene.sent).toEqual([]);
 	});

@@ -12,8 +12,6 @@ import { type HeldPost, HeldPosts, holdPost } from "./held_post.ts";
 import { claimedByPress } from "./press_held_post.ts";
 import { type BoardPostArgs, runBoardPost } from "./run_board_post.ts";
 
-/** The longest post text or status comment, in characters: the same as for a post of a team lead. */
-const MAX_POST_CHARS = 8000;
 const ACTIONS = new Set(["post", "reply", "set_status"]);
 
 export type BoardPostDeps = {
@@ -40,9 +38,8 @@ function postSummary(args: BoardPostArgs): string {
 	return [`Board ${args.action}`, ...rows.flatMap(([name, value]) => (value === undefined ? [] : [`${name}: ${value}`]))].join("\n");
 }
 
-function checkedArgs(args: { action: string; text?: string; comment?: string }, redact: (text: string) => string): BoardPostArgs {
+function checkedArgs(args: { action: string }, redact: (text: string) => string): BoardPostArgs {
 	if (!ACTIONS.has(args.action)) throw new Error("board_post takes the action post, reply, or set_status.");
-	if (Math.max(args.text?.length ?? 0, args.comment?.length ?? 0) > MAX_POST_CHARS) throw new Error(`A board post holds at most ${MAX_POST_CHARS} characters.`);
 	return redactStrings(redact, args) as BoardPostArgs;
 }
 
@@ -127,7 +124,7 @@ function marking(api: ToolExecutionApi, earlier: Earlier, heldByThisTask: boolea
 export function boardPostTool(d: BoardPostDeps) {
 	return defineTool({
 		name: "board_post",
-		description: "Post on the Agent board: a new post, a reply in a thread, or the status of a thread. The steer gate decides first.",
+		description: "Post on the Agent board: a new post, a reply in a thread, or the status of a thread. A post that names a team lead in agents_to_notify wakes it. The steer gate decides first.",
 		parameters: obj({
 			action: str(),
 			thread_id: opt(str()),

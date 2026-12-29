@@ -51,8 +51,8 @@ export const OTHER_STEER = "Rename the writer queue.";
 
 type OpenAttention = Awaited<ReturnType<typeof loadOpenAttention>>;
 
-/** "blocked": the orchestrator steers with `ASKED_TEXT`, the gate asks. "allowed": it steers with the `continue` step, the gate allows. */
-export type ScenePlan = "blocked" | "allowed";
+/** "blocked": the orchestrator steers with `ASKED_TEXT`, the gate asks. "allowed": it steers with the `continue` step, the gate allows. "named": the same, with the name of the lead. */
+export type ScenePlan = "blocked" | "allowed" | "named";
 
 const dirs: string[] = [];
 const harnesses: Harness[] = [];
@@ -75,7 +75,7 @@ export async function openScene(plan: ScenePlan) {
 	const startOversightHost = await loadStartOversightHost();
 	const model = steeringModel((stop) => ({
 		name: "steer_team_lead",
-		args: { childId: stop.childId, text: plan === "blocked" ? ASKED_TEXT : CONTINUE_TEXT, followsD1: true, stepIds: [1], readingHash: stop.readingHash },
+		args: { childId: plan === "named" ? "lead-7" : stop.childId, text: plan === "blocked" ? ASKED_TEXT : CONTINUE_TEXT },
 	}));
 	const { port } = fakeProcessPort({ [TEAM_LEAD_FILE]: sessionTextAt() }, structuredClone(STEERABLE_READ_OUTPUT));
 	const fake = fakeRoute();

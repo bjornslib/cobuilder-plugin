@@ -176,23 +176,6 @@ describe("the press on the item of a waiting lead", () => {
 		await expectSteers(h, [line(thread), line(thread), line(thread)], "after the second Allow");
 	});
 
-	it("Allow is exempt from the cap of 10 steers in an hour", { timeout: 180_000 }, async () => {
-		const h = await open();
-		const thread = await post(h, "post 1.");
-		const sent = [line(thread)];
-		await expectSteers(h, sent);
-		for (let i = 2; i <= 10; i++) {
-			await reply(h, thread, `post ${i}.`);
-			sent.push(line(thread));
-			await expectSteers(h, sent, `after post ${i}`);
-		}
-		await h.stop(B, NEEDS_HUMAN);
-		await reply(h, thread, "post 11.");
-		const [item] = await expectHeld(h, [thread], sent);
-		expect(await pressItem(h.oversight, item!.actionHash, "allow")).toBe("sent");
-		await expectSteers(h, [...sent, line(thread)], "after Allow over the cap");
-	});
-
 	it("Deny sends nothing, and the lead still waits", { timeout: TIMEOUT }, async () => {
 		const h = await open();
 		await h.stop(B, NEEDS_HUMAN);
@@ -224,7 +207,7 @@ describe("the end of the hold", () => {
 		const h = await open();
 		await h.stop(B, NEEDS_HUMAN);
 		const answer = { childId: B, text: "Use the session store." };
-		expect(await h.orchestratorSteer({ ...answer, followsD1: false })).toContain("Steer outcome: sent");
+		expect(await h.orchestratorSteer(answer)).toContain("Steer outcome: sent");
 		const thread = await post(h, "after the answer");
 		await expectSteers(h, [answer, line(thread)]);
 		expect(await items(h)).toEqual([]);
@@ -235,7 +218,7 @@ describe("the end of the hold", () => {
 		await h.stop(B, NEEDS_HUMAN);
 		h.route.answer = "refused";
 		const answer = { childId: B, text: "Use the session store." };
-		await h.orchestratorSteer({ ...answer, followsD1: false });
+		await h.orchestratorSteer(answer);
 		const thread = await post(h, "after the refused steer");
 		await expectHeld(h, [thread], [answer]);
 	});

@@ -39,7 +39,7 @@ afterEach(async () => {
 	await rm(dir, { recursive: true, force: true });
 });
 
-const reply = (stop: SeenStop): PlannedCall => ({ name: "steer_team_lead", args: { childId: stop.childId, text: REPLY_TEXT, followsD1: false, readingHash: stop.readingHash } });
+const reply = (stop: SeenStop): PlannedCall => ({ name: "steer_team_lead", args: { childId: stop.childId, text: REPLY_TEXT } });
 
 async function openHost(...script: DeciderStep[]) {
 	const fakeDeciderServer = await fakeDecider(script);

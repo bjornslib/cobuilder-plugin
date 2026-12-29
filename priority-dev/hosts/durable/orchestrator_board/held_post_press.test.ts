@@ -222,7 +222,7 @@ describe("a press on the leftover item of a decided post", () => {
 });
 
 describe("Allow on a steer item beside a held post", () => {
-	it("sends the steer as before and posts nothing", async () => {
+	it("sends the steer as before, and posts it in the lead thread only", async () => {
 		const s = await scene();
 		const boardItem = await held(s, reply(s));
 		await replyAtStop(s.h);
@@ -230,7 +230,10 @@ describe("Allow on a steer item beside a held post", () => {
 		const posts = await savedPosts(s.h);
 		expect(await press(s, steer?.actionHash ?? "", "allow")).toBe("sent");
 		expect(s.h.fake.steered.map(({ childId, text }) => ({ childId, text }))).toEqual([{ childId: CHILD_ID, text: REPLY_TEXT }]);
-		expect(await savedPosts(s.h)).toEqual(posts);
+		const after = await savedPosts(s.h);
+		expect(after.filter((post) => post.channel !== "leads")).toEqual(posts.filter((post) => post.channel !== "leads"));
+		expect(after.filter((post) => post.channel === "leads" && post.text === REPLY_TEXT)).toHaveLength(1);
+		expect(after).toHaveLength(posts.length + 1);
 		expect(attentionItems(s.h)).toEqual([expect.objectContaining({ actionHash: boardItem.actionHash })]);
 	});
 });

@@ -3,7 +3,7 @@ import type { Message } from "@earendil-works/pi-ai";
 import type { ConversationId } from "@earendil-works/pi-durable";
 import { ATTENTION_ITEM_KIND, type AttentionItem } from "../attention_notification/attention_item.ts";
 import { AUTHORIZATION_RECORD_KIND, type AuthorizationRecord } from "../steer_delivery/authorization_record.ts";
-import { inputMessage } from "../engineer_channels/web_page_state.ts";
+import { inputMessage, leadIdsByName } from "../engineer_channels/web_page_state.ts";
 import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
 import { liveValues } from "../waiting_work_report/waiting_work_report.ts";
 
@@ -27,6 +27,8 @@ async function messageEntries(host: OversightHost): Promise<Raw[]> {
 	const conversation = await host.harness.conversation(Number(host.orchestratorId) as ConversationId, BACKGROUND_CONTEXT);
 	const messages = (await conversation?.context(BACKGROUND_CONTEXT))?.messages ?? [];
 	const steerCalls = new Map<string, string>();
+	// A steer can name a lead by its name; its entries belong to the id of that lead.
+	const idsByName = leadIdsByName(host);
 	return messages.flatMap((message): Raw[] => {
 		if (message.role === "user") {
 			const text = textOf(message.content);
@@ -42,9 +44,10 @@ async function messageEntries(host: OversightHost): Promise<Raw[]> {
 			const time = message.timestamp ?? 0;
 			if (block.type === "text") return block.text.trim() === "" ? [] : [{ kind: "assistant", role: "assistant", text: block.text, time }];
 			if (block.type !== "toolCall") return [];
-			const childId = block.name === STEER_TOOL ? block.arguments.childId : undefined;
-			if (typeof childId === "string") steerCalls.set(block.id, childId);
-			return [{ kind: "tool-call", role: "assistant", tool: block.name, text: JSON.stringify(block.arguments), time, ...(typeof childId === "string" ? { childId } : {}) }];
+			const named = block.name === STEER_TOOL ? block.arguments.childId : undefined;
+			const childId = typeof named === "string" ? (idsByName.get(named) ?? named) : undefined;
+			if (childId !== undefined) steerCalls.set(block.id, childId);
+			return [{ kind: "tool-call", role: "assistant", tool: block.name, text: JSON.stringify(block.arguments), time, ...(childId === undefined ? {} : { childId }) }];
 		});
 	});
 }

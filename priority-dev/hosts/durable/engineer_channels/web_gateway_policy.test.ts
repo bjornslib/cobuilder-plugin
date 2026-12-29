@@ -42,7 +42,7 @@ afterEach(async () => {
 	await rm(dir, { recursive: true, force: true });
 });
 
-const reply = (stop: SeenStop): PlannedCall => ({ name: "steer_team_lead", args: { childId: stop.childId, text: REPLY_TEXT, followsD1: false, readingHash: stop.readingHash } });
+const reply = (stop: SeenStop): PlannedCall => ({ name: "steer_team_lead", args: { childId: stop.childId, text: REPLY_TEXT } });
 
 /** The host with the policy source of `policyFile`, one started team lead, and the gateway with the same source in front of it. */
 async function openGateway() {

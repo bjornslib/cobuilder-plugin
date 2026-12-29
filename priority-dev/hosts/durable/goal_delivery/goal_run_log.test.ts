@@ -87,7 +87,7 @@ describe("goalRunLog of a goal run on the host", () => {
 		const startOversightHost = await loadStartOversightHost();
 		const model = goalModel({
 			onGoal: (goal) => [{ name: "start_team_lead", args: { task: goal } }],
-			onStop: (stop) => ({ name: "steer_team_lead", args: { childId: stop.childId, text: OWN_REPLY, followsD1: false, readingHash: stop.readingHash } }),
+			onStop: (stop) => ({ name: "steer_team_lead", args: { childId: stop.childId, text: OWN_REPLY } }),
 		});
 		const files: Record<string, string> = { [TEAM_LEAD_FILE]: sessionTextAt() };
 		const { port } = fakeProcessPort(files, QUESTION_STOP);

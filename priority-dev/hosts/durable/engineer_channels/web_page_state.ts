@@ -5,7 +5,7 @@ import type { AttentionItem } from "../attention_notification/attention_item.ts"
 import type { AnswerSwitch, PolicySource } from "../policy_source/policy_source.ts";
 import { redactStrings } from "../secret_sharing/secret_redaction.ts";
 import type { OversightHost, StartedTeamLead } from "../team_lead_oversight/oversight_host.ts";
-import { STEER_RESULT } from "../team_lead_oversight/oversight_tools.ts";
+import { STEER_RESULT } from "../steer_delivery/steer_tool.ts";
 import { LATE_READING_ROW } from "../stop_delivery/team_lead_data_quote.ts";
 import type { ReadState } from "../waiting_lead/waiting_state.ts";
 import { waitingWorkReport } from "../waiting_work_report/waiting_work_report.ts";
@@ -53,13 +53,16 @@ export function inputMessage(text: string, time: number): StateMessage {
 	return { kind: "host", sender: "host", time, text };
 }
 
+/** The id of each team lead by its name, for a steer that names a lead. */
+export const leadIdsByName = (host: OversightHost) => new Map(host.teamLeads().map((lead) => [host.leadName(lead.childId), lead.childId]));
+
 /** The page messages of one answer of the orchestrator: each steer that went to the team lead, then its text. A blocked steer shows as an item instead. */
-function answerMessages(message: Extract<Message, { role: "assistant" }>, sentCalls: Set<string>): StateMessage[] {
+function answerMessages(message: Extract<Message, { role: "assistant" }>, sentCalls: Set<string>, leadIds: ReturnType<typeof leadIdsByName>): StateMessage[] {
 	const time = message.timestamp;
 	const steers = message.content.flatMap((block) => {
 		if (block.type !== "toolCall" || block.name !== "steer_team_lead" || !sentCalls.has(block.id)) return [];
 		const args = block.arguments as { childId?: string; text?: string };
-		return [{ kind: "orchestrator-to-team-lead", sender: `orchestrator → ${args.childId ?? "?"}`, time, text: args.text ?? "", ...(args.childId === undefined ? {} : { about: args.childId }) }];
+		return [{ kind: "orchestrator-to-team-lead", sender: `orchestrator → ${args.childId ?? "?"}`, time, text: args.text ?? "", ...(args.childId === undefined ? {} : { about: leadIds.get(args.childId) ?? args.childId }) }];
 	});
 	const said = textOf(message.content);
 	return said.trim() === "" ? steers : [...steers, { kind: "orchestrator-to-engineer", sender: "orchestrator → you", time, text: said }];
@@ -69,12 +72,13 @@ async function conversationMessages(host: OversightHost): Promise<StateMessage[]
 	const conversation = await host.harness.conversation(Number(host.orchestratorId) as ConversationId, BACKGROUND_CONTEXT);
 	const messages = (await conversation?.context(BACKGROUND_CONTEXT))?.messages ?? [];
 	const sentCalls = new Set(messages.flatMap((message) => (message.role === "toolResult" && textOf(message.content) === STEER_RESULT.sent ? [message.toolCallId] : [])));
+	const leadIds = leadIdsByName(host);
 	return messages.flatMap((message): StateMessage[] => {
 		if (message.role === "user") {
 			const input = inputMessage(textOf(message.content), message.timestamp ?? 0);
 			return input.kind === "reading" ? [] : [input];
 		}
-		return message.role === "assistant" ? answerMessages(message, sentCalls) : [];
+		return message.role === "assistant" ? answerMessages(message, sentCalls, leadIds) : [];
 	});
 }
 

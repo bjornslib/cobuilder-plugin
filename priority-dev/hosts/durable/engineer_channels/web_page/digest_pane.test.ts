@@ -94,31 +94,6 @@ describe("an attention item on the page", () => {
 		await flush();
 		expect(presses).toEqual([]);
 	});
-
-	it("keeps the item after a stale Allow: Allow and Deny leave, and a Dismiss button shows, also after the next draw", async () => {
-		const { draw } = await mounted("stale");
-		pressButton(cards()[0], "allow")?.click();
-		await flush();
-		draw();
-		expect(cards()).toHaveLength(2);
-		const [stale] = cards();
-		expect(pressButton(stale, "dismiss"), "a Dismiss button").not.toBeNull();
-		expect(pressButton(stale, "allow")).toBeNull();
-		expect(pressButton(stale, "deny")).toBeNull();
-		expect(pressButton(cards()[1], "allow"), "the other item keeps its buttons").not.toBeNull();
-	});
-
-	it("closes a stale item on Dismiss: the press denies it, so the host closes it and tells the orchestrator", async () => {
-		const { presses } = await mounted("stale");
-		pressButton(cards()[0], "allow")?.click();
-		await flush();
-		pressButton(cards()[0], "dismiss")?.click();
-		await flush();
-		expect(presses).toEqual([
-			[ASK_ITEM.actionHash, "allow"],
-			[ASK_ITEM.actionHash, "deny"],
-		]);
-	});
 });
 
 describe("the answer on an item", () => {

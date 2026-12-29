@@ -9,11 +9,11 @@ import { loadStartHost, loadWaitingWorkReport } from "../test_support/host_modul
 import { SCRIPTED_MODEL, scriptedModel, type ScriptedModel } from "../test_support/scripted_model.ts";
 import {
 	CHILD_ID,
+	CONTINUE_TEXT,
 	continueCall,
 	type GateDecision,
 	loadReplyAskGate,
 	loadSteerGate,
-	NEWEST_HASH,
 	type OrchestratorState,
 	type SteerCall,
 	stateOf,
@@ -70,7 +70,7 @@ async function decide(call: SteerCall, state: OrchestratorState, verdict: "ASK" 
 
 /** An ASK: a steer that is not a D1 step sent unchanged, on a Reading of the given priority. */
 const askedState = (priority: string | null) => stateOf([steerableReading({ priority })]);
-const askedCall = (overrides: Partial<SteerCall> = {}) => continueCall({ followsD1: false, ...overrides });
+const askedCall = (overrides: Partial<SteerCall> = {}) => continueCall({ text: `${CONTINUE_TEXT} Also run the linter.`, ...overrides });
 
 /** A DENY: the newest Reading says `needs_human`. */
 const deniedState = (priority: string | null = "P1") => stateOf([steerableReading({ needs_human: true, priority })]);
@@ -78,19 +78,18 @@ const deniedState = (priority: string | null = "P1") => stateOf([steerableReadin
 const attentionOf = async () => (await loadWaitingWorkReport())(storeFile).attention;
 
 describe("an ASK opens one attention item", () => {
-	it("returns the item with the decision's verdict, rule, action hash, and Reading hash, and the level of the Reading priority", async () => {
+	it("returns the item with the decision's verdict, rule, and action hash, and the level of the Reading priority", async () => {
 		const openAttention = await loadOpenAttention();
 		const harness = await openHost();
 		const state = askedState("P2");
 		const decision = await decide(askedCall(), state, "ASK");
 		const item = await openAttention(decision, CHILD_ID, depsOf(harness, state));
-		expect(item).toEqual({
+		expect(item).toMatchObject({
 			childId: CHILD_ID,
 			level: "N1",
 			verdict: "ASK",
 			ruleId: decision.ruleId,
 			actionHash: decision.actionHash,
-			readingHash: NEWEST_HASH,
 		});
 	});
 
@@ -120,24 +119,23 @@ describe("a DENY opens one attention item", () => {
 		const state = deniedState("P1");
 		const decision = await decide(continueCall(), state, "DENY");
 		const item = await openAttention(decision, CHILD_ID, depsOf(harness, state));
-		expect(item).toEqual({
+		expect(item).toMatchObject({
 			childId: CHILD_ID,
 			level: "N0",
 			verdict: "DENY",
 			ruleId: decision.ruleId,
 			actionHash: decision.actionHash,
-			readingHash: NEWEST_HASH,
 		});
 		expect(await attentionOf()).toEqual([item]);
 	});
 
-	it("opens an item for a steer to an unknown team lead: the Reading hash is empty and the level is N2", async () => {
+	it("opens an item for a steer to an unknown team lead, at the level N2", async () => {
 		const openAttention = await loadOpenAttention();
 		const harness = await openHost();
 		const state = askedState("P1");
 		const decision = await decide(continueCall({ childId: "team-lead-unknown" }), state, "DENY");
 		const item = await openAttention(decision, "team-lead-unknown", depsOf(harness, state));
-		expect(item).toMatchObject({ childId: "team-lead-unknown", verdict: "DENY", readingHash: "", level: "N2" });
+		expect(item).toMatchObject({ childId: "team-lead-unknown", verdict: "DENY", level: "N2" });
 		expect(await attentionOf()).toEqual([item]);
 	});
 });

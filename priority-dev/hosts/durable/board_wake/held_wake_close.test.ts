@@ -5,8 +5,15 @@ import { answerTo, expectHeldSteers, expectOpen, holdPost, openWaiting, settle, 
 import { LEADS } from "./steer_scene.ts";
 import { NEEDS_HUMAN, NOT_WAITING, type Read } from "./waiting_scene.ts";
 import { START, testClock } from "./wake_host.ts";
+import { corePolicyData, editByHand } from "../test_support/policy_source_modules.ts";
 
 // A held board wake of a lead closes with no press once a later steer reached that lead, and the lead stopped again after it.
+
+/** The verdict of the rule `orchestrator-reply` in the policy file of the store. */
+function setReplyRule(store: string, verdict: "ALLOW" | "ASK"): void {
+	const core = corePolicyData();
+	editByHand(`${store}.policy.json`, { ...core, rules: core.rules.map((rule) => (rule.id === "orchestrator-reply" ? { ...rule, verdict } : rule)) });
+}
 
 const TIMEOUT = 90_000;
 const [A, B, C] = LEADS;
@@ -94,9 +101,11 @@ describe("what a close leaves open", () => {
 
 	it("leaves an item of the lead that is no held wake", { timeout: TIMEOUT }, async () => {
 		const h = await openHeld();
-		// The policy denies a steer of this length, so it opens an item of lead B and reaches nobody.
-		await h.orchestratorSteer(answerTo(B, "x".repeat(4001)));
+		// With the rule orchestrator-reply at ASK the gate holds a steer, so it opens an item of lead B and reaches nobody.
+		setReplyRule(h.store, "ASK");
+		await h.orchestratorSteer(answerTo(B, "Use the other store."));
 		await settle(h);
+		setReplyRule(h.store, "ALLOW");
 		const blocked = (await h.items()).map((item) => item.actionHash).filter((hash) => hash !== h.hash);
 		expect(blocked, "the item of the blocked steer").toHaveLength(1);
 		await steerReaches(h, B);

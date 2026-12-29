@@ -39,7 +39,7 @@ afterEach(async () => {
 /** At each stop, the orchestrator sends a reply that is not a D1 step: the gate decides it by the rule orchestrator-reply. */
 const reply = (stop: SeenStop): PlannedCall => ({
 	name: "steer_team_lead",
-	args: { childId: stop.childId, text: REPLY_TEXT, followsD1: false, readingHash: stop.readingHash },
+	args: { childId: stop.childId, text: REPLY_TEXT },
 });
 
 async function openHost(source: PolicySource) {

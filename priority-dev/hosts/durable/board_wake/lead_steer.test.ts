@@ -10,7 +10,7 @@ import { expectInputs, saved, storeFile } from "./wake_scene.ts";
 // Slice 17 of priority-dev-board: a post that names a team lead wakes it. No lead here has a Reading, so none waits (slice 18).
 
 const TIMEOUT = 90_000;
-const [A, B, C] = LEADS;
+const [A, B] = LEADS;
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 async function open(store = storeFile(), clock: TestClock = testClock(), options: SteerHostOptions = {}) {
@@ -79,27 +79,16 @@ describe("a post that names a team lead", () => {
 		await expectInputs(h, 1);
 	});
 
-	it("steers a lead at most 10 times in an hour, and counts each lead alone", { timeout: 180_000 }, async () => {
+	it("steers a lead for each post, also the 11th in one hour", { timeout: 180_000 }, async () => {
 		const h = await open();
 		const first = await post(h, "post 1.", [h.addresses[B]!]);
 		const expected = [line(B, first.threadId)];
 		await expectSteers(h, expected);
-		for (let i = 2; i <= 10; i++) {
+		for (let i = 2; i <= 11; i++) {
 			await reply(h, first.threadId, `post ${i}.`, [h.addresses[B]!]);
 			expected.push(line(B, first.threadId));
 			await expectSteers(h, expected, `after post ${i}`);
 		}
-		await reply(h, first.threadId, "post 11.", [h.addresses[B]!]);
-		await expectSteers(h, expected, "over the cap");
-		await saved(h, "post 11.");
-		await reply(h, first.threadId, "for another lead", [h.addresses[C]!]);
-		expected.push(line(C, first.threadId));
-		await expectSteers(h, expected, "for another lead");
-		h.clock.advance(3_600_000);
-		await expectSteers(h, expected, "the dropped steer must not come back");
-		await reply(h, first.threadId, "an hour later", [h.addresses[B]!]);
-		expected.push(line(B, first.threadId));
-		await expectSteers(h, expected, "an hour later");
 	});
 
 	it("does not try a refused steer again, and keeps the post readable", { timeout: TIMEOUT }, async () => {

@@ -135,7 +135,7 @@ async function runRouteTrial(machine: { host: string; user: string }): Promise<n
 			steerTexts.set(decision.actionHash, call.text);
 			return decision;
 		},
-		instructions: `${ORCHESTRATOR_INSTRUCTIONS} A proposed step of kind continue has no text: its text is the one word "continue", so send exactly "continue". stepIds count the steps from 0.`,
+		instructions: `${ORCHESTRATOR_INSTRUCTIONS} A proposed step of kind continue has no text: its text is the one word "continue", so send exactly "continue".`,
 		observe: (event) => {
 			stepsOf(event).forEach(log);
 			if (event.kind !== "stop_read") return;

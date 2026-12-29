@@ -13,12 +13,12 @@ export const ORCHESTRATOR_ADDRESS = "/root";
 /** One post that names the orchestrator. `group` is the message id of the first post of a frozen group. */
 export type WakeEntry = { id: string; thread: string; author: string; notify: string[]; text: string; at: number; group?: string };
 
-/** The posts whose orchestrator wake is not yet sent, and the count of wake inputs of one day (days since the epoch). */
-export const WakeOutbox = defineDoc<{ entries: Record<string, WakeEntry>; day: number; sent: number }>({
+/** The posts whose orchestrator wake is not yet sent. */
+export const WakeOutbox = defineDoc<{ entries: Record<string, WakeEntry> }>({
 	kind: "priority.board_wake_outbox",
 	version: 1,
 	scope: "session",
-	initial: () => ({ entries: {}, day: 0, sent: 0 }),
+	initial: () => ({ entries: {} }),
 	checkpointWhen: () => false,
 });
 

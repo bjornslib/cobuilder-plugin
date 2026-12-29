@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { TOKEN, TOKEN_NAME } from "../test_support/secret_sharing_modules.ts";
-import { testClock, wakeRequestIds } from "./wake_host.ts";
-import { blocks, expectInputs, LEAD_A, LEAD_B, openHost, post, reply, saved, stillInputs, storeFile } from "./wake_scene.ts";
+import { wakeRequestIds } from "./wake_host.ts";
+import { blocks, expectInputs, LEAD_A, LEAD_B, openHost, post, reply, saved, stillInputs } from "./wake_scene.ts";
 
 // Slice 14 of priority-dev-board: a post that names the orchestrator wakes it once.
 
@@ -77,42 +77,13 @@ describe("a post that names the orchestrator", () => {
 	});
 });
 
-describe("the cap on wake inputs for each day", () => {
-	it("drops an entry over the cap from the outbox, keeps its post, and counts again on a later day", { timeout: TIMEOUT }, async () => {
-		const store = storeFile();
-		const clock = testClock();
-		const h = await openHost(store, clock, { dailyCap: 2 });
-		for (const [i, text] of ["one", "two"].entries()) {
-			await post(h, LEAD_A, text);
-			clock.advance(5000);
-			await expectInputs(h, i + 1);
-		}
-		await post(h, LEAD_A, "over the cap");
-		clock.advance(5000);
-		await stillInputs(h, 2, "over the cap");
-		await saved(h, "over the cap");
-		await h.close();
-
-		// A later day, on a new host: the dropped entry does not come back.
-		clock.advance(48 * 3_600_000);
-		const next = await openHost(store, clock, { dailyCap: 2 });
-		clock.advance(5000);
-		await stillInputs(next, 2, "of the dropped entry");
-		await post(next, LEAD_A, "next day");
-		clock.advance(5000);
-		const inputs = await expectInputs(next, 3);
-		expect(blocks(inputs[2]!).map((b) => b.text)).toEqual(["next day"]);
-	});
-
-	it("is 50 when the host sets no other", { timeout: 180_000 }, async () => {
+describe("wake inputs of one day", () => {
+	it("have no count: the 51st wake of a day arrives", { timeout: 180_000 }, async () => {
 		const h = await openHost();
-		for (let i = 1; i <= 50; i++) {
+		for (let i = 1; i <= 51; i++) {
 			await post(h, LEAD_A, `post ${i}.`);
 			h.clock.advance(5000);
 			await expectInputs(h, i);
 		}
-		await post(h, LEAD_A, "post 51.");
-		h.clock.advance(5000);
-		await stillInputs(h, 50, "over the default cap");
 	});
 });

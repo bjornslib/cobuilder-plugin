@@ -3,7 +3,7 @@
 //   A file rule with scope "steer" applies only to a steer (a `continue` or `reply` with a childId) that the orchestrator wrote.
 //   A file rule with no scope applies only to an action that is not a steer, as before.
 //   The two ADR-0053 guards do not turn an ALLOW of a scope-"steer" file rule into ASK. They still apply to every other ALLOW.
-//   needs-human-or-abstain applies to `continue` only. unknown-team-lead, stale-reading, and steer-too-long still DENY a reply.
+//   needs-human-or-abstain applies to `continue` only. unknown-team-lead still denies a reply.
 //   A verdict of ASK in the file, or no such rule, sends each reply to the engineer again.
 //   policyFromFile(file) builds a Policy from the parsed data of a policy file, so a test (or a host) can give another file.
 //   A `continue` step with no text counts as sent when the steer text is the word "continue". stepIds count from 0.
@@ -132,14 +132,9 @@ describe('the DENY rules still win over orchestrator-reply', () => {
     expect(await decide(reply(), stateOf(await question(), { teamLeads: [] }))).toMatchObject({ verdict: 'DENY', rule_id: 'unknown-team-lead' })
   })
 
-  test('stale-reading', async () => {
-    expect(await decide(reply({ readingHash: 'hash-older' }), stateOf(await question()))).toMatchObject({ verdict: 'DENY', rule_id: 'stale-reading' })
-  })
-
-  test('steer-too-long', async () => {
-    const { MAX_STEER_CHARS } = await rulesModule()
-    expect(await decide(reply({ text: 'x'.repeat(MAX_STEER_CHARS + 1) }), stateOf(await question()))).toMatchObject({ verdict: 'DENY', rule_id: 'steer-too-long' })
-    expect((await decide(reply({ text: 'x'.repeat(MAX_STEER_CHARS) }), stateOf(await question()))).verdict).toBe('ALLOW')
+  test('no stale Reading and no length denies a reply (ADR-0065)', async () => {
+    expect(await decide(reply({ readingHash: 'hash-older' }), stateOf(await question()))).toMatchObject({ verdict: 'ALLOW', rule_id: 'orchestrator-reply' })
+    expect(await decide(reply({ text: 'x'.repeat(20_000) }), stateOf(await question()))).toMatchObject({ verdict: 'ALLOW', rule_id: 'orchestrator-reply' })
   })
 })
 
@@ -150,9 +145,9 @@ describe('needs-human-or-abstain applies to continue only', () => {
     expect(found?.kinds).toEqual(['continue'])
   })
 
-  test('a continue steer on a stop with needs_human or an abstain is still DENY', async () => {
+  test('a continue steer on a stop with needs_human is still DENY, and an abstention denies none', async () => {
     expect(await decide(steer(), stateOf(await holdingReading({}, { needs_human: true })))).toMatchObject({ verdict: 'DENY', rule_id: 'needs-human-or-abstain' })
-    expect(await decide(steer(), stateOf(await holdingReading({}, { abstain: { reason: 'no_actionable_stop' } })))).toMatchObject({ verdict: 'DENY', rule_id: 'needs-human-or-abstain' })
+    expect((await decide(steer(), stateOf(await holdingReading({}, { needs_human: null, abstain: { reason: 'model_error' } })))).verdict).not.toBe('DENY')
   })
 })
 
@@ -171,7 +166,7 @@ describe('the engineer turns the rule off in the file', () => {
 
   test('a DENY rule still wins over the ASK', async () => {
     const policy = (await policyFromFile())(fileWith((r) => ({ ...r, verdict: 'ASK' })))
-    expect(await decide(reply({ readingHash: 'hash-older' }), stateOf(await holdingReading()), policy)).toMatchObject({ verdict: 'DENY', rule_id: 'stale-reading' })
+    expect(await decide(reply({ childId: 'team-lead-99' }), stateOf(await holdingReading()), policy)).toMatchObject({ verdict: 'DENY', rule_id: 'unknown-team-lead' })
   })
 })
 

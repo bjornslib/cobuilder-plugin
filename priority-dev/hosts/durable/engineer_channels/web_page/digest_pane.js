@@ -23,7 +23,7 @@ const answerText = (item, text) => `About attention item #${item.number} (the ${
 /**
  * Mount the digest. `post(body)` sends one answer and resolves true when the host took it, `press(actionHash, decision)` presses Allow or Deny on
  * an item and resolves with the outcome of the host or null, `canSend()` is false while the host is down, and `onSent()` reloads the state.
- * An open Answer box keeps its text and its request id until the host takes the answer. A stale Allow keeps its item with a Dismiss (spec 7.2).
+ * An open Answer box keeps its text and its request id until the host takes the answer.
  */
 export function mountDigestPane({ post, press, canSend, onSent }) {
 	const title = document.getElementById("digest-title");
@@ -32,7 +32,7 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 	const summary = document.getElementById("summary-text");
 	const list = document.getElementById("items");
 	const boxes = new Map();
-	/** The press state of an item: "pressing", "stale" (the Reading changed), or "failed" (the host did not answer). */
+	/** The press state of an item: "pressing", or "failed" (the host did not answer). */
 	const presses = new Map();
 	let shown = "";
 	let last;
@@ -81,13 +81,11 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 
 	async function pressOn(item, decision) {
 		const hash = item.actionHash;
-		const was = presses.get(hash);
-		if (!canSend() || was === "pressing") return;
+		if (!canSend() || presses.get(hash) === "pressing") return;
 		presses.set(hash, "pressing");
 		draw(last, true);
 		const outcome = await press(hash, decision);
-		if (outcome === null || outcome === "error") presses.set(hash, was === "stale" ? "stale" : "failed");
-		else if (outcome === "stale") presses.set(hash, "stale");
+		if (outcome === null || outcome === "error") presses.set(hash, "failed");
 		else {
 			presses.delete(hash);
 			await onSent();
@@ -95,12 +93,12 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 		draw(last, true);
 	}
 
-	/** A press button: `data-press` is "allow", "deny", or "dismiss". Dismiss denies the item. */
+	/** A press button: `data-press` is "allow" or "deny". */
 	function pressButton(item, kind, label) {
 		const button = element("button", "", label);
 		button.dataset.press = kind;
 		button.disabled = !canSend() || presses.get(item.actionHash) === "pressing";
-		button.addEventListener("click", () => pressOn(item, kind === "allow" ? "allow" : "deny"));
+		button.addEventListener("click", () => pressOn(item, kind));
 		return button;
 	}
 
@@ -125,10 +123,8 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 		});
 		const acts = element("div", "acts");
 		const state = presses.get(item.actionHash);
-		if (state === "stale") acts.append(open, pressButton(item, "dismiss", "Dismiss"));
-		else acts.append(open, pressButton(item, "allow", "Allow"), pressButton(item, "deny", "Deny"));
+		acts.append(open, pressButton(item, "allow", "Allow"), pressButton(item, "deny", "Deny"));
 		card.append(acts);
-		if (state === "stale") card.append(element("div", "meta", "The Reading changed, so nothing was sent."));
 		if (state === "failed") card.append(element("div", "error-line", "Not sent. Try again."));
 		return card;
 	}

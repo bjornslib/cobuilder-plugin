@@ -16,13 +16,13 @@ import { childReading, type ChildReading } from "../test_support/stop_delivery_m
 // Slice 11 (program E5): the steer gate decides by `evaluate` of core/policy_execution, and the fixed rule list of epic E4 is gone.
 // `steerGate(call, state)` keeps its signature and its GateDecision shape: { verdict, ruleId, actionHash, readingHash }.
 //   verdict <- Decision.verdict, ruleId <- Decision.rule_id, actionHash <- Decision.action_hash, readingHash <- the newest Reading's hash, or "".
-// The gate builds one action for evaluate. Its kind is `continue` when the call follows D1 and its text is a `continue` step of the newest Reading,
-// and `reply` for any other text. Its payload holds `childId` and `text`. The state holds `newest` ({ reading, readingHash } or null), `readingHash`, and `teamLeads`.
+// The gate builds one action for evaluate. Its kind is `continue` when the text is a `continue` step of the newest Reading (openrig-borrowings
+// slice 2: the host works that out), and `reply` for any other text. Its payload holds `childId` and `text`. The state holds `newest` ({ reading, readingHash } or null), `readingHash`, and `teamLeads`.
 // The one visible change of the rules: rule 5 now needs `score_holds`. The spike exception of epic E4 is over.
 
 const EVALUATE = "../../../core/policy_execution/evaluate.ts";
 const RULE_LIST = new URL("./steer_gate_rule_list.ts", import.meta.url);
-const LIMIT = 4000;
+const LONG = 20_000;
 
 /** The newest Reading of a team lead that every ADR-0053 guard accepts: `steerableReading()` with `score_holds` true. */
 function holdingReading(result: Parameters<typeof steerableReading>[0] = {}, overrides: Partial<ChildReading> = {}, holds: boolean | "absent" = true): ChildReading {
@@ -49,13 +49,13 @@ async function gateWithEvaluate(replacement: Evaluate) {
 }
 
 describe("the gate calls evaluate, and takes its decision from it", () => {
-	it("returns the verdict, the rule id, and the action hash that evaluate gives, and the hash of the newest Reading", async () => {
+	it("returns the verdict, the rule id, and the action hash that evaluate gives", async () => {
 		const forced: Decision = { verdict: "DENY", rule_id: "forced-by-test", policy_hash: "policy-x", action_hash: "action-forced", state_digest: "digest-x" };
 		const evaluate = vi.fn<Evaluate>(() => forced);
 		const steerGate = await gateWithEvaluate(evaluate);
 		const decision = steerGate(continueCall(), stateOf([holdingReading()]));
 		expect(evaluate, "steerGate calls evaluate once").toHaveBeenCalledTimes(1);
-		expect(decision).toEqual({ verdict: "DENY", ruleId: "forced-by-test", actionHash: "action-forced", readingHash: NEWEST_HASH });
+		expect(decision).toMatchObject({ verdict: "DENY", ruleId: "forced-by-test", actionHash: "action-forced" });
 	});
 
 	it("gives ALLOW when evaluate says ALLOW, with no rule of its own that says otherwise (an unknown child, a Reading that needs a human)", async () => {
@@ -63,7 +63,7 @@ describe("the gate calls evaluate, and takes its decision from it", () => {
 		const steerGate = await gateWithEvaluate(() => allow);
 		expect(steerGate(continueCall({ childId: "team-lead-99" }), stateOf([holdingReading()])).verdict).toBe("ALLOW");
 		expect(steerGate(continueCall(), stateOf([steerableReading({ needs_human: true })])).verdict).toBe("ALLOW");
-		expect(steerGate(continueCall({ text: "x".repeat(LIMIT + 1) }), stateOf([holdingReading()])).verdict).toBe("ALLOW");
+		expect(steerGate(continueCall({ text: "x".repeat(LONG) }), stateOf([holdingReading()])).verdict).toBe("ALLOW");
 	});
 
 	it("gives ASK when evaluate says ASK, though the call is a D1 continue step of a Reading that holds", async () => {
@@ -86,36 +86,33 @@ describe("the gate calls evaluate, and takes its decision from it", () => {
 		expect(state.teamLeads).toEqual([CHILD_ID, "team-lead-8"]);
 	});
 
-	it("passes a continue action for a D1 continue step, and a reply action for any other text or for followsD1 false", async () => {
+	it("passes a continue action for a D1 continue step, and a reply action for any other text", async () => {
 		const evaluate = vi.fn<Evaluate>(() => ({ verdict: "ASK", rule_id: "r", policy_hash: "p", action_hash: "a", state_digest: "d" }));
 		const steerGate = await gateWithEvaluate(evaluate);
 		const state = stateOf([holdingReading()]);
 		steerGate(continueCall(), state);
 		steerGate(continueCall({ text: `${CONTINUE_TEXT} Then push the branch.` }), state);
-		steerGate(continueCall({ followsD1: false }), state);
 		steerGate(continueCall({ text: REPLY_TEXT }), state);
-		expect(evaluate.mock.calls.map(([action]) => action.kind)).toEqual(["continue", "reply", "reply", "reply"]);
+		expect(evaluate.mock.calls.map(([action]) => action.kind)).toEqual(["continue", "reply", "reply"]);
 	});
 
-	it("gives the state of the child that the call names, and carries the stepIds and the readingHash of the call", async () => {
+	it("gives the state of the child that the call names", async () => {
 		const evaluate = vi.fn<Evaluate>(() => ({ verdict: "ASK", rule_id: "r", policy_hash: "p", action_hash: "a", state_digest: "d" }));
 		const steerGate = await gateWithEvaluate(evaluate);
 		const other = holdingReading({ needs_human: true }, { childId: "team-lead-8", readingHash: "hash-8" });
-		steerGate(continueCall({ stepIds: [1], readingHash: NEWEST_HASH }), stateOf([holdingReading(), other]));
+		steerGate(continueCall(), stateOf([holdingReading(), other]));
 		expect(evaluate, "steerGate calls evaluate once").toHaveBeenCalledTimes(1);
-		const [action, state] = evaluate.mock.calls[0] as [Parameters<Evaluate>[0], Record<string, any>];
-		expect(action.payload).toMatchObject({ stepIds: [1], readingHash: NEWEST_HASH });
+		const [, state] = evaluate.mock.calls[0] as [Parameters<Evaluate>[0], Record<string, any>];
 		expect(state.newest.readingHash, "the newest Reading is the one of the named child").toBe(NEWEST_HASH);
 	});
 
 	it("passes no newest Reading for a known team lead that has none", async () => {
 		const evaluate = vi.fn<Evaluate>(() => ({ verdict: "ASK", rule_id: "r", policy_hash: "p", action_hash: "a", state_digest: "d" }));
 		const steerGate = await gateWithEvaluate(evaluate);
-		const decision = steerGate(continueCall(), stateOf([], [CHILD_ID]));
+		steerGate(continueCall(), stateOf([], [CHILD_ID]));
 		expect(evaluate, "steerGate calls evaluate once").toHaveBeenCalledTimes(1);
 		const [, state] = evaluate.mock.calls[0] as [unknown, Record<string, any>];
 		expect(state.newest).toBeNull();
-		expect(decision.readingHash).toBe("");
 	});
 
 	it("keeps its signature: two parameters", async () => {
@@ -136,7 +133,6 @@ describe("through the real evaluate and priority-policy.json", () => {
 		const decision = steerGate(continueCall(), stateOf([holdingReading()]));
 		expect(decision.verdict).toBe("ALLOW");
 		expect(decision.ruleId).toBe("steer-d1-continue");
-		expect(decision.readingHash).toBe(NEWEST_HASH);
 	});
 
 	it("gives ASK for the same steer when score_holds is false: the spike exception of rule 5 is over", async () => {
@@ -157,24 +153,27 @@ describe("through the real evaluate and priority-policy.json", () => {
 		expect(steerGate(continueCall(), stateOf([atQuestion]))).toMatchObject({ verdict: "ASK", ruleId: "guard-question-stop" });
 	});
 
-	it("gives ASK for the steers that the fixed list already asked about: an edited text, followsD1 false, a reply step, no continue step", async () => {
+	it("gives ASK for the steers that the fixed list already asked about: an edited text, a reply step, no continue step", async () => {
 		// Since 2026-12-15 (ADR-0054) a reply of the orchestrator passes by orchestrator-reply: these scenes run with that rule set to ASK.
 		const steerGate = await loadReplyAskGate();
 		const state = stateOf([holdingReading()]);
 		expect(steerGate(continueCall({ text: `${CONTINUE_TEXT} Then push the branch.` }), state).verdict).toBe("ASK");
-		expect(steerGate(continueCall({ followsD1: false }), state).verdict).toBe("ASK");
 		expect(steerGate(continueCall({ text: REPLY_TEXT }), state).verdict).toBe("ASK");
 		expect(steerGate(continueCall(), stateOf([holdingReading({ steps: [{ kind: "reply", text: REPLY_TEXT }] })])).verdict).toBe("ASK");
 	});
 
-	it("keeps the four DENY rules and their ids, with a score that holds", async () => {
+	it("keeps the two DENY rules and their ids, with a score that holds", async () => {
 		const steerGate = await loadSteerGate();
 		const state = stateOf([holdingReading()]);
 		expect(steerGate(continueCall({ childId: "team-lead-99" }), state)).toMatchObject({ verdict: "DENY", ruleId: "unknown-team-lead" });
 		expect(steerGate(continueCall(), stateOf([holdingReading({ needs_human: true })]))).toMatchObject({ verdict: "DENY", ruleId: "needs-human-or-abstain" });
-		expect(steerGate(continueCall(), stateOf([holdingReading({ abstain: { reason: "no_actionable_stop" } })]))).toMatchObject({ verdict: "DENY", ruleId: "needs-human-or-abstain" });
-		expect(steerGate(continueCall({ readingHash: "hash-older" }), state)).toMatchObject({ verdict: "DENY", ruleId: "stale-reading" });
-		expect(steerGate({ childId: CHILD_ID, text: "x".repeat(LIMIT + 1), followsD1: false }, state)).toMatchObject({ verdict: "DENY", ruleId: "steer-too-long" });
+	});
+
+	it("denies no steer for an abstention, and none for its length", async () => {
+		const steerGate = await loadSteerGate();
+		const abstained = holdingReading({ needs_human: null, abstain: { reason: "model_error" } });
+		expect(steerGate(continueCall(), stateOf([abstained])).verdict).not.toBe("DENY");
+		expect(steerGate(continueCall({ text: "x".repeat(LONG) }), stateOf([holdingReading()])).verdict).toBe("ALLOW");
 	});
 
 	it("a guard does not turn a DENY into an ASK: needs_human with an unproven score is still DENY", async () => {
@@ -183,16 +182,10 @@ describe("through the real evaluate and priority-policy.json", () => {
 		expect(decision).toMatchObject({ verdict: "DENY", ruleId: "needs-human-or-abstain" });
 	});
 
-	it("keeps the first-DENY order: rule 1 before 2, 2 before 3, 3 before 4", async () => {
+	it("keeps the first-DENY order: an unknown team lead before needs_human", async () => {
 		const steerGate = await loadSteerGate();
-		const long = "x".repeat(LIMIT + 1);
 		const blocked = stateOf([holdingReading({ needs_human: true })]);
-		expect(steerGate({ childId: "team-lead-99", text: long, followsD1: true, readingHash: "hash-older" }, blocked).ruleId).toBe("unknown-team-lead");
-		// Rule 2 applies to a continue steer only (ADR-0054): the reply now meets rule 3 first, and a continue steer of the long step still meets rule 2.
-		expect(steerGate({ childId: CHILD_ID, text: long, followsD1: true, readingHash: "hash-older" }, blocked).ruleId).toBe("stale-reading");
-		const longStep = stateOf([holdingReading({ needs_human: true, steps: [{ kind: "continue", text: long }] })]);
-		expect(steerGate({ childId: CHILD_ID, text: long, followsD1: true, readingHash: "hash-older" }, longStep).ruleId).toBe("needs-human-or-abstain");
-		expect(steerGate({ childId: CHILD_ID, text: long, followsD1: true, readingHash: "hash-older" }, stateOf([holdingReading()])).ruleId).toBe("stale-reading");
+		expect(steerGate(continueCall({ childId: "team-lead-99" }), blocked).ruleId).toBe("unknown-team-lead");
 	});
 
 	it("a Reading of another child does not decide for this child", async () => {
@@ -203,7 +196,7 @@ describe("through the real evaluate and priority-policy.json", () => {
 		expect(steerGate(continueCall({ childId: "team-lead-8" }), state).verdict).toBe("DENY");
 	});
 
-	it("carries the action hash of evaluate: the same call gives the same hash whatever the verdict, and the hash changes with the child, the text, and the newest Reading", async () => {
+	it("carries the action hash of evaluate: the same call gives the same hash whatever the verdict, and the hash changes with the child and the text", async () => {
 		const steerGate = await loadSteerGate();
 		const allowed = steerGate(continueCall(), stateOf([holdingReading()]));
 		const asked = steerGate(continueCall(), stateOf([holdingReading({}, {}, false)]));
@@ -211,8 +204,7 @@ describe("through the real evaluate and priority-policy.json", () => {
 		expect(asked.actionHash).toBe(allowed.actionHash);
 		const otherChild = steerGate(continueCall({ childId: "team-lead-8" }), stateOf([holdingReading({}, { childId: "team-lead-8" })])).actionHash;
 		const otherText = steerGate(continueCall({ text: `${CONTINUE_TEXT} Twice.` }), stateOf([holdingReading()])).actionHash;
-		const otherReading = steerGate(continueCall(), stateOf([holdingReading({}, { readingHash: "hash-other" })])).actionHash;
-		expect(new Set([allowed.actionHash, otherChild, otherText, otherReading]).size).toBe(4);
+		expect(new Set([allowed.actionHash, otherChild, otherText]).size).toBe(3);
 	});
 
 	it("does not change the state it reads", async () => {

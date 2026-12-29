@@ -1,6 +1,7 @@
 """Finds the stops, the ask, and the lines after a stop in a priority transcript."""
 from __future__ import annotations
 
+import re
 from typing import Sequence
 
 from priority.brief.redact import redact_with_count
@@ -13,6 +14,10 @@ from priority.transcripts.priority_dev_transcript_writer import (
     ToolResultsRecord,
     TranscriptRecord,
 )
+
+
+# The line that the durable host writes above each steer (`roleLine` in `hosts/durable/steer_delivery/steer_sent_once.ts`).
+ROLE_LINE = re.compile(r"\AFrom your orchestrator, in your lead thread[^\n]*\(steer [^()\s]+\):\n")
 
 
 def classify(record: TranscriptRecord) -> str:
@@ -31,8 +36,8 @@ def classify(record: TranscriptRecord) -> str:
 
 
 def is_bare_continue(text: str) -> bool:
-    """True if text is 'continue' ignoring case and trailing punctuation."""
-    return text.strip().rstrip(".!?:;, \t\n\r").lower() == "continue"
+    """True if text is 'continue' ignoring case, trailing punctuation, and the host's role line."""
+    return ROLE_LINE.sub("", text).strip().rstrip(".!?:;, \t\n\r").lower() == "continue"
 
 
 def find_stops(records: Sequence[TranscriptRecord]) -> list[int]:

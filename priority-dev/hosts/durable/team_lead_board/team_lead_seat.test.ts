@@ -53,7 +53,6 @@ describe("a team lead's board call runs in its own seat", () => {
 			{ action: "get_channels", board_id: "other" },
 			{ action: "subscribe", thread_id: own.threadId, target_agent: other.author },
 			{ action: "unsubscribe", thread_id: own.threadId, target_agent: "/root" },
-			{ action: "post", new_channel_name: "long", text: "x".repeat(8001) },
 		];
 		for (const args of refused) {
 			const result = await h.call(LEAD_A, args);
@@ -61,7 +60,7 @@ describe("a team lead's board call runs in its own seat", () => {
 		}
 		expect(await boardState(h)).toEqual(before);
 
-		await post(h, LEAD_A, "y".repeat(8000));
+		await post(h, LEAD_A, "y".repeat(20_000));
 	});
 
 	// deepseek-v4-pro fills each parameter of the tool that it does not use with "". Live, the lead then retried without end.
@@ -73,20 +72,11 @@ describe("a team lead's board call runs in its own seat", () => {
 		expect((await savedPosts(h)).map((row) => row.text)).toEqual(["The first finding."]);
 	});
 
-	it("refuses the 31st call of one team lead within a minute as rate limited", async () => {
-		let now = 1_700_000_000_000;
+	it("takes more than 30 calls of one team lead within a minute", async () => {
+		const now = 1_700_000_000_000;
 		const h = await startSeatHost(storeFile(), { now: () => now });
-		for (let n = 1; n <= 30; n++) {
-			expect(await h.call(LEAD_A, { action: "help" }), `call ${n}`).toMatchObject({ ok: true });
-			now += 1000;
-		}
-		const over = await h.call(LEAD_A, { action: "post", new_channel_name: "findings", text: "One too many." });
-		expect(over).toMatchObject({ v: 1, ok: false, reason: "rate limited" });
-		expect(await savedPosts(h)).toEqual([]);
-
-		await post(h, LEAD_B, "Another lead has its own cap.");
-		now += 61_000;
-		await post(h, LEAD_A, "A minute later.");
+		for (let n = 1; n <= 30; n++) expect(await h.call(LEAD_A, { action: "help" }), `call ${n}`).toMatchObject({ ok: true });
+		await post(h, LEAD_A, "The 31st call of this minute.");
 	});
 
 	it("answers with one quoted data block that post text cannot close", async () => {

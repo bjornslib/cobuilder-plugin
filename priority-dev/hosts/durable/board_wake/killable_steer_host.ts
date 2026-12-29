@@ -25,7 +25,8 @@ const post = { text: "survives the kill", agents_to_notify: [host.addresses[LEAD
 if (poster === "lead") await host.call(LEADS[0], { action: "post", new_channel_name: "findings", ...post });
 else if (poster === "blocker") {
 	await host.call(LEADS[0], { action: "raise_blocker", problem: "seed", tried: "nothing", need: "an answer" });
-	const [seed] = await host.posts();
+	// The lead threads are older than the blocker thread.
+	const seed = (await host.posts()).find((row) => row.channel === "blockers");
 	await host.orchestratorPost({ action: "reply", thread_id: seed!.threadId, text: post.text });
 } else {
 	await host.call(LEADS[0], { action: "post", new_channel_name: "findings", text: "seed" });

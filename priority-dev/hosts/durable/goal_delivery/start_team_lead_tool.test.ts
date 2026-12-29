@@ -48,7 +48,7 @@ const start = (task: string): GoalCall => ({ name: "start_team_lead", args: { ta
 
 /** The orchestrator that the engineer wants: it starts a team lead for each goal, and answers each stop with its own reply. */
 const startForGoal = (goal: string): GoalCall[] => [start(goal)];
-const replyAtStop = (stop: SeenStop): GoalCall => ({ name: "steer_team_lead", args: { childId: stop.childId, text: OWN_REPLY, followsD1: false, readingHash: stop.readingHash } });
+const replyAtStop = (stop: SeenStop): GoalCall => ({ name: "steer_team_lead", args: { childId: stop.childId, text: OWN_REPLY } });
 
 type Plan = { onGoal(goal: string, index: number): GoalCall[]; onStop?(stop: SeenStop, index: number): GoalCall | undefined };
 

@@ -1,0 +1,15 @@
+import type { OrchestratorState } from "../steer_gate/steer_gate.ts";
+import type { ChildReading } from "../stop_delivery/child_reading.ts";
+import type { TranscriptRef } from "../stop_delivery/team_lead_route.ts";
+import type { ReadState } from "../waiting_lead/waiting_state.ts";
+import type { StartedTeamLead } from "./oversight_host.ts";
+
+/** What the host knows about its team leads: where each session file sits, the newest ChildReading of each, and what each was started with. */
+export type Memory = { refs: Map<string, TranscriptRef>; newest: Map<string, ChildReading>; reading: Map<string, ReadState>; started: Map<string, StartedTeamLead>; names: Map<string, string>; state(): OrchestratorState };
+
+export function teamLeadMemory(): Memory {
+	const refs = new Map<string, TranscriptRef>();
+	const newest = new Map<string, ChildReading>();
+	const state = (): OrchestratorState => ({ teamLeads: [...refs.keys()], newestReadings: Object.fromEntries(newest) });
+	return { refs, newest, reading: new Map(), started: new Map(), names: new Map(), state };
+}

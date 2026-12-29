@@ -2,7 +2,7 @@
 // sends a D1 continue step unchanged, with no `score_holds` check, "so that the spikes test a steer with no press" (engineer, 2026-12-11;
 // epic-E4-design.md, risk 1). Slice 11 (epic E5) built `evaluate` first, and its guards need `score_holds`, which D1 has not got for Pi.
 // So this probe gives the oversight host the order of the gate before slice 11 (commit 8e4c1429, `steer_gate.ts`): the first DENY, then the first ASK,
-// then the first ALLOW, and no match gives ASK. The rules are `UNPRESSED_STEER_RULES` of core, the five rules of the spike rule list. The host default is `steerGate`.
+// then the first ALLOW, and no match gives ASK. The rules are `UNPRESSED_STEER_RULES` of core, the rules of the spike rule list. The host default is `steerGate`.
 //
 // A D1 `continue` step has no text (`Continue` in `src/priority/interpreter/steps.py` holds only `kind`). So the spike reads "sends the step unchanged"
 // as "sends the bare word continue", in the sense of `is_bare_continue` of `src/priority/brief/find_stop.py`: any case, trailing punctuation ignored.
@@ -30,18 +30,17 @@ export function spikeSteerGate(call: SteerCall, state: OrchestratorState): GateD
 	const newest = state.newestReadings[call.childId];
 	const readingHash = newest?.readingHash ?? "";
 	const reading = newest === undefined ? undefined : withContinueText(newest.reading, call.text);
-	const sendsContinueStep = call.followsD1 && continueStepSent(reading?.result?.steps ?? [], call.text, call.stepIds);
 	const action: Action = {
-		kind: sendsContinueStep ? "continue" : "reply",
-		payload: { childId: call.childId, text: call.text, ...(call.stepIds === undefined ? {} : { stepIds: call.stepIds }), ...(call.readingHash === undefined ? {} : { readingHash: call.readingHash }) },
+		kind: continueStepSent(reading?.result?.steps ?? [], call.text) ? "continue" : "reply",
+		payload: { childId: call.childId, text: call.text },
 		author: "orchestrator",
 	};
 	const seen: State = {
 		newest: newest === undefined || reading === undefined ? null : { reading, readingHash: newest.readingHash },
-		readingHash: call.readingHash ?? readingHash,
+		readingHash,
 		teamLeads: state.teamLeads,
 	};
-	const actionHash = createHash("sha256").update(JSON.stringify([call.childId, call.text, readingHash])).digest("hex");
+	const actionHash = createHash("sha256").update(JSON.stringify([call.childId, call.text])).digest("hex");
 	for (const verdict of VERDICT_ORDER) {
 		const rule = UNPRESSED_STEER_RULES.find((candidate) => candidate.verdict === verdict && candidate.kinds.includes(action.kind) && (candidate.when?.(action, seen) ?? true));
 		if (rule !== undefined) return { verdict, ruleId: rule.id, actionHash, readingHash };

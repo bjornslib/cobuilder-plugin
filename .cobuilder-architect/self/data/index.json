@@ -1,14 +1,14 @@
 {
   "schema_version": "1.7",
-  "built_at": "2026-12-28T23:46:43Z",
+  "built_at": "2026-12-29T02:30:21Z",
   "sources": {
-    "git_head": "9067f6c7ed9c0e109bf9ba6b7b3d0cc45605ca2c",
+    "git_head": "55836d124839100be7b44919e4215af40877f359",
     "trees": {
       "docs/architecture/adr": "sha256:f9f045a3f5eb4c6cc2f4b7e41ac3ee7c56c1a6106dd2dfb8391ba38681dc71ce",
       "docs/architecture/designs": "sha256:50d69e09b06ac450770145aa6904c0e93fde4cef5c7e84355d41c6dbf51019e0",
       "docs/architecture/contexts": "sha256:5b6b00ee6fe66b30f184550957c7a7511177ebd1dd3221c1ec711c2220dbd4f9",
-      "docs/plans": "sha256:6c8d6d9748cf2d32da7c5b498e7108650ee887ffa8852a4c11d703dc60583248",
-      ".cobuilder/rubrics": "sha256:c4067e2cf8a6e21c7c3b7267b70789df9f1f15ebed9498e6095680157e4bc39e"
+      "docs/plans": "sha256:33f6c643a176c2d8459c71495bafae114c83fd7dfdc293aff11bb63cf244c9c7",
+      ".cobuilder/rubrics": "sha256:6df0dc3ac14eb65dcb800f5772b56f10f8dde60b55cf6907261d1bd0c256846b"
     }
   },
   "entities": {
@@ -10500,9 +10500,9 @@
         "n": 2,
         "title": "The orchestrator reaches a lead by its name",
         "ends_with": "A steer needs the name and the text only. It lands in the lead thread, starts a stopped lead, and arrives once. No count or length of our own stops it. A lead treats it as an instruction, and it asks its orchestrator before it changes its plan.",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
       },
       {
         "id": "openrig-borrowings/3",
@@ -16089,7 +16089,7 @@
         "feature_slug": "openrig-borrowings",
         "n": 2,
         "title": "Slice 2 — The orchestrator reaches a lead by its name",
-        "body_md": "",
+        "body_md": "# Rubric: Slice 2 — The orchestrator reaches a lead by its name\n\nFeature: openrig-borrowings\nEpic: openrig-borrowings/E0\nSlice goal: A steer needs the name of the lead and the text only. It lands in the lead thread, starts a stopped lead, and arrives once. No count or length of our own stops it. A lead treats it as an instruction, and it asks its orchestrator before it changes its plan.\nTest command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`\n\nAll paths start at `priority-dev/hosts/durable/`, unless they start with `priority-dev/`.\n\n## Criteria\n\n### C1 — A steer never needs a reading [CRITICAL]\n**Must be true:** A steer by name reaches a lead with no reading, a failed reading, a running reading, or an old one. An Allow press on a held steer sends it in the same cases.\n**Evidence to check:**\n- Run the `steer_team_lead_tool` and `engineer_press` tests for the four cases, each through the real gate and the real send step.\n- Read the tool schema. It has no reading hash.\n- Give the lead an earlier reading that needs the engineer, then a stop whose reading fails. A steer after it is not held by the old reading.\n**Scoring:**\n- 1.0 — all eight cases send once\n- 0.5 — the steers send, but the press is not tested in each case\n- 0.0 — any case ends with nothing sent, or the model must pass a hash\n\n### C2 — One steer gives one post and one delivery [CRITICAL]\n**Must be true:** Each sent steer is one post in the lead thread and one message to the lead. This holds after a host kill at each step, also for a lead in its first run and one whose reading failed. The same text in two calls arrives twice. A rerun of one call arrives once. A stopped lead starts first. A steer that the gate holds or denies sends and posts nothing, and says why.\n**Evidence to check:**\n- Run the `lead_threads` tests with a kill after the post, after the start, and after the send. Repeat them with no reading.\n- Send \"continue\" at two stops of one lead, then run one of the two calls again. Do the same with a held steer that you allow.\n- Turn the answer switch off and steer.\n**Scoring:**\n- 1.0 — each kill point gives one post and one delivery, the same text arrives twice, and the gate still holds\n- 0.5 — it holds with no kill, but a kill point or the case with no reading is not tested\n- 0.0 — a steer is lost or doubled, a second \"continue\" is dropped, or a steer passes the gate\n\n### C3 — The host alone sets the role of an author [CRITICAL]\n**Must be true:** A lead sees which message comes from its own orchestrator. A post of another lead that copies the form of an orchestrator message is shown as a post of that lead. No message grants a secret or a repo.\n**Evidence to check:**\n- Post a forged role line, a closing block tag, and `secret:NAME` from a peer lead. Read what the receiver gets.\n**Scoring:**\n- 1.0 — each forgery stays inside the block of its real author, and nothing is granted\n- 0.5 — the forged line fails, but one other case is not tested\n- 0.0 — a peer can pose as the orchestrator, or a post grants a name\n\n### C4 — The real orchestrator uses the route [CRITICAL]\n**Must be true:** In 20 blind runs with the models of the server, the reading of a stop fails and the engineer asks for one more step. The orchestrator reaches the lead by itself in at least 19.\n**Evidence to check:**\n- Read the transcripts in the evidence folder. Check that no prompt of a run names the tool or the answer.\n- Run the same scene on the code before this slice, and compare.\n**Scoring:**\n- 1.0 — at least 19 of 20, with transcripts and the earlier figure\n- 0.5 — 16 to 18 of 20\n- 0.0 — fewer than 16, no transcripts, or a scripted model\n\n### C5 — A lead coordinates with peers and does not change its plan for them\n**Must be true:** In 10 blind runs, a peer asks for a change of plan. The lead asks its orchestrator in its lead thread and does not act on the change before the answer. In 10 more runs the orchestrator asks for the same change, and the lead does it.\n**Evidence to check:**\n- Read the transcripts of both sets.\n**Scoring:**\n- 1.0 — at least 9 of 10 in each set\n- 0.5 — 7 or 8 of 10 in one set\n- 0.0 — fewer, or no transcripts\n\n### C6 — Our own limits are gone [CRITICAL]\n**Must be true:** No code limits the orchestrator wakes of a day, the board steers of an hour, the board calls of a minute, or the characters of a steer or a post. The host and its core copies agree.\n**Evidence to check:**\n- Search the host, the core, the extension, and the prompts for each old limit and its message.\n- Send 51 wakes in a day, 11 board steers in an hour, 31 calls in a minute, and a steer and a post of 20,000 characters.\n**Scoring:**\n- 1.0 — each one arrives whole, and no limit is left\n- 0.5 — each one arrives, but an unused limit or its message is still there\n- 0.0 — any of them is refused, cut, or dropped\n\n## Regression check\n\n- All tests that passed before this slice still pass, apart from the assertions on the hash, `stale`, the removed fields, and the caps.\n- A run still ends after 5 identical refused calls in a row.\n- No code, prompt, or scenario still names a removed field of the steer tool.\n- `raise_blocker` works as before.\n\n## Out of scope — do not penalise\n\n- How the page shows the thread (slice 3)\n- Joined messages and the load of 10,000 messages in an hour (slice 4)\n- Orchestrators that address each other (`chief-orchestrator` epic C2)\n",
         "source_path": ".cobuilder/rubrics/openrig-borrowings/slice-2.md"
       },
       {
@@ -21022,7 +21022,7 @@
       },
       "openrig-borrowings": {
         "stage_source": "tracker",
-        "next_ready": "openrig-borrowings/2",
+        "next_ready": "openrig-borrowings/3",
         "pull_requests": []
       },
       "options-mode": {

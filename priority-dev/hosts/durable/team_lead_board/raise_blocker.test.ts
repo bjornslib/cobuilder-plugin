@@ -30,8 +30,10 @@ async function open() {
 		const storage = await openNodeSqliteStorage(store);
 		const all = await readSavedThreads(storage, Number(host.orchestratorId) as ConversationId, BACKGROUND_CONTEXT);
 		await storage.close(BACKGROUND_CONTEXT);
-		return all;
+		return all.filter((thread) => !atStart.has(thread.threadId));
 	};
+	const atStart = new Set<string>();
+	for (const thread of await threads()) atStart.add(thread.threadId);
 	/** A `raise_blocker` call that the host must accept. */
 	const raise = (childId: string, args: BoardArgs) => expect(host.call(childId, args)).resolves.toEqual(expect.any(String));
 	/** What the lead reads for one call, also a refused one. */
@@ -97,23 +99,11 @@ describe("raise_blocker of a team lead", () => {
 		expect(await raiser(h.harness, threadOf("a plain post")), "a post of `board` raises nothing").toBeUndefined();
 	});
 
-	it("counts once against the board calls of a minute, and a refused one writes nothing", { timeout: TIMEOUT }, async () => {
+	it("takes a blocker of 20000 characters, all fields together", { timeout: TIMEOUT }, async () => {
 		const h = await open();
-		h.clock.advance(60_000);
-		for (let i = 0; i < 29; i++) await h.call(A, { action: "members" });
-		await h.raise(A, blocker());
-		await expect(h.call(A, blocker())).rejects.toThrow("rate limited");
+		const long = "x".repeat(7000);
+		await h.raise(A, blocker({ problem: long, tried: long, need: long }));
 		expect(await h.threads()).toHaveLength(1);
-		h.clock.advance(60_000);
-		await h.raise(A, blocker());
-		expect(await h.threads()).toHaveLength(2);
-	});
-
-	it("holds the post to 8000 characters, all fields together", { timeout: TIMEOUT }, async () => {
-		const h = await open();
-		const long = "x".repeat(3000);
-		await expect(h.call(A, blocker({ problem: long, tried: long, need: long }))).rejects.toThrow("8000");
-		expect(await h.threads()).toEqual([]);
 	});
 
 	it("writes no secret value into the thread", { timeout: TIMEOUT }, async () => {

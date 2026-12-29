@@ -2,18 +2,15 @@ import { readFileSync } from "node:fs";
 import type { Harness } from "@earendil-works/pi-durable";
 import type { ProcessPort } from "../../../core/host_ports.ts";
 import type { ReadingResult } from "../../../core/cards_generation/reading.ts";
+import type { SessionReader } from "../coding_harness/coding_harness.ts";
 import { exportOf } from "./host_modules.ts";
 import { childReading, type ChildReading, type TeamLeadRoute, type TranscriptRef } from "./stop_delivery_modules.ts";
 
 /** The pinned contract of steer_gate/steer_gate.ts. */
 export type Verdict = "ALLOW" | "ASK" | "DENY";
 
-/**
- * A steer that the orchestrator asks for. `stepIds` are indexes into `reading.result.steps` of the D1 steps that the text sends.
- * `readingHash` is the hash of the Reading that the orchestrator read (it is in the `<team-lead-data>` block). The tool schema of
- * 03-program-design.md has no such field, so this is the reading of slice 9 for rule 3: a call that names a hash that is not the newest one is stale.
- */
-export type SteerCall = { childId: string; text: string; followsD1: boolean; stepIds?: number[]; readingHash?: string };
+/** A steer that the orchestrator asks for (openrig-borrowings slice 2). The host works out whether `text` is a proposed continue step. */
+export type SteerCall = { childId: string; text: string };
 
 /** What the gate knows: the ids of the known team leads, and the newest ChildReading of each. A team lead can be known with no Reading yet. */
 export type OrchestratorState = { teamLeads: string[]; newestReadings: Record<string, ChildReading> };
@@ -22,9 +19,9 @@ export type GateDecision = { verdict: Verdict; ruleId: string; actionHash: strin
 export type SteerGate = (call: SteerCall, state: OrchestratorState) => GateDecision;
 
 /** The pinned contract of steer_delivery/steer_team_lead_tool.ts. */
-export type SteerOutcome = "sent" | "stale" | "blocked" | "duplicate";
+export type SteerOutcome = "sent" | "blocked" | "duplicate";
 export type SteerDeps = {
-	/** The state of the orchestrator, read now. The tool reads it for the gate, and again just before the send. */
+	/** The state of the orchestrator, read now, for the gate. */
 	state(): OrchestratorState;
 	/** The route of the team lead. The tool calls only `steer`. */
 	route: Pick<TeamLeadRoute, "steer">;
@@ -34,6 +31,10 @@ export type SteerDeps = {
 	ports: ProcessPort;
 	/** The clock, in milliseconds. It gives `at` and `sentAt` of the record. */
 	now(): number;
+	/** The id of this steer, from the id of its tool call. A rerun of one call has the same id. The line of the host above the text holds it. */
+	steerId: string;
+	/** Where the session file of the team lead sits. It is known with no Reading. */
+	transcriptRef(childId: string): TranscriptRef | undefined;
 	/** The gate that decides the steer. Omitted: `steerGate`. */
 	gate?: SteerGate;
 	/** Called once with the decision when the gate says ASK or DENY. Epic E6 opens the attention item here. */
@@ -41,8 +42,8 @@ export type SteerDeps = {
 };
 export type SteerTeamLead = (call: SteerCall, deps: SteerDeps) => Promise<SteerOutcome>;
 
-/** The pinned contract of steer_delivery/steer_sent_once.ts. `afterLeafId` is the leaf of the stop that the steer answers. */
-export type SteerWasSent = (ports: ProcessPort, ref: TranscriptRef, afterLeafId: string, text: string) => Promise<boolean>;
+/** The pinned contract of steer_delivery/steer_sent_once.ts: true when a user message of the session file holds the id of the steer. */
+export type SteerWasSent = (ports: ProcessPort, ref: TranscriptRef, steerId: string, session: SessionReader) => Promise<boolean>;
 
 export const loadSteerGate = () => exportOf<SteerGate>("../steer_gate/steer_gate.ts", "steerGate");
 
@@ -109,10 +110,12 @@ export function stateOf(readings: ChildReading[], extraTeamLeads: string[] = [])
 	};
 }
 
-/** The one steer that the gate allows: the `continue` step of `steerableReading()`, sent unchanged. */
+/** The one unpressed steer that the gate allows: the `continue` step of `steerableReading()`, sent unchanged. */
 export function continueCall(overrides: Partial<SteerCall> = {}): SteerCall {
-	return { childId: CHILD_ID, text: CONTINUE_TEXT, followsD1: true, ...overrides };
+	return { childId: CHILD_ID, text: CONTINUE_TEXT, ...overrides };
 }
+
+export const transcriptRefOf = (): TranscriptRef => ({ route: "R2a", sessionFile: TEAM_LEAD_FILE });
 
 const stamp = "2026-12-12T09:00:09.000Z";
 const entry = (value: object) => JSON.stringify(value);

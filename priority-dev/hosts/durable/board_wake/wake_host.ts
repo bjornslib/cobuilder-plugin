@@ -75,7 +75,7 @@ function machine(port: ProcessPort = fakeProcessPort({}, {}).port): ProcessPort 
 	};
 }
 
-export type WakeHostOptions = { dailyCap?: number; route?: Partial<TeamLeadRoute>; policy?: PolicySource; ports?: ProcessPort; observe?(event: OversightEvent): void; models?: Models };
+export type WakeHostOptions = { route?: Partial<TeamLeadRoute>; policy?: PolicySource; ports?: ProcessPort; observe?(event: OversightEvent): void; models?: Models };
 
 export async function startWakeHost(storeFile: string, clock: TestClock, options: WakeHostOptions = {}) {
 	const startOversightHost = await loadStartOversightHost();
@@ -92,7 +92,7 @@ export async function startWakeHost(storeFile: string, clock: TestClock, options
 		notifier: (await fakeNotifier(storeFile)).notifier,
 		secrets: { vaultDir: VAULT_DIR, redactor: createRedactor({ env: {} }) },
 		now: clock.now,
-		wake: { setTimer: clock.setTimer, ...(options.dailyCap === undefined ? {} : { dailyCap: options.dailyCap }) },
+		wake: { setTimer: clock.setTimer },
 	} as Parameters<typeof startOversightHost>[0]);
 	/** One input for the orchestrator; the text of the newest tool result after its turn. */
 	const orchestratorInput = async (content: string): Promise<string> => {
@@ -115,7 +115,7 @@ export async function startWakeHost(storeFile: string, clock: TestClock, options
 		/** One `board_post` call of the orchestrator; the text of its tool result. */
 		orchestratorPost: (args: BoardArgs) => orchestratorInput(`BOARD_POST ${JSON.stringify(args)}`),
 		/** One `steer_team_lead` call of the orchestrator; the text of its tool result. */
-		orchestratorSteer: (args: { childId: string; text: string; followsD1: boolean }) => orchestratorInput(`STEER ${JSON.stringify(args)}`),
+		orchestratorSteer: (args: { childId: string; text: string }) => orchestratorInput(`STEER ${JSON.stringify(args)}`),
 		/** The oversight host itself, as the web gateway holds it. */
 		oversight: host as unknown as OversightHost,
 		/** The wake inputs that the orchestrator's transcript holds, in order. */
@@ -125,7 +125,7 @@ export async function startWakeHost(storeFile: string, clock: TestClock, options
 			const storage = await openNodeSqliteStorage(storeFile);
 			const threads = await readSavedThreads(storage, Number(host.orchestratorId) as ConversationId, context);
 			await storage.close(context);
-			return threads.flatMap((thread) => thread.posts.map((post) => ({ threadId: thread.threadId, messageId: post.messageId, author: post.author, text: post.text })));
+			return threads.flatMap((thread) => thread.posts.map((post) => ({ threadId: thread.threadId, channel: thread.channel, messageId: post.messageId, author: post.author, text: post.text })));
 		},
 		close: () => host.harness.close(context),
 	};

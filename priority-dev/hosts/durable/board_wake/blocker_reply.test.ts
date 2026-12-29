@@ -58,23 +58,15 @@ describe("a reply in a blocker thread", () => {
 		await expectInputs(h, 2, "of the blocker and of the reply");
 	});
 
-	it("counts against the 10 steers of the raiser in an hour", { timeout: 180_000 }, async () => {
+	it("steers the raiser for each answer, also the 11th in one hour", { timeout: 180_000 }, async () => {
 		const h = await openBlockerHost();
 		const thread = await raise(h);
 		const sent = [];
-		for (let i = 1; i <= 10; i++) {
+		for (let i = 1; i <= 11; i++) {
 			await reply(h, B, thread, `answer ${i}.`);
 			sent.push(line(A, thread));
 			await expectSteers(h, sent, `after answer ${i}`);
 		}
-		await reply(h, B, thread, "answer 11.");
-		await expectSteers(h, sent, "over the cap");
-		await h.call(B, { action: "post", new_channel_name: "findings", text: "a named post", agents_to_notify: [h.addresses[A]!] });
-		await expectSteers(h, sent, "a post that names the raiser shares the cap");
-		h.clock.advance(3_600_000);
-		await expectSteers(h, sent, "a dropped steer must not come back");
-		await reply(h, B, thread, "an hour later");
-		await expectSteers(h, [...sent, line(A, thread)], "an hour later");
 	});
 });
 

@@ -10,11 +10,12 @@ import { fakeProcessPort } from "../test_support/process_port.ts";
 import { SCRIPTED_MODEL, scriptedModel, type ScriptedModel } from "../test_support/scripted_model.ts";
 import {
 	CHILD_ID,
+	CONTINUE_TEXT,
 	continueCall,
+	transcriptRefOf,
 	type GateDecision,
 	loadReplyAskGate,
 	loadSteerTeamLead,
-	NEWEST_HASH,
 	type OrchestratorState,
 	type SteerCall,
 	sessionTextAt,
@@ -59,7 +60,7 @@ async function closeHost(harness: Harness): Promise<void> {
 }
 
 const askedState = (priority: string | null = "P2") => stateOf([steerableReading({ priority })]);
-const askedCall = (overrides: Partial<SteerCall> = {}) => continueCall({ followsD1: false, ...overrides });
+const askedCall = (overrides: Partial<SteerCall> = {}) => continueCall({ text: `${CONTINUE_TEXT} Also run the linter.`, ...overrides });
 const deniedState = (priority: string | null = "P1") => stateOf([steerableReading({ needs_human: true, priority })]);
 
 async function decide(call: SteerCall, state: OrchestratorState, verdict: "ASK" | "DENY"): Promise<GateDecision> {
@@ -79,8 +80,8 @@ describe("an ASK or a DENY is sent once, at the level of its item", () => {
 		const state = askedState("P2");
 		const decision = await decide(askedCall(), state, "ASK");
 		await attentionOnBlocked({ harness, state: () => state, notifier })(decision, CHILD_ID);
-		expect(sent).toEqual([
-			{ childId: CHILD_ID, level: "N1", verdict: "ASK", ruleId: decision.ruleId, actionHash: decision.actionHash, readingHash: NEWEST_HASH },
+		expect(sent).toMatchObject([
+			{ childId: CHILD_ID, level: "N1", verdict: "ASK", ruleId: decision.ruleId, actionHash: decision.actionHash },
 		]);
 	});
 
@@ -91,8 +92,8 @@ describe("an ASK or a DENY is sent once, at the level of its item", () => {
 		const state = deniedState("P1");
 		const decision = await decide(continueCall(), state, "DENY");
 		await attentionOnBlocked({ harness, state: () => state, notifier })(decision, CHILD_ID);
-		expect(sent).toEqual([
-			{ childId: CHILD_ID, level: "N0", verdict: "DENY", ruleId: decision.ruleId, actionHash: decision.actionHash, readingHash: NEWEST_HASH },
+		expect(sent).toMatchObject([
+			{ childId: CHILD_ID, level: "N0", verdict: "DENY", ruleId: decision.ruleId, actionHash: decision.actionHash },
 		]);
 	});
 
@@ -212,6 +213,8 @@ describe("on the seam of steerTeamLead", () => {
 			harness,
 			ports: fakeProcessPort({ [TEAM_LEAD_FILE]: sessionTextAt() }).port,
 			now: () => NOW,
+			steerId: "call-1",
+			transcriptRef: transcriptRefOf,
 			gate: await loadReplyAskGate(),
 			onBlocked: attentionOnBlocked({ harness, state: () => state, notifier }),
 		};

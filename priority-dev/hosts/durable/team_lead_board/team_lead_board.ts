@@ -1,23 +1,22 @@
 import { randomUUID } from "node:crypto";
 import type { ConversationId } from "@earendil-works/pi-durable";
+import { ORCHESTRATOR_ADDRESS } from "../board_wake/wake_outbox.ts";
+import type { AuthorRole } from "../lead_threads/lead_threads.ts";
 import { redactStrings } from "../secret_sharing/secret_redaction.ts";
 import { escapeAttribute } from "../stop_delivery/team_lead_data_quote.ts";
 import type { BridgeResult } from "./bridge_result.ts";
 import { withAuthorNames } from "./author_names.ts";
-import { BLOCKER_ACTION, blockerPost, blockerText } from "./blocker_threads.ts";
+import { BLOCKER_ACTION, blockerPost } from "./blocker_threads.ts";
 import { type MemberDeps, membersOf } from "./members.ts";
-import { runSeatCall, seatOf, type SeatResult, unreadAndMark } from "./seat.ts";
+import { runSeatCall, seatOf, storedSeat, type SeatResult, unreadAndMark } from "./seat.ts";
 import { seatCallQueue } from "./seat_calls/seat_call_queue.ts";
 import { seatCallStore } from "./seat_calls/seat_call_store.ts";
 import type { BoardArgs, TeamLeadBoard } from "./team_lead_board_contract.ts";
 
-/** The longest post text of a team lead, in characters. */
-const MAX_TEXT_CHARS = 8000;
-const CALLS_PER_MINUTE = 30;
 const DEFAULT_BUDGET_MS = 90_000;
 const ALLOWED = new Set(["get_channels", "list_threads", "read_thread", "read_post", "search_posts", "post", "reply", "subscribe", "unsubscribe", "help", "members", BLOCKER_ACTION]);
 
-export type TeamLeadBoardDeps = MemberDeps & { now(): number; budgetMs?: number | undefined };
+export type TeamLeadBoardDeps = MemberDeps & { budgetMs?: number | undefined };
 
 /**
  * The arguments that a board call gives. A model can fill each parameter that it does not use with "" or null. Board refuses
@@ -30,28 +29,15 @@ function refusal(args: BoardArgs): string | undefined {
 	const action = args.action ?? "help";
 	if (!ALLOWED.has(action)) return `a team lead cannot ${action}`;
 	if (args["board_id"] !== undefined) return "a team lead cannot name a board_id";
-	const blocker = action === BLOCKER_ACTION;
-	if (blocker && ["problem", "tried", "need"].some((field) => typeof args[field] !== "string")) return `${BLOCKER_ACTION} needs problem, tried, and need`;
-	const text = blocker ? blockerText(args) : args["text"];
-	if (typeof text === "string" && text.length > MAX_TEXT_CHARS) return `a post holds at most ${MAX_TEXT_CHARS} characters`;
+	if (action === BLOCKER_ACTION && ["problem", "tried", "need"].some((field) => typeof args[field] !== "string")) return `${BLOCKER_ACTION} needs problem, tried, and need`;
 	return undefined;
-}
-
-/** Answers false when a team lead already made its calls of the last minute. A call over the cap does not count. */
-function rateCap(now: () => number): (childId: string) => boolean {
-	const calls = new Map<string, number[]>();
-	return (childId) => {
-		const at = now();
-		const recent = (calls.get(childId) ?? []).filter((time) => at - time < 60_000);
-		calls.set(childId, recent);
-		if (recent.length >= CALLS_PER_MINUTE) return false;
-		recent.push(at);
-		return true;
-	};
 }
 
 /** `value` as one line of JSON with no `<` or `>`, so no text in it can close a data block. */
 export const quoteJson = (value: unknown) => JSON.stringify(value).replaceAll("<", "\\u003c").replaceAll(">", "\\u003e");
+
+// The orchestrator posts under its own address only, and a team lead under the address of its seat.
+const roleOfAuthor = (address: string): AuthorRole => (address === ORCHESTRATOR_ADDRESS ? "own orchestrator" : "team lead");
 
 /** One quoted data block. */
 function dataBlock(childId: string, args: BoardArgs, text: string, unread: number | undefined): string {
@@ -75,7 +61,7 @@ async function write(d: TeamLeadBoardDeps, seat: ConversationId, requestId: stri
 	return runSeatCall(d.harness, seat, `${requestId}:existing`, { ...rest, channel_name: new_channel_name });
 }
 
-async function answer(d: TeamLeadBoardDeps, childId: string, dialogId: string, args: BoardArgs, open: (childId: string) => Promise<void>): Promise<BridgeResult> {
+async function answer(d: TeamLeadBoardDeps, childId: string, dialogId: string, args: BoardArgs, open: (childId: string) => Promise<unknown>): Promise<BridgeResult> {
 	if (args["target_agent"] !== undefined && (await namesAnother(d, childId, args["target_agent"]))) return { v: 1, ok: false, reason: "target_agent can name only your own seat" };
 	let members = args.action === BLOCKER_ACTION ? await membersOf(d, childId, open) : undefined;
 	const call = args.action === BLOCKER_ACTION ? blockerPost(args, members!) : args;
@@ -86,18 +72,17 @@ async function answer(d: TeamLeadBoardDeps, childId: string, dialogId: string, a
 	const unread = reads ? await unreadAndMark(d, childId, args, result.text) : undefined;
 	members ??= await membersOf(d, childId, open);
 	const names = new Map(members.map((member) => [member.address, member.name]));
-	return { v: 1, ok: true, text: dataBlock(childId, args, withAuthorNames(result.text, (address) => names.get(address)), unread) };
+	return { v: 1, ok: true, text: dataBlock(childId, args, withAuthorNames(result.text, (address) => names.get(address), roleOfAuthor), unread) };
 }
 
 /** The board of the team leads, and `open`, which makes the seat of a started team lead. The work of one team lead runs one at a time. */
-export function teamLeadBoard(d: TeamLeadBoardDeps): TeamLeadBoard & { open(childId: string): Promise<void> } {
+export function teamLeadBoard(d: TeamLeadBoardDeps): TeamLeadBoard & { open(childId: string): Promise<ConversationId> } {
 	const store = seatCallStore(d.harness);
 	const queue = seatCallQueue(store, d.budgetMs ?? DEFAULT_BUDGET_MS);
-	const underCap = rateCap(d.now);
-	const open = (childId: string) => queue.serial(childId, async () => void (await seatOf(d, childId)));
+	// Only the making of a seat waits for the queue, so a stored one is there while a call of its lead runs.
+	const open = async (childId: string) => (await storedSeat(d, childId)) ?? queue.serial(childId, () => seatOf(d, childId));
 	/** A refused call is not stored. The host answers `members` itself. */
 	const resultOf = async (childId: string, dialogId: string, args: BoardArgs): Promise<BridgeResult> => {
-		if (!underCap(childId)) return { v: 1, ok: false, reason: "rate limited" };
 		const reason = refusal(args);
 		if (reason !== undefined) return { v: 1, ok: false, reason };
 		const openFrom = (other: string) => (other === childId ? seatOf(d, other).then(() => {}) : open(other));

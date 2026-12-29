@@ -98,8 +98,8 @@ describe("runLog counts the stops of a store", () => {
 
 /** The orchestrator of the replay: the D1 continue step on the first stop, its own reply on the second. */
 function replayPlan(stop: SeenStop, index: number): PlannedCall {
-	if (index === 0) return { name: "steer_team_lead", args: { childId: stop.childId, text: "continue", followsD1: true, stepIds: [0], readingHash: stop.readingHash } };
-	if (index === 1) return { name: "steer_team_lead", args: { childId: stop.childId, text: OWN_REPLY, followsD1: false, readingHash: stop.readingHash } };
+	if (index === 0) return { name: "steer_team_lead", args: { childId: stop.childId, text: "continue" } };
+	if (index === 1) return { name: "steer_team_lead", args: { childId: stop.childId, text: OWN_REPLY } };
 	return undefined;
 }
 

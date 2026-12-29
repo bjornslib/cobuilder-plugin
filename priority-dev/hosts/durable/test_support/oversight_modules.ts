@@ -5,6 +5,7 @@ import { exportOf } from "./host_modules.ts";
 import { READ_OUTPUT } from "./process_port.ts";
 import type { Notifier } from "./attention_modules.ts";
 import type { TeamLeadRoute } from "./stop_delivery_modules.ts";
+import { steerTextOf } from "./steer_message.ts";
 import { CHILD_ID, CONTINUE_TEXT, REPLY_TEXT, TEAM_LEAD_FILE } from "./steer_gate_modules.ts";
 import { context } from "./transcript_reader.ts";
 
@@ -16,8 +17,8 @@ import { context } from "./transcript_reader.ts";
  * reads the session file through `ports`, admits one quoted child reading to the orchestrator, and keeps that Reading as the newest of its team lead.
  * The orchestrator has these two Durable tools:
  *   - `session_transcript` { childId, from?, to?, search?, maxBytes? }: read-only, the result is the quoted lines (`quoteTranscriptLines`).
- *   - `steer_team_lead` { childId, text, followsD1, stepIds?, readingHash? }: the steer gate runs before the send, and the tool result names the
- *     outcome of `steerTeamLead` (sent, stale, blocked, or duplicate). An ASK or DENY opens one attention item and sends it through `notifier`.
+ *   - `steer_team_lead` { childId, text }, where `childId` takes the name of the lead too: the steer gate runs before the send, and the tool result names the
+ *     outcome of `steerTeamLead` (sent, blocked, or duplicate). An ASK or DENY opens one attention item and sends it through `notifier`.
  */
 export type OversightHostOptions = {
 	storeFile: string;
@@ -40,7 +41,7 @@ export type StartOversightHost = (options: OversightHostOptions) => Promise<Over
 
 export const loadStartOversightHost = () => exportOf<StartOversightHost>("../team_lead_oversight/oversight_host.ts", "startOversightHost");
 
-/** The route of the fake machine: one team lead, `team-lead-7`, with the session file `TEAM_LEAD_FILE`. `stop` plays an `agent_settled` of that team lead. */
+/** The route of the fake machine: one team lead, `team-lead-7`, with the session file `TEAM_LEAD_FILE`. `steered` holds each text without the line of the host. `stop` plays an `agent_settled` of that team lead. */
 export function fakeRoute() {
 	const started: string[] = [];
 	const steered: { childId: string; text: string; pendingAtSend?: object[] }[] = [];
@@ -55,7 +56,7 @@ export function fakeRoute() {
 			handler = next;
 		},
 		async steer(childId, text) {
-			steered.push({ childId, text, ...(beforeSteer === undefined ? {} : { pendingAtSend: beforeSteer(childId, text) }) });
+			steered.push({ childId, text: steerTextOf(text), ...(beforeSteer === undefined ? {} : { pendingAtSend: beforeSteer(childId, text) }) });
 			return "queued";
 		},
 		async restart() {},

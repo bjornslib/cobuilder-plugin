@@ -5,6 +5,7 @@ import { createModels } from "@earendil-works/pi-ai/models";
 import { fauxAssistantMessage, fauxProvider, fauxText, fauxToolCall, type FauxResponseFactory } from "@earendil-works/pi-ai/providers/faux";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import type { ProcessPort } from "../../../core/host_ports.ts";
+import { authorizationRecordsOf } from "../test_support/authorization_records.ts";
 import { webPageState } from "../engineer_channels/web_page_state.ts";
 import { submitText } from "../orchestrator_board/board_scene.ts";
 import { fakeNotifier } from "../test_support/attention_modules.ts";
@@ -91,8 +92,8 @@ async function startRun(store: string, second: Machine) {
 		hashes,
 		close,
 		restart: () => command(RESTART + CHILD_ID, "restart_team_lead"),
-		/** The continue step of the Reading that `readingHash` names, sent unchanged. */
-		steer: (readingHash: string) => command(STEER + JSON.stringify({ childId: CHILD_ID, text: CONTINUE_TEXT, followsD1: true, stepIds: [1], readingHash }), "steer_team_lead"),
+		/** The continue step of the Reading, sent unchanged. */
+		steer: () => command(STEER + JSON.stringify({ childId: CHILD_ID, text: CONTINUE_TEXT }), "steer_team_lead"),
 		restored: () => full.steering.state().newestReadings[CHILD_ID],
 	};
 }
@@ -112,18 +113,16 @@ async function firstRun(store: string, second: Machine, leaves: string[]) {
 }
 
 describe("the newest Reading of a team lead after a host restart", () => {
-	it("answers a steer: the hash of the last stop is sent, an older hash is stale", { timeout: TIMEOUT }, async () => {
+	it("says that a steer is its proposed continue step", { timeout: TIMEOUT }, async () => {
 		const store = newStore();
 		const second = machine();
-		const [older, last] = await firstRun(store, second, ["m4", "m5"]);
-		expect(older).not.toBe(last);
+		await firstRun(store, second, ["m4", "m5"]);
 
 		const run = await startRun(store, second);
 		await run.restart();
-		expect(await run.steer(older!)).toContain("stale-reading");
-		expect(run.fake.steered).toEqual([]);
-		expect(await run.steer(last!)).toContain("Steer outcome: sent");
+		expect(await run.steer()).toContain("Steer outcome: sent");
 		expect(run.fake.steered).toEqual([{ childId: CHILD_ID, text: CONTINUE_TEXT }]);
+		expect(authorizationRecordsOf(store)).toEqual([expect.objectContaining({ followsD1: true, ruleId: "steer-d1-continue" })]);
 	});
 
 	it("is stored with no secret value", { timeout: TIMEOUT }, async () => {
@@ -164,7 +163,7 @@ describe("the newest Reading of a team lead after a host restart", () => {
 		const run = await startRun(store, second);
 		await run.restart();
 		expect(run.restored()).toBeUndefined();
-		expect(await run.steer(earlier!)).toContain("stale-reading");
-		expect(run.fake.steered).toEqual([]);
+		expect(await run.steer()).toContain("Steer outcome: sent");
+		expect(authorizationRecordsOf(store)).toEqual([expect.objectContaining({ followsD1: false, ruleId: "orchestrator-reply" })]);
 	});
 });

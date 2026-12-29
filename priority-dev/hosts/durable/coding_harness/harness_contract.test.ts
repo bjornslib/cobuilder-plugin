@@ -12,8 +12,8 @@ const SESSION_DIR = "/tmp/priority-dev/sessions";
 const CWD = "/work/box";
 const ENTRIES = [
 	{ id: "e1", role: "user", text: "Fix the reader" },
-	{ id: "e2", role: "assistant", text: "done" },
-	{ id: "e3", role: "user", text: "steer text" },
+	{ id: "e2", role: "assistant", text: "done id-10" },
+	{ id: "e3", role: "user", text: "From your orchestrator (steer id-9):\nsteer text" },
 	{ id: "e4", role: "assistant", text: "final" },
 ];
 
@@ -163,9 +163,8 @@ describe.each(Object.entries(CASES))("%s coding harness contract", (_name, c) =>
 		const header = text.split("\n")[0] ?? "";
 		expect(adapter.session.lastResponse(text)).toBe("final");
 		expect(adapter.session.newestLeafId(text)).toBe("e4");
-		expect(adapter.session.holdsSteer(text, "e2", "steer text")).toBe(true);
-		expect(adapter.session.holdsSteer(text, "e2", "other")).toBe(false);
-		expect(adapter.session.holdsSteer(text, "e9", "steer text")).toBeUndefined();
+		expect(adapter.session.holdsSteer(text, "id-9")).toBe(true);
+		expect(adapter.session.holdsSteer(text, "id-10"), "only a user message counts").toBe(false);
 		expect(adapter.session.workFolder(header)).toBe(CWD);
 	});
 });

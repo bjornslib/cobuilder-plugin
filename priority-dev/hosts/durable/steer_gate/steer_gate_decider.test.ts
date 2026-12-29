@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { DECIDE_RULE_ID, deciderRule, loadDeciderGate } from "../test_support/decider_modules.ts";
-import { CHILD_ID, continueCall, loadReplyAskGate, loadSteerGate, NEWEST_HASH, REPLY_TEXT, stateOf, steerableReading } from "../test_support/steer_gate_modules.ts";
+import { CHILD_ID, continueCall, loadReplyAskGate, loadSteerGate, REPLY_TEXT, stateOf, steerableReading } from "../test_support/steer_gate_modules.ts";
 
 // policy-deciders slice 4: GateDecision gains `decider?: DeciderRule`. The gate sets it from the `decider` field that evaluate gives for a winning DECIDE
 // rule, and the verdict stays ASK, because the gate never asks the decider: the steer tool does (steer_decider.ts).
 
 const STATE = stateOf([steerableReading()]);
-const reply = { childId: CHILD_ID, text: REPLY_TEXT, followsD1: false, readingHash: NEWEST_HASH };
+const reply = { childId: CHILD_ID, text: REPLY_TEXT };
 const DECIDER = deciderRule("http://127.0.0.1:62610/decide", { auth_env: "DECIDER_KEY" });
 
 describe("a steer under a DECIDE rule", () => {
 	it("gives ASK, the rule id, and the decider of the rule", async () => {
 		const gate = await loadDeciderGate(DECIDER);
-		expect(gate(reply, STATE)).toMatchObject({ verdict: "ASK", ruleId: DECIDE_RULE_ID, readingHash: NEWEST_HASH, decider: DECIDER });
+		expect(gate(reply, STATE)).toMatchObject({ verdict: "ASK", ruleId: DECIDE_RULE_ID, decider: DECIDER });
 	});
 
 	it("keeps the same action hash as a steer under an ALLOW rule, which names the steer and never the verdict", async () => {

@@ -37,7 +37,7 @@ afterEach(async () => {
 
 const steer = (stop: SeenStop, overrides: Record<string, unknown> = {}): PlannedCall => ({
 	name: "steer_team_lead",
-	args: { childId: stop.childId, text: CONTINUE_TEXT, followsD1: true, stepIds: [1], readingHash: stop.readingHash, ...overrides },
+	args: { childId: stop.childId, text: CONTINUE_TEXT, ...overrides },
 });
 
 /** One host on a fresh store. `plan` says what the scripted orchestrator does for each stop that it sees. */
@@ -156,7 +156,7 @@ describe("steer_team_lead on ALLOW", () => {
 		expect(o.report().pendingSteers).toEqual([]);
 	});
 
-	it("takes the readingHash of the newest stop: a steer after a second stop is sent, with the hash of the second Reading", async () => {
+	it("sends a steer after a second stop of the lead", async () => {
 		const o = await openHost((stop, index) => (index === 0 ? undefined : steer(stop)));
 		await o.fake.stop("m4");
 		await waitUntil(
@@ -195,15 +195,6 @@ describe("steer_team_lead on ASK or DENY", () => {
 		expect(o.report().attention).toHaveLength(1);
 	});
 
-	it("sends nothing for a readingHash that is not the newest Reading (DENY)", async () => {
-		const o = await openHost((stop) => steer(stop, { readingHash: "hash-of-an-older-reading" }));
-		await o.fake.stop("m4");
-		expect(await firstToolResult(o)).toMatch(/blocked/);
-		await settle(200);
-		expect(o.fake.steered).toEqual([]);
-		expect(o.notifications.sent).toEqual([expect.objectContaining({ verdict: "DENY" })]);
-	});
-
 	it("sends nothing for a team lead that the host did not start (DENY)", async () => {
 		const o = await openHost((stop) => steer(stop, { childId: "team-lead-99" }));
 		await o.fake.stop("m4");
@@ -218,7 +209,7 @@ describe("steer_team_lead on ASK or DENY", () => {
 // The result now names the verdict and the rule id of the gate decision. The tests read those two tokens, never the sentence around them.
 describe("steer_team_lead tells the orchestrator why a steer is blocked", () => {
 	it("names the verdict ASK and the rule orchestrator-reply when the engineer turned the reply rule to ASK", async () => {
-		const reply = (stop: SeenStop) => steer(stop, { text: REPLY_TEXT, followsD1: false, stepIds: undefined });
+		const reply = (stop: SeenStop) => steer(stop, { text: REPLY_TEXT });
 		const o = await openHost(reply, STEERABLE_READ_OUTPUT, true, await loadReplyAskGate());
 		await o.fake.stop("m4");
 		const result = await firstToolResult(o);
@@ -228,13 +219,13 @@ describe("steer_team_lead tells the orchestrator why a steer is blocked", () => 
 		expect(o.fake.steered).toEqual([]);
 	});
 
-	it("names the verdict DENY and the rule stale-reading when the call names a readingHash that is not the newest", async () => {
-		const o = await openHost((stop) => steer(stop, { readingHash: "hash-of-an-older-reading" }));
+	it("names the verdict DENY and the rule needs-human-or-abstain for the proposed continue step of a lead that needs the engineer", async () => {
+		const o = await openHost((stop) => steer(stop), READ_OUTPUT);
 		await o.fake.stop("m4");
 		const result = await firstToolResult(o);
 		expect(result).toMatch(/blocked/);
 		expect(result).toContain("DENY");
-		expect(result).toContain("stale-reading");
+		expect(result).toContain("needs-human-or-abstain");
 	});
 });
 

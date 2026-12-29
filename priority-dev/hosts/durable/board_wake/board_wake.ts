@@ -9,14 +9,10 @@ import { ORCHESTRATOR_ADDRESS, outboxTool, type WakeEntry, WakeOutbox } from "./
 
 /** Posts of one author in one thread within this time of the first one share one input. */
 const JOIN_MS = 5000;
-const DAILY_CAP = 50;
-const DAY_MS = 86_400_000;
 
 export type WakeOptions = {
 	/** Runs `run` after `ms` milliseconds, and answers the cancel. Omitted: setTimeout. */
 	setTimer?(run: () => unknown, ms: number): () => void;
-	/** The most wake inputs for each day. Omitted: 50. */
-	dailyCap?: number;
 };
 
 const defaultTimer = (run: () => unknown, ms: number) => {
@@ -29,20 +25,13 @@ const block = (e: WakeEntry) =>
 
 type Group = { id: string; members: string[]; input: string };
 
-/** Freeze each group whose window ended, drop each group over the cap, and answer the frozen groups. */
-async function freeze(tx: Transaction, now: number, cap: number): Promise<Group[]> {
+/** Freeze each group whose window ended, and answer the frozen groups. */
+async function freeze(tx: Transaction, now: number): Promise<Group[]> {
 	const box = await tx.doc(WakeOutbox);
 	const waiting = Object.values(box.entries).sort((a, b) => a.at - b.at);
 	for (const first of waiting) {
 		if (box.entries[first.id] === undefined || first.group !== undefined || now < first.at + JOIN_MS) continue;
 		const members = waiting.filter((e) => e.group === undefined && e.author === first.author && e.thread === first.thread && e.at < first.at + JOIN_MS);
-		const day = Math.floor(now / DAY_MS);
-		if (box.day !== day) [box.day, box.sent] = [day, 0];
-		if (box.sent >= cap) {
-			for (const { id } of members) delete box.entries[id];
-			continue;
-		}
-		box.sent++;
 		for (const member of members) member.group = first.id;
 	}
 	const groups = new Map<string, WakeEntry[]>();
@@ -58,13 +47,13 @@ async function freeze(tx: Transaction, now: number, cap: number): Promise<Group[
  */
 export function boardWake(o: WakeOptions & LeadSteerDeps & { now(): number; redact(text: string): string }) {
 	const setTimer = o.setTimer ?? defaultTimer;
-	const steers = leadSteers({ route: o.route, state: o.state, policy: o.policy, ask: o.ask, now: o.now, setTimer });
+	const steers = leadSteers({ route: o.route, state: o.state, policy: o.policy, ask: o.ask, setTimer });
 	let target: { harness: Harness; orchestratorId: string } | undefined;
 	let queue = Promise.resolve();
 
 	const drain = async () => {
 		const { harness, orchestratorId } = target!;
-		const groups = await harness.commit((tx) => freeze(tx, o.now(), o.dailyCap ?? DAILY_CAP), BACKGROUND_CONTEXT);
+		const groups = await harness.commit((tx) => freeze(tx, o.now()), BACKGROUND_CONTEXT);
 		for (const group of groups) {
 			await admitHostInput(harness, orchestratorId, group.input, `board:${group.id}`);
 			await harness.commit(async (tx) => {

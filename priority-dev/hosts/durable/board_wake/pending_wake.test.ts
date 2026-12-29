@@ -10,7 +10,7 @@ import { seatCallStore } from "../team_lead_board/seat_calls/seat_call_store.ts"
 import { textsOf } from "../test_support/transcript_reader.ts";
 import { HOSTILE_THREAD } from "./killable_pending_host.ts";
 import { START, testClock } from "./wake_host.ts";
-import { blocks, type Host, LEAD_A, LEAD_B, openHost, post, storeFile } from "./wake_scene.ts";
+import { type Host, LEAD_A, LEAD_B, openHost, storeFile } from "./wake_scene.ts";
 
 // Slice 15 of priority-dev-board: a restart reports each interrupted call to the orchestrator.
 
@@ -80,7 +80,7 @@ async function expectReports(h: Host, count: number) {
 
 let day = 0;
 /** A new host on the store, each one later than the one before. */
-const restarted = (store: string, options: { dailyCap?: number } = {}) => openHost(store, testClock(START + ++day * 60_000), options);
+const restarted = (store: string) => openHost(store, testClock(START + ++day * 60_000));
 
 /** Each request id names its lead and its request ids in sorted order. */
 function expectIds(ids: string[]) {
@@ -110,18 +110,6 @@ describe("a restart with interrupted calls", () => {
 		const found = await expectReports(third, 3);
 		expect(found.filter((report) => report.lead === LEAD_A).map((report) => report.notices)).toEqual([[ALPHA, ZETA], [DELTA]]);
 		expect(sentIds(store)).toHaveLength(3);
-	});
-
-	it("is not held back by the daily cap on wakes, and takes none of it", { timeout: TIMEOUT }, async () => {
-		const store = await killed(storeFile(), "interrupt");
-		const h = await restarted(store, { dailyCap: 1 });
-		await expectReports(h, 2);
-		await post(h, LEAD_A, "still wakes");
-		for (let i = 0; i < 100 && (await h.inputs()).length < 1; i++) {
-			h.clock.advance(5000);
-			await new Promise((resolve) => setTimeout(resolve, 20));
-		}
-		expect((await h.inputs()).flatMap((input) => blocks(input).map((block) => block.text))).toEqual(["still wakes"]);
 	});
 
 	it("reports an outcome that the lead already got", { timeout: TIMEOUT }, async () => {

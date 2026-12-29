@@ -71,7 +71,10 @@ async function scene() {
 		await (childId === null ? h.orchestratorPost(args) : h.call(childId, args));
 		return savedPost(text);
 	};
-	const board = async () => (await json<{ threads: ThreadRow[] }>("/api/board")).threads;
+	const rows = async () => (await json<{ threads: ThreadRow[] }>("/api/board")).threads;
+	// The lead threads that the host opens at each start are not part of these scenes.
+	const atStart = new Set((await rows()).map((row) => row.id));
+	const board = async () => (await rows()).filter((row) => !atStart.has(row.id));
 	const thread = (id: string) => json<Thread>(`/api/board/thread/${encodeURIComponent(id)}`);
 	return { h, leadA, leadB, uuids, taskA, request, post, reply, board, thread };
 }

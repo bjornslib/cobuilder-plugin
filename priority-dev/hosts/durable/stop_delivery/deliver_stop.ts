@@ -7,7 +7,8 @@ import type { ProcessPort } from "../../../core/host_ports.ts";
 import type { SessionReader } from "../coding_harness/coding_harness.ts";
 import { admitHostInput, noteHostRecord } from "../conversation_host/host_input.ts";
 import { redactStrings } from "../secret_sharing/secret_redaction.ts";
-import type { Memory, OversightEvent } from "../team_lead_oversight/oversight_host.ts";
+import type { OversightEvent } from "../team_lead_oversight/oversight_host.ts";
+import type { Memory } from "../team_lead_oversight/team_lead_memory.ts";
 import type { ReadOutcome, waitingState } from "../waiting_lead/waiting_state.ts";
 import { childReadingRequestId, readStop, sessionText, type ChildReading } from "./child_reading.ts";
 import { quoteLateReading, quoteTeamLeadData, quoteUnreadStop, type StopFacts } from "./team_lead_data_quote.ts";
@@ -20,6 +21,8 @@ export type StopDeliveryDeps = {
 	session: SessionReader;
 	memory: Memory;
 	waiting: Pick<ReturnType<typeof waitingState>, "begin" | "settle">;
+	/** Posts the last response of a stop into the lead thread, once for each `key` and after `admitted`. The call takes its place in the thread. */
+	post(childId: string, text: string, key: string, admitted: Promise<unknown>): Promise<unknown>;
 	now(): number;
 	redact(text: string): string;
 	observe(event: OversightEvent): void;
@@ -53,9 +56,21 @@ function factsOf(session: SessionReader, transcriptRef: TranscriptRef, childId: 
 	return { childId, sessionId, leafId, transcriptRef, lastResponse: session.lastResponse(file) };
 }
 
+const stopRequestId = (facts: StopFacts) => `stop:${facts.sessionId}:${facts.leafId}`;
+
+/**
+ * Not awaited: no work of the lead thread may delay or lose a stop. The post takes its place in the thread now, so a steer that answers
+ * this stop comes below it.
+ */
+function postStop(d: StopDeliveryDeps, facts: StopFacts, admitted: Promise<unknown>): void {
+	d.post(facts.childId, facts.lastResponse || "(The stop has no response.)", stopRequestId(facts), admitted).catch((error: unknown) =>
+		console.error(`The stop of team lead ${facts.childId} is not in its lead thread: ${d.redact(String(error))}`),
+	);
+}
+
 /** Admit the one input of a stop. False: the store already holds it. */
 async function admitStop(d: StopDeliveryDeps, facts: StopFacts, early: ReadOutcome | undefined): Promise<boolean> {
-	const requestId = `stop:${facts.sessionId}:${facts.leafId}`;
+	const requestId = stopRequestId(facts);
 	const known = await d.harness.commit((tx) => tx.submissionByRequest(Number(d.orchestratorId) as ConversationId, requestId), BACKGROUND_CONTEXT);
 	const text =
 		early !== undefined && "child" in early
@@ -96,7 +111,9 @@ function stopDelivery(d: StopDeliveryDeps) {
 		// A reading that needs no further input or output has ended after this turn of the event loop. No stop waits for a slower one.
 		await setImmediate();
 		const early = running.ended;
-		const fresh = await admitStop(d, facts, early);
+		const admission = admitStop(d, facts, early);
+		postStop(d, facts, admission);
+		const fresh = await admission;
 		const lead = d.memory.started.get(running.childId);
 		if (lead !== undefined) lead.lastStopAt = d.now();
 		d.memory.reading.set(running.childId, { state: "reading" });
@@ -115,6 +132,8 @@ export function deliverStops(d: StopDeliveryDeps): (stop: { childId: string; lea
 		const ref = d.memory.refs.get(childId);
 		if (ref?.sessionFile === undefined) throw new Error(`No transcript ref for team lead ${childId}`);
 		const stop = await d.waiting.begin(childId);
+		// The reading of an earlier stop decides no later steer.
+		d.memory.newest.delete(childId);
 		const file = sessionText(d.ports, ref.sessionFile);
 		const running: Running = { childId, stop, reading: outcomeOf(readStop(d.ports, ref, childId, d.session, file)) };
 		void running.reading.then((outcome) => (running.ended = outcome));

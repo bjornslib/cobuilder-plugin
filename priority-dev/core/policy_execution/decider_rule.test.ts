@@ -277,7 +277,6 @@ describe('a DECIDE rule of a policy file', () => {
     const policy = await fromFile(fileOf(STEER_DECIDE))
     const state = stateOf(await holdingReading({ stop_kind: 'question' }, { needs_human: true }))
     for (const [act, rule_id] of [
-      [steer({ text: OWN_REPLY, readingHash: 'hash-older' }, 'reply'), 'stale-reading'],
       [steer({ text: OWN_REPLY, readingHash: NEWEST_HASH, childId: 'team-lead-99' }, 'reply'), 'unknown-team-lead'],
     ] as [Action, string][]) {
       const decision = await run(act, state, policy)

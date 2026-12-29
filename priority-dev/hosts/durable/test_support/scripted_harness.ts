@@ -49,11 +49,8 @@ const session: SessionReader & { sessionId(text: string): string | undefined } =
     const assistant = parseEntries(text).filter((e) => e.role === "assistant");
     return assistant.length ? assistant[assistant.length - 1].text : "";
   },
-  holdsSteer(text, afterLeafId, steer) {
-    const entries = parseEntries(text);
-    const index = entries.findIndex((e) => e.id === afterLeafId);
-    if (index < 0) return undefined;
-    return entries.slice(index + 1).some((e) => e.role === "user" && e.text === steer);
+  holdsSteer(text, mark) {
+    return parseEntries(text).some((e) => e.role === "user" && e.text.includes(mark));
   },
   workFolder(header) {
     const line = header.split("\n")[0];

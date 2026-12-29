@@ -3,7 +3,7 @@ import { setTimeout as pause } from "node:timers/promises";
 import { expect, onTestFinished } from "vitest";
 import { webPageState } from "../engineer_channels/web_page_state.ts";
 import { findAttention } from "../attention_notification/attention_item.ts";
-import { STEER_RESULT } from "../team_lead_oversight/oversight_tools.ts";
+import { STEER_RESULT } from "../steer_delivery/steer_tool.ts";
 import { textsOf } from "../test_support/transcript_reader.ts";
 import { findHeldSteer } from "../waiting_lead/held_steer.ts";
 import { LEADS } from "./steer_scene.ts";
@@ -81,7 +81,7 @@ export async function expectHeldSteers(h: Waiting, open: string[], closed: strin
 }
 
 /** A steer of the orchestrator to one lead. */
-export const answerTo = (childId: string, text = "Use the session store.") => ({ childId, text, followsD1: false });
+export const answerTo = (childId: string, text = "Use the session store.") => ({ childId, text });
 
 /** `answerTo` the lead, and it reached the lead. */
 export async function steerReaches(h: Waiting, childId: string, text?: string): Promise<void> {

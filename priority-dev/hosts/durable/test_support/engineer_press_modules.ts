@@ -6,9 +6,9 @@ import type { OversightHost } from "./oversight_modules.ts";
  *
  * `pressItem(host, actionHash, decision)` finds the open attention item of `actionHash` in the store of `host` (the host that `startOversightHost` gives).
  *   - "allow": `steerTeamLead` with the call { childId, text: item.text, followsD1: false, readingHash: item.readingHash } and a gate that says ALLOW
- *     with ruleId `PRESS_RULE_ID`, the action hash of the item, and its readingHash. The stale-Reading check and the sent-once check still run.
+ *     with ruleId `PRESS_RULE_ID`, the action hash of the item, and its readingHash. The sent-once check still runs.
  *     On "sent" or "duplicate": the item closes, and one host input with the request id `press:<actionHash>:allow` tells the orchestrator that
- *     the engineer allowed item #<number>. On "stale": the item stays open, and the result is "stale".
+ *     the engineer allowed item #<number>.
  *   - "deny": nothing goes to the team lead. The item closes, and one host input with the request id `press:<actionHash>:deny` tells the
  *     orchestrator that the engineer denied item #<number>. The result is "denied".
  *   - An action hash with no open item: nothing is sent, nothing is admitted, and the result is "unknown".
@@ -16,7 +16,7 @@ import type { OversightHost } from "./oversight_modules.ts";
  *     "error": the item stays open, and nobody is told.
  */
 export type PressDecision = "allow" | "deny";
-export type PressOutcome = "sent" | "duplicate" | "stale" | "denied" | "unknown" | "error";
+export type PressOutcome = "sent" | "duplicate" | "denied" | "unknown" | "error";
 export type PressItem = (host: OversightHost, actionHash: string, decision: PressDecision) => Promise<PressOutcome>;
 
 export const PRESS_RULE_ID = "engineer-press";

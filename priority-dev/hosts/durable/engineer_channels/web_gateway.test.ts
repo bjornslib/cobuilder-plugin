@@ -205,7 +205,7 @@ describe("GET /api/state", () => {
 	it("lists an attention item that the steer gate opened, with the steer text, a reason, a number, and a time, and counts it on the team lead", async () => {
 		const o = await openGateway((stop) => ({
 			name: "steer_team_lead",
-			args: { childId: stop.childId, text: ASKED_TEXT, followsD1: true, stepIds: [1], readingHash: stop.readingHash },
+			args: { childId: stop.childId, text: ASKED_TEXT },
 		}));
 		await o.fake.stop("m4");
 		const state = await waitUntil(
@@ -216,7 +216,6 @@ describe("GET /api/state", () => {
 		const [item] = state.attention;
 		expect(typeof item?.ruleId).toBe("string");
 		expect(typeof item?.actionHash).toBe("string");
-		expect(typeof item?.readingHash).toBe("string");
 		expect(item?.reason.length).toBeGreaterThan(0);
 		expect(typeof item?.time).toBe("number");
 		expect(state.teamLeads).toEqual([expect.objectContaining({ id: CHILD_ID, openItems: 1, status: "needs you" })]);
@@ -281,11 +280,8 @@ describe("POST /api/answer", () => {
 // Slice 16, attempt 2: Allow and Deny on an attention item. `POST /api/item` presses the item: Allow sends its steer to the team lead as the press of
 // the engineer, and Deny sends nothing. Both close the item and tell the orchestrator.
 
-/**
- * A relayed answer that the gate denies. Since 2026-12-15 (ADR-0054) a reply on a stop that needs the engineer passes by orchestrator-reply,
- * so the scene keeps a DENY with a reply that names an older Reading (stale-reading).
- */
-const RELAYED_TEXT = "Use pytest. Write the test file first.";
+/** A steer that the gate denies: the proposed continue step of a lead that needs the engineer. */
+const RELAYED_TEXT = "Run the tests again.";
 
 function postItem(o: Opened, body: unknown, headers: Record<string, string> = bearer()): Promise<Response> {
 	return fetch(`${o.base}/api/item`, { method: "POST", headers: { "content-type": "application/json", ...headers }, body: typeof body === "string" ? body : JSON.stringify(body) });
@@ -296,7 +292,7 @@ async function gatewayWithItem(text: string = ASKED_TEXT, readOutput: object = S
 	const o = await openGateway(
 		(stop, index) =>
 			index === 0
-				? { name: "steer_team_lead", args: { childId: stop.childId, text, followsD1: text === ASKED_TEXT, ...(text === ASKED_TEXT ? { stepIds: [1] } : {}), readingHash: text === RELAYED_TEXT ? `${stop.readingHash}-older` : stop.readingHash } }
+				? { name: "steer_team_lead", args: { childId: stop.childId, text } }
 				: undefined,
 		readOutput,
 	);

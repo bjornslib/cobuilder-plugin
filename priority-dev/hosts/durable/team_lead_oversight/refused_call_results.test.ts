@@ -8,7 +8,7 @@ import { toolResultTexts } from "../test_support/oversight_modules.ts";
 import { type Call, times } from "../test_support/repeating_call_model.ts";
 import { CHILD_ID, CONTINUE_TEXT } from "../test_support/steer_gate_modules.ts";
 
-const steer: Call = { name: "steer_team_lead", args: { childId: CHILD_ID, text: CONTINUE_TEXT, followsD1: true } };
+const steer: Call = { name: "steer_team_lead", args: { childId: CHILD_ID, text: CONTINUE_TEXT } };
 
 let dir: string;
 let scene: LoopHost;
@@ -41,6 +41,15 @@ async function loopOf(call: Call) {
 	return { requests, results: await toolResultTexts(scene.host.harness, scene.host.orchestratorId) };
 }
 
+describe("the same steer in a new call", () => {
+	it("is a new steer each time, and is sent each time", async () => {
+		await openWithStoppedLead();
+		const { results } = await loopOf(steer);
+		expect(results[1]).toContain("outcome: sent");
+		expect(scene.fake.steered).toHaveLength(12);
+	});
+});
+
 describe("5 identical calls that start, send, or answer nothing end the run", () => {
 	it.each<[string, Call, string]>([
 		["inspect_workspace of an unknown team lead", { name: "inspect_workspace", args: { childId: "nobody", question: "what?" } }, "unknown team lead nobody"],
@@ -51,23 +60,6 @@ describe("5 identical calls that start, send, or answer nothing end the run", ()
 		await open();
 		const { requests, results } = await loopOf(call);
 		expect(results[0]).toContain(answer);
-		expect(requests).toBe(5);
-	});
-
-	it("a steer that was already sent, after the one call that sends it", async () => {
-		await openWithStoppedLead();
-		const { requests, results } = await loopOf(steer);
-		expect(results[0]).toContain("outcome: sent");
-		expect(results[1]).toContain("outcome: duplicate");
-		expect(scene.fake.steered).toHaveLength(1);
-		expect(requests).toBe(6);
-	});
-
-	it("a steer that is stale: the gate decided on an older reading", async () => {
-		await openWithStoppedLead({ gate: () => ({ verdict: "ALLOW", ruleId: "test-allow", actionHash: "action-1", readingHash: "reading-older" }) });
-		const { requests, results } = await loopOf(steer);
-		expect(results[0]).toContain("outcome: stale");
-		expect(scene.fake.steered).toEqual([]);
 		expect(requests).toBe(5);
 	});
 

@@ -18,6 +18,8 @@ export type AttentionItem = {
 	ruleId: string;
 	actionHash: string;
 	readingHash: string;
+	/** The id of a held steer of the orchestrator. The press sends it under this id. */
+	steerId?: string;
 	text?: string;
 	reason?: string;
 	number?: number;
@@ -25,7 +27,7 @@ export type AttentionItem = {
 };
 
 /** The steer that the gate blocked, and the clock. With it, `openAttention` writes the text, the reason, the number, and the time. */
-export type BlockedSteer = { text: string; now(): number };
+export type BlockedSteer = { text: string; now(): number; steerId?: string };
 
 /** What `openAttention` needs besides the decision: the Durable harness, the state that holds the newest Reading of each team lead, and the steer when the host knows it. */
 export type AttentionDeps = { harness: Harness; state(): OrchestratorState; steer?: BlockedSteer };
@@ -73,6 +75,7 @@ export async function openAttention(d: GateDecision, childId: string | undefined
 		ruleId: d.ruleId,
 		actionHash: d.actionHash,
 		readingHash: d.readingHash,
+		...(deps.steer?.steerId === undefined ? {} : { steerId: deps.steer.steerId }),
 	};
 	const steer = deps.steer;
 	await deps.harness.commit(async (tx) => {

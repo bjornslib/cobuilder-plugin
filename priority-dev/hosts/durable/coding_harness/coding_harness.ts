@@ -19,8 +19,8 @@ export type SessionReader = {
 	sessionId(text: string): string | undefined;
 	newestLeafId(text: string): string | undefined;
 	lastResponse(text: string): string;
-	/** undefined: the text has no entry `afterLeafId`. */
-	holdsSteer(text: string, afterLeafId: string, steer: string): boolean | undefined;
+	/** True when a user message holds `mark`. */
+	holdsSteer(text: string, mark: string): boolean;
 	workFolder(header: string): string | undefined;
 };
 

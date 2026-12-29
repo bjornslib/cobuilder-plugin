@@ -1131,8 +1131,13 @@ The team leads of an ensemble coordinate with each other. They ask their orchest
 
 <a id="lead-thread"></a>
 **Lead thread** (`priority-dev`):
-The one lasting board thread of a team lead and its orchestrator. It holds each steer, each report of the lead, and the last response of each stop.
-_Avoid_: blocker thread (one thread for each blocker), chat
+The one lasting board thread of a team lead and its orchestrator, in which the host posts each steer and the last response of each stop. The reports of the lead go there too.
+_Avoid_: blocker thread (one thread for each blocker), seat (the conversation that posts for a team lead), chat
+
+<a id="author-role"></a>
+**Author role** (`priority-dev`):
+The role that the host puts beside each author of a board result that a team lead reads: `own orchestrator` for the address `/root`, and `team lead` for the address of a seat. The host alone sets it, as it picks the conversation that posts.
+_Avoid_: role part (the prompt text of an orchestrator role)
 
 <a id="chief-orchestrator"></a>
 **Chief orchestrator** (`priority-dev`):
@@ -1261,8 +1266,18 @@ _Avoid_: actuator (the ADR-0053 sender that rechecked evaluate)
 
 <a id="steer-tool"></a>
 **Steer tool** (`priority-dev`):
-The Durable tool `steer_team_lead` of the orchestrator, the one place that sends to a team lead. `steerTeamLead` in `steer_delivery/steer_team_lead_tool.ts` is its function. When the steer gate decision has a decider, it asks the decider first. Then it writes the authorization record, checks the reading hash and the sent-once check, and sends by the team-lead route.
+The Durable tool `steer_team_lead` of the orchestrator, the one place that sends to a team lead. `steerTeamLead` in `steer_delivery/steer_team_lead_tool.ts` is its function. When the steer gate decision has a decider, it asks the decider first. It takes the name or the id of a team lead and a text, with no reading hash: on ALLOW it writes the authorization record, posts to the lead thread, runs the sent-once check on a rerun, starts a stopped lead, and sends by the team-lead route.
 _Avoid_: actuator (the ADR-0053 sender)
+
+<a id="steer-id"></a>
+**Steer id** (`priority-dev`):
+The id of one steer, taken from the task id of its tool call, so a rerun of the call has the same id and a new call has a new one. It keys the authorization record and the post in the lead thread.
+_Avoid_: action hash (names the steer action), request id
+
+<a id="role-line"></a>
+**Role line** (`priority-dev`):
+The first line of a steer message, `From your orchestrator, in your lead thread <thread> (steer <steer id>):`, which only the host writes. It tells the team lead that the text is an instruction, and the sent-once check looks for its steer id.
+_Avoid_: role part (the prompt text of an orchestrator role), role prompt
 
 <a id="steer-gate-decision"></a>
 **Steer gate decision** (`priority-dev`):
@@ -1271,7 +1286,7 @@ _Avoid_: run verdict (a probe result)
 
 <a id="spike-rule-list"></a>
 **Spike rule list** (`priority-dev`):
-The fixed rules of the steer gate in the spikes: `unknown-team-lead`, `needs-human-or-abstain`, `stale-reading`, `steer-too-long`, and `steer-d1-continue`. No match gives ASK (`no-match`). Slice 11 of `priority-dev-vision` moved them to `UNPRESSED_STEER_RULES` in `core/policy_execution/unpressed_steer_decisions/`. In the host, `evaluate` now decides the steer, so `steer-d1-continue` needs `score_holds`. Since slice 13, `needs-human-or-abstain` applies to `continue` only, and the bare word "continue" counts as sending a D1 `continue` step that has no text. The route probe still runs the list through `spikeSteerGate` in `probes/route_choice/`, with no `score_holds` check.
+The fixed rules of the steer gate in the spikes: `unknown-team-lead`, `needs-human-or-abstain`, and `steer-d1-continue`. No match gives ASK (`no-match`). Slice 11 of `priority-dev-vision` moved them to `UNPRESSED_STEER_RULES` in `core/policy_execution/unpressed_steer_decisions/`. In the host, `evaluate` now decides the steer, so `steer-d1-continue` needs `score_holds`. Since slice 13, `needs-human-or-abstain` applies to `continue` only, and the bare word "continue" counts as sending a D1 `continue` step that has no text. The rule id `needs-human-or-abstain` is kept, although the rule no longer denies on an abstention. The route probe still runs the list through `spikeSteerGate` in `probes/route_choice/`, with no `score_holds` check.
 
 <a id="evaluate"></a>
 **Evaluate** (`priority-dev`):
@@ -1438,12 +1453,12 @@ _Avoid_: decision run log (the counts of `runLog`)
 
 <a id="steer-outcome"></a>
 **Steer outcome** (`priority-dev`):
-The result of one call of the steer tool: `sent`, `stale`, `blocked`, or `duplicate`.
+The result of one call of the steer tool: `sent`, `blocked`, or `duplicate`.
 _Avoid_: steer answer (the reply of the route), steer disposition (the reply of Pi)
 
 <a id="sent-once-check"></a>
 **Sent-once check** (`priority-dev`):
-The check `steerWasSent` in `steer_delivery/steer_sent_once.ts`: after a restart, it looks for the steer text in a user message after the stop entry of the session file, so the steer tool does not send the same steer twice.
+The check `steerWasSent` in `steer_delivery/steer_sent_once.ts`: it looks for the steer id in a user message of the session file, so the same steer does not go twice. It runs only on a rerun of a pending record.
 
 <a id="waiting-work-report"></a>
 **Waiting-work report** (`priority-dev`):
@@ -1452,7 +1467,7 @@ _Avoid_: host status (a function name that does not say what the engineer sees)
 
 <a id="authorization-record"></a>
 **Authorization record** (`priority-dev`):
-The session-scope Durable document of kind `priority.authorization_record`, keyed by `actionHash`. The steer tool writes it on ALLOW, before the send. Its `sentAt` is `null` until the send. For a steer that a decider allowed, it holds the decider outcome as `decidedBy`.
+The session-scope Durable document of kind `priority.authorization_record`, keyed by the steer id, or by `actionHash` for a record of an older store. The steer tool writes it on ALLOW, before the send. Its `sentAt` is `null` until the send. For a steer that a decider allowed, it holds the decider outcome as `decidedBy`.
 
 <a id="pending-steer"></a>
 **Pending steer** (`priority-dev`):
@@ -1461,7 +1476,7 @@ _Avoid_: pending record (the newest saved stop in the reader queue of `cobuilder
 
 <a id="attention-item"></a>
 **Attention item** (`priority-dev`):
-The session-scope Durable document of kind `priority.attention_item`, keyed by `actionHash`. An ASK or DENY of the steer gate or of a decider on a steer opens it, and so does an ASK on a board post (a DENY on a board post opens none), and the engineer sees it. It holds the team lead, the attention level, the verdict, the rule id, the action hash, and the reading hash. The item of a held post holds no team lead, its text is the post, its reading hash is empty, and its level is N2. When the host passes the blocked steer or post, it also holds the text, the reason, a number, and a time; for a decider the reason names its URL, its answer, and its latency. The session document `priority.attention_count` gives the number. A press closes it, except a stale Allow. Closing it retires the document.
+The session-scope Durable document of kind `priority.attention_item`, keyed by `actionHash`. An ASK or DENY of the steer gate or of a decider on a steer opens it, and so does an ASK on a board post (a DENY on a board post opens none), and the engineer sees it. It holds the team lead, the attention level, the verdict, the rule id, the action hash, and the reading hash. The item of a held post holds no team lead, its text is the post, its reading hash is empty, and its level is N2. When the host passes the blocked steer or post, it also holds the text, the reason, a number, and a time; for a decider the reason names its URL, its answer, and its latency. The session document `priority.attention_count` gives the number. The item of a steer of the orchestrator also holds its steer id. A press closes it, except a failed one.
 
 <a id="team-lead-state"></a>
 **Team lead state** (`priority-dev`):
@@ -1565,7 +1580,7 @@ _Avoid_: steer answer (the reply of a team-lead route), steer outcome
 
 <a id="press"></a>
 **Press** (`priority-dev`):
-The engineer's Allow or Deny on one open attention item: `pressItem` in `engineer_channels/engineer_press.ts`, through `POST /api/item`, and `evaluate` is not called. On the item of a steer, Allow sends the steer through the steer tool under the rule id `engineer-press`, and the stale-Reading check and the sent-once check still run. Deny sends nothing. A sent, duplicate, or denied press closes the item and gives the orchestrator one host input with the request id `press:<actionHash>:<decision>`. A stale Allow keeps the item open, and Dismiss on it is a Deny. On the item of a held post, Allow posts it once and Deny posts nothing, and the request id is `press:<actionHash>#<item number>:<decision>`. When the board refuses an allowed post, the item closes, the held post becomes `denied`, the orchestrator gets the reason, and the outcome is `error`. A press outcome is `sent`, `duplicate`, `stale`, `denied`, `unknown`, or `error`.
+The engineer's Allow or Deny on one open attention item: `pressItem` in `engineer_channels/engineer_press.ts`, through `POST /api/item`, and `evaluate` is not called. On the item of a steer, Allow sends the steer through the steer tool under the rule id `engineer-press`, and the sent-once check still runs, with no stale check. Deny sends nothing. A sent, duplicate, or denied press closes the item and gives the orchestrator one host input with the request id `press:<actionHash>:<decision>`. A failed start or send keeps the item open. On the item of a held post, Allow posts it once and Deny posts nothing, and the request id is `press:<actionHash>#<item number>:<decision>`. When the board refuses an allowed post, the item closes, the held post becomes `denied`, the orchestrator gets the reason, and the outcome is `error`. A press outcome is `sent`, `duplicate`, `stale`, `denied`, `unknown`, or `error`.
 _Avoid_: unpressed steer (a steer that no person pressed), steer answer, web answer, steer outcome (the result of the steer tool alone)
 
 <a id="team-lead-status"></a>
@@ -1766,7 +1781,7 @@ _Avoid_: forum, chat (the chat is the conversation with the orchestrator)
 
 <a id="wake-outbox"></a>
 **Wake outbox** (`priority-dev`):
-The Durable document `priority.board_wake_outbox` of board posts that name the orchestrator and are not yet sent, each written in the same commit as its post. It also holds the count of wake inputs of the UTC day, while the lead steers of a post are kept in `priority.board_lead_steers`.
+The Durable document `priority.board_wake_outbox` of board posts that name the orchestrator and are not yet sent, each written in the same commit as its post. It holds no daily wake count, and the lead steers of a post are kept in `priority.board_lead_steers`.
 _Avoid_: Telegram outbox (messages to the engineer), watermark
 
 <a id="team-lead-record"></a>

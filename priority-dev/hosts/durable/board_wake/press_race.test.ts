@@ -32,7 +32,7 @@ describe("two presses at once on the item of a waiting lead", () => {
 
 describe("an attention item of an orchestrator tool", () => {
 	it.each<[string, (h: Awaited<ReturnType<typeof openWaiting>>) => Promise<string>]>([
-		["a blocked steer_team_lead", (h) => h.orchestratorSteer({ childId: B, text: "Use the session store.", followsD1: false })],
+		["a blocked steer_team_lead", (h) => h.orchestratorSteer({ childId: B, text: "Use the session store." })],
 		["a held board_post", (h) => h.orchestratorPost({ action: "post", new_channel_name: "findings", text: "held post" })],
 	])("of %s reaches observe as attention_opened once", { timeout: TIMEOUT }, async (_name, call) => {
 		const opened: string[] = [];

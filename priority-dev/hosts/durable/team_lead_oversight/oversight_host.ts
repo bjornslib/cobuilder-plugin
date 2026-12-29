@@ -21,11 +21,12 @@ import { endInterruptedCalls } from "../team_lead_board/seat_calls/interrupted_c
 import { reportInterruptedCalls } from "../team_lead_board/seat_calls/report_interrupted_calls.ts";
 import { leadAddresses } from "../team_lead_board/seat.ts";
 import { teamLeadBoard } from "../team_lead_board/team_lead_board.ts";
-import { steerGate, type GateDecision, type OrchestratorState } from "../steer_gate/steer_gate.ts";
+import { leadThreads } from "../lead_threads/lead_threads.ts";
+import { steerGate, type GateDecision } from "../steer_gate/steer_gate.ts";
 import type { SteerDeps } from "../steer_delivery/steer_team_lead_tool.ts";
 import type { ChildReading } from "../stop_delivery/child_reading.ts";
 import { deliverStops } from "../stop_delivery/deliver_stop.ts";
-import type { StartedProcess, TeamLeadRecord, TeamLeadRoute, TranscriptRef } from "../stop_delivery/team_lead_route.ts";
+import type { StartedProcess, TeamLeadRecord, TeamLeadRoute } from "../stop_delivery/team_lead_route.ts";
 import { checkLeadName, freeLeadName } from "../team_lead_registry/lead_names.ts";
 import { teamLeadRestarter } from "../team_lead_registry/restart_team_lead_tool.ts";
 import { adoptTeamLeads, saveTeamLeadRecord } from "../team_lead_registry/team_lead_records.ts";
@@ -38,6 +39,7 @@ import { askEngineer } from "../waiting_lead/held_steer.ts";
 import { type ReadState, waitingState } from "../waiting_lead/waiting_state.ts";
 import { oversightTools } from "./oversight_tools.ts";
 import { refusedCallGuard } from "./refused_call_guard.ts";
+import { teamLeadMemory } from "./team_lead_memory.ts";
 
 /** The authored prompt of the orchestrator, with the reply rules at their mark in its process part. */
 export const ORCHESTRATOR_INSTRUCTIONS = readFileSync(new URL("../../../agents/orchestrator.md", import.meta.url), "utf8")
@@ -80,7 +82,7 @@ export type OversightHostOptions = {
 	 */
 	secrets?: { vaultDir: string; redactor: Redactor; launch?: LaunchOptions };
 	now?(): number;
-	/** The timers and the daily cap of the orchestrator's wake for board posts. */
+	/** The timers of the orchestrator's wake for board posts. */
 	wake?: WakeOptions;
 	/** The longest wait for the answer to a board call of a team lead, from its arrival. Omitted: 90 seconds. */
 	boardBudgetMs?: number;
@@ -104,8 +106,8 @@ export type OversightHost = {
 	leadName(childId: string): string | undefined;
 	/** The team leads that this host started, in start order. */
 	teamLeads(): StartedTeamLead[];
-	/** What a steer of the engineer's press needs besides the harness: the state, the route, the ports, and the clock of this host. */
-	steering: Pick<SteerDeps, "state" | "route" | "ports" | "now" | "session">;
+	/** What a steer of the engineer's press needs besides the harness and the id of the steer. */
+	steering: Pick<SteerDeps, "state" | "route" | "ports" | "now" | "session" | "transcriptRef" | "post" | "start">;
 	/** Start a team lead again when its process does not run. It shares one restart with `restart_team_lead`. */
 	restartIfStopped(childId: string): Promise<"running" | "started">;
 	/** The task that posts a held board post that the engineer allowed. */
@@ -113,16 +115,6 @@ export type OversightHost = {
 	/** Each secret value that the host holds becomes its marker. The web page and Telegram apply it to each text that they show or send. */
 	redact(text: string): string;
 };
-
-/** What the host knows about its team leads: where each session file sits, the newest ChildReading of each, and what each was started with. */
-export type Memory = { refs: Map<string, TranscriptRef>; newest: Map<string, ChildReading>; reading: Map<string, ReadState>; started: Map<string, StartedTeamLead>; names: Map<string, string>; state(): OrchestratorState };
-
-function teamLeadMemory(): Memory {
-	const refs = new Map<string, TranscriptRef>();
-	const newest = new Map<string, ChildReading>();
-	const state = (): OrchestratorState => ({ teamLeads: [...refs.keys()], newestReadings: Object.fromEntries(newest) });
-	return { refs, newest, reading: new Map(), started: new Map(), names: new Map(), state };
-}
 
 /**
  * Open the host of route R2a: one Durable harness on a SQLite store, with one orchestrator that has the tools `steer_team_lead` and `session_transcript`, a `board` tool that only reads, and `board_post`.
@@ -164,7 +156,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		// A route that does not call `onStarted` gets its record saved here.
 		if (!saved) await save(started);
 		const { childId, sessionFile } = started;
-		await leadBoard?.open(childId);
+		await threads.open(childId);
 		const address = [...(await leadAddresses(currentHarness()))].find(([, id]) => id === childId)![0];
 		return { childId, sessionFile, name: memory.names.get(childId)!, address };
 	};
@@ -185,6 +177,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	const wake = boardWake({ ...options.wake, now, redact, route: waiting, ask, state: memory.state, policy: () => options.policy?.current() });
 	// Each post goes through this one `board` tool, so no post misses the outbox.
 	const board = { ...plainBoard, tool: wake.tool(plainBoard.tool) };
+	const threads = leadThreads({ board: plainBoard, name: (childId) => memory.names.get(childId), redact });
 	const tools = oversightTools({
 		board,
 		...(options.policy === undefined ? {} : { policy: options.policy }),
@@ -199,6 +192,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		ports,
 		restart: restartIfStopped,
 		steering: waiting,
+		post: threads.postSteer,
 		notifier,
 		gate: options.gate ?? ((call, state) => steerGate(call, state, options.policy?.current())),
 		decider: options.decider,
@@ -228,7 +222,8 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	// `root` sets the agent only when it makes the conversation, so a root of an older store gets the selection and the instructions here.
 	await root.configure(agent, BACKGROUND_CONTEXT);
 	rootId = root.id;
-	leadBoard = teamLeadBoard({ harness, storage, board, extension: boardExtension, orchestratorId: root.id, now, redact, budgetMs: options.boardBudgetMs, leads: () => [...memory.names].map(([childId, name]) => ({ childId, name })), running: (childId) => route.running?.(childId) === true });
+	leadBoard = teamLeadBoard({ harness, storage, board, extension: boardExtension, orchestratorId: root.id, redact, budgetMs: options.boardBudgetMs, leads: () => [...memory.names].map(([childId, name]) => ({ childId, name })), running: (childId) => route.running?.(childId) === true });
+	threads.bind({ harness, orchestratorId: root.id, seats: leadBoard });
 	await endInterruptedCalls(harness);
 	// Before scheduling starts: a turn that runs again must know each stored team lead.
 	await adoptTeamLeads(harness, route, remember);
@@ -238,7 +233,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	route.onBoard?.(leadBoard);
 	const [opened, orchestratorId] = [harness, String(root.id)];
 
-	route.onStop(deliverStops({ harness: opened, orchestratorId, ports, session: codingHarness.session, memory, waiting, now, redact, observe }));
+	route.onStop(deliverStops({ harness: opened, orchestratorId, ports, session: codingHarness.session, memory, waiting, post: threads.postStop, now, redact, observe }));
 
 	const host = {
 		harness: opened,
@@ -253,7 +248,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 				...(memory.reading.has(lead.childId) ? { reading: memory.reading.get(lead.childId) } : {}),
 				...(route.turnRunning?.(lead.childId) === true ? { turnRunning: true } : {}),
 			})),
-		steering: { state: memory.state, route: waiting, ports, now, session: codingHarness.session },
+		steering: { state: memory.state, route: waiting, ports, now, session: codingHarness.session, transcriptRef: (childId: string) => memory.refs.get(childId), post: threads.postSteer, start: restartIfStopped },
 		restartIfStopped,
 		boardPress,
 		redact,

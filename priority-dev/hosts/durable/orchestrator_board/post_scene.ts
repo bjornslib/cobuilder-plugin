@@ -41,7 +41,7 @@ function postModel(): { models: Models; offered: Set<string> } {
 			}
 			const childId = /team-lead-\d+/.exec(text)?.[0];
 			if (text.includes("<team-lead-data") && childId !== undefined) {
-				return fauxAssistantMessage(fauxToolCall("steer_team_lead", { childId, text: REPLY_TEXT, followsD1: false }), { stopReason: "toolUse" });
+				return fauxAssistantMessage(fauxToolCall("steer_team_lead", { childId, text: REPLY_TEXT }), { stopReason: "toolUse" });
 			}
 		}
 		return fauxAssistantMessage(fauxText("Heard"));

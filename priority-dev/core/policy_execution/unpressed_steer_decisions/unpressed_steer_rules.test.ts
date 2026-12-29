@@ -1,8 +1,7 @@
-// Slice 11, the rules of the unpressed steer: the five rules of the fixed list of epic E4, now as rules of the policy.
+// Slice 11, the rules of the unpressed steer, now as rules of the policy.
 //   unknown-team-lead         DENY   the child is not in state.teamLeads
-//   needs-human-or-abstain    DENY   the newest Reading has needs_human or an abstain
-//   stale-reading             DENY   the steer names a readingHash that is not the newest one
-//   steer-too-long            DENY   the text is longer than 4000 characters
+//   needs-human-or-abstain    DENY   the newest Reading has needs_human
+// openrig-borrowings slice 2 (ADR-0065) took out `stale-reading`, `steer-too-long`, and the deny for an abstention.
 //   steer-d1-continue         ALLOW  a `continue` steer whose text is a `continue` step of the newest Reading, among the steps that it names
 // UNPRESSED_STEER_RULES lists them in that order, in the rule format of the policy. A rule applies to a steer: an action of kind
 // `continue` or `reply` whose payload holds a `childId`. The tests run the rules through evaluate, with a policy that holds only them,
@@ -14,9 +13,6 @@ import { action, CHILD, CONTINUE_TEXT, holdingReading, NEWEST_HASH, REPLY_TEXT, 
 const rulesModule = () => needModule('policy_execution/unpressed_steer_decisions/unpressed_steer_rules', () => import('./unpressed_steer_rules'))
 const evaluateModule = () => needModule('policy_execution/evaluate', () => import('../evaluate'))
 
-const LIMIT = 4000
-const longText = (length: number) => 'x'.repeat(length)
-
 async function decide(act: Action, state = stateOf(null)) {
   const { UNPRESSED_STEER_RULES } = await rulesModule()
   const { evaluate } = await evaluateModule()
@@ -25,13 +21,11 @@ async function decide(act: Action, state = stateOf(null)) {
 }
 
 describe('UNPRESSED_STEER_RULES', () => {
-  test('lists the five rules in the order of the fixed list, in the format of the policy', async () => {
+  test('lists the three rules in order, in the format of the policy', async () => {
     const { UNPRESSED_STEER_RULES } = await rulesModule()
     expect(UNPRESSED_STEER_RULES.map((r: { id: string; verdict: string }) => [r.id, r.verdict])).toEqual([
       ['unknown-team-lead', 'DENY'],
       ['needs-human-or-abstain', 'DENY'],
-      ['stale-reading', 'DENY'],
-      ['steer-too-long', 'DENY'],
       ['steer-d1-continue', 'ALLOW'],
     ])
     for (const r of UNPRESSED_STEER_RULES) {
@@ -99,9 +93,8 @@ describe('the DENY rules', () => {
     expect(await decide(steer({}, 'reply'), stateOf(reading, { teamLeads: [] }))).toMatchObject({ verdict: 'DENY', rule_id: 'unknown-team-lead' })
   })
 
-  test('needs-human-or-abstain: needs_human, or an abstain, in the newest Reading', async () => {
+  test('needs-human-or-abstain: needs_human in the newest Reading', async () => {
     expect(await decide(steer(), stateOf(await holdingReading({}, { needs_human: true })))).toMatchObject({ verdict: 'DENY', rule_id: 'needs-human-or-abstain' })
-    expect(await decide(steer(), stateOf(await holdingReading({}, { abstain: { reason: 'no_actionable_stop' } })))).toMatchObject({ verdict: 'DENY', rule_id: 'needs-human-or-abstain' })
     // Since the decision of 2026-12-15 (ADR-0054), the rule leaves a reply steer alone: the file rule orchestrator-reply decides it, so these rules alone give no match.
     expect(await decide(steer({}, 'reply'), stateOf(await holdingReading({}, { needs_human: true })))).toMatchObject({ verdict: 'ASK', rule_id: 'no-match' })
   })
@@ -111,30 +104,19 @@ describe('the DENY rules', () => {
     expect(await decide(steer(), state)).toMatchObject({ verdict: 'DENY', rule_id: 'needs-human-or-abstain' })
   })
 
-  test('stale-reading: the steer names a readingHash that is not the newest one', async () => {
-    const state = stateOf(await holdingReading())
-    expect(await decide(steer({ readingHash: 'hash-older' }), state)).toMatchObject({ verdict: 'DENY', rule_id: 'stale-reading' })
-    expect(await decide(steer({ readingHash: 'hash-older' }, 'reply'), state)).toMatchObject({ verdict: 'DENY', rule_id: 'stale-reading' })
+  test('an abstention judged nothing, so it denies no steer', async () => {
+    const abstained = stateOf(await holdingReading({}, { needs_human: null, abstain: { reason: 'model_error' } }))
+    expect((await decide(steer(), abstained)).verdict).not.toBe('DENY')
   })
 
-  test('steer-too-long: 4001 characters give DENY, and exactly 4000 give no DENY', async () => {
+  test('no length denies a steer', async () => {
     const state = stateOf(await holdingReading())
-    expect(await decide(steer({ text: longText(LIMIT + 1) }, 'reply'), state)).toMatchObject({ verdict: 'DENY', rule_id: 'steer-too-long' })
-    expect(await decide(steer({ text: longText(LIMIT) }, 'reply'), state)).toMatchObject({ verdict: 'ASK', rule_id: 'no-match' })
-  })
-
-  test('a DENY beats the ALLOW: a continue step of 4001 characters is denied', async () => {
-    const text = longText(LIMIT + 1)
-    const state = stateOf(await holdingReading({}, { steps: [{ kind: 'continue', text }] }))
-    expect(await decide(steer({ text }), state)).toMatchObject({ verdict: 'DENY', rule_id: 'steer-too-long' })
+    expect(await decide(steer({ text: 'x'.repeat(20_000) }, 'reply'), state)).toMatchObject({ verdict: 'ASK', rule_id: 'no-match' })
   })
 
   test('the first DENY of the list names the decision', async () => {
     const needsHuman = stateOf(await holdingReading({}, { needs_human: true }), { teamLeads: [CHILD] })
-    const everyDeny = (childId: string) => steer({ childId, text: longText(LIMIT + 1), readingHash: 'hash-older' })
-    expect((await decide(everyDeny('team-lead-99'), needsHuman)).rule_id).toBe('unknown-team-lead')
-    expect((await decide(everyDeny(CHILD), needsHuman)).rule_id).toBe('needs-human-or-abstain')
-    expect((await decide(everyDeny(CHILD), stateOf(await holdingReading()))).rule_id).toBe('stale-reading')
+    expect((await decide(steer({ childId: 'team-lead-99' }), needsHuman)).rule_id).toBe('unknown-team-lead')
   })
 })
 

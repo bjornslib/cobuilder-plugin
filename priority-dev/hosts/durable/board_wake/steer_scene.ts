@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import type { PolicySource } from "../policy_source/policy_source.ts";
 import { corePolicyData, editByHand, loadOpenPolicySource } from "../test_support/policy_source_modules.ts";
 import { TEAM_LEAD_FILE } from "../test_support/steer_gate_modules.ts";
+import { steerTextOf } from "../test_support/steer_message.ts";
 import { startWakeHost, type TestClock } from "./wake_host.ts";
 
 export const LEADS = ["team-lead-7", "team-lead-8", "team-lead-9"] as const;
@@ -39,8 +40,9 @@ export async function startSteerHost(storeFile: string, clock: TestClock, option
 		route: {
 			start: async () => ({ childId: LEADS[started++]!, sessionFile: TEAM_LEAD_FILE }),
 			async steer(childId, text) {
-				steers.push({ childId, text });
-				options.sent?.({ childId, text });
+				const steer = { childId, text: steerTextOf(text) };
+				steers.push(steer);
+				options.sent?.(steer);
 				return options.answer ?? "queued";
 			},
 		},

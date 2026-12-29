@@ -86,7 +86,7 @@ describe("a job that the engineer starts on Telegram", SCENE, () => {
 	});
 
 	it("sends a new attention item of the job to his chat once, with the steer text that waits for him", async () => {
-		const o = await open((stop) => ({ name: "steer_team_lead", args: { childId: stop.childId, text: STEER, followsD1: false, readingHash: stop.readingHash } }), true);
+		const o = await open((stop) => ({ name: "steer_team_lead", args: { childId: stop.childId, text: STEER } }), true);
 		await goalOnTelegram(o);
 		await o.fake.stop("m4");
 		await expectSoon(
@@ -119,7 +119,7 @@ describe("a job that the engineer starts on Telegram", SCENE, () => {
 
 describe("a job from the web page", SCENE, () => {
 	it("sends nothing to Telegram: no later message, no Escalate: answer, and no attention item, and the web page lists every message", async () => {
-		const o = await open((stop, index) => (index === 0 ? { name: "steer_team_lead", args: { childId: stop.childId, text: STEER, followsD1: false, readingHash: stop.readingHash } } : ESCALATE), true);
+		const o = await open((stop, index) => (index === 0 ? { name: "steer_team_lead", args: { childId: stop.childId, text: STEER } } : ESCALATE), true);
 		await o.write(`${GOAL_INTRO}${GOAL}`, "g1");
 		await expectSoon(
 			async () => o.fake.started,

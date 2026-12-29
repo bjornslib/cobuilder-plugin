@@ -105,3 +105,36 @@ def test_a_bare_continue_is_recognised_on_a_priority_record():
     assert find_stop.is_bare_continue("Continue.") is True
     assert find_stop.is_bare_continue("  continue  ") is True
     assert find_stop.is_bare_continue("keep going") is False
+
+
+# The line that the durable host writes above each steer (`roleLine` in `hosts/durable/steer_delivery/steer_sent_once.ts`).
+ROLE_LINES = [
+    "From your orchestrator, in your lead thread b3bda3c1-72d2-4a65-bd46-ffffce099603 (steer 42):\n",
+    "From your orchestrator, in your lead thread (steer 42):\n",
+]
+
+
+@pytest.mark.parametrize("role_line", ROLE_LINES)
+def test_a_bare_continue_under_the_host_role_line_keeps_the_task_as_the_ask(role_line):
+    find_stop = require("priority.brief.find_stop")
+    w = writer()
+    records = (
+        w.HumanRecord(text="Check the logs."),
+        w.AgentRecord(mid="m1", blocks=({"type": "text", "text": "One log is read."},)),
+        w.HumanRecord(text=f"{role_line}Continue."),
+        w.AgentRecord(mid="m2", blocks=({"type": "text", "text": "Done."},)),
+    )
+    assert find_stop.find_ask(records, 3) == (0, "Check the logs.", 0)
+
+
+@pytest.mark.parametrize("role_line", ROLE_LINES)
+def test_an_instruction_under_the_host_role_line_is_the_ask(role_line):
+    find_stop = require("priority.brief.find_stop")
+    w = writer()
+    records = (
+        w.HumanRecord(text="Check the logs."),
+        w.AgentRecord(mid="m1", blocks=({"type": "text", "text": "One log is read."},)),
+        w.HumanRecord(text=f"{role_line}Continue with the second log only."),
+        w.AgentRecord(mid="m2", blocks=({"type": "text", "text": "Done."},)),
+    )
+    assert find_stop.find_ask(records, 3)[0] == 2

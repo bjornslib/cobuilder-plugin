@@ -6,6 +6,7 @@ import type { OversightEvent } from "../team_lead_oversight/oversight_host.ts";
 import type { ProcessPort } from "../../../core/host_ports.ts";
 import { corePolicyData, editByHand, loadOpenPolicySource } from "../test_support/policy_source_modules.ts";
 import { fakeProcessPort } from "../test_support/process_port.ts";
+import { steerTextOf } from "../test_support/steer_message.ts";
 import { LEADS, type Steer } from "./steer_scene.ts";
 import { startWakeHost, type TestClock } from "./wake_host.ts";
 
@@ -60,6 +61,8 @@ export async function startWaitingHost(storeFile: string, clock: TestClock, opti
 	};
 
 	const steers: Steer[] = [];
+	// Each steer as the lead got it. `steers` holds the same texts without the line of the host.
+	const messages: string[] = [];
 	// A lead in `stopped` has no process: a steer to it is refused until `restart` starts it.
 	// "fails": the steer of the route throws.
 	const route = { answer: "queued" as "queued" | "refused" | "fails", stopped: new Set<string>(), restarts: [] as string[], restartFails: false };
@@ -77,7 +80,8 @@ export async function startWaitingHost(storeFile: string, clock: TestClock, opti
 			onStop: (handler) => void (onStop = handler),
 			async steer(childId, text) {
 				if (route.stopped.has(childId)) return "refused";
-				steers.push({ childId, text });
+				steers.push({ childId, text: steerTextOf(text) });
+				messages.push(text);
 				if (route.answer === "fails") throw new Error("fake: the steer did not reach the team lead");
 				return route.answer;
 			},
@@ -109,6 +113,7 @@ export async function startWaitingHost(storeFile: string, clock: TestClock, opti
 	return {
 		...host,
 		steers,
+		messages,
 		route,
 		addresses,
 		/**

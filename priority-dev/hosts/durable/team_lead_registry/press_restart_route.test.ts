@@ -12,6 +12,7 @@ import { loadStartOversightHost, STEERABLE_READ_OUTPUT } from "../test_support/o
 import { fakeProcessPort } from "../test_support/process_port.ts";
 import { SCRIPTED_MODEL } from "../test_support/scripted_model.ts";
 import { loadReplyAskGate, sessionTextAt } from "../test_support/steer_gate_modules.ts";
+import { steerTextOf } from "../test_support/steer_message.ts";
 import { loadCreateRpcTeamLeadRoute } from "../test_support/stop_delivery_modules.ts";
 import { steeringModel } from "../test_support/steering_model.ts";
 import { context } from "../test_support/transcript_reader.ts";
@@ -68,7 +69,8 @@ describe("Allow after a host restart, through the RPC route", () => {
 
 		opened.failWith = undefined;
 		const pressed = press(second.host, hash, "allow");
-		await vi.waitFor(() => expect(opened.calls[0]?.process.written).toEqual([piHarness.steerLine(ASKED_TEXT)]), 10_000);
+		const written = () => (opened.calls[0]?.process.written ?? []).map((line) => piHarness.steerLine(steerTextOf((JSON.parse(line) as { message: string }).message)));
+		await vi.waitFor(() => expect(written()).toEqual([piHarness.steerLine(ASKED_TEXT)]), 10_000);
 		expect(opened.calls.map((call) => call.options.argv.at(-1))).toEqual([sessionFile]);
 		opened.calls[0]!.process.emitStdout(`${JSON.stringify({ type: "response", command: "prompt", success: true, data: { disposition: "started" } })}\n`);
 		expect(await pressed).toBe("sent");

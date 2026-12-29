@@ -56,7 +56,7 @@ describe("what ends a run of the orchestrator", () => {
 	});
 
 	it("5 identical steers that the gate blocks, which the tool answers with no error", async () => {
-		const steer: Call = { name: "steer_team_lead", args: { childId: "nobody", text: "Go on.", followsD1: true } };
+		const steer: Call = { name: "steer_team_lead", args: { childId: "nobody", text: "Go on." } };
 		const deny = () => ({ verdict: "DENY" as const, ruleId: "test-deny", actionHash: "action-1", readingHash: "reading-1" });
 		expect(await requestsOf(times(12, steer), { gate: deny })).toBe(5);
 	});

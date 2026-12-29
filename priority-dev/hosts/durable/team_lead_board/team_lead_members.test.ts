@@ -284,12 +284,17 @@ describe("the board view", () => {
 		const h = await open();
 		const { ids } = await h.start({ task: "Fix the parser", name: "parser" });
 		expect(ids).toHaveLength(1);
-		await h.call(ids[0]!, { action: "post", new_channel_name: "findings", text: "found it" });
 		const serveWebPage = await loadServeWebPage();
 		const gateway = await serveWebPage({ host: h.host, storeFile: h.store, token: "members-token", port: 0 } as Parameters<typeof serveWebPage>[0]);
 		onTestFinished(() => gateway.close());
-		const res = await fetch(`http://127.0.0.1:${gateway.port}/api/board`, { headers: { authorization: "Bearer members-token" } });
-		const body = (await res.json()) as { threads: { author: { name: string } }[] };
-		expect(body.threads.map((thread) => thread.author.name)).toEqual(["parser"]);
+		const threads = async () => {
+			const res = await fetch(`http://127.0.0.1:${gateway.port}/api/board`, { headers: { authorization: "Bearer members-token" } });
+			return ((await res.json()) as { threads: { id: string; author: { name: string } }[] }).threads;
+		};
+		// The lead thread that the host opens at the start is not part of this scene.
+		const atStart = new Set((await threads()).map((thread) => thread.id));
+		await h.call(ids[0]!, { action: "post", new_channel_name: "findings", text: "found it" });
+		const posted = (await threads()).filter((thread) => !atStart.has(thread.id));
+		expect(posted.map((thread) => thread.author.name)).toEqual(["parser"]);
 	});
 });

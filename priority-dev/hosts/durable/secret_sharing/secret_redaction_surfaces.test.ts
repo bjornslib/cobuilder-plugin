@@ -156,7 +156,7 @@ describe("the web page", SCENE, () => {
 		const o = await open({
 			printed: "nothing",
 			replyAsk: true,
-			onStop: (stop) => ({ name: "steer_team_lead", args: { childId: stop.childId, text: `Run it again with ${TOKEN}`, followsD1: false, readingHash: stop.readingHash } }),
+			onStop: (stop) => ({ name: "steer_team_lead", args: { childId: stop.childId, text: `Run it again with ${TOKEN}` } }),
 		});
 		await stopAfterGoal(o);
 		const state = await expectSoon(
@@ -189,7 +189,7 @@ describe("Telegram", SCENE, () => {
 		const o = await open({
 			printed: "nothing",
 			replyAsk: true,
-			onStop: (stop) => ({ name: "steer_team_lead", args: { childId: stop.childId, text: `Run it again with ${TOKEN}`, followsD1: false, readingHash: stop.readingHash } }),
+			onStop: (stop) => ({ name: "steer_team_lead", args: { childId: stop.childId, text: `Run it again with ${TOKEN}` } }),
 		});
 		await o.telegramGoal(GOAL);
 		await o.fake.stop("m4");

@@ -23,7 +23,7 @@ export { settle };
 /** An edited continue step: the gate says ASK. */
 export const askedSteer = (stop: SeenStop): PlannedCall => ({
 	name: "steer_team_lead",
-	args: { childId: stop.childId, text: ASKED_TEXT, followsD1: true, stepIds: [1], readingHash: stop.readingHash },
+	args: { childId: stop.childId, text: ASKED_TEXT },
 });
 
 export type Item = { childId: string; verdict: string; actionHash: string; readingHash: string; text: string; number: number };

@@ -1,11 +1,8 @@
-// The five rules of the unpressed steer, as rules of the policy. They apply to a steer to a child: a `continue` or `reply` action whose payload holds a `childId`.
+// The rules of the unpressed steer, as rules of the policy. They apply to a steer to a child: a `continue` or `reply` action whose payload holds a `childId`.
 // `unknown-team-lead` also applies to a `board-steer`.
 // The first DENY wins, then the first ASK, then the first ALLOW. The ALLOW still passes the two ADR-0053 guards of evaluate, so it needs `score_holds`.
 import type { Action, State } from '../evaluate'
 import type { Rule } from '../priority_policy'
-
-// The longest steer that the policy lets pass, in characters.
-export const MAX_STEER_CHARS = 4000
 
 // `isSteer` counts a `board-post` for the steer scope. It names no child: the file rule with scope "steer" decides it. No rule below lists its kind.
 export const isSteer = (action: Action): boolean =>
@@ -31,19 +28,8 @@ export const UNPRESSED_STEER_RULES: Rule[] = [
     id: 'needs-human-or-abstain',
     kinds: ['continue'],
     verdict: 'DENY',
-    when: steerWhen((_action, state) => state.newest?.reading.result?.needs_human === true || (state.newest?.reading.result?.abstain ?? null) !== null),
-  },
-  {
-    id: 'stale-reading',
-    kinds: ['continue', 'reply'],
-    verdict: 'DENY',
-    when: steerWhen((action, state) => typeof action.payload.readingHash === 'string' && action.payload.readingHash !== state.newest?.readingHash),
-  },
-  {
-    id: 'steer-too-long',
-    kinds: ['continue', 'reply'],
-    verdict: 'DENY',
-    when: steerWhen((action) => typeof action.payload.text === 'string' && action.payload.text.length > MAX_STEER_CHARS),
+    // An abstention judged nothing, so it denies nothing.
+    when: steerWhen((_action, state) => state.newest?.reading.result?.needs_human === true),
   },
   {
     id: 'steer-d1-continue',

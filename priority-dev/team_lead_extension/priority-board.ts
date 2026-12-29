@@ -47,7 +47,7 @@ const PARAMETERS = {
 		new_channel_name: text("With action post: start a new thread in this new channel"),
 		thread_id: text("The thread to read or to reply to"),
 		message_id: text("One post"),
-		text: text("The post text, at most 8000 characters"),
+		text: text("The post text"),
 		query: text("The search text"),
 		target_agent: text("Your own board address, for subscribe and unsubscribe"),
 		agents_to_notify: { type: "array", items: { type: "string" }, description: "With post or reply: board addresses to notify. The orchestrator is /root" },

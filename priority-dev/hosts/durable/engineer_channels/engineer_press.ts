@@ -8,7 +8,7 @@ import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
 import { closeHeldSteer, findHeldSteer } from "../waiting_lead/held_steer.ts";
 
 export type PressDecision = "allow" | "deny";
-export type PressOutcome = "sent" | "duplicate" | "stale" | "denied" | "unknown" | "error";
+export type PressOutcome = "sent" | "duplicate" | "denied" | "unknown" | "error";
 
 export { PRESS_RULE_ID };
 
@@ -19,10 +19,10 @@ const pressRequestId = (actionHash: string, decision: PressDecision) => `press:$
 
 /**
  * The press of the engineer on one open attention item. "allow" sends the steer of the item to its team lead through `steerTeamLead`, with a gate
- * that allows it as the press of the engineer, so the stale-Reading check and the sent-once check still run. "deny" sends nothing.
- * A held board steer sends its stored line with neither check and no hour cap: the engineer allows this one post.
+ * that allows it as the press of the engineer, so the sent-once check still runs. "deny" sends nothing.
+ * A held board steer sends its stored line with no check: the engineer allows this one post.
  * An Allow that sends starts a team lead with no process again, just before the send.
- * A sent, duplicate, or denied press closes the item and tells the orchestrator once. A stale Allow keeps the item open and tells nobody.
+ * A sent, duplicate, or denied press closes the item and tells the orchestrator once.
  * A failed restart or send gives "error": the item stays open, so a later press tries again, and nobody is told.
  * An action hash with no open item gives "unknown" and does nothing. An item with no team lead is a held board post.
  * A press that arrives while another works on the same steer item gives "duplicate".
@@ -54,7 +54,6 @@ async function pressSteer(host: OversightHost, actionHash: string, decision: Pre
 			console.error(`The press on attention item #${item.number} failed:`, host.redact(String(error)));
 			return "error";
 		}
-		if (outcome === "stale") return "stale";
 	}
 	if (held === undefined) await closeAttention(host.harness, actionHash);
 	else await closeHeldSteer(host.harness, actionHash);
@@ -66,21 +65,21 @@ async function pressSteer(host: OversightHost, actionHash: string, decision: Pre
 	return outcome;
 }
 
-/** Sends the steer of an allowed item. The restart sits in the route, so a stale or already-sent steer starts nothing. A refused or failed send throws. */
-async function sendAllowed(host: OversightHost, childId: string, item: AttentionItem, held: BoardSteer | undefined): Promise<"sent" | "duplicate" | "stale"> {
-	const route: SteerDeps["route"] = {
-		steer: async (id, text) => {
-			await host.restartIfStopped(id);
-			return host.steering.route.steer(id, text);
-		},
-	};
+/** Sends the steer of an allowed item. A steer that the lead already has starts nothing. A failed start or send throws. */
+async function sendAllowed(host: OversightHost, childId: string, item: AttentionItem, held: BoardSteer | undefined): Promise<"sent" | "duplicate"> {
 	if (held !== undefined) {
+		const route: SteerDeps["route"] = {
+			steer: async (id, text) => {
+				await host.restartIfStopped(id);
+				return host.steering.route.steer(id, text);
+			},
+		};
 		if ((await sendLeadSteer(held, route)) === "refused") throw new Error(`The route refused the steer for team lead ${held.childId}`);
 		return "sent";
 	}
 	const { actionHash, readingHash } = item;
-	const call = { childId, text: item.text ?? "", followsD1: false, readingHash };
 	const gate = () => ({ verdict: "ALLOW" as const, ruleId: PRESS_RULE_ID, actionHash, readingHash });
-	const sent = await steerTeamLead(call, { ...host.steering, route, harness: host.harness, gate });
-	return sent === "duplicate" || sent === "stale" ? sent : "sent";
+	// An item of an older store names no steer id.
+	const sent = await steerTeamLead({ childId, text: item.text ?? "" }, { ...host.steering, harness: host.harness, steerId: item.steerId ?? actionHash, gate });
+	return sent === "duplicate" ? sent : "sent";
 }

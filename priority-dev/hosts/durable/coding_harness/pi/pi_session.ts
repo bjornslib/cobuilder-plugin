@@ -50,13 +50,8 @@ export const piSession: SessionReader = {
 	lastResponse(text) {
 		return lastResponseOf(entriesOf(text));
 	},
-	holdsSteer(text, afterLeafId, steer) {
-		const entries = entriesOf(text);
-		const stop = entries.findIndex((entry) => entry.type !== "session" && entry.id === afterLeafId);
-		if (stop < 0) return undefined;
-		return entries
-			.slice(stop + 1)
-			.some((entry) => entry.type === "message" && entry.message?.role === "user" && messageText(entry.message.content).includes(steer));
+	holdsSteer(text, mark) {
+		return entriesOf(text).some((entry) => entry.type === "message" && entry.message?.role === "user" && messageText(entry.message.content).includes(mark));
 	},
 	workFolder(header) {
 		try {

@@ -126,19 +126,13 @@ describe("board_post that the gate or the host refuses", () => {
 		expect(heldPosts(s.h)).toEqual([]);
 	});
 
-	it.each([true, false])("refuses a text over 8000 characters and takes one of 8000 (answers %s)", async (answers) => {
+	it.each([true, false])("takes a text of 20000 characters (answers %s)", async (answers) => {
 		const s = await scene();
 		await s.h.policy.setAnswers(answers, "engineer");
-		const posts = await savedPosts(s.h);
-		const long = await postCall(s.h, { action: "reply", thread_id: s.threadId, text: "a".repeat(8001) });
-		expect(long.isError, long.text).toBe(true);
-		expect(long.text).toContain("8000");
-		expect(await savedPosts(s.h)).toEqual(posts);
-		expect(attentionItems(s.h)).toEqual([]);
-		expect(heldPosts(s.h)).toEqual([]);
-		const full = await postCall(s.h, { action: "reply", thread_id: s.threadId, text: "a".repeat(8000) });
+		const full = await postCall(s.h, { action: "reply", thread_id: s.threadId, text: "a".repeat(20_000) });
 		expect(full.isError, full.text).toBe(false);
 		expect(heldPosts(s.h)).toHaveLength(answers ? 0 : 1);
+		expect((await savedPosts(s.h)).some((post) => post.text.length === 20_000)).toBe(answers);
 	});
 
 	it("gives a DECIDE rule an attention item and calls no decider", async () => {

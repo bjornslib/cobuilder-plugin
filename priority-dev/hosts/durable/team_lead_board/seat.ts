@@ -23,10 +23,15 @@ export type SeatDeps = {
 	orchestratorId: ConversationId;
 };
 
+/** The seat of a team lead that the store already holds. */
+export async function storedSeat(d: SeatDeps, childId: string): Promise<ConversationId | undefined> {
+	return (await d.harness.snapshot(Seats, BACKGROUND_CONTEXT))?.seats[childId]?.conversationId;
+}
+
 /** The stored seat of a team lead. A new one is enrolled in the board family of the orchestrator before its first input. */
 export async function seatOf(d: SeatDeps, childId: string): Promise<ConversationId> {
-	const saved = (await d.harness.snapshot(Seats, BACKGROUND_CONTEXT))?.seats[childId];
-	if (saved !== undefined) return saved.conversationId;
+	const saved = await storedSeat(d, childId);
+	if (saved !== undefined) return saved;
 	const agent = { model: SEAT_MODEL, extensions: [d.extension], instructions: SEAT_INSTRUCTIONS };
 	const { id } = await d.harness.createConversation({ ownership: { kind: "ownerless" }, agent }, BACKGROUND_CONTEXT);
 	await d.harness.commit(async (tx) => {

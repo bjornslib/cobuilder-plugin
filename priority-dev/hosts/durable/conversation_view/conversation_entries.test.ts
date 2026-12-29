@@ -65,7 +65,7 @@ describe("GET /api/conversation/<id> of the orchestrator", () => {
 		expect(input?.text).toContain(`<team-lead-data childId="${CHILD_ID}"`);
 		const call = firstOf(entries, "tool-call");
 		expect(call).toMatchObject({ role: "assistant", tool: "steer_team_lead" });
-		expect(JSON.parse(call?.text ?? "null")).toMatchObject({ childId: CHILD_ID, text: ASKED_TEXT, followsD1: true });
+		expect(JSON.parse(call?.text ?? "null")).toMatchObject({ childId: CHILD_ID, text: ASKED_TEXT });
 		const result = firstOf(entries, "tool-result");
 		expect(result).toMatchObject({ role: "toolResult", tool: "steer_team_lead" });
 		expect(result?.text).toContain("Steer outcome: blocked");
@@ -105,6 +105,13 @@ describe("GET /api/conversation/<id> of the orchestrator", () => {
 		expect(positionOf(entries, "tool-call")).toBeLessThan(positionOf(entries, "gate"));
 		expect(positionOf(entries, "gate")).toBeLessThan(positionOf(entries, "authorization"));
 		expect(kindsOf(entries)).not.toContain("attention");
+	});
+
+	it("shows a steer by the name of a lead in the conversation of that lead", async () => {
+		const scene = await openScene("named");
+		const entries = await entriesOf(scene.base, CHILD_ID);
+		expect(JSON.parse(firstOf(entries, "tool-call")?.text ?? "null")).toMatchObject({ childId: "lead-7", text: CONTINUE_TEXT });
+		expect(firstOf(entries, "tool-result")?.text).toContain("Steer outcome: sent");
 	});
 
 	it("holds the attention items of every team lead", async () => {
