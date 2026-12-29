@@ -2,6 +2,7 @@
 // It imports no test runner, so the killable child process uses it too.
 import { existsSync } from "node:fs";
 import type { PolicySource } from "../policy_source/policy_source.ts";
+import type { TeamLeadRoute } from "../stop_delivery/team_lead_route.ts";
 import { corePolicyData, editByHand, loadOpenPolicySource } from "../test_support/policy_source_modules.ts";
 import { TEAM_LEAD_FILE } from "../test_support/steer_gate_modules.ts";
 import { steerTextOf } from "../test_support/steer_message.ts";
@@ -25,6 +26,8 @@ export type SteerHostOptions = {
 	answer?: "queued" | "refused";
 	/** Runs after the route took a steer. */
 	sent?(steer: Steer): void;
+	/** More of the route, such as the turns of the leads and the stop handler. */
+	route?: Partial<TeamLeadRoute>;
 };
 
 export async function startSteerHost(storeFile: string, clock: TestClock, options: SteerHostOptions = {}) {
@@ -45,6 +48,7 @@ export async function startSteerHost(storeFile: string, clock: TestClock, option
 				options.sent?.(steer);
 				return options.answer ?? "queued";
 			},
+			...options.route,
 		},
 	});
 	const addresses: Record<string, string> = {};
