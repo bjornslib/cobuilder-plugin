@@ -265,5 +265,6 @@ export function createRpcTeamLeadRoute(options: RouteOptions): TeamLeadRoute {
 		close: () => closeRoute(hub),
 		running: (childId) => hub.leads.get(childId)?.process !== undefined,
 		turnRunning: (childId) => hub.leads.get(childId)?.turnRunning === true,
+		workFolder: (childId) => hub.leads.get(childId)?.workDir,
 	};
 }

@@ -23,6 +23,8 @@
 <main id="page-main">
   <section class="col" id="team-leads" aria-label="Team leads">
     <h2>Team leads</h2>
+    <button type="button" class="wide" id="team-file" disabled>Start from a team file…</button>
+    <input type="file" id="team-file-input" accept=".json,.yaml,.yml" hidden>
     <div id="lead-list" role="list"><div class="skeleton"></div><div class="skeleton"></div></div>
   </section>
 
@@ -80,6 +82,11 @@
     <span class="message" id="message" role="status"></span>
   </footer>
 </section>
+
+<dialog class="card" id="team-file-dialog" aria-labelledby="team-file-title">
+  <div class="bar"><h1 id="team-file-title" tabindex="-1">Team file</h1><button type="button" id="team-file-close">Close</button></div>
+  <div class="body" id="team-file-body"></div>
+</dialog>
 
 <div id="page-gate" hidden>
   <p id="gate-text"></p>

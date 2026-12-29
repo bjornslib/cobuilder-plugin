@@ -38,6 +38,8 @@ export type TeamLeadRoute = {
 	running?(childId: string): boolean;
 	/** True from the start of a run of the team lead until its stop or the end of its process. A route with no answer has no turn to show. */
 	turnRunning?(childId: string): boolean;
+	/** The folder that the team lead works in, on its machine. The route names it, and no file of the team lead does. A route with no folders has none. */
+	workFolder?(childId: string): string | undefined;
 	/** The host gives the route the board of the team leads. A route with no board answers each board dialog with `ok: false`. */
 	onBoard?(board: TeamLeadBoard): void;
 };

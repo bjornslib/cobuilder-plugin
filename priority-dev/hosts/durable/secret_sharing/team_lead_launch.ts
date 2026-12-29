@@ -83,9 +83,14 @@ export function teamLeadArgv(o: LaunchOptions & { names: string[]; sessionFile: 
 	return narrowedArgv({ ...o, codingHarness, files: command.files, args: command.args, childId: posix.parse(o.sessionFile).name });
 }
 
-/** The argv of the model list of the harness: the narrowed launch of a team lead with no sandbox and no file, so no extension that a lead wrote runs. */
+/**
+ * The argv of the model list of the harness: the narrowed launch of a team lead with no sandbox and no file, so no extension that a lead wrote runs.
+ * With an nvm folder, node comes from there, as it does for the lead: an ssh connection has no node on its PATH.
+ */
 export function modelListArgv(o: LaunchOptions & { names: string[]; codingHarness: CodingHarnessAdapter }): string[] {
-	return narrowedArgv({ ...o, sandbox: undefined, files: [], args: o.codingHarness.modelListArgs() });
+	const list = [o.piPath ?? o.codingHarness.program, ...o.codingHarness.modelListArgs()];
+	const [piPath, ...args] = o.sandbox === undefined ? list : ["bash", "-c", '. "$1/nvm.sh"; shift; exec "$@"', "inner", o.sandbox.nvmDir, ...list];
+	return narrowedArgv({ ...o, piPath, sandbox: undefined, files: [], args });
 }
 
 export function inspectorArgv(o: LaunchOptions & { codingHarness: CodingHarnessAdapter }, args: string[], folder: string): string[] {
