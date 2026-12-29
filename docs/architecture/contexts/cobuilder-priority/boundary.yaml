@@ -294,7 +294,7 @@ modules:
   - id: durable_team_lead_route
     path: priority-dev/hosts/durable/stop_delivery/team_lead_route.ts
     public_interface: [Route, TranscriptRef, TeamLeadRecord, StartedProcess, TeamLeadRoute, NoRestartError]
-    allowed_inbound: [durable_engineer_press, durable_child_reading, durable_rpc_team_lead_route, durable_session_transcript_tool, durable_orchestrator_host, durable_steer_sent_once, durable_steer_team_lead_tool, durable_oversight_host, durable_replay_route, durable_web_page_host, durable_workspace_inspection, durable_workspace_inspection_tool, durable_team_lead_records, durable_restart_team_lead_tool, durable_oversight_tools, durable_send_lead_steer, durable_lead_steers, durable_waiting_state, durable_keep_awake]
+    allowed_inbound: [durable_engineer_press, durable_child_reading, durable_rpc_team_lead_route, durable_session_transcript_tool, durable_orchestrator_host, durable_steer_sent_once, durable_steer_team_lead_tool, durable_oversight_host, durable_replay_route, durable_web_page_host, durable_workspace_inspection_tool, durable_team_lead_records, durable_restart_team_lead_tool, durable_oversight_tools, durable_send_lead_steer, durable_lead_steers, durable_waiting_state, durable_keep_awake]
     allowed_outbound: [durable_team_lead_board_contract]
     rule: "The port through which the host reaches the team leads: start, onStop, steer, restart, the optional adopt and running, and the optional onBoard (a type import of the board contract). A package reaches stop_delivery through this file and child_reading.ts only."
   - id: durable_child_reading
