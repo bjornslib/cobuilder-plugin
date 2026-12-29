@@ -101,6 +101,11 @@
       "id": "E9",
       "slug": "team-file",
       "outcome": "A closed team file starts a job only after the engineer confirms its card."
+    },
+    {
+      "id": "E10",
+      "slug": "lead-thread-follow-ups",
+      "outcome": "The lead thread keeps the history of older team leads and shows what did not reach a lead."
     }
   ],
   "supersedes": null,

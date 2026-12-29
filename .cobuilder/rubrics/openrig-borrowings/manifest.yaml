@@ -36,3 +36,4 @@ slices:
   - {id: 29, name: "E8 A silent stop is reported once", weight: 0.3}
   - {id: 30, name: "E9 A bad team file fails with the exact reason", weight: 0.4}
   - {id: 31, name: "E9 A confirmed card starts the job of a team file", weight: 0.6}
+  - {id: 32, name: "E10 The thread keeps older history and shows what did not reach a lead", weight: 1.0}

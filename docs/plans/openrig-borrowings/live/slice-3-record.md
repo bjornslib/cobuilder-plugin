@@ -39,3 +39,23 @@ and no warning.
 | 4 | 13:21 | message, own orchestrator | Add a fourth line to notes.txt ... that says exactly: Reviewed by the engineer. |
 | 5 | 13:30 | report, team lead `notes-writer` | I added the exact line "Reviewed by the engineer." ... |
 | 6 | 13:33 | stop, team lead `notes-writer` (not read) | I added the exact line ... Goal: met ... |
+
+## Final run on the committed branch (`bd9a0d7e`)
+
+The same scene with a new store, on the merged commit.
+
+| Time | Event |
+|---|---|
+| 14:02:37 | The engineer asks for one lead: write `plan.txt` with two steps for making tea. |
+| 14:11:55 | The lead stops. The reading fails: not read. |
+| 14:22:17 | The engineer asks in plain words for a third step. The orchestrator steers the lead by name. |
+| 14:37:06 | The lead posts in its lead thread. |
+| 14:40:57 | The lead stops. `plan.txt` holds "3. Pour and enjoy." |
+
+No attention item opened. The page chat shows the steer under the lead. The long
+waits are NVIDIA latency.
+
+The new host also started on a copy of the engineer's local store, with no team
+leads and no Telegram: the history, both leads and the open item loaded with no
+error. A lead from before this change shows an empty conversation until its next
+post (queued as slice 32).

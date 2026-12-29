@@ -1,14 +1,14 @@
 {
   "schema_version": "1.7",
-  "built_at": "2026-12-29T03:02:09Z",
+  "built_at": "2026-12-29T04:01:41Z",
   "sources": {
-    "git_head": "4b11338412b57c9e190202fdb3e3f2cf1661f7f8",
+    "git_head": "bd9a0d7e4961761bc2a3b1d9a5cf0cc3877be172",
     "trees": {
       "docs/architecture/adr": "sha256:f9f045a3f5eb4c6cc2f4b7e41ac3ee7c56c1a6106dd2dfb8391ba38681dc71ce",
-      "docs/architecture/designs": "sha256:50d69e09b06ac450770145aa6904c0e93fde4cef5c7e84355d41c6dbf51019e0",
+      "docs/architecture/designs": "sha256:43a0f686621051f514f152be9e9b12ac546f54bcf74d92c300e779ca5487a679",
       "docs/architecture/contexts": "sha256:5b6b00ee6fe66b30f184550957c7a7511177ebd1dd3221c1ec711c2220dbd4f9",
-      "docs/plans": "sha256:5aa49031b5ef61d10be3df6d38bc849f6217b37acd3885fc62927ca922b93520",
-      ".cobuilder/rubrics": "sha256:eebcb495ab2a271102ef902f1fc2da1e2dd930ad8ce8b0c393d0c103898861b8"
+      "docs/plans": "sha256:c84133f62538f8c33fe14f5b8ab9ba9628b459f817d01dcb5c9adef3a4b99989",
+      ".cobuilder/rubrics": "sha256:b05520a8dfcd6d788eba5b6a44c9dba14a0ab48d0771e65914b8671729944316"
     }
   },
   "entities": {
@@ -1705,6 +1705,16 @@
         "note": null,
         "title": "Team file",
         "design_doc": "openrig-borrowings/E9"
+      },
+      {
+        "id": "openrig-borrowings/E10",
+        "design": "openrig-borrowings",
+        "epic_id": "E10",
+        "branch": null,
+        "pr": null,
+        "state": "open",
+        "note": null,
+        "title": "Lead thread follow-ups"
       },
       {
         "id": "options-mode/E1",
@@ -10795,6 +10805,16 @@
         "state": "planned"
       },
       {
+        "id": "openrig-borrowings/32",
+        "feature": "openrig-borrowings",
+        "n": 32,
+        "title": "The thread keeps older history and shows what did not reach a lead",
+        "ends_with": "A team lead from before the lead threads still shows its earlier entries. A steer to a lead that did not start shows as not sent. A lead does no part of a change that a peer asks before its orchestrator answers.",
+        "score": "—",
+        "attempts": 0,
+        "state": "planned"
+      },
+      {
         "id": "options-mode/1",
         "feature": "options-mode",
         "n": 1,
@@ -16325,6 +16345,14 @@
         "source_path": ".cobuilder/rubrics/openrig-borrowings/slice-31.md"
       },
       {
+        "id": "openrig-borrowings/32",
+        "feature_slug": "openrig-borrowings",
+        "n": 32,
+        "title": "Slice 32 — The thread keeps older history and shows what did not reach a lead",
+        "body_md": "",
+        "source_path": ".cobuilder/rubrics/openrig-borrowings/slice-32.md"
+      },
+      {
         "id": "options-mode/1",
         "feature_slug": "options-mode",
         "n": 1,
@@ -18690,6 +18718,7 @@
           "openrig-borrowings/E7",
           "openrig-borrowings/E8",
           "openrig-borrowings/E9",
+          "openrig-borrowings/E10",
           "policy-deciders/E1",
           "policy-deciders/E2",
           "policy-deciders/E3",
@@ -18748,6 +18777,7 @@
           "openrig-borrowings/E7",
           "openrig-borrowings/E8",
           "openrig-borrowings/E9",
+          "openrig-borrowings/E10",
           "priority-dev-board/E1",
           "priority-dev-board/E2",
           "priority-dev-board/E3",
@@ -18793,6 +18823,7 @@
           "openrig-borrowings/E7",
           "openrig-borrowings/E8",
           "openrig-borrowings/E9",
+          "openrig-borrowings/E10",
           "priority-dev-board/E1",
           "priority-dev-board/E2",
           "priority-dev-board/E3",
@@ -18825,6 +18856,7 @@
           "openrig-borrowings/E7",
           "openrig-borrowings/E8",
           "openrig-borrowings/E9",
+          "openrig-borrowings/E10",
           "priority-dev-board/E1",
           "priority-dev-board/E2",
           "priority-dev-board/E3",
@@ -18862,7 +18894,8 @@
           "openrig-borrowings/E6",
           "openrig-borrowings/E7",
           "openrig-borrowings/E8",
-          "openrig-borrowings/E9"
+          "openrig-borrowings/E9",
+          "openrig-borrowings/E10"
         ]
       },
       "ADR-0061": {
@@ -18948,6 +18981,7 @@
           "openrig-borrowings/E7",
           "openrig-borrowings/E8",
           "openrig-borrowings/E9",
+          "openrig-borrowings/E10",
           "policy-deciders/E1",
           "policy-deciders/E2",
           "policy-deciders/E3",
@@ -18988,7 +19022,8 @@
           "openrig-borrowings/E6",
           "openrig-borrowings/E7",
           "openrig-borrowings/E8",
-          "openrig-borrowings/E9"
+          "openrig-borrowings/E9",
+          "openrig-borrowings/E10"
         ]
       }
     },
@@ -19163,6 +19198,7 @@
       "openrig-borrowings/E7": "unstarted",
       "openrig-borrowings/E8": "unstarted",
       "openrig-borrowings/E9": "unstarted",
+      "openrig-borrowings/E10": "unstarted",
       "options-mode/E1": "completed",
       "plugin-split/E1": "completed",
       "plugin-split/E2": "completed",
@@ -19456,6 +19492,7 @@
       "openrig-borrowings/29": "openrig-borrowings/E8",
       "openrig-borrowings/30": "openrig-borrowings/E9",
       "openrig-borrowings/31": "openrig-borrowings/E9",
+      "openrig-borrowings/32": "openrig-borrowings/E10",
       "options-mode/1": "options-mode/E1",
       "options-mode/2": "options-mode/E1",
       "options-mode/3": "options-mode/E1",

@@ -1,6 +1,7 @@
 # Slices: openrig-borrowings
 
-Gate 4a for epics E0 to E9 of this program. The rows are in build order. Epic E0
+Gate 4a for epics E0 to E9 of this program. Epic E10, at the end, holds follow-ups that
+epic E0 found. It is not approved yet. The rows are in build order. Epic E0
 comes first, so that you can test the orchestrator again after slice 3. Then come
 the security slices. E0 needs only board work that is built. The other epics start
 from the end state of board E8 and E9 of `priority-dev-board`.
@@ -89,3 +90,5 @@ are 1 to 5, and old slices 1 to 26 are 6 to 31.
 | | **`openrig-borrowings/E9` - Team file.** A colleague starts the same job. | | | | |
 | 30 | `openrig-borrowings/E9` | **A bad team file fails with the exact reason** | A file with an unknown field or a policy field loads nothing and names the fault. So does a goal with a `secret:` or `repo:` word, or a line that starts with `Check:`. | — | pending |
 | 31 | `openrig-borrowings/E9` | **A confirmed card starts the job of a team file** | The card shows the whole goal, and each repo, secret name, and model of the job. Only a confirm with its hash starts the job. | — | pending |
+| | **`openrig-borrowings/E10` - Lead thread follow-ups.** What slices 1 to 3 found. Queued on 2026-12-29, not approved yet. | | | | |
+| 32 | `openrig-borrowings/E10` | **The thread keeps older history and shows what did not reach a lead** | A team lead from before the lead threads still shows its earlier entries. A steer to a lead that did not start shows as not sent. A lead does no part of a change that a peer asks before its orchestrator answers. | — | pending |
