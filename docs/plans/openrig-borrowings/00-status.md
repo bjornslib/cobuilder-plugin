@@ -28,7 +28,7 @@ Memory (before Gate 3, or Gate 2): absent
 - [x] Slice 3 — You read the whole exchange in one thread   score: 1 on attempt 1   note: —
 - [ ] Slice 4 — Ten thousand messages an hour all arrive   score: —   note: —
 - [ ] Slice 5 — A digest runs with the lead, at any length   score: —   note: —
-- [ ] Slice 6 — Only your starting message gives a name   score: —   note: —
+- [x] Slice 6 — Only your starting message gives a name   score: 1 on attempt 2   note: —
 - [ ] Slice 34 — A GitHub link of a mapped repo is enough   score: —   note: —
 - [ ] Slice 7 — A press gives what your message did not name   score: —   note: —
 - [ ] Slice 8 — Each repo job has its own clone   score: —   note: —

@@ -91,7 +91,7 @@ export function parseConfig(text: string): HostConfig; // throws and names the u
 export function readConfig(file: string): { config: HostConfig; error?: string }; // no file: empty, no error
 
 // repo_workspace/repo_goal.ts
-export function repoFromLink(text: string): RepoRef | undefined; // owner/name, an https or ssh GitHub link, with or without `.git` or `/tree/...`
+export function repoFromLink(text: string): RepoRef | undefined; // owner/name, an https or ssh GitHub link, with or without a scheme, `www.`, `.git`, or a deeper path
 
 // goal_delivery/start_team_lead_tool.ts
 start_team_lead({ task: string, name?: string, repo?: string })
