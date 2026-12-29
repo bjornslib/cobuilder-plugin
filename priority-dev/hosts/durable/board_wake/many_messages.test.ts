@@ -103,7 +103,8 @@ async function openLeads(store: string, clock: TestClock, running: Set<string>) 
 	onTestFinished(close);
 	const stop = async (childId: string) => {
 		running.delete(childId);
-		await handler!({ childId, leafId: "leaf-after-many" });
+		// The fake machine has no session file, so the handler may reject after the host saw the stop.
+		await handler!({ childId, leafId: "leaf-after-many" }).catch(() => {});
 	};
 	return { ...host, store, clock, close, stop };
 }

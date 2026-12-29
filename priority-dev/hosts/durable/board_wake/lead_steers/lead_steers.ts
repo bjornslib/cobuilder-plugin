@@ -4,7 +4,7 @@ import type { Policy } from "../../../../core/policy_execution/priority_policy.t
 import { boardSteerGate, type GateDecision, type OrchestratorState } from "../../steer_gate/steer_gate.ts";
 import type { TeamLeadRoute } from "../../stop_delivery/team_lead_route.ts";
 import { waitingLeadsIn } from "../../waiting_lead/waiting_state.ts";
-import { type BoardSteer, boardSteerOf, isFixedLine, sendLeadSteer } from "./send_lead_steer.ts";
+import { type BoardSteer, boardSteerOf, isFixedLine, joinedSteer, sendLeadSteer } from "./send_lead_steer.ts";
 
 /** The steers that are not yet decided, one for each (lead, thread, last message id). It is apart from the outbox of the orchestrator, so the end of an orchestrator wake loses no steer. */
 const LeadSteers = defineDoc<{ pending: Record<string, BoardSteer> }>({
@@ -22,7 +22,7 @@ export async function keepLeadSteers(tx: Transaction, childIds: string[], thread
 }
 
 export type LeadSteerDeps = {
-	route: Pick<TeamLeadRoute, "steer">;
+	route: Pick<TeamLeadRoute, "steer" | "turnRunning">;
 	/** The known team leads, read at each decision. */
 	state(): OrchestratorState;
 	/** The policy of this moment. Undefined: PRIORITY_POLICY. */
@@ -37,23 +37,32 @@ const holdingReading = (lead: Awaited<ReturnType<typeof waitingLeadsIn>>[string]
 type Taken = { send?: BoardSteer; ask?: { key: string; steer: BoardSteer; decision: GateDecision } };
 
 /**
- * Take the oldest pending steer, and answer what to do with it. A reading that is not there yet holds nothing. A steer to send leaves
- * the store before the send, so a kill cannot send it twice. A steer for the engineer stays until its item is open.
- * A steer that the gate denies is dropped.
+ * Take the pending steers of the first lead that has no run, and answer what to do with them. The steers of a lead with a run stay.
+ * A reading that is not there yet holds nothing. The steers to send leave the store before the send, so a kill cannot send them
+ * twice. A steer for the engineer stays until its item is open. A steer that the gate denies is dropped.
  */
 async function take(tx: Transaction, d: LeadSteerDeps): Promise<Taken | undefined> {
 	const box = await tx.doc(LeadSteers);
 	const waiting = await waitingLeadsIn(tx);
-	const key = Object.keys(box.pending)[0];
-	if (key === undefined) return undefined;
-	const steer = { ...box.pending[key]! };
-	const decision = isFixedLine(steer) ? boardSteerGate(steer, d.state(), holdingReading(waiting[steer.childId]), d.policy()) : undefined;
-	if (decision?.verdict === "ASK") return { ask: { key, steer, decision } };
-	delete box.pending[key];
-	return decision?.verdict === "ALLOW" ? { send: steer } : {};
+	const pending = Object.entries(box.pending);
+	const childId = pending.find(([, steer]) => d.route.turnRunning?.(steer.childId) !== true)?.[1].childId;
+	if (childId === undefined) return undefined;
+	const allowed: BoardSteer[] = [];
+	const decided: string[] = [];
+	for (const [key, stored] of pending) {
+		if (stored.childId !== childId) continue;
+		const steer = { ...stored };
+		const decision = isFixedLine(steer) ? boardSteerGate(steer, d.state(), holdingReading(waiting[childId]), d.policy()) : undefined;
+		if (decision?.verdict === "ASK") return { ask: { key, steer, decision } };
+		if (decision?.verdict === "ALLOW") allowed.push(steer);
+		decided.push(key);
+	}
+	for (const key of decided) delete box.pending[key];
+	const [first, ...rest] = allowed;
+	return first === undefined ? {} : { send: joinedSteer([first, ...rest]) };
 }
 
-/** Sends the pending steers, one at a time. `posted` follows a commit that kept a steer; `start` sends what an earlier host left. */
+/** Sends the pending steers, one lead at a time. `posted` follows a commit that kept a steer, or the end of a run of a lead; `start` sends what an earlier host left. */
 export function leadSteers(d: LeadSteerDeps & { setTimer(run: () => unknown, ms: number): unknown }) {
 	let harness: Harness | undefined;
 	let queue = Promise.resolve();
@@ -77,8 +86,12 @@ export function leadSteers(d: LeadSteerDeps & { setTimer(run: () => unknown, ms:
 			}
 		}
 	};
+	let scheduled = false;
 	const posted = () => {
+		if (scheduled) return;
+		scheduled = true;
 		d.setTimer(() => {
+			scheduled = false;
 			queue = queue.then(drain).catch((error: unknown) => console.error("The board steers were not sent:", error));
 		}, 0);
 	};

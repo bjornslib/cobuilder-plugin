@@ -1,5 +1,5 @@
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
-import type { Harness, Transaction } from "@earendil-works/pi-durable";
+import type { ConversationId, Harness, Transaction } from "@earendil-works/pi-durable";
 import type { createBoard } from "@howaboua/pi-durable-board";
 import { admitHostInput } from "../conversation_host/host_input.ts";
 import { escapeAttribute } from "../stop_delivery/team_lead_data_quote.ts";
@@ -7,7 +7,7 @@ import { quoteJson } from "../team_lead_board/team_lead_board.ts";
 import { type LeadSteerDeps, leadSteers } from "./lead_steers/lead_steers.ts";
 import { ORCHESTRATOR_ADDRESS, outboxTool, type WakeEntry, WakeOutbox } from "./wake_outbox.ts";
 
-/** Posts of one author in one thread within this time of the first one share one input. */
+/** A wake waits this long after a post, so that posts close together share one input. */
 const JOIN_MS = 5000;
 
 export type WakeOptions = {
@@ -25,20 +25,21 @@ const block = (e: WakeEntry) =>
 
 type Group = { id: string; members: string[]; input: string };
 
-/** Freeze each group whose window ended, and answer the frozen groups. */
-async function freeze(tx: Transaction, now: number): Promise<Group[]> {
-	const box = await tx.doc(WakeOutbox);
-	const waiting = Object.values(box.entries).sort((a, b) => a.at - b.at);
-	for (const first of waiting) {
-		if (box.entries[first.id] === undefined || first.group !== undefined || now < first.at + JOIN_MS) continue;
-		const members = waiting.filter((e) => e.group === undefined && e.author === first.author && e.thread === first.thread && e.at < first.at + JOIN_MS);
-		for (const member of members) member.group = first.id;
+/**
+ * Freeze every waiting post as one group, in post order, once the oldest one waited JOIN_MS. A group that is already frozen goes
+ * again first and unchanged, so its request id still names the same input.
+ */
+async function freeze(tx: Transaction, now: number): Promise<Group | undefined> {
+	const waiting = Object.values((await tx.doc(WakeOutbox)).entries).sort((a, b) => a.at - b.at);
+	let id = waiting.find((e) => e.group !== undefined)?.group;
+	if (id === undefined) {
+		const first = waiting[0];
+		if (first === undefined || now < first.at + JOIN_MS) return undefined;
+		id = first.id;
+		for (const entry of waiting) entry.group = id;
 	}
-	const groups = new Map<string, WakeEntry[]>();
-	for (const entry of Object.values(box.entries).sort((a, b) => a.at - b.at)) {
-		if (entry.group !== undefined) groups.set(entry.group, [...(groups.get(entry.group) ?? []), entry]);
-	}
-	return [...groups].map(([id, entries]) => ({ id, members: entries.map((e) => e.id), input: entries.map(block).join("\n") }));
+	const members = waiting.filter((e) => e.group === id);
+	return { id, members: members.map((e) => e.id), input: members.map(block).join("\n") };
 }
 
 /**
@@ -50,11 +51,16 @@ export function boardWake(o: WakeOptions & LeadSteerDeps & { now(): number; reda
 	const steers = leadSteers({ route: o.route, state: o.state, policy: o.policy, ask: o.ask, setTimer });
 	let target: { harness: Harness; orchestratorId: string } | undefined;
 	let queue = Promise.resolve();
+	let scheduled = false;
 
+	/** The posts stay in the outbox while the orchestrator has a run, so its next turn gets all of them together. */
 	const drain = async () => {
 		const { harness, orchestratorId } = target!;
-		const groups = await harness.commit((tx) => freeze(tx, o.now()), BACKGROUND_CONTEXT);
-		for (const group of groups) {
+		const orchestrator = (await harness.conversation(Number(orchestratorId) as ConversationId, BACKGROUND_CONTEXT))!;
+		for (;;) {
+			await orchestrator.waitForIdle(BACKGROUND_CONTEXT);
+			const group = await harness.commit((tx) => freeze(tx, o.now()), BACKGROUND_CONTEXT);
+			if (group === undefined) return;
 			await admitHostInput(harness, orchestratorId, group.input, `board:${group.id}`);
 			await harness.commit(async (tx) => {
 				const box = await tx.doc(WakeOutbox);
@@ -62,16 +68,29 @@ export function boardWake(o: WakeOptions & LeadSteerDeps & { now(): number; reda
 			}, BACKGROUND_CONTEXT);
 		}
 	};
+	/** One drain waits behind the running one at most: it takes every post that is due. */
+	const wakeUp = () => {
+		if (scheduled) return;
+		scheduled = true;
+		queue = queue
+			.then(() => {
+				scheduled = false;
+				return drain();
+			})
+			.catch((error: unknown) => console.error("A board wake was not sent:", error));
+	};
 	const later = (entry: WakeEntry) => {
 		const ms = entry.group === undefined ? Math.max(0, entry.at + JOIN_MS - o.now()) : 0;
 		setTimer(() => {
 			// A timer can fire 1 ms early, and `freeze` then skips the entry. A frozen entry does not wait.
 			if (entry.group === undefined && o.now() < entry.at + JOIN_MS) return later(entry);
-			queue = queue.then(drain).catch((error: unknown) => console.error("A board wake was not sent:", error));
+			wakeUp();
 		}, ms);
 	};
 
 	return {
+		/** A run of a team lead ended, so its kept steers can go. */
+		leadStopped: steers.posted,
 		tool: (tool: ReturnType<typeof createBoard>["tool"]) => outboxTool(tool, { now: o.now, redact: o.redact, posted: later, namedLeads: steers.posted }),
 		async start(harness: Harness, orchestratorId: string): Promise<void> {
 			target = { harness, orchestratorId };

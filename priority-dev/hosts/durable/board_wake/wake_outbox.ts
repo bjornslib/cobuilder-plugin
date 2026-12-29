@@ -44,6 +44,13 @@ function named(names: string[], author: string): string[] {
 	return [...new Set(full)].filter((address) => address !== author);
 }
 
+/**
+ * The arguments that Board gets. Board puts a notice of a named post into a running turn of that agent; the outbox alone tells the
+ * orchestrator, so it is not named to Board and reads no post twice.
+ */
+const forBoard = (args: Args) =>
+	args.agents_to_notify === undefined ? args : { ...args, agents_to_notify: args.agents_to_notify.filter((name) => name !== ORCHESTRATOR_ADDRESS) };
+
 export type OutboxDeps = {
 	now(): number;
 	redact(text: string): string;
@@ -104,7 +111,7 @@ export function outboxTool(tool: BoardTool, d: OutboxDeps): BoardTool {
 			if (kept.leads) d.namedLeads();
 			return value;
 		};
-		return tool.execute(args, Object.assign(Object.create(api), { commit }) as ToolExecutionApi, context);
+		return tool.execute(forBoard(args), Object.assign(Object.create(api), { commit }) as ToolExecutionApi, context);
 	};
 	return { ...tool, execute };
 }

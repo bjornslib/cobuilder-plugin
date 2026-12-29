@@ -26,30 +26,37 @@ export function seatCallQueue(store: SeatCallStore, budgetMs: number) {
 		return next;
 	}
 
-	/** The budget counts from now. A call that runs when it ends still ends, and its result is stored. */
-	async function call(childId: string, requestId: string, args: BoardArgs, run: () => Promise<BridgeResult>): Promise<BridgeResult> {
+	/** Make the call, and store how it ended. */
+	async function stored(requestId: string, run: () => Promise<BridgeResult>): Promise<BridgeResult> {
+		let result: BridgeResult;
+		try {
+			result = await run();
+		} catch (error) {
+			// The call ended while the host is up, so a later restart must not report it.
+			await store.finish(requestId, FAILED);
+			throw error;
+		}
+		await store.finish(requestId, result);
+		return result;
+	}
+
+	/**
+	 * The budget counts from the time that the call runs. When it ends, the queue moves on; a call that still runs then
+	 * ends on its own, and its result is stored.
+	 */
+	function call(childId: string, requestId: string, args: BoardArgs, run: () => Promise<BridgeResult>): Promise<BridgeResult> {
 		// Stored now, not after the job ahead; the place in the seat's queue is taken in the same tick.
 		const queued = store.add(childId, requestId, args);
 		// The turn awaits `queued` only after the job ahead.
 		queued.catch(() => {});
-		const turn = serial(childId, async () => {
+		return serial(childId, async () => {
 			await queued;
-			if (!(await store.start(requestId))) return OVER_BUDGET;
-			let result: BridgeResult;
-			try {
-				result = await run();
-			} catch (error) {
-				// The call ended while the host is up, so a later restart must not report it.
-				await store.finish(requestId, FAILED);
-				throw error;
-			}
-			await store.finish(requestId, result);
-			return result;
+			await store.start(requestId);
+			const work = stored(requestId, run);
+			// A failure after the budget has no caller left.
+			work.catch(() => {});
+			return (await withinBudget(work, budgetMs)) ?? OVER_BUDGET;
 		});
-		const answer = await withinBudget(turn, budgetMs);
-		if (answer !== undefined) return answer;
-		await store.expire(requestId);
-		return OVER_BUDGET;
 	}
 
 	return { serial, call };

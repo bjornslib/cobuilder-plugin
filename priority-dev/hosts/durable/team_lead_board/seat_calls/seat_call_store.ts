@@ -54,11 +54,8 @@ export function seatCallStore(harness: Harness) {
 				const call: SeatCall = { childId, action: args.action ?? "help", ...(threadId === undefined ? {} : { threadId }), state: "queued" };
 				(await tx.doc(SeatCalls)).calls[requestId] = call;
 			}, BACKGROUND_CONTEXT),
-		/** False when the call must not run. */
 		start: (requestId: string) => move(requestId, "queued", { state: "in-flight" }),
 		finish: (requestId: string, result: BridgeResult) => move(requestId, "in-flight", { state: "done", result }),
-		/** A call whose budget ended while it was queued never runs. */
-		expire: (requestId: string) => move(requestId, "queued", { state: "unknown" }),
 		/** The notices that a team lead did not get yet. */
 		pendingNotices: async (childId: string): Promise<PendingNotice[]> =>
 			((await harness.snapshot(SeatCalls, BACKGROUND_CONTEXT))?.outcomes[childId] ?? []).filter((outcome) => !outcome.lead_reported).map(noticeOf),

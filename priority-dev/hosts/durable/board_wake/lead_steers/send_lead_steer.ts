@@ -1,12 +1,20 @@
 import type { TeamLeadRoute } from "../../stop_delivery/team_lead_route.ts";
 
 /** The only text that a `board-steer` sends. It never holds post text. */
-const LINE = /^Read board thread [A-Za-z0-9_-]{1,64}$/;
+const ID = "[A-Za-z0-9_-]{1,64}";
+const LINE = new RegExp(`^Read board (thread ${ID}|threads ${ID}(, ${ID})+)$`);
 
 /** The payload of a `board-steer` action. */
 export type BoardSteer = { childId: string; threadId: string; lastMessageId: string; text: string };
 
 export const boardSteerOf = (childId: string, threadId: string, lastMessageId: string): BoardSteer => ({ childId, threadId, lastMessageId, text: `Read board thread ${threadId}` });
+
+/** One steer for the steers of one lead: its line names each of their threads once. */
+export function joinedSteer(steers: [BoardSteer, ...BoardSteer[]]): BoardSteer {
+	const last = steers.at(-1)!;
+	const threadIds = [...new Set(steers.map((steer) => steer.threadId))];
+	return threadIds.length === 1 ? last : { ...last, text: `Read board threads ${threadIds.join(", ")}` };
+}
 
 export const isFixedLine = (steer: BoardSteer) => LINE.test(steer.text);
 
