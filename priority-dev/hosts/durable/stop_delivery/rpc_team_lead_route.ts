@@ -5,7 +5,7 @@ import type { ProcessPort } from "../../../core/host_ports.ts";
 import type { CodingHarnessAdapter, LeadSignal } from "../coding_harness/coding_harness.ts";
 import { type RepoRef, repoOf } from "../repo_workspace/repo_goal.ts";
 import { repoGitArgv, TOKEN_NAME } from "../repo_workspace/repo_git.ts";
-import { addWorktree, ensureMirror, type GitRun, mirrorPath } from "../repo_workspace/repo_mirror.ts";
+import { cloneJob, ensureMirror, type GitRun, mirrorPath, repoUrl } from "../repo_workspace/repo_mirror.ts";
 import { type LaunchOptions, teamLeadArgv } from "../secret_sharing/team_lead_launch.ts";
 import { secretNames } from "../secret_sharing/secret_vault.ts";
 import type { TeamLeadBoard } from "../team_lead_board/team_lead_board_contract.ts";
@@ -18,7 +18,7 @@ import type { TeamLeadRecord, TeamLeadRoute } from "./team_lead_route.ts";
 type StartOptions = Parameters<TeamLeadRoute["start"]>[1];
 type SteerAnswer = "queued" | "refused";
 
-/** The shared mirrors of the repos that goals name: the folder that holds them on the team lead machine, its port, and a check for a path there. */
+/** The mirrors of the repos that goals name: the folder that holds them on the team lead machine, its port, and a check for a path there. */
 export type ReposSetting = { reposRoot: string; ports: ProcessPort; exists(path: string): Promise<boolean> };
 
 export type RouteOptions = {
@@ -35,11 +35,11 @@ export type RouteOptions = {
 	extraArgs?: string[];
 	/** Gets the error of a stop that the handler or the newest leaf read failed, and the id of the team lead. That stop is lost; the next one still runs. */
 	onError?(error: unknown, childId: string): void;
-	/** The folder of the shared mirrors on the team lead machine, for a goal that names `repo:owner/name`. That team lead gets a worktree of the repo, and it needs `launch` with a sandbox. */
+	/** The repos root on the team lead machine, which holds the host's mirrors, for a goal that names `repo:owner/name`. That team lead gets its own clone of the repo, and it needs `launch` with a sandbox. */
 	repos?: { reposRoot: string };
 };
 
-/** One team lead. `token` names its live process, so that a replaced process can no longer speak for it. `writable` is the mirror of a repo job. */
+/** One team lead. `token` names its live process, so that a replaced process can no longer speak for it. `writable` is set only by an old record of a repo job: its mirror. */
 type Lead = { sessionFile: string; workDir: string; secrets: string[]; writable: string[]; process: LeadProcess | undefined; token: object; turnRunning: boolean; steers: ((answer: SteerAnswer) => void)[]; stops: Promise<void> };
 
 /** The state of one route: its options, its team leads, the stop handlers, and the board. */
@@ -71,7 +71,7 @@ function onEvent(hub: Hub, childId: string, lead: Lead, signal: LeadSignal): voi
 	} else if (signal.kind === "steer_answered") lead.steers.shift()?.(signal.answer);
 }
 
-/** The launch of a team lead. A repo job's sandbox binds its mirror read-write as well. */
+/** The launch of a team lead. The sandbox of a lead with `writable` folders binds them read-write as well. */
 function withWritable(launch: LaunchOptions, writable: string[]): LaunchOptions {
 	if (writable.length === 0 || launch.sandbox === undefined) return launch;
 	return { ...launch, sandbox: { ...launch.sandbox, writable } };
@@ -137,17 +137,17 @@ async function launch(hub: Hub, childId: string, lead: Lead): Promise<LeadProces
 	return process;
 }
 
-/** Make or update the shared mirror of `repo`, then add this job's worktree on `pl/<childId>`. Each git command runs in the sandbox of the repo's team lead. */
-async function prepareRepo(setting: { repos: ReposSetting; launch: LaunchOptions }, o: { repo: RepoRef; childId: string; sessionFile: string; workDir: string }): Promise<string> {
+/** Make or update the host's mirror of `repo`, then make this job's own clone on `pl/<childId>`. Each git command runs in a sandbox. */
+async function prepareRepo(setting: { repos: ReposSetting; launch: LaunchOptions }, o: { repo: RepoRef; childId: string; sessionFile: string; workDir: string }): Promise<void> {
 	const { repos, launch: sandboxed } = setting;
 	const mirror = mirrorPath(repos.reposRoot, o.repo);
-	const git: GitRun = async (args) => {
-		const run = await repos.ports.run(repoGitArgv({ launch: sandboxed, sessionFile: o.sessionFile, reposRoot: repos.reposRoot, mirror, args }), { cwd: ".", timeoutMs: GIT_TIMEOUT_MS });
+	const gitAs = (use: "mirror" | "job"): GitRun => async (args) => {
+		const argv = repoGitArgv({ launch: sandboxed, sessionFile: o.sessionFile, reposRoot: repos.reposRoot, mirror, args, use });
+		const run = await repos.ports.run(argv, { cwd: ".", timeoutMs: GIT_TIMEOUT_MS });
 		return { code: run.exitCode, stdout: run.stdout, stderr: run.stderr };
 	};
-	const { defaultBranch } = await ensureMirror(git, { reposRoot: repos.reposRoot, repo: o.repo, exists: (path) => repos.exists(path) });
-	await addWorktree(git, { mirror, workDir: o.workDir, branch: `pl/${o.childId}`, defaultBranch });
-	return mirror;
+	const { defaultBranch } = await ensureMirror(gitAs("mirror"), { reposRoot: repos.reposRoot, repo: o.repo, exists: (path) => repos.exists(path) });
+	await cloneJob(gitAs("job"), { mirror, workDir: o.workDir, branch: `pl/${o.childId}`, defaultBranch, url: repoUrl(o.repo) });
 }
 
 /** The job folder of a team lead, when it has one, and the folder that its coding harness runs in. */
@@ -179,7 +179,7 @@ async function startLead(hub: Hub, task: string, startOptions: StartOptions): Re
 	const repo = repoSetting === undefined ? undefined : repoOf(task);
 	const secrets = startOptions?.secrets ?? secretNames(task);
 	const lead = newLead({ sessionFile, workDir, secrets: repo === undefined ? secrets : [...new Set([...secrets, TOKEN_NAME])], writable: [] });
-	if (repoSetting !== undefined && repo !== undefined) lead.writable = [await prepareRepo(repoSetting, { repo, childId, sessionFile, workDir })];
+	if (repoSetting !== undefined && repo !== undefined) await prepareRepo(repoSetting, { repo, childId, sessionFile, workDir });
 	const process = await launch(hub, childId, lead);
 	hub.leads.set(childId, lead);
 	const started = { childId, sessionFile, secrets: lead.secrets, writable: lead.writable };
@@ -194,7 +194,7 @@ async function startLead(hub: Hub, task: string, startOptions: StartOptions): Re
  * A restart starts a new process on the same session file and sends no task. `adopt` takes the stored record of a lead of an earlier host run, with no process.
  * With `launch`, each team lead starts through `teamLeadArgv`, with the secrets that `start` names, or else those that its task names as `secret:NAME`, and keeps them at a restart.
  * A board call of a team lead is answered on the pipe that asked, and only while that process lives.
- * With `repos`, a task that names `repo:owner/name` gets the shared mirror of that repo and a worktree on `pl/<childId>`, before its process starts. Git and the mirror checks run on the team lead machine.
+ * With `repos`, a task that names `repo:owner/name` gets its own clone of that repo on `pl/<childId>`, before its process starts. Git and the mirror checks run on the team lead machine.
  */
 export function createRpcTeamLeadRoute(options: RouteOptions): TeamLeadRoute {
 	if (options.launch?.sandbox !== undefined && options.jobsRoot === undefined) throw new Error("A sandbox needs jobsRoot so each team lead has its own folders");

@@ -3,7 +3,7 @@ import type { CodingHarnessAdapter, HarnessCommand } from "../coding_harness/cod
 import { SECRET_NAME } from "./secret_vault.ts";
 import { teamLeadAgentDir } from "../team_lead_sandbox/team_lead_sandbox.ts";
 
-/** The optional bubblewrap settings for one team lead. `writable` folders are bound read-write: a team lead of a repo gets its mirror. */
+/** The optional bubblewrap settings for one team lead. `writable` folders are bound read-write: an old record of a repo job holds its mirror there. */
 export type SandboxSetting = { readOnly: string[]; nvmDir: string; agentTemplateDir: string; writable?: string[] };
 
 /** What a launch needs besides the secrets of one team lead: where the vault is, which model key variables to pass, and which program to run. */
@@ -82,12 +82,13 @@ export function inspectorArgv(o: LaunchOptions & { codingHarness: CodingHarnessA
 }
 
 /**
- * The argv of one git command in a bubblewrap run (mode 4 of the script): the named vault secrets as environment, and `writable` and `workDir`
- * bound read-write. Nothing else of the host is bound. The program is `git`, and `args` are its arguments.
+ * The argv of one git command in a bubblewrap run (mode 4 of the script): the named vault secrets as environment, `readOnly` bound read-only, and
+ * `writable` and `workDir` bound read-write. Nothing else of the host is bound, apart from the system folders. The program is `git`, and `args` are
+ * its arguments.
  */
-export function gitArgv(o: { vaultDir: string; names: string[]; writable: string[]; workDir: string; args: string[] }): string[] {
+export function gitArgv(o: { vaultDir: string; names: string[]; readOnly: string[]; writable: string[]; workDir: string; args: string[] }): string[] {
 	const names = checkedNames("The secret name", o.names);
-	// The metadata of mode 4: no agent folder variable and no file, no read-only path, the writable paths, then nvm, template, agent (not used by
+	// The metadata of mode 4: no agent folder variable and no file, the read-only paths, the writable paths, then nvm, template, agent (not used by
 	// git), the work folder, and no session.
-	return ["bash", "-c", SCRIPT, "narrowed-launch", o.vaultDir, "", "git", String(names.length), "0", "4", "", "0", "0", String(o.writable.length), ...o.writable, "", "", "", o.workDir, "", ...names, ...o.args];
+	return ["bash", "-c", SCRIPT, "narrowed-launch", o.vaultDir, "", "git", String(names.length), "0", "4", "", "0", String(o.readOnly.length), ...o.readOnly, String(o.writable.length), ...o.writable, "", "", "", o.workDir, "", ...names, ...o.args];
 }

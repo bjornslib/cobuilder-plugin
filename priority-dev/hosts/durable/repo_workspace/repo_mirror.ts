@@ -10,9 +10,14 @@ const FETCH_REFSPEC = "+refs/heads/*:refs/remotes/origin/*";
 /** The last call queued on each mirror path. The calls on one mirror run one after the other in this process. */
 const tails = new Map<string, Promise<void>>();
 
-/** The shared bare mirror of `repo`: `reposRoot/owner/name.git`. */
+/** The host's bare mirror of `repo`: `reposRoot/.host/owner/name.git`. No team lead sandbox binds it. */
 export function mirrorPath(reposRoot: string, repo: RepoRef): string {
-	return posix.join(reposRoot, repo.owner, `${repo.name}.git`);
+	return posix.join(reposRoot, ".host", repo.owner, `${repo.name}.git`);
+}
+
+/** The plain GitHub URL of `repo`. */
+export function repoUrl(repo: RepoRef): string {
+	return `https://github.com/${repo.owner}/${repo.name}.git`;
 }
 
 /**
@@ -36,15 +41,14 @@ async function runGit(git: GitRun, args: string[]): Promise<string> {
 }
 
 /**
- * Make or update the shared mirror of `repo`. A missing mirror is cloned bare from the plain GitHub URL. Each start sets the remote-tracking
+ * Make or update the mirror of `repo`. A missing mirror is cloned bare from the plain GitHub URL. Each start sets the remote-tracking
  * refspec and fetches with prune, so only `refs/remotes/origin/*` moves. The default branch is the HEAD of the bare mirror.
  * The call waits for the calls already queued on the same mirror.
  */
 export function ensureMirror(git: GitRun, o: { reposRoot: string; repo: RepoRef; exists(path: string): Promise<boolean> }): Promise<{ mirror: string; defaultBranch: string }> {
 	const mirror = mirrorPath(o.reposRoot, o.repo);
 	return onMirror(mirror, async () => {
-		const url = `https://github.com/${o.repo.owner}/${o.repo.name}.git`;
-		if (!(await o.exists(mirror))) await runGit(git, ["clone", "--bare", url, mirror]);
+		if (!(await o.exists(mirror))) await runGit(git, ["clone", "--bare", repoUrl(o.repo), mirror]);
 		await runGit(git, ["-C", mirror, "config", "remote.origin.fetch", FETCH_REFSPEC]);
 		await runGit(git, ["-C", mirror, "fetch", "--prune", "origin"]);
 		const defaultBranch = (await runGit(git, ["-C", mirror, "symbolic-ref", "--short", "HEAD"])).trim();
@@ -52,9 +56,16 @@ export function ensureMirror(git: GitRun, o: { reposRoot: string; repo: RepoRef;
 	});
 }
 
-/** Add a worktree of `mirror` in `workDir`, on a new `branch` that starts at `origin/<defaultBranch>`. The call waits for the calls queued on `mirror`. */
-export function addWorktree(git: GitRun, o: { mirror: string; workDir: string; branch: string; defaultBranch: string }): Promise<void> {
+/**
+ * Give one job its own clone of `mirror` in `workDir`, on a new `branch` that starts at `origin/<defaultBranch>`, with `url` as its origin.
+ * The clone shares no file with the mirror. The call waits for the calls queued on `mirror`.
+ */
+export function cloneJob(git: GitRun, o: { mirror: string; workDir: string; branch: string; defaultBranch: string; url: string }): Promise<void> {
 	return onMirror(o.mirror, async () => {
-		await runGit(git, ["-C", o.mirror, "worktree", "add", "-b", o.branch, o.workDir, `origin/${o.defaultBranch}`]);
+		await runGit(git, ["clone", "--no-hardlinks", o.mirror, o.workDir]);
+		// A clone takes only the local heads of the mirror, which stay at its first clone. The new heads are its remote-tracking refs.
+		await runGit(git, ["-C", o.workDir, "fetch", "--prune", o.mirror, "+refs/remotes/origin/*:refs/remotes/origin/*"]);
+		await runGit(git, ["-C", o.workDir, "remote", "set-url", "origin", o.url]);
+		await runGit(git, ["-C", o.workDir, "checkout", "-b", o.branch, `origin/${o.defaultBranch}`]);
 	});
 }
