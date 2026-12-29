@@ -63,7 +63,7 @@ describe("teamLeadArgv with a sandbox setting", () => {
 		const { facts } = await theBwrapRun();
 		const ro = facts.ro.map((bind) => bind.src);
 		for (const folder of ["/usr", "/bin", "/lib", "/etc", f.nvmDir, f.piInstall]) expect(ro, `${folder} is bound read-only`).toContain(folder);
-		const allowed = new Set([...SYSTEM_FOLDERS, f.nvmDir, f.piInstall, f.workDir, f.sessionDir, jobTmp(), (await loadTeamLeadAgentDir())(f.sessionFile)]);
+		const allowed = new Set([...SYSTEM_FOLDERS, f.nvmDir, f.piInstall, f.workDir, f.sessionDir, jobTmp(), join(f.template, "npm"), (await loadTeamLeadAgentDir())(f.sessionFile)]);
 		for (const bind of facts.binds) expect(allowed.has(bind.src), `bind of ${bind.src}`).toBe(true);
 		const sources = facts.binds.map((bind) => bind.src);
 		for (const path of [f.home, f.vaultDir, join(f.home, "priority-dev-vision"), f.template, join(f.dir, "jobs")]) expect(sources).not.toContain(path);
@@ -123,25 +123,24 @@ describe("teamLeadArgv with a sandbox setting", () => {
 		for (const flag of ["--no-tools", "--no-builtin-tools", "--no-extensions"]) expect(args).not.toContain(flag);
 	});
 
-	it("copies the template agent folder to the agent copy: its settings and its npm folder, and leaves the template as it was", async () => {
+	it("copies the settings of the template to the agent folder, binds its npm folder read-only there, and leaves the template as it was", async () => {
 		await f.launch(await teamLead([]));
 		const agentDir = (await loadTeamLeadAgentDir())(f.sessionFile);
 		expect(agentDir).not.toBe(f.template);
 		expect(isInside(agentDir, f.sessionDir)).toBe(true);
-		for (const file of ["settings.json", join("npm", "node_modules", "@tintinweb", "pi-subagents", "package.json")]) {
-			expect(await readFile(join(agentDir, file), "utf8")).toBe(await readFile(join(f.template, file), "utf8"));
-		}
+		expect(await readFile(join(agentDir, "settings.json"), "utf8")).toBe(await readFile(join(f.template, "settings.json"), "utf8"));
 		const { facts } = await theBwrapRun();
+		expect(facts.ro.filter((bind) => bind.dest === join(agentDir, "npm")).map((bind) => bind.src)).toEqual([join(f.template, "npm")]);
 		expect(facts.binds.map((bind) => bind.src)).not.toContain(f.template);
 	});
 
-	it("keeps the agent copy at a restart: a file that pi wrote there is still there", async () => {
+	it("makes the agent folder again at a restart: a file that the team lead wrote there is gone", async () => {
 		const argv = await teamLead([]);
 		await f.launch(argv);
 		const marker = join((await loadTeamLeadAgentDir())(f.sessionFile), "trust.json");
 		await writeFile(marker, '{"trusted":true}');
 		await f.launch(argv);
-		expect(await readFile(marker, "utf8")).toBe('{"trusted":true}');
+		expect(await f.exists(marker)).toBe(false);
 		expect(await f.bwrapCalls()).toHaveLength(2);
 	});
 
@@ -372,7 +371,7 @@ describe("/tmp of the other sandboxes", () => {
 	});
 
 	it("stays in memory for a git command", async () => {
-		await f.launch(gitArgv({ vaultDir: f.vaultDir, names: [], writable: [], workDir: f.workDir, args: ["version"] }));
+		await f.launch(gitArgv({ vaultDir: f.vaultDir, names: [], readOnly: [], writable: [], workDir: f.workDir, args: ["version"] }));
 		const { args } = await theBwrapRun();
 		expect(atTmp(args)).toBe("memory");
 		expect(await f.exists(jobTmp())).toBe(false);
