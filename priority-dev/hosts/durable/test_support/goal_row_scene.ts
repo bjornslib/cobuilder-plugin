@@ -10,6 +10,7 @@ import { fauxAssistantMessage, fauxProvider, fauxText, fauxToolCall, type FauxRe
 import { expect, onTestFinished } from "vitest";
 import type { ProcessPort } from "../../../core/host_ports.ts";
 import { fakeNotifier } from "./attention_modules.ts";
+import { sessionReadOf } from "./session_read_argv.ts";
 import { loadAdmitHostInput } from "./host_modules.ts";
 import { loadStartOversightHost, type StartOversightHost, toolResultTexts } from "./oversight_modules.ts";
 import { READ_OUTPUT } from "./process_port.ts";
@@ -47,9 +48,10 @@ function leadMachine(): LeadMachine {
 	const port: ProcessPort = {
 		async run(argv) {
 			if (argv[0] === "ls") return done(`${Object.keys(VAULT).join("\n")}\n`);
-			if (argv[0] === "cat") {
-				const text = files.get(argv[1] as string);
-				return text === undefined ? missing("cat") : done(text);
+			const file = sessionReadOf(argv);
+			if (file !== undefined) {
+				const text = files.get(file);
+				return text === undefined ? missing(argv[0] as string) : done(text);
 			}
 			const read = argv.includes("read") ? reads.get(argv.at(-1) as string) : undefined;
 			if (read === undefined || read.fails) return missing("priority read");
