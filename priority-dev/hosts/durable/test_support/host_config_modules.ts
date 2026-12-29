@@ -55,3 +55,7 @@ export type OpenModelCheck = (o: {
 
 export const loadOpenConfigSource = () => exportOf<OpenConfigSource>("../host_config/config_source.ts", "openConfigSource");
 export const loadOpenModelCheck = () => exportOf<OpenModelCheck>("../host_config/model_check.ts", "openModelCheck");
+
+/** Slice 18, host_config/repo_list.ts: it throws when the repo list, or a bad file, refuses `repo`. A repo of `repo_access` counts as listed. */
+export type AssertRepoListed = (read: ConfigRead, repo: { owner: string; name: string }) => void;
+export const loadAssertRepoListed = () => exportOf<AssertRepoListed>("../host_config/repo_list.ts", "assertRepoListed");

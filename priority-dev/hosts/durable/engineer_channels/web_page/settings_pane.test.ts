@@ -14,7 +14,7 @@ const PAGE_DIR = import.meta.dirname;
 const HTML = readFileSync(join(PAGE_DIR, "index.html"), "utf8");
 const FIELDS = ["orchestrator", "teamLead", "subAgent"] as const;
 type Field = (typeof FIELDS)[number];
-const IDS = ["settings-view", "view-tab-settings", "settings-form", "settings-cause", "settings-note", "settings-changes", "settings-save", ...FIELDS.flatMap((field) => [`setting-${field}`, `setting-${field}-source`, `setting-${field}-error`])];
+const IDS = ["setting-repos", "setting-repos-empty", "setting-repos-source", "setting-repo-add", "setting-repo-add-button", "setting-repo-error", "settings-view", "view-tab-settings", "settings-form", "settings-cause", "settings-note", "settings-changes", "settings-save", ...FIELDS.flatMap((field) => [`setting-${field}`, `setting-${field}-source`, `setting-${field}-error`])];
 
 const TIME = Date.UTC(2026, 11, 26, 10, 0);
 const settingsOf = (teamLead: string, hash: string, extra: object = {}) => ({
