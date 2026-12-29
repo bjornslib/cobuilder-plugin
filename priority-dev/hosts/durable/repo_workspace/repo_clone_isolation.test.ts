@@ -136,6 +136,16 @@ describe("the clone of a job", () => {
 		expect(await setup(["-C", work, "rev-parse", "refs/remotes/origin/feature"]), "a branch made after the mirror").toBe(head);
 	});
 
+	it("does not show a branch that the remote deleted as origin/<name>", async () => {
+		await setup(["-C", seed, "push", "-q", upstream, "main:gone"]);
+		const a = await startJob("A");
+		expect((await git(["-C", a.work, "rev-parse", "--verify", "-q", "refs/remotes/origin/gone"])).code, "positive control: the branch is there before").toBe(0);
+		await setup(["-C", upstream, "branch", "-q", "-D", "gone"]);
+		const b = await startJob("B");
+		expect(await setup(["-C", b.work, "for-each-ref", "--format=%(refname)", "refs/remotes/origin/gone"])).toBe("");
+		expect((await git(["-C", b.work, "rev-parse", "--verify", "-q", "refs/remotes/origin/main"])).code, "the other heads stay").toBe(0);
+	});
+
 	it("starts at the default branch that the call names, not at the branch that the mirror has checked out", async () => {
 		const ensureMirror = await loadEnsureMirror();
 		const cloneJob = await loadCloneJob();

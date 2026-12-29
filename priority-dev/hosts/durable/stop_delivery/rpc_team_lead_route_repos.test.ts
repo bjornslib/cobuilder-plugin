@@ -73,6 +73,8 @@ describe("a goal that names a repo", () => {
 		expect(at("--bare")).toBeGreaterThanOrEqual(0);
 		expect(at("--bare")).toBeLessThan(at("--prune"));
 		expect(at("--prune")).toBeLessThan(at("--no-hardlinks"));
+		const jobFetch = gitWith("fetch").at(-1);
+		expect(jobFetch?.argv.slice(-4), "the job's fetch prunes the heads that the remote deleted").toEqual(["fetch", "--prune", MIRROR, "+refs/remotes/origin/*:refs/remotes/origin/*"]);
 		expect(at("--no-hardlinks")).toBeLessThan(at("checkout"));
 		expect(gitWith("worktree"), "no worktree of the mirror").toEqual([]);
 		expect(gitCalls().every((event) => event.processesOpened === 0), "git runs before pi starts").toBe(true);
@@ -157,7 +159,7 @@ describe("a goal that names a repo", () => {
 		const first = await route.start(TASK);
 		const second = await route.start(TASK);
 		expect(gitWith("--bare")).toHaveLength(1);
-		expect(gitWith("--prune")).toHaveLength(2);
+		expect(gitWith("--prune").filter((event) => event.argv.at(-1) === "origin"), "one fetch of the mirror for each job").toHaveLength(2);
 		expect(gitWith("--no-hardlinks"), "each job has its own clone").toHaveLength(2);
 		const branches = gitWith("checkout").map((event) => event.argv[event.argv.indexOf("-b") + 1]);
 		expect(branches).toEqual([`pl/${first.childId}`, `pl/${second.childId}`]);
