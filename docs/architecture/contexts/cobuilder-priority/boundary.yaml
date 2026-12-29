@@ -499,8 +499,14 @@ modules:
     path: priority-dev/hosts/durable/host_config/config_source.ts
     public_interface: [ConfigRead, ConfigChange, ConfigSource, openConfigSource]
     allowed_inbound: [durable_web_page_host, durable_web_settings]
-    allowed_outbound: [durable_config_file]
+    allowed_outbound: [durable_config_file, durable_config_yaml_edits]
     rule: "The config file with the hash of its bytes, the save that keeps its comments, and the log of the saves."
+  - id: durable_config_yaml_edits
+    path: priority-dev/hosts/durable/host_config/yaml_edits.ts
+    public_interface: [removeKey, setKey, setList]
+    allowed_inbound: [durable_config_source]
+    allowed_outbound: []
+    rule: "Leaf. Edits of a parsed YAML document that lose no comment."
   - id: durable_config_model_check
     path: priority-dev/hosts/durable/host_config/model_check.ts
     public_interface: [ModelCheck, openModelCheck]

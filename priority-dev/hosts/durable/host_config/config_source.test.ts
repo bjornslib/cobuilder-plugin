@@ -1,4 +1,4 @@
-import { copyFile, link, mkdir, mkdtemp, readdir, readFile, rm, stat, utimes, writeFile } from "node:fs/promises";
+import { chmod, copyFile, link, mkdir, mkdtemp, readdir, readFile, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -164,5 +164,50 @@ describe("save", () => {
 		}
 		expect((await open()).changes(2).map((change) => change.time)).toEqual([NOW + 2, NOW + 1]);
 		expect((await open(file, join(dir, "no-log.jsonl"))).changes(2)).toEqual([]);
+	});
+});
+
+/** Each file holds its comments as `#c<n>`, so a lost or doubled one shows. Each case names a place that a save edits. */
+const COMMENTED: [string, string][] = [
+	["an empty models key over commented models", "#c1\nversion: 1\nmodels: #c2\n  #c3 orchestrator: openrouter/x/y\n  #c4 team_lead: openrouter/x/y\nrepos: [] #c5\n#c6\n"],
+	["an empty models key at the end", "version: 1\nmodels:\n  #c1\n\n  #c2\n"],
+	["a null models value", "version: 1\n#c1\nmodels: ~ #c2\n#c3\n"],
+	["an empty flow map", "version: 1\nmodels: {} #c1\n#c2\n"],
+	["no models key", "#c1\n\n#c2\nversion: 1 #c3\n#c4\n"],
+	["comments around each model", "#c1\nversion: 1\nmodels: #c2\n  #c3\n  orchestrator: openrouter/a/b #c4\n  #c5\n  team_lead: openrouter/a/c #c6\n  #c7\n  sub_agent: openrouter/a/d #c8\n  #c9\n\n#c10\nrepos: #c11\n  #c12\n  - acme/site #c13\n  #c14\n  - acme/two #c15\n#c16\n"],
+	["comments between a key and its value", "version: 1\nmodels:\n  #c1\n  orchestrator: #c2\n    #c3\n    openrouter/a/b\n  team_lead:\n    #c4\n    openrouter/a/c\n"],
+	["a flow map with models", "version: 1\nmodels: { team_lead: openrouter/a/c } #c1\n"],
+	["a document end", "---\n#c1\nversion: 1\nmodels:\n  team_lead: openrouter/a/c #c2\n...\n#c3\n"],
+];
+const EDITS: [string, Partial<Record<ModelField, string>>, string[]][] = [
+	["sets each model", { orchestrator: "openrouter/n/o", teamLead: "openrouter/n/t", subAgent: "openrouter/n/s" }, ["acme/site", "acme/two"]],
+	["sets one model and removes the others", { teamLead: "openrouter/n/t" }, ["acme/two"]],
+	["removes each model and each repo", {}, []],
+	["changes the repos", { orchestrator: "openrouter/n/o" }, ["acme/new", "acme/two"]],
+];
+const comments = (text: string) => [...text.matchAll(/#c\d+/g)].map((found) => found[0]).sort();
+
+describe.each(COMMENTED)("a save over %s", (_name, text) => {
+	it.each(EDITS)("%s, and keeps each comment once", async (_edit, models, repos) => {
+		await writeFile(file, text);
+		const source = await open();
+		const { config, hash, error } = source.read();
+		expect(error).toBeUndefined();
+		expect(source.save({ ...config, models, repos }, hash)).toBe("saved");
+		const written = await readFile(file, "utf8");
+		expect(comments(written)).toEqual(comments(text));
+		const after = source.read();
+		expect([after.error, after.config.models, after.config.repos]).toEqual([undefined, models, repos]);
+	});
+});
+
+describe("the mode of the file", () => {
+	it.each([0o600, 0o640, 0o666])("stays %o over a save", async (mode) => {
+		await chmod(file, mode);
+		const source = await open();
+		const { config, hash } = source.read();
+		expect(source.save(withModels(config, { teamLead: "openrouter/a/b" }), hash)).toBe("saved");
+		expect((await stat(file)).mode & 0o777).toBe(mode);
+		expect((await readdir(dir)).sort()).toEqual(["priority.yaml", "store.sqlite.config-changes.jsonl"]);
 	});
 });

@@ -258,6 +258,7 @@ async function main(): Promise<void> {
 		source: openConfigSource({ file: configFile, changesFile: `${values.store}.config-changes.jsonl`, now: Date.now }),
 		check: openModelCheck({ ports, codingHarness: piHarness, launch, env: process.env }),
 		fallback,
+		running: sources.orchestrator,
 	};
 	const page = { host, storeFile: values.store, token, policy, redact: host.redact, settings };
 	const gateway = socket === undefined ? await serveWebPage({ ...page, port }) : await serveWebPageOnSocket(page, socket);

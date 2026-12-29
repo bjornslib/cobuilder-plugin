@@ -25,9 +25,10 @@ function changeRow(change) {
 /** The value of the file in each field with no unsaved edit, the model in use of each role, the cause of a bad file, and the saves. */
 function draw(settings, edited) {
 	for (const field of Object.keys(ROLES)) {
-		const { value = "", model, source } = settings.models[field];
+		const { value = "", model, source, next } = settings.models[field];
 		if (!edited.has(field) && input(field).value !== value) input(field).value = value;
-		byId(`setting-${field}-source`).textContent = `In use: ${model}, from ${SOURCES[source] ?? source}`;
+		const later = next === undefined ? "" : `. ${next} counts from the next host start`;
+		byId(`setting-${field}-source`).textContent = `In use: ${model}, from ${SOURCES[source] ?? source}${later}`;
 	}
 	byId("settings-cause").textContent = settings.error ?? "";
 	byId("settings-cause").hidden = settings.error === undefined;

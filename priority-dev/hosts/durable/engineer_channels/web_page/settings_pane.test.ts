@@ -85,6 +85,17 @@ describe("the Settings tab draws the settings", () => {
 		expect(el("settings-save").disabled).toBe(false);
 	});
 
+	it("names the model that the host runs, and the one that counts from the next host start", async () => {
+		const { pane } = await mounted();
+		const orchestrator = { value: "openrouter/new/orch", model: "openrouter/old/orch", source: "config", next: "openrouter/new/orch" };
+		const settings = settingsOf("openrouter/a/b", "h1");
+		pane.render({ ...settings, models: { ...settings.models, orchestrator } });
+		const line = el("setting-orchestrator-source").textContent;
+		expect(line).toContain("In use: openrouter/old/orch");
+		expect(line).toMatch(/openrouter\/new\/orch.*next host start/);
+		expect(el("setting-teamLead-source").textContent).not.toContain("next host start");
+	});
+
 	it("shows a change of each save", async () => {
 		const { pane } = await mounted();
 		pane.render(settingsOf("openrouter/a/b", "h1"));

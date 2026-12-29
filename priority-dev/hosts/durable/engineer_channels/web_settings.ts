@@ -4,24 +4,36 @@ import type { ConfigChange, ConfigRead, ConfigSource } from "../host_config/conf
 import type { ModelCheck } from "../host_config/model_check.ts";
 import type { HostModelSources, SourcedModel } from "../model_settings/host_models.ts";
 
-/** `fallback`: the model of each role that the file does not set, with its source. A sub agent takes the model of the team lead. */
-export type PageSettings = { source: ConfigSource; check: ModelCheck; fallback: Pick<HostModelSources, "orchestrator" | "teamLead"> };
+/**
+ * `fallback`: the model of each role that the file does not set, with its source. A sub agent takes the model of the team lead.
+ * `running`: the orchestrator model that the host started with, when the file can have set it. Default: the fallback.
+ */
+export type PageSettings = { source: ConfigSource; check: ModelCheck; fallback: Pick<HostModelSources, "orchestrator" | "teamLead">; running?: SourcedModel };
 
-/** The value that the file sets, when it sets one, and the model in use with its source. */
-export type StateModel = SourcedModel & { value?: string };
+/** The value that the file sets, when it sets one, and the model in use with its source. `next`: the model from the next host start, when it differs. */
+export type StateModel = SourcedModel & { value?: string; next?: string };
 
 export type StateSettings = { hash: string; error?: string; models: Record<ModelField, StateModel>; repos: string[]; changes: ConfigChange[] };
 
 const SHOWN_CHANGES = 20;
 
-export function settingsState({ source, fallback }: PageSettings, read: ConfigRead = source.read()): StateSettings {
+/** The host takes its orchestrator model at its start only, so a later value of the file does not change the model in use. */
+function orchestratorModel({ fallback, running = fallback.orchestrator }: PageSettings, { config, error }: ConfigRead): StateModel {
+	const value = config.models.orchestrator;
+	const next = value ?? fallback.orchestrator.model;
+	// A bad file gives no value, so it says nothing about the next start.
+	return { ...running, ...(value === undefined ? {} : { value }), ...(error !== undefined || next === running.model ? {} : { next }) };
+}
+
+export function settingsState(settings: PageSettings, read: ConfigRead = settings.source.read()): StateSettings {
+	const { source, fallback } = settings;
 	const { config, hash, error } = read;
 	const inUse = (field: ModelField, other: SourcedModel): StateModel => {
 		const value = config.models[field];
 		return value === undefined ? other : { value, model: value, source: "config" };
 	};
 	const teamLead = inUse("teamLead", fallback.teamLead);
-	const models = { orchestrator: inUse("orchestrator", fallback.orchestrator), teamLead, subAgent: inUse("subAgent", { model: teamLead.model, source: teamLead.source }) };
+	const models = { orchestrator: orchestratorModel(settings, read), teamLead, subAgent: inUse("subAgent", { model: teamLead.model, source: teamLead.source }) };
 	return { hash, ...(error === undefined ? {} : { error }), models, repos: config.repos, changes: source.changes(SHOWN_CHANGES) };
 }
 
