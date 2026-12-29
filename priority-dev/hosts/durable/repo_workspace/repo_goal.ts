@@ -37,7 +37,7 @@ export function repoOf(text: string): RepoRef | undefined {
 	if (parts.length !== 2) return undefined;
 	const [owner, rawName] = parts as [string, string];
 	// A sentence may end with the repo, so a last full stop is not part of the name.
-	const name = rawName.replace(/\.+$/, "").replace(/\.git$/, "");
+	const name = rawName.replace(/(?<!\.)\.+$/, "").replace(/\.git$/, "");
 	if (!PART.test(owner) || !PART.test(name)) return undefined;
 	return { owner, name };
 }

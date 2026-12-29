@@ -1830,6 +1830,11 @@ _Avoid_: grant request
 The stored start of a team lead that a grant item waits on.
 _Avoid_: pending start
 
+<a id="team-card"></a>
+**Team card** (`priority-dev`):
+What the web page shows of one team file before a start: its goal, its repo, its token name, its secret names, and its team lead model.
+_Avoid_: team file (the file that a person loads, which the card is made from), preview
+
 <a id="job-clone"></a>
 **Job clone** (`priority-dev`):
 The clone of a repo that one repo job has for itself.

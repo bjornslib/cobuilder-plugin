@@ -24,7 +24,7 @@ from brief_support import FIXTURES, require
 from digest_support import ONE_SHRINK, over_budget
 from pi_session_support import OMP_FIXTURES, PI_FIXTURES, session_line, write_session
 from read_support import (DIGEST, READING_KEYS, SAVED, Rig, digest_reply, error_lines, install,  # noqa: F401
-                          no_live_call, read_calls, run_cli, short_reply, stored_digest, two_stops, write_program)
+                          no_live_call, read_calls, run_cli, stored_digest, two_stops, write_program)
 
 CLAUDE = FIXTURES / "waiting-question.jsonl"
 PI = PI_FIXTURES / "branched-session.jsonl"
@@ -130,13 +130,16 @@ def test_an_abstain_reading_exits_0_with_no_model_call(monkeypatch, capsys):
     assert READING_KEYS <= set(reading) and rig.silent
 
 
-def test_an_interpreter_brief_over_the_budget_exits_0_with_an_abstain(monkeypatch, capsys, tmp_path):
+def test_a_run_over_the_budget_exits_0_with_a_digest_and_an_assessment(monkeypatch, capsys, tmp_path):
     session = over_budget(tmp_path, ONE_SHRINK, name="run.jsonl")
-    rig = Rig(digest=[short_reply("tiny"), digest_reply()])
+    rig = Rig(digest=[digest_reply()] * 30)
     code, out, err = run_cli(monkeypatch, capsys, rig, str(session), "--log-dir", str(tmp_path / "logs"))
     assert code == 0, f"exit code is {code!r}, stderr {err!r}"
-    assert one_reading(out)["abstain"]["reason"] == "brief_too_large"
-    assert rig.interpreter.history == []
+    reading = one_reading(out)
+    assert reading["abstain"] is None, f"abstain: {reading['abstain']}"
+    assert reading["brief"] == "digest-current" and reading["digest"]["ran"] == DIGEST["ran"]
+    assert reading["status"] == "waiting_answer" and reading["steps"]
+    assert len(rig.interpreter.history) == 1
 
 
 # ---- 3. The options reach the reading ----------------------------------------------

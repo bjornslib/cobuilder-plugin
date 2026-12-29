@@ -11,6 +11,7 @@ import type { BoardSteer } from "../board_wake/lead_steers/send_lead_steer.ts";
 import { boardWake, type WakeOptions } from "../board_wake/board_wake.ts";
 import type { CodingHarnessAdapter } from "../coding_harness/coding_harness.ts";
 import { piHarness } from "../coding_harness/pi/pi_harness.ts";
+import { admitHostInput } from "../conversation_host/host_input.ts";
 import { modelRef, realModels } from "../conversation_host/orchestrator_model.ts";
 import { settleEarlierPresses } from "../orchestrator_board/press_held_post.ts";
 import { heldPostPressTask, type HeldPostPressTask } from "../orchestrator_board/press_task.ts";
@@ -26,10 +27,11 @@ import { steerGate, type GateDecision } from "../steer_gate/steer_gate.ts";
 import type { SteerDeps } from "../steer_delivery/steer_team_lead_tool.ts";
 import type { ChildReading } from "../stop_delivery/child_reading.ts";
 import { deliverStops } from "../stop_delivery/deliver_stop.ts";
+import { type HostDigestOptions, hostDigests } from "../stop_delivery/digest_runner.ts";
 import type { StartedProcess, TeamLeadRecord, TeamLeadRoute } from "../stop_delivery/team_lead_route.ts";
 import { checkLeadName, freeLeadName } from "../team_lead_registry/lead_names.ts";
 import { teamLeadRestarter } from "../team_lead_registry/restart_team_lead_tool.ts";
-import { adoptTeamLeads, saveTeamLeadRecord } from "../team_lead_registry/team_lead_records.ts";
+import { adoptTeamLeads, grantResetText, saveTeamLeadRecord } from "../team_lead_registry/team_lead_records.ts";
 import { DEFAULT_MODELS } from "../model_settings/host_models.ts";
 import { redactModels, type Redactor } from "../secret_sharing/secret_redaction.ts";
 import { repoStart } from "../goal_delivery/repo_start.ts";
@@ -63,8 +65,12 @@ export type OversightHostOptions = {
 	/** A test seam: omitted, the host builds the real models of the provider of `model`. */
 	models?: Models;
 	route: TeamLeadRoute;
-	/** Runs `priority read` and `cat` on the machine of the team leads. */
+	/** Runs `priority read`, `priority advance`, `cat`, and `wc` on the machine of the team leads. */
 	ports: ProcessPort;
+	/** The jobs folder on the machine of the team leads. The rolling digests sit under it. Omitted: no rolling digest. */
+	jobsRoot?: string;
+	/** The timer of the rolling digest. */
+	every?: HostDigestOptions["every"];
 	/** The coding harness that reads the session files and starts the inspector. Omitted: Pi. */
 	codingHarness?: CodingHarnessAdapter;
 	notifier: Notifier;
@@ -114,6 +120,8 @@ export type OversightHost = {
 	steering: Pick<SteerDeps, "state" | "route" | "ports" | "now" | "session" | "transcriptRef" | "post" | "start">;
 	/** Start a team lead again when its process does not run. It shares one restart with `restart_team_lead`. */
 	restartIfStopped(childId: string): Promise<"running" | "started">;
+	/** Stop the timer of the rolling digest. */
+	stopDigests(): void;
 	/** The task that posts a held board post that the engineer allowed. */
 	boardPress: HeldPostPressTask;
 	/** Each secret value that the host holds becomes its marker. The web page and Telegram apply it to each text that they show or send. */
@@ -149,9 +157,9 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		const names = [...new Set([...secretNames(task), ...inputNames])];
 		if (options.secrets !== undefined) await learnSecrets(ports, options.secrets, names);
 		let saved = false;
-		const save = async ({ childId, sessionFile, secrets = names, writable = [] }: StartedProcess) => {
+		const save = async ({ childId, sessionFile, secrets = names }: StartedProcess) => {
 			// No await between the choice of the name and `remember`, so concurrent starts get different names.
-			const record = { childId, task, sessionFile, secrets, writable, startedAt: now(), name: freeLeadName(requested, childId, memory.names.values()) };
+			const record = { childId, task, sessionFile, secrets, grantRule: 1 as const, startedAt: now(), name: freeLeadName(requested, childId, memory.names.values()) };
 			remember(record);
 			await saveTeamLeadRecord(currentHarness(), record);
 			saved = true;
@@ -234,15 +242,19 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	threads.bind({ harness, orchestratorId: root.id, seats: leadBoard });
 	await endInterruptedCalls(harness);
 	// Before scheduling starts: a turn that runs again must know each stored team lead.
-	await adoptTeamLeads(harness, route, remember);
+	await adoptTeamLeads(harness, route, remember, (reset) => admitHostInput(currentHarness(), String(root.id), grantResetText(reset), `grant-reset:${reset.childId}`));
 	harness.resume();
 	await reportInterruptedCalls(harness, String(root.id), redact);
 	await wake.start(harness, String(root.id));
 	route.onBoard?.(leadBoard);
 	const [opened, orchestratorId] = [harness, String(root.id)];
 
-	const stops = deliverStops({ harness: opened, orchestratorId, ports, session: codingHarness.session, memory, waiting, post: threads.postStop, now, redact, observe });
-	route.onStop(stops.stop);
+	const digests = hostDigests({ ports, route, jobsRoot: options.jobsRoot, every: options.every, refs: memory.refs, redact });
+	const stops = deliverStops({ harness: opened, orchestratorId, ports, session: codingHarness.session, logDir: digests.folder, copyDir: digests.copyFolder, memory, waiting, post: threads.postStop, now, redact, observe });
+	route.onStop((stopped) => {
+		digests.stopped(stopped.childId);
+		return stops.stop(stopped);
+	});
 	route.onUnreadStop?.(stops.unread);
 
 	const host = {
@@ -260,6 +272,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 			})),
 		steering: { state: memory.state, route: waiting, ports, now, session: codingHarness.session, transcriptRef: (childId: string) => memory.refs.get(childId), post: threads.postSteer, start: restartIfStopped },
 		restartIfStopped,
+		stopDigests: digests.close,
 		boardPress,
 		redact,
 	};

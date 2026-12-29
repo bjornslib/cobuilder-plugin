@@ -126,7 +126,10 @@ does a stop.
 
 **Joined messages.** The outbox keeps each entry until the receiver is idle. Then one
 input holds every waiting post, in order, and names each thread. A lead gets one
-line that names each thread with news. Nothing is dropped. The time of a board call
+line that names each thread with news. Nothing is dropped. One
+input to the orchestrator holds at most 200,000 characters of posts, because a longer one
+passes the context of a model. The other posts go in the next input, in order. One post
+is never split. The time of a board call
 starts when the call starts to run, not when it joins the queue.
 
 **Rolling digest.** The host starts `advance` when the session file of a lead has at
@@ -134,7 +137,9 @@ least 40,000 new characters, and at each stop. One run works at a time for each
 lead, so new text waits for the next run. That number sets how often it runs, and
 it limits nothing. `advance` cuts the new records into parts that fit one model
 call and folds each part into the digest. One record over that size is cut into pieces. A part that fails is tried three times, then it becomes a gap that the
-digest names, and the run goes on. The state file sits on the machine of the team
+digest names, and the run goes on. A gap is saved with the next part that works. While
+the model service is down nothing is saved, so the next run folds those records again.
+The state file sits on the machine of the team
 leads, in a folder that no sandbox mounts.
 
 **Host wiring.** No signal says that a session file grew. So the host reads the

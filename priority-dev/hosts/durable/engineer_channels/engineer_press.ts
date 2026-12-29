@@ -4,6 +4,7 @@ import { admitHostInput } from "../conversation_host/host_input.ts";
 import { pressHeldPost } from "../orchestrator_board/press_held_post.ts";
 import { PRESS_RULE_ID } from "../steer_delivery/authorization_record.ts";
 import { type SteerDeps, steerTeamLead } from "../steer_delivery/steer_team_lead_tool.ts";
+import { NoRestartError } from "../stop_delivery/team_lead_route.ts";
 import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
 import { closeHeldSteer, findHeldSteer } from "../waiting_lead/held_steer.ts";
 
@@ -24,23 +25,24 @@ const pressRequestId = (actionHash: string, decision: PressDecision) => `press:$
  * An Allow that sends starts a team lead with no process again, just before the send.
  * A sent, duplicate, or denied press closes the item and tells the orchestrator once.
  * A failed restart or send gives "error": the item stays open, so a later press tries again, and nobody is told.
+ * When the team lead never starts again, `onRefused` also gets the reason.
  * An action hash with no open item gives "unknown" and does nothing. An item with no team lead is a held board post.
  * A press that arrives while another works on the same steer item gives "duplicate".
  */
-export async function pressItem(host: OversightHost, actionHash: string, decision: PressDecision): Promise<PressOutcome> {
+export async function pressItem(host: OversightHost, actionHash: string, decision: PressDecision, onRefused?: (reason: string) => void): Promise<PressOutcome> {
 	const item = await findAttention(host.harness, actionHash);
 	if (item === undefined) return "unknown";
 	if (item.childId === undefined) return pressHeldPost(host, actionHash, item.number as number, decision);
 	if (pressing.has(actionHash)) return "duplicate";
 	pressing.add(actionHash);
 	try {
-		return await pressSteer(host, actionHash, decision);
+		return await pressSteer(host, actionHash, decision, onRefused);
 	} finally {
 		pressing.delete(actionHash);
 	}
 }
 
-async function pressSteer(host: OversightHost, actionHash: string, decision: PressDecision): Promise<PressOutcome> {
+async function pressSteer(host: OversightHost, actionHash: string, decision: PressDecision, onRefused?: (reason: string) => void): Promise<PressOutcome> {
 	// The steer first: a stop can close a held wake between the two reads, and then no item is left.
 	const held = await findHeldSteer(host.harness, actionHash);
 	// Read again: a press or a stop since the read above can have closed the item.
@@ -52,6 +54,9 @@ async function pressSteer(host: OversightHost, actionHash: string, decision: Pre
 			outcome = await sendAllowed(host, item.childId, item, held);
 		} catch (error) {
 			console.error(`The press on attention item #${item.number} failed:`, host.redact(String(error)));
+			// The steer wraps the error of a start, and a held line does not.
+			const refusal = [error, (error as Error).cause].find((one) => one instanceof NoRestartError);
+			if (refusal !== undefined) onRefused?.(refusal.message);
 			return "error";
 		}
 	}
