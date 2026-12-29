@@ -104,7 +104,9 @@ team lead got it.
 
 **Job files.** Session files and work folders sit in the jobs root today, which
 `--sandbox` requires. The launch script binds `<jobsRoot>/<childId>/tmp` at `/tmp`
-for a team lead only. The inspector and git sandboxes keep a memory `/tmp`. A
+for a team lead only. The host warns at its start for each folder option under
+`/tmp`: `--jobs-root`, `--repos-root`, `--agent-template`, `--nvm-dir`, `--sandbox-ro`,
+and `--home`. The inspector and git sandboxes keep a memory `/tmp`. A
 studio stop removes each `node_modules` folder, also in a work folder.
 
 ## Slice Decomposition
