@@ -11,13 +11,22 @@ import { SCRIPTED_MODEL } from "../test_support/scripted_model.ts";
 import { CHILD_ID, sessionTextAt, TEAM_LEAD_FILE } from "../test_support/steer_gate_modules.ts";
 import { type PlannedCall, type SeenStop, steeringModel } from "../test_support/steering_model.ts";
 import { context, waitUntil } from "../test_support/transcript_reader.ts";
+import { loadCreateRedactor, openSecretHost, VAULT_DIR } from "../test_support/secret_sharing_modules.ts";
+import type { LaunchOptions } from "../secret_sharing/team_lead_launch.ts";
+import type { TeamLeadRoute } from "../stop_delivery/team_lead_route.ts";
 import { ORCHESTRATOR_INSTRUCTIONS } from "../team_lead_oversight/oversight_host.ts";
 
-// Slice 21. The oversight host offers `inspect_workspace` { childId, question } beside `session_transcript`. The tool finds the folder of the team
-// lead from the header of its session file, runs one inspector session there, and returns one quoted <workspace-inspection-data> block.
+// Slice 21. The oversight host offers `inspect_workspace` { childId, question } beside `session_transcript`. The tool runs one inspector session in
+// the folder of the team lead and returns one quoted <workspace-inspection-data> block.
+// Openrig slice 9: that folder comes from the route (`route.workFolder(childId)`), never from the session file, which the team lead writes.
 
 const QUESTION = "Which tests fail in reader.test.ts?";
-const FOLDER = "/work/app";
+/** The job folder that the route names. */
+const FOLDER = "/teamspace/jobs/team-lead-1/work";
+/** A folder that the header of the session file names: the team lead wrote it, and it holds the files of the host. */
+const HOSTILE = "/home/lightning";
+/** The cwd that `sessionTextAt` writes in its header. */
+const HEADER_CWD = "/work/app";
 const OPEN = (childId: string) => `<workspace-inspection-data childId="${childId}">`;
 const CLOSE = "</workspace-inspection-data>";
 
@@ -41,7 +50,13 @@ const inspect = (stop: SeenStop, args: Record<string, unknown> = {}): PlannedCal
 	return call as unknown as PlannedCall;
 };
 
-type HostSetup = { sessionText?: string; pi?: PiReply; inspectorModel?: string };
+/** The session file with its header line replaced: what a team lead can do to its own file. */
+const withHeader = (fields: Record<string, unknown>) => sessionTextAt().replace(/^[^\n]*\n/, `${JSON.stringify({ type: "session", version: 3, id: "sess-1", timestamp: "2026-12-12T09:00:00.000Z", ...fields })}\n`);
+
+/** The fake route with a job folder for the one team lead that it starts. */
+const routeWithFolder = (route: TeamLeadRoute, workFolder: (childId: string) => string | undefined = (childId) => (childId === CHILD_ID ? FOLDER : undefined)): TeamLeadRoute => ({ ...route, workFolder }) as TeamLeadRoute;
+
+type HostSetup = { sessionText?: string; pi?: PiReply; inspectorModel?: string; workFolder?: ((childId: string) => string | undefined) | "none" };
 
 async function openHost(plan: (stop: SeenStop) => PlannedCall, setup: HostSetup = {}) {
 	const startOversightHost = await loadStartOversightHost();
@@ -50,7 +65,7 @@ async function openHost(plan: (stop: SeenStop) => PlannedCall, setup: HostSetup 
 	const fake = inspectionProcessPort(files, setup.pi, structuredClone(STEERABLE_READ_OUTPUT));
 	const route = fakeRoute();
 	const notifications = await fakeNotifier(storeFile);
-	const options = { storeFile, model: SCRIPTED_MODEL, models: model.models, route: route.route, ports: fake.port, notifier: notifications.notifier, now: () => 1_700_000_000_000 };
+	const options = { storeFile, model: SCRIPTED_MODEL, models: model.models, route: setup.workFolder === "none" ? route.route : routeWithFolder(route.route, setup.workFolder), ports: fake.port, notifier: notifications.notifier, now: () => 1_700_000_000_000 };
 	const withInspector = setup.inspectorModel === undefined ? options : { ...options, inspectorModel: setup.inspectorModel };
 	const host = await startOversightHost(withInspector);
 	open.push(host.harness);
@@ -134,14 +149,57 @@ describe("inspect_workspace", () => {
 		expect(o.fake.piCalls()).toEqual([]);
 	});
 
-	it("gives a stated failure block when the session header names no folder, and runs no inspector", async () => {
-		const header = JSON.stringify({ type: "session", version: 3, id: "sess-1", timestamp: "2026-12-12T09:00:00.000Z" });
-		const sessionText = sessionTextAt().replace(/^[^\n]*\n/, `${header}\n`);
-		const o = await openHost((stop) => inspect(stop), { sessionText });
+	it("binds the folder of the route when the team lead rewrote the header of its session file", async () => {
+		const o = await openHost((stop) => inspect(stop), { sessionText: withHeader({ cwd: HOSTILE }) });
+		await o.route.stop("m4");
+		expect(await firstToolResult(o)).toContain(INSPECTION_ANSWER);
+		const runs = o.fake.piCalls();
+		expect(runs.map((call) => [call.argv[4], call.cwd])).toEqual([[FOLDER, FOLDER]]);
+		expect(runs.flatMap((call) => call.argv).filter((arg) => arg.includes(HOSTILE))).toEqual([]);
+		expect(o.fake.calls.filter((call) => call.argv[0] === "head")).toEqual([]);
+	});
+
+	it("inspects the folder of the route when the session header names no folder", async () => {
+		const o = await openHost((stop) => inspect(stop), { sessionText: withHeader({}) });
+		await o.route.stop("m4");
+		expect(await firstToolResult(o)).toContain(INSPECTION_ANSWER);
+		expect(o.fake.piCalls().map((call) => call.argv[4])).toEqual([FOLDER]);
+	});
+
+	it.each([
+		["a route that knows no folder of this team lead", () => undefined],
+		["a route with no folders", "none" as const],
+	])("gives a stated failure block, and runs no inspector, for %s, whatever the session header names", async (_name, workFolder) => {
+		const o = await openHost((stop) => inspect(stop), { sessionText: withHeader({ cwd: HOSTILE }), workFolder });
 		await o.route.stop("m4");
 		const result = await firstToolResult(o);
 		expect(result).toContain(OPEN(CHILD_ID));
 		expect(result).toContain(CLOSE);
+		expect(result).not.toContain(INSPECTION_ANSWER);
 		expect(o.fake.piCalls()).toEqual([]);
+	});
+});
+
+describe("inspect_workspace with a sandbox", () => {
+	it("gives the sandboxed launch the folder of the route, and no folder that the session header names", async () => {
+		const route = fakeRoute();
+		const launch: LaunchOptions = { vaultDir: VAULT_DIR, modelKeyEnv: ["OPENROUTER_API_KEY"], piPath: "/home/lightning/pi", sandbox: { readOnly: [], nvmDir: "/home/lightning/.nvm", agentTemplateDir: "/home/lightning/team-lead-agent" } };
+		const o = await openSecretHost({ storeFile, redactor: (await loadCreateRedactor())({ env: {} }), route: routeWithFolder(route.route), launch, onStop: (stop) => inspect(stop) });
+		try {
+			await o.host.startTeamLead("Fix the reader queue");
+			await route.stop("m4");
+			const [result] = await waitUntil(
+				() => o.toolResults(),
+				(texts) => texts.some((text) => text.includes(OPEN(CHILD_ID))),
+			).then((texts) => texts.filter((text) => text.includes(OPEN(CHILD_ID))));
+			expect(result).toContain(INSPECTION_ANSWER);
+			const runs = o.portCalls.filter((call) => call.argv.includes("--no-session"));
+			expect(runs).toHaveLength(1);
+			expect(runs[0]?.argv).toContain(FOLDER);
+			expect(runs[0]?.argv.filter((arg) => arg.includes(HEADER_CWD))).toEqual([]);
+			expect(runs[0]?.cwd).toBe(FOLDER);
+		} finally {
+			await o.close();
+		}
 	});
 });
