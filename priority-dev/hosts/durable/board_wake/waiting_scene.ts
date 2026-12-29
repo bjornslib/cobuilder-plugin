@@ -2,6 +2,7 @@
 // prints, fails, prints no JSON, or hangs as the scene says. It imports no test runner, so the killable child process uses it too.
 import { existsSync } from "node:fs";
 import { webPageState } from "../engineer_channels/web_page_state.ts";
+import type { Models } from "@earendil-works/pi-ai/models";
 import type { OversightEvent } from "../team_lead_oversight/oversight_host.ts";
 import type { ProcessPort } from "../../../core/host_ports.ts";
 import { corePolicyData, editByHand, loadOpenPolicySource } from "../test_support/policy_source_modules.ts";
@@ -9,6 +10,7 @@ import { fakeProcessPort } from "../test_support/process_port.ts";
 import { steerTextOf } from "../test_support/steer_message.ts";
 import { LEADS, type Steer } from "./steer_scene.ts";
 import { startWakeHost, type TestClock } from "./wake_host.ts";
+import { sessionReadOf } from "../test_support/session_read_argv.ts";
 
 type Abstention = { reason: string; detail?: string };
 
@@ -31,6 +33,8 @@ export type WaitingSceneOptions = {
 	/** Runs when a `priority read` starts. */
 	reading?(childId: string): void;
 	observe?(event: OversightEvent): void;
+	/** The model of the orchestrator. Omitted: the scripted model of the wake host. */
+	models?: Models;
 };
 
 export async function startWaitingHost(storeFile: string, clock: TestClock, options: WaitingSceneOptions = {}) {
@@ -46,9 +50,10 @@ export async function startWaitingHost(storeFile: string, clock: TestClock, opti
 	let leaf = clock.now();
 	const ports: ProcessPort = {
 		async run(argv, runOptions) {
-			const lead = LEADS.find((childId) => argv.includes(sessionFileOf(childId)));
+			const sessionRead = sessionReadOf(argv);
+			const lead = LEADS.find((childId) => argv.includes(sessionFileOf(childId)) || sessionRead === sessionFileOf(childId));
 			if (lead === undefined) return fakeProcessPort({}, {}).port.run(argv, runOptions);
-			if (argv[0] === "cat") return { exitCode: 0, stdout: sessionText(leaves.get(lead) ?? "m1"), stderr: "" };
+			if (sessionRead !== undefined) return { exitCode: 0, stdout: sessionText(leaves.get(lead) ?? "m1"), stderr: "" };
 			options.reading?.(lead);
 			let read = reads.get(lead) ?? options.read ?? NEEDS_HUMAN;
 			if (read === "hang") read = await new Promise<Printed>((resolve) => held.set(lead, resolve));
@@ -65,13 +70,14 @@ export async function startWaitingHost(storeFile: string, clock: TestClock, opti
 	const messages: string[] = [];
 	// A lead in `stopped` has no process: a steer to it is refused until `restart` starts it.
 	// "fails": the steer of the route throws.
-	const route = { answer: "queued" as "queued" | "refused" | "fails", stopped: new Set<string>(), restarts: [] as string[], restartFails: false };
+	const route = { answer: "queued" as "queued" | "refused" | "fails", stopped: new Set<string>(), restarts: [] as string[], restartFails: false, restartGate: undefined as Promise<void> | undefined };
 	let started = 0;
 	let onStop: ((stop: { childId: string; leafId: string }) => Promise<void>) | undefined;
 	const host = await startWakeHost(storeFile, clock, {
 		policy,
 		ports,
 		observe: options.observe,
+		...(options.models === undefined ? {} : { models: options.models }),
 		route: {
 			start: async () => {
 				const childId = LEADS[started++]!;
@@ -88,6 +94,8 @@ export async function startWaitingHost(storeFile: string, clock: TestClock, opti
 			running: (childId) => !route.stopped.has(childId),
 			async restart(childId) {
 				route.restarts.push(childId);
+				// A test holds the restart open here, so that other callers arrive while it runs.
+				await route.restartGate;
 				if (route.restartFails) throw new Error("fake: the team lead did not start");
 				route.stopped.delete(childId);
 			},

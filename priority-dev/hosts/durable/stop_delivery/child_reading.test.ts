@@ -17,6 +17,7 @@ import {
 	type TranscriptRef,
 } from "../test_support/stop_delivery_modules.ts";
 import { context, textsOf, waitUntil } from "../test_support/transcript_reader.ts";
+import { safeReadArgv } from "../test_support/session_read_argv.ts";
 
 // A test that proves "no second input" must let a real Durable run finish first: no event says that nothing else will come.
 function settle(ms: number): Promise<void> {
@@ -262,11 +263,11 @@ describe("newestLeafId", () => {
 		expect(await newestLeafId(port, SESSION_FILE, piSession)).toBe(LEAF_ID);
 	});
 
-	it("reads the file once, with `cat <file>`, and runs nothing else", async () => {
+	it("reads the file once, with the safe read, and runs nothing else", async () => {
 		const newestLeafId = await loadNewestLeafId();
 		const { port, calls } = fakeProcessPort({ [SESSION_FILE]: SESSION_TEXT });
 		await newestLeafId(port, SESSION_FILE, piSession);
-		expect(calls.map((call) => call.argv)).toEqual([["cat", SESSION_FILE]]);
+		expect(calls.map((call) => call.argv)).toEqual([safeReadArgv(SESSION_FILE)]);
 	});
 
 	it("follows the file when the session grows: a later entry gives a later id", async () => {
