@@ -75,10 +75,13 @@ so that check learns the `.host` folder. The steps are:
 
 1. `git clone --no-hardlinks <mirror> <workDir>`. A hard link would let the team
    lead change an object of the mirror.
-2. `git fetch <mirror> +refs/remotes/origin/*:refs/remotes/origin/*`. The clone
-   alone holds only the old branch heads of the mirror.
+2. `git fetch --prune <mirror> +refs/remotes/origin/*:refs/remotes/origin/*`. The
+   clone alone holds only the old branch heads of the mirror. `--prune` drops a
+   branch that the remote deleted.
 3. `git remote set-url origin <the GitHub URL>`.
 4. `git checkout -b pl/<childId> origin/<default branch>`.
+
+The clone waits in the queue of its mirror, as the fetch does (board slice 29).
 
 **Old mirrors.** The new path differs, so the host never runs git in a mirror that
 a team lead could write. The old folders stay on disk, unused.
