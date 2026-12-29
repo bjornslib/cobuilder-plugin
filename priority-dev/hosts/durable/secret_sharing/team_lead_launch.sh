@@ -3,7 +3,7 @@
 # then secret names, key names, and program arguments. Each file gets its text before the program starts.
 # The files are the extension of a team lead and what it reads. Such a lead (modes 0 and 1) gets the provider model keys through a pipe on fd 3,
 # not through its environment.
-# Modes: 0 harness, 1 team lead in bubblewrap, 2 inspector in bubblewrap, 3 harness in a folder, 4 git in bubblewrap (only its writable folders and its work folder).
+# Modes: 0 harness, 1 team lead in bubblewrap, 2 inspector in bubblewrap, 3 harness in a folder, 4 git in bubblewrap (only its read-only and writable folders and its work folder).
 set -eu
 vault=$1
 envfile=$2

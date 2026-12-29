@@ -94,7 +94,7 @@ describe("a team lead whose names include the token", LAUNCH, () => {
 		const gitEnvFile = join(f.dir, "git-env.json");
 		await writeProgram(f, "git", `require("node:fs").writeFileSync(${JSON.stringify(gitEnvFile)}, JSON.stringify(process.env));`);
 		const gitArgv = await loadGitArgv();
-		await runWith(f, gitArgv({ vaultDir: f.vaultDir, names: [TOKEN_NAME], writable: [], workDir: f.workDir, args: ["status"] }));
+		await runWith(f, gitArgv({ vaultDir: f.vaultDir, names: [TOKEN_NAME], readOnly: [], writable: [], workDir: f.workDir, args: ["status"] }));
 		const gitEnv = JSON.parse(await readFile(gitEnvFile, "utf8")) as Record<string, string>;
 		const env = await envOf([TOKEN_NAME]);
 		for (const key of ["GIT_CONFIG_COUNT", "GIT_CONFIG_KEY_0", "GIT_CONFIG_VALUE_0", "GIT_CONFIG_KEY_1", "GIT_CONFIG_VALUE_1", "GIT_TERMINAL_PROMPT"]) {

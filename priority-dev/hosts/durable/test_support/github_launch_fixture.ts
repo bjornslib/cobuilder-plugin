@@ -22,7 +22,7 @@ export const TEAM_LEAD_NAME = "priority-dev team lead";
 export const TEAM_LEAD_EMAIL = "team-lead@priority.dev";
 
 export type RunResult = { code: number; stdout: string; stderr: string };
-export type GitArgv = (o: { vaultDir: string; names: string[]; writable: string[]; workDir: string; args: string[] }) => string[];
+export type GitArgv = (o: { vaultDir: string; names: string[]; readOnly: string[]; writable: string[]; workDir: string; args: string[] }) => string[];
 export const loadGitArgv = () => exportOf<GitArgv>("../secret_sharing/team_lead_launch.ts", "gitArgv");
 
 /**

@@ -5,9 +5,9 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { loadAddWorktree, loadEnsureMirror, loadMirrorPath, type GitResult, type GitRun, type RepoRef } from "../test_support/repo_workspace_modules.ts";
+import { loadCloneJob, loadEnsureMirror, loadMirrorPath, type GitResult, type GitRun, type RepoRef } from "../test_support/repo_workspace_modules.ts";
 
-// Slice 27, A job starts from a repo: ensureMirror makes or updates the shared bare mirror of a repo, and addWorktree adds one job's worktree.
+// Slice 27, A job starts from a repo: ensureMirror makes or updates the bare mirror of a repo, and cloneJob (openrig-borrowings slice 8) gives one job its own clone.
 // The first groups give a fake GitRun, and pin the commands. The last group runs REAL git on a local remote: the GitHub URL is rewritten to that
 // remote by the environment of each command, as the tests do. The production code sets no rewrite.
 
@@ -16,7 +16,7 @@ const REPO: RepoRef = { owner: "acme", name: "app" };
 const UPSTREAM = "https://github.com/acme/app.git";
 const TOKEN = "ghp_mirror_token_9b1e";
 const REPOS = "/srv/repos";
-const MIRROR = "/srv/repos/acme/app.git";
+const MIRROR = "/srv/repos/.host/acme/app.git";
 const FETCH_REFSPEC = "+refs/heads/*:refs/remotes/origin/*";
 const IDENTITY = { GIT_AUTHOR_NAME: "Test", GIT_AUTHOR_EMAIL: "test@example.test", GIT_COMMITTER_NAME: "Test", GIT_COMMITTER_EMAIL: "test@example.test" };
 
@@ -67,7 +67,7 @@ async function pushCommit(seed: string, upstream: string, file: string, text: st
 }
 
 describe("mirrorPath", () => {
-	it("is reposRoot/owner/name.git", async () => {
+	it("is reposRoot/.host/owner/name.git", async () => {
 		const mirrorPath = await loadMirrorPath();
 		expect(mirrorPath(REPOS, REPO)).toBe(MIRROR);
 	});
@@ -138,27 +138,18 @@ describe("ensureMirror with a fake git", () => {
 	});
 });
 
-describe("addWorktree with a fake git", () => {
-	it("adds a worktree on the branch, from origin/<default branch>, in the work folder", async () => {
-		const addWorktree = await loadAddWorktree();
-		const { git, calls } = recording();
-		await addWorktree(git, { mirror: MIRROR, workDir: "/jobs/team-lead-1/work", branch: "pl/team-lead-1", defaultBranch: "main" });
-		expect(calls).toHaveLength(1);
-		const [args] = calls;
-		expect(args?.slice(0, 4)).toEqual(["-C", MIRROR, "worktree", "add"]);
-		expect(args?.[args.indexOf("-b") + 1]).toBe("pl/team-lead-1");
-		expect(args).toEqual(expect.arrayContaining(["/jobs/team-lead-1/work"]));
-		expect(args?.at(-1)).toBe("origin/main");
-	});
+describe("cloneJob with a fake git", () => {
+	const job = { mirror: MIRROR, workDir: "/jobs/t/work", branch: "pl/team-lead-1", defaultBranch: "main", url: UPSTREAM };
 
-	it("throws an error that names the worktree command when git refuses it", async () => {
-		const addWorktree = await loadAddWorktree();
-		const { git } = recording(() => ({ code: 128, stderr: "fatal: 'pl/team-lead-1' already exists" }));
-		await expect(addWorktree(git, { mirror: MIRROR, workDir: "/jobs/t/work", branch: "pl/team-lead-1", defaultBranch: "main" })).rejects.toThrow(/worktree[\s\S]*already exists/);
+	it.each(["clone", "fetch", "set-url", "checkout"])("throws an error that names the %s command and its stderr when git refuses it, and runs no later step", async (word) => {
+		const cloneJob = await loadCloneJob();
+		const { git, calls } = recording((args) => (args.includes(word) ? { code: 128, stderr: "fatal: refused" } : {}));
+		await expect(cloneJob(git, job)).rejects.toThrow(new RegExp(`${word}[\\s\\S]*fatal: refused`));
+		expect(calls.at(-1)).toContain(word);
 	});
 });
 
-describe("ensureMirror and addWorktree with real git", () => {
+describe("ensureMirror and cloneJob with real git", () => {
 	let dir: string;
 	let seed: string;
 	let upstream: string;
@@ -170,7 +161,7 @@ describe("ensureMirror and addWorktree with real git", () => {
 		seed = join(dir, "seed");
 		upstream = join(dir, "upstream.git");
 		reposRoot = join(dir, "repos");
-		mirror = join(reposRoot, "acme", "app.git");
+		mirror = join(reposRoot, ".host", "acme", "app.git");
 		await setup(["init", "-q", "-b", "main", seed]);
 		await writeFile(join(seed, "README.md"), "the upstream readme\n");
 		await setup(["-C", seed, "add", "README.md"]);
@@ -192,55 +183,56 @@ describe("ensureMirror and addWorktree with real git", () => {
 	it("a later start fetches the new upstream commit into refs/remotes/origin", async () => {
 		const ensureMirror = await loadEnsureMirror();
 		const local = localGit(upstream);
-		await ensureMirror(local, { reposRoot, repo: REPO, exists });
+		expect((await ensureMirror(local, { reposRoot, repo: REPO, exists })).mirror).toBe(mirror);
 		const next = await pushCommit(seed, upstream, "CHANGELOG.md", "second\n");
 		await ensureMirror(local, { reposRoot, repo: REPO, exists });
 		expect(await setup(["-C", mirror, "rev-parse", "refs/remotes/origin/main"])).toBe(next);
 	});
 
-	it("a fetch leaves another job's local pl/* branch and its unpushed commit as they were", async () => {
+	it("a later start leaves another job's pl/* branch and its unpushed commit as they were", async () => {
 		const ensureMirror = await loadEnsureMirror();
-		const addWorktree = await loadAddWorktree();
+		const cloneJob = await loadCloneJob();
 		const local = localGit(upstream);
 		const jobA = join(dir, "jobs", "a", "work");
 		const jobB = join(dir, "jobs", "b", "work");
 		await mkdir(jobA, { recursive: true });
 		await mkdir(jobB, { recursive: true });
 		const first = await ensureMirror(local, { reposRoot, repo: REPO, exists });
-		await addWorktree(local, { mirror, workDir: jobA, branch: "pl/job-a", defaultBranch: first.defaultBranch });
+		await cloneJob(local, { mirror, workDir: jobA, branch: "pl/job-a", defaultBranch: first.defaultBranch, url: UPSTREAM });
 		await writeFile(join(jobA, "unpushed.txt"), "the work of job a\n");
 		await setup(["-C", jobA, "add", "unpushed.txt"]);
 		await setup(["-C", jobA, "commit", "-q", "-m", "job a work"]);
 		const unpushed = await setup(["-C", jobA, "rev-parse", "HEAD"]);
 		await pushCommit(seed, upstream, "NEWS.md", "news\n");
 		const second = await ensureMirror(local, { reposRoot, repo: REPO, exists });
-		await addWorktree(local, { mirror, workDir: jobB, branch: "pl/job-b", defaultBranch: second.defaultBranch });
-		expect(await setup(["-C", mirror, "rev-parse", "refs/heads/pl/job-a"])).toBe(unpushed);
-		expect(await setup(["-C", mirror, "cat-file", "-t", unpushed])).toBe("commit");
+		await cloneJob(local, { mirror, workDir: jobB, branch: "pl/job-b", defaultBranch: second.defaultBranch, url: UPSTREAM });
+		expect(await setup(["-C", jobA, "rev-parse", "HEAD"])).toBe(unpushed);
+		expect(await setup(["-C", jobA, "cat-file", "-t", unpushed])).toBe("commit");
 		expect(await setup(["-C", jobA, "rev-parse", "--abbrev-ref", "HEAD"])).toBe("pl/job-a");
 		expect(await setup(["-C", jobB, "rev-parse", "--abbrev-ref", "HEAD"])).toBe("pl/job-b");
 	});
 
-	it("a worktree is on its branch and holds the files of origin's default branch", async () => {
+	it("a job's clone is on its branch and holds the files of origin's default branch", async () => {
 		const ensureMirror = await loadEnsureMirror();
-		const addWorktree = await loadAddWorktree();
+		const cloneJob = await loadCloneJob();
 		const local = localGit(upstream);
 		const { defaultBranch } = await ensureMirror(local, { reposRoot, repo: REPO, exists });
 		const work = join(dir, "jobs", "one", "work");
 		await mkdir(work, { recursive: true });
-		await addWorktree(local, { mirror, workDir: work, branch: "pl/team-lead-1", defaultBranch });
+		await cloneJob(local, { mirror, workDir: work, branch: "pl/team-lead-1", defaultBranch, url: UPSTREAM });
 		expect(await setup(["-C", work, "rev-parse", "--abbrev-ref", "HEAD"])).toBe("pl/team-lead-1");
 		expect(await readFile(join(work, "README.md"), "utf8")).toBe("the upstream readme\n");
 	});
 
-	it("the mirror's config and packed-refs hold no token, and its remote URL is the plain one", async () => {
+	it("the mirror's config and packed-refs and the job's config hold no token, and the mirror's remote URL is the plain one", async () => {
 		const ensureMirror = await loadEnsureMirror();
-		const addWorktree = await loadAddWorktree();
+		const cloneJob = await loadCloneJob();
 		const local = localGit(upstream, { GH_TOKEN: TOKEN, GITHUB_TOKEN: TOKEN, GITHUB_PERSONAL_ACCESS_TOKEN: TOKEN });
 		const { defaultBranch } = await ensureMirror(local, { reposRoot, repo: REPO, exists });
 		const work = join(dir, "jobs", "one", "work");
 		await mkdir(work, { recursive: true });
-		await addWorktree(local, { mirror, workDir: work, branch: "pl/team-lead-1", defaultBranch });
+		await cloneJob(local, { mirror, workDir: work, branch: "pl/team-lead-1", defaultBranch, url: UPSTREAM });
+		expect(await readFile(join(work, ".git", "config"), "utf8")).not.toContain(TOKEN);
 		expect(await readFile(join(mirror, "config"), "utf8")).not.toContain(TOKEN);
 		expect(await readFile(join(mirror, "packed-refs"), "utf8").catch(() => "")).not.toContain(TOKEN);
 		expect(await setup(["-C", mirror, "config", "remote.origin.url"])).toBe(UPSTREAM);

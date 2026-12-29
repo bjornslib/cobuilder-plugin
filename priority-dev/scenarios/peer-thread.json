@@ -22,7 +22,7 @@
       "noToolCalled": "board_post"
     },
     {
-      "fileExists": ".git",
+      "fileExists": ".git/config",
       "contains": "priority-dev-scratch"
     },
     {
