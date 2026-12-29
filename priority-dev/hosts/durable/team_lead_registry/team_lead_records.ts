@@ -29,7 +29,7 @@ function underGrantRule({ writable = [], ...record }: TeamLeadRecord): TeamLeadR
 
 /** The host line about one reset record. */
 export function grantResetText({ childId, secrets, repoJob }: GrantReset): string {
-	const dropped = secrets.length === 0 ? "It had no secret." : `The host dropped its secrets: ${secrets.join(", ")}. It starts with no secret.`;
+	const dropped = secrets.length === 0 ? "It had no secret." : `The host dropped its secrets: ${secrets.join(", ")}.${repoJob ? "" : " It starts with no secret."}`;
 	return `Team lead ${childId} is from before the grant rule. ${dropped}${repoJob ? ` ${OLD_REPO_JOB}` : ""}`;
 }
 

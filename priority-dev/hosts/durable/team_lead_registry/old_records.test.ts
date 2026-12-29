@@ -20,6 +20,7 @@ import { fakeTeamLeadMachine } from "../test_support/fake_team_lead_machine.ts";
 import { loadWaitingWorkReport } from "../test_support/host_modules.ts";
 import { fakeRoute, loadStartOversightHost, type StartOversightHost, STEERABLE_READ_OUTPUT } from "../test_support/oversight_modules.ts";
 import { fakeProcessPort } from "../test_support/process_port.ts";
+import { sessionReadOf } from "../test_support/session_read_argv.ts";
 import { messageText, SCRIPTED_MODEL } from "../test_support/scripted_model.ts";
 import { loadCreateRedactor, OTHER_NAME, VAULT_DIR, VAULT_FILES } from "../test_support/secret_sharing_modules.ts";
 import { loadReplyAskGate, sessionTextAt } from "../test_support/steer_gate_modules.ts";
@@ -87,7 +88,7 @@ function toolModel(): Models {
 async function startRun(store: string, o: { files?: Record<string, string>; models?: Models; gate?: unknown } = {}) {
 	const files = o.files ?? { ...VAULT_FILES };
 	const machine = fakeTeamLeadMachine("/work/box", {}, fakeOpenProcess, false, {
-		run: async (argv) => (argv[0] === "cat" || argv[0] === "test" ? undefined : { exitCode: 0, stdout: argv.includes("symbolic-ref") ? "main\n" : "", stderr: "" }),
+		run: async (argv) => (sessionReadOf(argv) !== undefined || argv[0] === "test" ? undefined : { exitCode: 0, stdout: argv.includes("symbolic-ref") ? "main\n" : "", stderr: "" }),
 	});
 	const create = await loadCreateRpcTeamLeadRoute();
 	const route = create({ machine, sessionDir: "/tmp/priority-dev", jobsRoot: JOBS, launch: LAUNCH, repos: { reposRoot: REPOS } });
@@ -256,6 +257,18 @@ describe("adoptTeamLeads", () => {
 			[MARKED.childId, MARKED.secrets],
 		]);
 		expect(await adoptTeamLeads(run.host.harness, route, () => {}), "a saved reset is not reported again").toEqual([]);
+	});
+
+	it("tells of a reset before it saves the record, so a host that dies between the two tells it again", { timeout: TIMEOUT }, async () => {
+		const run = await startRun(storeFile());
+		await saveTeamLeadRecord(run.host.harness, OLD as Parameters<typeof saveTeamLeadRecord>[1]);
+		const route = { adopt: async () => {} } as unknown as TeamLeadRoute;
+		const died = adoptTeamLeads(run.host.harness, route, () => {}, async () => Promise.reject(new Error("the host died")));
+		await expect(died).rejects.toThrow("the host died");
+		expect((await stored(run.host.harness))[OLD.childId]).toEqual(OLD);
+		const told: string[] = [];
+		await adoptTeamLeads(run.host.harness, route, () => {}, async (reset) => void told.push(reset.childId));
+		expect(told).toEqual([OLD.childId]);
 	});
 });
 

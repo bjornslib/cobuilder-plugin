@@ -10,6 +10,7 @@ import { fakeProcessPort } from "../test_support/process_port.ts";
 import { steerTextOf } from "../test_support/steer_message.ts";
 import { LEADS, type Steer } from "./steer_scene.ts";
 import { startWakeHost, type TestClock } from "./wake_host.ts";
+import { sessionReadOf } from "../test_support/session_read_argv.ts";
 
 type Abstention = { reason: string; detail?: string };
 
@@ -49,9 +50,10 @@ export async function startWaitingHost(storeFile: string, clock: TestClock, opti
 	let leaf = clock.now();
 	const ports: ProcessPort = {
 		async run(argv, runOptions) {
-			const lead = LEADS.find((childId) => argv.includes(sessionFileOf(childId)));
+			const sessionRead = sessionReadOf(argv);
+			const lead = LEADS.find((childId) => argv.includes(sessionFileOf(childId)) || sessionRead === sessionFileOf(childId));
 			if (lead === undefined) return fakeProcessPort({}, {}).port.run(argv, runOptions);
-			if (argv[0] === "cat") return { exitCode: 0, stdout: sessionText(leaves.get(lead) ?? "m1"), stderr: "" };
+			if (sessionRead !== undefined) return { exitCode: 0, stdout: sessionText(leaves.get(lead) ?? "m1"), stderr: "" };
 			options.reading?.(lead);
 			let read = reads.get(lead) ?? options.read ?? NEEDS_HUMAN;
 			if (read === "hang") read = await new Promise<Printed>((resolve) => held.set(lead, resolve));
