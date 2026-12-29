@@ -66,7 +66,7 @@ async function openHost(text: string | null = FILE, name = "one") {
 	};
 	/** Save `models` with the hash that the page reads now. */
 	const save = async (models: Partial<Record<ModelField, unknown>>) => post({ hash: (await settings()).hash, models });
-	return { host, fake, file, settings, post, save, text: () => readFile(file, "utf8") };
+	return { host, fake, file, source, settings, post, save, text: () => readFile(file, "utf8") };
 }
 
 describe("GET /api/state settings", () => {
@@ -178,5 +178,16 @@ describe("POST /api/settings", () => {
 		expect(refused.status).toBe(409);
 		expect(refused.body.error).toContain("extra_field");
 		expect(await o.text()).toBe(bad);
+	});
+});
+
+describe("POST /api/settings over a file that the edit cannot keep", () => {
+	it("answers 409 with the cause, and no 500", async () => {
+		const o = await openHost();
+		const before = await o.text();
+		o.source.save = (_next, _hash, refused) => (refused?.("priority.yaml: the edit would change repo_access"), "refused");
+		const reply = await o.save({ teamLead: FLASH });
+		expect([reply.status, reply.body.error]).toEqual([409, "priority.yaml: the edit would change repo_access"]);
+		expect(await o.text()).toBe(before);
 	});
 });

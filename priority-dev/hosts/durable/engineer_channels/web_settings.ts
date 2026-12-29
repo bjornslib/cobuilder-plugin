@@ -85,7 +85,11 @@ export async function saveSettings(settings: PageSettings, text: string): Promis
 	if (read.error !== undefined || read.hash !== change.hash) return conflict(read);
 	const refused = await refusedModel(settings.check, read.config.models, change.models);
 	if (refused !== undefined) return { status: 400, body: refused };
-	const saved = settings.source.save({ ...read.config, models: change.models }, change.hash);
+	let cause: string | undefined;
+	const saved = settings.source.save({ ...read.config, models: change.models }, change.hash, (text) => {
+		cause = text;
+	});
+	if (saved === "refused" && cause !== undefined) return { status: 409, body: { error: cause, settings: settingsState(settings) } };
 	if (saved !== "saved") return conflict(settings.source.read());
 	return { status: 200, body: { settings: settingsState(settings) } };
 }
