@@ -195,13 +195,13 @@ describe("steer_team_lead on ASK or DENY", () => {
 		expect(o.report().attention).toHaveLength(1);
 	});
 
-	it("sends nothing for a team lead that the host did not start (DENY)", async () => {
+	it("sends nothing and opens no item for a team lead that the host did not start", async () => {
 		const o = await openHost((stop) => steer(stop, { childId: "team-lead-99" }));
 		await o.fake.stop("m4");
-		expect(await firstToolResult(o)).toMatch(/blocked/);
+		expect(await firstToolResult(o)).toContain("team-lead-99");
 		await settle(200);
 		expect(o.fake.steered).toEqual([]);
-		expect(o.notifications.sent).toEqual([expect.objectContaining({ childId: "team-lead-99", verdict: "DENY" })]);
+		expect(o.notifications.sent).toEqual([]);
 	});
 });
 
