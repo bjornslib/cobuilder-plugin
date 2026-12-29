@@ -83,7 +83,7 @@ export type OversightHostOptions = {
 	 * It also learns the value of each secret that a started team lead names. With `launch`, the inspector starts through the narrowed launch. Omitted: no redaction.
 	 */
 	secrets?: { vaultDir: string; redactor: Redactor; launch?: LaunchOptions };
-	/** The config file of the host (ADR-0060). The host reads it at each start of a team lead. Omitted: no config. */
+	/** The config file of the host (ADR-0060). The host reads it at each start of a team lead, for its models and its `repo_access`. Omitted: no config. */
 	configFile?: string;
 	now?(): number;
 	/** The timers of the orchestrator's wake for board posts. */
@@ -144,7 +144,9 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		memory.started.set(childId, { childId, task, startedAt });
 		memory.names.set(childId, name);
 	};
-	const startNamed = async (task: string, inputNames: string[] = [], { name: requested, note }: { name?: string; note?: string } = {}) => {
+	const fileConfig = () => (options.configFile === undefined ? undefined : readConfig(options.configFile));
+	const startNamed = async (task: string, inputNames: string[] = [], { name: requested, note, read = fileConfig() }: { name?: string; note?: string; read?: ReturnType<typeof readConfig> } = {}) => {
+		const { teamLead, subAgent } = read?.config.models ?? {};
 		checkLeadName(requested);
 		const names = [...new Set([...secretNames(task), ...inputNames])];
 		if (options.secrets !== undefined) await learnSecrets(ports, options.secrets, names);
@@ -156,7 +158,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 			await saveTeamLeadRecord(currentHarness(), record);
 			saved = true;
 		};
-		const started = await route.start(task, { ...(options.secrets === undefined ? {} : { secrets: names }), ...(note === undefined ? {} : { note }), onStarted: save });
+		const started = await route.start(task, { ...(options.secrets === undefined ? {} : { secrets: names }), ...(note === undefined ? {} : { note }), ...(teamLead === undefined ? {} : { model: teamLead }), ...(subAgent === undefined ? {} : { subAgentModel: subAgent }), onStarted: save });
 		// A route that does not call `onStarted` gets its record saved here.
 		if (!saved) await save(started);
 		const { childId, sessionFile } = started;
@@ -188,11 +190,11 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		// The model may leave `secret:NAME` out of its task, so the start adds the names of the message that started the turn. A secret or a repo that
 		// this message does not name starts nothing: a board post or a stop could have put it there.
 		start: async (task, turn, { name, repo } = {}) => {
-			const { config, error } = options.configFile === undefined ? { config: undefined, error: undefined } : readConfig(options.configFile);
-			const repoAccess = config?.repoAccess ?? new Map<string, string[]>();
+			const read = fileConfig();
+			const repoAccess = read?.config.repoAccess ?? new Map<string, string[]>();
 			const grant = await engineerGrant(currentHarness(), turn.conversationId, turn.context, repoAccess);
-			const plan = repoStart({ task, repo, grant, repoAccess, configError: error, vault: options.secrets !== undefined });
-			const lead = await startNamed(plan.task, plan.secrets, { name, note: plan.note });
+			const plan = repoStart({ task, repo, grant, repoAccess, configError: read?.error, vault: options.secrets !== undefined });
+			const lead = await startNamed(plan.task, plan.secrets, { name, note: plan.note, read });
 			return { ...lead, ...(plan.access === undefined ? {} : { access: plan.access }) };
 		},
 		memory,
@@ -224,9 +226,9 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	harness = await Harness.open(storage, { models: withSeatModel(options.secrets === undefined ? (options.models ?? realModels([model])) : redactModels(options.models ?? realModels([model]), redact)), registry }, BACKGROUND_CONTEXT);
 	board.bind(harness, storage);
 	await waiting.start(memory);
-	const agent = { extensions: [tools, boardExtension, refusedCallGuard], instructions: options.instructions ?? ORCHESTRATOR_INSTRUCTIONS };
-	const root = await harness.root(BACKGROUND_CONTEXT, { agent: { model, ...agent } });
-	// `root` sets the agent only when it makes the conversation, so a root of an older store gets the selection and the instructions here.
+	const agent = { model, extensions: [tools, boardExtension, refusedCallGuard], instructions: options.instructions ?? ORCHESTRATOR_INSTRUCTIONS };
+	const root = await harness.root(BACKGROUND_CONTEXT, { agent });
+	// `root` sets the agent only when it makes the conversation, so a root of an older store gets the model, the selection, and the instructions here.
 	await root.configure(agent, BACKGROUND_CONTEXT);
 	rootId = root.id;
 	leadBoard = teamLeadBoard({ harness, storage, board, extension: boardExtension, orchestratorId: root.id, redact, budgetMs: options.boardBudgetMs, leads: () => [...memory.names].map(([childId, name]) => ({ childId, name })), running: (childId) => route.running?.(childId) === true });

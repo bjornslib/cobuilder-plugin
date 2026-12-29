@@ -1,5 +1,6 @@
 // The entry of the web page: the token, the link to the host, the header, and the team leads. It reads GET /api/state, posts answers to /api/answer,
 // and posts the Allow and Deny presses on an attention item to /api/item, and posts the answer switch to /api/policy.
+// The Settings tab (settings_pane.js) shows `settings` of the state, and posts a save to /api/settings.
 // The Conversations tab reads GET /api/conversations and GET /api/conversation/<id>, and opens on the fragment #conv=<id>&entry=<n>.
 // The Board tab (board_pane.js) opens on the fragment #board or #board&thread=<id>. The board is read on every poll, so the tab count stays current.
 import { mountAnswerSwitch } from "./answer_switch.js";
@@ -9,11 +10,12 @@ import { mountChatPane } from "./chat_pane.js";
 import { mountConversationPane } from "./conversation_pane.js";
 import { mountDigestPane } from "./digest_pane.js";
 import { clock, element } from "./page_dom.js";
-import { ACK_MS, firstTeamLead, linkStatus, orderTeamLeads, POLL_MS, retryWait, SEND_TIMEOUT_MS } from "./page_rules.js";
+import { mountSettingsPane } from "./settings_pane.js";
+import { ACK_MS, firstTeamLead, linkStatus, LONG_TIMEOUT_MS, orderTeamLeads, POLL_MS, retryWait, SEND_TIMEOUT_MS } from "./page_rules.js";
 
 const TOKEN_KEY = "priority.pageToken";
 const VISIT_KEY = "priority.lastVisit.";
-const VIEWS = { work: "page-main", conversations: "conv-view", board: "board-view" };
+const VIEWS = { work: "page-main", conversations: "conv-view", board: "board-view", settings: "settings-view" };
 const STATUS_CLASS = { "needs you": "needs", working: "work", done: "done", "lost link": "lost" };
 /** How often the page redraws the host pill and the reconnect count. */
 const LINK_CHECK_MS = 1_000;
@@ -38,7 +40,7 @@ function takeToken() {
 }
 
 function showGate(text, askToken) {
-	for (const id of ["page-main", "conv-view", "board-view"]) document.getElementById(id).hidden = true;
+	for (const id of Object.values(VIEWS)) document.getElementById(id).hidden = true;
 	document.getElementById("page-gate").hidden = false;
 	document.getElementById("gate-text").textContent = text;
 	document.getElementById("token-form").hidden = !askToken;
@@ -46,8 +48,8 @@ function showGate(text, askToken) {
 
 const canSend = () => linkStatus({ ...link, now: Date.now() }) === "on";
 
-async function api(path, init = {}) {
-	const res = await fetch(path, { ...init, headers: { ...init.headers, authorization: `Bearer ${sessionStorage.getItem(TOKEN_KEY)}` }, signal: AbortSignal.timeout(SEND_TIMEOUT_MS) });
+async function api(path, init = {}, timeout = SEND_TIMEOUT_MS) {
+	const res = await fetch(path, { ...init, headers: { ...init.headers, authorization: `Bearer ${sessionStorage.getItem(TOKEN_KEY)}` }, signal: AbortSignal.timeout(timeout) });
 	if (res.status === 401) {
 		link.refused = true;
 		sessionStorage.removeItem(TOKEN_KEY);
@@ -85,6 +87,16 @@ async function setAnswers(answers) {
 	}
 }
 
+/** Save the settings. Resolves with the status and the body of the answer, or null when the host did not answer. */
+async function saveSettings(body) {
+	try {
+		const res = await api("/api/settings", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }, LONG_TIMEOUT_MS);
+		return { status: res.status, body: await res.json() };
+	} catch {
+		return null;
+	}
+}
+
 /** One GET of the conversation tab. Resolves the parsed JSON, or null when the host did not answer. */
 async function load(path) {
 	try {
@@ -113,7 +125,7 @@ function boardTarget() {
 
 const teamLeadUrl = (id) => (id === undefined ? location.pathname : `#tl=${encodeURIComponent(id)}`);
 
-/** Show the work, conversation or board view. The gate of a refused token stays over them. */
+/** Show the work, conversation, board or settings view. The gate of a refused token stays over them. */
 function showView(name) {
 	if (!document.getElementById("page-gate").hidden) return false;
 	for (const [tab, id] of Object.entries(VIEWS)) {
@@ -127,6 +139,10 @@ function showView(name) {
 
 function showWork() {
 	if (showView("work")) document.getElementById("page-main").hidden = false;
+}
+
+function showSettings() {
+	if (showView("settings")) document.getElementById("settings-view").hidden = false;
 }
 
 async function showConversations(target) {
@@ -178,6 +194,7 @@ function renderLink() {
 	const lastSeen = link.lastAnswerAt === null ? "" : ` This page shows the state of ${clock(link.lastAnswerAt)}. The items below may be out of date.`;
 	document.getElementById("banner-text").textContent = back ? "Back online" : `The host does not answer.${lastSeen} Reconnecting. Next try in ${wait} s`;
 	chat.updateSend();
+	settings.updateSave();
 }
 
 function render() {
@@ -208,6 +225,7 @@ async function refresh() {
 		return false;
 	}
 	if (state.answerSwitch !== undefined) answerSwitch.render(state.answerSwitch);
+	if (state.settings !== undefined) settings.render(state.settings);
 	const wanted = hashTeamLead();
 	const target = selected !== undefined && knownTeamLead(selected) ? selected : knownTeamLead(wanted) ? wanted : firstTeamLead(state.teamLeads)?.id;
 	if (target === selected) render();
@@ -244,6 +262,7 @@ const answerSwitch = mountAnswerSwitch({ setAnswers });
 const digest = mountDigestPane({ post, press, canSend, onSent: refresh });
 const conversations = mountConversationPane({ load });
 const board = mountBoardPane({ load });
+const settings = mountSettingsPane({ save: saveSettings, canSend });
 
 document.getElementById("token-form").addEventListener("submit", (event) => {
 	event.preventDefault();
@@ -254,6 +273,7 @@ addEventListener("pagehide", leaveView);
 document.getElementById("view-tab-work").addEventListener("click", showWork);
 document.getElementById("view-tab-conversations").addEventListener("click", () => showConversations());
 document.getElementById("view-tab-board").addEventListener("click", () => showBoard());
+document.getElementById("view-tab-settings").addEventListener("click", showSettings);
 addEventListener("hashchange", () => {
 	const target = convTarget();
 	if (target !== null) return showConversations(target);

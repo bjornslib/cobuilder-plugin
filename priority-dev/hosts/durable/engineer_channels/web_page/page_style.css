@@ -191,3 +191,20 @@ kbd { font: inherit; color: var(--accent); }
   .thread .last { grid-area: 3 / 2 / 4 / 6; }
   .post .head .when { margin-left: 0; }
 }
+
+#settings-view { grid-row: 3; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); grid-template-rows: minmax(0, 1fr); min-height: 0; }
+#settings-view .field { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; align-items: center; margin-top: 16px; }
+#settings-view input { min-width: 0; background: var(--card); color: var(--foreground); border: 1px solid var(--border); border-radius: 4px; padding: 4px 8px; font: inherit; }
+#settings-view input.bad { border-color: var(--status-error); }
+#settings-view small { display: block; margin-left: 132px; color: var(--muted-foreground); overflow-wrap: anywhere; }
+#settings-view small.error-line { color: var(--status-error); }
+#settings-view .save { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); }
+#settings-save { border-color: var(--accent); color: var(--accent); }
+#settings-note { color: var(--status-warn); }
+#settings-changes > div { border-left: 3px solid var(--border); padding: 2px 10px; margin-bottom: 10px; }
+#settings-changes .meta { display: block; }
+@media (max-width: 720px) {
+  #settings-view { grid-template-columns: 1fr; grid-template-rows: none; overflow: auto; }
+  #settings-view .field { grid-template-columns: 1fr; gap: 2px; }
+  #settings-view small { margin-left: 0; }
+}

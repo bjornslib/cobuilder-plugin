@@ -7,15 +7,17 @@ import { admitHostInput } from "../conversation_host/host_input.ts";
 import { conversationView, type Redact } from "../conversation_view/conversation_route.ts";
 import { AnswerSwitchRefused } from "../policy_source/answer_switch.ts";
 import type { PolicySource } from "../policy_source/policy_source.ts";
+import { redactStrings } from "../secret_sharing/secret_redaction.ts";
 import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
 import { pressItem } from "./engineer_press.ts";
 import { bearerMatches, webAnswer } from "./web_channel.ts";
 import { webPageState } from "./web_page_state.ts";
+import { type PageSettings, saveSettings } from "./web_settings.ts";
 import { ENGINEER_ENTRY } from "./engineer_input.ts";
 import { listenOnSocket } from "./page_socket.ts";
 
-/** `policy` is the policy file of the host: `GET /api/state` then shows its answer switch. `redact` runs on every text that the conversation view and the board view return. */
-export type PageOptions = { host: OversightHost; storeFile: string; token: string; policy?: PolicySource; redact?: Redact };
+/** `settings` is the config file of the host: `GET /api/state` then shows its values, and `POST /api/settings` writes its models. `policy` is the policy file of the host: `GET /api/state` then shows its answer switch. `redact` runs on every text that the conversation view and the board view return. */
+export type PageOptions = { host: OversightHost; storeFile: string; token: string; policy?: PolicySource; redact?: Redact; settings?: PageSettings };
 
 export type ServeWebPageOptions = PageOptions & { port: number; hostname?: string };
 
@@ -101,21 +103,28 @@ async function admitPolicy(req: IncomingMessage, res: ServerResponse, policy: Po
 	}
 }
 
+/** `POST /api/settings`: the models that the engineer saves. A cause can hold output of the team lead machine, so it is redacted. */
+async function admitSettings(req: IncomingMessage, res: ServerResponse, o: PageOptions, settings: PageSettings): Promise<void> {
+	const { status, body } = await saveSettings(settings, (await bodyOf(req)).toString("utf8"));
+	sendJson(res, status, redactStrings(o.host.redact, body));
+}
+
 async function route(req: IncomingMessage, res: ServerResponse, o: PageOptions): Promise<void> {
 	const path = new URL(req.url ?? "/", "http://page").pathname;
 	if (!path.startsWith("/api/")) return req.method === "GET" ? servePageFile(path, res) : send(res, 405, "text/plain", "method not allowed");
 	if (!bearerMatches(req.headers.authorization, o.token)) return sendJson(res, 401, { error: "The host refused this page." });
-	if (path === "/api/state" && req.method === "GET") return sendJson(res, 200, await webPageState(o.host, o.storeFile, o.policy));
+	if (path === "/api/state" && req.method === "GET") return sendJson(res, 200, await webPageState(o.host, o.storeFile, o.policy, o.settings));
 	const view = (await conversationView(req.method, req.url ?? "/", o)) ?? (await boardView(req.method, req.url ?? "/", o));
 	if (view !== null) return sendJson(res, view.status, view.body);
 	if (path === "/api/answer" && req.method === "POST") return admitAnswer(req, res, o);
 	if (path === "/api/item" && req.method === "POST") return admitPress(req, res, o);
 	if (path === "/api/policy" && req.method === "POST" && o.policy !== undefined) return admitPolicy(req, res, o.policy);
+	if (path === "/api/settings" && req.method === "POST" && o.settings !== undefined) return admitSettings(req, res, o, o.settings);
 	sendJson(res, 404, { error: "not found" });
 }
 
 /**
- * The server of the web page in front of one oversight host: `GET /` and the static files of `web_page/`, `GET /api/state`, the read-only `GET /api/conversations`, `GET /api/conversation/<id>`, `GET /api/board` and `GET /api/board/thread/<id>`, `POST /api/answer`, `POST /api/item`, and `POST /api/policy` when the host has a policy file.
+ * The server of the web page in front of one oversight host: `GET /` and the static files of `web_page/`, `GET /api/state`, the read-only `GET /api/conversations`, `GET /api/conversation/<id>`, `GET /api/board` and `GET /api/board/thread/<id>`, `POST /api/answer`, `POST /api/item`, `POST /api/policy` when the host has a policy file, and `POST /api/settings` when it has settings.
  * Each API call needs `Authorization: Bearer <token>`, and the page files never hold the token.
  */
 function pageServer(o: PageOptions): Server {
