@@ -1,14 +1,14 @@
 {
   "schema_version": "1.7",
-  "built_at": "2026-12-29T07:44:10Z",
+  "built_at": "2026-12-29T08:00:29Z",
   "sources": {
-    "git_head": "c78615f8b8c396899ec8ea949c69738b74931032",
+    "git_head": "20abc966e31f123f2b280e3c8ef4f0d1b985d73c",
     "trees": {
       "docs/architecture/adr": "sha256:a9498bf543634276208c7a940dca1d1d8188bedfc04d0ee590ac38ec4f772003",
       "docs/architecture/designs": "sha256:77bfcf156cd56158cc6d45240c3872eb35dc128b288c7fc56750cdebe2b0d1dd",
-      "docs/architecture/contexts": "sha256:49259d2e159ba31106a80f7234f620cacdc41649cb2ddafaf5573acf901eddc1",
+      "docs/architecture/contexts": "sha256:d19383486d086ec932f4d85daf2de6d6a539cc7791cfa3636e23700252d0d8c4",
       "docs/plans": "sha256:15ff21c93dca595201a51b1f79950ff190c58af0c95668a026ebf1132386802c",
-      ".cobuilder/rubrics": "sha256:fe56a26162940fa47be85f548874046dc625100e033ce092ad1bd70b165a3874"
+      ".cobuilder/rubrics": "sha256:aad8a62fb9516fba96822728f7240b44dfd9ae021918f356fe90c97f3209a625"
     }
   },
   "entities": {
@@ -4617,9 +4617,11 @@
             "TranscriptRef",
             "TeamLeadRecord",
             "StartedProcess",
-            "TeamLeadRoute"
+            "TeamLeadRoute",
+            "NoRestartError"
           ],
           "allowed_inbound": [
+            "durable_engineer_press",
             "durable_child_reading",
             "durable_rpc_team_lead_route",
             "durable_session_transcript_tool",
@@ -5289,7 +5291,8 @@
             "durable_steer_team_lead_tool",
             "durable_press_held_post",
             "durable_send_lead_steer",
-            "durable_held_steer"
+            "durable_held_steer",
+            "durable_team_lead_route"
           ],
           "rule": "The Allow and Deny press of the engineer on one attention item: sends or drops its steer, and writes the authorization record under its own rule id. An item with no childId is a held board post, which goes to pressHeldPost. An item of a waiting lead sends its stored line with no hour cap. One press at a time works on a steer item. press_held_post imports only its types."
         }
@@ -6886,7 +6889,9 @@
           "path": "priority-dev/hosts/durable/team_lead_registry/team_lead_records.ts",
           "public_interface": [
             "saveTeamLeadRecord",
-            "adoptTeamLeads"
+            "adoptTeamLeads",
+            "grantResetText",
+            "GrantReset"
           ],
           "allowed_inbound": [
             "durable_oversight_host"
