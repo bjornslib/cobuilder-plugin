@@ -47,8 +47,10 @@ describe("web_page_host.ts --team-leads", { timeout: 30_000 }, () => {
 	});
 
 	it("accepts --team-leads ssh:<host> at flag parsing", async () => {
-		const { output } = await runEntry(["--team-leads", "ssh:no-machine.invalid"]);
-		expect(output).not.toMatch(/--team-leads/);
+		// Openrig slice 9: ssh: needs --sandbox, so the refusal is that one and not one of the value.
+		const { code, output } = await runEntry(["--team-leads", "ssh:no-machine.invalid"]);
+		expect(code).toBe(1);
+		expect(output).not.toMatch(/--team-leads must be/);
 	});
 
 	it("refuses a relative --home, and the error names --home", async () => {

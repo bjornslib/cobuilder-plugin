@@ -10,12 +10,13 @@ import { quoteTranscriptLines } from "../stop_delivery/team_lead_data_quote.ts";
 import { sessionTranscript } from "../transcript_lookup/session_transcript_tool.ts";
 import { type RestartTeamLeadDeps, restartTeamLeadTool } from "../team_lead_registry/restart_team_lead_tool.ts";
 import { inspectWorkspaceTool } from "../workspace_inspection/workspace_inspection_tool.ts";
+import type { TeamLeadRoute } from "../stop_delivery/team_lead_route.ts";
 import type { LaunchOptions } from "../secret_sharing/team_lead_launch.ts";
 
 const text = (value: string) => [{ type: "text" as const, text: value }];
 
 /** The tools of the orchestrator. */
-export function oversightTools(d: SteerToolDeps & { start: StartTeamLeadDeps["start"]; restart: RestartTeamLeadDeps["restart"]; inspectorModel: string; launch?: LaunchOptions; redact(text: string): string; board: ReturnType<typeof createBoard>; policy?: PolicySource }) {
+export function oversightTools(d: SteerToolDeps & { start: StartTeamLeadDeps["start"]; restart: RestartTeamLeadDeps["restart"]; inspectorModel: string; route: Pick<TeamLeadRoute, "workFolder">; launch?: LaunchOptions; redact(text: string): string; board: ReturnType<typeof createBoard>; policy?: PolicySource }) {
 	const steer = steerTool(d);
 	const transcript = defineTool({
 		name: "session_transcript",
@@ -30,7 +31,7 @@ export function oversightTools(d: SteerToolDeps & { start: StartTeamLeadDeps["st
 			return { output: text(quoteTranscriptLines(childId, lines.map(d.redact)) + (truncated ? "\n(The result is cut at maxBytes.)" : "")) };
 		},
 	});
-	const inspect = inspectWorkspaceTool({ refs: d.memory.refs, ports: d.ports, codingHarness: d.codingHarness, inspectorModel: d.inspectorModel, redact: d.redact, ...(d.launch === undefined ? {} : { launch: d.launch }) });
+	const inspect = inspectWorkspaceTool({ refs: d.memory.refs, route: d.route, ports: d.ports, codingHarness: d.codingHarness, inspectorModel: d.inspectorModel, redact: d.redact, ...(d.launch === undefined ? {} : { launch: d.launch }) });
 	const start = startTeamLeadTool({ start: d.start, harness: d.harness, now: d.now });
 	const post = boardPostTool({ board: d.board, gate: (args) => boardPostGate(args, d.memory.state(), d.policy?.current()), harness: d.harness, state: d.memory.state, notifier: d.notifier, now: d.now, redact: d.redact });
 	return defineExtension({ name: "team-lead-oversight", tools: [steer, transcript, inspect, start, post, restartTeamLeadTool({ restart: d.restart, known: (childId) => d.memory.refs.has(childId) })] });

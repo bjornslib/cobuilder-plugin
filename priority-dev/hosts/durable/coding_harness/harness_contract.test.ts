@@ -198,13 +198,16 @@ describe.each(Object.entries(CASES))("%s coding harness contract", (_name, c) =>
 		expect(written(1)).not.toContain(adapter.taskLine("Fix the reader"));
 	});
 
-	it("reads the last response, the newest leaf, the steer and the work folder from a session", () => {
+	it("reads the last response, the newest leaf and the steer from a session", () => {
 		const text = c.sessionText(ENTRIES);
-		const header = text.split("\n")[0] ?? "";
 		expect(adapter.session.lastResponse(text)).toBe("final");
 		expect(adapter.session.newestLeafId(text)).toBe("e4");
 		expect(adapter.session.holdsSteer(text, "id-9")).toBe(true);
 		expect(adapter.session.holdsSteer(text, "id-10"), "only a user message counts").toBe(false);
-		expect(adapter.session.workFolder(header)).toBe(CWD);
+	});
+
+	// Openrig slice 9: the team lead writes its session file, so no folder is read from it. The route names the job folder.
+	it("reads no work folder from a session", () => {
+		expect(adapter.session).not.toHaveProperty("workFolder");
 	});
 });

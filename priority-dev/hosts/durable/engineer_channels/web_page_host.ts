@@ -5,8 +5,8 @@
 // Env: OPENROUTER_API_KEY (the orchestrator model, when its provider is openrouter), WEB_PAGE_TOKEN (the page token; a random one when unset).
 // --socket <absolute path> serves the page on a Unix socket of mode 600 in place of TCP, so that a process that shares the loopback of the machine cannot
 // reach it. It needs WEB_PAGE_TOKEN, because the host then prints the path of the socket and no token. It replaces the socket file of a killed host.
-// --team-leads local runs the team leads on this machine (it needs --sandbox); --team-leads ssh:<name> runs them on that ssh host, with the known hosts of
-// team_lead_machine/known_hosts. The orchestrator starts a team lead there as `pi --mode rpc` for a goal of the page.
+// --team-leads local runs the team leads on this machine; --team-leads ssh:<name> runs them on that ssh host, with the known hosts of
+// team_lead_machine/known_hosts. Both need --sandbox. The orchestrator starts a team lead there as `pi --mode rpc` for a goal of the page.
 // --home <absolute path on the team lead machine> is the priority-dev-vision folder there, and its .env is the default --env-file.
 // --team-lead-task needs --team-leads and starts one team lead with the task. With neither, the host runs with no team lead.
 // --vault-dir <absolute path on the team lead machine> (it needs --team-leads and --pi-path) turns on secrets by name: a goal or steer that holds secret:NAME
@@ -201,7 +201,7 @@ async function main(): Promise<void> {
 	};
 	const { resolveHostModels } = await import("../model_settings/host_models.ts");
 	const flags = { orchestrator: values.model, inspector: values["inspector-model"] };
-	if (teamLeadsFlag === "local" && !sandboxEnabled) throw new Error("--team-leads local needs --sandbox");
+	if (teamLeadsFlag !== undefined && !sandboxEnabled) throw new Error(`--team-leads ${teamLeadsFlag} needs --sandbox: each team lead works in its own job folder`);
 	const teamLeads = teamLeadsFlag === undefined
 		? { ...NO_TEAM_LEAD, models: resolveHostModels({ flags, env: process.env }) }
 		: await teamLeadsOn({ teamLeads: teamLeadsFlag, home, launch, envFile, jobsRoot, reposRoot, flags });
