@@ -11,10 +11,10 @@ export type TranscriptRef = { route: Route; machine?: string; sessionFile?: stri
  * `grantRule` marks a record that was saved under the grant rule. `writable` is only in an older record of a repo job: its mirror.
  * `noRestart` says why the team lead never starts again.
  */
-export type TeamLeadRecord = { childId: string; task: string; sessionFile: string; secrets: string[]; writable?: string[]; startedAt: number; name?: string; grantRule?: 1; noRestart?: string; goal?: string };
+export type TeamLeadRecord = { childId: string; task: string; sessionFile: string; secrets: string[]; writable?: string[]; startedAt: number; name?: string; model?: string; grantRule?: 1; noRestart?: string; goal?: string };
 
-/** What a route names of a team lead that it started: with the `secrets`, when it knows them, for the record. */
-export type StartedProcess = { childId: string; sessionFile: string; secrets?: string[] };
+/** What a route names of a team lead that it started: with the `secrets` and the chosen `model`, when it knows them, for the record. */
+export type StartedProcess = { childId: string; sessionFile: string; secrets?: string[]; model?: string };
 
 /** `restart` of a team lead that never starts again. Its message is the `noRestart` text of the record. */
 export class NoRestartError extends Error {}
@@ -30,6 +30,8 @@ export type TeamLeadRoute = {
 	onUnreadStop?(handler: (stop: { childId: string; cause: string }) => Promise<void>): void;
 	steer(childId: string, text: string): Promise<"queued" | "refused">;
 	restart(childId: string): Promise<void>;
+	/** End each team lead process, at a stop of the host. A route with no process of its own has none. */
+	close?(): Promise<void>;
 	/** Take a stored team lead with no process: a steer is refused until `restart`. */
 	adopt?(record: TeamLeadRecord): Promise<void>;
 	/** True while the process of the team lead lives. A route with no answer restarts each time. */

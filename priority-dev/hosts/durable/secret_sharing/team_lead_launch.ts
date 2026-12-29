@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { posix } from "node:path";
 import type { CodingHarnessAdapter, HarnessCommand } from "../coding_harness/coding_harness.ts";
 import { SECRET_NAME } from "./secret_vault.ts";
 import { teamLeadAgentDir } from "../team_lead_sandbox/team_lead_sandbox.ts";
@@ -19,6 +20,9 @@ export type LaunchOptions = {
 	sandbox?: SandboxSetting;
 };
 
+/** The environment variable that marks each process of one team lead. Its value is the childId. */
+export const TEAM_LEAD_MARK = "PRIORITY_TEAM_LEAD";
+
 const SCRIPT = readFileSync(new URL("./team_lead_launch.sh", import.meta.url), "utf8");
 const ROLE_PROMPT = readFileSync(new URL("../../../agents/team_lead.md", import.meta.url), "utf8");
 
@@ -32,7 +36,7 @@ function checkedNames(kind: string, names: string[]): string[] {
  * `modelKeyEnv` go there too, except for a team lead with the board extension: its provider keys go on a pipe (file descriptor 3).
  * The script writes each of `files` before the program starts.
  */
-function narrowedArgv(o: LaunchOptions & { names: string[]; args: string[]; codingHarness: CodingHarnessAdapter; files: HarnessCommand["files"]; workDir?: string; sessionFile?: string; folder?: string; inspector?: boolean }): string[] {
+function narrowedArgv(o: LaunchOptions & { names: string[]; args: string[]; codingHarness: CodingHarnessAdapter; files: HarnessCommand["files"]; workDir?: string; sessionFile?: string; folder?: string; inspector?: boolean; childId?: string }): string[] {
 	const names = checkedNames("The secret name", o.names);
 	const keys = checkedNames("The model key name", o.modelKeyEnv);
 	const sandbox = o.sandbox;
@@ -54,7 +58,8 @@ function narrowedArgv(o: LaunchOptions & { names: string[]; args: string[]; codi
 				o.inspector ? "" : o.sessionFile as string,
 			];
 	const [mode, ...settings] = metadata as [string, ...string[]];
-	return ["bash", "-c", SCRIPT, "narrowed-launch", o.vaultDir, o.envFile ?? "", o.piPath ?? o.codingHarness.program, String(names.length), String(keys.length), mode, o.codingHarness.agentDirVariable, String(o.files.length), ...files, ...settings, ...names, ...keys, ...o.args];
+	const script = o.childId === undefined ? SCRIPT : `export ${TEAM_LEAD_MARK}='${o.childId.replaceAll("'", `'\\''`)}'\n${SCRIPT}`;
+	return ["bash", "-c", script, "narrowed-launch", o.vaultDir, o.envFile ?? "", o.piPath ?? o.codingHarness.program, String(names.length), String(keys.length), mode, o.codingHarness.agentDirVariable, String(o.files.length), ...files, ...settings, ...names, ...keys, ...o.args];
 }
 
 /**
@@ -74,7 +79,18 @@ export function teamLeadArgv(o: LaunchOptions & { names: string[]; sessionFile: 
 		board: sandboxed || o.boardExtension === true,
 		rolePrompt: ROLE_PROMPT,
 	});
-	return narrowedArgv({ ...o, codingHarness, files: command.files, args: command.args });
+	// The session file of a team lead has its childId as its name.
+	return narrowedArgv({ ...o, codingHarness, files: command.files, args: command.args, childId: posix.parse(o.sessionFile).name });
+}
+
+/**
+ * The argv of the model list of the harness: the narrowed launch of a team lead with no sandbox and no file, so no extension that a lead wrote runs.
+ * With an nvm folder, node comes from there, as it does for the lead: an ssh connection has no node on its PATH.
+ */
+export function modelListArgv(o: LaunchOptions & { names: string[]; codingHarness: CodingHarnessAdapter }): string[] {
+	const list = [o.piPath ?? o.codingHarness.program, ...o.codingHarness.modelListArgs()];
+	const [piPath, ...args] = o.sandbox === undefined ? list : ["bash", "-c", '. "$1/nvm.sh"; shift; exec "$@"', "inner", o.sandbox.nvmDir, ...list];
+	return narrowedArgv({ ...o, piPath, sandbox: undefined, files: [], args });
 }
 
 export function inspectorArgv(o: LaunchOptions & { codingHarness: CodingHarnessAdapter }, args: string[], folder: string): string[] {

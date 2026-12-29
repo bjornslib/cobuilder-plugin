@@ -52,6 +52,14 @@ describe("stopReaderWrap", () => {
 		expect(argv).toBe("run priority read --program probes/programs/gepa-armC3s-seeded-budget5-seed7.json /s/a b.jsonl");
 	});
 
+	it("runs `priority advance` with the same model and key, and with its own arguments only", async () => {
+		const [command, ...args] = stopReaderWrap("openrouter/z-ai/glm-5.4")(["priority", "advance", "/s/a b.jsonl", "--log-dir", "/j/.host"]) as string[];
+		const { stdout } = await run(command as string, args, { env: { HOME: home, PATH: `${join(home, "bin")}:/usr/bin:/bin` } });
+		const [provider, , model, key, , argv] = stdout.trim().split("|");
+		expect([provider, model, key]).toEqual(["openrouter", "z-ai/glm-5.4", "or-key-abc"]);
+		expect(argv).toBe("run priority advance /s/a b.jsonl --log-dir /j/.host");
+	});
+
 	it("leaves other programs as they are, and refuses a provider it cannot read with", () => {
 		expect(stopReaderWrap("openrouter/a/b")(["cat", "f"])).toEqual(["cat", "f"]);
 		expect(() => stopReaderWrap("anthropic/claude")).toThrow(/anthropic/);
