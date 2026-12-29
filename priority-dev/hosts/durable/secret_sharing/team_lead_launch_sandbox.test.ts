@@ -372,7 +372,7 @@ describe("/tmp of the other sandboxes", () => {
 	});
 
 	it("stays in memory for a git command", async () => {
-		await f.launch(gitArgv({ vaultDir: f.vaultDir, names: [], writable: [], workDir: f.workDir, args: ["version"] }));
+		await f.launch(gitArgv({ vaultDir: f.vaultDir, names: [], writable: [], readOnly: [], workDir: f.workDir, args: ["version"] }));
 		const { args } = await theBwrapRun();
 		expect(atTmp(args)).toBe("memory");
 		expect(await f.exists(jobTmp())).toBe(false);
