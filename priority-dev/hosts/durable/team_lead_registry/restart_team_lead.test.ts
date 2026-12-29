@@ -166,9 +166,9 @@ describe("a team lead after a host restart", () => {
 		expect(opened.calls).toHaveLength(1);
 		const { cwd, argv } = opened.calls[0]!.options;
 		expect(cwd).toBe(first.cwd);
-		expect([...argv], "the argv holds the session file, the writable mirror, and each secret name").toEqual(first.argv);
+		expect([...argv], "the argv holds the session file and each secret name").toEqual(first.argv);
 		expect(opened.calls[0]!.process.written, "no task").toEqual([]);
-		expect(run.git, "the worktree exists, so no git command runs").toEqual([]);
+		expect(run.git, "the job's clone exists, so no git command runs").toEqual([]);
 	});
 
 	it("keeps its seat: its next board call posts as the same author", { timeout: TIMEOUT }, async () => {

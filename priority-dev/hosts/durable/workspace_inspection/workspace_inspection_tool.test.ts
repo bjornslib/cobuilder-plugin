@@ -5,7 +5,7 @@ import type { Harness } from "@earendil-works/pi-durable";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { fakeNotifier } from "../test_support/attention_modules.ts";
 import { authorizationRecordsOf } from "../test_support/authorization_records.ts";
-import { DEFAULT_INSPECTOR_MODEL, INSPECTION_ANSWER, INSPECTOR_FLAGS, inspectionProcessPort, type PiReply } from "../test_support/inspection_modules.ts";
+import { DEFAULT_INSPECTOR_MODEL, INSPECTION_ANSWER, INSPECTOR_FLAGS, inspectionProcessPort, loadInspectionArgv, type PiReply } from "../test_support/inspection_modules.ts";
 import { fakeRoute, loadStartOversightHost, STEERABLE_READ_OUTPUT, toolResultTexts } from "../test_support/oversight_modules.ts";
 import { SCRIPTED_MODEL } from "../test_support/scripted_model.ts";
 import { CHILD_ID, sessionTextAt, TEAM_LEAD_FILE } from "../test_support/steer_gate_modules.ts";
@@ -157,6 +157,21 @@ describe("inspect_workspace", () => {
 		expect(runs.map((call) => [call.argv[4], call.cwd])).toEqual([[FOLDER, FOLDER]]);
 		expect(runs.flatMap((call) => call.argv).filter((arg) => arg.includes(HOSTILE))).toEqual([]);
 		expect(o.fake.calls.filter((call) => call.argv[0] === "head")).toEqual([]);
+	});
+
+	it.each([
+		["the root of the machine", () => "/"],
+		["the vault folder", () => VAULT_DIR],
+		["the store folder", () => dir],
+		["the work folder of another job", () => "/teamspace/jobs/team-lead-2/work"],
+	])("changes no bind when the team lead rewrites its session header to %s", async (_name, folder) => {
+		const hostile = folder();
+		const o = await openHost((stop) => inspect(stop), { sessionText: withHeader({ cwd: hostile }) });
+		await o.route.stop("m4");
+		expect(await firstToolResult(o)).toContain(INSPECTION_ANSWER);
+		// The whole launch is that of the job folder: no part of it comes from the header.
+		const expected = (await loadInspectionArgv())(QUESTION, DEFAULT_INSPECTOR_MODEL, undefined, FOLDER);
+		expect(o.fake.piCalls().map((call) => ({ argv: call.argv, cwd: call.cwd }))).toEqual([{ argv: expected, cwd: FOLDER }]);
 	});
 
 	it("inspects the folder of the route when the session header names no folder", async () => {

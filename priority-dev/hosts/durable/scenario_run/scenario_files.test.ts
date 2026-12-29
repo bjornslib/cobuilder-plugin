@@ -43,6 +43,14 @@ describe.each(NAMES)("the %s scenario", (name) => {
 	});
 });
 
+describe("the peer-thread scenario", () => {
+	it("reads the origin URL from .git/config, because the .git of a job is a folder", async () => {
+		const scenario = await scenarioOf("peer-thread");
+		expect(scenario.expect).toContainEqual({ fileExists: ".git/config", contains: "priority-dev-scratch" });
+		expect(scenario.expect.filter((check) => "fileExists" in check && check.fileExists === ".git")).toEqual([]);
+	});
+});
+
 describe("the sandbox scenario", () => {
 	it("checks the workspace inspection and the sub agent's file", async () => {
 		const scenario = await scenarioOf("sandbox");
