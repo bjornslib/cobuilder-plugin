@@ -133,10 +133,16 @@ starts when the call starts to run, not when it joins the queue.
 least 40,000 new characters, and at each stop. One run works at a time for each
 lead, so new text waits for the next run. That number sets how often it runs, and
 it limits nothing. `advance` cuts the new records into parts that fit one model
-call and folds each part into the digest. One record over that size is cut into
-pieces. A part that fails is tried three times, then it becomes a gap that the
+call and folds each part into the digest. One record over that size is cut into pieces. A part that fails is tried three times, then it becomes a gap that the
 digest names, and the run goes on. The state file sits on the machine of the team
 leads, in a folder that no sandbox mounts.
+
+**Host wiring.** No signal says that a session file grew. So the host reads the
+length of the session file of each working lead once a minute, through the port of
+the team lead machine, and calls the runner. The log folder is
+`<jobsRoot>/.host/digests/<childId>`. A lead with no job folder gets none. The stop
+read gets the same folder with `--log-dir`, so it sees the digest. The stop reader
+wrap keeps `advance` as `advance`, with no `--program`.
 
 **Assessment.** A run that fits keeps the full brief, as today. A longer run gets the
 request, the digest, the last three tool exchanges, and the final reply. A request

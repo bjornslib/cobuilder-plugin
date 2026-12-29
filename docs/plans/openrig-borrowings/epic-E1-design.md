@@ -5,8 +5,10 @@ Epic ID: openrig-borrowings/E1
 
 ## Scope and Intent
 
-A new team lead gets only what the message that started the turn names. Each other
-case waits for a press of the engineer. A forwarded or bot message is never his
+A new team lead gets only what the message that started the turn names. A repo of
+the map `repo_access` counts as named when that message holds its link or its
+`owner/name` (slice 34, ADR-0066). Each other case waits for a press of the
+engineer. A forwarded or bot message is never his
 input. The command line of the host grants its own start only. For a new
 co-orchestrator, a confirmed start card or a rule of the Rules file is the
 starting message (`chief-orchestrator`).
@@ -42,6 +44,13 @@ All paths start at `priority-dev/hosts/durable/`.
 | Path | Change | Slice |
 |---|---|---|
 | `secret_sharing/engineer_grant.ts` and test | Names of the starting message only | 6 |
+| `host_config/config_file.ts` (new), `package.json` (`yaml`) | Read `version` and `repo_access`, closed schema | 34 |
+| `repo_workspace/repo_goal.ts` | Read a repo from a link, and find a mapped repo in a text | 34 |
+| `secret_sharing/engineer_grant.ts` | A mapped repo that the starting message names is given, with its secrets | 34 |
+| `goal_delivery/start_team_lead_tool.ts` | The parameter `repo`, and the access in the result | 34 |
+| `team_lead_oversight/oversight_host.ts`, `engineer_channels/web_page_host.ts` | `--config`, and read the file at each start | 34 |
+| `stop_delivery/rpc_team_lead_route.ts` | The mapped secrets, and one host line with the variable names | 34 |
+| `priority-dev/agents/orchestrator.md` | Pass the repo to the tool | 34 |
 | `engineer_channels/telegram_channel.ts`, `telegram_gateway.ts` and tests | No engineer entry for a forwarded or bot message | 6 |
 | `team_lead_oversight/oversight_host.ts` | The new check, then the held start | 6, 7 |
 | `priority-dev/agents/orchestrator.md` (board slice 27) | Do not retry a start that waits | 7 |
@@ -72,6 +81,36 @@ export type HeldStart = {
 export function holdStart(harness: Harness, start: Omit<HeldStart, "state">): Promise<HeldStart>;
 export function pressHeldStart(host: OversightHost, actionHash: string, decision: PressDecision): Promise<PressOutcome>;
 ```
+
+**Repo access (slice 34, ADR-0066).**
+
+```ts
+// host_config/config_file.ts
+export type HostConfig = { version: 1; repoAccess: ReadonlyMap<string, string[]> }; // key: owner/name in lower case
+export function parseConfig(text: string): HostConfig; // throws and names the unknown field or the bad value
+export function readConfig(file: string): { config: HostConfig; error?: string }; // no file: empty, no error
+
+// repo_workspace/repo_goal.ts
+export function repoFromLink(text: string): RepoRef | undefined; // owner/name, an https or ssh GitHub link, with or without `.git` or `/tree/...`
+
+// goal_delivery/start_team_lead_tool.ts
+start_team_lead({ task: string, name?: string, repo?: string })
+```
+
+The file is `--config <file>`, and by default `priority.yaml` in the folder of the
+store. A file that `--config` names and that does not exist stops the start of the
+host. The host reads the file at each start of a team lead. A bad file gives no
+entry, and each result that needs one says the cause. The host refuses a path
+inside the jobs folder or the repos folder.
+
+With `repo`, the host adds `repo:owner/name` to the task, so one path serves both
+forms. A task that names another repo is refused, and so is a `repo` that is no
+GitHub repo. A mapped name in a message is a whole `owner/name`, alone or inside a
+GitHub link. `owner/name-two` is not `owner/name`. The secrets of a mapped repo go
+to each team lead of that repo in that turn. The team lead gets one host line with
+the variable names, and the start result holds `access:` with the repo and the
+names. A refusal names the repo and the two ways: name it in your message, or add
+it to the file.
 
 **The rule.** `secrets` and `repos` come from the inputs that started the running
 turn. Each input of that turn must be an engineer entry. Else both are empty.
@@ -124,7 +163,8 @@ task and name. `start_team_lead` reads that document before it starts.
 
 1. **Slice 6** builds the strict rule on the grant fix. A missing name gives a
    stated refusal.
-2. **Slice 7** turns the refusal into the grant item and its press. It needs board
+2. **Slice 34** adds the repo map. It needs slice 6.
+3. **Slice 7** turns the refusal into the grant item and its press. It needs board
    slice 27.
 
 ## Test Plan
@@ -133,6 +173,11 @@ task and name. `start_team_lead` reads that document before it starts.
 |---|---|---|
 | 6 | `secret_sharing/engineer_grant.test.ts`, `engineer_channels/telegram_gateway.test.ts` | Each of the four faults on the real board path and the real gateways. A blocker grants nothing. A name in the starting message passes |
 | 7 | `goal_delivery/held_start.test.ts`, `engineer_channels/grant_press.test.ts`, `telegram_gateway.test.ts`, `engineer_channels/web_page/digest_pane.test.ts` | One start for a page press and a `/allow`. No start on Deny, on a forwarded `/allow`, or on a wrong code. A host kill during a start starts nothing twice. The task shows as text |
+| 34 | `host_config/config_file.test.ts`, `repo_workspace/repo_goal.test.ts`, `secret_sharing/engineer_grant.test.ts`, `goal_delivery/start_team_lead_repo.test.ts` | Closed schema and bad file. Each link form. A link or `owner/name` gives the repo and its secrets. No mention, a longer name, a stop turn, and a forwarded message give nothing |
+
+One live run proves slice 34: a goal with a link only pushes to a private repo,
+and the team lead reads a mapped secret. Its record is
+`docs/plans/openrig-borrowings/live/slice-34-record.md`.
 
 One blind pass scores the changed prompt of slice 7, with its transcript. The
 prompt test of board E8 must still pass.
@@ -155,3 +200,5 @@ record is `docs/plans/openrig-borrowings/live/slice-7-record.md`.
   run. Secrets are fixed at the start.
 - The engineer accepted that a misled orchestrator can reply to a team lead that
   holds a secret, with no press, while the answer switch is on.
+- Each message that names a mapped repo gives it, also one that says to leave it
+  alone. The token still reaches each repo that it allows.
