@@ -15,7 +15,6 @@ import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
 import { pressItem } from "./engineer_press.ts";
 import { bearerMatches, webAnswer } from "./web_channel.ts";
 import { webPageState } from "./web_page_state.ts";
-import { redactStrings } from "../secret_sharing/secret_redaction.ts";
 import { type PageSettings, saveSettings } from "./web_settings.ts";
 import { answerWords, ENGINEER_ENTRY } from "./engineer_input.ts";
 import { listenOnSocket } from "./page_socket.ts";
