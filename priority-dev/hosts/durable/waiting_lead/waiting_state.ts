@@ -4,8 +4,10 @@
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { defineDoc, type Harness, type Transaction } from "@earendil-works/pi-durable";
 import type { State } from "../../../core/policy_execution/evaluate.ts";
+import { noteHostRecord } from "../conversation_host/host_input.ts";
 import { redactStrings } from "../secret_sharing/secret_redaction.ts";
 import { type ChildReading, noJudgement } from "../stop_delivery/child_reading.ts";
+import { quoteCutOffReading } from "../stop_delivery/team_lead_data_quote.ts";
 import type { TeamLeadRoute } from "../stop_delivery/team_lead_route.ts";
 import { closeReachedWakes, markWakesReached, openWakesOf } from "./held_steer.ts";
 
@@ -50,6 +52,19 @@ export async function newestReadingsOf(harness: Harness): Promise<{ childId: str
 export async function stopReadStatesOf(harness: Harness): Promise<Record<string, Readonly<Record<string, ReadState>>>> {
 	const state = await harness.snapshot(WaitingLeads, BACKGROUND_CONTEXT);
 	return Object.fromEntries(Object.entries(state?.leads ?? {}).map(([childId, lead]) => [childId, lead.stops ?? {}]));
+}
+
+/**
+ * Tell the orchestrator of each reading that a restart cut off, after `start`. Durable keeps the first record of a request id, so each
+ * later start adds nothing.
+ */
+export async function reportCutOffReadings(harness: Harness, orchestratorId: string, now: () => number): Promise<void> {
+	for (const [childId, stops] of Object.entries(await stopReadStatesOf(harness))) {
+		for (const [leafId, read] of Object.entries(stops)) {
+			if (read.state !== "not read" || read.cause !== CUT_OFF) continue;
+			await noteHostRecord(harness, orchestratorId, `child.reading.cut:${childId}:${leafId}`, { text: quoteCutOffReading(childId, leafId, CUT_OFF), at: now() });
+		}
+	}
 }
 
 /** The Reading of a stop whose read failed, or was lost with its host. */

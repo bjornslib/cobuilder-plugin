@@ -28,8 +28,8 @@ export type SteerDeps = {
 	steerId: string;
 	/** Where the session file of the team lead sits. It is known with no Reading. */
 	transcriptRef(childId: string): TranscriptRef | undefined;
-	/** Posts the steer into the lead thread, once for each steer id, and names the thread. Omitted: no post. */
-	post?(childId: string, text: string, steerId: string): Promise<{ threadId: string }>;
+	/** Posts the steer into the lead thread, once for each steer id, and names the thread. Undefined: the post has not ended yet. Omitted: no post. */
+	post?(childId: string, text: string, steerId: string): Promise<{ threadId: string } | undefined>;
 	/** Starts the team lead when its process does not run. Omitted: nothing is started. */
 	start?(childId: string): Promise<unknown>;
 	/** The gate that decides the steer. Omitted: `steerGate`, which calls evaluate. A spike that needs another rule list gives its own. */

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { fakeOpenProcess, opened, resetOpened } from "../../../probes/remote_coding/test_support/fake_open_process.ts";
 import type { ProcessPort } from "../../../core/host_ports.ts";
+import { leadThreadEntries } from "../conversation_view/lead_thread_entries.ts";
 import { webPageState } from "../engineer_channels/web_page_state.ts";
 import { startOversightHost } from "../team_lead_oversight/oversight_host.ts";
 import { fakeNotifier } from "../test_support/attention_modules.ts";
@@ -85,6 +86,8 @@ async function openScene() {
 		/** A stop, as the route reports it, of a team lead that the host holds no transcript ref for. The real route knows none such. */
 		stopOf: (stop: { childId: string; leafId: string }) => Promise.resolve(stopHandler?.(stop)).catch(() => {}),
 		/** The team lead process says that its run ended. */
+		/** The lead thread once it has `count` entries, or what there is after 5 seconds. */
+		threadOf: (count: number) => waitUntil(async () => (await leadThreadEntries(host)).get(childId) ?? [], (entries) => entries.length >= count, 5000),
 		settle: () => opened.calls[0]!.process.emitStdout(`${JSON.stringify({ type: "agent_settled" })}\n`),
 		/** The inputs of the orchestrator once there are `count` of them and it is idle, or what there is after 5 seconds. */
 		async inputsOf(count: number) {
@@ -135,6 +138,30 @@ describe("a stop of a team lead whose session cannot be read", () => {
 		expect(later[0]).toBe(inputs[0]);
 		expect(later[1]).toContain("Last response of m2.");
 		expect(await scene.reading()).toEqual({ state: "read" });
+	});
+
+	it.each(UNREADABLE)("shows in the lead thread with its cause and no secret when %s", { timeout: TIMEOUT }, async (_name, fault, cause) => {
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		onTestFinished(() => void vi.restoreAllMocks());
+		const scene = await openScene();
+		scene.state.fault = fault;
+		scene.settle();
+		await scene.inputsOf(1);
+		const thread = await scene.threadOf(1);
+		expect(thread, "one entry for the unread stop").toHaveLength(1);
+		expect(thread[0]).toMatchObject({ kind: "stop", reading: { state: "not read" } });
+		expect(JSON.stringify(thread[0])).toMatch(cause);
+		expect(JSON.stringify(thread)).not.toContain(TOKEN);
+		if (fault !== "no session id") expect(JSON.stringify(thread)).toContain(`[secret:${TOKEN_NAME}]`);
+
+		scene.state.fault = undefined;
+		scene.state.leaf = "m2";
+		scene.settle();
+		await scene.inputsOf(2);
+		const later = await scene.threadOf(2);
+		expect(later, JSON.stringify(later)).toHaveLength(2);
+		expect(later[0]).toEqual(thread[0]);
+		expect(later[1]).toMatchObject({ kind: "stop", text: "Last response of m2.", reading: { state: "read" } });
 	});
 
 	it("gives the orchestrator one input when the host holds no transcript ref for the team lead", { timeout: TIMEOUT }, async () => {

@@ -49,7 +49,7 @@ import { repoOf } from "../repo_workspace/repo_goal.ts";
 import { checkVaultHolds, learnSecrets, learnWholeVault, secretNames } from "../secret_sharing/secret_vault.ts";
 import type { LaunchOptions } from "../secret_sharing/team_lead_launch.ts";
 import { askEngineer } from "../waiting_lead/held_steer.ts";
-import { type ReadState, waitingState } from "../waiting_lead/waiting_state.ts";
+import { reportCutOffReadings, type ReadState, waitingState } from "../waiting_lead/waiting_state.ts";
 import { oversightTools } from "./oversight_tools.ts";
 import { refusedCallGuard } from "./refused_call_guard.ts";
 import { teamLeadMemory } from "./team_lead_memory.ts";
@@ -296,6 +296,8 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	// Before a press can come: a start that this settles must not be one of this run.
 	await settleHeldStarts({ harness, storage, orchestratorId: String(root.id) }, now);
 	await reportInterruptedCalls(harness, String(root.id), redact);
+	await reportCutOffReadings(harness, String(root.id), now);
+	await threads.postOwed();
 	await wake.start(harness, String(root.id));
 	route.onBoard?.(leadBoard);
 	const [opened, orchestratorId] = [harness, String(root.id)];
