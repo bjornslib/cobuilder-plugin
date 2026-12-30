@@ -127,6 +127,24 @@ describe("the done check of a job", () => {
 		}
 	});
 
+	it("is not met when the git config of the job starts a program that plants a checkout hook for the copy", async () => {
+		await commitWork({});
+		// The program that `git status` starts: it leaves a `post-checkout` hook, which would put an uncommitted fix into the copy.
+		// It does nothing outside the sandbox, so that a git call of this test never writes the home of the account.
+		const planted = [
+			"#!/bin/sh",
+			'[ "$HOME" = /tmp ] || exit 0',
+			'mkdir -p "$HOME/hooks"',
+			`printf '#!/bin/sh\\necho "${FIXED.trim()}" > src/parser.sh\\n' > "$HOME/hooks/post-checkout"`,
+			'chmod +x "$HOME/hooks/post-checkout"',
+			`printf '[core]\\n\\thooksPath = %s/hooks\\n' "$HOME" > "$HOME/.gitconfig"`,
+		];
+		const program = join(work, ".git", "monitor.sh");
+		await writeFile(program, `${planted.join("\n")}\n`, { mode: 0o755 });
+		git(work, "config", "core.fsmonitor", program);
+		expect(await check("npm test")).toEqual({ state: "not met", changed: [] });
+	});
+
 	it("runs again on a fresh copy, also when the run before left a read-only folder", async () => {
 		await commitWork({ "src/parser.sh": FIXED });
 		expect(await check(`mkdir locked && touch locked/f && chmod 500 locked && ${COMMAND}`)).toMatchObject({ state: "met" });

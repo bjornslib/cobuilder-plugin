@@ -296,8 +296,8 @@ modules:
   - id: durable_team_lead_route
     path: priority-dev/hosts/durable/stop_delivery/team_lead_route.ts
     public_interface: [Route, TranscriptRef, TeamLeadRecord, StartedProcess, TeamLeadRoute, NoRestartError]
-    allowed_inbound: [durable_engineer_press, durable_child_reading, durable_rpc_team_lead_route, durable_session_transcript_tool, durable_orchestrator_host, durable_steer_sent_once, durable_steer_team_lead_tool, durable_oversight_host, durable_replay_route, durable_web_page_host, durable_workspace_inspection_tool, durable_team_lead_records, durable_restart_team_lead_tool, durable_oversight_tools, durable_send_lead_steer, durable_lead_steers, durable_waiting_state, durable_keep_awake, durable_later_facts, durable_missed_work, durable_silent_watch]
-    allowed_outbound: [durable_team_lead_board_contract]
+    allowed_inbound: [durable_engineer_press, durable_child_reading, durable_rpc_team_lead_route, durable_session_transcript_tool, durable_orchestrator_host, durable_steer_sent_once, durable_steer_team_lead_tool, durable_oversight_host, durable_replay_route, durable_web_page_host, durable_workspace_inspection_tool, durable_team_lead_records, durable_restart_team_lead_tool, durable_oversight_tools, durable_send_lead_steer, durable_lead_steers, durable_waiting_state, durable_keep_awake, durable_later_facts, durable_missed_work, durable_silent_watch, durable_stop_check]
+    allowed_outbound: [durable_team_lead_board_contract, durable_done_check]
     rule: "The port through which the host reaches the team leads: start, onStop, steer, restart, the optional adopt and running, and the optional onBoard (a type import of the board contract). A package reaches stop_delivery through this file and child_reading.ts only."
   - id: durable_child_reading
     path: priority-dev/hosts/durable/stop_delivery/child_reading.ts
@@ -315,7 +315,7 @@ modules:
     path: priority-dev/hosts/durable/stop_delivery/team_lead_data_quote.ts
     public_interface: [quoteTeamLeadData, quoteTranscriptLines, escapeData, escapeAttribute, quoteCutOffReading]
     allowed_inbound: [durable_orchestrator_host, durable_oversight_host, durable_inspection_quote, durable_start_team_lead_tool, durable_team_lead_board, durable_board_wake, durable_restart_team_lead_tool, durable_report_interrupted_calls, durable_oversight_tools, durable_waiting_state]
-    allowed_outbound: [durable_child_reading]
+    allowed_outbound: [durable_child_reading, durable_done_check]
     rule: "Leaf. PURE: the one team-lead-data block of a ChildReading, and the block of the raw lines of sessionTranscript. It escapes ampersand, less-than, and greater-than, so no text of a team lead writes a tag. It keeps each row of the host on one line, and writes the goal row of the engineer."
   - id: durable_model_check
     path: priority-dev/hosts/durable/stop_delivery/model_check.ts
@@ -333,7 +333,7 @@ modules:
     path: priority-dev/hosts/durable/stop_delivery/rpc_team_lead_route.ts
     public_interface: [createRpcTeamLeadRoute, ReposSetting, RouteOptions]
     allowed_inbound: [durable_web_page_host]
-    allowed_outbound: [durable_team_lead_route, durable_repo_git, durable_repo_goal, durable_repo_mirror, durable_secret_vault, durable_team_lead_launch, host_ports, durable_board_dialog, durable_team_lead_board_contract, durable_model_check, durable_lead_processes]
+    allowed_outbound: [durable_done_check, durable_team_lead_route, durable_repo_git, durable_repo_goal, durable_repo_mirror, durable_secret_vault, durable_team_lead_launch, host_ports, durable_board_dialog, durable_team_lead_board_contract, durable_model_check, durable_lead_processes]
     rule: "Route R2a. adopt takes the stored record of a lead of an earlier host run with no process, and running tells whether its process lives. Starts `pi --mode rpc --session <file>` on the second machine through pi-env openProcess, reads agent_settled on stdout, writes steer lines on stdin. The only file of this record that calls openProcess. It answers each board dialog of a team lead with board_dialog, on the pipe that asked and only while that process lives. A lead with no sandbox and a jobsRoot is told to load the board extension. A restart keeps the model of the start, and model_check looks for it in a model list first; a record with no model takes the model of the host. A sandboxed team lead gets its own folders, and a goal that names repo:owner/name gets a mirror and a worktree. web_page_host and the route trial probe (probes/route_choice, outside this record) build it."
   - id: durable_session_transcript_tool
     path: priority-dev/hosts/durable/transcript_lookup/session_transcript_tool.ts
@@ -453,7 +453,7 @@ modules:
     path: priority-dev/hosts/durable/team_lead_oversight/oversight_host.ts
     public_interface: [startOversightHost, OversightHost, OversightHostOptions, OversightEvent, ORCHESTRATOR_INSTRUCTIONS, StartedTeamLead, Memory]
     allowed_inbound: [durable_conversation_entries, durable_conversation_route, durable_engineer_press, durable_scenario_replay, durable_telegram_outbox, durable_web_gateway, durable_web_page_host, durable_web_page_state, durable_press_held_post, durable_oversight_tools, durable_board_view, durable_keep_awake, durable_last_work, durable_held_start, durable_telegram_item_answer, durable_telegram_gateway, durable_steer_tool, durable_report_sources, durable_day_route, durable_telegram_report, durable_team_file_route, durable_silent_watch]
-    allowed_outbound: [durable_press_held_post, durable_press_task, durable_read_only_board, durable_team_lead_route, durable_child_reading, durable_team_lead_data_quote, durable_host_input, durable_orchestrator_model, durable_steer_gate, durable_steer_team_lead_tool, durable_attention_notifier, durable_attention_item, host_ports, durable_policy_source, durable_engineer_grant, durable_secret_redaction, durable_secret_vault, durable_team_lead_launch, durable_team_lead_board, durable_bridge_model, durable_interrupted_calls, durable_board_wake, durable_report_interrupted_calls, durable_team_lead_records, durable_host_models, durable_send_lead_steer, durable_oversight_tools, durable_held_steer, durable_waiting_state, durable_board_seat, durable_lead_names, durable_config_file, durable_repo_start, durable_held_start, durable_start_team_lead_tool, durable_escalation_watch, durable_open_ask, durable_config_repo_list, durable_repo_goal, durable_later_facts, durable_goal_input, durable_earlier_entries, durable_missed_work, durable_authorization_record, durable_waiting_work_report, durable_process_exit, durable_team_file, durable_silent_watch]
+    allowed_outbound: [durable_done_check, durable_stop_check, durable_press_held_post, durable_press_task, durable_read_only_board, durable_team_lead_route, durable_child_reading, durable_team_lead_data_quote, durable_host_input, durable_orchestrator_model, durable_steer_gate, durable_steer_team_lead_tool, durable_attention_notifier, durable_attention_item, host_ports, durable_policy_source, durable_engineer_grant, durable_secret_redaction, durable_secret_vault, durable_team_lead_launch, durable_team_lead_board, durable_bridge_model, durable_interrupted_calls, durable_board_wake, durable_report_interrupted_calls, durable_team_lead_records, durable_host_models, durable_send_lead_steer, durable_oversight_tools, durable_held_steer, durable_waiting_state, durable_board_seat, durable_lead_names, durable_config_file, durable_repo_start, durable_held_start, durable_start_team_lead_tool, durable_escalation_watch, durable_open_ask, durable_config_repo_list, durable_repo_goal, durable_later_facts, durable_goal_input, durable_earlier_entries, durable_missed_work, durable_authorization_record, durable_waiting_work_report, durable_process_exit, durable_team_file, durable_silent_watch]
     rule: "The host of route R2a. Opens one Durable harness on a SQLite store with one orchestrator. Gives its stop handler to route.onStop: a stop reads the session file, keeps the Reading as the newest of its team lead, and admits one quoted child reading. Registers six orchestrator tools through oversight_tools: steer_team_lead (the steer gate decides first, then steerTeamLead with attentionOnBlocked), session_transcript (read-only, quoted), inspect_workspace, start_team_lead, board_post, and restart_team_lead. It saves a record of each started team lead and adopts the stored ones before it resumes, reports interrupted seat calls to the orchestrator, and wakes it for each board post that names /root. It also installs Board with a `board` tool that only reads for the orchestrator, gives the route the board of the team leads (onBoard), adds the seat model beside its models, opens a seat for each started team lead, ends the interrupted seat calls before it resumes, and the press task of a held post, and at start it settles the presses of an earlier run. Reads its instructions from orchestrator_judgement/*.md by path, and redacts secrets from what it shows. Reports each step through the observe option, which the route trial probe logs. Engine-bound (pi-durable, pi-schema, chord)."
   - id: durable_earlier_entries
     path: priority-dev/hosts/durable/conversation_view/earlier_entries.ts
@@ -555,7 +555,7 @@ modules:
     path: priority-dev/hosts/durable/engineer_channels/web_page_state.ts
     public_interface: [StateMessage, StateTeamLead, StateAttention, WebPageState, unescapeData, inputMessage, webPageState]
     allowed_inbound: [durable_conversation_entries, durable_engineer_message, durable_telegram_job_chat, durable_web_gateway, durable_escalation_watch, durable_earlier_entries]
-    allowed_outbound: [durable_attention_item, durable_oversight_host, durable_policy_source, durable_secret_redaction, durable_telegram_channel, durable_waiting_work_report, durable_web_channel, durable_oversight_tools, durable_engineer_input, durable_web_settings]
+    allowed_outbound: [durable_done_check, durable_attention_item, durable_oversight_host, durable_policy_source, durable_secret_redaction, durable_telegram_channel, durable_waiting_work_report, durable_web_channel, durable_oversight_tools, durable_engineer_input, durable_web_settings]
     rule: "Builds the state that GET /api/state returns, from the host, the waiting-work report, and the policy source."
   - id: durable_config_file
     path: priority-dev/hosts/durable/host_config/config_file.ts
@@ -767,6 +767,24 @@ modules:
     allowed_inbound: [durable_oversight_host]
     allowed_outbound: [durable_engineer_input, durable_engineer_grant]
     rule: "The words of a Goal: message of the engineer, and the one goal that the inputs of a turn point to. Engine-bound (pi-durable types, chord)."
+  - id: durable_done_check
+    path: priority-dev/hosts/durable/done_check/done_check.ts
+    public_interface: [CheckSetting, CheckOutcome, CheckResult, CheckReport, CHECK_TIMEOUT_MS, runDoneCheck]
+    allowed_inbound: [durable_stop_check, durable_rpc_team_lead_route, durable_team_lead_route, durable_team_lead_data_quote, durable_oversight_host, durable_web_page_state, durable_team_lead_records]
+    allowed_outbound: [host_ports, durable_check_sandbox]
+    rule: "Runs the check of one repo job. The look for uncommitted work, the clone of the committed work, and the command each have their own sandbox with an empty HOME. Git runs with no global or system config, no fsmonitor, and no hook, because the team lead writes the config of its job clone. It reads check_overlay.js beside it as text."
+  - id: durable_stop_check
+    path: priority-dev/hosts/durable/done_check/stop_check.ts
+    public_interface: [JobCheck, checkReport, StopCheckDeps, checkStop]
+    allowed_inbound: [durable_oversight_host]
+    allowed_outbound: [durable_done_check, durable_team_lead_route, durable_team_lead_records]
+    rule: "Runs the check at a stop of a team lead, once for each stop, saves its result, and gives the report of it. A check that cannot run reads not met. deliver_stop, unread_stop, and team_lead_memory, which have no record here, import it. Engine-bound (pi-durable)."
+  - id: durable_check_sandbox
+    path: priority-dev/hosts/durable/done_check/check_sandbox.ts
+    public_interface: [checkArgv]
+    allowed_inbound: [durable_done_check]
+    allowed_outbound: []
+    rule: "Leaf. PURE: the argv of one command of a done check in bubblewrap, with env -i and only the named folders. It reads check_sandbox.sh beside it as text."
   - id: durable_engineer_input
     path: priority-dev/hosts/durable/engineer_channels/engineer_input.ts
     public_interface: [ENGINEER_INPUT, ENGINEER_ENTRY, isEngineerEntry, answerWords, isSentByEngineer]
@@ -973,9 +991,9 @@ modules:
     rule: "Sends one quoted, redacted board-pending input for each team lead with an outcome that the orchestrator does not have, then marks those outcomes. Engine-bound (pi-durable types)."
   - id: durable_team_lead_records
     path: priority-dev/hosts/durable/team_lead_registry/team_lead_records.ts
-    public_interface: [saveTeamLeadRecord, adoptTeamLeads, grantResetText, GrantReset, saveSilentReported, reportedSilent]
-    allowed_inbound: [durable_oversight_host, durable_silent_watch]
-    allowed_outbound: [durable_team_lead_route]
+    public_interface: [saveTeamLeadRecord, saveCheckResult, adoptTeamLeads, grantResetText, GrantReset, saveSilentReported, reportedSilent]
+    allowed_inbound: [durable_oversight_host, durable_silent_watch, durable_stop_check]
+    allowed_outbound: [durable_team_lead_route, durable_done_check]
     rule: "The Durable document priority.team_lead_records. A later host run gives each stored lead to the route and starts no process. Engine-bound (pi-durable, chord)."
   - id: durable_lead_steers
     path: priority-dev/hosts/durable/board_wake/lead_steers/lead_steers.ts
