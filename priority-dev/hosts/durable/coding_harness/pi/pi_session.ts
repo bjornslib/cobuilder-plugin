@@ -1,6 +1,6 @@
 import type { SessionEntry, SessionReader } from "../coding_harness.ts";
 
-type Message = { role?: string; content?: unknown; toolName?: unknown; timestamp?: unknown };
+type Message = { role?: string; content?: unknown; toolName?: unknown; timestamp?: unknown; stopReason?: string };
 type Entry = { id?: string; type?: string; timestamp?: unknown; message?: Message | null };
 type Part = Omit<SessionEntry, "n" | "time">;
 
@@ -62,6 +62,9 @@ function timeOf(entry: Entry): number {
 	return typeof time === "number" && Number.isFinite(time) ? time : Date.parse(String(entry.timestamp)) || 0;
 }
 
+/** A finished answer of the assistant. A tool call waits for its result, and an aborted answer was not finished. */
+const isSettled = (message: Entry["message"]) => message?.role === "assistant" && message.stopReason !== "toolUse" && message.stopReason !== "aborted";
+
 export const piSession: SessionReader = {
 	sessionId(text) {
 		const header = entriesOf(text.split("\n", 1)[0] ?? "")[0];
@@ -87,5 +90,15 @@ export const piSession: SessionReader = {
 	},
 	holdsSteer(text, mark) {
 		return entriesOf(text).some((entry) => entry.type === "message" && entry.message?.role === "user" && messageText(entry.message.content).includes(mark));
+	},
+	resumeStateOf(text, savedLeafId) {
+		const entries = entriesOf(text);
+		const newest = entries.findLastIndex((entry) => entry.type === "message");
+		const saved = savedLeafId === undefined ? -1 : entries.findIndex((entry) => entry.id === savedLeafId);
+		// A file without the saved leaf lost writes, so nothing in it is after that stop.
+		const lost = savedLeafId !== undefined && saved === -1;
+		if (lost || newest === -1 || newest <= saved) return { state: "same" };
+		const { id, message } = entries[newest]!;
+		return { state: isSettled(message) ? "settled" : "cut off", messageId: id };
 	},
 };

@@ -89,7 +89,7 @@ async function deliver({ childId, text }: SteerCall, record: AuthorizationRecord
  */
 export async function steerTeamLead(call: SteerCall, deps: SteerDeps): Promise<SteerOutcome> {
 	const earlier = await findAuthorizationRecord(deps.harness, deps.steerId);
-	if (earlier !== undefined && earlier.sentAt !== null) return "duplicate";
+	if (earlier !== undefined && earlier.sentAt !== null && earlier.lostAt === undefined) return "duplicate";
 	const state = deps.state();
 	const decision = await decide(call, state, deps);
 	deps.onDecided?.(decision);
@@ -106,6 +106,7 @@ export async function steerTeamLead(call: SteerCall, deps: SteerDeps): Promise<S
 		ruleId: decision.ruleId,
 		at: deps.now(),
 		sentAt: null,
+		text: call.text,
 		...(decision.decidedBy === undefined ? {} : { decidedBy: decision.decidedBy }),
 	};
 	if (earlier === undefined) await writeAuthorizationRecord(deps.harness, record);

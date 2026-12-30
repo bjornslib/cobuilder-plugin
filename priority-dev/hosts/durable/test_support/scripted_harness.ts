@@ -43,7 +43,11 @@ function ownEntries(text: string, fromLine: number) {
   return { entries, lines: complete.length };
 }
 
-const session: SessionReader & { sessionId(text: string): string | undefined; entries: typeof ownEntries } = {
+const session: SessionReader & {
+  sessionId(text: string): string | undefined;
+  resumeStateOf(text: string, savedLeafId: string | undefined): { state: "same" | "settled" | "cut off"; messageId?: string };
+  entries: typeof ownEntries;
+} = {
   entries: ownEntries,
   sessionId(text) {
     return text
@@ -61,6 +65,12 @@ const session: SessionReader & { sessionId(text: string): string | undefined; en
   },
   holdsSteer(text, mark) {
     return parseEntries(text).some((e) => e.role === "user" && e.text.includes(mark));
+  },
+  // openrig slice 14. An assistant entry is a settled answer. The fake writes no other kind of end.
+  resumeStateOf(text, savedLeafId) {
+    const last = parseEntries(text).at(-1);
+    if (last === undefined || last.id === savedLeafId) return { state: "same" };
+    return { state: last.role === "assistant" ? "settled" : "cut off", messageId: last.id };
   },
 };
 

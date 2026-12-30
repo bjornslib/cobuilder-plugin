@@ -17,6 +17,9 @@ export type LeadSignal =
 /** One entry of the own session of a team lead. `n` counts from 1 in the text that was read. */
 export type SessionEntry = { n: number; kind: "input" | "assistant" | "tool-call" | "tool-result"; tool?: string; text: string; time: number };
 
+/** How a session stands against the leaf of the last saved stop. `messageId` names the newest message, when it is not "same". */
+export type ResumeState = { state: "same" | "settled" | "cut off"; messageId?: string };
+
 export type SessionReader = {
 	/** The id that the header of the session file names. */
 	sessionId(text: string): string | undefined;
@@ -26,6 +29,8 @@ export type SessionReader = {
 	holdsSteer(text: string, mark: string): boolean;
 	/** `lines` counts the complete lines of `text`, the ones that end with LF. `entries` are those of the complete lines after the first `fromLine`. */
 	entries(text: string, fromLine: number): { entries: SessionEntry[]; lines: number };
+	/** "same": no message after `savedLeafId`. "settled": the newest one is a finished answer. "cut off": a run did not end. */
+	resumeStateOf(text: string, savedLeafId: string | undefined): ResumeState;
 };
 
 export type CodingHarnessAdapter = {
