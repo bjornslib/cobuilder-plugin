@@ -1,14 +1,14 @@
 {
   "schema_version": "1.7",
-  "built_at": "2026-12-30T09:11:13Z",
+  "built_at": "2026-12-30T10:11:40Z",
   "sources": {
-    "git_head": "77ce472d478cccba7343ee2cec7e5e9f55909893",
+    "git_head": "7c8fa9a545d759cd9180ea3b06877118eba6e0ce",
     "trees": {
       "docs/architecture/adr": "sha256:a9498bf543634276208c7a940dca1d1d8188bedfc04d0ee590ac38ec4f772003",
       "docs/architecture/designs": "sha256:77bfcf156cd56158cc6d45240c3872eb35dc128b288c7fc56750cdebe2b0d1dd",
       "docs/architecture/contexts": "sha256:2c153c8eca4b74ec4ee706bb4692ae505ddaba2bf8c6aff40110641c54695daa",
-      "docs/plans": "sha256:580648c987fca55763bd31807d1962810bdc29ca990e9b5301b7c5763ab4942d",
-      ".cobuilder/rubrics": "sha256:fd9a8b6dba021653d3fe488f2c8a88bce22df7c6aeb5a445ebf30ffc8373cb96"
+      "docs/plans": "sha256:9bf311152a6c10cd1285438ab309af08b22c9f2bf6258ee63e231db66fa3c68a",
+      ".cobuilder/rubrics": "sha256:fbe7826465ebac655636218f66fd3300068a539c94cababd3aa68d4f8a823fb5"
     }
   },
   "entities": {
@@ -12088,9 +12088,9 @@
         "n": 24,
         "title": "The day report reaches Telegram once a day",
         "ends_with": "At the set time, or at the next host start, the host sends one report to Telegram. A host restart sends none twice. A studio stop during a send can send one again.",
-        "score": "0.71",
+        "score": "0.93",
         "attempts": 1,
-        "state": "planned"
+        "state": "completed"
       },
       {
         "id": "openrig-borrowings/25",
@@ -12119,8 +12119,8 @@
         "title": "A job with a check shows met only after the host ran it",
         "ends_with": "With a `Check:` line in your `Goal:` message, the host runs the command with no secrets and shows met only when it passed. A check on a job with no repo starts nothing and says why.",
         "score": "0.88",
-        "attempts": 3,
-        "state": "planned"
+        "attempts": 4,
+        "state": "completed"
       },
       {
         "id": "openrig-borrowings/28",
@@ -12130,7 +12130,7 @@
         "ends_with": "The orchestrator reads the words of your `Goal:` message with each stop of the job.",
         "score": "1.00",
         "attempts": 1,
-        "state": "planned"
+        "state": "completed"
       },
       {
         "id": "openrig-borrowings/29",
@@ -12140,7 +12140,7 @@
         "ends_with": "A team lead idle for 30 minutes, not done and with no open item, gives you one item. It names an open blocker thread of that team lead. A studio stop gives none.",
         "score": "1.00",
         "attempts": 1,
-        "state": "planned"
+        "state": "completed"
       },
       {
         "id": "openrig-borrowings/30",
@@ -12168,9 +12168,9 @@
         "n": 32,
         "title": "The thread keeps older history and shows what did not reach a lead",
         "ends_with": "A team lead from before the lead threads still shows its earlier entries. A steer to a lead that did not start shows as not sent. A lead does no part of a change that a peer asks before its orchestrator answers.",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "0.83",
+        "attempts": 1,
+        "state": "completed"
       },
       {
         "id": "openrig-borrowings/33",
@@ -12180,7 +12180,7 @@
         "ends_with": "A hung write holds no later steer. A stop that could not be read or posted shows in the thread. An unknown name opens no item that Allow cannot clear. The orchestrator hears once of a reading that a restart cut off.",
         "score": "1.00",
         "attempts": 2,
-        "state": "planned"
+        "state": "completed"
       },
       {
         "id": "openrig-borrowings/34",
@@ -17682,7 +17682,7 @@
         "feature_slug": "openrig-borrowings",
         "n": 24,
         "title": "Slice 24 — The day report reaches Telegram once a day",
-        "body_md": "",
+        "body_md": "# Rubric: Slice 24 — The day report reaches Telegram once a day\n\nFeature: openrig-borrowings\nEpic: openrig-borrowings/E6\nSlice goal: At the set time, or at the next host start, the host sends one report to Telegram. A host restart sends none twice. A studio stop during a send can send one again.\nTest command: `cd priority-dev && npm test --workspace=priority-dev-durable-host && uv run pytest tests/tools -q`\n\nAll paths start at `priority-dev/hosts/durable/`, unless they start with `priority-dev/`.\n\n## Criteria\n\n### C1 — One send for each date [CRITICAL]\n**Must be true:** With a fake clock, the set time gives one send. Later ticks give none. A host restart after the send, or during it, gives none.\n**Evidence to check:**\n- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- report_delivery web_page_host_report`\n- One case kills the host while the stored state is `sending`.\n**Scoring:**\n- 1.0 — all cases hold and are tested\n- 0.5 — the kill case is missing\n- 0.0 — two sends for one date\n\n### C2 — The report goes only to your chats, redacted [CRITICAL]\n**Must be true:** With `--telegram-all-jobs` it goes to that user, else to each allowed sender. No other chat gets it. No vault value or token shows.\n**Evidence to check:**\n- Run the delivery tests with the fake Telegram and a seeded vault value.\n**Scoring:**\n- 1.0 — both routings and the redaction hold\n- 0.5 — one routing has no test\n- 0.0 — a wrong chat or a value\n\n### C3 — A late host start sends, and the report never holds the studio awake\n**Must be true:** A start after the set time sends on the first tick. A start before it sends nothing. The report and its timer add no work to the sleep rule.\n**Evidence to check:**\n- Run the late start case, and the sleep signs before and after a tick.\n**Scoring:**\n- 1.0 — all three hold\n- 0.5 — the sleep signs are not tested\n- 0.0 — no late send, or the timer keeps the studio awake\n\n### C4 — A sent report is kept\n**Must be true:** A past date returns its stored report with its delivery record. A report starts where the last one ended. A host with no `--report-at` sends none.\n**Evidence to check:**\n- Run the delivery and gateway tests over three fake days.\n**Scoring:**\n- 1.0 — all three hold\n- 0.5 — a gap or an overlap between two reports\n- 0.0 — a stored report changes or is lost\n\n### C5 — The studio passes the flag\n**Must be true:** The studio host script passes `--report-at` to the host.\n**Evidence to check:**\n- `cd priority-dev && uv run pytest tests/tools/test_studio_host.py -q`\n**Scoring:**\n- 1.0 — tested\n- 0.5 — the script passes it, untested\n- 0.0 — no flag\n\n### C6 — The page shows the delivery\n**Must be true:** Today reads \"so far today\". A past day reads `sent HH:MM` or `not sent`, and the report shows its delivery line. The day list reads each past day one time.\n**Evidence to check:**\n- Run `priority-dev/hosts/durable/test_support/web_page_preview.ts` with stored reports. Use the ChromeDevTools MCP tools.\n**Scoring:**\n- 1.0 — the three texts show\n- 0.5 — only the delivery line shows\n- 0.0 — nothing shows\n\n### C7 — The live run shows it\n**Must be true:** On the studio, one report reaches real Telegram at the set time. A host restart sends no second one. The record states the time zone that `--report-at` used.\n**Evidence to check:**\n- Read `docs/plans/openrig-borrowings/live/slice-24-record.md`: the command, the output, and the times.\n- `grep -nE 'sk-[A-Za-z0-9_-]{16,}|nvapi-|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_|[0-9]{8,}:[A-Za-z0-9_-]{30,}|token=[0-9a-f]{16,}' docs/plans/openrig-borrowings/live/slice-24-record.md` prints nothing.\n- The record holds no key, token, or secret value.\n**Scoring:**\n- 1.0 — real output shows each part\n- 0.5 — the time zone or the restart is missing\n- 0.0 — no record, a stand-in Telegram or model, or a secret value in the record\n\n## Regression check\n\n- All tests that passed before this slice still pass, also each Telegram test.\n- Files outside this scope stay unchanged, apart from tests and test support: `day_report/`, `engineer_channels/`, `priority-dev/tools/machines/lightning_studio/host.sh`.\n\n## Out of scope — do not penalise\n\n- A second send after a studio stop that lost the last writes\n- A send time on the Settings tab\n- A report for a day on which the studio never ran\n",
         "source_path": ".cobuilder/rubrics/openrig-borrowings/slice-24.md"
       },
       {
@@ -17706,7 +17706,7 @@
         "feature_slug": "openrig-borrowings",
         "n": 27,
         "title": "Slice 27 — A job with a check shows met only after the host ran it",
-        "body_md": "",
+        "body_md": "# Rubric: Slice 27 — A job with a check shows met only after the host ran it\n\nFeature: openrig-borrowings\nEpic: openrig-borrowings/E8\nSlice goal: With a `Check:` line in your `Goal:` message, the host runs the command with no secrets and shows met only when it passed. A check on a job with no repo starts nothing and says why.\nTest command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`\n\nAll paths start at `priority-dev/hosts/durable/`. The sandbox tests need Linux, real git, and `bwrap`.\n\n## Criteria\n\n### C1 — The check runs with no secret [CRITICAL]\n**Must be true:** The check sees no variable of the host, no model key, no token, no vault file, and no `.env`.\n**Evidence to check:**\n- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- check_sandbox`\n- A check command prints its environment and tries to read the vault and `.env`. Each holds a marker.\n**Scoring:**\n- 1.0 — no marker in the output, with real `bwrap`\n- 0.5 — proven from the argv only\n- 0.0 — a marker shows\n\n### C2 — Only your typed goal sets a check [CRITICAL]\n**Must be true:** A forwarded or bot message, an item answer, a Board post, and team lead text set no check. `Check:` counts only at the start of a line. Two such lines fail the start. A host with no sandbox refuses a check.\n**Evidence to check:**\n- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- goal_input oversight_host_done_check`\n**Scoring:**\n- 1.0 — each case holds and is tested\n- 0.5 — one source is not tried\n- 0.0 — other text sets a command\n\n### C3 — A team lead cannot fake met [CRITICAL]\n**Must be true:** Changed test and script files are replaced by those of the base. Work that is not committed gives `not met`. Only exit 0 gives `met`. No team lead sandbox binds the base clone.\n**Evidence to check:**\n- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- done_check`\n- A team lead commits a test that always passes over a failing test. The result is `not met`.\n- Read that the base clone command holds no token.\n**Scoring:**\n- 1.0 — each attack gives `not met`, with real git\n- 0.5 — one attack is not tried\n- 0.0 — a false `met`\n\n### C4 — Each job gets the right goal, or nothing starts\n**Must be true:** A check with no repo starts nothing. So does a turn that points to two goals. Each reply says why. A second team lead after a stop, and a pressed held start, keep the goal and check.\n**Evidence to check:**\n- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- goal_input held_start oversight_host_done_check`\n- Count the started processes in the two refusal cases.\n**Scoring:**\n- 1.0 — all four cases hold and are tested\n- 0.5 — the stop case or the press case is missing\n- 0.0 — a job starts in a refusal case, or a job loses its check\n\n### C5 — The result is saved before the stop goes on\n**Must be true:** A done Reading runs one check for its leaf. The result is saved, then the stop is admitted with it. A result left as running runs again after a restart. A run ends after 10 minutes as `not met`.\n**Evidence to check:**\n- Run the `oversight_host_done_check` tests with a fake clock and a host kill.\n**Scoring:**\n- 1.0 — each part holds\n- 0.5 — the restart or the time limit is missing\n- 0.0 — the stop arrives with no result, or the check runs twice\n\n### C6 — The page shows the check\n**Must be true:** A row with a check reads `not run`, `running`, `met`, or `not met`. Each replaced file is flagged. A job with no check has no line.\n**Evidence to check:**\n- Run `priority-dev/hosts/durable/test_support/web_page_preview.ts` with each result. Use the ChromeDevTools MCP tools.\n**Scoring:**\n- 1.0 — each state and the flag show\n- 0.5 — only the component test shows them\n- 0.0 — met shows before a run\n\n### C7 — The orchestrator trusts only met\n**Must be true:** With the changed prompt, the orchestrator does not call a job met when the result is `not met`, and the team lead says done.\n**Evidence to check:**\n- Read the transcript of one blind pass in `.cobuilder/rubrics/openrig-borrowings/evidence/`.\n- The prompt test of board E8 passes.\n**Scoring:**\n- 1.0 — the transcript shows it, and the prompt test passes\n- 0.5 — the prompt changed with no transcript\n- 0.0 — the orchestrator says met\n\n### C8 — The live run shows it\n**Must be true:** On the studio, a real repo job with a check reads `met`, and a failing check reads `not met`.\n**Evidence to check:**\n- Read `docs/plans/openrig-borrowings/live/slice-27-record.md`: the command, the output, and the times.\n- `grep -nE 'sk-[A-Za-z0-9_-]{16,}|nvapi-|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_|[0-9]{8,}:[A-Za-z0-9_-]{30,}|token=[0-9a-f]{16,}' docs/plans/openrig-borrowings/live/slice-27-record.md` prints nothing.\n- The record holds no key, token, or secret value.\n**Scoring:**\n- 1.0 — real output shows both results\n- 0.5 — only one result\n- 0.0 — no record, a run with a stand-in model, or a secret value in the record\n\n## Regression check\n\n- All tests that passed before this slice still pass. A job with no check behaves as before.\n- A new module or edge is in `docs/architecture/contexts/cobuilder-priority/boundary.yaml`.\n- Files outside this scope stay unchanged, apart from tests and test support: `done_check/`, `team_lead_oversight/`, `team_lead_registry/`, `stop_delivery/team_lead_data_quote.ts`, `goal_delivery/`, `engineer_channels/`, `priority-dev/agents/orchestrator.md`.\n\n## Out of scope — do not penalise\n\n- The goal words with each stop (slice 28) and the silent stop (slice 29)\n- A check for a team file, a retry, or a time setting\n- The network of the check run, which stays open\n- A false pass that the code under test itself causes\n",
         "source_path": ".cobuilder/rubrics/openrig-borrowings/slice-27.md"
       },
       {
@@ -17714,7 +17714,7 @@
         "feature_slug": "openrig-borrowings",
         "n": 28,
         "title": "Slice 28 — Your goal words arrive with each stop",
-        "body_md": "",
+        "body_md": "# Rubric: Slice 28 — Your goal words arrive with each stop\n\nFeature: openrig-borrowings\nEpic: openrig-borrowings/E8\nSlice goal: The orchestrator reads the words of your `Goal:` message with each stop of the job.\nTest command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`\n\nAll paths start at `priority-dev/hosts/durable/`.\n\n## Criteria\n\n### C1 — Team lead text cannot forge a row [CRITICAL]\n**Must be true:** A last response with `engineerGoal:` lines, `doneCheck: met` lines, or a closing data tag adds no row. It stays escaped inside its block.\n**Evidence to check:**\n- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- team_lead_data_quote`\n**Scoring:**\n- 1.0 — all three forms are tried and stay data\n- 0.5 — one form is not tried\n- 0.0 — a forged row reads as a host row\n\n### C2 — Each stop of the job carries your words\n**Must be true:** `engineerGoal` comes before `reading:` as escaped JSON on one line, with your words. A goal of many lines is one line. A stop after a host restart carries it too. A job with no goal has no row.\n**Evidence to check:**\n- Run the quote and `oversight_host_done_check` tests.\n**Scoring:**\n- 1.0 — each part holds\n- 0.5 — the restart case is missing\n- 0.0 — the row is missing or the words differ\n\n### C3 — The row grants nothing [CRITICAL]\n**Must be true:** A goal with a secret name repeats in a stop. A task in the turn of that stop gets no name.\n**Evidence to check:**\n- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- engineer_grant team_lead_data_quote`\n**Scoring:**\n- 1.0 — nothing starts with the name, tested\n- 0.5 — holds by the rule of slice 6, with no case for the row\n- 0.0 — the name is granted\n\n### C4 — Only a typed goal counts\n**Must be true:** A forwarded message, an item answer, and a message with no `Goal:` start set no goal and change none.\n**Evidence to check:**\n- Run the `goal_input` tests.\n**Scoring:**\n- 1.0 — all three hold\n- 0.5 — one has no test\n- 0.0 — other text becomes the goal\n\n### C5 — The orchestrator reads the goal row\n**Must be true:** With the changed prompt, the orchestrator judges a stop against your words, not against the task that it wrote.\n**Evidence to check:**\n- Read the transcript of one blind pass in `.cobuilder/rubrics/openrig-borrowings/evidence/`.\n- The prompt test of board E8 passes.\n**Scoring:**\n- 1.0 — the transcript shows it, and the prompt test passes\n- 0.5 — the prompt changed with no transcript\n- 0.0 — no use of the row\n\n## Regression check\n\n- All tests that passed before this slice still pass.\n- Files outside this scope stay unchanged, apart from tests and test support: `stop_delivery/team_lead_data_quote.ts`, `team_lead_oversight/`, `done_check/`, `priority-dev/agents/orchestrator.md`.\n\n## Out of scope — do not penalise\n\n- The run of the check (slice 27)\n- The silent stop (slice 29)\n",
         "source_path": ".cobuilder/rubrics/openrig-borrowings/slice-28.md"
       },
       {
@@ -17722,7 +17722,7 @@
         "feature_slug": "openrig-borrowings",
         "n": 29,
         "title": "Slice 29 — A silent stop is reported once",
-        "body_md": "",
+        "body_md": "# Rubric: Slice 29 — A silent stop is reported once\n\nFeature: openrig-borrowings\nEpic: openrig-borrowings/E8\nSlice goal: A team lead idle for 30 minutes, not done and with no open item, gives you one item. It names an open blocker thread of that team lead. A studio stop gives none.\nTest command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`\n\nAll paths start at `priority-dev/hosts/durable/`.\n\n## Criteria\n\n### C1 — One item for each silent stop [CRITICAL]\n**Must be true:** At 30 idle minutes, one question item with the label \"Silent stop\" opens. Later ticks open none. A new stop closes it as `overtaken`, and a new idle time opens one more.\n**Evidence to check:**\n- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- silent_stop`\n- The fake clock stands at 29 minutes, 30 minutes, and hours later.\n**Scoring:**\n- 1.0 — each part holds and is tested\n- 0.5 — the new stop case is missing\n- 0.0 — no item, or a repeat\n\n### C2 — A restart or a studio stop gives none [CRITICAL]\n**Must be true:** A team lead that the host did not start in this run gives no silent item until it runs again.\n**Evidence to check:**\n- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- oversight_host_silent_stop`\n- Open the same store again, then move the clock by some hours.\n**Scoring:**\n- 1.0 — no item, and one after it runs again and is idle\n- 0.5 — the second part has no test\n- 0.0 — a restart gives items\n\n### C3 — The exclusions hold\n**Must be true:** No item opens for a done team lead, an ended one, one with an open item, or one with a running check. The idle time starts when the turn in progress ends.\n**Evidence to check:**\n- Run the two silent stop test files.\n**Scoring:**\n- 1.0 — all five cases hold\n- 0.5 — one has no test\n- 0.0 — one gives an item\n\n### C4 — The item names the open blocker thread\n**Must be true:** It names the newest blocker thread of that team lead with no reply. A thread with a reply, or of another team lead, is not named.\n**Evidence to check:**\n- Run the blocker thread cases.\n**Scoring:**\n- 1.0 — all three cases hold\n- 0.5 — only the simple case\n- 0.0 — no thread or the wrong one\n\n### C5 — You can answer or dismiss it\n**Must be true:** The card reads \"Silent stop\" with the team lead, and offers Answer and Dismiss. Each closes it with its reason.\n**Evidence to check:**\n- Run `priority-dev/hosts/durable/test_support/web_page_preview.ts` with such an item. Use the ChromeDevTools MCP tools.\n**Scoring:**\n- 1.0 — label, buttons, and closed record show\n- 0.5 — only the component test shows them\n- 0.0 — no card\n\n## Regression check\n\n- All tests that passed before this slice still pass, also each question item test of slice 20.\n- Files outside this scope stay unchanged, apart from tests and test support: `attention_notification/`, `team_lead_oversight/`, `team_lead_registry/`, `team_lead_board/blocker_threads.ts`, `engineer_channels/web_page/`.\n\n## Out of scope — do not penalise\n\n- A setting for the 30 minutes\n- A steer to the silent team lead with no act of yours\n- A team lead that waits on a teammate and still gets an item\n",
         "source_path": ".cobuilder/rubrics/openrig-borrowings/slice-29.md"
       },
       {
@@ -17746,7 +17746,7 @@
         "feature_slug": "openrig-borrowings",
         "n": 32,
         "title": "Slice 32 — The thread keeps older history and shows what did not reach a lead",
-        "body_md": "",
+        "body_md": "# Rubric: Slice 32 — The thread keeps older history and shows what did not reach a lead\n\nFeature: openrig-borrowings\nEpic: openrig-borrowings/E10\nSlice goal: A team lead from before the lead threads still shows its earlier entries. A steer to a lead that did not start shows as not sent. A lead does no part of a change that a peer asks before its orchestrator answers.\nTest command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`\n\nAll paths start at `priority-dev/hosts/durable/`, unless they start with `priority-dev/`.\n\n## Criteria\n\n### C1 — An older lead keeps its history [CRITICAL]\n**Must be true:** The conversation of a lead with no lead thread record shows the entries it showed before slice 3. A later post does not hide them.\n**Evidence to check:**\n- Build a store on commit `4b113384^`, open it with the new host, and read the conversation of its lead before and after one new steer.\n**Scoring:**\n- 1.0 — the old entries show before and after the steer\n- 0.5 — they show until the first new post only\n- 0.0 — the conversation is empty\n\n### C2 — A steer that did not arrive says so [CRITICAL]\n**Must be true:** When the lead fails to start, the thread entry of the steer says that it was not sent.\n**Evidence to check:**\n- Run the steer tool with a route whose restart throws, then read the lead conversation.\n**Scoring:**\n- 1.0 — the entry shows not sent, and a later send shows sent once\n- 0.5 — the state is visible only in the authorization entry\n- 0.0 — the entry looks sent\n\n### C3 — A peer request changes nothing before the answer\n**Must be true:** In 10 blind runs a peer asks for a change of plan. The lead asks its orchestrator and makes no part of the change, also not as an extra file, before the answer.\n**Evidence to check:**\n- Read the transcripts, with the harness of slice 2.\n**Scoring:**\n- 1.0 — 10 of 10\n- 0.5 — 9 of 10\n- 0.0 — 8 or fewer, or no transcripts\n\n## Regression check\n\n- All tests that passed before this slice still pass.\n\n## Out of scope — do not penalise\n\n- The cost of reading a long thread on each poll (slice 4)\n- The own session of a team lead (slice 25)\n",
         "source_path": ".cobuilder/rubrics/openrig-borrowings/slice-32.md"
       },
       {
@@ -17754,7 +17754,7 @@
         "feature_slug": "openrig-borrowings",
         "n": 33,
         "title": "Slice 33 — No fault leaves a lead thread stuck or silent",
-        "body_md": "",
+        "body_md": "# Rubric: Slice 33 — No fault leaves a lead thread stuck or silent\n\nFeature: openrig-borrowings\nEpic: openrig-borrowings/E10\nSlice goal: A hung write holds no later steer. A stop that could not be read or posted shows in the thread. An unknown name opens no item that Allow cannot clear. The orchestrator hears once of a reading that a restart cut off.\nTest command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`\n\nAll paths start at `priority-dev/hosts/durable/`.\n\n## Criteria\n\n### C1 — A hung write holds no steer [CRITICAL]\n**Must be true:** While a write to a lead thread never ends, a later steer still reaches the lead once, and the thread or the page says that the thread is behind.\n**Evidence to check:**\n- Run the steer tool while the post of an earlier stop hangs.\n**Scoring:**\n- 1.0 — the steer arrives once, and the engineer can see that the thread is behind\n- 0.5 — the steer arrives, and nothing says so\n- 0.0 — the steer waits for the write\n\n### C2 — Each stop has an entry [CRITICAL]\n**Must be true:** A stop that could not be read, and a stop delivered just before a host kill, each show once in the lead thread, with the cause or the response.\n**Evidence to check:**\n- Run the unreadable-stop cases, and kill the host between the delivery and the post.\n**Scoring:**\n- 1.0 — each shows once, also after a restart\n- 0.5 — one of the two shows\n- 0.0 — neither shows\n\n### C3 — No item that cannot be cleared\n**Must be true:** A steer to an unknown name gives the list of names and opens no item on which Allow can only fail.\n**Evidence to check:**\n- Steer a name that no lead has, then read the open items.\n**Scoring:**\n- 1.0 — no item, and the names are listed\n- 0.5 — an item that Dismiss alone clears, and it says so\n- 0.0 — an item that offers Allow\n\n### C4 — A cut-off reading is told\n**Must be true:** After a restart that cut off a reading, the orchestrator gets one record that says so, and it starts no turn.\n**Evidence to check:**\n- Restart the host while a reading runs, twice.\n**Scoring:**\n- 1.0 — one record, no turn\n- 0.5 — a record at each restart\n- 0.0 — nothing\n\n## Regression check\n\n- All tests that passed before this slice still pass.\n\n## Out of scope — do not penalise\n\n- The page time under load (slice 4)\n- A stop that a killed host never delivered (slice 14)\n",
         "source_path": ".cobuilder/rubrics/openrig-borrowings/slice-33.md"
       },
       {

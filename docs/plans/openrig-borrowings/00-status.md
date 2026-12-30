@@ -48,16 +48,16 @@ Memory (before Gate 3, or Gate 2): absent
 - [x] Slice 21 — Every item closes with one reason and keeps a record   score: 1 on attempt 2   note: —
 - [x] Slice 22 — A team lead that ends asks you   score: 0.9 on attempt 2   note: —
 - [x] Slice 23 — A day report on the web page   score: 1 on attempt 3   note: —
-- [ ] Slice 24 — The day report reaches Telegram once a day   score: 0.71 on attempt 1   note: —
+- [x] Slice 24 — The day report reaches Telegram once a day   score: 0.93 on attempt 1   note: —
 - [x] Slice 25 — The page shows the own session of a team lead   score: 0.9375 on attempt 2   note: —
 - [x] Slice 26 — Each team lead shows a true state with its age, context, and cost   score: 1 on attempt 2   note: —
-- [ ] Slice 27 — A job with a check shows met only after the host ran it   score: 0.88 on attempt 3   note: —
-- [ ] Slice 28 — Your goal words arrive with each stop   score: 1 on attempt 1   note: —
-- [ ] Slice 29 — A silent stop is reported once   score: 1 on attempt 1   note: —
+- [x] Slice 27 — A job with a check shows met only after the host ran it   score: 0.88 on attempt 4   note: —
+- [x] Slice 28 — Your goal words arrive with each stop   score: 1 on attempt 1   note: —
+- [x] Slice 29 — A silent stop is reported once   score: 1 on attempt 1   note: —
 - [x] Slice 30 — A bad team file fails with the exact reason   score: 1 on attempt 2   note: —
 - [x] Slice 31 — A confirmed card starts the job of a team file   score: 1 on attempt 2   note: —
-- [ ] Slice 32 — The thread keeps older history and shows what did not reach a lead   score: —   note: —
-- [ ] Slice 33 — No fault leaves a lead thread stuck or silent   score: 1 on attempt 2   note: —
+- [x] Slice 32 — The thread keeps older history and shows what did not reach a lead   score: 0.83 on attempt 1   note: —
+- [x] Slice 33 — No fault leaves a lead thread stuck or silent   score: 1 on attempt 2   note: —
 
 ## Escalated
 
