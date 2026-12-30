@@ -23,8 +23,8 @@ function droppedIds(storeFile: string): string[] {
 	}
 }
 
-/** The inputs of the orchestrator that the host wrote and that are not the quoted posts of a board wake. */
-const notices = async (h: Waiting) => (await textsOf(h.oversight.harness, h.oversight.orchestratorId, "user")).filter((text) => !text.startsWith("<board-data") && !text.startsWith("CALL ") && !text.startsWith("STEER "));
+/** The inputs of the orchestrator that the host wrote and that are no quoted posts of a board wake and no stops. */
+const notices = async (h: Waiting) => (await textsOf(h.oversight.harness, h.oversight.orchestratorId, "user")).filter((text) => !text.startsWith("<board-data") && !text.startsWith("<team-lead-data") && !text.startsWith("CALL ") && !text.startsWith("STEER "));
 
 const messageIdOf = async (h: Waiting, text: string) => (await h.posts()).find((post) => post.text === text)!.messageId;
 
