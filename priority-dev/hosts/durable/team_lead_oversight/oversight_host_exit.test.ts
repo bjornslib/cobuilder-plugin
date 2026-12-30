@@ -14,6 +14,7 @@ import { pressItem } from "../engineer_channels/engineer_press.ts";
 import { itemAnswer } from "../engineer_channels/telegram_item_answer.ts";
 import { serveWebPage } from "../engineer_channels/web_gateway.ts";
 import { createRpcTeamLeadRoute } from "../stop_delivery/rpc_team_lead_route.ts";
+import { recordsOf } from "../test_support/closed_item_modules.ts";
 import { fakeTeamLeadMachine } from "../test_support/fake_team_lead_machine.ts";
 import { loadWaitingWorkReport } from "../test_support/host_modules.ts";
 import { AGENT_SETTLED, AGENT_STARTED, NOT_WAITING } from "../test_support/keep_awake_scene.ts";
@@ -48,14 +49,14 @@ afterEach(async () => {
 
 /** One host run on the store. A second call, after `close`, is a host restart. */
 async function startRun() {
-	const read: { output: object; held: Promise<void> | undefined } = { output: READ_OUTPUT, held: undefined };
+	const read: { output: object; held: Promise<void> | undefined; sessionLost?: boolean } = { output: READ_OUTPUT, held: undefined };
 	const ports: ProcessPort = {
 		async run(argv) {
 			if (argv.includes("read")) {
 				await read.held;
 				return { exitCode: 0, stdout: JSON.stringify(read.output), stderr: "" };
 			}
-			if (sessionReadOf(argv) !== undefined) return { exitCode: 0, stdout: SESSION_TEXT, stderr: "" };
+			if (sessionReadOf(argv) !== undefined) return read.sessionLost ? { exitCode: 1, stdout: "", stderr: "fake: the session file is gone" } : { exitCode: 0, stdout: SESSION_TEXT, stderr: "" };
 			return { exitCode: 127, stdout: "", stderr: "fake: no such command" };
 		},
 	};
@@ -207,6 +208,35 @@ describe("the item of an ended team lead", { timeout: TIMEOUT }, () => {
 		return { ...h, lead, item: item! };
 	}
 	const inputs = (h: Awaited<ReturnType<typeof startRun>>) => textsOf(h.host.harness, h.host.orchestratorId, "user");
+	const closingsOf = async (actionHash: string) => (await recordsOf(storeFile, actionHash)).map((record) => [record.reason, record.by]);
+	const WITHDRAWN = [["withdrawn", "host"]];
+
+	it("is withdrawn when a steer reaches the lead, whose new process did not come from a restart of the host", async () => {
+		const h = await ended();
+		await h.route.restart!(h.lead.childId);
+		expect(h.exitItems()).toHaveLength(1);
+		const answer = h.host.steering.route.steer(h.lead.childId, "go on");
+		// The route takes an answer only for a line that it has written.
+		for (let i = 0; i < 200 && !h.newest().written.some((line) => line.includes("go on")); i++) await pause(25);
+		h.newest().emitStdout('{"type":"response","command":"prompt","success":true,"data":{"disposition":"queued"}}\n');
+		expect(await answer).toBe("queued");
+		await h.itemsSoon(0);
+		expect(await closingsOf(h.item.actionHash)).toEqual(WITHDRAWN);
+	});
+
+	it.each([
+		["a new stop", false],
+		["a new stop that cannot be read", true],
+	])("is withdrawn when %s arrives", async (_name, sessionLost) => {
+		const h = await ended();
+		await h.route.restart!(h.lead.childId);
+		expect(h.exitItems()).toHaveLength(1);
+		h.read.sessionLost = sessionLost;
+		h.newest().emitStdout(AGENT_STARTED);
+		h.newest().emitStdout(AGENT_SETTLED);
+		await h.itemsSoon(0);
+		expect(await closingsOf(h.item.actionHash)).toEqual(WITHDRAWN);
+	});
 
 	it("stays one item over two host restarts", async () => {
 		const first = await ended();
@@ -228,6 +258,7 @@ describe("the item of an ended team lead", { timeout: TIMEOUT }, () => {
 		await h.host.restartIfStopped(h.lead.childId);
 		const [left] = await h.itemsSoon(1);
 		expect(left!.childId).toBe(other.childId);
+		expect(await closingsOf(h.item.actionHash)).toEqual(WITHDRAWN);
 		await h.end(h.newest());
 		const again = (await h.itemsSoon(2)).find((item) => item.childId === h.lead.childId)!;
 		expect(again.number).toBeGreaterThan(left!.number!);
@@ -272,10 +303,12 @@ describe("the item of an ended team lead", { timeout: TIMEOUT }, () => {
 		await openAttention({ verdict: "ASK", ruleId: "no-match", actionHash: "gate-of-lead", readingHash: "" }, h.lead.childId, { ...deps, steer: { text: "push", now: clock.now } });
 		await openAsk({ kind: "question", childId: other.childId, source: "entry:902", text: "Escalate: which key?", reason: "r" }, deps);
 		expect(h.items()).toHaveLength(4);
+		const ofLead = h.items().filter((item) => item.childId === h.lead.childId);
 		expect(await pressItem(h.host, h.item.actionHash, "allow")).toBe("unknown");
 		expect(h.items()).toHaveLength(4);
 		expect(await pressItem(h.host, h.item.actionHash, "deny")).toBe("denied");
 		expect(h.items().map((item) => item.childId)).toEqual([other.childId]);
+		expect(await Promise.all(ofLead.map((item) => closingsOf(item.actionHash)))).toEqual(Array(3).fill([["team lead ended", "engineer"]]));
 		await pause(300);
 		expect((await inputs(h)).filter((text) => text.includes(`#${h.item.number}`))).toHaveLength(1);
 	});

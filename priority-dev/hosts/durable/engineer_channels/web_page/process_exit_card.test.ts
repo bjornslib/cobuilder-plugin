@@ -19,11 +19,22 @@ afterEach(() => {
 	delete holder.document;
 });
 
+async function cardOf(item: object) {
+	const { mountDigestPane } = (await import("./digest_pane.js")) as { mountDigestPane(deps: object): { render(view: object): void } };
+	mountDigestPane({ post: async () => true, press: async () => "denied", canSend: () => true, onSent: async () => {} }).render({ lead: LEAD, items: [item], visitedAt: null, openedAt: NOW });
+	return (doc.getElementById("items") as FakeElement).querySelector(".item")!;
+}
+
 describe("the card of a process exit item", () => {
+	// `deny` is the class of the error colour. A card without it has the warning colour.
+	it("has the error colour, and a question card keeps the warning colour", async () => {
+		expect((await cardOf(ITEM)).classList.contains("deny")).toBe(true);
+		doc = new FakeDocument(["digest-title", "last-visit", "summary-span", "summary-text", "items"]);
+		holder.document = doc;
+		expect((await cardOf({ ...ITEM, kind: "question" })).classList.contains("deny")).toBe(false);
+	});
 	it("reads Process ended with the number and the team lead, and not Question, and offers Answer and Dismiss only", async () => {
-		const { mountDigestPane } = (await import("./digest_pane.js")) as { mountDigestPane(deps: object): { render(view: object): void } };
-		mountDigestPane({ post: async () => true, press: async () => "denied", canSend: () => true, onSent: async () => {} }).render({ lead: LEAD, items: [ITEM], visitedAt: null, openedAt: NOW });
-		const card = (doc.getElementById("items") as FakeElement).querySelector(".item")!;
+		const card = await cardOf(ITEM);
 		const kind = card.querySelector(".kind")!.textContent;
 		expect(kind).toContain("Process ended");
 		expect(kind).toContain("#4");

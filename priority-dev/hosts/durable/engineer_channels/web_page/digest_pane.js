@@ -136,7 +136,8 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 	function itemCard(item) {
 		const box = boxes.get(item.actionHash);
 		const closed = !last.items.some((other) => other.actionHash === item.actionHash);
-		const card = element("div", `item${item.verdict === "DENY" ? " deny" : ""}${box === undefined ? "" : " open"}`);
+		const failed = item.verdict === "DENY" || item.kind === "process-exit";
+		const card = element("div", `item${failed ? " deny" : ""}${box === undefined ? "" : " open"}`);
 		const lead = item.childId === undefined ? "" : ` · ${item.childId}`;
 		const kind = element("span", "kind", `${kindOf(item)} · #${item.number}${lead}`);
 		kind.append(element("span", "chip", item.level));
