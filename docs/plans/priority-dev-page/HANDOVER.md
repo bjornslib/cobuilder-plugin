@@ -220,4 +220,8 @@ deletes new ones, so it would fail this work each time that a page test changes.
 
 Before the start, think about the model. On 2026-12-31 the host uses the free
 `nvidia/nemotron-3-ultra-550b-a55b`. Nobody has tested it on a program of this size. The
-**Settings** tab sets another model for new team leads.
+**Settings** tab sets another model for new team leads. That is enough for another NVIDIA
+model only. The studio gives team leads the NVIDIA key and no other key. For an OpenRouter
+model, first set `PRIORITY_MODEL_KEY_ENV=NVIDIA_API_KEY,OPENROUTER_API_KEY` in
+`state/host.env` on the studio and restart the host. Each new team lead then gets both keys
+and can spend the OpenRouter credit.
