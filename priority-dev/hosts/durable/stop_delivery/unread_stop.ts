@@ -38,11 +38,14 @@ async function showAsUnread(d: UnreadStopDeps, { childId, cause, stop }: UnreadS
 	if (lead !== undefined) lead.lastStopAt = d.now();
 }
 
+/** The request id of the input of a stop whose session could not be read. */
+export const unreadRequestId = (childId: string, leafId: string) => `stop.unread:${childId}:${leafId}`;
+
 export async function deliverUnreadStop(d: UnreadStopDeps, stop: UnreadStop): Promise<void> {
 	const leafId = stop.leafId ?? `unread:${randomUUID()}`;
 	await showAsUnread(d, stop, leafId);
 	if (d.memory.refs.has(stop.childId)) {
 		await keepMissingStop(d.harness, stop.childId, leafId, { text: "(The session of this stop could not be read.)", time: d.now(), cause: d.redact(stop.cause) });
 	}
-	await admitHostInput(d.harness, d.orchestratorId, quoteUnreadSession(stop.childId, d.redact(stop.cause), goalOf(d, stop.childId)), `stop.unread:${stop.childId}:${leafId}`);
+	await admitHostInput(d.harness, d.orchestratorId, quoteUnreadSession(stop.childId, d.redact(stop.cause), goalOf(d, stop.childId)), unreadRequestId(stop.childId, leafId));
 }

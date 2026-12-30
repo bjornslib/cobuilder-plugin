@@ -5,39 +5,13 @@ import { NEEDS_HUMAN, NOT_WAITING } from "../board_wake/waiting_scene.ts";
 import { START, testClock } from "../board_wake/wake_host.ts";
 import { pressItem } from "../engineer_channels/engineer_press.ts";
 import { closedRecords, recordsOf } from "../test_support/closed_item_modules.ts";
-import { corePolicyData, editByHand } from "../test_support/policy_source_modules.ts";
+import { BLOCKED, blockedItem, openBlocked } from "./gate_item_scene.ts";
 
 // Slice 21: a fact of the host closes an item with a record. A steer of the orchestrator that reaches a team lead overtakes its gate items. A held
 // board steer is overtaken at the first stop after a steer reached the lead.
 
 const TIMEOUT = 90_000;
 const [A, B] = LEADS;
-const BLOCKED = "Use the other store.";
-
-/** The verdict of the rule `orchestrator-reply` in the policy file of the store. */
-function setReplyRule(store: string, verdict: "ALLOW" | "ASK"): void {
-	const core = corePolicyData();
-	editByHand(`${store}.policy.json`, { ...core, rules: core.rules.map((rule) => (rule.id === "orchestrator-reply" ? { ...rule, verdict } : rule)) });
-}
-
-/** A blocked steer to lead B: a gate item. The rule is ALLOW again after it. */
-async function blockedItem(h: Waiting): Promise<string> {
-	const before = new Set((await h.items()).map((item) => item.actionHash));
-	setReplyRule(h.store, "ASK");
-	await h.orchestratorSteer(answerTo(B, BLOCKED));
-	await settle(h);
-	setReplyRule(h.store, "ALLOW");
-	const fresh = (await h.items()).filter((item) => !before.has(item.actionHash));
-	expect(fresh, "the item of the blocked steer").toHaveLength(1);
-	return fresh[0]!.actionHash;
-}
-
-async function openBlocked() {
-	const h = await openWaiting();
-	await h.stop(B, NEEDS_HUMAN);
-	return { ...h, hash: await blockedItem(h) };
-}
-
 const reasonsOf = async (store: string, hash: string) => (await recordsOf(store, hash)).map((record) => [record.reason, record.by]);
 
 describe("a gate item and a later steer", () => {

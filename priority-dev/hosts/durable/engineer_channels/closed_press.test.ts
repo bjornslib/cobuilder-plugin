@@ -4,13 +4,28 @@ import { ASKED_TEXT, askedSteer, NOW, openWithItem, press, settle, stopLead } fr
 import { STEERABLE_READ_OUTPUT } from "../test_support/oversight_modules.ts";
 import { CHILD_ID, CONTINUE_TEXT } from "../test_support/steer_gate_modules.ts";
 import type { SeenStop } from "../test_support/steering_model.ts";
-import { waitUntil } from "../test_support/transcript_reader.ts";
+import { textsOf, waitUntil } from "../test_support/transcript_reader.ts";
 
 // Slice 21: the press on a gate item keeps one record, with the reason of the engineer and the time of the host.
 
 const reasons = async (store: string) => (await closedRecords(store)).map((record) => [record.reason, record.by]);
 
 const otherAskedSteer = (stop: SeenStop) => ({ name: "steer_team_lead" as const, args: { childId: stop.childId, text: `${CONTINUE_TEXT} Also run the type check.` } });
+
+const continueSteer = (stop: SeenStop) => ({ name: "steer_team_lead" as const, args: { childId: stop.childId, text: CONTINUE_TEXT } });
+
+/** Holds the send of the steer `text` until `release`. `sent` lists the words of each steer that got to the route, in order, with no role line. */
+function holdSteer(o: Awaited<ReturnType<typeof openWithItem>>, text: string) {
+	const held = Promise.withResolvers<void>();
+	const sent: string[] = [];
+	const { steer } = o.fake.route;
+	o.fake.route.steer = async (childId, words) => {
+		sent.push(words.slice(words.indexOf("\n") + 1));
+		if (words.endsWith(text)) await held.promise;
+		return steer(childId, words);
+	};
+	return { sent, release: () => held.resolve() };
+}
 
 async function openTwo() {
 	const o = await openWithItem(askedSteer, STEERABLE_READ_OUTPUT, otherAskedSteer);
@@ -52,6 +67,26 @@ describe("the record of a press on a gate item", () => {
 		const winner = allowed === "sent" ? "allowed" : "denied";
 		expect([allowed, denied]).toContain(winner === "allowed" ? "sent" : "denied");
 		expect(await reasons(o.storeFile)).toEqual([[winner, "engineer"]]);
+	});
+
+	it("is one record and one send when the orchestrator steers the lead while the Allow still sends", async () => {
+		const o = await openWithItem(askedSteer, STEERABLE_READ_OUTPUT, continueSteer);
+		const { sent, release } = holdSteer(o, ASKED_TEXT);
+		const pressed = press(o.host, o.item.actionHash, "allow");
+		await waitUntil(
+			async () => sent,
+			(texts) => texts.length === 1,
+		);
+		await o.lookAgain();
+		await waitUntil(
+			() => textsOf(o.host.harness, o.host.orchestratorId, "assistant"),
+			(texts) => texts.filter((text) => text.startsWith("Tool result:")).length === 2,
+		);
+		release();
+		expect(await pressed).toBe("sent");
+		expect(sent).toEqual([ASKED_TEXT, CONTINUE_TEXT]);
+		expect(await reasons(o.storeFile)).toEqual([["allowed", "engineer"]]);
+		expect(o.report().attention).toEqual([]);
 	});
 
 	it("is not written while the Allow fails, and is written once when a later press sends", async () => {

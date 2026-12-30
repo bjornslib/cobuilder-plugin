@@ -240,6 +240,14 @@ describe.each(Object.entries(CASES))("%s coding harness contract", (_name, c) =>
 		expect(next.lines).toBe(all.lines);
 	});
 
+	// Openrig slice 14: what a later host missed since the leaf that it saved.
+	it("tells the same leaf, a settled answer after it, and a cut-off run after it apart", () => {
+		const resume = (entries: typeof ENTRIES, saved: string) => adapter.session.resumeStateOf(c.sessionText(entries), saved);
+		expect(resume(ENTRIES, "e4").state).toBe("same");
+		expect(resume(ENTRIES, "e2")).toEqual({ state: "settled", messageId: "e4" });
+		expect(resume(ENTRIES.slice(0, 3), "e2")).toEqual({ state: "cut off", messageId: "e3" });
+	});
+
 	// Openrig slice 9: the team lead writes its session file, so no folder is read from it. The route names the job folder.
 	it("reads no work folder from a session", () => {
 		expect(adapter.session).not.toHaveProperty("workFolder");

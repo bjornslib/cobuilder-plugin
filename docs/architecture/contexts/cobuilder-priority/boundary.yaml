@@ -984,7 +984,7 @@ modules:
   - id: durable_missing_stop
     path: priority-dev/hosts/durable/lead_threads/missing_stop.ts
     public_interface: [MissingStop, MissingStops, keepMissingStop, missingStops]
-    allowed_inbound: [durable_missing_stop_entries]
+    allowed_inbound: [durable_missing_stop_entries, durable_missed_work]
     allowed_outbound: [durable_owed_post]
     rule: "Leaf. Keeps the thread entry of a stop that the board does not hold: an unread session, or a post that failed. deliver_stop, unread_stop, and lead_thread_entries, which have no record here, import it. The write never rejects. Engine-bound (pi-durable, chord)."
   - id: durable_owed_post
@@ -1033,8 +1033,8 @@ modules:
     path: priority-dev/hosts/durable/team_lead_registry/missed_work.ts
     public_interface: [catchUpTeamLeads, lostSteers, CatchUpDeps]
     allowed_inbound: [durable_oversight_host]
-    allowed_outbound: [durable_host_input, durable_authorization_record, durable_steer_sent_once, durable_session_read, durable_team_lead_route, durable_waiting_state, host_ports]
-    rule: "At host open, reads the session file of each adopted team lead once: delivers a stop that the orchestrator never got, gives one message for a run that was cut off, and reports each sent steer that the session does not hold. Each input has a request id. Engine-bound (pi-durable, chord)."
+    allowed_outbound: [durable_host_input, durable_authorization_record, durable_steer_sent_once, durable_session_read, durable_team_lead_route, durable_waiting_state, host_ports, durable_missing_stop]
+    rule: "At host open, reads the session file of each adopted team lead once: delivers a stop that the orchestrator never got, as a read stop or an unread one, gives one message for a run that was cut off, and reports each sent steer that the session does not hold. Each input has a request id. Engine-bound (pi-durable, chord)."
   - id: durable_lead_names
     path: priority-dev/hosts/durable/team_lead_registry/lead_names.ts
     public_interface: [checkLeadName, defaultLeadName, freeLeadName, leadIdOf]

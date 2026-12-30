@@ -1,3 +1,4 @@
+import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { type AttentionItem, findAttention, isAsk } from "../attention_notification/attention_item.ts";
 import { closeItem, type Closing } from "../attention_notification/closed_item.ts";
 import { pressing } from "../attention_notification/later_facts.ts";
@@ -11,6 +12,7 @@ import { type SteerDeps, steerTeamLead } from "../steer_delivery/steer_team_lead
 import { NoRestartError } from "../stop_delivery/team_lead_route.ts";
 import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
 import { closeHeldSteer, findHeldSteer } from "../waiting_lead/held_steer.ts";
+import { waitingLeadsIn } from "../waiting_lead/waiting_state.ts";
 
 export type PressDecision = "allow" | "deny";
 export type PressOutcome = "sent" | "duplicate" | "denied" | "unknown" | "error";
@@ -82,7 +84,7 @@ async function pressSteer(host: OversightHost, actionHash: string, decision: Pre
 			return "error";
 		}
 	}
-	const closing = closingOf(host, item, held, decision, outcome);
+	const closing = await closingOf(host, item, held, decision, outcome);
 	if (held === undefined) await closeItem(host.harness, actionHash, closing);
 	else await closeHeldSteer(host.harness, actionHash, closing);
 	const told =
@@ -94,12 +96,24 @@ async function pressSteer(host: OversightHost, actionHash: string, decision: Pre
 }
 
 /** How the record of a pressed item says that it closed. A Deny of a gate item whose Reading is old is "overtaken". */
-function closingOf(host: OversightHost, item: AttentionItem, held: BoardSteer | undefined, decision: PressDecision, outcome: PressOutcome): Closing {
+async function closingOf(host: OversightHost, item: AttentionItem, held: BoardSteer | undefined, decision: PressDecision, outcome: PressOutcome): Promise<Closing> {
 	const closed = { by: "engineer" as const, closedAt: host.steering.now() };
 	if (decision === "allow") return { ...closed, reason: "allowed", answer: outcome === "sent" ? "The steer went to the team lead." : "The steer had already gone to the team lead." };
-	const newest = host.steering.state().newestReadings[item.childId!];
-	const old = held === undefined && newest != null && newest.readingHash !== item.readingHash;
+	const old = held === undefined && (await readingIsOld(host, item));
 	return { ...closed, reason: old ? "overtaken" : "denied", answer: "Nothing was sent." };
+}
+
+/**
+ * Whether the team lead of a gate item stopped again since the item opened. It reads the stored state of the lead, which holds a newer stop
+ * also while that stop is unread, and after a restart.
+ */
+function readingIsOld(host: OversightHost, item: AttentionItem): Promise<boolean> {
+	return host.harness.commit(async (tx) => {
+		const lead = (await waitingLeadsIn(tx))[item.childId!];
+		if (lead === undefined) return false;
+		const replaced = item.readingHash !== "" && lead.child?.readingHash !== item.readingHash;
+		return replaced || (lead.stoppedAt ?? 0) > (item.time ?? Number.POSITIVE_INFINITY);
+	}, BACKGROUND_CONTEXT);
 }
 
 /** Sends the steer of an allowed item. A steer that the lead already has starts nothing. A failed start or send throws. */

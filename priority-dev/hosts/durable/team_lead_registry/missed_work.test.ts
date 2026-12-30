@@ -218,6 +218,18 @@ describe.skipIf(!HAS_GNU_DD)("a lost steer", { timeout: TIMEOUT }, () => {
 		expect(reports(await third.settled())).toHaveLength(1);
 	});
 
+	it.each(["DENY", "ASK"] as const)("is not sent again, and stays lost, when the steer gate answers %s", async (verdict) => {
+		const dir = folder();
+		const { childId, steerId } = await lostSteer(dir);
+		const next = await open(dir);
+		await next.settled();
+		const gate = () => ({ verdict, ruleId: "test-block", actionHash: "blocked", readingHash: "" });
+		expect(await steerTeamLead({ childId, text: STEER_TEXT }, { ...next.host.steering, harness: next.host.harness, steerId, gate })).toBe("blocked");
+		expect(delivered(dir)).toHaveLength(1);
+		await next.close();
+		expect(recordsOf(dir)[0]!.lostAt).toEqual(expect.any(Number));
+	});
+
 	it.each([
 		["the lead then ran and stopped, which the host did not read", "assistant"],
 		["the lead was cut off right after it", "none"],

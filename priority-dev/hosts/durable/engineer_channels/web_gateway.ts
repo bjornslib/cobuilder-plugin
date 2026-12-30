@@ -98,7 +98,7 @@ async function admitAnswer(req: IncomingMessage, res: ServerResponse, o: PageOpt
 	await admitHostInput(o.host.harness, o.host.orchestratorId, answer.content, answer.requestId, ENGINEER_ENTRY);
 	const item = answer.itemNumber === undefined ? undefined : await openQuestion(o.host.harness, o.host.storage, answer.itemNumber);
 	if (item !== undefined) {
-		const words = o.host.redact(answerWords(answer.content));
+		const words = o.host.redact(answerWords(answer.content, item.text ?? ""));
 		await closeItem(o.host.harness, item.actionHash, { reason: "answered", by: "engineer", closedAt: o.host.steering.now(), answer: words });
 	}
 	sendJson(res, 200, { requestId: answer.requestId });

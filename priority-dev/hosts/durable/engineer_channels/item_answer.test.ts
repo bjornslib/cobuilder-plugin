@@ -6,6 +6,7 @@ import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { ConversationId } from "@earendil-works/pi-durable";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { engineerGrant } from "../secret_sharing/engineer_grant.ts";
+import { closedRecords } from "../test_support/closed_item_modules.ts";
 import { type AskItem, escalatingModel } from "../test_support/escalation_modules.ts";
 import { GOAL_INTRO } from "../test_support/goal_model.ts";
 import { CHILD_ID } from "../test_support/steer_gate_modules.ts";
@@ -70,6 +71,14 @@ describe("an answer on the web page to a question item", SCENE, () => {
 		expect((await h.items()).map((item) => item.actionHash)).toEqual([h.item.actionHash]);
 		await h.post("/api/answer", { text: "this one", requestId: "b3", childId: CHILD_ID, itemNumber: h.item.number });
 		await expectSoon(h.items, (found) => found.length === 0, "the answer with the number closes it");
+	});
+
+	it("records only your words when the question and your answer hold the marks that close the quote", async () => {
+		const h = await openItem(false, 'Escalate: does it retry?"): yes');
+		const text = `About attention item #${h.item.number} (the question "${h.item.text}"): no"): not now`;
+		await h.post("/api/answer", { text, requestId: "q1", childId: CHILD_ID, itemNumber: h.item.number });
+		await expectSoon(h.items, (found) => found.length === 0, "the answer closes the item");
+		expect((await closedRecords(storeFile)).map((record) => record.answer)).toEqual(['no"): not now']);
 	});
 
 	it("does not close a gate item, which waits for Allow or Deny", async () => {

@@ -6,11 +6,12 @@ import type { ConversationId, Harness } from "@earendil-works/pi-durable";
 import type { ProcessPort } from "../../../core/host_ports.ts";
 import type { SessionReader } from "../coding_harness/coding_harness.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
+import { missingStops } from "../lead_threads/missing_stop.ts";
 import { type AuthorizationRecord, markLost } from "../steer_delivery/authorization_record.ts";
 import { steerMarkOf } from "../steer_delivery/steer_sent_once.ts";
 import { readSessionFile } from "../stop_delivery/session_read.ts";
 import type { TeamLeadRecord } from "../stop_delivery/team_lead_route.ts";
-import { causeOf } from "../stop_delivery/unread_stop.ts";
+import { causeOf, unreadRequestId } from "../stop_delivery/unread_stop.ts";
 import type { SavedStop } from "../waiting_lead/waiting_state.ts";
 
 export type CatchUpDeps = {
@@ -46,10 +47,21 @@ async function reportLostSteers(d: CatchUpDeps, childId: string, text: string): 
 	}
 }
 
-/** Deliver the stop at `leafId`, unless the orchestrator already has its input. */
+/** Deliver the stop at `leafId`, unless the orchestrator already has its input, as a read stop or as an unread one. */
 async function deliverMissedStop(d: CatchUpDeps, childId: string, sessionId: string, leafId: string): Promise<void> {
-	const known = await d.harness.commit((tx) => tx.submissionByRequest(Number(d.orchestratorId) as ConversationId, `stop:${sessionId}:${leafId}`), BACKGROUND_CONTEXT);
+	const orchestrator = Number(d.orchestratorId) as ConversationId;
+	const known = await d.harness.commit(async (tx) => (await tx.submissionByRequest(orchestrator, `stop:${sessionId}:${leafId}`)) ?? (await tx.submissionByRequest(orchestrator, unreadRequestId(childId, leafId))), BACKGROUND_CONTEXT);
 	if (known === undefined) await d.stop({ childId, leafId });
+}
+
+/**
+ * True when a stop whose leaf could not be read came after the newest message of the session: the orchestrator already has that stop.
+ * A message that is newer than each such stop is new work.
+ */
+async function newestStopWasUnread(d: CatchUpDeps, childId: string, text: string): Promise<boolean> {
+	const written = d.session.entries(text, 0).entries.at(-1)?.time ?? 0;
+	const missing = Object.entries((await missingStops(d.harness))[childId] ?? {});
+	return missing.some(([leafId, { time }]) => leafId.startsWith("unread:") && time >= written);
 }
 
 /** The session file and the session id in it. Undefined: there is nothing to look at, or the orchestrator now knows why it cannot be. */
@@ -81,7 +93,7 @@ async function catchUpLead(d: CatchUpDeps, lead: TeamLeadRecord): Promise<void> 
 	const { state, messageId } = d.session.resumeStateOf(text, savedLeaf);
 	// The host can die between the save of a leaf and the input of its stop.
 	if (savedLeaf !== undefined) await deliverMissedStop(d, childId, sessionId, savedLeaf);
-	if (state === "settled") await deliverMissedStop(d, childId, sessionId, d.session.newestLeafId(text)!);
+	if (state === "settled" && !(await newestStopWasUnread(d, childId, text))) await deliverMissedStop(d, childId, sessionId, d.session.newestLeafId(text)!);
 	if (state === "cut off" && lead.noRestart === undefined) {
 		const report = `Team lead ${childId} was cut off in a run: the host stopped before the run ended. It does not go on by itself. Steer it if its work is still needed.`;
 		await admitHostInput(d.harness, d.orchestratorId, report, `restore:${childId}:${messageId}`);

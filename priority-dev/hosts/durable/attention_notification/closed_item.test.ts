@@ -1,7 +1,7 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { defineDocFamily, type Harness } from "@earendil-works/pi-durable";
+import { defineDocFamily, type Harness, type Transaction } from "@earendil-works/pi-durable";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { fakeNotifier, loadOpenAttention } from "../test_support/attention_modules.ts";
 import { closedRecords, loadCloseItem } from "../test_support/closed_item_modules.ts";
@@ -47,6 +47,26 @@ async function ask(h: Awaited<ReturnType<typeof boot>>, source = ASK.source) {
 
 const attention = async () => (await loadWaitingWorkReport())(storeFile).attention as { actionHash: string }[];
 
+/** `tx` that dies when it retires a document. */
+const dyingAtRetire = (tx: Transaction) =>
+	new Proxy(tx, {
+		get(target, key) {
+			if (key === "retireDoc") return () => Promise.reject(new Error("fake: the host died"));
+			const value = Reflect.get(target, key) as unknown;
+			return typeof value === "function" ? value.bind(target) : value;
+		},
+	});
+
+/** `harness` of a host that dies: after `commits` more commits, or inside the commit that retires a document. */
+function dying(harness: Harness, commits: number | "at the retire"): Harness {
+	let left = commits === "at the retire" ? Number.POSITIVE_INFINITY : commits;
+	const commit: Harness["commit"] = (change, ctx) => {
+		if (left-- === 0) return Promise.reject(new Error("fake: the host died"));
+		return harness.commit((tx) => change(commits === "at the retire" ? dyingAtRetire(tx) : tx), ctx);
+	};
+	return { snapshot: harness.snapshot.bind(harness), commit } as unknown as Harness;
+}
+
 describe("closeItem", () => {
 	it("keeps the item with its reason, who closed it, the time, and the answer, and the item is open no more", async () => {
 		const closeItem = await loadCloseItem();
@@ -56,6 +76,19 @@ describe("closeItem", () => {
 		expect(record).toMatchObject({ ...ANSWERED, item: { actionHash: item.actionHash, kind: "question", childId: CHILD_ID, number: 1, time: NOW, text: ASK.text } });
 		expect(await closedRecords(storeFile)).toEqual([record]);
 		expect(await attention()).toEqual([]);
+	});
+
+	it.each([
+		["before its first commit", 0, { open: 1, records: 0 }],
+		["after its first commit", 1, { open: 0, records: 1 }],
+		["inside the commit, at the retire", "at the retire", { open: 1, records: 0 }],
+	] as const)("leaves the item open with no record, or closed with its record, when the host dies %s", async (_when, commits, left) => {
+		const closeItem = await loadCloseItem();
+		const h = await boot();
+		const item = await ask(h);
+		await closeItem(dying(h.harness, commits), item.actionHash, ANSWERED).catch(() => {});
+		await open.pop()!.close(context);
+		expect({ open: (await attention()).length, records: (await closedRecords(storeFile)).length }).toEqual(left);
 	});
 
 	it("gives null to a second close and keeps the first reason, time, and answer", async () => {
