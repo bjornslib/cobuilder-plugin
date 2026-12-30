@@ -3,10 +3,11 @@
 import { existsSync } from "node:fs";
 import type { Models } from "@earendil-works/pi-ai/models";
 import type { PolicySource } from "../policy_source/policy_source.ts";
+import type { TeamLeadRoute } from "../stop_delivery/team_lead_route.ts";
 import { corePolicyData, editByHand, loadOpenPolicySource } from "../test_support/policy_source_modules.ts";
 import { TEAM_LEAD_FILE } from "../test_support/steer_gate_modules.ts";
 import { steerTextOf } from "../test_support/steer_message.ts";
-import { startWakeHost, type TestClock } from "./wake_host.ts";
+import { startWakeHost, type TestClock, type WakeHostOptions } from "./wake_host.ts";
 
 export const LEADS = ["team-lead-7", "team-lead-8", "team-lead-9"] as const;
 
@@ -28,6 +29,10 @@ export type SteerHostOptions = {
 	models?: Models;
 	/** Runs after the route took a steer. */
 	sent?(steer: Steer): void;
+	/** More of the route, such as the turns of the leads and the stop handler. */
+	route?: Partial<TeamLeadRoute>;
+	/** The orchestrator model. Omitted: the model of the wake host. */
+	models?: WakeHostOptions["models"];
 };
 
 export async function startSteerHost(storeFile: string, clock: TestClock, options: SteerHostOptions = {}) {
@@ -40,7 +45,7 @@ export async function startSteerHost(storeFile: string, clock: TestClock, option
 	let started = 0;
 	const host = await startWakeHost(storeFile, clock, {
 		policy,
-		models: options.models,
+		...(options.models === undefined ? {} : { models: options.models }),
 		route: {
 			start: async () => ({ childId: LEADS[started++]!, sessionFile: TEAM_LEAD_FILE }),
 			async steer(childId, text) {
@@ -49,6 +54,7 @@ export async function startSteerHost(storeFile: string, clock: TestClock, option
 				options.sent?.(steer);
 				return options.answer ?? "queued";
 			},
+			...options.route,
 		},
 	});
 	const addresses: Record<string, string> = {};

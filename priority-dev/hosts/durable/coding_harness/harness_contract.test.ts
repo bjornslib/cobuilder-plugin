@@ -31,6 +31,8 @@ type HarnessCase = {
 		queued: string;
 		refused: string;
 		board: (callId: string, args: BoardArgs) => string;
+		/** The answer to the stats line. An absent figure is one that the harness does not know. */
+		stats: (figures: { percent?: number; window?: number; cost?: number }) => string;
 	};
 };
 
@@ -48,6 +50,10 @@ const CASES: Record<string, HarnessCase> = {
 		secondList: true,
 		sessionText: piSessionText,
 		lines: {
+			stats: ({ percent, window, cost }) => {
+				const contextUsage = window === undefined ? undefined : { tokens: percent === undefined ? null : 10, contextWindow: window, percent: percent ?? null };
+				return `${JSON.stringify({ type: "response", command: "get_session_stats", success: true, data: { cost, contextUsage } })}\n`;
+			},
 			stopped: '{"type":"agent_settled","aborted":false}\n',
 			queued: '{"type":"response","command":"prompt","success":true,"data":{"disposition":"queued"}}\n',
 			refused: '{"type":"response","command":"prompt","success":false,"error":"prompt rejected"}\n',
@@ -62,6 +68,7 @@ const CASES: Record<string, HarnessCase> = {
 		secondList: false,
 		sessionText: (entries) => scriptedSession(CWD, entries),
 		lines: {
+			stats: ({ percent, window, cost }) => `STATS ${percent ?? "-"} ${window ?? "-"} ${cost ?? "-"}\n`,
 			stopped: "IDLE\n",
 			queued: "STEER-OK\n",
 			refused: "STEER-NO\n",
@@ -142,6 +149,19 @@ describe.each(Object.entries(CASES))("%s coding harness contract", (_name, c) =>
 		expect(await refused).toBe("refused");
 	});
 
+	// Openrig slice 26: the figures of a session come only from the adapter.
+	it("asks for the figures with one line, and reads them from the answer, with null for each one that it does not know", () => {
+		const harness = adapter as CodingHarnessAdapter & { statsLine?(): string };
+		expect(typeof harness.statsLine).toBe("function");
+		const request = harness.statsLine!();
+		expect(request.endsWith("\n") && request.indexOf("\n") === request.length - 1).toBe(true);
+		const read = (figures: Parameters<typeof c.lines.stats>[0]) => adapter.signalOf(c.lines.stats(figures).trimEnd());
+		expect(read({ percent: 42, window: 200_000, cost: 0.37 })).toEqual({ kind: "stats", percent: 42, window: 200_000, cost: 0.37 });
+		expect(read({ percent: 0, window: 200_000, cost: 0 })).toEqual({ kind: "stats", percent: 0, window: 200_000, cost: 0 });
+		expect(read({ window: 200_000, cost: 0.5 })).toEqual({ kind: "stats", percent: null, window: 200_000, cost: 0.5 });
+		expect(read({})).toEqual({ kind: "stats", percent: null, window: null, cost: null });
+	});
+
 	it("answers a board call with the result of the board, under the same call id", async () => {
 		const route = makeRoute(c);
 		const calls: { childId: string; dialogId: string; args: BoardArgs }[] = [];
@@ -205,6 +225,19 @@ describe.each(Object.entries(CASES))("%s coding harness contract", (_name, c) =>
 		expect(adapter.session.newestLeafId(text)).toBe("e4");
 		expect(adapter.session.holdsSteer(text, "id-9")).toBe(true);
 		expect(adapter.session.holdsSteer(text, "id-10"), "only a user message counts").toBe(false);
+	});
+
+	// Openrig slice 25: the own session of a team lead. `lines` counts the complete lines, and `fromLine` skips that many.
+	it("gives the own entries of a session from a line number, and leaves a line with no end", () => {
+		const session = adapter.session as unknown as { entries?(text: string, fromLine: number): { entries: { kind: string; text: string }[]; lines: number } };
+		expect(typeof session.entries).toBe("function");
+		const text = c.sessionText(ENTRIES);
+		const all = session.entries!(text, 0);
+		expect(all.entries.map((e) => [e.kind, e.text])).toEqual(ENTRIES.map((e) => [e.role === "user" ? "input" : "assistant", e.text]));
+		expect(all.lines).toBe(ENTRIES.length + 1);
+		const next = session.entries!(`${text}${c.sessionText(ENTRIES).split("\n")[1]}`, 3);
+		expect(next.entries.map((e) => e.text)).toEqual(ENTRIES.slice(2).map((e) => e.text));
+		expect(next.lines).toBe(all.lines);
 	});
 
 	// Openrig slice 9: the team lead writes its session file, so no folder is read from it. The route names the job folder.

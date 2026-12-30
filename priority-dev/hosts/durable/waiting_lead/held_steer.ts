@@ -2,8 +2,9 @@
 // The item of such a held wake also closes with no press: a later steer reached the lead, and the lead stopped again.
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { defineDoc, defineDocFamily, type Harness, type Transaction } from "@earendil-works/pi-durable";
-import { findAttention, retireAttention } from "../attention_notification/attention_item.ts";
+import { type AttentionItem, findAttention } from "../attention_notification/attention_item.ts";
 import { attentionOnBlocked, type NotifyDeps } from "../attention_notification/attention_notifier.ts";
+import { type Closing, closeItemIn } from "../attention_notification/closed_item.ts";
 import type { BoardSteer } from "../board_wake/lead_steers/send_lead_steer.ts";
 import type { GateDecision } from "../steer_gate/steer_gate.ts";
 
@@ -39,23 +40,25 @@ export function findHeldSteer(harness: Harness, actionHash: string): Promise<Rea
 	return harness.snapshot(HeldSteers, actionHash, BACKGROUND_CONTEXT);
 }
 
-async function retireWake(tx: Transaction, actionHash: string): Promise<void> {
+async function retireWake(tx: Transaction, actionHash: string, item: Readonly<AttentionItem> | undefined, closing: Closing): Promise<void> {
 	delete (await tx.doc(HeldWakes)).open[actionHash];
 	await tx.retireDoc(HeldSteers, actionHash);
-	await retireAttention(tx, actionHash);
+	await closeItemIn(tx, actionHash, item, closing);
 }
 
 /** Close the item of a held board steer, and drop the steer in the same commit. */
-export async function closeHeldSteer(harness: Harness, actionHash: string): Promise<void> {
-	await harness.commit((tx) => retireWake(tx, actionHash), BACKGROUND_CONTEXT);
+export async function closeHeldSteer(harness: Harness, actionHash: string, closing: Closing): Promise<void> {
+	const item = await findAttention(harness, actionHash);
+	await harness.commit((tx) => retireWake(tx, actionHash, item, closing), BACKGROUND_CONTEXT);
 }
 
-/** The held wakes of a lead whose item is open now. A steer that is sent after this call is later than each of them. */
-export async function openWakesOf(harness: Harness, childId: string): Promise<string[]> {
+/** The open items of the held wakes of a lead. A steer that is sent after this call is later than each of them. */
+export async function openWakesOf(harness: Harness, childId: string): Promise<Readonly<AttentionItem>[]> {
 	const held = await harness.snapshot(HeldWakes, BACKGROUND_CONTEXT);
-	const open: string[] = [];
+	const open: Readonly<AttentionItem>[] = [];
 	for (const [actionHash, wake] of Object.entries(held?.open ?? {})) {
-		if (wake.childId === childId && (await findAttention(harness, actionHash)) !== undefined) open.push(actionHash);
+		const item = wake.childId === childId ? await findAttention(harness, actionHash) : undefined;
+		if (item !== undefined) open.push(item);
 	}
 	return open;
 }
@@ -66,9 +69,10 @@ export async function markWakesReached(tx: Transaction, actionHashes: string[]):
 	for (const actionHash of actionHashes) if (open[actionHash] !== undefined) open[actionHash].reached = true;
 }
 
-/** Close each held wake of a lead that a steer reached. The caller commits this with a new stop of the lead. */
-export async function closeReachedWakes(tx: Transaction, childId: string): Promise<void> {
+/** Close each held wake of a lead that a steer reached. The caller commits this with a new stop of the lead, and reads `items` before it. */
+export async function closeReachedWakes(tx: Transaction, childId: string, items: Readonly<AttentionItem>[], closedAt: number): Promise<void> {
 	const { open } = await tx.doc(HeldWakes);
 	const reached = Object.keys(open).filter((actionHash) => open[actionHash]!.childId === childId && open[actionHash]!.reached);
-	for (const actionHash of reached) await retireWake(tx, actionHash);
+	const closing: Closing = { reason: "overtaken", by: "host", closedAt, answer: "A later steer reached the team lead, and it stopped again." };
+	for (const actionHash of reached) await retireWake(tx, actionHash, items.find((item) => item.actionHash === actionHash), closing);
 }

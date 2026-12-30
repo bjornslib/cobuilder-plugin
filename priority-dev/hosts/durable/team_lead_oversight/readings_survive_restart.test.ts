@@ -144,6 +144,8 @@ describe("the newest Reading of a team lead after a host restart", () => {
 		await firstRun(store, second, ["m5"]);
 
 		const run = await startRun(store, second);
+		// Openrig slice 26: a route that knows no activity gives unknown, so the route says that the adopted lead is not live.
+		run.fake.says(CHILD_ID, { live: false, busy: false });
 		expect((await webPageState(run.host, store)).teamLeads.map((lead) => lead.status)).toEqual(["done"]);
 	});
 

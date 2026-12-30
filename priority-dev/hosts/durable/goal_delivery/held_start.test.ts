@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import * as fakeProcesses from "../../../probes/remote_coding/test_support/fake_open_process.ts";
+import type { TeamLeadRoute } from "../stop_delivery/team_lead_route.ts";
+import { adoptTeamLeads } from "../team_lead_registry/team_lead_records.ts";
 import { codeOf, failureOf, GITHUB, heldStartScene, launchNames, processes, settle, VALUES, written } from "../test_support/held_start_scene.ts";
 import { expectSoon } from "../test_support/telegram_delivery_modules.ts";
 
@@ -38,6 +40,17 @@ describe("a start that lacks a grant opens a grant item", SCENE, () => {
 			{ name: "API_TOKEN", namedBefore: true },
 			{ name: "DB_PASSWORD", namedBefore: false },
 		]);
+	});
+
+	it("keeps the goal of his message through a restart and the press", async () => {
+		const o = await scene.open();
+		await o.say("Goal: the search finds accents.", { task: NAMED });
+		await o.reopen();
+		await o.press((await o.grant()).actionHash, "allow");
+		const adopt = vi.fn(async () => {});
+		const records: { goal?: string }[] = [];
+		await adoptTeamLeads(o.host.harness, { adopt } as unknown as TeamLeadRoute, (record) => void records.push(record));
+		expect(records.map((record) => record.goal)).toEqual([expect.stringContaining("the search finds accents.")]);
 	});
 
 	it("shows no vault value that the task holds", async () => {

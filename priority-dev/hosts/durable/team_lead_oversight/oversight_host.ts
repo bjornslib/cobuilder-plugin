@@ -12,7 +12,9 @@ import { askedIn } from "../attention_notification/open_ask.ts";
 import type { BoardSteer } from "../board_wake/lead_steers/send_lead_steer.ts";
 import { boardWake, type WakeOptions } from "../board_wake/board_wake.ts";
 import type { CodingHarnessAdapter } from "../coding_harness/coding_harness.ts";
+import { keepEarlierCuts } from "../conversation_view/earlier_entries.ts";
 import { piHarness } from "../coding_harness/pi/pi_harness.ts";
+import { goalOfTurn } from "../done_check/goal_input.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
 import { modelRef, realModels } from "../conversation_host/orchestrator_model.ts";
 import { settleEarlierPresses } from "../orchestrator_board/press_held_post.ts";
@@ -27,24 +29,31 @@ import { teamLeadBoard } from "../team_lead_board/team_lead_board.ts";
 import { leadThreads } from "../lead_threads/lead_threads.ts";
 import { steerGate, type GateDecision } from "../steer_gate/steer_gate.ts";
 import type { SteerDeps } from "../steer_delivery/steer_team_lead_tool.ts";
+import { AUTHORIZATION_RECORD_KIND, type AuthorizationRecord } from "../steer_delivery/authorization_record.ts";
+import { liveValues } from "../waiting_work_report/waiting_work_report.ts";
 import type { ChildReading } from "../stop_delivery/child_reading.ts";
 import { deliverStops } from "../stop_delivery/deliver_stop.ts";
 import { type HostDigestOptions, hostDigests } from "../stop_delivery/digest_runner.ts";
-import type { StartedProcess, TeamLeadRecord, TeamLeadRoute } from "../stop_delivery/team_lead_route.ts";
+import { figuresAtStop } from "../stop_delivery/stop_figures.ts";
+import type { LeadActivity, LeadStats, StartedProcess, TeamLeadRecord, TeamLeadRoute } from "../stop_delivery/team_lead_route.ts";
+import { catchUpTeamLeads } from "../team_lead_registry/missed_work.ts";
 import { checkLeadName, freeLeadName } from "../team_lead_registry/lead_names.ts";
 import { teamLeadRestarter } from "../team_lead_registry/restart_team_lead_tool.ts";
 import { adoptTeamLeads, grantResetText, saveTeamLeadRecord } from "../team_lead_registry/team_lead_records.ts";
 import { DEFAULT_MODELS } from "../model_settings/host_models.ts";
 import { redactModels, type Redactor } from "../secret_sharing/secret_redaction.ts";
+import { overtakingRoute } from "../attention_notification/later_facts.ts";
 import { holdStart, settleHeldStarts, telegramInputOf } from "../goal_delivery/held_start.ts";
 import { type RepoStart, repoStart } from "../goal_delivery/repo_start.ts";
 import type { StartedByTool, StartTurn } from "../goal_delivery/start_team_lead_tool.ts";
 import { type EngineerGrant, engineerGrant } from "../secret_sharing/engineer_grant.ts";
 import { readConfig } from "../host_config/config_file.ts";
+import { assertRepoListed } from "../host_config/repo_list.ts";
+import { repoOf } from "../repo_workspace/repo_goal.ts";
 import { checkVaultHolds, learnSecrets, learnWholeVault, secretNames } from "../secret_sharing/secret_vault.ts";
 import type { LaunchOptions } from "../secret_sharing/team_lead_launch.ts";
 import { askEngineer } from "../waiting_lead/held_steer.ts";
-import { type ReadState, waitingState } from "../waiting_lead/waiting_state.ts";
+import { reportCutOffReadings, type ReadState, waitingState } from "../waiting_lead/waiting_state.ts";
 import { oversightTools } from "./oversight_tools.ts";
 import { refusedCallGuard } from "./refused_call_guard.ts";
 import { teamLeadMemory } from "./team_lead_memory.ts";
@@ -93,18 +102,18 @@ export type OversightHostOptions = {
 	 * It also learns the value of each secret that a started team lead names. With `launch`, the inspector starts through the narrowed launch. Omitted: no redaction.
 	 */
 	secrets?: { vaultDir: string; redactor: Redactor; launch?: LaunchOptions };
-	/** The config file of the host (ADR-0060). The host reads it at each start of a team lead. Omitted: no config. */
+	/** The config file of the host (ADR-0060). The host reads it at each start of a team lead, for its models and its `repo_access`. Omitted: no config. */
 	configFile?: string;
 	now?(): number;
 	/** The timers of the orchestrator's wake for board posts. */
 	wake?: WakeOptions;
-	/** The longest wait for the answer to a board call of a team lead, from its arrival. Omitted: 90 seconds. */
+	/** The longest wait for the answer to a board call of a team lead, from the time that the call runs. Omitted: 90 seconds. */
 	boardBudgetMs?: number;
 	observe?(event: OversightEvent): void;
 };
 
 /** A team lead that the host started: its task, its start time, the time of its newest stop, its newest Reading, how the reading of that stop stands, and whether a turn of it runs now. Times are ms since the epoch. */
-export type StartedTeamLead = { childId: string; task: string; startedAt: number; lastStopAt?: number; newest?: ChildReading; reading?: ReadState; turnRunning?: true };
+export type StartedTeamLead = { childId: string; task: string; startedAt: number; lastStopAt?: number; newest?: ChildReading; reading?: ReadState; turnRunning?: true; activity?: LeadActivity; figures?: LeadStats };
 
 export type OversightHost = {
 	harness: Harness;
@@ -117,7 +126,7 @@ export type OversightHost = {
 	 */
 	startTeamLead(task: string, inputNames?: string[]): Promise<{ childId: string; sessionFile: string }>;
 	/** Start a team lead with exactly these secret names besides those of the task: the start that the engineer allowed. */
-	startAllowed(task: string, secrets: string[], asked: { name?: string; note?: string }): Promise<{ childId: string }>;
+	startAllowed(task: string, secrets: string[], asked: { name?: string; note?: string; goal?: string }): Promise<{ childId: string }>;
 	/** The name of a team lead on the board. */
 	leadName(childId: string): string | undefined;
 	/** The team leads that this host started, in start order. */
@@ -155,24 +164,33 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	};
 	const redact = (value: string) => options.secrets?.redactor.redact(value) ?? value;
 	let leadBoard: ReturnType<typeof teamLeadBoard> | undefined;
-	const remember = ({ childId, sessionFile, task, startedAt, name = freeLeadName(undefined, childId, memory.names.values()) }: TeamLeadRecord) => {
+	const remember = ({ childId, sessionFile, task, startedAt, goal, name = freeLeadName(undefined, childId, memory.names.values()) }: TeamLeadRecord) => {
 		memory.refs.set(childId, { route: "R2a", sessionFile });
 		memory.started.set(childId, { childId, task, startedAt });
 		memory.names.set(childId, name);
+		if (goal !== undefined) memory.goals.set(childId, goal);
 	};
-	const startNamed = async (task: string, inputNames: string[] = [], { name: requested, note }: { name?: string; note?: string } = {}) => {
+	const fileConfig = () => (options.configFile === undefined ? undefined : readConfig(options.configFile));
+	// Before a secret is read, and before a grant item opens.
+	const assertTaskListed = (task: string, read: ReturnType<typeof fileConfig>) => {
+		const repo = repoOf(task);
+		if (read !== undefined && repo !== undefined) assertRepoListed(read, repo);
+	};
+	const startNamed = async (task: string, inputNames: string[] = [], { name: requested, note, goal, read = fileConfig() }: { name?: string; note?: string; goal?: string; read?: ReturnType<typeof readConfig> } = {}) => {
+		const { teamLead, subAgent } = read?.config.models ?? {};
 		checkLeadName(requested);
+		assertTaskListed(task, read);
 		const names = [...new Set([...secretNames(task), ...inputNames])];
 		if (options.secrets !== undefined) await learnSecrets(ports, options.secrets, names);
 		let saved = false;
-		const save = async ({ childId, sessionFile, secrets = names, model }: StartedProcess) => {
+		const save = async ({ childId, sessionFile, secrets = names, model, subAgentModel }: StartedProcess) => {
 			// No await between the choice of the name and `remember`, so concurrent starts get different names.
-			const record = { childId, task, sessionFile, secrets, grantRule: 1 as const, startedAt: now(), name: freeLeadName(requested, childId, memory.names.values()), ...(model === undefined ? {} : { model }) };
+			const record = { childId, task, sessionFile, secrets, grantRule: 1 as const, startedAt: now(), name: freeLeadName(requested, childId, memory.names.values()), ...(model === undefined ? {} : { model }), ...(subAgentModel === undefined ? {} : { subAgentModel }), ...(goal === undefined ? {} : { goal }) };
 			remember(record);
 			await saveTeamLeadRecord(currentHarness(), record);
 			saved = true;
 		};
-		const started = await route.start(task, { ...(options.secrets === undefined ? {} : { secrets: names }), ...(note === undefined ? {} : { note }), onStarted: save });
+		const started = await route.start(task, { ...(options.secrets === undefined ? {} : { secrets: names }), ...(note === undefined ? {} : { note }), ...(teamLead === undefined ? {} : { model: teamLead }), ...(subAgent === undefined ? {} : { subAgentModel: subAgent }), onStarted: save });
 		// A route that does not call `onStarted` gets its record saved here.
 		if (!saved) await save(started);
 		const { childId, sessionFile } = started;
@@ -184,11 +202,11 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		return { childId, name: memory.names.get(childId)!, address };
 	};
 	// A start that lacks a grant waits for a press. It throws with what the result says, and gives the team lead when a press started it already.
-	const hold = async (plan: RepoStart & Required<Pick<RepoStart, "lacks">>, grant: EngineerGrant, turn: StartTurn, name = ""): Promise<StartedByTool> => {
+	const hold = async (plan: RepoStart & Required<Pick<RepoStart, "lacks">> & { goal: string | undefined }, grant: EngineerGrant, turn: StartTurn, name = ""): Promise<StartedByTool> => {
 		checkLeadName(name || undefined);
 		// The vault must hold each name before the engineer is asked.
 		if (options.secrets !== undefined) await checkVaultHolds(ports, options.secrets.vaultDir, plan.secrets);
-		const start = { task: plan.task, name, secrets: plan.secrets, repo: plan.lacks.repo, ...(plan.note === undefined ? {} : { note: plan.note }), callKey: turn.key };
+		const start = { task: plan.task, name, secrets: plan.secrets, repo: plan.lacks.repo, ...(plan.note === undefined ? {} : { note: plan.note }), ...(plan.goal === undefined ? {} : { goal: plan.goal }), callKey: turn.key };
 		const from = await telegramInputOf(currentHarness(), turn.conversationId, turn.context);
 		const { held, opened } = await holdStart(currentHarness(), { start, named: grant.named, from, now });
 		if (opened !== null) await notifier.send(opened);
@@ -203,6 +221,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	const plainBoard = createBoard({ summary: false });
 	const waiting = waitingState({ harness: currentHarness, route, now, redact });
 	const restartIfStopped = teamLeadRestarter(route);
+	const steers = overtakingRoute({ harness: currentHarness, storage: () => storage, now }, waiting);
 	const notifier: Notifier = {
 		send: async (item) => {
 			observe({ kind: "attention_opened", item });
@@ -212,7 +231,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	const ask = (decision: GateDecision, steer: BoardSteer) => askEngineer({ harness: currentHarness(), state: memory.state, notifier, now }, decision, steer);
 	const running = (childId: string) => route.running?.(childId) !== false;
 	const leadName = (childId: string) => memory.names.get(childId);
-	const wake = boardWake({ ...options.wake, now, redact, route: waiting, running, leadName, ask, state: memory.state, policy: () => options.policy?.current() });
+	const wake = boardWake({ ...options.wake, now, redact, route: { steer: waiting.steer, turnRunning: (childId) => route.turnRunning?.(childId) === true }, running, leadName, ask, state: memory.state, policy: () => options.policy?.current() });
 	// Each post goes through this one `board` tool, so no post misses the outbox.
 	const board = { ...plainBoard, tool: wake.tool(plainBoard.tool) };
 	const threads = leadThreads({ board: plainBoard, name: (childId) => memory.names.get(childId), redact });
@@ -222,19 +241,23 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		// The model may leave `secret:NAME` out of its task, so the start adds the names of the message that started the turn. A secret or a repo that
 		// this message does not name starts nothing: a board post or a stop could have put it there.
 		start: async (task, turn, { name, repo } = {}) => {
-			const { config, error } = options.configFile === undefined ? { config: undefined, error: undefined } : readConfig(options.configFile);
-			const repoAccess = config?.repoAccess ?? new Map<string, string[]>();
+			const read = fileConfig();
+			const repoAccess = read?.config.repoAccess ?? new Map<string, string[]>();
 			const grant = await engineerGrant(currentHarness(), turn.conversationId, turn.context, repoAccess);
-			const plan = repoStart({ task, repo, grant, repoAccess, configError: error, vault: options.secrets !== undefined });
-			if (plan.lacks !== undefined) return hold({ ...plan, lacks: plan.lacks }, grant, turn, name);
-			const lead = await startNamed(plan.task, plan.secrets, { name, note: plan.note });
+			const plan = repoStart({ task, repo, grant, repoAccess, vault: options.secrets !== undefined });
+			const goal = await goalOfTurn(currentHarness(), turn.conversationId, turn.context, (childId) => memory.goals.get(childId));
+			if (plan.lacks !== undefined) {
+				assertTaskListed(plan.task, read);
+				return hold({ ...plan, goal, lacks: plan.lacks }, grant, turn, name);
+			}
+			const lead = await startNamed(plan.task, plan.secrets, { name, note: plan.note, goal, read });
 			return { ...lead, ...(plan.access === undefined ? {} : { access: plan.access }) };
 		},
 		lead: leadOf,
 		memory,
 		ports,
 		restart: restartIfStopped,
-		steering: waiting,
+		steering: steers,
 		route,
 		post: threads.postSteer,
 		notifier,
@@ -261,30 +284,60 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	harness = await Harness.open(storage, { models: withSeatModel(options.secrets === undefined ? (options.models ?? realModels([model])) : redactModels(options.models ?? realModels([model]), redact)), registry }, BACKGROUND_CONTEXT);
 	board.bind(harness, storage);
 	await waiting.start(memory);
-	const agent = { extensions: [tools, boardExtension, refusedCallGuard], instructions: options.instructions ?? ORCHESTRATOR_INSTRUCTIONS };
-	const root = await harness.root(BACKGROUND_CONTEXT, { agent: { model, ...agent } });
-	// `root` sets the agent only when it makes the conversation, so a root of an older store gets the selection and the instructions here.
+	const agent = { model, extensions: [tools, boardExtension, refusedCallGuard], instructions: options.instructions ?? ORCHESTRATOR_INSTRUCTIONS };
+	const root = await harness.root(BACKGROUND_CONTEXT, { agent });
+	// `root` sets the agent only when it makes the conversation, so a root of an older store gets the model, the selection, and the instructions here.
 	await root.configure(agent, BACKGROUND_CONTEXT);
 	rootId = root.id;
 	leadBoard = teamLeadBoard({ harness, storage, board, extension: boardExtension, orchestratorId: root.id, redact, budgetMs: options.boardBudgetMs, leads: () => [...memory.names].map(([childId, name]) => ({ childId, name })), running: (childId) => route.running?.(childId) === true });
 	threads.bind({ harness, orchestratorId: root.id, seats: leadBoard });
+	const [opened, orchestratorId] = [harness, String(root.id)];
 	await endInterruptedCalls(harness);
 	// Before scheduling starts: a turn that runs again must know each stored team lead.
-	await adoptTeamLeads(harness, route, remember, (reset) => admitHostInput(currentHarness(), String(root.id), grantResetText(reset), `grant-reset:${reset.childId}`));
+	const adopted: TeamLeadRecord[] = [];
+	const take = (record: TeamLeadRecord) => {
+		adopted.push(record);
+		remember(record);
+	};
+	await adoptTeamLeads(harness, route, take, (reset) => admitHostInput(currentHarness(), String(root.id), grantResetText(reset), `grant-reset:${reset.childId}`));
 	const escalations = await startEscalationWatch({ harness, conversation: root, state: memory.state, now, notifier });
-	harness.resume();
-	// Before a press can come: a start that this settles must not be one of this run.
-	await settleHeldStarts({ harness, storage, orchestratorId: String(root.id) });
-	await reportInterruptedCalls(harness, String(root.id), redact);
-	await wake.start(harness, String(root.id));
-	route.onBoard?.(leadBoard);
-	const [opened, orchestratorId] = [harness, String(root.id)];
-
+	await keepEarlierCuts(harness, root.id, [...memory.names.keys()]);
+	// Before the catch-up: it starts readings of this run, and none of those was cut off.
+	await reportCutOffReadings(harness, String(root.id), now);
 	const digests = hostDigests({ ports, route, jobsRoot: options.jobsRoot, every: options.every, refs: memory.refs, redact });
 	const stops = deliverStops({ harness: opened, orchestratorId, ports, session: codingHarness.session, digests, memory, waiting, post: threads.postStop, now, redact, observe });
-	route.onStop(stops.stop);
-	route.onUnreadStop?.(stops.unread);
+	const stopRead = figuresAtStop(route, memory.figures, stops.stop);
+	route.onStop((stopped) => stopRead(stopped).finally(wake.leadStopped));
+	route.onUnreadStop?.((stop) => stops.unread(stop).finally(wake.leadStopped));
+	// A process can end with no stop. Its kept steers must still go to the orchestrator.
+	route.onExit?.(() => wake.leadStopped());
+	const savedStops = await waiting.savedStops();
+	// The status of a lead counts from its newest stop, also from a stop of an earlier host run.
+	for (const [childId, { at }] of Object.entries(savedStops)) {
+		const lead = memory.started.get(childId);
+		if (lead !== undefined && at !== undefined) lead.lastStopAt = at;
+	}
+	// Before scheduling starts: no steer may start a lead while its session file is looked at.
+	await catchUpTeamLeads({
+		harness: opened,
+		orchestratorId,
+		ports,
+		session: codingHarness.session,
+		leads: adopted,
+		savedStops,
+		records: () => (liveValues(options.storeFile, [AUTHORIZATION_RECORD_KIND]).get(AUTHORIZATION_RECORD_KIND) ?? []) as AuthorizationRecord[],
+		stop: stops.stop,
+		now,
+		redact,
+	});
 
+	harness.resume();
+	// Before a press can come: a start that this settles must not be one of this run.
+	await settleHeldStarts({ harness, storage, orchestratorId: String(root.id) }, now);
+	await reportInterruptedCalls(harness, String(root.id), redact);
+	await threads.postOwed();
+	await wake.start(harness, String(root.id));
+	route.onBoard?.(leadBoard);
 	const host = {
 		harness: opened,
 		storage,
@@ -298,6 +351,8 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 				...(memory.newest.has(lead.childId) ? { newest: memory.newest.get(lead.childId) } : {}),
 				...(memory.reading.has(lead.childId) ? { reading: memory.reading.get(lead.childId) } : {}),
 				...(route.turnRunning?.(lead.childId) === true ? { turnRunning: true } : {}),
+				activity: route.activity?.(lead.childId),
+				figures: memory.figures.get(lead.childId),
 			})),
 		steering: { state: memory.state, route: waiting, ports, now, session: codingHarness.session, transcriptRef: (childId: string) => memory.refs.get(childId), post: threads.postSteer, start: restartIfStopped },
 		restartIfStopped,

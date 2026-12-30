@@ -43,14 +43,22 @@ export const loadStartOversightHost = () => exportOf<StartOversightHost>("../tea
 
 /** The route of the fake machine: one team lead, `team-lead-7`, with the session file `TEAM_LEAD_FILE`. `steered` holds each text without the line of the host. `stop` plays an `agent_settled` of that team lead. */
 export function fakeRoute() {
+	const activities = new Map<string, { live: boolean; busy: boolean; since?: number; text?: string }>();
+	const statsByLead = new Map<string, { percent: number | null; window: number | null; cost: number | null } | null>();
+	const statsAsked: string[] = [];
+	let unread: Parameters<NonNullable<TeamLeadRoute["onUnreadStop"]>>[0] | undefined;
 	const started: string[] = [];
+	/** The options of each start, without its callbacks: the models that the host chose among them. */
+	const startOptions: { model?: string; subAgentModel?: string }[] = [];
 	const steered: { childId: string; text: string; pendingAtSend?: object[] }[] = [];
 	let handler: Parameters<TeamLeadRoute["onStop"]>[0] | undefined;
 	let exitHandler: Parameters<NonNullable<TeamLeadRoute["onExit"]>>[0] | undefined;
 	let beforeSteer: ((childId: string, text: string) => object[]) | undefined;
 	const route: TeamLeadRoute = {
-		async start(task) {
+		async start(task, options) {
 			started.push(task);
+			const { model, subAgentModel } = (options ?? {}) as { model?: string; subAgentModel?: string };
+			startOptions.push({ ...(model === undefined ? {} : { model }), ...(subAgentModel === undefined ? {} : { subAgentModel }) });
 			return { childId: CHILD_ID, sessionFile: TEAM_LEAD_FILE };
 		},
 		onStop(next) {
@@ -64,11 +72,37 @@ export function fakeRoute() {
 			return "queued";
 		},
 		async restart() {},
+		onUnreadStop(next) {
+			unread = next;
+		},
 	};
+	Object.assign(route, {
+		activity: (childId: string) => activities.get(childId),
+		stats: async (childId: string) => {
+			statsAsked.push(childId);
+			return statsByLead.get(childId) ?? null;
+		},
+	});
 	return {
 		route,
 		started,
+		startOptions,
 		steered,
+		/** Openrig slice 26: each call of `route.stats`. */
+		statsAsked,
+		/** What `route.activity` answers for a team lead from now on. With none, the route knows nothing. */
+		says(childId: string, activity: { live: boolean; busy: boolean; since?: number; text?: string }) {
+			activities.set(childId, activity);
+		},
+		/** What `route.stats` answers for a team lead from now on. */
+		figures(childId: string, stats: { percent: number | null; window: number | null; cost: number | null } | null) {
+			statsByLead.set(childId, stats);
+		},
+		/** A stop whose read failed: the route calls the unread handler of the host and waits for it. */
+		async unreadStop(cause: string, childId: string = CHILD_ID): Promise<void> {
+			if (unread === undefined) throw new Error("the host gave no handler to route.onUnreadStop");
+			await unread({ childId, cause });
+		},
 		/** Run `observe` at each steer, and keep what it returns beside the steer. */
 		observeSteers(observe: (childId: string, text: string) => object[]) {
 			beforeSteer = observe;

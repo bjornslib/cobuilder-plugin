@@ -33,7 +33,7 @@ afterEach(async () => {
 	await rm(dir, { recursive: true, force: true });
 });
 
-/** A host with `--telegram-all-jobs` and a scripted model. `post` makes a team lead post to the orchestrator and waits for the board notice. */
+/** A host with `--telegram-all-jobs` and a scripted model. `post` makes a team lead post to the orchestrator, and `delivered` waits for the board notice. */
 async function openNoticeHost() {
 	const storeFile = join(dir, "store.sqlite");
 	const model = repeatingCallModel();
@@ -48,10 +48,16 @@ async function openNoticeHost() {
 		const posted = await board!.callBoard("team-lead-7", randomUUID(), { action: "post", new_channel_name: "findings", text: "The queue has a second reader.", agents_to_notify: ["/root"] });
 		expect(posted.ok).toBe(true);
 		clock.advance(5000);
+	};
+	// The host keeps the post until the orchestrator is idle, so no running request of the model may wait for this.
+	const delivered = async () => {
 		await expectSoon(
-			async () => wakeRequestIds(storeFile),
+			async () => {
+				clock.advance(5000);
+				return wakeRequestIds(storeFile);
+			},
 			(ids) => ids.length === 1,
-			"the board notice waits for the orchestrator",
+			"the board notice reaches the orchestrator",
 		);
 	};
 	const ask = () => telegram.push(userUpdate(8001, ENGINEER, "bjorn_u", "Read the transcript.", ENGINEER));
@@ -64,7 +70,7 @@ async function openNoticeHost() {
 		await settle();
 	};
 	const sent = () => sentTo(telegram.sent, ENGINEER);
-	return { storeFile, model, post, ask, turnsEnd, sent };
+	return { storeFile, model, post, delivered, ask, turnsEnd, sent };
 }
 
 /** One turn from a Telegram message with `script`, where a team lead posts to the orchestrator before the 2nd request is answered. Gives what the engineer got. */
@@ -75,6 +81,7 @@ async function turnWithBoardPost(script: (Call | string)[]): Promise<string[]> {
 	};
 	o.model.play(script);
 	o.ask();
+	await o.delivered();
 	await o.turnsEnd();
 	expect(wakeRequestIds(o.storeFile)).toHaveLength(1);
 	return o.sent();
@@ -98,6 +105,7 @@ describe("--telegram-all-jobs, and a board post of a team lead during or after a
 		o.ask();
 		await o.turnsEnd();
 		await o.post();
+		await o.delivered();
 		await o.turnsEnd();
 		expect(o.sent()).toEqual([REPLY, ABOUT_POST]);
 	});

@@ -42,8 +42,9 @@ const gateOfSteer = (gate: SteerToolDeps["gate"], steerId: string): SteerToolDep
 
 function resultText(outcome: SteerOutcome, decision: GateDecision | undefined, names: Memory["names"], childId: string): string {
 	if (outcome !== "blocked" || decision === undefined) return STEER_RESULT[outcome];
-	const unknown = names.has(childId) ? "" : ` The team leads are: ${[...names.values()].join(", ")}.`;
-	return `${STEER_RESULT.blocked} The verdict is ${decision.verdict}, by the rule ${decision.ruleId}.${unknown}`;
+	const verdict = `The verdict is ${decision.verdict}, by the rule ${decision.ruleId}.`;
+	if (names.has(childId)) return `${STEER_RESULT.blocked} ${verdict}`;
+	return `Steer outcome: blocked. No team lead has this name or id, so nothing was sent and the engineer got no item. ${verdict} The team leads are: ${[...names.values()].join(", ")}.`;
 }
 
 /** Open the question item of a steer that is an escalation. */
@@ -67,6 +68,12 @@ export function steerTool(d: SteerToolDeps) {
 			if (isEscalation(args.text)) return askInstead(d, childId, args.text, `steer:${steerId}`, await telegramInputOf(d.harness(), api.conversationId, context));
 			const harness = d.harness();
 			let decision: GateDecision | undefined;
+			let behind = false;
+			const post: SteerDeps["post"] = d.post && (async (...steer) => {
+				const posted = await d.post!(...steer);
+				behind = posted === undefined;
+				return posted;
+			});
 			const outcome = await steerTeamLead({ childId, text: args.text }, {
 				state: d.memory.state,
 				gate: gateOfSteer(d.gate, steerId),
@@ -78,16 +85,18 @@ export function steerTool(d: SteerToolDeps) {
 				now: d.now,
 				steerId,
 				transcriptRef: (id) => d.memory.refs.get(id),
-				...(d.post === undefined ? {} : { post: d.post }),
+				...(post === undefined ? {} : { post }),
 				start: d.restart,
 				onDecided: (decided) => {
 					decision = decided;
 					d.observe({ kind: "steer_decided", childId, decision: decided });
 				},
-				onBlocked: attentionOnBlocked({ harness, state: d.memory.state, notifier: d.notifier, steer: { text: args.text, now: d.now, steerId } }),
+				// An unknown name has no session, so an item of it could never clear at Allow.
+				...(d.memory.names.has(childId) ? { onBlocked: attentionOnBlocked({ harness, state: d.memory.state, notifier: d.notifier, steer: { text: args.text, now: d.now, steerId } }) } : {}),
 			});
 			if (decision !== undefined && outcome === "sent") d.observe({ kind: "steer_sent", childId, actionHash: decision.actionHash });
-			return { output: [{ type: "text" as const, text: resultText(outcome, decision, d.memory.names, childId) }], ...(outcome === "sent" ? {} : { details: REFUSED_DETAILS }) };
+			const late = behind ? " Its lead thread is behind: the post into it has not ended yet." : "";
+			return { output: [{ type: "text" as const, text: resultText(outcome, decision, d.memory.names, childId) + late }], ...(outcome === "sent" ? {} : { details: REFUSED_DETAILS }) };
 		},
 	});
 }

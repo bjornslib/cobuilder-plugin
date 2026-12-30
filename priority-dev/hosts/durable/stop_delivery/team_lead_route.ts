@@ -11,23 +11,33 @@ export type TranscriptRef = { route: Route; machine?: string; sessionFile?: stri
  * `grantRule` marks a record that was saved under the grant rule. `writable` is only in an older record of a repo job: its mirror.
  * `noRestart` says why the team lead never starts again.
  */
-export type TeamLeadRecord = { childId: string; task: string; sessionFile: string; secrets: string[]; writable?: string[]; startedAt: number; name?: string; model?: string; grantRule?: 1; noRestart?: string };
+export type TeamLeadRecord = { childId: string; task: string; sessionFile: string; secrets: string[]; writable?: string[]; startedAt: number; name?: string; model?: string; subAgentModel?: string; grantRule?: 1; noRestart?: string; goal?: string };
 
-/** What a route names of a team lead that it started: with the `secrets` and the chosen `model`, when it knows them, for the record. */
-export type StartedProcess = { childId: string; sessionFile: string; secrets?: string[]; model?: string };
+/** What a route names of a team lead that it started: with the `secrets` and the chosen `model` and `subAgentModel`, when it knows them, for the record. */
+export type StartedProcess = { childId: string; sessionFile: string; secrets?: string[]; model?: string; subAgentModel?: string };
 
 /** `restart` of a team lead that never starts again. Its message is the `noRestart` text of the record. */
 export class NoRestartError extends Error {}
+
+/** What the process of a team lead does now. `since` is the time of the newest change, and `text` the newest text of its run. */
+export type LeadActivity = { live: boolean; busy: boolean; since?: number; text?: string };
+
+/** The context and cost figures of a team lead. Null: the harness names none. */
+export type LeadStats = { percent: number | null; window: number | null; cost: number | null };
 
 /** The port through which the host reaches the team leads. A route starts a team lead, tells the host of each stop, and sends a steer. */
 export type TeamLeadRoute = {
 	/** `secrets`: the vault names that the team lead starts with. Omitted: the names of `secret:NAME` in the task. */
 	/** `note`: a line of the host that the team lead gets after its task. It is not part of the task. */
+	/** `model`: the model of the config file of the host. It wins over the model and the model flags of the route, and a start on a model that no list holds starts nothing. */
+	/** `subAgentModel`: the default model of the sub agents of this team lead. A start on a model that the list of the coding harness lacks starts nothing. A lead with no sandbox does not get it. */
 	/** `onStarted`: the route calls it, and waits, before it sends the task, so the host can save the team lead first. */
-	start(task: string, options?: { secrets?: string[]; note?: string; onStarted?(lead: StartedProcess): Promise<void> }): Promise<StartedProcess>;
+	start(task: string, options?: { secrets?: string[]; note?: string; model?: string; subAgentModel?: string; onStarted?(lead: StartedProcess): Promise<void> }): Promise<StartedProcess>;
 	onStop(handler: (stop: { childId: string; leafId: string }) => Promise<void>): void;
 	/** A stop whose newest leaf the route could not read. A route that reads no leaf has none. */
 	onUnreadStop?(handler: (stop: { childId: string; cause: string }) => Promise<void>): void;
+	/** The end of the current process of a team lead that the host did not cause. A route with no process of its own has none. */
+	onExit?(handler: (exit: { childId: string }) => void | Promise<void>): void;
 	steer(childId: string, text: string): Promise<"queued" | "refused">;
 	restart(childId: string): Promise<void>;
 	/** End each team lead process, at a stop of the host. A route with no process of its own has none. */
@@ -38,6 +48,10 @@ export type TeamLeadRoute = {
 	running?(childId: string): boolean;
 	/** True from the start of a run of the team lead until its stop or the end of its process. A route with no answer has no turn to show. */
 	turnRunning?(childId: string): boolean;
+	/** Undefined for a team lead that the route does not have. */
+	activity?(childId: string): LeadActivity | undefined;
+	/** Asks the live process for its figures. Null when it gives none. Never rejects. */
+	stats?(childId: string): Promise<LeadStats | null>;
 	/** The folder that the team lead works in, on its machine. The route names it, and no file of the team lead does. A route with no folders has none. */
 	workFolder?(childId: string): string | undefined;
 	/** The host gives the route the board of the team leads. A route with no board answers each board dialog with `ok: false`. */

@@ -154,7 +154,8 @@ describe("a team lead after a host restart", () => {
 		const { childId } = await firstRun(store);
 		const run = await startRun(store, { jobs: true });
 		expect(run.host.steering.state().teamLeads).toEqual([childId]);
-		expect(run.host.teamLeads()).toEqual([{ childId, task: TASK, startedAt: 111 }]);
+		// Openrig slice 26: a lead also carries what its route says of it, so the other members are free.
+		expect(run.host.teamLeads()).toEqual([expect.objectContaining({ childId, task: TASK, startedAt: 111 })]);
 		expect(opened.calls).toHaveLength(0);
 	});
 

@@ -2,7 +2,7 @@
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { defineDoc, type Harness, type Transaction } from "@earendil-works/pi-durable";
 import type { Member } from "./members.ts";
-import { inFlightAction } from "./seat_calls/seat_call_store.ts";
+import { BLOCKER_CALL_ID } from "./bridge_model.ts";
 import type { BoardArgs } from "./team_lead_board_contract.ts";
 
 export const BLOCKER_ACTION = "raise_blocker";
@@ -29,11 +29,11 @@ export async function raiserIn(tx: Transaction, threadId: string): Promise<strin
 }
 
 /**
- * Keep the raiser in the commit of a post of a team lead, when its call in flight raises a blocker. The calls of one team lead
- * run one at a time, so the post is the one of that call.
+ * Keep the raiser in the commit of a post of a team lead, when the tool call of that post raises a blocker. The call that made the
+ * post says so itself: an earlier call of the lead that overran its budget can still run.
  */
-export async function keepRaiser(tx: Transaction, childId: string, threadId: string): Promise<void> {
-	if ((await inFlightAction(tx, childId)) === BLOCKER_ACTION) (await tx.doc(BlockerThreads)).raisers[threadId] = childId;
+export async function keepRaiser(tx: Transaction, childId: string, callId: string, threadId: string): Promise<void> {
+	if (callId.startsWith(BLOCKER_CALL_ID)) (await tx.doc(BlockerThreads)).raisers[threadId] = childId;
 }
 
 export const blockerText = (args: BoardArgs) => `Problem: ${args["problem"]}\nTried: ${args["tried"]}\nNeed: ${args["need"]}`;

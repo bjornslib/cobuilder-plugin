@@ -13,15 +13,18 @@ import { childReadingRequestId, readStop, type ChildReading } from "./child_read
 import { readSessionFile } from "./session_read.ts";
 import { quoteLateReading, quoteTeamLeadData, quoteUnreadStop, type StopFacts } from "./team_lead_data_quote.ts";
 import type { TranscriptRef } from "./team_lead_route.ts";
-import { causeOf, deliverUnreadStop, type UnreadStopDeps } from "./unread_stop.ts";
+import { causeOf, deliverUnreadStop, goalOf, type UnreadStopDeps } from "./unread_stop.ts";
 
 export type StopDeliveryDeps = UnreadStopDeps & {
 	ports: ProcessPort;
 	session: SessionReader;
 	/** The rolling digest of a lead: its folder and the folder of the copy that a reader opens, when it has them, and the run at a stop, which settles also when it fails. */
 	digests: { folder(childId: string): string | undefined; copyFolder(childId: string): string | undefined; stopped(childId: string): Promise<void> };
-	/** Posts the last response of a stop into the lead thread, once for each `key` and after `admitted`. The call takes its place in the thread. */
-	post(childId: string, stop: { text: string; key: string; leafId: string }, admitted: Promise<unknown>): Promise<unknown>;
+	/**
+	 * Keeps the post of a stop as owed, runs `admit`, and posts its last response into the lead thread after it, once for each `key`. The
+	 * call takes its place in the thread. Answers what `admit` answers.
+	 */
+	post<T>(childId: string, stop: { text: string; key: string; leafId: string; time: number }, admit: () => Promise<T>): Promise<T>;
 	observe(event: OversightEvent): void;
 };
 
@@ -56,25 +59,15 @@ function factsOf(session: SessionReader, transcriptRef: TranscriptRef, childId: 
 
 const stopRequestId = (facts: StopFacts) => `stop:${facts.sessionId}:${facts.leafId}`;
 
-/**
- * Not awaited: no work of the lead thread may delay or lose a stop. The post takes its place in the thread now, so a steer that answers
- * this stop comes below it.
- */
-function postStop(d: StopDeliveryDeps, facts: StopFacts, admitted: Promise<unknown>): void {
-	const stop = { text: facts.lastResponse || "(The stop has no response.)", key: stopRequestId(facts), leafId: facts.leafId };
-	d.post(facts.childId, stop, admitted).catch((error: unknown) =>
-		console.error(`The stop of team lead ${facts.childId} is not in its lead thread: ${d.redact(String(error))}`),
-	);
-}
-
 /** Admit the one input of a stop. False: the store already holds it. */
 async function admitStop(d: StopDeliveryDeps, facts: StopFacts, early: ReadOutcome | undefined): Promise<boolean> {
 	const requestId = stopRequestId(facts);
 	const known = await d.harness.commit((tx) => tx.submissionByRequest(Number(d.orchestratorId) as ConversationId, requestId), BACKGROUND_CONTEXT);
+	const goal = goalOf(d, facts.childId);
 	const text =
 		early !== undefined && "child" in early
-			? quoteTeamLeadData(redactStrings(d.redact, early.child))
-			: quoteUnreadStop(redactStrings(d.redact, facts), early === undefined ? "not read yet" : d.redact(`not read: ${early.cause}`));
+			? quoteTeamLeadData(redactStrings(d.redact, early.child), goal)
+			: quoteUnreadStop(redactStrings(d.redact, facts), early === undefined ? "not read yet" : d.redact(`not read: ${early.cause}`), goal);
 	await admitHostInput(d.harness, d.orchestratorId, text, requestId);
 	return known === undefined;
 }
@@ -110,9 +103,10 @@ function stopDelivery(d: StopDeliveryDeps) {
 		// A reading that needs no further input or output has ended after this turn of the event loop. No stop waits for a slower one.
 		await setImmediate();
 		const early = running.ended;
-		const admission = admitStop(d, facts, early);
-		postStop(d, facts, admission);
-		const fresh = await admission;
+		// No post is awaited: no work of the lead thread may delay or lose a stop. It takes its place in the thread now, so a steer that
+		// answers this stop comes below it.
+		const post = { text: facts.lastResponse || "(The stop has no response.)", key: stopRequestId(facts), leafId: facts.leafId, time: d.now() };
+		const fresh = await d.post(facts.childId, post, () => admitStop(d, facts, early));
 		const lead = d.memory.started.get(running.childId);
 		if (lead !== undefined) lead.lastStopAt = d.now();
 		d.memory.reading.set(running.childId, { state: "reading" });

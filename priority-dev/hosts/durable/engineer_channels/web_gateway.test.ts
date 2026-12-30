@@ -159,7 +159,7 @@ describe("GET /api/state", () => {
 		expect(Array.isArray(state.messages)).toBe(true);
 		expect(state.attention).toEqual([]);
 		expect(state.teamLeads).toEqual([expect.objectContaining({ id: CHILD_ID, task: TASK, openItems: 0 })]);
-		expect(["needs you", "working", "done", "lost link"]).toContain(state.teamLeads[0]?.status);
+		expect(state.teamLeads[0]?.status, "the fake route knows no activity").toBe("unknown");
 	});
 
 	it("says of a team lead when it last stopped, null before its first stop, and whether a turn of it runs", async () => {
@@ -218,7 +218,7 @@ describe("GET /api/state", () => {
 		expect(typeof item?.actionHash).toBe("string");
 		expect(item?.reason.length).toBeGreaterThan(0);
 		expect(typeof item?.time).toBe("number");
-		expect(state.teamLeads).toEqual([expect.objectContaining({ id: CHILD_ID, openItems: 1, status: "needs you" })]);
+		expect(state.teamLeads).toEqual([expect.objectContaining({ id: CHILD_ID, openItems: 1, status: "unknown" })]);
 	});
 });
 

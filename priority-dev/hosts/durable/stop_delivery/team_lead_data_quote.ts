@@ -4,8 +4,11 @@ import { type ChildReading, noJudgement } from "./child_reading.ts";
 export const escapeData = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 export const escapeAttribute = (text: string) => escapeData(text).replaceAll('"', "&quot;");
 
+/** A row of the host stays one row: each line break in it, such as one in an id of a team lead, is written as its JSON escape. */
+const oneLine = (row: string) => row.replace(/[\n\r\v\f\u0085\u2028\u2029]/g, (found) => `\\u${found.charCodeAt(0).toString(16).padStart(4, "0")}`);
+
 /** One data block: the opening tag with the id of the team lead, the escaped rows, and the closing tag. Nothing sits outside it. */
-const dataBlock = (childId: string, rows: string[]) => [`<team-lead-data childId="${escapeAttribute(childId)}">`, ...rows, "</team-lead-data>"].join("\n");
+const dataBlock = (childId: string, rows: string[]) => [`<team-lead-data childId="${oneLine(escapeAttribute(childId))}">`, ...rows, "</team-lead-data>"].join("\n");
 
 /** What the host knows of a stop before any reading of it. */
 export type StopFacts = Pick<ChildReading, "childId" | "sessionId" | "leafId" | "transcriptRef" | "lastResponse">;
@@ -16,6 +19,8 @@ export const LATE_READING_ROW = "the reading of an earlier stop";
 const idRows = (s: Pick<ChildReading, "sessionId" | "leafId">) => [`sessionId: ${escapeData(s.sessionId)}`, `leafId: ${escapeData(s.leafId)}`];
 const hashRow = (r: ChildReading) => `readingHash: ${escapeData(r.readingHash)}`;
 const readingRow = (reading: string) => `reading: ${escapeData(reading)}`;
+/** The words of the engineer's `Goal:` message for the job of the team lead, as a JSON string. */
+const goalRows = (goal: string | undefined) => (goal === undefined ? [] : [`engineerGoal: ${escapeData(JSON.stringify(goal))}`]);
 
 /** What a reading gave. An abstention judged nothing, so it says not read; a digest that it made stays. */
 function readingRows({ reading }: ChildReading): string[] {
@@ -24,31 +29,38 @@ function readingRows({ reading }: ChildReading): string[] {
 	return [readingRow(`not read: ${why}`), ...(reading.digest ? [`digest: ${escapeData(JSON.stringify(reading.digest))}`] : [])];
 }
 
-const stopBlock = (s: StopFacts, hashRows: string[], rows: string[]) =>
-	dataBlock(s.childId, [...idRows(s), ...hashRows, `transcriptRef: ${escapeData(JSON.stringify(s.transcriptRef))}`, ...rows, "lastResponse:", escapeData(s.lastResponse)]);
+function stopBlock(s: StopFacts, hashRows: string[], rows: string[]): string {
+	const hostRows = [...idRows(s), ...hashRows, `transcriptRef: ${escapeData(JSON.stringify(s.transcriptRef))}`, ...rows];
+	return dataBlock(s.childId, [...hostRows.map(oneLine), "lastResponse:", escapeData(s.lastResponse)]);
+}
 
 /**
  * The text of one input for the orchestrator: a stop of a team lead with its Reading. Everything that the team lead wrote or that a reading made
  * from it sits inside the block, escaped. The text starts with the opening tag.
  */
-export function quoteTeamLeadData(r: ChildReading): string {
-	return stopBlock(r, [hashRow(r)], readingRows(r));
+export function quoteTeamLeadData(r: ChildReading, goal?: string): string {
+	return stopBlock(r, [hashRow(r)], [...goalRows(goal), ...readingRows(r)]);
 }
 
 /** The input of a stop whose reading is not there, with `why` in its place. */
-export function quoteUnreadStop(stop: StopFacts, why: string): string {
-	return stopBlock(stop, [], [readingRow(why)]);
+export function quoteUnreadStop(stop: StopFacts, why: string, goal?: string): string {
+	return stopBlock(stop, [], [...goalRows(goal), readingRow(why)]);
 }
 
 /** The input of a stop whose session cannot be read. The cause stands where the last response would. */
-export function quoteUnreadSession(childId: string, cause: string): string {
-	return dataBlock(childId, ["The team lead stopped.", "lastResponse:", escapeData(`(Its session could not be read: ${cause})`)]);
+export function quoteUnreadSession(childId: string, cause: string, goal?: string): string {
+	return dataBlock(childId, ["The team lead stopped.", ...goalRows(goal).map(oneLine), "lastResponse:", escapeData(`(Its session could not be read: ${cause})`)]);
 }
 
 /** The reading of a stop that went without it: the Reading, or why there is none. */
 export function quoteLateReading(stop: Pick<ChildReading, "childId" | "sessionId" | "leafId">, reading: ChildReading | string): string {
 	const rows = typeof reading === "string" ? [readingRow(reading)] : [hashRow(reading), ...readingRows(reading)];
-	return dataBlock(stop.childId, [LATE_READING_ROW, ...idRows(stop), ...rows]);
+	return dataBlock(stop.childId, [LATE_READING_ROW, ...idRows(stop), ...rows].map(oneLine));
+}
+
+/** A reading that no host finished. The host knows only the leaf of its stop. */
+export function quoteCutOffReading(childId: string, leafId: string, why: string): string {
+	return dataBlock(childId, [LATE_READING_ROW, `leafId: ${escapeData(leafId)}`, readingRow(`not read: ${why}`)]);
 }
 
 /** The lines of `sessionTranscript` for the orchestrator: one block, one escaped row for each raw line, in order. */

@@ -1,14 +1,15 @@
 import { defineTask } from "@earendil-works/pi-durable";
 import type { createBoard } from "@howaboua/pi-durable-board";
-import { retireAttention } from "../attention_notification/attention_item.ts";
+import type { AttentionItem } from "../attention_notification/attention_item.ts";
+import { closeItemIn } from "../attention_notification/closed_item.ts";
 import { HeldPosts } from "./held_post.ts";
 import { type BoardPostArgs, runBoardPost } from "./run_board_post.ts";
 
 type BoardTool = ReturnType<typeof createBoard>["tool"];
 type ToolApi = Parameters<BoardTool["execute"]>[1];
 
-/** The held post of one attention item that the engineer allowed. */
-export type PressInput = { actionHash: string; args: BoardPostArgs };
+/** The held post of one attention item that the engineer allowed, that item, and the time of the press. A task of an older store has neither. */
+export type PressInput = { actionHash: string; args: BoardPostArgs; item?: AttentionItem; pressedAt?: number };
 
 /**
  * The task that posts one allowed held post. A press has no tool call, so this task is the one that Board keys its mutation receipt by.
@@ -23,13 +24,13 @@ export function heldPostPressTask(tool: BoardTool) {
 		abort: (_task, rt, context) => rt.commit(() => ({ status: "terminal", outcome: { status: "aborted" } }), context),
 		phases: {
 			post: async (task, rt, context) => {
-				const { actionHash, args } = task.input;
+				const { actionHash, args, item, pressedAt } = task.input;
 				const commit = async (change: Parameters<ToolApi["commit"]>[0]) => {
 					let value: unknown;
 					await rt.commit(async (tx) => {
 						value = await change(tx);
 						(await tx.doc(HeldPosts, actionHash, { actionHash, args, state: "held" })).state = "posted";
-						await retireAttention(tx, actionHash);
+						await closeItemIn(tx, actionHash, item, { reason: "allowed", by: "engineer", closedAt: pressedAt ?? Date.now(), answer: "The post is on the board." });
 						return { status: "terminal", outcome: { status: "completed", result: null } };
 					}, context);
 					return value;

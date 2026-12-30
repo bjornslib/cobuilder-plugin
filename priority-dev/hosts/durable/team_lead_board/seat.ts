@@ -1,7 +1,7 @@
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { type ConversationId, defineDoc, type Extension, type Harness, type Storage, type Transaction } from "@earendil-works/pi-durable";
 import { type createBoard, readSavedThreads } from "@howaboua/pi-durable-board";
-import { BOARD_CALL, SEAT_MODEL } from "./bridge_model.ts";
+import { BLOCKER_MARK, BOARD_CALL, SEAT_MODEL } from "./bridge_model.ts";
 import type { BoardArgs } from "./team_lead_board_contract.ts";
 
 const SEAT_INSTRUCTIONS = "You are the board seat of a team lead. An input that starts with BOARD_CALL holds one board call as JSON. Make that call and nothing else.";
@@ -48,11 +48,20 @@ export async function seatConversations(harness: Harness): Promise<ConversationI
 
 export type SeatResult = { ok: true; text: string; details: unknown } | { ok: false; reason: string };
 
+export type SeatTurn = {
+	/** Gets the wait for the seat to be idle, so that the caller can leave that time out. */
+	waits?: (free: Promise<unknown>) => Promise<void>;
+	/** True for the post of `raise_blocker`. Its tool call then tells the board that it raises a blocker. */
+	blocker?: boolean;
+};
+
 /** Make one `board` call in a seat, and answer with the tool result of this submission only. */
-export async function runSeatCall(harness: Harness, seat: ConversationId, requestId: string, args: BoardArgs): Promise<SeatResult> {
+export async function runSeatCall(harness: Harness, seat: ConversationId, requestId: string, args: BoardArgs, turn: SeatTurn = {}): Promise<SeatResult> {
 	const conversation = await harness.conversation(seat, BACKGROUND_CONTEXT);
 	if (conversation === undefined) return { ok: false, reason: "the seat does not exist" };
-	const submission = await conversation.submit({ type: "input", content: BOARD_CALL + JSON.stringify(args), requestId, whenBusy: "followUp" }, BACKGROUND_CONTEXT);
+	await turn.waits?.(conversation.waitForIdle(BACKGROUND_CONTEXT));
+	const content = BOARD_CALL + (turn.blocker ? BLOCKER_MARK : "") + JSON.stringify(args);
+	const submission = await conversation.submit({ type: "input", content, requestId, whenBusy: "followUp" }, BACKGROUND_CONTEXT);
 	const record = await submission.wait(BACKGROUND_CONTEXT);
 	if (record.status !== "done" || record.type !== "input") return { ok: false, reason: `the seat turn failed: ${record.status === "unanswered" ? record.reason : record.status}` };
 	const view = await conversation.context(BACKGROUND_CONTEXT);

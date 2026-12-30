@@ -1,22 +1,25 @@
 // The entry of the web page: the token, the link to the host, the header, and the team leads. It reads GET /api/state, posts answers to /api/answer,
 // and posts the Allow and Deny presses on an attention item to /api/item, and posts the answer switch to /api/policy.
+// The Settings tab (settings_pane.js) shows `settings` of the state, and posts a save to /api/settings.
 // The team file button (team_file_dialog.js) posts the text of a picked file to /api/team-file.
-// The Conversations tab reads GET /api/conversations and GET /api/conversation/<id>, and opens on the fragment #conv=<id>&entry=<n>.
+// The Conversations tab reads GET /api/conversations and GET /api/conversation/<id>, and opens on the fragment #conv=<id>&entry=<n>, or #conv=<id>&src=own&entry=<n>.
 // The Board tab (board_pane.js) opens on the fragment #board or #board&thread=<id>. The board is read on every poll, so the tab count stays current.
 import { mountAnswerSwitch } from "./answer_switch.js";
 import { mountBoardPane } from "./board_pane.js";
 import { mountCentreSplit } from "./centre_split.js";
 import { mountChatPane } from "./chat_pane.js";
+import { mountClosedItems } from "./closed_items.js";
 import { mountConversationPane } from "./conversation_pane.js";
 import { mountDigestPane } from "./digest_pane.js";
 import { clock, element } from "./page_dom.js";
-import { ACK_MS, firstTeamLead, linkStatus, orderTeamLeads, POLL_MS, retryWait, SEND_TIMEOUT_MS } from "./page_rules.js";
+import { mountSettingsPane } from "./settings_pane.js";
+import { leadRow } from "./lead_row.js";
+import { ACK_MS, firstTeamLead, linkStatus, LONG_TIMEOUT_MS, orderTeamLeads, POLL_MS, retryWait, SEND_TIMEOUT_MS } from "./page_rules.js";
 import { mountTeamFileDialog } from "./team_file_dialog.js";
 
 const TOKEN_KEY = "priority.pageToken";
 const VISIT_KEY = "priority.lastVisit.";
-const VIEWS = { work: "page-main", conversations: "conv-view", board: "board-view" };
-const STATUS_CLASS = { "needs you": "needs", working: "work", done: "done", "lost link": "lost" };
+const VIEWS = { work: "page-main", conversations: "conv-view", board: "board-view", settings: "settings-view" };
 /** An Allow on a grant item answers only when the team lead started, with its clone. */
 const PRESS_TIMEOUT_MS = 5 * 60_000;
 /** How often the page redraws the host pill and the reconnect count. */
@@ -43,7 +46,7 @@ function takeToken() {
 
 function showGate(text, askToken) {
 	teamFile.close();
-	for (const id of ["page-main", "conv-view", "board-view"]) document.getElementById(id).hidden = true;
+	for (const id of Object.values(VIEWS)) document.getElementById(id).hidden = true;
 	document.getElementById("page-gate").hidden = false;
 	document.getElementById("gate-text").textContent = text;
 	document.getElementById("token-form").hidden = !askToken;
@@ -51,8 +54,8 @@ function showGate(text, askToken) {
 
 const canSend = () => linkStatus({ ...link, now: Date.now() }) === "on";
 
-async function api(path, init = {}) {
-	const res = await fetch(path, { signal: AbortSignal.timeout(SEND_TIMEOUT_MS), ...init, headers: { ...init.headers, authorization: `Bearer ${sessionStorage.getItem(TOKEN_KEY)}` } });
+async function api(path, init = {}, timeout = SEND_TIMEOUT_MS) {
+	const res = await fetch(path, { signal: AbortSignal.timeout(timeout), ...init, headers: { ...init.headers, authorization: `Bearer ${sessionStorage.getItem(TOKEN_KEY)}` } });
 	if (res.status === 401) {
 		link.refused = true;
 		sessionStorage.removeItem(TOKEN_KEY);
@@ -93,6 +96,16 @@ async function setAnswers(answers) {
 	}
 }
 
+/** Save the settings. Resolves with the status and the body of the answer, or null when the host did not answer. */
+async function saveSettings(body) {
+	try {
+		const res = await api("/api/settings", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }, LONG_TIMEOUT_MS);
+		return { status: res.status, body: await res.json() };
+	} catch {
+		return null;
+	}
+}
+
 /** Send the text of a team file. Resolves the status and the parsed JSON of the answer, or null when the host did not answer. */
 async function sendTeamFile(text) {
 	try {
@@ -113,12 +126,12 @@ async function load(path) {
 	}
 }
 
-/** The target of a #conv=<id>&entry=<n> fragment, or null when the fragment names no conversation. */
+/** The target of a #conv=<id>&entry=<n> fragment, or null when the fragment names no conversation. With no `src=own` it names an orchestrator entry. */
 function convTarget() {
 	const fragment = new URLSearchParams(location.hash.slice(1));
 	const conv = fragment.get("conv");
 	const entry = Number(fragment.get("entry"));
-	return conv === null ? null : { conv, ...(Number.isInteger(entry) && entry > 0 ? { entry } : {}) };
+	return conv === null ? null : { conv, src: fragment.get("src") === "own" ? "own" : "orchestrator", ...(Number.isInteger(entry) && entry > 0 ? { entry } : {}) };
 }
 
 /** The target of a #board or #board&thread=<id> fragment, or null when the fragment does not name the board. */
@@ -131,7 +144,7 @@ function boardTarget() {
 
 const teamLeadUrl = (id) => (id === undefined ? location.pathname : `#tl=${encodeURIComponent(id)}`);
 
-/** Show the work, conversation or board view. The gate of a refused token stays over them. */
+/** Show the work, conversation, board or settings view. The gate of a refused token stays over them. */
 function showView(name) {
 	if (!document.getElementById("page-gate").hidden) return false;
 	for (const [tab, id] of Object.entries(VIEWS)) {
@@ -140,11 +153,16 @@ function showView(name) {
 	}
 	// The board fragment must not outlive its tab: a reload would open the board again.
 	if (name !== "board" && boardTarget() !== null) history.replaceState(null, "", teamLeadUrl(selected));
+	if (name === "work" && convTarget() !== null) history.replaceState(null, "", teamLeadUrl(selected));
 	return true;
 }
 
 function showWork() {
 	if (showView("work")) document.getElementById("page-main").hidden = false;
+}
+
+function showSettings() {
+	if (showView("settings")) document.getElementById("settings-view").hidden = false;
 }
 
 async function showConversations(target) {
@@ -171,16 +189,15 @@ function select(id) {
 	render();
 }
 
-function leadRow(lead) {
-	const row = element("button", `lead${lead.id === selected ? " sel" : ""}`);
-	row.setAttribute("role", "listitem");
-	if (lead.id === selected) row.setAttribute("aria-current", "true");
-	const top = element("div", "t");
-	const badge = lead.openItems > 0 ? `${lead.openItems} need you` : lead.status;
-	top.append(element("span", "", lead.id), element("span", `badge ${STATUS_CLASS[lead.status] ?? "work"}`, badge));
-	row.append(top, element("div", "g", `${lead.task} · ${clock(lead.lastActivity)}`));
-	row.addEventListener("click", () => select(lead.id));
-	return row;
+/** "Open the session of <id>". It adds a step to the history, so Back returns to Work. */
+function openSessionButton(id) {
+	const button = element("button", "open-session", `Open the session of ${id}`);
+	button.type = "button";
+	button.addEventListener("click", () => {
+		history.pushState?.(null, "", `#conv=${encodeURIComponent(id)}&src=own`);
+		showConversations({ conv: id, src: "own" });
+	});
+	return button;
 }
 
 function renderLink() {
@@ -196,6 +213,7 @@ function renderLink() {
 	const lastSeen = link.lastAnswerAt === null ? "" : ` This page shows the state of ${clock(link.lastAnswerAt)}. The items below may be out of date.`;
 	document.getElementById("banner-text").textContent = back ? "Back online" : `The host does not answer.${lastSeen} Reconnecting. Next try in ${wait} s`;
 	chat.updateSend();
+	settings.updateSave();
 	teamFile.update();
 }
 
@@ -206,7 +224,7 @@ function render() {
 	document.getElementById("need-count").hidden = need === 0;
 	document.getElementById("need-count").textContent = `${need} need you`;
 	const list = document.getElementById("lead-list");
-	list.replaceChildren(...(leads.length === 0 ? [element("p", "meta", "No team leads yet. Give the orchestrator a goal.")] : leads.map(leadRow)));
+	list.replaceChildren(...(leads.length === 0 ? [element("p", "meta", "No team leads yet. Give the orchestrator a goal.")] : leads.flatMap((lead) => (lead.id === selected ? [leadRow(lead, true, select), openSessionButton(lead.id)] : [leadRow(lead, false, select)]))));
 	const lead = leads.find((candidate) => candidate.id === selected);
 	digest.render({ lead, items: state.attention, visitedAt: view.visitedAt, openedAt: view.openedAt });
 	document.getElementById("chat-title").textContent = lead === undefined ? "Conversation" : `Conversation — ${lead.id}`;
@@ -225,7 +243,9 @@ async function refresh() {
 	} catch {
 		return false;
 	}
+	closedItems.refresh();
 	if (state.answerSwitch !== undefined) answerSwitch.render(state.answerSwitch);
+	if (state.settings !== undefined) settings.render(state.settings);
 	const wanted = hashTeamLead();
 	const target = selected !== undefined && knownTeamLead(selected) ? selected : knownTeamLead(wanted) ? wanted : firstTeamLead(state.teamLeads)?.id;
 	if (target === selected) render();
@@ -263,6 +283,8 @@ const digest = mountDigestPane({ post, press, canSend, onSent: refresh });
 const teamFile = mountTeamFileDialog({ send: sendTeamFile, canSend });
 const conversations = mountConversationPane({ load });
 const board = mountBoardPane({ load });
+const settings = mountSettingsPane({ save: saveSettings, canSend });
+const closedItems = mountClosedItems({ load });
 
 document.getElementById("token-form").addEventListener("submit", (event) => {
 	event.preventDefault();
@@ -273,13 +295,16 @@ addEventListener("pagehide", leaveView);
 document.getElementById("view-tab-work").addEventListener("click", showWork);
 document.getElementById("view-tab-conversations").addEventListener("click", () => showConversations());
 document.getElementById("view-tab-board").addEventListener("click", () => showBoard());
+document.getElementById("view-tab-settings").addEventListener("click", showSettings);
 addEventListener("hashchange", () => {
 	const target = convTarget();
 	if (target !== null) return showConversations(target);
 	const onBoard = boardTarget();
 	if (onBoard !== null) return showBoard(onBoard);
 	const wanted = hashTeamLead();
-	if (knownTeamLead(wanted)) select(wanted);
+	if (!knownTeamLead(wanted)) return;
+	showWork();
+	select(wanted);
 });
 let hiddenTimer;
 document.addEventListener("visibilitychange", () => {

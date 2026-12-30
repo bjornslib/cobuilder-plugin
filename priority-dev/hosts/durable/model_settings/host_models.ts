@@ -1,4 +1,4 @@
-// The models that a host uses, from one place. For each use: the command line flag, else the environment variable of the host, else the same variable
+// The models that a host uses, from one place. For each use: the config file of the host, else the command line flag, else the environment variable of the host, else the same variable
 // in the .env on the machine of the team leads, else the default. Each value is `provider/modelId`.
 import type { ProcessPort } from "../../../core/host_ports.ts";
 import { modelRef } from "../conversation_host/orchestrator_model.ts";
@@ -22,20 +22,35 @@ export const DEFAULT_MODELS: Readonly<HostModels> = {
 
 type Settings = Record<string, string | undefined>;
 
-/** The model of each use. An unset or empty value falls through to the next source. A value with no provider throws, and the error names its variable. */
-export function resolveHostModels(o: { flags?: Partial<HostModels>; env: Settings; machine?: Settings }): HostModels {
-	const resolve = (use: ModelUse) => {
+export type ValueSource = "config" | "flag" | "variable" | "env file" | "default";
+export type SourcedModel = { model: string; source: ValueSource };
+export type HostModelSources = Record<ModelUse, SourcedModel>;
+
+/** `config`: the models of the config file of the host (ADR-0060), which win over each other source. */
+export type ModelInput = { config?: Partial<HostModels>; flags?: Partial<HostModels>; env: Settings; machine?: Settings };
+
+/** The model of each use, with its source. An unset or empty value falls through to the next source. A value with no provider throws, and the error names its variable. */
+export function hostModelSources(o: ModelInput): HostModelSources {
+	const resolve = (use: ModelUse): SourcedModel => {
 		const name = MODEL_VARIABLES[use];
-		const model = o.flags?.[use] || o.env[name] || o.machine?.[name] || DEFAULT_MODELS[use];
+		const given: [string | undefined, ValueSource][] = [[o.config?.[use], "config"], [o.flags?.[use], "flag"], [o.env[name], "variable"], [o.machine?.[name], "env file"]];
+		const [model, source] = given.find(([value]) => value) ?? [DEFAULT_MODELS[use], "default"];
 		try {
-			modelRef(model);
+			modelRef(model as string);
 		} catch (error) {
 			throw new Error(`${name}: ${(error as Error).message}`);
 		}
-		return model;
+		return { model: model as string, source };
 	};
 	return { orchestrator: resolve("orchestrator"), inspector: resolve("inspector"), stopReader: resolve("stopReader"), teamLead: resolve("teamLead") };
 }
+
+/** The models of `sources`, with no sources. */
+export function modelsOf(sources: HostModelSources): HostModels {
+	return { orchestrator: sources.orchestrator.model, inspector: sources.inspector.model, stopReader: sources.stopReader.model, teamLead: sources.teamLead.model };
+}
+
+export const resolveHostModels = (o: ModelInput): HostModels => modelsOf(hostModelSources(o));
 
 // Only the model lines leave the machine, never a key. $1 is the .env file, or empty for the default one.
 const MODEL_LINES = `grep -E '^[[:space:]]*(export[[:space:]]+)?PRIORITY_[A-Z_]+_MODEL=' "\${1:-$HOME/priority-dev-vision/.env}"`;

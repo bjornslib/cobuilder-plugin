@@ -3,7 +3,8 @@
 import { createHash } from "node:crypto";
 import { BACKGROUND_CONTEXT, type Context } from "@earendil-works/chord/context";
 import { type ConversationId, defineDocFamily, type Harness, LiveDoc } from "@earendil-works/pi-durable";
-import { type AttentionItem, findAttention, openGrantItem, retireAttention, setAttentionReason } from "../attention_notification/attention_item.ts";
+import { type AttentionItem, findAttention, openGrantItem, setAttentionReason } from "../attention_notification/attention_item.ts";
+import { type Closing, closeItemIn } from "../attention_notification/closed_item.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
 import type { PressDecision, PressOutcome } from "../engineer_channels/engineer_press.ts";
 import { type RepoRef, repoKey } from "../repo_workspace/repo_goal.ts";
@@ -21,6 +22,8 @@ export type HeldStart = {
 	repo: RepoRef | null;
 	/** The line to the team lead on its repo. */
 	note?: string;
+	/** The goal of the engineer that the call answered. */
+	goal?: string;
 	callKey: string;
 	/** The number of the attention item. */
 	number: number;
@@ -32,7 +35,7 @@ export type HeldStart = {
 export type HoldInput = { start: Omit<HeldStart, "state" | "number" | "actionHash" | "childId">; named: Set<string>; from: string | undefined; now(): number };
 
 /** What the press needs of the host. */
-export type GrantHost = Pick<OversightHost, "harness" | "storage" | "orchestratorId" | "redact" | "startAllowed">;
+export type GrantHost = Pick<OversightHost, "harness" | "storage" | "orchestratorId" | "redact" | "startAllowed" | "steering">;
 
 const HeldStarts = defineDocFamily<HeldStart, HeldStart>({
 	kind: HELD_START_KIND,
@@ -87,23 +90,27 @@ function tell(host: GrantHost, held: HeldStart, what: string, text: string): Pro
 
 /** Take the held start for one press: "starting" for Allow, "denied" and no item for Deny. Undefined: this press took it. */
 async function claim(host: GrantHost, seen: HeldStart, decision: PressDecision): Promise<PressOutcome | undefined> {
+	const item = await findAttention(host.harness, seen.actionHash);
+	const closing: Closing = { reason: "denied", by: "engineer", closedAt: host.steering.now(), answer: "No team lead started." };
 	return host.harness.commit(async (tx) => {
 		const doc = await tx.doc(HeldStarts, seen.actionHash, seen);
 		if (doc.state !== "held") return doc.state === "starting" ? "duplicate" : "unknown";
 		doc.state = decision === "allow" ? "starting" : "denied";
-		if (decision === "deny") await retireAttention(tx, seen.actionHash);
+		if (decision === "deny") await closeItemIn(tx, seen.actionHash, item, closing);
 		return undefined;
 	}, BACKGROUND_CONTEXT);
 }
 
 /** Close the item of a start whose team lead runs, and keep the start document of its call. */
 async function close(host: GrantHost, seen: HeldStart, childId: string): Promise<void> {
+	const item = await findAttention(host.harness, seen.actionHash);
+	const closing: Closing = { reason: "allowed", by: "engineer", closedAt: host.steering.now(), answer: `Team lead ${childId} runs the task.` };
 	await host.harness.commit(async (tx) => {
 		const doc = await tx.doc(HeldStarts, seen.actionHash, seen);
 		doc.state = "started";
 		doc.childId = childId;
 		await recordStart(tx, seen.callKey, { childId, task: seen.task, startedAt: Date.now() });
-		await retireAttention(tx, seen.actionHash);
+		await closeItemIn(tx, seen.actionHash, item, closing);
 	}, BACKGROUND_CONTEXT);
 }
 
@@ -124,7 +131,7 @@ async function allow(host: GrantHost, seen: HeldStart): Promise<PressOutcome> {
 	let childId = running?.childId;
 	if (childId === undefined) {
 		try {
-			({ childId } = await host.startAllowed(seen.task, seen.secrets, { name: seen.name || undefined, note: seen.note }));
+			({ childId } = await host.startAllowed(seen.task, seen.secrets, { name: seen.name || undefined, note: seen.note, goal: seen.goal }));
 		} catch (error) {
 			await holdAgain(host, seen, error);
 			return "error";
@@ -150,7 +157,7 @@ export async function pressHeldStart(host: GrantHost, actionHash: string, decisi
  * After a restart, a start that was still starting may or may not have a team lead. Close its item, tell the orchestrator once, and start nothing.
  * The telling comes first, so a second stop of the host cannot lose it.
  */
-export async function settleHeldStarts(host: Pick<GrantHost, "harness" | "storage" | "orchestratorId">): Promise<void> {
+export async function settleHeldStarts(host: Pick<GrantHost, "harness" | "storage" | "orchestratorId">, now: () => number): Promise<void> {
 	let cursor: Parameters<GrantHost["storage"]["scanDocuments"]>[2];
 	do {
 		const page = await host.storage.scanDocuments({ scope: { kind: "session" }, at: "current", kind: HELD_START_KIND }, 100, cursor, BACKGROUND_CONTEXT);
@@ -158,9 +165,11 @@ export async function settleHeldStarts(host: Pick<GrantHost, "harness" | "storag
 			const held = await findHeldStart(host.harness, key!);
 			if (held?.state !== "starting") continue;
 			await tell(host as GrantHost, held, "cut", `A restart of the host cut off the start of attention item #${held.number}. Check the team leads: it may run or not. The host does not start it again.`);
+			const item = await findAttention(host.harness, held.actionHash);
+			const closing: Closing = { reason: "withdrawn", by: "host", closedAt: now(), answer: "A restart of the host cut off the start. The team lead may run or not." };
 			await host.harness.commit(async (tx) => {
 				await tx.retireDoc(HeldStarts, held.actionHash);
-				await retireAttention(tx, held.actionHash);
+				await closeItemIn(tx, held.actionHash, item, closing);
 			}, BACKGROUND_CONTEXT);
 		}
 		cursor = page.next;

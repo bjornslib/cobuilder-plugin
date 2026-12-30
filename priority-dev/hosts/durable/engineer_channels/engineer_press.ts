@@ -1,4 +1,6 @@
-import { type AttentionItem, closeAttention, findAttention, isAsk } from "../attention_notification/attention_item.ts";
+import { type AttentionItem, findAttention, isAsk } from "../attention_notification/attention_item.ts";
+import { closeItem, type Closing } from "../attention_notification/closed_item.ts";
+import { pressing } from "../attention_notification/later_facts.ts";
 import { type BoardSteer, sendLeadSteer } from "../board_wake/lead_steers/send_lead_steer.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
 import { pressHeldStart } from "../goal_delivery/held_start.ts";
@@ -14,9 +16,6 @@ export type PressOutcome = "sent" | "duplicate" | "denied" | "unknown" | "error"
 
 export { PRESS_RULE_ID };
 
-/** The steer items that a press works on now, so a second press of one does nothing, whatever it decides. A held board post has its own claim. */
-const pressing = new Set<string>();
-
 const pressRequestId = (actionHash: string, decision: PressDecision) => `press:${actionHash}:${decision}`;
 
 /**
@@ -29,7 +28,7 @@ const pressRequestId = (actionHash: string, decision: PressDecision) => `press:$
  * When the team lead never starts again, `onRefused` also gets the reason.
  * An action hash with no open item gives "unknown" and does nothing. A grant item is a held start. A question item has no Allow, and "deny" dismisses it.
  * Another item with no team lead is a held board post.
- * A press that arrives while another works on the same steer item gives "duplicate".
+ * A press that arrives while another works on the same steer item gives "duplicate". A held board post has its own claim.
  */
 export async function pressItem(host: OversightHost, actionHash: string, decision: PressDecision, onRefused?: (reason: string) => void): Promise<PressOutcome> {
 	const item = await findAttention(host.harness, actionHash);
@@ -53,7 +52,7 @@ async function dismiss(host: OversightHost, actionHash: string): Promise<PressOu
 	try {
 		const item = await findAttention(host.harness, actionHash);
 		if (item === undefined) return "unknown";
-		await closeAttention(host.harness, actionHash);
+		await closeItem(host.harness, actionHash, { reason: "denied", by: "engineer", closedAt: host.steering.now(), answer: "Dismissed with no answer." });
 		await admitHostInput(host.harness, host.orchestratorId, `The engineer dismissed attention item #${item.number} on the web page with no answer.`, pressRequestId(actionHash, "deny"));
 		return "denied";
 	} finally {
@@ -79,14 +78,24 @@ async function pressSteer(host: OversightHost, actionHash: string, decision: Pre
 			return "error";
 		}
 	}
-	if (held === undefined) await closeAttention(host.harness, actionHash);
-	else await closeHeldSteer(host.harness, actionHash);
+	const closing = closingOf(host, item, held, decision, outcome);
+	if (held === undefined) await closeItem(host.harness, actionHash, closing);
+	else await closeHeldSteer(host.harness, actionHash, closing);
 	const told =
 		decision === "allow"
 			? `The engineer allowed attention item #${item.number} on the web page. The steer ${outcome === "sent" ? "went" : "had already gone"} to team lead ${item.childId}.`
 			: `The engineer denied attention item #${item.number} on the web page. Nothing was sent to team lead ${item.childId}.`;
 	await admitHostInput(host.harness, host.orchestratorId, told, pressRequestId(actionHash, decision));
 	return outcome;
+}
+
+/** How the record of a pressed item says that it closed. A Deny of a gate item whose Reading is old is "overtaken". */
+function closingOf(host: OversightHost, item: AttentionItem, held: BoardSteer | undefined, decision: PressDecision, outcome: PressOutcome): Closing {
+	const closed = { by: "engineer" as const, closedAt: host.steering.now() };
+	if (decision === "allow") return { ...closed, reason: "allowed", answer: outcome === "sent" ? "The steer went to the team lead." : "The steer had already gone to the team lead." };
+	const newest = host.steering.state().newestReadings[item.childId!];
+	const old = held === undefined && newest != null && newest.readingHash !== item.readingHash;
+	return { ...closed, reason: old ? "overtaken" : "denied", answer: "Nothing was sent." };
 }
 
 /** Sends the steer of an allowed item. A steer that the lead already has starts nothing. A failed start or send throws. */

@@ -1,4 +1,4 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createModels } from "@earendil-works/pi-ai/models";
@@ -10,6 +10,7 @@ import { ENGINEER_ENTRY } from "../engineer_channels/engineer_input.ts";
 import { WEB_ANSWER_INTRO } from "../engineer_channels/web_channel.ts";
 import { TEAM_LEAD_START_KIND } from "../goal_delivery/start_team_lead_tool.ts";
 import { type FakeOpen, fakeTeamLeadMachine } from "./fake_team_lead_machine.ts";
+import { loadOpenConfigSource } from "./host_config_modules.ts";
 import { loadStartOversightHost, toolResultTexts } from "./oversight_modules.ts";
 import { messageText, SCRIPTED_MODEL } from "./scripted_model.ts";
 import { loadCreateRedactor } from "./secret_sharing_modules.ts";
@@ -186,7 +187,11 @@ export function heldStartScene(fake: FakeProcesses) {
 				secrets: { vaultDir: VAULT_DIR, redactor: (await loadCreateRedactor())({ env: {}, keyNames: [] }), launch: LAUNCH },
 				configFile,
 			} as Parameters<Awaited<ReturnType<typeof loadStartOversightHost>>>[0]);
-			const web: WebGateway = await (await loadServeWebPage())({ host, storeFile, token: WEB_TOKEN, port: 0 });
+			// The Settings tab of the page reads and saves the same config file. No model is checked here.
+			const source = (await loadOpenConfigSource())({ file: configFile, changesFile: `${storeFile}.config-changes.jsonl`, now: Date.now });
+			const fallback = { model: SCRIPTED_MODEL, source: "default" };
+			const settings = { source, check: async () => null, fallback: { orchestrator: fallback, teamLead: fallback } };
+			const web: WebGateway = await (await loadServeWebPage())({ host, storeFile, token: WEB_TOKEN, port: 0, settings } as Parameters<Awaited<ReturnType<typeof loadServeWebPage>>>[0]);
 			if (o.telegram !== undefined) {
 				gateway = await (await loadServeTelegramJobs())({ host, api: telegram.api, allow: new Set([ENGINEER]), log: () => {}, storeFile, ...(o.telegram.setting === undefined ? {} : { setting: o.telegram.setting }) });
 			}
@@ -222,6 +227,8 @@ export function heldStartScene(fake: FakeProcesses) {
 		return {
 			route,
 			telegram,
+			/** The store of the host, for a reader of its documents. */
+			storeFile,
 			get host() {
 				return current.host;
 			},
@@ -229,6 +236,19 @@ export function heldStartScene(fake: FakeProcesses) {
 			// The mirror clones only: a job clones its mirror after that.
 			cloned: () => git.filter((argv) => argv.includes("clone")).map((argv) => argv.at(-2)!.toLowerCase()).filter((source) => source.startsWith("https://")),
 			writeConfig: (text: string) => writeFile(configFile, text),
+			configText: () => readFile(configFile, "utf8"),
+			/** Put a folder where the config file was, so no read of it can work. */
+			async breakConfig() {
+				await rm(configFile, { force: true });
+				await mkdir(configFile);
+			},
+			/** `POST /api/settings` with the hash that the page reads now, and the fields of `body`. */
+			async saveSettings(body: object) {
+				const { settings } = (await call("/api/state")) as { settings: { hash: string } };
+				const headers = { authorization: `Bearer ${WEB_TOKEN}`, "content-type": "application/json" };
+				const response = await fetch(new URL("/api/settings", current.web.url), { method: "POST", headers, body: JSON.stringify({ hash: settings.hash, ...body }) });
+				return { status: response.status, body: (await response.json()) as { error?: string; settings?: { repos: string[] } } };
+			},
 			/** Close the host and open it again on the same store. */
 			async reopen() {
 				await current.close();

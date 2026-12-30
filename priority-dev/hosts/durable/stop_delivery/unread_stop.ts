@@ -2,6 +2,7 @@
 import { randomUUID } from "node:crypto";
 import type { Harness } from "@earendil-works/pi-durable";
 import { admitHostInput } from "../conversation_host/host_input.ts";
+import { keepMissingStop } from "../lead_threads/missing_stop.ts";
 import type { Memory } from "../team_lead_oversight/team_lead_memory.ts";
 import type { waitingState } from "../waiting_lead/waiting_state.ts";
 import { quoteUnreadSession } from "./team_lead_data_quote.ts";
@@ -16,6 +17,12 @@ export type UnreadStopDeps = {
 	now(): number;
 	redact(text: string): string;
 };
+
+/** The goal of the job of a team lead, as the orchestrator may see it. */
+export function goalOf({ memory, redact }: Pick<UnreadStopDeps, "memory" | "redact">, childId: string): string | undefined {
+	const goal = memory.goals.get(childId);
+	return goal === undefined ? undefined : redact(goal);
+}
 
 /** `leafId` is absent when the leaf could not be read. `stop` is the number of a stop whose reading has begun. */
 export type UnreadStop = { childId: string; cause: string; leafId?: string; stop?: number };
@@ -34,5 +41,8 @@ async function showAsUnread(d: UnreadStopDeps, { childId, cause, stop }: UnreadS
 export async function deliverUnreadStop(d: UnreadStopDeps, stop: UnreadStop): Promise<void> {
 	const leafId = stop.leafId ?? `unread:${randomUUID()}`;
 	await showAsUnread(d, stop, leafId);
-	await admitHostInput(d.harness, d.orchestratorId, quoteUnreadSession(stop.childId, d.redact(stop.cause)), `stop.unread:${stop.childId}:${leafId}`);
+	if (d.memory.refs.has(stop.childId)) {
+		await keepMissingStop(d.harness, stop.childId, leafId, { text: "(The session of this stop could not be read.)", time: d.now(), cause: d.redact(stop.cause) });
+	}
+	await admitHostInput(d.harness, d.orchestratorId, quoteUnreadSession(stop.childId, d.redact(stop.cause), goalOf(d, stop.childId)), `stop.unread:${stop.childId}:${leafId}`);
 }

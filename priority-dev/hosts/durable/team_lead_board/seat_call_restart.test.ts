@@ -147,26 +147,27 @@ const within = (ms: number, work: Promise<BridgeResult>) =>
 describe("the answer budget of a team lead's board call", () => {
 	afterEach(() => vi.useRealTimers());
 
-	it("answers outcome unknown for a held call and a queued one; the held one ends, the queued one never runs", { timeout: TIMEOUT }, async () => {
+	it("ends a held call at its budget; the queued one gets no answer until it starts, and then runs", { timeout: TIMEOUT }, async () => {
 		const store = storeFile();
-		const h = await startSeatHost(store, { boardBudgetMs: 300 });
+		const h = await startSeatHost(store, { boardBudgetMs: 2000 });
 		const { threadId } = await post(h, LEAD_A, "seed");
 		const hold = holdNextSeatCall(h);
 
-		const answers = await Promise.all([within(5_000, reply(h, threadId, "held")), within(5_000, reply(h, threadId, "queued"))]);
-		const unknown = { v: 1, ok: false, reason: expect.stringMatching(/^outcome unknown/) };
-		expect(answers).toEqual([unknown, unknown]);
+		const held = within(5_000, reply(h, threadId, "held"));
+		const queued = within(5_000, reply(h, threadId, "queued"));
+		expect(await held).toEqual({ v: 1, ok: false, reason: expect.stringMatching(/^outcome unknown/) });
+		expect(await queued, "its time in the queue does not count").toMatchObject({ v: 1, ok: true });
+		expect(await times(h, "queued")).toBe(1);
 
 		hold.release();
-		// This call waits behind both, so both are settled when it answers.
-		expect(await reply(h, threadId, "later")).toMatchObject({ ok: true });
-		expect(await times(h, "held")).toBe(1);
-		expect(await times(h, "queued")).toBe(0);
+		await expect.poll(() => times(h, "held"), { timeout: 5000 }).toBe(1);
+		// The held call stores its result just after its post.
+		await new Promise((resolve) => setTimeout(resolve, 500));
 		await h.close();
 
 		const again = await startSeatHost(store);
 		expect((await nextCall(again)).pending_outcomes ?? [], "a call that ran out of its budget is no interrupted call").toEqual([]);
-		expect(await times(again, "queued")).toBe(0);
+		expect(await times(again, "queued")).toBe(1);
 	});
 
 	it("is 90 seconds when the host is given none", { timeout: TIMEOUT }, async () => {

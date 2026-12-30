@@ -34,7 +34,21 @@ function parseEntries(text: string): SessionEntry[] {
   return entries;
 }
 
-const session: SessionReader & { sessionId(text: string): string | undefined } = {
+const KINDS: Record<string, string> = { user: "input", assistant: "assistant", toolCall: "tool-call", toolResult: "tool-result" };
+
+/** The own entries of the complete lines after the first `fromLine`, and the count of the complete lines. */
+function ownEntries(text: string, fromLine: number) {
+  const complete = text.split("\n").slice(0, -1);
+  const entries = parseEntries(complete.slice(fromLine).join("\n")).map((e, at) => ({ n: at + 1, kind: KINDS[e.role] ?? e.role, text: e.text, time: 0 }));
+  return { entries, lines: complete.length };
+}
+
+const session: SessionReader & {
+  sessionId(text: string): string | undefined;
+  resumeStateOf(text: string, savedLeafId: string | undefined): { state: "same" | "settled" | "cut off"; messageId?: string };
+  entries: typeof ownEntries;
+} = {
+  entries: ownEntries,
   sessionId(text) {
     return text
       .split("\n")
@@ -51,6 +65,12 @@ const session: SessionReader & { sessionId(text: string): string | undefined } =
   },
   holdsSteer(text, mark) {
     return parseEntries(text).some((e) => e.role === "user" && e.text.includes(mark));
+  },
+  // openrig slice 14. An assistant entry is a settled answer. The fake writes no other kind of end.
+  resumeStateOf(text, savedLeafId) {
+    const last = parseEntries(text).at(-1);
+    if (last === undefined || last.id === savedLeafId) return { state: "same" };
+    return { state: last.role === "assistant" ? "settled" : "cut off", messageId: last.id };
   },
 };
 
@@ -95,6 +115,11 @@ export const scriptedHarness: CodingHarnessAdapter = {
       case "STEER-NO":
         return { kind: "steer_answered", answer: "refused" };
     }
+    const stats = /^STATS (\S+) (\S+) (\S+)$/.exec(line);
+    if (stats) {
+      const [percent, window, cost] = stats.slice(1).map((value) => (value === "-" ? null : Number(value)));
+      return { kind: "stats", percent, window, cost };
+    }
     const match = /^ASK (\S+) (.*)$/.exec(line);
     if (!match) return undefined;
     let args: BoardArgs | undefined;
@@ -104,6 +129,9 @@ export const scriptedHarness: CodingHarnessAdapter = {
       args = undefined;
     }
     return { kind: "board_call", callId: match[1], args };
+  },
+  statsLine(): string {
+    return "FIGURES\n";
   },
   taskLine(text: string): string {
     return `TASK ${JSON.stringify(text)}\n`;
