@@ -46,6 +46,7 @@ export function fakeRoute() {
 	const started: string[] = [];
 	const steered: { childId: string; text: string; pendingAtSend?: object[] }[] = [];
 	let handler: Parameters<TeamLeadRoute["onStop"]>[0] | undefined;
+	let exitHandler: Parameters<NonNullable<TeamLeadRoute["onExit"]>>[0] | undefined;
 	let beforeSteer: ((childId: string, text: string) => object[]) | undefined;
 	const route: TeamLeadRoute = {
 		async start(task) {
@@ -54,6 +55,9 @@ export function fakeRoute() {
 		},
 		onStop(next) {
 			handler = next;
+		},
+		onExit(next) {
+			exitHandler = next;
 		},
 		async steer(childId, text) {
 			steered.push({ childId, text: steerTextOf(text), ...(beforeSteer === undefined ? {} : { pendingAtSend: beforeSteer(childId, text) }) });
@@ -72,6 +76,11 @@ export function fakeRoute() {
 		/** True once the host has given its stop handler to the route. */
 		get hasStopHandler() {
 			return handler !== undefined;
+		},
+		/** The process of a team lead ended by itself. */
+		async exit(childId: string = CHILD_ID): Promise<void> {
+			if (exitHandler === undefined) throw new Error("the host gave no exit handler to route.onExit");
+			await exitHandler({ childId });
 		},
 		/** The stop of a team lead: the route calls the handler of the host and waits for it. */
 		async stop(leafId: string, childId: string = CHILD_ID): Promise<void> {
