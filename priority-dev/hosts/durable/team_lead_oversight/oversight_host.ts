@@ -12,6 +12,7 @@ import { askedIn } from "../attention_notification/open_ask.ts";
 import type { BoardSteer } from "../board_wake/lead_steers/send_lead_steer.ts";
 import { boardWake, type WakeOptions } from "../board_wake/board_wake.ts";
 import type { CodingHarnessAdapter } from "../coding_harness/coding_harness.ts";
+import { keepEarlierCuts } from "../conversation_view/earlier_entries.ts";
 import { piHarness } from "../coding_harness/pi/pi_harness.ts";
 import { goalOfTurn } from "../done_check/goal_input.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
@@ -290,6 +291,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	// Before scheduling starts: a turn that runs again must know each stored team lead.
 	await adoptTeamLeads(harness, route, remember, (reset) => admitHostInput(currentHarness(), String(root.id), grantResetText(reset), `grant-reset:${reset.childId}`));
 	const escalations = await startEscalationWatch({ harness, conversation: root, state: memory.state, now, notifier });
+	await keepEarlierCuts(harness, root.id, [...memory.names.keys()]);
 	harness.resume();
 	// Before a press can come: a start that this settles must not be one of this run.
 	await settleHeldStarts({ harness, storage, orchestratorId: String(root.id) }, now);

@@ -3,8 +3,8 @@
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { defineDoc, type Harness, type Transaction } from "@earendil-works/pi-durable";
 
-/** `stop`: the leaf of the stop that the host posted. `more`: the text goes on from the post before. */
-export type PostMark = { stop: string } | { more: true };
+/** `stop`: the leaf of the stop that the host posted. `steer`: the id of the steer. `more`: the text goes on from the post before. */
+export type PostMark = { stop: string } | { steer: string } | { more: true };
 
 /** `marks` is keyed by message id. A post with no mark is one whole message or report. */
 export type LeadThreadRecord = { threadId: string; marks: Record<string, PostMark> };

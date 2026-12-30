@@ -10,17 +10,25 @@ import { leadAddresses } from "../team_lead_board/seat.ts";
 import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
 import { type ReadState, stopReadStatesOf } from "../waiting_lead/waiting_state.ts";
 
-/** What an entry of a lead thread holds besides its text. `name` is that of the team lead that wrote it, and `reading` is that of its stop. */
-export type ThreadFields = { author?: AuthorRole; name?: string; reading?: ReadState };
+/**
+ * What an entry of a lead thread holds besides its text. `name` is that of the team lead that wrote it, `reading` is that of its stop, and
+ * `state` says of a message that its steer has not reached the lead.
+ */
+export type ThreadFields = { author?: AuthorRole; name?: string; reading?: ReadState; state?: "not sent" };
 
-export type ThreadEntry = ThreadFields & { kind: "message" | "report" | "stop"; text: string; time: number };
+/** `steerId`: that of the steer that a message is. */
+export type ThreadEntry = ThreadFields & { kind: "message" | "report" | "stop"; text: string; time: number; steerId?: string };
 
 /** How to name the author of a post, and how the reading of each stop of the lead stands. */
 type Known = { nameOf(address: string): string | undefined; readStates: Readonly<Record<string, ReadState>> };
 
-function entryOf(post: SavedPost, stop: string | undefined, known: Known): ThreadEntry {
+function entryOf(post: SavedPost, mark: LeadThreadRecord["marks"][string] | undefined, known: Known): ThreadEntry {
+	const stop = mark !== undefined && "stop" in mark ? mark.stop : undefined;
 	const base = { text: post.text, time: Date.parse(post.createdAt) };
-	if (post.author === ORCHESTRATOR_ADDRESS) return { ...base, kind: "message", author: "own orchestrator" };
+	if (post.author === ORCHESTRATOR_ADDRESS) {
+		const steerId = mark !== undefined && "steer" in mark ? mark.steer : undefined;
+		return { ...base, kind: "message", author: "own orchestrator", ...(steerId === undefined ? {} : { steerId }) };
+	}
 	const name = known.nameOf(post.author);
 	const lead = { ...base, author: "team lead" as const, ...(name === undefined ? {} : { name }) };
 	if (stop === undefined) return { ...lead, kind: "report" };
@@ -34,8 +42,8 @@ function entriesOfPosts(posts: SavedPost[], marks: LeadThreadRecord["marks"], kn
 	for (const post of posts) {
 		const mark = marks[post.messageId];
 		const before = entries.at(-1);
-		if (mark === undefined || "stop" in mark || before === undefined) entries.push(entryOf(post, mark !== undefined && "stop" in mark ? mark.stop : undefined, known));
-		else before.text += post.text;
+		if (mark !== undefined && "more" in mark && before !== undefined) before.text += post.text;
+		else entries.push(entryOf(post, mark, known));
 	}
 	return entries;
 }
