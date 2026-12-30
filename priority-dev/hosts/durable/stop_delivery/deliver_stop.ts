@@ -7,7 +7,6 @@ import type { ProcessPort } from "../../../core/host_ports.ts";
 import type { SessionReader } from "../coding_harness/coding_harness.ts";
 import { admitHostInput, noteHostRecord } from "../conversation_host/host_input.ts";
 import { redactStrings } from "../secret_sharing/secret_redaction.ts";
-import { keepMissingStop } from "../lead_threads/missing_stop.ts";
 import type { OversightEvent } from "../team_lead_oversight/oversight_host.ts";
 import type { ReadOutcome } from "../waiting_lead/waiting_state.ts";
 import { childReadingRequestId, readStop, type ChildReading } from "./child_reading.ts";
@@ -21,8 +20,11 @@ export type StopDeliveryDeps = UnreadStopDeps & {
 	session: SessionReader;
 	/** The folder of the rolling digest of a lead, when it has one. */
 	logDir(childId: string): string | undefined;
-	/** Posts the last response of a stop into the lead thread, once for each `key` and after `admitted`. The call takes its place in the thread. */
-	post(childId: string, stop: { text: string; key: string; leafId: string }, admitted: Promise<unknown>): Promise<unknown>;
+	/**
+	 * Keeps the post of a stop as owed, runs `admit`, and posts its last response into the lead thread after it, once for each `key`. The
+	 * call takes its place in the thread. Answers what `admit` answers.
+	 */
+	post<T>(childId: string, stop: { text: string; key: string; leafId: string; time: number }, admit: () => Promise<T>): Promise<T>;
 	observe(event: OversightEvent): void;
 };
 
@@ -56,20 +58,6 @@ function factsOf(session: SessionReader, transcriptRef: TranscriptRef, childId: 
 }
 
 const stopRequestId = (facts: StopFacts) => `stop:${facts.sessionId}:${facts.leafId}`;
-
-/**
- * Not awaited: no work of the lead thread may delay or lose a stop. The post takes its place in the thread now, so a steer that answers
- * this stop comes below it.
- */
-function postStop(d: StopDeliveryDeps, facts: StopFacts, admitted: Promise<unknown>): void {
-	const stop = { text: facts.lastResponse || "(The stop has no response.)", key: stopRequestId(facts), leafId: facts.leafId };
-	const time = d.now();
-	d.post(facts.childId, stop, admitted).catch((error: unknown) => {
-		const cause = d.redact(String(error));
-		console.error(`The stop of team lead ${facts.childId} is not in its lead thread: ${cause}`);
-		return keepMissingStop(d.harness, facts.childId, facts.leafId, { text: `This stop could not be posted here: ${cause}\n\n${d.redact(stop.text)}`, time });
-	});
-}
 
 /** Admit the one input of a stop. False: the store already holds it. */
 async function admitStop(d: StopDeliveryDeps, facts: StopFacts, early: ReadOutcome | undefined): Promise<boolean> {
@@ -114,9 +102,10 @@ function stopDelivery(d: StopDeliveryDeps) {
 		// A reading that needs no further input or output has ended after this turn of the event loop. No stop waits for a slower one.
 		await setImmediate();
 		const early = running.ended;
-		const admission = admitStop(d, facts, early);
-		postStop(d, facts, admission);
-		const fresh = await admission;
+		// No post is awaited: no work of the lead thread may delay or lose a stop. It takes its place in the thread now, so a steer that
+		// answers this stop comes below it.
+		const post = { text: facts.lastResponse || "(The stop has no response.)", key: stopRequestId(facts), leafId: facts.leafId, time: d.now() };
+		const fresh = await d.post(facts.childId, post, () => admitStop(d, facts, early));
 		const lead = d.memory.started.get(running.childId);
 		if (lead !== undefined) lead.lastStopAt = d.now();
 		d.memory.reading.set(running.childId, { state: "reading" });

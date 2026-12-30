@@ -48,6 +48,8 @@ describe("a reading that a host restart cut off", { timeout: TIMEOUT }, () => {
 		expect(told, (await second.inputs()).join("\n---\n")).toHaveLength(1);
 		expect(told[0]).toContain(CHILD);
 		expect(told[0]).toContain("m1");
+		// The report is a record: it starts no turn.
+		expect(second.model.requests).toEqual([]);
 		await second.close();
 
 		const third = await open(scene);

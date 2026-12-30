@@ -865,14 +865,20 @@ modules:
     path: priority-dev/hosts/durable/lead_threads/missing_stop.ts
     public_interface: [MissingStop, MissingStops, keepMissingStop, missingStops]
     allowed_inbound: [durable_missing_stop_entries]
-    allowed_outbound: []
+    allowed_outbound: [durable_owed_post]
     rule: "Leaf. Keeps the thread entry of a stop that the board does not hold: an unread session, or a post that failed. deliver_stop, unread_stop, and lead_thread_entries, which have no record here, import it. The write never rejects. Engine-bound (pi-durable, chord)."
+  - id: durable_owed_post
+    path: priority-dev/hosts/durable/lead_threads/owed_post.ts
+    public_interface: [OwedPost, OwedPosts, keepOwed, markBehind, dropOwed, owedPosts]
+    allowed_inbound: [durable_missing_stop, durable_missing_stop_entries]
+    allowed_outbound: []
+    rule: "Leaf. Keeps each post that a lead thread does not hold yet, so the next host posts it and the lead conversation shows it while it is behind. lead_threads and lead_thread_entries, which have no record here, import it. Engine-bound (pi-durable, chord)."
   - id: durable_missing_stop_entries
     path: priority-dev/hosts/durable/conversation_view/missing_stop_entries.ts
-    public_interface: [withMissingStops]
+    public_interface: [Unposted, withUnposted]
     allowed_inbound: []
-    allowed_outbound: [durable_missing_stop]
-    rule: "PURE: merges the stops with no post into the entries of a lead thread. Its other imports are types only. lead_thread_entries, which has no record here, imports it."
+    allowed_outbound: [durable_missing_stop, durable_owed_post]
+    rule: "PURE: merges the stops with no post and the late posts into the entries of a lead thread. Its other imports are types only. lead_thread_entries, which has no record here, imports it."
   - id: durable_waiting_state
     path: priority-dev/hosts/durable/waiting_lead/waiting_state.ts
     public_interface: [NewestReading, waitingLeadsIn, waitingState, newestReadingsOf, reportCutOffReadings]

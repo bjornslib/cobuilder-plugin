@@ -6,6 +6,8 @@ import type { createBoard } from "@howaboua/pi-durable-board";
 import { ORCHESTRATOR_ADDRESS } from "../board_wake/wake_outbox.ts";
 import { runSeatCall } from "../team_lead_board/seat.ts";
 import { keepThread, markPost, type PostMark } from "./lead_thread_record.ts";
+import { keepMissingStop } from "./missing_stop.ts";
+import { dropOwed, keepOwed, markBehind, type OwedPost, owedPosts } from "./owed_post.ts";
 
 /** The board channel of the lead threads. */
 export const LEAD_CHANNEL = "leads";
@@ -33,6 +35,7 @@ export type LeadThreadHost = {
 
 /** How long a post that does not end holds the later posts of its thread, and the steer that waits for it. */
 const HOLD_MS = 30_000;
+const LATE = `The lead thread is behind: the write of this post has not ended after ${HOLD_MS / 1000} seconds.`;
 
 /** What `work` answers, or undefined when it has not ended after `HOLD_MS`. The work goes on. */
 function atMost<T>(work: Promise<T>): Promise<T | undefined> {
@@ -93,6 +96,7 @@ export function leadThreads(d: LeadThreadDeps) {
 				const { messageId } = await d.board.post(tx, { conversationId, threadId, text: part, requestId: at === 0 ? key : `${key}:${at}` });
 				await markPost(tx, childId, messageId, at === 0 ? mark : { more: true });
 			}
+			await dropOwed(tx, childId, key);
 		}, BACKGROUND_CONTEXT);
 		return { threadId };
 	};
@@ -104,22 +108,56 @@ export function leadThreads(d: LeadThreadDeps) {
 		tails.set(childId, before.then(() => atMost(next)).catch(() => {}));
 		return next;
 	};
-	/** A steer does not wait for a post that hangs: it goes with no thread id, and its post lands when the write ends. */
-	const postSteer = async (childId: string, text: string, steerId: string) => {
-		const posted = inOrder(childId, () => post(childId, { author: "own orchestrator", text, key: `steer:${steerId}`, mark: { steer: steerId } }));
-		const inTime = await atMost(posted);
-		if (inTime === undefined) posted.catch((error: unknown) => console.error(`A steer of team lead ${childId} is not in its lead thread: ${d.redact(String(error))}`));
-		return inTime;
+	/** A steer whose write failed stays owed, and the next host posts it. A stop gets an entry that stands for its post. */
+	const failed = (childId: string, key: string, { mark, text, time }: OwedPost, error: unknown): Promise<void> => {
+		const cause = d.redact(String(error));
+		console.error(`A ${"stop" in mark ? "stop" : "steer"} of team lead ${childId} is not in its lead thread: ${cause}`);
+		const { harness } = bound();
+		if (!("stop" in mark)) return markBehind(harness, childId, key, `The lead thread is behind: the write of this post failed: ${cause}`);
+		return keepMissingStop(harness, childId, mark.stop, { text: `This stop could not be posted here: ${cause}\n\n${text}`, time }, key);
 	};
-	return {
-		bind: (opened: LeadThreadHost) => void (host = opened),
-		open,
-		postSteer,
-		/** Posts after `admitted`, the admission of the stop, has ended. */
-		postStop: (childId: string, stop: { text: string; key: string; leafId: string }, admitted: Promise<unknown>) =>
-			inOrder(childId, async () => {
-				await admitted;
-				return post(childId, { author: "team lead", text: stop.text, key: stop.key, mark: { stop: stop.leafId } });
-			}),
+	/**
+	 * Post an owed post, after `ready` and in the order of the calls. Answers undefined when it has not ended after `HOLD_MS`: the record
+	 * then says that the thread is behind, and the post lands when the write ends.
+	 */
+	const send = async (childId: string, key: string, owed: OwedPost, ready: Promise<unknown>) => {
+		const author: AuthorRole = "stop" in owed.mark ? "team lead" : "own orchestrator";
+		const posted = inOrder(childId, async () => {
+			await ready;
+			return post(childId, { author, text: owed.text, key, mark: owed.mark });
+		});
+		const report = (error: unknown) => failed(childId, key, owed, error);
+		let inTime: { threadId: string } | undefined;
+		try {
+			inTime = await atMost(posted);
+		} catch (error) {
+			await report(error);
+			throw error;
+		}
+		if (inTime !== undefined) return inTime;
+		posted.catch(report);
+		await markBehind(bound().harness, childId, key, LATE);
+		return undefined;
 	};
+	/** `failed` has the error of a post that nothing waits for. */
+	const sendOn = (...post: Parameters<typeof send>) => void send(...post).catch(() => {});
+	/** A steer does not wait for a post that hangs: it goes with no thread id. */
+	const postSteer = (childId: string, text: string, steerId: string) => {
+		const key = `steer:${steerId}`;
+		const owed = { mark: { steer: steerId }, text: d.redact(text), time: Date.now() };
+		return send(childId, key, owed, keepOwed(bound().harness, childId, key, owed));
+	};
+	/** Keeps the stop as owed, then runs `admit`, the admission of the stop, and posts after it. Answers what `admit` answers. */
+	const postStop = <T>(childId: string, stop: { text: string; key: string; leafId: string; time: number }, admit: () => Promise<T>): Promise<T> => {
+		const owed = { mark: { stop: stop.leafId }, text: d.redact(stop.text), time: stop.time };
+		const admitted = keepOwed(bound().harness, childId, stop.key, owed).then(admit);
+		sendOn(childId, stop.key, owed, admitted);
+		return admitted;
+	};
+	/** Post what an earlier host still owes, in the order of its time. No post is awaited. */
+	const postOwed = async () => {
+		const owed = Object.entries(await owedPosts(bound().harness)).flatMap(([childId, posts]) => Object.entries(posts).map(([key, post]) => ({ childId, key, post })));
+		for (const { childId, key, post } of owed.sort((a, b) => a.post.time - b.post.time)) sendOn(childId, key, { ...post }, Promise.resolve());
+	};
+	return { bind: (opened: LeadThreadHost) => void (host = opened), open, postSteer, postStop, postOwed };
 }

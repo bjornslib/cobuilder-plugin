@@ -250,6 +250,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	harness.resume();
 	await reportInterruptedCalls(harness, String(root.id), redact);
 	await reportCutOffReadings(harness, String(root.id), now);
+	await threads.postOwed();
 	await wake.start(harness, String(root.id));
 	route.onBoard?.(leadBoard);
 	const [opened, orchestratorId] = [harness, String(root.id)];

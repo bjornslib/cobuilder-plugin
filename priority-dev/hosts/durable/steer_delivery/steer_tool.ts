@@ -55,6 +55,12 @@ export function steerTool(d: SteerToolDeps) {
 			const steerId = String(api.taskId);
 			const harness = d.harness();
 			let decision: GateDecision | undefined;
+			let behind = false;
+			const post: SteerDeps["post"] = d.post && (async (...steer) => {
+				const posted = await d.post!(...steer);
+				behind = posted === undefined;
+				return posted;
+			});
 			const outcome = await steerTeamLead({ childId, text: args.text }, {
 				state: d.memory.state,
 				gate: gateOfSteer(d.gate, steerId),
@@ -66,7 +72,7 @@ export function steerTool(d: SteerToolDeps) {
 				now: d.now,
 				steerId,
 				transcriptRef: (id) => d.memory.refs.get(id),
-				...(d.post === undefined ? {} : { post: d.post }),
+				...(post === undefined ? {} : { post }),
 				start: d.restart,
 				onDecided: (decided) => {
 					decision = decided;
@@ -76,7 +82,8 @@ export function steerTool(d: SteerToolDeps) {
 				...(d.memory.names.has(childId) ? { onBlocked: attentionOnBlocked({ harness, state: d.memory.state, notifier: d.notifier, steer: { text: args.text, now: d.now, steerId } }) } : {}),
 			});
 			if (decision !== undefined && outcome === "sent") d.observe({ kind: "steer_sent", childId, actionHash: decision.actionHash });
-			return { output: [{ type: "text" as const, text: resultText(outcome, decision, d.memory.names, childId) }], ...(outcome === "sent" ? {} : { details: REFUSED_DETAILS }) };
+			const late = behind ? " Its lead thread is behind: the post into it has not ended yet." : "";
+			return { output: [{ type: "text" as const, text: resultText(outcome, decision, d.memory.names, childId) + late }], ...(outcome === "sent" ? {} : { details: REFUSED_DETAILS }) };
 		},
 	});
 }
