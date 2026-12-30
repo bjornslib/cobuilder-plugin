@@ -25,10 +25,13 @@ import { teamLeadBoard } from "../team_lead_board/team_lead_board.ts";
 import { leadThreads } from "../lead_threads/lead_threads.ts";
 import { steerGate, type GateDecision } from "../steer_gate/steer_gate.ts";
 import type { SteerDeps } from "../steer_delivery/steer_team_lead_tool.ts";
+import { AUTHORIZATION_RECORD_KIND, type AuthorizationRecord } from "../steer_delivery/authorization_record.ts";
+import { liveValues } from "../waiting_work_report/waiting_work_report.ts";
 import type { ChildReading } from "../stop_delivery/child_reading.ts";
 import { deliverStops } from "../stop_delivery/deliver_stop.ts";
 import { type HostDigestOptions, hostDigests } from "../stop_delivery/digest_runner.ts";
 import type { StartedProcess, TeamLeadRecord, TeamLeadRoute } from "../stop_delivery/team_lead_route.ts";
+import { catchUpTeamLeads } from "../team_lead_registry/missed_work.ts";
 import { checkLeadName, freeLeadName } from "../team_lead_registry/lead_names.ts";
 import { teamLeadRestarter } from "../team_lead_registry/restart_team_lead_tool.ts";
 import { adoptTeamLeads, grantResetText, saveTeamLeadRecord } from "../team_lead_registry/team_lead_records.ts";
@@ -242,15 +245,15 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	rootId = root.id;
 	leadBoard = teamLeadBoard({ harness, storage, board, extension: boardExtension, orchestratorId: root.id, redact, budgetMs: options.boardBudgetMs, leads: () => [...memory.names].map(([childId, name]) => ({ childId, name })), running: (childId) => route.running?.(childId) === true });
 	threads.bind({ harness, orchestratorId: root.id, seats: leadBoard });
+	const [opened, orchestratorId] = [harness, String(root.id)];
 	await endInterruptedCalls(harness);
 	// Before scheduling starts: a turn that runs again must know each stored team lead.
-	await adoptTeamLeads(harness, route, remember, (reset) => admitHostInput(currentHarness(), String(root.id), grantResetText(reset), `grant-reset:${reset.childId}`));
-	harness.resume();
-	await reportInterruptedCalls(harness, String(root.id), redact);
-	await wake.start(harness, String(root.id));
-	route.onBoard?.(leadBoard);
-	const [opened, orchestratorId] = [harness, String(root.id)];
-
+	const adopted: TeamLeadRecord[] = [];
+	const take = (record: TeamLeadRecord) => {
+		adopted.push(record);
+		remember(record);
+	};
+	await adoptTeamLeads(harness, route, take, (reset) => admitHostInput(currentHarness(), String(root.id), grantResetText(reset), `grant-reset:${reset.childId}`));
 	const digests = hostDigests({ ports, route, jobsRoot: options.jobsRoot, every: options.every, refs: memory.refs, redact });
 	const stops = deliverStops({ harness: opened, orchestratorId, ports, session: codingHarness.session, logDir: digests.folder, copyDir: digests.copyFolder, memory, waiting, post: threads.postStop, now, redact, observe });
 	route.onStop((stopped) => {
@@ -258,7 +261,24 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		return stops.stop(stopped);
 	});
 	route.onUnreadStop?.(stops.unread);
+	// Before scheduling starts: no steer may start a lead while its session file is looked at.
+	await catchUpTeamLeads({
+		harness: opened,
+		orchestratorId,
+		ports,
+		session: codingHarness.session,
+		leads: adopted,
+		savedStops: await waiting.savedStops(),
+		records: () => (liveValues(options.storeFile, [AUTHORIZATION_RECORD_KIND]).get(AUTHORIZATION_RECORD_KIND) ?? []) as AuthorizationRecord[],
+		stop: stops.stop,
+		now,
+		redact,
+	});
 
+	harness.resume();
+	await reportInterruptedCalls(harness, String(root.id), redact);
+	await wake.start(harness, String(root.id));
+	route.onBoard?.(leadBoard);
 	const host = {
 		harness: opened,
 		storage,

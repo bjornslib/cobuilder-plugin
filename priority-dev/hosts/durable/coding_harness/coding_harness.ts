@@ -14,6 +14,9 @@ export type LeadSignal =
 	| { kind: "steer_answered"; answer: "queued" | "refused" }
 	| { kind: "board_call"; callId: string; args: BoardArgs | undefined };
 
+/** How a session stands against the leaf of the last saved stop. `messageId` names the newest message, when it is not "same". */
+export type ResumeState = { state: "same" | "settled" | "cut off"; messageId?: string };
+
 export type SessionReader = {
 	/** The id that the header of the session file names. */
 	sessionId(text: string): string | undefined;
@@ -21,6 +24,8 @@ export type SessionReader = {
 	lastResponse(text: string): string;
 	/** True when a user message holds `mark`. */
 	holdsSteer(text: string, mark: string): boolean;
+	/** "same": no message after `savedLeafId`. "settled": the newest one is a finished answer. "cut off": a run did not end. */
+	resumeStateOf(text: string, savedLeafId: string | undefined): ResumeState;
 };
 
 export type CodingHarnessAdapter = {

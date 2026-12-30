@@ -294,7 +294,7 @@ modules:
   - id: durable_team_lead_route
     path: priority-dev/hosts/durable/stop_delivery/team_lead_route.ts
     public_interface: [Route, TranscriptRef, TeamLeadRecord, StartedProcess, TeamLeadRoute, NoRestartError]
-    allowed_inbound: [durable_engineer_press, durable_child_reading, durable_rpc_team_lead_route, durable_session_transcript_tool, durable_orchestrator_host, durable_steer_sent_once, durable_steer_team_lead_tool, durable_oversight_host, durable_replay_route, durable_web_page_host, durable_workspace_inspection_tool, durable_team_lead_records, durable_restart_team_lead_tool, durable_oversight_tools, durable_send_lead_steer, durable_lead_steers, durable_waiting_state, durable_keep_awake]
+    allowed_inbound: [durable_engineer_press, durable_child_reading, durable_rpc_team_lead_route, durable_session_transcript_tool, durable_orchestrator_host, durable_steer_sent_once, durable_steer_team_lead_tool, durable_oversight_host, durable_replay_route, durable_web_page_host, durable_workspace_inspection_tool, durable_team_lead_records, durable_restart_team_lead_tool, durable_oversight_tools, durable_send_lead_steer, durable_lead_steers, durable_waiting_state, durable_keep_awake, durable_missed_work]
     allowed_outbound: [durable_team_lead_board_contract]
     rule: "The port through which the host reaches the team leads: start, onStop, steer, restart, the optional adopt and running, and the optional onBoard (a type import of the board contract). A package reaches stop_delivery through this file and child_reading.ts only."
   - id: durable_child_reading
@@ -306,7 +306,7 @@ modules:
   - id: durable_session_read
     path: priority-dev/hosts/durable/stop_delivery/session_read.ts
     public_interface: [readSessionFile, copyForReader]
-    allowed_inbound: [durable_steer_sent_once, durable_child_reading, durable_session_transcript_tool]
+    allowed_inbound: [durable_steer_sent_once, durable_child_reading, durable_session_transcript_tool, durable_missed_work]
     allowed_outbound: [host_ports]
     rule: "The one read of a session file, which a team lead can write. A link, a pipe, an empty file, or a missing file throws. Gives the text, or a copy in a folder that no sandbox binds."
   - id: durable_team_lead_data_quote
@@ -342,7 +342,7 @@ modules:
   - id: durable_host_input
     path: priority-dev/hosts/durable/conversation_host/host_input.ts
     public_interface: [admitHostInput]
-    allowed_inbound: [durable_orchestrator_host, durable_oversight_host, durable_engineer_press, durable_scenario_replay, durable_telegram_gateway, durable_web_gateway, durable_press_held_post, durable_board_wake, durable_report_interrupted_calls]
+    allowed_inbound: [durable_orchestrator_host, durable_oversight_host, durable_engineer_press, durable_scenario_replay, durable_telegram_gateway, durable_web_gateway, durable_press_held_post, durable_board_wake, durable_report_interrupted_calls, durable_missed_work]
     allowed_outbound: []
     rule: "Leaf. Hands one host input to the orchestrator conversation under a request id. Durable keeps the first input of a request id. Engine-bound (pi-durable, chord)."
   - id: durable_orchestrator_model
@@ -360,7 +360,7 @@ modules:
   - id: durable_waiting_work_report
     path: priority-dev/hosts/durable/waiting_work_report/waiting_work_report.ts
     public_interface: [WaitingWorkReport, waitingWorkReport, documentValue]
-    allowed_inbound: [durable_conversation_entries, durable_decision_run_log, durable_goal_run_log, durable_web_page_state]
+    allowed_inbound: [durable_conversation_entries, durable_decision_run_log, durable_goal_run_log, durable_web_page_state, durable_oversight_host]
     allowed_outbound: []
     rule: "Leaf. Reads the store of the host read-only with node:sqlite and reports the waiting conversations, the pending steers, and the attention items. It never writes the store."
   - id: durable_steer_gate
@@ -371,14 +371,14 @@ modules:
     rule: "PURE. Builds one action from the call and the state of the orchestrator (a continue action for a D1 continue step, a reply action for any other text) and takes the decision from evaluate of core/policy_execution. A DECIDE verdict is ASK with the decider of the rule, which steer_decider resolves. The action hash names the child, the text, and the Reading, never the verdict. boardPostGate decides a board-post action of the orchestrator by the same evaluate: it names no team lead and no Reading, and it passes no decider on, so a DECIDE rule stays ASK."
   - id: durable_authorization_record
     path: priority-dev/hosts/durable/steer_delivery/authorization_record.ts
-    public_interface: [AUTHORIZATION_RECORD_KIND, AuthorizationRecord, findAuthorizationRecord, writeAuthorizationRecord, markSent, retireAuthorizationRecord]
-    allowed_inbound: [durable_steer_team_lead_tool, durable_conversation_entries, durable_decision_run_log, durable_goal_run_log]
+    public_interface: [AUTHORIZATION_RECORD_KIND, AuthorizationRecord, findAuthorizationRecord, writeAuthorizationRecord, markSent, retireAuthorizationRecord, markLost]
+    allowed_inbound: [durable_steer_team_lead_tool, durable_conversation_entries, durable_decision_run_log, durable_goal_run_log, durable_missed_work, durable_oversight_host, durable_missed_work]
     allowed_outbound: [durable_decider_call]
     rule: "Leaf. The session-scope Durable document family priority.authorization_record, keyed by the action hash. A record with a null sentAt is a pending steer, and the waiting-work report lists it. Engine-bound (pi-durable, chord)."
   - id: durable_steer_sent_once
     path: priority-dev/hosts/durable/steer_delivery/steer_sent_once.ts
-    public_interface: [steerWasSent]
-    allowed_inbound: [durable_steer_team_lead_tool]
+    public_interface: [steerWasSent, steerMarkOf]
+    allowed_inbound: [durable_steer_team_lead_tool, durable_missed_work]
     allowed_outbound: [durable_session_read, durable_team_lead_route, host_ports]
     rule: "Reads the session file of a team lead through the safe read. True when a user message after the entry of the stop holds the steer text. Throws on a read that fails, so the tool never sends on a guess."
   - id: durable_steer_team_lead_tool
@@ -409,7 +409,7 @@ modules:
     path: priority-dev/hosts/durable/team_lead_oversight/oversight_host.ts
     public_interface: [startOversightHost, OversightHost, OversightHostOptions, OversightEvent, ORCHESTRATOR_INSTRUCTIONS, StartedTeamLead, Memory]
     allowed_inbound: [durable_conversation_entries, durable_conversation_route, durable_engineer_press, durable_scenario_replay, durable_telegram_gateway, durable_telegram_outbox, durable_web_gateway, durable_web_page_host, durable_web_page_state, durable_press_held_post, durable_oversight_tools, durable_board_view, durable_keep_awake, durable_last_work]
-    allowed_outbound: [durable_press_held_post, durable_press_task, durable_read_only_board, durable_team_lead_route, durable_child_reading, durable_team_lead_data_quote, durable_host_input, durable_orchestrator_model, durable_steer_gate, durable_steer_team_lead_tool, durable_attention_notifier, durable_attention_item, host_ports, durable_policy_source, durable_engineer_grant, durable_secret_redaction, durable_secret_vault, durable_team_lead_launch, durable_team_lead_board, durable_bridge_model, durable_interrupted_calls, durable_board_wake, durable_report_interrupted_calls, durable_team_lead_records, durable_host_models, durable_send_lead_steer, durable_oversight_tools, durable_held_steer, durable_waiting_state, durable_board_seat, durable_lead_names, durable_host_config, durable_repo_start]
+    allowed_outbound: [durable_press_held_post, durable_press_task, durable_read_only_board, durable_team_lead_route, durable_child_reading, durable_team_lead_data_quote, durable_host_input, durable_orchestrator_model, durable_steer_gate, durable_steer_team_lead_tool, durable_attention_notifier, durable_attention_item, host_ports, durable_policy_source, durable_engineer_grant, durable_secret_redaction, durable_secret_vault, durable_team_lead_launch, durable_team_lead_board, durable_bridge_model, durable_interrupted_calls, durable_board_wake, durable_report_interrupted_calls, durable_team_lead_records, durable_host_models, durable_send_lead_steer, durable_oversight_tools, durable_held_steer, durable_waiting_state, durable_board_seat, durable_lead_names, durable_host_config, durable_repo_start, durable_missed_work, durable_authorization_record, durable_waiting_work_report]
     rule: "The host of route R2a. Opens one Durable harness on a SQLite store with one orchestrator. Gives its stop handler to route.onStop: a stop reads the session file, keeps the Reading as the newest of its team lead, and admits one quoted child reading. Registers six orchestrator tools through oversight_tools: steer_team_lead (the steer gate decides first, then steerTeamLead with attentionOnBlocked), session_transcript (read-only, quoted), inspect_workspace, start_team_lead, board_post, and restart_team_lead. It saves a record of each started team lead and adopts the stored ones before it resumes, reports interrupted seat calls to the orchestrator, and wakes it for each board post that names /root. It also installs Board with a `board` tool that only reads for the orchestrator, gives the route the board of the team leads (onBoard), adds the seat model beside its models, opens a seat for each started team lead, ends the interrupted seat calls before it resumes, and the press task of a held post, and at start it settles the presses of an earlier run. Reads its instructions from orchestrator_judgement/*.md by path, and redacts secrets from what it shows. Reports each step through the observe option, which the route trial probe logs. Engine-bound (pi-durable, pi-schema, chord)."
   - id: durable_conversation_entries
     path: priority-dev/hosts/durable/conversation_view/conversation_entries.ts
@@ -858,7 +858,7 @@ modules:
   - id: durable_waiting_state
     path: priority-dev/hosts/durable/waiting_lead/waiting_state.ts
     public_interface: [NewestReading, waitingLeadsIn, waitingState, newestReadingsOf]
-    allowed_inbound: [durable_oversight_host, durable_lead_steers, durable_keep_awake]
+    allowed_inbound: [durable_oversight_host, durable_lead_steers, durable_keep_awake, durable_missed_work]
     allowed_outbound: [evaluate, durable_secret_redaction, durable_child_reading, durable_team_lead_route]
     rule: "Stores the newest Reading of each team lead (redacted), a read in progress, and the end of a hold. It wraps the steer of the route, so an accepted steer ends the hold. Engine-bound (pi-durable, chord)."
   - id: durable_held_steer
@@ -885,6 +885,12 @@ modules:
     allowed_inbound: [durable_scenario_checks]
     allowed_outbound: [durable_scenario_checks]
     rule: "The check peerReply over the board results of a run: a thread of one team lead holds a reply of another with the marker. Pure."
+  - id: durable_missed_work
+    path: priority-dev/hosts/durable/team_lead_registry/missed_work.ts
+    public_interface: [catchUpTeamLeads, lostSteers, CatchUpDeps]
+    allowed_inbound: [durable_oversight_host]
+    allowed_outbound: [durable_host_input, durable_authorization_record, durable_steer_sent_once, durable_session_read, durable_team_lead_route, durable_waiting_state, host_ports]
+    rule: "At host open, reads the session file of each adopted team lead once: delivers a stop that the orchestrator never got, gives one message for a run that was cut off, and reports each sent steer that the session does not hold. Each input has a request id. Engine-bound (pi-durable, chord)."
   - id: durable_lead_names
     path: priority-dev/hosts/durable/team_lead_registry/lead_names.ts
     public_interface: [checkLeadName, defaultLeadName, freeLeadName, leadIdOf]
