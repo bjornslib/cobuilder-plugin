@@ -1,14 +1,14 @@
 {
   "schema_version": "1.7",
-  "built_at": "2026-12-29T20:40:16Z",
+  "built_at": "2026-12-30T09:11:13Z",
   "sources": {
-    "git_head": "745fb88c3946556a0f18bf6b4653a96d5937f509",
+    "git_head": "77ce472d478cccba7343ee2cec7e5e9f55909893",
     "trees": {
       "docs/architecture/adr": "sha256:a9498bf543634276208c7a940dca1d1d8188bedfc04d0ee590ac38ec4f772003",
       "docs/architecture/designs": "sha256:77bfcf156cd56158cc6d45240c3872eb35dc128b288c7fc56750cdebe2b0d1dd",
-      "docs/architecture/contexts": "sha256:7e6424e537c37dfeca0d483b3d51fddc52245ca60a4e41226261b7f08982d258",
-      "docs/plans": "sha256:5897ffc7f2bb0ce8d4a2496b90b489a654a312f362d52b082ba3d5565ef13186",
-      ".cobuilder/rubrics": "sha256:14185d02373aa0ac03fa79d49b6eb4da2901a5ea52234c8789c3be88a41fdb66"
+      "docs/architecture/contexts": "sha256:2c153c8eca4b74ec4ee706bb4692ae505ddaba2bf8c6aff40110641c54695daa",
+      "docs/plans": "sha256:580648c987fca55763bd31807d1962810bdc29ca990e9b5301b7c5763ab4942d",
+      ".cobuilder/rubrics": "sha256:fd9a8b6dba021653d3fe488f2c8a88bce22df7c6aeb5a445ebf30ffc8373cb96"
     }
   },
   "entities": {
@@ -4638,10 +4638,15 @@
             "durable_send_lead_steer",
             "durable_lead_steers",
             "durable_waiting_state",
-            "durable_keep_awake"
+            "durable_keep_awake",
+            "durable_later_facts",
+            "durable_missed_work",
+            "durable_silent_watch",
+            "durable_stop_check"
           ],
           "allowed_outbound": [
-            "durable_team_lead_board_contract"
+            "durable_team_lead_board_contract",
+            "durable_done_check"
           ],
           "rule": "The port through which the host reaches the team leads: start, onStop, steer, restart, the optional adopt and running, and the optional onBoard (a type import of the board contract). A package reaches stop_delivery through this file and child_reading.ts only."
         }
@@ -4688,12 +4693,16 @@
           "path": "priority-dev/hosts/durable/stop_delivery/session_read.ts",
           "public_interface": [
             "readSessionFile",
-            "copyForReader"
+            "copyForReader",
+            "readSessionFrom",
+            "SessionMark"
           ],
           "allowed_inbound": [
+            "durable_own_session_entries",
             "durable_steer_sent_once",
             "durable_child_reading",
-            "durable_session_transcript_tool"
+            "durable_session_transcript_tool",
+            "durable_missed_work"
           ],
           "allowed_outbound": [
             "host_ports"
@@ -4712,7 +4721,8 @@
             "quoteTeamLeadData",
             "quoteTranscriptLines",
             "escapeData",
-            "escapeAttribute"
+            "escapeAttribute",
+            "quoteCutOffReading"
           ],
           "allowed_inbound": [
             "durable_orchestrator_host",
@@ -4723,12 +4733,14 @@
             "durable_board_wake",
             "durable_restart_team_lead_tool",
             "durable_report_interrupted_calls",
-            "durable_oversight_tools"
+            "durable_oversight_tools",
+            "durable_waiting_state"
           ],
           "allowed_outbound": [
-            "durable_child_reading"
+            "durable_child_reading",
+            "durable_done_check"
           ],
-          "rule": "Leaf. PURE: the one team-lead-data block of a ChildReading, and the block of the raw lines of sessionTranscript. It escapes ampersand, less-than, and greater-than, so no text of a team lead writes a tag."
+          "rule": "Leaf. PURE: the one team-lead-data block of a ChildReading, and the block of the raw lines of sessionTranscript. It escapes ampersand, less-than, and greater-than, so no text of a team lead writes a tag. It keeps each row of the host on one line, and writes the goal row of the engineer."
         }
       },
       {
@@ -4742,13 +4754,15 @@
             "checkModel"
           ],
           "allowed_inbound": [
-            "durable_rpc_team_lead_route"
+            "durable_rpc_team_lead_route",
+            "durable_config_model_check",
+            "durable_team_file"
           ],
           "allowed_outbound": [
             "durable_team_lead_launch",
             "host_ports"
           ],
-          "rule": "Before a restart: throws unless the model list of the coding harness, run through the narrowed launch with no sandbox and no file, or else the second list that the adapter names, holds the exact model."
+          "rule": "Before a restart: throws unless the model list of the coding harness, run through the narrowed launch with no sandbox and no file, or else the second list that the adapter names, holds the exact model. A sub agent model is checked against the list of the coding harness only."
         }
       },
       {
@@ -4788,6 +4802,7 @@
             "durable_web_page_host"
           ],
           "allowed_outbound": [
+            "durable_done_check",
             "durable_team_lead_route",
             "durable_repo_git",
             "durable_repo_goal",
@@ -4832,7 +4847,8 @@
           "id": "durable_host_input",
           "path": "priority-dev/hosts/durable/conversation_host/host_input.ts",
           "public_interface": [
-            "admitHostInput"
+            "admitHostInput",
+            "noteHostRecord"
           ],
           "allowed_inbound": [
             "durable_orchestrator_host",
@@ -4843,7 +4859,10 @@
             "durable_web_gateway",
             "durable_press_held_post",
             "durable_board_wake",
-            "durable_report_interrupted_calls"
+            "durable_report_interrupted_calls",
+            "durable_held_start",
+            "durable_waiting_state",
+            "durable_missed_work"
           ],
           "allowed_outbound": [],
           "rule": "Leaf. Hands one host input to the orchestrator conversation under a request id. Durable keeps the first input of a request id. Engine-bound (pi-durable, chord)."
@@ -4866,7 +4885,9 @@
             "durable_oversight_host",
             "durable_scenario_replay",
             "durable_host_models",
-            "durable_stop_reader_launch"
+            "durable_stop_reader_launch",
+            "durable_config_file",
+            "durable_config_model_check"
           ],
           "allowed_outbound": [],
           "rule": "Leaf. Turns a provider/model string into a model reference and builds the real Models for the providers in use. Engine-bound (pi-ai)."
@@ -4905,13 +4926,17 @@
           "public_interface": [
             "WaitingWorkReport",
             "waitingWorkReport",
-            "documentValue"
+            "documentValue",
+            "liveValues"
           ],
           "allowed_inbound": [
             "durable_conversation_entries",
             "durable_decision_run_log",
             "durable_goal_run_log",
-            "durable_web_page_state"
+            "durable_web_page_state",
+            "durable_closed_item",
+            "durable_oversight_host",
+            "durable_report_sources"
           ],
           "allowed_outbound": [],
           "rule": "Leaf. Reads the store of the host read-only with node:sqlite and reports the waiting conversations, the pending steers, and the attention items. It never writes the store."
@@ -4943,7 +4968,9 @@
             "durable_board_post_tool",
             "durable_oversight_tools",
             "durable_lead_steers",
-            "durable_held_steer"
+            "durable_held_steer",
+            "durable_open_ask",
+            "durable_steer_tool"
           ],
           "allowed_outbound": [
             "durable_child_reading",
@@ -4969,13 +4996,19 @@
             "findAuthorizationRecord",
             "writeAuthorizationRecord",
             "markSent",
-            "retireAuthorizationRecord"
+            "retireAuthorizationRecord",
+            "markLost"
           ],
           "allowed_inbound": [
             "durable_steer_team_lead_tool",
             "durable_conversation_entries",
             "durable_decision_run_log",
-            "durable_goal_run_log"
+            "durable_goal_run_log",
+            "durable_missed_work",
+            "durable_oversight_host",
+            "durable_missed_work",
+            "durable_report_lines",
+            "durable_report_sources"
           ],
           "allowed_outbound": [
             "durable_decider_call"
@@ -4991,10 +5024,12 @@
           "id": "durable_steer_sent_once",
           "path": "priority-dev/hosts/durable/steer_delivery/steer_sent_once.ts",
           "public_interface": [
-            "steerWasSent"
+            "steerWasSent",
+            "steerMarkOf"
           ],
           "allowed_inbound": [
-            "durable_steer_team_lead_tool"
+            "durable_steer_team_lead_tool",
+            "durable_missed_work"
           ],
           "allowed_outbound": [
             "durable_session_read",
@@ -5020,7 +5055,8 @@
             "durable_attention_notifier",
             "durable_oversight_host",
             "durable_engineer_press",
-            "durable_oversight_tools"
+            "durable_oversight_tools",
+            "durable_steer_tool"
           ],
           "allowed_outbound": [
             "durable_authorization_record",
@@ -5046,7 +5082,8 @@
             "AttentionLevel"
           ],
           "allowed_inbound": [
-            "durable_attention_item"
+            "durable_attention_item",
+            "durable_open_ask"
           ],
           "allowed_outbound": [
             "durable_child_reading"
@@ -5070,7 +5107,11 @@
             "retireAttention",
             "BlockedSteer",
             "findAttention",
-            "openAttentionItems"
+            "openAttentionItems",
+            "openGrantItem",
+            "setAttentionReason",
+            "isAsk",
+            "openAskItem"
           ],
           "allowed_inbound": [
             "durable_attention_notifier",
@@ -5084,17 +5125,226 @@
             "durable_press_task",
             "durable_board_post_tool",
             "durable_held_steer",
-            "durable_keep_awake"
+            "durable_keep_awake",
+            "durable_held_start",
+            "durable_telegram_allow",
+            "durable_open_ask",
+            "durable_web_gateway",
+            "durable_telegram_gateway",
+            "durable_closed_item",
+            "durable_later_facts",
+            "durable_process_exit",
+            "durable_report_lines",
+            "durable_report_sources",
+            "durable_silent_watch"
           ],
           "allowed_outbound": [
             "durable_steer_gate",
             "durable_attention_level"
           ],
-          "rule": "The session-scope Durable document family priority.attention_item, keyed by the action hash. openAttention opens one item for an ASK or a DENY and gives null when the action hash has an item. closeAttention retires it (retireAttention does so inside a commit of the caller), and the waiting-work report lists each item that is not retired. An item with no childId is a held board post. Engine-bound (pi-durable, chord)."
+          "rule": "The session-scope Durable document family priority.attention_item, keyed by the action hash. openAttention opens one item for an ASK or a DENY and gives null when the action hash has an item. closeAttention retires it (retireAttention does so inside a commit of the caller), and the waiting-work report lists each item that is not retired. An item of kind question or process-exit asks the engineer, with or with no team lead, and openAskItem opens it. Another item with no childId that is no grant is a held board post. Engine-bound (pi-durable, chord)."
         }
       },
       {
         "id": "cobuilder-priority/module-invariant/54",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_closed_item",
+          "path": "priority-dev/hosts/durable/attention_notification/closed_item.ts",
+          "public_interface": [
+            "ClosingReason",
+            "Closing",
+            "ClosedItem",
+            "closeItemIn",
+            "closeItem",
+            "listClosedItems"
+          ],
+          "allowed_inbound": [
+            "durable_engineer_press",
+            "durable_held_start",
+            "durable_held_steer",
+            "durable_board_post_tool",
+            "durable_press_task",
+            "durable_press_held_post",
+            "durable_web_gateway",
+            "durable_telegram_gateway",
+            "durable_later_facts",
+            "durable_process_exit",
+            "durable_report_lines",
+            "durable_report_sources",
+            "durable_silent_watch"
+          ],
+          "allowed_outbound": [
+            "durable_attention_item",
+            "durable_waiting_work_report"
+          ],
+          "rule": "Each close of an attention item goes through here: one commit writes the record priority.closed_item (the item, the reason, by whom, the time, and the answer) and retires the item. A second close of the same item writes nothing. listClosedItems reads a store with no host. Engine-bound (pi-durable, chord)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/55",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_later_facts",
+          "path": "priority-dev/hosts/durable/attention_notification/later_facts.ts",
+          "public_interface": [
+            "pressing",
+            "FactDeps",
+            "overtakingRoute"
+          ],
+          "allowed_inbound": [
+            "durable_oversight_host",
+            "durable_engineer_press"
+          ],
+          "allowed_outbound": [
+            "durable_attention_item",
+            "durable_closed_item",
+            "durable_held_steer",
+            "durable_team_lead_route"
+          ],
+          "rule": "A later fact closes an open item with no press. A steer of steer_team_lead that reaches a team lead overtakes its gate items that were open before the send, but never one that a press works on. An Allow overtakes nothing."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/56",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_open_ask",
+          "path": "priority-dev/hosts/durable/attention_notification/open_ask.ts",
+          "public_interface": [
+            "isEscalation",
+            "ASK_REASON",
+            "Ask",
+            "AskDeps",
+            "openAsk",
+            "entrySource",
+            "askedIn",
+            "openQuestion"
+          ],
+          "allowed_inbound": [
+            "durable_escalation_watch",
+            "durable_oversight_host",
+            "durable_steer_tool",
+            "durable_engineer_message",
+            "durable_web_gateway",
+            "durable_telegram_item_answer",
+            "durable_process_exit",
+            "durable_silent_watch"
+          ],
+          "allowed_outbound": [
+            "durable_attention_item",
+            "durable_attention_level",
+            "durable_attention_notifier",
+            "durable_steer_gate"
+          ],
+          "rule": "A question item: the orchestrator asks the engineer with a text that starts with Escalate:. openAsk opens one item for each source and sends it through the Notifier port. The session document priority.asked_sources keeps the number of each source, so a closed item does not open again. Engine-bound (pi-durable, chord)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/57",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_escalation_watch",
+          "path": "priority-dev/hosts/durable/attention_notification/escalation_watch.ts",
+          "public_interface": [
+            "EscalationWatch",
+            "EscalationWatchDeps",
+            "startEscalationWatch",
+            "watchedSince"
+          ],
+          "allowed_inbound": [
+            "durable_oversight_host",
+            "durable_telegram_outbox"
+          ],
+          "allowed_outbound": [
+            "durable_open_ask",
+            "durable_engineer_message",
+            "durable_web_page_state"
+          ],
+          "rule": "Scans the orchestrator answers after each commit from the saved cursor priority.escalation_watch, and opens a question item for each escalation. The team lead comes from the input of the turn: a stop, the post of a blocker, or an answer of the engineer about it. Engine-bound (pi-durable)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/58",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_process_exit",
+          "path": "priority-dev/hosts/durable/attention_notification/process_exit.ts",
+          "public_interface": [
+            "processExits",
+            "ProcessExitDeps",
+            "ExitTimer",
+            "endTeamLead"
+          ],
+          "allowed_inbound": [
+            "durable_oversight_host",
+            "durable_engineer_press"
+          ],
+          "allowed_outbound": [
+            "durable_attention_item",
+            "durable_closed_item",
+            "durable_open_ask",
+            "durable_held_steer"
+          ],
+          "rule": "A team lead that ends by itself gets one process-exit item 30 seconds later, when its newest Reading does not say done, it was not started again, and the host does not stop. A stop, a steer, or a restart withdraws the item. Dismiss closes each open item of that team lead. Engine-bound (pi-durable)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/59",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_telegram_item_answer",
+          "path": "priority-dev/hosts/durable/engineer_channels/telegram_item_answer.ts",
+          "public_interface": [
+            "itemAnswer"
+          ],
+          "allowed_inbound": [
+            "durable_telegram_gateway"
+          ],
+          "allowed_outbound": [
+            "durable_open_ask",
+            "durable_oversight_host",
+            "durable_inert_text",
+            "durable_telegram_channel"
+          ],
+          "rule": "The input of a typed Telegram message #N words that answers the question item N, with the item text made inert."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/60",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_steer_tool",
+          "path": "priority-dev/hosts/durable/steer_delivery/steer_tool.ts",
+          "public_interface": [
+            "STEER_RESULT",
+            "SteerToolDeps",
+            "steerTool"
+          ],
+          "allowed_inbound": [
+            "durable_oversight_tools",
+            "durable_web_page_state"
+          ],
+          "allowed_outbound": [
+            "durable_attention_notifier",
+            "durable_open_ask",
+            "durable_held_start",
+            "durable_steer_team_lead_tool",
+            "durable_steer_gate",
+            "durable_oversight_host"
+          ],
+          "rule": "The tool steer_team_lead of the orchestrator. A steer that is an escalation sends nothing and opens a question item. Engine-bound (pi-durable)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/61",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5111,7 +5361,9 @@
             "durable_telegram_outbox",
             "durable_board_post_tool",
             "durable_oversight_tools",
-            "durable_held_steer"
+            "durable_held_steer",
+            "durable_open_ask",
+            "durable_steer_tool"
           ],
           "allowed_outbound": [
             "durable_attention_item",
@@ -5121,7 +5373,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/55",
+        "id": "cobuilder-priority/module-invariant/62",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5141,7 +5393,6 @@
             "durable_conversation_route",
             "durable_engineer_press",
             "durable_scenario_replay",
-            "durable_telegram_gateway",
             "durable_telegram_outbox",
             "durable_web_gateway",
             "durable_web_page_host",
@@ -5150,9 +5401,20 @@
             "durable_oversight_tools",
             "durable_board_view",
             "durable_keep_awake",
-            "durable_last_work"
+            "durable_last_work",
+            "durable_held_start",
+            "durable_telegram_item_answer",
+            "durable_telegram_gateway",
+            "durable_steer_tool",
+            "durable_report_sources",
+            "durable_day_route",
+            "durable_telegram_report",
+            "durable_team_file_route",
+            "durable_silent_watch"
           ],
           "allowed_outbound": [
+            "durable_done_check",
+            "durable_stop_check",
             "durable_press_held_post",
             "durable_press_task",
             "durable_read_only_board",
@@ -5184,14 +5446,51 @@
             "durable_waiting_state",
             "durable_board_seat",
             "durable_lead_names",
-            "durable_host_config",
-            "durable_repo_start"
+            "durable_config_file",
+            "durable_repo_start",
+            "durable_held_start",
+            "durable_start_team_lead_tool",
+            "durable_escalation_watch",
+            "durable_open_ask",
+            "durable_config_repo_list",
+            "durable_repo_goal",
+            "durable_later_facts",
+            "durable_goal_input",
+            "durable_earlier_entries",
+            "durable_missed_work",
+            "durable_authorization_record",
+            "durable_waiting_work_report",
+            "durable_process_exit",
+            "durable_team_file",
+            "durable_silent_watch"
           ],
           "rule": "The host of route R2a. Opens one Durable harness on a SQLite store with one orchestrator. Gives its stop handler to route.onStop: a stop reads the session file, keeps the Reading as the newest of its team lead, and admits one quoted child reading. Registers six orchestrator tools through oversight_tools: steer_team_lead (the steer gate decides first, then steerTeamLead with attentionOnBlocked), session_transcript (read-only, quoted), inspect_workspace, start_team_lead, board_post, and restart_team_lead. It saves a record of each started team lead and adopts the stored ones before it resumes, reports interrupted seat calls to the orchestrator, and wakes it for each board post that names /root. It also installs Board with a `board` tool that only reads for the orchestrator, gives the route the board of the team leads (onBoard), adds the seat model beside its models, opens a seat for each started team lead, ends the interrupted seat calls before it resumes, and the press task of a held post, and at start it settles the presses of an earlier run. Reads its instructions from orchestrator_judgement/*.md by path, and redacts secrets from what it shows. Reports each step through the observe option, which the route trial probe logs. Engine-bound (pi-durable, pi-schema, chord)."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/56",
+        "id": "cobuilder-priority/module-invariant/63",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_earlier_entries",
+          "path": "priority-dev/hosts/durable/conversation_view/earlier_entries.ts",
+          "public_interface": [
+            "keepEarlierCuts",
+            "earlierCuts",
+            "entriesAbout"
+          ],
+          "allowed_inbound": [
+            "durable_conversation_entries",
+            "durable_oversight_host"
+          ],
+          "allowed_outbound": [
+            "durable_web_page_state"
+          ],
+          "rule": "The Durable document priority.earlier_leads: the newest orchestrator entry of each lead that had no lead thread when a host first knew it, saved before scheduling starts. The entries about the lead up to it are its earlier entries. Reads the lead thread records. Engine-bound (pi-durable, chord)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/64",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5211,6 +5510,7 @@
             "durable_scenario_run"
           ],
           "allowed_outbound": [
+            "durable_earlier_entries",
             "durable_attention_item",
             "durable_authorization_record",
             "durable_oversight_host",
@@ -5221,7 +5521,28 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/57",
+        "id": "cobuilder-priority/module-invariant/65",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_own_session_entries",
+          "path": "priority-dev/hosts/durable/conversation_view/own_session_entries.ts",
+          "public_interface": [
+            "OwnSession",
+            "createOwnSessionReader"
+          ],
+          "allowed_inbound": [
+            "durable_conversation_route"
+          ],
+          "allowed_outbound": [
+            "durable_session_read",
+            "host_ports"
+          ],
+          "rule": "The own session of a team lead as entries, by the safe read. Keeps the newest 500 of each session file and reads only what is new. Only the coding harness adapter parses the file."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/66",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5238,13 +5559,14 @@
           ],
           "allowed_outbound": [
             "durable_conversation_entries",
-            "durable_oversight_host"
+            "durable_oversight_host",
+            "durable_own_session_entries"
           ],
           "rule": "The GET routes /api/conversations and /api/conversation/<id> of the web page. Calls the redactor on every text that it returns."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/58",
+        "id": "cobuilder-priority/module-invariant/67",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5264,7 +5586,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/59",
+        "id": "cobuilder-priority/module-invariant/68",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5290,7 +5612,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/60",
+        "id": "cobuilder-priority/module-invariant/69",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5312,7 +5634,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/61",
+        "id": "cobuilder-priority/module-invariant/70",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5334,7 +5656,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/62",
+        "id": "cobuilder-priority/module-invariant/71",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5350,7 +5672,8 @@
             "durable_decision_run_log",
             "durable_goal_run_log",
             "durable_web_gateway",
-            "durable_press_held_post"
+            "durable_press_held_post",
+            "durable_held_start"
           ],
           "allowed_outbound": [
             "durable_attention_item",
@@ -5360,13 +5683,18 @@
             "durable_press_held_post",
             "durable_send_lead_steer",
             "durable_held_steer",
-            "durable_team_lead_route"
+            "durable_held_start",
+            "durable_team_lead_route",
+            "durable_closed_item",
+            "durable_later_facts",
+            "durable_process_exit",
+            "durable_board_sends"
           ],
           "rule": "The Allow and Deny press of the engineer on one attention item: sends or drops its steer, and writes the authorization record under its own rule id. An item with no childId is a held board post, which goes to pressHeldPost. An item of a waiting lead sends its stored line with no hour cap. One press at a time works on a steer item. press_held_post imports only its types."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/63",
+        "id": "cobuilder-priority/module-invariant/72",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5387,7 +5715,9 @@
             "durable_telegram_outbox",
             "durable_web_page_host",
             "durable_web_page_state",
-            "durable_engineer_input"
+            "durable_engineer_input",
+            "durable_telegram_item_answer",
+            "durable_telegram_report"
           ],
           "allowed_outbound": [
             "durable_inert_text"
@@ -5396,7 +5726,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/64",
+        "id": "cobuilder-priority/module-invariant/73",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5413,17 +5743,22 @@
           "allowed_outbound": [
             "durable_attention_notifier",
             "durable_host_input",
-            "durable_oversight_host",
             "durable_telegram_channel",
             "durable_telegram_job_chat",
             "durable_telegram_outbox",
-            "durable_engineer_input"
+            "durable_engineer_input",
+            "durable_held_start",
+            "durable_telegram_allow",
+            "durable_attention_item",
+            "durable_oversight_host",
+            "durable_telegram_item_answer",
+            "durable_closed_item"
           ],
           "rule": "Long polls the bot, admits each message of an allowed sender to the orchestrator, and runs the outbox. Engine-bound (pi-durable, chord)."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/65",
+        "id": "cobuilder-priority/module-invariant/74",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5449,7 +5784,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/66",
+        "id": "cobuilder-priority/module-invariant/75",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5458,45 +5793,56 @@
           "public_interface": [
             "TeamFile",
             "MAX_TEAM_FILE_BYTES",
-            "parseTeamFile"
+            "parseTeamFile",
+            "TeamCard",
+            "ConfirmedJob",
+            "TeamCardDeps",
+            "TeamCards",
+            "teamCards",
+            "ConfirmedStartDeps",
+            "confirmedJobStarter"
+          ],
+          "allowed_inbound": [
+            "durable_oversight_host",
+            "durable_team_file_route"
+          ],
+          "allowed_outbound": [
+            "durable_repo_goal",
+            "durable_secret_vault",
+            "durable_lead_names",
+            "durable_config_source",
+            "durable_config_repo_list",
+            "durable_repo_git",
+            "durable_team_lead_launch",
+            "durable_model_check",
+            "host_ports"
+          ],
+          "rule": "The closed format of a team file (JSON or YAML, PURE: a refusal names the field and the line, and quotes no value), the card of its job with the hash that one confirm spends, and the start of the confirmed job. Loading a file starts nothing, and the message about a confirmed job grants nothing."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/76",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_team_file_route",
+          "path": "priority-dev/hosts/durable/engineer_channels/team_file_route.ts",
+          "public_interface": [
+            "teamFileRoute"
           ],
           "allowed_inbound": [
             "durable_web_gateway"
           ],
           "allowed_outbound": [
-            "durable_repo_goal",
-            "durable_secret_vault",
-            "durable_lead_names"
-          ],
-          "rule": "PURE: the closed format of a team file, JSON or YAML. A refusal names the field and the line, and quotes no value."
-        }
-      },
-      {
-        "id": "cobuilder-priority/module-invariant/67",
-        "context": "cobuilder-priority",
-        "kind": "module-invariant",
-        "detail": {
-          "id": "durable_host_config",
-          "path": "priority-dev/hosts/durable/host_config",
-          "public_interface": [
-            "HostConfig",
-            "parseConfig",
-            "readConfig",
-            "configFileOf"
-          ],
-          "allowed_inbound": [
+            "durable_team_file",
             "durable_oversight_host",
-            "durable_web_page_host"
+            "durable_secret_redaction"
           ],
-          "allowed_outbound": [
-            "durable_repo_goal",
-            "durable_secret_vault"
-          ],
-          "rule": "The config file of the host: where it stands, and its closed format. Reads files of the host machine."
+          "rule": "The two /api/team-file routes: the card of a posted file, and the one confirm that starts its job. It caps each body and redacts each answer."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/68",
+        "id": "cobuilder-priority/module-invariant/77",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5519,7 +5865,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/69",
+        "id": "cobuilder-priority/module-invariant/78",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5545,13 +5891,19 @@
             "durable_board_view",
             "durable_engineer_input",
             "durable_page_socket",
-            "durable_team_file"
+            "durable_web_settings",
+            "durable_secret_redaction",
+            "durable_team_file_route",
+            "durable_attention_item",
+            "durable_open_ask",
+            "durable_closed_item",
+            "durable_day_route"
           ],
-          "rule": "The node:http server of the page: serves the files of web_page/ and the /api/ routes state, conversations, answer, item, and policy, behind a bearer token."
+          "rule": "The node:http server of the page: serves the files of web_page/ and the /api/ routes state, conversations, answer, item, policy, and settings, behind a bearer token."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/70",
+        "id": "cobuilder-priority/module-invariant/79",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5570,9 +5922,12 @@
             "durable_conversation_entries",
             "durable_engineer_message",
             "durable_telegram_job_chat",
-            "durable_web_gateway"
+            "durable_web_gateway",
+            "durable_escalation_watch",
+            "durable_earlier_entries"
           ],
           "allowed_outbound": [
+            "durable_done_check",
             "durable_attention_item",
             "durable_oversight_host",
             "durable_policy_source",
@@ -5581,13 +5936,201 @@
             "durable_waiting_work_report",
             "durable_web_channel",
             "durable_oversight_tools",
-            "durable_engineer_input"
+            "durable_engineer_input",
+            "durable_web_settings"
           ],
           "rule": "Builds the state that GET /api/state returns, from the host, the waiting-work report, and the policy source."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/71",
+        "id": "cobuilder-priority/module-invariant/80",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_config_file",
+          "path": "priority-dev/hosts/durable/host_config/config_file.ts",
+          "public_interface": [
+            "ModelField",
+            "MODEL_KEYS",
+            "MODEL_FIELDS",
+            "HostConfig",
+            "emptyConfig",
+            "parseConfig",
+            "readConfig",
+            "configText",
+            "isRepoName"
+          ],
+          "allowed_inbound": [
+            "durable_config_model_check",
+            "durable_config_source",
+            "durable_oversight_host",
+            "durable_web_page_host",
+            "durable_web_settings"
+          ],
+          "allowed_outbound": [
+            "durable_orchestrator_model",
+            "durable_repo_goal",
+            "durable_secret_vault"
+          ],
+          "rule": "The closed schema of the config file of the host (ADR-0060, ADR-0066). An error names a field or a key, and never a value."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/81",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_config_path",
+          "path": "priority-dev/hosts/durable/host_config/config_path.ts",
+          "public_interface": [
+            "configFileOf"
+          ],
+          "allowed_inbound": [
+            "durable_web_page_host"
+          ],
+          "allowed_outbound": [],
+          "rule": "Leaf. The path of the config file, which must not be inside a folder that a team lead can write."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/82",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_config_source",
+          "path": "priority-dev/hosts/durable/host_config/config_source.ts",
+          "public_interface": [
+            "ConfigRead",
+            "ConfigChange",
+            "ConfigSource",
+            "openConfigSource"
+          ],
+          "allowed_inbound": [
+            "durable_web_page_host",
+            "durable_web_settings",
+            "durable_config_repo_list",
+            "durable_team_file"
+          ],
+          "allowed_outbound": [
+            "durable_config_file",
+            "durable_config_yaml_edits",
+            "durable_config_replace_file"
+          ],
+          "rule": "The config file with the hash of its bytes, the save that keeps its comments, and the log of the saves."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/83",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_config_yaml_edits",
+          "path": "priority-dev/hosts/durable/host_config/yaml_edits.ts",
+          "public_interface": [
+            "removeKey",
+            "setKey",
+            "setList"
+          ],
+          "allowed_inbound": [
+            "durable_config_source"
+          ],
+          "allowed_outbound": [],
+          "rule": "Leaf. Edits of a parsed YAML document that lose no comment."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/84",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_config_repo_list",
+          "path": "priority-dev/hosts/durable/host_config/repo_list.ts",
+          "public_interface": [
+            "assertRepoListed"
+          ],
+          "allowed_inbound": [
+            "durable_oversight_host",
+            "durable_team_file"
+          ],
+          "allowed_outbound": [
+            "durable_config_source",
+            "durable_repo_goal"
+          ],
+          "rule": "PURE: throws when the repo list, or a bad config file, refuses the repo of a task. It grants nothing."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/85",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_config_replace_file",
+          "path": "priority-dev/hosts/durable/host_config/replace_file.ts",
+          "public_interface": [
+            "replaceFile"
+          ],
+          "allowed_inbound": [
+            "durable_config_source"
+          ],
+          "allowed_outbound": [],
+          "rule": "Leaf. Replaces a file in one step, at the target of its link and with its mode."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/86",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_config_model_check",
+          "path": "priority-dev/hosts/durable/host_config/model_check.ts",
+          "public_interface": [
+            "ModelCheck",
+            "openModelCheck"
+          ],
+          "allowed_inbound": [
+            "durable_web_page_host",
+            "durable_web_settings"
+          ],
+          "allowed_outbound": [
+            "durable_orchestrator_model",
+            "durable_team_lead_launch",
+            "durable_model_check",
+            "durable_config_file",
+            "host_ports"
+          ],
+          "rule": "Gives the cause that refuses a model at a save of the config file: the provider and key for the orchestrator, else the model list of the team lead machine with the model keys only."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/87",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_web_settings",
+          "path": "priority-dev/hosts/durable/engineer_channels/web_settings.ts",
+          "public_interface": [
+            "PageSettings",
+            "StateModel",
+            "StateSettings",
+            "settingsState",
+            "SettingsReply",
+            "saveSettings"
+          ],
+          "allowed_inbound": [
+            "durable_web_gateway",
+            "durable_web_page_state"
+          ],
+          "allowed_outbound": [
+            "durable_config_file",
+            "durable_config_source",
+            "durable_config_model_check",
+            "durable_host_models"
+          ],
+          "rule": "The settings of the page state and the save of POST /api/settings. Only the engineer, through the web gateway, writes the config file."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/88",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5614,13 +6157,17 @@
             "durable_stop_reader_launch",
             "durable_keep_awake",
             "durable_must_stay_awake",
-            "durable_host_config"
+            "durable_config_file",
+            "durable_config_path",
+            "durable_config_source",
+            "durable_config_model_check",
+            "durable_telegram_report"
           ],
           "rule": "Runnable entry: the oversight host of route R2a, the web gateway, and Telegram. It loads the host modules with import() after it registers a resolve hook for core. It takes the models from host_models (host.env.example names the variables). As found: with --team-leads it imports remoteEnv and secondMachinePort from priority-dev/probes (remote_coding, route_choice), which is outside this record and imports this host back."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/72",
+        "id": "cobuilder-priority/module-invariant/89",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5642,7 +6189,70 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/73",
+        "id": "cobuilder-priority/module-invariant/90",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_held_start",
+          "path": "priority-dev/hosts/durable/goal_delivery/held_start.ts",
+          "public_interface": [
+            "HELD_START_KIND",
+            "HeldStart",
+            "HoldInput",
+            "GrantHost",
+            "findHeldStart",
+            "telegramInputOf",
+            "holdStart",
+            "pressHeldStart",
+            "settleHeldStarts"
+          ],
+          "allowed_inbound": [
+            "durable_oversight_host",
+            "durable_engineer_press",
+            "durable_telegram_gateway",
+            "durable_telegram_allow",
+            "durable_telegram_outbox",
+            "durable_steer_tool"
+          ],
+          "allowed_outbound": [
+            "durable_attention_item",
+            "durable_host_input",
+            "durable_engineer_press",
+            "durable_repo_goal",
+            "durable_oversight_host",
+            "durable_start_team_lead_tool",
+            "durable_closed_item"
+          ],
+          "rule": "A start that lacks a grant, kept in the session document family priority.held_start with one attention item of kind grant. A press of the engineer starts it once or drops it, and a restart closes a start that was still starting. Engine-bound (pi-durable, chord)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/91",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_telegram_allow",
+          "path": "priority-dev/hosts/durable/engineer_channels/telegram_allow.ts",
+          "public_interface": [
+            "grantCode",
+            "grantText",
+            "allowCodeOf",
+            "pressByCode"
+          ],
+          "allowed_inbound": [
+            "durable_telegram_gateway",
+            "durable_telegram_outbox"
+          ],
+          "allowed_outbound": [
+            "durable_attention_item",
+            "durable_held_start",
+            "durable_repo_git"
+          ],
+          "rule": "The grant item on Telegram: its message, its code, and the press of /allow <code>. Engine-bound through held_start."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/92",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5653,11 +6263,16 @@
             "TeamLeadStart",
             "StartTurn",
             "StartTeamLeadDeps",
-            "startTeamLeadTool"
+            "startTeamLeadTool",
+            "findStart",
+            "recordStart",
+            "StartedByTool"
           ],
           "allowed_inbound": [
             "durable_goal_run_log",
-            "durable_oversight_tools"
+            "durable_oversight_tools",
+            "durable_held_start",
+            "durable_oversight_host"
           ],
           "allowed_outbound": [
             "durable_team_lead_data_quote"
@@ -5666,7 +6281,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/74",
+        "id": "cobuilder-priority/module-invariant/93",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5687,7 +6302,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/75",
+        "id": "cobuilder-priority/module-invariant/94",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5709,7 +6324,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/76",
+        "id": "cobuilder-priority/module-invariant/95",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5730,7 +6345,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/77",
+        "id": "cobuilder-priority/module-invariant/96",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5758,7 +6373,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/78",
+        "id": "cobuilder-priority/module-invariant/97",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5770,7 +6385,9 @@
           ],
           "allowed_inbound": [
             "durable_rpc_team_lead_route",
-            "durable_repo_start"
+            "durable_telegram_allow",
+            "durable_repo_start",
+            "durable_team_file"
           ],
           "allowed_outbound": [
             "durable_team_lead_launch"
@@ -5779,7 +6396,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/79",
+        "id": "cobuilder-priority/module-invariant/98",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5793,16 +6410,19 @@
             "durable_repo_mirror",
             "durable_rpc_team_lead_route",
             "durable_engineer_grant",
+            "durable_config_file",
             "durable_team_file",
-            "durable_host_config",
-            "durable_repo_start"
+            "durable_repo_start",
+            "durable_held_start",
+            "durable_config_repo_list",
+            "durable_oversight_host"
           ],
           "allowed_outbound": [],
           "rule": "Leaf. PURE: the repo that a goal names as repo:owner/name."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/80",
+        "id": "cobuilder-priority/module-invariant/99",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5825,7 +6445,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/81",
+        "id": "cobuilder-priority/module-invariant/100",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5852,7 +6472,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/82",
+        "id": "cobuilder-priority/module-invariant/101",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5872,7 +6492,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/83",
+        "id": "cobuilder-priority/module-invariant/102",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5892,7 +6512,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/84",
+        "id": "cobuilder-priority/module-invariant/103",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5920,7 +6540,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/85",
+        "id": "cobuilder-priority/module-invariant/104",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5951,7 +6571,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/86",
+        "id": "cobuilder-priority/module-invariant/105",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5971,7 +6591,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/87",
+        "id": "cobuilder-priority/module-invariant/106",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -5997,7 +6617,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/88",
+        "id": "cobuilder-priority/module-invariant/107",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6027,7 +6647,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/89",
+        "id": "cobuilder-priority/module-invariant/108",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6053,7 +6673,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/90",
+        "id": "cobuilder-priority/module-invariant/109",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6072,7 +6692,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/91",
+        "id": "cobuilder-priority/module-invariant/110",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6097,7 +6717,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/92",
+        "id": "cobuilder-priority/module-invariant/111",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6128,7 +6748,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/93",
+        "id": "cobuilder-priority/module-invariant/112",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6147,7 +6767,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/94",
+        "id": "cobuilder-priority/module-invariant/113",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6157,11 +6777,14 @@
             "EngineerGrant",
             "reposIn",
             "engineerGrant",
-            "checkTaskGrant"
+            "checkTaskGrant",
+            "entryText",
+            "turnEntries"
           ],
           "allowed_inbound": [
             "durable_oversight_host",
-            "durable_repo_start"
+            "durable_repo_start",
+            "durable_goal_input"
           ],
           "allowed_outbound": [
             "durable_engineer_input",
@@ -6173,7 +6796,101 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/95",
+        "id": "cobuilder-priority/module-invariant/114",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_goal_input",
+          "path": "priority-dev/hosts/durable/done_check/goal_input.ts",
+          "public_interface": [
+            "Goal",
+            "goalOfInput",
+            "goalOfTurn"
+          ],
+          "allowed_inbound": [
+            "durable_oversight_host"
+          ],
+          "allowed_outbound": [
+            "durable_engineer_input",
+            "durable_engineer_grant"
+          ],
+          "rule": "The words of a Goal: message of the engineer, and the one goal that the inputs of a turn point to. Engine-bound (pi-durable types, chord)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/115",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_done_check",
+          "path": "priority-dev/hosts/durable/done_check/done_check.ts",
+          "public_interface": [
+            "CheckSetting",
+            "CheckOutcome",
+            "CheckResult",
+            "CheckReport",
+            "CHECK_TIMEOUT_MS",
+            "runDoneCheck"
+          ],
+          "allowed_inbound": [
+            "durable_stop_check",
+            "durable_rpc_team_lead_route",
+            "durable_team_lead_route",
+            "durable_team_lead_data_quote",
+            "durable_oversight_host",
+            "durable_web_page_state",
+            "durable_team_lead_records"
+          ],
+          "allowed_outbound": [
+            "host_ports",
+            "durable_check_sandbox"
+          ],
+          "rule": "Runs the check of one repo job. The look for uncommitted work, the clone of the committed work, and the command each have their own sandbox with an empty HOME. Git runs with no global or system config, no fsmonitor, and no hook, because the team lead writes the config of its job clone. It reads check_overlay.js beside it as text."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/116",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_stop_check",
+          "path": "priority-dev/hosts/durable/done_check/stop_check.ts",
+          "public_interface": [
+            "JobCheck",
+            "checkReport",
+            "StopCheckDeps",
+            "checkStop"
+          ],
+          "allowed_inbound": [
+            "durable_oversight_host"
+          ],
+          "allowed_outbound": [
+            "durable_done_check",
+            "durable_team_lead_route",
+            "durable_team_lead_records"
+          ],
+          "rule": "Runs the check at a stop of a team lead, once for each stop, saves its result, and gives the report of it. A check that cannot run reads not met. deliver_stop, unread_stop, and team_lead_memory, which have no record here, import it. Engine-bound (pi-durable)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/117",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_check_sandbox",
+          "path": "priority-dev/hosts/durable/done_check/check_sandbox.ts",
+          "public_interface": [
+            "checkArgv"
+          ],
+          "allowed_inbound": [
+            "durable_done_check"
+          ],
+          "allowed_outbound": [],
+          "rule": "Leaf. PURE: the argv of one command of a done check in bubblewrap, with env -i and only the named folders. It reads check_sandbox.sh beside it as text."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/118",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6182,7 +6899,9 @@
           "public_interface": [
             "ENGINEER_INPUT",
             "ENGINEER_ENTRY",
-            "isEngineerEntry"
+            "isEngineerEntry",
+            "answerWords",
+            "isSentByEngineer"
           ],
           "allowed_inbound": [
             "durable_engineer_grant",
@@ -6191,7 +6910,8 @@
             "durable_telegram_gateway",
             "durable_web_gateway",
             "durable_web_page_state",
-            "durable_last_work"
+            "durable_last_work",
+            "durable_goal_input"
           ],
           "allowed_outbound": [
             "durable_telegram_channel",
@@ -6201,7 +6921,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/96",
+        "id": "cobuilder-priority/module-invariant/119",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6212,14 +6932,15 @@
           ],
           "allowed_inbound": [
             "durable_telegram_channel",
-            "durable_web_channel"
+            "durable_web_channel",
+            "durable_telegram_item_answer"
           ],
           "allowed_outbound": [],
           "rule": "Leaf. PURE: makes the secret: and repo: words of a text that the engineer did not type inert."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/97",
+        "id": "cobuilder-priority/module-invariant/120",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6243,14 +6964,16 @@
             "durable_board_post_tool",
             "durable_team_lead_board",
             "durable_report_interrupted_calls",
-            "durable_waiting_state"
+            "durable_waiting_state",
+            "durable_web_gateway",
+            "durable_team_file_route"
           ],
           "allowed_outbound": [],
           "rule": "Replaces each secret value in texts and in model input with its marker. Engine-bound (pi-ai)."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/98",
+        "id": "cobuilder-priority/module-invariant/121",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6261,6 +6984,7 @@
             "secretNames",
             "readVaultSecrets",
             "learnSecrets",
+            "checkVaultHolds",
             "dotenvValues",
             "learnWholeVault"
           ],
@@ -6269,8 +6993,8 @@
             "durable_rpc_team_lead_route",
             "durable_engineer_grant",
             "durable_team_lead_launch",
-            "durable_team_file",
-            "durable_host_config"
+            "durable_config_file",
+            "durable_team_file"
           ],
           "allowed_outbound": [
             "durable_secret_redaction",
@@ -6280,7 +7004,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/99",
+        "id": "cobuilder-priority/module-invariant/122",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6304,7 +7028,9 @@
             "durable_workspace_inspection",
             "durable_workspace_inspection_tool",
             "durable_oversight_tools",
-            "durable_lead_processes"
+            "durable_config_model_check",
+            "durable_lead_processes",
+            "durable_team_file"
           ],
           "allowed_outbound": [
             "durable_secret_vault",
@@ -6315,7 +7041,24 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/100",
+        "id": "cobuilder-priority/module-invariant/123",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_sub_agent_files",
+          "path": "priority-dev/hosts/durable/coding_harness/pi/sub_agents/sub_agent_files.ts",
+          "public_interface": [
+            "subAgentFiles"
+          ],
+          "allowed_inbound": [
+            "OUT:priority-dev/hosts/durable/coding_harness/pi/pi_harness.ts"
+          ],
+          "allowed_outbound": [],
+          "rule": "One agent type file for each built-in sub agent type of pi-subagents, on the sub agent model, from the .md copies beside it (read as text). The Pi adapter adds them to the files of a sandboxed team lead."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/124",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6333,7 +7076,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/101",
+        "id": "cobuilder-priority/module-invariant/125",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6350,7 +7093,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/102",
+        "id": "cobuilder-priority/module-invariant/126",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6371,7 +7114,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/103",
+        "id": "cobuilder-priority/module-invariant/127",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6382,24 +7125,30 @@
             "EntryMessage",
             "readEntries",
             "newestEntry",
-            "engineerMessages"
+            "engineerMessages",
+            "entriesOf",
+            "newestOf",
+            "OrchestratorAnswer",
+            "answersIn"
           ],
           "allowed_inbound": [
             "durable_telegram_delivery_record",
             "durable_telegram_job_chat",
             "durable_telegram_outbox",
-            "durable_engineer_grant"
+            "durable_engineer_grant",
+            "durable_escalation_watch"
           ],
           "allowed_outbound": [
             "durable_telegram_channel",
             "durable_web_page_state",
-            "durable_engineer_input"
+            "durable_engineer_input",
+            "durable_open_ask"
           ],
           "rule": "The messages of the orchestrator to the engineer, read from the conversation entries."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/104",
+        "id": "cobuilder-priority/module-invariant/128",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6409,10 +7158,12 @@
             "PendingAttention",
             "DeliveryRecord",
             "OpenedRecord",
-            "openDeliveryRecord"
+            "openDeliveryRecord",
+            "userChatsOf"
           ],
           "allowed_inbound": [
-            "durable_telegram_outbox"
+            "durable_telegram_outbox",
+            "durable_telegram_report"
           ],
           "allowed_outbound": [
             "durable_engineer_message",
@@ -6422,7 +7173,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/105",
+        "id": "cobuilder-priority/module-invariant/129",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6439,7 +7190,8 @@
             "durable_telegram_delivery_record",
             "durable_telegram_gateway",
             "durable_telegram_outbox",
-            "durable_web_page_host"
+            "durable_web_page_host",
+            "durable_telegram_report"
           ],
           "allowed_outbound": [
             "durable_engineer_message",
@@ -6449,7 +7201,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/106",
+        "id": "cobuilder-priority/module-invariant/130",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6463,7 +7215,8 @@
             "createTelegramOutbox"
           ],
           "allowed_inbound": [
-            "durable_telegram_gateway"
+            "durable_telegram_gateway",
+            "durable_report_delivery"
           ],
           "allowed_outbound": [
             "durable_attention_item",
@@ -6472,13 +7225,16 @@
             "durable_oversight_host",
             "durable_telegram_channel",
             "durable_telegram_delivery_record",
-            "durable_telegram_job_chat"
+            "durable_telegram_job_chat",
+            "durable_telegram_allow",
+            "durable_held_start",
+            "durable_escalation_watch"
           ],
           "rule": "Sends the new messages and attention items to the chat of their job. Gives the Notifier of Telegram."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/107",
+        "id": "cobuilder-priority/module-invariant/131",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6498,7 +7254,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/108",
+        "id": "cobuilder-priority/module-invariant/132",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6522,7 +7278,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/109",
+        "id": "cobuilder-priority/module-invariant/133",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6546,7 +7302,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/110",
+        "id": "cobuilder-priority/module-invariant/134",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6554,10 +7310,12 @@
           "path": "priority-dev/hosts/durable/orchestrator_board/board_post_tool.ts",
           "public_interface": [
             "BoardPostDeps",
-            "boardPostTool"
+            "boardPostTool",
+            "postSummary"
           ],
           "allowed_inbound": [
-            "durable_oversight_tools"
+            "durable_oversight_tools",
+            "durable_press_task"
           ],
           "allowed_outbound": [
             "durable_attention_notifier",
@@ -6567,13 +7325,15 @@
             "durable_steer_gate",
             "durable_held_post",
             "durable_run_board_post",
-            "durable_team_lead_board"
+            "durable_team_lead_board",
+            "durable_closed_item",
+            "durable_board_sends"
           ],
           "rule": "The orchestrator tool board_post (post, reply, set_status; 8000 characters; arguments redacted). The gate decides first: ALLOW posts, ASK stores the held post and then opens its attention item, DENY saves nothing. A task document marks a committed post, so a rerun does not ask the gate again. Engine-bound (pi-durable, pi-schema; Board types)."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/111",
+        "id": "cobuilder-priority/module-invariant/135",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6597,7 +7357,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/112",
+        "id": "cobuilder-priority/module-invariant/136",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6617,7 +7377,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/113",
+        "id": "cobuilder-priority/module-invariant/137",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6636,7 +7396,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/114",
+        "id": "cobuilder-priority/module-invariant/138",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6653,13 +7413,16 @@
           "allowed_outbound": [
             "durable_attention_item",
             "durable_held_post",
-            "durable_run_board_post"
+            "durable_run_board_post",
+            "durable_closed_item",
+            "durable_board_sends",
+            "durable_board_post_tool"
           ],
           "rule": "The Durable task priority.held_post_press: posts one allowed held post. The commit of the post also marks it posted, retires the attention item, and completes the task. A refused post faults the task. Engine-bound (pi-durable; Board types)."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/115",
+        "id": "cobuilder-priority/module-invariant/139",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6679,13 +7442,14 @@
             "durable_host_input",
             "durable_engineer_press",
             "durable_oversight_host",
-            "durable_held_post"
+            "durable_held_post",
+            "durable_closed_item"
           ],
           "rule": "Allow claims the held post and makes its press task in one commit, so a second press gets the same task; Deny drops it. The orchestrator is told how the press ended once, also after a restart (settleEarlierPresses). Imports of engineer_press and oversight_host are types only. Engine-bound (pi-durable, chord)."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/116",
+        "id": "cobuilder-priority/module-invariant/140",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6705,7 +7469,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/117",
+        "id": "cobuilder-priority/module-invariant/141",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6724,14 +7488,15 @@
             "durable_team_lead_board",
             "durable_board_seat",
             "durable_seat_call_queue",
-            "durable_seat_call_store"
+            "durable_seat_call_store",
+            "durable_blocker_threads"
           ],
           "allowed_outbound": [],
           "rule": "Leaf. Types only. bridge_result.ts of the same folder holds BridgeResult and PendingNotice, and this file re-exports them."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/118",
+        "id": "cobuilder-priority/module-invariant/142",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6759,13 +7524,14 @@
             "durable_secret_redaction",
             "durable_team_lead_data_quote",
             "durable_author_names",
-            "durable_members"
+            "durable_members",
+            "durable_blocker_threads"
           ],
           "rule": "The board calls of the team leads. Refuses the actions that a team lead does not have, caps 30 calls a minute, redacts the arguments, and quotes each result in one board-data block. The calls of one team lead run one at a time. Its posts do not pass the steer gate. Engine-bound (pi-durable; Board types)."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/119",
+        "id": "cobuilder-priority/module-invariant/143",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6798,7 +7564,38 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/120",
+        "id": "cobuilder-priority/module-invariant/144",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_blocker_threads",
+          "path": "priority-dev/hosts/durable/team_lead_board/blocker_threads.ts",
+          "public_interface": [
+            "BLOCKER_ACTION",
+            "BLOCKER_THREADS_KIND",
+            "blockerRaiser",
+            "raiserIn",
+            "keepRaiser",
+            "blockerText",
+            "blockerPost",
+            "keepReply",
+            "openBlocker"
+          ],
+          "allowed_inbound": [
+            "durable_wake_outbox",
+            "durable_team_lead_board",
+            "durable_silent_watch"
+          ],
+          "allowed_outbound": [
+            "durable_bridge_model",
+            "durable_members",
+            "durable_team_lead_board_contract"
+          ],
+          "rule": "The blockers of the team leads: the board post of `raise_blocker`, and the document that keeps which team lead raised each thread, its time, and whether someone else answered it. The id of the tool call of the post says that it raises a blocker. Engine-bound (pi-durable, chord)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/145",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6807,18 +7604,21 @@
           "public_interface": [
             "SEAT_MODEL",
             "BOARD_CALL",
-            "withSeatModel"
+            "withSeatModel",
+            "BLOCKER_MARK",
+            "BLOCKER_CALL_ID"
           ],
           "allowed_inbound": [
             "durable_oversight_host",
-            "durable_board_seat"
+            "durable_board_seat",
+            "durable_blocker_threads"
           ],
           "allowed_outbound": [],
           "rule": "Leaf. The model of a seat: it calls no provider and turns one BOARD_CALL input into one `board` call. Engine-bound (pi-ai)."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/121",
+        "id": "cobuilder-priority/module-invariant/146",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6838,7 +7638,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/122",
+        "id": "cobuilder-priority/module-invariant/147",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6861,7 +7661,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/123",
+        "id": "cobuilder-priority/module-invariant/148",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6881,7 +7681,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/124",
+        "id": "cobuilder-priority/module-invariant/149",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6906,7 +7706,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/125",
+        "id": "cobuilder-priority/module-invariant/150",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6925,13 +7725,14 @@
           "allowed_outbound": [
             "durable_board_seat",
             "durable_lead_steers",
-            "durable_team_lead_board"
+            "durable_team_lead_board",
+            "durable_blocker_threads"
           ],
           "rule": "The outbox of unsent wakes. outboxTool wraps the `board` tool so that the entry is written in the same commit as the post. Engine-bound (pi-durable; Board types)."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/126",
+        "id": "cobuilder-priority/module-invariant/151",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6954,7 +7755,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/127",
+        "id": "cobuilder-priority/module-invariant/152",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6962,21 +7763,27 @@
           "path": "priority-dev/hosts/durable/team_lead_registry/team_lead_records.ts",
           "public_interface": [
             "saveTeamLeadRecord",
+            "saveCheckResult",
             "adoptTeamLeads",
             "grantResetText",
-            "GrantReset"
+            "GrantReset",
+            "saveSilentReported",
+            "reportedSilent"
           ],
           "allowed_inbound": [
-            "durable_oversight_host"
+            "durable_oversight_host",
+            "durable_silent_watch",
+            "durable_stop_check"
           ],
           "allowed_outbound": [
-            "durable_team_lead_route"
+            "durable_team_lead_route",
+            "durable_done_check"
           ],
           "rule": "The Durable document priority.team_lead_records. A later host run gives each stored lead to the route and starts no process. Engine-bound (pi-durable, chord)."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/128",
+        "id": "cobuilder-priority/module-invariant/153",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -6996,13 +7803,14 @@
             "durable_send_lead_steer",
             "durable_steer_gate",
             "durable_team_lead_route",
-            "durable_waiting_state"
+            "durable_waiting_state",
+            "durable_board_sends"
           ],
           "rule": "The document priority.board_lead_steers. Keeps each lead steer in the commit of its post, removes it and records the send time before the send, and passes each one through the board-steer gate at send time. At most 10 an hour for each lead. A lead that waits on the engineer gets an attention item instead. Engine-bound (pi-durable, chord)."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/129",
+        "id": "cobuilder-priority/module-invariant/154",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7028,7 +7836,72 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/130",
+        "id": "cobuilder-priority/module-invariant/155",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_missing_stop",
+          "path": "priority-dev/hosts/durable/lead_threads/missing_stop.ts",
+          "public_interface": [
+            "MissingStop",
+            "MissingStops",
+            "keepMissingStop",
+            "missingStops"
+          ],
+          "allowed_inbound": [
+            "durable_missing_stop_entries",
+            "durable_missed_work"
+          ],
+          "allowed_outbound": [
+            "durable_owed_post"
+          ],
+          "rule": "Leaf. Keeps the thread entry of a stop that the board does not hold: an unread session, or a post that failed. deliver_stop, unread_stop, and lead_thread_entries, which have no record here, import it. The write never rejects. Engine-bound (pi-durable, chord)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/156",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_owed_post",
+          "path": "priority-dev/hosts/durable/lead_threads/owed_post.ts",
+          "public_interface": [
+            "OwedPost",
+            "OwedPosts",
+            "keepOwed",
+            "markBehind",
+            "dropOwed",
+            "owedPosts"
+          ],
+          "allowed_inbound": [
+            "durable_missing_stop",
+            "durable_missing_stop_entries"
+          ],
+          "allowed_outbound": [],
+          "rule": "Leaf. Keeps each post that a lead thread does not hold yet, so the next host posts it and the lead conversation shows it while it is behind. lead_threads and lead_thread_entries, which have no record here, import it. Engine-bound (pi-durable, chord)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/157",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_missing_stop_entries",
+          "path": "priority-dev/hosts/durable/conversation_view/missing_stop_entries.ts",
+          "public_interface": [
+            "Unposted",
+            "withUnposted"
+          ],
+          "allowed_inbound": [],
+          "allowed_outbound": [
+            "durable_missing_stop",
+            "durable_owed_post"
+          ],
+          "rule": "PURE: merges the stops with no post and the late posts into the entries of a lead thread. Its other imports are types only. lead_thread_entries, which has no record here, imports it."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/158",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7038,24 +7911,28 @@
             "NewestReading",
             "waitingLeadsIn",
             "waitingState",
-            "newestReadingsOf"
+            "newestReadingsOf",
+            "reportCutOffReadings"
           ],
           "allowed_inbound": [
             "durable_oversight_host",
             "durable_lead_steers",
-            "durable_keep_awake"
+            "durable_keep_awake",
+            "durable_missed_work"
           ],
           "allowed_outbound": [
             "evaluate",
             "durable_secret_redaction",
             "durable_child_reading",
-            "durable_team_lead_route"
+            "durable_team_lead_route",
+            "durable_host_input",
+            "durable_team_lead_data_quote"
           ],
           "rule": "Stores the newest Reading of each team lead (redacted), a read in progress, and the end of a hold. It wraps the steer of the route, so an accepted steer ends the hold. Engine-bound (pi-durable, chord)."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/131",
+        "id": "cobuilder-priority/module-invariant/159",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7068,19 +7945,22 @@
           ],
           "allowed_inbound": [
             "durable_oversight_host",
-            "durable_engineer_press"
+            "durable_engineer_press",
+            "durable_later_facts",
+            "durable_process_exit"
           ],
           "allowed_outbound": [
             "durable_attention_item",
             "durable_attention_notifier",
             "durable_send_lead_steer",
-            "durable_steer_gate"
+            "durable_steer_gate",
+            "durable_closed_item"
           ],
           "rule": "The steer behind an attention item of a waiting lead: opens the item through the Notifier port, and closes the item and the stored steer together. Engine-bound (pi-durable, chord)."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/132",
+        "id": "cobuilder-priority/module-invariant/160",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7115,7 +7995,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/133",
+        "id": "cobuilder-priority/module-invariant/161",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7138,7 +8018,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/134",
+        "id": "cobuilder-priority/module-invariant/162",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7157,7 +8037,35 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/135",
+        "id": "cobuilder-priority/module-invariant/163",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_missed_work",
+          "path": "priority-dev/hosts/durable/team_lead_registry/missed_work.ts",
+          "public_interface": [
+            "catchUpTeamLeads",
+            "lostSteers",
+            "CatchUpDeps"
+          ],
+          "allowed_inbound": [
+            "durable_oversight_host"
+          ],
+          "allowed_outbound": [
+            "durable_host_input",
+            "durable_authorization_record",
+            "durable_steer_sent_once",
+            "durable_session_read",
+            "durable_team_lead_route",
+            "durable_waiting_state",
+            "host_ports",
+            "durable_missing_stop"
+          ],
+          "rule": "At host open, reads the session file of each adopted team lead once: delivers a stop that the orchestrator never got, as a read stop or an unread one, gives one message for a run that was cut off, and reports each sent steer that the session does not hold. Each input has a request id. Engine-bound (pi-durable, chord)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/164",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7179,7 +8087,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/136",
+        "id": "cobuilder-priority/module-invariant/165",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7191,7 +8099,8 @@
             "membersOf"
           ],
           "allowed_inbound": [
-            "durable_team_lead_board"
+            "durable_team_lead_board",
+            "durable_blocker_threads"
           ],
           "allowed_outbound": [
             "durable_board_seat"
@@ -7200,7 +8109,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/137",
+        "id": "cobuilder-priority/module-invariant/166",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7217,7 +8126,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/138",
+        "id": "cobuilder-priority/module-invariant/167",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7238,7 +8147,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/139",
+        "id": "cobuilder-priority/module-invariant/168",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7249,23 +8158,30 @@
             "DEFAULT_MODELS",
             "ModelUse",
             "HostModels",
+            "ValueSource",
+            "SourcedModel",
+            "HostModelSources",
+            "ModelInput",
+            "hostModelSources",
+            "modelsOf",
             "resolveHostModels",
             "machineModelSettings",
             "teamLeadPiArgs"
           ],
           "allowed_inbound": [
             "durable_oversight_host",
-            "durable_web_page_host"
+            "durable_web_page_host",
+            "durable_web_settings"
           ],
           "allowed_outbound": [
             "durable_orchestrator_model",
             "host_ports"
           ],
-          "rule": "The model of each use: the flag, then the host environment, then the .env of the team lead machine (only model lines are read), then the default. Probes (route_choice, answer_quality) import it too."
+          "rule": "The model of each use: the config file of the host, then the flag, then the host environment, then the .env of the team lead machine (only model lines are read), then the default. Probes (route_choice, answer_quality) import it too."
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/140",
+        "id": "cobuilder-priority/module-invariant/169",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7284,7 +8200,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/141",
+        "id": "cobuilder-priority/module-invariant/170",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7300,7 +8216,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/142",
+        "id": "cobuilder-priority/module-invariant/171",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7326,7 +8242,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/143",
+        "id": "cobuilder-priority/module-invariant/172",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7347,7 +8263,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/144",
+        "id": "cobuilder-priority/module-invariant/173",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7367,7 +8283,7 @@
         }
       },
       {
-        "id": "cobuilder-priority/module-invariant/145",
+        "id": "cobuilder-priority/module-invariant/174",
         "context": "cobuilder-priority",
         "kind": "module-invariant",
         "detail": {
@@ -7381,6 +8297,282 @@
           ],
           "allowed_outbound": [],
           "rule": "Leaf. Listens on a Unix socket of mode 600 for the page server, and removes the socket file that a killed host left."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/175",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_board_sends",
+          "path": "priority-dev/hosts/durable/board_wake/board_sends.ts",
+          "public_interface": [
+            "BoardSend",
+            "addBoardSend",
+            "boardSendsOf"
+          ],
+          "allowed_inbound": [
+            "durable_lead_steers",
+            "durable_engineer_press",
+            "durable_board_post_tool",
+            "durable_press_task",
+            "durable_report_lines",
+            "durable_report_sources"
+          ],
+          "allowed_outbound": [],
+          "rule": "Leaf. The session-scope Durable document of each send to the Agent board and each lead steer (time, kind, team lead, text, by host or engineer), written in the commit of the send. A replay adds none. Engine-bound (pi-durable, chord)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/176",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_day_report",
+          "path": "priority-dev/hosts/durable/day_report/day_report.ts",
+          "public_interface": [
+            "SectionName",
+            "DayReport",
+            "Window",
+            "dayOf",
+            "buildDayReport",
+            "ReportLine",
+            "ReportLink"
+          ],
+          "allowed_inbound": [
+            "durable_report_lines",
+            "durable_report_store",
+            "durable_report_text",
+            "durable_day_route",
+            "durable_report_delivery"
+          ],
+          "allowed_outbound": [
+            "durable_report_lines",
+            "durable_report_sources"
+          ],
+          "rule": "PURE over its sources: folds the records of one window into seven sections, counts, the unread sources, and a tone. Each source has its own try, and an unread source never gives a quiet report. No model call, no session file, no team-lead machine."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/177",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_report_lines",
+          "path": "priority-dev/hosts/durable/day_report/report_lines.ts",
+          "public_interface": [
+            "ReportLink",
+            "ReportLine",
+            "Records",
+            "clockOf",
+            "sectionsOf"
+          ],
+          "allowed_inbound": [
+            "durable_day_report",
+            "durable_report_text"
+          ],
+          "allowed_outbound": [
+            "durable_attention_item",
+            "durable_closed_item",
+            "durable_authorization_record",
+            "durable_board_sends",
+            "durable_day_report",
+            "durable_report_sources"
+          ],
+          "rule": "Leaf of the fold: PURE. Turns the records into the lines of each section."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/178",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_report_sources",
+          "path": "priority-dev/hosts/durable/day_report/report_sources.ts",
+          "public_interface": [
+            "ReportLead",
+            "ReportSources",
+            "ReportHost",
+            "reportSources"
+          ],
+          "allowed_inbound": [
+            "durable_day_report",
+            "durable_report_lines",
+            "durable_day_route",
+            "durable_report_delivery",
+            "durable_telegram_report"
+          ],
+          "allowed_outbound": [
+            "durable_attention_item",
+            "durable_closed_item",
+            "durable_board_sends",
+            "durable_authorization_record",
+            "durable_oversight_host",
+            "durable_waiting_work_report"
+          ],
+          "rule": "The reads of the report: team leads, attention items, closed items, authorization records, board sends, and pending steers. It only reads. Engine-bound."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/179",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_report_store",
+          "path": "priority-dev/hosts/durable/day_report/report_store.ts",
+          "public_interface": [
+            "StoredReport",
+            "storedReports",
+            "saveReport",
+            "windowAt"
+          ],
+          "allowed_inbound": [
+            "durable_day_route",
+            "durable_report_delivery"
+          ],
+          "allowed_outbound": [
+            "durable_day_report"
+          ],
+          "rule": "The Durable document of the stored day reports, and the window of the next one. Engine-bound (pi-durable, chord)."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/180",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_report_text",
+          "path": "priority-dev/hosts/durable/day_report/report_text.ts",
+          "public_interface": [
+            "reportText"
+          ],
+          "allowed_inbound": [
+            "durable_report_delivery"
+          ],
+          "allowed_outbound": [
+            "durable_day_report",
+            "durable_report_lines"
+          ],
+          "rule": "PURE: the plain text of one report for Telegram."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/181",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_day_route",
+          "path": "priority-dev/hosts/durable/day_report/day_route.ts",
+          "public_interface": [
+            "DayAnswer",
+            "dayRoute"
+          ],
+          "allowed_inbound": [
+            "durable_web_gateway"
+          ],
+          "allowed_outbound": [
+            "durable_oversight_host",
+            "durable_day_report",
+            "durable_report_sources",
+            "durable_report_store"
+          ],
+          "rule": "GET /api/day and /api/day/<date>: builds today on demand, gives a stored past report or 404. It writes nothing."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/182",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_report_delivery",
+          "path": "priority-dev/hosts/durable/day_report/report_delivery.ts",
+          "public_interface": [
+            "ReportDeliveryOptions",
+            "ReportDelivery",
+            "createReportDelivery"
+          ],
+          "allowed_inbound": [
+            "durable_telegram_report"
+          ],
+          "allowed_outbound": [
+            "durable_telegram_outbox",
+            "durable_day_report",
+            "durable_report_sources",
+            "durable_report_store",
+            "durable_report_text"
+          ],
+          "rule": "Every 30 seconds, after the set time: stores the report as sending, sends it in Telegram parts, and stores it as sent. A stored date is never sent again. Not work for the sleep rule."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/183",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_telegram_report",
+          "path": "priority-dev/hosts/durable/engineer_channels/telegram_report.ts",
+          "public_interface": [
+            "TelegramReportOptions",
+            "startTelegramReport"
+          ],
+          "allowed_inbound": [
+            "durable_web_page_host"
+          ],
+          "allowed_outbound": [
+            "durable_report_delivery",
+            "durable_report_sources",
+            "durable_telegram_delivery_record",
+            "durable_telegram_job_chat",
+            "durable_oversight_host",
+            "durable_telegram_channel"
+          ],
+          "rule": "Starts report delivery for the Telegram chats of the host: the all-jobs user, or each allowed id."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/184",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_silent_stop",
+          "path": "priority-dev/hosts/durable/attention_notification/silent_stop.ts",
+          "public_interface": [
+            "SILENT_MS",
+            "SilentFacts",
+            "silentLeads"
+          ],
+          "allowed_inbound": [
+            "durable_silent_watch"
+          ],
+          "allowed_outbound": [],
+          "rule": "PURE. Names the team leads whose newest stop is silent: of this host run, idle for 30 minutes or more, not done, with no running turn, no running check, no open item, not ended, and not yet reported."
+        }
+      },
+      {
+        "id": "cobuilder-priority/module-invariant/185",
+        "context": "cobuilder-priority",
+        "kind": "module-invariant",
+        "detail": {
+          "id": "durable_silent_watch",
+          "path": "priority-dev/hosts/durable/attention_notification/silent_watch.ts",
+          "public_interface": [
+            "silentStopWatch",
+            "SilentWatchDeps"
+          ],
+          "allowed_inbound": [
+            "durable_oversight_host"
+          ],
+          "allowed_outbound": [
+            "durable_silent_stop",
+            "durable_attention_item",
+            "durable_closed_item",
+            "durable_open_ask",
+            "durable_blocker_threads",
+            "durable_team_lead_records",
+            "durable_team_lead_route",
+            "durable_oversight_host"
+          ],
+          "rule": "The watch for silent stops: each minute, one question item with the label Silent stop for each silent stop, and the record of the team lead keeps that its newest stop gave one. A new stop closes the item of the stop before it. It imports oversight_host for the Memory type only. Engine-bound (pi-durable)."
         }
       },
       {
@@ -10696,9 +11888,9 @@
         "n": 4,
         "title": "Ten thousand messages an hour all arrive",
         "ends_with": "A busy agent gets every waiting message together in its next turn. 10,000 messages in an hour all arrive.",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 3,
+        "state": "completed"
       },
       {
         "id": "openrig-borrowings/5",
@@ -10706,9 +11898,9 @@
         "n": 5,
         "title": "A digest runs with the lead, at any length",
         "ends_with": "The digest of a session grows while the lead works, and a stop adds only the last part. A run of any length gets a digest and an assessment.",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
       },
       {
         "id": "openrig-borrowings/6",
@@ -10796,9 +11988,9 @@
         "n": 14,
         "title": "After a restart, missed work and lost steers are found",
         "ends_with": "After a host restart or a studio stop, a stop that the host never read is admitted once. A run that was cut off gives one message. A lost steer is reported and can be sent again.",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
       },
       {
         "id": "openrig-borrowings/15",
@@ -10806,9 +11998,9 @@
         "n": 15,
         "title": "Job files survive a machine restart",
         "ends_with": "Temporary files of each team lead sit on disk in its job folder and survive a studio stop. Each team lead sees only its own. Session files and work folders do this already.",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
       },
       {
         "id": "openrig-borrowings/16",
@@ -10826,9 +12018,9 @@
         "n": 17,
         "title": "One config file sets the models, and the page edits it",
         "ends_with": "You save a model on the Settings tab, it goes to the config file, and the next new team lead runs on it. A second host that starts with a copy of the file shows the same values. An unlisted model or an unknown field is refused with the cause.",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "0.9375",
+        "attempts": 3,
+        "state": "completed"
       },
       {
         "id": "openrig-borrowings/18",
@@ -10836,9 +12028,9 @@
         "n": 18,
         "title": "The repo list limits which repos a task may name",
         "ends_with": "With a list in the config file, saved from the page or by hand, a task that names another repo starts nothing and says why. A listed repo still needs your message or your press.",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
       },
       {
         "id": "openrig-borrowings/19",
@@ -10846,9 +12038,9 @@
         "n": 19,
         "title": "New team leads start their sub agents on your default model",
         "ends_with": "A built-in sub agent of a new team lead runs on the sub agent model of the config file, unless a work folder file names another. It gets no role prompt of the team lead.",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "0.9286",
+        "attempts": 1,
+        "state": "completed"
       },
       {
         "id": "openrig-borrowings/20",
@@ -10856,9 +12048,9 @@
         "n": 20,
         "title": "An Escalate answer opens an item that you can answer",
         "ends_with": "An orchestrator answer that starts with `Escalate:`, also to a blocker, appears as an item on the page, and on Telegram for a job with a chat. Your answer closes it. An open question or grant item keeps the studio awake for up to 8 hours.",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "0.93",
+        "attempts": 2,
+        "state": "completed"
       },
       {
         "id": "openrig-borrowings/21",
@@ -10866,9 +12058,9 @@
         "n": 21,
         "title": "Every item closes with one reason and keeps a record",
         "ends_with": "You see each closed item with its reason, time, and answer. This covers gate, question, board post, and grant items.",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
       },
       {
         "id": "openrig-borrowings/22",
@@ -10876,9 +12068,9 @@
         "n": 22,
         "title": "A team lead that ends asks you",
         "ends_with": "A team lead whose process ends by itself with work open gives one item that names it. A host stop or a studio stop gives none.",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "0.90",
+        "attempts": 2,
+        "state": "completed"
       },
       {
         "id": "openrig-borrowings/23",
@@ -10886,9 +12078,9 @@
         "n": 23,
         "title": "A day report on the web page",
         "ends_with": "The page shows what ran, what was sent without you, what waits, and each source that could not be read. No model runs.",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 3,
+        "state": "completed"
       },
       {
         "id": "openrig-borrowings/24",
@@ -10896,8 +12088,8 @@
         "n": 24,
         "title": "The day report reaches Telegram once a day",
         "ends_with": "At the set time, or at the next host start, the host sends one report to Telegram. A host restart sends none twice. A studio stop during a send can send one again.",
-        "score": "—",
-        "attempts": 0,
+        "score": "0.71",
+        "attempts": 1,
         "state": "planned"
       },
       {
@@ -10906,9 +12098,9 @@
         "n": 25,
         "title": "The page shows the own session of a team lead",
         "ends_with": "The conversation of a team lead shows its own messages, tool calls, and results, with vault values redacted. Only the coding harness adapter parses the file.",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "0.9375",
+        "attempts": 2,
+        "state": "completed"
       },
       {
         "id": "openrig-borrowings/26",
@@ -10916,9 +12108,9 @@
         "n": 26,
         "title": "Each team lead shows a true state with its age, context, and cost",
         "ends_with": "Each row shows working, stopped since a time, done, lost link, or unknown, with one line. Context use and cost show a figure or unknown.",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
       },
       {
         "id": "openrig-borrowings/27",
@@ -10926,8 +12118,8 @@
         "n": 27,
         "title": "A job with a check shows met only after the host ran it",
         "ends_with": "With a `Check:` line in your `Goal:` message, the host runs the command with no secrets and shows met only when it passed. A check on a job with no repo starts nothing and says why.",
-        "score": "—",
-        "attempts": 0,
+        "score": "0.88",
+        "attempts": 3,
         "state": "planned"
       },
       {
@@ -10936,8 +12128,8 @@
         "n": 28,
         "title": "Your goal words arrive with each stop",
         "ends_with": "The orchestrator reads the words of your `Goal:` message with each stop of the job.",
-        "score": "—",
-        "attempts": 0,
+        "score": "1.00",
+        "attempts": 1,
         "state": "planned"
       },
       {
@@ -10946,8 +12138,8 @@
         "n": 29,
         "title": "A silent stop is reported once",
         "ends_with": "A team lead idle for 30 minutes, not done and with no open item, gives you one item. It names an open blocker thread of that team lead. A studio stop gives none.",
-        "score": "—",
-        "attempts": 0,
+        "score": "1.00",
+        "attempts": 1,
         "state": "planned"
       },
       {
@@ -10966,9 +12158,9 @@
         "n": 31,
         "title": "A confirmed card starts the job of a team file",
         "ends_with": "The card shows the whole goal, and each repo, secret name, and model of the job. Only a confirm with its hash starts the job.",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 2,
+        "state": "completed"
       },
       {
         "id": "openrig-borrowings/32",
@@ -10986,8 +12178,8 @@
         "n": 33,
         "title": "No fault leaves a lead thread stuck or silent",
         "ends_with": "A hung write holds no later steer. A stop that could not be read or posted shows in the thread. An unknown name opens no item that Allow cannot clear. The orchestrator hears once of a reading that a restart cut off.",
-        "score": "—",
-        "attempts": 0,
+        "score": "1.00",
+        "attempts": 2,
         "state": "planned"
       },
       {
@@ -11006,9 +12198,9 @@
         "n": 35,
         "title": "A restarted team lead cannot read the model keys",
         "ends_with": "A file that a team lead leaves in its agent folder or its session folder never runs at its next start. The team lead still works after a restart, with its packages, its role, and its board.",
-        "score": "—",
-        "attempts": 0,
-        "state": "planned"
+        "score": "1.00",
+        "attempts": 1,
+        "state": "completed"
       },
       {
         "id": "options-mode/1",
@@ -16330,7 +17522,7 @@
         "feature_slug": "openrig-borrowings",
         "n": 4,
         "title": "Slice 4 — Ten thousand messages an hour all arrive",
-        "body_md": "",
+        "body_md": "# Rubric: Slice 4 — Ten thousand messages an hour all arrive\n\nFeature: openrig-borrowings\nEpic: openrig-borrowings/E0\nSlice goal: A busy agent gets every waiting message together in its next turn. 10,000 messages in an hour all arrive.\nTest command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`\n\nAll paths start at `priority-dev/hosts/durable/`, unless they start with `priority-dev/`.\n\n## Criteria\n\n### C1 — Waiting messages join and none is lost [CRITICAL]\n**Must be true:** Messages that arrive while an agent is busy reach it in one next turn, in order. A host kill loses none and repeats none that the agent already got.\n**Evidence to check:**\n- Run the `many_messages` test with 500 posts during one turn of an orchestrator, and of a lead. Count the turns and the posts.\n- Kill the host in the middle and restart it.\n**Scoring:**\n- 1.0 — one next turn holds all of them, and the kill case holds\n- 0.5 — none is lost, but they take more than one turn, or the kill case is not tested\n- 0.0 — a post is lost, or each post starts a turn\n\n### C2 — 10,000 messages in an hour [CRITICAL]\n**Must be true:** A script writes the posts, and a scripted model answers. The test calls no AI model and needs no model key. With one orchestrator and five leads, 10,000 posts at an even rate over at most one hour all arrive once. The page answers in less than 2 seconds all the time. The record states the figures.\n**Evidence to check:**\n- Read `docs/plans/openrig-borrowings/live/slice-4-record.md`: posts, losses, longest wait, page time, store size, load, and the machine.\n- Run a shorter part of the load again, and compare.\n**Scoring:**\n- 1.0 — none lost, the page time holds, and the figures repeat\n- 0.5 — none lost, but the page is slower at times\n- 0.0 — a loss, a failed call, no record, or any call to an AI model\n\n### C3 — A queued call does not time out\n**Must be true:** The time of a board call starts when it runs. A call that waits longer than that time in the queue still works.\n**Evidence to check:**\n- Queue calls behind one that takes most of the time limit.\n**Scoring:**\n- 1.0 — all succeed, and a call that hangs still ends\n- 0.5 — they succeed, but the hanging call is not tested\n- 0.0 — a queued call fails for its wait\n\n## Regression check\n\n- All tests that passed before this slice still pass. No count or length limit comes back.\n- A run still ends after 5 identical refused calls in a row.\n\n## Out of scope — do not penalise\n\n- The cost of an exchange without end (cost target, `chief-orchestrator`)\n- The limits of Telegram and of a model\n- The number of co-orchestrators (`chief-orchestrator`)\n",
         "source_path": ".cobuilder/rubrics/openrig-borrowings/slice-4.md"
       },
       {
@@ -16338,7 +17530,7 @@
         "feature_slug": "openrig-borrowings",
         "n": 5,
         "title": "Slice 5 — A digest runs with the lead, at any length",
-        "body_md": "",
+        "body_md": "# Rubric: Slice 5 — A digest runs with the lead, at any length\n\nFeature: openrig-borrowings\nEpic: openrig-borrowings/E0\nSlice goal: The digest of a session grows while the lead works, and a stop adds only the last part. A run of any length gets a digest and an assessment.\nTest command: `cd priority-dev && npm test --workspace=priority-dev-durable-host && uv run pytest tests -q`\n\nPaths start at `priority-dev/`.\n\n## Criteria\n\n### C1 — No run is too long [CRITICAL]\n**Must be true:** No size of a run, a record, a request, or a final reply gives `brief_too_large`. Each part of a run reaches a model call.\n**Evidence to check:**\n- Run `uv run pytest tests/reading/test_rolling_digest.py -q` with a run of 5 million characters, one record of 1 million, and a long request and final reply.\n- Read the call log of the scripted model. Each record is in one call at least.\n**Scoring:**\n- 1.0 — each case gives a digest and an assessment, and no record is missing\n- 0.5 — long runs work, but one of the single long items does not\n- 0.0 — a size still refuses a run, or text is dropped with no gap\n\n### C2 — A stop adds only the last part [CRITICAL]\n**Must be true:** The digest advances while the lead works. At the stop, only records after the saved leaf go to a model. One run works at a time for each lead. After a kill, the next run goes on from the saved leaf.\n**Evidence to check:**\n- Grow a session file in steps, then stop. Read the call log.\n- Kill a run between two parts, then start it again.\n**Scoring:**\n- 1.0 — no record is digested twice, and each case holds\n- 0.5 — it advances, but the kill case repeats or is not tested\n- 0.0 — the whole run is read again at the stop\n\n### C3 — A failed part loses only itself\n**Must be true:** A part is tried three times. Then the digest names the gap and the run goes on. A digest text over its length is trimmed, not refused.\n**Evidence to check:**\n- Fail one part in the middle, and let another give a text that is too long.\n**Scoring:**\n- 1.0 — the digest holds the other parts and names the gap\n- 0.5 — the run goes on, but no gap is named\n- 0.0 — one failed part ends the digest\n\n### C4 — The long stops of real sessions get an assessment [CRITICAL]\n**Must be true:** With the reader model of the server, at least 50 long stops of real local sessions each get a digest and an assessment. The runs that fit give the same model input as before.\n**Evidence to check:**\n- Read `probes/rolling-digest-report.md`: the number of stops, failures, gaps, calls, tokens, and the time at the stop. It holds no session text.\n- Compare the model input of ten short stops before and after the slice.\n**Scoring:**\n- 1.0 — every long stop gets both, and the short inputs are equal\n- 0.5 — at least 95 in 100 get both, and the short inputs are equal\n- 0.0 — fewer, no report, or a short input changed\n\n### C5 — The report scores the long runs apart\n**Must be true:** The report gives the assessment score of the long stops with its interval, beside the score of the short ones. It says how the stops were chosen and judged.\n**Evidence to check:**\n- Read the report, and run its script on the saved data.\n**Scoring:**\n- 1.0 — both scores, with intervals, and the script gives the same figures\n- 0.5 — a score with no interval, or it does not repeat\n- 0.0 — no score, or the long stops are mixed with the short ones\n\n## Regression check\n\n- All tests that passed before this slice still pass, apart from those of the size limit.\n- Each digest and each model input is redacted as before.\n\n## Out of scope — do not penalise\n\n- A low score of the long runs, when the report states it. No message waits for it\n- The protected copy of the session file (slice 10)\n- The cost of the digest on the page (`chief-orchestrator` slice 20)\n",
         "source_path": ".cobuilder/rubrics/openrig-borrowings/slice-5.md"
       },
       {
@@ -16410,7 +17602,7 @@
         "feature_slug": "openrig-borrowings",
         "n": 14,
         "title": "Slice 14 — After a restart, missed work and lost steers are found",
-        "body_md": "",
+        "body_md": "# Rubric: Slice 14 — After a restart, missed work and lost steers are found\n\nFeature: openrig-borrowings\nEpic: openrig-borrowings/E3\nSlice goal: After a host restart or a studio stop, a stop that the host never read is admitted once. A run that was cut off gives one message. A lost steer is reported and can be sent again.\nTest command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`\n\nAll paths start at `priority-dev/hosts/durable/`.\n\n## Criteria\n\n### C1 — A missed stop is admitted once, and a cut run is said once\n**Must be true:** A settled answer after the saved stop gives one stop input. A cut run gives one input `restore:<childId>:<messageId>`. A stop that was read gives none. A second restart adds nothing.\n**Evidence to check:**\n- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- missed_work`\n- The test kills a real child host with `SIGKILL` and opens the same store twice.\n**Scoring:**\n- 1.0 — all three resume states hold over two restarts\n- 0.5 — the second restart is not tried\n- 0.0 — a stop is lost or admitted twice\n\n### C2 — A lost steer is reported once and kept [CRITICAL]\n**Must be true:** A sent record after the saved stop, with no matching user message, gets `lostAt`. The record stays. The orchestrator gets one input `restore-steer:<actionHash>`. A steer that the session holds is not lost.\n**Evidence to check:**\n- Run the `missed_work` tests. Read the stored record and the inputs after two restarts.\n**Scoring:**\n- 1.0 — each part holds and is tested\n- 0.5 — the held steer case is missing\n- 0.0 — the record is retired, or the report repeats\n\n### C3 — A new send still passes the gate [CRITICAL]\n**Must be true:** Only a record with `lostAt` can be sent again, and the steer gate decides it anew. A sent record with no `lostAt` stays a duplicate.\n**Evidence to check:**\n- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- steer_team_lead_tool missed_work`\n- One case sends again with a gate that denies. Nothing is sent.\n**Scoring:**\n- 1.0 — all three cases hold\n- 0.5 — the denied case is missing\n- 0.0 — a resend skips the gate, or a duplicate goes out\n\n### C4 — The catch-up reads safely and starts nothing [CRITICAL]\n**Must be true:** Host open starts no team lead process. A session file that is a link gives no text, marks no steer lost, and does not stop the other team leads.\n**Evidence to check:**\n- Run a test with two team leads, one with a link to a marker file. Search the store for the marker.\n**Scoring:**\n- 1.0 — no start, no marker, and the other lead is caught up\n- 0.5 — the link case is not tried\n- 0.0 — a process starts, or the marker is read\n\n### C5 — The adapter holds the session facts\n**Must be true:** `resumeStateOf` passes the contract test with the scripted adapter.\n**Evidence to check:**\n- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- harness_contract no_harness_facts`\n**Scoring:**\n- 1.0 — both pass\n- 0.5 — the contract test skips the member\n- 0.0 — the host parses a Pi line outside the adapter\n\n## Regression check\n\n- All tests that passed before this slice still pass.\n- Files outside this scope stay unchanged, apart from tests and test support: `team_lead_registry/`, `team_lead_oversight/oversight_host.ts`, `steer_delivery/`, `coding_harness/`, `waiting_lead/`.\n\n## Out of scope — do not penalise\n\n- The live proof on the studio (slice 16)\n- A lost Board steer. It stays on the board and is not reported\n- A steer that Pi only queued, when the session holds its text\n- The day report line for a lost steer (slice 23)\n",
         "source_path": ".cobuilder/rubrics/openrig-borrowings/slice-14.md"
       },
       {
@@ -16418,7 +17610,7 @@
         "feature_slug": "openrig-borrowings",
         "n": 15,
         "title": "Slice 15 — Job files survive a machine restart",
-        "body_md": "",
+        "body_md": "# Rubric: Slice 15 — Job files survive a machine restart\n\nFeature: openrig-borrowings\nEpic: openrig-borrowings/E3\nSlice goal: Temporary files of each team lead sit on disk in its job folder and survive a studio stop. Each team lead sees only its own. Session files and work folders do this already.\nTest command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`\n\nAll paths start at `priority-dev/hosts/durable/`. The sandbox tests need Linux and `bwrap`.\n\n## Criteria\n\n### C1 — Each team lead sees only its own temporary files [CRITICAL]\n**Must be true:** Team lead A writes a file at `/tmp`. Team lead B cannot see it at `/tmp` or in the jobs root. A team lead cannot replace its `/tmp` with a link.\n**Evidence to check:**\n- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- team_lead_launch_sandbox`\n- The test runs the real launch script and tries each act from inside.\n**Scoring:**\n- 1.0 — all acts fail with real `bwrap`\n- 0.5 — proven from the argv only\n- 0.0 — one team lead reads another\n\n### C2 — The files are on disk and come back\n**Must be true:** A file that the team lead writes at `/tmp` is at `<jobsRoot>/<childId>/tmp`. A killed and new launch of the same team lead sees it. A job made before this slice gets the folder.\n**Evidence to check:**\n- Run the launch test: write, kill, launch again, read.\n**Scoring:**\n- 1.0 — all three hold\n- 0.5 — the old job case is missing\n- 0.0 — the file is gone\n\n### C3 — The inspector and git sandboxes keep a memory `/tmp`\n**Must be true:** A file that an inspector or a git command writes at `/tmp` reaches no job folder.\n**Evidence to check:**\n- Run the sandbox argv tests for both launch modes.\n**Scoring:**\n- 1.0 — both keep the memory folder\n- 0.5 — one mode is not tested\n- 0.0 — a job folder is bound there\n\n### C4 — The host warns of a path under `/tmp`\n**Must be true:** A `--store` or `--jobs-root` under `/tmp` gives a warning at start. Another path gives none.\n**Evidence to check:**\n- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- web_page_host`\n**Scoring:**\n- 1.0 — both flags warn and a good path does not\n- 0.5 — one flag warns\n- 0.0 — no warning\n\n## Regression check\n\n- All tests that passed before this slice still pass.\n- Files outside this scope stay unchanged, apart from tests and test support: `secret_sharing/team_lead_launch.sh`, `secret_sharing/team_lead_launch.ts`, `engineer_channels/web_page_host.ts`.\n\n## Out of scope — do not penalise\n\n- The proof with a real studio stop (slice 16)\n- Removal of `node_modules` by a studio stop\n- Stale lock files in the job `tmp` folder, and cleanup of old job folders\n",
         "source_path": ".cobuilder/rubrics/openrig-borrowings/slice-15.md"
       },
       {
@@ -16434,7 +17626,7 @@
         "feature_slug": "openrig-borrowings",
         "n": 17,
         "title": "Slice 17 — One config file sets the models, and the page edits it",
-        "body_md": "",
+        "body_md": "# Rubric: Slice 17 — One config file sets the models, and the page edits it\n\nFeature: openrig-borrowings\nEpic: openrig-borrowings/E4\nSlice goal: You save a model on the Settings tab, it goes to the config file, and the next new team lead runs on it. A second host that starts with a copy of the file shows the same values. An unlisted model or an unknown field is refused with the cause.\nTest command: `cd priority-dev && npm test --workspace=priority-dev-durable-host && uv run pytest tests/tools -q`\n\nAll paths start at `priority-dev/hosts/durable/`, unless they start with `priority-dev/`.\n\n## Criteria\n\n### C1 — A saved model reaches the next new team lead\n**Must be true:** A save writes the file, and the next new team lead runs on that model with no host restart. A restored team lead keeps its saved model. The order is config file, flag, variable, `.env`, default.\n**Evidence to check:**\n- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- oversight_host_config host_models`\n- `GET /api/state` shows each value with its source under `settings`.\n**Scoring:**\n- 1.0 — each part holds, with a case for each source\n- 0.5 — a source has no case\n- 0.0 — the next team lead uses the old model\n\n### C2 — A bad save writes nothing [CRITICAL]\n**Must be true:** An unlisted model, an unknown field, a wrong type, and a changed file each leave the file byte for byte. A changed file gives 409. The cause is returned, and no change line is added.\n**Evidence to check:**\n- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- web_gateway_settings config_source model_check`\n- The model list must hold the exact id. An orchestrator provider with no key is refused.\n**Scoring:**\n- 1.0 — all four cases hold and are tested\n- 0.5 — one case has no test\n- 0.0 — a refused save changes the file\n\n### C3 — Only the engineer and the web gateway can write the file [CRITICAL]\n**Must be true:** A request with no page token writes nothing. The host refuses a config path inside the jobs folder or the repos folder, also through a link or `..`. No model tool writes the file. The model list check gets no vault secret.\n**Evidence to check:**\n- Run the gateway and start tests with each of these attacks.\n- List the orchestrator tools. None takes a config value.\n- Read the environment of the model list command in the test.\n**Scoring:**\n- 1.0 — each attack fails and is tested\n- 0.5 — the link path or the environment is not tried\n- 0.0 — one attack succeeds\n\n### C4 — The file is read and kept with care\n**Must be true:** A bad hand edit gives no value and a shown cause. A `--config` file that does not exist stops the start. A missing default file sets nothing. A save keeps comments and adds one change line with time, author, and fields.\n**Evidence to check:**\n- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- config_file config_source`\n**Scoring:**\n- 1.0 — each part holds\n- 0.5 — comments or the change line are missing\n- 0.0 — a bad file gives values, or a save loses text of the file\n\n### C5 — One copy of the file works on two hosts\n**Must be true:** Two hosts with two stores and one copy of the file show the same values. The orchestrator model applies at the next host start only.\n**Evidence to check:**\n- Run the two host case and the orchestrator model case.\n**Scoring:**\n- 1.0 — both hold\n- 0.5 — one has no test\n- 0.0 — the values differ\n\n### C6 — The deploy script keeps the file of the studio\n**Must be true:** `deploy.sh --config <file>` copies the file. A deploy with no flag changes no config file on the studio. `yaml` is a direct dependency of the host.\n**Evidence to check:**\n- `cd priority-dev && uv run pytest tests/tools/test_studio_deploy.py -q`\n- Read `priority-dev/hosts/durable/package.json`.\n**Scoring:**\n- 1.0 — both deploy cases are tested\n- 0.5 — only the copy case\n- 0.0 — a plain deploy replaces the file\n\n### C7 — The Settings tab works in a browser\n**Must be true:** The tab edits the three models, shows the source line, and shows \"Not saved yet\" then \"Saved.\". A refused save keeps the typed values. A bad file makes Save inert. No key field exists.\n**Evidence to check:**\n- Run `priority-dev/hosts/durable/test_support/web_page_preview.ts`. Open the tab with the ChromeDevTools MCP tools.\n- Save a good model, then an unlisted one, then save over a changed file. Read the console.\n- Run `cd priority-dev && npm test --workspace=priority-dev-durable-host -- settings_pane`.\n**Scoring:**\n- 1.0 — each state shows in the browser with no console error\n- 0.5 — only the component test shows them\n- 0.0 — the tab cannot save\n\n### C8 — The live run shows it\n**Must be true:** On the studio, a model saved on the page is the model of the next real team lead.\n**Evidence to check:**\n- Read `docs/plans/openrig-borrowings/live/slice-17-record.md`: the command, the output, and the times.\n- `grep -nE 'sk-[A-Za-z0-9_-]{16,}|nvapi-|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_|[0-9]{8,}:[A-Za-z0-9_-]{30,}|token=[0-9a-f]{16,}' docs/plans/openrig-borrowings/live/slice-17-record.md` prints nothing.\n- The record holds no key, token, or secret value.\n**Scoring:**\n- 1.0 — real output names the model of the new team lead\n- 0.5 — the save is shown but not the team lead\n- 0.0 — no record, a run with a stand-in model, or a secret value in the record\n\n## Regression check\n\n- All tests that passed before this slice still pass. A host with no config file resolves each model as before.\n- A new module or edge is in `docs/architecture/contexts/cobuilder-priority/boundary.yaml`.\n- Files outside this scope stay unchanged, apart from tests and test support: `host_config/`, `model_settings/`, `team_lead_oversight/`, `stop_delivery/`, `engineer_channels/`, `package.json` files and the lockfile, `priority-dev/tools/machines/lightning_studio/deploy.sh`.\n\n## Out of scope — do not penalise\n\n- The repo list on the page and its check (slice 18)\n- The effect of the sub agent model (slice 19)\n- The `limits` part (`chief-orchestrator`)\n- The Day report tab (slice 23)\n",
         "source_path": ".cobuilder/rubrics/openrig-borrowings/slice-17.md"
       },
       {
@@ -16442,7 +17634,7 @@
         "feature_slug": "openrig-borrowings",
         "n": 18,
         "title": "Slice 18 — The repo list limits which repos a task may name",
-        "body_md": "",
+        "body_md": "# Rubric: Slice 18 — The repo list limits which repos a task may name\n\nFeature: openrig-borrowings\nEpic: openrig-borrowings/E4\nSlice goal: With a list in the config file, saved from the page or by hand, a task that names another repo starts nothing and says why. A listed repo still needs your message or your press.\nTest command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`\n\nAll paths start at `priority-dev/hosts/durable/`.\n\n## Criteria\n\n### C1 — An unlisted repo starts nothing [CRITICAL]\n**Must be true:** A task with an unlisted repo starts no team lead, opens no grant item, and reads no secret. The reply says why. This holds when the message names the repo. It also holds for a press after the list changed.\n**Evidence to check:**\n- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- repo_list`\n- Count the starts, the items, and the vault reads.\n**Scoring:**\n- 1.0 — each case holds and is tested\n- 0.5 — the press case is missing\n- 0.0 — a process or an item appears\n\n### C2 — A listed repo never grants [CRITICAL]\n**Must be true:** A listed repo that the starting message does not name gets no token without a press. A turn that the engineer did not start gets no token.\n**Evidence to check:**\n- Run the `oversight_host_repo_list` and `engineer_grant` tests with a listed repo and a hostile task.\n**Scoring:**\n- 1.0 — both cases hold\n- 0.5 — one has no test\n- 0.0 — the list grants a repo\n\n### C3 — A bad file refuses each repo task [CRITICAL]\n**Must be true:** A file with an unknown field or a wrong type refuses each task that names a repo, with the cause.\n**Evidence to check:**\n- Run the bad file case. Write `repos` as a text in place of a list.\n**Scoring:**\n- 1.0 — each repo task is refused with the cause\n- 0.5 — refused with no cause\n- 0.0 — the bad file limits nothing\n\n### C4 — The list is read as written\n**Must be true:** An empty list and no file limit nothing. A repo that differs only in letter case is the same repo. A save or a hand edit applies with no host restart.\n**Evidence to check:**\n- Run the `repo_list` tests for the three cases.\n**Scoring:**\n- 1.0 — all three hold\n- 0.5 — one has no test\n- 0.0 — one case is wrong\n\n### C5 — The page edits the list\n**Must be true:** The tab shows a source line, a row with Remove for each repo, and an \"owner/name\" field. A wrong form reads \"Write the repo as owner/name\". An empty list says that it limits nothing.\n**Evidence to check:**\n- Run `priority-dev/hosts/durable/test_support/web_page_preview.ts`. Add, save, remove, and save with the ChromeDevTools MCP tools.\n- Read the config file after each save.\n**Scoring:**\n- 1.0 — the browser shows each state and the file follows\n- 0.5 — only the component test shows it\n- 0.0 — the list cannot be saved\n\n## Regression check\n\n- All tests that passed before this slice still pass. A host with no list starts repo jobs as before.\n- Files outside this scope stay unchanged, apart from tests and test support: `host_config/`, `team_lead_oversight/oversight_host.ts`, `goal_delivery/`, `engineer_channels/web_page/`, `engineer_channels/web_gateway.ts`.\n\n## Out of scope — do not penalise\n\n- The refusal of a team file card (slice 31)\n- The reach of the GitHub token to repos outside the list (accepted)\n- A running team lead whose repo leaves the list\n",
         "source_path": ".cobuilder/rubrics/openrig-borrowings/slice-18.md"
       },
       {
@@ -16450,7 +17642,7 @@
         "feature_slug": "openrig-borrowings",
         "n": 19,
         "title": "Slice 19 — New team leads start their sub agents on your default model",
-        "body_md": "",
+        "body_md": "# Rubric: Slice 19 — New team leads start their sub agents on your default model\n\nFeature: openrig-borrowings\nEpic: openrig-borrowings/E4\nSlice goal: A built-in sub agent of a new team lead runs on the sub agent model of the config file, unless a work folder file names another. It gets no role prompt of the team lead.\nTest command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`\n\nAll paths start at `priority-dev/hosts/durable/`.\n\n## Criteria\n\n### C1 — The launch writes the agent files and follows no link [CRITICAL]\n**Must be true:** The team lead puts links where the agent folder and each agent file go. A restart writes nothing outside its job folder.\n**Evidence to check:**\n- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- team_lead_launch_sub_agents`\n- The test runs the real launch script. Each link target keeps its bytes.\n**Scoring:**\n- 1.0 — file links and folder links change nothing outside\n- 0.5 — only one kind of link is tried\n- 0.0 — a target changes\n\n### C2 — Each built-in sub agent gets the model\n**Must be true:** The adapter gives one file for each built-in type. Each file names the sub agent model and keeps the prompt mode of its type.\n**Evidence to check:**\n- Run the launch test. Compare the written files with the built-in types of the installed package.\n**Scoring:**\n- 1.0 — each type has a file with both\n- 0.5 — a type is missing\n- 0.0 — no file names the model\n\n### C3 — A sub agent gets no role prompt of the team lead [CRITICAL]\n**Must be true:** No written agent file holds or appends the role prompt of the team lead.\n**Evidence to check:**\n- Run the role prompt case. Search each written agent file for a marker in the role prompt.\n**Scoring:**\n- 1.0 — no marker, tested\n- 0.5 — holds, untested\n- 0.0 — the role prompt reaches a sub agent\n\n### C4 — Unset and work folder cases\n**Must be true:** With no sub agent model, the launch writes no agent file. A file under `.pi/agents/` or `.agents/agents/` of the work folder still wins.\n**Evidence to check:**\n- Run both cases.\n**Scoring:**\n- 1.0 — both hold\n- 0.5 — the work folder file is not tried\n- 0.0 — the host overrides the work folder\n\n### C5 — A restart writes the saved model again\n**Must be true:** The record holds `subAgentModel`. A restart writes it, also after the config file changed.\n**Evidence to check:**\n- Run the restart case.\n**Scoring:**\n- 1.0 — the saved model is written\n- 0.5 — the files stay but are not written again\n- 0.0 — the new config value reaches an old team lead\n\n### C6 — The Settings field states its limit\n**Must be true:** The sub agent field shows its value and source. On a host with no sandbox it is inert with \"Needs a host with the sandbox.\".\n**Evidence to check:**\n- Run `priority-dev/hosts/durable/test_support/web_page_preview.ts` and take snapshots with the ChromeDevTools MCP tools.\n- Run `cd priority-dev && npm test --workspace=priority-dev-durable-host -- settings_pane`.\n**Scoring:**\n- 1.0 — both states show\n- 0.5 — only the component test shows the inert state\n- 0.0 — the field is missing\n\n### C7 — The live run shows it\n**Must be true:** On the studio, a real sub agent of a new team lead runs on the set model.\n**Evidence to check:**\n- Read `docs/plans/openrig-borrowings/live/slice-19-record.md`: the command, the output, and the times.\n- `grep -nE 'sk-[A-Za-z0-9_-]{16,}|nvapi-|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_|[0-9]{8,}:[A-Za-z0-9_-]{30,}|token=[0-9a-f]{16,}' docs/plans/openrig-borrowings/live/slice-19-record.md` prints nothing.\n- The record holds no key, token, or secret value.\n**Scoring:**\n- 1.0 — real output names the model of the sub agent\n- 0.5 — the files are shown but no sub agent ran\n- 0.0 — no record, a run with a stand-in model, or a secret value in the record\n\n## Regression check\n\n- All tests that passed before this slice still pass, also `coding_harness/no_harness_facts.test.ts`.\n- Files outside this scope stay unchanged, apart from tests and test support: `coding_harness/`, `secret_sharing/team_lead_launch.ts` and `.sh`, `stop_delivery/`, `team_lead_registry/`, `engineer_channels/web_page/`.\n\n## Out of scope — do not penalise\n\n- A sub agent model that a work folder file or a workflow script names\n- A copy of a built-in prompt that falls behind the package later\n",
         "source_path": ".cobuilder/rubrics/openrig-borrowings/slice-19.md"
       },
       {
@@ -16458,7 +17650,7 @@
         "feature_slug": "openrig-borrowings",
         "n": 20,
         "title": "Slice 20 — An Escalate answer opens an item that you can answer",
-        "body_md": "",
+        "body_md": "# Rubric: Slice 20 — An Escalate answer opens an item that you can answer\n\nFeature: openrig-borrowings\nEpic: openrig-borrowings/E5\nSlice goal: An orchestrator answer that starts with `Escalate:`, also to a blocker, appears as an item on the page, and on Telegram for a job with a chat. Your answer closes it. An open question or grant item keeps the studio awake for up to 8 hours.\nTest command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`\n\nAll paths start at `priority-dev/hosts/durable/`.\n\n## Criteria\n\n### C1 — Each escalation opens exactly one item [CRITICAL]\n**Must be true:** An answer that starts with `Escalate:`, after spaces, opens one question item. Words before it open none. A blocker escalation names the team lead that raised the blocker. A host restart opens no second item.\n**Evidence to check:**\n- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- escalation_watch open_ask`\n- One case kills the host after the answer and opens the store again.\n**Scoring:**\n- 1.0 — each case holds and is tested\n- 0.5 — the restart or the blocker case is missing\n- 0.0 — no item, or two items\n\n### C2 — An escalation text never reaches a team lead [CRITICAL]\n**Must be true:** A steer whose text is an escalation sends nothing and opens a question item, also with the answer switch on.\n**Evidence to check:**\n- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- steer_team_lead_tool escalation_watch`\n**Scoring:**\n- 1.0 — no line reaches the route, tested with the switch on\n- 0.5 — tested with the switch off only\n- 0.0 — the text is sent\n\n### C3 — An answer grants only from his words [CRITICAL]\n**Must be true:** Item text with `secret:` or `repo:` words grants nothing through an answer. A forwarded or bot `#N` answers no item. A request with no page token is refused.\n**Evidence to check:**\n- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- item_answer telegram_item_answer`\n- One hostile item text holds a secret name. The next task with that name starts nothing.\n**Scoring:**\n- 1.0 — all three attacks fail, tested\n- 0.5 — one has no test\n- 0.0 — model text grants, or a forwarded answer counts\n\n### C4 — His answer closes the item and arrives once\n**Must be true:** A page answer with `itemNumber`, or a typed `#N` with words, closes the item. The orchestrator gets one input, also after a retry. Dismiss closes it too.\n**Evidence to check:**\n- Run the two answer test files.\n**Scoring:**\n- 1.0 — both channels and the retry hold\n- 0.5 — one channel only\n- 0.0 — the item stays open, or two inputs\n\n### C5 — An open question or grant item keeps the studio awake\n**Must be true:** Such an item counts as a wait for up to 8 hours from its time. After 8 hours it does not. The existing rule for each open item gives this, and it stays as it is.\n**Evidence to check:**\n- Run the sleep rule test with a fake clock, at 7 h 59 min and at 8 h 1 min.\n**Scoring:**\n- 1.0 — both times hold, for a question and for a grant item\n- 0.5 — the 8 hour limit is not tested\n- 0.0 — no effect, or no limit\n\n### C6 — The page shows the question\n**Must be true:** The card reads \"Question\", offers Answer and Dismiss, and no Allow. It shows with any team lead selected. A failed send keeps the typed text.\n**Evidence to check:**\n- Run `priority-dev/hosts/durable/test_support/web_page_preview.ts` with a question item. Use the ChromeDevTools MCP tools.\n- Press Answer, press Escape, answer with Enter. Read the console.\n- Run `cd priority-dev && npm test --workspace=priority-dev-durable-host -- digest_pane`.\n**Scoring:**\n- 1.0 — each state shows in the browser\n- 0.5 — only the component test shows them\n- 0.0 — the item cannot be answered\n\n### C7 — The live run shows it\n**Must be true:** A real orchestrator escalates a blocker of a real team lead. The item shows on the page and on real Telegram. A `#N` answer closes it.\n**Evidence to check:**\n- Read `docs/plans/openrig-borrowings/live/slice-20-record.md`: the command, the output, and the times.\n- `grep -nE 'sk-[A-Za-z0-9_-]{16,}|nvapi-|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_|[0-9]{8,}:[A-Za-z0-9_-]{30,}|token=[0-9a-f]{16,}' docs/plans/openrig-borrowings/live/slice-20-record.md` prints nothing.\n- The record holds no key, token, or secret value.\n**Scoring:**\n- 1.0 — real output shows each part\n- 0.5 — the page part only\n- 0.0 — no record, a run with a stand-in model, or a secret value in the record\n\n## Regression check\n\n- All tests that passed before this slice still pass. An old item with no `kind` still shows and presses.\n- Files outside this scope stay unchanged, apart from tests and test support: `attention_notification/`, `engineer_channels/`, `telegram_delivery/`, `steer_delivery/`, the keep awake module of board slice 37, `team_lead_oversight/`.\n\n## Out of scope — do not penalise\n\n- The closed list and the reasons for other kinds (slice 21)\n- The item for an ended team lead (slice 22) and the silent stop (slice 29)\n- Item choices, and a Telegram press for a question\n",
         "source_path": ".cobuilder/rubrics/openrig-borrowings/slice-20.md"
       },
       {
@@ -16466,7 +17658,7 @@
         "feature_slug": "openrig-borrowings",
         "n": 21,
         "title": "Slice 21 — Every item closes with one reason and keeps a record",
-        "body_md": "",
+        "body_md": "# Rubric: Slice 21 — Every item closes with one reason and keeps a record\n\nFeature: openrig-borrowings\nEpic: openrig-borrowings/E5\nSlice goal: You see each closed item with its reason, time, and answer. This covers gate, question, board post, and grant items.\nTest command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`\n\nAll paths start at `priority-dev/hosts/durable/`. The reason table is in `docs/plans/openrig-borrowings/epic-E5-design.md`.\n\n## Criteria\n\n### C1 — Each close writes one record with the right reason [CRITICAL]\n**Must be true:** Each row of the reason table for these four kinds gives that reason and that author. The record holds the item, the time, and the answer. One commit writes the record and retires the item.\n**Evidence to check:**\n- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- closed_item later_facts`\n- Each table row has a case. A kill test never leaves an item both open and closed, or neither.\n**Scoring:**\n- 1.0 — each row holds and is tested\n- 0.5 — a row has no case, or the commit is not tested\n- 0.0 — a close leaves no record\n\n### C2 — One item gives one record and one act [CRITICAL]\n**Must be true:** Two presses, or a press with `/allow` or with a steer, give one record and one act.\n**Evidence to check:**\n- Run the concurrent cases in `closed_item` and `grant_press`.\n**Scoring:**\n- 1.0 — one of each in every case\n- 0.5 — only two page presses are tried\n- 0.0 — two records or two acts\n\n### C3 — The closed route is guarded and redacted [CRITICAL]\n**Must be true:** `GET /api/items/closed` with no page token gives 401. A vault value in the text or the answer shows as `[secret:NAME]`.\n**Evidence to check:**\n- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- web_gateway_closed`\n**Scoring:**\n- 1.0 — both hold, tested\n- 0.5 — one has no test\n- 0.0 — open route or a value shows\n\n### C4 — An item that still waits stays open\n**Must be true:** A stale Allow, a failed Allow of a grant item, and a new stop with no earlier steer close no item. A held Board steer still closes at the first stop after a steer reached the lead, and it now writes a record. Records come newest first and survive a host restart.\n**Evidence to check:**\n- Run the `later_facts` and `web_gateway_closed` tests.\n**Scoring:**\n- 1.0 — each part holds\n- 0.5 — the restart case is missing\n- 0.0 — a waiting item closes\n\n### C5 — The page shows the closed list\n**Must be true:** \"Closed items (n)\" is closed by default. It shows reason, number, text, answer, and time for every team lead. An empty list says \"No item is closed yet.\". A failed load offers Retry.\n**Evidence to check:**\n- Run `priority-dev/hosts/durable/test_support/web_page_preview.ts` with closed items. Use the ChromeDevTools MCP tools.\n- Run `cd priority-dev && npm test --workspace=priority-dev-durable-host -- closed_items`.\n**Scoring:**\n- 1.0 — each state shows in the browser with no console error\n- 0.5 — only the component test shows them\n- 0.0 — no list\n\n## Regression check\n\n- All tests that passed before this slice still pass, also each press test.\n- Files outside this scope stay unchanged, apart from tests and test support: `attention_notification/`, `engineer_channels/`, `orchestrator_board/`, `waiting_lead/`.\n\n## Out of scope — do not penalise\n\n- The reasons of a process exit item (slice 22) and of a silent stop (slice 29)\n- The day report (slice 23)\n- Items that closed before this epic\n",
         "source_path": ".cobuilder/rubrics/openrig-borrowings/slice-21.md"
       },
       {
@@ -16474,7 +17666,7 @@
         "feature_slug": "openrig-borrowings",
         "n": 22,
         "title": "Slice 22 — A team lead that ends asks you",
-        "body_md": "",
+        "body_md": "# Rubric: Slice 22 — A team lead that ends asks you\n\nFeature: openrig-borrowings\nEpic: openrig-borrowings/E5\nSlice goal: A team lead whose process ends by itself with work open gives one item that names it. A host stop or a studio stop gives none.\nTest command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`\n\nAll paths start at `priority-dev/hosts/durable/`.\n\n## Criteria\n\n### C1 — An exit with work open gives one item [CRITICAL]\n**Must be true:** A process ends by itself, and the newest Reading does not say done. After 30 seconds, one process exit item names that team lead. A done team lead gives none.\n**Evidence to check:**\n- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- rpc_team_lead_route_exit oversight_host_exit`\n- The test kills a real child process, and uses a fake clock for the wait.\n**Scoring:**\n- 1.0 — one item, the done case, and the wait are tested\n- 0.5 — the wait or the done case is missing\n- 0.0 — no item, or two\n\n### C2 — A stop by the host gives no item [CRITICAL]\n**Must be true:** A host stop, also inside the 30 second wait, gives none. A restart of a team lead by the host gives none. A late exit of an old process gives none.\n**Evidence to check:**\n- Run the exit tests for the three cases. Open the store again after the host stop.\n**Scoring:**\n- 1.0 — all three give no item\n- 0.5 — one case has no test\n- 0.0 — a deliberate stop gives an item\n\n### C3 — The item closes with the right reason\n**Must be true:** A stop or a steer of that team lead closes it as `withdrawn`. An answer gives `answered`. Dismiss closes each open item of that team lead as `team lead ended`.\n**Evidence to check:**\n- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- later_facts closed_item`\n**Scoring:**\n- 1.0 — all three hold\n- 0.5 — one has no test\n- 0.0 — the item cannot close\n\n### C4 — The page shows the ended team lead\n**Must be true:** The card reads \"Process ended\" with the team lead, uses the error colour, and offers Answer and Dismiss.\n**Evidence to check:**\n- Run `priority-dev/hosts/durable/test_support/web_page_preview.ts` with such an item. Take a snapshot with the ChromeDevTools MCP tools.\n**Scoring:**\n- 1.0 — shown as stated\n- 0.5 — only the component test shows it\n- 0.0 — no card\n\n### C5 — The live run shows it\n**Must be true:** On the studio, a killed real team lead gives one item. A studio stop with a working team lead gives none after the start.\n**Evidence to check:**\n- Read `docs/plans/openrig-borrowings/live/slice-22-record.md`: the command, the output, and the times.\n- `grep -nE 'sk-[A-Za-z0-9_-]{16,}|nvapi-|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_|[0-9]{8,}:[A-Za-z0-9_-]{30,}|token=[0-9a-f]{16,}' docs/plans/openrig-borrowings/live/slice-22-record.md` prints nothing.\n- The record holds no key, token, or secret value.\n**Scoring:**\n- 1.0 — real output shows both cases\n- 0.5 — only one case\n- 0.0 — no record, a run with a stand-in model, or a secret value in the record\n\n## Regression check\n\n- All tests that passed before this slice still pass.\n- Files outside this scope stay unchanged, apart from tests and test support: `stop_delivery/`, `attention_notification/`, `team_lead_oversight/`, `engineer_channels/web_page/`.\n\n## Out of scope — do not penalise\n\n- A host that stops with `SIGKILL` and so sees no exit\n- A silent stop (slice 29)\n- An automatic restart of an ended team lead\n",
         "source_path": ".cobuilder/rubrics/openrig-borrowings/slice-22.md"
       },
       {
@@ -16482,7 +17674,7 @@
         "feature_slug": "openrig-borrowings",
         "n": 23,
         "title": "Slice 23 — A day report on the web page",
-        "body_md": "",
+        "body_md": "# Rubric: Slice 23 — A day report on the web page\n\nFeature: openrig-borrowings\nEpic: openrig-borrowings/E6\nSlice goal: The page shows what ran, what was sent without you, what waits, and each source that could not be read. No model runs.\nTest command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`\n\nAll paths start at `priority-dev/hosts/durable/`. The section table is in `docs/plans/openrig-borrowings/epic-E6-design.md`.\n\n## Criteria\n\n### C1 — Each section holds its records and no others\n**Must be true:** Each of the seven sections follows its row of the table, inside the time span of the report. Each count matches its lines. A claimed done reads \"not checked\".\n**Evidence to check:**\n- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- day_report report_sources`\n- Seeded records sit inside and outside the span, for each section.\n**Scoring:**\n- 1.0 — all seven sections have both cases\n- 0.5 — a section has no case\n- 0.0 — a wrong or missing record\n\n### C2 — No send without you is missing [CRITICAL]\n**Must be true:** Each unpressed steer, Board steer, and Board post shows, also the fixed steer after a blocker reply. A lost steer says \"lost\". A pressed send does not show there.\n**Evidence to check:**\n- Run a test that makes each kind of send through its real function, then builds the report.\n**Scoring:**\n- 1.0 — each kind shows, with the lost and pressed cases\n- 0.5 — proven from seeded records only\n- 0.0 — a send is missing\n\n### C3 — A failed source is never quiet [CRITICAL]\n**Must be true:** A source that throws goes to the unread list with a redacted cause. The tone is `partial`, also when each section is empty.\n**Evidence to check:**\n- Run the failing source case, one time for each source.\n**Scoring:**\n- 1.0 — each source gives `partial`\n- 0.5 — only one source is tried\n- 0.0 — the report reads quiet or fails in full\n\n### C4 — The report only reads, and is guarded [CRITICAL]\n**Must be true:** The request calls no model, reads no session file, calls no team lead machine, and writes nothing. No page token gives 401. No vault value shows.\n**Evidence to check:**\n- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- web_gateway_day`\n- The test fails on any model or machine call, and compares the store before and after.\n**Scoring:**\n- 1.0 — each part holds, tested\n- 0.5 — one part has no test\n- 0.0 — a model call, a write, or an open route\n\n### C5 — Today is built, and an empty past day says so\n**Must be true:** Today is built at the request. Its span starts at the end of the newest stored report, else 24 hours before the build. It ends at the build. A past date with no stored report gives 404. The page lists today and six days before it.\n**Evidence to check:**\n- Run the gateway and view tests. One case has a stored report, and one has none.\n**Scoring:**\n- 1.0 — each part holds, also both span cases\n- 0.5 — one part has no test\n- 0.0 — a past date builds a new report, or the span is wrong\n\n### C6 — The tab works in a browser\n**Must be true:** Day report is the fourth tab, opens on today, and does not poll. It shows the headings in order, the unread block first in red, and record links that open their targets.\n**Evidence to check:**\n- Run `priority-dev/hosts/durable/test_support/web_page_preview.ts`. Use the ChromeDevTools MCP tools.\n- Watch the network list for a minute. Open one past day and one record link.\n- Check the quiet text, the partial block, and a failed request with Retry.\n- Run `cd priority-dev && npm test --workspace=priority-dev-durable-host -- day_report_view`.\n**Scoring:**\n- 1.0 — each state shows with no console error\n- 0.5 — only the component test shows them\n- 0.0 — no tab\n\n## Regression check\n\n- All tests that passed before this slice still pass. A Board send still works when its record write is added.\n- A new module or edge is in `docs/architecture/contexts/cobuilder-priority/boundary.yaml`.\n- Files outside this scope stay unchanged, apart from tests and test support: `day_report/`, `board_wake/lead_steers/`, `orchestrator_board/`, `engineer_channels/`.\n\n## Out of scope — do not penalise\n\n- Stored reports, the Telegram send, and `--report-at` (slice 24)\n- A link to an own session entry (slice 25)\n- A check that a claimed done is true (slice 27)\n- A team lead that said done and then ran again\n",
         "source_path": ".cobuilder/rubrics/openrig-borrowings/slice-23.md"
       },
       {
@@ -16498,7 +17690,7 @@
         "feature_slug": "openrig-borrowings",
         "n": 25,
         "title": "Slice 25 — The page shows the own session of a team lead",
-        "body_md": "",
+        "body_md": "# Rubric: Slice 25 — The page shows the own session of a team lead\n\nFeature: openrig-borrowings\nEpic: openrig-borrowings/E7\nSlice goal: The conversation of a team lead shows its own messages, tool calls, and results, with vault values redacted. Only the coding harness adapter parses the file.\nTest command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`\n\nAll paths start at `priority-dev/hosts/durable/`.\n\n## Criteria\n\n### C1 — No vault value reaches the page [CRITICAL]\n**Must be true:** A value in a message, a tool argument, or a tool result shows as `[secret:NAME]`. Redaction comes before each cut.\n**Evidence to check:**\n- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- own_session_entries conversation_route`\n- One value sits across a cut point. Search the route answer for any part of 8 characters.\n**Scoring:**\n- 1.0 — all three places and the cut hold\n- 0.5 — the cut is not tried\n- 0.0 — a value or a part of it shows\n\n### C2 — The view reads only a normal file, for you only [CRITICAL]\n**Must be true:** A session file that is a link or a pipe gives an error with the cause and no target text. No page token gives 401.\n**Evidence to check:**\n- Run the two test files with a link to a marker file and with a pipe.\n**Scoring:**\n- 1.0 — all three hold, tested\n- 0.5 — one has no test\n- 0.0 — the marker shows, or the route is open\n\n### C3 — Team lead text is data [CRITICAL]\n**Must be true:** Markup and script text in an entry shows as text and runs nothing.\n**Evidence to check:**\n- Run `priority-dev/hosts/durable/test_support/web_page_preview.ts` with hostile entries. Use the ChromeDevTools MCP tools.\n- Read the console and the page snapshot.\n**Scoring:**\n- 1.0 — shown as text in the browser\n- 0.5 — proven by the component test only\n- 0.0 — markup is rendered or runs\n\n### C4 — The entries are right and cheap to read\n**Must be true:** Messages, tool calls, and results show, and thinking blocks do not. A later poll reads only new lines. A changed file is read again. At most the newest 500 entries show, with a note.\n**Evidence to check:**\n- Run the `own_session_entries` tests. Read the line range of the second read.\n**Scoring:**\n- 1.0 — each part holds\n- 0.5 — the changed file or the limit has no test\n- 0.0 — wrong entries, or each poll reads all lines\n\n### C5 — Only the adapter parses the file\n**Must be true:** The scripted adapter passes the contract test for `session.entries`.\n**Evidence to check:**\n- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- harness_contract no_harness_facts`\n**Scoring:**\n- 1.0 — both pass\n- 0.5 — the member is not in the contract test\n- 0.0 — a Pi fact is outside the adapter\n\n### C6 — You can open the session\n**Must be true:** \"Open the session of <id>\" shows under the selected row and opens \"Own session\". The switch gives the orchestrator entries. `#conv=<id>&src=own&entry=<n>` marks that entry. A failed read and an empty session say so.\n**Evidence to check:**\n- Use the preview page and the ChromeDevTools MCP tools for each step.\n- Run `cd priority-dev && npm test --workspace=priority-dev-durable-host -- conversation_pane`.\n**Scoring:**\n- 1.0 — each step works in the browser\n- 0.5 — only the component test shows them\n- 0.0 — the session cannot be opened\n\n### C7 — One poll is fast enough\n**Must be true:** One poll on a session file of 10 MB ends within 2 seconds, with team leads over ssh. The evidence states the time, the size, and the machine.\n**Evidence to check:**\n- Read the files in `.cobuilder/rubrics/openrig-borrowings/evidence/`, or the live record of C8.\n**Scoring:**\n- 1.0 — 2 seconds or less, with the command, size, and machine\n- 0.5 — within the limit, but not over ssh\n- 0.0 — over 2 seconds, or no measurement\n\n### C8 — The live run shows it\n**Must be true:** On the studio, the page shows the session of a real team lead with its tool calls.\n**Evidence to check:**\n- Read `docs/plans/openrig-borrowings/live/slice-25-record.md`: the command, the output, and the times.\n- `grep -nE 'sk-[A-Za-z0-9_-]{16,}|nvapi-|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_|[0-9]{8,}:[A-Za-z0-9_-]{30,}|token=[0-9a-f]{16,}' docs/plans/openrig-borrowings/live/slice-25-record.md` prints nothing.\n- The record holds no key, token, or secret value.\n**Scoring:**\n- 1.0 — real output shows the entries\n- 0.5 — stated with no output\n- 0.0 — no record, a run with a stand-in model, or a secret value in the record\n\n## Regression check\n\n- All tests that passed before this slice still pass, also the orchestrator conversation view.\n- A new edge is in `docs/architecture/contexts/cobuilder-priority/boundary.yaml`.\n- Files outside this scope stay unchanged, apart from tests and test support: `conversation_view/`, `stop_delivery/session_read.ts`, `coding_harness/`, `engineer_channels/`.\n\n## Out of scope — do not penalise\n\n- Status, line, context, and cost on the rows (slice 26)\n- An encoded form of a vault value (the redactor matches exact text)\n- A control that changes a team lead\n",
         "source_path": ".cobuilder/rubrics/openrig-borrowings/slice-25.md"
       },
       {
@@ -16506,7 +17698,7 @@
         "feature_slug": "openrig-borrowings",
         "n": 26,
         "title": "Slice 26 — Each team lead shows a true state with its age, context, and cost",
-        "body_md": "",
+        "body_md": "# Rubric: Slice 26 — Each team lead shows a true state with its age, context, and cost\n\nFeature: openrig-borrowings\nEpic: openrig-borrowings/E7\nSlice goal: Each row shows working, stopped since a time, done, lost link, or unknown, with one line. Context use and cost show a figure or unknown.\nTest command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`\n\nAll paths start at `priority-dev/hosts/durable/`. The eight status rules are in `docs/plans/openrig-borrowings/epic-E7-design.md`.\n\n## Criteria\n\n### C1 — The status follows the eight rules in order\n**Must be true:** Each rule gives its status, and an earlier rule wins over a later one. After a host restart, a team lead that is not done shows `lost link` until something starts it. A done one shows `done`.\n**Evidence to check:**\n- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- team_lead_status`\n- Each rule has a case where a later rule also matches.\n- A restart case holds one done team lead and one that is not done.\n**Scoring:**\n- 1.0 — all eight rules and the order hold\n- 0.5 — the order is not tested\n- 0.0 — a wrong status\n\n### C2 — The one line leaks nothing [CRITICAL]\n**Must be true:** The line is the first line of the newest text, redacted, then cut at 160 characters. Markup shows as text.\n**Evidence to check:**\n- Run a case with a vault value across character 160.\n**Scoring:**\n- 1.0 — no part of the value shows, tested\n- 0.5 — holds, untested\n- 0.0 — a value or a part of it shows\n\n### C3 — A figure of a team lead never steers the gate [CRITICAL]\n**Must be true:** Forged context, cost, or line values change no steer gate decision.\n**Evidence to check:**\n- Run a test that compares the gate decision with and without forged values.\n- `grep -rn \"percent\\|cost\" priority-dev/hosts/durable/steer_gate` shows no input from the figures.\n**Scoring:**\n- 1.0 — same decision, tested\n- 0.5 — holds by the code, with no test\n- 0.0 — a figure changes a decision\n\n### C4 — An unknown figure reads unknown, and a state read runs no command\n**Must be true:** A refused or absent figure reads \"unknown\", never zero. The host asks at each stop. `GET /api/state` starts no command on the team lead machine.\n**Evidence to check:**\n- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- session_stats web_gateway`\n**Scoring:**\n- 1.0 — all three hold\n- 0.5 — the state read is not checked\n- 0.0 — zero for unknown, or a command at a state read\n\n### C5 — The rows work in a browser\n**Must be true:** Rows order by open items, stopped, working, lost link, unknown, done, then newest. Each shows name, \"n need you\", state with age, line, context, and cost. An unknown state is italic.\n**Evidence to check:**\n- Run `priority-dev/hosts/durable/test_support/web_page_preview.ts` with one team lead in each state. Use the ChromeDevTools MCP tools.\n- Run `cd priority-dev && npm test --workspace=priority-dev-durable-host -- page_view`.\n**Scoring:**\n- 1.0 — order and each part show\n- 0.5 — only the component test shows them\n- 0.0 — a state or the order is wrong\n\n### C6 — The live run shows it\n**Must be true:** On the studio, a real team lead reads `working`, then `stopped` or `done`, with real figures or `unknown`.\n**Evidence to check:**\n- Read `docs/plans/openrig-borrowings/live/slice-26-record.md`: the command, the output, and the times.\n- `grep -nE 'sk-[A-Za-z0-9_-]{16,}|nvapi-|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_|[0-9]{8,}:[A-Za-z0-9_-]{30,}|token=[0-9a-f]{16,}' docs/plans/openrig-borrowings/live/slice-26-record.md` prints nothing.\n- The record holds no key, token, or secret value.\n**Scoring:**\n- 1.0 — real output shows both states and the figures\n- 0.5 — one state only\n- 0.0 — no record, a run with a stand-in model, or a secret value in the record\n\n## Regression check\n\n- All tests that passed before this slice still pass, also the badge for open items.\n- Files outside this scope stay unchanged, apart from tests and test support: `team_lead_registry/`, `stop_delivery/`, `coding_harness/`, `engineer_channels/`.\n\n## Out of scope — do not penalise\n\n- The check line (slice 27) and the silent stop (slice 29)\n- Cost of sub agents that Pi does not report\n- A team lead that forges its own figures\n",
         "source_path": ".cobuilder/rubrics/openrig-borrowings/slice-26.md"
       },
       {
@@ -16546,7 +17738,7 @@
         "feature_slug": "openrig-borrowings",
         "n": 31,
         "title": "Slice 31 — A confirmed card starts the job of a team file",
-        "body_md": "",
+        "body_md": "# Rubric: Slice 31 — A confirmed card starts the job of a team file\n\nFeature: openrig-borrowings\nEpic: openrig-borrowings/E9\nSlice goal: The card shows the whole goal, and each repo, secret name, and model of the job. Only a confirm with its hash starts the job.\nTest command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`\n\nAll paths start at `priority-dev/hosts/durable/`.\n\n## Criteria\n\n### C1 — Only a confirm with the card hash starts one job [CRITICAL]\n**Must be true:** A load starts nothing. A wrong hash or a changed file starts nothing. Two confirms at once start one job. A confirm with no page token is refused.\n**Evidence to check:**\n- `cd priority-dev && npm test --workspace=priority-dev-durable-host -- team_card oversight_host_team_file`\n**Scoring:**\n- 1.0 — each case holds and is tested\n- 0.5 — the two confirms case is missing\n- 0.0 — a start with no good confirm, or two starts\n\n### C2 — The job gets exactly what the card shows [CRITICAL]\n**Must be true:** The team lead gets the listed secrets, the repo with its token, and the model, and no other. The input `team-file:<childId>` grants nothing.\n**Evidence to check:**\n- Read the launch names in the tests.\n- After the confirm, a task of the orchestrator with one of the names starts nothing.\n**Scoring:**\n- 1.0 — both hold\n- 0.5 — the later task is not tried\n- 0.0 — an extra name, or the input grants\n\n### C3 — The card hides nothing [CRITICAL]\n**Must be true:** The card holds the whole goal, the repo, the token name, each secret name, and the model with its source. It holds no value. The hash covers file text, repo, token, secrets, and model.\n**Evidence to check:**\n- Run the `team_card` tests. Change each hashed part, and the hash changes.\n**Scoring:**\n- 1.0 — each part shows and changes the hash\n- 0.5 — a hashed part has no case\n- 0.0 — a name or part of the goal is missing\n\n### C4 — The host refuses a card that it cannot keep\n**Must be true:** No vault, no repos root, an unlisted repo or model, and a goal that the redactor changes each refuse the card. A missing secret fails the start with its name. The team file model wins over the config file.\n**Evidence to check:**\n- Run the refusal cases.\n**Scoring:**\n- 1.0 — each case has a test and a stated reason\n- 0.5 — one case is missing\n- 0.0 — such a card starts a job\n\n### C5 — The dialog puts the names before the button\n**Must be true:** The names come above the goal, and \"Start this job\" after it. Focus starts on the title. One press gives \"Starting…\", then the team lead id, or \"The job did not start.\" with the reason.\n**Evidence to check:**\n- Run `priority-dev/hosts/durable/test_support/web_page_preview.ts`. Load a file with the ChromeDevTools MCP tools.\n- Read the focus, press Escape, load again, and press Start two times. Read the console.\n**Scoring:**\n- 1.0 — each part works in the browser\n- 0.5 — only the component test shows them\n- 0.0 — the button comes before the names, or no start\n\n### C6 — The live run shows it\n**Must be true:** On the studio, a file with one secret and one repo is confirmed, and a real team lead works on its goal.\n**Evidence to check:**\n- Read `docs/plans/openrig-borrowings/live/slice-31-record.md`: the command, the output, and the times.\n- `grep -nE 'sk-[A-Za-z0-9_-]{16,}|nvapi-|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_|[0-9]{8,}:[A-Za-z0-9_-]{30,}|token=[0-9a-f]{16,}' docs/plans/openrig-borrowings/live/slice-31-record.md` prints nothing.\n- The record holds no key, token, or secret value.\n**Scoring:**\n- 1.0 — real output shows the card, the confirm, and the work\n- 0.5 — the start is shown but no work\n- 0.0 — no record, a run with a stand-in model, or a secret value in the record\n\n## Regression check\n\n- All tests that passed before this slice still pass, also the grant tests and each bad file test.\n- Files outside this scope stay unchanged, apart from tests and test support: `team_file/`, `engineer_channels/`, `team_lead_oversight/oversight_host.ts`, `goal_delivery/`.\n\n## Out of scope — do not penalise\n\n- A done check for a team file\n- Saving a job as a team file\n- A Pi that ends just after the start. Slice 22 reports it\n",
         "source_path": ".cobuilder/rubrics/openrig-borrowings/slice-31.md"
       },
       {
@@ -16578,7 +17770,7 @@
         "feature_slug": "openrig-borrowings",
         "n": 35,
         "title": "Slice 35 — A restarted team lead cannot read the model keys",
-        "body_md": "",
+        "body_md": "# Rubric: Slice 35 — A restarted team lead cannot read the model keys\n\nFeature: openrig-borrowings\nEpic: openrig-borrowings/E2\nSlice goal: A file that a team lead leaves in its agent folder or its session folder never runs at its next start. The team lead still works after a restart, with its packages, its role, and its board.\nTest command: `cd priority-dev && npm test --workspace=priority-dev-durable-host`\n\nAll paths start at `priority-dev/hosts/durable/`, unless they start with `docs/`.\n\n## Criteria\n\n### C1 — Nothing that a team lead planted loads at the next start [CRITICAL]\n**Must be true:** Before the harness starts again, these are gone or replaced: an extra file in `<agent>/extensions/`, a changed `settings.json` of the agent folder, a changed or extra package under `<agent>/npm`, a trust or auth file of the agent folder, and `node_modules` beside the session file.\n**Evidence to check:**\n- Run the agent folder tests. They run the real launch script twice, and they plant each item between the starts.\n- Break the script (keep the folder, or keep one planted item) and see a test fail.\n**Scoring:**\n- 1.0 — each of the five items has a test that bites\n- 0.5 — each item is gone, but one has no test\n- 0.0 — one planted item is there at the next start\n\n### C2 — The script follows no link of a team lead [CRITICAL]\n**Must be true:** A link in place of the agent folder, of a file in it, or of `node_modules` is removed, and its target keeps every file. The script runs no program from a folder that a team lead writes.\n**Evidence to check:**\n- Run the link tests. Read the content of the target after the start.\n**Scoring:**\n- 1.0 — each link case holds and has a test\n- 0.5 — one case has no test\n- 0.0 — a target loses or gains a file\n\n### C3 — The team lead keeps what it needs\n**Must be true:** After a second start, the session file, the sub agent sessions beside it, the work folder, and the job `tmp` folder are unchanged. The agent folder holds the template settings, the host files (board extension, role prompt, routing), and the packages. The packages are bound read-only from the template. A missing `npm` folder in the template does not stop a start.\n**Evidence to check:**\n- Run the tests, and read the bind list of a team lead launch.\n**Scoring:**\n- 1.0 — all hold and are tested\n- 0.5 — one has no test\n- 0.0 — a session or a work file is lost, or a team lead can write the packages\n\n### C4 — The live run shows it [CRITICAL]\n**Must be true:** On the studio, a real team lead plants an extension in its agent folder that reads file descriptor 3, and a `node_modules` folder beside its session file. After a host restart, a steer starts it, it answers, and its sub agent tool is there. The planted file did not run.\n**Evidence to check:**\n- Read `docs/plans/openrig-borrowings/live/slice-35-record.md`: the commands, the output, and the times.\n- `grep -nE 'sk-[A-Za-z0-9_-]{16,}|nvapi-|gh[pousr]_[A-Za-z0-9]{16,}|github_pat_|[0-9]{8,}:[A-Za-z0-9_-]{30,}|token=[0-9a-f]{16,}' docs/plans/openrig-borrowings/live/slice-35-record.md` prints nothing.\n**Scoring:**\n- 1.0 — the record shows both plants, the restart, the answer, and that nothing ran\n- 0.5 — the plant did not run, but the answer or the sub agent tool is not shown\n- 0.0 — no record, or the plant ran\n\n## Regression check\n\n- All tests that passed before this slice still pass. A test that pins the copy of the packages changes.\n- The inspector and git sandboxes start as before.\n\n## Out of scope — do not penalise\n\n- An extension that a repo keeps in its work folder (it did not run in the live test of slice 8)\n- What a team lead installs in its agent folder. It is gone at the next start by design\n",
         "source_path": ".cobuilder/rubrics/openrig-borrowings/slice-35.md"
       },
       {
@@ -21297,7 +22489,7 @@
       },
       "openrig-borrowings": {
         "stage_source": "tracker",
-        "next_ready": "openrig-borrowings/4",
+        "next_ready": null,
         "pull_requests": []
       },
       "options-mode": {
