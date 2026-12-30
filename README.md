@@ -55,7 +55,7 @@ To start with one job, install one plugin. For example, `/plugin install archite
 | `cobuilder-full-lifecycle` | Get all four, a routing guide, and the one setup command | `/cobuilder-full-lifecycle:install` |
 | `cobuilder-memory` | Opt-in. Ask Hindsight what the project decided before, through the `consult` tool and a side pane | `/memory-recall`, `/memory-check` |
 
-The `cobuilder-priority` reader ships separately from the `priority-dev` marketplace at `priority-dev/.claude-plugin/marketplace.json`. See `priority-dev/hosts/claude-code/README.md` for its install and commands.
+The `cobuilder-priority` reader ships separately from the `priority-dev` marketplace at `priority-dev/.claude-plugin/marketplace.json`. See `priority-dev/hosts/claude-code/README.md` for its install and commands. The `priority-dev/` folder also holds a live host, where an orchestrator directs coding agents for you. See [`priority-dev/README.md`](priority-dev/README.md) and [`priority-dev/CLAUDE.md`](priority-dev/CLAUDE.md).
 
 `architect` and `pr` need `artifact`, so installing either one also installs `artifact`. `implement` needs `architect`, because `/implement:debug` hands off to it. `/implement:install` hands over to `/cobuilder-full-lifecycle:install`. Without the umbrella plugin, it tells you how to install it.
 
@@ -302,6 +302,7 @@ plugins/
 priority-dev/
   .claude-plugin/marketplace.json the separate priority-dev marketplace
   hosts/claude-code/              the priority reader: a TypeScript hooks module and its tests
+  hosts/durable/                  the live host: an orchestrator and its team leads
 ```
 
 Only `implement` ships agents. Only `implement` and the `cobuilder-memory` mod ship hooks in this marketplace (ADR-0025, ADR-0039). The separate priority-dev marketplace ships the `cobuilder-priority` hooks module (ADR-0063). The `implement` plugin ships four hook scripts: the `PostToolUse` habit coach, the `SessionStart` tracker reminder (ADR-0041), the `Stop` sync check, and the `SessionEnd` sync flush (ADR-0042). No plugin ships an MCP server. The commands in each plugin are thin. The skills hold the procedures.

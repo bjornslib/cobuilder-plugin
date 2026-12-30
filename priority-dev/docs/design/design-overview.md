@@ -1,4 +1,5 @@
 > **Update 2026-10-23 (round 3).** The engineer ruled that the actuator attempts an action and the policy accepts or rejects it, and that the service stores its log in Postgres. The pipeline order and the storage in this file are older. `v0.1-scope.md` holds the current reading (sections 6 and 7). The diagrams are not yet redrawn.
+> The diagrams in this folder show the v0.1 design. `../diagrams/` shows the shipped system.
 
 # priority.dev high-level design (v2)
 

@@ -102,7 +102,9 @@ These rules prefer caution to speed. For a trivial task, use judgment.
 A Claude Code marketplace (`.claude-plugin/marketplace.json`) with six plugins
 under `plugins/`: five siblings and one opt-in mod. It is not an app. It has no
 deploy step and no CI. The separate `priority-dev` marketplace ships the
-`cobuilder-priority` reader.
+`cobuilder-priority` reader. The `priority-dev/` folder also holds a live host
+for coding agents: see [`priority-dev/README.md`](priority-dev/README.md) and
+[`priority-dev/CLAUDE.md`](priority-dev/CLAUDE.md).
 
 | Plugin | Job |
 |---|---|
@@ -131,6 +133,7 @@ plugins/implement/{agents,hooks}  the only agents in the family, and its four ho
 plugins/cobuilder-memory/hooks/   the mod's TypeScript hooks module, with its tests in tests/
 priority-dev/.claude-plugin/      the separate priority-dev marketplace
 priority-dev/hosts/claude-code/   the priority reader's TypeScript hooks module and tests
+priority-dev/hosts/durable/       the live host: an orchestrator and its team leads
 docs/                             authored: architecture/{adr,designs,contexts,review,options}, plans/, pull-requests/
 .cobuilder-architect/             derived bundles and binary assets, committed (self/ plus two test fixtures)
 shared/tracker.py                 the one command for workflow state
@@ -220,6 +223,7 @@ uv run pytest tests -q                         # fast Python suite, on uv's mana
 uv run pytest tests -q -m ''                   # full suite, with the slow real-bd tests; run it before a PR merges
 claude plugin test plugins/cobuilder-memory    # the mod's hook tests
 claude plugin test priority-dev/hosts/claude-code  # the reader's hook tests
+npm test --prefix priority-dev --workspace hosts/durable  # the live host's tests
 npx tsc -p plugins/cobuilder-memory --noEmit   # the mod's type check, with the root tools package
 cd plugins/artifact/viewer && npm run build    # tsc --noEmit, then vite build, writes the committed index.html
 cd plugins/artifact/viewer && npm run test     # Vitest

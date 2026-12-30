@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 880" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+<title id="t">priority-dev: the reader in Claude Code, Pi, and OMP</title>
+<desc id="d">A turn of a coding session ends in Claude Code, Pi, or OMP. The host reader runs uv run priority read on the session file with the saved D1 program. The card shows the reading. The engineer presses Send or Edit, and only then does the message go back to the session.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#424a53"/></marker></defs>
+<rect x="0" y="0" width="1200" height="880" fill="#ffffff"/>
+<g id="bound-client"><title>client: the coding session and its reader</title>
+<rect x="100" y="10" width="1000" height="200" rx="12" fill="#f6f8fa" stroke="#8c959f"/>
+<text x="112" y="30" font-size="13" font-weight="600" fill="#57606a">client: the coding session and its reader</text>
+</g>
+<g id="bound-api"><title>api: priority CLI (Python)</title>
+<rect x="100" y="300" width="740" height="210" rx="12" fill="#f6f8fa" stroke="#8c959f"/>
+<text x="112" y="320" font-size="13" font-weight="600" fill="#57606a">api: priority CLI (Python)</text>
+</g>
+<g id="bound-external"><title>external</title>
+<rect x="890" y="390" width="210" height="120" rx="12" fill="#f6f8fa" stroke="#8c959f" stroke-dasharray="4 4"/>
+<text x="902" y="410" font-size="13" font-weight="600" fill="#57606a">external</text>
+</g>
+<g fill="none" stroke="#424a53" stroke-width="1.3">
+<path d="M270 109 L270 150 L470 150" marker-end="url(#arrow)"/>
+<path d="M600 109 L600 135" marker-end="url(#arrow)"/>
+<path d="M930 109 L930 150 L730 150" marker-end="url(#arrow)"/>
+<path d="M540 193 L540 325" marker-end="url(#arrow)"/>
+<path d="M575 193 L575 325" marker-end="url(#arrow)" stroke-dasharray="5 4"/>
+<path d="M350 383 L350 401 L200 401 L200 420" marker-end="url(#arrow)"/>
+<path d="M280 451 L310 451" marker-end="url(#arrow)"/>
+<path d="M460 451 L490 451" marker-end="url(#arrow)"/>
+<path d="M620 451 L650 451" marker-end="url(#arrow)"/>
+<path d="M385 482 L385 496 L870 496 L870 462 L915 462" marker-end="url(#arrow)"/>
+<path d="M820 440 L915 440" marker-end="url(#arrow)"/>
+<path d="M735 482 L735 490 L735 599 L610 599" marker-end="url(#arrow)"/>
+<path d="M470 628 L470 660" marker-end="url(#arrow)"/>
+<path d="M470 732 L470 775" marker-end="url(#arrow)"/>
+<path d="M610 696 L800 696" marker-end="url(#arrow)"/>
+<path d="M330 811 L50 811 L50 77 L100 77" marker-end="url(#arrow)"/>
+</g>
+<rect x="140" y="45" width="260" height="64" rx="12" fill="#ffffff" stroke="#24292f" stroke-width="1.2"/>
+<text x="270.0" y="74" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">Claude Code</text>
+<text x="270.0" y="90" text-anchor="middle" font-size="12" fill="#57606a">plugin: the Stop hook</text>
+<rect x="470" y="45" width="260" height="64" rx="12" fill="#ffffff" stroke="#24292f" stroke-width="1.2"/>
+<text x="600.0" y="74" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">Pi</text>
+<text x="600.0" y="90" text-anchor="middle" font-size="12" fill="#57606a">package: agent_settled</text>
+<rect x="800" y="45" width="260" height="64" rx="12" fill="#ffffff" stroke="#24292f" stroke-width="1.2"/>
+<text x="930.0" y="74" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">OMP</text>
+<text x="930.0" y="90" text-anchor="middle" font-size="12" fill="#57606a">package: session_stop</text>
+<rect x="470" y="135" width="260" height="58" rx="0" fill="#ffffff" stroke="#24292f" stroke-width="1.2"/>
+<text x="600.0" y="160" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">Reader queue</text>
+<text x="600.0" y="178" text-anchor="middle" font-size="12" fill="#57606a">core: one live reading at a time</text>
+<rect x="330" y="325" width="280" height="58" rx="12" fill="#ffffff" stroke="#24292f" stroke-width="1.2"/>
+<text x="470.0" y="350" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">uv run priority read</text>
+<text x="470.0" y="368" text-anchor="middle" font-size="12" fill="#57606a">&lt;session file&gt; --program D1</text>
+<rect x="120" y="420" width="160" height="62" rx="0" fill="#ffffff" stroke="#24292f" stroke-width="1.2"/>
+<text x="200.0" y="448" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">Transcript</text>
+<text x="200.0" y="464" text-anchor="middle" font-size="12" fill="#57606a">adapter</text>
+<rect x="310" y="420" width="150" height="62" rx="0" fill="#ffffff" stroke="#24292f" stroke-width="1.2"/>
+<text x="385.0" y="448" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">Run digest</text>
+<text x="385.0" y="464" text-anchor="middle" font-size="12" fill="#57606a">model call</text>
+<rect x="490" y="420" width="130" height="62" rx="0" fill="#ffffff" stroke="#24292f" stroke-width="1.2"/>
+<text x="555.0" y="448" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">Stop brief</text>
+<text x="555.0" y="464" text-anchor="middle" font-size="12" fill="#57606a">built in code</text>
+<rect x="650" y="420" width="170" height="62" rx="0" fill="#ffffff" stroke="#24292f" stroke-width="1.2"/>
+<text x="735.0" y="448" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">Interpreter</text>
+<text x="735.0" y="464" text-anchor="middle" font-size="12" fill="#57606a">D1 saved program</text>
+<rect x="915" y="420" width="160" height="62" rx="12" fill="#ffffff" stroke="#24292f" stroke-width="1.2" stroke-dasharray="7 4"/>
+<text x="995.0" y="456" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">Model provider</text>
+<path d="M330 579 v40 c0 5 61.6 9 140.0 9 s140.0 -4 140.0 -9 v-40" fill="#fff8e1" stroke="#24292f"/><ellipse cx="470.0" cy="579" rx="140.0" ry="9" fill="#fff8e1" stroke="#24292f"/>
+<text x="470.0" y="602" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">Reading</text>
+<text x="470.0" y="618" text-anchor="middle" font-size="12" fill="#57606a">JSON: digest, status, steps</text>
+<rect x="330" y="660" width="280" height="72" rx="12" fill="#ffffff" stroke="#24292f" stroke-width="1.2"/>
+<text x="470.0" y="684" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">Card</text>
+<text x="470.0" y="701" text-anchor="middle" font-size="12" fill="#57606a">in the pane (OMP: a widget)</text>
+<text x="470.0" y="718" text-anchor="middle" font-size="12" fill="#57606a">core/cards_generation</text>
+<rect x="330" y="775" width="280" height="72" rx="12" fill="#eaf4ff" stroke="#24292f" stroke-width="1.2"/>
+<text x="470.0" y="799" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">Engineer press</text>
+<text x="470.0" y="816" text-anchor="middle" font-size="12" fill="#57606a">select steps; s sends the draft,</text>
+<text x="470.0" y="833" text-anchor="middle" font-size="12" fill="#57606a">e puts it in the prompt box</text>
+<path d="M800 661 v70 c0 5 59.4 9 135.0 9 s135.0 -4 135.0 -9 v-70" fill="#fff8e1" stroke="#24292f"/><ellipse cx="935.0" cy="661" rx="135.0" ry="9" fill="#fff8e1" stroke="#24292f"/>
+<text x="935.0" y="690" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">Mark</text>
+<text x="935.0" y="707" text-anchor="middle" font-size="12" fill="#57606a">r or w: right or wrong,</text>
+<text x="935.0" y="724" text-anchor="middle" font-size="12" fill="#57606a">kept on this machine</text>
+<g font-size="12" fill="#1f2328">
+<text x="532" y="252" text-anchor="end">stop: session file path</text>
+<text x="586" y="244" text-anchor="start">a held agent question</text>
+<text x="586" y="260" text-anchor="start">(--open-question)</text>
+<text x="866" y="432" text-anchor="middle">HTTPS</text>
+<text x="743" y="558" text-anchor="start">stdout: JSON</text>
+<text x="478" y="648" text-anchor="start">saved, then drawn</text>
+<text x="478" y="758" text-anchor="start">keys 1-9, s, e, r, w</text>
+<text x="705" y="688" text-anchor="middle">r or w</text>
+<text x="62" y="801" text-anchor="start">your own message, only</text>
+<text x="62" y="832" text-anchor="start">after a press</text>
+</g>
+</svg>

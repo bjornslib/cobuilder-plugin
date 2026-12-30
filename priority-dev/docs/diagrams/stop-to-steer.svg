@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 820" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+<title id="t">priority-dev: one team lead stop, from arrival to steer, item, or done</title>
+<desc id="d">A team lead stops. The host posts the stop into the lead thread, reads it, and runs the done check when the job has one. The orchestrator gets one input and asks for a steer or answers. The steer gate allows the steer or opens an attention item for the engineer. The silent stop watch and the restart catch-up cover stops that would otherwise be lost.</desc>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#424a53"/></marker></defs>
+<rect x="0" y="0" width="1200" height="820" fill="#ffffff"/>
+
+<g fill="none" stroke="#424a53" stroke-width="1.3">
+<path d="M580 94 L580 150" marker-end="url(#arrow)"/>
+<path d="M720 170 L880 170" marker-end="url(#arrow)"/>
+<path d="M1025 222 L1025 270" marker-end="url(#arrow)"/>
+<path d="M880 205 L790 205 L790 300 L720 300" marker-end="url(#arrow)"/>
+<path d="M880 324 L720 324" marker-end="url(#arrow)"/>
+<path d="M1025 342 L1025 380" marker-end="url(#arrow)"/>
+<path d="M580 222 L580 280" marker-end="url(#arrow)"/>
+<path d="M580 352 L580 400" marker-end="url(#arrow)"/>
+<path d="M580 464 L580 520" marker-end="url(#arrow)"/>
+<path d="M580 592 L580 650" marker-end="url(#arrow)"/>
+<path d="M720 565 L880 565" marker-end="url(#arrow)"/>
+<path d="M720 432 L780 432 L780 525 L880 525" marker-end="url(#arrow)"/>
+<path d="M1025 582 L1025 650" marker-end="url(#arrow)"/>
+<path d="M880 686 L720 686" marker-end="url(#arrow)"/>
+<path d="M440 686 L405 686 L405 78 L440 78" marker-end="url(#arrow)"/>
+<path d="M310 186 L440 186" marker-end="url(#arrow)"/>
+<path d="M175 222 L175 300 L350 300 L350 420 L440 420" marker-end="url(#arrow)"/>
+<path d="M310 450 L440 450" marker-end="url(#arrow)"/>
+<path d="M440 45 L20 45 L20 436 L40 436" marker-end="url(#arrow)"/>
+<path d="M175 718 L175 770 L1190 770 L1190 546 L1170 546" marker-end="url(#arrow)"/>
+</g>
+<rect x="440" y="30" width="280" height="64" rx="12" fill="#eaf4ff" stroke="#24292f" stroke-width="1.2"/>
+<text x="580.0" y="58" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">Team lead stops</text>
+<text x="580.0" y="76" text-anchor="middle" font-size="12" fill="#57606a">Pi over RPC, stop_queue: newest leaf</text>
+<rect x="440" y="150" width="280" height="72" rx="12" fill="#ffffff" stroke="#24292f" stroke-width="1.2"/>
+<text x="580.0" y="174" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">Stop delivery</text>
+<text x="580.0" y="191" text-anchor="middle" font-size="12" fill="#57606a">stop_delivery: read the session file,</text>
+<text x="580.0" y="208" text-anchor="middle" font-size="12" fill="#57606a">post the stop into the lead thread</text>
+<rect x="440" y="280" width="280" height="72" rx="12" fill="#ffffff" stroke="#24292f" stroke-width="1.2"/>
+<text x="580.0" y="304" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">Stop input of the orchestrator</text>
+<text x="580.0" y="321" text-anchor="middle" font-size="12" fill="#57606a">last response, reading, goal,</text>
+<text x="580.0" y="338" text-anchor="middle" font-size="12" fill="#57606a">done check state</text>
+<rect x="440" y="400" width="280" height="64" rx="12" fill="#eaf4ff" stroke="#24292f" stroke-width="1.2"/>
+<text x="580.0" y="428" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">Orchestrator turn</text>
+<text x="580.0" y="446" text-anchor="middle" font-size="12" fill="#57606a">decides what the stop needs</text>
+<rect x="440" y="520" width="280" height="72" rx="12" fill="#ffffff" stroke="#24292f" stroke-width="1.2"/>
+<text x="580.0" y="544" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">Steer gate</text>
+<text x="580.0" y="561" text-anchor="middle" font-size="12" fill="#57606a">policy file: ALLOW, ASK, or DENY</text>
+<text x="580.0" y="578" text-anchor="middle" font-size="12" fill="#57606a">a DECIDE rule asks a decider first</text>
+<rect x="440" y="650" width="280" height="72" rx="12" fill="#ffffff" stroke="#24292f" stroke-width="1.2"/>
+<text x="580.0" y="674" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">Steer delivery</text>
+<text x="580.0" y="691" text-anchor="middle" font-size="12" fill="#57606a">record, lead thread post, restart a</text>
+<text x="580.0" y="708" text-anchor="middle" font-size="12" fill="#57606a">stopped lead, send once</text>
+<rect x="880" y="150" width="290" height="72" rx="12" fill="#ffffff" stroke="#24292f" stroke-width="1.2"/>
+<text x="1025.0" y="174" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">Reading</text>
+<text x="1025.0" y="191" text-anchor="middle" font-size="12" fill="#57606a">uv run priority read on the</text>
+<text x="1025.0" y="208" text-anchor="middle" font-size="12" fill="#57606a">team lead machine</text>
+<rect x="880" y="270" width="290" height="72" rx="12" fill="#ffffff" stroke="#24292f" stroke-width="1.2"/>
+<text x="1025.0" y="294" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">Done check</text>
+<text x="1025.0" y="311" text-anchor="middle" font-size="12" fill="#57606a">the Check: command in a sandbox,</text>
+<text x="1025.0" y="328" text-anchor="middle" font-size="12" fill="#57606a">no secrets; met only when it passes</text>
+<rect x="880" y="380" width="290" height="64" rx="12" fill="#ffffff" stroke="#24292f" stroke-width="1.2"/>
+<text x="1025.0" y="408" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">Goal state on the page</text>
+<text x="1025.0" y="426" text-anchor="middle" font-size="12" fill="#57606a">not run yet, running, met, not met</text>
+<rect x="880" y="510" width="290" height="72" rx="12" fill="#fff1e5" stroke="#24292f" stroke-width="1.2"/>
+<text x="1025.0" y="534" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">Attention item</text>
+<text x="1025.0" y="551" text-anchor="middle" font-size="12" fill="#57606a">a blocked steer, or a question:</text>
+<text x="1025.0" y="568" text-anchor="middle" font-size="12" fill="#57606a">nothing is sent</text>
+<rect x="880" y="650" width="290" height="72" rx="12" fill="#eaf4ff" stroke="#24292f" stroke-width="1.2"/>
+<text x="1025.0" y="674" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">Engineer</text>
+<text x="1025.0" y="691" text-anchor="middle" font-size="12" fill="#57606a">the web page: Allow or Deny</text>
+<text x="1025.0" y="708" text-anchor="middle" font-size="12" fill="#57606a">Telegram: answers a question</text>
+<rect x="40" y="150" width="270" height="72" rx="12" fill="#ffffff" stroke="#24292f" stroke-width="1.2"/>
+<text x="175.0" y="174" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">Restart catch-up</text>
+<text x="175.0" y="191" text-anchor="middle" font-size="12" fill="#57606a">at host start, reads each stored</text>
+<text x="175.0" y="208" text-anchor="middle" font-size="12" fill="#57606a">session file once</text>
+<rect x="40" y="400" width="270" height="72" rx="12" fill="#ffffff" stroke="#24292f" stroke-width="1.2"/>
+<text x="175.0" y="424" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">Board wake</text>
+<text x="175.0" y="441" text-anchor="middle" font-size="12" fill="#57606a">board_wake: posts and blockers that</text>
+<text x="175.0" y="458" text-anchor="middle" font-size="12" fill="#57606a">name the orchestrator, held steers</text>
+<rect x="40" y="630" width="270" height="88" rx="12" fill="#fff1e5" stroke="#24292f" stroke-width="1.2"/>
+<text x="175.0" y="654" text-anchor="middle" font-size="14" font-weight="600" fill="#1f2328">Silent stop and exit watch</text>
+<text x="175.0" y="670" text-anchor="middle" font-size="12" fill="#57606a">idle 30 min after a stop, or ended</text>
+<text x="175.0" y="688" text-anchor="middle" font-size="12" fill="#57606a">process, and the work does not</text>
+<text x="175.0" y="704" text-anchor="middle" font-size="12" fill="#57606a">read done</text>
+<g font-size="12" fill="#1f2328">
+<text x="588" y="127" text-anchor="start">stopped signal</text>
+<text x="800" y="163" text-anchor="middle">start the read</text>
+<text x="1033" y="250" text-anchor="start">reads done, job has Check:</text>
+<text x="798" y="244" text-anchor="start">reading, with</text>
+<text x="798" y="260" text-anchor="start">the stop or later</text>
+<text x="800" y="340" text-anchor="middle">met or not met</text>
+<text x="588" y="255" text-anchor="start">host input</text>
+<text x="588" y="380" text-anchor="start">one turn</text>
+<text x="588" y="496" text-anchor="start">steer_team_lead</text>
+<text x="588" y="626" text-anchor="start">ALLOW</text>
+<text x="800" y="582" text-anchor="middle">ASK or DENY</text>
+<text x="788" y="482" text-anchor="start">answer starts</text>
+<text x="788" y="498" text-anchor="start">with Escalate:</text>
+<text x="1033" y="620" text-anchor="start">notify</text>
+<text x="800" y="678" text-anchor="middle">press Allow</text>
+<text x="399" y="300" text-anchor="middle" transform="rotate(-90 399 300)">steer over RPC</text>
+<text x="316" y="178" text-anchor="start">missed stop</text>
+<text x="183" y="270" text-anchor="start">cut-off run,</text>
+<text x="183" y="286" text-anchor="start">lost steer</text>
+<text x="318" y="468" text-anchor="start">host input</text>
+<text x="40" y="36" text-anchor="start">board post, raise_blocker</text>
+<text x="600" y="790" text-anchor="middle">opens an item</text>
+</g>
+</svg>
