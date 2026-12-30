@@ -1,8 +1,6 @@
 import { spawn } from "node:child_process";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 
 // Openrig slice 15, Job files survive a machine restart: /tmp does not survive a studio stop, and /tmp of a sandboxed team lead is its own
 // job folder. So web_page_host.ts warns for a folder option whose path is under /tmp. It only warns: the host goes on. Here it goes on to
@@ -11,15 +9,8 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 const SCRIPT = join(import.meta.dirname, "web_page_host.ts");
 const MACHINE = "no-machine.invalid";
 
-let dir: string;
-
-beforeEach(async () => {
-	dir = await mkdtemp(join(tmpdir(), "web-page-host-tmp-paths-"));
-});
-
-afterEach(async () => {
-	await rm(dir, { recursive: true, force: true });
-});
+// The host ends before it opens the store, so the file need not exist. It is outside /tmp on every system (tmpdir() is /tmp on Linux).
+const STORE = "/teamspace/host/store.sqlite";
 
 const GOOD: Record<string, string> = {
 	"--team-leads": `ssh:${MACHINE}`,
@@ -34,9 +25,9 @@ const GOOD: Record<string, string> = {
 };
 
 /** Run the entry with the good options, `changed` in place of some, and give its output. It ends by itself; it is killed after 20 seconds. */
-async function outputWith(changed: Record<string, string> = {}): Promise<string> {
+async function outputWith(changed: Record<string, string> = {}, store = STORE, cwd?: string): Promise<string> {
 	const args = ["--sandbox", ...Object.entries({ ...GOOD, ...changed }).flat()];
-	const child = spawn(process.execPath, [SCRIPT, "--store", join(dir, "store.sqlite"), "--port", "0", ...args], { env: { ...process.env, OLLAMA_API_KEY: "placeholder-key" }, stdio: ["ignore", "pipe", "pipe"] });
+	const child = spawn(process.execPath, [SCRIPT, "--store", store, "--port", "0", ...args], { cwd, env: { ...process.env, OLLAMA_API_KEY: "placeholder-key" }, stdio: ["ignore", "pipe", "pipe"] });
 	let output = "";
 	child.stdout?.on("data", (chunk: Buffer) => (output += chunk.toString()));
 	child.stderr?.on("data", (chunk: Buffer) => (output += chunk.toString()));
@@ -58,6 +49,24 @@ describe("web_page_host.ts, a folder under /tmp", { timeout: 30_000 }, () => {
 	it("warns for /tmp itself", async () => {
 		const output = await outputWith({ "--jobs-root": "/tmp" });
 		expect(warningsFor(output, "--jobs-root", "/tmp")).toHaveLength(1);
+	});
+
+	it.each([
+		["an absolute path", "/tmp/priority-dev/store.sqlite", undefined],
+		["a relative path that resolves under /tmp", "tmp/priority-dev/store.sqlite", "/"],
+	])("warns for --store with %s, and goes on", async (_name, store, cwd) => {
+		const output = await outputWith({}, store, cwd);
+		expect(warningsFor(output, "--store", "/tmp/priority-dev/store.sqlite")).toHaveLength(1);
+		expect(output, "the host went on to the machine of the team leads").toContain(MACHINE);
+	});
+
+	it.each([
+		["an absolute path", STORE, undefined],
+		["a relative path", "teamspace/tmp/store.sqlite", "/"],
+	])("says nothing for a --store outside /tmp given as %s", async (_name, store, cwd) => {
+		const output = await outputWith({}, store, cwd);
+		expect(output).toContain(MACHINE);
+		expect(output).not.toContain("--store");
 	});
 
 	it.each([
