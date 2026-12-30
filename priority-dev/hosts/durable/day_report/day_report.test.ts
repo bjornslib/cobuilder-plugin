@@ -114,6 +114,8 @@ describe("buildDayReport sections", () => {
 		);
 		expect(sections.heldBack).toHaveLength(1);
 		has(sections.heldBack, "new open push");
+		expect(sections.needsYou).toHaveLength(2);
+		has(sections.needsYou, "old open push", "new open push");
 	});
 
 	it("names a done report, what ran, and what is still open", async () => {

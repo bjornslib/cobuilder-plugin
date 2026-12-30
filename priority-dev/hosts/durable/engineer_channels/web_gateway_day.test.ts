@@ -79,7 +79,7 @@ describe("GET /api/day/<date>", () => {
 		const first = await h.get(TODAY);
 		expect(first.status).toBe(200);
 		const before = (await first.json()) as Body;
-		expect(before).toMatchObject({ sent: null, report: { date: TODAY } });
+		expect(before).toMatchObject({ sent: null, report: { date: TODAY, from: NOW - 86_400_000 } });
 		expect(before.report.sections.sentWithoutYou).toEqual([]);
 
 		await replyAtStop(h);
@@ -108,6 +108,7 @@ describe("GET /api/day/<date>", () => {
 		expect(answer.status).toBe(200);
 		const body = (await answer.json()) as Body;
 		expect(body.sent).toBe(sentAt);
+		expect(body.report.from).toBe(report.to);
 		expect(body.report.sections.sentWithoutYou?.length).toBeGreaterThan(0);
 		expect(await dumpStore()).toBe(before);
 	});
