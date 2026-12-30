@@ -99,7 +99,8 @@ describe("what a close leaves open", () => {
 		expect(await pressItem(h.oversight, ofA!, "allow")).toBe("sent");
 	});
 
-	it("leaves an item of the lead that is no held wake", { timeout: TIMEOUT }, async () => {
+	// openrig-borrowings slice 21: a steer that reaches the lead also overtakes its gate item, at once. The held wake still waits for the stop.
+	it("closes a gate item of the lead at the steer, and the held wake at the stop", { timeout: TIMEOUT }, async () => {
 		const h = await openHeld();
 		// With the rule orchestrator-reply at ASK the gate holds a steer, so it opens an item of lead B and reaches nobody.
 		setReplyRule(h.store, "ASK");
@@ -109,8 +110,9 @@ describe("what a close leaves open", () => {
 		const blocked = (await h.items()).map((item) => item.actionHash).filter((hash) => hash !== h.hash);
 		expect(blocked, "the item of the blocked steer").toHaveLength(1);
 		await steerReaches(h, B);
+		await expectOpen(h, [h.hash], "after the steer");
 		await h.stop(B, NEEDS_HUMAN);
-		await expectOpen(h, blocked, "after the stop");
+		await expectOpen(h, [], "after the stop");
 		await expectHeldSteers(h, [], [h.hash]);
 	});
 });

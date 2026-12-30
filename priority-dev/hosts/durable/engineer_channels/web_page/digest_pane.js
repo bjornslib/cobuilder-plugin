@@ -54,7 +54,7 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 	let shown = "";
 	let last;
 
-	function answerBox(item, box) {
+	function answerBox(item, box, closed) {
 		const field = element("textarea");
 		field.rows = 1;
 		field.placeholder = "Answer the orchestrator";
@@ -64,7 +64,7 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 		const sync = () => {
 			box.text = field.value;
 			fitRows(field);
-			send.disabled = field.value.trim() === "" || box.status === "sending" || !canSend();
+			send.disabled = closed || field.value.trim() === "" || box.status === "sending" || !canSend();
 		};
 		field.addEventListener("input", sync);
 		field.addEventListener("keydown", (event) => {
@@ -84,7 +84,7 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 	}
 
 	async function answer(item, box) {
-		if (box.text.trim() === "" || !canSend()) return;
+		if (box.text.trim() === "" || !canSend() || !last.items.some((other) => other.actionHash === item.actionHash)) return;
 		box.requestId ??= crypto.randomUUID();
 		box.status = "sending";
 		draw(last, true);
@@ -135,6 +135,7 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 
 	function itemCard(item) {
 		const box = boxes.get(item.actionHash);
+		const closed = !last.items.some((other) => other.actionHash === item.actionHash);
 		const card = element("div", `item${item.verdict === "DENY" ? " deny" : ""}${box === undefined ? "" : " open"}`);
 		const lead = item.childId === undefined ? "" : ` · ${item.childId}`;
 		const kind = element("span", "kind", `${kindOf(item)} · #${item.number}${lead}`);
@@ -143,13 +144,14 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 		head.append(kind, element("span", "meta", clock(item.time)));
 		card.append(head, ...saidOf(item), element("div", "meta", item.reason));
 		if (box !== undefined) {
-			card.append(...answerBox(item, box));
+			card.append(...answerBox(item, box, closed));
+			if (closed) card.append(element("div", "error-line", "This item closed. Your text is kept here to copy."));
 			return card;
 		}
 		const open = element("button", "", "Answer…");
 		open.disabled = !canSend();
 		open.addEventListener("click", () => {
-			boxes.set(item.actionHash, { text: "", status: "idle" });
+			boxes.set(item.actionHash, { item, text: "", status: "idle" });
 			draw(last, true);
 			list.querySelector(`textarea[data-hash="${item.actionHash}"]`)?.focus();
 		});
@@ -161,6 +163,17 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 		return card;
 	}
 
+	/** The items that closed while their box holds text: their cards stay. A box with no text goes with its item. */
+	function closedWithText(items) {
+		const kept = [];
+		for (const [hash, box] of boxes) {
+			if (items.some((item) => item.actionHash === hash)) continue;
+			if (box.text.trim() === "") boxes.delete(hash);
+			else kept.push(box.item);
+		}
+		return kept;
+	}
+
 	/** The cards: the items of `lead` first, then the other items under their heading. With no lead, all in one list. */
 	function cardsOf(lead, items) {
 		const own = items.filter((item) => lead === undefined || item.childId === lead.id);
@@ -170,8 +183,9 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 
 	function draw(view, force = false) {
 		last = view;
-		const items = orderItems(view.items);
-		const signature = JSON.stringify([view.lead?.id, items, [...boxes].map(([hash, box]) => [hash, box.status]), [...presses], canSend()]);
+		const gone = closedWithText(view.items);
+		const items = orderItems([...view.items, ...gone]);
+		const signature = JSON.stringify([view.lead?.id, items, gone.length, [...boxes].map(([hash, box]) => [hash, box.status]), [...presses], canSend()]);
 		if (signature === shown && !force) return;
 		shown = signature;
 		const focused = document.activeElement?.dataset?.hash;

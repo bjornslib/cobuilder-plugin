@@ -75,6 +75,13 @@ dialog.card .primary { border-color: var(--accent); color: var(--accent); paddin
 .item .head { display: flex; justify-content: space-between; margin-bottom: 4px; }
 .kind { font-size: 11px; color: var(--status-warn); } .item.deny .kind { color: var(--status-error); }
 .chip { font-size: 11px; border: 1px solid var(--border); border-radius: 8px; padding: 0 5px; margin-left: 6px; color: var(--muted-foreground); }
+#closed-items summary { cursor: pointer; color: var(--muted-foreground); padding: 4px 0; }
+#closed-items summary:hover { color: var(--foreground); }
+#closed-items .closed { list-style: none; margin: 4px 0 0; padding: 0; }
+#closed-items li { display: grid; grid-template-columns: 118px minmax(0, 1fr) auto; column-gap: 10px; padding: 4px 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+#closed-items .why, #closed-items .at { color: var(--muted-foreground); font-size: 12px; }
+#closed-items .what, #closed-items .said { white-space: pre-wrap; }
+#closed-items .said { grid-column: 2 / -1; color: var(--muted-foreground); }
 .acts { display: flex; gap: 8px; margin-top: 6px; }
 .answer { display: flex; gap: 6px; margin-top: 6px; }
 .error-line { color: var(--status-error); font-size: 12px; margin-top: 4px; }

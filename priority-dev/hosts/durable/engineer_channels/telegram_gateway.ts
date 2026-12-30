@@ -1,7 +1,8 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { ConversationId } from "@earendil-works/pi-durable";
-import { closeAttention, isAsk, openAttentionItems } from "../attention_notification/attention_item.ts";
+import { isAsk, openAttentionItems } from "../attention_notification/attention_item.ts";
+import { closeItem } from "../attention_notification/closed_item.ts";
 import type { Notifier } from "../attention_notification/attention_notifier.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
 import { answerText } from "../telegram_delivery/engineer_message.ts";
@@ -107,7 +108,9 @@ export async function serveTelegram(o: ServeTelegramOptions): Promise<TelegramGa
 		const answer = message.typed ? await itemAnswer(o.host, text!) : undefined;
 		const entry = { ...(message.typed ? ENGINEER_ENTRY : FORWARDED_ENTRY), data: { telegram: message.requestId } };
 		await admitHostInput(o.host.harness, o.host.orchestratorId, answer?.content ?? message.content, message.requestId, entry);
-		if (answer !== undefined) await closeAttention(o.host.harness, answer.actionHash);
+		if (answer !== undefined) {
+			await closeItem(o.host.harness, answer.actionHash, { reason: "answered", by: "engineer", closedAt: o.host.steering.now(), answer: o.host.redact(answer.words) });
+		}
 		track(u, reply(u, message));
 	}
 
