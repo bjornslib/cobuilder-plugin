@@ -7,6 +7,7 @@
 //   Slice 10, E2: the SESSION_FILE that `priority` gets is a copy under `<jobsRoot>/.host/<childId>/`. The length check and each run read the
 //   session file through the safe read, so a link or a pipe starts no run.
 //   No sandbox of a team lead or of an inspector mounts that folder.
+//   The stop read waits for the digest run: digest_wait.test.ts holds each run on a fake machine.
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -111,6 +112,28 @@ describe.skipIf(!HAS_GNU_DD)("the digest runs at each stop", { timeout: TIMEOUT 
 	});
 });
 
+describe.skipIf(!HAS_GNU_DD)("the two readers of a stop", { timeout: TIMEOUT }, () => {
+	it("open the host copy, never the file of the team lead, and a linked session file starts neither on its target", async () => {
+		const host = await open();
+		await host.stop();
+		const [run] = await host.first("advance");
+		const [read] = await host.first("read");
+		const copy = join(host.copies, "lead.jsonl");
+		expect([run?.[1], read?.[1]]).toEqual([copy, copy]);
+
+		const target = join(host.dir, "host-file");
+		writeFileSync(target, `SECRET-OF-THE-HOST ${sessionOf(90_000)}`);
+		host.link(target);
+		await host.stop().catch(() => {});
+		// The look of the minute joins a run of the stop that still works, so no run is left after it.
+		await host.minute({ working: true });
+		await new Promise((resolve) => setTimeout(resolve, 1500));
+		expect(host.stub.calls("advance")).toHaveLength(1);
+		expect(host.stub.calls("read")).toHaveLength(1);
+		expect(host.stub.seen()).not.toContain("SECRET-OF-THE-HOST");
+	});
+});
+
 describe.skipIf(!HAS_GNU_DD)("the digest runs while the lead works", { timeout: TIMEOUT }, () => {
 	it("looks at the session file of each working lead once a minute, and copies it new for each run", async () => {
 		const host = await open();
@@ -124,12 +147,16 @@ describe.skipIf(!HAS_GNU_DD)("the digest runs while the lead works", { timeout: 
 		await host.minute({ working: true, length: 90_000 });
 		const runs = host.stub.calls("advance");
 		expect(runs).toHaveLength(2);
-		for (const run of runs) expect(run[1]?.startsWith(host.copies), run[1]).toBe(true);
+		for (const run of runs) {
+			expect(run[1]?.startsWith(host.copies), run[1]).toBe(true);
+			expect(run.slice(2)).toEqual(["--log-dir", host.logFolder]);
+		}
 		expect(host.stub.seen(), "the second run got an old copy").toContain("x".repeat(90_000));
 	});
 
 	it("leaves a lead that does not work alone", async () => {
 		const host = await open();
+		expect(host.timers.map((timer) => timer.ms)).toContain(60_000);
 		await host.minute({ working: false, length: 90_000 });
 		expect(host.stub.calls("advance")).toEqual([]);
 	});
