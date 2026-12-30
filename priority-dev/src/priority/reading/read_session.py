@@ -6,17 +6,19 @@ from pathlib import Path
 from typing import Any
 
 from priority import interpreter
-from priority.brief import StopBrief, build_brief
+from priority.brief import StopBrief
+from priority.brief.builder import assemble_brief
 from priority.brief.open_questions import QuestionFileError, load_open_questions
+from priority.brief.stop_brief import BUDGET_CHARS
 from priority.reading.digest_store import load_digest, save_digest
+from priority.reading.long_run import compact_brief, run_digest
 from priority.reading.program_scores import program_hash, score_holds
-from priority.transcripts import read_transcript
+from priority.reading.rolling_digest import retried
+from priority.transcripts import read_with_ids
 from priority.transcripts.host_transcript_dialect import SessionFileError, host_name
 
 PREDICTION_FIELDS = ("status", "needs_human", "priority", "steps", "abstain")
 DIGEST_ATTEMPTS = 3  # the most runs of the Digest call for one stop
-RETRY_REASONS = ("invalid_output", "model_error")
-RETRY_PAUSE_SECONDS = 2  # the pause before the second attempt, doubled before the third, so a rate limit can clear
 
 
 class ReadInputError(ValueError):
@@ -25,13 +27,7 @@ class ReadInputError(ValueError):
 
 def digest_with_retry(lm: Any, brief: StopBrief, log_dir: Path | None) -> Any:
     """Run the Digest call, up to DIGEST_ATTEMPTS times while it fails with a reason that a new try can clear."""
-    for attempt in range(DIGEST_ATTEMPTS):
-        if attempt:
-            time.sleep(RETRY_PAUSE_SECONDS * 2 ** (attempt - 1))
-        result = interpreter.DigestRun(lm, log_dir=log_dir)(brief)
-        if getattr(result, "reason", None) not in RETRY_REASONS:
-            break
-    return result
+    return retried(lambda: interpreter.DigestRun(lm, log_dir=log_dir)(brief), DIGEST_ATTEMPTS, time.sleep)
 
 
 def _load_program(program: Path | None) -> interpreter.Interpreter | None:
@@ -61,15 +57,28 @@ def _interpret(brief: Any, model: interpreter.Interpreter | None, log_dir: Path 
     return {name: result[name] for name in PREDICTION_FIELDS}
 
 
+def _over_budget(brief: Any) -> bool:
+    return isinstance(brief, StopBrief) and len(brief.for_model()) > BUDGET_CHARS
+
+
+def _digest_stop(lm: Any, brief: Any, log_dir: Path | None) -> tuple[Any, Any]:
+    """The digest of a run that fits one brief, or the Abstain in its place."""
+    if not isinstance(brief, StopBrief):
+        return None, interpreter.Abstain(reason=brief.reason, detail=brief.detail)
+    result = digest_with_retry(lm, brief, log_dir)
+    return (result, None) if isinstance(result, interpreter.RunDigest) else (None, result)
+
+
 def read_session(session_file: Path, program: Path | None, log_dir: Path | None,
                  open_question: Path | None, stop: int | None) -> dict[str, Any]:
     """Parse the file once, digest the run, interpret the stop, and return one Reading as JSON data.
 
-    The digest brief shrinks on the digest model. The interpreter brief reads the new digest as the current run,
-    or the stored digest as the previous run when the new one failed, and never shrinks: over the budget it is
-    an abstain. A bad input raises ReadInputError before any model call."""
+    The interpreter brief reads the new digest as the current run, or the stored digest as the previous run when
+    the new one failed. A run over the budget is read from its rolling digest, its request, its last three tool
+    exchanges, and its final reply, so no length is an abstain. A bad input raises ReadInputError before any
+    model call."""
     try:
-        found = read_transcript(session_file)
+        found, ids = read_with_ids(session_file)
     except (OSError, SessionFileError) as exc:
         raise ReadInputError(f"cannot read the session file {session_file}: {exc}") from exc
     try:
@@ -80,18 +89,15 @@ def read_session(session_file: Path, program: Path | None, log_dir: Path | None,
 
     previous = load_digest(log_dir, found.session_id)
     lm = interpreter.digest_lm()
-    digest_brief = build_brief(found, stop=stop, previous=previous, shrink_lm=lm, log_dir=log_dir)
-    digest, digest_abstain = None, None
-    if isinstance(digest_brief, StopBrief):
-        result = digest_with_retry(lm, digest_brief, log_dir)
-        if isinstance(result, interpreter.RunDigest):
-            digest = result
-            if log_dir is not None:
-                save_digest(log_dir, found.session_id, digest)
-        else:
-            digest_abstain = result
+    full = assemble_brief(found, stop=stop, previous=previous)
+    long = _over_budget(full)
+    gaps: tuple[str, ...] = ()
+    if long:
+        digest, digest_abstain, gaps = run_digest((found, ids), stop, lm, log_dir)
     else:
-        digest_abstain = interpreter.Abstain(reason=digest_brief.reason, detail=digest_brief.detail)
+        digest, digest_abstain = _digest_stop(lm, full, log_dir)
+    if digest is not None and log_dir is not None:
+        save_digest(log_dir, found.session_id, digest)
 
     if digest is not None:
         kind, run, label = "digest-current", digest, "CURRENT RUN"
@@ -99,7 +105,9 @@ def read_session(session_file: Path, program: Path | None, log_dir: Path | None,
         kind, run, label = "digest-previous", previous, "PREVIOUS RUN"
     else:
         kind, run, label = "no-digest", None, "PREVIOUS RUN"
-    brief = build_brief(found, stop=stop, previous=run, digest_label=label, open_questions=questions)
+    brief = assemble_brief(found, stop=stop, previous=run, digest_label=label, open_questions=questions)
+    if long or _over_budget(brief):
+        brief = compact_brief(brief, gaps, lm, log_dir)
     fields = _interpret(brief, model, log_dir, found.session_id)
     return {
         "host": host_name(session_file, found.dialect),

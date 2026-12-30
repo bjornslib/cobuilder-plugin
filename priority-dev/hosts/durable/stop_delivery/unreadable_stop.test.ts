@@ -14,6 +14,7 @@ import { loadCreateRedactor, TOKEN, TOKEN_NAME, VAULT_DIR, vaultFile } from "../
 import { loadCreateRpcTeamLeadRoute } from "../test_support/stop_delivery_modules.ts";
 import { context, isIdle, textsOf, waitUntil } from "../test_support/transcript_reader.ts";
 import type { TeamLeadRoute } from "./team_lead_route.ts";
+import { sessionReadOf } from "../test_support/session_read_argv.ts";
 
 // openrig-borrowings slice 2: every stop reaches the orchestrator, also a stop whose session cannot be read. The real route and host;
 // only the process `open` and the commands of the two machines are fakes.
@@ -43,12 +44,12 @@ function printed(leaf: string): Result {
 /** The two machine ports of one scene. `state` holds the newest leaf of the lead and what goes wrong now. */
 function machines() {
 	const state: { leaf: string; fault?: Fault } = { leaf: "m1" };
-	const route = async (argv: string[]) => (state.fault === "route cat" ? denied : argv[0] === "cat" ? ran(sessionText(state.leaf, true)) : undefined);
+	const route = async (argv: string[]) => (state.fault === "route cat" ? denied : sessionReadOf(argv) !== undefined ? ran(sessionText(state.leaf, true)) : undefined);
 	const host: ProcessPort = {
 		async run(argv) {
 			if (argv[0] === "ls" && argv.at(-1) === VAULT_DIR) return ran(`${TOKEN_NAME}\n`);
 			if (argv[0] === "cat" && argv[1] === vaultFile(TOKEN_NAME)) return ran(`${TOKEN}\n`);
-			if (argv[0] === "cat") return state.fault === "host cat" ? denied : ran(sessionText(state.leaf, state.fault !== "no session id"));
+			if (sessionReadOf(argv) !== undefined) return state.fault === "host cat" ? denied : ran(sessionText(state.leaf, state.fault !== "no session id"));
 			return argv.includes("read") ? printed(state.leaf) : { exitCode: 127, stdout: "", stderr: "fake: no such command" };
 		},
 	};

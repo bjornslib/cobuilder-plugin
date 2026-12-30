@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { fakeOpenProcess, opened, resetOpened } from "../../../probes/remote_coding/test_support/fake_open_process.ts";
 import { fakeTeamLeadMachine } from "../test_support/fake_team_lead_machine.ts";
 import { loadCreateRpcTeamLeadRoute } from "../test_support/stop_delivery_modules.ts";
+import { sessionReadOf } from "../test_support/session_read_argv.ts";
 
 // Openrig slice 9: the route names the job folder of a team lead, from the jobs root and the team lead id. The inspector binds that folder, so no file
 // that a team lead writes may name it. The machine's `open` is a fake: no program starts.
@@ -16,7 +17,7 @@ async function makeRoute() {
 	const create = await loadCreateRpcTeamLeadRoute();
 	const header = `${JSON.stringify({ type: "session", id: "sess-1", cwd: "/home/lightning" })}\n`;
 	const machine = fakeTeamLeadMachine("/work/box", {}, fakeOpenProcess, false, {
-		run: async (argv) => (argv[0] === "cat" || argv[0] === "head" ? { exitCode: 0, stdout: header, stderr: "" } : undefined),
+		run: async (argv) => (sessionReadOf(argv) !== undefined || argv[0] === "head" ? { exitCode: 0, stdout: header, stderr: "" } : undefined),
 		makeFolder: async () => {},
 	});
 	return create({ machine, sessionDir: "/tmp/priority-dev", jobsRoot: JOBS } as unknown as Parameters<typeof create>[0]);

@@ -9,7 +9,8 @@ import { admitHostInput, noteHostRecord } from "../conversation_host/host_input.
 import { redactStrings } from "../secret_sharing/secret_redaction.ts";
 import type { OversightEvent } from "../team_lead_oversight/oversight_host.ts";
 import type { ReadOutcome } from "../waiting_lead/waiting_state.ts";
-import { childReadingRequestId, readStop, sessionText, type ChildReading } from "./child_reading.ts";
+import { childReadingRequestId, readStop, type ChildReading } from "./child_reading.ts";
+import { readSessionFile } from "./session_read.ts";
 import { quoteLateReading, quoteTeamLeadData, quoteUnreadStop, type StopFacts } from "./team_lead_data_quote.ts";
 import type { TranscriptRef } from "./team_lead_route.ts";
 import { causeOf, deliverUnreadStop, type UnreadStopDeps } from "./unread_stop.ts";
@@ -17,6 +18,8 @@ import { causeOf, deliverUnreadStop, type UnreadStopDeps } from "./unread_stop.t
 export type StopDeliveryDeps = UnreadStopDeps & {
 	ports: ProcessPort;
 	session: SessionReader;
+	/** The rolling digest of a lead: its folder and the folder of the copy that a reader opens, when it has them, and the run at a stop, which settles also when it fails. */
+	digests: { folder(childId: string): string | undefined; copyFolder(childId: string): string | undefined; stopped(childId: string): Promise<void> };
 	/** Posts the last response of a stop into the lead thread, once for each `key` and after `admitted`. The call takes its place in the thread. */
 	post(childId: string, stop: { text: string; key: string; leafId: string }, admitted: Promise<unknown>): Promise<unknown>;
 	observe(event: OversightEvent): void;
@@ -123,11 +126,15 @@ function stopDelivery(d: StopDeliveryDeps) {
 
 /** Read one stop whose lead has a session file, and deliver it. */
 async function readAndDeliver(d: StopDeliveryDeps, deliver: ReturnType<typeof stopDelivery>, ref: TranscriptRef & { sessionFile: string }, { childId, leafId }: { childId: string; leafId: string }): Promise<void> {
+	const digested = d.digests.stopped(childId);
 	const stop = await d.waiting.begin(childId, leafId);
 	// The reading of an earlier stop decides no later steer.
 	d.memory.newest.delete(childId);
-	const file = sessionText(d.ports, ref.sessionFile);
-	const running: Running = { childId, stop, leafId, reading: outcomeOf(readStop(d.ports, ref, childId, d.session, file)) };
+	const file = readSessionFile(d.ports, ref.sessionFile);
+	file.catch(() => {}); // `factsOf` and the read report it, and the read takes it only after the digest run
+	// The digest run and the read fold the same new records into one state, so the read starts after the run.
+	const read = digested.then(() => readStop(d.ports, ref, childId, d.session, { atStop: file, logDir: d.digests.folder(childId), copyDir: d.digests.copyFolder(childId) }));
+	const running: Running = { childId, stop, leafId, reading: outcomeOf(read) };
 	void running.reading.then((outcome) => (running.ended = outcome));
 	let facts: StopFacts;
 	try {
