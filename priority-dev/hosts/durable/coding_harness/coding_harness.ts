@@ -12,7 +12,8 @@ export type LeadSignal =
 	| { kind: "run_started" }
 	| { kind: "stopped" }
 	| { kind: "steer_answered"; answer: "queued" | "refused" }
-	| { kind: "board_call"; callId: string; args: BoardArgs | undefined };
+	| { kind: "board_call"; callId: string; args: BoardArgs | undefined }
+	| { kind: "stats"; percent: number | null; window: number | null; cost: number | null };
 
 /** One entry of the own session of a team lead. `n` counts from 1 in the text that was read. */
 export type SessionEntry = { n: number; kind: "input" | "assistant" | "tool-call" | "tool-result"; tool?: string; text: string; time: number };
@@ -54,6 +55,8 @@ export type CodingHarnessAdapter = {
 	/** The three line members return the line with its "\n". */
 	taskLine(text: string): string;
 	steerLine(text: string): string;
+	/** The one line that asks the harness for its figures. Its answer is a `stats` signal. */
+	statsLine(): string;
 	boardAnswerLine(callId: string, result: BridgeResult): string;
 	session: SessionReader;
 };

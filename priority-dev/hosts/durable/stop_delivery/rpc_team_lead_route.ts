@@ -11,6 +11,7 @@ import { secretNames } from "../secret_sharing/secret_vault.ts";
 import type { TeamLeadBoard } from "../team_lead_board/team_lead_board_contract.ts";
 import type { LeadProcess, TeamLeadMachine } from "../team_lead_machine/team_lead_machine.ts";
 import { answerBoardCall } from "./board_dialog.ts";
+import { type LeadMeter, leadMeter } from "./lead_meter.ts";
 import { newestLeafId } from "./child_reading.ts";
 import { endProcesses, killMarked } from "./lead_processes.ts";
 import { checkModel } from "./model_check.ts";
@@ -42,7 +43,7 @@ export type RouteOptions = {
 };
 
 /** One team lead. `token` names its live process, so that a replaced process can no longer speak for it. A lead with `noRestart` never starts again. `model` and `subAgentModel` are the ones chosen at its start. */
-type Lead = { sessionFile: string; workDir: string; secrets: string[]; noRestart?: string; model: string | undefined; subAgentModel: string | undefined; process: LeadProcess | undefined; token: object; turnRunning: boolean; restarting?: boolean; steers: ((answer: SteerAnswer) => void)[]; stops: Promise<void> };
+type Lead = { sessionFile: string; workDir: string; secrets: string[]; noRestart?: string; model: string | undefined; subAgentModel: string | undefined; process: LeadProcess | undefined; token: object; turnRunning: boolean; restarting?: boolean; steers: ((answer: SteerAnswer) => void)[]; stops: Promise<void>; meter: LeadMeter };
 
 /** The state of one route: its options, its team leads, the stop handlers, and the board. A `closing` route starts no process and writes to none. */
 type Hub = { options: RouteOptions; leads: Map<string, Lead>; handlers: StopHandlers; board: TeamLeadBoard | undefined; closing: boolean; exit?: (exit: { childId: string }) => void | Promise<void> };
@@ -65,6 +66,7 @@ function report(hub: Hub, error: unknown, childId: string): void {
 }
 
 function onEvent(hub: Hub, childId: string, lead: Lead, signal: LeadSignal): void {
+	lead.meter.signal(signal);
 	if (signal.kind === "run_started") lead.turnRunning = true;
 	else if (signal.kind === "stopped") {
 		lead.turnRunning = false;
@@ -131,6 +133,7 @@ async function launch(hub: Hub, childId: string, lead: Lead): Promise<LeadProces
 		lead.process = undefined;
 		lead.turnRunning = false;
 		refuseSteers(lead);
+		lead.meter.gone();
 		// A lost link rejects `exited`: the team lead may live. A stop or a restart of the host ends a process on purpose.
 		if (real && !hub.closing && !lead.restarting) void Promise.resolve(hub.exit?.({ childId })).catch(onError);
 	};
@@ -139,6 +142,7 @@ async function launch(hub: Hub, childId: string, lead: Lead): Promise<LeadProces
 		() => ended(false),
 	);
 	lead.process = process;
+	lead.meter.opened();
 	return process;
 }
 
@@ -202,7 +206,7 @@ async function closeRoute(hub: Hub): Promise<void> {
 }
 
 function newLead(o: Pick<Lead, "sessionFile" | "workDir" | "secrets" | "noRestart" | "model" | "subAgentModel">): Lead {
-	return { ...o, process: undefined, token: {}, turnRunning: false, steers: [], stops: Promise.resolve() };
+	return { ...o, process: undefined, token: {}, turnRunning: false, steers: [], stops: Promise.resolve(), meter: leadMeter() };
 }
 
 async function startLead(hub: Hub, task: string, startOptions: StartOptions): ReturnType<TeamLeadRoute["start"]> {
@@ -284,6 +288,7 @@ export function createRpcTeamLeadRoute(options: RouteOptions): TeamLeadRoute {
 			lead.model = model;
 			lead.token = {};
 			refuseSteers(lead);
+			lead.meter.gone();
 			lead.process?.closeStdin();
 			lead.process?.close();
 			lead.process = undefined;
@@ -296,5 +301,10 @@ export function createRpcTeamLeadRoute(options: RouteOptions): TeamLeadRoute {
 		running: (childId) => hub.leads.get(childId)?.process !== undefined,
 		turnRunning: (childId) => hub.leads.get(childId)?.turnRunning === true,
 		workFolder: (childId) => hub.leads.get(childId)?.workDir,
+		activity: (childId) => hub.leads.get(childId)?.meter.activity(),
+		stats(childId) {
+			const lead = hub.leads.get(childId);
+			return lead === undefined || hub.closing ? Promise.resolve(null) : lead.meter.ask(lead.process, hub.options.codingHarness.statsLine());
+		},
 	};
 }

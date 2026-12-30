@@ -5,6 +5,7 @@ import { textsOf } from "../../test_support/transcript_reader.ts";
 import { postIn, raise, reply } from "../blocker_scene.ts";
 import { openWaiting, settle, type Waiting } from "../held_item_scene.ts";
 import { LEADS } from "../steer_scene.ts";
+import { NOT_WAITING } from "../waiting_scene.ts";
 import { START, testClock } from "../wake_host.ts";
 
 // openrig-borrowings slice 13: a Board steer to a team lead that does not run is dropped, and the orchestrator gets one message.
@@ -97,6 +98,8 @@ describe("a dropped steer and a host restart", () => {
 	it("gives the message for a reply that the earlier host had not sent yet, and no second one at the next restart", { timeout: TIMEOUT }, async () => {
 		const first = await openWaiting();
 		const thread = await raise(first, A);
+		// The host read the newest stop of each lead, so the next host has no missed stop to catch up.
+		for (const lead of LEADS) await first.stop(lead, NOT_WAITING);
 		// The clock stands still, so the steer is still kept when this host closes.
 		await reply(first, B, thread, "kept over the restart");
 		await first.close();

@@ -7,6 +7,7 @@ import { redactStrings } from "../secret_sharing/secret_redaction.ts";
 import type { OversightHost, StartedTeamLead } from "../team_lead_oversight/oversight_host.ts";
 import { STEER_RESULT } from "../steer_delivery/steer_tool.ts";
 import { LATE_READING_ROW } from "../stop_delivery/team_lead_data_quote.ts";
+import { teamLeadStatus } from "../team_lead_registry/team_lead_status.ts";
 import type { ReadState } from "../waiting_lead/waiting_state.ts";
 import { waitingWorkReport } from "../waiting_work_report/waiting_work_report.ts";
 import { ENGINEER_INPUT } from "./engineer_input.ts";
@@ -19,8 +20,11 @@ import { type PageSettings, settingsState, type StateSettings } from "./web_sett
  */
 export type StateMessage = { kind: string; sender: string; time: number; text: string; about?: string };
 
-/** `lastStopAt` is null and `reading` absent before the first stop of the team lead. `turnRunning` is true while a turn of it runs, also one that a later steer started. */
-export type StateTeamLead = { id: string; task: string; status: "needs you" | "working" | "done" | "lost link"; lastActivity: number | null; openItems: number; lastStopAt: number | null; turnRunning: boolean; reading?: ReadState };
+/**
+ * `lastStopAt` is null and `reading` absent before the first stop of the team lead. `turnRunning` is true while a turn of it runs, also one that a later steer started.
+ * `line` is the first line of its newest text. `contextPercent` and `cost` are the figures of its newest stop, and null when unknown.
+ */
+export type StateTeamLead = { id: string; task: string; status: string; since: number | null; line?: string; contextPercent: number | null; cost: number | null; lastActivity: number | null; openItems: number; lastStopAt: number | null; turnRunning: boolean; reading?: ReadState };
 
 /** An open attention item, with the text, the reason, the number, and the time always set. A held board post has no `childId`, and neither has a grant item or a question for no team lead. */
 export type StateAttention = Required<Omit<AttentionItem, "childId" | "kind" | "grant" | "from" | "inReply">> & Pick<AttentionItem, "childId" | "kind" | "grant" | "from" | "inReply">;
@@ -83,9 +87,26 @@ async function conversationMessages(host: OversightHost): Promise<StateMessage[]
 	});
 }
 
-function teamLeadOf(lead: StartedTeamLead, openItems: number): StateTeamLead {
-	const status = openItems > 0 ? "needs you" : lead.newest?.reading.result?.status === "done" ? "done" : "working";
-	return { id: lead.childId, task: lead.task, status, lastActivity: lead.lastStopAt ?? lead.startedAt, openItems, lastStopAt: lead.lastStopAt ?? null, turnRunning: lead.turnRunning === true, ...(lead.reading === undefined ? {} : { reading: lead.reading }) };
+const LINE_LIMIT = 160;
+
+/** Redacted before the cut, so the cut cannot leave a part of a secret. */
+function teamLeadOf(lead: StartedTeamLead, openItems: number, redact: (text: string) => string): StateTeamLead {
+	const { status, since } = teamLeadStatus({ activity: lead.activity, stopAt: lead.lastStopAt, stopFailed: lead.reading?.state === "not read", done: lead.newest?.reading.result?.status === "done" });
+	const line = redact(lead.activity?.text ?? lead.newest?.lastResponse ?? "").split("\n", 1)[0]!.slice(0, LINE_LIMIT);
+	return {
+		id: lead.childId,
+		task: lead.task,
+		status,
+		since,
+		...(line === "" ? {} : { line }),
+		contextPercent: lead.figures?.percent ?? null,
+		cost: lead.figures?.cost ?? null,
+		lastActivity: lead.lastStopAt ?? lead.startedAt,
+		openItems,
+		lastStopAt: lead.lastStopAt ?? null,
+		turnRunning: lead.turnRunning === true,
+		...(lead.reading === undefined ? {} : { reading: lead.reading }),
+	};
 }
 
 /** What the page shows: the orchestrator conversation, the team leads that the host started, the open attention items of the store, the answer switch, and the settings. Each text goes through `host.redact`. */
@@ -95,7 +116,7 @@ export async function webPageState(host: OversightHost, storeFile: string, polic
 	);
 	const state: WebPageState = {
 		messages: await conversationMessages(host),
-		teamLeads: host.teamLeads().map((lead) => teamLeadOf(lead, attention.filter((item) => item.childId === lead.childId).length)),
+		teamLeads: host.teamLeads().map((lead) => teamLeadOf(lead, attention.filter((item) => item.childId === lead.childId).length, host.redact)),
 		attention,
 		...(policy === undefined ? {} : { answerSwitch: policy.answerSwitch().state }),
 		...(settings === undefined ? {} : { settings: settingsState(settings) }),

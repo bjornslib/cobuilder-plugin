@@ -29,6 +29,7 @@ export type QuoteTeamLeadData = (r: ChildReading) => string;
 export type TeamLeadRoute = {
 	start(task: string): Promise<{ childId: string; sessionFile: string }>;
 	onStop(handler: (stop: { childId: string; leafId: string }) => Promise<void>): void;
+	onUnreadStop?(handler: (stop: { childId: string; cause: string }) => Promise<void>): void;
 	steer(childId: string, text: string): Promise<"queued" | "refused">;
 	restart(childId: string): Promise<void>;
 	/** True while the process of the team lead lives. */

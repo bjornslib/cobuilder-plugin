@@ -13,13 +13,13 @@ import { mountConversationPane } from "./conversation_pane.js";
 import { mountDigestPane } from "./digest_pane.js";
 import { clock, element } from "./page_dom.js";
 import { mountSettingsPane } from "./settings_pane.js";
+import { leadRow } from "./lead_row.js";
 import { ACK_MS, firstTeamLead, linkStatus, LONG_TIMEOUT_MS, orderTeamLeads, POLL_MS, retryWait, SEND_TIMEOUT_MS } from "./page_rules.js";
 import { mountTeamFileDialog } from "./team_file_dialog.js";
 
 const TOKEN_KEY = "priority.pageToken";
 const VISIT_KEY = "priority.lastVisit.";
 const VIEWS = { work: "page-main", conversations: "conv-view", board: "board-view", settings: "settings-view" };
-const STATUS_CLASS = { "needs you": "needs", working: "work", done: "done", "lost link": "lost" };
 /** An Allow on a grant item answers only when the team lead started, with its clone. */
 const PRESS_TIMEOUT_MS = 5 * 60_000;
 /** How often the page redraws the host pill and the reconnect count. */
@@ -189,18 +189,6 @@ function select(id) {
 	render();
 }
 
-function leadRow(lead) {
-	const row = element("button", `lead${lead.id === selected ? " sel" : ""}`);
-	row.setAttribute("role", "listitem");
-	if (lead.id === selected) row.setAttribute("aria-current", "true");
-	const top = element("div", "t");
-	const badge = lead.openItems > 0 ? `${lead.openItems} need you` : lead.status;
-	top.append(element("span", "", lead.id), element("span", `badge ${STATUS_CLASS[lead.status] ?? "work"}`, badge));
-	row.append(top, element("div", "g", `${lead.task} · ${clock(lead.lastActivity)}`));
-	row.addEventListener("click", () => select(lead.id));
-	return row;
-}
-
 /** "Open the session of <id>". It adds a step to the history, so Back returns to Work. */
 function openSessionButton(id) {
 	const button = element("button", "open-session", `Open the session of ${id}`);
@@ -236,7 +224,7 @@ function render() {
 	document.getElementById("need-count").hidden = need === 0;
 	document.getElementById("need-count").textContent = `${need} need you`;
 	const list = document.getElementById("lead-list");
-	list.replaceChildren(...(leads.length === 0 ? [element("p", "meta", "No team leads yet. Give the orchestrator a goal.")] : leads.flatMap((lead) => (lead.id === selected ? [leadRow(lead), openSessionButton(lead.id)] : [leadRow(lead)]))));
+	list.replaceChildren(...(leads.length === 0 ? [element("p", "meta", "No team leads yet. Give the orchestrator a goal.")] : leads.flatMap((lead) => (lead.id === selected ? [leadRow(lead, true, select), openSessionButton(lead.id)] : [leadRow(lead, false, select)]))));
 	const lead = leads.find((candidate) => candidate.id === selected);
 	digest.render({ lead, items: state.attention, visitedAt: view.visitedAt, openedAt: view.openedAt });
 	document.getElementById("chat-title").textContent = lead === undefined ? "Conversation" : `Conversation — ${lead.id}`;

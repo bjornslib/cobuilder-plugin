@@ -34,7 +34,8 @@ import { liveValues } from "../waiting_work_report/waiting_work_report.ts";
 import type { ChildReading } from "../stop_delivery/child_reading.ts";
 import { deliverStops } from "../stop_delivery/deliver_stop.ts";
 import { type HostDigestOptions, hostDigests } from "../stop_delivery/digest_runner.ts";
-import type { StartedProcess, TeamLeadRecord, TeamLeadRoute } from "../stop_delivery/team_lead_route.ts";
+import { figuresAtStop } from "../stop_delivery/stop_figures.ts";
+import type { LeadActivity, LeadStats, StartedProcess, TeamLeadRecord, TeamLeadRoute } from "../stop_delivery/team_lead_route.ts";
 import { catchUpTeamLeads } from "../team_lead_registry/missed_work.ts";
 import { checkLeadName, freeLeadName } from "../team_lead_registry/lead_names.ts";
 import { teamLeadRestarter } from "../team_lead_registry/restart_team_lead_tool.ts";
@@ -112,7 +113,7 @@ export type OversightHostOptions = {
 };
 
 /** A team lead that the host started: its task, its start time, the time of its newest stop, its newest Reading, how the reading of that stop stands, and whether a turn of it runs now. Times are ms since the epoch. */
-export type StartedTeamLead = { childId: string; task: string; startedAt: number; lastStopAt?: number; newest?: ChildReading; reading?: ReadState; turnRunning?: true };
+export type StartedTeamLead = { childId: string; task: string; startedAt: number; lastStopAt?: number; newest?: ChildReading; reading?: ReadState; turnRunning?: true; activity?: LeadActivity; figures?: LeadStats };
 
 export type OversightHost = {
 	harness: Harness;
@@ -305,10 +306,17 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	await reportCutOffReadings(harness, String(root.id), now);
 	const digests = hostDigests({ ports, route, jobsRoot: options.jobsRoot, every: options.every, refs: memory.refs, redact });
 	const stops = deliverStops({ harness: opened, orchestratorId, ports, session: codingHarness.session, digests, memory, waiting, post: threads.postStop, now, redact, observe });
-	route.onStop((stopped) => stops.stop(stopped).finally(wake.leadStopped));
+	const stopRead = figuresAtStop(route, memory.figures, stops.stop);
+	route.onStop((stopped) => stopRead(stopped).finally(wake.leadStopped));
 	route.onUnreadStop?.((stop) => stops.unread(stop).finally(wake.leadStopped));
 	// A process can end with no stop. Its kept steers must still go to the orchestrator.
 	route.onExit?.(() => wake.leadStopped());
+	const savedStops = await waiting.savedStops();
+	// The status of a lead counts from its newest stop, also from a stop of an earlier host run.
+	for (const [childId, { at }] of Object.entries(savedStops)) {
+		const lead = memory.started.get(childId);
+		if (lead !== undefined && at !== undefined) lead.lastStopAt = at;
+	}
 	// Before scheduling starts: no steer may start a lead while its session file is looked at.
 	await catchUpTeamLeads({
 		harness: opened,
@@ -316,7 +324,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		ports,
 		session: codingHarness.session,
 		leads: adopted,
-		savedStops: await waiting.savedStops(),
+		savedStops,
 		records: () => (liveValues(options.storeFile, [AUTHORIZATION_RECORD_KIND]).get(AUTHORIZATION_RECORD_KIND) ?? []) as AuthorizationRecord[],
 		stop: stops.stop,
 		now,
@@ -343,6 +351,8 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 				...(memory.newest.has(lead.childId) ? { newest: memory.newest.get(lead.childId) } : {}),
 				...(memory.reading.has(lead.childId) ? { reading: memory.reading.get(lead.childId) } : {}),
 				...(route.turnRunning?.(lead.childId) === true ? { turnRunning: true } : {}),
+				activity: route.activity?.(lead.childId),
+				figures: memory.figures.get(lead.childId),
 			})),
 		steering: { state: memory.state, route: waiting, ports, now, session: codingHarness.session, transcriptRef: (childId: string) => memory.refs.get(childId), post: threads.postSteer, start: restartIfStopped },
 		restartIfStopped,

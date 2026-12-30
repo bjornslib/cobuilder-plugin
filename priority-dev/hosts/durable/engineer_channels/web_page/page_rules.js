@@ -70,16 +70,17 @@ export function createOutbox(newRequestId) {
 // The order of the work that waits for the engineer (interaction design P5, P7, and section 2.3).
 
 const LEVEL_RANK = { N0: 0, N1: 1, N2: 2 };
-const STATUS_RANK = { "needs you": 0, working: 1, "lost link": 2, done: 3 };
+const STATUS_RANK = { stopped: 0, working: 1, "lost link": 2, unknown: 3, done: 4 };
 
 /** Attention items: level N0, then N1, then N2, then the oldest first. */
 export function orderItems(items) {
 	return [...items].sort((a, b) => (LEVEL_RANK[a.level] ?? 3) - (LEVEL_RANK[b.level] ?? 3) || a.time - b.time);
 }
 
-/** Team leads: needs you, then working, then lost link, then done, then the newest activity first. */
+/** Team leads: with open items, then stopped, working, lost link, unknown, done, then the newest activity first. */
 export function orderTeamLeads(teamLeads) {
-	return [...teamLeads].sort((a, b) => (STATUS_RANK[a.status] ?? 4) - (STATUS_RANK[b.status] ?? 4) || (b.lastActivity ?? 0) - (a.lastActivity ?? 0));
+	const rank = (lead) => (lead.openItems > 0 ? -1 : (STATUS_RANK[lead.status] ?? STATUS_RANK.unknown));
+	return [...teamLeads].sort((a, b) => rank(a) - rank(b) || (b.lastActivity ?? 0) - (a.lastActivity ?? 0));
 }
 
 /** The team lead that the page selects first: the most open items, then the newest activity. Undefined with no team lead. */
