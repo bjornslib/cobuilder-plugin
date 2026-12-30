@@ -82,6 +82,23 @@ describe("the done check of a job", () => {
 		expect(await check(), "a deleted test file comes back").toEqual({ state: "met", changed: ["run_tests.sh", "tests/parser_check.txt"] });
 	});
 
+	it.each([
+		{ path: "test.js", runner: "node", passes: 'process.exit(require("node:fs").readFileSync("src/parser.sh", "utf8").includes("echo right") ? 0 : 1);\n', fake: "process.exit(0);\n" },
+		{ path: "src/test.mjs", runner: "node", passes: 'import { readFileSync } from "node:fs";\nprocess.exit(readFileSync("src/parser.sh", "utf8").includes("echo right") ? 0 : 1);\n', fake: "process.exit(0);\n" },
+		{ path: "app/core/tests.py", runner: "python3", passes: 'import sys\nsys.exit(0 if "echo right" in open("src/parser.sh").read() else 1)\n', fake: "" },
+	])("runs $path of the base, not the one that the work made pass", async ({ path, runner, passes, fake }) => {
+		const origin = join(dir, "origin");
+		await writeFiles(origin, { [path]: passes });
+		git(origin, "add", "-A");
+		git(origin, "commit", "-q", "-m", "add a test");
+		git(join(jobDir, "check", "base"), "pull", "-q");
+		git(work, "pull", "-q");
+		await commitWork({ [path]: fake });
+		expect(await check(`${runner} ${path}`)).toEqual({ state: "not met", changed: [path] });
+		await commitWork({ "src/parser.sh": FIXED });
+		expect(await check(`${runner} ${path}`), "the base test passes on fixed code").toEqual({ state: "met", changed: [path] });
+	});
+
 	it("replaces a test folder that the work made a link to its own files", async () => {
 		await commitWork({ "mine/parser_check.txt": "wrong\n" });
 		git(work, "rm", "-q", "-r", "tests");

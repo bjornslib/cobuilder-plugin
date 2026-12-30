@@ -7,7 +7,7 @@ import { join } from "node:path";
 const [base, copy] = process.argv.slice(1);
 
 const TEST_FOLDER = /(^|\/)(test|tests|__tests__|test_support|spec|scripts)\//;
-const TEST_NAME = /(^|\/)([^/]*\.(test|spec)\.[^/]*|[^/]*_test\.[^/]*|test_[^/]*|conftest\.py)$/;
+const TEST_NAME = /(^|\/)([^/]*\.(test|spec)\.[^/]*|[^/]*[_-]test\.[^/]*|tests?\.[^/]*|test[_-][^/]*|conftest\.py)$/;
 /**
  * A file that tells a runner or a package manager what to run, or how. A committed `node_modules` counts too: it puts its own programs first
  * on the PATH of a package script.
