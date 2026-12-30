@@ -68,7 +68,10 @@ async function startRun() {
 		if (closed) return;
 		closed = true;
 		host.stopDigests();
-		await route.close!();
+		// A fake process ends only when told, and the route waits 10 s before it kills one.
+		const stopped = route.close!();
+		for (const call of opened.calls.slice(firstProcess)) call.process.exit(0);
+		await stopped;
 		await host.harness.close(BACKGROUND_CONTEXT);
 	};
 	onTestFinished(close);

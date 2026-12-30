@@ -129,7 +129,7 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 		return [element("div", board ? "board-post" : "", `The orchestrator wants to ${board ? "post on the board" : "steer"}: "${item.text}"`)];
 	}
 
-	const kindOf = (item) => (isGrant(item) ? "Grant" : isAsk(item) ? "Question" : `${item.verdict} · steer gate`);
+	const kindOf = (item) => (isGrant(item) ? "Grant" : item.kind === "process-exit" ? "Process ended" : isAsk(item) ? "Question" : `${item.verdict} · steer gate`);
 
 	const actionsOf = (item) => (isAsk(item) ? [pressButton(item, "dismiss", "Dismiss")] : [pressButton(item, "allow", "Allow"), pressButton(item, "deny", "Deny")]);
 

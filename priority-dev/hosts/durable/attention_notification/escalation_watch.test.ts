@@ -73,7 +73,7 @@ describe("an Escalate: answer of the orchestrator", SCENE, () => {
 		expect(item!.number).toBeGreaterThan(0);
 		expect(item!.time).toBeGreaterThan(Date.now() - 60_000);
 		expect(h.notifications.sent).toEqual([expect.objectContaining({ kind: "question", actionHash: item!.actionHash })]);
-		expect((await h.state()).teamLeads[0]).toMatchObject({ openItems: 1, status: "needs you" });
+		expect((await h.state()).teamLeads[0]).toMatchObject({ openItems: 1, status: "unknown" });
 		expect(h.fake.steered).toEqual([]);
 	});
 

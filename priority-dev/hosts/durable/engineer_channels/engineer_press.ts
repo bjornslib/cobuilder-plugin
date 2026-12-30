@@ -2,6 +2,7 @@ import { type AttentionItem, findAttention, isAsk } from "../attention_notificat
 import { closeItem, type Closing } from "../attention_notification/closed_item.ts";
 import { pressing } from "../attention_notification/later_facts.ts";
 import { type BoardSteer, sendLeadSteer } from "../board_wake/lead_steers/send_lead_steer.ts";
+import { endTeamLead } from "../attention_notification/process_exit.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
 import { pressHeldStart } from "../goal_delivery/held_start.ts";
 import { pressHeldPost } from "../orchestrator_board/press_held_post.ts";
@@ -52,8 +53,11 @@ async function dismiss(host: OversightHost, actionHash: string): Promise<PressOu
 	try {
 		const item = await findAttention(host.harness, actionHash);
 		if (item === undefined) return "unknown";
-		await closeItem(host.harness, actionHash, { reason: "denied", by: "engineer", closedAt: host.steering.now(), answer: "Dismissed with no answer." });
-		await admitHostInput(host.harness, host.orchestratorId, `The engineer dismissed attention item #${item.number} on the web page with no answer.`, pressRequestId(actionHash, "deny"));
+		const ended = item.kind === "process-exit";
+		if (ended) await endTeamLead(host, item, host.steering.now());
+		else await closeItem(host.harness, actionHash, { reason: "denied", by: "engineer", closedAt: host.steering.now(), answer: "Dismissed with no answer." });
+		const rest = ended ? ` Team lead ${item.childId} has ended, so each of its open items is closed.` : "";
+		await admitHostInput(host.harness, host.orchestratorId, `The engineer dismissed attention item #${item.number} on the web page with no answer.${rest}`, pressRequestId(actionHash, "deny"));
 		return "denied";
 	} finally {
 		pressing.delete(actionHash);
