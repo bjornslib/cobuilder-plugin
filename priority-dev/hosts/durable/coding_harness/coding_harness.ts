@@ -1,7 +1,7 @@
 import type { BoardArgs, BridgeResult } from "../team_lead_board/team_lead_board_contract.ts";
 
-/** How one team lead starts. A lead with the board also gets `rolePrompt`, the text of its role. */
-export type LeadStart = { sessionFile: string; agentDir: string; model: string; extraArgs: string[]; sandboxed: boolean } & (
+/** How one team lead starts. A lead with the board also gets `rolePrompt`, the text of its role. A sandboxed lead starts its sub agents on `subAgentModel`, when there is one. */
+export type LeadStart = { sessionFile: string; agentDir: string; model: string; extraArgs: string[]; sandboxed: boolean; subAgentModel?: string } & (
 	| { board: false; rolePrompt?: string }
 	| { board: true; rolePrompt: string }
 );

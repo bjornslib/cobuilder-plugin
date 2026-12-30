@@ -36,7 +36,8 @@ async function openMarked() {
 	const lines = async () => (await readFile(`${program}.log`, "utf8").catch(() => "")).split("\n").filter((line) => line !== "").map((line) => line.split(" "));
 	/** Waits for the start of the `count`th process of the program. */
 	const started = async (count: number) => {
-		for (let i = 0; i < 250; i++) {
+		// 25 seconds: a busy Mac can take long to start a program that was just written.
+		for (let i = 0; i < 1250; i++) {
 			const found = (await lines()).filter(([what]) => what === "started").map(([, pid, mark]) => ({ pid: Number(pid), mark }));
 			if (found.length >= count) return found;
 			await pause(20);

@@ -6,6 +6,7 @@ import { modelRef, openRouterIgnore } from "../../conversation_host/orchestrator
 import type { BoardArgs, BridgeResult } from "../../team_lead_board/team_lead_board_contract.ts";
 import type { CodingHarnessAdapter, HarnessCommand, LeadSignal, LeadStart } from "../coding_harness.ts";
 import { piSession } from "./pi_session.ts";
+import { subAgentFiles } from "./sub_agents/sub_agent_files.ts";
 
 /** The only tools of the inspector session. None of them writes a file or runs a command. */
 export const INSPECTION_TOOLS = ["read", "grep", "find", "ls"];
@@ -117,11 +118,13 @@ function leadCommand(start: LeadStart): HarnessCommand {
 	const extension = posix.join(folder, "priority-board.ts");
 	const routing = posix.join(folder, "openrouter-routing.ts");
 	const tools = start.sandboxed ? ["--tools", "+grep,+find,+ls"] : start.board ? ["-e", extension, "-e", routing] : [];
+	// Only the sandbox gives a lead its own agent folder, the one that its harness reads these files from.
+	const subAgents = start.sandboxed && start.subAgentModel ? subAgentFiles(start.agentDir, start.subAgentModel) : [];
 	return {
 		args: ["--mode", "rpc", "--session", start.sessionFile, ...tools, ...withModel(start.model, start.extraArgs)],
 		// The extension reads the role prompt beside it. Pi loads only the .ts and .js files of that folder as extensions.
 		files: start.board
-			? [{ path: extension, text: BOARD_EXTENSION }, { path: posix.join(folder, "team_lead.md"), text: start.rolePrompt }, { path: routing, text: routingExtension(openRouterIgnore()) }]
+			? [{ path: extension, text: BOARD_EXTENSION }, { path: posix.join(folder, "team_lead.md"), text: start.rolePrompt }, { path: routing, text: routingExtension(openRouterIgnore()) }, ...subAgents]
 			: [],
 	};
 }

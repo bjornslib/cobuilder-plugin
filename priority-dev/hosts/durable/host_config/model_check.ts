@@ -19,12 +19,12 @@ function orchestratorCause(model: string, env: Record<string, string | undefined
 	return env[key] ? null : `This host has no ${key} for the provider ${provider}.`;
 }
 
-/** `env`: the environment of this host, for the key of the orchestrator model. The other fields ask the model list on the team lead machine, with the model keys only. */
+/** `env`: the environment of this host, for the key of the orchestrator model. The other fields ask the model list on the team lead machine, with the model keys only. A sub agent model must be on the list of the coding harness itself. */
 export function openModelCheck(o: { ports: ProcessPort; codingHarness: CodingHarnessAdapter; launch?: LaunchOptions; env: Record<string, string | undefined> }): ModelCheck {
 	return async (field, model) => {
 		try {
 			if (field === "orchestrator") return orchestratorCause(model, o.env);
-			await checkModel({ ports: o.ports, codingHarness: o.codingHarness, model, launch: o.launch, names: [], outcome: "nothing was saved" });
+			await checkModel({ ports: o.ports, codingHarness: o.codingHarness, model, launch: o.launch, names: [], outcome: "nothing was saved", harnessListOnly: field === "subAgent" });
 			return null;
 		} catch (error) {
 			return error instanceof Error ? error.message : String(error);

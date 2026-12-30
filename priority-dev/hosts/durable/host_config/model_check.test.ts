@@ -32,9 +32,17 @@ describe.each<ModelField>(["teamLead", "subAgent"])("the check of the %s model",
 		expect(await check(field, "openrouter/z-ai/glm-5.4")).toBeNull();
 	});
 
-	it("takes a model that only the public list of OpenRouter holds", async () => {
+	// pi-subagents takes the model of the lead for a sub agent model that the list of Pi lacks, so only the team lead may use the second list.
+	it.runIf(field === "teamLead")("takes a model that only the public list of OpenRouter holds", async () => {
 		const { check } = await checkWith({ openRouter: ["mistralai/mistral-5-flash"] });
 		expect(await check(field, FLASH)).toBeNull();
+	});
+
+	it.runIf(field === "subAgent")("refuses a model that only the public list of OpenRouter holds, and names it", async () => {
+		const { check } = await checkWith({ openRouter: ["mistralai/mistral-5-flash"] });
+		expect(await check(field, FLASH)).toContain(FLASH);
+		const listed = await checkWith({ pi: [FLASH] });
+		expect(await listed.check(field, FLASH)).toBeNull();
 	});
 
 	it("refuses a model that no list holds exactly, and names it", async () => {

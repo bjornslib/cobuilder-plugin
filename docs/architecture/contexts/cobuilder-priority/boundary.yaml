@@ -320,7 +320,7 @@ modules:
     public_interface: [checkModel]
     allowed_inbound: [durable_rpc_team_lead_route, durable_config_model_check]
     allowed_outbound: [durable_team_lead_launch, host_ports]
-    rule: "Before a restart: throws unless the model list of the coding harness, run through the narrowed launch with no sandbox and no file, or else the second list that the adapter names, holds the exact model."
+    rule: "Before a restart: throws unless the model list of the coding harness, run through the narrowed launch with no sandbox and no file, or else the second list that the adapter names, holds the exact model. A sub agent model is checked against the list of the coding harness only."
   - id: durable_lead_processes
     path: priority-dev/hosts/durable/stop_delivery/lead_processes.ts
     public_interface: [killMarked, endProcesses]
@@ -753,6 +753,12 @@ modules:
     allowed_inbound: [durable_model_check, durable_oversight_host, durable_repo_git, durable_rpc_team_lead_route, durable_web_page_host, durable_workspace_inspection, durable_workspace_inspection_tool, durable_oversight_tools, durable_config_model_check, durable_lead_processes]
     allowed_outbound: [durable_secret_vault, durable_team_lead_sandbox, OUT:priority-dev/team_lead_extension/priority-board.ts]
     rule: "The argv of a team lead, an inspector, or a git command with only the named secrets, through team_lead_launch.sh (read as text). It also reads team_lead_extension/priority-board.ts as text, and the script writes it into the agent folder of a sandboxed lead, or of a lead with boardExtension (then given with -e)."
+  - id: durable_sub_agent_files
+    path: priority-dev/hosts/durable/coding_harness/pi/sub_agents/sub_agent_files.ts
+    public_interface: [subAgentFiles]
+    allowed_inbound: [OUT:priority-dev/hosts/durable/coding_harness/pi/pi_harness.ts]
+    allowed_outbound: []
+    rule: "One agent type file for each built-in sub agent type of pi-subagents, on the sub agent model, from the .md copies beside it (read as text). The Pi adapter adds them to the files of a sandboxed team lead."
   - id: durable_sandbox_argv
     path: priority-dev/hosts/durable/team_lead_sandbox/sandbox_argv.ts
     public_interface: [sandboxArgv]

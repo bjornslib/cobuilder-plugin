@@ -28,8 +28,11 @@ function draw(settings, edited) {
 	for (const field of Object.keys(ROLES)) {
 		const { value = "", model, source, next } = settings.models[field];
 		if (!edited.has(field) && input(field).value !== value) input(field).value = value;
+		// The value stays in the field, so a save keeps what the file holds for a host with the sandbox.
+		const off = field === "subAgent" && settings.noSandbox === true;
+		input(field).disabled = off;
 		const later = next === undefined ? "" : `. ${next} counts from the next host start`;
-		byId(`setting-${field}-source`).textContent = `In use: ${model}, from ${SOURCES[source] ?? source}${later}`;
+		byId(`setting-${field}-source`).textContent = off ? "Needs a host with the sandbox." : `In use: ${model}, from ${SOURCES[source] ?? source}${later}`;
 	}
 	byId("settings-cause").textContent = settings.error ?? "";
 	byId("settings-cause").hidden = settings.error === undefined;
