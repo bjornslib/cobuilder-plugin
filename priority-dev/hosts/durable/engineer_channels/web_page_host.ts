@@ -1,6 +1,6 @@
 // The runnable web page: the oversight host of route R2a and the gateway in front of it, on this machine.
 // Usage: node web_page_host.ts --store <file> [--policy <file>] [--config <file>] [--port 62600 | --socket <absolute path>] [--model <provider/model>] [--inspector-model <provider/model>] [--team-leads local|ssh:<name>] [--home <absolute path>] [--team-lead-task <text>] [--telegram-allow <id,id>] [--telegram-all-jobs <username>] [--beat <file>] [--awake-after-work-minutes 120] [--awake-while-waiting-minutes 480]
-// Models: model_settings/host_models.ts. For each, the flag (--model, --inspector-model, --pi-arg=--provider/--model for the team lead) wins over the
+// Models: model_settings/host_models.ts. For each, the config file of --config wins over the flag, and the flag (--model, --inspector-model, --pi-arg=--provider/--model for the team lead) wins over the
 // PRIORITY_..._MODEL variable of this machine, which wins over that variable in the .env of the machine of the team leads, which wins over the default.
 // Env: OPENROUTER_API_KEY (the orchestrator model, when its provider is openrouter), WEB_PAGE_TOKEN (the page token; a random one when unset).
 // --socket <absolute path> serves the page on a Unix socket of mode 600 in place of TCP, so that a process that shares the loopback of the machine cannot
@@ -19,6 +19,7 @@
 // core/policy_execution/priority-policy.json once. The host reads the file again at each decision, so a hand edit needs no restart.
 // --config names the config file of the host (ADR-0060), default priority.yaml in the folder of the store. A missing default file gives no entry. A file that
 // --config names must exist. The host refuses a file inside --jobs-root or --repos-root. It reads the file again at each start of a team lead.
+// The Settings tab of the page writes its models, and each save adds one line to <store file>.config-changes.jsonl. The orchestrator model applies at the next host start.
 // --telegram-allow names the Telegram user ids that the bot takes messages from. With TELEGRAM_BOT_TOKEN set, the host long polls the bot next
 // to the web page, and the answer of the orchestrator goes back to the chat. TELEGRAM_API_URL replaces https://api.telegram.org (a test seam).
 // A job that the engineer starts on Telegram sends each later message to him, each Escalate: answer, and each attention item to his chat.
@@ -34,7 +35,7 @@ import { parseArgs } from "node:util";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { ProcessPort } from "../../../core/host_ports.ts";
 import type { LaunchOptions } from "../secret_sharing/team_lead_launch.ts";
-import type { HostModels } from "../model_settings/host_models.ts";
+import type { HostModelSources, ModelInput } from "../model_settings/host_models.ts";
 import type { TelegramSetting } from "../telegram_delivery/telegram_job_chat.ts";
 import type { TeamLeadRoute } from "../stop_delivery/team_lead_route.ts";
 import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
@@ -70,12 +71,22 @@ const NO_TEAM_LEAD: { route: TeamLeadRoute; ports: ProcessPort } = {
 	},
 };
 
-type TeamLeadSetting = { teamLeads: "local" | `ssh:${string}`; home?: string; launch?: LaunchOptions; envFile?: string; jobsRoot?: string; reposRoot?: string; flags: Partial<HostModels> };
+type TeamLeadSetting = { teamLeads: "local" | `ssh:${string}`; home?: string; launch?: LaunchOptions; envFile?: string; jobsRoot?: string; reposRoot?: string } & Pick<ModelInput, "flags" | "config">;
+
+/** The models that the host starts with, and the `fallback` of each one that the config file does not set. A model flag of `piArgs` is the flag of the team lead model. */
+async function modelSources(input: ModelInput, config: ModelInput["config"], piArgs: string[]): Promise<{ sources: HostModelSources; fallback: HostModelSources }> {
+	const [{ hostModelSources }, { piHarness }] = await Promise.all([import("../model_settings/host_models.ts"), import("../coding_harness/pi/pi_harness.ts")]);
+	const fallback = hostModelSources(input);
+	const flagged = piHarness.modelOf(fallback.teamLead.model, piArgs);
+	if (flagged !== fallback.teamLead.model) fallback.teamLead = { model: flagged, source: "flag" };
+	const set = hostModelSources({ ...input, config });
+	return { sources: { ...fallback, ...(config?.orchestrator ? { orchestrator: set.orchestrator } : {}), ...(config?.teamLead ? { teamLead: set.teamLead } : {}) }, fallback };
+}
 
 /** The route R2a on the machine of the team leads (this machine, or an ssh host): Pi, and `priority read` from the copy of priority-dev on that machine. */
-async function teamLeadsOn(o: TeamLeadSetting): Promise<{ route: TeamLeadRoute; ports: ProcessPort; models: HostModels }> {
+async function teamLeadsOn(o: TeamLeadSetting): Promise<{ route: TeamLeadRoute; ports: ProcessPort; sources: HostModelSources; fallback: HostModelSources }> {
 	const { jobsRoot, reposRoot } = o;
-	const [{ machineOver, localConnection, sshConnectionTo }, { createRpcTeamLeadRoute, DEFAULT_SESSION_DIR }, { stopReaderWrap }, { machineModelSettings, resolveHostModels }, { piHarness }] = await Promise.all([
+	const [{ machineOver, localConnection, sshConnectionTo }, { createRpcTeamLeadRoute, DEFAULT_SESSION_DIR }, { stopReaderWrap }, { machineModelSettings }, { piHarness }] = await Promise.all([
 		import("../team_lead_machine/team_lead_machine.ts"),
 		import("../stop_delivery/rpc_team_lead_route.ts"),
 		import("../stop_delivery/stop_reader_launch.ts"),
@@ -87,19 +98,21 @@ async function teamLeadsOn(o: TeamLeadSetting): Promise<{ route: TeamLeadRoute; 
 		: sshConnectionTo({ host: o.teamLeads.slice("ssh:".length), knownHostsFile: fileURLToPath(new URL("../team_lead_machine/known_hosts", import.meta.url)) });
 	const plain = machineOver(connection, "/tmp/priority-dev-remote-coding");
 	for (const dir of [plain.folder, DEFAULT_SESSION_DIR]) await plain.makeFolder(dir);
-	const models = resolveHostModels({ flags: o.flags, env: process.env, machine: await machineModelSettings(plain.ports, o.envFile, o.home) });
-	const machine = machineOver(connection, plain.folder, stopReaderWrap(models.stopReader, o.envFile, o.home));
+	const input = { flags: o.flags, env: process.env, machine: await machineModelSettings(plain.ports, o.envFile, o.home) };
+	const { sources, fallback } = await modelSources(input, o.config, o.launch?.piArgs ?? []);
+	const machine = machineOver(connection, plain.folder, stopReaderWrap(fallback.stopReader.model, o.envFile, o.home));
 	const route = createRpcTeamLeadRoute({
 		machine,
 		sessionDir: DEFAULT_SESSION_DIR,
 		codingHarness: piHarness,
-		model: models.teamLead,
+		// Not the model of the config file: the oversight host reads that one at each start.
+		model: fallback.teamLead.model,
 		...(jobsRoot === undefined ? {} : { jobsRoot }),
 		...(o.launch === undefined ? {} : { launch: o.launch }),
 		...(reposRoot === undefined ? {} : { repos: { reposRoot } }),
 		onError: (error, childId) => console.error(`[route error] ${childId}: ${String(error).slice(0, 300)}`),
 	});
-	return { route, ports: machine.ports, models: { ...models, teamLead: piHarness.modelOf(models.teamLead, o.launch?.piArgs ?? []) } };
+	return { route, ports: machine.ports, sources, fallback };
 }
 
 /** The value of `--team-leads`: `local`, `ssh:<name>` with a name, or undefined without the option. */
@@ -148,7 +161,7 @@ function awakeLimitsOf(afterWork: string | undefined, whileWaiting: string | und
 }
 
 /** Start the long polling of the Telegram bot in front of `host`. Without TELEGRAM_BOT_TOKEN, Telegram is off. */
-async function startTelegram(host: Pick<OversightHost, "harness" | "orchestratorId" | "redact">, allow: Set<number>, setting: TelegramSetting): Promise<TelegramGateway | undefined> {
+async function startTelegram(host: OversightHost, allow: Set<number>, setting: TelegramSetting): Promise<TelegramGateway | undefined> {
 	const token = process.env.TELEGRAM_BOT_TOKEN;
 	if (!token) {
 		console.log("Telegram is off: TELEGRAM_BOT_TOKEN is not set.");
@@ -209,20 +222,27 @@ async function main(): Promise<void> {
 		vaultDir, modelKeyEnv, envFile, piPath: values["pi-path"], piArgs: values["pi-arg"],
 		...(sandboxEnabled ? { sandbox: { readOnly: sandboxReadOnly, nvmDir: nvmDir as string, agentTemplateDir: agentTemplateDir as string } } : {}),
 	};
-	const { resolveHostModels } = await import("../model_settings/host_models.ts");
+	const { readConfig } = await import("../host_config/config_file.ts");
+	const { config, error: configError } = readConfig(configFile);
+	if (configError !== undefined) console.error(`The config file gives no value: ${configError}`);
 	const flags = { orchestrator: values.model, inspector: values["inspector-model"] };
 	if (teamLeadsFlag !== undefined && !sandboxEnabled) throw new Error(`--team-leads ${teamLeadsFlag} needs --sandbox: each team lead works in its own job folder`);
 	const teamLeads = teamLeadsFlag === undefined
-		? { ...NO_TEAM_LEAD, models: resolveHostModels({ flags, env: process.env }) }
-		: await teamLeadsOn({ teamLeads: teamLeadsFlag, home, launch, envFile, jobsRoot, reposRoot, flags });
-	const { route, ports, models } = teamLeads;
+		? { ...NO_TEAM_LEAD, ...(await modelSources({ flags, env: process.env }, config.models, [])) }
+		: await teamLeadsOn({ teamLeads: teamLeadsFlag, home, launch, envFile, jobsRoot, reposRoot, flags, config: config.models });
+	const { route, ports, sources, fallback } = teamLeads;
+	const { modelsOf } = await import("../model_settings/host_models.ts");
+	const models = modelsOf(sources);
 	console.log(`models: ${Object.entries(models).map(([use, model]) => `${use}=${model}`).join(" ")}`);
-	const [{ startOversightHost }, { serveWebPage, serveWebPageOnSocket }, { openPolicySource }, { createRedactor, DEFAULT_KEY_NAMES }, { keepAwake }] = await Promise.all([
+	const [{ startOversightHost }, { serveWebPage, serveWebPageOnSocket }, { openPolicySource }, { createRedactor, DEFAULT_KEY_NAMES }, { keepAwake }, { openConfigSource }, { openModelCheck }, { piHarness }] = await Promise.all([
 		import("../team_lead_oversight/oversight_host.ts"),
 		import("./web_gateway.ts"),
 		import("../policy_source/policy_source.ts"),
 		import("../secret_sharing/secret_redaction.ts"),
 		import("../keep_awake/keep_awake.ts"),
+		import("../host_config/config_source.ts"),
+		import("../host_config/model_check.ts"),
+		import("../coding_harness/pi/pi_harness.ts"),
 	]);
 	const policy = openPolicySource({ file: values.policy ?? `${values.store}.policy.json`, defaultFile: CORE_POLICY_FILE, now: Date.now });
 	let telegram: TelegramGateway | undefined;
@@ -239,13 +259,19 @@ async function main(): Promise<void> {
 		decider: { fetch, env: process.env },
 		notifier: {
 			send: async (item) => {
-				console.log(`attention item: ${item.verdict} ${item.level} for ${item.childId ?? "a board post"}`);
+				console.log(`attention item: ${item.verdict} ${item.level} for ${item.childId ?? (item.kind === "question" ? "the orchestrator" : "a board post")}`);
 				await telegram?.notifier.send(item);
 			},
 		},
 	});
 	const token = process.env.WEB_PAGE_TOKEN || randomBytes(24).toString("base64url");
-	const page = { host, storeFile: values.store, token, policy, redact: host.redact };
+	const settings = {
+		source: openConfigSource({ file: configFile, changesFile: `${values.store}.config-changes.jsonl`, now: Date.now }),
+		check: openModelCheck({ ports, codingHarness: piHarness, launch, env: process.env }),
+		fallback,
+		running: sources.orchestrator,
+	};
+	const page = { host, storeFile: values.store, token, policy, redact: host.redact, settings };
 	const gateway = socket === undefined ? await serveWebPage({ ...page, port }) : await serveWebPageOnSocket(page, socket);
 	const keeper = values.beat === undefined ? undefined : await keepAwake({ host, route, beatFile: values.beat, limits: awakeLimits });
 	console.log("url" in gateway ? `Open the web page: ${gateway.url}#token=${encodeURIComponent(token)}` : `The web page is on the socket ${socket}`);

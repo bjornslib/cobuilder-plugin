@@ -192,6 +192,10 @@ function newLead(o: Pick<Lead, "sessionFile" | "workDir" | "secrets" | "noRestar
 async function startLead(hub: Hub, task: string, startOptions: StartOptions): ReturnType<TeamLeadRoute["start"]> {
 	const { options } = hub;
 	const childId = `team-lead-${randomUUID()}`;
+	const secrets = startOptions?.secrets ?? secretNames(task);
+	const chosen = startOptions?.model;
+	// Before anything is made, so that a refused model starts nothing.
+	if (chosen !== undefined) await checkModel({ ports: options.machine.ports, codingHarness: options.codingHarness, model: chosen, launch: options.launch, names: secrets });
 	const { jobDir, workDir } = jobFolders(options, childId);
 	const sessionDir = jobDir === undefined ? options.sessionDir : posix.join(jobDir, "session");
 	if (jobDir !== undefined) {
@@ -201,8 +205,7 @@ async function startLead(hub: Hub, task: string, startOptions: StartOptions): Re
 	const sessionFile = options.codingHarness.sessionFile(sessionDir, childId);
 	const repoSetting = options.repos === undefined || options.launch === undefined ? undefined : { repos: reposOn(options.repos.reposRoot, options.machine), launch: options.launch };
 	const repo = repoSetting === undefined ? undefined : repoOf(task);
-	const secrets = startOptions?.secrets ?? secretNames(task);
-	const lead = newLead({ sessionFile, workDir, secrets: repo === undefined ? secrets : [...new Set([...secrets, TOKEN_NAME])], model: hostModel(options) });
+	const lead = newLead({ sessionFile, workDir, secrets: repo === undefined ? secrets : [...new Set([...secrets, TOKEN_NAME])], model: chosen ?? hostModel(options) });
 	if (repoSetting !== undefined && repo !== undefined) await prepareRepo(repoSetting, { repo, childId, sessionFile, workDir });
 	const process = await launch(hub, childId, lead);
 	hub.leads.set(childId, lead);

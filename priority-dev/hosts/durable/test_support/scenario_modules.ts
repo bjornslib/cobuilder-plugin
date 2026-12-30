@@ -44,9 +44,11 @@ export type FakeThread = { id: string; channel: string; posts: FakePost[] };
 /** The live state that the fake gateway serves. A test changes it on the scripted clock. */
 /** What `GET /api/state` says of one team lead that the runner reads. */
 export type FakeTeamLead = { id: string; lastStopAt: number | null; turnRunning: boolean };
-export type FakeRun = { conversations: FakeConversation[]; attention: object[]; teamLeads?: FakeTeamLead[]; threads?: FakeThread[] };
+export type FakeRun = { conversations: FakeConversation[]; attention: object[]; teamLeads?: FakeTeamLead[]; threads?: FakeThread[]; keepsPressedItems?: boolean };
+/** The body of one `POST /api/item`. */
+export type Pressed = { actionHash: string; decision: string };
 export type Posted = { auth: string | undefined; body: { text: string; requestId: string } };
-export type FakeGateway = { url: string; posted: Posted[]; close(): Promise<void> };
+export type FakeGateway = { url: string; posted: Posted[]; pressed: Pressed[]; close(): Promise<void> };
 
 async function readBody(req: IncomingMessage): Promise<string> {
 	const chunks: Buffer[] = [];
@@ -62,7 +64,7 @@ function routeBoard(threads: FakeThread[], path: string, send: (status: number, 
 	return thread === undefined ? send(404, { error: "not found" }) : send(200, thread);
 }
 
-function routeFake(run: FakeRun, posted: Posted[], req: IncomingMessage, res: ServerResponse, body: string): void {
+function routeFake(run: FakeRun, posted: Posted[], pressed: Pressed[], req: IncomingMessage, res: ServerResponse, body: string): void {
 	const send = (status: number, value: unknown) => {
 		res.writeHead(status, { "content-type": "application/json" });
 		res.end(JSON.stringify(value));
@@ -73,6 +75,12 @@ function routeFake(run: FakeRun, posted: Posted[], req: IncomingMessage, res: Se
 	if (req.method === "POST" && path === "/api/answer") {
 		posted.push({ auth, body: JSON.parse(body) as Posted["body"] });
 		return send(200, { ok: true });
+	}
+	if (req.method === "POST" && path === "/api/item") {
+		const press = JSON.parse(body) as Pressed;
+		pressed.push(press);
+		if (!run.keepsPressedItems) run.attention = run.attention.filter((item) => !("actionHash" in item) || item.actionHash !== press.actionHash);
+		return send(200, { outcome: run.keepsPressedItems ? "error" : "sent" });
 	}
 	if (req.method !== "GET") return send(405, { error: "method not allowed" });
 	if (path === "/api/state") return send(200, { messages: [], teamLeads: run.teamLeads ?? [], attention: run.attention });
@@ -87,12 +95,13 @@ function routeFake(run: FakeRun, posted: Posted[], req: IncomingMessage, res: Se
 
 /**
  * A fake gateway on loopback: the routes of web_gateway.ts that the runner reads (`/api/state`, `/api/conversations`, `/api/conversation/<id>`,
- * `/api/board`, `/api/board/thread/<id>`) and `POST /api/answer`. Every call needs `Authorization: Bearer FAKE_TOKEN`. `posted` lists each answer that the gateway took.
+ * `/api/board`, `/api/board/thread/<id>`) `POST /api/answer`, and `POST /api/item`, which drops the pressed item unless `run.keepsPressedItems`. Every call needs `Authorization: Bearer FAKE_TOKEN`. `posted` lists each answer that the gateway took.
  */
 export async function fakeGateway(run: FakeRun): Promise<FakeGateway> {
 	const posted: Posted[] = [];
+	const pressed: Pressed[] = [];
 	const server = createServer((req, res) => {
-		readBody(req).then((body) => routeFake(run, posted, req, res, body));
+		readBody(req).then((body) => routeFake(run, posted, pressed, req, res, body));
 	});
 	const listening = Promise.withResolvers<void>();
 	server.once("error", listening.reject);
@@ -102,6 +111,7 @@ export async function fakeGateway(run: FakeRun): Promise<FakeGateway> {
 	return {
 		url: `http://127.0.0.1:${port}/`,
 		posted,
+		pressed,
 		close: async () => {
 			const closed = Promise.withResolvers<void>();
 			server.closeAllConnections();

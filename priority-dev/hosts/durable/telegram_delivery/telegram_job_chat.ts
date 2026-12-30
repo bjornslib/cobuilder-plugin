@@ -6,16 +6,19 @@ import { type EngineerMessage, readEntries } from "./engineer_message.ts";
 export type TelegramSetting = { allJobs: false } | { allJobs: true; username: string };
 
 /** The Telegram chats that the store keeps: the chat of each job (a team lead) by its id, and the chat of each user that wrote to the bot by lower-case username. */
-export type JobChats = { jobs: Record<string, number>; users: Record<string, number> };
+export type JobChats = { jobs: Record<string, number>; users: Record<string, number>; origins?: Record<string, number> };
 
 /** The key of a Telegram username in `JobChats.users`: no leading @, lower case. */
 export const usernameKey = (username: string) => username.replace(/^@/, "").toLowerCase();
 
 /**
- * The Telegram chat of one message to the engineer, or null for the web page only. With the setting, the chat of its username takes every message once the
+ * The Telegram chat of one message to the engineer, or null for the web page only. A grant item goes to the chat of the Telegram message that
+ * started its turn. With the setting, the chat of its username takes every message once the
  * host knows it. Otherwise a message about a job that started on Telegram goes to the chat of that job.
  */
 export function telegramChatFor(m: EngineerMessage, jobs: JobChats, setting: TelegramSetting): number | null {
+	const origin = m.from === undefined ? undefined : jobs.origins?.[m.from];
+	if (origin !== undefined) return origin;
 	const user = setting.allJobs ? jobs.users[usernameKey(setting.username)] : undefined;
 	if (user !== undefined) return user;
 	return m.about === undefined ? null : (jobs.jobs[m.about] ?? null);

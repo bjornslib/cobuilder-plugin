@@ -92,16 +92,18 @@ export -f pkill pgrep tmux
 exec bash -c "$*" """,
         )
 
-    def start(self) -> subprocess.Popen:
+    def start(self, *args: str) -> subprocess.Popen:
         assert SCRIPT.is_file(), f"no deploy script at {SCRIPT}"
         copy = self.tree / "tools" / "machines" / "lightning_studio" / "deploy.sh"
         shutil.copy(SCRIPT, copy)
         env = {"HOME": str(self.local), "PATH": f"{self.bin}:/usr/bin:/bin:/usr/sbin:/sbin"}
         pipe = subprocess.PIPE
-        return subprocess.Popen([str(copy)], env=env, stdout=pipe, stderr=pipe, text=True)
+        return subprocess.Popen(
+            [str(copy), *args], cwd=self.local.parent, env=env, stdout=pipe, stderr=pipe, text=True
+        )
 
-    def deploy(self) -> subprocess.CompletedProcess:
-        return finish(self.start())
+    def deploy(self, *args: str) -> subprocess.CompletedProcess:
+        return finish(self.start(*args))
 
     def calls(self, name: str) -> list[str]:
         log = self.bin / f"{name}.log"
@@ -222,3 +224,35 @@ def test_touches_nothing_on_the_studio_while_a_start_installs(studio):
     assert result.returncode == 0, result.stderr
     assert not marker.exists()
     assert studio.started.exists()
+
+
+# openrig-borrowings slice 17: --config <file> copies the config file of the host to the studio.
+
+CONFIG = "version: 1\n# the file of the laptop\nmodels:\n  team_lead: openrouter/a/b\n"
+REMOTE_CONFIG = "priority-dev-vision/state/priority.yaml"
+
+
+@pytest.mark.parametrize("before", [None, "version: 1\n# the old file of the studio\n"])
+def test_config_copies_the_named_file_beside_the_store_of_the_host(studio, before):
+    write(studio.local.parent / "my config.yaml", CONFIG)
+    if before is not None:
+        write(studio.remote / REMOTE_CONFIG, before)
+    result = studio.deploy("--config", "my config.yaml")
+    assert result.returncode == 0, result.stderr
+    assert (studio.remote / REMOTE_CONFIG).read_text() == CONFIG
+    assert studio.started.exists()
+
+
+def test_a_deploy_with_no_config_keeps_the_file_of_the_studio(studio):
+    write(studio.remote / REMOTE_CONFIG, "version: 1\n# of the studio\n")
+    write(studio.tree / "priority.yaml", CONFIG)
+    result = studio.deploy()
+    assert result.returncode == 0, result.stderr
+    assert (studio.remote / REMOTE_CONFIG).read_text() == "version: 1\n# of the studio\n"
+
+
+def test_a_config_file_that_does_not_exist_stops_the_deploy_before_the_studio_is_touched(studio):
+    result = studio.deploy("--config", "no-such.yaml")
+    assert result.returncode != 0
+    assert "no-such.yaml" in result.stderr
+    assert studio.calls("ssh") == []

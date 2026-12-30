@@ -23,8 +23,10 @@ export class NoRestartError extends Error {}
 export type TeamLeadRoute = {
 	/** `secrets`: the vault names that the team lead starts with. Omitted: the names of `secret:NAME` in the task. */
 	/** `note`: a line of the host that the team lead gets after its task. It is not part of the task. */
+	/** `model`: the model of the config file of the host. It wins over the model and the model flags of the route, and a start on a model that no list holds starts nothing. */
+	/** `subAgentModel`: the default model of the sub agents of this team lead. No route reads it before slice 19. */
 	/** `onStarted`: the route calls it, and waits, before it sends the task, so the host can save the team lead first. */
-	start(task: string, options?: { secrets?: string[]; note?: string; onStarted?(lead: StartedProcess): Promise<void> }): Promise<StartedProcess>;
+	start(task: string, options?: { secrets?: string[]; note?: string; model?: string; subAgentModel?: string; onStarted?(lead: StartedProcess): Promise<void> }): Promise<StartedProcess>;
 	onStop(handler: (stop: { childId: string; leafId: string }) => Promise<void>): void;
 	/** A stop whose newest leaf the route could not read. A route that reads no leaf has none. */
 	onUnreadStop?(handler: (stop: { childId: string; cause: string }) => Promise<void>): void;

@@ -30,6 +30,7 @@
     }
   ],
   "minTeamLeads": 2,
+  "allowGrants": 1,
   "maxCostUsd": 1.5,
   "maxMinutes": 20,
   "idleSeconds": 90

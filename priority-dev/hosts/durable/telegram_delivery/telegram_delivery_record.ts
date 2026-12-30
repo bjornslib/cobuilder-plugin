@@ -3,14 +3,15 @@ import { defineDoc, type Harness } from "@earendil-works/pi-durable";
 import { newestEntry } from "./engineer_message.ts";
 import type { JobChats } from "./telegram_job_chat.ts";
 
-/** One attention item that waits for its send: `key` is `attention:<action hash>`, and `about` the team lead, null for none. */
-export type PendingAttention = { key: string; text: string; about: string | null };
+/** One attention item that waits for its send: `key` is `attention:<action hash>`, `about` the team lead, null for none, and `from` and `chat` as in `EngineerMessage`. An answer of the gateway has the key `reply:<request id>`. */
+export type PendingAttention = { key: string; text: string; about: string | null; from?: string; chat?: number };
 
 /**
  * What the Telegram delivery keeps in the store: the job chats, the chats of users, `cursor` (every entry up to it is decided), `sent` (how many parts of
- * each message to the engineer went already, by entry id or key), and the attention items that wait for their send. It holds no token.
+ * each message to the engineer went already, by entry id or key), the attention items that wait for their send, and `grants`, the chat of each open grant
+ * item that a Telegram message started, by action hash, and `asked`, each question item whose send is decided. It holds no token.
  */
-export type DeliveryRecord = JobChats & { cursor: number; sent: Record<string, number>; pending: PendingAttention[] };
+export type DeliveryRecord = JobChats & { cursor: number; sent: Record<string, number>; pending: PendingAttention[]; grants?: Record<string, number>; asked?: Record<string, true> };
 
 const DeliveryDoc = defineDoc<DeliveryRecord>({
 	kind: "priority.telegram_delivery",

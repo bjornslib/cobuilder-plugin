@@ -1,8 +1,8 @@
 import { timingSafeEqual } from "node:crypto";
 import { inertText } from "./inert_text.ts";
 
-/** One answer of the engineer from the web page: the content for the orchestrator, and the request id that Durable keeps once. */
-export type WebAnswer = { content: string; requestId: string };
+/** One answer of the engineer from the web page: the content for the orchestrator, and the request id that Durable keeps once. `itemNumber` names the item that it answers. */
+export type WebAnswer = { content: string; requestId: string; itemNumber?: number };
 
 /** The opening of a web answer in the input of the orchestrator. The page shows the text after it. */
 export const WEB_ANSWER_INTRO = "The engineer writes on the web page";
@@ -26,7 +26,7 @@ export function webAnswerContent(text: string, childId?: string): string {
 }
 
 /**
- * Read one answer that the page posts: a POST with `Authorization: Bearer <token>` and the JSON body `{ text, requestId, childId? }`.
+ * Read one answer that the page posts: a POST with `Authorization: Bearer <token>` and the JSON body `{ text, requestId, childId?, itemNumber? }`.
  * Returns the content for the orchestrator and the request id `web:<requestId>`, so a retry of the page keeps its id.
  * A missing or wrong token, another method, a blank text or request id, or a bad body gives null.
  */
@@ -39,8 +39,9 @@ export async function webAnswer(req: Request, token: string): Promise<WebAnswer 
 		return null;
 	}
 	if (typeof body !== "object" || body === null || Array.isArray(body)) return null;
-	const { text, requestId, childId } = body as Record<string, unknown>;
+	const { text, requestId, childId, itemNumber } = body as Record<string, unknown>;
 	if (!nonBlank(text) || !nonBlank(requestId)) return null;
 	if (childId !== undefined && !nonBlank(childId)) return null;
-	return { content: webAnswerContent(text, childId), requestId: `web:${requestId}` };
+	const named = typeof itemNumber === "number" ? { itemNumber } : {};
+	return { content: webAnswerContent(text, childId), requestId: `web:${requestId}`, ...named };
 }

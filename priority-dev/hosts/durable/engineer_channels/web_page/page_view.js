@@ -1,5 +1,6 @@
 // The entry of the web page: the token, the link to the host, the header, and the team leads. It reads GET /api/state, posts answers to /api/answer,
 // and posts the Allow and Deny presses on an attention item to /api/item, and posts the answer switch to /api/policy.
+// The Settings tab (settings_pane.js) shows `settings` of the state, and posts a save to /api/settings.
 // The team file button (team_file_dialog.js) posts the text of a picked file to /api/team-file.
 // The Conversations tab reads GET /api/conversations and GET /api/conversation/<id>, and opens on the fragment #conv=<id>&entry=<n>.
 // The Board tab (board_pane.js) opens on the fragment #board or #board&thread=<id>. The board is read on every poll, so the tab count stays current.
@@ -10,13 +11,16 @@ import { mountChatPane } from "./chat_pane.js";
 import { mountConversationPane } from "./conversation_pane.js";
 import { mountDigestPane } from "./digest_pane.js";
 import { clock, element } from "./page_dom.js";
-import { ACK_MS, firstTeamLead, linkStatus, orderTeamLeads, POLL_MS, retryWait, SEND_TIMEOUT_MS } from "./page_rules.js";
+import { mountSettingsPane } from "./settings_pane.js";
+import { ACK_MS, firstTeamLead, linkStatus, LONG_TIMEOUT_MS, orderTeamLeads, POLL_MS, retryWait, SEND_TIMEOUT_MS } from "./page_rules.js";
 import { mountTeamFileDialog } from "./team_file_dialog.js";
 
 const TOKEN_KEY = "priority.pageToken";
 const VISIT_KEY = "priority.lastVisit.";
-const VIEWS = { work: "page-main", conversations: "conv-view", board: "board-view" };
+const VIEWS = { work: "page-main", conversations: "conv-view", board: "board-view", settings: "settings-view" };
 const STATUS_CLASS = { "needs you": "needs", working: "work", done: "done", "lost link": "lost" };
+/** An Allow on a grant item answers only when the team lead started, with its clone. */
+const PRESS_TIMEOUT_MS = 5 * 60_000;
 /** How often the page redraws the host pill and the reconnect count. */
 const LINK_CHECK_MS = 1_000;
 /** --hold-leave: a tab that stays hidden this long counts as leaving the view (P2). */
@@ -41,7 +45,7 @@ function takeToken() {
 
 function showGate(text, askToken) {
 	teamFile.close();
-	for (const id of ["page-main", "conv-view", "board-view"]) document.getElementById(id).hidden = true;
+	for (const id of Object.values(VIEWS)) document.getElementById(id).hidden = true;
 	document.getElementById("page-gate").hidden = false;
 	document.getElementById("gate-text").textContent = text;
 	document.getElementById("token-form").hidden = !askToken;
@@ -49,8 +53,8 @@ function showGate(text, askToken) {
 
 const canSend = () => linkStatus({ ...link, now: Date.now() }) === "on";
 
-async function api(path, init = {}) {
-	const res = await fetch(path, { ...init, headers: { ...init.headers, authorization: `Bearer ${sessionStorage.getItem(TOKEN_KEY)}` }, signal: AbortSignal.timeout(SEND_TIMEOUT_MS) });
+async function api(path, init = {}, timeout = SEND_TIMEOUT_MS) {
+	const res = await fetch(path, { signal: AbortSignal.timeout(timeout), ...init, headers: { ...init.headers, authorization: `Bearer ${sessionStorage.getItem(TOKEN_KEY)}` } });
 	if (res.status === 401) {
 		link.refused = true;
 		sessionStorage.removeItem(TOKEN_KEY);
@@ -71,7 +75,7 @@ async function post(body) {
 /** Press Allow or Deny on an attention item. Resolves with the outcome of the host, or null when the host did not take the press. `onReason` gets the reason of a press that the host refuses for good. */
 async function press(actionHash, decision, onReason) {
 	try {
-		const res = await api("/api/item", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ actionHash, decision }) });
+		const res = await api("/api/item", { signal: AbortSignal.timeout(PRESS_TIMEOUT_MS), method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ actionHash, decision }) });
 		if (!res.ok) return null;
 		const { outcome, reason } = await res.json();
 		if (reason !== undefined) onReason(reason);
@@ -86,6 +90,16 @@ async function setAnswers(answers) {
 	try {
 		const res = await api("/api/policy", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ answers }) });
 		return res.ok ? (await res.json()).answerSwitch : null;
+	} catch {
+		return null;
+	}
+}
+
+/** Save the settings. Resolves with the status and the body of the answer, or null when the host did not answer. */
+async function saveSettings(body) {
+	try {
+		const res = await api("/api/settings", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }, LONG_TIMEOUT_MS);
+		return { status: res.status, body: await res.json() };
 	} catch {
 		return null;
 	}
@@ -129,7 +143,7 @@ function boardTarget() {
 
 const teamLeadUrl = (id) => (id === undefined ? location.pathname : `#tl=${encodeURIComponent(id)}`);
 
-/** Show the work, conversation or board view. The gate of a refused token stays over them. */
+/** Show the work, conversation, board or settings view. The gate of a refused token stays over them. */
 function showView(name) {
 	if (!document.getElementById("page-gate").hidden) return false;
 	for (const [tab, id] of Object.entries(VIEWS)) {
@@ -143,6 +157,10 @@ function showView(name) {
 
 function showWork() {
 	if (showView("work")) document.getElementById("page-main").hidden = false;
+}
+
+function showSettings() {
+	if (showView("settings")) document.getElementById("settings-view").hidden = false;
 }
 
 async function showConversations(target) {
@@ -194,6 +212,7 @@ function renderLink() {
 	const lastSeen = link.lastAnswerAt === null ? "" : ` This page shows the state of ${clock(link.lastAnswerAt)}. The items below may be out of date.`;
 	document.getElementById("banner-text").textContent = back ? "Back online" : `The host does not answer.${lastSeen} Reconnecting. Next try in ${wait} s`;
 	chat.updateSend();
+	settings.updateSave();
 	teamFile.update();
 }
 
@@ -206,8 +225,7 @@ function render() {
 	const list = document.getElementById("lead-list");
 	list.replaceChildren(...(leads.length === 0 ? [element("p", "meta", "No team leads yet. Give the orchestrator a goal.")] : leads.map(leadRow)));
 	const lead = leads.find((candidate) => candidate.id === selected);
-	const items = state.attention.filter((item) => item.childId === selected || item.childId === undefined);
-	digest.render({ lead, items, visitedAt: view.visitedAt, openedAt: view.openedAt });
+	digest.render({ lead, items: state.attention, visitedAt: view.visitedAt, openedAt: view.openedAt });
 	document.getElementById("chat-title").textContent = lead === undefined ? "Conversation" : `Conversation — ${lead.id}`;
 	document.getElementById("activity-lead").textContent = lead?.id ?? "";
 	chat.render(state);
@@ -225,6 +243,7 @@ async function refresh() {
 		return false;
 	}
 	if (state.answerSwitch !== undefined) answerSwitch.render(state.answerSwitch);
+	if (state.settings !== undefined) settings.render(state.settings);
 	const wanted = hashTeamLead();
 	const target = selected !== undefined && knownTeamLead(selected) ? selected : knownTeamLead(wanted) ? wanted : firstTeamLead(state.teamLeads)?.id;
 	if (target === selected) render();
@@ -262,6 +281,7 @@ const digest = mountDigestPane({ post, press, canSend, onSent: refresh });
 const teamFile = mountTeamFileDialog({ send: sendTeamFile, canSend });
 const conversations = mountConversationPane({ load });
 const board = mountBoardPane({ load });
+const settings = mountSettingsPane({ save: saveSettings, canSend });
 
 document.getElementById("token-form").addEventListener("submit", (event) => {
 	event.preventDefault();
@@ -272,6 +292,7 @@ addEventListener("pagehide", leaveView);
 document.getElementById("view-tab-work").addEventListener("click", showWork);
 document.getElementById("view-tab-conversations").addEventListener("click", () => showConversations());
 document.getElementById("view-tab-board").addEventListener("click", () => showBoard());
+document.getElementById("view-tab-settings").addEventListener("click", showSettings);
 addEventListener("hashchange", () => {
 	const target = convTarget();
 	if (target !== null) return showConversations(target);

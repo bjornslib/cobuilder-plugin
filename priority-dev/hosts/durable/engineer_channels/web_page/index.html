@@ -11,7 +11,7 @@
 <body>
 <header id="header">
   <b>priority.dev</b>
-  <nav id="view-tabs" aria-label="View"><button type="button" id="view-tab-work" aria-pressed="true">Work</button><button type="button" id="view-tab-conversations" aria-pressed="false">Conversations</button><button type="button" id="view-tab-board" aria-pressed="false">Board<span class="badge-new" id="tab-new"></span></button></nav>
+  <nav id="view-tabs" aria-label="View"><button type="button" id="view-tab-work" aria-pressed="true">Work</button><button type="button" id="view-tab-conversations" aria-pressed="false">Conversations</button><button type="button" id="view-tab-board" aria-pressed="false">Board<span class="badge-new" id="tab-new"></span></button><button type="button" id="view-tab-settings" aria-pressed="false">Settings</button></nav>
   <span class="pill" id="host-pill" role="status">● connecting</span>
   <span class="pill" id="lead-count">0 team leads</span>
   <span class="pill needs" id="need-count" hidden></span>
@@ -81,6 +81,39 @@
     <span><kbd>j</kbd>/<kbd>k</kbd> move</span><span><kbd>⏎</kbd> open</span><span><kbd>esc</kbd> back</span><span><kbd>n</kbd> next new</span><span><kbd>[</kbd><kbd>]</kbd> channel</span><span><kbd>e</kbd> fold</span>
     <span class="message" id="message" role="status"></span>
   </footer>
+</section>
+
+<section id="settings-view" aria-label="Settings" hidden>
+  <form class="col" id="settings-form">
+    <p class="error-line" id="settings-cause" role="alert" hidden></p>
+    <h2>Models for new sessions</h2>
+    <p class="meta">Write each name as provider/model.</p>
+    <label class="field" for="setting-orchestrator"><span>Orchestrator</span><input id="setting-orchestrator" autocomplete="off" spellcheck="false" aria-describedby="setting-orchestrator-source setting-orchestrator-error"></label>
+    <small id="setting-orchestrator-source"></small>
+    <small class="help">Starts at the next host start.</small>
+    <small class="error-line" id="setting-orchestrator-error" role="alert"></small>
+    <label class="field" for="setting-teamLead"><span>Team leads</span><input id="setting-teamLead" autocomplete="off" spellcheck="false" aria-describedby="setting-teamLead-source setting-teamLead-error"></label>
+    <small id="setting-teamLead-source"></small>
+    <small class="help">New team leads only. A restored team lead keeps its saved model.</small>
+    <small class="error-line" id="setting-teamLead-error" role="alert"></small>
+    <label class="field" for="setting-subAgent"><span>Sub agents</span><input id="setting-subAgent" autocomplete="off" spellcheck="false" aria-describedby="setting-subAgent-source setting-subAgent-error"></label>
+    <small id="setting-subAgent-source"></small>
+    <small class="help">New team leads only.</small>
+    <small class="error-line" id="setting-subAgent-error" role="alert"></small>
+    <h2>Repos for this orchestrator</h2>
+    <p class="meta">A task may name these repos only. The list gives no repo and no secret. A repo of repo_access in the config file counts as listed.</p>
+    <p class="meta" id="setting-repos-source"></p>
+    <ul id="setting-repos"></ul>
+    <p class="meta" id="setting-repos-empty" hidden>No repo is listed, so the list limits nothing.</p>
+    <div class="add"><input id="setting-repo-add" placeholder="owner/name" aria-label="Repo to add" aria-describedby="setting-repo-error" autocomplete="off" spellcheck="false"><button type="button" id="setting-repo-add-button">Add repo</button></div>
+    <p class="error-line" id="setting-repo-error" role="alert"></p>
+    <div class="save"><button type="submit" id="settings-save" disabled>Save settings</button><span id="settings-note" role="status"></span></div>
+  </form>
+  <aside class="col" aria-label="Changes">
+    <h2>Changes</h2>
+    <p class="meta">Each save adds one line.</p>
+    <div id="settings-changes"></div>
+  </aside>
 </section>
 
 <dialog class="card" id="team-file-dialog" aria-labelledby="team-file-title">

@@ -44,12 +44,16 @@ export const loadStartOversightHost = () => exportOf<StartOversightHost>("../tea
 /** The route of the fake machine: one team lead, `team-lead-7`, with the session file `TEAM_LEAD_FILE`. `steered` holds each text without the line of the host. `stop` plays an `agent_settled` of that team lead. */
 export function fakeRoute() {
 	const started: string[] = [];
+	/** The options of each start, without its callbacks: the models that the host chose among them. */
+	const startOptions: { model?: string; subAgentModel?: string }[] = [];
 	const steered: { childId: string; text: string; pendingAtSend?: object[] }[] = [];
 	let handler: Parameters<TeamLeadRoute["onStop"]>[0] | undefined;
 	let beforeSteer: ((childId: string, text: string) => object[]) | undefined;
 	const route: TeamLeadRoute = {
-		async start(task) {
+		async start(task, options) {
 			started.push(task);
+			const { model, subAgentModel } = (options ?? {}) as { model?: string; subAgentModel?: string };
+			startOptions.push({ ...(model === undefined ? {} : { model }), ...(subAgentModel === undefined ? {} : { subAgentModel }) });
 			return { childId: CHILD_ID, sessionFile: TEAM_LEAD_FILE };
 		},
 		onStop(next) {
@@ -64,6 +68,7 @@ export function fakeRoute() {
 	return {
 		route,
 		started,
+		startOptions,
 		steered,
 		/** Run `observe` at each steer, and keep what it returns beside the steer. */
 		observeSteers(observe: (childId: string, text: string) => object[]) {
