@@ -3,6 +3,10 @@ import type { BoardArgs, BridgeResult } from "../team_lead_board_contract.ts";
 import type { SeatCallStore } from "./seat_call_store.ts";
 
 const OVER_BUDGET: BridgeResult = { v: 1, ok: false, reason: "outcome unknown: the call did not end within the budget" };
+const SEAT_BUSY: BridgeResult = { v: 1, ok: false, reason: "not run: an earlier call of yours still holds your seat. Make the call again later." };
+/** The wait for the seat ends after this many call budgets. */
+const SEAT_WAIT_BUDGETS = 5;
+class SeatBusy extends Error {}
 const FAILED: BridgeResult = { v: 1, ok: false, reason: "the board call failed" };
 
 /** Stops the time budget of a call while `free` is pending, and starts the whole budget again when it settles. */
@@ -23,7 +27,14 @@ async function withinBudget<T>(budgetMs: number, begin: (waits: SeatWait) => Pro
 		if (waited || ended) return;
 		waited = true;
 		clearTimeout(timer);
-		await free;
+		const limit = Promise.withResolvers<never>();
+		const waitTimer = setTimeout(() => limit.reject(new SeatBusy()), budgetMs * SEAT_WAIT_BUDGETS);
+		try {
+			// Past the limit the call throws here, before it submits anything.
+			await Promise.race([free, limit.promise]);
+		} finally {
+			clearTimeout(waitTimer);
+		}
 		timer = start();
 	};
 	const work = begin(waits);
@@ -53,6 +64,10 @@ export function seatCallQueue(store: SeatCallStore, budgetMs: number) {
 		try {
 			result = await run();
 		} catch (error) {
+			if (error instanceof SeatBusy) {
+				await store.finish(requestId, SEAT_BUSY);
+				return SEAT_BUSY;
+			}
 			// The call ended while the host is up, so a later restart must not report it.
 			await store.finish(requestId, FAILED);
 			throw error;
@@ -62,7 +77,7 @@ export function seatCallQueue(store: SeatCallStore, budgetMs: number) {
 	}
 
 	/**
-	 * The budget counts from the time that the call runs, not from its wait for the queue or the seat. When it ends, the queue
+	 * The budget counts from the time that the call runs, not from its wait for the queue or the seat. The wait for the seat has a limit of its own. When it ends, the queue
 	 * moves on; a call that still runs then ends on its own, and its result is stored.
 	 */
 	function call(childId: string, requestId: string, args: BoardArgs, run: (waits: SeatWait) => Promise<BridgeResult>): Promise<BridgeResult> {

@@ -255,6 +255,8 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	const stops = deliverStops({ harness: opened, orchestratorId, ports, session: codingHarness.session, digests, memory, waiting, post: threads.postStop, now, redact, observe });
 	route.onStop((stopped) => stops.stop(stopped).finally(wake.leadStopped));
 	route.onUnreadStop?.((stop) => stops.unread(stop).finally(wake.leadStopped));
+	// A process can end with no stop. Its kept steers must still go to the orchestrator.
+	route.onExit?.(() => wake.leadStopped());
 
 	const host = {
 		harness: opened,

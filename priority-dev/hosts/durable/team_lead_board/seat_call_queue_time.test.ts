@@ -147,3 +147,27 @@ describe("who raised a blocker, while an earlier call of the lead still runs", (
 		expect(await raiserOf(h, (await threadOf(h, "PROBLEM-stuck"))!)).toBe(LEAD_A);
 	});
 });
+
+describe("a seat turn that never ends", () => {
+	it("answers each call behind it with not run, and submits none of them later", { timeout: 60_000 }, async () => {
+		const h = await startSeatHost(storeFile(), { boardBudgetMs: 500 });
+		const { threadId } = await post(h, LEAD_A, "seed");
+		const reply = (text: string) => h.call(LEAD_A, { action: "reply", thread_id: threadId, text });
+		const release = slowTurn("never ends");
+
+		const first = reply("never ends");
+		const behind = reply("behind it");
+		const later = reply("later");
+		expect(await first).toEqual(UNKNOWN);
+		const notRun = { v: 1, ok: false, reason: expect.stringMatching(/^not run/) };
+		expect(await behind).toEqual(notRun);
+		expect(await later).toEqual(notRun);
+
+		release();
+		expect(await reply("after")).toMatchObject({ ok: true });
+		const texts = (await savedPosts(h)).map((row) => row.text);
+		expect(texts).toContain("after");
+		expect(texts).not.toContain("behind it");
+		expect(texts).not.toContain("later");
+	});
+});

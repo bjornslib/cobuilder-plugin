@@ -28,6 +28,8 @@ export type TeamLeadRoute = {
 	onStop(handler: (stop: { childId: string; leafId: string }) => Promise<void>): void;
 	/** A stop whose newest leaf the route could not read. A route that reads no leaf has none. */
 	onUnreadStop?(handler: (stop: { childId: string; cause: string }) => Promise<void>): void;
+	/** The end of the current process of a team lead that the host did not cause. A route with no process of its own has none. */
+	onExit?(handler: (exit: { childId: string }) => void | Promise<void>): void;
 	steer(childId: string, text: string): Promise<"queued" | "refused">;
 	restart(childId: string): Promise<void>;
 	/** End each team lead process, at a stop of the host. A route with no process of its own has none. */

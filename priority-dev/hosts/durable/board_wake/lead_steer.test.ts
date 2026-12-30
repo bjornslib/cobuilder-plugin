@@ -151,12 +151,14 @@ describe("the wake of a lead across a restart", () => {
 		await expectSteers(next, [line(B, fresh.threadId)]);
 	});
 
-	it("does not steer again after a kill inside the send", { timeout: TIMEOUT }, async () => {
+	// A steer stays in the store until its send ends well, so a kill inside the send loses none. The line can then arrive twice.
+	it("sends the steer again, once, after a kill inside the send", { timeout: TIMEOUT }, async () => {
 		const store = await killedInSend("lead");
 		const next = await open(store, testClock(START + 60_000));
-		await expectSteers(next, [], "after the restart");
+		const killed = (await next.posts()).find((row) => row.text === "survives the kill")!;
+		await expectSteers(next, [line(B, killed.threadId)], "after the restart");
 		const fresh = await post(next, "after the kill", [next.addresses[B]!]);
-		await expectSteers(next, [line(B, fresh.threadId)]);
+		await expectSteers(next, [line(B, killed.threadId), line(B, fresh.threadId)]);
 	});
 
 	it("steers once for a post whose task runs again after the send", { timeout: TIMEOUT }, async () => {
@@ -164,7 +166,8 @@ describe("the wake of a lead across a restart", () => {
 		const next = await open(store, testClock(START + 60_000));
 		// The post has its tool result only when the task that the dead host left open has run again.
 		await expect.poll(next.answers, { timeout: 10_000 }).toBe(1);
-		await expectSteers(next, [], "after the rerun");
+		const killed = (await next.posts()).find((row) => row.text === "survives the kill")!;
+		await expectSteers(next, [line(B, killed.threadId)], "after the rerun");
 		expect((await next.posts()).filter((row) => row.text === "survives the kill")).toHaveLength(1);
 	});
 });

@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { join } from "node:path";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { describe, expect, it, onTestFinished } from "vitest";
-import { isIdle } from "../test_support/transcript_reader.ts";
+import { isIdle, textsOf } from "../test_support/transcript_reader.ts";
 import { HOLD, holdingModel, holdTurn, longText, postMany, textOf } from "./busy_orchestrator.ts";
 import { LEADS, startSteerHost, type Steer, type SteerHostOptions } from "./steer_scene.ts";
 import { START, testClock, type TestClock, wakeRequestIds } from "./wake_host.ts";
@@ -161,10 +161,10 @@ describe("more posts than one input holds", () => {
 });
 
 /** A host whose team leads are busy or idle as `running` says. `stop` ends the run of one lead. */
-async function openLeads(store: string, clock: TestClock, running: Set<string>) {
+async function openLeads(store: string, clock: TestClock, running: Set<string>, more: SteerHostOptions["route"] = {}, models?: SteerHostOptions["models"]) {
 	let handler: ((stop: { childId: string; leafId: string }) => Promise<void>) | undefined;
-	const route: SteerHostOptions["route"] = { turnRunning: (childId) => running.has(childId), onStop: (next) => void (handler = next) };
-	const host = await startSteerHost(store, clock, { route });
+	const route: SteerHostOptions["route"] = { turnRunning: (childId) => running.has(childId), onStop: (next) => void (handler = next), ...more };
+	const host = await startSteerHost(store, clock, { route, ...(models === undefined ? {} : { models }) });
 	let closed = false;
 	const close = async () => {
 		if (!closed) await host.close();
@@ -225,5 +225,76 @@ describe("a busy team lead", () => {
 		for (let i = 0; i < 100 && h.steers.length === 0; i++) await settle(h.clock, 1);
 		await settle(h.clock);
 		expectOneLine([...before.steers, ...h.steers], threadIds);
+	});
+});
+
+const notices = async (h: Awaited<ReturnType<typeof openLeads>>) => (await textsOf(h.harness, h.orchestratorId, "user")).filter((text) => text.includes("does not run"));
+
+async function noticed(h: Awaited<ReturnType<typeof openLeads>>): Promise<string[]> {
+	for (let i = 0; i < 100 && (await notices(h)).length === 0; i++) await settle(h.clock, 1);
+	await settle(h.clock);
+	return notices(h);
+}
+
+/** One notice, which names each thread once. */
+function expectOneNotice(found: string[], threadIds: string[]): void {
+	expect(found, "notices").toHaveLength(1);
+	for (const threadId of threadIds) expect(found[0]!.split(threadId), threadId).toHaveLength(2);
+}
+
+describe("a team lead that does not run", () => {
+	it("refuses a joined line, and the orchestrator hears every thread of it", { timeout: TIMEOUT }, async () => {
+		const stopped = new Set<string>();
+		const running = new Set([B]);
+		const route = { running: (childId: string) => !stopped.has(childId), steer: async () => (stopped.add(B), "refused" as const) };
+		const h = await openLeads(storeFile(), testClock(), running, route);
+		const threadIds = await postToLead(h, 20);
+		await h.stop(B);
+		expectOneNotice(await noticed(h), threadIds);
+	});
+
+	it("gets 50 posts during one orchestrator turn as one notice in one next turn", { timeout: TIMEOUT }, async () => {
+		const model = holdingModel();
+		const h = await openLeads(storeFile(), testClock(), new Set(), { running: (childId) => childId !== B }, model.models);
+		await holdTurn(h);
+		await model.held;
+		const threadIds = await postToLead(h, 50);
+		expect(await notices(h), "while the orchestrator is busy").toEqual([]);
+		model.release();
+		expectOneNotice(await noticed(h), threadIds);
+		expect(model.requests.length - model.requests.indexOf(HOLD) - 1, "turns after the busy one").toBe(1);
+	});
+
+	it("after a restart gets one notice for the steers that waited, and a third host tells nothing", { timeout: TIMEOUT }, async () => {
+		const before = await openLeads(storeFile(), testClock(), new Set([B]));
+		const threadIds = await postToLead(before, 30);
+		await before.close();
+
+		const gone = { running: () => false };
+		const next = await openLeads(before.store, testClock(START + 7_200_000), new Set(), gone);
+		expectOneNotice(await noticed(next), threadIds);
+		expect([...before.steers, ...next.steers]).toEqual([]);
+		await next.close();
+
+		const third = await openLeads(before.store, testClock(START + 14_400_000), new Set(), gone);
+		await settle(third.clock);
+		expect(await notices(third)).toHaveLength(1);
+	});
+});
+
+describe("a lead process that ends during its run", () => {
+	it("calls no stop, and its kept steers still reach the orchestrator", { timeout: TIMEOUT }, async () => {
+		const running = new Set([B]);
+		const gone = new Set<string>();
+		let exit: ((exit: { childId: string }) => void | Promise<void>) | undefined;
+		const h = await openLeads(storeFile(), testClock(), running, { running: (childId) => !gone.has(childId), onExit: (next) => void (exit = next) });
+		const threadIds = await postToLead(h, 10);
+		expect(await notices(h)).toEqual([]);
+
+		running.delete(B);
+		gone.add(B);
+		expect(exit, "the host must give route.onExit a handler").toBeDefined();
+		await exit!({ childId: B });
+		expectOneNotice(await noticed(h), threadIds);
 	});
 });

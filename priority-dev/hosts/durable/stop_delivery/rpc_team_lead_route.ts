@@ -42,10 +42,10 @@ export type RouteOptions = {
 };
 
 /** One team lead. `token` names its live process, so that a replaced process can no longer speak for it. A lead with `noRestart` never starts again. `model` is the one chosen at its start. */
-type Lead = { sessionFile: string; workDir: string; secrets: string[]; noRestart?: string; model: string | undefined; process: LeadProcess | undefined; token: object; turnRunning: boolean; steers: ((answer: SteerAnswer) => void)[]; stops: Promise<void> };
+type Lead = { sessionFile: string; workDir: string; secrets: string[]; noRestart?: string; model: string | undefined; process: LeadProcess | undefined; token: object; turnRunning: boolean; restarting?: boolean; steers: ((answer: SteerAnswer) => void)[]; stops: Promise<void> };
 
 /** The state of one route: its options, its team leads, the stop handlers, and the board. A `closing` route starts no process and writes to none. */
-type Hub = { options: RouteOptions; leads: Map<string, Lead>; handlers: StopHandlers; board: TeamLeadBoard | undefined; closing: boolean };
+type Hub = { options: RouteOptions; leads: Map<string, Lead>; handlers: StopHandlers; board: TeamLeadBoard | undefined; closing: boolean; exit?: (exit: { childId: string }) => void | Promise<void> };
 
 /** Where the team leads of a route with no jobs folder keep their session files, on their machine. */
 export const DEFAULT_SESSION_DIR = "/tmp/priority-dev-route-choice";
@@ -125,14 +125,19 @@ async function launch(hub: Hub, childId: string, lead: Lead): Promise<LeadProces
 		throw new Error(`The host stops, so team lead ${childId} did not start`);
 	}
 	running.resolve(process);
-	const ended = () => {
+	const ended = (real: boolean) => {
 		exited = true;
 		if (lead.token !== token) return;
 		lead.process = undefined;
 		lead.turnRunning = false;
 		refuseSteers(lead);
+		// A lost link rejects `exited`: the team lead may live. A stop or a restart of the host ends a process on purpose.
+		if (real && !hub.closing && !lead.restarting) void Promise.resolve(hub.exit?.({ childId })).catch(onError);
 	};
-	process.exited.then(ended, ended);
+	process.exited.then(
+		() => ended(true),
+		() => ended(false),
+	);
 	lead.process = process;
 	return process;
 }
@@ -234,6 +239,9 @@ export function createRpcTeamLeadRoute(options: RouteOptions): TeamLeadRoute {
 		onUnreadStop(next) {
 			hub.handlers.unread = next;
 		},
+		onExit(handler) {
+			hub.exit = handler;
+		},
 		onBoard(board) {
 			hub.board = board;
 		},
@@ -250,7 +258,12 @@ export function createRpcTeamLeadRoute(options: RouteOptions): TeamLeadRoute {
 			if (lead.noRestart !== undefined) throw new NoRestartError(lead.noRestart);
 			// Before the old process ends, so that a refused model changes nothing.
 			const model = await restartModel(hub.options, childId, lead);
-			if (hub.options.launch !== undefined) await killMarked(hub.options.machine.ports, [childId]);
+			lead.restarting = true;
+			try {
+				if (hub.options.launch !== undefined) await killMarked(hub.options.machine.ports, [childId]);
+			} finally {
+				lead.restarting = false;
+			}
 			lead.model = model;
 			lead.token = {};
 			refuseSteers(lead);

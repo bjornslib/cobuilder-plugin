@@ -46,7 +46,8 @@ describe("a blocker thread after a host restart", () => {
 		const next = await open(store, testClock(START + 60_000));
 		// The reply has its tool result only when the task that the dead host left open has run again.
 		await expect.poll(next.answers, { timeout: 10_000 }).toBe(1);
-		await expectSteers(next, [], "after the rerun");
+		const thread = (await next.posts()).find((row) => row.text === "survives the kill")!.threadId;
+		await expectSteers(next, [line(A, thread)], "after the rerun");
 		expect((await next.posts()).filter((row) => row.text === "survives the kill")).toHaveLength(1);
 	});
 });
