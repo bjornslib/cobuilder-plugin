@@ -7,21 +7,21 @@ import type { Harness } from "@earendil-works/pi-durable";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseAllDocuments } from "yaml";
 import { fakeNotifier } from "../test_support/attention_modules.ts";
-import { fakeRoute, loadStartOversightHost, STEERABLE_READ_OUTPUT } from "../test_support/oversight_modules.ts";
-import { fakeProcessPort } from "../test_support/process_port.ts";
+import { loadStartOversightHost } from "../test_support/oversight_modules.ts";
 import { SCRIPTED_MODEL } from "../test_support/scripted_model.ts";
-import { sessionTextAt, TEAM_LEAD_FILE } from "../test_support/steer_gate_modules.ts";
 import { steeringModel } from "../test_support/steering_model.ts";
+import { teamFileMachine } from "../test_support/team_file_scene.ts";
 import { context, textsOf } from "../test_support/transcript_reader.ts";
 import { loadServeWebPage, type WebGateway } from "../test_support/web_channel_modules.ts";
 
-// openrig-borrowings slice 30, `POST /api/team-file`. The body is the text of the file. The gateway runs on a real node:http server in front of the oversight
-// host, with a fake route, a fake process port, and the scripted model. Loading a file starts nothing and admits no input.
+// openrig-borrowings slices 30 and 31, `POST /api/team-file` and `POST /api/team-file/confirm`. The gateway runs on a real node:http server in front of the
+// oversight host, with a fake route, a fake process port, and the scripted model. Loading a file starts nothing and admits no input.
 
 const TOKEN = "gateway-token-8d41e6c0a9";
 const MAX_BYTES = 65_536;
 const GOOD = "version: 1\nname: fix-one-test\ngoal: Fix the failing test and show the test output.\n";
 const BAD = `${GOOD}policy: zq9-hidden-value-4471\n`;
+const MARK = "Zq9hidden4471";
 // A real wait: a test that shows that nothing starts has no event to wait for.
 
 /** `text` with a comment line that makes it `bytes` long in UTF-8. `fill` is the character of the comment. */
@@ -51,10 +51,9 @@ async function openGateway() {
 	const startOversightHost = await loadStartOversightHost();
 	const serveWebPage = await loadServeWebPage();
 	const model = steeringModel(() => undefined);
-	const { port } = fakeProcessPort({ [TEAM_LEAD_FILE]: sessionTextAt() }, structuredClone(STEERABLE_READ_OUTPUT));
-	const fake = fakeRoute();
+	const { port, fake, secrets } = teamFileMachine([`${MARK}   ${MARK}`]);
 	const notifications = await fakeNotifier(storeFile);
-	const host = await startOversightHost({ storeFile, model: SCRIPTED_MODEL, models: model.models, route: fake.route, ports: port, notifier: notifications.notifier });
+	const host = await startOversightHost({ storeFile, model: SCRIPTED_MODEL, models: model.models, route: fake.route, ports: port, notifier: notifications.notifier, secrets });
 	harnesses.push(host.harness);
 	const gateway = await serveWebPage({ host, storeFile, token: TOKEN, port: 0 });
 	gateways.push(gateway);
@@ -146,7 +145,6 @@ describe("POST /api/team-file", () => {
 	});
 });
 
-const MARK = "Zq9hidden4471";
 const HEAD = "version: 1\nname: fix-one-test\n";
 
 /** One file for each kind of fault that `yaml` reports. Several of its messages quote the source: a tag, a directive, a header, an escape, a token. */
@@ -217,5 +215,33 @@ describe("no part of a file reaches the log", () => {
 		await wait(50);
 		vi.restoreAllMocks();
 		expect(written.join("\n").toLowerCase()).not.toContain(MARK.toLowerCase());
+	});
+});
+
+const postConfirm = (o: Opened, body: string, headers: Record<string, string> = bearer()) =>
+	fetch(`${o.base}/api/team-file/confirm`, { method: "POST", headers: { "content-type": "application/json", ...headers }, body });
+
+const hashOf = async (o: Opened, text: string) => ((await (await postFile(o, text)).json()) as { card: { hash: string } }).card.hash;
+
+describe("POST /api/team-file/confirm", () => {
+	it("starts the job of the card once, and refuses the same card again", async () => {
+		const o = await openGateway();
+		const body = JSON.stringify({ text: GOOD, hash: await hashOf(o, GOOD) });
+		const res = await postConfirm(o, body);
+		expect(res.status).toBe(200);
+		expect(await res.json()).toEqual({ childId: expect.any(String) });
+		expect((await postConfirm(o, body)).status).toBe(409);
+		expect(o.fake.started).toHaveLength(1);
+	});
+
+	it("starts nothing without the page token, for a changed text, for a body with no hash, and for a body that is too long", async () => {
+		const o = await openGateway();
+		const hash = await hashOf(o, GOOD);
+		expect((await postConfirm(o, JSON.stringify({ text: GOOD, hash }), {})).status).toBe(401);
+		expect((await postConfirm(o, JSON.stringify({ text: `${GOOD}# later\n`, hash }))).status).toBe(409);
+		expect((await postConfirm(o, JSON.stringify({ text: GOOD }))).status).toBe(400);
+		expect((await postConfirm(o, "not json")).status).toBe(400);
+		expect((await postConfirm(o, JSON.stringify({ text: "x".repeat(MAX_BYTES * 7), hash }))).status).toBe(413);
+		expect(o.fake.started).toEqual([]);
 	});
 });

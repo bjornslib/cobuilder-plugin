@@ -4,6 +4,7 @@ import { setImmediate } from "node:timers/promises";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { ConversationId } from "@earendil-works/pi-durable";
 import type { ProcessPort } from "../../../core/host_ports.ts";
+import { checkStop, type StopCheckDeps } from "../done_check/stop_check.ts";
 import type { SessionReader } from "../coding_harness/coding_harness.ts";
 import { admitHostInput, noteHostRecord } from "../conversation_host/host_input.ts";
 import { redactStrings } from "../secret_sharing/secret_redaction.ts";
@@ -13,9 +14,11 @@ import { childReadingRequestId, readStop, type ChildReading } from "./child_read
 import { readSessionFile } from "./session_read.ts";
 import { quoteLateReading, quoteTeamLeadData, quoteUnreadStop, type StopFacts } from "./team_lead_data_quote.ts";
 import type { TranscriptRef } from "./team_lead_route.ts";
-import { causeOf, deliverUnreadStop, goalOf, type UnreadStopDeps } from "./unread_stop.ts";
+import { causeOf, deliverUnreadStop, jobOf, type UnreadStopDeps } from "./unread_stop.ts";
 
 export type StopDeliveryDeps = UnreadStopDeps & {
+	/** Runs the done check of a job at a stop that reads done. */
+	route: StopCheckDeps["route"];
 	ports: ProcessPort;
 	session: SessionReader;
 	/** The rolling digest of a lead: its folder and the folder of the copy that a reader opens, when it has them, and the run at a stop, which settles also when it fails. */
@@ -63,11 +66,11 @@ const stopRequestId = (facts: StopFacts) => `stop:${facts.sessionId}:${facts.lea
 async function admitStop(d: StopDeliveryDeps, facts: StopFacts, early: ReadOutcome | undefined): Promise<boolean> {
 	const requestId = stopRequestId(facts);
 	const known = await d.harness.commit((tx) => tx.submissionByRequest(Number(d.orchestratorId) as ConversationId, requestId), BACKGROUND_CONTEXT);
-	const goal = goalOf(d, facts.childId);
+	const job = jobOf(d, facts.childId, facts.leafId);
 	const text =
 		early !== undefined && "child" in early
-			? quoteTeamLeadData(redactStrings(d.redact, early.child), goal)
-			: quoteUnreadStop(redactStrings(d.redact, facts), early === undefined ? "not read yet" : d.redact(`not read: ${early.cause}`), goal);
+			? quoteTeamLeadData(redactStrings(d.redact, early.child), job)
+			: quoteUnreadStop(redactStrings(d.redact, facts), early === undefined ? "not read yet" : d.redact(`not read: ${early.cause}`), job);
 	await admitHostInput(d.harness, d.orchestratorId, text, requestId);
 	return known === undefined;
 }
@@ -100,9 +103,11 @@ function stopDelivery(d: StopDeliveryDeps) {
 			.catch((error: unknown) => console.error(`The reading of a stop of team lead ${running.childId} was lost: ${d.redact(String(error))}`));
 
 	return async (running: Running, facts: StopFacts): Promise<void> => {
-		// A reading that needs no further input or output has ended after this turn of the event loop. No stop waits for a slower one.
+		// A reading that needs no further input or output has ended after this turn of the event loop. Only a job with a check waits for a slower
+		// one: its stop goes with the result of the check, which runs only when the stop reads done.
 		await setImmediate();
-		const early = running.ended;
+		const early = d.memory.checks.has(running.childId) ? await running.reading : running.ended;
+		if (early !== undefined && "child" in early && early.child.reading.result?.status === "done") await checkStop(d, running.childId, running.leafId);
 		// No post is awaited: no work of the lead thread may delay or lose a stop. It takes its place in the thread now, so a steer that
 		// answers this stop comes below it.
 		const post = { text: facts.lastResponse || "(The stop has no response.)", key: stopRequestId(facts), leafId: facts.leafId, time: d.now() };

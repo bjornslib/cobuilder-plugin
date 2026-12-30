@@ -1,7 +1,7 @@
 // The entry of the web page: the token, the link to the host, the header, and the team leads. It reads GET /api/state, posts answers to /api/answer,
 // and posts the Allow and Deny presses on an attention item to /api/item, and posts the answer switch to /api/policy.
 // The Settings tab (settings_pane.js) shows `settings` of the state, and posts a save to /api/settings.
-// The team file button (team_file_dialog.js) posts the text of a picked file to /api/team-file.
+// The team file button (team_file_dialog.js) posts the text of a picked file to /api/team-file, and Start this job to /api/team-file/confirm.
 // The Conversations tab reads GET /api/conversations and GET /api/conversation/<id>, and opens on the fragment #conv=<id>&entry=<n>, or #conv=<id>&src=own&entry=<n>.
 // The Board tab (board_pane.js) opens on the fragment #board or #board&thread=<id>. The board is read on every poll, so the tab count stays current.
 import { mountAnswerSwitch } from "./answer_switch.js";
@@ -107,14 +107,24 @@ async function saveSettings(body) {
 	}
 }
 
-/** Send the text of a team file. Resolves the status and the parsed JSON of the answer, or null when the host did not answer. */
-async function sendTeamFile(text) {
+/** One POST of the team file dialog. Resolves the status and the parsed JSON of the answer, or null when the host did not answer. */
+async function postTeamFile(path, type, body) {
 	try {
-		const res = await api("/api/team-file", { method: "POST", headers: { "content-type": "application/yaml" }, body: text });
+		const res = await api(path, { method: "POST", headers: { "content-type": type }, body }, LONG_TIMEOUT_MS);
 		return { status: res.status, body: await res.json() };
 	} catch {
 		return null;
 	}
+}
+
+const sendTeamFile = (text) => postTeamFile("/api/team-file", "application/yaml", text);
+const startTeamFile = (request) => postTeamFile("/api/team-file/confirm", "application/json", JSON.stringify(request));
+
+/** "Show <id>" of a started job: the Work view with that team lead, once the host lists it. */
+async function showTeamLead(id) {
+	showWork();
+	await refresh();
+	if (knownTeamLead(id)) select(id);
 }
 
 /** One GET of the conversation tab. Resolves the parsed JSON, or null when the host did not answer. */
@@ -299,8 +309,8 @@ const split = mountCentreSplit((mode) =>
 const chat = mountChatPane({ post, canSend, onSent: refresh });
 const answerSwitch = mountAnswerSwitch({ setAnswers });
 const digest = mountDigestPane({ post, press, canSend, onSent: refresh });
-const teamFile = mountTeamFileDialog({ send: sendTeamFile, canSend });
-const conversations = mountConversationPane({ load });
+const teamFile = mountTeamFileDialog({ send: sendTeamFile, start: startTeamFile, show: showTeamLead, canSend });
+const conversations = mountConversationPane({ load, checkOf: (id) => state.teamLeads.find((lead) => lead.id === id)?.check });
 const board = mountBoardPane({ load });
 const settings = mountSettingsPane({ save: saveSettings, canSend });
 const closedItems = mountClosedItems({ load });

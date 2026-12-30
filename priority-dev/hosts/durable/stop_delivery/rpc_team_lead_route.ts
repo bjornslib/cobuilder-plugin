@@ -1,16 +1,16 @@
 import { posix } from "node:path";
 import { randomUUID } from "node:crypto";
 import { StringDecoder } from "node:string_decoder";
-import type { ProcessPort } from "../../../core/host_ports.ts";
 import type { CodingHarnessAdapter, LeadSignal } from "../coding_harness/coding_harness.ts";
-import { type RepoRef, repoOf } from "../repo_workspace/repo_goal.ts";
-import { repoGitArgv, TOKEN_NAME } from "../repo_workspace/repo_git.ts";
-import { cloneJob, ensureMirror, type GitRun, mirrorPath, repoUrl } from "../repo_workspace/repo_mirror.ts";
+import { runDoneCheck } from "../done_check/done_check.ts";
+import { repoOf } from "../repo_workspace/repo_goal.ts";
+import { TOKEN_NAME } from "../repo_workspace/repo_git.ts";
 import { type LaunchOptions, teamLeadArgv } from "../secret_sharing/team_lead_launch.ts";
 import { secretNames } from "../secret_sharing/secret_vault.ts";
 import type { TeamLeadBoard } from "../team_lead_board/team_lead_board_contract.ts";
 import type { LeadProcess, TeamLeadMachine } from "../team_lead_machine/team_lead_machine.ts";
 import { answerBoardCall } from "./board_dialog.ts";
+import { jobFolders, prepareRepo, reposOn } from "./job_repo.ts";
 import { type LeadMeter, leadMeter } from "./lead_meter.ts";
 import { newestLeafId } from "./child_reading.ts";
 import { endProcesses, killMarked } from "./lead_processes.ts";
@@ -20,9 +20,6 @@ import { NoRestartError, type TeamLeadRecord, type TeamLeadRoute } from "./team_
 
 type StartOptions = Parameters<TeamLeadRoute["start"]>[1];
 type SteerAnswer = "queued" | "refused";
-
-/** The mirrors of the repos that goals name: the folder that holds them on the team lead machine, its port, and a check for a path there. */
-export type ReposSetting = { reposRoot: string; ports: ProcessPort; exists(path: string): Promise<boolean> };
 
 export type RouteOptions = {
 	machine: TeamLeadMachine;
@@ -50,8 +47,6 @@ type Hub = { options: RouteOptions; leads: Map<string, Lead>; handlers: StopHand
 
 /** Where the team leads of a route with no jobs folder keep their session files, on their machine. */
 export const DEFAULT_SESSION_DIR = "/tmp/priority-dev-route-choice";
-
-const GIT_TIMEOUT_MS = 600_000;
 
 function refuseSteers(lead: Lead): void {
 	for (const answer of lead.steers.splice(0)) answer("refused");
@@ -146,30 +141,6 @@ async function launch(hub: Hub, childId: string, lead: Lead): Promise<LeadProces
 	return process;
 }
 
-/** Make or update the host's mirror of `repo`, then make this job's own clone on `pl/<childId>`. Each git command runs in a sandbox. */
-async function prepareRepo(setting: { repos: ReposSetting; launch: LaunchOptions }, o: { repo: RepoRef; childId: string; sessionFile: string; workDir: string }): Promise<void> {
-	const { repos, launch: sandboxed } = setting;
-	const mirror = mirrorPath(repos.reposRoot, o.repo);
-	const gitAs = (use: "mirror" | "job"): GitRun => async (args) => {
-		const argv = repoGitArgv({ launch: sandboxed, sessionFile: o.sessionFile, reposRoot: repos.reposRoot, mirror, args, use });
-		const run = await repos.ports.run(argv, { cwd: ".", timeoutMs: GIT_TIMEOUT_MS });
-		return { code: run.exitCode, stdout: run.stdout, stderr: run.stderr };
-	};
-	const { defaultBranch } = await ensureMirror(gitAs("mirror"), { reposRoot: repos.reposRoot, repo: o.repo, exists: (path) => repos.exists(path) });
-	await cloneJob(gitAs("job"), { mirror, workDir: o.workDir, branch: `pl/${o.childId}`, defaultBranch, url: repoUrl(o.repo) });
-}
-
-/** The job folder of a team lead, when it has one, and the folder that its coding harness runs in. */
-function jobFolders(options: RouteOptions, childId: string): { jobDir: string | undefined; workDir: string } {
-	const jobDir = options.jobsRoot === undefined ? undefined : posix.join(options.jobsRoot, childId);
-	return { jobDir, workDir: jobDir === undefined ? options.machine.folder : posix.join(jobDir, "work") };
-}
-
-/** The repos setting of a route on `machine`: git and the mirror checks run through the port of the machine. */
-function reposOn(reposRoot: string, machine: TeamLeadMachine): ReposSetting {
-	return { reposRoot, ports: machine.ports, exists: async (path) => (await machine.ports.run(["test", "-e", path], { cwd: ".", timeoutMs: 60_000 })).exitCode === 0 };
-}
-
 /** The model that the host chooses now for a team lead, or undefined when it names none. */
 function hostModel(options: RouteOptions): string | undefined {
 	const extraArgs = (options.launch === undefined ? options.extraArgs : options.launch.piArgs) ?? [];
@@ -218,6 +189,10 @@ async function startLead(hub: Hub, task: string, startOptions: StartOptions): Re
 	if (chosen !== undefined) await checkModel({ ports: options.machine.ports, codingHarness: options.codingHarness, model: chosen, launch: options.launch, names: secrets });
 	const subAgentModel = subAgentModelOf(options, startOptions?.subAgentModel);
 	await checkSubAgentModel(options, subAgentModel, secrets);
+	const repoSetting = options.repos === undefined || options.launch === undefined ? undefined : { repos: reposOn(options.repos.reposRoot, options.machine), launch: options.launch };
+	const repo = repoSetting === undefined ? undefined : repoOf(task);
+	const check = startOptions?.check !== undefined;
+	if (check && repo === undefined) throw new Error("A check runs only for a repo job, on a host with --sandbox and --repos-root, so no team lead started.");
 	const { jobDir, workDir } = jobFolders(options, childId);
 	const sessionDir = jobDir === undefined ? options.sessionDir : posix.join(jobDir, "session");
 	if (jobDir !== undefined) {
@@ -225,13 +200,11 @@ async function startLead(hub: Hub, task: string, startOptions: StartOptions): Re
 		await options.machine.makeFolder(sessionDir);
 	}
 	const sessionFile = options.codingHarness.sessionFile(sessionDir, childId);
-	const repoSetting = options.repos === undefined || options.launch === undefined ? undefined : { repos: reposOn(options.repos.reposRoot, options.machine), launch: options.launch };
-	const repo = repoSetting === undefined ? undefined : repoOf(task);
 	const lead = newLead({ sessionFile, workDir, secrets: repo === undefined ? secrets : [...new Set([...secrets, TOKEN_NAME])], model: chosen ?? hostModel(options), subAgentModel });
-	if (repoSetting !== undefined && repo !== undefined) await prepareRepo(repoSetting, { repo, childId, sessionFile, workDir });
+	const baseCommit = repoSetting === undefined || repo === undefined ? undefined : await prepareRepo(repoSetting, { repo, childId, sessionFile, workDir, check });
 	const process = await launch(hub, childId, lead);
 	hub.leads.set(childId, lead);
-	const started = { childId, sessionFile, secrets: lead.secrets, model: lead.model, ...(subAgentModel === undefined ? {} : { subAgentModel }) };
+	const started = { childId, sessionFile, secrets: lead.secrets, model: lead.model, ...(subAgentModel === undefined ? {} : { subAgentModel }), ...(baseCommit === undefined ? {} : { baseCommit }) };
 	await startOptions?.onStarted?.(started);
 	const note = startOptions?.note;
 	process.write(options.codingHarness.taskLine(note === undefined ? task : `${task}\n\n${note}`));
@@ -246,12 +219,14 @@ async function startLead(hub: Hub, task: string, startOptions: StartOptions): Re
  * With `launch`, each team lead starts through `teamLeadArgv`, with the secrets that `start` names, or else those that its task names as `secret:NAME`, and keeps them at a restart.
  * A board call of a team lead is answered on the pipe that asked, and only while that process lives.
  * With `repos`, a task that names `repo:owner/name` gets its own clone of that repo on `pl/<childId>`, before its process starts. Git and the mirror checks run on the team lead machine.
+ * With `check`, such a job also gets the base clone of its done check, and `runCheck` runs the check there. A job with no repo starts nothing with `check`.
  */
 export function createRpcTeamLeadRoute(options: RouteOptions): TeamLeadRoute {
 	if (options.launch?.sandbox !== undefined && options.jobsRoot === undefined) throw new Error("A sandbox needs jobsRoot so each team lead has its own folders");
 	if (options.repos !== undefined && options.launch?.sandbox === undefined) throw new Error("A repos setting needs a sandboxed launch: git runs only inside a sandbox");
 	const hub: Hub = { options, leads: new Map(), handlers: {}, board: undefined, closing: false };
 	return {
+		...(options.repos === undefined ? {} : { repos: true as const }),
 		start: (task, startOptions) => startLead(hub, task, startOptions),
 		onStop(next) {
 			hub.handlers.stop = next;
@@ -298,6 +273,12 @@ export function createRpcTeamLeadRoute(options: RouteOptions): TeamLeadRoute {
 			if (!hub.leads.has(childId)) hub.leads.set(childId, newLead({ sessionFile, workDir: jobFolders(options, childId).workDir, secrets: [...secrets], noRestart, model, subAgentModel }));
 		},
 		close: () => closeRoute(hub),
+		async runCheck(childId, command) {
+			const lead = hub.leads.get(childId);
+			const sandbox = options.launch?.sandbox;
+			if (lead === undefined || sandbox === undefined) throw new Error(`No sandboxed job folder for a check of team lead ${childId}`);
+			return runDoneCheck({ ports: options.machine.ports, nvmDir: sandbox.nvmDir, readOnly: sandbox.readOnly }, { workDir: lead.workDir, command });
+		},
 		running: (childId) => hub.leads.get(childId)?.process !== undefined,
 		turnRunning: (childId) => hub.leads.get(childId)?.turnRunning === true,
 		workFolder: (childId) => hub.leads.get(childId)?.workDir,

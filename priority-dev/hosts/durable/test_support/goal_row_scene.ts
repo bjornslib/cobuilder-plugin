@@ -32,7 +32,10 @@ export const PLAIN_TOKEN = "tok-live-9f3a77c1d2";
 const VAULT: Record<string, string> = { API_TOKEN: PLAIN_TOKEN, ODD_TOKEN };
 
 /** One stop of a team lead. Omitted `response`, `sessionId`, and `leafId` get plain values. */
-export type StopPlan = { response?: string; sessionId?: string; leafId?: string; reading?: "fails"; session?: "unreadable" };
+export type StopPlan = { response?: string; sessionId?: string; leafId?: string; reading?: "fails"; status?: "done"; session?: "unreadable" };
+
+/** What the fake route answers for one done check, and the checks that it ran. `fails` makes the next run fail. */
+export type FakeChecks = { calls: { childId: string; command: string }[]; state: "met" | "not met"; changed: string[]; fails: boolean };
 
 const leadFile = (childId: string) => `${LEADS_DIR}/${childId}.jsonl`;
 
@@ -42,7 +45,7 @@ type LeadMachine = { port: ProcessPort; plan(childId: string, stop: StopPlan, n:
 /** The machine of the team leads: the vault, the session files, and `priority read`. */
 function leadMachine(): LeadMachine {
 	const files = new Map<string, string>(Object.entries(VAULT).map(([name, value]) => [vaultFile(name), `${value}\n`]));
-	const reads = new Map<string, { sessionId: string; leafId: string; fails: boolean }>();
+	const reads = new Map<string, { sessionId: string; leafId: string; fails: boolean; status?: string }>();
 	const done = (stdout: string) => ({ exitCode: 0, stdout, stderr: "" });
 	const missing = (what: string) => ({ exitCode: 1, stdout: "", stderr: `${what}: No such file or directory` });
 	const port: ProcessPort = {
@@ -55,7 +58,8 @@ function leadMachine(): LeadMachine {
 			}
 			const read = argv.includes("read") ? reads.get(argv.at(-1) as string) : undefined;
 			if (read === undefined || read.fails) return missing("priority read");
-			return done(JSON.stringify({ ...READ_OUTPUT, session_id: read.sessionId, leaf_id: read.leafId }));
+			const status = read.status === undefined ? {} : { status: read.status, needs_human: false };
+			return done(JSON.stringify({ ...READ_OUTPUT, session_id: read.sessionId, leaf_id: read.leafId, ...status }));
 		},
 	};
 	return {
@@ -67,7 +71,7 @@ function leadMachine(): LeadMachine {
 			const message = { type: "message", id: leafId, message: { role: "assistant", content: [{ type: "text", text: response }] } };
 			if (stop.session === "unreadable") files.delete(leadFile(childId));
 			else files.set(leadFile(childId), `${JSON.stringify(header)}\n${JSON.stringify(message)}\n`);
-			reads.set(leadFile(childId), { sessionId, leafId, fails: stop.reading === "fails" });
+			reads.set(leadFile(childId), { sessionId, leafId, fails: stop.reading === "fails", status: stop.status });
 			return leafId;
 		},
 	};
@@ -97,7 +101,7 @@ function scriptedOrchestrator(script: Script): Models {
 }
 
 /** The route of the fake machine: `team-lead-1`, `team-lead-2`, and so on. */
-function leadRoute(started: string[]) {
+function leadRoute(started: string[], checks: FakeChecks) {
 	let handler: Parameters<TeamLeadRoute["onStop"]>[0] | undefined;
 	const route: TeamLeadRoute = {
 		async start(task) {
@@ -108,12 +112,20 @@ function leadRoute(started: string[]) {
 		onStop: (next) => void (handler = next),
 		steer: async () => "queued",
 		async restart() {},
+		async runCheck(childId, command) {
+			checks.calls.push({ childId, command });
+			if (checks.fails) throw new Error("bwrap: not found");
+			return { state: checks.state, changed: checks.changed };
+		},
 	};
 	return { route, stop: (childId: string, leafId: string) => handler!({ childId, leafId }) };
 }
 
-async function openRun(storeFile: string, machine: LeadMachine, script: Script, started: string[]) {
-	const lead = leadRoute(started);
+/** What outlives a restart of the host of one test. */
+type Scene = { machine: LeadMachine; script: Script; started: string[]; checks: FakeChecks };
+
+async function openRun(storeFile: string, { machine, script, started, checks }: Scene) {
+	const lead = leadRoute(started, checks);
 	const host = await (await loadStartOversightHost())({
 		storeFile,
 		model: SCRIPTED_MODEL,
@@ -144,7 +156,9 @@ export async function goalRowScene() {
 	const machine = leadMachine();
 	const script: Script = { say: [], stop: [], requests: 0, stopRequests: 0, seen: "" };
 	const started: string[] = [];
-	let run = await openRun(storeFile, machine, script, started);
+	const checks: FakeChecks = { calls: [], state: "met", changed: [], fails: false };
+	const scene = { machine, script, started, checks };
+	let run = await openRun(storeFile, scene);
 	let stops = 0;
 	let updates = 0;
 	onTestFinished(async () => {
@@ -179,6 +193,8 @@ export async function goalRowScene() {
 
 	return {
 		started,
+		checks,
+		teamLeads: () => run.host.teamLeads(),
 		/** The engineer writes on the web page, and the orchestrator starts one team lead with `task` when it is given. Gives the id of that team lead. */
 		say: (text: string, task?: string, about?: string) => startedOne(task, started.length, () => post(text, about), text.split("\n")[0]!),
 		/** The engineer writes on Telegram. With `forwarded`, the message is one that he sent on from another chat. */
@@ -219,7 +235,7 @@ export async function goalRowScene() {
 		/** Close the host, and open a new one on the same store. */
 		async restart() {
 			await run.close();
-			run = await openRun(storeFile, machine, script, started);
+			run = await openRun(storeFile, scene);
 		},
 	};
 }

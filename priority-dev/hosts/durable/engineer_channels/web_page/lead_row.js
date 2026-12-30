@@ -14,6 +14,15 @@ function contextFact(percent) {
 	return fact;
 }
 
+const CHECK_CLASS = { met: "met", "not met": "notmet" };
+
+/** The check line of a job with a `Check:` line, and "Test files changed" when the team lead changed a test or script file. Empty for a job with no check. */
+export function checkLines(check) {
+	if (check === undefined) return [];
+	const line = element("span", `check ${CHECK_CLASS[check.state] ?? "idle"}`, `Check: ${check.state}`);
+	return check.changed.length === 0 ? [line] : [line, element("span", "check notmet", "Test files changed")];
+}
+
 /** A null figure is unknown, never 0. */
 export function leadRow(lead, selected, select) {
 	const row = element("button", `lead row${selected ? " sel" : ""}`);
@@ -26,7 +35,7 @@ export function leadRow(lead, selected, select) {
 	const line = lead.line ?? (lead.lastStopAt ? "" : "No stop was read yet.");
 	const facts = element("span", "facts");
 	facts.append(contextFact(lead.contextPercent), element("span", "", typeof lead.cost === "number" ? `$${lead.cost.toFixed(2)}` : "cost unknown"));
-	row.append(top, element("span", `state ${STATE_CLASS[lead.status] ?? "unknown"}`, `${lead.status}${age}`), element("span", "line", line), facts);
+	row.append(top, element("span", `state ${STATE_CLASS[lead.status] ?? "unknown"}`, `${lead.status}${age}`), element("span", "line", line), facts, ...checkLines(lead.check));
 	row.addEventListener("click", () => select(lead.id));
 	return row;
 }

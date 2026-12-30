@@ -1,0 +1,106 @@
+// Real bubblewrap and git: the check runs on a copy of the committed work, with the test and script files of the base.
+import { execFileSync } from "node:child_process";
+import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { realPort } from "../test_support/real_machine.ts";
+import { runDoneCheck } from "./done_check.ts";
+
+const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, "-c", "user.name=t", "-c", "user.email=t@t", ...args], { encoding: "utf8" });
+
+/** The base commit of the job: a parser that fails its test, a test script, and the script that runs it. */
+const BASE_FILES: Record<string, string> = {
+	"src/parser.sh": "parse() { echo wrong; }\n",
+	"tests/parser_check.txt": "right\n",
+	"run_tests.sh": '. src/parser.sh\n[ "$(parse)" = "$(cat tests/parser_check.txt)" ]\n',
+};
+const COMMAND = "bash run_tests.sh";
+const FIXED = "parse() { echo right; }\n";
+
+let dir: string;
+let jobDir: string;
+let work: string;
+
+async function writeFiles(root: string, files: Record<string, string>): Promise<void> {
+	for (const [path, text] of Object.entries(files)) {
+		await mkdir(dirname(join(root, path)), { recursive: true });
+		await writeFile(join(root, path), text);
+	}
+}
+
+/** The job clone with the lead's `files` on top of the base, committed. */
+async function commitWork(files: Record<string, string>): Promise<void> {
+	await writeFiles(work, files);
+	git(work, "add", "-A");
+	git(work, "commit", "-q", "--allow-empty", "-m", "work");
+}
+
+const check = (command = COMMAND) => runDoneCheck({ ports: realPort().port, nvmDir: join(dir, "nvm"), readOnly: [] }, { workDir: work, command });
+
+beforeEach(async () => {
+	dir = await mkdtemp(join(tmpdir(), "done-check-"));
+	jobDir = join(dir, "job");
+	work = join(jobDir, "work");
+	await mkdir(join(dir, "nvm"), { recursive: true });
+	await writeFile(join(dir, "nvm", "nvm.sh"), "");
+	const origin = join(dir, "origin");
+	await mkdir(origin);
+	git(origin, "init", "-q");
+	await writeFiles(origin, BASE_FILES);
+	git(origin, "add", "-A");
+	git(origin, "commit", "-q", "-m", "base");
+	git(dir, "clone", "-q", origin, join(jobDir, "check", "base"));
+	git(dir, "clone", "-q", origin, work);
+});
+
+afterEach(async () => {
+	await rm(dir, { recursive: true, force: true });
+});
+
+describe("the done check of a job", () => {
+	it("is met when the committed work passes the check of the base", async () => {
+		await commitWork({ "src/parser.sh": FIXED });
+		expect(await check()).toEqual({ state: "met", changed: [] });
+	});
+
+	it("is not met for work that is not committed", async () => {
+		await writeFiles(work, { "src/parser.sh": FIXED });
+		expect(await check()).toEqual({ state: "not met", changed: [] });
+	});
+
+	it("runs the test files of the base, and names the ones that the work changed or deleted", async () => {
+		await commitWork({ "tests/parser_check.txt": "wrong\n", "run_tests.sh": "exit 0\n" });
+		expect(await check()).toEqual({ state: "not met", changed: ["run_tests.sh", "tests/parser_check.txt"] });
+		await commitWork({ "src/parser.sh": FIXED });
+		git(work, "rm", "-q", "tests/parser_check.txt");
+		git(work, "commit", "-q", "-m", "drop the test data");
+		expect(await check(), "a deleted test file comes back").toEqual({ state: "met", changed: ["run_tests.sh", "tests/parser_check.txt"] });
+	});
+
+	it("replaces a test folder that the work made a link to its own files", async () => {
+		await commitWork({ "mine/parser_check.txt": "wrong\n" });
+		git(work, "rm", "-q", "-r", "tests");
+		await symlink("mine", join(work, "tests"));
+		await commitWork({});
+		expect(await check()).toEqual({ state: "not met", changed: ["tests/parser_check.txt"] });
+		expect(await readFile(join(work, "mine", "parser_check.txt"), "utf8"), "the work folder stays as it was").toBe("wrong\n");
+	});
+
+	it("gives the check no variable of the host, and lets it write neither the base nor the work", async () => {
+		await commitWork({});
+		process.env.DONE_CHECK_LEAK = "host-secret";
+		try {
+			expect(await check('test -z "${DONE_CHECK_LEAK-}"')).toMatchObject({ state: "met" });
+			expect(await check(`! touch ${jobDir}/check/base/x && ! touch ${work}/x && touch ./x`)).toMatchObject({ state: "met" });
+		} finally {
+			delete process.env.DONE_CHECK_LEAK;
+		}
+	});
+
+	it("runs again on a fresh copy, also when the run before left a read-only folder", async () => {
+		await commitWork({ "src/parser.sh": FIXED });
+		expect(await check(`mkdir locked && touch locked/f && chmod 500 locked && ${COMMAND}`)).toMatchObject({ state: "met" });
+		expect(await check(`test ! -e locked && ${COMMAND}`)).toMatchObject({ state: "met" });
+	});
+});

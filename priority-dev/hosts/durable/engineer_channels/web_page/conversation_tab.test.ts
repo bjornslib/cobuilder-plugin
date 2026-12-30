@@ -12,7 +12,7 @@ import { idsOf, type WebPageState } from "../../test_support/web_channel_modules
 const PAGE_DIR = import.meta.dirname;
 const HTML = readFileSync(join(PAGE_DIR, "index.html"), "utf8");
 const ALL_IDS = [...idsOf(HTML)];
-const TAB_IDS = ["view-tab-work", "view-tab-conversations", "conv-view", "conv-list", "conv-kinds", "conv-entries"];
+const TAB_IDS = ["view-tab-work", "view-tab-conversations", "conv-view", "conv-list", "conv-kinds", "conv-entries", "conv-check"];
 const NOW = 1_765_700_000_000;
 const LEAD = { id: "team-lead-7", task: "Fix the reader queue", status: "working", lastActivity: NOW, openItems: 0 };
 const LIST = [

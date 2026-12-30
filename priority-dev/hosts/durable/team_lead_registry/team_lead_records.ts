@@ -1,5 +1,6 @@
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { defineDoc, type Harness } from "@earendil-works/pi-durable";
+import type { CheckResult } from "../done_check/done_check.ts";
 import type { TeamLeadRecord, TeamLeadRoute } from "../stop_delivery/team_lead_route.ts";
 
 /** One record of each team lead that the host started, so that a later host run knows it again. */
@@ -14,6 +15,14 @@ const TeamLeadRecords = defineDoc<{ leads: Record<string, TeamLeadRecord> }>({
 export async function saveTeamLeadRecord(harness: Harness, record: TeamLeadRecord): Promise<void> {
 	await harness.commit(async (tx) => {
 		(await tx.doc(TeamLeadRecords)).leads[record.childId] = record;
+	}, BACKGROUND_CONTEXT);
+}
+
+/** Keep the newest check of the job of one team lead in its record. */
+export async function saveCheckResult(harness: Harness, childId: string, result: CheckResult): Promise<void> {
+	await harness.commit(async (tx) => {
+		const record = (await tx.doc(TeamLeadRecords)).leads[childId];
+		if (record !== undefined) record.checkResult = result;
 	}, BACKGROUND_CONTEXT);
 }
 

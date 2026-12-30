@@ -1,11 +1,12 @@
 // A stop whose session cannot be read still reaches the orchestrator: one input with the cause, and the page shows the stop as not read.
 import { randomUUID } from "node:crypto";
 import type { Harness } from "@earendil-works/pi-durable";
+import { checkReport } from "../done_check/stop_check.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
 import { keepMissingStop } from "../lead_threads/missing_stop.ts";
 import type { Memory } from "../team_lead_oversight/team_lead_memory.ts";
 import type { waitingState } from "../waiting_lead/waiting_state.ts";
-import { quoteUnreadSession } from "./team_lead_data_quote.ts";
+import { type JobRows, quoteUnreadSession } from "./team_lead_data_quote.ts";
 
 export const causeOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -18,10 +19,14 @@ export type UnreadStopDeps = {
 	redact(text: string): string;
 };
 
-/** The goal of the job of a team lead, as the orchestrator may see it. */
-export function goalOf({ memory, redact }: Pick<UnreadStopDeps, "memory" | "redact">, childId: string): string | undefined {
+/** The goal and the check of the job of a team lead, as the orchestrator may see them. A check of another stop than `leafId` counts as not run. */
+export function jobOf({ memory, redact }: Pick<UnreadStopDeps, "memory" | "redact">, childId: string, leafId: string): JobRows {
 	const goal = memory.goals.get(childId);
-	return goal === undefined ? undefined : redact(goal);
+	const check = checkReport(memory.checks.get(childId), leafId);
+	return {
+		...(goal === undefined ? {} : { goal: redact(goal) }),
+		...(check === undefined ? {} : { check: { state: check.state, changed: check.changed.map(redact) } }),
+	};
 }
 
 /** `leafId` is absent when the leaf could not be read. `stop` is the number of a stop whose reading has begun. */
@@ -47,5 +52,5 @@ export async function deliverUnreadStop(d: UnreadStopDeps, stop: UnreadStop): Pr
 	if (d.memory.refs.has(stop.childId)) {
 		await keepMissingStop(d.harness, stop.childId, leafId, { text: "(The session of this stop could not be read.)", time: d.now(), cause: d.redact(stop.cause) });
 	}
-	await admitHostInput(d.harness, d.orchestratorId, quoteUnreadSession(stop.childId, d.redact(stop.cause), goalOf(d, stop.childId)), unreadRequestId(stop.childId, leafId));
+	await admitHostInput(d.harness, d.orchestratorId, quoteUnreadSession(stop.childId, d.redact(stop.cause), jobOf(d, stop.childId, leafId)), unreadRequestId(stop.childId, leafId));
 }

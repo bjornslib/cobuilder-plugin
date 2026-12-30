@@ -235,6 +235,21 @@ describe("a team lead row", () => {
 		expect(row.facts).toContain("$0.37");
 	});
 
+	it.each([["not run yet", "idle"], ["running", "idle"], ["met", "met"], ["not met", "notmet"]])("shows the check state %s of a job with a check", async (check, style) => {
+		const row = await rowOf({ check: { state: check, changed: [] } });
+		expect(row.row.querySelector(`.check.${style}`)?.textContent).toBe(`Check: ${check}`);
+		expect(row.row.textContent).not.toContain("Test files changed");
+	});
+
+	it("says that the team lead changed test files", async () => {
+		const row = await rowOf({ check: { state: "met", changed: ["sum.test.js"] } });
+		expect(row.row.textContent).toContain("Test files changed");
+	});
+
+	it("shows no check line for a job with no check", async () => {
+		expect((await rowOf({})).row.querySelector(".check")).toBeNull();
+	});
+
 	it("says context unknown and cost unknown, with no bar and no 0", async () => {
 		const row = await rowOf({ contextPercent: null, cost: null });
 		expect(row.facts).toContain("context unknown");

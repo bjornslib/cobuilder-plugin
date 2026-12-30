@@ -1,6 +1,7 @@
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { Message } from "@earendil-works/pi-ai";
 import type { ConversationId } from "@earendil-works/pi-durable";
+import type { CheckReport } from "../done_check/done_check.ts";
 import type { AttentionItem } from "../attention_notification/attention_item.ts";
 import type { AnswerSwitch, PolicySource } from "../policy_source/policy_source.ts";
 import { redactStrings } from "../secret_sharing/secret_redaction.ts";
@@ -22,9 +23,10 @@ export type StateMessage = { kind: string; sender: string; time: number; text: s
 
 /**
  * `lastStopAt` is null and `reading` absent before the first stop of the team lead. `turnRunning` is true while a turn of it runs, also one that a later steer started.
+ * `check` is the state of the done check of a job with a `Check:` line.
  * `line` is the first line of its newest text. `contextPercent` and `cost` are the figures of its newest stop, and null when unknown.
  */
-export type StateTeamLead = { id: string; task: string; status: string; since: number | null; line?: string; contextPercent: number | null; cost: number | null; lastActivity: number | null; openItems: number; lastStopAt: number | null; turnRunning: boolean; reading?: ReadState };
+export type StateTeamLead = { id: string; task: string; status: string; since: number | null; line?: string; contextPercent: number | null; cost: number | null; lastActivity: number | null; openItems: number; lastStopAt: number | null; turnRunning: boolean; reading?: ReadState; check?: CheckReport };
 
 /** An open attention item, with the text, the reason, the number, and the time always set. A held board post has no `childId`, and neither has a grant item or a question for no team lead. */
 export type StateAttention = Required<Omit<AttentionItem, "childId" | "kind" | "grant" | "from" | "inReply">> & Pick<AttentionItem, "childId" | "kind" | "grant" | "from" | "inReply">;
@@ -106,6 +108,7 @@ function teamLeadOf(lead: StartedTeamLead, openItems: number, redact: (text: str
 		lastStopAt: lead.lastStopAt ?? null,
 		turnRunning: lead.turnRunning === true,
 		...(lead.reading === undefined ? {} : { reading: lead.reading }),
+		...(lead.check === undefined ? {} : { check: lead.check }),
 	};
 }
 

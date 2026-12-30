@@ -1,6 +1,7 @@
 // The conversation tab, read-only: the Durable conversations of the host, the entries of the chosen one in order, a filter by kind, and a link for each entry.
 // A team lead conversation shows its own session or its orchestrator entries.
 import { entryRow } from "./conversation_entry_row.js";
+import { checkLines } from "./lead_row.js";
 import { element } from "./page_dom.js";
 
 const DECISION_KINDS = ["gate", "authorization", "attention"];
@@ -22,16 +23,18 @@ function linesOf({ note, error }, entries) {
 
 /**
  * Mount the tab. `load(path)` resolves the parsed JSON of a GET on the host, or null when it failed.
+ * `checkOf(id)` gives the check of the job of a team lead conversation, or undefined.
  * `show(target)` opens the tab: it lists the conversations, chooses `target.conv` (the one that it chose before, or the first), and marks the entry `target.entry`.
  * `target.src` is the source of a team lead conversation, "own" (the first choice) or "orchestrator".
  * `refresh()` shows what the chosen conversation got or changed since the last read.
  */
-export function mountConversationPane({ load }) {
+export function mountConversationPane({ load, checkOf = () => undefined }) {
 	const view = document.getElementById("conv-view");
 	const list = document.getElementById("conv-list");
 	const kinds = document.getElementById("conv-kinds");
 	const entriesBox = document.getElementById("conv-entries");
 	const sources = document.getElementById("conv-source");
+	const checkBox = document.getElementById("conv-check");
 	let conversations = [];
 	let chosen;
 	let shown = [];
@@ -98,6 +101,8 @@ export function mountConversationPane({ load }) {
 		list.replaceChildren(...(conversations.length === 0 ? [element("p", "meta", "The store holds no conversation.")] : conversations.map(conversationRow)));
 	}
 
+	const drawCheck = () => checkBox.replaceChildren(...checkLines(checkOf(chosen)));
+
 	function drawEntries() {
 		const view = { conv: chosen, filter, marked, own: ownShown() };
 		entriesBox.replaceChildren(...linesOf(answer, shown), ...shown.map((entry) => entryRow(entry, view)));
@@ -121,6 +126,7 @@ export function mountConversationPane({ load }) {
 		const read = ++reads;
 		drawKinds();
 		drawList();
+		drawCheck();
 		if (ownShown()) entriesBox.replaceChildren(element("div", "skeleton"), element("div", "skeleton"), element("div", "skeleton"));
 		else drawEntries();
 		const found = await entriesAfter(id, 0);
@@ -168,6 +174,7 @@ export function mountConversationPane({ load }) {
 		},
 		async refresh() {
 			if (chosen === undefined) return;
+			drawCheck();
 			const [read, id] = [reads, chosen];
 			// A lead conversation changes in place too: a reading ends, a held item closes, or a session file is rewritten. So it is read whole.
 			const whole = kindOfChosen() === "team-lead";

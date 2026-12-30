@@ -22,8 +22,9 @@ export type HeldStart = {
 	repo: RepoRef | null;
 	/** The line to the team lead on its repo. */
 	note?: string;
-	/** The goal of the engineer that the call answered. */
+	/** The goal of the engineer that the call answered, and the command of its `Check:` line. */
 	goal?: string;
+	check?: string;
 	callKey: string;
 	/** The number of the attention item. */
 	number: number;
@@ -131,7 +132,7 @@ async function allow(host: GrantHost, seen: HeldStart): Promise<PressOutcome> {
 	let childId = running?.childId;
 	if (childId === undefined) {
 		try {
-			({ childId } = await host.startAllowed(seen.task, seen.secrets, { name: seen.name || undefined, note: seen.note, goal: seen.goal }));
+			({ childId } = await host.startAllowed(seen.task, seen.secrets, { name: seen.name || undefined, note: seen.note, goal: seen.goal, check: seen.check }));
 		} catch (error) {
 			await holdAgain(host, seen, error);
 			return "error";

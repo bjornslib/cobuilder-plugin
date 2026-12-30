@@ -319,7 +319,7 @@ modules:
   - id: durable_model_check
     path: priority-dev/hosts/durable/stop_delivery/model_check.ts
     public_interface: [checkModel]
-    allowed_inbound: [durable_rpc_team_lead_route, durable_config_model_check]
+    allowed_inbound: [durable_rpc_team_lead_route, durable_config_model_check, durable_team_file]
     allowed_outbound: [durable_team_lead_launch, host_ports]
     rule: "Before a restart: throws unless the model list of the coding harness, run through the narrowed launch with no sandbox and no file, or else the second list that the adapter names, holds the exact model. A sub agent model is checked against the list of the coding harness only."
   - id: durable_lead_processes
@@ -451,8 +451,8 @@ modules:
   - id: durable_oversight_host
     path: priority-dev/hosts/durable/team_lead_oversight/oversight_host.ts
     public_interface: [startOversightHost, OversightHost, OversightHostOptions, OversightEvent, ORCHESTRATOR_INSTRUCTIONS, StartedTeamLead, Memory]
-    allowed_inbound: [durable_conversation_entries, durable_conversation_route, durable_engineer_press, durable_scenario_replay, durable_telegram_outbox, durable_web_gateway, durable_web_page_host, durable_web_page_state, durable_press_held_post, durable_oversight_tools, durable_board_view, durable_keep_awake, durable_last_work, durable_held_start, durable_telegram_item_answer, durable_telegram_gateway, durable_steer_tool, durable_report_sources, durable_day_route, durable_telegram_report]
-    allowed_outbound: [durable_press_held_post, durable_press_task, durable_read_only_board, durable_team_lead_route, durable_child_reading, durable_team_lead_data_quote, durable_host_input, durable_orchestrator_model, durable_steer_gate, durable_steer_team_lead_tool, durable_attention_notifier, durable_attention_item, host_ports, durable_policy_source, durable_engineer_grant, durable_secret_redaction, durable_secret_vault, durable_team_lead_launch, durable_team_lead_board, durable_bridge_model, durable_interrupted_calls, durable_board_wake, durable_report_interrupted_calls, durable_team_lead_records, durable_host_models, durable_send_lead_steer, durable_oversight_tools, durable_held_steer, durable_waiting_state, durable_board_seat, durable_lead_names, durable_config_file, durable_repo_start, durable_held_start, durable_start_team_lead_tool, durable_escalation_watch, durable_open_ask, durable_config_repo_list, durable_repo_goal, durable_later_facts, durable_goal_input, durable_earlier_entries, durable_missed_work, durable_authorization_record, durable_waiting_work_report, durable_process_exit]
+    allowed_inbound: [durable_conversation_entries, durable_conversation_route, durable_engineer_press, durable_scenario_replay, durable_telegram_outbox, durable_web_gateway, durable_web_page_host, durable_web_page_state, durable_press_held_post, durable_oversight_tools, durable_board_view, durable_keep_awake, durable_last_work, durable_held_start, durable_telegram_item_answer, durable_telegram_gateway, durable_steer_tool, durable_report_sources, durable_day_route, durable_telegram_report, durable_team_file_route]
+    allowed_outbound: [durable_press_held_post, durable_press_task, durable_read_only_board, durable_team_lead_route, durable_child_reading, durable_team_lead_data_quote, durable_host_input, durable_orchestrator_model, durable_steer_gate, durable_steer_team_lead_tool, durable_attention_notifier, durable_attention_item, host_ports, durable_policy_source, durable_engineer_grant, durable_secret_redaction, durable_secret_vault, durable_team_lead_launch, durable_team_lead_board, durable_bridge_model, durable_interrupted_calls, durable_board_wake, durable_report_interrupted_calls, durable_team_lead_records, durable_host_models, durable_send_lead_steer, durable_oversight_tools, durable_held_steer, durable_waiting_state, durable_board_seat, durable_lead_names, durable_config_file, durable_repo_start, durable_held_start, durable_start_team_lead_tool, durable_escalation_watch, durable_open_ask, durable_config_repo_list, durable_repo_goal, durable_later_facts, durable_goal_input, durable_earlier_entries, durable_missed_work, durable_authorization_record, durable_waiting_work_report, durable_process_exit, durable_team_file]
     rule: "The host of route R2a. Opens one Durable harness on a SQLite store with one orchestrator. Gives its stop handler to route.onStop: a stop reads the session file, keeps the Reading as the newest of its team lead, and admits one quoted child reading. Registers six orchestrator tools through oversight_tools: steer_team_lead (the steer gate decides first, then steerTeamLead with attentionOnBlocked), session_transcript (read-only, quoted), inspect_workspace, start_team_lead, board_post, and restart_team_lead. It saves a record of each started team lead and adopts the stored ones before it resumes, reports interrupted seat calls to the orchestrator, and wakes it for each board post that names /root. It also installs Board with a `board` tool that only reads for the orchestrator, gives the route the board of the team leads (onBoard), adds the seat model beside its models, opens a seat for each started team lead, ends the interrupted seat calls before it resumes, and the press task of a held post, and at start it settles the presses of an earlier run. Reads its instructions from orchestrator_judgement/*.md by path, and redacts secrets from what it shows. Reports each step through the observe option, which the route trial probe logs. Engine-bound (pi-durable, pi-schema, chord)."
   - id: durable_earlier_entries
     path: priority-dev/hosts/durable/conversation_view/earlier_entries.ts
@@ -528,10 +528,16 @@ modules:
     rule: "Leaf. PURE: the bearer token compare and the turn of one web answer into one host input."
   - id: durable_team_file
     path: priority-dev/hosts/durable/team_file
-    public_interface: [TeamFile, MAX_TEAM_FILE_BYTES, parseTeamFile]
+    public_interface: [TeamFile, MAX_TEAM_FILE_BYTES, parseTeamFile, TeamCard, ConfirmedJob, TeamCardDeps, TeamCards, teamCards, ConfirmedStartDeps, confirmedJobStarter]
+    allowed_inbound: [durable_oversight_host, durable_team_file_route]
+    allowed_outbound: [durable_repo_goal, durable_secret_vault, durable_lead_names, durable_config_source, durable_config_repo_list, durable_repo_git, durable_team_lead_launch, durable_model_check, host_ports]
+    rule: "The closed format of a team file (JSON or YAML, PURE: a refusal names the field and the line, and quotes no value), the card of its job with the hash that one confirm spends, and the start of the confirmed job. Loading a file starts nothing, and the message about a confirmed job grants nothing."
+  - id: durable_team_file_route
+    path: priority-dev/hosts/durable/engineer_channels/team_file_route.ts
+    public_interface: [teamFileRoute]
     allowed_inbound: [durable_web_gateway]
-    allowed_outbound: [durable_repo_goal, durable_secret_vault, durable_lead_names]
-    rule: "PURE: the closed format of a team file, JSON or YAML. A refusal names the field and the line, and quotes no value."
+    allowed_outbound: [durable_team_file, durable_oversight_host, durable_secret_redaction]
+    rule: "The two /api/team-file routes: the card of a posted file, and the one confirm that starts its job. It caps each body and redacts each answer."
   - id: durable_repo_start
     path: priority-dev/hosts/durable/goal_delivery/repo_start.ts
     public_interface: [RepoStart, RepoStartInput, repoStart]
@@ -542,7 +548,7 @@ modules:
     path: priority-dev/hosts/durable/engineer_channels/web_gateway.ts
     public_interface: [ServeWebPageOptions, WebGateway, serveWebPage]
     allowed_inbound: [durable_web_page_host]
-    allowed_outbound: [durable_answer_switch, durable_conversation_route, durable_engineer_press, durable_host_input, durable_oversight_host, durable_policy_source, durable_web_channel, durable_web_page_state, durable_board_view, durable_engineer_input, durable_page_socket, durable_web_settings, durable_secret_redaction, durable_team_file, durable_attention_item, durable_open_ask, durable_closed_item, durable_day_route]
+    allowed_outbound: [durable_answer_switch, durable_conversation_route, durable_engineer_press, durable_host_input, durable_oversight_host, durable_policy_source, durable_web_channel, durable_web_page_state, durable_board_view, durable_engineer_input, durable_page_socket, durable_web_settings, durable_secret_redaction, durable_team_file_route, durable_attention_item, durable_open_ask, durable_closed_item, durable_day_route]
     rule: "The node:http server of the page: serves the files of web_page/ and the /api/ routes state, conversations, answer, item, policy, and settings, behind a bearer token."
   - id: durable_web_page_state
     path: priority-dev/hosts/durable/engineer_channels/web_page_state.ts
@@ -565,7 +571,7 @@ modules:
   - id: durable_config_source
     path: priority-dev/hosts/durable/host_config/config_source.ts
     public_interface: [ConfigRead, ConfigChange, ConfigSource, openConfigSource]
-    allowed_inbound: [durable_web_page_host, durable_web_settings, durable_config_repo_list]
+    allowed_inbound: [durable_web_page_host, durable_web_settings, durable_config_repo_list, durable_team_file]
     allowed_outbound: [durable_config_file, durable_config_yaml_edits, durable_config_replace_file]
     rule: "The config file with the hash of its bytes, the save that keeps its comments, and the log of the saves."
   - id: durable_config_yaml_edits
@@ -577,7 +583,7 @@ modules:
   - id: durable_config_repo_list
     path: priority-dev/hosts/durable/host_config/repo_list.ts
     public_interface: [assertRepoListed]
-    allowed_inbound: [durable_oversight_host]
+    allowed_inbound: [durable_oversight_host, durable_team_file]
     allowed_outbound: [durable_config_source, durable_repo_goal]
     rule: "PURE: throws when the repo list, or a bad config file, refuses the repo of a task. It grants nothing."
   - id: durable_config_replace_file
@@ -655,7 +661,7 @@ modules:
   - id: durable_repo_git
     path: priority-dev/hosts/durable/repo_workspace/repo_git.ts
     public_interface: [TOKEN_NAME, repoGitArgv]
-    allowed_inbound: [durable_rpc_team_lead_route, durable_telegram_allow, durable_repo_start]
+    allowed_inbound: [durable_rpc_team_lead_route, durable_telegram_allow, durable_repo_start, durable_team_file]
     allowed_outbound: [durable_team_lead_launch]
     rule: "PURE: the argv of one git command of the host inside a bubblewrap sandbox, with the token as its only secret."
   - id: durable_repo_goal
@@ -775,7 +781,7 @@ modules:
   - id: durable_secret_redaction
     path: priority-dev/hosts/durable/secret_sharing/secret_redaction.ts
     public_interface: [SecretValue, Redactor, MIN_SECRET_LENGTH, DEFAULT_KEY_NAMES, createRedactor, redactStrings, redactModels]
-    allowed_inbound: [durable_oversight_host, durable_secret_vault, durable_web_page_host, durable_web_page_state, durable_workspace_inspection_tool, durable_board_post_tool, durable_team_lead_board, durable_report_interrupted_calls, durable_waiting_state, durable_web_gateway]
+    allowed_inbound: [durable_oversight_host, durable_secret_vault, durable_web_page_host, durable_web_page_state, durable_workspace_inspection_tool, durable_board_post_tool, durable_team_lead_board, durable_report_interrupted_calls, durable_waiting_state, durable_web_gateway, durable_team_file_route]
     allowed_outbound: []
     rule: "Replaces each secret value in texts and in model input with its marker. Engine-bound (pi-ai)."
   - id: durable_secret_vault
@@ -787,7 +793,7 @@ modules:
   - id: durable_team_lead_launch
     path: priority-dev/hosts/durable/secret_sharing/team_lead_launch.ts
     public_interface: [SandboxSetting, LaunchOptions, teamLeadArgv, inspectorArgv, gitArgv, modelListArgv, TEAM_LEAD_MARK]
-    allowed_inbound: [durable_model_check, durable_oversight_host, durable_repo_git, durable_rpc_team_lead_route, durable_web_page_host, durable_workspace_inspection, durable_workspace_inspection_tool, durable_oversight_tools, durable_config_model_check, durable_lead_processes]
+    allowed_inbound: [durable_model_check, durable_oversight_host, durable_repo_git, durable_rpc_team_lead_route, durable_web_page_host, durable_workspace_inspection, durable_workspace_inspection_tool, durable_oversight_tools, durable_config_model_check, durable_lead_processes, durable_team_file]
     allowed_outbound: [durable_secret_vault, durable_team_lead_sandbox, OUT:priority-dev/team_lead_extension/priority-board.ts]
     rule: "The argv of a team lead, an inspector, or a git command with only the named secrets, through team_lead_launch.sh (read as text). It also reads team_lead_extension/priority-board.ts as text, and the script writes it into the agent folder of a sandboxed lead, or of a lead with boardExtension (then given with -e)."
   - id: durable_sub_agent_files

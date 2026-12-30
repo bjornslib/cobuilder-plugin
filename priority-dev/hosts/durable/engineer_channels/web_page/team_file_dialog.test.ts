@@ -267,3 +267,67 @@ describe("the dialog of a refused file", () => {
 		expect(isOpen()).toBe(false);
 	});
 });
+
+// openrig-borrowings slice 31: the card of a good file, and its one press (interaction-design.md "TeamFileDialog").
+
+const CARD = { hash: "a1b2", name: "fix-one-test", description: "One team lead fixes one failing test.", goal: "Fix the failing test.", repo: "example-owner/example-repo", token: "GITHUB_PERSONAL_ACCESS_TOKEN", secrets: ["TEST_API_TOKEN"], model: "openrouter/example-model", modelFrom: "team file" };
+const button = (label: string) => buttons(dialog()).find((found) => found.textContent === label);
+const confirms = () => sent.filter((request) => request.path === "/api/team-file/confirm");
+
+async function openCard(card: object = CARD): Promise<void> {
+	answer = async () => ({ status: 200, body: { card } });
+	await openPage();
+	await pick();
+}
+
+describe("the card of a good file", () => {
+	it("shows each name and the whole goal, puts the focus on the title, and sends no confirm on its own", async () => {
+		await openCard();
+		const shown = dialog().textContent;
+		for (const part of [CARD.description, CARD.goal, CARD.repo, CARD.token, "TEST_API_TOKEN", CARD.model, CARD.hash]) expect(shown).toContain(part);
+		expect(doc.activeElement?.textContent).toContain(CARD.name);
+		expect(confirms()).toEqual([]);
+	});
+
+	it("starts once: the button and Close are inert until the host answers, and then the job shows", async () => {
+		await openCard();
+		const held = Promise.withResolvers<{ status: number; body: object }>();
+		answer = () => held.promise;
+		const start = button("Start this job") as FakeElement;
+		start.click();
+		start.click();
+		await flush();
+		expect(start.textContent).toBe("Starting…");
+		(doc.getElementById("team-file-close") as FakeElement).click();
+		expect(isOpen()).toBe(true);
+		held.resolve({ status: 200, body: { childId: "tl-7" } });
+		await flush();
+		expect(confirms().map((request) => JSON.parse(request.body))).toEqual([{ text: FILE_TEXT, hash: CARD.hash }]);
+		expect(dialog().textContent).toContain("The team lead tl-7 is working.");
+		expect(button("Start this job")).toBeUndefined();
+		button("Show tl-7")?.click();
+		expect(isOpen()).toBe(false);
+	});
+
+	it("shows the reason of a refused start, and offers no second start of that card", async () => {
+		await openCard();
+		answer = async () => ({ status: 409, body: { error: "The file text no longer matches the hash of this card." } });
+		button("Start this job")?.click();
+		await flush();
+		expect(alerts()[0]?.textContent).toContain("The job did not start.");
+		expect(alerts()[0]?.textContent).toContain("no longer matches the hash");
+		expect(button("Start this job")).toBeUndefined();
+		expect(button("Choose the file again")).toBeDefined();
+	});
+
+	it("says to check the team leads when the host does not answer a start", async () => {
+		await openCard();
+		answer = async () => {
+			throw new Error("no answer");
+		};
+		button("Start this job")?.click();
+		await flush();
+		expect(alerts()[0]?.textContent).toContain("Check the team leads before you press again.");
+		expect(buttons(dialog()).map((found) => found.textContent)).toEqual(["Close"]);
+	});
+});

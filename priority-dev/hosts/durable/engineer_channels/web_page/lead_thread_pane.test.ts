@@ -20,7 +20,7 @@ let data: ThreadEntry[];
 const holder = globalThis as { document?: unknown };
 
 beforeEach(() => {
-	doc = new FakeDocument(["conv-view", "conv-list", "conv-source", "conv-kinds", "conv-entries"]);
+	doc = new FakeDocument(["conv-view", "conv-list", "conv-source", "conv-kinds", "conv-entries", "conv-check"]);
 	holder.document = doc;
 });
 

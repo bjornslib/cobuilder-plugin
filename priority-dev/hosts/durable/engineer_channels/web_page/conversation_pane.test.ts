@@ -18,7 +18,7 @@ import { exportOf } from "../../test_support/host_modules.ts";
 
 type Target = { conv?: string; entry?: number };
 type Pane = { show(target?: Target): Promise<void>; refresh(): Promise<void> };
-type Mount = (deps: { load(path: string): Promise<unknown> }) => Pane;
+type Mount = (deps: { load(path: string): Promise<unknown>; checkOf?: ((id: string) => unknown) | undefined }) => Pane;
 
 const ORCHESTRATOR = "1";
 const LEAD = "team-lead-7";
@@ -36,7 +36,7 @@ const ORCHESTRATOR_ENTRIES = [
 ];
 const LEAD_ENTRIES = [entry(1, "gate", "ASK no-match"), entry(2, "attention", "Run the tests again. Also run the linter.")];
 
-const ids = ["conv-view", "conv-list", "conv-source", "conv-kinds", "conv-entries"];
+const ids = ["conv-view", "conv-list", "conv-source", "conv-kinds", "conv-entries", "conv-check"];
 let doc: FakeDocument;
 let paths: string[];
 let data: Record<string, ConversationEntry[]>;
@@ -71,9 +71,9 @@ async function flush(): Promise<void> {
 	await promise;
 }
 
-async function shown(target?: Target) {
+async function shown(target?: Target, checkOf?: (id: string) => unknown) {
 	const mount = await exportOf<Mount>("../engineer_channels/web_page/conversation_pane.js", "mountConversationPane");
-	const pane = mount({ load });
+	const pane = mount({ load, checkOf });
 	await pane.show(target);
 	await flush();
 	return pane;
@@ -107,6 +107,26 @@ describe("opening the tab", () => {
 	it("shows the tool of a tool call and of a tool result", async () => {
 		await shown();
 		for (const row of entryRows().filter((found) => found.dataset.kind === "tool-call" || found.dataset.kind === "tool-result")) expect(row.textContent).toContain("steer_team_lead");
+	});
+});
+
+// Openrig slice 27: the conversation of a job with a check shows its state above the entries.
+describe("the check line of a team lead conversation", () => {
+	const checkText = () => (doc.getElementById("conv-check") as FakeElement).textContent;
+
+	it("follows the state of the chosen job, and is absent for the orchestrator", async () => {
+		let state = "running";
+		const pane = await shown({ conv: LEAD }, (id) => (id === LEAD ? { state, changed: [] } : undefined));
+		expect(checkText()).toBe("Check: running");
+
+		state = "met";
+		await pane.refresh();
+		await flush();
+		expect(checkText()).toBe("Check: met");
+
+		await pane.show({ conv: ORCHESTRATOR });
+		await flush();
+		expect(checkText()).toBe("");
 	});
 });
 

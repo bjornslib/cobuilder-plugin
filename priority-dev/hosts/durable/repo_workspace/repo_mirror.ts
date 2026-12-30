@@ -57,6 +57,19 @@ export function ensureMirror(git: GitRun, o: { reposRoot: string; repo: RepoRef;
 }
 
 /**
+ * Make the base clone of a done check in `dir`: a clone of `mirror` with no file shared, at `origin/<defaultBranch>`, with no branch. Gives the
+ * commit that it holds. The call waits for the calls queued on `mirror`.
+ */
+export function cloneBase(git: GitRun, o: { mirror: string; dir: string; defaultBranch: string }): Promise<string> {
+	return onMirror(o.mirror, async () => {
+		await runGit(git, ["clone", "--no-checkout", "--no-hardlinks", o.mirror, o.dir]);
+		await runGit(git, ["-C", o.dir, "fetch", "--prune", o.mirror, "+refs/remotes/origin/*:refs/remotes/origin/*"]);
+		await runGit(git, ["-C", o.dir, "checkout", "--detach", `origin/${o.defaultBranch}`]);
+		return (await runGit(git, ["-C", o.dir, "rev-parse", "HEAD"])).trim();
+	});
+}
+
+/**
  * Give one job its own clone of `mirror` in `workDir`, on a new `branch` that starts at `origin/<defaultBranch>`, with `url` as its origin.
  * The clone shares no file with the mirror. The call waits for the calls queued on `mirror`.
  */
