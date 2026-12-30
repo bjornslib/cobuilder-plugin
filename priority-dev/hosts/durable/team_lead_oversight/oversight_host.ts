@@ -36,6 +36,7 @@ import { teamLeadRestarter } from "../team_lead_registry/restart_team_lead_tool.
 import { adoptTeamLeads, grantResetText, saveTeamLeadRecord } from "../team_lead_registry/team_lead_records.ts";
 import { DEFAULT_MODELS } from "../model_settings/host_models.ts";
 import { redactModels, type Redactor } from "../secret_sharing/secret_redaction.ts";
+import { overtakingRoute } from "../attention_notification/later_facts.ts";
 import { holdStart, settleHeldStarts, telegramInputOf } from "../goal_delivery/held_start.ts";
 import { type RepoStart, repoStart } from "../goal_delivery/repo_start.ts";
 import type { StartedByTool, StartTurn } from "../goal_delivery/start_team_lead_tool.ts";
@@ -203,6 +204,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	const plainBoard = createBoard({ summary: false });
 	const waiting = waitingState({ harness: currentHarness, route, now, redact });
 	const restartIfStopped = teamLeadRestarter(route);
+	const steers = overtakingRoute({ harness: currentHarness, storage: () => storage, now }, waiting);
 	const notifier: Notifier = {
 		send: async (item) => {
 			observe({ kind: "attention_opened", item });
@@ -234,7 +236,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		memory,
 		ports,
 		restart: restartIfStopped,
-		steering: waiting,
+		steering: steers,
 		route,
 		post: threads.postSteer,
 		notifier,
@@ -274,7 +276,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	const escalations = await startEscalationWatch({ harness, conversation: root, state: memory.state, now, notifier });
 	harness.resume();
 	// Before a press can come: a start that this settles must not be one of this run.
-	await settleHeldStarts({ harness, storage, orchestratorId: String(root.id) });
+	await settleHeldStarts({ harness, storage, orchestratorId: String(root.id) }, now);
 	await reportInterruptedCalls(harness, String(root.id), redact);
 	await wake.start(harness, String(root.id));
 	route.onBoard?.(leadBoard);

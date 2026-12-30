@@ -7,6 +7,7 @@ import { mountAnswerSwitch } from "./answer_switch.js";
 import { mountBoardPane } from "./board_pane.js";
 import { mountCentreSplit } from "./centre_split.js";
 import { mountChatPane } from "./chat_pane.js";
+import { mountClosedItems } from "./closed_items.js";
 import { mountConversationPane } from "./conversation_pane.js";
 import { mountDigestPane } from "./digest_pane.js";
 import { clock, element } from "./page_dom.js";
@@ -225,6 +226,7 @@ async function refresh() {
 	} catch {
 		return false;
 	}
+	closedItems.refresh();
 	if (state.answerSwitch !== undefined) answerSwitch.render(state.answerSwitch);
 	const wanted = hashTeamLead();
 	const target = selected !== undefined && knownTeamLead(selected) ? selected : knownTeamLead(wanted) ? wanted : firstTeamLead(state.teamLeads)?.id;
@@ -263,6 +265,7 @@ const digest = mountDigestPane({ post, press, canSend, onSent: refresh });
 const teamFile = mountTeamFileDialog({ send: sendTeamFile, canSend });
 const conversations = mountConversationPane({ load });
 const board = mountBoardPane({ load });
+const closedItems = mountClosedItems({ load });
 
 document.getElementById("token-form").addEventListener("submit", (event) => {
 	event.preventDefault();

@@ -5,6 +5,12 @@ import { WEB_ANSWER_INTRO } from "./web_channel.ts";
 /** An input that the engineer typed: a web answer or a Telegram message. Group 1 names the team lead that it is about, and group 2 is his text. */
 export const ENGINEER_INPUT = new RegExp(`^(?:${WEB_ANSWER_INTRO}|${TELEGRAM_INTRO})(?: about team lead (.+?))?: ([\\s\\S]*)$`);
 
+/** What a page answer puts before the words of the engineer. */
+const ITEM_QUOTE = /^About attention item #\d+ \(the question "[\s\S]*?"\): /;
+
+/** The words that he typed in a web answer to a question item, for its record. */
+export const answerWords = (content: string): string => (ENGINEER_INPUT.exec(content)?.[2] ?? content).replace(ITEM_QUOTE, "");
+
 /**
  * The entry that an input of the engineer is placed as. Only the web gateway, the Telegram gateway, and a replay of one of his inputs place it, so no
  * text of an input can make it look like his.

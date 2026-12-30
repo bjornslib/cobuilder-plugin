@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { extname, join, normalize, sep } from "node:path";
-import { closeAttention } from "../attention_notification/attention_item.ts";
+import { closeItem, listClosedItems } from "../attention_notification/closed_item.ts";
 import { openQuestion } from "../attention_notification/open_ask.ts";
 import { boardView } from "../board_view/board_view.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
@@ -14,7 +14,8 @@ import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
 import { pressItem } from "./engineer_press.ts";
 import { bearerMatches, webAnswer } from "./web_channel.ts";
 import { webPageState } from "./web_page_state.ts";
-import { ENGINEER_ENTRY } from "./engineer_input.ts";
+import { redactStrings } from "../secret_sharing/secret_redaction.ts";
+import { answerWords, ENGINEER_ENTRY } from "./engineer_input.ts";
 import { listenOnSocket } from "./page_socket.ts";
 
 /** `policy` is the policy file of the host: `GET /api/state` then shows its answer switch. `redact` runs on every text that the conversation view and the board view return. */
@@ -95,8 +96,16 @@ async function admitAnswer(req: IncomingMessage, res: ServerResponse, o: PageOpt
 	if (answer === null) return sendJson(res, 400, { error: "The answer needs a text and a request id." });
 	await admitHostInput(o.host.harness, o.host.orchestratorId, answer.content, answer.requestId, ENGINEER_ENTRY);
 	const item = answer.itemNumber === undefined ? undefined : await openQuestion(o.host.harness, o.host.storage, answer.itemNumber);
-	if (item !== undefined) await closeAttention(o.host.harness, item.actionHash);
+	if (item !== undefined) {
+		const words = o.host.redact(answerWords(answer.content));
+		await closeItem(o.host.harness, item.actionHash, { reason: "answered", by: "engineer", closedAt: o.host.steering.now(), answer: words });
+	}
 	sendJson(res, 200, { requestId: answer.requestId });
+}
+
+/** `GET /api/items/closed`: every closed record, the newest close first. */
+function closedItems(o: PageOptions) {
+	return redactStrings(o.host.redact, listClosedItems(o.storeFile).sort((a, b) => b.closedAt - a.closedAt));
 }
 
 /** `POST /api/item`: the press of the engineer on one attention item, with the JSON body `{ actionHash, decision: "allow" | "deny" }`. */
@@ -137,6 +146,7 @@ async function route(req: IncomingMessage, res: ServerResponse, o: PageOptions):
 	if (!path.startsWith("/api/")) return req.method === "GET" ? servePageFile(path, res) : send(res, 405, "text/plain", "method not allowed");
 	if (!bearerMatches(req.headers.authorization, o.token)) return sendJson(res, 401, { error: "The host refused this page." });
 	if (path === "/api/state" && req.method === "GET") return sendJson(res, 200, await webPageState(o.host, o.storeFile, o.policy));
+	if (path === "/api/items/closed" && req.method === "GET") return sendJson(res, 200, closedItems(o));
 	const view = (await conversationView(req.method, req.url ?? "/", o)) ?? (await boardView(req.method, req.url ?? "/", o));
 	if (view !== null) return sendJson(res, view.status, view.body);
 	if (path === "/api/answer" && req.method === "POST") return admitAnswer(req, res, o);
@@ -147,7 +157,7 @@ async function route(req: IncomingMessage, res: ServerResponse, o: PageOptions):
 }
 
 /**
- * The server of the web page in front of one oversight host: `GET /` and the static files of `web_page/`, `GET /api/state`, the read-only `GET /api/conversations`, `GET /api/conversation/<id>`, `GET /api/board` and `GET /api/board/thread/<id>`, `POST /api/answer`, `POST /api/item`, `POST /api/team-file`, and `POST /api/policy` when the host has a policy file.
+ * The server of the web page in front of one oversight host: `GET /` and the static files of `web_page/`, `GET /api/state`, the read-only `GET /api/items/closed`, `GET /api/conversations`, `GET /api/conversation/<id>`, `GET /api/board` and `GET /api/board/thread/<id>`, `POST /api/answer`, `POST /api/item`, `POST /api/team-file`, and `POST /api/policy` when the host has a policy file.
  * Each API call needs `Authorization: Bearer <token>`, and the page files never hold the token.
  */
 function pageServer(o: PageOptions): Server {

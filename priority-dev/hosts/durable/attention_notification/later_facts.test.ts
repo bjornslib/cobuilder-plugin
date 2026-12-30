@@ -51,6 +51,16 @@ describe("a gate item and a later steer", () => {
 		expect(await reasonsOf(h.store, h.hash), "a later press changes nothing").toEqual([["overtaken", "host"]]);
 	});
 
+	it("stays open when the engineer allows another item of that lead, and can still be allowed", { timeout: TIMEOUT }, async () => {
+		const h = await openBlocked();
+		const second = await blockedItem(h);
+		expect(await pressItem(h.oversight, h.hash, "allow")).toBe("sent");
+		await expectOpen(h, [second], "after the Allow of the first");
+		expect(await reasonsOf(h.store, second)).toEqual([]);
+		expect(await pressItem(h.oversight, second, "allow")).toBe("sent");
+		expect(await reasonsOf(h.store, second)).toEqual([["allowed", "engineer"]]);
+	});
+
 	it.each(["refused", "fails"] as const)("stays with no record when the steer of the orchestrator is %s", { timeout: TIMEOUT }, async (answer) => {
 		const h = await openBlocked();
 		h.route.answer = answer;

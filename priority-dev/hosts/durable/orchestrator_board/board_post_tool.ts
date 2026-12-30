@@ -2,8 +2,9 @@ import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { defineDoc, defineTool, type Harness, type ToolExecutionApi } from "@earendil-works/pi-durable";
 import { arr, obj, opt, str } from "@earendil-works/pi-schema";
 import type { createBoard } from "@howaboua/pi-durable-board";
-import { findAttention, retireAttention } from "../attention_notification/attention_item.ts";
+import { type AttentionItem, findAttention } from "../attention_notification/attention_item.ts";
 import { attentionOnBlocked, type Notifier } from "../attention_notification/attention_notifier.ts";
+import { closeItemIn } from "../attention_notification/closed_item.ts";
 import { redactStrings } from "../secret_sharing/secret_redaction.ts";
 import type { GateDecision, OrchestratorState } from "../steer_gate/steer_gate.ts";
 import { givenArgs } from "../team_lead_board/team_lead_board.ts";
@@ -86,31 +87,31 @@ class Decided extends Error {}
 /** The result of a call whose held post the engineer decided. */
 const decided = (outcome: string) => (outcome === ON_BOARD ? said(outcome) : refused(outcome));
 
-/** The held post with the action hash of a call, and the number of its open item. */
-type Earlier = { post: Readonly<HeldPost>; number: number | undefined } | undefined;
+/** The held post with the action hash of a call, and its open item. */
+type Earlier = { post: Readonly<HeldPost>; item: Readonly<AttentionItem> | undefined } | undefined;
 
 async function earlierHold(harness: Harness, actionHash: string): Promise<Earlier> {
 	const post = await harness.snapshot(HeldPosts, actionHash, BACKGROUND_CONTEXT);
 	if (post === undefined) return undefined;
-	return { post, number: (await findAttention(harness, actionHash))?.number };
+	return { post, item: await findAttention(harness, actionHash) };
 }
 
 /**
  * `api` with a commit that also marks this task as posted. A held post of the same text is posted by that commit too, and its
  * item retired, so no Allow posts it again. The commit throws `Decided` when an Allow or a Deny came first.
  */
-function marking(api: ToolExecutionApi, earlier: Earlier, heldByThisTask: boolean): ToolExecutionApi {
+function marking(api: ToolExecutionApi, earlier: Earlier, heldByThisTask: boolean, now: () => number): ToolExecutionApi {
 	const commit: ToolExecutionApi["commit"] = (change, ...rest) =>
 		api.commit(async (tx) => {
 			const held = earlier && (await tx.doc(HeldPosts, earlier.post.actionHash, earlier.post));
 			if (held?.state === "held") {
-				if (earlier?.number !== undefined && (await claimedByPress(tx, held.actionHash, earlier.number))) throw new Decided(ON_BOARD);
+				if (earlier?.item?.number !== undefined && (await claimedByPress(tx, held.actionHash, earlier.item.number))) throw new Decided(ON_BOARD);
 			} else if (held && heldByThisTask) throw new Decided(held.state === "posted" ? ON_BOARD : CLOSED);
 			const value = await change(tx);
 			(await tx.doc(Committed, api.taskId)).posted = true;
 			if (held?.state === "held") {
 				held.state = "posted";
-				await retireAttention(tx, held.actionHash);
+				await closeItemIn(tx, held.actionHash, earlier?.item, { reason: "allowed", by: "host", closedAt: now(), answer: "A later call posted the same text." });
 			}
 			return value;
 		}, ...rest);
@@ -149,7 +150,7 @@ export function boardPostTool(d: BoardPostDeps) {
 			if (heldByThisTask && earlier && earlier.post.state !== "held") return decided(earlier.post.state === "posted" ? ON_BOARD : CLOSED);
 			if (decision.verdict === "ALLOW") {
 				try {
-					return await runBoardPost(d.board.tool, args, marking(api, earlier, heldByThisTask), context);
+					return await runBoardPost(d.board.tool, args, marking(api, earlier, heldByThisTask, d.now), context);
 				} catch (error) {
 					if (error instanceof Decided) return decided(error.message);
 					throw error;

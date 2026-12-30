@@ -65,8 +65,8 @@ function readStateOf(outcome: ReadOutcome): ReadState {
 }
 
 /** Record the read of a new stop, and close each held wake of the lead that a steer reached before it. */
-async function beginStop(tx: Transaction, childId: string, leafId: string): Promise<number> {
-	await closeReachedWakes(tx, childId);
+async function beginStop(tx: Transaction, childId: string, leafId: string, wakes: { items: Awaited<ReturnType<typeof openWakesOf>>; now: number }): Promise<number> {
+	await closeReachedWakes(tx, childId, wakes.items, wakes.now);
 	const { leads } = await tx.doc(WaitingLeads);
 	leads[childId] ??= { stop: 0, reading: false, newest: null };
 	// Read it again: only the value of the document records a change.
@@ -116,7 +116,10 @@ export function waitingState(d: { harness(): Harness; route: Pick<TeamLeadRoute,
 
 	return {
 		/** Record the read of a new stop as in progress, and answer the number of the stop. */
-		begin: (childId: string, leafId: string): Promise<number> => d.harness().commit((tx) => beginStop(tx, childId, leafId), BACKGROUND_CONTEXT),
+		async begin(childId: string, leafId: string): Promise<number> {
+			const wakes = { items: await openWakesOf(d.harness(), childId), now: d.now() };
+			return d.harness().commit((tx) => beginStop(tx, childId, leafId, wakes), BACKGROUND_CONTEXT);
+		},
 		/** Keep how the read of the stop ended, and answer the read state. Undefined: the lead stopped again, so only the state of this stop changed. */
 		async settle({ childId, stop, leafId }: { childId: string; stop: number; leafId: string }, outcome: ReadOutcome): Promise<ReadState | undefined> {
 			// The store takes JSON only, and a Reading holds fields that are undefined. No secret value goes into the store.
@@ -141,7 +144,7 @@ export function waitingState(d: { harness(): Harness; route: Pick<TeamLeadRoute,
 		/** The route's steer. A steer that reaches the lead ends the hold of the stop before it, and the next stop closes its held wakes. */
 		async steer(childId: string, text: string): Promise<"queued" | "refused"> {
 			const before = (await d.harness().snapshot(WaitingLeads, BACKGROUND_CONTEXT))?.leads[childId]?.stop;
-			const wakes = await openWakesOf(d.harness(), childId);
+			const wakes = (await openWakesOf(d.harness(), childId)).map((item) => item.actionHash);
 			const answer = await d.route.steer(childId, text);
 			if (answer === "queued" && before !== undefined) await d.harness().commit((tx) => steerArrived(tx, childId, before, wakes), BACKGROUND_CONTEXT);
 			return answer;
