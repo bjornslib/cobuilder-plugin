@@ -153,6 +153,8 @@ export async function openJobHost(o: JobHostOptions) {
 		async state(): Promise<WebPageState> {
 			return (await call("/api/state")).json() as Promise<WebPageState>;
 		},
+		/** One `POST` of the web page with its token. */
+		post: (path: string, body: object) => call(path, { method: "POST", body: JSON.stringify(body) }),
 		/** A later stop of the team lead at leaf m6, after a question. */
 		async laterStop() {
 			files[TEAM_LEAD_FILE] = sessionTextAt([messageLine("m5", "m4", "user", "continue"), messageLine("m6", "m5", "assistant", [{ type: "text", text: "Which store keeps the marks?" }])]);

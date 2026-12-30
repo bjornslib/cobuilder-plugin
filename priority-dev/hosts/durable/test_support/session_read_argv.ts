@@ -1,5 +1,5 @@
 /** The one command that reads a session file (epic E2, "Safe read"). It opens no link, and it waits for no writer of a pipe. */
-export const safeReadArgv = (file: string) => ["dd", `if=${file}`, "iflag=nofollow,nonblock", "status=none"];
+export const safeReadArgv = (file: string) => ["dd", `if=${file}`, "iflag=nofollow,nonblock", "bs=1M", "status=none"];
 
 /**
  * The file that `argv` reads, or undefined for another command. A fake machine answers a session read with it.

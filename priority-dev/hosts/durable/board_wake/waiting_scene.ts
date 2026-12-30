@@ -128,9 +128,9 @@ export async function startWaitingHost(storeFile: string, clock: TestClock, opti
 		 * One stop of a lead, with what `priority read` of it does. It settles when the stop handler of the host does and, unless the read
 		 * hangs, when the reading ended: also for a failed read, where the handler may reject.
 		 */
-		async stop(childId: string, read: Read): Promise<void> {
+		async stop(childId: string, read: Read, leafId = "m1"): Promise<void> {
 			reads.set(childId, read);
-			await onStop!({ childId, leafId: "m1" }).catch((error: unknown) => {
+			await onStop!({ childId, leafId }).catch((error: unknown) => {
 				if (read !== "fail" && read !== "no-json") throw error;
 			});
 			if (read !== "hang") await readingEnded(childId);

@@ -19,6 +19,10 @@ export type AuthorizationRecord = {
 	ruleId: string;
 	at: number;
 	sentAt: number | null;
+	/** The text of the steer, for the report of a lost one. */
+	text?: string;
+	/** When the host found that the sent steer is not in the session file. A new send clears it. */
+	lostAt?: number;
 	/** The decider that gave the ALLOW, when a DECIDE rule gave it: its url (no query string, no credentials), its answer, and its latency. */
 	decidedBy?: DeciderOutcome;
 };
@@ -51,5 +55,13 @@ export async function markSent(harness: Harness, record: AuthorizationRecord, se
 	await harness.commit(async (tx) => {
 		const draft = await tx.doc(AuthorizationRecords, keyOf(record), record);
 		draft.sentAt = sentAt;
+		delete draft.lostAt;
+	}, BACKGROUND_CONTEXT);
+}
+
+/** Set `lostAt`: the steer can be sent again under its id. */
+export async function markLost(harness: Harness, record: AuthorizationRecord, lostAt: number): Promise<void> {
+	await harness.commit(async (tx) => {
+		(await tx.doc(AuthorizationRecords, keyOf(record), record)).lostAt = lostAt;
 	}, BACKGROUND_CONTEXT);
 }

@@ -71,6 +71,25 @@ describe("a steer by the name and by the id of a lead", () => {
 		expect(await h.posts()).toHaveLength(before);
 	});
 
+	// An unknown name has no session and no transcript ref, so an item of it could only fail at Allow and stay for ever.
+	it.each(["reader-fixer", "Lead-8", "team-lead-99", ""])("opens no item that Allow cannot clear, for the name %j", { timeout: TIMEOUT }, async (unknown) => {
+		const h = await openWaiting();
+		setReplyRule(h.store, "ASK");
+		const result = await steer(h, unknown, "Are you there?");
+		expect(result).toContain("Steer outcome: blocked");
+		const opened = await h.items();
+		if (opened.length === 0) expect(result).not.toMatch(/item is open/i);
+		for (const item of opened) expect(await pressItem(h.oversight, item.actionHash, "allow")).not.toBe("error");
+		expect(await h.items()).toEqual([]);
+		expect(h.steers).toEqual([]);
+		// The control: a steer of a known lead that the gate holds has an item, and Allow sends it and clears it.
+		await steer(h, B, "Keep the old schema.");
+		const [held] = await h.items();
+		expect(held).toMatchObject({ childId: B });
+		expect(await pressItem(h.oversight, held!.actionHash, "allow")).toBe("sent");
+		expect(await h.items()).toEqual([]);
+	});
+
 	it.each(["ASK", "DENY"] as const)("that the gate answers with %s sends, posts, and starts nothing, and says why", { timeout: TIMEOUT }, async (verdict) => {
 		const h = await openWaiting();
 		setReplyRule(h.store, verdict);

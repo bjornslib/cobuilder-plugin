@@ -4,8 +4,10 @@
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { defineDoc, type Harness, type Transaction } from "@earendil-works/pi-durable";
 import type { State } from "../../../core/policy_execution/evaluate.ts";
+import { noteHostRecord } from "../conversation_host/host_input.ts";
 import { redactStrings } from "../secret_sharing/secret_redaction.ts";
 import { type ChildReading, noJudgement } from "../stop_delivery/child_reading.ts";
+import { quoteCutOffReading } from "../stop_delivery/team_lead_data_quote.ts";
 import type { TeamLeadRoute } from "../stop_delivery/team_lead_route.ts";
 import { closeReachedWakes, markWakesReached, openWakesOf } from "./held_steer.ts";
 
@@ -23,7 +25,10 @@ export type ReadOutcome = { child: ChildReading } | { cause: string };
  * newest stop. `read` stands apart, because a steer ends `reading` while the read still runs. `child` is absent while a read runs, and after a read that did not finish.
  * `stops` holds how the reading of each stop stands, by its leaf, also of the older ones.
  */
-type WaitingLead = { stop: number; reading: boolean; read?: ReadState; newest: NewestReading; child?: ChildReading; stops?: Record<string, ReadState> };
+type WaitingLead = { leafId?: string; stoppedAt?: number; stop: number; reading: boolean; read?: ReadState; newest: NewestReading; child?: ChildReading; stops?: Record<string, ReadState> };
+
+/** The leaf and the time of the newest stop of a lead, saved before its reading. */
+export type SavedStop = { leafId?: string; at?: number };
 
 const CUT_OFF = "The host restarted during the reading.";
 
@@ -52,6 +57,19 @@ export async function stopReadStatesOf(harness: Harness): Promise<Record<string,
 	return Object.fromEntries(Object.entries(state?.leads ?? {}).map(([childId, lead]) => [childId, lead.stops ?? {}]));
 }
 
+/**
+ * Tell the orchestrator of each reading that a restart cut off, after `start`. Durable keeps the first record of a request id, so each
+ * later start adds nothing.
+ */
+export async function reportCutOffReadings(harness: Harness, orchestratorId: string, now: () => number): Promise<void> {
+	for (const [childId, stops] of Object.entries(await stopReadStatesOf(harness))) {
+		for (const [leafId, read] of Object.entries(stops)) {
+			if (read.state !== "not read" || read.cause !== CUT_OFF) continue;
+			await noteHostRecord(harness, orchestratorId, `child.reading.cut:${childId}:${leafId}`, { text: quoteCutOffReading(childId, leafId, CUT_OFF), at: now() });
+		}
+	}
+}
+
 /** The Reading of a stop whose read failed, or was lost with its host. */
 const failedReading = (at: number): NewestReading => ({
 	reading: { n: 1, sessionId: "", at: new Date(at).toISOString(), repo: "", program: "", brief: "no-digest", state: "failed", ms: 0 },
@@ -65,13 +83,16 @@ function readStateOf(outcome: ReadOutcome): ReadState {
 }
 
 /** Record the read of a new stop, and close each held wake of the lead that a steer reached before it. */
-async function beginStop(tx: Transaction, childId: string, leafId: string): Promise<number> {
-	await closeReachedWakes(tx, childId);
+async function beginStop(tx: Transaction, childId: string, leafId: string, wakes: { items: Awaited<ReturnType<typeof openWakesOf>>; now: number }): Promise<number> {
+	await closeReachedWakes(tx, childId, wakes.items, wakes.now);
 	const { leads } = await tx.doc(WaitingLeads);
 	leads[childId] ??= { stop: 0, reading: false, newest: null };
 	// Read it again: only the value of the document records a change.
 	const lead = leads[childId]!;
 	lead.reading = true;
+	lead.stoppedAt = wakes.now;
+	// The id of a stop whose leaf could not be read names no entry of the session file.
+	if (!leafId.startsWith("unread:")) lead.leafId = leafId;
 	lead.read = { state: "reading" };
 	lead.stops ??= {};
 	lead.stops[leafId] = { state: "reading" };
@@ -116,7 +137,15 @@ export function waitingState(d: { harness(): Harness; route: Pick<TeamLeadRoute,
 
 	return {
 		/** Record the read of a new stop as in progress, and answer the number of the stop. */
-		begin: (childId: string, leafId: string): Promise<number> => d.harness().commit((tx) => beginStop(tx, childId, leafId), BACKGROUND_CONTEXT),
+		async begin(childId: string, leafId: string): Promise<number> {
+			const wakes = { items: await openWakesOf(d.harness(), childId), now: d.now() };
+			return d.harness().commit((tx) => beginStop(tx, childId, leafId, wakes), BACKGROUND_CONTEXT);
+		},
+		/** The newest stop of each lead that stopped. */
+		async savedStops(): Promise<Record<string, SavedStop>> {
+			const state = await d.harness().snapshot(WaitingLeads, BACKGROUND_CONTEXT);
+			return Object.fromEntries(Object.entries(state?.leads ?? {}).map(([childId, { leafId, stoppedAt }]) => [childId, { leafId, at: stoppedAt }]));
+		},
 		/** Keep how the read of the stop ended, and answer the read state. Undefined: the lead stopped again, so only the state of this stop changed. */
 		async settle({ childId, stop, leafId }: { childId: string; stop: number; leafId: string }, outcome: ReadOutcome): Promise<ReadState | undefined> {
 			// The store takes JSON only, and a Reading holds fields that are undefined. No secret value goes into the store.
@@ -141,7 +170,7 @@ export function waitingState(d: { harness(): Harness; route: Pick<TeamLeadRoute,
 		/** The route's steer. A steer that reaches the lead ends the hold of the stop before it, and the next stop closes its held wakes. */
 		async steer(childId: string, text: string): Promise<"queued" | "refused"> {
 			const before = (await d.harness().snapshot(WaitingLeads, BACKGROUND_CONTEXT))?.leads[childId]?.stop;
-			const wakes = await openWakesOf(d.harness(), childId);
+			const wakes = (await openWakesOf(d.harness(), childId)).map((item) => item.actionHash);
 			const answer = await d.route.steer(childId, text);
 			if (answer === "queued" && before !== undefined) await d.harness().commit((tx) => steerArrived(tx, childId, before, wakes), BACKGROUND_CONTEXT);
 			return answer;

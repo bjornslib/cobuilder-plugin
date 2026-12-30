@@ -1,21 +1,45 @@
-// The top pane, "Since you last looked": the summary, and the attention items of the selected team lead (interaction design 6.4, 6.6, 3.3).
+// The top pane, "Since you last looked": the summary, and the open attention items, those of the selected team lead first (interaction design P1, 6.4, 6.6, 3.3).
 import { clock, element, fitRows } from "./page_dom.js";
 import { orderItems, readingNote } from "./page_rules.js";
 
 const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 
-/** An item with no team lead is a held board post. */
-const isBoardPost = (item) => item.childId === undefined;
+/** A grant item is the held start of a team lead. */
+const isGrant = (item) => item.kind === "grant";
+/** A question item asks the engineer, with or with no team lead. */
+const isAsk = (item) => item.kind === "question" || item.kind === "process-exit";
+/** Another item with no team lead is a held board post. */
+const isBoardPost = (item) => item.childId === undefined && !isGrant(item) && !isAsk(item);
+/** The host gives this token to each team lead of a repo. */
+const REPO_TOKEN = "GITHUB_PERSONAL_ACCESS_TOKEN";
 
 /** A model wrote the item text, and the answer is an input of the engineer. So no `secret:` or `repo:` word of it may grant. */
 const inert = (text) => String(text).replace(/(secret|repo):/g, "$1 :");
 
-/** The text that an answer to an item sends to the orchestrator. It names the item and its steer or board post. */
-const answerText = (item, text) => `About attention item #${item.number} (the ${isBoardPost(item) ? "board post" : "steer"} "${inert(item.text)}"): ${text}`;
+/** The text that an answer to an item sends to the orchestrator. It names the item and its question, steer, or board post. */
+const answerText = (item, text) => {
+	const quoted = `${isAsk(item) ? "question" : isBoardPost(item) ? "board post" : "steer"} "${inert(item.text)}"`;
+	const what = isGrant(item) ? grantWords(item.grant) : quoted;
+	return `About attention item #${item.number} (the ${what}): ${text}`;
+};
+
+const grantWords = ({ task, secrets, repo }) =>
+	`held start of a team lead with the names ${secrets.map((secret) => secret.name).join(", ") || "none"}${repo === null ? "" : ` and the repository ${repo}`}, for the task "${inert(task)}"`;
+
+/** The task in full, and each name and the repo that Allow gives. All of it is data from the host fields. */
+function grantBlock({ task, secrets, repo }) {
+	const list = element("ul", "grant");
+	list.setAttribute("aria-label", "Names that Allow gives");
+	const rows = secrets.map(({ name, namedBefore }) => `secret ${name} — ${namedBefore ? "you named it before" : "you never named it"}`);
+	if (repo !== null) rows.push(`repo ${repo}`);
+	if (repo !== null && !secrets.some((secret) => secret.name === REPO_TOKEN)) rows.push(`token ${REPO_TOKEN} — comes with the repo`);
+	list.append(...rows.map((row) => element("li", "", row)));
+	return [element("div", "data", task), list];
+}
 
 /**
  * Mount the digest. `post(body)` sends one answer and resolves true when the host took it, `press(actionHash, decision, onReason)` presses Allow or Deny on
- * an item and resolves with the outcome of the host or null, `canSend()` is false while the host is down, and `onSent()` reloads the state.
+ * an item (Dismiss of a question is "deny") and resolves with the outcome of the host or null, `canSend()` is false while the host is down, and `onSent()` reloads the state.
  * An open Answer box keeps its text and its request id until the host takes the answer.
  */
 export function mountDigestPane({ post, press, canSend, onSent }) {
@@ -30,7 +54,7 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 	let shown = "";
 	let last;
 
-	function answerBox(item, box) {
+	function answerBox(item, box, closed) {
 		const field = element("textarea");
 		field.rows = 1;
 		field.placeholder = "Answer the orchestrator";
@@ -40,7 +64,7 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 		const sync = () => {
 			box.text = field.value;
 			fitRows(field);
-			send.disabled = field.value.trim() === "" || box.status === "sending" || !canSend();
+			send.disabled = closed || field.value.trim() === "" || box.status === "sending" || !canSend();
 		};
 		field.addEventListener("input", sync);
 		field.addEventListener("keydown", (event) => {
@@ -60,11 +84,11 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 	}
 
 	async function answer(item, box) {
-		if (box.text.trim() === "" || !canSend()) return;
+		if (box.text.trim() === "" || !canSend() || !last.items.some((other) => other.actionHash === item.actionHash)) return;
 		box.requestId ??= crypto.randomUUID();
 		box.status = "sending";
 		draw(last, true);
-		const ok = await post({ text: answerText(item, box.text.trim()), requestId: box.requestId, childId: item.childId });
+		const ok = await post({ text: answerText(item, box.text.trim()), requestId: box.requestId, childId: item.childId, ...(isAsk(item) ? { itemNumber: item.number } : {}) });
 		if (ok) {
 			boxes.delete(item.actionHash);
 			await onSent();
@@ -79,7 +103,8 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 		draw(last, true);
 		let reason;
 		const outcome = await press(hash, decision, (why) => (reason = why));
-		if (outcome === null || outcome === "error") presses.set(hash, reason === undefined ? "Not sent. Try again." : `Not sent. ${reason}`);
+		// A failed start of a grant item stays with its cause as the reason, so the state reloads for it too.
+		if (outcome === null || (outcome === "error" && !isGrant(item))) presses.set(hash, reason === undefined ? "Not sent. Try again." : `Not sent. ${reason}`);
 		else {
 			presses.delete(hash);
 			await onSent();
@@ -87,55 +112,89 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 		draw(last, true);
 	}
 
-	/** A press button: `data-press` is "allow" or "deny". */
+	/** A press button: `data-press` is "allow", "deny", or "dismiss", which denies. */
 	function pressButton(item, kind, label) {
 		const button = element("button", "", label);
 		button.dataset.press = kind;
 		button.disabled = !canSend() || presses.get(item.actionHash) === "pressing";
-		button.addEventListener("click", () => pressOn(item, kind));
+		button.addEventListener("click", () => pressOn(item, kind === "dismiss" ? "deny" : kind));
 		return button;
 	}
 
+	/** What the card says about the item, above its reason. */
+	function saidOf(item) {
+		if (isGrant(item)) return grantBlock(item.grant);
+		if (isAsk(item)) return [element("div", "data", item.text)];
+		const board = isBoardPost(item);
+		return [element("div", board ? "board-post" : "", `The orchestrator wants to ${board ? "post on the board" : "steer"}: "${item.text}"`)];
+	}
+
+	const kindOf = (item) => (isGrant(item) ? "Grant" : isAsk(item) ? "Question" : `${item.verdict} · steer gate`);
+
+	const actionsOf = (item) => (isAsk(item) ? [pressButton(item, "dismiss", "Dismiss")] : [pressButton(item, "allow", "Allow"), pressButton(item, "deny", "Deny")]);
+
 	function itemCard(item) {
 		const box = boxes.get(item.actionHash);
+		const closed = !last.items.some((other) => other.actionHash === item.actionHash);
 		const card = element("div", `item${item.verdict === "DENY" ? " deny" : ""}${box === undefined ? "" : " open"}`);
-		const kind = element("span", "kind", `${item.verdict} · steer gate · #${item.number}`);
+		const lead = item.childId === undefined ? "" : ` · ${item.childId}`;
+		const kind = element("span", "kind", `${kindOf(item)} · #${item.number}${lead}`);
 		kind.append(element("span", "chip", item.level));
 		const head = element("div", "head");
 		head.append(kind, element("span", "meta", clock(item.time)));
-		card.append(head, element("div", isBoardPost(item) ? "board-post" : "", `The orchestrator wants to ${isBoardPost(item) ? "post on the board" : "steer"}: "${item.text}"`), element("div", "meta", item.reason));
+		card.append(head, ...saidOf(item), element("div", "meta", item.reason));
 		if (box !== undefined) {
-			card.append(...answerBox(item, box));
+			card.append(...answerBox(item, box, closed));
+			if (closed) card.append(element("div", "error-line", "This item closed. Your text is kept here to copy."));
 			return card;
 		}
 		const open = element("button", "", "Answer…");
 		open.disabled = !canSend();
 		open.addEventListener("click", () => {
-			boxes.set(item.actionHash, { text: "", status: "idle" });
+			boxes.set(item.actionHash, { item, text: "", status: "idle" });
 			draw(last, true);
 			list.querySelector(`textarea[data-hash="${item.actionHash}"]`)?.focus();
 		});
 		const acts = element("div", "acts");
 		const state = presses.get(item.actionHash);
-		acts.append(open, pressButton(item, "allow", "Allow"), pressButton(item, "deny", "Deny"));
+		acts.append(open, ...actionsOf(item));
 		card.append(acts);
 		if (state !== undefined && state !== "pressing") card.append(element("div", "error-line", state));
 		return card;
 	}
 
+	/** The items that closed while their box holds text: their cards stay. A box with no text goes with its item. */
+	function closedWithText(items) {
+		const kept = [];
+		for (const [hash, box] of boxes) {
+			if (items.some((item) => item.actionHash === hash)) continue;
+			if (box.text.trim() === "") boxes.delete(hash);
+			else kept.push(box.item);
+		}
+		return kept;
+	}
+
+	/** The cards: the items of `lead` first, then the other items under their heading. With no lead, all in one list. */
+	function cardsOf(lead, items) {
+		const own = items.filter((item) => lead === undefined || item.childId === lead.id);
+		const others = items.filter((item) => !own.includes(item));
+		return [...own.map(itemCard), ...(others.length === 0 ? [] : [element("div", "group", "Other team leads"), ...others.map(itemCard)])];
+	}
+
 	function draw(view, force = false) {
 		last = view;
-		const items = orderItems(view.items);
-		const signature = JSON.stringify([view.lead?.id, items, [...boxes].map(([hash, box]) => [hash, box.status]), [...presses], canSend()]);
+		const gone = closedWithText(view.items);
+		const items = orderItems([...view.items, ...gone]);
+		const signature = JSON.stringify([view.lead?.id, items, gone.length, [...boxes].map(([hash, box]) => [hash, box.status]), [...presses], canSend()]);
 		if (signature === shown && !force) return;
 		shown = signature;
 		const focused = document.activeElement?.dataset?.hash;
-		list.replaceChildren(...items.map(itemCard));
+		list.replaceChildren(...cardsOf(view.lead, items));
 		if (focused !== undefined) list.querySelector(`textarea[data-hash="${focused}"]`)?.focus();
 	}
 
 	return {
-		/** Draw the pane for `lead` (undefined with no team lead), its open items, the last visit, and the time the view opened. */
+		/** Draw the pane for `lead` (undefined with no team lead), every open item, the last visit, and the time the view opened. */
 		render({ lead, items, visitedAt, openedAt }) {
 			title.textContent = lead === undefined ? "Since you last looked" : `${lead.id} — since you last looked`;
 			lastVisit.textContent = lead === undefined ? "" : visitedAt === null ? "first visit" : `last visit ${clock(visitedAt)}`;

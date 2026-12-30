@@ -7,6 +7,7 @@
 //   Thinking gives no entry.
 //   createOwnSessionReader(ports, session)(childId, file) gives `{ entries, note? }` in the order of the file, with `n` from 1. It rejects, with the cause,
 //   when the safe read of slice 10 refuses the file. A second call moves only what is new, and a changed file is read again.
+import { randomBytes } from "node:crypto";
 import { rmSync, symlinkSync } from "node:fs";
 import { appendFile, mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -143,7 +144,8 @@ describe.skipIf(!HAS_GNU_DD)("createOwnSessionReader", { timeout: 30_000 }, () =
 	});
 
 	it("moves only the new lines of a long session at the next poll", async () => {
-		const s = await scene(manySaid(8_000, "x".repeat(200)));
+		// Random text, so the compressed stream still shows how much of the file moved.
+		const s = await scene(sessionOf(...Array.from({ length: 8_000 }, (_, at) => saidLine(at + 1, `${randomBytes(100).toString("hex")} ${at + 1};`))));
 		expect((await s.read()).entries.at(-1)!.text).toMatch(/ 8000;$/);
 		expect(s.bytes()).toBeGreaterThan(1_000_000);
 		s.forget();
@@ -151,6 +153,19 @@ describe.skipIf(!HAS_GNU_DD)("createOwnSessionReader", { timeout: 30_000 }, () =
 		await appendFile(s.file, `${saidLine(8001, "the newest")}\n`);
 		expect((await s.read()).entries.at(-1)!.text).toBe("the newest");
 		expect(s.bytes()).toBeLessThan(100_000);
+	});
+
+	it("runs one read for two polls at the same time, and a failed one is not kept", async () => {
+		const s = await scene();
+		const runs = () => s.machine.calls.length;
+		const [one, two] = await Promise.all([s.read(), s.read()]);
+		expect([runs(), textsOf(one), textsOf(two)]).toEqual([1, ["Fix the reader", "Done."], ["Fix the reader", "Done."]]);
+		rmSync(s.file);
+		await Promise.all([refusal(s.read()), refusal(s.read())]);
+		expect(runs()).toBe(2);
+		await s.write(sessionOf(userLine(1, "back again")));
+		expect(textsOf(await s.read())).toEqual(["back again"]);
+		expect(runs()).toBe(3);
 	});
 
 	it("shows a half written line only when it is whole, and then once", async () => {

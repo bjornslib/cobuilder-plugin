@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { fakeOpenProcess, opened, resetOpened } from "../../../probes/remote_coding/test_support/fake_open_process.ts";
 import { teamLeadArgv } from "../secret_sharing/team_lead_launch.ts";
 import { teamLeadAgentDir } from "../team_lead_sandbox/team_lead_sandbox.ts";
+import { parseBwrap } from "../test_support/bwrap_argv.ts";
 import { fakeTeamLeadMachine } from "../test_support/fake_team_lead_machine.ts";
 import { openSandboxFixture, type SandboxFixture } from "../test_support/sandbox_launch_fixture.ts";
 import { loadCreateRpcTeamLeadRoute } from "../test_support/stop_delivery_modules.ts";
@@ -35,6 +36,9 @@ async function startLead(launch: object) {
 	return { route, ...(await route.start("Fix the reader")) };
 }
 
+/** The files of the template that each start copies: all but its packages, which are bound. */
+const copiedTemplateFiles = async () => (await filesOf(f.template)).filter((file) => !file.startsWith("npm/"));
+
 const argvOf = (index: number) => [...opened.calls[index]!.options.argv];
 const workDirOf = (index: number) => opened.calls[index]!.options.cwd;
 const textOf = (path: string) => readFile(path, "utf8").catch(() => `no file ${path}`);
@@ -51,11 +55,11 @@ describe("the launch of a sandboxed team lead", () => {
 		await f.launch(argvOf(0));
 		const agentDir = teamLeadAgentDir(sessionFile);
 		expect(await textOf(join(agentDir, EXTENSION))).toBe(await readFile(SOURCE, "utf8"));
-		expect(await filesOf(agentDir)).toEqual([...template, EXTENSION, ROLE_FILE, ROUTING].sort());
+		expect(await filesOf(agentDir)).toEqual([...(await copiedTemplateFiles()), EXTENSION, ROLE_FILE, ROUTING].sort());
 		expect(await filesOf(f.template)).toEqual(template);
 	});
 
-	it("keeps the bwrap argv of today, also after a restart, and gives the extension again to the existing agent folder", async () => {
+	it("keeps the bwrap argv of today, also after a restart, and gives the extension to an agent folder that it makes again", async () => {
 		const { route, childId, sessionFile } = await startLead(f.sandboxedLaunchOptions);
 		const extension = join(teamLeadAgentDir(sessionFile), EXTENSION);
 		await f.launch(argvOf(0));
@@ -68,7 +72,7 @@ describe("the launch of a sandboxed team lead", () => {
 		expect(first).toEqual(today);
 		expect(restarted).toEqual(today);
 		expect(await textOf(extension)).toBe(await readFile(SOURCE, "utf8"));
-		expect(await textOf(join(teamLeadAgentDir(sessionFile), "kept.json"))).toBe("{}");
+		expect(await filesOf(teamLeadAgentDir(sessionFile))).not.toContain("kept.json");
 	});
 });
 
@@ -127,49 +131,41 @@ describe("the restart of a sandboxed team lead that left a link in its agent fol
 		});
 		expect(await filesOf(other)).toEqual(["priority-board.ts"]);
 		expect(await textOf(join(other, "priority-board.ts"))).toBe("not the extension");
-		expect(await filesOf(agentDir)).toEqual([...(await filesOf(f.template)), EXTENSION, ROLE_FILE, ROUTING].sort());
+		expect(await filesOf(agentDir)).toEqual([...(await copiedTemplateFiles()), EXTENSION, ROLE_FILE, ROUTING].sort());
 		await expectRealExtension(agentDir);
 	});
 });
 
-// A stop of the second machine removes `node_modules` folders, and the agent folder of the lead stays.
+// Openrig slice 35: the packages are not copied. Each start binds the npm folder of the template read-only.
 describe("the packages of a restarted sandboxed team lead", () => {
-	const PACKAGE = join("node_modules", "@tintinweb", "pi-subagents", "package.json");
-	const MARKER = join("node_modules", ".package-lock.json");
-
-	async function expectTemplatePackages(agentDir: string): Promise<void> {
-		for (const file of [PACKAGE, MARKER]) expect(await textOf(join(agentDir, "npm", file))).toBe(await readFile(join(f.template, "npm", file), "utf8"));
+	async function expectBoundTemplatePackages(agentDir: string): Promise<void> {
+		const calls = await f.bwrapCalls();
+		expect(calls).toHaveLength(2);
+		for (const call of calls) {
+			const bound = parseBwrap(call).ro.filter((bind) => bind.dest === join(agentDir, "npm"));
+			expect(bound.map((bind) => bind.src)).toEqual([join(f.template, "npm")]);
+		}
 	}
 
-	it.each([
-		{ state: "removed", leave: async (_modules: string) => {} },
-		{ state: "left empty", leave: async (modules: string) => void (await mkdir(modules)) },
-	])("are the template's again when node_modules was $state", async ({ leave }) => {
+	it("are the template's, bound read-only, and what the team lead put under npm is gone", async () => {
+		const added = join("npm", "node_modules", "added-by-the-lead.js");
 		const agentDir = await restartedAfter(async (agent) => {
-			const modules = join(agent, "npm", "node_modules");
-			await rm(modules, { recursive: true });
-			await leave(modules);
+			await mkdir(join(agent, "npm", "node_modules"), { recursive: true });
+			await writeFile(join(agent, added), "planted");
 		});
-		await expectTemplatePackages(agentDir);
+		expect(await textOf(join(agentDir, added))).toBe(`no file ${join(agentDir, added)}`);
+		await expectBoundTemplatePackages(agentDir);
 	});
 
-	it("go into a real npm folder, and nothing through a linked one", async () => {
+	it("are bound at a real folder, and nothing goes through a linked npm folder", async () => {
 		const other = await otherFolder();
 		const agentDir = await restartedAfter(async (agent) => {
-			await rm(join(agent, "npm"), { recursive: true });
+			await rm(join(agent, "npm"), { recursive: true, force: true });
 			await symlink(other, join(agent, "npm"));
 		});
 		expect(await filesOf(other)).toEqual(["priority-board.ts"]);
-		expect((await lstat(join(agentDir, "npm"))).isSymbolicLink()).toBe(false);
-		await expectTemplatePackages(agentDir);
-	});
-
-	it("stay as they are when the install is complete", async () => {
-		const added = join("npm", "node_modules", "added-by-the-lead.js");
-		const agentDir = await restartedAfter(async (agent) => {
-			await writeFile(join(agent, added), "kept");
-		});
-		expect(await textOf(join(agentDir, added))).toBe("kept");
+		expect((await lstat(join(agentDir, "npm")).catch(() => null))?.isSymbolicLink() ?? false).toBe(false);
+		await expectBoundTemplatePackages(agentDir);
 	});
 });
 

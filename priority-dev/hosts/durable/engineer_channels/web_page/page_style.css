@@ -70,10 +70,18 @@ dialog.card .primary { border-color: var(--accent); color: var(--accent); paddin
 .summary .since, .meta { color: var(--muted-foreground); font-size: 12px; }
 .item { border: 1px solid var(--status-warn); border-radius: 6px; padding: 8px 10px; margin-bottom: 10px; background: var(--card); }
 .item.deny { border-color: var(--status-error); }
+#items .group { margin: 4px 0 8px; font-size: 12px; opacity: 0.7; }
 .item.open { border-color: var(--accent); }
 .item .head { display: flex; justify-content: space-between; margin-bottom: 4px; }
 .kind { font-size: 11px; color: var(--status-warn); } .item.deny .kind { color: var(--status-error); }
 .chip { font-size: 11px; border: 1px solid var(--border); border-radius: 8px; padding: 0 5px; margin-left: 6px; color: var(--muted-foreground); }
+#closed-items summary { cursor: pointer; color: var(--muted-foreground); padding: 4px 0; }
+#closed-items summary:hover { color: var(--foreground); }
+#closed-items .closed { list-style: none; margin: 4px 0 0; padding: 0; }
+#closed-items li { display: grid; grid-template-columns: 118px minmax(0, 1fr) auto; column-gap: 10px; padding: 4px 0; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+#closed-items .why, #closed-items .at { color: var(--muted-foreground); font-size: 12px; }
+#closed-items .what, #closed-items .said { white-space: pre-wrap; }
+#closed-items .said { grid-column: 2 / -1; color: var(--muted-foreground); }
 .acts { display: flex; gap: 8px; margin-top: 6px; }
 .answer { display: flex; gap: 6px; margin-top: 6px; }
 .error-line { color: var(--status-error); font-size: 12px; margin-top: 4px; }
@@ -117,8 +125,10 @@ textarea:hover { border-color: #3d5180; }
 .entry .head .kind { color: var(--accent); }
 .entry .head .tool, .entry .head .author, .entry .head .name { color: var(--foreground); }
 .entry .text { white-space: pre-wrap; overflow-wrap: anywhere; }
-.item .board-post { white-space: pre-wrap; overflow-wrap: anywhere; }
-.entry.k-gate .head .kind, .entry.k-attention .head .kind { color: var(--status-warn); }
+.item .board-post, .item .data { white-space: pre-wrap; overflow-wrap: anywhere; }
+.item .data { border-left: 2px solid var(--border); padding-left: 8px; }
+.item .grant { list-style: none; margin: 6px 0; padding: 0; overflow-wrap: anywhere; }
+.entry .head .state, .entry .head .behind, .entry.k-gate .head .kind, .entry.k-attention .head .kind { color: var(--status-warn); }
 .entry.k-authorization .head .kind { color: var(--status-ok); }
 @media (max-width: 1099px) { main { grid-template-columns: 190px 1fr 250px; } }
 
@@ -205,4 +215,27 @@ kbd { font: inherit; color: var(--accent); }
   .thread .when { grid-area: 2 / 5; }
   .thread .last { grid-area: 3 / 2 / 4 / 6; }
   .post .head .when { margin-left: 0; }
+}
+
+#settings-view { grid-row: 3; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 300px); grid-template-rows: minmax(0, 1fr); min-height: 0; }
+#settings-view .field { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; align-items: center; margin-top: 16px; }
+#settings-view input { min-width: 0; background: var(--card); color: var(--foreground); border: 1px solid var(--border); border-radius: 4px; padding: 4px 8px; font: inherit; }
+#settings-view input:disabled { opacity: .5; }
+#settings-view input.bad { border-color: var(--status-error); }
+#settings-view small { display: block; margin-left: 132px; color: var(--muted-foreground); overflow-wrap: anywhere; }
+#settings-view small.error-line { color: var(--status-error); }
+#settings-form h2 ~ h2 { margin-top: 20px; }
+#setting-repos { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--border); }
+#setting-repos li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+#settings-view .add { display: flex; gap: 8px; margin-top: 8px; }
+#settings-view .add input { flex: 1; }
+#settings-view .save { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--border); }
+#settings-save { border-color: var(--accent); color: var(--accent); }
+#settings-note { color: var(--status-warn); }
+#settings-changes > div { border-left: 3px solid var(--border); padding: 2px 10px; margin-bottom: 10px; }
+#settings-changes .meta { display: block; }
+@media (max-width: 720px) {
+  #settings-view { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-rows: max-content; overflow: auto; }
+  #settings-view .field { grid-template-columns: 1fr; gap: 2px; }
+  #settings-view small { margin-left: 0; }
 }

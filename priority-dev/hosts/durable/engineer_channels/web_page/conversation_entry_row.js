@@ -1,4 +1,4 @@
-// One entry of a conversation as a row of the pane: its kind, its author, how the reading of a stop stands, its time, its link, and its text.
+// One entry of a conversation as a row of the pane: its kind, its author, how the reading of a stop stands, that a steer was not sent, why it is behind, its time, its link, and its text.
 import { clock, element } from "./page_dom.js";
 import { readingNote } from "./page_rules.js";
 
@@ -8,6 +8,8 @@ const marksOf = (entry) => [
 	["author", entry.author],
 	["name", entry.name],
 	["reading", readingNote(entry.reading)],
+	["state", entry.state],
+	["behind", entry.behind],
 ];
 
 /** The row of `entry` of the conversation `conv`. `filter` hides the other kinds, and `marked` is the number of the entry of the link. `own` marks an entry of an own session. */

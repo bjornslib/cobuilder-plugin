@@ -6,13 +6,14 @@ from pathlib import Path
 from typing import Any
 
 from priority.brief.find_stop import find_stops
-from priority.brief.stop_brief import Ask, BriefText, StopBrief, digest_lines
+from priority.brief.stop_brief import AfterLine, Ask, BriefText, StopBrief, digest_lines
 from priority.interpreter import Abstain, RunDigest
 from priority.interpreter.call_log import CallRecorder
 from priority.reading.rolling_digest import empty_state, fold_transcript, fold_units
 from priority.transcripts.priority_dev_transcript_writer import PriorityTranscript
 
 LONG_TEXT = 30_000  # a request or a final reply over this size is summed up
+CLOSING_TEXT = 10_000  # so are the client messages together, and the lines after the stop together
 INPUT_CAP, RESULT_CAP = 5_000, 20_000  # of one of the last three tool exchanges
 
 
@@ -39,9 +40,9 @@ def run_digest(session: tuple[PriorityTranscript, tuple[str, ...]], stop: int | 
     return state.digest, None, state.gaps
 
 
-def _summed(name: str, text: str, lm: Any, recorder: CallRecorder) -> str:
+def _summed(name: str, text: str, lm: Any, recorder: CallRecorder, cap: int = LONG_TEXT) -> str:
     """The text, or for one too long on its own, its digest."""
-    if len(text) <= LONG_TEXT:
+    if len(text) <= cap:
         return text
     state = empty_state()
     for _, state in fold_units([(name, text)], state, lm, recorder):
@@ -49,15 +50,27 @@ def _summed(name: str, text: str, lm: Any, recorder: CallRecorder) -> str:
     lines = ["[too long, so summed up]", *digest_lines(state.digest)]
     if state.gaps:
         lines.append(f"[{len(state.gaps)} parts of this text could not be summed up]")
-    return _cut("\n".join(lines), LONG_TEXT)
+    return _cut("\n".join(lines), cap)
+
+
+def _closing(name: str, lines: tuple[AfterLine, ...], lm: Any, recorder: CallRecorder) -> tuple[AfterLine, ...]:
+    """The lines, or for lines too long together, one line with their digest."""
+    text = "\n".join(f"[{line.source}] {line.text}" for line in lines)
+    if len(text) <= CLOSING_TEXT:
+        return lines
+    return (AfterLine(source="summary", text=_summed(name, text, lm, recorder, CLOSING_TEXT)),)
 
 
 def compact_brief(brief: StopBrief, gaps: tuple[str, ...], lm: Any, log_dir: Path | None) -> StopBrief:
     """The brief of a longer run. Its digest is `brief.previous`."""
     recorder = CallRecorder(log_dir, session_id=brief.session_id, stop=brief.stop)
     tools = [item for item in brief.items if item.type == "tool"][-3:]
+    client = _closing("client messages", tuple(AfterLine("client", text) for text in brief.client_messages), lm, recorder)
+    after = tuple(line for line in brief.after_stop if line.source in ("summary", "human"))
     return replace(
         brief,
+        client_messages=tuple(line.text for line in client),
+        after_stop=_closing("lines after the stop", after, lm, recorder),
         ask=Ask(text=_summed("request", brief.ask.text, lm, recorder)),
         items=tuple(replace(item, input=BriefText(_cut(item.input, INPUT_CAP)), result=_cut(item.result, RESULT_CAP))
                     for item in tools),

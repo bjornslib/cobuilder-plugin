@@ -10,6 +10,7 @@ import { LATE_READING_ROW } from "../stop_delivery/team_lead_data_quote.ts";
 import type { ReadState } from "../waiting_lead/waiting_state.ts";
 import { waitingWorkReport } from "../waiting_work_report/waiting_work_report.ts";
 import { ENGINEER_INPUT } from "./engineer_input.ts";
+import { type PageSettings, settingsState, type StateSettings } from "./web_settings.ts";
 
 /**
  * One message of the orchestrator conversation. `kind` is "engineer", "team-lead" (a stop of a team lead), "orchestrator-to-engineer",
@@ -21,11 +22,11 @@ export type StateMessage = { kind: string; sender: string; time: number; text: s
 /** `lastStopAt` is null and `reading` absent before the first stop of the team lead. `turnRunning` is true while a turn of it runs, also one that a later steer started. */
 export type StateTeamLead = { id: string; task: string; status: "needs you" | "working" | "done" | "lost link"; lastActivity: number | null; openItems: number; lastStopAt: number | null; turnRunning: boolean; reading?: ReadState };
 
-/** An open attention item, with the text, the reason, the number, and the time always set. A held board post has no `childId`. */
-export type StateAttention = Required<Omit<AttentionItem, "childId">> & Pick<AttentionItem, "childId">;
+/** An open attention item, with the text, the reason, the number, and the time always set. A held board post has no `childId`, and neither has a grant item or a question for no team lead. */
+export type StateAttention = Required<Omit<AttentionItem, "childId" | "kind" | "grant" | "from" | "inReply">> & Pick<AttentionItem, "childId" | "kind" | "grant" | "from" | "inReply">;
 
 /** The JSON of `GET /api/state`. `answerSwitch` is the state of the rule orchestrator-reply in the policy file, when the host has one. */
-export type WebPageState = { messages: StateMessage[]; teamLeads: StateTeamLead[]; attention: StateAttention[]; answerSwitch?: AnswerSwitch };
+export type WebPageState = { messages: StateMessage[]; teamLeads: StateTeamLead[]; attention: StateAttention[]; answerSwitch?: AnswerSwitch; settings?: StateSettings };
 
 const TEAM_LEAD_DATA = /^<team-lead-data childId="([^"]*)">[\s\S]*?\nlastResponse:\n([\s\S]*)\n<\/team-lead-data>$/;
 
@@ -87,8 +88,8 @@ function teamLeadOf(lead: StartedTeamLead, openItems: number): StateTeamLead {
 	return { id: lead.childId, task: lead.task, status, lastActivity: lead.lastStopAt ?? lead.startedAt, openItems, lastStopAt: lead.lastStopAt ?? null, turnRunning: lead.turnRunning === true, ...(lead.reading === undefined ? {} : { reading: lead.reading }) };
 }
 
-/** What the page shows: the orchestrator conversation, the team leads that the host started, the open attention items of the store, and the answer switch. Each text goes through `host.redact`. */
-export async function webPageState(host: OversightHost, storeFile: string, policy?: PolicySource): Promise<WebPageState> {
+/** What the page shows: the orchestrator conversation, the team leads that the host started, the open attention items of the store, the answer switch, and the settings. Each text goes through `host.redact`. */
+export async function webPageState(host: OversightHost, storeFile: string, policy?: PolicySource, settings?: PageSettings): Promise<WebPageState> {
 	const attention = (waitingWorkReport(storeFile).attention as AttentionItem[]).map(
 		(item): StateAttention => ({ ...item, text: item.text ?? "", reason: item.reason ?? "", number: item.number ?? 0, time: item.time ?? 0 }),
 	);
@@ -97,6 +98,7 @@ export async function webPageState(host: OversightHost, storeFile: string, polic
 		teamLeads: host.teamLeads().map((lead) => teamLeadOf(lead, attention.filter((item) => item.childId === lead.childId).length)),
 		attention,
 		...(policy === undefined ? {} : { answerSwitch: policy.answerSwitch().state }),
+		...(settings === undefined ? {} : { settings: settingsState(settings) }),
 	};
 	return redactStrings(host.redact, state);
 }

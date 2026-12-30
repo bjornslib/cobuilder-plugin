@@ -14,8 +14,9 @@ type Held = SessionMark & { file: string; entries: SessionEntry[] };
 /** The entries of the session file of a team lead, the newest `NEWEST` at most, with `n` from the start of the session. Rejects when the file is not read. */
 export function createOwnSessionReader(ports: ProcessPort, session: SessionReader): (childId: string, file: string) => Promise<OwnSession> {
 	const held = new Map<string, Held>();
-	return async (childId, file) => {
-		// Two polls at the same time start from the same state, so neither adds a line twice.
+	/** The read that runs now for one team lead and file. A second poll waits for it, so the file does not leave its machine twice. */
+	const pending = new Map<string, Promise<OwnSession>>();
+	const read = async (childId: string, file: string): Promise<OwnSession> => {
 		const before = held.get(childId)?.file === file ? held.get(childId) : undefined;
 		const { fresh, text, end, sum } = await readSessionFrom(ports, file, before);
 		const kept = fresh || before === undefined ? [] : before.entries;
@@ -24,5 +25,11 @@ export function createOwnSessionReader(ports: ProcessPort, session: SessionReade
 		const entries = added.length === 0 ? kept : [...kept, ...added].slice(-NEWEST);
 		held.set(childId, { file, end, sum, entries });
 		return { entries, ...((entries[0]?.n ?? 1) > 1 ? { note: `Only the newest ${NEWEST} entries show.` } : {}) };
+	};
+	return (childId, file) => {
+		const key = JSON.stringify([childId, file]);
+		const running = pending.get(key) ?? read(childId, file).finally(() => pending.delete(key));
+		pending.set(key, running);
+		return running;
 	};
 }

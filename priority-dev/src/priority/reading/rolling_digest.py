@@ -95,7 +95,10 @@ def _parts(units: Sequence[tuple[str, str]]) -> Iterator[list[tuple[str, str, bo
 
 def fold_units(units: Sequence[tuple[str, str]], state: DigestState, lm: Any, recorder: CallRecorder
                ) -> Iterator[tuple[bool, DigestState]]:
-    """Fold (id, text) records into the state. After each part, yield whether a record ended in it, and the state."""
+    """Fold (id, text) records into the state. After each part, yield whether the state can be saved, and the state.
+
+    It can when a record ended in the part and the part was folded. So a gap is saved with the next part that works, and
+    while the model service is down nothing is saved: the next run folds those records again."""
     for part in _parts(units):
         so_far = "\n".join(digest_lines(state.digest)) if state.digest.ran or state.digest.result else ""
         records = "\n".join(text for _, text, _ in part)
@@ -116,7 +119,7 @@ def fold_units(units: Sequence[tuple[str, str]], state: DigestState, lm: Any, re
         ended = [record_id for record_id, _, ends in part if ends]
         if ended:
             state = state.model_copy(update={"leaf_id": ended[-1]})
-        yield bool(ended), state
+        yield bool(ended) and not isinstance(result, Abstain), state
 
 
 def empty_state() -> DigestState:
@@ -158,7 +161,7 @@ def _save_state(path: Path, state: DigestState) -> None:
 
 def fold_transcript(transcript: PriorityTranscript, ids: Sequence[str], log_dir: Path | None, lm: Any, *,
                     keep_state: bool = True) -> DigestState:
-    """Fold the records after the saved leaf into the digest, and save the state after each part."""
+    """Fold the records after the saved leaf into the digest, and save the state after each part that was folded."""
     path = _state_path(log_dir, transcript.session_id) if log_dir is not None and keep_state else None
     units = _units(transcript, ids)
     state = _load_state(path) if path is not None else None
@@ -168,8 +171,8 @@ def fold_transcript(transcript: PriorityTranscript, ids: Sequence[str], log_dir:
     else:  # no state, or the session went back to before the saved leaf
         state = empty_state()
     recorder = CallRecorder(log_dir, session_id=transcript.session_id)
-    for ended, state in fold_units(units, state, lm, recorder):
-        if ended and path is not None:
+    for whole, state in fold_units(units, state, lm, recorder):
+        if whole and path is not None:
             _save_state(path, state)
     return state
 

@@ -8,11 +8,20 @@ export const ATTENTION_ITEM_KIND = "priority.attention_item";
 
 /**
  * One attention item: the ASK or DENY of the steer gate that waits for the engineer. A host that knows the steer adds what the page shows:
- * the steer text, the reason, a number that counts every item that the store opened, and the time it opened (ms since the epoch).
- * An item with no `childId` is a held board post of the orchestrator: no team lead, and its `text` is the post.
+ * the steer text, the reason, and the time it opened (ms since the epoch). `number` counts every item that the store opened.
+ * With `kind` "question" or "process-exit" it asks the engineer, with or with no team lead, and its `text` is the question.
+ * With `kind` "grant" it is a held start of a team lead, and its `text` is the task. Another item with no `childId` is a held board post of
+ * the orchestrator, and its `text` is the post.
  */
 export type AttentionItem = {
 	childId?: string;
+	kind?: "grant" | "question" | "process-exit";
+	/** For a grant item: the task, each name that Allow gives, and the repo. */
+	grant?: { task: string; secrets: { name: string; namedBefore: boolean }[]; repo: string | null };
+	/** The request id of the Telegram message that started the turn of a grant or question item. */
+	from?: string;
+	/** The text of a question item is an answer of the orchestrator, which the Telegram gateway can send itself. */
+	inReply?: true;
 	level: AttentionLevel;
 	verdict: "ASK" | "DENY";
 	ruleId: string;
@@ -26,7 +35,7 @@ export type AttentionItem = {
 	time?: number;
 };
 
-/** The steer that the gate blocked, and the clock. With it, `openAttention` writes the text, the reason, the number, and the time. */
+/** The steer that the gate blocked, and the clock. With it, `openAttention` writes the text, the reason, and the time. */
 export type BlockedSteer = { text: string; now(): number; steerId?: string };
 
 /** What `openAttention` needs besides the decision: the Durable harness, the state that holds the newest Reading of each team lead, and the steer when the host knows it. */
@@ -79,14 +88,48 @@ export async function openAttention(d: GateDecision, childId: string | undefined
 	};
 	const steer = deps.steer;
 	await deps.harness.commit(async (tx) => {
-		if (steer !== undefined) {
-			const count = await tx.doc(AttentionCount);
-			count.opened += 1;
-			Object.assign(item, { text: steer.text, reason: attentionReason(d), number: count.opened, time: steer.now() });
-		}
+		const count = await tx.doc(AttentionCount);
+		count.opened += 1;
+		item.number = count.opened;
+		if (steer !== undefined) Object.assign(item, { text: steer.text, reason: attentionReason(d), time: steer.now() });
 		await tx.doc(AttentionItems, item.actionHash, item);
 	}, BACKGROUND_CONTEXT);
 	return item;
+}
+
+/** Open the item of a held start in the commit of the caller, with the next number of the store. */
+export async function openGrantItem(tx: Transaction, held: Pick<AttentionItem, "actionHash" | "text" | "grant" | "from" | "time">): Promise<AttentionItem> {
+	const count = await tx.doc(AttentionCount);
+	count.opened += 1;
+	const item: AttentionItem = {
+		...held,
+		kind: "grant",
+		level: attentionLevel(undefined),
+		verdict: "ASK",
+		ruleId: "grant",
+		readingHash: "",
+		reason: "The message that started this turn does not give it.",
+		number: count.opened,
+	};
+	await tx.doc(AttentionItems, item.actionHash, item);
+	return item;
+}
+
+/** True for an item that asks the engineer. It has no Allow. */
+export const isAsk = (item: Pick<AttentionItem, "kind">) => item.kind === "question" || item.kind === "process-exit";
+
+/** Open a question item in the commit of the caller, with the next number of the store. */
+export async function openAskItem(tx: Transaction, ask: Omit<AttentionItem, "verdict" | "ruleId" | "readingHash" | "number">): Promise<AttentionItem> {
+	const count = await tx.doc(AttentionCount);
+	count.opened += 1;
+	const item: AttentionItem = { ...ask, verdict: "ASK", ruleId: "escalation", readingHash: "", number: count.opened };
+	await tx.doc(AttentionItems, item.actionHash, item);
+	return item;
+}
+
+/** Say on an open item why it waits now. */
+export async function setAttentionReason(tx: Transaction, item: Readonly<AttentionItem>, reason: string): Promise<void> {
+	(await tx.doc(AttentionItems, item.actionHash, item)).reason = reason;
 }
 
 /** Retire the item of an action hash, so the waiting-work report no longer lists it. */

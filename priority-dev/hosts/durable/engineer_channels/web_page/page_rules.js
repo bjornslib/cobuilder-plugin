@@ -12,6 +12,8 @@ export const RETRY_WAITS_MS = [1_000, 2_000, 4_000, 8_000, 16_000, 30_000];
 export const ACK_MS = 1_800;
 /** --hold-send-timeout: the wait for the host to confirm a send. */
 export const SEND_TIMEOUT_MS = 10_000;
+/** --hold-long-timeout: the wait for a settings save, which asks a model list. */
+export const LONG_TIMEOUT_MS = 90_000;
 
 /**
  * The status of the link: "connecting" until the first answer, "on" while an answer came within the heartbeat, and "down" after it.

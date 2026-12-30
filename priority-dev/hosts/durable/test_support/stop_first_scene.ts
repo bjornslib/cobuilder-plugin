@@ -162,11 +162,11 @@ async function openRun({ storeFile, harness, vault, machine, now, first }: Run) 
 }
 
 /** The real oversight host with one team lead whose stop reader hangs, fails, prints no JSON, or ends late. A second `open`, after `close`, is a host restart. With `vault`, the host holds one secret. */
-export function stopScene(harness: Harnesses = "scripted", vault = false) {
-	const storeFile = join(mkdtempSync(join(tmpdir(), "stop-first-")), "store.sqlite");
+export function stopScene(harness: Harnesses = "scripted", vault = false, earlierStore?: string) {
+	const storeFile = earlierStore ?? join(mkdtempSync(join(tmpdir(), "stop-first-")), "store.sqlite");
 	const machine = leadMachine(harness, vault);
 	let at = Date.now();
-	let opened = 0;
+	let opened = earlierStore === undefined ? 0 : 1;
 	return {
 		storeFile,
 		now: () => at,

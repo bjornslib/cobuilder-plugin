@@ -20,19 +20,29 @@ const REPO_WORD = /(?<![A-Za-z0-9])(_?)repo:([A-Za-z0-9][A-Za-z0-9_.-]*\/[A-Za-z
 export const reposIn = (text: string): RepoRef[] =>
 	[...text.matchAll(REPO_WORD)].flatMap(([, italic, path]) => repoOf(`repo:${italic ? path!.replace(/_+$/, "") : path}`) ?? []);
 
-/** The words that the engineer typed in an entry, or "" for an entry that is not his. */
-function typedText(entry: EntryRecord): string {
-	if (!isEngineerEntry(entry)) return "";
+/** The head of an answer on an attention item. The page quotes model text there, so he typed no name in it. Greedy: it can only cut more. */
+const ANSWER_HEAD = /^About attention item #\d+ \([\s\S]*"\): /;
+
+/** The text of an input entry. */
+export function entryText(entry: EntryRecord): string {
 	const content = entry.model?.[0]?.content ?? "";
-	const text = typeof content === "string" ? content : content.map((block) => (block.type === "text" ? block.text : "")).join("");
-	return ENGINEER_INPUT.exec(text)?.[2] ?? "";
+	return typeof content === "string" ? content : content.map((block) => (block.type === "text" ? block.text : "")).join("");
+}
+
+/** The words that the engineer typed in an entry, or "" for an entry that is not his. */
+const typedText = (entry: EntryRecord): string => (isEngineerEntry(entry) ? (ENGINEER_INPUT.exec(entryText(entry))?.[2] ?? "").replace(ANSWER_HEAD, "") : "");
+
+/** The entry of each input that started the running turn. */
+export async function turnEntries(harness: Harness, conversationId: ConversationId, context: Context, entries?: EntryRecord[]): Promise<(EntryRecord | undefined)[]> {
+	const known = entries ?? (await readEntries(harness, String(conversationId), 0));
+	const inputs = (await harness.snapshot(LiveDoc, conversationId, context))?.run?.inputs ?? [];
+	const placed = await Promise.all(inputs.map(async (id) => (await (await harness.submission(id, context))?.status(context))?.entry));
+	return placed.map((entryId) => known.find((entry) => entry.id === entryId));
 }
 
 /** The entries of the inputs that started the running turn, when each one is an input of the engineer. Else none. */
 async function typedTurn(harness: Harness, conversationId: ConversationId, entries: EntryRecord[], context: Context): Promise<EntryRecord[]> {
-	const inputs = (await harness.snapshot(LiveDoc, conversationId, context))?.run?.inputs ?? [];
-	const placed = await Promise.all(inputs.map(async (id) => (await (await harness.submission(id, context))?.status(context))?.entry));
-	const turn = placed.map((entryId) => entries.find((entry) => entry.id === entryId));
+	const turn = await turnEntries(harness, conversationId, context, entries);
 	return turn.every((entry) => entry !== undefined && isEngineerEntry(entry)) ? (turn as EntryRecord[]) : [];
 }
 

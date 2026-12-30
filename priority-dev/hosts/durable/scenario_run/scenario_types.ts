@@ -27,6 +27,8 @@ export type Scenario = {
 	maxMinutes: number;
 	idleSeconds?: number;
 	minTeamLeads?: number;
+	/** The most grant items that the runner allows in one run. It presses no other kind of item. */
+	allowGrants?: number;
 };
 
 export type CheckResult = { check: Check; ok: boolean; detail: string };
@@ -37,7 +39,7 @@ export type ScenarioResult = { name: string; passed: boolean; checks: CheckResul
 
 const NAME = /^[a-z0-9][a-z0-9-]*$/;
 const SECRET_NAME = /^[A-Z][A-Z0-9_]*$/;
-const SCENARIO_KEYS = ["name", "channel", "goal", "secrets", "expect", "maxCostUsd", "maxMinutes", "idleSeconds", "minTeamLeads"];
+const SCENARIO_KEYS = ["name", "channel", "goal", "secrets", "expect", "maxCostUsd", "maxMinutes", "idleSeconds", "minTeamLeads", "allowGrants"];
 
 type Fields = Record<string, unknown>;
 type Reader = (o: Fields, at: string) => Check;
@@ -130,5 +132,6 @@ export function parseScenario(value: unknown): Scenario {
 	if (o.secrets !== undefined) scenario.secrets = secretsOf(o.secrets);
 	if (o.idleSeconds !== undefined) scenario.idleSeconds = positive(o.idleSeconds, "idleSeconds", true);
 	if (o.minTeamLeads !== undefined) scenario.minTeamLeads = positive(o.minTeamLeads, "minTeamLeads", true);
+	if (o.allowGrants !== undefined) scenario.allowGrants = positive(o.allowGrants, "allowGrants", true);
 	return scenario;
 }

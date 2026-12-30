@@ -139,7 +139,13 @@ describe("a job from the web page", SCENE, () => {
 			"the Escalate: answer shows on the page",
 		);
 		expect(state.messages.filter((message) => message.kind === "orchestrator-to-engineer" && message.text.includes(ESCALATE))).toHaveLength(1);
-		expect(o.notifications.sent).toHaveLength(1);
+		// Slice 20: the Escalate: answer is an item too, so the host hands the gate item and then the question item to the notifier.
+		await expectSoon(
+			async () => o.notifications.sent,
+			(items) => items.length >= 2,
+			"the Escalate: answer opened its item",
+		);
+		expect(o.notifications.sent).toHaveLength(2);
 		expect(typeof o.gateway.notifier?.send, "the Telegram gateway has a notifier, and the host hands it the item").toBe("function");
 		await settle(500);
 		expect(o.telegram.sent).toEqual([]);

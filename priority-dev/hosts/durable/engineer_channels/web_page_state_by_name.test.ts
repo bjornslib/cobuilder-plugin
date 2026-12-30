@@ -16,12 +16,12 @@ describe("a steer by name on the page", () => {
 		expect(sent.map(({ text, about }) => ({ text, about }))).toEqual([{ text: "Take the session store.", about: B }]);
 	});
 
-	it("that is held opens an item with the id of the lead, and one to an unknown name keeps the name as typed", { timeout: TIMEOUT }, async () => {
+	it("that is held opens an item with the id of the lead, and one to an unknown name opens none", { timeout: TIMEOUT }, async () => {
 		const h = await openWaiting();
 		setReplyRule(h.store, "ASK");
 		expect(await steer(h, NAME_OF_B, "Drop the old table.")).toContain("Steer outcome: blocked");
-		expect(await steer(h, "reader-fixer", "Are you there?")).toContain("Steer outcome: blocked");
+		expect(await steer(h, "reader-fixer", "Are you there?")).not.toMatch(/attention item/i);
 		const { attention } = await stateOfPage(h);
-		expect(attention.toSorted((a, b) => a.number - b.number).map((item) => item.childId)).toEqual([B, "reader-fixer"]);
+		expect(attention.map((item) => item.childId)).toEqual([B]);
 	});
 });

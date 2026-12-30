@@ -1,7 +1,7 @@
 import type { BoardArgs, BridgeResult } from "../team_lead_board/team_lead_board_contract.ts";
 
-/** How one team lead starts. A lead with the board also gets `rolePrompt`, the text of its role. */
-export type LeadStart = { sessionFile: string; agentDir: string; model: string; extraArgs: string[]; sandboxed: boolean } & (
+/** How one team lead starts. A lead with the board also gets `rolePrompt`, the text of its role. A sandboxed lead starts its sub agents on `subAgentModel`, when there is one. */
+export type LeadStart = { sessionFile: string; agentDir: string; model: string; extraArgs: string[]; sandboxed: boolean; subAgentModel?: string } & (
 	| { board: false; rolePrompt?: string }
 	| { board: true; rolePrompt: string }
 );
@@ -18,6 +18,9 @@ export type LeadSignal =
 /** One entry of the own session of a team lead. `n` counts from 1 in the text that was read. */
 export type SessionEntry = { n: number; kind: "input" | "assistant" | "tool-call" | "tool-result"; tool?: string; text: string; time: number };
 
+/** How a session stands against the leaf of the last saved stop. `messageId` names the newest message, when it is not "same". */
+export type ResumeState = { state: "same" | "settled" | "cut off"; messageId?: string };
+
 export type SessionReader = {
 	/** The id that the header of the session file names. */
 	sessionId(text: string): string | undefined;
@@ -27,6 +30,8 @@ export type SessionReader = {
 	holdsSteer(text: string, mark: string): boolean;
 	/** `lines` counts the complete lines of `text`, the ones that end with LF. `entries` are those of the complete lines after the first `fromLine`. */
 	entries(text: string, fromLine: number): { entries: SessionEntry[]; lines: number };
+	/** "same": no message after `savedLeafId`. "settled": the newest one is a finished answer. "cut off": a run did not end. */
+	resumeStateOf(text: string, savedLeafId: string | undefined): ResumeState;
 };
 
 export type CodingHarnessAdapter = {

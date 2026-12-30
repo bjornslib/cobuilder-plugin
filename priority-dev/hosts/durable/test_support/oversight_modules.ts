@@ -48,12 +48,16 @@ export function fakeRoute() {
 	const statsAsked: string[] = [];
 	let unread: Parameters<NonNullable<TeamLeadRoute["onUnreadStop"]>>[0] | undefined;
 	const started: string[] = [];
+	/** The options of each start, without its callbacks: the models that the host chose among them. */
+	const startOptions: { model?: string; subAgentModel?: string }[] = [];
 	const steered: { childId: string; text: string; pendingAtSend?: object[] }[] = [];
 	let handler: Parameters<TeamLeadRoute["onStop"]>[0] | undefined;
 	let beforeSteer: ((childId: string, text: string) => object[]) | undefined;
 	const route: TeamLeadRoute = {
-		async start(task) {
+		async start(task, options) {
 			started.push(task);
+			const { model, subAgentModel } = (options ?? {}) as { model?: string; subAgentModel?: string };
+			startOptions.push({ ...(model === undefined ? {} : { model }), ...(subAgentModel === undefined ? {} : { subAgentModel }) });
 			return { childId: CHILD_ID, sessionFile: TEAM_LEAD_FILE };
 		},
 		onStop(next) {
@@ -78,6 +82,7 @@ export function fakeRoute() {
 	return {
 		route,
 		started,
+		startOptions,
 		steered,
 		/** Openrig slice 26: each call of `route.stats`. */
 		statsAsked,

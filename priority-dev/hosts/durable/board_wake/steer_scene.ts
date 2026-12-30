@@ -1,6 +1,7 @@
 // The wake host with three started team leads, a real policy file that holds the board-steer rule, and a route that keeps each steer.
 // It imports no test runner, so the killable child process uses it too.
 import { existsSync } from "node:fs";
+import type { Models } from "@earendil-works/pi-ai/models";
 import type { PolicySource } from "../policy_source/policy_source.ts";
 import { corePolicyData, editByHand, loadOpenPolicySource } from "../test_support/policy_source_modules.ts";
 import { TEAM_LEAD_FILE } from "../test_support/steer_gate_modules.ts";
@@ -23,6 +24,8 @@ export function writeSteerRule(storeFile: string, verdict: "ALLOW" | "DENY"): st
 export type SteerHostOptions = {
 	/** What the route answers to each steer. */
 	answer?: "queued" | "refused";
+	/** The orchestrator model in place of the wake model. */
+	models?: Models;
 	/** Runs after the route took a steer. */
 	sent?(steer: Steer): void;
 };
@@ -37,6 +40,7 @@ export async function startSteerHost(storeFile: string, clock: TestClock, option
 	let started = 0;
 	const host = await startWakeHost(storeFile, clock, {
 		policy,
+		models: options.models,
 		route: {
 			start: async () => ({ childId: LEADS[started++]!, sessionFile: TEAM_LEAD_FILE }),
 			async steer(childId, text) {
