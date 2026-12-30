@@ -160,11 +160,18 @@ async function startTelegram(host: Pick<OversightHost, "harness" | "orchestrator
 	return serveTelegram({ host, api, allow, setting });
 }
 
+/** Warn when `normalized`, the absolute form of `path`, is under /tmp. */
+function warnUnderTmp(option: string, normalized: string, path: string): void {
+	if (/^\/tmp(\/|$)/.test(normalized)) console.warn(`warning: ${option} ${path} is under /tmp, which does not survive a restart of the machine`);
+}
+
 async function main(): Promise<void> {
 	const { values } = parseArgs({
 		options: { store: { type: "string" }, policy: { type: "string" }, port: { type: "string" }, socket: { type: "string" }, model: { type: "string" }, "inspector-model": { type: "string" }, "team-leads": { type: "string" }, "team-lead-task": { type: "string" }, "telegram-allow": { type: "string" }, "telegram-all-jobs": { type: "string" }, "vault-dir": { type: "string" }, "model-key-env": { type: "string" }, "env-file": { type: "string" }, "pi-path": { type: "string" }, "pi-arg": { type: "string", multiple: true }, sandbox: { type: "boolean" }, "jobs-root": { type: "string" }, "agent-template": { type: "string" }, "nvm-dir": { type: "string" }, "sandbox-ro": { type: "string", multiple: true }, "repos-root": { type: "string" }, config: { type: "string" }, home: { type: "string" }, beat: { type: "string" }, "awake-after-work-minutes": { type: "string" }, "awake-while-waiting-minutes": { type: "string" } },
 	});
 	if (values.store === undefined) throw new Error(USAGE);
+	const storePath = posix.resolve(values.store);
+	warnUnderTmp("--store", storePath, storePath);
 	const telegramAllow = telegramAllowOf(values["telegram-allow"]);
 	const telegramSetting = telegramSettingOf(values["telegram-all-jobs"], telegramAllow);
 	const awakeLimits = awakeLimitsOf(values["awake-after-work-minutes"], values["awake-while-waiting-minutes"]);
@@ -183,7 +190,10 @@ async function main(): Promise<void> {
 	const reposRoot = values["repos-root"];
 	const home = values.home;
 	for (const [option, paths] of [["--jobs-root", jobsRoot === undefined ? [] : [jobsRoot]], ["--agent-template", agentTemplateDir === undefined ? [] : [agentTemplateDir]], ["--nvm-dir", nvmDir === undefined ? [] : [nvmDir]], ["--sandbox-ro", sandboxReadOnly], ["--repos-root", reposRoot === undefined ? [] : [reposRoot]], ["--home", home === undefined ? [] : [home]]] as const) {
-		for (const path of paths) if (!path.startsWith("/")) throw new Error(`${option} must be an absolute path, not ${path}`);
+		for (const path of paths) {
+			if (!path.startsWith("/")) throw new Error(`${option} must be an absolute path, not ${path}`);
+			warnUnderTmp(option, posix.normalize(path), path);
+		}
 	}
 	if (sandboxEnabled && jobsRoot === undefined) throw new Error("--sandbox needs --jobs-root");
 	if (sandboxEnabled && vaultDir === undefined) throw new Error("--sandbox needs --vault-dir");

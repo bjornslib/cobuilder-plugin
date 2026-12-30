@@ -187,7 +187,18 @@ if [ "$sandbox_mode" = 1 ] && [ "$token_named" = 1 ]; then
   export GIT_AUTHOR_EMAIL=${GIT_AUTHOR_EMAIL:-$team_lead_email} GIT_COMMITTER_EMAIL=${GIT_COMMITTER_EMAIL:-$team_lead_email}
 fi
 
-bwrap_args=(bwrap --ro-bind-try /usr /usr --ro-bind-try /bin /bin --ro-bind-try /sbin /sbin --ro-bind-try /lib /lib --ro-bind-try /lib32 /lib32 --ro-bind-try /lib64 /lib64 --ro-bind-try /libx32 /libx32 --ro-bind-try /etc /etc --proc /proc --dev /dev --tmpfs /tmp)
+# /tmp of a team lead is the tmp folder of its job, on disk, so it survives a restart of this machine; each other sandbox gets a
+# /tmp in memory. It is mounted first, so it hides no bind under /tmp. A link in its place goes: bwrap would follow it.
+tmp_mount=(--tmpfs /tmp)
+if [ "$sandbox_mode" = 1 ]; then
+  session_dir=$(dirname "$session")
+  job_tmp=$(dirname "$session_dir")/tmp
+  if [ -L "$job_tmp" ]; then rm -f "$job_tmp"; fi
+  mkdir -p "$job_tmp"
+  tmp_mount=(--bind "$job_tmp" /tmp)
+fi
+
+bwrap_args=(bwrap --ro-bind-try /usr /usr --ro-bind-try /bin /bin --ro-bind-try /sbin /sbin --ro-bind-try /lib /lib --ro-bind-try /lib32 /lib32 --ro-bind-try /lib64 /lib64 --ro-bind-try /libx32 /libx32 --ro-bind-try /etc /etc --proc /proc --dev /dev "${tmp_mount[@]}")
 for path in ${read_only[@]+"${read_only[@]}"}; do bwrap_args+=(--ro-bind "$path" "$path"); done
 for path in ${writable[@]+"${writable[@]}"}; do
   mkdir -p "$path"
@@ -197,27 +208,43 @@ if [ "$sandbox_mode" = 4 ]; then
   exec "${bwrap_args[@]}" --bind "$work" "$work" --remount-ro / --setenv HOME "$work" --chdir "$work" --unshare-pid --die-with-parent -- "$program" "$@"
 fi
 
-if [ -L "$agent" ]; then rm -f "$agent"; fi
-if [ ! -d "$agent" ]; then
-  mkdir -p "$agent"
-  cp -R "$template/." "$agent/"
+# Remove what the last team lead left at $1. It can have taken its own write permission away. Follow no link: this runs outside its sandbox.
+remove_left() {
+  if [ -L "$1" ]; then
+    rm -f "$1"
+  elif [ -e "$1" ]; then
+    chmod -R u+rwX "$1"
+    rm -rf "$1"
+  fi
+}
+
+# The agent folder is made again from the template at each start, so nothing that a team lead put in it runs. The import of an
+# extension also looks in node_modules beside the session file.
+if [ "$sandbox_mode" = 1 ]; then
+  chmod u+rwx "$session_dir"
+  remove_left "$session_dir/node_modules"
 fi
-# A stop of this machine removes node_modules. npm writes .package-lock.json, so it marks an install; the rename keeps a
-# cut-off copy from having it. rm follows no link that the lead left, and no npm command runs on its files out here.
-if [ -f "$template/npm/node_modules/.package-lock.json" ] && [ ! -f "$agent/npm/node_modules/.package-lock.json" ]; then
-  rm -rf "$agent/npm" "$agent/npm.partial"
-  cp -R "$template/npm" "$agent/npm.partial"
-  mv "$agent/npm.partial" "$agent/npm"
-fi
+remove_left "$agent"
+mkdir -p "$agent"
+# A team lead gets the packages of the template as a read-only bind below, not as a copy.
+for entry in "$template"/* "$template"/.[!.]* "$template"/..?*; do
+  if [ ! -e "$entry" ] && [ ! -L "$entry" ]; then continue; fi
+  if [ "$sandbox_mode" = 1 ] && [ "$entry" = "$template/npm" ]; then continue; fi
+  cp -R "$entry" "$agent/"
+done
 install_files
 # node comes from nvm: bind its real folder (on the studio ~/.nvm is a link into /system), and source nvm.sh from there.
 nvm=$(readlink -f "$nvm")
 bwrap_args+=(--ro-bind "$nvm" "$nvm")
 if [ "$sandbox_mode" = 1 ]; then
-  session_dir=$(dirname "$session")
   bwrap_args+=(--bind "$work" "$work" --bind "$session_dir" "$session_dir")
+  # After the bind of the session folder, which holds the agent folder.
+  if [ -d "$template/npm" ]; then bwrap_args+=(--ro-bind "$template/npm" "$agent/npm"); fi
 else
   bwrap_args+=(--ro-bind "$work" "$work" --bind "$agent" "$agent")
 fi
-bwrap_args+=(--remount-ro / --setenv HOME "$work" --setenv "$agent_var" "$agent" --chdir "$work" --unshare-pid --die-with-parent -- bash -c '. "$1/nvm.sh"; shift; exec "$@"' inner "$nvm" "$program" "$@")
+# HOME and /tmp hold what a team lead wrote, and no start may run it: bash reads no startup file, the harness and node keep no compiled
+# code, and node does not search $HOME/.node_modules.
+bwrap_args+=(--setenv JITI_FS_CACHE false --setenv NODE_DISABLE_COMPILE_CACHE 1 --setenv NODE_OPTIONS "${NODE_OPTIONS:+$NODE_OPTIONS }--no-global-search-paths")
+bwrap_args+=(--remount-ro / --setenv HOME "$work" --setenv "$agent_var" "$agent" --chdir "$work" --unshare-pid --die-with-parent -- bash --norc --noprofile -c '. "$1/nvm.sh"; shift; exec "$@"' inner "$nvm" "$program" "$@")
 exec "${bwrap_args[@]}"

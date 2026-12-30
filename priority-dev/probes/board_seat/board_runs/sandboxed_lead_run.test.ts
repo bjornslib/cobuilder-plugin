@@ -44,7 +44,9 @@ describe("the launch of the sandboxed lead run", () => {
 		await f.launch(await prepare(options()));
 		const agentDir = teamLeadAgentDir(f.sessionFile);
 		const added = join("extensions", "priority-board.ts");
-		expect(await filesOf(agentDir)).toEqual([...template, added, join("extensions", roleFileName()), join("extensions", "openrouter-routing.ts")].sort());
+		// Openrig slice 35: the packages of the template are bound read-only, not copied.
+		const copied = template.filter((file) => !file.startsWith("npm/"));
+		expect(await filesOf(agentDir)).toEqual([...copied, added, join("extensions", roleFileName()), join("extensions", "openrouter-routing.ts")].sort());
 		expect(await readFile(join(agentDir, added), "utf8")).toBe(await readFile(EXTENSION_FILE, "utf8"));
 		expect(await filesOf(f.template)).toEqual(template);
 	});

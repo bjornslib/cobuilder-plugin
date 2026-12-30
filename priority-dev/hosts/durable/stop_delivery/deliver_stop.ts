@@ -18,8 +18,8 @@ import { causeOf, deliverUnreadStop, type UnreadStopDeps } from "./unread_stop.t
 export type StopDeliveryDeps = UnreadStopDeps & {
 	ports: ProcessPort;
 	session: SessionReader;
-	/** The folder of the rolling digest of a lead, when it has one. */
-	logDir(childId: string): string | undefined;
+	/** The rolling digest of a lead: its folder and the folder of the copy that a reader opens, when it has them, and the run at a stop, which settles also when it fails. */
+	digests: { folder(childId: string): string | undefined; copyFolder(childId: string): string | undefined; stopped(childId: string): Promise<void> };
 	/** Posts the last response of a stop into the lead thread, once for each `key` and after `admitted`. The call takes its place in the thread. */
 	post(childId: string, stop: { text: string; key: string; leafId: string }, admitted: Promise<unknown>): Promise<unknown>;
 	observe(event: OversightEvent): void;
@@ -126,11 +126,15 @@ function stopDelivery(d: StopDeliveryDeps) {
 
 /** Read one stop whose lead has a session file, and deliver it. */
 async function readAndDeliver(d: StopDeliveryDeps, deliver: ReturnType<typeof stopDelivery>, ref: TranscriptRef & { sessionFile: string }, { childId, leafId }: { childId: string; leafId: string }): Promise<void> {
+	const digested = d.digests.stopped(childId);
 	const stop = await d.waiting.begin(childId, leafId);
 	// The reading of an earlier stop decides no later steer.
 	d.memory.newest.delete(childId);
 	const file = readSessionFile(d.ports, ref.sessionFile);
-	const running: Running = { childId, stop, leafId, reading: outcomeOf(readStop(d.ports, ref, childId, d.session, { atStop: file, logDir: d.logDir(childId), copyDir: d.copyDir(childId) })) };
+	file.catch(() => {}); // `factsOf` and the read report it, and the read takes it only after the digest run
+	// The digest run and the read fold the same new records into one state, so the read starts after the run.
+	const read = digested.then(() => readStop(d.ports, ref, childId, d.session, { atStop: file, logDir: d.digests.folder(childId), copyDir: d.digests.copyFolder(childId) }));
+	const running: Running = { childId, stop, leafId, reading: outcomeOf(read) };
 	void running.reading.then((outcome) => (running.ended = outcome));
 	let facts: StopFacts;
 	try {
