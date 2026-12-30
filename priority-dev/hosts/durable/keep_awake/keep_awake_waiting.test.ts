@@ -49,7 +49,8 @@ describe("keepAwake: a team lead that waits on the engineer", { timeout: TIMEOUT
 		const [lead] = run.host.teamLeads();
 		const answer = run.host.steering.route.steer(lead!.childId, "continue");
 		// The host reads its store before it writes the steer line, and the answer must follow that line.
-		await waitUntil(async () => run.processOf().written.length, (lines) => lines > 1);
+		// Openrig slice 26: the host also writes a stats line at a stop, so the wait is for the steer line itself.
+		await waitUntil(async () => run.processOf().written.join(""), (lines) => lines.includes('"streamingBehavior":"steer"'));
 		run.processOf().emitStdout(STEER_STARTED);
 		expect(await answer).toBe("queued");
 		expect(await awake.tick()).toBe(true);

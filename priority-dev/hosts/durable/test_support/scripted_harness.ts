@@ -105,6 +105,11 @@ export const scriptedHarness: CodingHarnessAdapter = {
       case "STEER-NO":
         return { kind: "steer_answered", answer: "refused" };
     }
+    const stats = /^STATS (\S+) (\S+) (\S+)$/.exec(line);
+    if (stats) {
+      const [percent, window, cost] = stats.slice(1).map((value) => (value === "-" ? null : Number(value)));
+      return { kind: "stats", percent, window, cost };
+    }
     const match = /^ASK (\S+) (.*)$/.exec(line);
     if (!match) return undefined;
     let args: BoardArgs | undefined;
@@ -114,6 +119,9 @@ export const scriptedHarness: CodingHarnessAdapter = {
       args = undefined;
     }
     return { kind: "board_call", callId: match[1], args };
+  },
+  statsLine(): string {
+    return "FIGURES\n";
   },
   taskLine(text: string): string {
     return `TASK ${JSON.stringify(text)}\n`;

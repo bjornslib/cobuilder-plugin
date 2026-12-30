@@ -16,8 +16,8 @@ export const loadWebAnswer = () => exportOf<WebAnswer>("../engineer_channels/web
 /** One message of the orchestrator conversation, as `/api/state` gives it. `kind` is "engineer" for an input of the engineer. `time` is ms since the epoch. */
 export type StateMessage = { kind: string; sender: string; time: number; text: string };
 
-/** One team lead that the host started. `status` is one of "needs you", "working", "done", "lost link". `lastStopAt` is null before its first stop. */
-export type StateTeamLead = { id: string; task: string; status: string; lastActivity: number | null; openItems: number; lastStopAt?: number | null; turnRunning?: boolean };
+/** One team lead that the host started. `status` is one of "working", "stopped", "done", "lost link", "unknown", since `since`. `line`, `contextPercent`, and `cost` are openrig slice 26; null means unknown. `lastStopAt` is null before its first stop. */
+export type StateTeamLead = { id: string; task: string; status: string; since?: number | null; line?: string; contextPercent?: number | null; cost?: number | null; lastActivity: number | null; openItems: number; lastStopAt?: number | null; turnRunning?: boolean };
 
 /** One open attention item: the fields of `AttentionItem`, plus the steer text, the reason, a number, and a time (ms since the epoch). */
 export type StateAttention = {

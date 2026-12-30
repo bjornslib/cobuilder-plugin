@@ -8,7 +8,7 @@ import { FakeDocument, type FakeElement } from "../../test_support/fake_page_doc
 
 const DIGEST_IDS = ["digest-title", "last-visit", "summary-span", "summary-text", "items"];
 const NOW = 1_765_700_000_000;
-const LEAD = { id: "team-lead-7", task: "Fix the reader queue", status: "needs you", lastActivity: NOW, openItems: 2 };
+const LEAD = { id: "team-lead-7", task: "Fix the reader queue", status: "stopped", lastActivity: NOW, openItems: 2 };
 const ASK_ITEM = { childId: LEAD.id, level: "N1", verdict: "ASK", ruleId: "no-match", actionHash: "action-ask", readingHash: "reading-1", text: "Run the tests again. Also run the linter.", reason: "No rule matched, so the gate asks you.", number: 1, time: NOW - 2_000 };
 const DENY_ITEM = { ...ASK_ITEM, verdict: "DENY", ruleId: "needs-human-or-abstain", actionHash: "action-deny", text: "Use pytest.", reason: "Rule needs-human-or-abstain denies this steer.", number: 2, time: NOW - 1_000 };
 

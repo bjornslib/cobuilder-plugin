@@ -13,7 +13,7 @@ const NOW = 1_765_700_000_000;
 const ALL_IDS = [...idsOf(readFileSync(join(PAGE_DIR, "index.html"), "utf8"))];
 const LEAD_7 = { id: "team-lead-7", task: "Fix the reader queue", status: "working", lastActivity: NOW - 5_000, openItems: 0 };
 /** The team lead that the page selects first: the most open items (P5). */
-const LEAD_8 = { id: "team-lead-8", task: "Fix the writer queue", status: "needs you", lastActivity: NOW, openItems: 1 };
+const LEAD_8 = { id: "team-lead-8", task: "Fix the writer queue", status: "working", lastActivity: NOW, openItems: 1 };
 
 type Listener = (event: object) => void;
 const GLOBALS = ["document", "location", "history", "sessionStorage", "localStorage", "fetch", "addEventListener", "window"] as const;
@@ -163,5 +163,97 @@ describe("a press that the host answers with a reason", () => {
 		expect(withReason).toHaveLength(1);
 		expect(withReason[0]).toContain(WHY);
 		expect(withReason[0]).not.toContain(without[0]!);
+	});
+});
+
+// Openrig slice 26: each row shows a true state with its age, one line, context, and cost.
+describe("a team lead row", () => {
+	const SINCE = NOW - 3_600_000;
+	const lead = (id: string, over: object = {}) => ({ id, task: `task of ${id}`, status: "working", since: SINCE, line: "I fixed it.", contextPercent: 42, cost: 0.37, lastActivity: NOW, openItems: 0, ...over });
+	const rows = () => (doc.getElementById("lead-list") as FakeElement).querySelectorAll("button.lead");
+
+	async function rowOf(over: object) {
+		state = { messages: [], teamLeads: [lead("team-lead-1", over)], attention: [] } as WebPageState;
+		await openPage();
+		const row = rows()[0]!;
+		const text = (selector: string) => row.querySelector(selector)?.textContent ?? `(no ${selector})`;
+		return { row, state: text(".state"), line: text(".line"), facts: text(".facts") };
+	}
+
+	const at = async () => (await import("./page_dom.js")).clock(SINCE);
+
+	it.each(["stopped", "lost link"])("says %s since its time", async (status) => {
+		const row = await rowOf({ status });
+		expect(row.state).toContain(`${status} since ${await at()}`);
+	});
+
+	it.each(["working", "done"])("says %s with its age", async (status) => {
+		const row = await rowOf({ status });
+		expect(row.state).toContain(status);
+		expect(row.state).toContain(await at());
+	});
+
+	it("says unknown, and no time, with no age", async () => {
+		const row = await rowOf({ status: "unknown", since: null });
+		expect(row.state.trim()).toBe("unknown");
+	});
+
+	it("shows the line as text, never as markup", async () => {
+		const line = '<img src=x onerror="alert(1)">';
+		const row = await rowOf({ line });
+		expect(row.line).toBe(line);
+		expect(row.row.querySelector("img")).toBeNull();
+	});
+
+	it("says that no stop was read yet with no line", async () => {
+		expect((await rowOf({ line: undefined })).line).toContain("No stop was read yet.");
+	});
+
+	it("shows the context bar with its percentage, and the cost", async () => {
+		const row = await rowOf({});
+		expect(row.row.querySelector(".meter")).not.toBeNull();
+		expect(row.facts).toContain("42%");
+		expect(row.facts).toContain("$0.37");
+	});
+
+	it("says context unknown and cost unknown, with no bar and no 0", async () => {
+		const row = await rowOf({ contextPercent: null, cost: null });
+		expect(row.facts).toContain("context unknown");
+		expect(row.facts).toContain("cost unknown");
+		expect(row.facts).not.toMatch(/\d/);
+		expect(row.row.querySelector(".meter")).toBeNull();
+	});
+
+	it("shows a true 0 as a figure", async () => {
+		const row = await rowOf({ contextPercent: 0, cost: 0 });
+		expect(row.facts).toContain("0%");
+		expect(row.facts).toContain("$0.00");
+		expect(row.facts).not.toContain("unknown");
+	});
+
+	it("shows the number of open items beside the state, only when it has some", async () => {
+		const row = await rowOf({ status: "stopped", openItems: 2 });
+		expect(row.row.textContent).toContain("2 need you");
+		expect(row.state).toContain("stopped");
+	});
+
+	it("orders open items, stopped, working, lost link, unknown, done, then the newest activity", async () => {
+		state = {
+			messages: [],
+			attention: [],
+			teamLeads: [
+				lead("tl-done", { status: "done" }),
+				lead("tl-unknown", { status: "unknown" }),
+				lead("tl-lost", { status: "lost link" }),
+				lead("tl-working-old", { lastActivity: NOW - 9_000 }),
+				lead("tl-working-new"),
+				lead("tl-stopped", { status: "stopped", lastActivity: NOW - 99_000 }),
+				lead("tl-asks", { status: "done", openItems: 1, lastActivity: NOW - 999_000 }),
+			],
+		} as WebPageState;
+		await openPage();
+		const order = rows().map((row) => /task of (tl-[\w-]+)|(tl-[a-z]+(?:-old|-new)?)/.exec(row.textContent)?.[2] ?? row.textContent);
+		const ids = ["tl-asks", "tl-stopped", "tl-working-new", "tl-working-old", "tl-lost", "tl-unknown", "tl-done"];
+		expect(order.map((found, index) => found.startsWith(ids[index]!))).toEqual(ids.map(() => true));
 	});
 });
