@@ -5,7 +5,12 @@ import { DatabaseSync } from "node:sqlite";
 import type { Harness } from "@earendil-works/pi-durable";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { NOW, replyAtStop, startPostHost } from "../orchestrator_board/post_scene.ts";
+import { fakeNotifier } from "../test_support/attention_modules.ts";
 import { exportOf } from "../test_support/host_modules.ts";
+import { fakeRoute, loadStartOversightHost } from "../test_support/oversight_modules.ts";
+import { fakeProcessPort } from "../test_support/process_port.ts";
+import { SCRIPTED_MODEL, scriptedModel } from "../test_support/scripted_model.ts";
+import { TOKEN as VAULT_SECRET, TOKEN_NAME as VAULT_SECRET_NAME } from "../test_support/secret_sharing_modules.ts";
 import { context } from "../test_support/transcript_reader.ts";
 import { loadServeWebPage, type WebGateway } from "../test_support/web_channel_modules.ts";
 
@@ -89,6 +94,66 @@ describe("GET /api/day/<date>", () => {
 		expect((await h.get(TODAY)).status).toBe(200);
 		expect((await h.get(YESTERDAY)).status).toBe(404);
 		expect(await dumpStore()).toBe(before);
+	});
+
+	it("builds today fresh over a stored report of today, and writes nothing", async () => {
+		const h = await served();
+		const sentAt = NOW - 1_000;
+		const report = { date: TODAY, from: NOW - 2 * 86_400_000, to: NOW - 2_000, sections: {}, counts: {}, unread: [], tone: "quiet" };
+		const saveReport = await exportOf<SaveReport>("../day_report/report_store.ts", "saveReport");
+		await saveReport(h.harness, { report, state: "sent", sentAt });
+		await replyAtStop(h);
+		const before = await dumpStore();
+		const answer = await h.get(TODAY);
+		expect(answer.status).toBe(200);
+		const body = (await answer.json()) as Body;
+		expect(body.sent).toBe(sentAt);
+		expect(body.report.sections.sentWithoutYou?.length).toBeGreaterThan(0);
+		expect(await dumpStore()).toBe(before);
+	});
+
+	it("redacts a vault secret that a stored record holds", async () => {
+		const h = await served();
+		await h.host.startTeamLead(`Deploy with ${VAULT_SECRET}`);
+		expect(await dumpStore()).toContain(VAULT_SECRET);
+		const answer = await h.get(TODAY);
+		expect(answer.status).toBe(200);
+		const text = await answer.text();
+		expect(text).toContain(`[secret:${VAULT_SECRET_NAME}]`);
+		expect(text).not.toContain(VAULT_SECRET);
+	});
+
+	it("runs no command on the machine of the team leads", async () => {
+		const machine = fakeProcessPort({}, {}).port;
+		const commands: string[][] = [];
+		let closed = false;
+		const host = await (await loadStartOversightHost())({
+			storeFile,
+			model: SCRIPTED_MODEL,
+			models: scriptedModel().models,
+			route: fakeRoute().route,
+			ports: {
+				async run(argv, options) {
+					commands.push([...argv]);
+					if (closed) throw new Error("GET /api/day ran a command");
+					return machine.run(argv, options);
+				},
+			},
+			notifier: (await fakeNotifier(storeFile)).notifier,
+			now: () => NOW,
+		});
+		harnesses.push(host.harness);
+		const gateway = await (await loadServeWebPage())({ host, storeFile, token: TOKEN, port: 0 });
+		gateways.push(gateway);
+		await host.startTeamLead("Fix the reader queue");
+		closed = true;
+		const before = commands.length;
+		const answer = await fetch(`${gateway.url}api/day/${TODAY}`, { headers: { authorization: `Bearer ${TOKEN}` } });
+		expect(answer.status).toBe(200);
+		const { report } = (await answer.json()) as { report: { unread: unknown[]; sections: Record<string, unknown[]> } };
+		expect(report.unread).toEqual([]);
+		expect(report.sections.stillOpen).toHaveLength(1);
+		expect(commands.slice(before)).toEqual([]);
 	});
 
 	it("answers a past day with its stored report, and 404 when none is stored", async () => {

@@ -1,10 +1,11 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { openSandboxFixture, SECRET_B } from "../test_support/sandbox_launch_fixture.ts";
 import { waitUntil } from "../test_support/transcript_reader.ts";
 
 // Slice 24: `--report-at HH:MM` sends the day report to the allowed Telegram chat once a day, also across a restart. A fake Bot API on
@@ -43,9 +44,10 @@ async function kill(child: ChildProcess): Promise<void> {
 	await exited;
 }
 
-/** A fake Bot API with no updates. Each request is recorded. */
-async function fakeBotApi(): Promise<{ url: string; sends(): BotRequest[] }> {
+/** A fake Bot API that gives `updates` once, then none. Each request is recorded. */
+async function fakeBotApi(updates: object[] = []): Promise<{ url: string; sends(): BotRequest[]; offsets(): string[] }> {
 	const requests: BotRequest[] = [];
+	const pending = [...updates];
 	const server = createServer(async (req, res) => {
 		const chunks: Buffer[] = [];
 		for await (const chunk of req) chunks.push(chunk as Buffer);
@@ -56,12 +58,13 @@ async function fakeBotApi(): Promise<{ url: string; sends(): BotRequest[] }> {
 		requests.push({ path: url.pathname, params });
 		if (url.pathname.endsWith("/getUpdates")) await settle(50);
 		res.writeHead(200, { "content-type": "application/json" });
-		res.end(JSON.stringify({ ok: true, result: url.pathname.endsWith("/getUpdates") ? [] : { message_id: 1 } }));
+		res.end(JSON.stringify({ ok: true, result: url.pathname.endsWith("/getUpdates") ? pending.splice(0) : { message_id: 1 } }));
 	});
 	servers.push(server);
 	await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
 	const sends = () => requests.filter((request) => request.path.endsWith("/sendMessage"));
-	return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, sends };
+	const offsets = () => requests.filter((request) => request.path.endsWith("/getUpdates")).map((request) => String(request.params.offset));
+	return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, sends, offsets };
 }
 
 /** Start the entry on the store of the test. Resolves once it printed the page URL or ended. */
@@ -111,6 +114,72 @@ describe("web_page_host.ts --report-at", () => {
 		expect(bot.sends()).toHaveLength(1);
 		expect(first.output() + second.output()).not.toContain("fake-report-bot-token");
 	}, 90_000);
+
+	it("sends the day report to the chat of the --telegram-all-jobs user alone", async () => {
+		const from = { id: 5353, is_bot: false, username: "Boss_user" };
+		const hello = { update_id: 100, message: { message_id: 1, date: Math.floor(Date.now() / 1000), chat: { id: 5353, type: "private" }, from, text: "hello" } };
+		const bot = await fakeBotApi([hello]);
+		const env = { TELEGRAM_BOT_TOKEN: TOKEN, TELEGRAM_API_URL: bot.url };
+		const args = ["--telegram-allow", `${CHAT},5353`, "--telegram-all-jobs", "boss_user"];
+		const first = await startEntry(args, env);
+		expect(first.served, first.output()).toBe(true);
+		// The next offset says that the host took the update, so it knows the chat of the user.
+		await waitUntil(
+			async () => bot.offsets(),
+			(offsets) => offsets.includes("101"),
+			20_000,
+		);
+		await kill(first.child);
+
+		const second = await startEntry([...args, "--report-at", "00:00"], env);
+		expect(second.served, second.output()).toBe(true);
+		const reports = () => bot.sends().filter((send) => send.params.text?.includes("Day report, "));
+		await waitUntil(
+			async () => reports(),
+			(found) => found.length > 0,
+			20_000,
+		);
+		await settle(500);
+		expect(reports().map((send) => String(send.params.chat_id))).toEqual(["5353"]);
+	}, 90_000);
+
+	it("sends the day report with a vault value redacted", async () => {
+		const machine = await openSandboxFixture();
+		try {
+			await writeFile(machine.piPath, '#!/bin/sh\nwhile read -r line; do :; done\n');
+			const bot = await fakeBotApi();
+			const env = {
+				TELEGRAM_BOT_TOKEN: TOKEN,
+				TELEGRAM_API_URL: bot.url,
+				PATH: `${join(machine.dir, "bin")}:${process.env.PATH}`,
+				HOME: machine.home,
+				OPENROUTER_API_KEY: "openrouter-key-placeholder",
+			};
+			const args = ["--team-leads", "local", "--sandbox", "--jobs-root", join(machine.dir, "jobs"), "--vault-dir", machine.vaultDir, "--env-file", machine.envFile, "--pi-path", machine.piPath, "--agent-template", machine.template, "--nvm-dir", machine.nvmDir];
+			const first = await startEntry([...args, "--team-lead-task", `Fix the ${SECRET_B} queue`], env);
+			expect(first.served, first.output()).toBe(true);
+			await waitUntil(
+				async () => first.output(),
+				(output) => output.includes("team lead started:"),
+				30_000,
+			);
+			await kill(first.child);
+
+			const second = await startEntry([...args, ...REPORT], env);
+			expect(second.served, second.output()).toBe(true);
+			await waitUntil(
+				async () => bot.sends(),
+				(found) => found.length > 0,
+				20_000,
+			);
+			const text = bot.sends().map((send) => send.params.text).join("\n");
+			expect(text).toContain("[secret:SECRET_B]");
+			expect(text).not.toContain(SECRET_B);
+		} finally {
+			for (const child of children.splice(0)) await kill(child);
+			await machine.close();
+		}
+	}, 120_000);
 
 	it("sends nothing without TELEGRAM_BOT_TOKEN", async () => {
 		const bot = await fakeBotApi();

@@ -105,6 +105,17 @@ describe("buildDayReport sections", () => {
 		has(sections.heldBack, "git push --force", "rm -rf build", "restart the server");
 	});
 
+	it("holds back nothing that opened before the window, open or closed", async () => {
+		const { sections } = await build(
+			sourcesOf({
+				openItems: [gate(20, "team-lead-2", at(-5), "old open push"), gate(21, "team-lead-2", at(2), "new open push")],
+				closedItems: [closed(gate(19, "team-lead-1", at(-6), "old denied delete"), "denied", "engineer", at(3))],
+			}),
+		);
+		expect(sections.heldBack).toHaveLength(1);
+		has(sections.heldBack, "new open push");
+	});
+
 	it("names a done report, what ran, and what is still open", async () => {
 		const { sections } = await build(sourcesOf());
 		expect(sections.reportedDone).toHaveLength(1);

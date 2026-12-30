@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { startSteerHost } from "../board_wake/steer_scene.ts";
 import { testClock } from "../board_wake/wake_host.ts";
 import { exportOf } from "../test_support/host_modules.ts";
-import { context } from "../test_support/transcript_reader.ts";
+import { context, waitUntil } from "../test_support/transcript_reader.ts";
 
 // Slice 24: the day report goes to Telegram once a day, also after a restart or a late start, and never counts as work.
 
@@ -143,6 +143,33 @@ describe("createReportDelivery", () => {
 		await made.tick();
 		await deliveries.pop()!.close();
 		await delivery(harness);
+		expect(sent).toEqual([]);
+	});
+
+	it("sends a date no second time after a kill that left it in state sending", async () => {
+		now = at(26, 7);
+		const first = await host();
+		// The send never returns, so the process dies with the report stored and not sent. The delivery is not closed, as after a kill.
+		void create({
+			harness: first.harness,
+			sources: SOURCES,
+			redact: (text) => text,
+			at: { hour: 7, minute: 0 },
+			chats: async () => [CHAT],
+			send: () => new Promise(() => {}),
+			now: () => now,
+			every: () => () => {},
+		});
+		await waitUntil(
+			() => storedReports(first.harness),
+			(reports) => reports["2026-12-26"] !== undefined,
+		);
+		await harnesses.pop()!.close(context);
+
+		now = at(26, 8);
+		const second = await host();
+		expect((await storedReports(second.harness))["2026-12-26"]).toMatchObject({ state: "sending" });
+		await (await delivery(second.harness)).tick();
 		expect(sent).toEqual([]);
 	});
 
