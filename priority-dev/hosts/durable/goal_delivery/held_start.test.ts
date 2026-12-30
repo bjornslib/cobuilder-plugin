@@ -42,15 +42,16 @@ describe("a start that lacks a grant opens a grant item", SCENE, () => {
 		]);
 	});
 
-	it("keeps the goal of his message through a restart and the press", async () => {
+	it("keeps the goal and the check of his message through a restart and the press", async () => {
 		const o = await scene.open();
-		await o.say("Goal: the search finds accents.", { task: NAMED });
+		// The trigger of the scene follows the last line, so the Check: line stands before it.
+		await o.say("Goal: the search finds accents.\nCheck: npm test -- search\nThank you.", { task: NAMED, repo: "https://github.com/acme/site" });
 		await o.reopen();
-		await o.press((await o.grant()).actionHash, "allow");
+		expect(await o.press((await o.grant()).actionHash, "allow")).toBe("sent");
 		const adopt = vi.fn(async () => {});
-		const records: { goal?: string }[] = [];
+		const records: { goal?: string; check?: string }[] = [];
 		await adoptTeamLeads(o.host.harness, { adopt } as unknown as TeamLeadRoute, (record) => void records.push(record));
-		expect(records.map((record) => record.goal)).toEqual([expect.stringContaining("the search finds accents.")]);
+		expect(records.map(({ goal, check }) => ({ goal, check }))).toEqual([{ goal: expect.stringContaining("the search finds accents."), check: "npm test -- search" }]);
 	});
 
 	it("shows no vault value that the task holds", async () => {

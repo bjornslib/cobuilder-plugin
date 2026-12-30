@@ -47,6 +47,19 @@ describe("the card of a team file", () => {
 		expect(await teamCards(deps()).card(PLAIN)).toMatchObject({ model: null, modelFrom: "host" });
 	});
 
+	it("takes the model of the team file when the config file names another one", async () => {
+		const card = await teamCards(deps({ readConfig: configWith("openrouter/z-ai/other") })).card(FILE);
+		expect(card).toMatchObject({ model: "openrouter/z-ai/glm", modelFrom: "team file" });
+	});
+
+	it.each([
+		["repo", "repo: acme/app", "repo: acme/other"],
+		["secret list", "secrets: [NPM_TOKEN]", "secrets: [NPM_TOKEN, API_TOKEN]"],
+	])("has another hash when only the %s changes", async (_case, from, to) => {
+		const cards = teamCards(deps());
+		expect((await cards.card(FILE.replace(from, to))).hash).not.toBe((await cards.card(FILE)).hash);
+	});
+
 	it("has another hash for another text and for another model", async () => {
 		const cards = teamCards(deps());
 		const first = await cards.card(PLAIN);

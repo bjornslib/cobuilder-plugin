@@ -35,7 +35,7 @@ const VAULT: Record<string, string> = { API_TOKEN: PLAIN_TOKEN, ODD_TOKEN };
 export type StopPlan = { response?: string; sessionId?: string; leafId?: string; reading?: "fails"; status?: "done"; session?: "unreadable" };
 
 /** What the fake route answers for one done check, and the checks that it ran. `fails` makes the next run fail. */
-export type FakeChecks = { calls: { childId: string; command: string }[]; state: "met" | "not met"; changed: string[]; fails: boolean };
+export type FakeChecks = { calls: { childId: string; command: string }[]; state: "met" | "not met"; changed: string[]; fails: boolean; hold?: Promise<void> };
 
 const leadFile = (childId: string) => `${LEADS_DIR}/${childId}.jsonl`;
 
@@ -77,7 +77,7 @@ function leadMachine(): LeadMachine {
 	};
 }
 
-type Script = { say: string[]; stop: string[]; requests: number; stopRequests: number; seen: string };
+type Script = { say: string[]; stop: string[]; requests: number; stopRequests: number; seen: string; gate?: Promise<void> };
 
 /** The orchestrator: the next queued task of its kind of input becomes one `start_team_lead` call. */
 function scriptedOrchestrator(script: Script): Models {
@@ -92,6 +92,10 @@ function scriptedOrchestrator(script: Script): Models {
 		const isStop = text.startsWith("<team-lead-data") && text.includes("\nlastResponse:\n");
 		if (isStop) script.stopRequests++;
 		script.seen += `${text}\n`;
+		if (script.gate !== undefined) {
+			await script.gate;
+			return fauxAssistantMessage(fauxText("Heard"));
+		}
 		const task = (isStop ? script.stop : script.say).shift();
 		if (task === undefined) return fauxAssistantMessage(fauxText("Heard"));
 		return fauxAssistantMessage(fauxToolCall("start_team_lead", { task }), { stopReason: "toolUse" });
@@ -114,6 +118,7 @@ function leadRoute(started: string[], checks: FakeChecks) {
 		async restart() {},
 		async runCheck(childId, command) {
 			checks.calls.push({ childId, command });
+			await checks.hold;
 			if (checks.fails) throw new Error("bwrap: not found");
 			return { state: checks.state, changed: checks.changed };
 		},
@@ -198,13 +203,13 @@ export async function goalRowScene() {
 		/** The engineer writes on the web page, and the orchestrator starts one team lead with `task` when it is given. Gives the id of that team lead. */
 		say: (text: string, task?: string, about?: string) => startedOne(task, started.length, () => post(text, about), text.split("\n")[0]!),
 		/** The engineer writes on Telegram. With `forwarded`, the message is one that he sent on from another chat. */
-		telegram: (text: string, task: string, forwarded = false) =>
+		telegram: (text: string, task: string, forwarded: boolean | "via_bot" = false) =>
 			startedOne(
 				task,
 				started.length,
 				async () => {
 					const update = textUpdate(9000 + ++updates, ENGINEER, text);
-					if (forwarded) Object.assign(update.message!, { forward_origin: { type: "user" } });
+					if (forwarded) Object.assign(update.message!, forwarded === "via_bot" ? { via_bot: { id: 1, is_bot: true } } : { forward_origin: { type: "user" } });
 					run.api.push(update);
 				},
 				text.split("\n")[0]!,
@@ -230,6 +235,26 @@ export async function goalRowScene() {
 			const mine = (await inputs()).filter((text) => text.startsWith(`<team-lead-data childId="${childId}">`) && text.includes("\nlastResponse:\n"));
 			expect(script.stopRequests, "the stop reached the orchestrator").toBe(before + 1);
 			return mine.at(-1)!;
+		},
+		/** A stop of `childId` that reads done, and whose delivery may stay open: it does not wait for the stop input. */
+		openStop(childId: string) {
+			const leafId = machine.plan(childId, { status: "done" }, ++stops);
+			void run.lead.stop(childId, leafId).catch(() => {});
+		},
+		/** The inputs of the orchestrator that give a stop of `childId`. */
+		stopInputs: async (childId: string) => (await inputs()).filter((text) => text.startsWith(`<team-lead-data childId="${childId}">`) && text.includes("\nlastResponse:\n")),
+		/** While the orchestrator is busy with another message, the engineer writes each of `texts`, so they all wait. The starts that follow name `tasks`, in order. */
+		async sayWhileBusy(texts: string[], tasks: string[]) {
+			let release = () => {};
+			script.gate = new Promise<void>((resolve) => (release = resolve));
+			await post("Wait for me.");
+			await waitUntil(async () => script.seen, (seen) => seen.includes("Wait for me."));
+			for (const text of texts) await post(text);
+			script.say.push(...tasks);
+			script.gate = undefined;
+			release();
+			await waitUntil(async () => started.length, (count) => count === tasks.length, 3000);
+			await idle();
 		},
 		toolResults: () => toolResultTexts(run.host.harness, run.host.orchestratorId),
 		/** Close the host, and open a new one on the same store. */

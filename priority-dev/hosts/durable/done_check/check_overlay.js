@@ -1,21 +1,30 @@
-// Put the test and script files of the base over the copy of a job's committed work. Arguments: base folder, copy folder.
-// The first line of output is the JSON list of the files that the work had changed or deleted (openrig-borrowings E8).
+// Make the test, script, and runner config files of a copy of a job's committed work those of the base. Arguments: base folder, copy folder.
+// A file of the base goes over the copy, and a file that the work added goes. The first line of output is the JSON list of the files that
+// the work had changed, deleted, or added (openrig-borrowings E8).
 import { copyFileSync, lstatSync, mkdirSync, readdirSync, readFileSync, readlinkSync, rmSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 
 const [base, copy] = process.argv.slice(1);
 
 const TEST_FOLDER = /(^|\/)(test|tests|__tests__|test_support|spec|scripts)\//;
-const TEST_NAME = /(^|\/)([^/]*\.(test|spec)\.[^/]*|[^/]*_test\.[^/]*|test_[^/]*|conftest\.py|package\.json|Makefile|justfile|pytest\.ini|tox\.ini|(vitest|jest|playwright)\.config\.[^/]*)$/;
+const TEST_NAME = /(^|\/)([^/]*\.(test|spec)\.[^/]*|[^/]*_test\.[^/]*|test_[^/]*|conftest\.py)$/;
+/**
+ * A file that tells a runner or a package manager what to run, or how. A committed `node_modules` counts too: it puts its own programs first
+ * on the PATH of a package script.
+ */
+const RUNNER_CONFIG =
+	/(^|\/)(node_modules(\/.*)?|package\.json|pnpm-workspace\.yaml|\.npmrc|\.yarnrc[^/]*|\.pnpmfile\.[^/]*|bunfig\.toml|tsconfig[^/]*\.json|(vite|vitest|jest|playwright|babel)\.config\.[^/]*|vitest\.workspace\.[^/]*|\.babelrc[^/]*|\.mocharc[^/]*|\.?pytest\.(ini|toml)|pyproject\.toml|setup\.cfg|tox\.ini|noxfile\.py|(GNU)?[Mm]akefile|\.?[Jj]ustfile)$/;
 /** A shell script at the root runs the checks. A shell file deeper down can be product code. */
 const ROOT_SCRIPT = /^[^/]*\.sh$/;
 
-function* testFiles(folder = "") {
-	for (const entry of readdirSync(join(base, folder), { withFileTypes: true })) {
+function* testFiles(root, folder = "") {
+	for (const entry of readdirSync(join(root, folder), { withFileTypes: true })) {
 		const path = folder === "" ? entry.name : `${folder}/${entry.name}`;
+		// A link with the name of a test folder stands for that folder.
+		const inTestFolder = () => TEST_FOLDER.test(entry.isSymbolicLink() ? `${path}/` : path);
 		if (entry.isDirectory()) {
-			if (entry.name !== ".git") yield* testFiles(path);
-		} else if (TEST_FOLDER.test(path) || TEST_NAME.test(path) || ROOT_SCRIPT.test(path)) yield path;
+			if (entry.name !== ".git") yield* testFiles(root, path);
+		} else if (inTestFolder() || TEST_NAME.test(path) || RUNNER_CONFIG.test(path) || ROOT_SCRIPT.test(path)) yield path;
 	}
 }
 
@@ -39,7 +48,8 @@ function same(from, fromStat, to) {
 }
 
 const changed = [];
-for (const path of testFiles()) {
+const ofBase = new Set(testFiles(base));
+for (const path of ofBase) {
 	realFolders(path);
 	const from = join(base, path);
 	const to = join(copy, path);
@@ -49,5 +59,10 @@ for (const path of testFiles()) {
 	rmSync(to, { recursive: true, force: true });
 	if (fromStat.isSymbolicLink()) symlinkSync(readlinkSync(from), to);
 	else copyFileSync(from, to);
+}
+for (const path of testFiles(copy)) {
+	if (ofBase.has(path)) continue;
+	changed.push(path);
+	rmSync(join(copy, path));
 }
 console.log(JSON.stringify(changed.sort()));

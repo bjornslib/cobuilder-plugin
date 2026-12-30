@@ -56,7 +56,14 @@ async function openHost() {
 	harnesses.push(host.harness);
 	const full = host as unknown as import("./oversight_host.ts").OversightHost;
 	const confirm = async (text: string, hash: string) => full.startConfirmedJob(await full.teamCards.confirm(text, hash));
-	return { host, full, machine, model, confirm };
+	// What the host gives the route at each start: the task and the secret names of the launch.
+	const launches: { task: string; secrets: string[] | undefined }[] = [];
+	const start = machine.fake.route.start.bind(machine.fake.route);
+	machine.fake.route.start = (task, options) => {
+		launches.push({ task, secrets: (options as { secrets?: string[] } | undefined)?.secrets });
+		return start(task, options);
+	};
+	return { host, full, machine, model, confirm, launches };
 }
 
 describe("the confirm of a team file card", () => {
@@ -77,6 +84,23 @@ describe("the confirm of a team file card", () => {
 		await expect(o.confirm(FILE.replace("test.", "test and merge it."), card.hash)).rejects.toThrow(/hash/);
 		await expect(o.confirm(FILE, "0".repeat(64))).rejects.toThrow(/hash/);
 		expect(o.machine.fake.started).toEqual([]);
+	});
+
+	it("gives the launch the repo and exactly the secret names of the card", async () => {
+		const o = await openHost();
+		const file = FILE.replace("secrets:", "repo: acme/app\nsecrets:");
+		await o.confirm(file, (await o.full.teamCards.card(file)).hash);
+		expect(o.launches).toEqual([{ task: "repo:acme/app\n\nFix the failing test.", secrets: ["API_TOKEN"] }]);
+	});
+
+	it("refuses by name a secret that the vault does not hold, and starts nothing", async () => {
+		const o = await openHost();
+		const run = o.machine.port.run.bind(o.machine.port);
+		o.machine.port.run = async (argv, options) => (argv[0] === "cat" && argv.at(-1)?.endsWith("/GONE_TOKEN") ? { exitCode: 1, stdout: "", stderr: "No such file" } : run(argv, options));
+		const file = FILE.replace("[API_TOKEN]", "[API_TOKEN, GONE_TOKEN]");
+		await expect(o.confirm(file, (await o.full.teamCards.card(file)).hash)).rejects.toThrow("The vault holds no secret GONE_TOKEN");
+		expect(o.machine.fake.started).toEqual([]);
+		expect(o.full.teamLeads()).toEqual([]);
 	});
 
 	it("gives the orchestrator a message that grants no secret to a later start", async () => {
