@@ -252,3 +252,17 @@ def test_sends_all_jobs_to_the_telegram_user_of_host_env(tmp_path):
     studio.run(0)
     assert studio.options()["--telegram-allow"] == "4242"
     assert studio.options()["--telegram-all-jobs"] == "some_user"
+
+
+def test_passes_the_report_time_of_host_env_with_the_telegram_id(tmp_path):
+    studio = Studio(tmp_path)
+    studio.host_env("PRIORITY_TELEGRAM_ALLOW=4242", "PRIORITY_REPORT_AT=07:00")
+    studio.run(0)
+    assert studio.options()["--report-at"] == "07:00"
+
+
+def test_passes_no_report_time_without_a_telegram_id(tmp_path):
+    studio = Studio(tmp_path)
+    studio.host_env("PRIORITY_REPORT_AT=07:00")
+    studio.run(0)
+    assert "--report-at" not in studio.options()

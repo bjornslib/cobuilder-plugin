@@ -2,6 +2,8 @@ import { defineTask } from "@earendil-works/pi-durable";
 import type { createBoard } from "@howaboua/pi-durable-board";
 import type { AttentionItem } from "../attention_notification/attention_item.ts";
 import { closeItemIn } from "../attention_notification/closed_item.ts";
+import { addBoardSend } from "../board_wake/board_sends.ts";
+import { postSummary } from "./board_post_tool.ts";
 import { HeldPosts } from "./held_post.ts";
 import { type BoardPostArgs, runBoardPost } from "./run_board_post.ts";
 
@@ -30,7 +32,9 @@ export function heldPostPressTask(tool: BoardTool) {
 					await rt.commit(async (tx) => {
 						value = await change(tx);
 						(await tx.doc(HeldPosts, actionHash, { actionHash, args, state: "held" })).state = "posted";
-						await closeItemIn(tx, actionHash, item, { reason: "allowed", by: "engineer", closedAt: pressedAt ?? Date.now(), answer: "The post is on the board." });
+						const at = pressedAt ?? Date.now();
+						await closeItemIn(tx, actionHash, item, { reason: "allowed", by: "engineer", closedAt: at, answer: "The post is on the board." });
+						await addBoardSend(tx, { at, kind: "board-post", by: "engineer", text: postSummary(args) });
 						return { status: "terminal", outcome: { status: "completed", result: null } };
 					}, context);
 					return value;

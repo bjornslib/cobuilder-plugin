@@ -71,7 +71,7 @@ export function boardWake(o: WakeOptions & Omit<LeadSteerDeps, "orchestrator"> &
 		},
 		name: o.leadName,
 	};
-	const steers = leadSteers({ route: o.route, state: o.state, policy: o.policy, ask: o.ask, running: o.running, orchestrator, setTimer });
+	const steers = leadSteers({ route: o.route, state: o.state, policy: o.policy, ask: o.ask, running: o.running, orchestrator, setTimer, now: o.now });
 
 	/** The posts stay in the outbox while the orchestrator has a run, so its next turn gets all of them together. */
 	const drain = async () => {

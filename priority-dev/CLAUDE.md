@@ -123,6 +123,7 @@ only on the studio. The host reads it at each start. The guard reads it when
 |---|---|
 | `PRIORITY_TELEGRAM_ALLOW` | Telegram user ids that the bot takes messages from, split by commas. Without it, Telegram is off. |
 | `PRIORITY_TELEGRAM_USER` | Telegram username that every job sends to. It needs the allow ids. |
+| `PRIORITY_REPORT_AT` | time of the daily day report on Telegram, as `HH:MM` in the time of the studio. It needs the allow ids. |
 | `TELEGRAM_API_URL` | a stand-in for the Telegram Bot API, for tests. The host then gets no real bot token. |
 | `PRIORITY_ORCHESTRATOR_MODEL` | model of the orchestrator, as `provider/modelId` |
 | `PRIORITY_INSPECTOR_MODEL` | model of the inspector |

@@ -7,6 +7,7 @@ import { openQuestion } from "../attention_notification/open_ask.ts";
 import { boardView } from "../board_view/board_view.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
 import { conversationView, type Redact } from "../conversation_view/conversation_route.ts";
+import { dayRoute } from "../day_report/day_route.ts";
 import { AnswerSwitchRefused } from "../policy_source/answer_switch.ts";
 import type { PolicySource } from "../policy_source/policy_source.ts";
 import { redactStrings } from "../secret_sharing/secret_redaction.ts";
@@ -154,7 +155,7 @@ async function route(req: IncomingMessage, res: ServerResponse, o: PageOptions):
 	if (!bearerMatches(req.headers.authorization, o.token)) return sendJson(res, 401, { error: "The host refused this page." });
 	if (path === "/api/state" && req.method === "GET") return sendJson(res, 200, await webPageState(o.host, o.storeFile, o.policy, o.settings));
 	if (path === "/api/items/closed" && req.method === "GET") return sendJson(res, 200, closedItems(o));
-	const view = (await conversationView(req.method, req.url ?? "/", o)) ?? (await boardView(req.method, req.url ?? "/", o));
+	const view = (await conversationView(req.method, req.url ?? "/", o)) ?? (await boardView(req.method, req.url ?? "/", o)) ?? (await dayRoute(req.method, path, o));
 	if (view !== null) return sendJson(res, view.status, view.body);
 	if (path === "/api/answer" && req.method === "POST") return admitAnswer(req, res, o);
 	if (path === "/api/item" && req.method === "POST") return admitPress(req, res, o);
@@ -165,7 +166,7 @@ async function route(req: IncomingMessage, res: ServerResponse, o: PageOptions):
 }
 
 /**
- * The server of the web page in front of one oversight host: `GET /` and the static files of `web_page/`, `GET /api/state`, the read-only `GET /api/items/closed`, `GET /api/conversations`, `GET /api/conversation/<id>`, `GET /api/board` and `GET /api/board/thread/<id>`, `POST /api/answer`, `POST /api/item`, `POST /api/team-file`, `POST /api/policy` when the host has a policy file, and `POST /api/settings` when it has settings.
+ * The server of the web page in front of one oversight host: `GET /` and the static files of `web_page/`, `GET /api/state`, the read-only `GET /api/items/closed`, `GET /api/conversations`, `GET /api/conversation/<id>`, `GET /api/board` and `GET /api/board/thread/<id>`, the read-only `GET /api/day/<date>`, `POST /api/answer`, `POST /api/item`, `POST /api/team-file`, `POST /api/policy` when the host has a policy file, and `POST /api/settings` when it has settings.
  * Each API call needs `Authorization: Bearer <token>`, and the page files never hold the token.
  */
 function pageServer(o: PageOptions): Server {

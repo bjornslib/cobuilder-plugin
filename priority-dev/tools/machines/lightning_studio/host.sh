@@ -3,7 +3,8 @@
 # on_start.sh runs it in the tmux session priority-host. The host writes to state/host.log, without the page token.
 # It serves the page on the Unix socket state/web.sock and on no TCP port; open.sh on the laptop forwards to it.
 # state/host.env is optional shell. It may set PRIORITY_TELEGRAM_ALLOW, PRIORITY_TELEGRAM_USER, TELEGRAM_API_URL,
-# PRIORITY_*_MODEL, PRIORITY_MODEL_KEY_ENV, PRIORITY_OPENROUTER_IGNORE, PRIORITY_AWAKE_AFTER_WORK_MINUTES, and PRIORITY_AWAKE_WAITING_MINUTES.
+# PRIORITY_*_MODEL, PRIORITY_MODEL_KEY_ENV, PRIORITY_OPENROUTER_IGNORE, PRIORITY_AWAKE_AFTER_WORK_MINUTES, PRIORITY_AWAKE_WAITING_MINUTES,
+# and PRIORITY_REPORT_AT (HH:MM in the time of the studio, the daily day report on Telegram; it needs PRIORITY_TELEGRAM_ALLOW).
 root=$HOME/priority-dev-vision
 src=$root/priority-dev
 state=$root/state
@@ -61,6 +62,7 @@ args=(
 if [[ -n ${PRIORITY_TELEGRAM_ALLOW:-} ]]; then
   args+=(--telegram-allow "$PRIORITY_TELEGRAM_ALLOW")
   [[ -n ${PRIORITY_TELEGRAM_USER:-} ]] && args+=(--telegram-all-jobs "$PRIORITY_TELEGRAM_USER")
+  [[ -n ${PRIORITY_REPORT_AT:-} ]] && args+=(--report-at "$PRIORITY_REPORT_AT")
 fi
 
 # Keep the page token out of the log.

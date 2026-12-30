@@ -2,6 +2,7 @@ import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { type AttentionItem, findAttention, isAsk } from "../attention_notification/attention_item.ts";
 import { closeItem, type Closing } from "../attention_notification/closed_item.ts";
 import { pressing } from "../attention_notification/later_facts.ts";
+import { addBoardSend } from "../board_wake/board_sends.ts";
 import { type BoardSteer, sendLeadSteer } from "../board_wake/lead_steers/send_lead_steer.ts";
 import { endTeamLead } from "../attention_notification/process_exit.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
@@ -84,6 +85,7 @@ async function pressSteer(host: OversightHost, actionHash: string, decision: Pre
 			return "error";
 		}
 	}
+	if (held !== undefined && outcome === "sent") await recordBoardSteer(host, held);
 	const closing = await closingOf(host, item, held, decision, outcome);
 	if (held === undefined) await closeItem(host.harness, actionHash, closing);
 	else await closeHeldSteer(host.harness, actionHash, closing);
@@ -94,6 +96,9 @@ async function pressSteer(host: OversightHost, actionHash: string, decision: Pre
 	await admitHostInput(host.harness, host.orchestratorId, told, pressRequestId(actionHash, decision));
 	return outcome;
 }
+
+const recordBoardSteer = (host: OversightHost, held: BoardSteer) =>
+	host.harness.commit((tx) => addBoardSend(tx, { at: host.steering.now(), kind: "board-steer", by: "engineer", childId: held.childId, text: held.text }), BACKGROUND_CONTEXT);
 
 /** How the record of a pressed item says that it closed. A Deny of a gate item whose Reading is old is "overtaken". */
 async function closingOf(host: OversightHost, item: AttentionItem, held: BoardSteer | undefined, decision: PressDecision, outcome: PressOutcome): Promise<Closing> {

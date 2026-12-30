@@ -1,5 +1,5 @@
 // The runnable web page: the oversight host of route R2a and the gateway in front of it, on this machine.
-// Usage: node web_page_host.ts --store <file> [--policy <file>] [--config <file>] [--port 62600 | --socket <absolute path>] [--model <provider/model>] [--inspector-model <provider/model>] [--team-leads local|ssh:<name>] [--home <absolute path>] [--team-lead-task <text>] [--telegram-allow <id,id>] [--telegram-all-jobs <username>] [--beat <file>] [--awake-after-work-minutes 120] [--awake-while-waiting-minutes 480]
+// Usage: node web_page_host.ts --store <file> [--policy <file>] [--config <file>] [--port 62600 | --socket <absolute path>] [--model <provider/model>] [--inspector-model <provider/model>] [--team-leads local|ssh:<name>] [--home <absolute path>] [--team-lead-task <text>] [--telegram-allow <id,id>] [--telegram-all-jobs <username>] [--report-at HH:MM] [--beat <file>] [--awake-after-work-minutes 120] [--awake-while-waiting-minutes 480]
 // Models: model_settings/host_models.ts. For each, the config file of --config wins over the flag, and the flag (--model, --inspector-model, --pi-arg=--provider/--model for the team lead) wins over the
 // PRIORITY_..._MODEL variable of this machine, which wins over that variable in the .env of the machine of the team leads, which wins over the default.
 // Env: OPENROUTER_API_KEY (the orchestrator model, when its provider is openrouter), WEB_PAGE_TOKEN (the page token; a random one when unset).
@@ -25,6 +25,8 @@
 // A job that the engineer starts on Telegram sends each later message to him, each Escalate: answer, and each attention item to his chat.
 // --telegram-all-jobs <username> (it needs --telegram-allow) sends the messages of every job, also of the web page, to the chat of that user.
 // The host learns the chat when that user writes to the bot, and it holds the messages until then.
+// --report-at HH:MM (host-local time, it needs --telegram-allow) sends the day report once a day: to the chat of the --telegram-all-jobs user, or else to
+// each allowed sender. A host that was stopped at that time sends it at its start.
 // --beat <file> makes the host write that file each minute while the team needs the machine: a turn or the orchestrator runs, the last work or message of
 // the engineer is under --awake-after-work-minutes old, or a wait on him is under --awake-while-waiting-minutes old. The first check runs before the page URL is printed.
 import { randomBytes } from "node:crypto";
@@ -52,7 +54,7 @@ register(
 const DEFAULT_PORT = 62600;
 const CORE_POLICY_FILE = fileURLToPath(new URL("../../../core/policy_execution/priority-policy.json", import.meta.url));
 const USAGE =
-	"usage: node web_page_host.ts --store <file> [--policy <file>] [--config <file>] [--port 62600 | --socket <absolute path>] [--model <provider/model>] [--inspector-model <provider/model>] [--team-leads local|ssh:<name>] [--home <absolute path>] [--team-lead-task <text>] [--telegram-allow <id,id>] [--telegram-all-jobs <username>] [--beat <file>] [--awake-after-work-minutes 120] [--awake-while-waiting-minutes 480]";
+	"usage: node web_page_host.ts --store <file> [--policy <file>] [--config <file>] [--port 62600 | --socket <absolute path>] [--model <provider/model>] [--inspector-model <provider/model>] [--team-leads local|ssh:<name>] [--home <absolute path>] [--team-lead-task <text>] [--telegram-allow <id,id>] [--telegram-all-jobs <username>] [--report-at HH:MM] [--beat <file>] [--awake-after-work-minutes 120] [--awake-while-waiting-minutes 480]";
 
 /** The route and the port of a host with no team lead: nothing starts, and nothing runs on another machine. */
 const NO_TEAM_LEAD: { route: TeamLeadRoute; ports: ProcessPort } = {
@@ -148,6 +150,15 @@ function telegramSettingOf(value: string | undefined, allow: Set<number> | undef
 	return { allJobs: true, username };
 }
 
+/** The time of day of `--report-at HH:MM`, or undefined without the option. It needs `--telegram-allow`: the report goes to an allowed chat. */
+function reportAtOf(value: string | undefined, allow: Set<number> | undefined): { hour: number; minute: number } | undefined {
+	if (value === undefined) return undefined;
+	const [, hour, minute] = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(value) ?? [];
+	if (hour === undefined) throw new Error(`--report-at must be HH:MM from 00:00 to 23:59, not ${value}`);
+	if (allow === undefined) throw new Error("--report-at needs --telegram-allow: the report goes to an allowed chat");
+	return { hour: Number(hour), minute: Number(minute) };
+}
+
 /** The milliseconds of a flag that takes minutes, or of `fallback` minutes without the flag. */
 function minutesOf(flag: string, value: string | undefined, fallback: number): number {
 	if (value === undefined) return fallback * 60_000;
@@ -160,8 +171,10 @@ function awakeLimitsOf(afterWork: string | undefined, whileWaiting: string | und
 	return { afterWorkMs: minutesOf("--awake-after-work-minutes", afterWork, 120), whileWaitingMs: minutesOf("--awake-while-waiting-minutes", whileWaiting, 480) };
 }
 
-/** Start the long polling of the Telegram bot in front of `host`. Without TELEGRAM_BOT_TOKEN, Telegram is off. */
-async function startTelegram(host: OversightHost, allow: Set<number>, setting: TelegramSetting): Promise<TelegramGateway | undefined> {
+type DailyReport = { at: { hour: number; minute: number }; storeFile: string };
+
+/** Start the long polling of the Telegram bot in front of `host`, and the daily report when `report` is set. Without TELEGRAM_BOT_TOKEN, Telegram is off. */
+async function startTelegram(host: OversightHost, allow: Set<number>, setting: TelegramSetting, report: DailyReport | undefined): Promise<TelegramGateway | undefined> {
 	const token = process.env.TELEGRAM_BOT_TOKEN;
 	if (!token) {
 		console.log("Telegram is off: TELEGRAM_BOT_TOKEN is not set.");
@@ -170,7 +183,17 @@ async function startTelegram(host: OversightHost, allow: Set<number>, setting: T
 	const [{ telegramBotApi }, { serveTelegram }] = await Promise.all([import("./telegram_channel.ts"), import("./telegram_gateway.ts")]);
 	const api = telegramBotApi({ token, baseUrl: process.env.TELEGRAM_API_URL || undefined });
 	console.log(`Telegram is on for ${allow.size} sender(s)${setting.allJobs ? `, and every job sends to @${setting.username}` : ""}.`);
-	return serveTelegram({ host, api, allow, setting });
+	const gateway = await serveTelegram({ host, api, allow, setting });
+	if (report === undefined) return gateway;
+	const { startTelegramReport } = await import("./telegram_report.ts");
+	const delivery = await startTelegramReport({ host, api, allow, setting, ...report });
+	return {
+		notifier: gateway.notifier,
+		async close() {
+			await delivery.close();
+			await gateway.close();
+		},
+	};
 }
 
 /** Warn when `normalized`, the absolute form of `path`, is under /tmp. */
@@ -180,13 +203,14 @@ function warnUnderTmp(option: string, normalized: string, path: string): void {
 
 async function main(): Promise<void> {
 	const { values } = parseArgs({
-		options: { store: { type: "string" }, policy: { type: "string" }, port: { type: "string" }, socket: { type: "string" }, model: { type: "string" }, "inspector-model": { type: "string" }, "team-leads": { type: "string" }, "team-lead-task": { type: "string" }, "telegram-allow": { type: "string" }, "telegram-all-jobs": { type: "string" }, "vault-dir": { type: "string" }, "model-key-env": { type: "string" }, "env-file": { type: "string" }, "pi-path": { type: "string" }, "pi-arg": { type: "string", multiple: true }, sandbox: { type: "boolean" }, "jobs-root": { type: "string" }, "agent-template": { type: "string" }, "nvm-dir": { type: "string" }, "sandbox-ro": { type: "string", multiple: true }, "repos-root": { type: "string" }, config: { type: "string" }, home: { type: "string" }, beat: { type: "string" }, "awake-after-work-minutes": { type: "string" }, "awake-while-waiting-minutes": { type: "string" } },
+		options: { store: { type: "string" }, policy: { type: "string" }, port: { type: "string" }, socket: { type: "string" }, model: { type: "string" }, "inspector-model": { type: "string" }, "team-leads": { type: "string" }, "team-lead-task": { type: "string" }, "telegram-allow": { type: "string" }, "telegram-all-jobs": { type: "string" }, "report-at": { type: "string" }, "vault-dir": { type: "string" }, "model-key-env": { type: "string" }, "env-file": { type: "string" }, "pi-path": { type: "string" }, "pi-arg": { type: "string", multiple: true }, sandbox: { type: "boolean" }, "jobs-root": { type: "string" }, "agent-template": { type: "string" }, "nvm-dir": { type: "string" }, "sandbox-ro": { type: "string", multiple: true }, "repos-root": { type: "string" }, config: { type: "string" }, home: { type: "string" }, beat: { type: "string" }, "awake-after-work-minutes": { type: "string" }, "awake-while-waiting-minutes": { type: "string" } },
 	});
 	if (values.store === undefined) throw new Error(USAGE);
 	const storePath = posix.resolve(values.store);
 	warnUnderTmp("--store", storePath, storePath);
 	const telegramAllow = telegramAllowOf(values["telegram-allow"]);
 	const telegramSetting = telegramSettingOf(values["telegram-all-jobs"], telegramAllow);
+	const reportAt = reportAtOf(values["report-at"], telegramAllow);
 	const awakeLimits = awakeLimitsOf(values["awake-after-work-minutes"], values["awake-while-waiting-minutes"]);
 	const port = values.port === undefined ? DEFAULT_PORT : Number(values.port);
 	if (!Number.isInteger(port) || port < 0) throw new Error(`--port must be a whole number, not ${values.port}`);
@@ -276,7 +300,8 @@ async function main(): Promise<void> {
 	const gateway = socket === undefined ? await serveWebPage({ ...page, port }) : await serveWebPageOnSocket(page, socket);
 	const keeper = values.beat === undefined ? undefined : await keepAwake({ host, route, beatFile: values.beat, limits: awakeLimits });
 	console.log("url" in gateway ? `Open the web page: ${gateway.url}#token=${encodeURIComponent(token)}` : `The web page is on the socket ${socket}`);
-	telegram = telegramAllow === undefined ? undefined : await startTelegram(host, telegramAllow, telegramSetting);
+	const report = reportAt === undefined ? undefined : { at: reportAt, storeFile: values.store };
+	telegram = telegramAllow === undefined ? undefined : await startTelegram(host, telegramAllow, telegramSetting, report);
 	if (task !== undefined) console.log(`team lead started: ${(await host.startTeamLead(task)).childId}`);
 	const stop = async () => {
 		keeper?.close();

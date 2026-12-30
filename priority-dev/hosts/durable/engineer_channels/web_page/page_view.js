@@ -10,6 +10,7 @@ import { mountCentreSplit } from "./centre_split.js";
 import { mountChatPane } from "./chat_pane.js";
 import { mountClosedItems } from "./closed_items.js";
 import { mountConversationPane } from "./conversation_pane.js";
+import { mountDayReportView } from "./day_report_view.js";
 import { mountDigestPane } from "./digest_pane.js";
 import { clock, element } from "./page_dom.js";
 import { mountSettingsPane } from "./settings_pane.js";
@@ -19,7 +20,7 @@ import { mountTeamFileDialog } from "./team_file_dialog.js";
 
 const TOKEN_KEY = "priority.pageToken";
 const VISIT_KEY = "priority.lastVisit.";
-const VIEWS = { work: "page-main", conversations: "conv-view", board: "board-view", settings: "settings-view" };
+const VIEWS = { work: "page-main", conversations: "conv-view", board: "board-view", dayreport: "day-view", settings: "settings-view" };
 /** An Allow on a grant item answers only when the team lead started, with its clone. */
 const PRESS_TIMEOUT_MS = 5 * 60_000;
 /** How often the page redraws the host pill and the reconnect count. */
@@ -144,7 +145,7 @@ function boardTarget() {
 
 const teamLeadUrl = (id) => (id === undefined ? location.pathname : `#tl=${encodeURIComponent(id)}`);
 
-/** Show the work, conversation, board or settings view. The gate of a refused token stays over them. */
+/** Show the work, conversation, board, day report or settings view. The gate of a refused token stays over them. */
 function showView(name) {
 	if (!document.getElementById("page-gate").hidden) return false;
 	for (const [tab, id] of Object.entries(VIEWS)) {
@@ -163,6 +164,24 @@ function showWork() {
 
 function showSettings() {
 	if (showView("settings")) document.getElementById("settings-view").hidden = false;
+}
+
+function showDayReport() {
+	if (!showView("dayreport")) return;
+	document.getElementById("day-view").hidden = false;
+	// The day report has no fragment of its own, so that the link of every report line changes the fragment.
+	history.replaceState(null, "", location.pathname);
+	dayReport.show();
+}
+
+/** A read that keeps its status, so that a 404 differs from a failed read. Null when the host did not answer. */
+async function loadWithStatus(path) {
+	try {
+		const res = await api(path);
+		return { status: res.status, body: res.ok ? await res.json() : null };
+	} catch {
+		return null;
+	}
 }
 
 async function showConversations(target) {
@@ -285,6 +304,7 @@ const conversations = mountConversationPane({ load });
 const board = mountBoardPane({ load });
 const settings = mountSettingsPane({ save: saveSettings, canSend });
 const closedItems = mountClosedItems({ load });
+const dayReport = mountDayReportView({ load: loadWithStatus });
 
 document.getElementById("token-form").addEventListener("submit", (event) => {
 	event.preventDefault();
@@ -295,12 +315,14 @@ addEventListener("pagehide", leaveView);
 document.getElementById("view-tab-work").addEventListener("click", showWork);
 document.getElementById("view-tab-conversations").addEventListener("click", () => showConversations());
 document.getElementById("view-tab-board").addEventListener("click", () => showBoard());
+document.getElementById("view-tab-dayreport").addEventListener("click", showDayReport);
 document.getElementById("view-tab-settings").addEventListener("click", showSettings);
 addEventListener("hashchange", () => {
 	const target = convTarget();
 	if (target !== null) return showConversations(target);
 	const onBoard = boardTarget();
 	if (onBoard !== null) return showBoard(onBoard);
+	if (location.hash === "#work") return showWork();
 	const wanted = hashTeamLead();
 	if (!knownTeamLead(wanted)) return;
 	showWork();

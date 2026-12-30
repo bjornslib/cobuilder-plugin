@@ -1,6 +1,7 @@
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { defineDoc, type Harness, type Transaction } from "@earendil-works/pi-durable";
 import type { Policy } from "../../../../core/policy_execution/priority_policy.ts";
+import { addBoardSend } from "../board_sends.ts";
 import { boardSteerGate, type GateDecision, type OrchestratorState } from "../../steer_gate/steer_gate.ts";
 import type { TeamLeadRoute } from "../../stop_delivery/team_lead_route.ts";
 import { waitingLeadsIn } from "../../waiting_lead/waiting_state.ts";
@@ -36,6 +37,7 @@ export type LeadSteerDeps = {
 	running(childId: string): boolean;
 	/** The way to the orchestrator for the notices of steers to team leads that do not run. */
 	orchestrator: DroppedNotices;
+	now(): number;
 };
 
 /** The Reading that may hold a steer of a lead. One that is not there yet holds nothing. */
@@ -139,10 +141,12 @@ export function leadSteers(d: LeadSteerDeps & { setTimer(run: () => unknown, ms:
 	let queue = Promise.resolve();
 	const notices = droppedNotices(d);
 
-	const forget = (keys: string[]) =>
+	/** `sent` is the steer that the lead now has. Its record goes in the commit that ends it. */
+	const forget = (keys: string[], sent?: BoardSteer) =>
 		harness!.commit(async (tx) => {
 			const box = await tx.doc(LeadSteers);
 			for (const key of keys) delete box.pending[key];
+			if (sent !== undefined) await addBoardSend(tx, { at: d.now(), kind: "board-steer", by: "host", childId: sent.childId, text: sent.text });
 		}, BACKGROUND_CONTEXT);
 	const markDropped = (keys: string[]) =>
 		harness!.commit(async (tx) => {
@@ -157,7 +161,7 @@ export function leadSteers(d: LeadSteerDeps & { setTimer(run: () => unknown, ms:
 		} catch (error) {
 			console.error(`The board steer of team lead ${steer.childId} was not sent:`, error);
 		}
-		await (answer !== "queued" && !d.running(steer.childId) ? markDropped(keys) : forget(keys));
+		await (answer !== "queued" && !d.running(steer.childId) ? markDropped(keys) : forget(keys, answer === "queued" ? steer : undefined));
 	};
 	const drain = async () => {
 		for (;;) {

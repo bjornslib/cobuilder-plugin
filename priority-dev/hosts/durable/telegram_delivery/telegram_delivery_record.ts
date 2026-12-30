@@ -21,6 +21,11 @@ const DeliveryDoc = defineDoc<DeliveryRecord>({
 	checkpointWhen: () => false,
 });
 
+/** The chat of each user that wrote to the bot, by `usernameKey`. */
+export async function userChatsOf(harness: Harness): Promise<Record<string, number>> {
+	return (await harness.snapshot(DeliveryDoc, BACKGROUND_CONTEXT))?.users ?? {};
+}
+
 /** The record in memory, and `change`, which applies one edit to it and to the store. */
 export type OpenedRecord = { value: DeliveryRecord; change(edit: (record: DeliveryRecord) => void): Promise<void> };
 
