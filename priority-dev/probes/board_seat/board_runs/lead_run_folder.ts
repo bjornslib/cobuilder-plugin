@@ -5,7 +5,7 @@ import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { RemoteExecutionEnv } from "@earendil-works/pi-env";
 import { piHarness } from "../../../hosts/durable/coding_harness/pi/pi_harness.ts";
 import { remoteEnv } from "../../remote_coding/durable_lead_remote_tools.ts";
-import type { LeadLaunch, LeadMachine } from "./sandboxed_lead_run.ts";
+import type { LeadLaunch } from "./sandboxed_lead_run.ts";
 
 const run = promisify(execFile);
 
@@ -27,17 +27,6 @@ export default function probe(pi) {
 `;
 
 export type RunFolder = { root: string; env: RemoteExecutionEnv; launch: LeadLaunch };
-
-export const machineOf = (env: RemoteExecutionEnv): LeadMachine => ({
-	async run(argv) {
-		const result = await env.exec(argv, undefined, BACKGROUND_CONTEXT);
-		if (!result.ok || result.value.exitCode !== 0) throw new Error(`remote ${argv[0]} failed: ${JSON.stringify(result)}`);
-	},
-	async write(path, content) {
-		const result = await env.writeFile(path, content, BACKGROUND_CONTEXT);
-		if (!result.ok) throw new Error(`remote write ${path} failed: ${result.error.message}`);
-	},
-});
 
 export const ssh = async (command: string) => (await run("ssh", [MACHINE.host, command], { maxBuffer: 1 << 26 })).stdout;
 
@@ -65,6 +54,7 @@ export async function makeRunFolder(root: string): Promise<RunFolder> {
 	);
 	const env = remoteEnv(MACHINE);
 	await env.createDir(env.cwd, { recursive: true }, BACKGROUND_CONTEXT);
-	await machineOf(env).write(`${root}/template/extensions/zz-probe.ts`, PROBE_EXTENSION);
+	const written = await env.writeFile(`${root}/template/extensions/zz-probe.ts`, PROBE_EXTENSION, BACKGROUND_CONTEXT);
+	if (!written.ok) throw new Error(`remote write of the probe extension failed: ${written.error.message}`);
 	return { root, env, launch: leadLaunch(root, "alpha") };
 }

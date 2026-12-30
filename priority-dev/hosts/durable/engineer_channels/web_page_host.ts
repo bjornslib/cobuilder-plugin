@@ -183,7 +183,10 @@ async function main(): Promise<void> {
 	const reposRoot = values["repos-root"];
 	const home = values.home;
 	for (const [option, paths] of [["--jobs-root", jobsRoot === undefined ? [] : [jobsRoot]], ["--agent-template", agentTemplateDir === undefined ? [] : [agentTemplateDir]], ["--nvm-dir", nvmDir === undefined ? [] : [nvmDir]], ["--sandbox-ro", sandboxReadOnly], ["--repos-root", reposRoot === undefined ? [] : [reposRoot]], ["--home", home === undefined ? [] : [home]]] as const) {
-		for (const path of paths) if (!path.startsWith("/")) throw new Error(`${option} must be an absolute path, not ${path}`);
+		for (const path of paths) {
+			if (!path.startsWith("/")) throw new Error(`${option} must be an absolute path, not ${path}`);
+			if (/^\/tmp(\/|$)/.test(posix.normalize(path))) console.warn(`warning: ${option} ${path} is under /tmp, which does not survive a restart of the machine`);
+		}
 	}
 	if (sandboxEnabled && jobsRoot === undefined) throw new Error("--sandbox needs --jobs-root");
 	if (sandboxEnabled && vaultDir === undefined) throw new Error("--sandbox needs --vault-dir");
