@@ -57,6 +57,18 @@ To start with one job, install one plugin. For example, `/plugin install archite
 
 The `cobuilder-priority` reader ships separately from the `priority-dev` marketplace at `priority-dev/.claude-plugin/marketplace.json`. See `priority-dev/hosts/claude-code/README.md` for its install and commands. The `priority-dev/` folder also holds a live host, where an orchestrator directs coding agents for you. See [`priority-dev/README.md`](priority-dev/README.md) and [`priority-dev/CLAUDE.md`](priority-dev/CLAUDE.md).
 
+### Live host diagrams
+
+The following diagrams show the live host runtime, the reader flow, the stop-to-steer flow, and the openrig-borrowings design:
+
+![Live host runtime](priority-dev/docs/diagrams/host-runtime.svg)
+
+![Reader flow](priority-dev/docs/diagrams/reader-flow.svg)
+
+![Stop to steer](priority-dev/docs/diagrams/stop-to-steer.svg)
+
+![Openrig borrowings runtime](docs/architecture/designs/openrig-borrowings/diagrams/runtime-architecture.svg)
+
 `architect` and `pr` need `artifact`, so installing either one also installs `artifact`. `implement` needs `architect`, because `/implement:debug` hands off to it. `/implement:install` hands over to `/cobuilder-full-lifecycle:install`. Without the umbrella plugin, it tells you how to install it.
 
 ### Prerequisites
@@ -270,6 +282,89 @@ An upgrade goes one way. An older plugin reports `unknown-schema-version` for a 
 ## Cost
 
 Design, review, build, and the narrative text run on your Claude Code subscription. Voice narration and scene art run on your `GEMINI_API_KEY`. A typical PR makes three voice clips, and three images unless you pass `--art diagram`. The cost runs from a few cents to a few dollars, depending on your Gemini tier.
+
+---
+
+## Deployment
+
+The live host (`priority-dev/hosts/durable/`) runs as one process. It serves a web page and a Telegram bot, and it starts team leads (Pi sessions) on a team lead machine.
+
+### Local deployment
+
+Run the host on your laptop:
+
+```sh
+cd priority-dev
+cp .env.example .env          # set LLM_PROVIDER, LLM_MODEL, LLM_API_KEY
+uv run web_page_host.ts --port 62600
+```
+
+- The web page runs on `http://127.0.0.1:62600`
+- Set `PRIORITY_TELEGRAM_ALLOW` in `.env` to enable Telegram (comma-separated user IDs)
+- Set `TELEGRAM_TOKEN` in `.env` for the bot token
+- Set `PRIORITY_REPORT_AT=HH:MM` in `.env` for the daily day report time
+- The host reads `priority.yaml` from the current folder for models and repos
+
+Team leads run on the same machine by default. The host starts Pi sessions in a sandbox with `bubblewrap` (network open). The done check runs in a sandbox with no secrets.
+
+### Lightning studio deployment
+
+The production live host runs on a Lightning studio.
+
+| Item | Value |
+|---|---|
+| Teamspace | `language-model` |
+| Studio | `agencheck-voice` |
+| SSH | `ssh lightning` (host alias in `~/.ssh/config`) |
+| CLI | `lightning` (at `~/.local/bin/lightning`) |
+
+**Open the page** (from `priority-dev/`):
+
+```sh
+tools/machines/lightning_studio/open.sh
+```
+
+This starts the studio if needed, forwards `127.0.0.1:62600` to the studio's Unix socket `state/web.sock`, and prints the page URL with token. Ctrl-C closes the tunnel. The laptop can close while team leads keep working.
+
+**Deploy** (from `priority-dev/`):
+
+```sh
+tools/machines/lightning_studio/deploy.sh [--config <file>]
+```
+
+This copies `priority-dev/` to `~/priority-dev-vision/priority-dev/` on the studio (excluding `.env`, `node_modules`, `.venv`, caches, `probes/logs/`, `fixtures/real/`), ends the running host, and runs `on_start.sh`. The `--config` flag copies a config file to `state/priority.yaml`.
+
+**Studio state folder** (`~/priority-dev-vision/state/` on the studio):
+
+| File | Content |
+|---|---|
+| `store.sqlite` | Host records |
+| `store.sqlite.policy.json` | Steer gate policy |
+| `priority.yaml` | Config: models and repos |
+| `beat` | Host heartbeat (keeps studio awake) |
+| `page-token` | Web page token (mode 600) |
+| `web.sock` | Unix socket for the web page (mode 600) |
+| `host.env` | Optional shell file with `NAME=value` lines (mode 600) |
+| `host.off` | When present, studio starts but no host runs |
+
+**`host.env` variables** (on the studio only):
+
+| Variable | Effect |
+|---|---|
+| `PRIORITY_TELEGRAM_ALLOW` | Telegram user IDs (comma-separated). Required for Telegram. |
+| `PRIORITY_TELEGRAM_USER` | Telegram username for day reports. Needs allow IDs. |
+| `PRIORITY_REPORT_AT` | Daily day report time `HH:MM` (studio time). Needs allow IDs. |
+| `TELEGRAM_API_URL` | Stand-in for Telegram Bot API (tests). |
+| `PRIORITY_*_MODEL` | Model overrides: `ORCHESTRATOR`, `INSPECTOR`, `STOP_READER`, `TEAM_LEAD`. |
+| `PRIORITY_MODEL_KEY_ENV` | Model key env vars for team leads (default `OPENROUTER_API_KEY`). |
+| `PRIORITY_OPENROUTER_IGNORE` | OpenRouter providers to ignore (default `Inworld`). |
+| `PRIORITY_GUARD_*` | Idle guard tuning (beat age, uptime, pause, settle, TTY idle, editor idle). |
+
+**Model keys** live only in `~/priority-dev-vision/.env` on the studio (mode 600). Never print or commit them. The host uses the last active line of `OPENROUTER_API_KEY`, `NVIDIA_API_KEY`, and `TELEGRAM_TOKEN`.
+
+**Secrets** for jobs are in the vault `~/priority-dev-vision/secrets/` (one file per name). Add with `tools/add-secret.sh NAME` on the studio. A repo job reads `GITHUB_PERSONAL_ACCESS_TOKEN` from the vault.
+
+**Idle guard**: `tools/idle_guard.sh` stops the studio when the beat is >5 min old, studio >15 min up, no ssh activity 30 min, no editor heartbeat 10 min, no containers. It ends the host, waits 30s, then stops the studio.
 
 ---
 
