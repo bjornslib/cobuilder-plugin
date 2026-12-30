@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { JsonObject, Message } from "@earendil-works/pi-ai";
 import { createModels, type Models } from "@earendil-works/pi-ai/models";
 import { fauxAssistantMessage, fauxProvider, fauxText, fauxToolCall, type FauxResponseFactory } from "@earendil-works/pi-ai/providers/faux";
@@ -7,6 +8,12 @@ export const SEAT_MODEL = { provider: "board-bridge", modelId: "bridge" };
 
 /** The prefix of the input that carries the arguments of one board call to the bridge model. */
 export const BOARD_CALL = "BOARD_CALL ";
+
+/** Follows BOARD_CALL for the post of `raise_blocker`. The host alone writes it; the arguments of a team lead start with "{". */
+export const BLOCKER_MARK = "BLOCKER ";
+
+/** The start of the id of the tool call that raises a blocker. */
+export const BLOCKER_CALL_ID = "raise_blocker:";
 
 const textOf = (message: Message) =>
 	message.role === "system" ? "" : typeof message.content === "string" ? message.content : message.content.map((block) => (block.type === "text" ? block.text : "")).join("");
@@ -22,7 +29,10 @@ function bridgeModels(): Models {
 		// A Board notice may follow the input, so look for the input or the result, not for the last message.
 		const last = [...messages].reverse().find((message) => message.role === "toolResult" || (message.role === "user" && textOf(message).startsWith(BOARD_CALL)));
 		if (last?.role !== "user") return fauxAssistantMessage(fauxText("Board call done."));
-		return fauxAssistantMessage(fauxToolCall("board", JSON.parse(textOf(last).slice(BOARD_CALL.length)) as JsonObject), { stopReason: "toolUse" });
+		const call = textOf(last).slice(BOARD_CALL.length);
+		const blocker = call.startsWith(BLOCKER_MARK);
+		const args = JSON.parse(blocker ? call.slice(BLOCKER_MARK.length) : call) as JsonObject;
+		return fauxAssistantMessage(fauxToolCall("board", args, blocker ? { id: `${BLOCKER_CALL_ID}${randomUUID()}` } : {}), { stopReason: "toolUse" });
 	};
 	faux.setResponses([answer]);
 	return models;

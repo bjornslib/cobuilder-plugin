@@ -64,16 +64,21 @@ describe("a post that names the orchestrator", () => {
 		expect(blocks(inputs[1]!).map((b) => b.text)).toEqual(["after the window"]);
 	});
 
-	it("keeps another thread and another lead in inputs of their own", { timeout: TIMEOUT }, async () => {
+	it("joins every waiting post of two threads and two leads into one input, in order, and names each thread", { timeout: TIMEOUT }, async () => {
 		const h = await openHost();
 		const one = await post(h, LEAD_A, "thread one");
-		await post(h, LEAD_A, "thread two");
-		await reply(h, LEAD_B, one.threadId, "another lead");
+		const two = await post(h, LEAD_A, "thread two");
+		const other = await reply(h, LEAD_B, one.threadId, "another lead");
 		h.clock.advance(5000);
-		const inputs = await expectInputs(h, 3);
-		expect(inputs.map((input) => blocks(input).map((b) => `${b.author}: ${b.text}`)).sort()).toEqual(
-			[[`${LEAD_A}: thread one`], [`${LEAD_A}: thread two`], [`${LEAD_B}: another lead`]].sort(),
-		);
+		const [input] = await expectInputs(h, 1);
+		expect(blocks(input!).map((b) => [b.author, b.thread, b.message, b.text])).toEqual([
+			[LEAD_A, one.threadId, one.messageId, "thread one"],
+			[LEAD_A, two.threadId, two.messageId, "thread two"],
+			[LEAD_B, one.threadId, other.messageId, "another lead"],
+		]);
+		expect(two.threadId).not.toBe(one.threadId);
+		h.clock.advance(60_000);
+		await stillInputs(h, 1);
 	});
 });
 

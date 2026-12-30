@@ -106,7 +106,7 @@ export type OversightHostOptions = {
 	now?(): number;
 	/** The timers of the orchestrator's wake for board posts. */
 	wake?: WakeOptions;
-	/** The longest wait for the answer to a board call of a team lead, from its arrival. Omitted: 90 seconds. */
+	/** The longest wait for the answer to a board call of a team lead, from the time that the call runs. Omitted: 90 seconds. */
 	boardBudgetMs?: number;
 	observe?(event: OversightEvent): void;
 };
@@ -230,7 +230,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	const ask = (decision: GateDecision, steer: BoardSteer) => askEngineer({ harness: currentHarness(), state: memory.state, notifier, now }, decision, steer);
 	const running = (childId: string) => route.running?.(childId) !== false;
 	const leadName = (childId: string) => memory.names.get(childId);
-	const wake = boardWake({ ...options.wake, now, redact, route: waiting, running, leadName, ask, state: memory.state, policy: () => options.policy?.current() });
+	const wake = boardWake({ ...options.wake, now, redact, route: { steer: waiting.steer, turnRunning: (childId) => route.turnRunning?.(childId) === true }, running, leadName, ask, state: memory.state, policy: () => options.policy?.current() });
 	// Each post goes through this one `board` tool, so no post misses the outbox.
 	const board = { ...plainBoard, tool: wake.tool(plainBoard.tool) };
 	const threads = leadThreads({ board: plainBoard, name: (childId) => memory.names.get(childId), redact });
@@ -305,8 +305,10 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	await reportCutOffReadings(harness, String(root.id), now);
 	const digests = hostDigests({ ports, route, jobsRoot: options.jobsRoot, every: options.every, refs: memory.refs, redact });
 	const stops = deliverStops({ harness: opened, orchestratorId, ports, session: codingHarness.session, digests, memory, waiting, post: threads.postStop, now, redact, observe });
-	route.onStop(stops.stop);
-	route.onUnreadStop?.(stops.unread);
+	route.onStop((stopped) => stops.stop(stopped).finally(wake.leadStopped));
+	route.onUnreadStop?.((stop) => stops.unread(stop).finally(wake.leadStopped));
+	// A process can end with no stop. Its kept steers must still go to the orchestrator.
+	route.onExit?.(() => wake.leadStopped());
 	// Before scheduling starts: no steer may start a lead while its session file is looked at.
 	await catchUpTeamLeads({
 		harness: opened,

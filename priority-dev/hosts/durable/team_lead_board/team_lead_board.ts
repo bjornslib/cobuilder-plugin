@@ -8,8 +8,8 @@ import type { BridgeResult } from "./bridge_result.ts";
 import { withAuthorNames } from "./author_names.ts";
 import { BLOCKER_ACTION, blockerPost } from "./blocker_threads.ts";
 import { type MemberDeps, membersOf } from "./members.ts";
-import { runSeatCall, seatOf, storedSeat, type SeatResult, unreadAndMark } from "./seat.ts";
-import { seatCallQueue } from "./seat_calls/seat_call_queue.ts";
+import { runSeatCall, seatOf, storedSeat, type SeatResult, type SeatTurn, unreadAndMark } from "./seat.ts";
+import { seatCallQueue, type SeatWait } from "./seat_calls/seat_call_queue.ts";
 import { seatCallStore } from "./seat_calls/seat_call_store.ts";
 import type { BoardArgs, TeamLeadBoard } from "./team_lead_board_contract.ts";
 
@@ -47,26 +47,28 @@ function dataBlock(childId: string, args: BoardArgs, text: string, unread: numbe
 }
 
 /** A team lead may name only its own seat as `target_agent`. Board assigns the address, and `help` of the seat names it. */
-async function namesAnother(d: TeamLeadBoardDeps, childId: string, target: unknown): Promise<boolean> {
-	const help = await runSeatCall(d.harness, await seatOf(d, childId), `seat-address:${randomUUID()}`, { action: "help" });
+async function namesAnother(d: TeamLeadBoardDeps, childId: string, target: unknown, waits: SeatWait): Promise<boolean> {
+	const help = await runSeatCall(d.harness, await seatOf(d, childId), `seat-address:${randomUUID()}`, { action: "help" }, { waits });
 	if (!help.ok) throw new Error(help.reason);
 	return (help.details as { agent_name?: unknown }).agent_name !== target;
 }
 
 /** Board refuses a `new_channel_name` that exists. A second team lead can name the same one, so its post goes into that channel. */
-async function write(d: TeamLeadBoardDeps, seat: ConversationId, requestId: string, args: BoardArgs): Promise<SeatResult> {
-	const result = await runSeatCall(d.harness, seat, requestId, args);
+async function write(d: TeamLeadBoardDeps, seat: ConversationId, requestId: string, args: BoardArgs, turn: SeatTurn): Promise<SeatResult> {
+	const result = await runSeatCall(d.harness, seat, requestId, args, turn);
 	const { new_channel_name, ...rest } = args;
 	if (result.ok || args.action !== "post" || new_channel_name === undefined || !result.reason.includes("Channel already exists")) return result;
-	return runSeatCall(d.harness, seat, `${requestId}:existing`, { ...rest, channel_name: new_channel_name });
+	return runSeatCall(d.harness, seat, `${requestId}:existing`, { ...rest, channel_name: new_channel_name }, turn);
 }
 
-async function answer(d: TeamLeadBoardDeps, childId: string, dialogId: string, args: BoardArgs, open: (childId: string) => Promise<unknown>): Promise<BridgeResult> {
-	if (args["target_agent"] !== undefined && (await namesAnother(d, childId, args["target_agent"]))) return { v: 1, ok: false, reason: "target_agent can name only your own seat" };
+/** Makes one accepted call in the seat of the lead. `waits` leaves the wait for that seat out of the time of the call. */
+async function answer(d: TeamLeadBoardDeps, childId: string, dialogId: string, args: BoardArgs, open: (childId: string) => Promise<unknown>, waits: SeatWait): Promise<BridgeResult> {
+	if (args["target_agent"] !== undefined && (await namesAnother(d, childId, args["target_agent"], waits))) return { v: 1, ok: false, reason: "target_agent can name only your own seat" };
 	let members = args.action === BLOCKER_ACTION ? await membersOf(d, childId, open) : undefined;
 	const call = args.action === BLOCKER_ACTION ? blockerPost(args, members!) : args;
 	if (typeof call === "string") return { v: 1, ok: false, reason: call };
-	const result = await write(d, await seatOf(d, childId), `board-call:${dialogId}`, redactStrings(d.redact, call));
+	const turn = { waits, blocker: args.action === BLOCKER_ACTION };
+	const result = await write(d, await seatOf(d, childId), `board-call:${dialogId}`, redactStrings(d.redact, call), turn);
 	if (!result.ok) return { v: 1, ok: false, reason: result.reason };
 	const reads = args.action === "read_thread" || args.action === "list_threads";
 	const unread = reads ? await unreadAndMark(d, childId, args, result.text) : undefined;
@@ -87,7 +89,7 @@ export function teamLeadBoard(d: TeamLeadBoardDeps): TeamLeadBoard & { open(chil
 		if (reason !== undefined) return { v: 1, ok: false, reason };
 		const openFrom = (other: string) => (other === childId ? seatOf(d, other).then(() => {}) : open(other));
 		if (args.action === "members") return { v: 1, ok: true, text: dataBlock(childId, args, JSON.stringify({ members: await membersOf(d, childId, open) }), undefined) };
-		return queue.call(childId, dialogId, args, () => answer(d, childId, dialogId, args, openFrom));
+		return queue.call(childId, dialogId, args, (waits) => answer(d, childId, dialogId, args, openFrom, waits));
 	};
 	return {
 		callBoard: async (childId, dialogId, args) => {

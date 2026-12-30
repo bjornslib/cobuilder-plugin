@@ -894,14 +894,14 @@ modules:
   - id: durable_team_lead_board_contract
     path: priority-dev/hosts/durable/team_lead_board/team_lead_board_contract.ts
     public_interface: [TeamLeadBoard, BoardArgs, BridgeResult, PendingNotice]
-    allowed_inbound: [durable_team_lead_route, durable_rpc_team_lead_route, durable_board_dialog, durable_team_lead_board, durable_board_seat, durable_seat_call_queue, durable_seat_call_store]
+    allowed_inbound: [durable_team_lead_route, durable_rpc_team_lead_route, durable_board_dialog, durable_team_lead_board, durable_board_seat, durable_seat_call_queue, durable_seat_call_store, durable_blocker_threads]
     allowed_outbound: []
     rule: "Leaf. Types only. bridge_result.ts of the same folder holds BridgeResult and PendingNotice, and this file re-exports them."
   - id: durable_team_lead_board
     path: priority-dev/hosts/durable/team_lead_board/team_lead_board.ts
     public_interface: [teamLeadBoard, TeamLeadBoardDeps, givenArgs, quoteJson]
     allowed_inbound: [durable_oversight_host, durable_board_wake, durable_report_interrupted_calls, durable_board_post_tool, durable_read_only_board, durable_wake_outbox]
-    allowed_outbound: [durable_board_seat, durable_seat_call_queue, durable_seat_call_store, durable_team_lead_board_contract, durable_secret_redaction, durable_team_lead_data_quote, durable_author_names, durable_members]
+    allowed_outbound: [durable_board_seat, durable_seat_call_queue, durable_seat_call_store, durable_team_lead_board_contract, durable_secret_redaction, durable_team_lead_data_quote, durable_author_names, durable_members, durable_blocker_threads]
     rule: "The board calls of the team leads. Refuses the actions that a team lead does not have, caps 30 calls a minute, redacts the arguments, and quotes each result in one board-data block. The calls of one team lead run one at a time. Its posts do not pass the steer gate. Engine-bound (pi-durable; Board types)."
   - id: durable_board_seat
     path: priority-dev/hosts/durable/team_lead_board/seat.ts
@@ -909,10 +909,16 @@ modules:
     allowed_inbound: [durable_team_lead_board, durable_interrupted_calls, durable_wake_outbox, durable_board_view, durable_oversight_host, durable_members]
     allowed_outbound: [durable_bridge_model, durable_team_lead_board_contract]
     rule: "One Durable conversation for each team lead, enrolled in the board family of the orchestrator, and the document priority.team_lead_seats. Engine-bound (pi-durable, chord, Board)."
+  - id: durable_blocker_threads
+    path: priority-dev/hosts/durable/team_lead_board/blocker_threads.ts
+    public_interface: [BLOCKER_ACTION, BLOCKER_THREADS_KIND, blockerRaiser, raiserIn, keepRaiser, blockerText, blockerPost]
+    allowed_inbound: [durable_wake_outbox, durable_team_lead_board]
+    allowed_outbound: [durable_bridge_model, durable_members, durable_team_lead_board_contract]
+    rule: "The blockers of the team leads: the board post of `raise_blocker`, and the document that keeps which team lead raised each thread. The id of the tool call of the post says that it raises a blocker. Engine-bound (pi-durable, chord)."
   - id: durable_bridge_model
     path: priority-dev/hosts/durable/team_lead_board/bridge_model.ts
-    public_interface: [SEAT_MODEL, BOARD_CALL, withSeatModel]
-    allowed_inbound: [durable_oversight_host, durable_board_seat]
+    public_interface: [SEAT_MODEL, BOARD_CALL, withSeatModel, BLOCKER_MARK, BLOCKER_CALL_ID]
+    allowed_inbound: [durable_oversight_host, durable_board_seat, durable_blocker_threads]
     allowed_outbound: []
     rule: "Leaf. The model of a seat: it calls no provider and turns one BOARD_CALL input into one `board` call. Engine-bound (pi-ai)."
   - id: durable_seat_call_queue
@@ -943,7 +949,7 @@ modules:
     path: priority-dev/hosts/durable/board_wake/wake_outbox.ts
     public_interface: [ORCHESTRATOR_ADDRESS, WakeEntry, WakeOutbox, OutboxDeps, outboxTool]
     allowed_inbound: [durable_board_wake]
-    allowed_outbound: [durable_board_seat, durable_lead_steers, durable_team_lead_board]
+    allowed_outbound: [durable_board_seat, durable_lead_steers, durable_team_lead_board, durable_blocker_threads]
     rule: "The outbox of unsent wakes. outboxTool wraps the `board` tool so that the entry is written in the same commit as the post. Engine-bound (pi-durable; Board types)."
   - id: durable_report_interrupted_calls
     path: priority-dev/hosts/durable/team_lead_board/seat_calls/report_interrupted_calls.ts
@@ -1032,7 +1038,7 @@ modules:
   - id: durable_members
     path: priority-dev/hosts/durable/team_lead_board/members.ts
     public_interface: [MemberDeps, Member, membersOf]
-    allowed_inbound: [durable_team_lead_board]
+    allowed_inbound: [durable_team_lead_board, durable_blocker_threads]
     allowed_outbound: [durable_board_seat]
     rule: "The member list that the board action members answers: names, addresses, and states. It gives no task text."
   - id: durable_author_names
