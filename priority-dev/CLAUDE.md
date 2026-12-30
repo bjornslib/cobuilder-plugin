@@ -202,7 +202,7 @@ their sessions. A restart of a failed host does not read it again, so run
 | `PRIORITY_INSPECTOR_MODEL` | model of the inspector |
 | `PRIORITY_STOP_READER_MODEL` | model of the stop reader |
 | `PRIORITY_TEAM_LEAD_MODEL` | model of a team lead |
-| `PRIORITY_MODEL_KEY_ENV` | names of the model key variables that a team lead gets, split by commas, default `OPENROUTER_API_KEY` |
+| `PRIORITY_MODEL_KEY_ENV` | names of the model key variables that a team lead can use, split by commas. Default: `OPENROUTER_API_KEY`, `NVIDIA_API_KEY`, and `OLLAMA_API_KEY`, each when `~/priority-dev-vision/.env` holds it at the host start. Set it only to allow fewer |
 | `PRIORITY_OPENROUTER_IGNORE` | OpenRouter upstream providers that the orchestrator, the inspector, and the team leads never use, split by commas, default `Inworld`. Set and empty: none. `Inworld` drops arguments of DeepSeek tool calls. |
 | `PRIORITY_RESTART_PAUSE` | seconds before a failed host starts again, default 10 |
 | `PRIORITY_AWAKE_AFTER_WORK_MINUTES` | minutes that the host keeps the studio awake after the last work or message of the engineer, default 120 |

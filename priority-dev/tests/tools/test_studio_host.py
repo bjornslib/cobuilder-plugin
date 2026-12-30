@@ -165,7 +165,6 @@ def test_runs_the_web_host_on_the_studio_folders(tmp_path):
         "--agent-template": f"{root}/team-lead-agent",
         "--nvm-dir": f"{tmp_path}/.nvm",
         "--sandbox-ro": f"{root}/pi-cli",
-        "--model-key-env": "OPENROUTER_API_KEY",
         "--beat": f"{studio.state}/beat",
     }
     assert (root / "secrets").is_dir()

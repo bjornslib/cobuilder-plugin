@@ -54,9 +54,10 @@ args=(
   --vault-dir "$root/secrets" --pi-path "$root/pi-cli/node_modules/.bin/pi"
   --repos-root "$root/repos" --jobs-root "$root/jobs"
   --agent-template "$root/team-lead-agent" --nvm-dir "$HOME/.nvm" --sandbox-ro "$root/pi-cli"
-  --model-key-env "${PRIORITY_MODEL_KEY_ENV:-OPENROUTER_API_KEY}"
   --beat "$state/beat"
 )
+# With none, the host gives the team leads each provider key that .env holds.
+[[ -n ${PRIORITY_MODEL_KEY_ENV:-} ]] && args+=(--model-key-env "$PRIORITY_MODEL_KEY_ENV")
 [[ -n ${PRIORITY_AWAKE_AFTER_WORK_MINUTES:-} ]] && args+=(--awake-after-work-minutes "$PRIORITY_AWAKE_AFTER_WORK_MINUTES")
 [[ -n ${PRIORITY_AWAKE_WAITING_MINUTES:-} ]] && args+=(--awake-while-waiting-minutes "$PRIORITY_AWAKE_WAITING_MINUTES")
 if [[ -n ${PRIORITY_TELEGRAM_ALLOW:-} ]]; then

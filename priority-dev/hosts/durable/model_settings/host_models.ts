@@ -52,6 +52,20 @@ export function modelsOf(sources: HostModelSources): HostModels {
 
 export const resolveHostModels = (o: ModelInput): HostModels => modelsOf(hostModelSources(o));
 
+// Only the names of the provider keys with a value leave the machine. $1 is the .env file, or empty for the default one.
+const KEY_NAMES = `sed -nE 's/^[[:space:]]*(export[[:space:]]+)?((OPENROUTER|NVIDIA|OLLAMA)_API_KEY)=["'"'"']?[^"'"'"'[:space:]].*/\\2/p' "\${1:-$HOME/priority-dev-vision/.env}"`;
+
+/**
+ * The provider keys that the .env on the machine of the team leads holds, so that a team lead runs any model whose key is there. With none, the
+ * OpenRouter key of the default models, so that a start still names the key that is missing.
+ */
+export async function machineModelKeys(ports: ProcessPort, envFile: string | undefined, home?: string): Promise<string[]> {
+	const file = envFile ?? (home === undefined ? "" : `${home}/.env`);
+	const run = await ports.run(["bash", "-c", KEY_NAMES, "model-keys", file], { cwd: ".", timeoutMs: 60_000 });
+	const names = [...new Set(run.stdout.split("\n").filter((name) => name !== ""))];
+	return names.length === 0 ? ["OPENROUTER_API_KEY"] : names;
+}
+
 // Only the model lines leave the machine, never a key. $1 is the .env file, or empty for the default one.
 const MODEL_LINES = `grep -E '^[[:space:]]*(export[[:space:]]+)?PRIORITY_[A-Z_]+_MODEL=' "\${1:-$HOME/priority-dev-vision/.env}"`;
 

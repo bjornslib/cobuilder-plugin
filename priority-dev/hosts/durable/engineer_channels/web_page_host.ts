@@ -10,11 +10,11 @@
 // --home <absolute path on the team lead machine> is the priority-dev-vision folder there, and its .env is the default --env-file.
 // --team-lead-task needs --team-leads and starts one team lead with the task. With neither, the host runs with no team lead.
 // --vault-dir <absolute path on the team lead machine> (it needs --team-leads and --pi-path) turns on secrets by name: a goal or steer that holds secret:NAME
-// starts the team lead with only the vault file NAME and the model key variables of --model-key-env <NAME,NAME> (default OPENROUTER_API_KEY), read from the .env
+// starts the team lead with only the vault file NAME and the model key variables of --model-key-env <NAME,NAME> (default: each provider key that the .env holds when the host starts), read from the .env
 // of that machine (--env-file <absolute path>, default the .env beside the vault folder), and the host redacts each value from everything that it shows.
 // --repos-root <absolute path on the team lead machine> (it needs --sandbox) keeps one mirror of each repo that a goal names as repo:owner/name under its .host folder,
 // and gives each such team lead its own clone of its repo on its own branch pl/<childId>.
-// The host learns every vault file and every .env value when it starts. inspect_workspace starts its inspector through the same narrowed launch, so --model-key-env must also name the key of --inspector-model. --pi-path is the real pi program, and each --pi-arg is one argument for it.
+// The host learns every vault file and every .env value when it starts. inspect_workspace starts its inspector through the same narrowed launch, so a given --model-key-env must also name the key of --inspector-model. --pi-path is the real pi program, and each --pi-arg is one argument for it.
 // --policy names the policy file that the steer gate decides by, default <store file>.policy.json. A missing file gets a copy of
 // core/policy_execution/priority-policy.json once. The host reads the file again at each decision, so a hand edit needs no restart.
 // --config names the config file of the host (ADR-0060), default priority.yaml in the folder of the store. A missing default file gives no entry. A file that
@@ -86,9 +86,9 @@ async function modelSources(input: ModelInput, config: ModelInput["config"], piA
 }
 
 /** The route R2a on the machine of the team leads (this machine, or an ssh host): Pi, and `priority read` from the copy of priority-dev on that machine. */
-async function teamLeadsOn(o: TeamLeadSetting): Promise<{ route: TeamLeadRoute; ports: ProcessPort; sources: HostModelSources; fallback: HostModelSources }> {
+async function teamLeadsOn(o: TeamLeadSetting): Promise<{ route: TeamLeadRoute; ports: ProcessPort; sources: HostModelSources; fallback: HostModelSources; launch?: LaunchOptions }> {
 	const { jobsRoot, reposRoot } = o;
-	const [{ machineOver, localConnection, sshConnectionTo }, { createRpcTeamLeadRoute, DEFAULT_SESSION_DIR }, { stopReaderWrap }, { machineModelSettings }, { piHarness }] = await Promise.all([
+	const [{ machineOver, localConnection, sshConnectionTo }, { createRpcTeamLeadRoute, DEFAULT_SESSION_DIR }, { stopReaderWrap }, { machineModelKeys, machineModelSettings }, { piHarness }] = await Promise.all([
 		import("../team_lead_machine/team_lead_machine.ts"),
 		import("../stop_delivery/rpc_team_lead_route.ts"),
 		import("../stop_delivery/stop_reader_launch.ts"),
@@ -100,6 +100,8 @@ async function teamLeadsOn(o: TeamLeadSetting): Promise<{ route: TeamLeadRoute; 
 		: sshConnectionTo({ host: o.teamLeads.slice("ssh:".length), knownHostsFile: fileURLToPath(new URL("../team_lead_machine/known_hosts", import.meta.url)) });
 	const plain = machineOver(connection, "/tmp/priority-dev-remote-coding");
 	for (const dir of [plain.folder, DEFAULT_SESSION_DIR]) await plain.makeFolder(dir);
+	// With no --model-key-env, the keys are those that the .env of the machine holds.
+	const launch = o.launch === undefined || o.launch.modelKeyEnv.length > 0 ? o.launch : { ...o.launch, modelKeyEnv: await machineModelKeys(plain.ports, o.envFile, o.home) };
 	const input = { flags: o.flags, env: process.env, machine: await machineModelSettings(plain.ports, o.envFile, o.home) };
 	const { sources, fallback } = await modelSources(input, o.config, o.launch?.piArgs ?? []);
 	const machine = machineOver(connection, plain.folder, stopReaderWrap(fallback.stopReader.model, o.envFile, o.home));
@@ -110,11 +112,11 @@ async function teamLeadsOn(o: TeamLeadSetting): Promise<{ route: TeamLeadRoute; 
 		// Not the model of the config file: the oversight host reads that one at each start.
 		model: fallback.teamLead.model,
 		...(jobsRoot === undefined ? {} : { jobsRoot }),
-		...(o.launch === undefined ? {} : { launch: o.launch }),
+		...(launch === undefined ? {} : { launch }),
 		...(reposRoot === undefined ? {} : { repos: { reposRoot } }),
 		onError: (error, childId) => console.error(`[route error] ${childId}: ${String(error).slice(0, 300)}`),
 	});
-	return { route, ports: machine.ports, sources, fallback };
+	return { route, ports: machine.ports, sources, fallback, launch };
 }
 
 /** The value of `--team-leads`: `local`, `ssh:<name>` with a name, or undefined without the option. */
@@ -240,9 +242,9 @@ async function main(): Promise<void> {
 	const { configFileOf } = await import("../host_config/config_path.ts");
 	const configFile = configFileOf({ flag: values.config, storeFile: values.store, jobsRoot, reposRoot });
 	if (vaultDir !== undefined && (values["pi-path"] === undefined || !vaultDir.startsWith("/"))) throw new Error("--vault-dir must be an absolute path, and it needs --pi-path");
-	const modelKeyEnv = (values["model-key-env"] ?? "OPENROUTER_API_KEY").split(",").map((name) => name.trim());
+	const modelKeyEnv = (values["model-key-env"] ?? "").split(",").map((name) => name.trim()).filter((name) => name !== "");
 	const envFile = values["env-file"] ?? (home !== undefined ? posix.join(home, ".env") : vaultDir === undefined ? undefined : posix.join(posix.dirname(vaultDir), ".env"));
-	const launch = vaultDir === undefined ? undefined : {
+	const launchFlags = vaultDir === undefined ? undefined : {
 		vaultDir, modelKeyEnv, envFile, piPath: values["pi-path"], piArgs: values["pi-arg"],
 		...(sandboxEnabled ? { sandbox: { readOnly: sandboxReadOnly, nvmDir: nvmDir as string, agentTemplateDir: agentTemplateDir as string } } : {}),
 	};
@@ -252,9 +254,9 @@ async function main(): Promise<void> {
 	const flags = { orchestrator: values.model, inspector: values["inspector-model"] };
 	if (teamLeadsFlag !== undefined && !sandboxEnabled) throw new Error(`--team-leads ${teamLeadsFlag} needs --sandbox: each team lead works in its own job folder`);
 	const teamLeads = teamLeadsFlag === undefined
-		? { ...NO_TEAM_LEAD, ...(await modelSources({ flags, env: process.env }, config.models, [])) }
-		: await teamLeadsOn({ teamLeads: teamLeadsFlag, home, launch, envFile, jobsRoot, reposRoot, flags, config: config.models });
-	const { route, ports, sources, fallback } = teamLeads;
+		? { ...NO_TEAM_LEAD, launch: launchFlags, ...(await modelSources({ flags, env: process.env }, config.models, [])) }
+		: await teamLeadsOn({ teamLeads: teamLeadsFlag, home, launch: launchFlags, envFile, jobsRoot, reposRoot, flags, config: config.models });
+	const { route, ports, sources, fallback, launch } = teamLeads;
 	const { modelsOf } = await import("../model_settings/host_models.ts");
 	const models = modelsOf(sources);
 	console.log(`models: ${Object.entries(models).map(([use, model]) => `${use}=${model}`).join(" ")}`);
@@ -278,7 +280,7 @@ async function main(): Promise<void> {
 		route,
 		ports,
 		...(jobsRoot === undefined ? {} : { jobsRoot }),
-		...(vaultDir === undefined || launch === undefined ? {} : { secrets: { vaultDir, launch, redactor: createRedactor({ keyNames: [...DEFAULT_KEY_NAMES, ...modelKeyEnv] }) } }),
+		...(vaultDir === undefined || launch === undefined ? {} : { secrets: { vaultDir, launch, redactor: createRedactor({ keyNames: [...DEFAULT_KEY_NAMES, ...launch.modelKeyEnv] }) } }),
 		policy,
 		decider: { fetch, env: process.env },
 		notifier: {

@@ -1,7 +1,11 @@
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { ProcessPort } from "../../../core/host_ports.ts";
 import { exportOf } from "../test_support/host_modules.ts";
-import { DEFAULT_MODELS, machineModelSettings, MODEL_VARIABLES, resolveHostModels } from "./host_models.ts";
+import { DEFAULT_MODELS, machineModelKeys, machineModelSettings, MODEL_VARIABLES, resolveHostModels } from "./host_models.ts";
 
 const portOf = (exitCode: number, stdout: string, calls: (readonly string[])[] = []): ProcessPort => ({
 	run: async (argv) => {
@@ -48,6 +52,42 @@ describe("machineModelSettings", () => {
 
 	it("gives nothing when the file holds no model line or does not exist", async () => {
 		for (const exitCode of [1, 2]) expect(await machineModelSettings(portOf(exitCode, ""), undefined)).toEqual({});
+	});
+});
+
+/** Runs the real command, so that the test sees what would leave the machine. */
+const realPort = (outputs: string[]): ProcessPort => ({
+	run: async ([program, ...args]) => {
+		const stdout = execFileSync(program as string, args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+		outputs.push(stdout);
+		return { exitCode: 0, stdout, stderr: "" };
+	},
+});
+
+describe("machineModelKeys", () => {
+	const keysOf = async (env: string) => {
+		const dir = mkdtempSync(join(tmpdir(), "model-keys-"));
+		const outputs: string[] = [];
+		try {
+			writeFileSync(join(dir, ".env"), env);
+			return { names: await machineModelKeys(realPort(outputs), undefined, dir), sent: outputs.join("") };
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
+	};
+
+	it("names each provider key that the .env holds, and sends no value and no other name", async () => {
+		const { names, sent } = await keysOf("OPENROUTER_API_KEY=or-value\nexport NVIDIA_API_KEY=\"nv-value\"\r\n#OLLAMA_API_KEY=off\nTELEGRAM_TOKEN=tg-value\nOPENROUTER_API_KEY=or-value-2\n");
+		expect(names.sort()).toEqual(["NVIDIA_API_KEY", "OPENROUTER_API_KEY"]);
+		expect(sent).not.toMatch(/value|TELEGRAM/);
+	});
+
+	it("leaves out a key with no value", async () => {
+		expect((await keysOf('NVIDIA_API_KEY=nv\nOPENROUTER_API_KEY=\nOLLAMA_API_KEY=""\r\n')).names).toEqual(["NVIDIA_API_KEY"]);
+	});
+
+	it("names the key of the default models when the machine gives none", async () => {
+		expect(await machineModelKeys(portOf(2, ""), "/srv/none")).toEqual(["OPENROUTER_API_KEY"]);
 	});
 });
 
