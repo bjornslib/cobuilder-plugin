@@ -81,6 +81,19 @@ describe("board calls of the orchestrator with empty arguments", () => {
 	});
 });
 
+describe("board_post with no words", () => {
+	it.each(["post", "reply"])("refuses a %s of white space only, with nothing saved and nothing held", async (action) => {
+		const s = await scene();
+		const posts = await savedPosts(s.h);
+		const where = action === "post" ? { channel_name: "findings" } : { thread_id: s.threadId };
+		const result = await postCall(s.h, { action, ...where, text: " \n" });
+		expect(result.isError, result.text).toBe(true);
+		expect(result.text).toContain("text");
+		expect(await savedPosts(s.h)).toEqual(posts);
+		expect(heldPosts(s.h)).toEqual([]);
+	});
+});
+
 describe("board_post and agents_to_notify", () => {
 	// Board refuses a name that is not a member of the family, so this shows that the list of the call reaches Board.
 	it.each(["post", "reply"])("gives Board the notify list of a %s: an unknown agent is refused and nothing is saved", async (action) => {

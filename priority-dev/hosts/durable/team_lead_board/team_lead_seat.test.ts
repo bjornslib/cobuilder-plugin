@@ -63,6 +63,22 @@ describe("a team lead's board call runs in its own seat", () => {
 		await post(h, LEAD_A, "y".repeat(20_000));
 	});
 
+	it("refuses a post or a reply with no words, and nothing on the board changes", async () => {
+		const h = await startSeatHost(storeFile());
+		const own = await post(h, LEAD_A, "The first finding.");
+		const before = await boardState(h);
+		const wordless = [
+			{ action: "post", new_channel_name: "findings-two" },
+			{ action: "reply", thread_id: own.threadId, text: "", agents_to_notify: ["/root"] },
+			{ action: "reply", thread_id: own.threadId, text: " \n\t" },
+		];
+		for (const args of wordless) {
+			const result = await h.call(LEAD_A, args);
+			expect(result, JSON.stringify(args)).toMatchObject({ v: 1, ok: false, reason: expect.stringContaining("text") });
+		}
+		expect(await boardState(h)).toEqual(before);
+	});
+
 	// deepseek-v4-pro fills each parameter of the tool that it does not use with "". Live, the lead then retried without end.
 	it("treats an empty argument of a team lead as not given", async () => {
 		const h = await startSeatHost(storeFile());

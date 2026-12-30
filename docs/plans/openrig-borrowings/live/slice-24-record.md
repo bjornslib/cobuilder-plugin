@@ -3,7 +3,7 @@
 - Date: 2026-12-30. Branch `design/openrig-borrowings`, commit `51a9e326d9`.
 - Host machine: local WSL2 Linux (`Australia/Sydney`, AEDT, UTC+11). The `--report-at` flag used this host-local time zone (AEDT).
 - Note on environment: this run used the local WSL2 machine rather than a Lightning studio, and passed `node --no-network-family-autoselection` so Node connected to `api.telegram.org` over IPv4.
-- Bot: `@tsunhappy_bot` (real Telegram Bot API). Allowed sender: `1959889785` (`@bjorn_u`).
+- Bot: `@tsunhappy_bot` (real Telegram Bot API). Allowed sender: `1959899785` (`@bjorn_u`).
 - Store: `/tmp/live-s24/store.sqlite` (fresh store for Run 1, reused unchanged for Run 2).
 
 ## Command
@@ -14,7 +14,7 @@ TELEGRAM_BOT_TOKEN=<redacted> WEB_PAGE_TOKEN=<redacted> \
   priority-dev/hosts/durable/engineer_channels/web_page_host.ts \
   --store /tmp/live-s24/store.sqlite \
   --port 62624 \
-  --telegram-allow 1959889785 \
+  --telegram-allow 1959899785 \
   --report-at 20:52 \
   --team-leads local \
   --sandbox \

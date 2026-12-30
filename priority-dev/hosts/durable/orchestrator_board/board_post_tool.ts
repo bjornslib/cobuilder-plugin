@@ -8,7 +8,7 @@ import { closeItemIn } from "../attention_notification/closed_item.ts";
 import { addBoardSend } from "../board_wake/board_sends.ts";
 import { redactStrings } from "../secret_sharing/secret_redaction.ts";
 import type { GateDecision, OrchestratorState } from "../steer_gate/steer_gate.ts";
-import { givenArgs } from "../team_lead_board/team_lead_board.ts";
+import { givenArgs, lacksText, NO_TEXT } from "../team_lead_board/team_lead_board.ts";
 import { REFUSED_DETAILS } from "../team_lead_oversight/refused_call_guard.ts";
 import { type HeldPost, HeldPosts, holdPost } from "./held_post.ts";
 import { claimedByPress } from "./press_held_post.ts";
@@ -42,6 +42,7 @@ export function postSummary(args: BoardPostArgs): string {
 
 function checkedArgs(args: { action: string }, redact: (text: string) => string): BoardPostArgs {
 	if (!ACTIONS.has(args.action)) throw new Error("board_post takes the action post, reply, or set_status.");
+	if (lacksText(args)) throw new Error(NO_TEXT);
 	return redactStrings(redact, args) as BoardPostArgs;
 }
 

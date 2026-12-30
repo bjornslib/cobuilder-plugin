@@ -24,11 +24,17 @@ export type TeamLeadBoardDeps = MemberDeps & { budgetMs?: number | undefined };
  */
 export const givenArgs = <Args extends object>(args: Args) => Object.fromEntries(Object.entries(args).filter(([, value]) => value !== "" && value !== null)) as Args;
 
+/** A `post` or a `reply` with no words. Board itself takes a text of white space only. */
+export const lacksText = (args: BoardArgs) => (args.action === "post" || args.action === "reply") && (typeof args["text"] !== "string" || args["text"].trim() === "");
+
+export const NO_TEXT = "post and reply need a text that is not empty: call it again with your message in text";
+
 /** The refusals of contracts.md that need no seat. */
 function refusal(args: BoardArgs): string | undefined {
 	const action = args.action ?? "help";
 	if (!ALLOWED.has(action)) return `a team lead cannot ${action}`;
 	if (args["board_id"] !== undefined) return "a team lead cannot name a board_id";
+	if (lacksText(args)) return NO_TEXT;
 	if (action === BLOCKER_ACTION && ["problem", "tried", "need"].some((field) => typeof args[field] !== "string")) return `${BLOCKER_ACTION} needs problem, tried, and need`;
 	return undefined;
 }
