@@ -17,6 +17,12 @@ export type UnreadStopDeps = {
 	redact(text: string): string;
 };
 
+/** The goal of the job of a team lead, as the orchestrator may see it. */
+export function goalOf({ memory, redact }: Pick<UnreadStopDeps, "memory" | "redact">, childId: string): string | undefined {
+	const goal = memory.goals.get(childId);
+	return goal === undefined ? undefined : redact(goal);
+}
+
 /** `leafId` is absent when the leaf could not be read. `stop` is the number of a stop whose reading has begun. */
 export type UnreadStop = { childId: string; cause: string; leafId?: string; stop?: number };
 
@@ -34,5 +40,5 @@ async function showAsUnread(d: UnreadStopDeps, { childId, cause, stop }: UnreadS
 export async function deliverUnreadStop(d: UnreadStopDeps, stop: UnreadStop): Promise<void> {
 	const leafId = stop.leafId ?? `unread:${randomUUID()}`;
 	await showAsUnread(d, stop, leafId);
-	await admitHostInput(d.harness, d.orchestratorId, quoteUnreadSession(stop.childId, d.redact(stop.cause)), `stop.unread:${stop.childId}:${leafId}`);
+	await admitHostInput(d.harness, d.orchestratorId, quoteUnreadSession(stop.childId, d.redact(stop.cause), goalOf(d, stop.childId)), `stop.unread:${stop.childId}:${leafId}`);
 }
