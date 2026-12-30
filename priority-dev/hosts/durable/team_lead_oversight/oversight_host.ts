@@ -9,6 +9,7 @@ import { type AttentionItem } from "../attention_notification/attention_item.ts"
 import type { Notifier } from "../attention_notification/attention_notifier.ts";
 import { type ExitTimer, processExits } from "../attention_notification/process_exit.ts";
 import { startEscalationWatch } from "../attention_notification/escalation_watch.ts";
+import { silentStopWatch, type SilentWatchDeps } from "../attention_notification/silent_watch.ts";
 import { askedIn } from "../attention_notification/open_ask.ts";
 import type { BoardSteer } from "../board_wake/lead_steers/send_lead_steer.ts";
 import { boardWake, type WakeOptions } from "../board_wake/board_wake.ts";
@@ -114,6 +115,8 @@ export type OversightHostOptions = {
 	wake?: WakeOptions;
 	/** The timer of the wait after the exit of a team lead. */
 	exitTimer?: ExitTimer;
+	/** The timer of the look for silent stops. */
+	silentEvery?: SilentWatchDeps["every"];
 	/** The longest wait for the answer to a board call of a team lead, from the time that the call runs. Omitted: 90 seconds. */
 	boardBudgetMs?: number;
 	observe?(event: OversightEvent): void;
@@ -265,6 +268,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		name: (childId) => leadName(childId) ?? childId,
 		setTimer: options.exitTimer,
 	});
+	const silent = silentStopWatch({ store: () => ({ harness: currentHarness(), storage }), route, memory, state: memory.state, now, notifier, every: options.silentEvery });
 	const wake = boardWake({ ...options.wake, now, redact, route: { steer: waiting.steer, turnRunning: (childId) => route.turnRunning?.(childId) === true }, running, leadName, ask, state: memory.state, policy: () => options.policy?.current() });
 	// Each post goes through this one `board` tool, so no post misses the outbox.
 	const board = { ...plainBoard, tool: wake.tool(plainBoard.tool) };
@@ -343,9 +347,11 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	const stops = deliverStops({ harness: opened, orchestratorId, route, ports, session: codingHarness.session, digests, memory, waiting, post: threads.postStop, now, redact, observe });
 	const stopRead = figuresAtStop(route, memory.figures, stops.stop);
 	harness.subscribeClose(exits.close);
+	harness.subscribeClose(silent.close);
 	const withdrawExit = (childId: string) => exits.withdraw(childId).catch((error: unknown) => console.error(`The item of the ended team lead ${childId} did not close:`, error));
-	route.onStop((stopped) => withdrawExit(stopped.childId).then(() => stopRead(stopped)).finally(wake.leadStopped));
-	route.onUnreadStop?.((stop) => withdrawExit(stop.childId).then(() => stops.unread(stop)).finally(wake.leadStopped));
+	const onStopped = (childId: string, deliver: () => Promise<void>) => withdrawExit(childId).then(() => silent.stopped(childId, deliver)).finally(wake.leadStopped);
+	route.onStop((stopped) => onStopped(stopped.childId, () => stopRead(stopped)));
+	route.onUnreadStop?.((stop) => onStopped(stop.childId, () => stops.unread(stop)));
 	// A process can end with no stop. Its kept steers must still go to the orchestrator.
 	route.onExit?.(({ childId }) => {
 		exits.exited(childId);

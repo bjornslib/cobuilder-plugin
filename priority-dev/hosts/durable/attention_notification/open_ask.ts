@@ -22,7 +22,7 @@ const Asked = defineDoc<{ numbers: Record<string, number> }>({
 });
 
 /** `source` names what asked. `inReply`: the text is an answer of the orchestrator. `from`: the Telegram input of its turn. */
-export type Ask = { kind: "question" | "process-exit"; childId?: string; source: string; text: string; reason: string; from?: string; inReply?: true };
+export type Ask = { kind: "question" | "process-exit"; label?: "Silent stop"; childId?: string; source: string; text: string; reason: string; from?: string; inReply?: true };
 
 /** `now` stamps the item. */
 export type AskDeps = { harness: Harness; state(): OrchestratorState; now(): number; notifier: Notifier };

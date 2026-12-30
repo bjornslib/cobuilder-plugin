@@ -1,4 +1,4 @@
-"""The studio HOME for the start script tests, with fake npm, uv, tmux and flock."""
+"""The studio HOME for the start script tests, with fake npm, node, uv, tmux and flock."""
 
 import shutil
 import subprocess
@@ -76,6 +76,7 @@ def new_studio(tmp_path: Path) -> Studio:
         (studio.root / folder).mkdir(parents=True, exist_ok=True)
     studio.scripts.mkdir(parents=True)
     studio.fake(studio.bin / "npm", 'case "$PWD" in */"${FAIL_IN:-none}") exit 1 ;; esac')
+    studio.fake(studio.bin / "node")
     # tmux fails to kill a session that does not exist, as after a studio start.
     studio.fake(studio.bin / "tmux", '[ "$1" != kill-session ]')
     # uv is only in ~/.local/bin, which the PATH of the boot hook does not have to hold.

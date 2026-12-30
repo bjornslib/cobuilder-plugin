@@ -16,6 +16,8 @@ export const ATTENTION_ITEM_KIND = "priority.attention_item";
 export type AttentionItem = {
 	childId?: string;
 	kind?: "grant" | "question" | "process-exit";
+	/** The name of a question item that the host opens by itself: the page shows it in place of the kind. */
+	label?: "Silent stop";
 	/** For a grant item: the task, each name that Allow gives, and the repo. */
 	grant?: { task: string; secrets: { name: string; namedBefore: boolean }[]; repo: string | null };
 	/** The request id of the Telegram message that started the turn of a grant or question item. */

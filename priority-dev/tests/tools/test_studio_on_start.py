@@ -61,6 +61,13 @@ def test_replaces_the_host_session_after_the_installs(studio):
     assert "npm" not in order[order.index("tmux") :] and "uv" not in order[order.index("tmux") :]
 
 
+def test_a_failed_fetch_of_fd_and_rg_still_starts_the_host(studio):
+    studio.fake(studio.bin / "node", "exit 1")
+    result = studio.run()
+    assert result.returncode == 0, result.stderr
+    assert len(host_sessions(studio)) == 1
+
+
 def test_host_off_installs_but_starts_no_host(studio):
     studio.state.mkdir()
     (studio.state / "host.off").touch()

@@ -30,8 +30,20 @@ install() {
   retry npm ci --no-audit --no-fund "$@"
 }
 
+# Pi looks for fd and rg in bin/ of its agent folder, and the folder of each team lead is a copy of the template, so
+# with none there each team lead downloads them. PATH holds system folders only, because the sandbox sees no other fd.
+fetch_search_tools() {
+  local node
+  node=$(command -v node) || return 1
+  PI_CODING_AGENT_DIR="$root/team-lead-agent" PATH=/usr/bin:/bin "$node" --input-type=module -e \
+    'const { ensureTool } = await import(process.argv[1]);
+for (const tool of ["fd", "rg"]) if (!(await ensureTool(tool))) process.exit(1);' \
+    "$root/pi-cli/node_modules/@earendil-works/pi-coding-agent/dist/utils/tools-manager.js"
+}
+
 install pi-cli
 install team-lead-agent/npm --omit=peer --legacy-peer-deps
+retry fetch_search_tools || echo "on_start: no fd or rg in team-lead-agent/bin, so each team lead downloads them" >&2
 install priority-dev
 # A studio start can leave part of .venv, with no .venv/bin, and uv sync then fails on it.
 [ -x "$src/.venv/bin/python" ] || retry rm -rf "$src/.venv"

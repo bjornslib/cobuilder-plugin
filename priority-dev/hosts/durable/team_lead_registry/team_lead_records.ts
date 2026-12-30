@@ -26,6 +26,20 @@ export async function saveCheckResult(harness: Harness, childId: string, result:
 	}, BACKGROUND_CONTEXT);
 }
 
+/** Keep in the record of one team lead whether its newest stop gave its silent stop item. */
+export async function saveSilentReported(harness: Harness, childId: string, reported: boolean): Promise<void> {
+	await harness.commit(async (tx) => {
+		const record = (await tx.doc(TeamLeadRecords)).leads[childId];
+		if (record !== undefined && (record.silentReported ?? false) !== reported) record.silentReported = reported;
+	}, BACKGROUND_CONTEXT);
+}
+
+/** The team leads whose newest stop gave its silent stop item. */
+export async function reportedSilent(harness: Harness): Promise<Set<string>> {
+	const stored = (await harness.snapshot(TeamLeadRecords, BACKGROUND_CONTEXT))?.leads ?? {};
+	return new Set(Object.values(stored).flatMap((record) => (record.silentReported === true ? record.childId : [])));
+}
+
 /** What the reset of an older record dropped. `repoJob`: the team lead also never starts again. */
 export type GrantReset = { childId: string; secrets: string[]; repoJob: boolean };
 

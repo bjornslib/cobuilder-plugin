@@ -1,6 +1,6 @@
 import { defineDoc, type ToolExecutionApi, type Transaction } from "@earendil-works/pi-durable";
 import type { createBoard } from "@howaboua/pi-durable-board";
-import { keepRaiser, raiserIn } from "../team_lead_board/blocker_threads.ts";
+import { keepRaiser, keepReply, raiserIn } from "../team_lead_board/blocker_threads.ts";
 import { leadOfSeat, leadsAt } from "../team_lead_board/seat.ts";
 import { givenArgs } from "../team_lead_board/team_lead_board.ts";
 import { keepLeadSteers } from "./lead_steers/lead_steers.ts";
@@ -84,7 +84,8 @@ async function keepWakes(tx: Transaction, post: Post, args: Args, api: ToolExecu
 	const stored = await tx.doc(Stored, api.taskId);
 	if (stored.stored) return {};
 	stored.stored = true;
-	if (sender !== undefined) await keepRaiser(tx, sender, api.callId, post.thread_id);
+	if (answers(args)) await keepReply(tx, sender, post.thread_id);
+	if (sender !== undefined) await keepRaiser(tx, sender, api.callId, post.thread_id, d.now());
 	const leads = childIds.length > 0;
 	if (leads) await keepLeadSteers(tx, childIds, post.thread_id, post.message_id);
 	if (!notify.includes(ORCHESTRATOR_ADDRESS)) return { leads };
