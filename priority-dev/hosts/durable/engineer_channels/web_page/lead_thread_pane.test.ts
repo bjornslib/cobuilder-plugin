@@ -20,7 +20,7 @@ let data: ThreadEntry[];
 const holder = globalThis as { document?: unknown };
 
 beforeEach(() => {
-	doc = new FakeDocument(["conv-view", "conv-list", "conv-kinds", "conv-entries"]);
+	doc = new FakeDocument(["conv-view", "conv-list", "conv-source", "conv-kinds", "conv-entries"]);
 	holder.document = doc;
 });
 
@@ -31,6 +31,7 @@ afterEach(() => {
 async function load(path: string): Promise<unknown> {
 	const url = new URL(path, "http://page");
 	if (url.pathname === "/api/conversations") return [{ id: LEAD, kind: "team-lead", title: "Fix the reader queue", entries: data.length }];
+	if (url.searchParams.get("src") === "own") return { entries: [] };
 	const after = Number(url.searchParams.get("after") ?? 0);
 	return { entries: structuredClone(data.filter((found) => found.n > after)) };
 }
@@ -46,6 +47,11 @@ async function shown(entries: ThreadEntry[]) {
 	const mount = await exportOf<Mount>("../engineer_channels/web_page/conversation_pane.js", "mountConversationPane");
 	const pane = mount({ load });
 	await pane.show({ conv: LEAD });
+	await flush();
+	// Openrig slice 25: a lead conversation opens on its own session, so the thread is behind "Orchestrator entries".
+	const thread = el("conv-source").querySelector('button[data-source="orchestrator"]');
+	expect(thread, "the source switch").not.toBeNull();
+	thread?.click();
 	await flush();
 	return pane;
 }

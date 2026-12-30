@@ -14,6 +14,9 @@ export type LeadSignal =
 	| { kind: "steer_answered"; answer: "queued" | "refused" }
 	| { kind: "board_call"; callId: string; args: BoardArgs | undefined };
 
+/** One entry of the own session of a team lead. `n` counts from 1 in the text that was read. */
+export type SessionEntry = { n: number; kind: "input" | "assistant" | "tool-call" | "tool-result"; tool?: string; text: string; time: number };
+
 export type SessionReader = {
 	/** The id that the header of the session file names. */
 	sessionId(text: string): string | undefined;
@@ -21,6 +24,8 @@ export type SessionReader = {
 	lastResponse(text: string): string;
 	/** True when a user message holds `mark`. */
 	holdsSteer(text: string, mark: string): boolean;
+	/** `lines` counts the complete lines of `text`, the ones that end with LF. `entries` are those of the complete lines after the first `fromLine`. */
+	entries(text: string, fromLine: number): { entries: SessionEntry[]; lines: number };
 };
 
 export type CodingHarnessAdapter = {

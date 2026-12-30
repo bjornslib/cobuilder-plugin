@@ -1,6 +1,8 @@
-import type { SessionReader } from "../coding_harness.ts";
+import type { SessionEntry, SessionReader } from "../coding_harness.ts";
 
-type Entry = { id?: string; type?: string; message?: { role?: string; content?: unknown } };
+type Message = { role?: string; content?: unknown; toolName?: unknown; timestamp?: unknown };
+type Entry = { id?: string; type?: string; timestamp?: unknown; message?: Message | null };
+type Part = Omit<SessionEntry, "n" | "time">;
 
 /** The entries of a session file. A line that is not a JSON object is skipped. */
 function entriesOf(text: string): Entry[] {
@@ -20,8 +22,8 @@ function entriesOf(text: string): Entry[] {
 function messageText(content: unknown): string {
 	if (typeof content === "string") return content;
 	if (!Array.isArray(content)) return "";
-	const blocks: { type?: string; text?: unknown }[] = content;
-	return blocks.flatMap((block) => (block.type === "text" && typeof block.text === "string" ? [block.text] : [])).join("\n");
+	const blocks: ({ type?: string; text?: unknown } | null)[] = content;
+	return blocks.flatMap((block) => (block?.type === "text" && typeof block.text === "string" ? [block.text] : [])).join("\n");
 }
 
 /** The text blocks of the newest assistant message, joined by a newline. Thinking and tool calls stay out. */
@@ -34,6 +36,30 @@ function lastResponseOf(entries: Entry[]): string {
 		return blocks.filter((block) => block.type === "text").map((block) => String(block.text)).join("\n");
 	}
 	return "";
+}
+
+const named = (name: unknown) => (typeof name === "string" ? { tool: name } : {});
+
+/** The text blocks and the tool calls of an assistant message, in their order. Thinking gives no part. */
+function assistantParts(content: unknown): Part[] {
+	const blocks: unknown[] = Array.isArray(content) ? content : [{ type: "text", text: content }];
+	return blocks.flatMap((value): Part[] => {
+		const block = value as { type?: string; text?: unknown; name?: unknown; arguments?: unknown } | null;
+		if (block?.type === "toolCall") return [{ kind: "tool-call", ...named(block.name), text: JSON.stringify(block.arguments) ?? "" }];
+		return block?.type === "text" && typeof block.text === "string" ? [{ kind: "assistant", text: block.text }] : [];
+	});
+}
+
+function partsOf(message: Message): Part[] {
+	if (message.role === "assistant") return assistantParts(message.content);
+	if (message.role === "toolResult") return [{ kind: "tool-result", ...named(message.toolName), text: messageText(message.content) }];
+	const text = message.role === "user" ? messageText(message.content) : "";
+	return text === "" ? [] : [{ kind: "input", text }];
+}
+
+function timeOf(entry: Entry): number {
+	const time = entry.message?.timestamp;
+	return typeof time === "number" && Number.isFinite(time) ? time : Date.parse(String(entry.timestamp)) || 0;
 }
 
 export const piSession: SessionReader = {
@@ -49,6 +75,15 @@ export const piSession: SessionReader = {
 	},
 	lastResponse(text) {
 		return lastResponseOf(entriesOf(text));
+	},
+	entries(text, fromLine) {
+		const complete = text.split("\n").slice(0, -1);
+		const parts = entriesOf(complete.slice(fromLine).join("\n")).flatMap((entry) => {
+			if (entry.type !== "message" || typeof entry.message !== "object" || entry.message === null) return [];
+			const time = timeOf(entry);
+			return partsOf(entry.message).map((part) => ({ ...part, time }));
+		});
+		return { entries: parts.map((part, at) => ({ n: at + 1, ...part })), lines: complete.length };
 	},
 	holdsSteer(text, mark) {
 		return entriesOf(text).some((entry) => entry.type === "message" && entry.message?.role === "user" && messageText(entry.message.content).includes(mark));

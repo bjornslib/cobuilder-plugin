@@ -34,7 +34,17 @@ function parseEntries(text: string): SessionEntry[] {
   return entries;
 }
 
-const session: SessionReader & { sessionId(text: string): string | undefined } = {
+const KINDS: Record<string, string> = { user: "input", assistant: "assistant", toolCall: "tool-call", toolResult: "tool-result" };
+
+/** The own entries of the complete lines after the first `fromLine`, and the count of the complete lines. */
+function ownEntries(text: string, fromLine: number) {
+  const complete = text.split("\n").slice(0, -1);
+  const entries = parseEntries(complete.slice(fromLine).join("\n")).map((e, at) => ({ n: at + 1, kind: KINDS[e.role] ?? e.role, text: e.text, time: 0 }));
+  return { entries, lines: complete.length };
+}
+
+const session: SessionReader & { sessionId(text: string): string | undefined; entries: typeof ownEntries } = {
+  entries: ownEntries,
   sessionId(text) {
     return text
       .split("\n")

@@ -36,7 +36,7 @@ const ORCHESTRATOR_ENTRIES = [
 ];
 const LEAD_ENTRIES = [entry(1, "gate", "ASK no-match"), entry(2, "attention", "Run the tests again. Also run the linter.")];
 
-const ids = ["conv-view", "conv-list", "conv-kinds", "conv-entries"];
+const ids = ["conv-view", "conv-list", "conv-source", "conv-kinds", "conv-entries"];
 let doc: FakeDocument;
 let paths: string[];
 let data: Record<string, ConversationEntry[]>;
@@ -115,6 +115,9 @@ describe("choosing a conversation", () => {
 		await shown();
 		rows()[1]?.click();
 		await flush();
+		// Openrig slice 25: a lead conversation opens on its own session, so its thread and records are behind "Orchestrator entries".
+		el("conv-source").querySelector('button[data-source="orchestrator"]')?.click();
+		await flush();
 		expect(paths.some((path) => new URL(path, "http://page").pathname === `/api/conversation/${LEAD}`)).toBe(true);
 		expect(entryRows().map((row) => row.dataset.entry)).toEqual(["1", "2"]);
 		expect(entryRows().map((row) => row.dataset.kind)).toEqual(["gate", "attention"]);
@@ -150,6 +153,9 @@ describe("the link of an entry", () => {
 		for (const row of entryRows()) expect(row.querySelector("a")?.getAttribute("href")).toBe(`#conv=${ORCHESTRATOR}&entry=${row.dataset.entry}`);
 		rows()[1]?.click();
 		await flush();
+		el("conv-source").querySelector('button[data-source="orchestrator"]')?.click();
+		await flush();
+		expect(entryRows().length).toBe(2);
 		for (const row of entryRows()) expect(row.querySelector("a")?.getAttribute("href")).toBe(`#conv=${LEAD}&entry=${row.dataset.entry}`);
 	});
 });
