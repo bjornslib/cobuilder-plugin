@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { defineDoc, type Harness, type Storage } from "@earendil-works/pi-durable";
 import type { OrchestratorState } from "../steer_gate/steer_gate.ts";
-import { type AttentionItem, openAskItem, openAttentionItems } from "./attention_item.ts";
+import { type AttentionItem, isAsk, openAskItem, openAttentionItems } from "./attention_item.ts";
 import { attentionLevel } from "./attention_level.ts";
 import type { Notifier } from "./attention_notifier.ts";
 
@@ -59,7 +59,7 @@ export async function askedIn(harness: Harness, from: number, to: number): Promi
 	});
 }
 
-/** The open question item of `number`, the one kind that an answer closes. */
+/** The open item of `number` that asks the engineer: these are the ones that an answer closes. */
 export async function openQuestion(harness: Harness, storage: Storage, number: number): Promise<Readonly<AttentionItem> | undefined> {
-	return (await openAttentionItems(harness, storage)).find((item) => item.kind === "question" && item.number === number);
+	return (await openAttentionItems(harness, storage)).find((item) => isAsk(item) && item.number === number);
 }
