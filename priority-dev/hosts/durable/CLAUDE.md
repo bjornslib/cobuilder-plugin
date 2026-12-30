@@ -143,7 +143,8 @@ Special needs:
   Without it they fail.
 - **GNU `dd`**: safe read, digest wiring, own session, and missed work tests are skipped without it. On macOS,
   install coreutils for `gdd`.
-- **`bwrap`**: the cases that run a real sandbox are skipped without it.
+- **`bwrap`**: the cases that run a real sandbox are skipped without it. The exceptions are `done_check/done_check.test.ts` and
+  `done_check/check_sandbox.test.ts`: 12 of their cases fail without it, so they always fail on macOS.
 - **`lsof`**: `engineer_channels/web_page_host_socket.test.ts` uses it.
 - **Linux**: one case of `engineer_channels/web_page_host_stop.test.ts` runs only there.
 
