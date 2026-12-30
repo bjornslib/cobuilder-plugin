@@ -40,7 +40,7 @@ type PiEvent = {
 	type?: unknown;
 	command?: unknown;
 	success?: unknown;
-	data?: { disposition?: unknown };
+	data?: { disposition?: unknown; cost?: unknown; contextUsage?: { percent?: unknown; contextWindow?: unknown } };
 	method?: unknown;
 	id?: unknown;
 	title?: unknown;
@@ -71,6 +71,16 @@ function signalOf(line: string): LeadSignal | undefined {
 	const pi = event as PiEvent;
 	if (pi.type === "agent_start") return { kind: "run_started" };
 	if (pi.type === "agent_settled") return { kind: "stopped" };
+	if (pi.type === "response" && pi.command === "get_session_stats") {
+		const data = pi.data;
+		const usage = data?.contextUsage;
+		return {
+			kind: "stats",
+			percent: typeof usage?.percent === "number" ? usage.percent : null,
+			window: typeof usage?.contextWindow === "number" ? usage.contextWindow : null,
+			cost: typeof data?.cost === "number" ? data.cost : null,
+		};
+	}
 	if (pi.type === "response" && pi.command === "prompt") {
 		const queued = pi.success === true && (pi.data?.disposition === "started" || pi.data?.disposition === "queued");
 		return { kind: "steer_answered", answer: queued ? "queued" : "refused" };
@@ -147,6 +157,7 @@ export const piHarness: CodingHarnessAdapter = {
 	signalOf,
 	taskLine: (text) => jsonLine({ type: "prompt", message: text }),
 	steerLine: (text) => jsonLine({ type: "prompt", message: text, streamingBehavior: "steer" }),
+	statsLine: () => jsonLine({ type: "get_session_stats" }),
 	boardAnswerLine: (callId, result: BridgeResult) => jsonLine({ type: "extension_ui_response", id: callId, value: JSON.stringify(result) }),
 	session: piSession,
 };
