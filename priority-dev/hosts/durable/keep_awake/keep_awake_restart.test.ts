@@ -30,6 +30,8 @@ const WORK: [string, (run: Run, awake: Awake, clock: Clock) => Promise<unknown>]
 		"a turn that was in progress when the host ended",
 		async (run, awake) => {
 			await run.startLead();
+			// Its last stop is read, so the next host has no missed stop: that would be new work.
+			await run.runTurn();
 			run.processOf().emitStdout(AGENT_STARTED);
 			await awake.tick();
 		},

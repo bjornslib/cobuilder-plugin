@@ -79,6 +79,8 @@ const [A] = LEADS;
 
 async function restartedWaiting() {
 	const first = await openWaiting();
+	// The host read the newest stop of each lead, so the next host has no missed stop that opens a thread.
+	for (const lead of LEADS) await first.stop(lead, NOT_WAITING);
 	await first.close();
 	return openWaiting({}, first.store, first.clock);
 }
@@ -97,16 +99,18 @@ describe("a lead thread whose write does not end", () => {
 			expect(sent.value).toMatch(/behind/i);
 		}
 		expect(h.steers).toEqual(texts.map((text) => ({ childId: A, text })));
-		const behind = await thread(h.oversight, A, (entries) => entries.length >= 3 && entries.every((entry) => entry.behind !== undefined));
+		// The stop of the first host is in the thread already.
+		const steersOf = (entries: Awaited<ReturnType<typeof thread>>) => entries.filter((entry) => entry.kind !== "stop");
+		const behind = steersOf(await thread(h.oversight, A, (entries) => steersOf(entries).length >= 3 && steersOf(entries).every((entry) => entry.behind !== undefined)));
 		expect(behind.map((entry) => entry.text)).toEqual(texts);
 		for (const entry of behind) expect(entry.behind).toMatch(/30 seconds/);
 
 		vi.useRealTimers();
 		releaseWrites();
-		const right = await thread(h.oversight, A, (entries) => entries.every((entry) => entry.behind === undefined));
+		const right = steersOf(await thread(h.oversight, A, (entries) => entries.every((entry) => entry.behind === undefined)));
 		await pause(300);
 		expect(right.map((entry) => [entry.text, entry.behind])).toEqual(texts.map((text) => [text, undefined]));
-		expect(await thread(h.oversight, A, () => true)).toEqual(right);
+		expect(steersOf(await thread(h.oversight, A, () => true))).toEqual(right);
 		expect(await h.orchestratorSteer({ childId: A, text: "Now." })).not.toMatch(/behind/i);
 	});
 

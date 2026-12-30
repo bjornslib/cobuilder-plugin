@@ -244,6 +244,8 @@ describe("a write of one lead thread that never ends", () => {
 	it("holds no later steer, of that lead or of another, and the thread gets each post once when the write ends", { timeout: 90_000 }, async () => {
 		watchErrors();
 		const first = await openWaiting();
+		// The host read the newest stop of each lead, so the next host has no missed stop that opens a thread.
+		for (const lead of LEADS) await first.stop(lead, NOT_WAITING);
 		await first.close();
 		const h = await openWaiting({}, first.store, first.clock);
 		Object.assign(fault, { hang: true, hangLead: A });
@@ -278,6 +280,7 @@ describe("a write of one lead thread that never ends", () => {
 			found = await counts();
 		}
 		await pause(300);
+		// The fixture gives each lead one session id, so all their stops are one stop here.
 		expect(await counts(), texts.join(" | ")).toEqual(texts.map(() => 1));
 	});
 });

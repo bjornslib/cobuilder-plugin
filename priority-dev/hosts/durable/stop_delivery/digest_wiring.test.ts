@@ -192,7 +192,8 @@ describe("no sandbox mounts the log folders", { timeout: TIMEOUT }, () => {
 		const runs = await fx.bwrapCalls();
 		expect(runs).toHaveLength(2);
 		for (const argv of runs) {
-			const touching = parseBwrap(argv).binds.filter((bind) => [bind.src, bind.dest].some((path) => isInside(path, host) || isInside(host, path)));
+			// A mount over a parent folder of the logs, as the own /tmp of a lead, hides them. Only its source could show them.
+			const touching = parseBwrap(argv).binds.filter((bind) => isInside(bind.src, host) || isInside(host, bind.src) || isInside(bind.dest, host));
 			expect(touching).toEqual([]);
 		}
 	});

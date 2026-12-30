@@ -1,5 +1,7 @@
 # Handover: build `openrig-borrowings` and `chief-orchestrator`
 
+**For `openrig-borrowings`, read `HANDOVER-2026-12-30.md` instead.**
+
 Written on 2026-12-27, and changed on 2026-12-29 for epic E0. Paste the block into a
 new session on your machine.
 
