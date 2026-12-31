@@ -40,8 +40,9 @@ Written on 2026-12-31 for the colleague who builds both programs.
 
 1. **Slice 7.** The engineer sends `/allow` on real Telegram. Then a validator scores it.
 2. **Slice 16.** `live/slice-16-record.md` exists, and the slice has no score.
-3. **Two low scores.** Slice 27 closed at 0.88 and slice 32 at 0.83, and the limit is 0.90. Ask the engineer if he accepts them, or score them again.
-4. **The last proof.** Run the whole suite, then the live end-to-end test of the program on the studio. Then audit each deliverable against current evidence.
+3. **The last proof.** Run the whole suite, then the live end-to-end test of the program on the studio. Then audit each deliverable against current evidence.
+
+Slices 27 (0.88) and 32 (0.83) are under the limit of 0.90. The engineer accepted both on 2026-12-31, because they did well on the critical criteria of their rubrics. Do not score them again.
 
 **The tracker on the engineer's Mac is behind that file.** It still shows most of the closed slices as open. Sync the tracker and compare it first. Do not run `regenerate-status-files` before they agree, because it would write the old state over the file.
 
