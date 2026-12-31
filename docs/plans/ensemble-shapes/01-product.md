@@ -84,7 +84,7 @@ This program and `chief-orchestrator` take turns:
 | 4 | `chief-orchestrator` | C4 Read and remind, C5 Follow-up, C6 Limits and rules, C7 CoBuilder kit | 15 to 19, 22 to 27 |
 
 - `chief-orchestrator` slices 20 and 21 (C6) are slices 5 and 6 here (S2).
-- Step 2 also needs `openrig-borrowings` slices 7, 20, and 21 to pass.
+- Step 2 also needs `openrig-borrowings` slice 7 to pass.
 
 ## Decided on 2026-12-31
 

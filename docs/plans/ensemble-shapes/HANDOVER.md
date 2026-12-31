@@ -9,21 +9,21 @@ Written on 2026-12-31 for the colleague who builds both programs.
 1. `git fetch`, then use a worktree on the branch `design/openrig-borrowings`. All work is on it. Open no pull request and merge nothing without asking the engineer.
 2. Read `01-product.md` and `04-slices.md` in this folder, then ADR-0067.
 3. Read `docs/plans/chief-orchestrator/04-slices.md`. Its section "Turns with `ensemble-shapes`" has the same order from the other side.
-4. Read `docs/plans/openrig-borrowings/HANDOVER-2026-12-30.md`. It holds the open slices, the test method, and the known test failures.
+4. Read `docs/plans/openrig-borrowings/HANDOVER-2026-12-30.md`. Use it for the test method and the merge choices only. Its table of slices is old: see "State of `openrig-borrowings`" below.
 5. Read `priority-dev/CLAUDE.md` and `priority-dev/hosts/durable/CLAUDE.md` before you change code.
 
 ## Order
 
 | Step | Program | Epics | Slices |
 |---|---|---|---|
-| 0 | `openrig-borrowings` | Open slices that step 2 needs | 7, 20, 21 |
+| 0 | `openrig-borrowings` | The open slice that step 2 needs | 7 |
 | 1 | `ensemble-shapes` | S1 to S4 | 1 to 14 |
 | 2 | `chief-orchestrator` | C1 to C3 | 1 to 9, 11 to 14 |
 | 3 | `ensemble-shapes` | S5, S6 | 15 to 21 |
 | 4 | `chief-orchestrator` | C4 to C7 | 15 to 19, 22 to 27 |
 
 - `chief-orchestrator` slices 20 and 21 are slices 5 and 6 here. Skip them there.
-- The table "Needs from other programs" in `04-slices.md` lists each dependency. Some also need `openrig-borrowings` slices 13, 17, 18, 22, or 26, and 17, 18, 22, and 26 have no passing score yet.
+- The table "Needs from other programs" in `04-slices.md` lists each dependency. The slices of `openrig-borrowings` in that table are closed, except 7.
 
 ## What the engineer decided
 
@@ -33,6 +33,17 @@ Written on 2026-12-31 for the colleague who builds both programs.
 - The host saves and pushes. A team lead merges, and the orchestrator or the chief names it.
 - The budget is for a goal, not for a day.
 - Sharing a work folder is a choice of the orchestrator, and not the default.
+
+## State of `openrig-borrowings`
+
+`docs/plans/openrig-borrowings/00-status.md` is the newest record: 33 of 35 slices are closed. This is left:
+
+1. **Slice 7.** The engineer sends `/allow` on real Telegram. Then a validator scores it.
+2. **Slice 16.** `live/slice-16-record.md` exists, and the slice has no score.
+3. **Two low scores.** Slice 27 closed at 0.88 and slice 32 at 0.83, and the limit is 0.90. Ask the engineer if he accepts them, or score them again.
+4. **The last proof.** Run the whole suite, then the live end-to-end test of the program on the studio. Then audit each deliverable against current evidence.
+
+**The tracker on the engineer's Mac is behind that file.** It still shows most of the closed slices as open. Sync the tracker and compare it first. Do not run `regenerate-status-files` before they agree, because it would write the old state over the file.
 
 ## State of the code
 

@@ -10,7 +10,7 @@ A slice of another program always has the name of its program here, such as `chi
 
 | Step | Build | Then |
 |---|---|---|
-| 0 | `openrig-borrowings` slices 6 to 11, 20, and 21 pass. Of these, 7, 20, and 21 are open | They must pass before step 2 |
+| 0 | `openrig-borrowings` slices 6 to 11, 20, and 21 pass. Only 7 is open | It must pass before step 2 |
 | 1 | `ensemble-shapes` S1 to S4 (slices 1 to 14) | Go to `chief-orchestrator` C1 |
 | 2 | `chief-orchestrator` C1 to C3 (its slices 1 to 9 and 11 to 14) | Come back to S5 |
 | 3 | `ensemble-shapes` S5 and S6 (slices 15 to 21) | Go to `chief-orchestrator` C4 |
