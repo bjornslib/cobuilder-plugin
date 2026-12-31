@@ -1,0 +1,61 @@
+{
+  "captured": "2026-12-31",
+  "source": "design",
+  "design_name": "ensemble-shapes",
+  "authorship": "agent-generated",
+  "problem": "An orchestrator starts one team lead for a goal, with a task, a name, and a repo. It cannot stop one. Nothing saves or syncs the work regularly. A provider that fails ended a turn with an empty reply.",
+  "why_now": "On 2026-12-31 a rate limit stopped your team lead twice. You then asked what we can learn from the swarms of ekip, in the form of our chief, orchestrators, and team leads.",
+  "approach": "One launch description names the roles, models, and work folders of an ensemble. A tool call, the API, and YAML files all use it. The orchestrator picks a shape and may change it. The host saves and pushes work, and a team lead that the orchestrator names merges it. The chief does the same one level up, with ensembles.",
+  "alternatives": [
+    {
+      "option": "Run ekip beside priority.dev.",
+      "rejected_because": "It is early-stage, and it has its own orchestrator, permissions, and event log."
+    },
+    {
+      "option": "Describe each step of the work in the YAML file.",
+      "rejected_because": "That makes a workflow engine, which adapts worse than an orchestrator that can judge."
+    },
+    {
+      "option": "Ask the engineer to approve each shape.",
+      "rejected_because": "The engineer wants to overrule a shape afterwards, with no approval stage."
+    },
+    {
+      "option": "Give sub-leads their own helpers inside one ensemble.",
+      "rejected_because": "A second ensemble does this, and the design already has orchestrators."
+    },
+    {
+      "option": "Let several team leads share one work folder by default.",
+      "rejected_because": "They can overwrite each other, mix commits, and test half-finished code."
+    },
+    {
+      "option": "Let the host merge branches by itself.",
+      "rejected_because": "A conflict needs judgment, so a team lead does the merge."
+    }
+  ],
+  "out_of_scope": [
+    "Steps, conditions, or loops in a YAML file.",
+    "Helpers of a team lead that are team leads themselves.",
+    "A daily spending limit.",
+    "Copying code of ekip."
+  ],
+  "risks": [
+    "More team leads reach a rate limit sooner and cost more.",
+    "A misled orchestrator could give more team leads access to a repo that you approved for the goal.",
+    "A push by the host could publish a secret that the host does not know.",
+    "A fallback to a paid model spends money until the budget exists.",
+    "Provider errors are recognized by their text, and a new text counts as an unknown error.",
+    "The studio has 4 CPUs, and nobody measured many team leads on it."
+  ],
+  "testing": "Each epic starts with failing tests on the real host with scripted models. Then one live run on the studio for each shape. The provider recovery still needs a live run with a real rate limit and OpenRouter credit.",
+  "reviewer_focus": [
+    "Is the split between host code and prompts right for Git?",
+    "May the chief start ensembles with no card?",
+    "Is the launch description small enough?",
+    "Is the order right?"
+  ],
+  "unknowns": [
+    "Whether a reviewer on a free model finds enough to be worth its cost.",
+    "How often a team lead should merge the work of others.",
+    "How sub agents recover when their own model fails."
+  ]
+}

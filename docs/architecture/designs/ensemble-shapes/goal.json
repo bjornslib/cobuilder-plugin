@@ -1,0 +1,73 @@
+{
+  "name": "ensemble-shapes",
+  "title": "Ensembles and swarms that take the shape of the goal",
+  "adr": null,
+  "adrs": [
+    "ADR-0059",
+    "ADR-0060",
+    "ADR-0061",
+    "ADR-0065"
+  ],
+  "created": "2026-12-31",
+  "stage": "review",
+  "outcome": "The chief decides how many ensembles a goal needs. Each orchestrator decides the shape of its ensemble, and starts and stops its team leads with one call. Work is saved and synced, and a goal survives a model provider that fails.",
+  "done_when": [
+    "A team lead whose provider fails goes on after a wait or on a fallback model, and you get one item only when nothing is left.",
+    "A goal with a budget stops at it, and the count holds every team lead of the goal.",
+    "One call starts a named shape, and one call takes a team lead down with its work saved.",
+    "The page shows the shape and its reason, and you can change it with a message.",
+    "A reviewer on another model checks the work of a builder at a fixed commit.",
+    "Work of a team lead that stops is never only in its folder.",
+    "The chief starts a second ensemble for a goal and combines the results of both."
+  ],
+  "abort_if": [
+    "A shape file can give a team lead a secret or a repo.",
+    "The host merges code or pushes to the main branch by itself."
+  ],
+  "min_work": {
+    "derived_from": "ekip at 06a9b527, ADR-0061, ADR-0065, the host code at d4a4801c, and the comments of the engineer of 2026-12-31",
+    "alternatives_explored": 6,
+    "boundary_rules_checked": false,
+    "challenge_stage_run": false,
+    "draft_review_run": false,
+    "note": "A first plan for review. No blind review ran, and no ADR is written yet."
+  },
+  "limits": {
+    "warn_after_rounds": 3,
+    "cutoff_rounds": 6
+  },
+  "epics": [
+    {
+      "id": "S1",
+      "slug": "provider-recovery",
+      "outcome": "Retries, fallback models, and one item when nothing is left. Already built on the branch, not deployed."
+    },
+    {
+      "id": "S2",
+      "slug": "goal-budget",
+      "outcome": "An optional budget for each goal, over its whole ensemble. It takes slices 20 and 21 of chief-orchestrator."
+    },
+    {
+      "id": "S3",
+      "slug": "launch-and-take-down",
+      "outcome": "One launch description for the tool call, the API, and YAML files, and a call that takes a team lead down."
+    },
+    {
+      "id": "S4",
+      "slug": "saved-and-synced-work",
+      "outcome": "The host saves and pushes the work of each team lead. Team leads merge."
+    },
+    {
+      "id": "S5",
+      "slug": "shapes",
+      "outcome": "Solo, builder and reviewer, fan-out, and specialists. The orchestrator picks one and can change it."
+    },
+    {
+      "id": "S6",
+      "slug": "swarms",
+      "outcome": "The chief starts and stops ensembles from the same description, and combines their results."
+    }
+  ],
+  "supersedes": null,
+  "rounds": []
+}
