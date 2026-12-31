@@ -1,10 +1,10 @@
 # Plan: ensemble-shapes
 
-This plan waits for your review. It has no approved gate and no ADR yet.
+You approved this plan and its order on 2026-12-31. ADR-0067 holds the decision, and `04-slices.md` holds the slices. The gates are not recorded yet.
 
 ## Status of the code
 
-Epic S1 is built on the branch `design/openrig-borrowings`, ahead of your approval. It is not deployed. The other epics have no code.
+Epic S1 is built on the branch `design/openrig-borrowings`, before the plan. You decided to keep it. It is not deployed. The other epics have no code.
 
 ## Who decides what
 
@@ -74,20 +74,23 @@ A reviewer gets its own copy at a fixed commit.
 
 ## Order
 
-| Epic | Ends with | Needs |
-|---|---|---|
-| S1 Provider recovery | A team lead goes on after a rate limit, or on a fallback model | Your review, then a live run |
-| S2 Budget for a goal | A goal stops at its budget | S1 |
-| S3 Launch and take down | One call starts or stops a team lead from a description | S1 |
-| S4 Saved and synced work | No work is only in the folder of a team lead | S3 |
-| S5 Shapes | Builder and reviewer first, then fan-out and specialists | S2, S3, S4 |
-| S6 Swarms | The chief runs two ensembles for one goal | S5, and epics C1 and C2 of chief-orchestrator |
+This program and `chief-orchestrator` take turns:
 
-## Decisions for you
+| Step | Program | Epics | Slices |
+|---|---|---|---|
+| 1 | `ensemble-shapes` | S1 Provider recovery, S2 Budget, S3 Launch and take down, S4 Saved and synced work | 1 to 14 |
+| 2 | `chief-orchestrator` | C1 Many orchestrators, C2 Board targets, C3 One page | 1 to 9, 11 to 14 |
+| 3 | `ensemble-shapes` | S5 Shapes, S6 Swarms | 15 to 21 |
+| 4 | `chief-orchestrator` | C4 Read and remind, C5 Follow-up, C6 Limits and rules, C7 CoBuilder kit | 15 to 19, 22 to 27 |
 
-1. **Provider recovery.** Keep the code that is built, change it, or take it out. It waits 1, 2, and 5 minutes, then goes to the next model. With no credit or a refused key, it goes to another provider at once.
-2. **The chief starts ensembles.** The approved design needs your confirm for each one. The proposal: it starts and stops them freely inside a goal, with approved repos and secrets only, within the budget, and it tells you each time.
-3. **The order.** S1 to S6 as above.
+- `chief-orchestrator` slices 20 and 21 (C6) are slices 5 and 6 here (S2).
+- Step 2 also needs `openrig-borrowings` slices 7, 20, and 21 to pass.
+
+## Decided on 2026-12-31
+
+1. The provider recovery stays.
+2. The chief starts and stops ensembles with no card inside a goal that you gave it. It uses approved repos and secrets only, stays in the budget, and tells you each time.
+3. The two programs take turns as above.
 
 ## Screens
 

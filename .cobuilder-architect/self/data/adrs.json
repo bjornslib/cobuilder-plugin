@@ -4943,6 +4943,11 @@
         "state": "approved",
         "date": "2026-12-29",
         "note": "The engineer decided that the chief instructs the other orchestrators, and that no artificial upper limit applies. The wake cap and the default of 5 go (ADR-0065)."
+      },
+      {
+        "state": "approved",
+        "date": "2026-12-31",
+        "note": "ADR-0067 amends the start: inside a goal of the engineer, the chief starts and stops ensembles with no card. The cost target moves to ensemble-shapes."
       }
     ],
     "related": [
@@ -5400,6 +5405,70 @@
     "provenance": "authored",
     "related": [
       "docs/plans/openrig-borrowings/epic-E1-design.md"
+    ]
+  },
+  "ADR-0067": {
+    "id": "ADR-0067",
+    "title": "The chief and each orchestrator shape their teams from one launch description",
+    "state": "decided",
+    "source_pr": null,
+    "problem": "An orchestrator starts one team lead for a goal and cannot stop it. Nothing saves or syncs the work regularly. A provider that fails can end a goal.",
+    "decision": "The chief decides how many ensembles a goal needs, and each orchestrator decides the shape of its ensemble. One launch description serves the tool call, the API, and YAML files. The host saves and pushes work, and a team lead merges it. A failed provider leads to a wait, then to a fallback model.",
+    "alternatives": [
+      {
+        "option": "Run ekip beside priority.dev.",
+        "rejected_because": "It is early-stage, and it has its own orchestrator, permissions, and event log."
+      },
+      {
+        "option": "Describe each step of the work in the YAML file.",
+        "rejected_because": "That makes a workflow engine, which adapts worse than an orchestrator that can judge."
+      },
+      {
+        "option": "Ask the engineer to approve each shape.",
+        "rejected_because": "The engineer wants to overrule a shape afterwards, with no approval stage."
+      },
+      {
+        "option": "Let the host merge branches by itself.",
+        "rejected_because": "A conflict needs judgment, so a team lead does the merge."
+      }
+    ],
+    "forces": [
+      "On 2026-12-31 a rate limit ended two turns of a team lead, and the page showed an empty reply as done.",
+      "The start tool takes a task, a name, and a repo only, and no tool stops a team lead.",
+      "Each team lead has its own clone, and nothing syncs the clones."
+    ],
+    "delivers": {
+      "capability": "A goal gets the team that fits it, from one team lead to several ensembles.",
+      "benefit": "Large goals run in parallel, work is never only in one folder, and a rate limit does not end a goal.",
+      "beneficiary": [
+        "developer",
+        "operator"
+      ]
+    },
+    "body": "# ADR-0067: the chief and each orchestrator shape their teams from one launch description\n\n## Context\n\nADR-0061 lets a chief start other orchestrators, and ADR-0065 defines the ensemble. The\nprompt of the orchestrator still gives each goal one team lead. The engineer looked at\nthe swarms of ekip and wants their shapes in our structure.\n\n## Decision\n\n**Who decides.** The chief decides how many ensembles a goal needs. Each orchestrator\ndecides the shape of its ensemble. The engineer sees both and can change them\nafterwards. No shape waits for an approval.\n\n**Launch description.** One set of fields names the roles, the models, the work folders,\nand the access. The tool call and the API take it as JSON. A YAML file holds the same\nfields for a shape, or for a swarm of several ensembles. It holds no steps, no secret,\nand no repo. One call also takes a team lead or an ensemble down.\n\n**Start with no card.** Inside a goal of the engineer, the chief starts and stops\nensembles alone. It uses approved repos and secrets only, stays in the budget, and tells\nthe engineer. Any other start needs the card or a rule of ADR-0061.\n\n**Access.** The approval of a repo counts for each team lead of that goal. A secret needs\nits own approval. A team lead that only reads gets no GitHub token.\n\n**Git.** The host saves uncommitted work at each stop, and it pushes commits to the branch\nof the team lead. The orchestrator names the team lead that merges. For work across\nensembles, the chief names it. Each team lead has its own copy, unless the orchestrator\nchooses a shared folder.\n\n**Provider failure.** The host waits and tries again, then goes to the next model of the\nSettings list. With nothing left, the engineer gets one item.\n\n**Order.** `ensemble-shapes` S1 to S4, `chief-orchestrator` C1 to C3, `ensemble-shapes` S5\nand S6, then `chief-orchestrator` C4 to C7.\n\n## Consequences\n\n- **Positive:** team leads and orchestrators start in one way, so it is built once.\n- **Constraint introduced:** the host never merges, and it never pushes to the main branch.\n- **Negative:** more team leads cost more and reach a rate limit sooner.\n- **Negative:** a misled orchestrator can give more team leads access to an approved repo.\n\n## Value delivered\n\n- **New capability:** a team that fits the goal.\n- **Benefit:** large goals run in parallel, and a rate limit does not end one.\n- **Beneficiary:** the engineer as developer and as operator.\n\n## Maps to\n\nThe modules in the frontmatter. The two slice plans hold the work.\n",
+    "maps_to": {
+      "context": "cobuilder-priority",
+      "modules": [
+        "priority-dev/hosts/durable/provider_recovery",
+        "priority-dev/hosts/durable/goal_delivery",
+        "priority-dev/hosts/durable/repo_workspace",
+        "priority-dev/hosts/durable/host_config",
+        "priority-dev/agents"
+      ],
+      "rule": "A launch description gives no secret and no repo. The host never merges, and it never pushes to the main branch."
+    },
+    "approved_by": "bjornslib",
+    "history": [
+      {
+        "state": "decided",
+        "date": "2026-12-31",
+        "note": "The engineer approved the plan, the free start of ensembles inside a goal, and the order over both programs."
+      }
+    ],
+    "related": [
+      "docs/plans/ensemble-shapes/01-product.md",
+      "docs/plans/ensemble-shapes/04-slices.md",
+      "docs/plans/chief-orchestrator/04-slices.md"
     ]
   }
 }

@@ -3,6 +3,9 @@
 Feature: chief-orchestrator
 Epic ID: chief-orchestrator/C3
 
+**Other program.** After this epic, go to `ensemble-shapes` slice 15 (S5), which shows the
+shape of each ensemble on this page (ADR-0067).
+
 ## Scope and Intent
 
 The page opens on the chief and reaches every orchestrator. One decide list holds

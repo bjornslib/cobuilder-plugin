@@ -3,6 +3,10 @@
 Feature: chief-orchestrator
 Epic ID: chief-orchestrator/C1
 
+**Other program.** Build `ensemble-shapes` S1 to S4 first (ADR-0067). Slice 2 takes the
+launch description of its slices 7 and 9. Slice 3 adds the owner to its slices 5, 6, and
+10. Slice 6 uses the take-down of its slice 8, so `stop(childId)` exists by then.
+
 ## Scope and Intent
 
 The chief proposes a co-orchestrator, and you confirm a start card. The new one

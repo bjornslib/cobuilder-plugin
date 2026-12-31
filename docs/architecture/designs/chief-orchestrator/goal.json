@@ -8,7 +8,8 @@
     "ADR-0057",
     "ADR-0058",
     "ADR-0059",
-    "ADR-0062"
+    "ADR-0062",
+    "ADR-0067"
   ],
   "created": "2026-12-27",
   "stage": "approved",
@@ -22,7 +23,7 @@
     "The page shows the conversation of each orchestrator and of each team lead.",
     "A to-read list holds what needs no decision, and a due date or a reminder brings an item back.",
     "A stuck co-orchestrator gets one follow-up before the item reaches you.",
-    "The chief starts or stops an orchestrator alone only where a rule in your rules file allows it.",
+    "The chief starts or stops an orchestrator alone only inside a goal that you gave it, or where a rule in your rules file allows it.",
     "The host limits the number of co-orchestrators only when the engineer sets one.",
     "A second host with a copy of the config file shows the same limits.",
     "You can set a cost target on any goal, the goal stops at it, and a goal with none runs with no limit.",
@@ -76,7 +77,7 @@
     {
       "id": "C6",
       "slug": "limits-and-rules",
-      "outcome": "The number of co-orchestrators, an optional cost target, and your rules file."
+      "outcome": "The number of co-orchestrators and your rules file. The cost target moved to ensemble-shapes S2."
     },
     {
       "id": "C7",

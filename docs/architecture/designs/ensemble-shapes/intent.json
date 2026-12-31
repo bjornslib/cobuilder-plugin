@@ -49,9 +49,8 @@
   "testing": "Each epic starts with failing tests on the real host with scripted models. Then one live run on the studio for each shape. The provider recovery still needs a live run with a real rate limit and OpenRouter credit.",
   "reviewer_focus": [
     "Is the split between host code and prompts right for Git?",
-    "May the chief start ensembles with no card?",
     "Is the launch description small enough?",
-    "Is the order right?"
+    "Can a start inside a goal reach a repo or a secret that the engineer did not approve?"
   ],
   "unknowns": [
     "Whether a reviewer on a free model finds enough to be worth its cost.",

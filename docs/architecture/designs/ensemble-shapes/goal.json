@@ -1,7 +1,7 @@
 {
   "name": "ensemble-shapes",
   "title": "Ensembles and swarms that take the shape of the goal",
-  "adr": null,
+  "adr": "ADR-0067",
   "adrs": [
     "ADR-0059",
     "ADR-0060",
@@ -9,7 +9,7 @@
     "ADR-0065"
   ],
   "created": "2026-12-31",
-  "stage": "review",
+  "stage": "decided",
   "outcome": "The chief decides how many ensembles a goal needs. Each orchestrator decides the shape of its ensemble, and starts and stops its team leads with one call. Work is saved and synced, and a goal survives a model provider that fails.",
   "done_when": [
     "A team lead whose provider fails goes on after a wait or on a fallback model, and you get one item only when nothing is left.",
@@ -30,7 +30,7 @@
     "boundary_rules_checked": false,
     "challenge_stage_run": false,
     "draft_review_run": false,
-    "note": "A first plan for review. No blind review ran, and no ADR is written yet."
+    "note": "The engineer approved the plan and the order on 2026-12-31. No blind review ran."
   },
   "limits": {
     "warn_after_rounds": 3,
@@ -40,12 +40,12 @@
     {
       "id": "S1",
       "slug": "provider-recovery",
-      "outcome": "Retries, fallback models, and one item when nothing is left. Already built on the branch, not deployed."
+      "outcome": "Retries, fallback models, and one item when nothing is left. Built on the branch, not deployed."
     },
     {
       "id": "S2",
       "slug": "goal-budget",
-      "outcome": "An optional budget for each goal, over its whole ensemble. It takes slices 20 and 21 of chief-orchestrator."
+      "outcome": "An optional budget for each goal, over its whole ensemble. It holds slices 20 and 21 of chief-orchestrator C6."
     },
     {
       "id": "S3",
@@ -60,12 +60,12 @@
     {
       "id": "S5",
       "slug": "shapes",
-      "outcome": "Solo, builder and reviewer, fan-out, and specialists. The orchestrator picks one and can change it."
+      "outcome": "Solo, builder and reviewer, fan-out, and specialists. The orchestrator picks one and can change it. It comes after chief-orchestrator C1 to C3."
     },
     {
       "id": "S6",
       "slug": "swarms",
-      "outcome": "The chief starts and stops ensembles from the same description, and combines their results."
+      "outcome": "The chief starts and stops ensembles from the same description, and combines their results. It needs chief-orchestrator slices 2, 3, 6, 8, 9, and 12."
     }
   ],
   "supersedes": null,

@@ -3,6 +3,10 @@
 Feature: chief-orchestrator
 Epic ID: chief-orchestrator/C6
 
+**Other program.** Slices 20 and 21 are built as `ensemble-shapes` slices 5 and 6 (S2), before
+C1 (ADR-0067). The text here on spend and on the stop at the target is their design. Slice 23
+holds outside a goal of the engineer only. Inside one, `ensemble-shapes` slice 19 (S6) applies.
+
 ## Scope and Intent
 
 You can set a number of co-orchestrators in the shared config file,

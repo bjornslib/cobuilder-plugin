@@ -46,6 +46,7 @@ history:
   - { state: decided, date: 2026-12-27, note: "Rebased on the planned end of board E8 and E9: role prompts and the studio host. It waits for the final approval of the engineer." }
   - { state: approved, date: 2026-12-27, note: "The engineer answered D2 to D6 and asked to complete the design and to write the handover. An agent read this as approval of both designs. The build gates stay pending." }
   - { state: approved, date: 2026-12-29, note: "The engineer decided that the chief instructs the other orchestrators, and that no artificial upper limit applies. The wake cap and the default of 5 go (ADR-0065)." }
+  - { state: approved, date: 2026-12-31, note: "ADR-0067 amends the start: inside a goal of the engineer, the chief starts and stops ensembles with no card. The cost target moves to ensemble-shapes." }
 maps_to:
   context: cobuilder-priority
   modules: [priority-dev/hosts/durable/team_lead_oversight, priority-dev/hosts/durable/orchestrator_board, priority-dev/hosts/durable/board_wake, priority-dev/hosts/durable/engineer_channels, priority-dev/core/policy_execution]
