@@ -7,6 +7,7 @@ import type { ProcessPort } from "../../../core/host_ports.ts";
 import { checkStop, type StopCheckDeps } from "../done_check/stop_check.ts";
 import type { ProviderFailure, SessionReader } from "../coding_harness/coding_harness.ts";
 import { admitHostInput, noteHostRecord } from "../conversation_host/host_input.ts";
+import type { ProviderRecovery, RecoveryPlan } from "../provider_recovery/provider_recovery.ts";
 import { redactStrings } from "../secret_sharing/secret_redaction.ts";
 import type { OversightEvent } from "../team_lead_oversight/oversight_host.ts";
 import type { ReadOutcome } from "../waiting_lead/waiting_state.ts";
@@ -28,6 +29,7 @@ export type StopDeliveryDeps = UnreadStopDeps & {
 	 * call takes its place in the thread. Answers what `admit` answers.
 	 */
 	post<T>(childId: string, stop: { text: string; key: string; leafId: string; time: number }, admit: () => Promise<T>): Promise<T>;
+	recovery: Pick<ProviderRecovery, "failed" | "answered">;
 	observe(event: OversightEvent): void;
 };
 
@@ -67,13 +69,24 @@ function factsOf(session: SessionReader, transcriptRef: TranscriptRef, childId: 
 	if (sessionId === undefined) throw new Error(`The session file of team lead ${childId} names no session id`);
 	const providerFailure = session.providerFailure(file);
 	const stop = { childId, sessionId, leafId, transcriptRef };
-	return providerFailure === undefined ? { ...stop, lastResponse: session.lastResponse(file) } : { ...stop, lastResponse: `(${failureText(providerFailure)})`, providerFailure };
+	return providerFailure === undefined ? { ...stop, lastResponse: session.lastResponse(file) } : { ...stop, lastResponse: failureText(providerFailure), providerFailure };
+}
+
+/** What the host does about the failure of a stop, or undefined for a stop with an answer. A fault here loses no stop. */
+async function recoveryOf(d: StopDeliveryDeps, { childId, leafId, providerFailure }: StopFacts): Promise<RecoveryPlan | undefined> {
+	try {
+		if (providerFailure !== undefined) return await d.recovery.failed(childId, leafId, { ...providerFailure, message: d.redact(providerFailure.message) });
+		await d.recovery.answered(childId);
+	} catch (error) {
+		console.error(`The recovery of team lead ${childId} failed: ${d.redact(causeOf(error))}`);
+	}
+	return undefined;
 }
 
 const stopRequestId = (facts: StopFacts) => `stop:${facts.sessionId}:${facts.leafId}`;
 
-/** Admit the one input of a stop. False: the store already holds it. */
-async function admitStop(d: StopDeliveryDeps, facts: StopFacts, early: ReadOutcome | undefined): Promise<boolean> {
+/** Admit the one input of a stop. False: the store already holds it. `quiet`: the host handles the stop itself, so it starts no turn of the orchestrator. */
+async function admitStop(d: StopDeliveryDeps, facts: StopFacts, early: ReadOutcome | undefined, quiet: boolean): Promise<boolean> {
 	const requestId = stopRequestId(facts);
 	const known = await d.harness.commit((tx) => tx.submissionByRequest(Number(d.orchestratorId) as ConversationId, requestId), BACKGROUND_CONTEXT);
 	const job = jobOf(d, facts.childId, facts.leafId);
@@ -81,7 +94,8 @@ async function admitStop(d: StopDeliveryDeps, facts: StopFacts, early: ReadOutco
 		early !== undefined && "child" in early
 			? quoteTeamLeadData(redactStrings(d.redact, early.child), job)
 			: quoteUnreadStop(redactStrings(d.redact, facts), early === undefined ? "not read yet" : d.redact(`not read: ${early.cause}`), job);
-	await admitHostInput(d.harness, d.orchestratorId, text, requestId);
+	if (quiet) await noteHostRecord(d.harness, d.orchestratorId, requestId, { text, at: d.now() });
+	else await admitHostInput(d.harness, d.orchestratorId, text, requestId);
 	return known === undefined;
 }
 
@@ -112,16 +126,18 @@ function stopDelivery(d: StopDeliveryDeps) {
 			})
 			.catch((error: unknown) => console.error(`The reading of a stop of team lead ${running.childId} was lost: ${d.redact(String(error))}`));
 
-	return async (running: Running, facts: StopFacts): Promise<void> => {
+	return async (running: Running, found: StopFacts): Promise<void> => {
 		// A reading that needs no further input or output has ended after this turn of the event loop. Only a job with a check waits for a slower
 		// one: its stop goes with the result of the check, which runs only when the stop reads done.
 		await setImmediate();
 		const early = d.memory.checks.has(running.childId) ? await running.reading : running.ended;
 		if (early !== undefined && "child" in early && early.child.reading.result?.status === "done") await checkStop(d, running.childId, running.leafId);
+		const recovery = await recoveryOf(d, found);
+		const facts = recovery === undefined ? found : { ...found, lastResponse: `${found.lastResponse} ${recovery.text}` };
 		// No post is awaited: no work of the lead thread may delay or lose a stop. It takes its place in the thread now, so a steer that
 		// answers this stop comes below it.
 		const post = { text: facts.lastResponse || "(The stop has no response.)", key: stopRequestId(facts), leafId: facts.leafId, time: d.now() };
-		const fresh = await d.post(facts.childId, post, () => admitStop(d, facts, early));
+		const fresh = await d.post(facts.childId, post, () => admitStop(d, facts, early, recovery?.asks === false));
 		const lead = d.memory.started.get(running.childId);
 		if (lead !== undefined) lead.lastStopAt = d.now();
 		d.memory.reading.set(running.childId, { state: "reading" });

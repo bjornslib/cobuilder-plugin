@@ -1,10 +1,11 @@
 // The Settings tab: the model of each role in the config file of the host, where the model in use comes from, the repo list, and the saves (ADR-0060).
-// It draws `settings` of GET /api/state. `save(body)` posts `{ hash, models, repos? }`, and resolves with `{ status, body }`, or null with no answer.
+// It draws `settings` of GET /api/state. `save(body)` posts `{ hash, models, teamLeadFallbacks?, repos? }`, and resolves with `{ status, body }`, or null with no answer.
 import { clock, element } from "./page_dom.js";
 import { ACK_MS } from "./page_rules.js";
 import { mountRepoList } from "./repo_list_editor.js";
 
 const ROLES = { orchestrator: "orchestrator", teamLead: "team leads", subAgent: "sub agents" };
+const FALLBACKS = "teamLeadFallbacks";
 const SOURCES = { config: "the config file", flag: "a flag", variable: "a variable", "env file": "the .env file", default: "the default" };
 
 const byId = (id) => document.getElementById(id);
@@ -16,7 +17,7 @@ function fieldError(field, text) {
 }
 
 function changeRow(change) {
-	const what = change.changed.map((name) => (ROLES[name] === undefined ? name : `model for ${ROLES[name]}`)).join(", ");
+	const what = change.changed.map((name) => (name === FALLBACKS ? "fallbacks for team leads" : ROLES[name] === undefined ? name : `model for ${ROLES[name]}`)).join(", ");
 	const day = new Date(change.time).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 	const row = element("div", "");
 	row.append(element("span", "", `Changed: ${what}`), element("span", "meta", `${day} ${clock(change.time)}, by you`));
@@ -34,6 +35,8 @@ function draw(settings, edited) {
 		const later = next === undefined ? "" : `. ${next} counts from the next host start`;
 		byId(`setting-${field}-source`).textContent = off ? "Needs a host with the sandbox." : `In use: ${model}, from ${SOURCES[source] ?? source}${later}`;
 	}
+	const listed = (settings.teamLeadFallbacks ?? []).join(", ");
+	if (!edited.has(FALLBACKS) && input(FALLBACKS).value !== listed) input(FALLBACKS).value = listed;
 	byId("settings-cause").textContent = settings.error ?? "";
 	byId("settings-cause").hidden = settings.error === undefined;
 	byId("settings-changes").replaceChildren(...settings.changes.map(changeRow));
@@ -49,6 +52,9 @@ function typedModels() {
 	}
 	return models;
 }
+
+/** The names of the fallback field, in order. */
+const typedFallbacks = () => input(FALLBACKS).value.split(",").map((name) => name.trim()).filter(Boolean);
 
 export function mountSettingsPane({ save, canSend }) {
 	/** The fields with an edit that is not saved. The state does not write over them. */
@@ -78,9 +84,10 @@ export function mountSettingsPane({ save, canSend }) {
 		updateSave();
 	}
 
-	function saved({ models: sent, repos: sentRepos }, body) {
+	function saved({ models: sent, repos: sentRepos, teamLeadFallbacks: sentFallbacks }, body) {
 		// An edit that was made while the save ran stays.
-		for (const field of [...edited]) if (input(field).value.trim() === (sent[field] ?? "")) edited.delete(field);
+		if (sentFallbacks !== undefined && typedFallbacks().join() === sentFallbacks.join()) edited.delete(FALLBACKS);
+		for (const field of Object.keys(ROLES)) if (edited.has(field) && input(field).value.trim() === (sent[field] ?? "")) edited.delete(field);
 		repos.saved(sentRepos);
 		if (body.settings !== undefined) render(body.settings);
 		note("Saved.");
@@ -96,7 +103,8 @@ export function mountSettingsPane({ save, canSend }) {
 	async function submit() {
 		if (byId("settings-save").disabled) return;
 		const list = repos.edit();
-		const sent = { models: typedModels(), ...(list === undefined ? {} : { repos: list }) };
+		const sent = { models: typedModels(), ...(edited.has(FALLBACKS) ? { [FALLBACKS]: typedFallbacks() } : {}), ...(list === undefined ? {} : { repos: list }) };
+		fieldError(FALLBACKS, "");
 		busy = true;
 		note("");
 		updateSave();
@@ -108,7 +116,7 @@ export function mountSettingsPane({ save, canSend }) {
 		updateSave();
 	}
 
-	for (const field of Object.keys(ROLES)) {
+	for (const field of [...Object.keys(ROLES), FALLBACKS]) {
 		input(field).addEventListener("input", () => {
 			edited.add(field);
 			fieldError(field, "");

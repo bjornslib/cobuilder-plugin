@@ -14,7 +14,7 @@ export type PageSettings = { source: ConfigSource; check: ModelCheck; fallback: 
 /** The value that the file sets, when it sets one, and the model in use with its source. `next`: the model from the next host start, when it differs. */
 export type StateModel = SourcedModel & { value?: string; next?: string };
 
-export type StateSettings = { hash: string; error?: string; models: Record<ModelField, StateModel>; repos: string[]; changes: ConfigChange[]; noSandbox?: true };
+export type StateSettings = { hash: string; error?: string; models: Record<ModelField, StateModel>; teamLeadFallbacks: string[]; repos: string[]; changes: ConfigChange[]; noSandbox?: true };
 
 const SHOWN_CHANGES = 20;
 
@@ -35,12 +35,14 @@ export function settingsState(settings: PageSettings, read: ConfigRead = setting
 	};
 	const teamLead = inUse("teamLead", fallback.teamLead);
 	const models = { orchestrator: orchestratorModel(settings, read), teamLead, subAgent: inUse("subAgent", { model: teamLead.model, source: teamLead.source }) };
-	return { hash, ...(error === undefined ? {} : { error }), models, repos: config.repos, changes: source.changes(SHOWN_CHANGES), ...(noSandbox ? { noSandbox: true } : {}) };
+	return { hash, ...(error === undefined ? {} : { error }), models, teamLeadFallbacks: config.teamLeadFallbacks ?? [], repos: config.repos, changes: source.changes(SHOWN_CHANGES), ...(noSandbox ? { noSandbox: true } : {}) };
 }
 
-export type SettingsReply = { status: number; body: { error?: string; field?: ModelField; settings?: StateSettings } };
+export type SettingsReply = { status: number; body: { error?: string; field?: ModelField | "teamLeadFallbacks"; settings?: StateSettings } };
 
-type Change = { hash: string; models: Partial<Record<ModelField, string>>; repos?: string[] };
+type Change = { hash: string; models: Partial<Record<ModelField, string>>; teamLeadFallbacks?: string[]; repos?: string[] };
+
+const isModelName = (value: unknown): value is string => typeof value === "string" && /^[^/\s]+\/\S+$/.test(value);
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -53,17 +55,18 @@ function changeOf(text: string): Change | string {
 		body = null;
 	}
 	if (!isObject(body)) return "The change must be a JSON object.";
-	const unknown = Object.keys(body).find((key) => key !== "hash" && key !== "models" && key !== "repos");
+	const unknown = Object.keys(body).find((key) => key !== "hash" && key !== "models" && key !== "teamLeadFallbacks" && key !== "repos");
 	if (unknown !== undefined) return `Unknown field ${unknown}`;
-	const { hash, models, repos } = body;
+	const { hash, models, teamLeadFallbacks, repos } = body;
 	if (typeof hash !== "string") return "The change needs the hash that the page read.";
 	if (!isObject(models)) return "The change needs models.";
 	for (const [field, model] of Object.entries(models)) {
 		if (!MODEL_FIELDS.includes(field as ModelField)) return `Unknown field models.${field}`;
-		if (typeof model !== "string" || !/^[^/\s]+\/\S+$/.test(model)) return `models.${field} must be provider/model`;
+		if (!isModelName(model)) return `models.${field} must be provider/model`;
 	}
+	if (teamLeadFallbacks !== undefined && !(Array.isArray(teamLeadFallbacks) && teamLeadFallbacks.every(isModelName))) return "teamLeadFallbacks must be a list of provider/model";
 	if (repos !== undefined && !(Array.isArray(repos) && repos.every(isRepoName))) return "repos must be a list of owner/name";
-	return { hash, models: models as Change["models"], ...(repos === undefined ? {} : { repos }) };
+	return { hash, models: models as Change["models"], ...(teamLeadFallbacks === undefined ? {} : { teamLeadFallbacks }), ...(repos === undefined ? {} : { repos }) };
 }
 
 /** The first new value that the check refuses. A value that the file holds already is not checked: a shared file can name a model that this host does not list. */
@@ -77,17 +80,27 @@ async function refusedModel(check: ModelCheck, before: Change["models"], next: C
 	return undefined;
 }
 
-/** `POST /api/settings`, with the body `{ hash, models, repos? }`. A model that the body leaves out is removed from the file, and a body with no `repos` keeps the list. It writes all the values or none. */
+/** The first new fallback that the check refuses, checked as a model of a team lead. */
+async function refusedFallback(check: ModelCheck, before: string[], next: string[]) {
+	for (const model of next) {
+		if (before.includes(model)) continue;
+		const error = await check("teamLead", model);
+		if (error !== null) return { field: "teamLeadFallbacks" as const, error };
+	}
+	return undefined;
+}
+
+/** `POST /api/settings`, with the body `{ hash, models, teamLeadFallbacks?, repos? }`. A model that the body leaves out is removed from the file, and a body with no `teamLeadFallbacks` or `repos` keeps that list. It writes all the values or none. */
 export async function saveSettings(settings: PageSettings, text: string): Promise<SettingsReply> {
 	const change = changeOf(text);
 	if (typeof change === "string") return { status: 400, body: { error: change } };
 	const conflict = (read: ConfigRead): SettingsReply => ({ status: 409, body: { error: read.error ?? "The config file changed since the page read it.", settings: settingsState(settings, read) } });
 	const read = settings.source.read();
 	if (read.error !== undefined || read.hash !== change.hash) return conflict(read);
-	const refused = await refusedModel(settings.check, read.config.models, change.models);
+	const refused = (await refusedModel(settings.check, read.config.models, change.models)) ?? (await refusedFallback(settings.check, read.config.teamLeadFallbacks ?? [], change.teamLeadFallbacks ?? []));
 	if (refused !== undefined) return { status: 400, body: refused };
 	let cause: string | undefined;
-	const saved = settings.source.save({ ...read.config, models: change.models, ...(change.repos === undefined ? {} : { repos: change.repos }) }, change.hash, (text) => {
+	const saved = settings.source.save({ ...read.config, models: change.models, ...(change.teamLeadFallbacks === undefined ? {} : { teamLeadFallbacks: change.teamLeadFallbacks }), ...(change.repos === undefined ? {} : { repos: change.repos }) }, change.hash, (text) => {
 		cause = text;
 	});
 	if (saved === "refused" && cause !== undefined) return { status: 409, body: { error: cause, settings: settingsState(settings) } };

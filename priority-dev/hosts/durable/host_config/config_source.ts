@@ -3,17 +3,17 @@ import { createHash } from "node:crypto";
 import { appendFileSync, readFileSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 import { Document, isMap, parseDocument, type YAMLMap } from "yaml";
-import { configText, emptyConfig, type HostConfig, MODEL_FIELDS, MODEL_KEYS, type ModelField, parseConfig } from "./config_file.ts";
+import { configText, emptyConfig, FALLBACKS_KEY, type HostConfig, MODEL_FIELDS, MODEL_KEYS, type ModelField, parseConfig } from "./config_file.ts";
 import { replaceFile } from "./replace_file.ts";
 import { expandAliases, expandMerges, removeKey, setKey, setList } from "./yaml_edits.ts";
 
 export type ConfigRead = { config: HostConfig; hash: string; error?: string };
-/** One save. `changed` names each model field that differs, and "repos". */
+/** One save. `changed` names each model field that differs, "teamLeadFallbacks", and "repos". */
 export type ConfigChange = { time: number; author: "engineer"; changed: string[] };
 
 export type ConfigSource = {
 	read(): ConfigRead;
-	/** Writes `next.models` and `next.repos`. "changed": the file is no longer the one of `baseHash`. "refused": nothing is written, and `refused` gets the cause. */
+	/** Writes `next.models`, `next.teamLeadFallbacks`, and `next.repos`. "changed": the file is no longer the one of `baseHash`. "refused": nothing is written, and `refused` gets the cause. */
 	save(next: HostConfig, baseHash: string, refused?: (cause: string) => void): "saved" | "changed" | "refused";
 	/** The newest first. */
 	changes(limit: number): ConfigChange[];
@@ -45,6 +45,7 @@ function readText(file: string): ConfigRead & { text?: string } {
 
 function changedFields(before: HostConfig, next: HostConfig): string[] {
 	const changed: string[] = MODEL_FIELDS.filter((field) => before.models[field] !== next.models[field]);
+	if (!isDeepStrictEqual(before.teamLeadFallbacks ?? [], next.teamLeadFallbacks ?? [])) changed.push("teamLeadFallbacks");
 	return JSON.stringify(before.repos) === JSON.stringify(next.repos) ? changed : [...changed, "repos"];
 }
 
@@ -55,7 +56,8 @@ function editedText(text: string | undefined, next: HostConfig, changed: string[
 	// `parseConfig` accepted the text, so the document is a map.
 	const root = document.contents as YAMLMap;
 	const fields = MODEL_FIELDS.filter((field) => changed.includes(field));
-	if (fields.length > 0) editModels(document, root, next, fields);
+	const fallbacks = changed.includes("teamLeadFallbacks");
+	if (fields.length > 0 || fallbacks) editModels(document, root, next, fields, fallbacks);
 	if (changed.includes("repos")) setList(document, root, "repos", next.repos);
 	const edited = document.toString({ lineWidth: 0 });
 	return text?.includes("\r\n") ? edited.replace(/\r?\n/g, "\r\n") : edited;
@@ -65,18 +67,24 @@ function editedText(text: string | undefined, next: HostConfig, changed: string[
 function wrongValues(text: string, before: HostConfig, next: HostConfig): string[] {
 	const after = parseConfig(text);
 	const wrong: string[] = MODEL_FIELDS.filter((field) => after.models[field] !== next.models[field]).map((field) => `models.${MODEL_KEYS[field]}`);
+	if (!isDeepStrictEqual(after.teamLeadFallbacks ?? [], next.teamLeadFallbacks ?? [])) wrong.push(`models.${FALLBACKS_KEY}`);
 	if (!isDeepStrictEqual(after.repos, next.repos)) wrong.push("repos");
 	if (!isDeepStrictEqual(after.repoAccess, before.repoAccess)) wrong.push("repo_access");
 	return wrong;
 }
 
-function editModels(document: Document, root: YAMLMap, next: HostConfig, fields: ModelField[]): void {
+function editModels(document: Document, root: YAMLMap, next: HostConfig, fields: ModelField[], fallbacks: boolean): void {
 	if (!isMap(root.get("models"))) setKey(document, root, "models", {});
 	const models = root.get("models") as YAMLMap;
 	expandMerges(models);
 	for (const field of fields) {
 		if (next.models[field] === undefined) removeKey(document, models, MODEL_KEYS[field]);
 		else setKey(document, models, MODEL_KEYS[field], next.models[field]);
+	}
+	if (fallbacks) {
+		const { teamLeadFallbacks = [] } = next;
+		if (teamLeadFallbacks.length === 0) removeKey(document, models, FALLBACKS_KEY);
+		else setList(document, models, FALLBACKS_KEY, teamLeadFallbacks);
 	}
 	if (models.items.length === 0) removeKey(document, root, "models");
 }

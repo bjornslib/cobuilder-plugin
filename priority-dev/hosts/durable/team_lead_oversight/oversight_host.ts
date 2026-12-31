@@ -10,7 +10,7 @@ import type { Notifier } from "../attention_notification/attention_notifier.ts";
 import { type ExitTimer, processExits } from "../attention_notification/process_exit.ts";
 import { startEscalationWatch } from "../attention_notification/escalation_watch.ts";
 import { silentStopWatch, type SilentWatchDeps } from "../attention_notification/silent_watch.ts";
-import { askedIn } from "../attention_notification/open_ask.ts";
+import { askedIn, openAsk } from "../attention_notification/open_ask.ts";
 import type { BoardSteer } from "../board_wake/lead_steers/send_lead_steer.ts";
 import { boardWake, type WakeOptions } from "../board_wake/board_wake.ts";
 import type { CodingHarnessAdapter } from "../coding_harness/coding_harness.ts";
@@ -45,7 +45,8 @@ import type { LeadActivity, LeadStats, StartedProcess, TeamLeadRecord, TeamLeadR
 import { catchUpTeamLeads } from "../team_lead_registry/missed_work.ts";
 import { checkLeadName, freeLeadName } from "../team_lead_registry/lead_names.ts";
 import { teamLeadRestarter } from "../team_lead_registry/restart_team_lead_tool.ts";
-import { adoptTeamLeads, grantResetText, saveTeamLeadRecord } from "../team_lead_registry/team_lead_records.ts";
+import { providerRecovery, type RecoveryTimer } from "../provider_recovery/provider_recovery.ts";
+import { adoptTeamLeads, grantResetText, leadModel, saveLeadModel, saveTeamLeadRecord } from "../team_lead_registry/team_lead_records.ts";
 import { DEFAULT_MODELS } from "../model_settings/host_models.ts";
 import { redactModels, type Redactor } from "../secret_sharing/secret_redaction.ts";
 import { overtakingRoute } from "../attention_notification/later_facts.ts";
@@ -115,6 +116,8 @@ export type OversightHostOptions = {
 	wake?: WakeOptions;
 	/** The timer of the wait after the exit of a team lead. */
 	exitTimer?: ExitTimer;
+	/** The timer of the wait before a new try after a failure of the model provider. */
+	recoveryTimer?: RecoveryTimer;
 	/** The timer of the look for silent stops. */
 	silentEvery?: SilentWatchDeps["every"];
 	/** The longest wait for the answer to a board call of a team lead, from the time that the call runs. Omitted: 90 seconds. */
@@ -344,7 +347,29 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	// Before the catch-up: it starts readings of this run, and none of those was cut off.
 	await reportCutOffReadings(harness, String(root.id), now);
 	const digests = hostDigests({ ports, route, jobsRoot: options.jobsRoot, every: options.every, refs: memory.refs, redact });
-	const stops = deliverStops({ harness: opened, orchestratorId, route, ports, session: codingHarness.session, digests, memory, waiting, post: threads.postStop, now, redact, observe });
+	const recovery = providerRecovery({
+		harness: currentHarness,
+		now,
+		modelOf: (childId) => leadModel(opened, childId),
+		models: () => {
+			const { models, teamLeadFallbacks = [] } = fileConfig()?.config ?? { models: {} };
+			return [...(models.teamLead === undefined ? [] : [models.teamLead]), ...teamLeadFallbacks];
+		},
+		turnRunning: (childId) => route.turnRunning?.(childId) === true,
+		restart: restartIfStopped,
+		switchModel: async (childId, model) => {
+			await exits.restart(childId, () => route.restart(childId, model));
+			await saveLeadModel(opened, childId, model);
+		},
+		steer: waiting.steer,
+		ask: async (childId, source, text) => {
+			const reason = "The host tried again and tried each fallback model of Settings. The team lead waits.";
+			await openAsk({ kind: "question", childId, source, text: `Team lead ${leadName(childId) ?? childId} cannot go on. ${text}`, reason }, { harness: opened, state: memory.state, now, notifier });
+		},
+		setTimer: options.recoveryTimer,
+	});
+	harness.subscribeClose(recovery.close);
+	const stops = deliverStops({ harness: opened, orchestratorId, route, ports, session: codingHarness.session, digests, memory, waiting, recovery, post: threads.postStop, now, redact, observe });
 	const stopRead = figuresAtStop(route, memory.figures, stops.stop);
 	harness.subscribeClose(exits.close);
 	harness.subscribeClose(silent.close);
@@ -388,6 +413,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	await reportInterruptedCalls(harness, String(root.id), redact);
 	await threads.postOwed();
 	await wake.start(harness, String(root.id));
+	await recovery.start();
 	route.onBoard?.(leadBoard);
 	const host = {
 		harness: opened,

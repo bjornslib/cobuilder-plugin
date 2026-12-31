@@ -18,6 +18,19 @@ export async function saveTeamLeadRecord(harness: Harness, record: TeamLeadRecor
 	}, BACKGROUND_CONTEXT);
 }
 
+/** The model that a stored team lead runs on, or undefined when its record names none. */
+export async function leadModel(harness: Harness, childId: string): Promise<string | undefined> {
+	return (await harness.snapshot(TeamLeadRecords, BACKGROUND_CONTEXT))?.leads[childId]?.model;
+}
+
+/** Keep the model that a team lead changed to, so that a later host run starts it on that one. */
+export async function saveLeadModel(harness: Harness, childId: string, model: string): Promise<void> {
+	await harness.commit(async (tx) => {
+		const record = (await tx.doc(TeamLeadRecords)).leads[childId];
+		if (record !== undefined) record.model = model;
+	}, BACKGROUND_CONTEXT);
+}
+
 /** Keep the newest check of the job of one team lead in its record. */
 export async function saveCheckResult(harness: Harness, childId: string, result: CheckResult): Promise<void> {
 	await harness.commit(async (tx) => {

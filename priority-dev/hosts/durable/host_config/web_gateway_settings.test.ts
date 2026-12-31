@@ -191,3 +191,28 @@ describe("POST /api/settings over a file that the edit cannot keep", () => {
 		expect(await o.text()).toBe(before);
 	});
 });
+
+describe("the fallbacks of the team leads", () => {
+	type Settable = { settings(): Promise<Settings>; post(body: unknown): Promise<{ status: number; body: object }> };
+	const post = async (o: Settable, teamLeadFallbacks: unknown) => o.post({ hash: (await o.settings()).hash, models: { teamLead: "openrouter/z-ai/glm-5.4" }, teamLeadFallbacks });
+
+	it("are saved in order, keep the rest of the file, and go again", async () => {
+		const o = await openHost();
+		expect((await post(o, [FLASH, "openrouter/s/a"])).status).toBe(200);
+		expect(o.source.read().config.teamLeadFallbacks).toEqual([FLASH, "openrouter/s/a"]);
+		expect(await o.text()).toContain("# cheap");
+		expect(await o.settings()).toMatchObject({ teamLeadFallbacks: [FLASH, "openrouter/s/a"], changes: [{ changed: ["teamLeadFallbacks"] }] });
+		expect((await o.save({ teamLead: FLASH })).status, "a save of the models keeps the list").toBe(200);
+		expect(o.source.read().config.teamLeadFallbacks).toEqual([FLASH, "openrouter/s/a"]);
+		expect((await o.post({ hash: (await o.settings()).hash, models: {}, teamLeadFallbacks: [] })).status).toBe(200);
+		expect(await o.text()).not.toContain("team_lead_fallbacks");
+	});
+
+	it("are refused with the cause when no list holds one, and nothing is written", async () => {
+		const o = await openHost();
+		expect(await post(o, ["openrouter/s/a", "openrouter/no/such"])).toMatchObject({ status: 400, body: { field: "teamLeadFallbacks", error: expect.stringContaining("openrouter/no/such") } });
+		expect((await post(o, "openrouter/s/a")).status).toBe(400);
+		expect((await post(o, ["plain"])).status).toBe(400);
+		expect(await o.text()).toBe(FILE);
+	});
+});

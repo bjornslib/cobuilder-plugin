@@ -37,6 +37,7 @@ Read your inputs:
 
 Judge each stop:
 
+- A last response that starts "The model provider ended this turn" is not an answer of the team lead. The host tries again and changes the model itself, so do not steer the team lead for it. When the host has nothing left to try, it asked the engineer, so wait for him.
 - When the goal is not met, steer the team lead toward it with `steer_team_lead`, by the reply rules below. Keep the steers going until the goal is met.
 - To send a proposed step of kind continue, copy its text unchanged. A proposed continue step with no text sends the word continue.
 - When the steer gate does not allow a steer or a board post, do not try again. The result says whether an attention item is open for the engineer.

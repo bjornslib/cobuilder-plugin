@@ -11,9 +11,12 @@ export const MODEL_FIELDS = Object.keys(MODEL_KEYS) as ModelField[];
 
 /**
  * The config file of the host (ADR-0060, ADR-0066). `repoAccess` maps `owner/name` in lower case to the vault names of its team leads.
- * `models` holds only the fields that the file sets.
+ * `models` holds only the fields that the file sets. `teamLeadFallbacks`: the models that a team lead goes to, in order, when the provider of its model keeps failing.
  */
-export type HostConfig = { version: 1; repos: string[]; repoAccess: ReadonlyMap<string, string[]>; models: Partial<Record<ModelField, string>> };
+export type HostConfig = { version: 1; repos: string[]; repoAccess: ReadonlyMap<string, string[]>; models: Partial<Record<ModelField, string>>; teamLeadFallbacks?: string[] };
+
+/** The YAML name of `teamLeadFallbacks`, in the map `models`. */
+export const FALLBACKS_KEY = "team_lead_fallbacks";
 
 const FIELDS = new Set(["version", "repo_access", "repos", "models"]);
 export const emptyConfig = (): HostConfig => ({ version: 1, repos: [], repoAccess: new Map(), models: {} });
@@ -84,6 +87,7 @@ function modelMap(value: unknown): HostConfig["models"] {
 	if (typeof value !== "object" || Array.isArray(value)) throw new Error("models must be a map of a role to provider/model");
 	const models: HostConfig["models"] = {};
 	for (const [key, model] of Object.entries(value)) {
+		if (key === FALLBACKS_KEY) continue;
 		const field = MODEL_FIELDS.find((candidate) => MODEL_KEYS[candidate] === key);
 		if (field === undefined) throw new Error(`Unknown field models.${key}`);
 		if (!isModel(model)) throw new Error(`models.${key} must be provider/model`);
@@ -92,11 +96,21 @@ function modelMap(value: unknown): HostConfig["models"] {
 	return models;
 }
 
+/** The fallbacks in the map `models`. Like `modelMap`, an error names no value. */
+function fallbackList(models: unknown): Pick<HostConfig, "teamLeadFallbacks"> {
+	const value = (models as Record<string, unknown> | null | undefined)?.[FALLBACKS_KEY];
+	if (value === undefined || value === null) return {};
+	if (!Array.isArray(value)) throw new Error(`models.${FALLBACKS_KEY} must be a list of provider/model`);
+	const bad = value.findIndex((model) => !isModel(model));
+	if (bad !== -1) throw new Error(`models.${FALLBACKS_KEY}: entry ${bad + 1} must be provider/model`);
+	return { teamLeadFallbacks: value as string[] };
+}
+
 /** The config of the text of the file. The schema is closed: it throws, and the error names the field or the key that is bad. */
 export function parseConfig(text: string): HostConfig {
 	const { version, repo_access, repos, models } = yamlValue(text) as Record<string, unknown>;
 	if (version !== 1) throw new Error("The field version must be 1");
-	return { version, repos: repoList(repos), repoAccess: accessMap(repo_access), models: modelMap(models) };
+	return { version, repos: repoList(repos), repoAccess: accessMap(repo_access), models: modelMap(models), ...fallbackList(models) };
 }
 
 /** The config files that a read of this run found. */

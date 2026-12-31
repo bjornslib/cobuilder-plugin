@@ -247,12 +247,12 @@ export function createRpcTeamLeadRoute(options: RouteOptions): TeamLeadRoute {
 			lead.process.write(hub.options.codingHarness.steerLine(text));
 			return answer;
 		},
-		async restart(childId) {
+		async restart(childId, changed) {
 			const lead = hub.leads.get(childId);
 			if (lead === undefined) throw new Error(`Unknown team lead ${childId}`);
 			if (lead.noRestart !== undefined) throw new NoRestartError(lead.noRestart);
 			// Before the old process ends, so that a refused model changes nothing.
-			const model = await restartModel(hub.options, childId, lead);
+			const model = await restartModel(hub.options, childId, changed === undefined ? lead : { ...lead, model: changed });
 			await checkSubAgentModel(hub.options, subAgentModelOf(hub.options, lead.subAgentModel), lead.secrets);
 			lead.restarting = true;
 			try {

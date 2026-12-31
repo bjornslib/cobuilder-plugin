@@ -12,7 +12,7 @@ import { idsOf } from "../../test_support/web_channel_modules.ts";
 const HTML = readFileSync(join(import.meta.dirname, "index.html"), "utf8");
 const REPO_IDS = ["setting-repos", "setting-repos-empty", "setting-repos-source", "setting-repo-add", "setting-repo-add-button", "setting-repo-error"];
 const FIELDS = ["orchestrator", "teamLead", "subAgent"];
-const IDS = [...REPO_IDS, "settings-view", "view-tab-settings", "settings-form", "settings-cause", "settings-note", "settings-changes", "settings-save", ...FIELDS.flatMap((field) => [`setting-${field}`, `setting-${field}-source`, `setting-${field}-error`])];
+const IDS = [...REPO_IDS, "settings-view", "view-tab-settings", "settings-form", "settings-cause", "settings-note", "settings-changes", "settings-save", "setting-teamLeadFallbacks", "setting-teamLeadFallbacks-error", ...FIELDS.flatMap((field) => [`setting-${field}`, `setting-${field}-source`, `setting-${field}-error`])];
 
 const settingsOf = (repos: string[], hash = "h1") => ({
 	hash,

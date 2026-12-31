@@ -14,7 +14,7 @@ const PAGE_DIR = import.meta.dirname;
 const HTML = readFileSync(join(PAGE_DIR, "index.html"), "utf8");
 const FIELDS = ["orchestrator", "teamLead", "subAgent"] as const;
 type Field = (typeof FIELDS)[number];
-const IDS = ["setting-repos", "setting-repos-empty", "setting-repos-source", "setting-repo-add", "setting-repo-add-button", "setting-repo-error", "settings-view", "view-tab-settings", "settings-form", "settings-cause", "settings-note", "settings-changes", "settings-save", ...FIELDS.flatMap((field) => [`setting-${field}`, `setting-${field}-source`, `setting-${field}-error`])];
+const IDS = ["setting-repos", "setting-repos-empty", "setting-repos-source", "setting-repo-add", "setting-repo-add-button", "setting-repo-error", "settings-view", "view-tab-settings", "settings-form", "settings-cause", "settings-note", "settings-changes", "settings-save", "setting-teamLeadFallbacks", "setting-teamLeadFallbacks-error", ...FIELDS.flatMap((field) => [`setting-${field}`, `setting-${field}-source`, `setting-${field}-error`])];
 
 const TIME = Date.UTC(2026, 11, 26, 10, 0);
 const settingsOf = (teamLead: string, hash: string, extra: object = {}) => ({
@@ -247,5 +247,27 @@ describe("the page holds the Settings tab", () => {
 				else Object.defineProperty(globalThis, name, descriptor);
 			}
 		}
+	});
+});
+
+describe("the fallbacks of the Settings tab", () => {
+	const field = () => doc.getElementById("setting-teamLeadFallbacks") as FakeElement;
+
+	it("shows the saved names in order, and saves an edit as a list", async () => {
+		const { pane, saves, submit } = await mounted();
+		pane.render({ ...settingsOf("openrouter/a/b", "h1"), teamLeadFallbacks: ["openrouter/x/y", "ollama/z"] });
+		expect(field().value).toBe("openrouter/x/y, ollama/z");
+		field().value = " ollama/z ,openrouter/x/y,, ";
+		field().dispatchEvent({ type: "input" });
+		await submit();
+		expect(saves[0]).toMatchObject({ hash: "h1", teamLeadFallbacks: ["ollama/z", "openrouter/x/y"] });
+	});
+
+	it("sends no list that was not edited, and shows why the host refused one", async () => {
+		const { pane, saves, submit } = await mounted({ status: 400, body: { field: "teamLeadFallbacks", error: "No model list holds openai/x" } } as never);
+		pane.render({ ...settingsOf("openrouter/a/b", "h1"), teamLeadFallbacks: ["ollama/z"] });
+		await submit();
+		expect(saves[0]).not.toHaveProperty("teamLeadFallbacks");
+		expect(doc.getElementById("setting-teamLeadFallbacks-error")!.textContent).toBe("No model list holds openai/x");
 	});
 });
