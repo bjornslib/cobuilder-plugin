@@ -5,7 +5,7 @@ import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { ConversationId } from "@earendil-works/pi-durable";
 import type { ProcessPort } from "../../../core/host_ports.ts";
 import { checkStop, type StopCheckDeps } from "../done_check/stop_check.ts";
-import type { SessionReader } from "../coding_harness/coding_harness.ts";
+import type { ProviderFailure, SessionReader } from "../coding_harness/coding_harness.ts";
 import { admitHostInput, noteHostRecord } from "../conversation_host/host_input.ts";
 import { redactStrings } from "../secret_sharing/secret_redaction.ts";
 import type { OversightEvent } from "../team_lead_oversight/oversight_host.ts";
@@ -42,6 +42,14 @@ async function outcomeOf(read: Promise<ChildReading>): Promise<ReadOutcome> {
 	}
 }
 
+const failureText = ({ kind, message }: ProviderFailure) => `The model provider ended this turn: ${kind}. ${message}`;
+
+/** The reading of a stop. A turn that the model provider ended holds no answer to read, so no model reads it. */
+async function readingOf(session: SessionReader, file: Promise<string>, read: () => Promise<ChildReading>): Promise<ReadOutcome> {
+	const failure = await file.then(session.providerFailure, () => undefined); // `read` reports a file that cannot be read
+	return failure === undefined ? outcomeOf(read()) : { cause: failureText(failure), provider: failure.kind };
+}
+
 /** Keep how the reading ended. The reading of an older stop of the lead does not replace the newest one. */
 async function keep(d: StopDeliveryDeps, stop: Running, outcome: ReadOutcome): Promise<void> {
 	const { childId } = stop;
@@ -57,7 +65,9 @@ async function keep(d: StopDeliveryDeps, stop: Running, outcome: ReadOutcome): P
 function factsOf(session: SessionReader, transcriptRef: TranscriptRef, childId: string, leafId: string, file: string): StopFacts {
 	const sessionId = session.sessionId(file);
 	if (sessionId === undefined) throw new Error(`The session file of team lead ${childId} names no session id`);
-	return { childId, sessionId, leafId, transcriptRef, lastResponse: session.lastResponse(file) };
+	const providerFailure = session.providerFailure(file);
+	const stop = { childId, sessionId, leafId, transcriptRef };
+	return providerFailure === undefined ? { ...stop, lastResponse: session.lastResponse(file) } : { ...stop, lastResponse: `(${failureText(providerFailure)})`, providerFailure };
 }
 
 const stopRequestId = (facts: StopFacts) => `stop:${facts.sessionId}:${facts.leafId}`;
@@ -132,8 +142,8 @@ async function readAndDeliver(d: StopDeliveryDeps, deliver: ReturnType<typeof st
 	const file = readSessionFile(d.ports, ref.sessionFile);
 	file.catch(() => {}); // `factsOf` and the read report it, and the read takes it only after the digest run
 	// The digest run and the read fold the same new records into one state, so the read starts after the run.
-	const read = digested.then(() => readStop(d.ports, ref, childId, d.session, { atStop: file, logDir: d.digests.folder(childId), copyDir: d.digests.copyFolder(childId) }));
-	const running: Running = { childId, stop, leafId, reading: outcomeOf(read) };
+	const read = () => digested.then(() => readStop(d.ports, ref, childId, d.session, { atStop: file, logDir: d.digests.folder(childId), copyDir: d.digests.copyFolder(childId) }));
+	const running: Running = { childId, stop, leafId, reading: readingOf(d.session, file, read) };
 	void running.reading.then((outcome) => (running.ended = outcome));
 	let facts: StopFacts;
 	try {

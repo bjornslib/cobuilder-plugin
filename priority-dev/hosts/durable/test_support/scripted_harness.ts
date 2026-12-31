@@ -59,6 +59,7 @@ const session: SessionReader & {
     const entries = parseEntries(text);
     return entries.length ? entries[entries.length - 1].id : undefined;
   },
+  providerFailure: () => undefined,
   lastResponse(text) {
     const assistant = parseEntries(text).filter((e) => e.role === "assistant");
     return assistant.length ? assistant[assistant.length - 1].text : "";

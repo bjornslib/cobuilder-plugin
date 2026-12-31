@@ -21,11 +21,19 @@ export type SessionEntry = { n: number; kind: "input" | "assistant" | "tool-call
 /** How a session stands against the leaf of the last saved stop. `messageId` names the newest message, when it is not "same". */
 export type ResumeState = { state: "same" | "settled" | "cut off"; messageId?: string };
 
+/** Why the model provider ended a turn. "no credit" and "key refused" do not pass by themselves. */
+export type ProviderFailureKind = "rate limit" | "unavailable" | "no credit" | "key refused" | "other";
+
+/** A turn that ended with an error of the model provider and not with an answer. `message` is the text of the provider. */
+export type ProviderFailure = { kind: ProviderFailureKind; message: string };
+
 export type SessionReader = {
 	/** The id that the header of the session file names. */
 	sessionId(text: string): string | undefined;
 	newestLeafId(text: string): string | undefined;
 	lastResponse(text: string): string;
+	/** The failure that ended the newest turn, or undefined when that turn did not end with one. */
+	providerFailure(text: string): ProviderFailure | undefined;
 	/** True when a user message holds `mark`. */
 	holdsSteer(text: string, mark: string): boolean;
 	/** `lines` counts the complete lines of `text`, the ones that end with LF. `entries` are those of the complete lines after the first `fromLine`. */

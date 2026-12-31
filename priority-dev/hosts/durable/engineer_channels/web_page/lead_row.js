@@ -1,7 +1,7 @@
 // One row of the team lead list (interaction design, TeamLeadRow): name, open items, state with age, one line, context, and cost.
 import { clock, element } from "./page_dom.js";
 
-const STATE_CLASS = { working: "work", stopped: "stopped", done: "done", "lost link": "lost", unknown: "unknown" };
+const STATE_CLASS = { working: "work", stopped: "stopped", "provider failed": "lost", done: "done", "lost link": "lost", unknown: "unknown" };
 
 function contextFact(percent) {
 	if (percent === null || percent === undefined) return element("span", "", "context unknown");

@@ -4,6 +4,7 @@
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import { defineDoc, type Harness, type Transaction } from "@earendil-works/pi-durable";
 import type { State } from "../../../core/policy_execution/evaluate.ts";
+import type { ProviderFailureKind } from "../coding_harness/coding_harness.ts";
 import { noteHostRecord } from "../conversation_host/host_input.ts";
 import { redactStrings } from "../secret_sharing/secret_redaction.ts";
 import { type ChildReading, noJudgement } from "../stop_delivery/child_reading.ts";
@@ -14,11 +15,11 @@ import { closeReachedWakes, markWakesReached, openWakesOf } from "./held_steer.t
 /** The newest Reading of a lead as the policy reads it. Null: the lead never stopped, or a steer reached it since its stop. */
 export type NewestReading = State["newest"];
 
-/** How the reading of the newest stop of a lead stands, as the page shows it. */
-export type ReadState = { state: "reading" } | { state: "read" } | { state: "not read"; cause: string };
+/** How the reading of the newest stop of a lead stands, as the page shows it. `provider`: the model provider ended the turn, so there was no answer to read. */
+export type ReadState = { state: "reading" } | { state: "read" } | { state: "not read"; cause: string; provider?: ProviderFailureKind };
 
 /** How one reading ended. */
-export type ReadOutcome = { child: ChildReading } | { cause: string };
+export type ReadOutcome = { child: ChildReading } | { cause: string; provider?: ProviderFailureKind };
 
 /**
  * `stop` counts the stops of the lead, so a late read or a late steer of an older stop changes nothing. `reading`: `newest` is not yet that of the
@@ -78,7 +79,8 @@ const failedReading = (at: number): NewestReading => ({
 
 /** An abstention is a failed read, though `priority read` gave a Reading. */
 function readStateOf(outcome: ReadOutcome): ReadState {
-	const cause = "child" in outcome ? noJudgement(outcome.child.reading) : outcome.cause;
+	if (!("child" in outcome)) return { state: "not read", ...outcome };
+	const cause = noJudgement(outcome.child.reading);
 	return cause === undefined ? { state: "read" } : { state: "not read", cause };
 }
 

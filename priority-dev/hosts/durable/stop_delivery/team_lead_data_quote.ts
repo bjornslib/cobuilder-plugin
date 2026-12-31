@@ -1,3 +1,4 @@
+import type { ProviderFailure } from "../coding_harness/coding_harness.ts";
 import type { CheckReport } from "../done_check/done_check.ts";
 import { type ChildReading, noJudgement } from "./child_reading.ts";
 
@@ -11,8 +12,8 @@ const oneLine = (row: string) => row.replace(/[\n\r\v\f\u0085\u2028\u2029]/g, (f
 /** One data block: the opening tag with the id of the team lead, the escaped rows, and the closing tag. Nothing sits outside it. */
 const dataBlock = (childId: string, rows: string[]) => [`<team-lead-data childId="${oneLine(escapeAttribute(childId))}">`, ...rows, "</team-lead-data>"].join("\n");
 
-/** What the host knows of a stop before any reading of it. */
-export type StopFacts = Pick<ChildReading, "childId" | "sessionId" | "leafId" | "transcriptRef" | "lastResponse">;
+/** What the host knows of a stop before any reading of it. With `providerFailure`, the model provider ended the turn, and `lastResponse` says so. */
+export type StopFacts = Pick<ChildReading, "childId" | "sessionId" | "leafId" | "transcriptRef" | "lastResponse"> & { providerFailure?: ProviderFailure };
 
 /** The first row of a block that holds only a reading, of a stop that the orchestrator already has. */
 export const LATE_READING_ROW = "the reading of an earlier stop";
@@ -51,7 +52,8 @@ export function quoteTeamLeadData(r: ChildReading, job: JobRows = {}): string {
 
 /** The input of a stop whose reading is not there, with `why` in its place. */
 export function quoteUnreadStop(stop: StopFacts, why: string, job: JobRows = {}): string {
-	return stopBlock(stop, [], [...jobRows(job), readingRow(why)]);
+	const failure = stop.providerFailure === undefined ? [] : [`providerFailure: ${escapeData(JSON.stringify(stop.providerFailure))}`];
+	return stopBlock(stop, [], [...jobRows(job), ...failure, readingRow(why)]);
 }
 
 /** The input of a stop whose session cannot be read. The cause stands where the last response would. */

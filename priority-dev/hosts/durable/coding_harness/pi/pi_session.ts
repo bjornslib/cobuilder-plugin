@@ -1,6 +1,6 @@
-import type { SessionEntry, SessionReader } from "../coding_harness.ts";
+import type { ProviderFailure, ProviderFailureKind, SessionEntry, SessionReader } from "../coding_harness.ts";
 
-type Message = { role?: string; content?: unknown; toolName?: unknown; timestamp?: unknown; stopReason?: string };
+type Message = { role?: string; content?: unknown; toolName?: unknown; timestamp?: unknown; stopReason?: string; errorMessage?: unknown };
 type Entry = { id?: string; type?: string; timestamp?: unknown; message?: Message | null };
 type Part = Omit<SessionEntry, "n" | "time">;
 
@@ -65,6 +65,21 @@ function timeOf(entry: Entry): number {
 /** A finished answer of the assistant. A tool call waits for its result, and an aborted answer was not finished. */
 const isSettled = (message: Entry["message"]) => message?.role === "assistant" && message.stopReason !== "toolUse" && message.stopReason !== "aborted";
 
+// The first match decides. OpenAI answers an empty account with a 429, so the credit words come before the status codes. Pi starts the text of an HTTP error with its status.
+const FAILURE_KINDS: [RegExp, ProviderFailureKind][] = [
+	[/^402\b|insufficient[ _](credits?|quota|funds|balance)|exceeded your current quota/i, "no credit"],
+	[/^40[13]\b|invalid api key|no auth credentials/i, "key refused"],
+	[/^429\b|too many requests|rate.?limit/i, "rate limit"],
+	[/^5\d\d\b|overloaded|fetch failed|connection error|timed? ?out|ECONN|ENOTFOUND|socket hang up/i, "unavailable"],
+];
+
+function providerFailureOf(entries: Entry[]): ProviderFailure | undefined {
+	const newest = entries.findLast((entry) => entry.type === "message")?.message;
+	if (newest?.role !== "assistant" || newest.stopReason !== "error") return undefined;
+	const message = typeof newest.errorMessage === "string" && newest.errorMessage !== "" ? newest.errorMessage : "The provider gave no message.";
+	return { kind: FAILURE_KINDS.find(([pattern]) => pattern.test(message))?.[1] ?? "other", message };
+}
+
 export const piSession: SessionReader = {
 	sessionId(text) {
 		const header = entriesOf(text.split("\n", 1)[0] ?? "")[0];
@@ -78,6 +93,9 @@ export const piSession: SessionReader = {
 	},
 	lastResponse(text) {
 		return lastResponseOf(entriesOf(text));
+	},
+	providerFailure(text) {
+		return providerFailureOf(entriesOf(text));
 	},
 	entries(text, fromLine) {
 		const complete = text.split("\n").slice(0, -1);

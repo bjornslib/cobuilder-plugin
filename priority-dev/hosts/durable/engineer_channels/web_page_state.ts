@@ -93,7 +93,8 @@ const LINE_LIMIT = 160;
 
 /** Redacted before the cut, so the cut cannot leave a part of a secret. */
 function teamLeadOf(lead: StartedTeamLead, openItems: number, redact: (text: string) => string): StateTeamLead {
-	const { status, since } = teamLeadStatus({ activity: lead.activity, stopAt: lead.lastStopAt, stopFailed: lead.reading?.state === "not read", done: lead.newest?.reading.result?.status === "done" });
+	const unread = lead.reading?.state === "not read" ? lead.reading : undefined;
+	const { status, since } = teamLeadStatus({ activity: lead.activity, stopAt: lead.lastStopAt, stopFailed: unread !== undefined, providerFailed: unread?.provider !== undefined, done: lead.newest?.reading.result?.status === "done" });
 	const line = redact(lead.activity?.text ?? lead.newest?.lastResponse ?? "").split("\n", 1)[0]!.slice(0, LINE_LIMIT);
 	return {
 		id: lead.childId,

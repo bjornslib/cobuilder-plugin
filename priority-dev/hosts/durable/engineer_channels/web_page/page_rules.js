@@ -70,7 +70,7 @@ export function createOutbox(newRequestId) {
 // The order of the work that waits for the engineer (interaction design P5, P7, and section 2.3).
 
 const LEVEL_RANK = { N0: 0, N1: 1, N2: 2 };
-const STATUS_RANK = { stopped: 0, working: 1, "lost link": 2, unknown: 3, done: 4 };
+const STATUS_RANK = { "provider failed": 0, stopped: 0, working: 1, "lost link": 2, unknown: 3, done: 4 };
 
 /** Attention items: level N0, then N1, then N2, then the oldest first. */
 export function orderItems(items) {
@@ -91,6 +91,6 @@ export function firstTeamLead(teamLeads) {
 /** How the reading of a stop stands, in words. "" with no reading. */
 export function readingNote(reading) {
 	if (reading === undefined) return "";
-	if (reading.state === "not read") return `stop not read: ${reading.cause}`;
+	if (reading.state === "not read") return reading.provider === undefined ? `stop not read: ${reading.cause}` : reading.cause;
 	return reading.state === "read" ? "stop read" : "reading the stop";
 }
