@@ -57,6 +57,7 @@ import type { AccessMode, WorkspaceMode } from "../goal_delivery/launch_spec.ts"
 import { holdStart, settleHeldStarts, telegramInputOf } from "../goal_delivery/held_start.ts";
 import { type RepoStart, repoStart } from "../goal_delivery/repo_start.ts";
 import type { StartedByTool, StartTeamLeadAsked, StartTurn } from "../goal_delivery/start_team_lead_tool.ts";
+import { takeDownTeamLead } from "../goal_delivery/take_down_tool.ts";
 import { type EngineerGrant, engineerGrant } from "../secret_sharing/engineer_grant.ts";
 import { readConfig } from "../host_config/config_file.ts";
 import type { ModelCheck } from "../host_config/model_check.ts";
@@ -173,6 +174,14 @@ export type OversightHost = {
 		stopLead(childId: string): Promise<void>;
 		cancelRecovery(childId: string): void;
 		clearRecovery(childId: string): Promise<void>;
+	};
+	/** Runtime controls for clean team lead take-down (`goal_delivery/take_down_tool.ts`). */
+	takeDownControl?: {
+		workFolder(childId: string): string | undefined;
+		stopLead(childId: string): Promise<void>;
+		cancelRecovery(childId: string): void;
+		suppressExit(childId: string): void;
+		saveWip?(record: Readonly<TeamLeadRecord>): Promise<boolean> | boolean;
 	};
 };
 
@@ -379,6 +388,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		memory,
 		ports,
 		restart: restartIfStopped,
+		takeDown: (childId) => takeDownTeamLead(currentHost(), childId),
 		allowStart: () => guardGoalExecution(currentHost(), { orchestratorId: "root" }, { abortTurn: false }),
 		allow: (childId) => guardGoalExecution(currentHost(), { childId }, { abortTurn: false }),
 		allowRestart: (childId) => guardGoalExecution(currentHost(), { childId }, { abortTurn: false }),
@@ -508,6 +518,14 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 			},
 			cancelRecovery: recovery.cancel,
 			clearRecovery: recovery.answered,
+		},
+		takeDownControl: {
+			workFolder: (childId) => route.workFolder?.(childId),
+			stopLead: async (childId) => {
+				await route.stop?.(childId);
+			},
+			cancelRecovery: recovery.cancel,
+			suppressExit: exits.suppress,
 		},
 	};
 	hostRef = host;

@@ -3,6 +3,7 @@ import { int, obj, opt, str } from "@earendil-works/pi-schema";
 import type { createBoard } from "@howaboua/pi-durable-board";
 import { boardPostTool } from "../orchestrator_board/board_post_tool.ts";
 import { type StartTeamLeadDeps, startTeamLeadTool } from "../goal_delivery/start_team_lead_tool.ts";
+import { takeDownTool, type TakeDownToolDeps } from "../goal_delivery/take_down_tool.ts";
 import type { PolicySource } from "../policy_source/policy_source.ts";
 import { boardPostGate } from "../steer_gate/steer_gate.ts";
 import { steerTool, type SteerToolDeps } from "../steer_delivery/steer_tool.ts";
@@ -22,7 +23,7 @@ function byName<A extends { childId: string }, R extends unknown[], T>(names: Re
 }
 
 /** The tools of the orchestrator. */
-export function oversightTools(d: SteerToolDeps & { start: StartTeamLeadDeps["start"]; lead: StartTeamLeadDeps["lead"]; restart: RestartTeamLeadDeps["restart"]; allowStart?: StartTeamLeadDeps["allowStart"]; allowRestart?: RestartTeamLeadDeps["allow"]; inspectorModel: string; route: Pick<TeamLeadRoute, "workFolder">; launch?: LaunchOptions; redact(text: string): string; board: ReturnType<typeof createBoard>; policy?: PolicySource }) {
+export function oversightTools(d: SteerToolDeps & { start: StartTeamLeadDeps["start"]; lead: StartTeamLeadDeps["lead"]; restart: RestartTeamLeadDeps["restart"]; takeDown: TakeDownToolDeps["takeDown"]; allowStart?: StartTeamLeadDeps["allowStart"]; allowRestart?: RestartTeamLeadDeps["allow"]; inspectorModel: string; route: Pick<TeamLeadRoute, "workFolder">; launch?: LaunchOptions; redact(text: string): string; board: ReturnType<typeof createBoard>; policy?: PolicySource }) {
 	const steer = steerTool(d);
 	const transcript = defineTool({
 		name: "session_transcript",
@@ -41,6 +42,7 @@ export function oversightTools(d: SteerToolDeps & { start: StartTeamLeadDeps["st
 	const start = startTeamLeadTool({ start: d.start, lead: d.lead, harness: d.harness, now: d.now, ...(d.allowStart === undefined ? {} : { allowStart: d.allowStart }) });
 	const post = boardPostTool({ board: d.board, gate: (args) => boardPostGate(args, d.memory.state(), d.policy?.current()), harness: d.harness, state: d.memory.state, notifier: d.notifier, now: d.now, redact: d.redact });
 	const restart = restartTeamLeadTool({ restart: d.restart, known: (childId) => d.memory.refs.has(childId), ...(d.allowRestart === undefined ? {} : { allow: d.allowRestart }) });
+	const takeDown = takeDownTool({ takeDown: d.takeDown });
 	const { names } = d.memory;
-	return defineExtension({ name: "team-lead-oversight", tools: [steer, byName(names, transcript), byName(names, inspect), start, post, byName(names, restart)] });
+	return defineExtension({ name: "team-lead-oversight", tools: [steer, byName(names, transcript), byName(names, inspect), start, post, byName(names, restart), byName(names, takeDown)] });
 }

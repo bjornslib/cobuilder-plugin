@@ -4,7 +4,7 @@ import { defineDocFamily, type Harness, type Transaction } from "@earendil-works
 import { liveValues } from "../waiting_work_report/waiting_work_report.ts";
 import { type AttentionItem, findAttention, retireAttention } from "./attention_item.ts";
 
-export type ClosingReason = "allowed" | "denied" | "answered" | "withdrawn" | "overtaken" | "team lead ended";
+export type ClosingReason = "allowed" | "denied" | "answered" | "withdrawn" | "overtaken" | "team lead ended" | "taken down";
 
 export type Closing = { reason: ClosingReason; by: "engineer" | "host"; closedAt: number; answer: string };
 

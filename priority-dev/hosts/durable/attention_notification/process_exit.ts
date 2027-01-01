@@ -33,6 +33,8 @@ export function processExits(d: ProcessExitDeps) {
 	const setTimer = d.setTimer ?? defaultTimer;
 	/** The cancel of the wait of each lead that ended. */
 	const waits = new Map<string, () => void>();
+	/** Leads intentionally taken down so an exit event does not arm a process-exit item. */
+	const suppressed = new Set<string>();
 
 	const drop = (childId: string) => {
 		waits.get(childId)?.();
@@ -41,7 +43,7 @@ export function processExits(d: ProcessExitDeps) {
 
 	const open = async (childId: string) => {
 		waits.delete(childId);
-		if (d.done(childId) || d.running(childId)) return;
+		if (suppressed.has(childId) || d.done(childId) || d.running(childId)) return;
 		await openAsk(
 			{ kind: "process-exit", childId, source: `exit:${childId}:${randomUUID()}`, text: `The process of team lead ${d.name(childId)} ended.`, reason: "Its newest stop does not say that the work is done." },
 			{ harness: d.store().harness, state: d.state, now: d.now, notifier: d.notifier },
@@ -56,12 +58,19 @@ export function processExits(d: ProcessExitDeps) {
 
 	return {
 		exited(childId: string): void {
+			if (suppressed.has(childId)) return;
 			drop(childId);
 			waits.set(childId, setTimer(() => open(childId).catch((error: unknown) => console.error(`The end of team lead ${childId} opened no item:`, error)), EXIT_WAIT_MS));
+		},
+		/** Suppress process-exit timers and items for an intentional take-down until restarted. */
+		suppress(childId: string): void {
+			suppressed.add(childId);
+			drop(childId);
 		},
 		withdraw,
 		/** Run the restart of a lead. A failed one changes nothing. */
 		async restart(childId: string, run: () => Promise<void>): Promise<void> {
+			suppressed.delete(childId);
 			const before = waits.get(childId);
 			await run();
 			// The new process can have ended already, and that wait stays.
@@ -71,6 +80,7 @@ export function processExits(d: ProcessExitDeps) {
 		},
 		/** The host stops: no wait goes on. */
 		close(): void {
+			suppressed.clear();
 			for (const childId of [...waits.keys()]) drop(childId);
 		},
 	};

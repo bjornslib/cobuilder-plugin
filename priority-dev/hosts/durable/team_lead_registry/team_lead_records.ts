@@ -18,6 +18,19 @@ export async function saveTeamLeadRecord(harness: Harness, record: TeamLeadRecor
 	}, BACKGROUND_CONTEXT);
 }
 
+/** Return the stored record for `childId`, or undefined when unknown. */
+export async function teamLeadRecord(harness: Harness, childId: string): Promise<Readonly<TeamLeadRecord> | undefined> {
+	return (await harness.snapshot(TeamLeadRecords, BACKGROUND_CONTEXT))?.leads[childId];
+}
+
+/** Record when a team lead was cleanly taken down, without setting `noRestart`. */
+export async function markLeadStopped(harness: Harness, childId: string, at: number): Promise<void> {
+	await harness.commit(async (tx) => {
+		const record = (await tx.doc(TeamLeadRecords)).leads[childId];
+		if (record !== undefined) record.stoppedAt = at;
+	}, BACKGROUND_CONTEXT);
+}
+
 /** The `noRestart` reason of a stored team lead, or undefined when it may restart. */
 export async function noRestartOf(harness: Harness, childId: string): Promise<string | undefined> {
 	return (await harness.snapshot(TeamLeadRecords, BACKGROUND_CONTEXT))?.leads[childId]?.noRestart;
