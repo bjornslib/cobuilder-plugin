@@ -208,3 +208,80 @@ describe("a grant item on the page", () => {
 		expect(sent[0]?.text).not.toMatch(/board post|the steer/i);
 	});
 });
+
+// Slice 6 of ensemble-shapes: a cost-target attention item on the page.
+
+const COST_TARGET_ITEM = {
+	kind: "cost-target",
+	level: "N1",
+	verdict: "ASK",
+	ruleId: "cost-target",
+	actionHash: "action-cost-target",
+	readingHash: "",
+	text: "Goal reached its cost target.",
+	reason: "Spend reached the budget or used an unpriced model. Raise the target or stop the goal.",
+	number: 20,
+	time: NOW,
+};
+
+describe("a cost-target item on the page", () => {
+	async function costTargetCard() {
+		const { mountDigestPane } = (await import("./digest_pane.js")) as { mountDigestPane: MountDigestPane };
+		const presses: { actionHash: string; decision: string; usd?: number | null }[] = [];
+		const press = async (actionHash: string, decision: string, _onReason?: (why: string) => void, usd?: number | null) => {
+			presses.push({ actionHash, decision, ...(usd === undefined ? {} : { usd }) });
+			return decision === "stop" ? "stopped" : "raised";
+		};
+		const pane = mountDigestPane({
+			post: async () => true,
+			press: press as Press,
+			canSend: () => true,
+			onSent: async () => {},
+		});
+		pane.render({ lead: LEAD, items: [COST_TARGET_ITEM as unknown as typeof ASK_ITEM], visitedAt: null, openedAt: NOW });
+		return { card: () => cards()[0] as FakeElement, presses };
+	}
+
+	it("renders stopped at cost target (not steer gate) and shows Raise with USD input and Stop instead of Allow/Deny", async () => {
+		const { card } = await costTargetCard();
+		const kindText = card().querySelector(".kind")?.textContent ?? "";
+		expect(kindText.toLowerCase()).toContain("stopped at cost target");
+		expect(card().textContent.toLowerCase()).not.toContain("steer gate");
+
+		expect(pressButton(card(), "allow")).toBeNull();
+		expect(pressButton(card(), "deny")).toBeNull();
+		const buttons = card().querySelectorAll("button");
+		expect(buttons.some((b) => b.textContent.trim().toLowerCase() === "allow")).toBe(false);
+		expect(buttons.some((b) => b.textContent.trim().toLowerCase() === "deny")).toBe(false);
+
+		const raiseBtn = pressButton(card(), "raise") ?? buttons.find((b) => b.textContent.trim().toLowerCase() === "raise") ?? null;
+		const stopBtn = pressButton(card(), "stop") ?? buttons.find((b) => b.textContent.trim().toLowerCase() === "stop") ?? null;
+		expect(raiseBtn, "a Raise button").not.toBeNull();
+		expect(stopBtn, "a Stop button").not.toBeNull();
+		expect(card().querySelector("input"), "a USD input").not.toBeNull();
+	});
+
+	it("invokes press with raise and the entered USD amount, or stop", async () => {
+		const { card, presses } = await costTargetCard();
+		const buttons = card().querySelectorAll("button");
+		const raiseBtn = pressButton(card(), "raise") ?? buttons.find((b) => b.textContent.trim().toLowerCase() === "raise") ?? null;
+		const input = card().querySelector("input") as FakeElement;
+		expect(raiseBtn).not.toBeNull();
+		expect(input).not.toBeNull();
+
+		input.value = "5.5";
+		input.dispatchEvent({ type: "input" });
+		raiseBtn!.click();
+		await flush();
+		expect(presses).toEqual([{ actionHash: COST_TARGET_ITEM.actionHash, decision: "raise", usd: 5.5 }]);
+
+		const stopBtn = pressButton(card(), "stop") ?? card().querySelectorAll("button").find((b) => b.textContent.trim().toLowerCase() === "stop") ?? null;
+		expect(stopBtn).not.toBeNull();
+		stopBtn!.click();
+		await flush();
+		expect(presses).toEqual([
+			{ actionHash: COST_TARGET_ITEM.actionHash, decision: "raise", usd: 5.5 },
+			{ actionHash: COST_TARGET_ITEM.actionHash, decision: "stop" },
+		]);
+	});
+});

@@ -38,6 +38,10 @@ export type LeadSteerDeps = {
 	/** The way to the orchestrator for the notices of steers to team leads that do not run. */
 	orchestrator: DroppedNotices;
 	now(): number;
+	/** Return false when the goal reached its budget and no board steer may be sent to `childId`. */
+	allowLead?(childId: string): Promise<boolean>;
+	/** Return false when the root goal reached its budget and no dropped-steer notice may wake the orchestrator. */
+	allowRoot?(): Promise<boolean>;
 };
 
 /** The Reading that may hold a steer of a lead. One that is not there yet holds nothing. */
@@ -79,19 +83,28 @@ async function tell(tx: Transaction, d: LeadSteerDeps, admit: Admit): Promise<bo
 	return back.length > 0;
 }
 
+const clearDropped = (harness: Harness) =>
+	harness.commit(async (tx) => {
+		const box = await tx.doc(LeadSteers);
+		for (const [key, steer] of Object.entries(box.pending)) if (steer.dropped) delete box.pending[key];
+	}, BACKGROUND_CONTEXT);
+
 /** The notices wait apart from the steers, so a busy orchestrator holds back no send. One wait is open at most. */
 function droppedNotices(d: LeadSteerDeps) {
 	let waiting = false;
+	const rootAllowed = async () => d.allowRoot === undefined || (await d.allowRoot());
 	return {
 		async due(harness: Harness, posted: () => void): Promise<void> {
 			if (waiting) return;
 			const box = await harness.snapshot(LeadSteers, BACKGROUND_CONTEXT);
 			if (!Object.values(box?.pending ?? {}).some((steer) => steer.dropped)) return;
+			if (!(await rootAllowed())) return clearDropped(harness);
 			waiting = true;
 			void d.orchestrator
 				.idle()
 				.then(async (admit) => {
 					waiting = false;
+					if (!(await rootAllowed())) return clearDropped(harness);
 					if (await harness.commit((tx) => tell(tx, d, admit), BACKGROUND_CONTEXT)) posted();
 				})
 				.catch((error: unknown) => {
@@ -105,16 +118,18 @@ function droppedNotices(d: LeadSteerDeps) {
 type Taken = { send?: { keys: string[]; steer: BoardSteer }; ask?: { key: string; steer: BoardSteer; decision: GateDecision } };
 
 /**
- * Take the pending steers of the first lead that has no run, and answer what to do with them. The steers of a lead with a run stay.
- * A reading that is not there yet holds nothing. Each steer stays in the store until its send, its item, or its notice ends well,
- * so a kill loses none. A steer to a team lead that does not run is marked for the notice. A steer that the gate denies is dropped.
+ * Take the pending steers of `childId` (which has no run), and answer what to do with them.
+ * When `leadAllowed` is false, pending steers for `childId` are dropped without marking `dropped` or waking the orchestrator.
  */
-async function take(tx: Transaction, d: LeadSteerDeps): Promise<Taken | undefined> {
+async function take(tx: Transaction, d: LeadSteerDeps, childId: string, leadAllowed: boolean): Promise<Taken | undefined> {
 	const box = await tx.doc(LeadSteers);
 	const waiting = await waitingLeadsIn(tx);
 	const pending = Object.entries(box.pending).filter(([, steer]) => !steer.dropped);
-	const childId = pending.find(([, steer]) => d.route.turnRunning?.(steer.childId) !== true)?.[1].childId;
-	if (childId === undefined) return undefined;
+	if (pending.length === 0) return undefined;
+	if (!leadAllowed) {
+		for (const [key, stored] of pending) if (stored.childId === childId) delete box.pending[key];
+		return {};
+	}
 	const allowed: BoardSteer[] = [];
 	const keys: string[] = [];
 	const denied: string[] = [];
@@ -161,19 +176,33 @@ export function leadSteers(d: LeadSteerDeps & { setTimer(run: () => unknown, ms:
 		} catch (error) {
 			console.error(`The board steer of team lead ${steer.childId} was not sent:`, error);
 		}
-		await (answer !== "queued" && !d.running(steer.childId) ? markDropped(keys) : forget(keys, answer === "queued" ? steer : undefined));
+		const canDrop = answer !== "queued" && !d.running(steer.childId) && (d.allowLead === undefined || (await d.allowLead(steer.childId)));
+		await (canDrop ? markDropped(keys) : forget(keys, answer === "queued" ? steer : undefined));
+	};
+	const nextChild = async () => {
+		const box = await harness!.snapshot(LeadSteers, BACKGROUND_CONTEXT);
+		const pending = Object.entries(box?.pending ?? {}).filter(([, steer]) => !steer.dropped);
+		return pending.find(([, steer]) => d.route.turnRunning?.(steer.childId) !== true)?.[1].childId;
 	};
 	const drain = async () => {
 		for (;;) {
-			const taken = await harness!.commit((tx) => take(tx, d), BACKGROUND_CONTEXT);
+			const childId = await nextChild();
+			if (childId === undefined) return;
+			const leadAllowed = d.allowLead === undefined || (await d.allowLead(childId));
+			const taken = await harness!.commit((tx) => take(tx, d, childId, leadAllowed), BACKGROUND_CONTEXT);
 			if (taken === undefined) return;
 			if (taken.ask !== undefined) {
 				const { key, steer, decision } = taken.ask;
-				// The item is open before its send, so a failed send loses nothing.
-				await d.ask(decision, steer).catch((error: unknown) => console.error(`The engineer was not told of the held steer of team lead ${steer.childId}:`, error));
+				if (d.allowLead === undefined || (await d.allowLead(steer.childId))) {
+					// The item is open before its send, so a failed send loses nothing.
+					await d.ask(decision, steer).catch((error: unknown) => console.error(`The engineer was not told of the held steer of team lead ${steer.childId}:`, error));
+				}
 				await forget([key]);
 			}
-			if (taken.send !== undefined) await send(taken.send);
+			if (taken.send !== undefined) {
+				if (d.allowLead !== undefined && !(await d.allowLead(taken.send.steer.childId))) await forget(taken.send.keys);
+				else await send(taken.send);
+			}
 		}
 	};
 	let scheduled = false;

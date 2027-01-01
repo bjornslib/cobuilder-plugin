@@ -501,13 +501,13 @@ describe("webPageState and Slice 5 non-enforcing behavior", () => {
 		expect(state.unknownPriceModels).toContain("ollama/unpriced");
 	});
 
-	it("does not enforce or stop turns when spend exceeds budget in Slice 5", async () => {
+	it("allows turns to run on when no budget is set", async () => {
 		const s = await openScene();
 		const gw = await openInMemoryGateway(s.host);
 		await recordOrchestratorUsage(s.host, "openrouter/anthropic/claude-sonnet", 2000, 2.5);
-		expect((await gw.request("POST", "/api/cost-target", { usd: 1.0 })).status).toBe(200);
+		expect((await gw.request("POST", "/api/cost-target", { usd: null })).status).toBe(200);
 
-		await admitHostInput(s.host.harness, s.host.orchestratorId, "Continue working.", "req-slice5-over-budget", ENGINEER_ENTRY);
+		await admitHostInput(s.host.harness, s.host.orchestratorId, "Continue working.", "req-no-budget-runs-on", ENGINEER_ENTRY);
 		await waitUntil(
 			() => textsOf(s.host.harness, s.host.orchestratorId, "assistant"),
 			(replies) => replies.some((text) => text.includes("Heard")),

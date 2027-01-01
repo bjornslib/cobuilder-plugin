@@ -75,10 +75,11 @@ async function post(body) {
 	}
 }
 
-/** Press Allow or Deny on an attention item. Resolves with the outcome of the host, or null when the host did not take the press. `onReason` gets the reason of a press that the host refuses for good. */
-async function press(actionHash, decision, onReason) {
+/** Press Allow, Deny, Raise, or Stop on an attention item. Resolves with the outcome of the host, or null when the host did not take the press. `onReason` gets the reason of a press that the host refuses for good. */
+async function press(actionHash, decision, onReason, usd) {
 	try {
-		const res = await api("/api/item", { signal: AbortSignal.timeout(PRESS_TIMEOUT_MS), method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ actionHash, decision }) });
+		const payload = usd === undefined ? { actionHash, decision } : { actionHash, decision, usd };
+		const res = await api("/api/item", { signal: AbortSignal.timeout(PRESS_TIMEOUT_MS), method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
 		if (!res.ok) return null;
 		const { outcome, reason } = await res.json();
 		if (reason !== undefined) onReason(reason);
@@ -270,7 +271,8 @@ function render() {
 	digest.render({ lead, items: state.attention, visitedAt: view.visitedAt, openedAt: view.openedAt });
 	document.getElementById("chat-title").textContent = lead === undefined ? "Conversation" : `Conversation — ${lead.id}`;
 	document.getElementById("activity-lead").textContent = lead?.id ?? "";
-	costField.render({ spend: state.spend ?? 0, budget: state.budget ?? null, uncounted: state.uncounted ?? [], unknownPriceModels: state.unknownPriceModels ?? [] });
+	const stoppedAtCostTarget = state.stoppedAtCostTarget === true || state.attention.some((item) => item.kind === "cost-target" && item.childId === undefined);
+	costField.render({ spend: state.spend ?? 0, budget: state.budget ?? null, uncounted: state.uncounted ?? [], unknownPriceModels: state.unknownPriceModels ?? [], stoppedAtCostTarget });
 	chat.render(state);
 	split.refresh();
 	renderLink();

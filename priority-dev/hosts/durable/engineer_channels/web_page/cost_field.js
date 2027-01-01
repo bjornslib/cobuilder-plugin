@@ -9,6 +9,7 @@ function normalizeState(next) {
 		budget: typeof next?.budget === "number" && Number.isFinite(next.budget) ? next.budget : null,
 		uncounted: Array.isArray(next?.uncounted) ? next.uncounted : [],
 		unknownPriceModels: Array.isArray(next?.unknownPriceModels) ? next.unknownPriceModels : [],
+		stoppedAtCostTarget: next?.stoppedAtCostTarget === true,
 	};
 }
 
@@ -65,18 +66,22 @@ export function mountCostField({ save, canSend }) {
 		const next = normalizeState(rawState);
 		last = next;
 		if (next.budget === null) {
-			ui.summary.textContent = `Spend: ${usdText(next.spend)} · No budget set`;
+			ui.summary.textContent = next.stoppedAtCostTarget
+				? `Spend: ${usdText(next.spend)} · stopped at cost target`
+				: `Spend: ${usdText(next.spend)} · No budget set`;
 			ui.bar.hidden = true;
 			ui.bar.removeAttribute("aria-valuenow");
 			ui.barFill.style.width = "0%";
 			ui.barFill.classList.remove("over");
 		} else {
-			ui.summary.textContent = `${usdText(next.spend)} of ${usdText(next.budget)} · Not enforced yet`;
+			ui.summary.textContent = next.stoppedAtCostTarget
+				? `${usdText(next.spend)} of ${usdText(next.budget)} · stopped at cost target`
+				: `${usdText(next.spend)} of ${usdText(next.budget)} · Budget active`;
 			const pct = next.budget <= 0 ? (next.spend > 0 ? 100 : 0) : Math.max(0, Math.min(100, (next.spend / next.budget) * 100));
 			ui.bar.hidden = false;
 			ui.bar.setAttribute("aria-valuenow", String(Math.round(pct)));
 			ui.barFill.style.width = `${Number(pct.toFixed(2))}%`;
-			ui.barFill.classList.toggle("over", next.spend >= next.budget);
+			ui.barFill.classList.toggle("over", next.stoppedAtCostTarget || next.spend >= next.budget);
 		}
 		ui.uncountedEl.textContent = next.uncounted.length === 0 ? "" : `Uncounted: ${next.uncounted.join(", ")}`;
 		ui.uncountedEl.hidden = next.uncounted.length === 0;

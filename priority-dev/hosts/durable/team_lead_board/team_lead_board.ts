@@ -97,12 +97,14 @@ export function teamLeadBoard(d: TeamLeadBoardDeps): TeamLeadBoard & { open(chil
 		if (args.action === "members") return { v: 1, ok: true, text: dataBlock(childId, args, JSON.stringify({ members: await membersOf(d, childId, open) }), undefined) };
 		return queue.call(childId, dialogId, args, (waits) => answer(d, childId, dialogId, args, openFrom, waits));
 	};
+	const callBoard = async (childId: string, dialogId: string, args: BoardArgs) => {
+		const result = await resultOf(childId, dialogId, givenArgs(args));
+		const notices = await store.pendingNotices(childId);
+		return notices.length === 0 ? result : { ...result, pending_outcomes: notices };
+	};
 	return {
-		callBoard: async (childId, dialogId, args) => {
-			const result = await resultOf(childId, dialogId, givenArgs(args));
-			const notices = await store.pendingNotices(childId);
-			return notices.length === 0 ? result : { ...result, pending_outcomes: notices };
-		},
+		callBoard,
+		call: (childId, args) => callBoard(childId, randomUUID(), args),
 		markLeadReported: (childId, requestIds) => store.markReported(childId, requestIds),
 		open,
 	};

@@ -108,7 +108,8 @@ dialog.card .go { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: ce
 #closed-items .why, #closed-items .at { color: var(--muted-foreground); font-size: 12px; }
 #closed-items .what, #closed-items .said { white-space: pre-wrap; }
 #closed-items .said { grid-column: 2 / -1; color: var(--muted-foreground); }
-.acts { display: flex; gap: 8px; margin-top: 6px; }
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+.acts input { width: 120px; min-width: 0; background: var(--surface-sunken); color: var(--foreground); border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px; font: inherit; }
 .answer { display: flex; gap: 6px; margin-top: 6px; }
 .error-line { color: var(--status-error); font-size: 12px; margin-top: 4px; }
 button { background: none; border: 1px solid var(--border); color: var(--foreground); border-radius: 4px; font: inherit; padding: 2px 8px; cursor: pointer; }

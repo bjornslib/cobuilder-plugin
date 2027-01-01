@@ -5,6 +5,7 @@ import { isAsk, openAttentionItems } from "../attention_notification/attention_i
 import { closeItem } from "../attention_notification/closed_item.ts";
 import type { Notifier } from "../attention_notification/attention_notifier.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
+import { guardGoalExecution } from "../cost_target/stop_at_target.ts";
 import { answerText } from "../telegram_delivery/engineer_message.ts";
 import { createTelegramOutbox, textParts } from "../telegram_delivery/telegram_outbox.ts";
 import { jobsStartedIn, type TelegramSetting } from "../telegram_delivery/telegram_job_chat.ts";
@@ -34,6 +35,8 @@ export type TelegramGateway = { close(): Promise<void>; notifier: Notifier };
 const POLL_SECONDS = 25;
 /** The wait before the next getUpdates after a failed one. */
 const RETRY_MS = 1_000;
+
+const BUDGET_STOPPED_MESSAGE = "This goal is stopped because it reached its cost target (budget). Raise or clear the cost target to continue.";
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
@@ -94,12 +97,21 @@ export async function serveTelegram(o: ServeTelegramOptions): Promise<TelegramGa
 		if (open) for (const part of textParts(o.host.redact(said))) await o.api.sendMessage({ chat_id: chat, text: part });
 	}
 
+	async function rootAllowed(chat: number): Promise<boolean> {
+		const host = o.host as OversightHost;
+		if (typeof host.teamLeads !== "function") return true;
+		if (await guardGoalExecution(host, { orchestratorId: "root" })) return true;
+		if (open) await o.api.sendMessage({ chat_id: chat, text: BUDGET_STOPPED_MESSAGE });
+		return false;
+	}
+
 	async function admit(u: TelegramUpdate): Promise<void> {
 		const message = telegramUpdate(u, o.allow);
 		if (message === null || admitted.has(message.requestId)) return;
 		admitted.add(message.requestId);
 		const { chat, from, text } = u.message!;
 		if (from?.username !== undefined) await outbox.userWrote(from.username, chat.id);
+		if (!(await rootAllowed(chat.id))) return;
 		// Only a message that he typed presses: a forwarded or a bot message is no command.
 		const code = message.typed ? allowCodeOf(text!) : undefined;
 		if (code !== undefined) return track(u, allow(code, chat.id));

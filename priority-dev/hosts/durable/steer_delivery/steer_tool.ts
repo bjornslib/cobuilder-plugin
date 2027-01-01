@@ -32,6 +32,8 @@ export type SteerToolDeps = Pick<SteerDeps, "ports" | "post" | "now"> & {
 	harness(): Harness;
 	notifier: Notifier;
 	observe(event: OversightEvent): void;
+	/** Return false when the goal reached its budget and no steer may be sent. */
+	allow?(childId: string): Promise<boolean>;
 };
 
 /** The gate with an action hash of this steer alone, so identical held steers are apart. */
@@ -64,6 +66,9 @@ export function steerTool(d: SteerToolDeps) {
 		execute: async (args, api, context) => {
 			// An unknown name stays as it is, so the gate denies it.
 			const childId = leadIdOf(d.memory.names, args.childId);
+			if (d.allow !== undefined && !(await d.allow(childId))) {
+				return { output: [{ type: "text" as const, text: "Steer outcome: blocked. The goal reached its cost target, so nothing was sent." }], details: REFUSED_DETAILS, control: { terminate: true } };
+			}
 			const steerId = String(api.taskId);
 			if (isEscalation(args.text)) return askInstead(d, childId, args.text, `steer:${steerId}`, await telegramInputOf(d.harness(), api.conversationId, context));
 			const harness = d.harness();

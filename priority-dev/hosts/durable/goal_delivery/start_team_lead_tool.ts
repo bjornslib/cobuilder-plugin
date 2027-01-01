@@ -40,6 +40,8 @@ export type StartTeamLeadDeps = {
 	lead(childId: string): Promise<StartedByTool>;
 	harness(): Harness;
 	now(): number;
+	/** Return false when the goal reached its budget and no new team lead may start. */
+	allowStart?(): Promise<boolean>;
 };
 
 /**
@@ -74,7 +76,12 @@ export function startTeamLeadTool(d: StartTeamLeadDeps) {
 		execute: async (args, api, context) => {
 			let rows: string[];
 			let refused = false;
+			let terminate = false;
 			try {
+				if (d.allowStart !== undefined && !(await d.allowStart())) {
+					terminate = true;
+					throw new Error("The goal reached its cost target, so no team lead can start.");
+				}
 				const { childId, name, address, access } = await startOnce(args, { conversationId: api.conversationId, context });
 				rows = [`<team-lead-data childId="${escapeAttribute(childId)}">`, `started: ${escapeData(childId)}`, `name: ${escapeData(name)}`, `address: ${escapeData(address)}`, ...(access === undefined ? [] : [escapeData(access)])];
 			} catch (error) {
@@ -82,7 +89,7 @@ export function startTeamLeadTool(d: StartTeamLeadDeps) {
 				rows = ['<team-lead-data childId="">', "started: none", `failure: ${escapeData(error instanceof Error ? error.message : String(error))}`];
 			}
 			const text = [...rows, `task: ${escapeData(args.task)}`, "</team-lead-data>"].join("\n");
-			return { output: [{ type: "text" as const, text }], ...(refused ? { details: REFUSED_DETAILS } : {}) };
+			return { output: [{ type: "text" as const, text }], ...(refused ? { details: REFUSED_DETAILS } : {}), ...(terminate ? { control: { terminate: true } } : {}) };
 		},
 	});
 }

@@ -3,6 +3,7 @@ import type { Message } from "@earendil-works/pi-ai";
 import type { ConversationId } from "@earendil-works/pi-durable";
 import type { CheckReport } from "../done_check/done_check.ts";
 import { costTargetOf, goalSpend } from "../cost_target/goal_spend.ts";
+import { isGoalStopped } from "../cost_target/stop_at_target.ts";
 import type { AttentionItem } from "../attention_notification/attention_item.ts";
 import type { AnswerSwitch, PolicySource } from "../policy_source/policy_source.ts";
 import { redactStrings } from "../secret_sharing/secret_redaction.ts";
@@ -33,7 +34,7 @@ export type StateTeamLead = { id: string; task: string; status: string; since: n
 export type StateAttention = Required<Omit<AttentionItem, "childId" | "kind" | "label" | "grant" | "from" | "inReply">> & Pick<AttentionItem, "childId" | "kind" | "label" | "grant" | "from" | "inReply">;
 
 /** The JSON of `GET /api/state`. `answerSwitch` is the state of the rule orchestrator-reply in the policy file, when the host has one. */
-export type WebPageState = { messages: StateMessage[]; teamLeads: StateTeamLead[]; attention: StateAttention[]; budget: number | null; spend: number; uncounted: string[]; unknownPriceModels: string[]; answerSwitch?: AnswerSwitch; settings?: StateSettings };
+export type WebPageState = { messages: StateMessage[]; teamLeads: StateTeamLead[]; attention: StateAttention[]; budget: number | null; spend: number; uncounted: string[]; unknownPriceModels: string[]; stoppedAtCostTarget: boolean; answerSwitch?: AnswerSwitch; settings?: StateSettings };
 
 const TEAM_LEAD_DATA = /^<team-lead-data childId="([^"]*)">[\s\S]*?\nlastResponse:\n([\s\S]*)\n<\/team-lead-data>$/;
 
@@ -120,7 +121,11 @@ export async function webPageState(host: OversightHost, storeFile: string, polic
 		(item): StateAttention => ({ ...item, text: item.text ?? "", reason: item.reason ?? "", number: item.number ?? 0, time: item.time ?? 0 }),
 	);
 	const goal = { orchestratorId: "root" };
-	const [budget, goalTotals] = await Promise.all([costTargetOf(host.harness, goal), goalSpend(host, storeFile, goal)]);
+	const [budget, goalTotals, explicitlyStopped] = await Promise.all([costTargetOf(host.harness, goal), goalSpend(host, storeFile, goal), isGoalStopped(host.harness, goal)]);
+	const stoppedAtCostTarget =
+		explicitlyStopped ||
+		(budget !== null && (goalTotals.usd >= budget || goalTotals.unknownPriceModels.length > 0)) ||
+		attention.some((item) => item.kind === "cost-target" && item.childId === undefined);
 	const state: WebPageState = {
 		messages: await conversationMessages(host),
 		teamLeads: host.teamLeads().map((lead) => teamLeadOf(lead, attention.filter((item) => item.childId === lead.childId).length, host.redact)),
@@ -129,6 +134,7 @@ export async function webPageState(host: OversightHost, storeFile: string, polic
 		spend: goalTotals.usd,
 		uncounted: goalTotals.uncounted,
 		unknownPriceModels: goalTotals.unknownPriceModels,
+		stoppedAtCostTarget,
 		...(policy === undefined ? {} : { answerSwitch: policy.answerSwitch().state }),
 		...(settings === undefined ? {} : { settings: settingsState(settings) }),
 	};

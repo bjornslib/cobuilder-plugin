@@ -6,6 +6,7 @@ import { addBoardSend } from "../board_wake/board_sends.ts";
 import { type BoardSteer, sendLeadSteer } from "../board_wake/lead_steers/send_lead_steer.ts";
 import { endTeamLead } from "../attention_notification/process_exit.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
+import { guardGoalExecution, handleCostTargetPress } from "../cost_target/stop_at_target.ts";
 import { pressHeldStart } from "../goal_delivery/held_start.ts";
 import { pressHeldPost } from "../orchestrator_board/press_held_post.ts";
 import { PRESS_RULE_ID } from "../steer_delivery/authorization_record.ts";
@@ -15,8 +16,8 @@ import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
 import { closeHeldSteer, findHeldSteer } from "../waiting_lead/held_steer.ts";
 import { waitingLeadsIn } from "../waiting_lead/waiting_state.ts";
 
-export type PressDecision = "allow" | "deny";
-export type PressOutcome = "sent" | "duplicate" | "denied" | "unknown" | "error";
+export type PressDecision = "allow" | "deny" | "raise" | "stop";
+export type PressOutcome = "sent" | "duplicate" | "denied" | "unknown" | "error" | "raised" | "stopped";
 
 export { PRESS_RULE_ID };
 
@@ -34,15 +35,44 @@ const pressRequestId = (actionHash: string, decision: PressDecision) => `press:$
  * Another item with no team lead is a held board post.
  * A press that arrives while another works on the same steer item gives "duplicate". A held board post has its own claim.
  */
-export async function pressItem(host: OversightHost, actionHash: string, decision: PressDecision, onRefused?: (reason: string) => void): Promise<PressOutcome> {
+async function pressCostTarget(host: OversightHost, actionHash: string, decision: PressDecision, onRefused?: (reason: string) => void, newUsd?: number | null): Promise<PressOutcome> {
+	if (decision === "stop") {
+		await handleCostTargetPress(host, actionHash, "stop");
+		return "stopped";
+	}
+	if (decision !== "raise") return "unknown";
+	await handleCostTargetPress(host, actionHash, "raise", newUsd);
+	const stillOpen = await findAttention(host.harness, actionHash);
+	if (stillOpen === undefined) return "raised";
+	onRefused?.("New cost target must exceed current spend (or be null to clear).");
+	return "error";
+}
+
+async function allowAllowed(host: OversightHost, childId: string | undefined, onRefused?: (reason: string) => void): Promise<boolean> {
+	const goal = childId !== undefined ? { childId } : { orchestratorId: "root" };
+	if (await guardGoalExecution(host, goal)) return true;
+	onRefused?.("Goal reached its cost target.");
+	return false;
+}
+
+export async function pressItem(host: OversightHost, actionHash: string, decision: PressDecision, onRefused?: (reason: string) => void, newUsd?: number | null): Promise<PressOutcome> {
 	const item = await findAttention(host.harness, actionHash);
 	if (item === undefined) return "unknown";
-	if (item.kind === "grant") return pressHeldStart(host, actionHash, decision);
+	if (item.kind === "cost-target") return pressCostTarget(host, actionHash, decision, onRefused, newUsd);
+	if (decision === "raise" || decision === "stop") return "unknown";
+	if (item.kind === "grant") {
+		if (decision === "allow" && !(await allowAllowed(host, item.childId, onRefused))) return "error";
+		return pressHeldStart(host, actionHash, decision);
+	}
 	if (isAsk(item)) return decision === "deny" ? dismiss(host, actionHash) : "unknown";
-	if (item.childId === undefined) return pressHeldPost(host, actionHash, item.number as number, decision);
+	if (item.childId === undefined) {
+		if (decision === "allow" && !(await allowAllowed(host, undefined, onRefused))) return "error";
+		return pressHeldPost(host, actionHash, item.number as number, decision);
+	}
 	if (pressing.has(actionHash)) return "duplicate";
 	pressing.add(actionHash);
 	try {
+		if (decision === "allow" && !(await allowAllowed(host, item.childId, onRefused))) return "error";
 		return await pressSteer(host, actionHash, decision, onRefused);
 	} finally {
 		pressing.delete(actionHash);

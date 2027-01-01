@@ -8,6 +8,7 @@ import { boardView } from "../board_view/board_view.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
 import { conversationView, type Redact } from "../conversation_view/conversation_route.ts";
 import { saveCostTarget } from "../cost_target/cost_route.ts";
+import { guardGoalExecution } from "../cost_target/stop_at_target.ts";
 import { dayRoute } from "../day_report/day_route.ts";
 import { AnswerSwitchRefused } from "../policy_source/answer_switch.ts";
 import type { PolicySource } from "../policy_source/policy_source.ts";
@@ -73,6 +74,9 @@ async function admitAnswer(req: IncomingMessage, res: ServerResponse, o: PageOpt
 	for (const [name, value] of Object.entries(req.headers)) if (typeof value === "string") headers.set(name, value);
 	const answer = await webAnswer(new Request("http://page/api/answer", { method: "POST", headers, body: new Uint8Array(await bodyOf(req)) }), o.token);
 	if (answer === null) return sendJson(res, 400, { error: "The answer needs a text and a request id." });
+	if (!(await guardGoalExecution(o.host, { orchestratorId: "root" }))) {
+		return sendJson(res, 409, { error: "This goal is stopped because it reached its cost target. Raise or clear the cost target to continue." });
+	}
 	await admitHostInput(o.host.harness, o.host.orchestratorId, answer.content, answer.requestId, ENGINEER_ENTRY);
 	const item = answer.itemNumber === undefined ? undefined : await openQuestion(o.host.harness, o.host.storage, answer.itemNumber);
 	if (item !== undefined) {
@@ -95,10 +99,15 @@ async function admitPress(req: IncomingMessage, res: ServerResponse, o: PageOpti
 	} catch {
 		body = null;
 	}
-	const { actionHash, decision } = (typeof body === "object" && body !== null ? body : {}) as Record<string, unknown>;
-	if (typeof actionHash !== "string" || actionHash === "" || (decision !== "allow" && decision !== "deny")) return sendJson(res, 400, { error: "The press needs an action hash and allow or deny." });
+	const record = (typeof body === "object" && body !== null ? body : {}) as Record<string, unknown>;
+	const { actionHash, decision } = record;
+	if (typeof actionHash !== "string" || actionHash === "" || (decision !== "allow" && decision !== "deny" && decision !== "raise" && decision !== "stop")) {
+		return sendJson(res, 400, { error: "The press needs an action hash and allow, deny, raise, or stop." });
+	}
+	const rawUsd = Object.hasOwn(record, "usd") ? record.usd : record.newUsd;
+	const newUsd = decision === "raise" && (rawUsd === null || typeof rawUsd === "number") ? rawUsd : undefined;
 	let reason: string | undefined;
-	const outcome = await pressItem(o.host, actionHash, decision, (why) => (reason = why));
+	const outcome = await pressItem(o.host, actionHash, decision, (why) => (reason = why), newUsd);
 	sendJson(res, 200, { outcome, ...(reason === undefined ? {} : { reason }) });
 }
 

@@ -1,4 +1,4 @@
-import type { Provider } from "@earendil-works/pi-ai";
+import { type AssistantMessage, createAssistantMessageEventStream, type Provider } from "@earendil-works/pi-ai";
 import { createModels, createProvider, type Models } from "@earendil-works/pi-ai/models";
 import { openAICompletionsApi } from "@earendil-works/pi-ai/api/openai-completions.lazy";
 import { nvidiaProvider } from "@earendil-works/pi-ai/providers/nvidia";
@@ -97,4 +97,48 @@ export function realModels(refs: ModelRef[]): Models {
 		else throw new Error(`no real provider for "${provider}"; pass \`models\` or use nvidia, openrouter, or ollama`);
 	}
 	return models;
+}
+
+const zeroUsage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0, cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } };
+
+/** Wrap `models` so `streamSimple` resolves immediately with an aborted message when `options.signal` aborts, even if the underlying stream blocks. */
+export function abortableModels(models: Models): Models {
+	const streamSimple: Models["streamSimple"] = (model, context, options) => {
+		const inner = models.streamSimple(model, context, options);
+		const signal = options?.signal;
+		if (signal === undefined) return inner;
+		const shown = createAssistantMessageEventStream();
+		const finishAbort = () => {
+			const aborted: AssistantMessage = { role: "assistant", content: [], api: model.api, provider: model.provider, model: model.id, usage: zeroUsage, stopReason: "aborted", errorMessage: "Request was aborted", timestamp: Date.now() };
+			shown.push({ type: "error", reason: "aborted", error: aborted });
+			shown.end(aborted);
+		};
+		if (signal.aborted) {
+			finishAbort();
+			return shown;
+		}
+		signal.addEventListener("abort", finishAbort, { once: true });
+		void (async () => {
+			try {
+				for await (const event of inner) shown.push(event);
+				shown.end(await inner.result());
+			} catch (error) {
+				const failed: AssistantMessage = { role: "assistant", content: [], api: model.api, provider: model.provider, model: model.id, usage: zeroUsage, stopReason: "error", errorMessage: error instanceof Error ? error.message : String(error), timestamp: Date.now() };
+				shown.push({ type: "error", reason: "error", error: failed });
+				shown.end(failed);
+			} finally {
+				signal.removeEventListener("abort", finishAbort);
+			}
+		})();
+		return shown;
+	};
+	const completeSimple: Models["completeSimple"] = (model, context, options) => streamSimple(model, context, options).result();
+	return new Proxy(models, {
+		get(target, name) {
+			if (name === "streamSimple") return streamSimple;
+			if (name === "completeSimple") return completeSimple;
+			const member: unknown = Reflect.get(target, name, target);
+			return typeof member === "function" ? member.bind(target) : member;
+		},
+	});
 }

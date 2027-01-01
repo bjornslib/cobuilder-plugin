@@ -49,6 +49,8 @@ export type TeamLeadRoute = {
 	steer(childId: string, text: string): Promise<"queued" | "refused">;
 	/** `model`: the lead changes to it for good. Omitted: the lead keeps its model. A model that no list holds changes nothing, and it throws. */
 	restart(childId: string, model?: string): Promise<void>;
+	/** End the running process of one team lead without marking it `noRestart`. A route with no process of its own has none. */
+	stop?(childId: string): Promise<void>;
 	/** End each team lead process, at a stop of the host. A route with no process of its own has none. */
 	close?(): Promise<void>;
 	/** Take a stored team lead with no process: a steer is refused until `restart`. */

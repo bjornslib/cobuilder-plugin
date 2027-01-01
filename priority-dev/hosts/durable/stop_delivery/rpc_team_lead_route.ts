@@ -269,6 +269,24 @@ export function createRpcTeamLeadRoute(options: RouteOptions): TeamLeadRoute {
 			lead.process = undefined;
 			await launch(hub, childId, lead);
 		},
+		async stop(childId) {
+			const lead = hub.leads.get(childId);
+			if (lead === undefined) return;
+			lead.restarting = true;
+			try {
+				if (lead.process !== undefined) {
+					await endProcesses([lead.process]);
+					lead.process = undefined;
+				}
+				if (hub.options.launch !== undefined) await killMarked(hub.options.machine.ports, [childId]);
+			} finally {
+				lead.restarting = false;
+			}
+			lead.token = {};
+			lead.turnRunning = false;
+			refuseSteers(lead);
+			lead.meter.gone();
+		},
 		async adopt({ childId, sessionFile, secrets, noRestart, model, subAgentModel }) {
 			if (!hub.leads.has(childId)) hub.leads.set(childId, newLead({ sessionFile, workDir: jobFolders(options, childId).workDir, secrets: [...secrets], noRestart, model, subAgentModel }));
 		},

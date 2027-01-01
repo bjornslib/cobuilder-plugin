@@ -6,10 +6,12 @@ const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 
 /** A grant item is the held start of a team lead. */
 const isGrant = (item) => item.kind === "grant";
+/** A cost-target item asks the engineer to raise, clear, or stop a goal at its budget. */
+const isCostTarget = (item) => item.kind === "cost-target";
 /** A question item asks the engineer, with or with no team lead. */
 const isAsk = (item) => item.kind === "question" || item.kind === "process-exit";
 /** Another item with no team lead is a held board post. */
-const isBoardPost = (item) => item.childId === undefined && !isGrant(item) && !isAsk(item);
+const isBoardPost = (item) => item.childId === undefined && !isGrant(item) && !isAsk(item) && !isCostTarget(item);
 /** The host gives this token to each team lead of a repo. */
 const REPO_TOKEN = "GITHUB_PERSONAL_ACCESS_TOKEN";
 
@@ -49,6 +51,8 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 	const summary = document.getElementById("summary-text");
 	const list = document.getElementById("items");
 	const boxes = new Map();
+	/** Draft USD amounts typed into `cost-target` cards, preserved across polls. */
+	const raiseInputs = new Map();
 	/** The press state of an item: "pressing", or the line of a failed press. */
 	const presses = new Map();
 	let shown = "";
@@ -96,17 +100,18 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 		draw(last, true);
 	}
 
-	async function pressOn(item, decision) {
+	async function pressOn(item, decision, usd) {
 		const hash = item.actionHash;
 		if (!canSend() || presses.get(hash) === "pressing") return;
 		presses.set(hash, "pressing");
 		draw(last, true);
 		let reason;
-		const outcome = await press(hash, decision, (why) => (reason = why));
+		const outcome = usd === undefined ? await press(hash, decision, (why) => (reason = why)) : await press(hash, decision, (why) => (reason = why), usd);
 		// A failed start of a grant item stays with its cause as the reason, so the state reloads for it too.
 		if (outcome === null || (outcome === "error" && !isGrant(item))) presses.set(hash, reason === undefined ? "Not sent. Try again." : `Not sent. ${reason}`);
 		else {
 			presses.delete(hash);
+			raiseInputs.delete(hash);
 			await onSent();
 		}
 		draw(last, true);
@@ -121,15 +126,63 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 		return button;
 	}
 
+	function costTargetActions(item) {
+		const busy = presses.get(item.actionHash) === "pressing";
+		const input = element("input");
+		input.type = "number";
+		input.setAttribute("step", "any");
+		input.setAttribute("min", "0");
+		input.placeholder = "New budget USD";
+		input.setAttribute("aria-label", "New cost target USD");
+		input.dataset.costHash = item.actionHash;
+		input.value = raiseInputs.get(item.actionHash) ?? "";
+		input.disabled = !canSend() || busy;
+		input.addEventListener("input", () => raiseInputs.set(item.actionHash, input.value));
+		const raiseBtn = element("button", "", "Raise");
+		raiseBtn.type = "button";
+		raiseBtn.dataset.press = "raise";
+		raiseBtn.disabled = !canSend() || busy;
+		raiseBtn.addEventListener("click", () => {
+			const raw = input.value.trim();
+			const amount = Number(raw);
+			if (raw === "" || !Number.isFinite(amount) || amount <= 0) {
+				presses.set(item.actionHash, "New cost target must be a positive number.");
+				return draw(last, true);
+			}
+			void pressOn(item, "raise", amount);
+		});
+		const clearBtn = element("button", "", "Clear");
+		clearBtn.type = "button";
+		clearBtn.dataset.press = "clear";
+		clearBtn.disabled = !canSend() || busy;
+		clearBtn.addEventListener("click", () => pressOn(item, "raise", null));
+		const stopBtn = element("button", "", "Stop");
+		stopBtn.type = "button";
+		stopBtn.dataset.press = "stop";
+		stopBtn.disabled = !canSend() || busy;
+		stopBtn.addEventListener("click", () => pressOn(item, "stop"));
+		return [input, raiseBtn, clearBtn, stopBtn];
+	}
+
 	/** What the card says about the item, above its reason. */
 	function saidOf(item) {
 		if (isGrant(item)) return grantBlock(item.grant);
-		if (isAsk(item)) return [element("div", "data", item.text)];
+		if (isAsk(item) || isCostTarget(item)) return [element("div", "data", item.text)];
 		const board = isBoardPost(item);
 		return [element("div", board ? "board-post" : "", `The orchestrator wants to ${board ? "post on the board" : "steer"}: "${item.text}"`)];
 	}
 
-	const kindOf = (item) => item.label ?? (isGrant(item) ? "Grant" : item.kind === "process-exit" ? "Process ended" : isAsk(item) ? "Question" : `${item.verdict} · steer gate`);
+	const kindOf = (item) =>
+		item.label ??
+		(isGrant(item)
+			? "Grant"
+			: isCostTarget(item)
+				? "stopped at cost target"
+				: item.kind === "process-exit"
+					? "Process ended"
+					: isAsk(item)
+						? "Question"
+						: `${item.verdict} · steer gate`);
 
 	const actionsOf = (item) => (isAsk(item) ? [pressButton(item, "dismiss", "Dismiss")] : [pressButton(item, "allow", "Allow"), pressButton(item, "deny", "Deny")]);
 
@@ -149,16 +202,20 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 			if (closed) card.append(element("div", "error-line", "This item closed. Your text is kept here to copy."));
 			return card;
 		}
-		const open = element("button", "", "Answer…");
-		open.disabled = !canSend();
-		open.addEventListener("click", () => {
-			boxes.set(item.actionHash, { item, text: "", status: "idle" });
-			draw(last, true);
-			list.querySelector(`textarea[data-hash="${item.actionHash}"]`)?.focus();
-		});
 		const acts = element("div", "acts");
 		const state = presses.get(item.actionHash);
-		acts.append(open, ...actionsOf(item));
+		if (isCostTarget(item)) {
+			acts.append(...costTargetActions(item));
+		} else {
+			const open = element("button", "", "Answer…");
+			open.disabled = !canSend();
+			open.addEventListener("click", () => {
+				boxes.set(item.actionHash, { item, text: "", status: "idle" });
+				draw(last, true);
+				list.querySelector(`textarea[data-hash="${item.actionHash}"]`)?.focus();
+			});
+			acts.append(open, ...actionsOf(item));
+		}
 		card.append(acts);
 		if (state !== undefined && state !== "pressing") card.append(element("div", "error-line", state));
 		return card;
@@ -190,8 +247,10 @@ export function mountDigestPane({ post, press, canSend, onSent }) {
 		if (signature === shown && !force) return;
 		shown = signature;
 		const focused = document.activeElement?.dataset?.hash;
+		const focusedCost = document.activeElement?.dataset?.costHash;
 		list.replaceChildren(...cardsOf(view.lead, items));
 		if (focused !== undefined) list.querySelector(`textarea[data-hash="${focused}"]`)?.focus();
+		if (focusedCost !== undefined) list.querySelector(`input[data-cost-hash="${focusedCost}"]`)?.focus();
 	}
 
 	return {

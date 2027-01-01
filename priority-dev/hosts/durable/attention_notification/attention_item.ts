@@ -15,7 +15,7 @@ export const ATTENTION_ITEM_KIND = "priority.attention_item";
  */
 export type AttentionItem = {
 	childId?: string;
-	kind?: "grant" | "question" | "process-exit";
+	kind?: "grant" | "question" | "process-exit" | "cost-target";
 	/** The name of a question item that the host opens by itself: the page shows it in place of the kind. */
 	label?: "Silent stop";
 	/** For a grant item: the task, each name that Allow gives, and the repo. */
@@ -127,6 +127,25 @@ export async function openAskItem(tx: Transaction, ask: Omit<AttentionItem, "ver
 	const item: AttentionItem = { ...ask, verdict: "ASK", ruleId: "escalation", readingHash: "", number: count.opened };
 	await tx.doc(AttentionItems, item.actionHash, item);
 	return item;
+}
+
+/** Open a `cost-target` attention item if not already open for `actionHash`. Returns the item when newly opened, or null if already open. */
+export async function openCostTargetItem(tx: Transaction, costTarget: Pick<AttentionItem, "actionHash" | "childId" | "text" | "reason" | "time">): Promise<AttentionItem | null> {
+	const seed: AttentionItem = {
+		...costTarget,
+		kind: "cost-target",
+		level: attentionLevel(undefined),
+		verdict: "ASK",
+		ruleId: "cost-target",
+		readingHash: "",
+		number: 0,
+	};
+	const doc = await tx.doc(AttentionItems, costTarget.actionHash, seed);
+	if (doc.number !== 0) return null;
+	const count = await tx.doc(AttentionCount);
+	count.opened += 1;
+	doc.number = count.opened;
+	return JSON.parse(JSON.stringify(doc)) as AttentionItem;
 }
 
 /** Say on an open item why it waits now. */

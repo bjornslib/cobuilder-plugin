@@ -20,7 +20,7 @@ import type { CheckReport } from "../done_check/done_check.ts";
 import { type Goal, goalOfTurn } from "../done_check/goal_input.ts";
 import { checkReport } from "../done_check/stop_check.ts";
 import { admitHostInput } from "../conversation_host/host_input.ts";
-import { modelRef, realModels } from "../conversation_host/orchestrator_model.ts";
+import { abortableModels, modelRef, realModels } from "../conversation_host/orchestrator_model.ts";
 import { settleEarlierPresses } from "../orchestrator_board/press_held_post.ts";
 import { heldPostPressTask, type HeldPostPressTask } from "../orchestrator_board/press_task.ts";
 import { readOnlyBoard } from "../orchestrator_board/read_only_board.ts";
@@ -36,6 +36,7 @@ import type { SteerDeps } from "../steer_delivery/steer_team_lead_tool.ts";
 import { AUTHORIZATION_RECORD_KIND, type AuthorizationRecord } from "../steer_delivery/authorization_record.ts";
 import { liveValues } from "../waiting_work_report/waiting_work_report.ts";
 import { recordLeadMaxCost } from "../cost_target/goal_spend.ts";
+import { guardGoalExecution } from "../cost_target/stop_at_target.ts";
 import type { ChildReading } from "../stop_delivery/child_reading.ts";
 import { deliverStops } from "../stop_delivery/deliver_stop.ts";
 import { confirmedJobStarter } from "../team_file/start_confirmed_job.ts";
@@ -47,7 +48,8 @@ import { catchUpTeamLeads } from "../team_lead_registry/missed_work.ts";
 import { checkLeadName, freeLeadName } from "../team_lead_registry/lead_names.ts";
 import { teamLeadRestarter } from "../team_lead_registry/restart_team_lead_tool.ts";
 import { providerRecovery, type RecoveryTimer } from "../provider_recovery/provider_recovery.ts";
-import { adoptTeamLeads, grantResetText, leadModel, saveLeadModel, saveTeamLeadRecord } from "../team_lead_registry/team_lead_records.ts";
+import { adoptTeamLeads, grantResetText, leadModel, noRestartOf, saveLeadModel, saveTeamLeadRecord } from "../team_lead_registry/team_lead_records.ts";
+import { NoRestartError } from "../stop_delivery/team_lead_route.ts";
 import { DEFAULT_MODELS } from "../model_settings/host_models.ts";
 import { redactModels, type Redactor } from "../secret_sharing/secret_redaction.ts";
 import { overtakingRoute } from "../attention_notification/later_facts.ts";
@@ -161,7 +163,25 @@ export type OversightHost = {
 	boardPress: HeldPostPressTask;
 	/** Each secret value that the host holds becomes its marker. The web page and Telegram apply it to each text that they show or send. */
 	redact(text: string): string;
+	/** Runtime controls for goal budget enforcement (`cost_target/stop_at_target.ts`). */
+	budgetControl?: {
+		notifier: Notifier;
+		stopLead(childId: string): Promise<void>;
+		cancelRecovery(childId: string): void;
+		clearRecovery(childId: string): Promise<void>;
+	};
 };
+
+async function abortConversationWork(harness: Harness, conv: Awaited<ReturnType<Harness["root"]>>): Promise<void> {
+	const { tasks, submissions } = await harness.inspect(BACKGROUND_CONTEXT);
+	for (const { record } of tasks) {
+		if (record.conversationId === conv.id) await harness.abortTask(record.id, BACKGROUND_CONTEXT);
+	}
+	for (const sub of submissions) {
+		if (sub.conversationId === conv.id && sub.status === "queued") await harness.abortSubmission(sub.id, BACKGROUND_CONTEXT, conv.id);
+	}
+	await conv.abort(BACKGROUND_CONTEXT);
+}
 
 /**
  * Open the host of route R2a: one Durable harness on a SQLite store, with one orchestrator that has the tools `steer_team_lead` and `session_transcript`, a `board` tool that only reads, and `board_post`.
@@ -176,9 +196,14 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	const memory = teamLeadMemory();
 	const model = modelRef(options.model);
 	let harness: Harness | undefined;
+	let hostRef: OversightHost | undefined;
 	const currentHarness = () => {
 		if (harness === undefined) throw new Error("The host has no harness yet");
 		return harness;
+	};
+	const currentHost = () => {
+		if (hostRef === undefined) throw new Error("The host has not opened yet");
+		return hostRef;
 	};
 	const redact = (value: string) => options.secrets?.redactor.redact(value) ?? value;
 	let leadBoard: ReturnType<typeof teamLeadBoard> | undefined;
@@ -251,7 +276,15 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		now,
 		redact,
 	});
-	const restartIfStopped = teamLeadRestarter({ running: (childId) => route.running?.(childId) === true, restart: (childId) => exits.restart(childId, () => route.restart(childId)) });
+	const restartIfStopped = teamLeadRestarter({
+		running: (childId) => route.running?.(childId) === true,
+		restart: async (childId) => {
+			const blocked = await noRestartOf(currentHarness(), childId);
+			if (blocked !== undefined) throw new NoRestartError(blocked);
+			if (!(await guardGoalExecution(currentHost(), { childId }))) throw new Error(`Team lead ${childId} stopped at cost target.`);
+			await exits.restart(childId, () => route.restart(childId));
+		},
+	});
 	const steers = overtakingRoute({ harness: currentHarness, storage: () => storage, now }, waiting);
 	const notifier: Notifier = {
 		send: async (item) => {
@@ -273,7 +306,19 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		setTimer: options.exitTimer,
 	});
 	const silent = silentStopWatch({ store: () => ({ harness: currentHarness(), storage }), route, memory, state: memory.state, now, notifier, every: options.silentEvery });
-	const wake = boardWake({ ...options.wake, now, redact, route: { steer: waiting.steer, turnRunning: (childId) => route.turnRunning?.(childId) === true }, running, leadName, ask, state: memory.state, policy: () => options.policy?.current() });
+	const wake = boardWake({
+		...options.wake,
+		now,
+		redact,
+		route: { steer: waiting.steer, turnRunning: (childId) => route.turnRunning?.(childId) === true },
+		running,
+		leadName,
+		ask,
+		state: memory.state,
+		policy: () => options.policy?.current(),
+		allowRoot: () => guardGoalExecution(currentHost(), { orchestratorId: "root" }),
+		allowLead: (childId) => guardGoalExecution(currentHost(), { childId }),
+	});
 	// Each post goes through this one `board` tool, so no post misses the outbox.
 	const board = { ...plainBoard, tool: wake.tool(plainBoard.tool) };
 	const threads = leadThreads({ board: plainBoard, name: (childId) => memory.names.get(childId), redact });
@@ -300,6 +345,9 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		memory,
 		ports,
 		restart: restartIfStopped,
+		allowStart: () => guardGoalExecution(currentHost(), { orchestratorId: "root" }, { abortTurn: false }),
+		allow: (childId) => guardGoalExecution(currentHost(), { childId }, { abortTurn: false }),
+		allowRestart: (childId) => guardGoalExecution(currentHost(), { childId }, { abortTurn: false }),
 		steering: steers,
 		route,
 		post: threads.postSteer,
@@ -324,7 +372,8 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	const boardPress = heldPostPressTask(board.tool);
 	registry.install(defineExtension({ name: "held-post-press", tasks: [boardPress] }));
 	const storage = await openNodeSqliteStorage(options.storeFile);
-	harness = await Harness.open(storage, { models: withSeatModel(options.secrets === undefined ? (options.models ?? realModels([model])) : redactModels(options.models ?? realModels([model]), redact)), registry }, BACKGROUND_CONTEXT);
+	const rawModels = options.secrets === undefined ? (options.models ?? realModels([model])) : redactModels(options.models ?? realModels([model]), redact);
+	harness = await Harness.open(storage, { models: abortableModels(withSeatModel(rawModels)), registry }, BACKGROUND_CONTEXT);
 	board.bind(harness, storage);
 	await waiting.start(memory);
 	const agent = { model, extensions: [tools, boardExtension, refusedCallGuard], instructions: options.instructions ?? ORCHESTRATOR_INSTRUCTIONS };
@@ -368,11 +417,15 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 			await openAsk({ kind: "question", childId, source, text: redact(`Team lead ${leadName(childId) ?? childId} cannot go on. ${text}`), reason }, { harness: opened, state: memory.state, now, notifier });
 		},
 		redact,
+		allowed: (childId) => guardGoalExecution(currentHost(), { childId }),
 		setTimer: options.recoveryTimer,
 	});
 	harness.subscribeClose(recovery.close);
-	const stops = deliverStops({ harness: opened, orchestratorId, route, ports, session: codingHarness.session, digests, memory, waiting, recovery, post: threads.postStop, now, redact, observe });
-	const stopRead = figuresAtStop(route, memory.figures, stops.stop, (childId, cost) => recordLeadMaxCost(opened, childId, cost));
+	const stops = deliverStops({ harness: opened, orchestratorId, route, ports, session: codingHarness.session, digests, memory, waiting, recovery, post: threads.postStop, now, redact, observe, allow: (childId) => guardGoalExecution(currentHost(), { childId }) });
+	const stopRead = figuresAtStop(route, memory.figures, stops.stop, async (childId, cost) => {
+		await recordLeadMaxCost(opened, childId, cost);
+		await guardGoalExecution(currentHost(), { childId });
+	});
 	harness.subscribeClose(exits.close);
 	harness.subscribeClose(silent.close);
 	const withdrawExit = (childId: string) => exits.withdraw(childId).catch((error: unknown) => console.error(`The item of the ended team lead ${childId} did not close:`, error));
@@ -384,40 +437,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		exits.exited(childId);
 		return wake.leadStopped();
 	});
-	const savedStops = await waiting.savedStops();
-	// The status of a lead counts from its newest stop, also from a stop of an earlier host run.
-	for (const [childId, { at }] of Object.entries(savedStops)) {
-		const lead = memory.started.get(childId);
-		if (lead !== undefined && at !== undefined) lead.lastStopAt = at;
-	}
-	// Before scheduling starts: no steer may start a lead while its session file is looked at.
-	await catchUpTeamLeads({
-		harness: opened,
-		orchestratorId,
-		ports,
-		session: codingHarness.session,
-		leads: adopted,
-		savedStops,
-		records: () => (liveValues(options.storeFile, [AUTHORIZATION_RECORD_KIND]).get(AUTHORIZATION_RECORD_KIND) ?? []) as AuthorizationRecord[],
-		// The stop of a job with a check waits for the check, and the host start does not wait for that.
-		stop: async (stopped) => {
-			const sent = stops.stop(stopped);
-			if (!memory.checks.has(stopped.childId)) return sent;
-			sent.catch((error: unknown) => console.error(`The missed stop of team lead ${stopped.childId} was not delivered: ${redact(String(error))}`));
-		},
-		now,
-		redact,
-	});
-
-	harness.resume();
-	// Before a press can come: a start that this settles must not be one of this run.
-	await settleHeldStarts({ harness, storage, orchestratorId: String(root.id) }, now);
-	await reportInterruptedCalls(harness, String(root.id), redact);
-	await threads.postOwed();
-	await wake.start(harness, String(root.id));
-	await recovery.start();
-	route.onBoard?.(leadBoard);
-	const host = {
+	const host: OversightHost = {
 		harness: opened,
 		storage,
 		orchestratorId,
@@ -445,8 +465,57 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 			await escalations.scan();
 			return askedIn(opened, from, to);
 		},
+		budgetControl: {
+			notifier,
+			stopLead: async (childId) => {
+				await route.stop?.(childId);
+			},
+			cancelRecovery: recovery.cancel,
+			clearRecovery: recovery.answered,
+		},
 	};
+	hostRef = host;
+	const savedStops = await waiting.savedStops();
+	// The status of a lead counts from its newest stop, also from a stop of an earlier host run.
+	for (const [childId, { at }] of Object.entries(savedStops)) {
+		const lead = memory.started.get(childId);
+		if (lead !== undefined && at !== undefined) lead.lastStopAt = at;
+	}
+	const rootAllowed = await guardGoalExecution(host, { orchestratorId: "root" }, { abortTurn: false });
+	if (!rootAllowed) {
+		await abortConversationWork(harness, root);
+	} else {
+		// Before scheduling starts: no steer may start a lead while its session file is looked at.
+		await catchUpTeamLeads({
+			harness: opened,
+			orchestratorId,
+			ports,
+			session: codingHarness.session,
+			leads: adopted,
+			savedStops,
+			records: () => (liveValues(options.storeFile, [AUTHORIZATION_RECORD_KIND]).get(AUTHORIZATION_RECORD_KIND) ?? []) as AuthorizationRecord[],
+			// The stop of a job with a check waits for the check, and the host start does not wait for that.
+			stop: async (stopped) => {
+				const sent = stops.stop(stopped);
+				if (!memory.checks.has(stopped.childId)) return sent;
+				sent.catch((error: unknown) => console.error(`The missed stop of team lead ${stopped.childId} was not delivered: ${redact(String(error))}`));
+			},
+			now,
+			redact,
+		});
+
+		harness.resume();
+		// Before a press can come: a start that this settles must not be one of this run.
+		await settleHeldStarts({ harness, storage, orchestratorId: String(root.id) }, now);
+		await reportInterruptedCalls(harness, String(root.id), redact);
+	}
+	await threads.postOwed();
+	await wake.start(harness, String(root.id));
+	await recovery.start();
+	route.onBoard?.(leadBoard);
 	// Not awaited: a press task may still run, and the host must not wait for it. A close of the host ends the wait.
-	void settleEarlierPresses(host).catch((error: unknown) => console.error("A press of an earlier host run was not settled:", error));
+	if (rootAllowed) {
+		void settleEarlierPresses(host).catch((error: unknown) => console.error("A press of an earlier host run was not settled:", error));
+	}
 	return host;
 }

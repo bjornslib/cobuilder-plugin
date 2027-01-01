@@ -1,5 +1,6 @@
 import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
-import { type GoalRef, setCostTarget } from "./goal_spend.ts";
+import { type GoalRef, goalSpend, setCostTarget } from "./goal_spend.ts";
+import { enforceGoalBudget, findOpenCostTargetItem, handleCostTargetPress } from "./stop_at_target.ts";
 
 export type CostTargetBody = { orchestratorId?: string; childId?: string; usd: number | null };
 
@@ -8,6 +9,22 @@ const ALLOWED_KEYS = new Set(["orchestratorId", "childId", "usd"]);
 const bad = (error: string) => ({ status: 400, body: { error } });
 
 const nonBlankString = (value: unknown): value is string => typeof value === "string" && value.trim() !== "";
+
+async function applyCostTarget(host: OversightHost, goal: GoalRef, usd: number | null): Promise<{ status: number; body: unknown }> {
+	const openItem = await findOpenCostTargetItem(host, goal);
+	if (openItem !== undefined) {
+		if (usd === null) await handleCostTargetPress(host, openItem.actionHash, "raise", null);
+		else {
+			const spend = await goalSpend(host, "", goal);
+			if (usd > spend.usd && spend.unknownPriceModels.length === 0) await handleCostTargetPress(host, openItem.actionHash, "raise", usd);
+			else await setCostTarget(host.harness, goal, usd);
+		}
+		return { status: 200, body: { budget: usd, ...goal } };
+	}
+	await setCostTarget(host.harness, goal, usd);
+	if (usd !== null) await enforceGoalBudget(host, goal);
+	return { status: 200, body: { budget: usd, ...goal } };
+}
 
 /** Validate and save or clear (`usd: null`) a goal cost target from a `POST /api/cost-target` JSON body. */
 export async function saveCostTarget(host: OversightHost, _storeFile: string, text: string): Promise<{ status: number; body: unknown }> {
@@ -32,15 +49,11 @@ export async function saveCostTarget(host: OversightHost, _storeFile: string, te
 	}
 	if (childId !== undefined) {
 		if (!host.teamLeads().some((lead) => lead.childId === childId)) return bad(`unknown team lead: ${childId}`);
-		const goal: GoalRef = { childId };
-		await setCostTarget(host.harness, goal, usd);
-		return { status: 200, body: { budget: usd, ...goal } };
+		return applyCostTarget(host, { childId }, usd);
 	}
 	const targetOrchestrator = orchestratorId ?? "root";
 	if (targetOrchestrator !== "root" && targetOrchestrator !== host.orchestratorId) {
 		return bad(`unknown orchestrator: ${targetOrchestrator}`);
 	}
-	const goal: GoalRef = { orchestratorId: targetOrchestrator };
-	await setCostTarget(host.harness, goal, usd);
-	return { status: 200, body: { budget: usd, ...goal } };
+	return applyCostTarget(host, { orchestratorId: targetOrchestrator }, usd);
 }

@@ -57,7 +57,7 @@ async function freeze(tx: Transaction, now: number): Promise<Group | undefined> 
  * The wakes of board posts. `tool` wraps the `board` tool: a post that names the orchestrator enters the outbox, and a
  * post that names a team lead keeps its steer. `start` sends what an earlier host left, and the wake of each later post.
  */
-export function boardWake(o: WakeOptions & Omit<LeadSteerDeps, "orchestrator"> & { now(): number; redact(text: string): string; leadName(childId: string): string | undefined }) {
+export function boardWake(o: WakeOptions & Omit<LeadSteerDeps, "orchestrator"> & { now(): number; redact(text: string): string; leadName(childId: string): string | undefined; allowRoot?(): Promise<boolean> }) {
 	const setTimer = o.setTimer ?? defaultTimer;
 	let target: { harness: Harness; orchestratorId: string } | undefined;
 	let queue = Promise.resolve();
@@ -71,7 +71,7 @@ export function boardWake(o: WakeOptions & Omit<LeadSteerDeps, "orchestrator"> &
 		},
 		name: o.leadName,
 	};
-	const steers = leadSteers({ route: o.route, state: o.state, policy: o.policy, ask: o.ask, running: o.running, orchestrator, setTimer, now: o.now });
+	const steers = leadSteers({ route: o.route, state: o.state, policy: o.policy, ask: o.ask, running: o.running, orchestrator, setTimer, now: o.now, ...(o.allowLead === undefined ? {} : { allowLead: o.allowLead }), ...(o.allowRoot === undefined ? {} : { allowRoot: o.allowRoot }) });
 
 	/** The posts stay in the outbox while the orchestrator has a run, so its next turn gets all of them together. */
 	const drain = async () => {
@@ -79,6 +79,7 @@ export function boardWake(o: WakeOptions & Omit<LeadSteerDeps, "orchestrator"> &
 		const orchestrator = (await harness.conversation(Number(orchestratorId) as ConversationId, BACKGROUND_CONTEXT))!;
 		for (;;) {
 			await orchestrator.waitForIdle(BACKGROUND_CONTEXT);
+			if (o.allowRoot !== undefined && !(await o.allowRoot())) return;
 			const group = await harness.commit((tx) => freeze(tx, o.now()), BACKGROUND_CONTEXT);
 			if (group === undefined) return;
 			await admitHostInput(harness, orchestratorId, group.input, `board:${group.id}`);

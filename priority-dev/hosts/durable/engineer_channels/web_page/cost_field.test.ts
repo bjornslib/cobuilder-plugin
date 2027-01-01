@@ -92,13 +92,12 @@ function pageScripts(): string[] {
 }
 
 describe("cost_field renders spend, budget, uncounted sources, and unknown-price warnings", () => {
-	it("shows spend, budget, and Not enforced yet", async () => {
+	it("shows spend and budget when set", async () => {
 		const { field, input } = await mounted();
 		field.render(baseState());
 		const text = root().textContent;
 		expect(text).toContain("$1.25");
 		expect(text).toContain("$12.50");
-		expect(text).toMatch(/not enforced yet/i);
 		expect(Number(input().value)).toBe(12.5);
 	});
 

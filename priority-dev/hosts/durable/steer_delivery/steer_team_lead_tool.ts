@@ -40,6 +40,8 @@ export type SteerDeps = {
 	onDecided?(decision: GateDecision): void;
 	/** Called once with the decision when the gate says ASK or DENY. Epic E6 opens the attention item here. */
 	onBlocked?(decision: GateDecision, childId: string): void | Promise<void>;
+	/** Return false when the goal reached its budget and no steer may be sent. */
+	allow?(childId: string): Promise<boolean>;
 };
 
 async function decide(call: SteerCall, state: OrchestratorState, deps: SteerDeps): Promise<GateDecision> {
@@ -90,6 +92,7 @@ async function deliver({ childId, text }: SteerCall, record: AuthorizationRecord
 export async function steerTeamLead(call: SteerCall, deps: SteerDeps): Promise<SteerOutcome> {
 	const earlier = await findAuthorizationRecord(deps.harness, deps.steerId);
 	if (earlier !== undefined && earlier.sentAt !== null && earlier.lostAt === undefined) return "duplicate";
+	if (deps.allow !== undefined && !(await deps.allow(call.childId))) return "blocked";
 	const state = deps.state();
 	const decision = await decide(call, state, deps);
 	deps.onDecided?.(decision);

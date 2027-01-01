@@ -31,6 +31,8 @@ export type StopDeliveryDeps = UnreadStopDeps & {
 	post<T>(childId: string, stop: { text: string; key: string; leafId: string; time: number }, admit: () => Promise<T>): Promise<T>;
 	recovery: Pick<ProviderRecovery, "failed" | "answered">;
 	observe(event: OversightEvent): void;
+	/** Return false when the goal reached its budget and no stop should be delivered. */
+	allow?(childId: string): Promise<boolean>;
 };
 
 /** One stop between its begin and the end of its reading. `ended` is set as soon as the reading ends. */
@@ -178,11 +180,16 @@ async function readAndDeliver(d: StopDeliveryDeps, deliver: ReturnType<typeof st
 export function deliverStops(d: StopDeliveryDeps) {
 	const deliver = stopDelivery(d);
 	const stop = async (stopped: { childId: string; leafId: string }): Promise<void> => {
+		if (d.allow !== undefined && !(await d.allow(stopped.childId))) return;
 		const ref = d.memory.refs.get(stopped.childId);
 		if (ref?.sessionFile !== undefined) return readAndDeliver(d, deliver, { ...ref, sessionFile: ref.sessionFile }, stopped);
 		const cause = `No transcript ref for team lead ${stopped.childId}`;
 		await deliverUnreadStop(d, { ...stopped, cause });
 		throw new Error(cause);
 	};
-	return { stop, unread: (unread: { childId: string; cause: string }) => deliverUnreadStop(d, unread) };
+	const unread = async (entry: { childId: string; cause: string }): Promise<void> => {
+		if (d.allow !== undefined && !(await d.allow(entry.childId))) return;
+		return deliverUnreadStop(d, entry);
+	};
+	return { stop, unread };
 }

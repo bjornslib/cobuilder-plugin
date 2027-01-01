@@ -40,6 +40,8 @@ export type ProviderRecoveryDeps = {
 	steer(childId: string, text: string): Promise<"queued" | "refused">;
 	/** Open the one item of a recovery that ended with no answer. `source` names it. */
 	ask(childId: string, source: string, text: string): Promise<void>;
+	/** Return false to skip arming or running recovery (e.g. goal reached its budget). */
+	allowed?(childId: string): Promise<boolean>;
 	redact?(text: string): string;
 	setTimer?: RecoveryTimer;
 };
@@ -52,6 +54,8 @@ export type ProviderRecovery = {
 	failed(childId: string, leafId: string, failure: ProviderFailure): Promise<RecoveryPlan>;
 	/** The lead gave an answer, so its recovery is over. */
 	answered(childId: string): Promise<void>;
+	/** Cancel any active recovery timer for `childId`. */
+	cancel(childId: string): void;
 	/** At the start of a host: go on with each recovery of an earlier host. */
 	start(): Promise<void>;
 	close(): void;
@@ -68,6 +72,7 @@ function planText(recovery: Recovery | undefined, now: number): RecoveryPlan {
 export function providerRecovery(d: ProviderRecoveryDeps): ProviderRecovery {
 	const setTimer = d.setTimer ?? defaultTimer;
 	const redact = d.redact ?? ((text: string) => text);
+	const allowed = d.allowed ?? (async () => true);
 	const errorMessage = (error: unknown) => redact(error instanceof Error ? error.message : String(error));
 	const timers = new Map<string, () => void>();
 	let closed = false;
@@ -111,6 +116,10 @@ export function providerRecovery(d: ProviderRecoveryDeps): ProviderRecovery {
 	const attempt = async (childId: string, leafId: string): Promise<void> => {
 		const recovery = await stored(childId);
 		if (closed || recovery?.leafId !== leafId || d.turnRunning(childId)) return;
+		if (!(await allowed(childId))) {
+			cancel(childId);
+			return;
+		}
 		const replan = async (kind: ProviderFailureKind, message: string, tried: string[]) => {
 			const after = await plan(childId, { kind, message: redact(message) }, { leafId, model: recovery.model, kind: recovery.kind, failures: recovery.failures, tried });
 			if (after !== undefined) arm(childId, after);
@@ -136,6 +145,10 @@ export function providerRecovery(d: ProviderRecoveryDeps): ProviderRecovery {
 
 	return {
 		async failed(childId, leafId, failure) {
+			if (!(await allowed(childId))) {
+				cancel(childId);
+				return { asks: false, text: "The goal reached its cost target, so recovery is stopped." };
+			}
 			const before = await stored(childId);
 			if (before?.leafId === leafId) return planText(before, d.now());
 			const model = await d.modelOf(childId);
@@ -155,10 +168,11 @@ export function providerRecovery(d: ProviderRecoveryDeps): ProviderRecovery {
 			cancel(childId);
 			if ((await stored(childId)) !== undefined) await store(childId, undefined);
 		},
+		cancel,
 		async start() {
 			const leads = (await d.harness().snapshot(Recoveries, BACKGROUND_CONTEXT))?.leads ?? {};
 			for (const [childId, recovery] of Object.entries(leads)) {
-				if (!recovery.asked) arm(childId, recovery);
+				if (!recovery.asked && (await allowed(childId))) arm(childId, recovery);
 			}
 		},
 		close() {

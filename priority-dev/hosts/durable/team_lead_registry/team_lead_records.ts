@@ -18,6 +18,23 @@ export async function saveTeamLeadRecord(harness: Harness, record: TeamLeadRecor
 	}, BACKGROUND_CONTEXT);
 }
 
+/** The `noRestart` reason of a stored team lead, or undefined when it may restart. */
+export async function noRestartOf(harness: Harness, childId: string): Promise<string | undefined> {
+	return (await harness.snapshot(TeamLeadRecords, BACKGROUND_CONTEXT))?.leads[childId]?.noRestart;
+}
+
+/** Mark `childIds` as permanently stopped so no later steer or restart can start them again. */
+export async function setLeadsNoRestart(harness: Harness, childIds: string[], reason: string): Promise<void> {
+	if (childIds.length === 0) return;
+	await harness.commit(async (tx) => {
+		const { leads } = await tx.doc(TeamLeadRecords);
+		for (const childId of childIds) {
+			const record = leads[childId];
+			if (record !== undefined) record.noRestart = reason;
+		}
+	}, BACKGROUND_CONTEXT);
+}
+
 /** The model that a stored team lead runs on, or undefined when its record names none. */
 export async function leadModel(harness: Harness, childId: string): Promise<string | undefined> {
 	return (await harness.snapshot(TeamLeadRecords, BACKGROUND_CONTEXT))?.leads[childId]?.model;
