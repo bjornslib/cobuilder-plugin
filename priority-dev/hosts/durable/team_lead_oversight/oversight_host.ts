@@ -54,6 +54,7 @@ import { DEFAULT_MODELS } from "../model_settings/host_models.ts";
 import { redactModels, type Redactor } from "../secret_sharing/secret_redaction.ts";
 import { overtakingRoute } from "../attention_notification/later_facts.ts";
 import type { AccessMode, WorkspaceMode } from "../goal_delivery/launch_spec.ts";
+import { activeGoalId, goalHasRepoGrant, recordGoalRepoGrant } from "../goal_delivery/goal_repo_grant.ts";
 import { holdStart, settleHeldStarts, telegramInputOf } from "../goal_delivery/held_start.ts";
 import { type RepoStart, repoStart } from "../goal_delivery/repo_start.ts";
 import type { StartedByTool, StartTeamLeadAsked, StartTurn } from "../goal_delivery/start_team_lead_tool.ts";
@@ -62,7 +63,7 @@ import { type EngineerGrant, engineerGrant } from "../secret_sharing/engineer_gr
 import { readConfig } from "../host_config/config_file.ts";
 import type { ModelCheck } from "../host_config/model_check.ts";
 import { assertRepoListed } from "../host_config/repo_list.ts";
-import { repoOf } from "../repo_workspace/repo_goal.ts";
+import { repoFromLink, repoKey, repoOf } from "../repo_workspace/repo_goal.ts";
 import { checkVaultHolds, learnSecrets, learnWholeVault, secretNames } from "../secret_sharing/secret_vault.ts";
 import type { LaunchOptions } from "../secret_sharing/team_lead_launch.ts";
 import { askEngineer } from "../waiting_lead/held_steer.ts";
@@ -149,7 +150,7 @@ export type OversightHost = {
 	 */
 	startTeamLead(task: string, inputNames?: string[]): Promise<{ childId: string; sessionFile: string }>;
 	/** Start a team lead with exactly these secret names besides those of the task: the start that the engineer allowed. */
-	startAllowed(task: string, secrets: string[], asked: { name?: string; note?: string; goal?: string | undefined; check?: string | undefined; role?: string; models?: string[]; workspace?: WorkspaceMode; sharedWith?: string; access?: AccessMode; baseCommit?: string }): Promise<{ childId: string }>;
+	startAllowed(task: string, secrets: string[], asked: { name?: string; note?: string; goal?: string | undefined; goalId?: string | undefined; check?: string | undefined; role?: string; models?: string[]; workspace?: WorkspaceMode; sharedWith?: string; access?: AccessMode; baseCommit?: string }): Promise<{ childId: string }>;
 	/** The cards of team files: what the job of a file gets, and the one confirm of each card. */
 	teamCards: TeamCards;
 	/** Start the job that the engineer confirmed on a card. It checks the repo list and reads the secrets first. */
@@ -222,20 +223,39 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 	};
 	const redact = (value: string) => options.secrets?.redactor.redact(value) ?? value;
 	let leadBoard: ReturnType<typeof teamLeadBoard> | undefined;
-	const remember = ({ childId, sessionFile, task, startedAt, goal, check, checkResult, name = freeLeadName(undefined, childId, memory.names.values()) }: TeamLeadRecord) => {
+	const remember = ({ childId, sessionFile, task, startedAt, goal, goalId, check, checkResult, name = freeLeadName(undefined, childId, memory.names.values()) }: TeamLeadRecord) => {
 		memory.refs.set(childId, { route: "R2a", sessionFile });
 		memory.started.set(childId, { childId, task, startedAt });
 		memory.names.set(childId, name);
 		if (goal !== undefined) memory.goals.set(childId, goal);
+		if (goalId !== undefined) memory.goalIds.set(childId, goalId);
 		if (check !== undefined) memory.checks.set(childId, { command: check, ...(checkResult === undefined ? {} : { result: checkResult }) });
 	};
 	const fileConfig = () => (options.configFile === undefined ? undefined : readConfig(options.configFile));
+	const isListedRepo = (read: ReturnType<typeof fileConfig>, key: string) => {
+		if (read === undefined) return true;
+		const [owner = "", name = ""] = key.split("/");
+		try {
+			assertRepoListed(read, { owner, name });
+			return true;
+		} catch {
+			return false;
+		}
+	};
+	const recordGoalRepos = async (goalId: string | undefined, grant: EngineerGrant, read: ReturnType<typeof fileConfig>) => {
+		if (goalId === undefined || !grant.typed || grant.repos.size === 0) return;
+		const approved = [...grant.repos].filter((key) => isListedRepo(read, key));
+		if (approved.length === 0) return;
+		await currentHarness().commit(async (tx) => {
+			for (const key of approved) await recordGoalRepoGrant(tx, goalId, key);
+		}, BACKGROUND_CONTEXT);
+	};
 	// Before a secret is read, and before a grant item opens.
 	const assertTaskListed = (task: string, read: ReturnType<typeof fileConfig>) => {
 		const repo = repoOf(task);
 		if (read !== undefined && repo !== undefined) assertRepoListed(read, repo);
 	};
-	const startNamed = async (task: string, inputNames: string[] = [], { name: requested, note, goal, check, model: chosen, role, models, workspace, sharedWith, access, baseCommit: askedBaseCommit, read = fileConfig() }: { name?: string; note?: string; goal?: string | undefined; check?: string | undefined; model?: string; role?: string; models?: string[]; workspace?: WorkspaceMode; sharedWith?: string; access?: AccessMode; baseCommit?: string; read?: ReturnType<typeof readConfig> } = {}) => {
+	const startNamed = async (task: string, inputNames: string[] = [], { name: requested, note, goal, goalId, check, model: chosen, role, models, workspace, sharedWith, access, baseCommit: askedBaseCommit, read = fileConfig() }: { name?: string; note?: string; goal?: string | undefined; goalId?: string | undefined; check?: string | undefined; model?: string; role?: string; models?: string[]; workspace?: WorkspaceMode; sharedWith?: string; access?: AccessMode; baseCommit?: string; read?: ReturnType<typeof readConfig> } = {}) => {
 		const { teamLead: configured, subAgent } = read?.config.models ?? {};
 		const teamLead = chosen ?? models?.[0] ?? configured;
 		checkLeadName(requested);
@@ -252,6 +272,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 				...(resolvedModel === undefined ? {} : { model: resolvedModel }),
 				...(subAgentModel === undefined ? {} : { subAgentModel }),
 				...(goal === undefined ? {} : { goal }),
+				...(goalId === undefined ? {} : { goalId }),
 				...(check === undefined ? {} : { check }),
 				...(resolvedBaseCommit === undefined ? {} : { baseCommit: resolvedBaseCommit }),
 				...(role === undefined ? {} : { role }),
@@ -264,7 +285,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 			await saveTeamLeadRecord(currentHarness(), record);
 			saved = true;
 		};
-		const started = await route.start(task, { ...(options.secrets === undefined ? {} : { secrets: names }), ...(note === undefined ? {} : { note }), ...(teamLead === undefined ? {} : { model: teamLead }), ...(subAgent === undefined ? {} : { subAgentModel: subAgent }), ...(check === undefined ? {} : { check }), onStarted: save });
+		const started = await route.start(task, { ...(options.secrets === undefined ? {} : { secrets: names }), ...(note === undefined ? {} : { note }), ...(teamLead === undefined ? {} : { model: teamLead }), ...(subAgent === undefined ? {} : { subAgentModel: subAgent }), ...(check === undefined ? {} : { check }), ...(access === undefined ? {} : { access }), onStarted: save });
 		// A route that does not call `onStarted` gets its record saved here.
 		if (!saved) await save(started);
 		const { childId, sessionFile } = started;
@@ -276,14 +297,14 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		return { childId, name: memory.names.get(childId)!, address };
 	};
 	// A start that lacks a grant waits for a press. It throws with what the result says, and gives the team lead when a press started it already.
-	const hold = async (plan: RepoStart & Required<Pick<RepoStart, "lacks">> & { job: Goal | undefined }, grant: EngineerGrant, turn: StartTurn, asked: StartTeamLeadAsked = {}): Promise<StartedByTool> => {
+	const hold = async (plan: RepoStart & Required<Pick<RepoStart, "lacks">> & { job: Goal | undefined }, grant: EngineerGrant, turn: StartTurn, asked: StartTeamLeadAsked = {}, goalId?: string): Promise<StartedByTool> => {
 		const name = asked.name ?? "";
 		checkLeadName(name || undefined);
 		// The vault must hold each name before the engineer is asked.
 		if (options.secrets !== undefined) await checkVaultHolds(ports, options.secrets.vaultDir, plan.secrets);
 		const start = {
 			task: plan.task, name, secrets: plan.secrets, repo: plan.lacks.repo,
-			...(plan.note === undefined ? {} : { note: plan.note }), ...plan.job, callKey: turn.key,
+			...(plan.note === undefined ? {} : { note: plan.note }), ...plan.job, ...(goalId === undefined ? {} : { goalId }), callKey: turn.key,
 			...(asked.role === undefined ? {} : { role: asked.role }),
 			...(asked.models === undefined ? {} : { models: asked.models }),
 			...(asked.workspace === undefined ? {} : { workspace: asked.workspace }),
@@ -376,14 +397,25 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 			const read = fileConfig();
 			const repoAccess = read?.config.repoAccess ?? new Map<string, string[]>();
 			const grant = await engineerGrant(currentHarness(), turn.conversationId, turn.context, repoAccess);
-			const plan = repoStart({ task, repo: asked.repo, grant, repoAccess, vault: options.secrets !== undefined });
-			const leads = [...memory.started.keys()].map((childId) => ({ childId, goal: memory.goals.get(childId), check: memory.checks.get(childId)?.command }));
+			const leads = [...memory.started.keys()].map((childId) => ({ childId, goal: memory.goals.get(childId), goalId: memory.goalIds.get(childId), check: memory.checks.get(childId)?.command }));
 			const job = await goalOfTurn(currentHarness(), turn.conversationId, turn.context, leads);
+			const goalId = await activeGoalId(currentHarness(), turn.conversationId, turn.context, leads);
+			const taskRepo = repoOf(task);
+			const paramRepo = asked.repo !== undefined ? repoFromLink(asked.repo) : undefined;
+			if (read !== undefined) {
+				if (taskRepo !== undefined) assertRepoListed(read, taskRepo);
+				if (paramRepo !== undefined) assertRepoListed(read, paramRepo);
+			}
+			const askedRepo = paramRepo ?? taskRepo;
+			const goalRepos = goalId !== undefined && askedRepo !== undefined && (await goalHasRepoGrant(currentHarness(), goalId, repoKey(askedRepo))) ? new Set([repoKey(askedRepo)]) : undefined;
+			const plan = repoStart({ task, repo: asked.repo, grant, goalRepos, repoAccess, vault: options.secrets !== undefined, access: asked.access });
 			if (plan.lacks !== undefined) {
 				assertTaskListed(plan.task, read);
-				return hold({ ...plan, job, lacks: plan.lacks }, grant, turn, asked);
+				if (plan.lacks.repo === null) await recordGoalRepos(goalId, grant, read);
+				return hold({ ...plan, job, lacks: plan.lacks }, grant, turn, asked, goalId);
 			}
-			const lead = await startNamed(plan.task, plan.secrets, { ...asked, note: plan.note, ...job, read });
+			const lead = await startNamed(plan.task, plan.secrets, { ...asked, note: plan.note, ...job, goalId, read });
+			await recordGoalRepos(goalId, grant, read);
 			return { ...lead, ...(plan.access === undefined ? {} : { access: plan.access }) };
 		},
 		lead: leadOf,

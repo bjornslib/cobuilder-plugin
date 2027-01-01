@@ -200,7 +200,7 @@ async function startLead(hub: Hub, task: string, startOptions: StartOptions): Re
 		await options.machine.makeFolder(sessionDir);
 	}
 	const sessionFile = options.codingHarness.sessionFile(sessionDir, childId);
-	const lead = newLead({ sessionFile, workDir, secrets: repo === undefined ? secrets : [...new Set([...secrets, TOKEN_NAME])], model: chosen ?? hostModel(options), subAgentModel });
+	const lead = newLead({ sessionFile, workDir, secrets: repo === undefined || startOptions?.access === "read" ? secrets : [...new Set([...secrets, TOKEN_NAME])], model: chosen ?? hostModel(options), subAgentModel });
 	const baseCommit = repoSetting === undefined || repo === undefined ? undefined : await prepareRepo(repoSetting, { repo, childId, sessionFile, workDir, check });
 	const process = await launch(hub, childId, lead);
 	hub.leads.set(childId, lead);

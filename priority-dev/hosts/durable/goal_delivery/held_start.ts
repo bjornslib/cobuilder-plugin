@@ -10,6 +10,7 @@ import type { PressDecision, PressOutcome } from "../engineer_channels/engineer_
 import { type RepoRef, repoKey } from "../repo_workspace/repo_goal.ts";
 import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
 import type { AccessMode, WorkspaceMode } from "./launch_spec.ts";
+import { recordGoalRepoGrant } from "./goal_repo_grant.ts";
 import { findStart, recordStart } from "./start_team_lead_tool.ts";
 
 export const HELD_START_KIND = "priority.held_start";
@@ -23,8 +24,9 @@ export type HeldStart = {
 	repo: RepoRef | null;
 	/** The line to the team lead on its repo. */
 	note?: string;
-	/** The goal of the engineer that the call answered, and the command of its `Check:` line. */
+	/** The goal of the engineer that the call answered, its id, and the command of its `Check:` line. */
 	goal?: string;
+	goalId?: string;
 	check?: string;
 	role?: string;
 	models?: string[];
@@ -118,6 +120,7 @@ async function close(host: GrantHost, seen: HeldStart, childId: string): Promise
 		doc.state = "started";
 		doc.childId = childId;
 		await recordStart(tx, seen.callKey, { childId, task: seen.task, startedAt: Date.now() });
+		if (seen.repo !== null && seen.goalId !== undefined) await recordGoalRepoGrant(tx, seen.goalId, repoKey(seen.repo));
 		await closeItemIn(tx, seen.actionHash, item, closing);
 	}, BACKGROUND_CONTEXT);
 }
@@ -140,16 +143,8 @@ async function allow(host: GrantHost, seen: HeldStart): Promise<PressOutcome> {
 	if (childId === undefined) {
 		try {
 			({ childId } = await host.startAllowed(seen.task, seen.secrets, {
-				name: seen.name || undefined,
-				note: seen.note,
-				goal: seen.goal,
-				check: seen.check,
-				role: seen.role,
-				models: seen.models,
-				workspace: seen.workspace,
-				sharedWith: seen.sharedWith,
-				access: seen.access,
-				baseCommit: seen.baseCommit,
+				name: seen.name || undefined, note: seen.note, goal: seen.goal, goalId: seen.goalId, check: seen.check,
+				role: seen.role, models: seen.models, workspace: seen.workspace, sharedWith: seen.sharedWith, access: seen.access, baseCommit: seen.baseCommit,
 			}));
 		} catch (error) {
 			await holdAgain(host, seen, error);
