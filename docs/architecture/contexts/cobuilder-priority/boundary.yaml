@@ -24,7 +24,8 @@ name: "cobuilder-priority: a live reader of session stops, with a pane for marks
 # Checked on 2027-01-01 (HEAD e92516c8): updated verified_at and edges for ensemble-shapes Slice 12 (repo_workspace/secret_scan.ts, repo_workspace/git_push.ts, repo_workspace/git_sync.ts guarded pushLeadBranch/pushLeadWork, secret_redaction knownValues, secret-push-blocked attention item, wired into deliver_stop, take_down_tool, oversight_host, and agents/team_lead.md).
 # Checked on 2027-01-01 (HEAD 23410ecc): updated verified_at and edges for ensemble-shapes Slice 13 (repo_workspace/git_behind.ts, repo_workspace/git_sync.ts re-exports, deduplicated localGit/bindGit in git_push.ts, behindNoticesForLead wired into oversight_host steer delivery, and agents/team_lead.md self-merge instructions).
 # Checked on 2027-01-01 (HEAD 0789f8e8): updated verified_at and edges for ensemble-shapes Slice 14 (workspace modes, read-only fixed-commit clones in repo_mirror.ts/job_repo.ts, readOnlyWorkDir in sandbox_argv.ts/team_lead_launch.ts/team_lead_launch.sh, sharedWith resolution and push suppression in rpc_team_lead_route.ts/oversight_host.ts/take_down_tool.ts, allTeamLeadRecords in team_lead_records.ts, and shared-folder writer rule in agents/team_lead.md).
-verified_at: 0789f8e88ccc69ad78018164a84f0bb1fe135d87
+# Checked on 2027-01-01 (HEAD 5668ab7b): updated verified_at and edges for harness-profiles-and-providers Slice 4 (provider_registry/provider_registry.ts centralizing AuthKind, ProviderId, key/redaction env vars, stop-reader bindings, and pi-ai builders; migrating orchestrator_model.ts, host_models.ts, team_lead_launch.ts/.sh, priority-board.ts, stop_reader_launch.ts, secret_redaction.ts, and tools/machines/lightning_studio/host.sh).
+verified_at: 5668ab7bb686422315812ab83c62a2a5fbd4afc1
 
 public_interface:
   - "priority-dev/hosts/claude-code/.claude-plugin/plugin.json (userConfig: priority_dev_dir, program, timeout_seconds, llm_api_key)"
@@ -355,12 +356,18 @@ modules:
     allowed_inbound: [durable_orchestrator_host, durable_oversight_host, durable_deliver_stop, durable_engineer_press, durable_scenario_replay, durable_telegram_gateway, durable_web_gateway, durable_press_held_post, durable_board_wake, durable_report_interrupted_calls, durable_held_start, durable_waiting_state, durable_missed_work, durable_stop_at_target]
     allowed_outbound: []
     rule: "Leaf. Hands one host input to the orchestrator conversation under a request id. Durable keeps the first input of a request id. Engine-bound (pi-durable, chord)."
+  - id: durable_provider_registry
+    path: priority-dev/hosts/durable/provider_registry/provider_registry.ts
+    public_interface: [AuthKind, ProviderId, StopReaderSpec, ProviderDefinition, ProviderSpec, openRouterIgnore, getProvider, allProviders, allRegistryKeyEnvVars, allRedactedKeyEnvVars, keyVarToProviderMap]
+    allowed_inbound: [durable_orchestrator_model, durable_host_models, durable_team_lead_launch, durable_stop_reader_launch, durable_secret_redaction]
+    allowed_outbound: []
+    rule: "Leaf. Central provider registry for AuthKind, ProviderId, keyEnvVars, redactedEnvVars, stopReader bindings, and pi-ai provider builders. Engine-bound (pi-ai)."
   - id: durable_orchestrator_model
     path: priority-dev/hosts/durable/conversation_host/orchestrator_model.ts
-    public_interface: [ModelRef, modelRef, realModels, abortableModels]
+    public_interface: [ModelRef, modelRef, openRouterIgnore, realModels, abortableModels]
     allowed_inbound: [durable_orchestrator_host, durable_oversight_host, durable_recovery_step, durable_scenario_replay, durable_host_models, durable_stop_reader_launch, durable_config_file, durable_config_model_check, durable_launch_spec]
-    allowed_outbound: []
-    rule: "Leaf. Turns a provider/model string into a model reference and builds the real Models for the providers in use. Engine-bound (pi-ai)."
+    allowed_outbound: [durable_provider_registry]
+    rule: "Turns a provider/model string into a model reference and builds the real Models for the providers in use through provider_registry. Engine-bound (pi-ai)."
   - id: durable_orchestrator_host
     path: priority-dev/hosts/durable/conversation_host/orchestrator_host.ts
     public_interface: [startHost, teamLeadStopHandler]
@@ -863,8 +870,8 @@ modules:
     path: priority-dev/hosts/durable/secret_sharing/secret_redaction.ts
     public_interface: [SecretValue, Redactor, MIN_SECRET_LENGTH, DEFAULT_KEY_NAMES, createRedactor, redactStrings, redactModels]
     allowed_inbound: [durable_oversight_host, durable_deliver_stop, durable_secret_vault, durable_web_page_host, durable_web_page_state, durable_workspace_inspection_tool, durable_board_post_tool, durable_team_lead_board, durable_report_interrupted_calls, durable_waiting_state, durable_web_gateway, durable_team_file_route]
-    allowed_outbound: []
-    rule: "Replaces each secret value in texts and in model input with its marker. Engine-bound (pi-ai)."
+    allowed_outbound: [durable_provider_registry]
+    rule: "Replaces each secret value in texts and in model input with its marker, deriving DEFAULT_KEY_NAMES from provider_registry plus host channel tokens. Engine-bound (pi-ai)."
   - id: durable_secret_vault
     path: priority-dev/hosts/durable/secret_sharing/secret_vault.ts
     public_interface: [SECRET_NAME, secretNames, readVaultSecrets, learnSecrets, checkVaultHolds, dotenvValues, learnWholeVault]
@@ -875,8 +882,8 @@ modules:
     path: priority-dev/hosts/durable/secret_sharing/team_lead_launch.ts
     public_interface: [SandboxSetting, LaunchOptions, teamLeadArgv, inspectorArgv, gitArgv, modelListArgv, TEAM_LEAD_MARK]
     allowed_inbound: [durable_model_check, durable_oversight_host, durable_repo_git, durable_rpc_team_lead_route, durable_web_page_host, durable_workspace_inspection, durable_workspace_inspection_tool, durable_oversight_tools, durable_config_model_check, durable_lead_processes, durable_team_file]
-    allowed_outbound: [durable_coding_harness, durable_launch_spec, durable_secret_vault, durable_team_lead_sandbox, OUT:priority-dev/team_lead_extension/priority-board.ts]
-    rule: "The argv of a team lead, an inspector, or a git command with only the named secrets, through team_lead_launch.sh (read as text). It also reads team_lead_extension/priority-board.ts as text, and the script writes it into the agent folder of a sandboxed lead, or of a lead with boardExtension (then given with -e). When readOnlyWorkDir or access is read, it strips GitHub tokens and binds workDir read-only (--ro-bind)."
+    allowed_outbound: [durable_coding_harness, durable_launch_spec, durable_provider_registry, durable_secret_vault, durable_team_lead_sandbox, OUT:priority-dev/team_lead_extension/priority-board.ts]
+    rule: "The argv of a team lead, an inspector, or a git command with only the named secrets, through team_lead_launch.sh (read as text) with registry key env vars injected from provider_registry. It also reads team_lead_extension/priority-board.ts as text, and the script writes it into the agent folder of a sandboxed lead, or of a lead with boardExtension (then given with -e). When readOnlyWorkDir or access is read, it strips GitHub tokens and binds workDir read-only (--ro-bind)."
   - id: durable_sub_agent_files
     path: priority-dev/hosts/durable/coding_harness/pi/sub_agents/sub_agent_files.ts
     public_interface: [subAgentFiles]
@@ -1151,14 +1158,14 @@ modules:
     path: priority-dev/hosts/durable/model_settings/host_models.ts
     public_interface: [MODEL_VARIABLES, DEFAULT_MODELS, ModelUse, HostModels, ValueSource, SourcedModel, HostModelSources, ModelInput, hostModelSources, modelsOf, resolveHostModels, machineModelSettings, teamLeadPiArgs]
     allowed_inbound: [durable_oversight_host, durable_web_page_host, durable_web_settings]
-    allowed_outbound: [durable_orchestrator_model, host_ports]
-    rule: "The model of each use: the config file of the host, then the flag, then the host environment, then the .env of the team lead machine (only model lines are read), then the default. Probes (route_choice, answer_quality) import it too."
+    allowed_outbound: [durable_orchestrator_model, durable_provider_registry, host_ports]
+    rule: "The model of each use: the config file of the host, then the flag, then the host environment, then the .env of the team lead machine (only model lines and registry key names are read), then the default. Probes (route_choice, answer_quality) import it too."
   - id: durable_stop_reader_launch
     path: priority-dev/hosts/durable/stop_delivery/stop_reader_launch.ts
     public_interface: [stopReaderWrap]
     allowed_inbound: [durable_web_page_host]
-    allowed_outbound: [durable_orchestrator_model]
-    rule: "PURE: the argv wrapper that runs `priority read` on the machine of the team leads with the model and the key of that machine. The route trial probe imports it too."
+    allowed_outbound: [durable_orchestrator_model, durable_provider_registry]
+    rule: "PURE: the argv wrapper that runs `priority read` on the machine of the team leads with the model and the stop-reader metadata of provider_registry. The route trial probe imports it too."
   - id: durable_web_page
     path: priority-dev/hosts/durable/engineer_channels/web_page
     public_interface: [index.html, page_view.js]

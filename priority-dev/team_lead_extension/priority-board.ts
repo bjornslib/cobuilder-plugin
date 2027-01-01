@@ -390,10 +390,48 @@ function guardRegistry(): void {
 	};
 }
 
-const KEY_PROVIDERS: Record<string, string> = { OPENROUTER_API_KEY: "openrouter", NVIDIA_API_KEY: "nvidia", OLLAMA_API_KEY: "ollama" };
-
 /** Pi reads a configured `apiKey` as a template: a leading `!` runs a command and `$` names a variable. `$$` and `$!` are the literals. */
 const literalKey = (key: string) => key.replaceAll("$", "$$$$").replace(/^!/, "$$!");
+
+function parseKeyProvidersEnv(): Record<string, string> {
+	const raw = process.env.PRIORITY_KEY_PROVIDERS;
+	delete process.env.PRIORITY_KEY_PROVIDERS;
+	if (!raw) return {};
+	try {
+		const parsed: unknown = JSON.parse(raw);
+		if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return {};
+		return Object.fromEntries(Object.entries(parsed).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
+	} catch {
+		return {};
+	}
+}
+
+function legacyProviderOf(name: string, configured: Record<string, string>): string | undefined {
+	if (configured[name]) return configured[name];
+	if (name.endsWith("_API_KEY")) return name.slice(0, -"_API_KEY".length).toLowerCase();
+	return undefined;
+}
+
+function registerFd3Line(pi: Pi, line: string, configured: Record<string, string>): void {
+	const trimmed = line.trim();
+	if (trimmed === "") return;
+	if (trimmed.startsWith("{")) {
+		try {
+			const cred = JSON.parse(trimmed) as { kind?: unknown; provider?: unknown; key?: unknown };
+			if (cred.kind === "api_key" && typeof cred.provider === "string" && typeof cred.key === "string" && cred.key !== "") {
+				pi.registerProvider(cred.provider, { apiKey: literalKey(cred.key) });
+			}
+		} catch {
+			return;
+		}
+		return;
+	}
+	const equals = line.indexOf("=");
+	if (equals <= 0) return;
+	const provider = legacyProviderOf(line.slice(0, equals), configured);
+	const key = line.slice(equals + 1);
+	if (provider !== undefined && key !== "") pi.registerProvider(provider, { apiKey: literalKey(key) });
+}
 
 /**
  * The launch script puts the model keys on a pipe on fd 3 and says so with `PRIORITY_KEY_FD`. Read it once, so that no shell of the lead
@@ -402,18 +440,14 @@ const literalKey = (key: string) => key.replaceAll("$", "$$$$").replace(/^!/, "$
 function takeModelKeys(pi: Pi): void {
 	if (process.env.PRIORITY_KEY_FD !== "3") return;
 	delete process.env.PRIORITY_KEY_FD;
+	const configured = parseKeyProvidersEnv();
 	let lines: string[];
 	try {
 		lines = readFileSync(3, "utf8").split("\n");
 	} finally {
 		closeSync(3);
 	}
-	for (const line of lines) {
-		const equals = line.indexOf("=");
-		const provider = KEY_PROVIDERS[line.slice(0, equals)];
-		const key = line.slice(equals + 1);
-		if (provider !== undefined && key !== "") pi.registerProvider(provider, { apiKey: literalKey(key) });
-	}
+	for (const line of lines) registerFd3Line(pi, line, configured);
 }
 
 /** A listener keeps Node from opening its debugger on `SIGUSR1`, which would let a shell read the keys from memory. One per process. */

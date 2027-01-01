@@ -1,5 +1,6 @@
 import { createAssistantMessageEventStream } from "@earendil-works/pi-ai";
 import type { Models } from "@earendil-works/pi-ai/models";
+import { allRedactedKeyEnvVars } from "../provider_registry/provider_registry.ts";
 
 /** A secret value: a bare string is a host key value, shown as `[secret]`. A named value is shown as `[secret:NAME]`. */
 export type SecretValue = string | { name: string; value: string };
@@ -10,7 +11,7 @@ export type Redactor = { redact(text: string): string; add(values: SecretValue[]
 export const MIN_SECRET_LENGTH = 8;
 
 /** The name of the key variables that the host holds itself. */
-export const DEFAULT_KEY_NAMES = ["OPENROUTER_API_KEY", "OLLAMA_API_KEY", "TELEGRAM_BOT_TOKEN", "WEB_PAGE_TOKEN"];
+export const DEFAULT_KEY_NAMES: string[] = [...new Set([...allRedactedKeyEnvVars(), "TELEGRAM_BOT_TOKEN", "WEB_PAGE_TOKEN"])];
 
 const escapeRegExp = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 

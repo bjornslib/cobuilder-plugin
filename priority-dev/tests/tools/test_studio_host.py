@@ -265,3 +265,22 @@ def test_passes_no_report_time_without_a_telegram_id(tmp_path):
     studio.host_env("PRIORITY_REPORT_AT=07:00")
     studio.run(0)
     assert "--report-at" not in studio.options()
+
+
+def test_exports_ollama_and_registry_provider_keys_from_dot_env(tmp_path):
+    studio = Studio(tmp_path)
+    (studio.root / ".env").write_bytes(
+        (
+            DOT_ENV
+            + "OLLAMA_API_KEY='sentinel-ollama'\n"
+            + 'export CLAUDE_CODE_OAUTH_TOKEN="sentinel-claude-oauth"\r\n'
+            + "AWS_BEARER_TOKEN_BEDROCK=sentinel-bedrock\n"
+        ).encode()
+    )
+    studio.run(0)
+    env = studio.env()
+    assert env.get("OPENROUTER_API_KEY") == "sentinel-openrouter"
+    assert env.get("NVIDIA_API_KEY") == "sentinel-nvidia"
+    assert env.get("OLLAMA_API_KEY") == "sentinel-ollama"
+    assert env.get("CLAUDE_CODE_OAUTH_TOKEN") == "sentinel-claude-oauth"
+    assert env.get("AWS_BEARER_TOKEN_BEDROCK") == "sentinel-bedrock"

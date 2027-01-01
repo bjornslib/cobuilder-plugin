@@ -22,7 +22,7 @@ Memory (before Gate 3, or Gate 2): absent
 - [ ] Slice 1 — Profile manifest, zero-secret template, and gitignore guard   score: —   note: —
 - [ ] Slice 2 — Deterministic profile hydration on host and studio   score: —   note: —
 - [ ] Slice 3 — Harness profile adapter port for Pi, OMP, and Claude Code   score: —   note: —
-- [ ] Slice 4 — Single provider registry replacing five hardcoded files and two key gaps   score: —   note: —
+- [x] Slice 4 — Single provider registry replacing five hardcoded files and two key gaps   score: 1 on attempt 1   note: Attempt 1 1.00 PASS
 - [ ] Slice 5 — OpenRouter cross-harness key piping and Claude Code env mapping   score: —   note: —
 - [ ] Slice 6 — GitHub Copilot OAuth device flow and sealed auth injection   score: —   note: —
 - [ ] Slice 7 — Anthropic 1P Pro/Max via pi-claude-subscription in bwrap   score: —   note: —

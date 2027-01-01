@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { posix } from "node:path";
 import type { CodingHarnessAdapter, HarnessCommand } from "../coding_harness/coding_harness.ts";
 import type { AccessMode } from "../goal_delivery/launch_spec.ts";
+import { allRegistryKeyEnvVars, keyVarToProviderMap } from "../provider_registry/provider_registry.ts";
 import { SECRET_NAME } from "./secret_vault.ts";
 import { teamLeadAgentDir } from "../team_lead_sandbox/team_lead_sandbox.ts";
 
@@ -28,6 +29,18 @@ export const TEAM_LEAD_MARK = "PRIORITY_TEAM_LEAD";
 
 const SCRIPT = readFileSync(new URL("./team_lead_launch.sh", import.meta.url), "utf8");
 const ROLE_PROMPT = readFileSync(new URL("../../../agents/team_lead.md", import.meta.url), "utf8");
+
+function scriptWithPreamble(childId?: string): string {
+	const registryKeys = allRegistryKeyEnvVars().join(" ");
+	const keyProviders = JSON.stringify(keyVarToProviderMap()).replaceAll("'", `'\\''`);
+	const lines = [
+		`PRIORITY_REGISTRY_KEYS='${registryKeys}'`,
+		`PRIORITY_REGISTRY_KEY_PROVIDERS='${keyProviders}'`,
+		...(childId === undefined ? [] : [`export ${TEAM_LEAD_MARK}='${childId.replaceAll("'", `'\\''`)}'`]),
+		SCRIPT,
+	];
+	return lines.join("\n");
+}
 
 function checkedNames(kind: string, names: string[]): string[] {
 	for (const name of names) if (!SECRET_NAME.test(name)) throw new Error(`${kind} ${JSON.stringify(name)} is not [A-Z][A-Z0-9_]*`);
@@ -62,7 +75,7 @@ function narrowedArgv(o: LaunchOptions & { names: string[]; args: string[]; codi
 				o.inspector ? "" : o.sessionFile as string,
 			];
 	const [mode, ...settings] = metadata as [string, ...string[]];
-	const script = o.childId === undefined ? SCRIPT : `export ${TEAM_LEAD_MARK}='${o.childId.replaceAll("'", `'\\''`)}'\n${SCRIPT}`;
+	const script = scriptWithPreamble(o.childId);
 	return ["bash", "-c", script, "narrowed-launch", o.vaultDir, o.envFile ?? "", o.piPath ?? o.codingHarness.program, String(names.length), String(keys.length), mode, o.codingHarness.agentDirVariable, String(o.files.length), ...files, ...settings, ...names, ...keys, ...o.args];
 }
 
@@ -111,5 +124,5 @@ export function gitArgv(o: { vaultDir: string; names: string[]; readOnly: string
 	const names = checkedNames("The secret name", o.names);
 	// The metadata of mode 4: no agent folder variable and no file, the read-only paths, the writable paths, then nvm, template, agent (not used by
 	// git), the work folder, and no session.
-	return ["bash", "-c", SCRIPT, "narrowed-launch", o.vaultDir, "", "git", String(names.length), "0", "4", "", "0", String(o.readOnly.length), ...o.readOnly, String(o.writable.length), ...o.writable, "", "", "", o.workDir, "", ...names, ...o.args];
+	return ["bash", "-c", scriptWithPreamble(), "narrowed-launch", o.vaultDir, "", "git", String(names.length), "0", "4", "", "0", String(o.readOnly.length), ...o.readOnly, String(o.writable.length), ...o.writable, "", "", "", o.workDir, "", ...names, ...o.args];
 }

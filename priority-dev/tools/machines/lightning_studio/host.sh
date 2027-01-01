@@ -33,7 +33,7 @@ key() {
   printf '%s' "${value%[\"\']}"
 }
 
-for name in OPENROUTER_API_KEY NVIDIA_API_KEY; do
+for name in OPENROUTER_API_KEY NVIDIA_API_KEY OLLAMA_API_KEY COPILOT_GITHUB_TOKEN CLAUDE_CODE_OAUTH_TOKEN AWS_BEARER_TOKEN_BEDROCK AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN; do
   value=$(key "$name")
   [[ -n $value ]] && export "$name=$value"
 done

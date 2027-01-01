@@ -91,11 +91,20 @@ dotenv() {
 
 # A team lead with the board extension gets its model keys on a pipe, so that no shell of it sees them. Clear what
 # this machine already holds first: a vault secret of the same name is a grant of the goal, and it stays.
+is_registry_key() {
+  case " ${PRIORITY_REGISTRY_KEYS:-} " in
+    *" $1 "*) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
 key_pipe=0
 key_lines=
 if [ "$file_count" -gt 0 ] && { [ "$sandbox_mode" = 0 ] || [ "$sandbox_mode" = 1 ]; }; then
   key_pipe=1
-  unset OPENROUTER_API_KEY NVIDIA_API_KEY OLLAMA_API_KEY
+  for reg_key in ${PRIORITY_REGISTRY_KEYS:-}; do
+    unset "$reg_key"
+  done
 fi
 
 i=0
@@ -140,16 +149,20 @@ while [ "$i" -lt "$key_count" ]; do
       dotenv_value=${dotenv_value%\'}
       ;;
   esac
-  case $key_pipe:$key in
-    1:OPENROUTER_API_KEY | 1:NVIDIA_API_KEY | 1:OLLAMA_API_KEY) key_lines+="$key=$dotenv_value"$'\n' ;;
-    *) export "$key=$dotenv_value" ;;
-  esac
+  if [ "$key_pipe" = 1 ] && is_registry_key "$key"; then
+    key_lines+="$key=$dotenv_value"$'\n'
+  else
+    export "$key=$dotenv_value"
+  fi
 done
 
 # A pipe, so the keys are in no file and no argument list: printf is a builtin. The extension reads fd 3 once.
 if [ "$key_pipe" = 1 ]; then
   exec 3< <(printf '%s' "$key_lines")
   export PRIORITY_KEY_FD=3
+  if [ -n "${PRIORITY_REGISTRY_KEY_PROVIDERS:-}" ]; then
+    export PRIORITY_KEY_PROVIDERS="$PRIORITY_REGISTRY_KEY_PROVIDERS"
+  fi
 fi
 
 # The team lead can write in its agent folder, and this runs outside its sandbox: follow no link that it left there.
