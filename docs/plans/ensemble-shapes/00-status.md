@@ -30,7 +30,7 @@ Memory (before Gate 3, or Gate 2): absent
 - [x] Slice 6 — A goal stops at its budget   score: 1 on attempt 2   note: Attempt 1 0.625 FAIL; Attempt 2 1.00 PASS
 - [x] Slice 7 — One description starts a team lead   score: 1 on attempt 1   note: Attempt 1 1.00 PASS
 - [x] Slice 8 — One call takes a team lead down   score: 1 on attempt 1   note: Attempt 1 1.00 PASS
-- [ ] Slice 9 — A YAML file describes a shape   score: —   note: pending
+- [x] Slice 9 — A YAML file describes a shape   score: 1 on attempt 1   note: Attempt 1 1.00 PASS
 - [ ] Slice 10 — One repo approval counts for the goal   score: —   note: pending
 - [ ] Slice 11 — No stop loses work   score: —   note: pending
 - [ ] Slice 12 — The host pushes the commits of a team lead   score: —   note: pending

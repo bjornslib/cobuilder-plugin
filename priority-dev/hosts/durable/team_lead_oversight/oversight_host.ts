@@ -130,6 +130,8 @@ export type OversightHostOptions = {
 	boardBudgetMs?: number;
 	/** Optional model list validator run on every model in `start_team_lead` `models` before starting a lead. */
 	modelCheck?: ModelCheck;
+	/** Optional directory of shape YAML files offered through `list_shapes` and `start_shape`. */
+	shapesDir?: string;
 	observe?(event: OversightEvent): void;
 };
 
@@ -403,6 +405,8 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		redact,
 		inspectorModel: options.inspectorModel ?? DEFAULT_MODELS.inspector,
 		...(options.secrets?.launch === undefined ? {} : { launch: options.secrets.launch }),
+		...(options.shapesDir === undefined ? {} : { shapesDir: options.shapesDir }),
+		...(options.modelCheck === undefined ? {} : { modelCheck: options.modelCheck }),
 		harness: currentHarness,
 		codingHarness,
 	});

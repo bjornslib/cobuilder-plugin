@@ -18,7 +18,8 @@ name: "cobuilder-priority: a live reader of session stops, with a pane for marks
 # Checked on 2026-12-23 (HEAD a93597b0): givenArgs of team_lead_board.ts, which board_post_tool, read_only_board, and wake_outbox now import, and teamLeadModel of model_settings/host_models.ts.
 # Checked on 2027-01-01 (HEAD 9ca01779): updated verified_at and edges for ensemble-shapes Slice 7 (goal_delivery/launch_spec.ts, unified start_team_lead, per-lead fallback models).
 # Checked on 2027-01-01 (HEAD 09c1ab76): updated verified_at and edges for ensemble-shapes Slice 8 (goal_delivery/take_down_tool.ts, take_down_team_lead, stoppedAt, process-exit suppression, closed_item reason "taken down").
-verified_at: 09c1ab7677ff7f9a3a3103ecbb1863097a94969c
+# Checked on 2027-01-01 (HEAD 0e1ad4e1): updated verified_at and edges for ensemble-shapes Slice 9 (team_file/shape_file.ts, goal_delivery/shape_tools.ts, list_shapes, start_shape, orchestrator.md).
+verified_at: 0e1ad4e102e96330eececb1e74db0f5843d1d1ab
 
 public_interface:
   - "priority-dev/hosts/claude-code/.claude-plugin/plugin.json (userConfig: priority_dev_dir, program, timeout_seconds, llm_api_key)"
@@ -316,7 +317,7 @@ modules:
   - id: durable_team_lead_data_quote
     path: priority-dev/hosts/durable/stop_delivery/team_lead_data_quote.ts
     public_interface: [StopFacts, LATE_READING_ROW, JobRows, quoteTeamLeadData, quoteUnreadStop, quoteUnreadSession, quoteLateReading, quoteTranscriptLines, escapeData, escapeAttribute, quoteCutOffReading]
-    allowed_inbound: [durable_orchestrator_host, durable_oversight_host, durable_deliver_stop, durable_inspection_quote, durable_start_team_lead_tool, durable_team_lead_board, durable_board_wake, durable_restart_team_lead_tool, durable_report_interrupted_calls, durable_oversight_tools, durable_waiting_state, durable_take_down_tool]
+    allowed_inbound: [durable_orchestrator_host, durable_oversight_host, durable_deliver_stop, durable_inspection_quote, durable_start_team_lead_tool, durable_shape_tools, durable_team_lead_board, durable_board_wake, durable_restart_team_lead_tool, durable_report_interrupted_calls, durable_oversight_tools, durable_waiting_state, durable_take_down_tool]
     allowed_outbound: [durable_coding_harness, durable_child_reading, durable_done_check]
     rule: "Leaf. PURE: the one team-lead-data block of a ChildReading, and the block of the raw lines of sessionTranscript. It escapes ampersand, less-than, and greater-than, so no text of a team lead writes a tag. It keeps each row of the host on one line, and writes the goal row of the engineer."
   - id: durable_model_check
@@ -456,7 +457,7 @@ modules:
     public_interface: [startOversightHost, OversightHost, OversightHostOptions, OversightEvent, ORCHESTRATOR_INSTRUCTIONS, StartedTeamLead, Memory]
     allowed_inbound: [durable_conversation_entries, durable_conversation_route, durable_deliver_stop, durable_engineer_press, durable_scenario_replay, durable_telegram_outbox, durable_web_gateway, durable_web_page_host, durable_web_page_state, durable_press_held_post, durable_oversight_tools, durable_board_view, durable_keep_awake, durable_last_work, durable_held_start, durable_telegram_item_answer, durable_telegram_gateway, durable_steer_tool, durable_report_sources, durable_day_route, durable_telegram_report, durable_team_file_route, durable_silent_watch, durable_goal_spend, durable_cost_route, durable_stop_at_target, durable_take_down_tool]
     allowed_outbound: [durable_coding_harness, durable_deliver_stop, durable_provider_recovery, durable_done_check, durable_stop_check, durable_press_held_post, durable_press_task, durable_read_only_board, durable_team_lead_route, durable_child_reading, durable_team_lead_data_quote, durable_host_input, durable_orchestrator_model, durable_steer_gate, durable_steer_team_lead_tool, durable_attention_notifier, durable_attention_item, host_ports, durable_policy_source, durable_engineer_grant, durable_secret_redaction, durable_secret_vault, durable_team_lead_launch, durable_team_lead_board, durable_bridge_model, durable_interrupted_calls, durable_board_wake, durable_report_interrupted_calls, durable_team_lead_records, durable_host_models, durable_send_lead_steer, durable_oversight_tools, durable_held_steer, durable_waiting_state, durable_board_seat, durable_lead_names, durable_config_file, durable_config_model_check, durable_repo_start, durable_held_start, durable_start_team_lead_tool, durable_take_down_tool, durable_launch_spec, durable_escalation_watch, durable_open_ask, durable_config_repo_list, durable_repo_goal, durable_later_facts, durable_goal_input, durable_earlier_entries, durable_missed_work, durable_authorization_record, durable_waiting_work_report, durable_process_exit, durable_team_file, durable_silent_watch, durable_goal_spend, durable_stop_at_target]
-    rule: "The host of route R2a. Opens one Durable harness on a SQLite store with one orchestrator. Gives its stop handler (deliverStops) to route.onStop: a stop reads the session file, keeps the Reading as the newest of its team lead, runs provider_recovery on provider-ended turns, and admits one quoted child reading. Registers seven orchestrator tools through oversight_tools: steer_team_lead (the steer gate decides first, then steerTeamLead with attentionOnBlocked), session_transcript (read-only, quoted), inspect_workspace, start_team_lead, board_post, restart_team_lead, and take_down_team_lead. It saves a record of each started team lead and adopts the stored ones before it resumes, reports interrupted seat calls to the orchestrator, and wakes it for each board post that names /root. It also installs Board with a `board` tool that only reads for the orchestrator, gives the route the board of the team leads (onBoard), adds the seat model beside its models, opens a seat for each started team lead, ends the interrupted seat calls before it resumes, and the press task of a held post, and at start it settles the presses of an earlier run. Reads its instructions from orchestrator_judgement/*.md by path, and redacts secrets from what it shows. Reports each step through the observe option, which the route trial probe logs. Engine-bound (pi-durable, pi-schema, chord)."
+    rule: "The host of route R2a. Opens one Durable harness on a SQLite store with one orchestrator. Gives its stop handler (deliverStops) to route.onStop: a stop reads the session file, keeps the Reading as the newest of its team lead, runs provider_recovery on provider-ended turns, and admits one quoted child reading. Registers nine orchestrator tools through oversight_tools: steer_team_lead (the steer gate decides first, then steerTeamLead with attentionOnBlocked), session_transcript (read-only, quoted), inspect_workspace, start_team_lead, board_post, restart_team_lead, take_down_team_lead, list_shapes, and start_shape. It saves a record of each started team lead and adopts the stored ones before it resumes, reports interrupted seat calls to the orchestrator, and wakes it for each board post that names /root. It also installs Board with a `board` tool that only reads for the orchestrator, gives the route the board of the team leads (onBoard), adds the seat model beside its models, opens a seat for each started team lead, ends the interrupted seat calls before it resumes, and the press task of a held post, and at start it settles the presses of an earlier run. Reads its instructions from orchestrator_judgement/*.md by path, and redacts secrets from what it shows. Reports each step through the observe option, which the route trial probe logs. Engine-bound (pi-durable, pi-schema, chord)."
   - id: durable_earlier_entries
     path: priority-dev/hosts/durable/conversation_view/earlier_entries.ts
     public_interface: [keepEarlierCuts, earlierCuts, entriesAbout]
@@ -529,6 +530,12 @@ modules:
     allowed_inbound: [durable_scenario_replay, durable_web_gateway, durable_web_page_state, durable_engineer_input]
     allowed_outbound: [durable_inert_text]
     rule: "Leaf. PURE: the bearer token compare and the turn of one web answer into one host input."
+  - id: durable_shape_file
+    path: priority-dev/hosts/durable/team_file/shape_file.ts
+    public_interface: [ShapeRole, ShapeFile, ShapeSummary, parseShapeYaml, listShapeFiles]
+    allowed_inbound: [durable_shape_tools]
+    allowed_outbound: [durable_launch_spec]
+    rule: "Closed YAML parser and directory listing for shape files (shape, use_when, roles, combine, limits). Refuses repo, repos, secret, secrets, steps, Check:, and unknown keys with field name and 1-based line number, never echoing values."
   - id: durable_team_file
     path: priority-dev/hosts/durable/team_file
     public_interface: [TeamFile, MAX_TEAM_FILE_BYTES, parseTeamFile, TeamCard, ConfirmedJob, TeamCardDeps, TeamCards, teamCards, ConfirmedStartDeps, confirmedJobStarter]
@@ -598,7 +605,7 @@ modules:
   - id: durable_config_model_check
     path: priority-dev/hosts/durable/host_config/model_check.ts
     public_interface: [ModelCheck, openModelCheck]
-    allowed_inbound: [durable_web_page_host, durable_web_settings, durable_oversight_host]
+    allowed_inbound: [durable_web_page_host, durable_web_settings, durable_oversight_host, durable_oversight_tools, durable_shape_tools]
     allowed_outbound: [durable_coding_harness, durable_orchestrator_model, durable_team_lead_launch, durable_model_check, durable_config_file, host_ports]
     rule: "Gives the cause that refuses a model at a save of the config file: the provider and key for the orchestrator, else the model list of the team lead machine with the model keys only."
   - id: durable_web_settings
@@ -634,15 +641,21 @@ modules:
   - id: durable_launch_spec
     path: priority-dev/hosts/durable/goal_delivery/launch_spec.ts
     public_interface: [WorkspaceMode, AccessMode, LaunchRole, parseLaunchInput]
-    allowed_inbound: [durable_start_team_lead_tool, durable_team_lead_route, durable_oversight_host, durable_held_start]
+    allowed_inbound: [durable_start_team_lead_tool, durable_team_lead_route, durable_oversight_host, durable_held_start, durable_shape_file, durable_shape_tools]
     allowed_outbound: [durable_orchestrator_model]
     rule: "Leaf. PURE: closed schema validation and legacy normalization for start_team_lead launch inputs (role, task, models, workspace, sharedWith, access, repo, baseCommit, legacy name). Rejects unknown fields by name."
   - id: durable_start_team_lead_tool
     path: priority-dev/hosts/durable/goal_delivery/start_team_lead_tool.ts
     public_interface: [TEAM_LEAD_START_KIND, TeamLeadStart, StartTurn, StartTeamLeadAsked, StartTeamLeadDeps, startTeamLeadTool, findStart, recordStart, StartedByTool]
-    allowed_inbound: [durable_goal_run_log, durable_oversight_tools, durable_held_start, durable_oversight_host]
+    allowed_inbound: [durable_goal_run_log, durable_oversight_tools, durable_held_start, durable_oversight_host, durable_shape_tools]
     allowed_outbound: [durable_team_lead_data_quote, durable_launch_spec]
     rule: "The orchestrator tool start_team_lead, and the session document kind of each team lead it started. Engine-bound (pi-durable, pi-schema, chord)."
+  - id: durable_shape_tools
+    path: priority-dev/hosts/durable/goal_delivery/shape_tools.ts
+    public_interface: [ShapeToolsDeps, listShapesTool, startShapeTool]
+    allowed_inbound: [durable_oversight_tools]
+    allowed_outbound: [durable_config_model_check, durable_team_lead_data_quote, durable_shape_file, durable_launch_spec, durable_start_team_lead_tool]
+    rule: "The orchestrator tools list_shapes and start_shape: lists valid shapes from shapesDir and launches shape roles through the unified start_team_lead path after validating shape YAML, overrides, models (via modelCheck), and goal budget (allowStart). Engine-bound (pi-durable, pi-schema, chord)."
   - id: durable_take_down_tool
     path: priority-dev/hosts/durable/goal_delivery/take_down_tool.ts
     public_interface: [TakeDownResult, TakeDownOptions, TakeDownToolDeps, takeDownTeamLead, takeDownTool]
@@ -1055,8 +1068,8 @@ modules:
     path: priority-dev/hosts/durable/team_lead_oversight/oversight_tools.ts
     public_interface: [STEER_RESULT, oversightTools]
     allowed_inbound: [durable_oversight_host, durable_web_page_state]
-    allowed_outbound: [host_ports, durable_attention_notifier, durable_start_team_lead_tool, durable_take_down_tool, durable_board_post_tool, durable_policy_source, durable_team_lead_launch, durable_steer_team_lead_tool, durable_steer_gate, durable_team_lead_data_quote, durable_team_lead_route, durable_oversight_host, durable_restart_team_lead_tool, durable_session_transcript_tool, durable_workspace_inspection_tool, durable_lead_names]
-    rule: "The seven orchestrator tools of the oversight host: steer_team_lead, session_transcript, inspect_workspace, start_team_lead, board_post, restart_team_lead, and take_down_team_lead. Imports of oversight_host are types only."
+    allowed_outbound: [host_ports, durable_attention_notifier, durable_start_team_lead_tool, durable_shape_tools, durable_take_down_tool, durable_board_post_tool, durable_policy_source, durable_team_lead_launch, durable_steer_team_lead_tool, durable_steer_gate, durable_team_lead_data_quote, durable_team_lead_route, durable_oversight_host, durable_restart_team_lead_tool, durable_session_transcript_tool, durable_workspace_inspection_tool, durable_lead_names, durable_config_model_check]
+    rule: "The nine orchestrator tools of the oversight host: steer_team_lead, session_transcript, inspect_workspace, start_team_lead, board_post, restart_team_lead, take_down_team_lead, list_shapes, and start_shape. Imports of oversight_host and model_check are types only."
   - id: durable_board_view
     path: priority-dev/hosts/durable/board_view/board_view.ts
     public_interface: [Author, BoardViewOptions, boardView]
