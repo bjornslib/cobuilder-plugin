@@ -18,10 +18,10 @@ The engineer decided this order on 2026-12-31 (ADR-0067). The slices of that pro
 
 | Step | Build |
 |---|---|
-| 1 | `ensemble-shapes` S1 to S4 (its slices 1 to 14) |
-| 2 | C1 to C3 (slices 1 to 9 and 11 to 14) |
-| 3 | `ensemble-shapes` S5 and S6 (its slices 15 to 21) |
-| 4 | C4 to C7 (slices 15 to 19 and 22 to 27) |
+| Step 1 | `ensemble-shapes` S1 to S4 (its slices 1 to 14) |
+| Step 2 | C1 to C3 (slices 1 to 9 and 11 to 14) |
+| Step 3 | `ensemble-shapes` S5 and S6 (its slices 15 to 21) |
+| Step 4 | C4 to C7 (slices 15 to 19 and 22 to 27) |
 
 - **Slices 20 and 21 moved.** Build them as `ensemble-shapes` slices 5 and 6 (S2). Do not
   build them here.

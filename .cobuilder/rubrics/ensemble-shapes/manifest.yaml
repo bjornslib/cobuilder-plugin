@@ -1,0 +1,28 @@
+feature: ensemble-shapes
+test_command: "cd priority-dev && npm test --workspace=priority-dev-durable-host"
+thresholds:
+  accept: 0.90
+  investigate: 0.70
+max_attempts: 3
+slices:
+  - {id: 1, name: "S1 A provider failure shows as one", weight: 0.25}
+  - {id: 2, name: "S1 The host tries again, then changes the model", weight: 0.35}
+  - {id: 3, name: "S1 Settings holds the fallbacks", weight: 0.20}
+  - {id: 4, name: "S1 A live record proves the recovery", weight: 0.20}
+  - {id: 5, name: "S2 You set a budget for a goal and see the spend", weight: 0.45}
+  - {id: 6, name: "S2 A goal stops at its budget", weight: 0.55}
+  - {id: 7, name: "S3 One description starts a team lead", weight: 0.25}
+  - {id: 8, name: "S3 One call takes a team lead down", weight: 0.25}
+  - {id: 9, name: "S3 A YAML file describes a shape", weight: 0.25}
+  - {id: 10, name: "S3 One repo approval counts for the goal", weight: 0.25}
+  - {id: 11, name: "S4 No stop loses work", weight: 0.25}
+  - {id: 12, name: "S4 The host pushes the commits of a team lead", weight: 0.30}
+  - {id: 13, name: "S4 A team lead knows when it is behind", weight: 0.20}
+  - {id: 14, name: "S4 The orchestrator chooses the work folder", weight: 0.25}
+  - {id: 15, name: "S5 The page shows the shape and its reason", weight: 0.25}
+  - {id: 16, name: "S5 A builder and a reviewer work as a pair", weight: 0.30}
+  - {id: 17, name: "S5 Several team leads split a goal", weight: 0.25}
+  - {id: 18, name: "S5 Specialists agree on one answer", weight: 0.20}
+  - {id: 19, name: "S6 The chief starts and stops ensembles inside your goal", weight: 0.40}
+  - {id: 20, name: "S6 A YAML file describes a swarm", weight: 0.25}
+  - {id: 21, name: "S6 The chief combines two ensembles", weight: 0.35}

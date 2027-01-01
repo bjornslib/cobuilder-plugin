@@ -1,0 +1,13 @@
+{
+  "name": "priority-dev-upgrade",
+  "title": "Priority Dev Upgrade",
+  "outcome": "Priority Dev finishes openrig-borrowings, delivers ensemble-shapes and chief-orchestrator with multi-ensemble coordination, unifies saved harness profiles and 4-provider auth, and adopts native Pi Durable tasks, watches, and Chord multiplayer.",
+  "integration_branch": "design/openrig-borrowings",
+  "members": [
+    { "program": "openrig-borrowings" },
+    { "program": "ensemble-shapes" },
+    { "program": "chief-orchestrator" },
+    { "program": "harness-profiles-and-providers" },
+    { "program": "durable-native-leverage" }
+  ]
+}

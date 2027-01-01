@@ -3,14 +3,18 @@
 These gates cover epics C1 to C7 of the design `chief-orchestrator`, ADR-0061 and
 ADR-0062. Every gate waits for your approval. This plan holds no code. Rubrics wait for your approval.
 
-- Gate 1 - Product: pending
-- Gate 2 - Architecture: pending
-- Gate 2b - Interaction design: pending
-- Gate 3 - Program Design: pending
-- Gate 4 - Slice plan, epic designs, and rubrics: pending
-  - 4a Slice plan: pending
-  - 4b Epic technical solution designs: pending
-  - 4c Blind rubrics: pending
+- Gate 1 — Product: APPROVED 2027-01-01
+  view: #/chief-orchestrator/build/plan/product
+- Gate 2 — Architecture: APPROVED 2027-01-01
+  view: #/chief-orchestrator/build/plan/architecture
+- Gate 2b — Interaction design: APPROVED 2027-01-01
+- Gate 3 — Program Design: APPROVED 2027-01-01
+  view: #/chief-orchestrator/build/plan/program
+- Gate 4 — Slice plan, epic designs, and rubrics: APPROVED 2027-01-01
+  view: #/chief-orchestrator/build/epics
+  - 4a Slice plan: APPROVED 2027-01-01
+  - 4b Epic technical solution designs: APPROVED 2027-01-01
+  - 4c Blind rubrics: APPROVED 2027-01-01
 
 Design mode: chief-orchestrator
 Memory (Gate 1): absent
