@@ -63,6 +63,7 @@ import { type EngineerGrant, engineerGrant } from "../secret_sharing/engineer_gr
 import { readConfig } from "../host_config/config_file.ts";
 import type { ModelCheck } from "../host_config/model_check.ts";
 import { assertRepoListed } from "../host_config/repo_list.ts";
+import { saveLeadWip } from "../repo_workspace/git_sync.ts";
 import { repoFromLink, repoKey, repoOf } from "../repo_workspace/repo_goal.ts";
 import { checkVaultHolds, learnSecrets, learnWholeVault, secretNames } from "../secret_sharing/secret_vault.ts";
 import type { LaunchOptions } from "../secret_sharing/team_lead_launch.ts";
@@ -503,7 +504,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		setTimer: options.recoveryTimer,
 	});
 	harness.subscribeClose(recovery.close);
-	const stops = deliverStops({ harness: opened, orchestratorId, route, ports, session: codingHarness.session, digests, memory, waiting, recovery, post: threads.postStop, now, redact, observe, allow: (childId) => guardGoalExecution(currentHost(), { childId }) });
+	const stops = deliverStops({ harness: opened, orchestratorId, route, ports, session: codingHarness.session, digests, memory, waiting, recovery, post: threads.postStop, now, redact, observe, allow: (childId) => guardGoalExecution(currentHost(), { childId }), saveWip: (childId) => saveLeadWip(route.workFolder?.(childId), childId) });
 	const stopRead = figuresAtStop(route, memory.figures, stops.stop, async (childId, cost) => {
 		await recordLeadMaxCost(opened, childId, cost);
 		await guardGoalExecution(currentHost(), { childId });

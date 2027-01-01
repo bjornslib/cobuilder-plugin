@@ -51,7 +51,7 @@ A slice of another program always has the name of its program here, such as `chi
 | 9 | `ensemble-shapes/S3` | **A YAML file describes a shape** | The orchestrator lists the shape files and starts one by name, with its own changes. A file that names a secret or a repo is refused. | 1 | done |
 | 10 | `ensemble-shapes/S3` | **One repo approval counts for the goal** | A second team lead of the goal gets the repo with no press. A secret still needs its own approval, and another goal gets nothing. | 1 | done |
 | | **`ensemble-shapes/S4` - Saved and synced work.** The host saves and pushes. A team lead merges. | | | | |
-| 11 | `ensemble-shapes/S4` | **No stop loses work** | After each stop and before a take-down, the host holds a copy of the uncommitted work. The branch and the index of the team lead do not change. | - | pending |
+| 11 | `ensemble-shapes/S4` | **No stop loses work** | After each stop and before a take-down, the host holds a copy of the uncommitted work. The branch and the index of the team lead do not change. | 1 | done |
 | 12 | `ensemble-shapes/S4` | **The host pushes the commits of a team lead** | Its commits are on its own branch on GitHub. A commit that holds a known secret is not pushed, and you get an item. The host never pushes to the main branch. | - | pending |
 | 13 | `ensemble-shapes/S4` | **A team lead knows when it is behind** | It gets one line that names the branch and the number of commits, and it merges them itself. | - | pending |
 | 14 | `ensemble-shapes/S4` | **The orchestrator chooses the work folder** | Own copy, shared with one writer, or shared with several writers. A reader gets a fixed commit and no GitHub token. | - | pending |

@@ -33,17 +33,15 @@ export type StopDeliveryDeps = UnreadStopDeps & {
 	observe(event: OversightEvent): void;
 	/** Return false when the goal reached its budget and no stop should be delivered. */
 	allow?(childId: string): Promise<boolean>;
+	/** Optional hook called on every team-lead stop to preserve uncommitted WIP safely. */
+	saveWip?(childId: string): Promise<unknown>;
 };
 
 /** One stop between its begin and the end of its reading. `ended` is set as soon as the reading ends. */
 type Running = { childId: string; stop: number; leafId: string; reading: Promise<ReadOutcome>; ended?: ReadOutcome };
 
 async function outcomeOf(read: Promise<ChildReading>): Promise<ReadOutcome> {
-	try {
-		return { child: await read };
-	} catch (error) {
-		return { cause: causeOf(error) };
-	}
+	try { return { child: await read }; } catch (error) { return { cause: causeOf(error) }; }
 }
 
 const failureText = ({ kind, message }: ProviderFailure) => `The model provider ended this turn: ${kind}. ${message}`;
@@ -173,6 +171,12 @@ async function readAndDeliver(d: StopDeliveryDeps, deliver: ReturnType<typeof st
 	await deliver(running, facts);
 }
 
+async function allowAndSave(d: StopDeliveryDeps, childId: string): Promise<boolean> {
+	if (d.allow !== undefined && !(await d.allow(childId))) return false;
+	try { await d.saveWip?.(childId); } catch (error) { console.error(`WIP save for team lead ${childId} failed: ${d.redact(causeOf(error))}`); }
+	return true;
+}
+
 /**
  * The stop handlers of the host. `stop` settles when the stop is with the orchestrator, and waits for no reading that is still running.
  * `unread` takes a stop whose leaf the route could not read.
@@ -180,7 +184,7 @@ async function readAndDeliver(d: StopDeliveryDeps, deliver: ReturnType<typeof st
 export function deliverStops(d: StopDeliveryDeps) {
 	const deliver = stopDelivery(d);
 	const stop = async (stopped: { childId: string; leafId: string }): Promise<void> => {
-		if (d.allow !== undefined && !(await d.allow(stopped.childId))) return;
+		if (!(await allowAndSave(d, stopped.childId))) return;
 		const ref = d.memory.refs.get(stopped.childId);
 		if (ref?.sessionFile !== undefined) return readAndDeliver(d, deliver, { ...ref, sessionFile: ref.sessionFile }, stopped);
 		const cause = `No transcript ref for team lead ${stopped.childId}`;
@@ -188,7 +192,7 @@ export function deliverStops(d: StopDeliveryDeps) {
 		throw new Error(cause);
 	};
 	const unread = async (entry: { childId: string; cause: string }): Promise<void> => {
-		if (d.allow !== undefined && !(await d.allow(entry.childId))) return;
+		if (!(await allowAndSave(d, entry.childId))) return;
 		return deliverUnreadStop(d, entry);
 	};
 	return { stop, unread };

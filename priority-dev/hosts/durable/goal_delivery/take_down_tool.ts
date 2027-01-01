@@ -3,6 +3,7 @@ import { obj, str } from "@earendil-works/pi-schema";
 import type { ProcessPort } from "../../../core/host_ports.ts";
 import { openAttentionItems } from "../attention_notification/attention_item.ts";
 import { closeItem, type Closing } from "../attention_notification/closed_item.ts";
+import { saveLeadWip } from "../repo_workspace/git_sync.ts";
 import { escapeData } from "../stop_delivery/team_lead_data_quote.ts";
 import type { TeamLeadRecord } from "../stop_delivery/team_lead_route.ts";
 import type { OversightHost } from "../team_lead_oversight/oversight_host.ts";
@@ -83,7 +84,7 @@ export async function takeDownTeamLead(host: OversightHost, childId: string, opt
 	await host.budgetControl?.clearRecovery(childId);
 	host.takeDownControl?.suppressExit(childId);
 	const saveWip = options.saveWip ?? host.takeDownControl?.saveWip;
-	const wipSaved = saveWip === undefined ? false : Boolean(await saveWip(record));
+	const wipSaved = saveWip === undefined ? Boolean(await saveLeadWip(workFolder, childId)) : Boolean(await saveWip(record));
 	await (host.takeDownControl?.stopLead(childId) ?? host.budgetControl?.stopLead(childId));
 	const closedItems = await closeLeadAttentionItems(host, childId);
 	await markLeadStopped(host.harness, childId, host.steering.now());
