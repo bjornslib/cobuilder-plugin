@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { BACKGROUND_CONTEXT } from "@earendil-works/chord/context";
 import type { Models } from "@earendil-works/pi-ai/models";
@@ -5,7 +6,8 @@ import { type ConversationId, createRegistry, defineExtension, Harness, type Sto
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import { createBoard } from "@howaboua/pi-durable-board";
 import type { ProcessPort } from "../../../core/host_ports.ts";
-import { type AttentionItem } from "../attention_notification/attention_item.ts";
+import { type AttentionItem, openSecretPushBlockedItem } from "../attention_notification/attention_item.ts";
+import { attentionLevel } from "../attention_notification/attention_level.ts";
 import type { Notifier } from "../attention_notification/attention_notifier.ts";
 import { type ExitTimer, processExits } from "../attention_notification/process_exit.ts";
 import { startEscalationWatch } from "../attention_notification/escalation_watch.ts";
@@ -63,7 +65,7 @@ import { type EngineerGrant, engineerGrant } from "../secret_sharing/engineer_gr
 import { readConfig } from "../host_config/config_file.ts";
 import type { ModelCheck } from "../host_config/model_check.ts";
 import { assertRepoListed } from "../host_config/repo_list.ts";
-import { saveLeadWip } from "../repo_workspace/git_sync.ts";
+import { pushLeadWork, saveLeadWip } from "../repo_workspace/git_sync.ts";
 import { repoFromLink, repoKey, repoOf } from "../repo_workspace/repo_goal.ts";
 import { checkVaultHolds, learnSecrets, learnWholeVault, secretNames } from "../secret_sharing/secret_vault.ts";
 import type { LaunchOptions } from "../secret_sharing/team_lead_launch.ts";
@@ -186,6 +188,7 @@ export type OversightHost = {
 		cancelRecovery(childId: string): void;
 		suppressExit(childId: string): void;
 		saveWip?(record: Readonly<TeamLeadRecord>): Promise<boolean> | boolean;
+		pushWork?(childId: string, workFolder?: string): Promise<unknown>;
 	};
 };
 
@@ -504,7 +507,19 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 		setTimer: options.recoveryTimer,
 	});
 	harness.subscribeClose(recovery.close);
-	const stops = deliverStops({ harness: opened, orchestratorId, route, ports, session: codingHarness.session, digests, memory, waiting, recovery, post: threads.postStop, now, redact, observe, allow: (childId) => guardGoalExecution(currentHost(), { childId }), saveWip: (childId) => saveLeadWip(route.workFolder?.(childId), childId) });
+	const pushAndNotify = async (childId: string, workFolder?: string) => {
+		const outcome = await pushLeadWork(workFolder ?? route.workFolder?.(childId), childId, options.secrets?.redactor.knownValues?.() ?? []);
+		if (outcome.state !== "blocked-secret") return outcome;
+		const summary = redact(outcome.findings.map((f) => `${f.file} (${f.kind})`).join(", "));
+		const actionHash = createHash("sha256").update(`secret-push-blocked:${childId}:${summary}`).digest("hex");
+		const text = redact(`Blocked push of pl/${childId}: potential secret detected in ${summary}.`);
+		const reason = redact(`Secret scan matched ${summary}; push to origin was aborted.`);
+		const level = attentionLevel(memory.newest.get(childId));
+		const item = await opened.commit((tx) => openSecretPushBlockedItem(tx, { actionHash, childId, text, reason, level, time: now() }), BACKGROUND_CONTEXT);
+		if (item !== null) await notifier.send(item);
+		return outcome;
+	};
+	const stops = deliverStops({ harness: opened, orchestratorId, route, ports, session: codingHarness.session, digests, memory, waiting, recovery, post: threads.postStop, now, redact, observe, allow: (childId) => guardGoalExecution(currentHost(), { childId }), saveWip: (childId) => saveLeadWip(route.workFolder?.(childId), childId), pushWork: (childId) => pushAndNotify(childId) });
 	const stopRead = figuresAtStop(route, memory.figures, stops.stop, async (childId, cost) => {
 		await recordLeadMaxCost(opened, childId, cost);
 		await guardGoalExecution(currentHost(), { childId });
@@ -563,6 +578,7 @@ export async function startOversightHost(options: OversightHostOptions): Promise
 			},
 			cancelRecovery: recovery.cancel,
 			suppressExit: exits.suppress,
+			pushWork: (childId, workFolder) => pushAndNotify(childId, workFolder),
 		},
 	};
 	hostRef = host;

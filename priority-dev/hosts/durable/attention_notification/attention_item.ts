@@ -15,7 +15,7 @@ export const ATTENTION_ITEM_KIND = "priority.attention_item";
  */
 export type AttentionItem = {
 	childId?: string;
-	kind?: "grant" | "question" | "process-exit" | "cost-target";
+	kind?: "grant" | "question" | "process-exit" | "cost-target" | "secret-push-blocked";
 	/** The name of a question item that the host opens by itself: the page shows it in place of the kind. */
 	label?: "Silent stop";
 	/** For a grant item: the task, each name that Allow gives, and the repo. */
@@ -129,23 +129,26 @@ export async function openAskItem(tx: Transaction, ask: Omit<AttentionItem, "ver
 	return item;
 }
 
-/** Open a `cost-target` attention item if not already open for `actionHash`. Returns the item when newly opened, or null if already open. */
-export async function openCostTargetItem(tx: Transaction, costTarget: Pick<AttentionItem, "actionHash" | "childId" | "text" | "reason" | "time">): Promise<AttentionItem | null> {
-	const seed: AttentionItem = {
-		...costTarget,
-		kind: "cost-target",
-		level: attentionLevel(undefined),
-		verdict: "ASK",
-		ruleId: "cost-target",
-		readingHash: "",
-		number: 0,
-	};
-	const doc = await tx.doc(AttentionItems, costTarget.actionHash, seed);
+async function openIdempotentItem(tx: Transaction, seed: AttentionItem): Promise<AttentionItem | null> {
+	const doc = await tx.doc(AttentionItems, seed.actionHash, { ...seed, number: 0 });
 	if (doc.number !== 0) return null;
 	const count = await tx.doc(AttentionCount);
 	count.opened += 1;
 	doc.number = count.opened;
 	return JSON.parse(JSON.stringify(doc)) as AttentionItem;
+}
+
+/** Open a `cost-target` attention item if not already open for `actionHash`. Returns the item when newly opened, or null if already open. */
+export function openCostTargetItem(tx: Transaction, costTarget: Pick<AttentionItem, "actionHash" | "childId" | "text" | "reason" | "time">): Promise<AttentionItem | null> {
+	return openIdempotentItem(tx, { ...costTarget, kind: "cost-target", level: attentionLevel(undefined), verdict: "ASK", ruleId: "cost-target", readingHash: "" });
+}
+
+/** Open a `secret-push-blocked` attention item if not already open for `actionHash`. Returns the item when newly opened, or null if already open. */
+export function openSecretPushBlockedItem(
+	tx: Transaction,
+	blocked: Pick<AttentionItem, "actionHash" | "childId" | "text" | "reason" | "time"> & { level?: AttentionLevel },
+): Promise<AttentionItem | null> {
+	return openIdempotentItem(tx, { ...blocked, kind: "secret-push-blocked", level: blocked.level ?? attentionLevel(undefined), verdict: "DENY", ruleId: "secret-scan", readingHash: "" });
 }
 
 /** Say on an open item why it waits now. */

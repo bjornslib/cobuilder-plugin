@@ -21,7 +21,8 @@ name: "cobuilder-priority: a live reader of session stops, with a pane for marks
 # Checked on 2027-01-01 (HEAD 0e1ad4e1): updated verified_at and edges for ensemble-shapes Slice 9 (team_file/shape_file.ts, goal_delivery/shape_tools.ts, list_shapes, start_shape, orchestrator.md).
 # Checked on 2027-01-01 (HEAD ef03a825): updated verified_at and edges for ensemble-shapes Slice 10 (goal_delivery/goal_repo_grant.ts, goal-scoped repo grants across repo_start, held_start, oversight_host, and team_lead_route).
 # Checked on 2027-01-01 (HEAD acd6a326): updated verified_at and edges for ensemble-shapes Slice 11 (repo_workspace/git_sync.ts, non-destructive WIP snapshots via temporary GIT_INDEX_FILE, wired into deliver_stop, take_down_tool, and oversight_host).
-verified_at: acd6a326df4ca687d4e6c0da10f2e958a001da46
+# Checked on 2027-01-01 (HEAD e92516c8): updated verified_at and edges for ensemble-shapes Slice 12 (repo_workspace/secret_scan.ts, repo_workspace/git_push.ts, repo_workspace/git_sync.ts guarded pushLeadBranch/pushLeadWork, secret_redaction knownValues, secret-push-blocked attention item, wired into deliver_stop, take_down_tool, oversight_host, and agents/team_lead.md).
+verified_at: e92516c8ee8fb1ff39b872fe7b064ee68bd5ee8c
 
 public_interface:
   - "priority-dev/hosts/claude-code/.claude-plugin/plugin.json (userConfig: priority_dev_dir, program, timeout_seconds, llm_api_key)"
@@ -397,15 +398,15 @@ modules:
   - id: durable_attention_level
     path: priority-dev/hosts/durable/attention_notification/attention_level.ts
     public_interface: [attentionLevel, AttentionLevel]
-    allowed_inbound: [durable_attention_item, durable_open_ask]
+    allowed_inbound: [durable_attention_item, durable_open_ask, durable_oversight_host]
     allowed_outbound: [durable_child_reading]
     rule: "PURE. Reads the Reading priority of the newest Reading: P1 gives N0, P2 gives N1, P3 gives N2, and no priority or no Reading gives N2."
   - id: durable_attention_item
     path: priority-dev/hosts/durable/attention_notification/attention_item.ts
-    public_interface: [ATTENTION_ITEM_KIND, AttentionItem, AttentionDeps, openAttention, closeAttention, retireAttention, BlockedSteer, findAttention, openAttentionItems, openGrantItem, setAttentionReason, isAsk, openAskItem, openCostTargetItem]
+    public_interface: [ATTENTION_ITEM_KIND, AttentionItem, AttentionDeps, openAttention, closeAttention, retireAttention, BlockedSteer, findAttention, openAttentionItems, openGrantItem, setAttentionReason, isAsk, openAskItem, openCostTargetItem, openSecretPushBlockedItem]
     allowed_inbound: [durable_attention_notifier, durable_oversight_host, durable_conversation_entries, durable_decision_run_log, durable_engineer_press, durable_telegram_outbox, durable_web_page_state, durable_press_held_post, durable_press_task, durable_board_post_tool, durable_held_steer, durable_keep_awake, durable_held_start, durable_telegram_allow, durable_open_ask, durable_web_gateway, durable_telegram_gateway, durable_closed_item, durable_later_facts, durable_process_exit, durable_report_lines, durable_report_sources, durable_silent_watch, durable_stop_at_target, durable_take_down_tool]
     allowed_outbound: [durable_steer_gate, durable_attention_level]
-    rule: "The session-scope Durable document family priority.attention_item, keyed by the action hash. openAttention opens one item for an ASK or a DENY and gives null when the action hash has an item. closeAttention retires it (retireAttention does so inside a commit of the caller), and the waiting-work report lists each item that is not retired. An item of kind question or process-exit asks the engineer, with or with no team lead, and openAskItem opens it. Another item with no childId that is no grant is a held board post. Engine-bound (pi-durable, chord)."
+    rule: "The session-scope Durable document family priority.attention_item, keyed by the action hash. openAttention opens one item for an ASK or a DENY and gives null when the action hash has an item. closeAttention retires it (retireAttention does so inside a commit of the caller), and the waiting-work report lists each item that is not retired. An item of kind question or process-exit asks the engineer, with or with no team lead, and openAskItem opens it. openCostTargetItem and openSecretPushBlockedItem open idempotent cost-target and secret-push-blocked items. Another item with no childId that is no grant is a held board post. Engine-bound (pi-durable, chord)."
   - id: durable_closed_item
     path: priority-dev/hosts/durable/attention_notification/closed_item.ts
     public_interface: [ClosingReason, Closing, ClosedItem, closeItemIn, closeItem, listClosedItems]
@@ -458,8 +459,8 @@ modules:
     path: priority-dev/hosts/durable/team_lead_oversight/oversight_host.ts
     public_interface: [startOversightHost, OversightHost, OversightHostOptions, OversightEvent, ORCHESTRATOR_INSTRUCTIONS, StartedTeamLead, Memory]
     allowed_inbound: [durable_conversation_entries, durable_conversation_route, durable_deliver_stop, durable_engineer_press, durable_scenario_replay, durable_telegram_outbox, durable_web_gateway, durable_web_page_host, durable_web_page_state, durable_press_held_post, durable_oversight_tools, durable_board_view, durable_keep_awake, durable_last_work, durable_held_start, durable_telegram_item_answer, durable_telegram_gateway, durable_steer_tool, durable_report_sources, durable_day_route, durable_telegram_report, durable_team_file_route, durable_silent_watch, durable_goal_spend, durable_cost_route, durable_stop_at_target, durable_take_down_tool]
-    allowed_outbound: [durable_coding_harness, durable_deliver_stop, durable_provider_recovery, durable_done_check, durable_stop_check, durable_press_held_post, durable_press_task, durable_read_only_board, durable_team_lead_route, durable_child_reading, durable_team_lead_data_quote, durable_host_input, durable_orchestrator_model, durable_steer_gate, durable_steer_team_lead_tool, durable_attention_notifier, durable_attention_item, host_ports, durable_policy_source, durable_engineer_grant, durable_secret_redaction, durable_secret_vault, durable_team_lead_launch, durable_team_lead_board, durable_bridge_model, durable_interrupted_calls, durable_board_wake, durable_report_interrupted_calls, durable_team_lead_records, durable_host_models, durable_send_lead_steer, durable_oversight_tools, durable_held_steer, durable_waiting_state, durable_board_seat, durable_lead_names, durable_config_file, durable_config_model_check, durable_repo_start, durable_held_start, durable_goal_repo_grant, durable_start_team_lead_tool, durable_take_down_tool, durable_launch_spec, durable_escalation_watch, durable_open_ask, durable_config_repo_list, durable_repo_goal, durable_git_sync, durable_later_facts, durable_goal_input, durable_earlier_entries, durable_missed_work, durable_authorization_record, durable_waiting_work_report, durable_process_exit, durable_team_file, durable_silent_watch, durable_goal_spend, durable_stop_at_target]
-    rule: "The host of route R2a. Opens one Durable harness on a SQLite store with one orchestrator. Gives its stop handler (deliverStops, wired with saveLeadWip) to route.onStop: a stop saves uncommitted WIP non-destructively, reads the session file, keeps the Reading as the newest of its team lead, runs provider_recovery on provider-ended turns, and admits one quoted child reading. Registers nine orchestrator tools through oversight_tools: steer_team_lead (the steer gate decides first, then steerTeamLead with attentionOnBlocked), session_transcript (read-only, quoted), inspect_workspace, start_team_lead, board_post, restart_team_lead, take_down_team_lead, list_shapes, and start_shape. It saves a record of each started team lead and adopts the stored ones before it resumes, reports interrupted seat calls to the orchestrator, and wakes it for each board post that names /root. It also installs Board with a `board` tool that only reads for the orchestrator, gives the route the board of the team leads (onBoard), adds the seat model beside its models, opens a seat for each started team lead, ends the interrupted seat calls before it resumes, and the press task of a held post, and at start it settles the presses of an earlier run. Reads its instructions from orchestrator_judgement/*.md by path, and redacts secrets from what it shows. Reports each step through the observe option, which the route trial probe logs. Engine-bound (pi-durable, pi-schema, chord)."
+    allowed_outbound: [durable_coding_harness, durable_deliver_stop, durable_provider_recovery, durable_done_check, durable_stop_check, durable_press_held_post, durable_press_task, durable_read_only_board, durable_team_lead_route, durable_child_reading, durable_team_lead_data_quote, durable_host_input, durable_orchestrator_model, durable_steer_gate, durable_steer_team_lead_tool, durable_attention_notifier, durable_attention_item, durable_attention_level, host_ports, durable_policy_source, durable_engineer_grant, durable_secret_redaction, durable_secret_vault, durable_team_lead_launch, durable_team_lead_board, durable_bridge_model, durable_interrupted_calls, durable_board_wake, durable_report_interrupted_calls, durable_team_lead_records, durable_host_models, durable_send_lead_steer, durable_oversight_tools, durable_held_steer, durable_waiting_state, durable_board_seat, durable_lead_names, durable_config_file, durable_config_model_check, durable_repo_start, durable_held_start, durable_goal_repo_grant, durable_start_team_lead_tool, durable_take_down_tool, durable_launch_spec, durable_escalation_watch, durable_open_ask, durable_config_repo_list, durable_repo_goal, durable_git_sync, durable_later_facts, durable_goal_input, durable_earlier_entries, durable_missed_work, durable_authorization_record, durable_waiting_work_report, durable_process_exit, durable_team_file, durable_silent_watch, durable_goal_spend, durable_stop_at_target]
+    rule: "The host of route R2a. Opens one Durable harness on a SQLite store with one orchestrator. Gives its stop handler (deliverStops, wired with saveLeadWip and guarded pushLeadWork) to route.onStop: a stop saves uncommitted WIP non-destructively, pushes clean commits to pl/<childId> (opening a secret-push-blocked attention item if secret scan blocks push), reads the session file, keeps the Reading as the newest of its team lead, runs provider_recovery on provider-ended turns, and admits one quoted child reading. Registers nine orchestrator tools through oversight_tools: steer_team_lead (the steer gate decides first, then steerTeamLead with attentionOnBlocked), session_transcript (read-only, quoted), inspect_workspace, start_team_lead, board_post, restart_team_lead, take_down_team_lead, list_shapes, and start_shape. It saves a record of each started team lead and adopts the stored ones before it resumes, reports interrupted seat calls to the orchestrator, and wakes it for each board post that names /root. It also installs Board with a `board` tool that only reads for the orchestrator, gives the route the board of the team leads (onBoard), adds the seat model beside its models, opens a seat for each started team lead, ends the interrupted seat calls before it resumes, and the press task of a held post, and at start it settles the presses of an earlier run. Reads its instructions from orchestrator_judgement/*.md by path, and redacts secrets from what it shows. Reports each step through the observe option, which the route trial probe logs. Engine-bound (pi-durable, pi-schema, chord)."
   - id: durable_earlier_entries
     path: priority-dev/hosts/durable/conversation_view/earlier_entries.ts
     public_interface: [keepEarlierCuts, earlierCuts, entriesAbout]
@@ -669,7 +670,7 @@ modules:
     public_interface: [TakeDownResult, TakeDownOptions, TakeDownToolDeps, takeDownTeamLead, takeDownTool]
     allowed_inbound: [durable_oversight_tools, durable_oversight_host]
     allowed_outbound: [host_ports, durable_attention_item, durable_closed_item, durable_team_lead_data_quote, durable_team_lead_route, durable_oversight_host, durable_team_lead_records, durable_held_steer, durable_git_sync]
-    rule: "Cleanly takes down a team lead without setting noRestart: validates childId in team_lead_records, cancels providerRecovery and process-exit timers, runs custom saveWip or default saveLeadWip(workFolder, childId) before stopping, stops the process via route.stop, closes open attention items for childId with reason 'taken down', records stoppedAt, and reports unmerged git commits. Also provides the take_down_team_lead orchestrator tool. Engine-bound (pi-durable, pi-schema)."
+    rule: "Cleanly takes down a team lead without setting noRestart: validates childId in team_lead_records, cancels providerRecovery and process-exit timers, runs custom saveWip or default saveLeadWip(workFolder, childId) before stopping, stops the process via route.stop, closes open attention items for childId with reason 'taken down', records stoppedAt, runs guarded pushWork/pushLeadWork to pl/<childId>, and reports unmerged git commits. Also provides the take_down_team_lead orchestrator tool. Engine-bound (pi-durable, pi-schema)."
   - id: durable_decision_run_log
     path: priority-dev/hosts/durable/orchestrator_judgement/decision_run_log.ts
     public_interface: [DecisionRunLog, runLog]
@@ -709,15 +710,27 @@ modules:
   - id: durable_repo_mirror
     path: priority-dev/hosts/durable/repo_workspace/repo_mirror.ts
     public_interface: [GitResult, GitRun, mirrorPath, ensureMirror, addWorktree]
-    allowed_inbound: [durable_rpc_team_lead_route, durable_git_sync]
+    allowed_inbound: [durable_rpc_team_lead_route, durable_git_sync, durable_git_push]
     allowed_outbound: [durable_repo_goal]
     rule: "One shared bare mirror for each repo and one worktree for each job, through a GitRun port. Calls on one mirror run one after the other."
+  - id: durable_secret_scan
+    path: priority-dev/hosts/durable/repo_workspace/secret_scan.ts
+    public_interface: [SecretFinding, scanCommitDiff]
+    allowed_inbound: [durable_git_push]
+    allowed_outbound: []
+    rule: "Leaf. PURE: scans added lines of a unified diff against known secrets (>= 8 chars) and known token regexes without exposing secret values."
+  - id: durable_git_push
+    path: priority-dev/hosts/durable/repo_workspace/git_push.ts
+    public_interface: [GitRun, PushOutcome, pushLeadBranch, pushLeadWork]
+    allowed_inbound: [durable_git_sync]
+    allowed_outbound: [durable_repo_mirror, durable_secret_scan]
+    rule: "Guarded push of unpushed team-lead commits to refs/heads/pl/<childId>: refuses main/master/defaultBranch or branches outside pl/, scans unpushed commit diffs via scanCommitDiff before pushing, and aborts without transferring objects on any finding."
   - id: durable_git_sync
     path: priority-dev/hosts/durable/repo_workspace/git_sync.ts
-    public_interface: [GitRun, WipSnapshot, saveWip, saveLeadWip]
+    public_interface: [GitRun, WipSnapshot, PushOutcome, saveWip, saveLeadWip, pushLeadBranch, pushLeadWork]
     allowed_inbound: [durable_oversight_host, durable_take_down_tool]
-    allowed_outbound: [durable_repo_mirror]
-    rule: "Non-destructive detached WIP snapshots under refs/priority/wip/<childId>/<seq> using a temporary GIT_INDEX_FILE without modifying .git/index, HEAD, branch, working tree, or stash. saveLeadWip computes the next sequence number and safely returns null if workFolder is missing or not a git repository."
+    allowed_outbound: [durable_repo_mirror, durable_git_push]
+    rule: "Non-destructive detached WIP snapshots under refs/priority/wip/<childId>/<seq> using a temporary GIT_INDEX_FILE without modifying .git/index, HEAD, branch, working tree, or stash, plus re-exported guarded pushLeadBranch and pushLeadWork from git_push.ts."
   - id: durable_replay_checks
     path: priority-dev/hosts/durable/scenario_replay/replay_checks.ts
     public_interface: [SKIPPED_NEEDS_TEAM_LEAD, SKIPPED_NEEDS_CHAT, ReplayCheck, checkReplay]
@@ -1251,7 +1264,7 @@ modules:
     public_interface: [StopDeliveryDeps, deliverStops]
     allowed_inbound: [durable_oversight_host]
     allowed_outbound: [host_ports, durable_stop_check, durable_coding_harness, durable_host_input, durable_provider_recovery, durable_secret_redaction, durable_oversight_host, durable_waiting_state, durable_child_reading, durable_session_read, durable_team_lead_data_quote, durable_team_lead_route]
-    rule: "Delivers each stop of a team lead to the orchestrator with its last response, invokes optional non-fatal saveWip(childId) hook before/during stop delivery, runs provider_recovery on provider-ended turns (quieting the stop input when recovery handles it), and admits or notes the reading. Also imports unread_stop, which has no record here. Engine-bound (pi-durable, chord)."
+    rule: "Delivers each stop of a team lead to the orchestrator with its last response, invokes optional non-fatal saveWip(childId) and pushWork(childId) hooks before/during stop delivery, runs provider_recovery on provider-ended turns (quieting the stop input when recovery handles it), and admits or notes the reading. Also imports unread_stop, which has no record here. Engine-bound (pi-durable, chord)."
   - id: durable_team_lead_status
     path: priority-dev/hosts/durable/team_lead_registry/team_lead_status.ts
     public_interface: [TeamLeadStatusFacts, TeamLeadStatus, teamLeadStatus]

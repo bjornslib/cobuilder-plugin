@@ -64,7 +64,7 @@ export async function pressItem(host: OversightHost, actionHash: string, decisio
 		if (decision === "allow" && !(await allowAllowed(host, item.childId, onRefused))) return "error";
 		return pressHeldStart(host, actionHash, decision);
 	}
-	if (isAsk(item)) return decision === "deny" ? dismiss(host, actionHash) : "unknown";
+	if (isAsk(item) || item.kind === "secret-push-blocked") return decision === "deny" ? dismiss(host, actionHash) : "unknown";
 	if (item.childId === undefined) {
 		if (decision === "allow" && !(await allowAllowed(host, undefined, onRefused))) return "error";
 		return pressHeldPost(host, actionHash, item.number as number, decision);

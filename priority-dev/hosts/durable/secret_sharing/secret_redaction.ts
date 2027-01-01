@@ -4,7 +4,7 @@ import type { Models } from "@earendil-works/pi-ai/models";
 /** A secret value: a bare string is a host key value, shown as `[secret]`. A named value is shown as `[secret:NAME]`. */
 export type SecretValue = string | { name: string; value: string };
 
-export type Redactor = { redact(text: string): string; add(values: SecretValue[]): void };
+export type Redactor = { redact(text: string): string; add(values: SecretValue[]): void; knownValues?(): readonly string[] };
 
 /** A value of fewer than this many characters is never redacted: it would match too much ordinary text. */
 export const MIN_SECRET_LENGTH = 8;
@@ -23,11 +23,13 @@ const formsOf = (value: string) => [...new Set([value, JSON.stringify(value).sli
  */
 export function createRedactor(o: { env?: Record<string, string | undefined>; keyNames?: string[] } = {}): Redactor {
 	const markers = new Map<string, string>();
+	const rawValues = new Set<string>();
 	let pattern: RegExp | undefined;
 	const add = (values: SecretValue[]) => {
 		for (const secret of values) {
 			const { value, marker } = typeof secret === "string" ? { value: secret, marker: "[secret]" } : { value: secret.value, marker: `[secret:${secret.name}]` };
 			if (value.length < MIN_SECRET_LENGTH) continue;
+			rawValues.add(value);
 			for (const form of formsOf(value)) markers.set(form, marker);
 		}
 		const forms = [...markers.keys()].sort((a, b) => b.length - a.length);
@@ -38,6 +40,7 @@ export function createRedactor(o: { env?: Record<string, string | undefined>; ke
 	return {
 		add,
 		redact: (text) => (pattern === undefined ? text : text.replace(pattern, (found) => markers.get(found) as string)),
+		knownValues: () => [...rawValues],
 	};
 }
 

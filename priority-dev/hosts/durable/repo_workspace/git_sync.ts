@@ -6,6 +6,8 @@ import { join, resolve } from "node:path";
 import { promisify } from "node:util";
 import type { GitResult } from "./repo_mirror.ts";
 
+export { pushLeadBranch, pushLeadWork, type PushOutcome } from "./git_push.ts";
+
 const execFileAsync = promisify(execFile);
 
 /** Runs ONE git command with optional working directory and environment overrides. */

@@ -33,8 +33,9 @@ export type StopDeliveryDeps = UnreadStopDeps & {
 	observe(event: OversightEvent): void;
 	/** Return false when the goal reached its budget and no stop should be delivered. */
 	allow?(childId: string): Promise<boolean>;
-	/** Optional hook called on every team-lead stop to preserve uncommitted WIP safely. */
+	/** Optional hooks called on every team-lead stop to save WIP and push clean commits. */
 	saveWip?(childId: string): Promise<unknown>;
+	pushWork?(childId: string): Promise<unknown>;
 };
 
 /** One stop between its begin and the end of its reading. `ended` is set as soon as the reading ends. */
@@ -173,14 +174,13 @@ async function readAndDeliver(d: StopDeliveryDeps, deliver: ReturnType<typeof st
 
 async function allowAndSave(d: StopDeliveryDeps, childId: string): Promise<boolean> {
 	if (d.allow !== undefined && !(await d.allow(childId))) return false;
-	try { await d.saveWip?.(childId); } catch (error) { console.error(`WIP save for team lead ${childId} failed: ${d.redact(causeOf(error))}`); }
+	for (const [label, hook] of [["WIP save", d.saveWip], ["Git push", d.pushWork]] as const) {
+		try { await hook?.(childId); } catch (error) { console.error(`${label} for team lead ${childId} failed: ${d.redact(causeOf(error))}`); }
+	}
 	return true;
 }
 
-/**
- * The stop handlers of the host. `stop` settles when the stop is with the orchestrator, and waits for no reading that is still running.
- * `unread` takes a stop whose leaf the route could not read.
- */
+/** The stop handlers of the host: `stop` settles when the stop reaches the orchestrator; `unread` handles unreadable leaves. */
 export function deliverStops(d: StopDeliveryDeps) {
 	const deliver = stopDelivery(d);
 	const stop = async (stopped: { childId: string; leafId: string }): Promise<void> => {
@@ -191,9 +191,6 @@ export function deliverStops(d: StopDeliveryDeps) {
 		await deliverUnreadStop(d, { ...stopped, cause });
 		throw new Error(cause);
 	};
-	const unread = async (entry: { childId: string; cause: string }): Promise<void> => {
-		if (!(await allowAndSave(d, entry.childId))) return;
-		return deliverUnreadStop(d, entry);
-	};
+	const unread = async (entry: { childId: string; cause: string }) => ((await allowAndSave(d, entry.childId)) ? deliverUnreadStop(d, entry) : undefined);
 	return { stop, unread };
 }
